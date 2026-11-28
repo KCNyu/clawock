@@ -184,14 +184,10 @@ new diary entry went to `dreams-quarantine.jsonl` and disappeared from
 entry must reappear only through the explicit `--approve` path.
 
 For an incident, preserve the private ledger and stop the dreaming commit job
-before investigating. Restore the changed bundle from its
-`.before-dreaming-review` backup only if its other patch versions still match;
-otherwise reinstall the matching package and reapply the other required patches.
-Restart only an idle gateway. Revert the gate commit through a PR and CI, then run
-`refresh_live.sh`. Do not restore an old MEMORY wholesale over human changes;
-recover reviewed entries individually from the private before-image. Removing
-both boundaries restores the original unsafe behavior, so keep automatic
-promotion/publication paused until a corrected gate is active.
+before investigating. Recover the last verified installation using the
+[frozen fork runbook](openclaw-frozen-build.md). Fix the review gate through a
+PR and CI and run `refresh_live.sh`. Restore affected reviewed entries from the
+private before-image. Resume promotion after the corrected gate passes.
 
 ## Artifact health
 
