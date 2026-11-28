@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "shared-memory" / "scripts"))
 from candidate_policy import reasons  # noqa: E402
+from publish import MANIFEST_REL  # noqa: E402
 
 SECTION = re.compile(r'^## Promoted From Short-Term Memory \(\d{4}-\d{2}-\d{2}\)\s*$', re.M)
 MARKER = re.compile(r'<!-- openclaw-memory-promotion:(memory:([^\n<>]+?):(\d+):(\d+)) -->')
@@ -164,7 +165,7 @@ def main():
     parser.add_argument('--check', action='store_true', help='audit MEMORY without writing')
     args = parser.parse_args()
     ws = args.workspace.resolve()
-    if not args.check and (ws / 'ops/host/shared-memory/publish-manifest.json').exists():
+    if not args.check and (ws / MANIFEST_REL).exists():
         raise SystemExit('generated MEMORY.md is read-only here; use promote_dreaming.py')
     lock_dir = ws / 'memory/.dreams'
     if not args.check:

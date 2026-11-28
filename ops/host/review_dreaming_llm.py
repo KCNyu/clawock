@@ -52,7 +52,8 @@ def load_candidates(workspace: Path, approvals: dict,
         path = private / name
         if path.exists():
             candidates += path.read_text(encoding="utf-8") + "\n"
-    memory = (workspace / "MEMORY.md").read_text(encoding="utf-8")
+    memory_path = workspace / "MEMORY.md"
+    memory = memory_path.read_text(encoding="utf-8") if memory_path.is_file() else ""
     _, report = gate.review(memory, candidates, approvals)
     pending = []
     # The gate enforces one accepted conclusion per source, including earlier

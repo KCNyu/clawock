@@ -111,8 +111,8 @@ CODE_GLOBS = [
     "site/briefs.md",
     "site/manifest.webmanifest",
     "AGENTS.md", "BOOTSTRAP.md", "CLAUDE.md",
-    "DREAMS.md", "HEARTBEAT.md", "IDENTITY.md", "INVESTMENT_SOP.md",
-    "MEMORY.md", "SOUL.md", "TOOLS.md",
+    "HEARTBEAT.md", "IDENTITY.md", "INVESTMENT_SOP.md",
+    "SOUL.md", "TOOLS.md",
     "USER.md",
 ]
 

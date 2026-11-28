@@ -209,19 +209,19 @@ P3 in `docs/architecture/agent-memory-unified.md`.
 
 ## Publish projection (`MEMORY.md`)
 
-The repository's `MEMORY.md` is generated, not hand-written: it is the projection of the active
+The workspace's local `MEMORY.md` is a generated projection of the active
 topics whose metadata says `publish: public`. A topic that is `private`, missing an order, or not
 in the store cannot reach the file.
 
 ```bash
-python3 ops/host/shared-memory/scripts/publish.py --check --store ~/.shared-memory
+python3 ops/host/shared-memory/scripts/publish.py --check-store --store ~/.shared-memory
 python3 ops/host/shared-memory/scripts/publish.py --write --store ~/.shared-memory
 ```
 
 The generator sorts by `metadata.order` (contiguous `1..N`), writes `MEMORY.md`, and writes
-`ops/host/shared-memory/publish-manifest.json` with the header, per-section line counts and
-SHA-256 hashes. `--check` without `--store` validates the committed pair, so CI can run it from a
-clean checkout; with `--store` it also proves the file is not stale. The manifest is what makes
+`memory/.dreams/publish-manifest.json` with the header, per-section line counts and
+SHA-256 hashes. The default command validates the local pair. `--check-store` also verifies
+the projection against the store. CI exercises the same checks with synthetic topics. The manifest is what makes
 a hand-added line, an edited paragraph, a deleted section or a `publish: private` section fail
 rather than silently ship. On the write path (and on `--check --store`) `publish.py` also runs
 `scripts/provenance.py`: a public topic that transcribes a private topic body is rejected, and
@@ -232,7 +232,7 @@ order and separators of the reviewed file, so switching it in does not change wh
 The 03:20 dreaming gate (`ops/host/promote_dreaming.py`) writes each reviewed conclusion as a
 new `publish: public` topic with the next contiguous `order` and `separator: true`, then runs
 `publish.py --write`; it never appends to the generated file. `tests/test_memory_publish.py`
-holds the committed-pair check and the fake-store round trip, and
+holds the fake-store round trip and the manifest checks, and
 `tests/test_dreaming_promotion.py` covers the promotion, idempotency, unreviewed and rollback
 paths.
 

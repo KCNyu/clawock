@@ -214,6 +214,7 @@ def _context_docs():
         name
         for profile in manifest["profiles"].values()
         for name in profile.get("bootstrap", [])
+        if name not in manifest["local_projections"]
     )
     return [(name, (ROOT / name).read_text(encoding="utf-8")) for name in names]
 

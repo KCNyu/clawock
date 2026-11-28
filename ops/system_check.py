@@ -114,12 +114,6 @@ class Result:
         return sum(1 for _, s, _ in self.checks if s == OK)
 
 
-# Shipped in the repository: every checkout, worktree and CI runner has them.
-# MEMORY.md is back on this list as of #1074 — it is clawock runtime state
-# (openclaw's dreaming job writes it, every cron payload gets it, and eight of
-# the files beside it name it as the authority), not coding-agent prose. #1072
-# swept it out with `memory/*.md`, which forced the two-tier split #1073 had to
-# invent; both are gone now that the tracked surface tells the truth again.
 #: A publisher that commits every twenty minutes reaches three commits in an
 #: hour, so three is "the last hour did not publish" rather than a round number.
 #: The hour bound catches the quiet-session version of the same failure, where

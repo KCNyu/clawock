@@ -40,10 +40,6 @@
    "owner": "public contributor workflow",
    "consumer": "README and GitHub contribution guides"
   },
-  "DREAMS.md": {
-   "owner": "runtime compatibility",
-   "consumer": "Local OpenClaw narrative view and nightly review"
-  },
   "HEARTBEAT.md": {
    "owner": "runtime compatibility",
    "consumer": "OpenClaw heartbeat"
@@ -60,10 +56,6 @@
   "LICENSE": {
    "owner": "legal",
    "consumer": "package metadata, GitHub and Pages staging"
-  },
-  "MEMORY.md": {
-   "owner": "runtime compatibility",
-   "consumer": "Local OpenClaw main-session memory projection"
   },
   "NOTICE": {
    "owner": "legal",

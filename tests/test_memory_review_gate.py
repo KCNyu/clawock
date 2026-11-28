@@ -451,7 +451,7 @@ def test_grandfathered_dreams_bytes_are_not_rewritten_by_the_source_check(tmp_pa
 def test_legacy_writer_refuses_a_generated_projection(tmp_path):
     memory = tmp_path / 'MEMORY.md'
     memory.write_text('# Original projection\n')
-    manifest = tmp_path / 'ops/host/shared-memory/publish-manifest.json'
+    manifest = tmp_path / 'memory/.dreams/publish-manifest.json'
     manifest.parent.mkdir(parents=True)
     manifest.write_text('{}')
     before = memory.read_bytes()

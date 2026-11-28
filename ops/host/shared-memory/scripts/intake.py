@@ -40,13 +40,13 @@ sys.path.insert(0, str(SCRIPTS))
 
 import llm_json  # noqa: E402
 from candidate_policy import reasons, scrub  # noqa: E402
+from publish import MANIFEST_REL  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
 DEFAULT_REPO = Path(os.environ.get("OPENCLAW_WORKSPACE") or (Path.home() / ".openclaw" / "workspace")).expanduser()
 MEMORY_PY = SCRIPTS / "memory.py"
 PUBLISH_PY = SCRIPTS / "publish.py"
-MANIFEST_REL = Path("ops/host/shared-memory/publish-manifest.json")
 MAX_ATTEMPTS = 3
 MAX_PUBLIC_PER_DAY = 3
 MAX_ITEM_CHARS = 12000

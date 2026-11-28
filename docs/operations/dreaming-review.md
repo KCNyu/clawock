@@ -166,7 +166,7 @@ python3 ops/host/review_dreaming.py --workspace /root/.openclaw/workspace --chec
 python3 ops/host/review_dreaming_llm.py --workspace /root/.openclaw/workspace --store ~/.shared-memory --check
 python3 ops/host/review_dreams.py --workspace /root/.openclaw/workspace --check --store ~/.shared-memory
 python3 ops/host/promote_dreaming.py --workspace /root/.openclaw/workspace --check
-python3 ops/host/shared-memory/scripts/publish.py --check --store ~/.shared-memory
+python3 ops/host/shared-memory/scripts/publish.py --check-store --store ~/.shared-memory
 python3 ~/.agents/skills/shared-memory/scripts/memctl verify --quiet
 python3 ~/.agents/skills/shared-memory/scripts/memctl doctor --quiet
 ```
@@ -181,7 +181,7 @@ For a failed projection, the error names the failing step and the restored hash.
 `MEMORY.md` still matches its manifest:
 
 ```bash
-python3 ops/host/shared-memory/scripts/publish.py --check
+python3 ops/host/shared-memory/scripts/publish.py
 ```
 
 The store topic may already exist; fix the named cause and run the promotion again. It will skip

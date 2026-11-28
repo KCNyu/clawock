@@ -714,7 +714,8 @@ def installer_list(name):
 
 def test_the_manifest_is_every_shipped_file():
     shipped = sorted(str(p.relative_to(KIT)) for p in KIT.rglob("*")
-                     if p.is_file() and "__pycache__" not in p.parts and p.parts[len(KIT.parts)] not in ("systemd", "openclaw"))
+                     if p.is_file() and "__pycache__" not in p.parts and p.parts[len(KIT.parts)] not in ("systemd", "openclaw")
+                     and p.name != "publish-manifest.json")
     assert installer_list("FILES") == shipped
     assert installer_list("UNITS") == sorted(p.name for p in (KIT / "systemd").iterdir())
 

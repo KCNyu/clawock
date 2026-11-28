@@ -170,5 +170,5 @@ exposes an answer-bearing note, which is the part a memory change can regress.
 | Read-only assistant supplement | `ops/host/shared-memory/openclaw/index.ts` |
 | Retrieval and benefit evaluations | `ops/host/shared-memory-eval/` |
 | Dreaming review gate | `ops/host/review_dreaming.py`, `ops/host/promote_dreaming.py`, `ops/host/review_dreams.py`, `ops/host/commit_dreaming.sh` |
-| Public projection | `ops/host/shared-memory/scripts/publish.py`, `ops/host/shared-memory/publish-manifest.json` |
+| Public projection | `ops/host/shared-memory/scripts/publish.py`, `memory/.dreams/publish-manifest.json` |
 | Workspace/store separation | `ops/host/shared-memory/wiring.json` |

@@ -57,10 +57,7 @@ def test_the_whole_memory_class_is_out_of_the_repository():
         "memory/2099-01-01-some-topic.md",       # one-off named note
         "memory/feedback_something.md",          # shared-memory-shaped topic file
     ]
-    # Not memory prose: the two root files are openclaw's own runtime state
-    # (#1074), and the brief/plan are repository data the site renders.
-    keep = ["MEMORY.md", "DREAMS.md",
-            "memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"]
+    keep = ["memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"]
     out = subprocess.run(["git", "-C", str(ROOT), "check-ignore", *probes, *keep],
                          capture_output=True, text=True)
     ignored = set(out.stdout.split())
@@ -71,15 +68,7 @@ def test_the_whole_memory_class_is_out_of_the_repository():
         f"the brief/plan surfaces must stay trackable: {sorted(set(keep) & ignored)}")
 
 
-def test_no_coding_agent_prose_is_tracked_but_the_runtime_index_is():
-    """Both halves, because each one alone was shipped wrong once.
-
-    #1062 asserted only the first half by listing filenames, and the file that
-    was not on the list went into a public repository. #1072 then over-applied
-    the class to `MEMORY.md`/`DREAMS.md`, which are not coding-agent prose at
-    all — so the second half is asserted too, and a future sweep cannot quietly
-    take them out again.
-    """
+def test_runtime_memory_and_coding_notes_stay_out_of_the_public_index():
     tracked = set(_git(ROOT, "ls-files").stdout.split())
     offenders = [name for name in sorted(tracked)
                  if name.startswith("memory/") and name.count("/") == 1
@@ -87,9 +76,10 @@ def test_no_coding_agent_prose_is_tracked_but_the_runtime_index_is():
     assert offenders == [], (
         f"coding-agent prose is in the repository: {offenders}")
 
-    missing = [name for name in ("MEMORY.md", "DREAMS.md") if name not in tracked]
-    assert missing == [], (
-        f"openclaw's own memory left the repository again (#1074): {missing}")
+    local_only = {"MEMORY.md", "DREAMS.md", "ops/host/shared-memory/publish-manifest.json"}
+    assert not local_only & tracked
+    ignored = _git(ROOT, "check-ignore", *sorted(local_only)).stdout.splitlines()
+    assert set(ignored) == local_only
 
 
 def test_the_pre_commit_hook_refuses_staged_memory(tmp_path):
@@ -129,15 +119,10 @@ def test_the_pre_commit_hook_refuses_staged_memory(tmp_path):
     done = commit()
     assert done.returncode != 0, "the hook let the coding-agent prose through"
     assert "2099-01-01-note.md" in done.stderr
-    assert "MEMORY.md" not in done.stderr, (
-        "MEMORY.md is openclaw's runtime state (#1074); blocking it would stop "
-        "commit_dreaming.sh and leave the live worktree permanently dirty")
-    assert "pre-open" not in done.stderr, (
-        "the published brief is not memory; blocking it would break the daily "
-        "postflight commit")
+    assert "MEMORY.md" in done.stderr
+    assert "pre-open" not in done.stderr
 
-    # Drop only the prose: what remains is exactly what the hook must let by.
-    _git(repo, "rm", "--cached", "-q", "-f", "memory/2099-01-01-note.md")
+    _git(repo, "rm", "--cached", "-q", "-f", "MEMORY.md", "memory/2099-01-01-note.md")
     done = commit()
     assert done.returncode == 0, (
         f"the hook blocked a legitimate commit: {done.stderr}")
