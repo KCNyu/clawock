@@ -28,6 +28,7 @@ FILES=(
   wiring.json
   references/maintenance.md
   publish-manifest.json
+  scripts/candidate_policy.py
   scripts/recall.py
   scripts/intake.py
   scripts/llm_json.py
