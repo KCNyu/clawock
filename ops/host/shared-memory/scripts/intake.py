@@ -451,6 +451,8 @@ def validate_decision(decision, topics: list[dict]) -> dict:
         return {"store": False, "reason": "already covered", "existing_topic": covered}
     # A single capture can propose public only for an explicit user rule, with high
     # confidence; the caller still caps and projects it.
+    if not 0 <= confidence <= 1 or isinstance(decision.get("confidence"), bool):
+        raise IntakeError("decision.confidence must be between zero and one")
     if publish == "public" and (kind not in ("preference", "rule") or confidence < 0.8):
         publish = "private"
     return {"store": True, "kind": kind, "summary": summary, "conclusion": conclusion,
@@ -606,6 +608,10 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
                 ("slug", "summary", "conclusion", "scope", "salience", "publish")}}
     written = write_topic(store, repo, decision)
     entry = {**base, "action": "written", **written, "summary": decision["summary"],
+             "source_kind": "distillation",
+             "candidate_sha256": digest(decision["conclusion"]),
+             "response_sha256": digest(text),
+             "reviewer": "fixture" if llm_response is not None else f"llm:{llm_json.model()}",
              "conclusion": decision["conclusion"], "scope": decision["scope"],
              "salience": decision["salience"], "confidence": decision["confidence"],
              "reason": decision["reason"], "user_words_sha256": item["prompt_sha256"]}
@@ -641,13 +647,14 @@ def run_queue(args) -> dict:
                 result = process(item, dry_run=args.dry_run, llm_response=args.llm_response,
                                  repo=args.repo.resolve(), store=args.store.resolve())
             except (IntakeError, llm_json.LLMError, OSError, ValueError) as exc:
-                item["attempts"] = int(item.get("attempts", 0)) + 1
-                item["last_error"] = str(exc)[:400]
-                if item["attempts"] >= MAX_ATTEMPTS:
-                    atomic_write(state_dir() / "failed" / path.name, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
-                    path.unlink(missing_ok=True)
-                else:
-                    atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
+                if not args.dry_run:
+                    item["attempts"] = int(item.get("attempts", 0)) + 1
+                    item["last_error"] = str(exc)[:400]
+                    if item["attempts"] >= MAX_ATTEMPTS:
+                        atomic_write(state_dir() / "failed" / path.name, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
+                        path.unlink(missing_ok=True)
+                    else:
+                        atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
                 summary["failed"] += 1
                 summary["results"].append({"task_id": item.get("task_id"), "action": "failed",
                                            "error": str(exc)[:300]})

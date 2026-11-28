@@ -1,5 +1,6 @@
 """Dispatch/task intake: raw words are queued privately, a model distils them, and
 only a screened one-line conclusion reaches the store."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -204,6 +205,10 @@ def test_new_rule_is_written_without_the_raw_quote(tmp_path):
     assert "安装器清单和 --check 要一起改" not in topic
     assert "publish: private" in topic and "scope: engineering" in topic
     assert "salience: high" in topic and "status: verified" in topic
+    [entry] = json.loads(result.stdout)["results"]
+    assert entry["source_kind"] == "distillation" and entry["reviewer"] == "fixture"
+    assert entry["candidate_sha256"] == hashlib.sha256(entry["conclusion"].encode()).hexdigest()
+    assert entry["response_sha256"] == hashlib.sha256(reply.read_bytes()).hexdigest()
 
 
 @pytest.mark.parametrize(('conclusion', 'reason'), [
@@ -225,7 +230,13 @@ def test_unsafe_conclusions_remain_outside_the_store(tmp_path, conclusion, reaso
         "slug": "feedback-rklx", "scope": "investment", "salience": "high",
         "publish": "private", "tags": [], "confidence": 0.9, "reason": "x",
         "existing_topic": None}))
-    result = run(env, tmp_path, store, repo, "run", "--limit", "1", "--llm-response", str(reply))
+    args = ("run", "--limit", "1", "--llm-response", str(reply))
+    job = tmp_path / "state/intake/queue/verify-issues-4-dispatch.json"
+    before = job.read_bytes()
+    dry_run = run(env, tmp_path, store, repo, *args, "--dry-run")
+    assert json.loads(dry_run.stdout)["failed"] == 1
+    assert job.read_bytes() == before
+    result = run(env, tmp_path, store, repo, *args)
     assert result.returncode == 0, result.stderr
     summary = json.loads(result.stdout)
     assert summary["failed"] == 1 and summary["written"] == 0
