@@ -3,8 +3,8 @@
   "generated_by": "ops/host/shared-memory/scripts/publish.py",
   "header_lines": 4,
   "header_sha256": "6d0fa618b0c6f7a259a6ef641e6be293ca4cb5a0da218cdfcf915c3ddc48a778",
-  "content_sha256": "27f5a13953acabaf1a1727ca2fa2f10b7117ca5ded9f41995723b72e4f398297",
-  "bytes": 18378,
+  "content_sha256": "a91e43800c372eaeff6a39d3790fc07023a906ef64612291031b7576bb9ccdf5",
+  "bytes": 18708,
   "sections": [
     {
       "slug": "feedback-investment-preferences",
@@ -248,6 +248,15 @@
       "heading": "# 市场简报仅呈现实际取得的字段，缺失数据须明确注明未取到。",
       "lines": 5,
       "sha256": "df0353881bb0b5019b00b38bf2d762be546b1fc26860b5371b41d626210f90c0"
+    },
+    {
+      "slug": "feedback-architecture-governance-machine-enforced",
+      "order": 28,
+      "publish": "public",
+      "separator": true,
+      "heading": "# 代码库治理应收敛到单一事实源，并用机器检查固化规范",
+      "lines": 5,
+      "sha256": "93582aa971af6a74ae51818a9423e6a7d66ed8ffae76f107e0d3df5ed8482bcb"
     }
   ]
 }
