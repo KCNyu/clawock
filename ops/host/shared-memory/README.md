@@ -48,12 +48,11 @@ beyond the scoped view, and there is no vector store: recall is "open the one re
 | Started in | Who | Memory |
 |---|---|---|
 | the home directory (`contexts.coding`) | the four coding agents, interactive or dispatched | this shared store |
-| an OpenClaw workspace (`contexts.openclaw`) | the OpenClaw assistant | the workspace's own `MEMORY.md`, which OpenClaw's dreaming may publish |
+| an OpenClaw workspace (`contexts.openclaw`) | the OpenClaw assistant | a local `MEMORY.md` view generated from eligible store topics |
 
-The two are never merged. Claude Code's auto-memory is project-scoped, so a Claude session in
-the workspace already resolves to a different directory; the SessionStart hook never injects
-the shared index under `no_inject_under`, and `doctor` fails if the store sits inside the
-workspace or anything there links into it. 
+Claude Code's auto-memory is project-scoped. A session in an OpenClaw workspace resolves to its
+own directory. The SessionStart hook skips the shared index under `no_inject_under` and
+`doctor` checks that the shared store is outside the workspace, with no links into it.
 
 ## Install
 
@@ -172,7 +171,7 @@ is the private recall counter below):
 - any read error returns no results instead of failing the search;
 - OpenClaw's short-term recall (the source of dreaming's promotions into `MEMORY.md`)
   records only its own memory index hits, not supplement results, so search results are not
-  promoted into the assistant's public memory.
+  promoted into the assistant's local memory view.
 - What the plugin cannot stop: dreaming also reads the assistant's own chat transcripts, so a
   note the assistant *repeats* in a direct chat can reach `DREAMS.md` / `MEMORY.md`. The
   assistant is told to answer with conclusions, not quotes, and `memctl doctor` warns

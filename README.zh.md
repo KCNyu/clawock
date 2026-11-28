@@ -241,7 +241,7 @@ clawock strategy-lab verify          # 拿台账对照实验室的边界
 
 **四个 coding agent，一份记忆，每次改动都有历史**
 
-<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,保留自己那份公开的记忆;Claude Code、Codex、dsh 和 OpenCode 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件;助手只能在私聊里只读地搜索这些笔记,群聊和定时任务里不行;安装包提供的是工具,不包含任何人的笔记"></p>
+<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,读取本机生成的记忆视图;Claude Code、Codex、dsh 和 OpenCode 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件;已配置的助手会话可用只读工具搜索记忆库;安装包提供的是工具,不包含任何人的笔记"></p>
 
 下午让 Claude Code 记下的规则，半夜队列启动的 Codex 任务也知道，中间没有任何复制：每个 agent 的指令文件都链接到同一份共享文件，每个任务都从同一个家目录启动。`ops/host/install_shared_memory.sh` 安装 skill、`memory.py` 和 `memctl`；每次写入都是一次写明 agent 和任务的提交。还剩两点限制：只有 Claude Code 启动时会载入索引，另外三个在任务需要时才搜索；Codex 自带的记忆功能保持关闭。你得到的是机制，不是任何人的笔记：新安装从空的记忆库开始。[共享记忆怎么运转](ops/host/shared-memory/README.md)。
 

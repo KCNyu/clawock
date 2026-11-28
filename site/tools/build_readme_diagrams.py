@@ -3037,12 +3037,12 @@ TOPICS = (('feedback-', 'what the user asked for'), ('lessons-', 'what several i
 
 def shared_memory():
     """site/assets/shared-memory.svg — four coding agents, one memory; the assistant only reads it."""
-    d = D('Four coding agents, one memory; the assistant reads it and never writes',
+    d = D('One memory store for coding agents and the assistant',
           'The shared-memory tools in ops/host/shared-memory, in four numbered parts. One: where work '
           'starts decides which memory it uses. Sessions you open and tasks the agent-dispatch queue '
           'starts, interactive or headless, start in the home folder and use the shared memory; the '
-          'OpenClaw assistant starts in its own workspace and keeps its own memory, which is '
-          'published on purpose. Two: Claude Code, Codex, dsh and OpenCode each read their own '
+          'OpenClaw assistant starts in its own workspace and uses a locally generated memory '
+          'view. Two: Claude Code, Codex, dsh and OpenCode each read their own '
           'instruction file, CLAUDE.md or AGENTS.md, and every one of those files is a link to the same '
           'shared instructions; Claude Code loads the memory index when it starts, the other three '
           'search it when a task needs it. Three: there is one copy on disk, the shared instructions '
@@ -3050,10 +3050,10 @@ def shared_memory():
           'write becomes a commit in a history kept outside the notes, with the agent that made it. '
           'Four: what keeps it honest: every change is in the history and can be restored; a daily '
           'self-check proves each agent still finds the files from each place work starts, headless '
-          'dispatch included; the assistant can search the notes read-only in direct chats, never in '
-          'groups or scheduled runs; and the package ships the tools, never anyone’s notes.')
+          'dispatch included; configured assistant sessions can search the store with read-only '
+          'tools. The package ships the tools and starts with an empty store.')
     y = d.header('OPS/HOST/SHARED-MEMORY · SHARED AGENT MEMORY',
-                 ['Four agents, one memory. Nothing is synced.'],
+                 ['Four coding agents share one memory store.'],
                  ['Links to one copy, a history of every change, a daily check. You get the tools, not the notes.'],
                  [('where work starts', 'blue'), ('the agents', 'slate'), ('the one copy', 'violet'),
                   ('checked', 'green'), ('kept apart', 'warm')])
@@ -3069,7 +3069,7 @@ def shared_memory():
           ['Opened by you or started by the queue,', 'interactive or headless: the shared memory.'], 'start note')
     top = _panel(d, ax2, y, aw2, ah, 'warm', 'lock', 'The OpenClaw assistant', 'ITS OWN WORKSPACE')
     _said(d, ax2 + 20, top + 4, aw2 - 40,
-          ['Keeps its own MEMORY.md, published on purpose.', 'Never gets this index; reads the notes only (part 04).'],
+          ['Reads its locally generated MEMORY.md.', 'Opens store topics on demand (part 04).'],
           'workspace note')
 
     # --- 02: four agents, four entry files, one target --------------------------------
@@ -3132,7 +3132,7 @@ def shared_memory():
     gx, gw = columns(2, gap=12, x0=M + 16, w=full - 32)
     keeps = (('Every change has an author', 'Recorded in a history; memctl restore undoes it.', 'green'),
              ('Checked daily, headless included', 'Each agent finds the files from each start folder.', 'green'),
-             ('The assistant only reads', 'Direct chats only; no groups, no scheduled runs.', 'warm'),
+             ('The assistant only reads', 'Read-only search for configured sessions.', 'warm'),
              ('You get the tools, not the notes', 'A fresh install starts with an empty store.', 'green'))
     for i, (head, body, role) in enumerate(keeps):
         x, ty = gx[i % 2], top - 12 + (i // 2) * 66
