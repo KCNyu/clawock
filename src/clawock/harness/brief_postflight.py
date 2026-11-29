@@ -1050,7 +1050,8 @@ from .brief_card import brief_url, build_brief_card  # noqa: E402
 from . import risk_notices  # noqa: E402
 from .run_usage import footer as run_usage_footer  # noqa: E402
 from ._watchdog_common import (  # noqa: E402
-    resolve_wechat_target, send_wechat, cosend_telegram, already_delivered,
+    resolve_wechat_target, send_postflight_wechat as send_wechat,
+    cosend_telegram, already_delivered,
     delivered_channels, slot_shipped,
     claim_send, log, send_per_policy, send_under_claim,
     brief_delivered_channels, brief_delivery_lock,

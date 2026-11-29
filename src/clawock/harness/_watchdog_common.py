@@ -29,6 +29,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from clawock.automation import delivery_receipts
+from clawock.providers.notifications import Notifier, Recipient
 from clawock.scheduling import HKT, effective_schedule, host_trigger, load_contract, parse_cron_slots
 from clawock.workspace import workspace_root
 
@@ -315,20 +316,38 @@ def send_wechat(channel, to, account, message, dry_run):
     migrating the watchdogs' mirror-on-suspicion logic onto it is a separate
     change with live delivery consequences.
     """
+    return _send_wechat(channel, to, account, message, dry_run)
+
+
+def send_postflight_wechat(channel, to, account, message, dry_run):
+    return _send_wechat(channel, to, account, message, dry_run,
+                        notifier=Notifier(tag='postflight-wechat', log=log))
+
+
+def _send_wechat(channel, to, account, message, dry_run, *, notifier=None, event_id=None):
     from clawock.providers import wechat_allowance
     # Every WeChat push goes through here (brief / report / intraday postflight),
     # which makes this the one place that can count Tencent's per-inbound
     # allowance and, on the last few that can still land, ask kcn to renew it.
     ledger = wechat_sends_ledger()
-    try:
-        message, _remaining = wechat_allowance.annotate(to, message, ledger=ledger)
-    except Exception:  # noqa: BLE001 — a counting failure must never cost the send
-        pass
-    result = _delivery(account).send(channel, str(to), message, dry_run=dry_run)
-    ok = result.status != 'failed'
-    if not dry_run:
-        wechat_allowance.record(to, message, ok, ledger=ledger)
-    return ok, result.detail
+    def prepare(body):
+        try:
+            return wechat_allowance.annotate(to, body, ledger=ledger)[0]
+        except Exception:  # noqa: BLE001 — a counting failure must never cost the send
+            return body
+
+    def record(body, result):
+        if not dry_run:
+            wechat_allowance.record(to, body, result.status != 'failed', ledger=ledger)
+
+    if notifier and not dry_run:
+        result = notifier.send(Recipient(channel, str(to), account), message, dry_run=dry_run,
+                               event_id=event_id, prepare=prepare, on_result=record)
+    else:
+        message = prepare(message)
+        result = _delivery(account).send(channel, str(to), message, dry_run=dry_run)
+        record(message, result)
+    return result.status != 'failed', result.detail
 
 
 def wechat_sends_ledger():
@@ -342,11 +361,18 @@ def send_telegram(target, message, dry_run):
     Telegram is the cold-session-proof backup channel: unlike WeChat it has no
     idle-session silent-drop (the #81096/#81316 wontfix), so when the intraday
     watchdog judges a WeChat push probably dropped it mirrors here instead."""
-    result = telegram_result(target, message, dry_run)
+    result = _telegram_result(target, message, dry_run)
     return result.status != 'failed', result.detail
 
 
-def telegram_result(target, message, dry_run):
+def telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
+    """Send a postflight co-send through the shared notification transport."""
+    return _telegram_result(target, message, dry_run,
+                            notifier=notifier or Notifier(tag='telegram-cosend', log=log),
+                            event_id=event_id)
+
+
+def _telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
     """The full four-state result of a Telegram send, for callers that log it.
 
     `send_telegram` collapses this to a boolean because every existing caller
@@ -356,6 +382,9 @@ def telegram_result(target, message, dry_run):
     "did this slot actually go out" afterwards — which is the question the
     2026-09-08 10:34 slot could not be asked.
     """
+    if notifier:
+        return notifier.send(Recipient('telegram', str(target or '')), message,
+                             event_id=event_id, dry_run=dry_run)
     if not target:
         from clawock.providers.delivery import DeliveryResult
         return DeliveryResult(
@@ -999,7 +1028,7 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
     """
     from clawock.automation.delivery_receipts import CHANNELS
     policy = CHANNELS[kind]
-    wechat = wechat or send_wechat
+    wechat = wechat or send_postflight_wechat
     telegram = telegram or cosend_telegram
     resolve = resolve or resolve_wechat_target
     wechat_ok, wechat_out, telegram_ok = False, 'wechat is not in the delivery policy', False
@@ -1023,7 +1052,7 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
     return wechat_ok, wechat_out, telegram_ok
 
 
-def cosend_telegram(message, tag, dry_run=False):
+def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None):
     """Unconditional Telegram co-send for high-value cron reports (brief / staged
     report / intraday). Called from each postflight RIGHT AFTER the WeChat send.
 
@@ -1034,10 +1063,13 @@ def cosend_telegram(message, tag, dry_run=False):
     ALWAYS also push the same body to Telegram (the cold-proof channel, @clawock_bot).
     A duplicate when WeChat did land is far cheaper than a silent miss. Best-effort:
     never raises; logs the outcome to watchdog.jsonl. Returns (ok, tail_of_output)."""
-    status = 'failed'
+    status, message_id = 'failed', None
     try:
-        result = telegram_result(telegram_target(), message, dry_run)
+        notifier = notifier or Notifier(tag=tag, log=log)
+        result = telegram_result(telegram_target(), message, dry_run,
+                                 notifier=notifier, event_id=event_id)
         ok, out, status = result.status != 'failed', result.detail, result.status
+        message_id = result.receipt
     except Exception as e:
         ok, out = False, str(e)[:300]
     entry = {'tag': tag, 'action': 'telegram-cosend', 'sent_ok': bool(ok),
@@ -1046,6 +1078,7 @@ def cosend_telegram(message, tag, dry_run=False):
              # waiting for the gateway is `unknown` and reads as True there.
              # Write the status down so the two are separable in the log.
              'status': status,
+             'message_id': message_id,
              'dry_run': bool(dry_run)}
     if not ok:
         # The failure tail used to be returned to a caller that dropped it, so a
@@ -1057,6 +1090,17 @@ def cosend_telegram(message, tag, dry_run=False):
         entry['detail'] = (out or 'no output from the transport')[-300:]
     log(entry)
     return ok, out
+
+
+def send_mirror_notice(channel, message, *, event_id, state):
+    notifier = Notifier(tag='private-memory-mirror', log=log, state=state)
+    if channel == 'wechat':
+        ok, _ = _send_wechat(*resolve_wechat_target(), message, False,
+                             notifier=notifier, event_id=event_id)
+    else:
+        ok, _ = cosend_telegram(message, 'private-memory-mirror',
+                                notifier=notifier, event_id=event_id)
+    return ok
 
 
 def delivered_channels(marker_path, within_ms=None, slot=None):
@@ -1263,7 +1307,7 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
         log({'tag': tag, 'action': 'wechat-backstop-skip',
              'reason': 'WeChat failed but there is no body to re-send'})
         return None
-    wechat = wechat or send_wechat
+    wechat = wechat or send_postflight_wechat
     telegram = telegram or send_telegram
     resolve = resolve or resolve_wechat_target
     flag_path = Path(flag_path)

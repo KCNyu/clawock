@@ -24,7 +24,7 @@ def _capture(monkeypatch):
 def test_a_failed_cosend_records_the_transports_reason(monkeypatch):
     written = _capture(monkeypatch)
     monkeypatch.setattr(common, 'telegram_result',
-                        lambda *a: _result('failed', 'EPIPE: broken pipe'))
+                        lambda *a, **kw: _result('failed', 'EPIPE: broken pipe'))
 
     ok, _ = common.cosend_telegram('body', 'brief')
 
@@ -38,7 +38,7 @@ def test_a_silent_failure_says_so_rather_than_leaving_the_field_out(monkeypatch)
     different failure from "the transport explained itself"."""
     written = _capture(monkeypatch)
     monkeypatch.setattr(common, 'telegram_result',
-                        lambda *a: _result('failed', ''))
+                        lambda *a, **kw: _result('failed', ''))
 
     common.cosend_telegram('body', 'hk-open')
 
@@ -48,7 +48,7 @@ def test_a_silent_failure_says_so_rather_than_leaving_the_field_out(monkeypatch)
 def test_a_raising_transport_is_recorded_as_the_exception(monkeypatch):
     written = _capture(monkeypatch)
 
-    def boom(target, message, dry_run):
+    def boom(target, message, dry_run, **kwargs):
         raise RuntimeError('gateway refused the connection')
 
     monkeypatch.setattr(common, 'telegram_result', boom)
@@ -64,7 +64,7 @@ def test_a_successful_cosend_stays_a_one_line_record(monkeypatch):
     send that worked is noise that makes the failures harder to spot."""
     written = _capture(monkeypatch)
     monkeypatch.setattr(common, 'telegram_result',
-                        lambda *a: _result('confirmed', 'messageId 1164'))
+                        lambda *a, **kw: _result('confirmed', 'messageId 1164'))
 
     ok, _ = common.cosend_telegram('body', 'brief')
 
@@ -86,7 +86,7 @@ def test_a_cosend_that_only_stopped_waiting_is_not_recorded_as_delivered(monkeyp
     written = _capture(monkeypatch)
     monkeypatch.setattr(
         common, 'telegram_result',
-        lambda *a: _result('unknown', 'gateway timeout after 10000ms'))
+        lambda *a, **kw: _result('unknown', 'gateway timeout after 10000ms'))
 
     ok, _ = common.cosend_telegram('body', 'intraday-hk')
 

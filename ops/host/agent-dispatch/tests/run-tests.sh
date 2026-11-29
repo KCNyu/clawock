@@ -8,6 +8,10 @@ set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd)
 R=${AGENT_DISPATCH_RUNNER:-/root/tools/agent-dispatch/run-agent.sh}  # a staged copy can be tested before install
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/agent-dispatch-tests.XXXXXX")
+export CLAWOCK_OPENCLAW_BIN="$T/bin/openclaw"
+export CLAWOCK_OPENCLAW_HOME="$WORK/openclaw"
+mkdir -p "$CLAWOCK_OPENCLAW_HOME"
+printf '%s\n' '{"gateway":{"mode":"remote"}}' >"$CLAWOCK_OPENCLAW_HOME/openclaw.json"
 export FAKE_DIR=$WORK/state AGENT_DISPATCH_LOCKDIR=$WORK/locks AGENT_DISPATCH_PATH_PREFIX=$T/bin
 export AGENT_DISPATCH_NOTIFY_CONF=$WORK/notify.env CODEX_HOME=$WORK/codex CLAUDE_CONFIG_DIR=$WORK/claude
 export MIN_RUN_SEC=30 RETRY_WAIT=20 AGENT_DISPATCH_POLL_SEC=1 AGENT_DISPATCH_QUOTA_CMD=$T/bin/fake-quota

@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - 'ops/host/agent-dispatch/**'
+      - 'src/clawock/providers/**'
       - 'ops/host/task_queue_ops.py'
       - 'ops/host/model_prices.json'
       - 'ops/host/install_agent_dispatch.sh'
@@ -23,6 +24,7 @@ on:
     branches: [master]
     paths:
       - 'ops/host/agent-dispatch/**'
+      - 'src/clawock/providers/**'
       - 'ops/host/task_queue_ops.py'
       - 'ops/host/model_prices.json'
       - 'ops/host/install_agent_dispatch.sh'
@@ -106,4 +108,5 @@ jobs:
           GROUP: ${{ matrix.group }}
         run: |
           sudo env "PATH=$PATH" PATROL_SCRIPT="$PWD/ops/host/patrol.sh" DISPATCH_TEST_CASES="$GROUP" \
+            AGENT_DISPATCH_NOTIFY_SRC="$PWD/src" \
             bash /root/tools/agent-dispatch/tests/run-tests.sh

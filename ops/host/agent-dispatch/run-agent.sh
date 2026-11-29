@@ -464,40 +464,9 @@ redact() {
           s/(^|[^A-Za-z0-9])(sk|ghp|gho|github_pat|xox[bp])[-_][A-Za-z0-9_-]{12,}/\1<redacted>/g'
 }
 
-# One channel, one try. The label lands in the log, so a run that only reached half its
-# channels can be read back afterwards instead of looking like a plain success.
-notify_one() {  # <label> <channel> <target> <message> <timeout>
-  local label=$1 channel=$2 target=$3 msg=$4 tmo=$5
-  if [ -z "$channel" ] || [ -z "$target" ]; then
-    echo "notify: $label target not configured"
-    return 1
-  fi
-  local err rc=0
-  err=$(timeout "$tmo" openclaw message send --channel "$channel" --target "$target" -m "$msg" 2>&1 >/dev/null) || rc=$?
-  if [ "$rc" -eq 0 ]; then
-    echo "notify: sent ($label)"
-  else
-    # Why it failed, one bounded line in run.log (no new file): the stderr used to be dropped,
-    # so the 22 tasks with a failed leg up to 2026-10-16 left nothing to diagnose them by.
-    [ "$rc" -eq 124 ] && err="timed out after ${tmo}s"
-    err=$(printf '%s\n' "$err" | grep -v '^[[:space:]]*$' | tail -n 1 | redact | clip head 200)
-    echo "notify: send failed ($label): rc=$rc${err:+ $err}"
-    return 1
-  fi
-}
-
-# NOTIFY is a channel list (kcn 2026-09-26): `weixin`, `telegram`, `weixin,telegram` for user
-# tasks (dual send is the default) or `none` for patrol rounds. Telegram is the leg that
-# survives: WeChat's per-conversation context_token drops silently on a cold session, so a
-# task that only told WeChat could finish without kcn ever hearing about it. Always returns 0
-# — a notification failure must never change a task's terminal state.
-# The list is split on commas without globbing, trimmed, lower-cased and de-duplicated; `none`
-# and empty items are skipped. The legs are sent in parallel, each with the full timeout: sent
-# one after the other, two slow legs overran on_signal's budget (20s stop + 18s quota + 2x30s
-# > the 80s kill-after), so a cancel could be KILLed before its end line (review 2026-09-26).
-# The outcome lands in result.env (NOTIFIED / NOTIFY_FAILED / NOTIFY_AT).
-notify() {  # <message> [send timeout in seconds, default 60]
-  local raw ch seen=" " legs=() pids=() i ok="" bad=""
+# Preserve the selected channels and task receipt independently of delivery.
+notify() {  # <message> <event> <priority> [per-send timeout override]
+  local raw ch seen=" " legs=()
   IFS=, read -r -a raw <<<"${NOTIFY:-}"
   for ch in ${raw[@]+"${raw[@]}"}; do
     ch=${ch//[[:space:]]/}; ch=${ch,,}
@@ -513,19 +482,20 @@ notify() {  # <message> [send timeout in seconds, default 60]
   fi
   # shellcheck disable=SC1090
   . "$NOTIFY_CONF"
-  local msg; msg=$(printf '%s' "$1" | redact | clip head 900)
-  for ch in "${legs[@]}"; do
-    case "$ch" in
-      weixin)   notify_one weixin "${NOTIFY_CHANNEL:-}" "${NOTIFY_TARGET:-}" "$msg" "${2:-60}" & ;;
-      telegram) notify_one telegram "${TELEGRAM_CHANNEL:-telegram}" "${TELEGRAM_TARGET:-}" "$msg" "${2:-60}" & ;;
-      *) echo "notify: unknown channel '$ch'"; ( exit 1 ) & ;;
-    esac
-    pids+=($!)
-  done
-  for i in "${!legs[@]}"; do
-    if wait "${pids[$i]}"; then ok="$ok,${legs[$i]}"; else bad="$bad,${legs[$i]}"; fi
-  done
-  NOTIFIED=${ok#,} NOTIFY_FAILED=${bad#,}
+  local msg channels outcome timeout_args=()
+  msg=$(printf '%s' "$1" | redact | clip head 900)
+  channels=$(IFS=,; echo "${legs[*]}")
+  [ -z "${4:-}" ] || timeout_args=(--timeout "$4")
+  if outcome=$(printf '%s' "$msg" | env \
+      PYTHONPATH="${AGENT_DISPATCH_NOTIFY_SRC:-/root/.openclaw/workspace/src}" \
+      NOTIFY_CHANNEL="${NOTIFY_CHANNEL:-}" NOTIFY_TARGET="${NOTIFY_TARGET:-}" \
+      TELEGRAM_CHANNEL="${TELEGRAM_CHANNEL:-telegram}" TELEGRAM_TARGET="${TELEGRAM_TARGET:-}" \
+      python3 -m clawock.providers.notifications --state "$DIR" --event "$ID:$2" \
+      --priority "$3" --channels="$channels" "${timeout_args[@]}"); then
+    IFS='|' read -r NOTIFIED NOTIFY_FAILED <<<"$outcome"
+  else
+    NOTIFY_FAILED=$channels
+  fi
   write_result
   return 0
 }
@@ -551,7 +521,7 @@ wake_origin() {  # <event: end|quota> <notice>
 # Remaining subscription quota (claude/codex) or DeepSeek money balance (dsh) as "\n额度：…",
 # read the same way as the dsh balance chip (quota.mjs); empty for opencode, which has no
 # account. Also logged as a `quota |` line. Bounded below the on_signal budget: 20s attempt
-# stop + 18s here + 30s notify < 80s kill-after.
+# The stop handler uses the bounded urgent notification policy.
 quota_line() {
   case "$AGENT" in claude|codex|dsh) ;; *) return 0 ;; esac
   local line; line=$(timeout 18 $QUOTA_CMD "$AGENT" 2>/dev/null | head -1)
@@ -665,7 +635,7 @@ id：$ID
   # wake_origin gives the session its turn. ATTENTION is still recorded in result.env for the
   # task chip; it just no longer decides whether we speak.
   if [ "$NOTIFY" = none ]; then NOTICE=none; write_result; else NOTICE=attempted; fi
-  notify "$notice" "${FINISH_NOTIFY_TIMEOUT:-60}"
+  notify "$notice" end "${FINISH_NOTIFY_PRIORITY:-normal}" "${FINISH_NOTIFY_TIMEOUT:-}"
   # Not for a cancel: somebody stopped the task on purpose, and on_signal's 80s is already spent
   # on the attempt stop, the quota line and the legs.
   [ "$STATE" = cancelled ] || wake_origin end "$notice"
@@ -700,7 +670,7 @@ on_signal() {
     STATE=timeout STOP_REASON=deadline
   fi
   RC=143
-  FINISH_NOTIFY_TIMEOUT=30 FINISH_USAGE_TIMEOUT=8
+  FINISH_NOTIFY_PRIORITY=urgent FINISH_USAGE_TIMEOUT=8
   finish
   exit 143
 }
@@ -1623,7 +1593,7 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
     QUOTA_NOTICE="⏳ 委派任务 $NAME（$AGENT）额度用尽，$(date -d "@$wake" '+%m-%d %H:%M') 自动在同一会话续跑（第 $QUOTA_RESUMES_USED/$QUOTA_RESUMES 次，会重放历史上下文，缓存读取也有成本）。任务没卡住，不用取消。$(quota_line)
 id：$ID
 日志：$DIR/run.log"
-    notify "$QUOTA_NOTICE" 60
+    notify "$QUOTA_NOTICE" "quota:$QUOTA_RESUMES_USED" normal
     wake_origin quota "$QUOTA_NOTICE"
     # The wait releases the agent lock (kcn 2026-09-26: a claude task asleep on its 5h reset held
     # claude.lock for 4 hours while three others queued). The session lock stays, so nothing else

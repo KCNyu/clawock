@@ -486,11 +486,12 @@ HOST_OWNED_SHELL = {
            "the versioned source of the existing host-local supervisor, "
            "not part of the portable package"),
     "ops/host/agent-dispatch/tests/run-tests.sh": (
-        23, "the runner's fault-injection suite reads what its fake `openclaw` "
+        26, "the runner's fault-injection suite reads what its fake `openclaw` "
             "CLI recorded ($FAKE_DIR/openclaw.messages, .sends, .sleep, .fail); "
             "those are fixture files in a temp dir, not the runtime's paths; the "
             "attention-gate cases add one `send_count` helper for the same files; "
-            "the ask group reads the messages file through one variable"),
+            "the ask group reads the messages file through one variable, and "
+            "the notification suite configures an isolated fake gateway"),
     "ops/host/agent-dispatch/tests/bin/openclaw": (
         4, "the fake `openclaw` CLI the notification leg is tested against: it "
            "writes the same $FAKE_DIR/openclaw.* fixture files and nothing else"),
@@ -513,8 +514,8 @@ HOST_OWNED_SHELL = {
         2, "host quota reader: resolves the same dsh credentials seam the runner "
            "exports, so the notice can print the provider balances"),
     "ops/host/agent-dispatch/run-agent.sh": (
-        1, "host runner: reads the dsh credentials seam to export the provider "
-           "keys the CLI needs; the fallback path is the documented launcher input"),
+        2, "host runner: reads the dsh credentials seam to export the provider "
+           "keys the CLI needs, and loads notifications from the live source tree"),
     "ops/host/install_dsh_plugin.sh": (
         3, "host installer: owns the two dsh profile directories the plugin is "
            "copied into, which is the installer's whole subject"),

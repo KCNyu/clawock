@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Mapping
+from urllib.request import ProxyHandler, build_opener
 
 from ._codex_cron_usage import record_timestamp, read_codex_turns
 
@@ -218,6 +219,35 @@ def runtime_env(env: Mapping[str, str] | None = None, *,
         resolved.setdefault("OPENCLAW_HANDSHAKE_TIMEOUT_MS",
                             str(rpc_ceiling_ms(call_timeout)))
     return resolved
+
+
+def gateway_ready(*, timeout: float) -> bool:
+    """Probe the selected gateway without sending a message."""
+    paths = runtime_paths()
+    config_path = Path(os.environ.get("OPENCLAW_CONFIG_PATH") or paths.config_file)
+    try:
+        gateway = json.loads(config_path.read_text()).get("gateway", {})
+    except (OSError, ValueError, AttributeError):
+        gateway = None  # CLI owns remote and non-JSON configuration.
+    if isinstance(gateway, dict) and gateway.get("mode") != "remote":
+        tls = gateway.get("tls") or {}
+        if not tls.get("enabled"):
+            try:
+                port = int(os.environ.get("OPENCLAW_GATEWAY_PORT") or gateway.get("port", 18789))
+                opener = build_opener(ProxyHandler({}))
+                with opener.open(f"http://127.0.0.1:{port}/readyz",
+                                 timeout=min(2, timeout)) as response:
+                    return json.load(response).get("ready") is True
+            except (OSError, ValueError, AttributeError):
+                return False
+    try:
+        result = subprocess.run(
+            [paths.binary, "gateway", "health", "--json", "--timeout", str(int(timeout * 1000))],
+            capture_output=True, text=True, timeout=timeout, env=runtime_env(),
+        )
+        return result.returncode == 0 and json.loads(result.stdout).get("ok") is True
+    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+        return False
 
 
 def runtime_paths(environ: Mapping[str, str] | None = None) -> OpenClawPaths:
