@@ -15,6 +15,12 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "shared-memory" / "scripts"))
+from candidate_policy import reasons  # noqa: E402
+import candidate_pool  # noqa: E402
+from publish import MANIFEST_REL  # noqa: E402
 
 SECTION = re.compile(r'^## Promoted From Short-Term Memory \(\d{4}-\d{2}-\d{2}\)\s*$', re.M)
 MARKER = re.compile(r'<!-- openclaw-memory-promotion:(memory:([^\n<>]+?):(\d+):(\d+)) -->')
@@ -33,23 +39,11 @@ def clean_rejected_receipts(text):
         if cleaned != part:
             parts[i] = cleaned if cleaned[len(HEADING):].strip() else ''
     return ''.join(parts).rstrip() + '\n' if parts != re.split(r'(?=^## )', text, flags=re.M) else text
-RULES = {
-    'front_matter': r'\b(?:layout|title|description)\s*:',
-    'html': r'</?[A-Za-z][^>]*>',
-    'dated_fact': r'\d{4}-\d{2}-\d{2}|\b\d{1,2}:\d{2}\b|今天|昨天|昨夜|当天|今晚|当日|目标价|收在|收盘价',
-    'price_or_position': r'\d+\.\d+|\d+\s*(?:股|港元|美元)|买入|卖出|加仓|减仓|仓位动作',
-    'internal_metadata': r'/root/|/tmp/|/home/|[A-Z]:\\|\b(?:DONE|BLOCKED|session[_ -]?id|task[_ -]?id|run\s*`?\d+)\b|任务\s*id|模型自报|release-\d|[0-9a-f]{8}-[0-9a-f-]{27,}',
-    'command_like': r'`clawock[ -]',
-}
+
 
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
-
-
-def reasons(text):
-    return [name for name, pattern in RULES.items() if re.search(pattern, text, re.I)]
-
 
 def extract(text, strict=True):
     """Remove only dated promotion sections. Reject unknown structure, don't eat prose.
@@ -93,7 +87,7 @@ def validate_batch(text):
         raise ValueError(json.dumps({'contamination': violations, 'duplicate_sources': duplicates}))
 
 
-def review(memory, candidates='', approvals=None):
+def review(memory, candidates='', approvals=None, *, pooled=False):
     base, legacy = extract(clean_rejected_receipts(memory), strict=False)
     _, queued = extract(candidates, strict=False)
     entries = {}
@@ -105,12 +99,13 @@ def review(memory, candidates='', approvals=None):
     approvals = approvals or {}
     counts = Counter(e['source'] for e in entries.values())
     accepted_sources = set(re.findall(r'^- Source: (memory/[\w./-]+\.md):', base, re.M))
+    screen = candidate_pool.hard_reasons if pooled else reasons
     additions, report = [], []
     for entry in entries.values():
         key = entry['key']
         if entry['marker'] in base:
             continue
-        why = reasons(entry['text'])
+        why = screen(entry['text'])
         if entry.get('invalid'):
             why.append('unsafe_source')
         receipt = approvals.get(key)
@@ -123,11 +118,15 @@ def review(memory, candidates='', approvals=None):
             if (receipt.get('sha256') != entry['sha256'] or not receipt.get('reviewer')
                     or not receipt.get('rationale') or receipt.get('durable') is not True
                     or not isinstance(conclusion, str) or not conclusion.strip()
-                    or '\n' in conclusion or reasons(conclusion)
+                    or '\n' in conclusion or screen(conclusion)
                     or re.search(r'<!--|^#|`clawock[ -]', conclusion)):
                 raise ValueError(f'invalid review receipt: {key}')
             reviewed_on = date.fromisoformat(receipt['reviewed_on'])
-            if not 0 <= (date.today() - reviewed_on).days <= 30:
+            age = (date.today() - reviewed_on).days
+            if pooled and age > 30:
+                report.append({**entry, 'decision': 'pending', 'reasons': [*why, 'expired_review']})
+                continue
+            if not 0 <= age <= 30:
                 raise ValueError(f'expired review receipt: {key}')
             if entry['source'] in accepted_sources:
                 status = 'pending'
@@ -172,7 +171,7 @@ def main():
     parser.add_argument('--check', action='store_true', help='audit MEMORY without writing')
     args = parser.parse_args()
     ws = args.workspace.resolve()
-    if not args.check and (ws / 'ops/host/shared-memory/publish-manifest.json').exists():
+    if not args.check and (ws / MANIFEST_REL).exists():
         raise SystemExit('generated MEMORY.md is read-only here; use promote_dreaming.py')
     lock_dir = ws / 'memory/.dreams'
     if not args.check:

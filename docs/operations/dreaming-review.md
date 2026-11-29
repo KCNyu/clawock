@@ -17,19 +17,25 @@ The host uses one promotion engine with two independent outputs:
   `ops/host/shared-memory/scripts/publish.py --write` to regenerate `MEMORY.md` and
   `publish-manifest.json`. If generation or its post-check fails, it restores the previous pair
   and returns non-zero.
-- `ops/host/commit_dreaming.sh` runs the promotion and `review_dreams.py` independently, then
-  commits the projection pair and `DREAMS.md` in separate commits. A MEMORY failure still lets a
-  reviewed DREAMS append commit, and a DREAMS failure does not block a reviewed projection.
-  Neither failed side is published.
-- `ops/host/review_dreams.py` reviews the DREAMS diary append against a private baseline. Existing
-  entries are grandfathered once; a new entry must be clean under the same deterministic rules and
-  carry an exact hash-bound receipt, or it is removed from DREAMS and preserved in ignored
-  `dreams-quarantine.jsonl`.
-
-A host-only filter would leave unreviewed content in MEMORY between the dreaming run and the
-commit job. A plugin-only filter cannot provide durable review receipts and legacy cleanup. The
-combination closes both gaps without changing scores, selection, narrative generation, model
-routing, or message behavior.
+- `ops/host/commit_dreaming.sh` runs the promotion and diary checks independently
+  in the 03:00–06:00 HKT maintenance window. The resulting views stay local.
+  Review failure in one view does not stop the other. `DREAMING_REVIEW_PAUSED=1`
+  pauses the nightly review without stopping market reports.
+- With `memory/.dreams/store-projection` present on the frozen OpenClaw build,
+  Memory Core stages raw diary output in `memory/.dreams/narrative-candidates.md`.
+  The host renderer owns the local `DREAMS.md` projection. The marker also
+  excludes retired legacy Markdown and light dreaming from the built-in index.
+- Ranked candidates, distilled intake conclusions and staged narratives share
+  content-addressed receipts in the private store. Receipts merge provenance
+  across sources. Credential, session and private-path matches fail before
+  admission. Explicit model rejection and transient material have an archive
+  outcome. A verified reusable conclusion can go to the MEMORY publish set.
+  Inference and conclusions lacking numeric evidence stay private.
+- A numeric claim needs each literal tied to a numeric JSON field via a
+  JSON Pointer and the SHA-256 of the ledger bytes used for review. Decision
+  ledger pointers start with the zero-based JSONL row index. A changed ledger,
+  missing field or mismatched number prevents publication. Dates and
+  position actions remain outside the durable publish set.
 
 ## Review contract
 
@@ -90,7 +96,7 @@ An approved conclusion becomes one new topic:
 
 The 14 sections already in `MEMORY.md` correspond to existing public topics and are never
 recreated. Promotion only handles new candidates. The marker is the idempotency key: a repeated
-run sees it in the committed projection or in the store, writes no second topic, and regenerates
+run sees it in the local projection or in the store, writes no second topic, and regenerates
 nothing when the projection already contains it. A candidate whose content changes after
 promotion is refused rather than rewritten. Legacy dated promotion sections, if an old runtime
 left one, are copied to the private legacy candidate file before the projection drops them.
@@ -114,42 +120,36 @@ decisions and the slugs it would write, without touching the store or the reposi
   before-image. The reviewed topic stays in the store, so the next run retries the projection
   without another review. The restored file is the previous injectable version, not an empty or
   partially generated one.
-- **One side fails in `commit_dreaming.sh`:** each side is reviewed and committed separately; the
-  other side still commits and pushes. The failing side is named in the cron log.
+- **One side fails in `commit_dreaming.sh`:** each side is reviewed separately; the
+  other view can still update. The failing side is named in the cron log.
 
 The [session-ingestion and dispatch intake notes](../architecture/dispatch-memory-intake.md)
 describe how input reaches the gate. Keep private archives, review receipts and candidates local.
 
-### DREAMS.md diary append
+### DREAMS.md narrative projection
 
-`DREAMS.md` is tracked and published, so its raw narrative is a public memory path.
-`review_dreams.py` parses the entries inside the dreaming diary markers:
+On cutover the host preserves the existing reviewed diary bytes as the legacy
+baseline in the private store. New clean narratives are staged for review.
+`review_dreams.py --approve <sha256> --reviewer ... --rationale ...` records a
+private narrative receipt bound to the original bytes. The renderer rebuilds
+the diary from the baseline and approved store records. `--check` compares the
+file byte for byte with the rendered view. Raw staging and quarantine are
+private workspace data. Narrative entries do not enter MEMORY.
 
-- On the first run it writes `memory/.dreams/dreams-review.json` with every current
-  entry marked `grandfathered` and does not rewrite the file. This is a one-time
-  migration; legacy prose is not silently classified as reviewed.
-- The 229 dated blocks (217 unique; 12 duplicate placeholder copies) were read and
-  classified on 2026-11-08. 193 blocks were deleted: 148 as rhetoric, duplicates or
-  material already covered by `MEMORY.md` / `lessons-*` / `incident-*`, then the 45
-  held for confirmation on kcn's explicit instruction. The remaining 36 entries
-  carry a reusable conclusion, decision basis or incident context. The private
-  baseline keeps the removed hashes; the remaining entries were not rewritten.
-- A later entry whose hash is not in the baseline is kept only when the
-  deterministic contamination rules pass **and** `memory/.dreams/dreams-approvals.json`
-  has a receipt for its exact normalized SHA256 (reviewer, rationale, reviewed_on
-  within 30 days, durable). Otherwise it is removed from `DREAMS.md` and appended
-  to ignored `memory/.dreams/dreams-quarantine.jsonl` with the reason.
-- `review_dreams.py --list` prints quarantined hashes. An operator can inspect the
-  text and run `review_dreams.py --approve <sha256> --reviewer ... --rationale ...`;
-  the next review records it as approved. A contaminated entry cannot be approved.
-- `--check` fails if the baseline is missing, if DREAMS contains an unreviewed
-  entry, or if a quarantined entry is present. No path, marker or site input moves.
+### Topic lifecycle
+
+Search uses the recall counter to downweight a topic after 30 days without a hit
+once its age and recall coverage support that conclusion. A new hit restores its
+rank on the next refresh of the recall statistics. A reviewed replacement can
+supersede a topic by retaining its body and recording its successor and the
+replacement file digest. Superseded topics remain directly readable and are
+removed from active search and the MEMORY projection.
 
 ## Verification and recovery
 
 After the 03:00 HKT dreaming run,
 confirm new candidates went to the private candidate file and no dated promotion
-section appeared in MEMORY. After 03:20, check the dreaming commit log for review
+section appeared in MEMORY. After 03:20, check the dreaming review log for review
 decision counts and run:
 
 ```bash
@@ -157,7 +157,7 @@ python3 ops/host/review_dreaming.py --workspace /root/.openclaw/workspace --chec
 python3 ops/host/review_dreaming_llm.py --workspace /root/.openclaw/workspace --store ~/.shared-memory --check
 python3 ops/host/review_dreams.py --workspace /root/.openclaw/workspace --check --store ~/.shared-memory
 python3 ops/host/promote_dreaming.py --workspace /root/.openclaw/workspace --check
-python3 ops/host/shared-memory/scripts/publish.py --check --store ~/.shared-memory
+python3 ops/host/shared-memory/scripts/publish.py --check-store --store ~/.shared-memory
 python3 ~/.agents/skills/shared-memory/scripts/memctl verify --quiet
 python3 ~/.agents/skills/shared-memory/scripts/memctl doctor --quiet
 ```
@@ -172,16 +172,16 @@ For a failed projection, the error names the failing step and the restored hash.
 `MEMORY.md` still matches its manifest:
 
 ```bash
-python3 ops/host/shared-memory/scripts/publish.py --check
+python3 ops/host/shared-memory/scripts/publish.py
 ```
 
 The store topic may already exist; fix the named cause and run the promotion again. It will skip
 the topic write and retry only the projection.
 
-For DREAMS, confirm the first run bootstrapped `dreams-review.json`, then verify a
-new diary entry went to `dreams-quarantine.jsonl` and disappeared from
-`DREAMS.md`; `--list` names it. After an approval, `--check` must pass and the
-entry must reappear only through the explicit `--approve` path.
+For DREAMS, verify that the source entry is in the ignored staging file and
+that the store projection passes `--check`. `--list` reports the quarantine
+entries available for explicit review. After approval, `--check` verifies the
+new projection against its exact receipt.
 
 For an incident, preserve the private ledger and stop the dreaming commit job
 before investigating. Recover the last verified installation using the
@@ -212,3 +212,19 @@ is refused. No-candidate runs still validate the public projection against its
 manifest and store; they cannot authorize a hand-edited MEMORY.md. The generation
 transaction restores both output files on a post-generation verify/doctor failure
 as well as a generator failure. Reviewed store topics remain for an audited retry.
+
+## Audit before retiring legacy recall
+
+Use the read-only audit before removing legacy Markdown or dreaming/light from recall:
+
+```bash
+python3 ops/host/memory_migration_report.py --workspace "$WORKSPACE" --store "$STORE"
+```
+
+The report counts candidate paragraphs from legacy and light files, ranked
+promotion candidates and diary entries. It excludes existing scheduled briefs
+from the legacy scan. Duplicate means an exact normalized body match against
+the shared store or another eligible candidate. Discard includes transient
+narrative, protected content and numbers without a ledger binding. Extractable
+entries still need semantic review. Paths and hashes are diagnostic output for
+the local operator. Keep the report in the instance's private scratch storage.

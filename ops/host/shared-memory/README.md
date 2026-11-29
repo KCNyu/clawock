@@ -48,12 +48,11 @@ beyond the scoped view, and there is no vector store: recall is "open the one re
 | Started in | Who | Memory |
 |---|---|---|
 | the home directory (`contexts.coding`) | the four coding agents, interactive or dispatched | this shared store |
-| an OpenClaw workspace (`contexts.openclaw`) | the OpenClaw assistant | the workspace's own `MEMORY.md`, which OpenClaw's dreaming may publish |
+| an OpenClaw workspace (`contexts.openclaw`) | the OpenClaw assistant | a local `MEMORY.md` view generated from eligible store topics |
 
-The two are never merged. Claude Code's auto-memory is project-scoped, so a Claude session in
-the workspace already resolves to a different directory; the SessionStart hook never injects
-the shared index under `no_inject_under`, and `doctor` fails if the store sits inside the
-workspace or anything there links into it. 
+Claude Code's auto-memory is project-scoped. A session in an OpenClaw workspace resolves to its
+own directory. The SessionStart hook skips the shared index under `no_inject_under` and
+`doctor` checks that the shared store is outside the workspace, with no links into it.
 
 ## Install
 
@@ -172,7 +171,7 @@ is the private recall counter below):
 - any read error returns no results instead of failing the search;
 - OpenClaw's short-term recall (the source of dreaming's promotions into `MEMORY.md`)
   records only its own memory index hits, not supplement results, so search results are not
-  promoted into the assistant's public memory.
+  promoted into the assistant's local memory view.
 - What the plugin cannot stop: dreaming also reads the assistant's own chat transcripts, so a
   note the assistant *repeats* in a direct chat can reach `DREAMS.md` / `MEMORY.md`. The
   assistant is told to answer with conclusions, not quotes, and `memctl doctor` warns
@@ -209,19 +208,19 @@ P3 in `docs/architecture/agent-memory-unified.md`.
 
 ## Publish projection (`MEMORY.md`)
 
-The repository's `MEMORY.md` is generated, not hand-written: it is the projection of the active
+The workspace's local `MEMORY.md` is a generated projection of the active
 topics whose metadata says `publish: public`. A topic that is `private`, missing an order, or not
 in the store cannot reach the file.
 
 ```bash
-python3 ops/host/shared-memory/scripts/publish.py --check --store ~/.shared-memory
+python3 ops/host/shared-memory/scripts/publish.py --check-store --store ~/.shared-memory
 python3 ops/host/shared-memory/scripts/publish.py --write --store ~/.shared-memory
 ```
 
 The generator sorts by `metadata.order` (contiguous `1..N`), writes `MEMORY.md`, and writes
-`ops/host/shared-memory/publish-manifest.json` with the header, per-section line counts and
-SHA-256 hashes. `--check` without `--store` validates the committed pair, so CI can run it from a
-clean checkout; with `--store` it also proves the file is not stale. The manifest is what makes
+`memory/.dreams/publish-manifest.json` with the header, per-section line counts and
+SHA-256 hashes. The default command validates the local pair. `--check-store` also verifies
+the projection against the store. CI exercises the same checks with synthetic topics. The manifest is what makes
 a hand-added line, an edited paragraph, a deleted section or a `publish: private` section fail
 rather than silently ship. On the write path (and on `--check --store`) `publish.py` also runs
 `scripts/provenance.py`: a public topic that transcribes a private topic body is rejected, and
@@ -232,7 +231,7 @@ order and separators of the reviewed file, so switching it in does not change wh
 The 03:20 dreaming gate (`ops/host/promote_dreaming.py`) writes each reviewed conclusion as a
 new `publish: public` topic with the next contiguous `order` and `separator: true`, then runs
 `publish.py --write`; it never appends to the generated file. `tests/test_memory_publish.py`
-holds the committed-pair check and the fake-store round trip, and
+holds the fake-store round trip and the manifest checks, and
 `tests/test_dreaming_promotion.py` covers the promotion, idempotency, unreviewed and rollback
 paths.
 

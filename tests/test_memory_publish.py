@@ -1,5 +1,4 @@
-"""The public MEMORY.md projection: only `publish: public` topics, stable order, and a
-committed manifest CI can verify without the private store."""
+"""The local MEMORY.md projection preserves store selection, order and bytes."""
 import importlib.machinery
 import importlib.util
 import json
@@ -10,7 +9,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISH = ROOT / "ops/host/shared-memory/scripts/publish.py"
-MANIFEST = ROOT / "ops/host/shared-memory/publish-manifest.json"
 
 
 def load_publish():
@@ -109,15 +107,14 @@ def test_manifest_rejects_an_edited_private_or_extra_line(store):
     assert any("not publish: public" in error for error in publish.validate(text, bad))
 
 
-def test_the_committed_projection_and_manifest_are_public_only():
+def test_generated_files_match_the_store_and_are_local(store, tmp_path):
     publish = load_publish()
-    text = (ROOT / "MEMORY.md").read_text(encoding="utf-8")
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert publish.validate(text, manifest) == []
-    assert manifest["sections"], "the projection has no sections"
-    assert all(section["publish"] == "public" for section in manifest["sections"])
-    assert all(section["slug"] == section["slug"].lower() for section in manifest["sections"])
-    assert "publish: private" not in text and "publish: public" not in text
+    manifest_path = tmp_path / publish.MANIFEST_REL
+    assert publish.write(tmp_path, store, manifest_path) == 0
+    assert publish.check(tmp_path, store, manifest_path) == 0
+    expected = publish.render(publish.load_public_topics(store)).encode()
+    assert (tmp_path / "MEMORY.md").read_bytes() == expected
+    assert manifest_path.stat().st_mode & 0o077 == 0
 
 
 def test_a_public_section_that_transcribes_a_private_body_is_rejected(store, tmp_path):
@@ -236,3 +233,16 @@ def test_table_delimiter_filter_keeps_real_private_units_blocked(store, private)
     for artifact in (private, separator + "\n" + private):
         with pytest.raises(guard.ProvenanceError, match="project-private"):
             guard.assert_public_sources("brief", artifact, store)
+
+
+def test_superseded_public_topic_retains_storage_order_but_leaves_view(store):
+    publish = load_publish()
+    old = store / "feedback-one.md"
+    replacement_sha = publish.sha256((store / "feedback-two.md").read_text())
+    old.write_text(old.read_text().replace(
+        "  status: verified", f"  status: superseded\n  superseded_by: feedback-two\n"
+        f"  replacement_sha256: {replacement_sha}"))
+    projected = publish.load_public_topics(store)
+    assert [item["slug"] for item in projected] == ["feedback-two"]
+    assert projected[0]["order"] == 1
+    assert publish.load_public_topics(store, include_superseded=True)[1]["order"] == 2

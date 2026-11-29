@@ -15,6 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = (ROOT / "TOOLS.md").read_text(encoding="utf-8")
+ROUTES = "\n".join(
+    (ROOT / path).read_text(encoding="utf-8")
+    for path in ("docs/reference/desk-interactive.md", "docs/reference/desk-cron.md")
+    if f"({path})" in TOOLS
+)
 BOOTSTRAP = (ROOT / "BOOTSTRAP.md").read_text(encoding="utf-8")
 CLAUDE_MD = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 AGENTS_MD = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
@@ -57,7 +62,7 @@ def test_every_skill_is_indexed_in_tools_md():
     # passes on accidents: `github` "appeared" four times in TOOLS.md purely
     # through `github.com` and `kcnyu.github.io` URLs while the skill itself was
     # unindexed.
-    missing = [name for name in skill_names() if f"`{name}`" not in TOOLS]
+    missing = [name for name in skill_names() if f"`{name}`" not in TOOLS + ROUTES]
     assert missing == [], f"skills unreachable from TOOLS.md: {missing}"
 
 
@@ -65,33 +70,31 @@ def test_shared_skill_fragments_are_explained_rather_than_left_dangling():
     # skills/_shared carries no SKILL.md, so the coverage test above skips it; it
     # still has to be findable, or an agent edits one leg's copy of a shared rule.
     assert (ROOT / "skills" / "_shared").is_dir()
-    assert "skills/_shared/" in TOOLS
+    assert "skills/_shared/" in TOOLS + ROUTES
 
 
 def test_every_research_script_is_indexed_in_tools_md():
     missing = [
         name for name, token in RESEARCH_INDEX_TOKENS.items()
-        if f"`{token}`" not in TOOLS
+        if f"`{token}`" not in TOOLS + ROUTES
     ]
     assert missing == [], f"research scripts unreachable from TOOLS.md: {missing}"
     for path in RESEARCH_LOCATIONS.values():
         assert path.exists()
 
 
-def test_bootstrap_states_the_research_lifecycle_rules():
-    # The injected file, not just the optional read, has to carry the rules that
-    # decide whether a session may open exposure or restate a thesis.
+def test_bootstrap_routes_to_the_research_lifecycle_rules():
+    assert "TOOLS.md" in BOOTSTRAP
     for token in ("clawock entry-gate", "earnings-review", "clawock thesis",
-                  "clawock provenance", "research_surface"):
-        assert token in BOOTSTRAP, f"BOOTSTRAP.md never mentions {token}"
-    assert "gray_needs_evidence" in BOOTSTRAP
+                  "clawock provenance", "clawock research", "gray_needs_evidence", "hard vetoes"):
+        assert token in ROUTES, f"desk routes never mention {token}"
 
 
 def test_artifact_directories_are_discoverable_from_the_entry_pointers():
     for directory in ARTIFACT_DIRS:
         assert (ROOT / directory).is_dir()
         assert (ROOT / directory / "README.md").exists()
-        assert directory in TOOLS or directory in BOOTSTRAP, (
+        assert directory in TOOLS + ROUTES or directory in BOOTSTRAP, (
             f"{directory} is not reachable from the injected context"
         )
 
@@ -115,5 +118,5 @@ def test_cadence_decisions_are_written_down_and_linked():
     text = cadence.read_text(encoding="utf-8")
     for row in ("every push", "daily", "on new evidence", "on the report"):
         assert row in text
-    assert "research-cadence.md" in TOOLS
+    assert "research-cadence.md" in TOOLS + ROUTES
     assert "research-cadence.md" in (ROOT / "docs" / "README.md").read_text(encoding="utf-8")

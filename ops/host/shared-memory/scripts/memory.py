@@ -41,7 +41,7 @@ import tempfile
 # importable when an older install has not copied recall.py yet: counting is best-effort.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from recall import record as record_recall  # noqa: E402
+    from recall import build_stats, events, record as record_recall  # noqa: E402
 except ImportError:  # pragma: no cover - only a partially installed skill
     def record_recall(source: str, topics) -> bool:
         return False
@@ -55,7 +55,7 @@ NEW_SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ROUTE_RE = r"(?:(?:archive|indexes)/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.md"
 TYPES = ("user", "feedback", "project", "reference")
 SALIENCE = ("high", "normal", "low")
-STATUSES = ("verified", "hypothesis", "stale")
+STATUSES = ("verified", "hypothesis", "stale", "superseded")
 PUBLISH = ("public", "private")
 SCOPES = ("investment", "engineering", "persona", "memory")
 SCOPE_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
@@ -65,9 +65,9 @@ REQUIRED_METADATA = ("scope", "salience", "status", "publish", "agent")
 # The audience split is the injection contract; `inject` below is its one implementation.
 INJECT_AUDIENCES = {
     "direct": {"scopes": ("investment", "persona"), "salience": "high",
-               "exclude_status": ("stale",)},
+               "exclude_status": ("stale", "superseded")},
     "worker": {"scopes": ("engineering",), "status": "verified"},
-    "investment-cron": {"scopes": ("investment",), "exclude_status": ("stale",)},
+    "investment-cron": {"scopes": ("investment",), "exclude_status": ("stale", "superseded")},
 }
 TAG_RE = re.compile(r"[a-z0-9\u3400-\u4dbf\u4e00-\u9fff][a-z0-9._+\-\u3400-\u4dbf\u4e00-\u9fff]{0,31}")
 MAX_TAGS = 16
@@ -340,6 +340,11 @@ def metadata_problems(fields: dict[str, str], meta: dict[str, str]) -> list[str]
         value = meta.get(key) or fields.get(key)
         if value and value not in allowed:
             problems.append(f"{key} must be one of {', '.join(allowed)} (got {value!r})")
+    if (meta.get("status") or fields.get("status")) == "superseded":
+        if not NEW_SLUG_RE.fullmatch(meta.get("superseded_by", "")):
+            problems.append("superseded topics need a replacement slug")
+        if not re.fullmatch(r"[a-f0-9]{64}", meta.get("replacement_sha256", "")):
+            problems.append("superseded topics need the reviewed replacement SHA-256")
     scope = meta.get("scope") or fields.get("scope")
     if scope and not SCOPE_RE.fullmatch(scope):
         problems.append(f"scope must be a lowercase identifier (got {scope!r})")
@@ -593,6 +598,18 @@ def cmd_search(args: argparse.Namespace) -> int:
     root = memory_root()
     moved = redirects(root)
     docs = []
+    recall_rows = build_stats(events()) if "build_stats" in globals() else {}
+    recent = recall_rows.get("topics", {})
+    cutoff = dt.datetime.now().astimezone().date() - dt.timedelta(days=30)
+    coverage = recall_rows.get("coverage", {}).get("days", 0)
+
+    def dormant(rel: str, meta: dict[str, str]) -> bool:
+        updated = meta.get("updated", "")
+        if not updated:
+            return False
+        recalled = (recent.get(rel.removesuffix(".md")) or {}).get("last_recalled") or ""
+        return max(updated[:10], recalled[:10]) <= cutoff.isoformat() and (recalled or coverage >= 30)
+
     for path in sorted(root.rglob("*.md")):
         rel = str(path.relative_to(root))
         text = path.read_text(encoding="utf-8")
@@ -602,6 +619,8 @@ def cmd_search(args: argparse.Namespace) -> int:
             parsed = None
         description = parsed[0].get("description", "") if parsed else ""
         meta = parsed[1] if parsed else {}
+        if meta.get("status") == "superseded" and args.status != "superseded":
+            continue
         docs.append((rel, text, description, f"{text.lower()}\0{rel.lower()}", meta))
 
     try:
@@ -684,7 +703,7 @@ def cmd_search(args: argparse.Namespace) -> int:
     # words inside it, but only once it contains some other word as written.
     fallbacks = {word: fallback_pieces(word, frequency) for word in weights}
     results = []
-    for rel, text, description, haystack, _meta in docs:
+    for rel, text, description, haystack, meta in docs:
         present = [word for word in weights if has(haystack, word)]
         if not present:
             continue
@@ -707,7 +726,8 @@ def cmd_search(args: argparse.Namespace) -> int:
         score = (10 * len(weights) * coverage
                  + sum(6 * has(rel.lower(), word) + 4 * has(description.lower(), word) for word in present)
                  + min(sum(hit for hit, _, _ in lines), 15)
-                 - (8 if rel.startswith("archive/") else 0))
+                 - (8 if rel.startswith("archive/") else 0)
+                 - (6 if dormant(rel, meta) else 0))
         lacking = ["+".join(word) + (f"({'+'.join(p for p in fallbacks[word] if p in haystack)})"
                                      if word in partial else "")
                    for word in weights if word not in present]
@@ -884,6 +904,18 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
         problems = metadata_problems({}, meta)
         if problems:
             raise SystemExit("; ".join(problems))
+        if meta["status"] == "superseded" and (
+            old_meta.get("status") != "superseded" or new_body is not None
+        ):
+            successor = root / f"{meta['superseded_by']}.md"
+            if successor == path or successor.is_symlink() or not successor.is_file():
+                raise SystemExit("superseding a topic requires a different active replacement")
+            replacement = successor.read_bytes()
+            parsed = split_frontmatter(replacement.decode("utf-8"))
+            if (not parsed or parsed[1].get("status") != "verified"
+                    or parsed[1].get("scope") != meta["scope"]
+                    or hashlib.sha256(replacement).hexdigest() != meta["replacement_sha256"]):
+                raise SystemExit("replacement must be verified, in the same scope, and match the reviewed digest")
         ordered = {key: meta[key] for key in
                    ("type", "updated", "scope", "salience", "status", "tags", "publish", "agent") if meta.get(key)}
         ordered.update((key, value) for key, value in meta.items() if key not in ordered)

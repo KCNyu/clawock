@@ -20,6 +20,13 @@ def load(name):
     return module
 
 
+@pytest.fixture(autouse=True)
+def isolate_cron_from_host_memory(tmp_path, monkeypatch):
+    monkeypatch.setenv('SHARED_MEMORY_SKILL_DIR', str(tmp_path / 'no-host-skill'))
+    monkeypatch.setenv('SHARED_MEMORY_DIR', str(tmp_path / 'store'))
+    monkeypatch.setenv('SHARED_MEMORY_STATE', str(tmp_path / 'state'))
+
+
 gate = load('review_dreaming')
 dreams = load('review_dreams')
 
@@ -163,6 +170,20 @@ def test_dreams_new_entry_is_quarantined_until_a_hash_bound_receipt(tmp_path):
     assert 'A clean new entry.' in path.read_text()
     subprocess.run(command + ['--check'], check=True, capture_output=True)
 
+    private = tmp_path / 'memory/.dreams'
+    assert not (private / 'dreams-approvals.json').exists()
+    ledger = json.loads((private / 'dreams-review.json').read_text())
+    approval = ledger['entries'][rows[-1]['sha256']]
+    assert approval['status'] == 'approved'
+    assert approval['reviewer'] == 'test'
+    assert len(approval['content_sha256']) == 64
+
+    approved_text = path.read_text()
+    path.write_text(approved_text.replace('A clean new entry.', 'A CLEAN new entry.'))
+    check = subprocess.run(command + ['--check'], capture_output=True, text=True)
+    assert check.returncode == 1
+    assert 'unreviewed DREAMS entry' in check.stderr
+
 
 def test_dreams_contaminated_entry_cannot_be_approved(tmp_path):
     path = tmp_path / 'DREAMS.md'
@@ -189,92 +210,52 @@ def test_unsafe_promotion_source_is_rejected_without_raising():
     assert rows[0]['decision'] == 'rejected' and 'unsafe_source' in rows[0]['reasons']
 
 
-def test_commit_dreaming_keeps_dreams_when_memory_review_fails(tmp_path):
+
+def _local_projection_trial(tmp_path, *, memory_ok=True, dreams_ok=True):
     ws = tmp_path / 'ws'
-    (ws / 'ops/host').mkdir(parents=True)
-    (ws / 'ops/publish').mkdir(parents=True)
+    host = ws / 'ops/host'
+    host.mkdir(parents=True)
     (ws / 'MEMORY.md').write_text('# Memory\n')
     (ws / 'DREAMS.md').write_text('# Dream Diary\n')
-    (ws / 'ops/host/promote_dreaming.py').write_text('raise SystemExit(1)\n')
-    (ws / 'ops/host/review_dreaming.py').write_text('raise SystemExit(1)\n')
-    (ws / 'ops/host/review_dreams.py').write_text('raise SystemExit(0)\n')
-    (ws / 'ops/publish/safe_push.sh').write_text('#!/bin/bash\nexit 0\n')
-    (ws / 'ops/host/commit_dreaming.sh').write_text(
-        (ROOT / 'ops/host/commit_dreaming.sh').read_text())
+    (ws / 'OTHER.md').write_text('another writer\n')
+    (host / 'commit_dreaming.sh').write_text((ROOT / 'ops/host/commit_dreaming.sh').read_text())
+    (host / 'promote_dreaming.py').write_text(
+        'from pathlib import Path\nPath("MEMORY.md").write_text("# Memory\\n\\n## Promoted\\n")\n'
+        if memory_ok else 'raise SystemExit(1)\n')
+    (host / 'review_dreaming.py').write_text('raise SystemExit(0)\n')
+    (host / 'review_dreaming_llm.py').write_text('raise SystemExit(0)\n')
+    (host / 'review_dreams.py').write_text(
+        'import sys\nfrom pathlib import Path\n'
+        'if "--check" not in sys.argv:\n'
+        '    Path("DREAMS.md").write_text("# Dream Diary\\n\\n- new diary line\\n")\n'
+        if dreams_ok else 'raise SystemExit(1)\n')
     subprocess.run(['git', 'init', '-q'], cwd=ws, check=True)
-    subprocess.run(['git', 'config', 'user.name', 'test'], cwd=ws, check=True)
-    subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=ws, check=True)
+    subprocess.run(['git', 'add', 'OTHER.md'], cwd=ws, check=True)
+    env = {**os.environ, 'DREAMING_WORKSPACE': str(ws),
+           'SHARED_MEMORY_SKILL_DIR': str(tmp_path / 'disabled-intake'),
+           'SHARED_MEMORY_DIR': str(tmp_path / 'store')}
+    return ws, env
+
+
+@pytest.mark.parametrize('memory_ok,dreams_ok', [(True, True), (True, False), (False, True), (False, False)])
+def test_nightly_projections_are_independent_and_stay_local(tmp_path, memory_ok, dreams_ok):
+    ws, env = _local_projection_trial(tmp_path, memory_ok=memory_ok, dreams_ok=dreams_ok)
     proc = subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
-                          env={**os.environ, 'DREAMING_WORKSPACE': str(ws)},
-                          capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    files = subprocess.run(['git', 'show', '--name-only', '--format=', 'HEAD'], cwd=ws,
-                           capture_output=True, text=True, check=True).stdout.split()
-    assert files == ['DREAMS.md']
-
-def _git_worktree(tmp_path, files):
-    ws = tmp_path / 'ws'
-    (ws / 'ops/host').mkdir(parents=True)
-    (ws / 'ops/publish').mkdir(parents=True)
-    for name, content in files.items():
-        path = ws / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-    (ws / 'ops/publish/safe_push.sh').write_text('#!/bin/bash\nexit 0\n')
-    (ws / 'ops/host/commit_dreaming.sh').write_text(
-        (ROOT / 'ops/host/commit_dreaming.sh').read_text())
-    subprocess.run(['git', 'init', '-q'], cwd=ws, check=True)
-    subprocess.run(['git', 'config', 'user.name', 'test'], cwd=ws, check=True)
-    subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=ws, check=True)
-    return ws
+                          env=env, capture_output=True, text=True)
+    assert (proc.returncode == 0) == (memory_ok or dreams_ok), proc.stderr + proc.stdout
+    assert ('## Promoted' in (ws / 'MEMORY.md').read_text()) is memory_ok
+    assert ('new diary line' in (ws / 'DREAMS.md').read_text()) is dreams_ok
+    staged = subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=ws, text=True)
+    assert staged.splitlines() == ['OTHER.md']
+    assert subprocess.run(['git', 'rev-parse', '--verify', 'HEAD'], cwd=ws, capture_output=True).returncode != 0
 
 
-def test_commit_dreaming_keeps_memory_when_dreams_review_fails(tmp_path):
-    ws = _git_worktree(tmp_path, {
-        'MEMORY.md': '# Memory\n',
-        'DREAMS.md': '# Dream Diary\n',
-        'ops/host/promote_dreaming.py': (
-            'from pathlib import Path\n'
-            'Path("MEMORY.md").write_text("# Memory\\n\\n## Promoted\\n")\n'),
-        'ops/host/review_dreaming.py': 'raise SystemExit(0)\n',
-        'ops/host/review_dreams.py': 'raise SystemExit(1)\n',
-    })
-    proc = subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
-                          env={**os.environ, 'DREAMING_WORKSPACE': str(ws)},
-                          capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    files = subprocess.run(['git', 'show', '--name-only', '--format=', 'HEAD'], cwd=ws,
-                           capture_output=True, text=True, check=True).stdout.split()
-    assert files == ['MEMORY.md']
-
-
-def test_commit_dreaming_commits_memory_and_dreams_separately(tmp_path):
-    ws = _git_worktree(tmp_path, {
-        'MEMORY.md': '# Memory\n',
-        'DREAMS.md': '# Dream Diary\n',
-        'ops/host/promote_dreaming.py': (
-            'from pathlib import Path\n'
-            'Path("MEMORY.md").write_text("# Memory\\n\\n## Promoted\\n")\n'),
-        'ops/host/review_dreaming.py': 'raise SystemExit(0)\n',
-        'ops/host/review_dreams.py': (
-            'import sys\n'
-            'from pathlib import Path\n'
-            'if "--check" not in sys.argv:\n'
-            '    Path("DREAMS.md").write_text("# Dream Diary\\n\\n- new diary line\\n")\n'),
-    })
-    proc = subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
-                          env={**os.environ, 'DREAMING_WORKSPACE': str(ws)},
-                          capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    subjects = subprocess.run(['git', 'log', '--format=%s', '-2'], cwd=ws,
-                              capture_output=True, text=True, check=True).stdout.splitlines()
-    assert len(subjects) == 2
-    newest = subprocess.run(['git', 'show', '--name-only', '--format=', 'HEAD'], cwd=ws,
-                            capture_output=True, text=True, check=True).stdout.split()
-    previous = subprocess.run(['git', 'show', '--name-only', '--format=', 'HEAD~1'], cwd=ws,
-                              capture_output=True, text=True, check=True).stdout.split()
-    assert newest == ['DREAMS.md']
-    assert previous == ['MEMORY.md']
+def test_pause_leaves_both_views_byte_identical(tmp_path):
+    ws, env = _local_projection_trial(tmp_path)
+    subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
+                   env={**env, 'DREAMING_REVIEW_PAUSED': '1'}, check=True)
+    assert (ws / 'MEMORY.md').read_text() == '# Memory\n'
+    assert (ws / 'DREAMS.md').read_text() == '# Dream Diary\n'
 
 
 def audit_text():
@@ -379,34 +360,6 @@ def test_near_match_is_human_prose_not_a_generated_receipt():
     assert gate.clean_rejected_receipts(text) == text
 
 
-def test_commit_dreaming_never_commits_another_writer_staged_file(tmp_path):
-    ws = _git_worktree(tmp_path, {
-        'MEMORY.md': '# Memory\n',
-        'DREAMS.md': '# Dream Diary\n',
-        'OTHER.md': 'another writer\n',
-        'ops/host/promote_dreaming.py': (
-            'from pathlib import Path\n'
-            'Path("MEMORY.md").write_text("# Memory\\n\\n## Promoted\\n")\n'),
-        'ops/host/review_dreaming.py': 'raise SystemExit(0)\n',
-        'ops/host/review_dreams.py': (
-            'import sys\n'
-            'from pathlib import Path\n'
-            'if "--check" not in sys.argv:\n'
-            '    Path("DREAMS.md").write_text("# Dream Diary\\n\\n- new diary line\\n")\n'),
-    })
-    subprocess.run(['git', 'add', 'OTHER.md'], cwd=ws, check=True)
-    proc = subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
-                          env={**os.environ, 'DREAMING_WORKSPACE': str(ws)},
-                          capture_output=True, text=True)
-    assert proc.returncode == 0, proc.stderr + proc.stdout
-    staged = subprocess.run(['git', 'diff', '--cached', '--name-only'], cwd=ws,
-                            capture_output=True, text=True, check=True).stdout.split()
-    assert staged == ['OTHER.md']
-    committed = subprocess.run(['git', 'log', '--format=', '--name-only', '-2'], cwd=ws,
-                               capture_output=True, text=True, check=True).stdout.split()
-    assert sorted(committed) == ['DREAMS.md', 'MEMORY.md']
-
-
 def private_store(tmp_path):
     store = tmp_path / 'store'
     store.mkdir()
@@ -453,7 +406,7 @@ def test_grandfathered_dreams_bytes_are_not_rewritten_by_the_source_check(tmp_pa
 def test_legacy_writer_refuses_a_generated_projection(tmp_path):
     memory = tmp_path / 'MEMORY.md'
     memory.write_text('# Original projection\n')
-    manifest = tmp_path / 'ops/host/shared-memory/publish-manifest.json'
+    manifest = tmp_path / 'memory/.dreams/publish-manifest.json'
     manifest.parent.mkdir(parents=True)
     manifest.write_text('{}')
     before = memory.read_bytes()
@@ -462,3 +415,73 @@ def test_legacy_writer_refuses_a_generated_projection(tmp_path):
     assert result.returncode != 0
     assert 'promote_dreaming.py' in result.stderr
     assert memory.read_bytes() == before
+
+
+def test_numeric_candidate_requires_exact_ledger_field_and_revision(tmp_path):
+    pool = gate.candidate_pool
+    ledger = tmp_path / "portfolio.json"
+    ledger.write_text('{"limits": {"budget": 12}, "flag": true}')
+    binding = {"ledger": "portfolio", "pointer": "/limits/budget",
+               "literal": "12", "sha256": pool.sha256(ledger.read_bytes())}
+    text = "Use the review limit of 12"
+
+    def route(bindings, grade="B"):
+        return pool.outlet(text, source="ranking", grade=grade, wanted="public",
+                           bindings=bindings, workspace=tmp_path)
+
+    assert route([]) == "private"
+    assert route([binding]) == "public"
+    assert route([binding], "C") == "private"
+    assert route([{**binding, "pointer": "/flag"}]) == "private"
+    assert pool.outlet("Private access token: token-placeholder", source="distillation",
+                       grade="B", wanted="private", bindings=[], workspace=tmp_path) == "rejected"
+    ledger.write_text('{"limits": {"budget": 13}}')
+    assert route([binding]) == "private"
+
+
+def test_pool_deduplicates_approved_conclusion_across_sources(tmp_path):
+    pool = gate.candidate_pool
+    with pool.open_candidate(tmp_path, "Read the primary source") as row:
+        pool.record_source(row, source="ranking", grade="B", source_sha256="a",
+                           review_sha256="a", reviewer="reviewer", requested="public")
+        row["result"] = {"outlet": "public", "topic": "example"}
+    with pool.open_candidate(tmp_path, "Read  the PRIMARY source") as row:
+        pool.record_source(row, source="distillation", grade="B", source_sha256="b",
+                           review_sha256="b", reviewer="reviewer", requested="public")
+        assert row["result"]["topic"] == "example"
+        assert len(row["sources"]) == 2
+    assert len(list((tmp_path / ".candidate-pool").glob("*.json"))) == 1
+
+
+def test_store_narrative_rebuilds_from_baseline_and_exact_receipt(tmp_path):
+    store = tmp_path / "store"
+    store.mkdir()
+    workspace = tmp_path / "workspace"
+    private = workspace / "memory/.dreams"
+    private.mkdir(parents=True)
+    diary = workspace / "DREAMS.md"
+
+    def view(body):
+        return f"# Dream Diary\n\n{dreams.DIARY_START}\n\n{body}\n\n{dreams.DIARY_END}\n"
+
+    original = view("*November 28, 2026 at 3:00 AM GMT+8*\n\nOriginal reviewed diary.")
+    diary.write_text(original)
+    dreams.review(workspace, store=store)
+    raw = view("*November 29, 2026 at 3:00 AM GMT+8*\n\nVerify the source before summarizing.")
+    (private / "narrative-candidates.md").write_text(raw)
+    key = dreams.parse(raw)["entries"][0]["sha256"]
+    dreams.store_projection(workspace, store, check=False)
+    assert diary.read_text() == original
+    dreams.approve_store(workspace, store, key, "reviewer", "Checked the source")
+    expected = diary.read_bytes()
+    assert b"Verify the source before summarizing." in expected
+    diary.unlink()
+    dreams.store_projection(workspace, store, check=False)
+    dreams.store_projection(workspace, store, check=True)
+    assert diary.read_bytes() == expected
+    receipt = store / ".narrative" / f"{key}.json"
+    changed = json.loads(receipt.read_text())
+    changed["text"] += " changed"
+    receipt.write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="invalid reviewed narrative"):
+        dreams.store_projection(workspace, store, check=True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the public MEMORY.md projection from `publish: public` topics.
+"""Generate the local MEMORY.md projection from `publish: public` topics.
 
 The store is the source of truth for the projection. A topic is included only when
 its metadata says `publish: public`; every included topic must carry an integer
@@ -7,9 +7,8 @@ its metadata says `publish: public`; every included topic must carry an integer
 `order`, the header is fixed, and a section that needs the legacy horizontal rule
 sets `separator: true`.
 
-`--check` (the default) validates the committed projection and its manifest without
-reading the store, so CI can run it from a clean checkout. `--write` regenerates both
-from the live store; run it only from a checkout that was just reviewed.
+The default command validates the local projection against its manifest.
+`--check-store` also checks the source topics. `--write` regenerates both files.
 """
 from __future__ import annotations
 
@@ -34,7 +33,7 @@ HEADER = (
     "金额只在 `portfolio.json`，这里不留副本。"
 )
 MANIFEST_VERSION = 1
-MANIFEST_REL = "ops/host/shared-memory/publish-manifest.json"
+MANIFEST_REL = "memory/.dreams/publish-manifest.json"
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 
 
@@ -58,7 +57,7 @@ def _truth(value: str | None) -> bool:
     return (value or "").strip().lower() == "true"
 
 
-def load_public_topics(store: Path) -> list[dict]:
+def load_public_topics(store: Path, *, include_superseded: bool = False) -> list[dict]:
     """Read every active public topic, require an explicit order, and sort it."""
     if not store.is_dir():
         raise ProjectionError(f"shared memory directory not found: {store}")
@@ -94,6 +93,7 @@ def load_public_topics(store: Path) -> list[dict]:
             raise ProjectionError(f"{path.name}: the body must start with its Markdown heading")
         topics.append({
             "slug": path.stem,
+            "superseded": (meta.get("status") or fields.get("status")) == "superseded",
             "order": int(raw_order),
             "separator": _truth(raw_separator),
             "body": clean,
@@ -105,7 +105,12 @@ def load_public_topics(store: Path) -> list[dict]:
     if orders != list(range(1, len(topics) + 1)):
         raise ProjectionError(f"public projection orders must be contiguous 1..{len(topics)} (got {orders})")
     topics.sort(key=lambda topic: topic["order"])
-    return topics
+    if include_superseded:
+        return topics
+    active = [topic for topic in topics if not topic["superseded"]]
+    if not active:
+        raise ProjectionError("no active topic carries publish: public")
+    return [{**topic, "order": index} for index, topic in enumerate(active, start=1)]
 
 
 def render(topics: list[dict], header: str = HEADER) -> str:
@@ -302,7 +307,7 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, help=f"default: <repo>/{MANIFEST_REL}")
     parser.add_argument("--write", action="store_true", help="regenerate MEMORY.md and the manifest")
     parser.add_argument("--check-store", action="store_true",
-                        help="also compare the committed projection with the live store")
+                        help="also compare the local projection with the source store")
     args = parser.parse_args()
     manifest = args.manifest or (args.repo / MANIFEST_REL)
     try:

@@ -34,6 +34,7 @@ sys.path.insert(0, str(HOST / "shared-memory" / "scripts"))
 
 import review_dreaming as gate  # noqa: E402
 import llm_json  # noqa: E402
+import candidate_pool  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 SCOPES = ("engineering", "investment", "persona", "memory")
@@ -52,17 +53,22 @@ def load_candidates(workspace: Path, approvals: dict,
         path = private / name
         if path.exists():
             candidates += path.read_text(encoding="utf-8") + "\n"
-    memory = (workspace / "MEMORY.md").read_text(encoding="utf-8")
-    _, report = gate.review(memory, candidates, approvals)
+    memory_path = workspace / "MEMORY.md"
+    memory = memory_path.read_text(encoding="utf-8") if memory_path.is_file() else ""
+    pooled = (workspace / candidate_pool.MARKER).is_file()
+    screen = candidate_pool.hard_reasons if pooled else gate.reasons
+    _, report = gate.review(memory, candidates, approvals, pooled=pooled)
     pending = []
     # The gate enforces one accepted conclusion per source, including earlier
     # batches. Do not spend review slots on that source's remaining candidates.
     seen_sources = set(re.findall(r"^- Source: (memory/[\w./-]+\.md):", memory, re.M))
     seen_sources.update(entry["source"] for entry in report if entry["decision"] == "approved")
     for entry in report:
-        if entry["decision"] != "pending" or entry["key"] in approvals:
+        if entry["decision"] != "pending":
             continue
-        if entry.get("invalid") or gate.reasons(entry["text"]):
+        if entry["key"] in approvals and "expired_review" not in entry["reasons"]:
+            continue
+        if entry.get("invalid") or screen(entry["text"]):
             continue
         if "source_already_accepted" in entry.get("reasons", []):
             continue
@@ -122,16 +128,17 @@ decision=reject，covered_by 填那个 slug；没有覆盖才 covered_by=null。
 候选（JSON）：
 {json.dumps(payload, ensure_ascii=False)}
 
-只输出一个 JSON 数组，每个候选一个对象，顺序不限：
-[{{"key":"...", "decision":"approve|reject", "covered_by":null, "conclusion":"一行中文结论，<=200字，不含日期/价格/路径/HTML", "scope":"engineering|investment|persona|memory", "salience":"high|normal", "reason":"一句话说明为什么可复用"}}]
+来源直接支持结论才填证据等级 B，推断填 C。只输出一个 JSON 数组，每个候选一个对象，顺序不限：
+[{{"key":"...", "decision":"approve|reject", "covered_by":null, "conclusion":"一行中文结论，<=200字，不含日期/价格/路径/HTML", "scope":"engineering|investment|persona|memory", "salience":"high|normal", "evidence_grade":"B|C", "reason":"一句话说明为什么可复用"}}]
 不要输出 Markdown。"""
 
 
-def validate(reply, entries: list[dict]) -> dict[str, dict]:
+def validate(reply, entries: list[dict], *, pooled=False) -> dict[str, dict]:
     if not isinstance(reply, list):
         raise ReviewError("model reply is not an array")
     by_key = {entry["key"]: entry for entry in entries}
     accepted: dict[str, dict] = {}
+    screen = candidate_pool.hard_reasons if pooled else gate.reasons
     for item in reply:
         if not isinstance(item, dict):
             continue
@@ -151,7 +158,7 @@ def validate(reply, entries: list[dict]) -> dict[str, dict]:
         scope = str(item.get("scope") or "").lower()
         salience = str(item.get("salience") or "normal").lower()
         if (not conclusion or len(conclusion) > 240 or "\n" in conclusion
-                or gate.reasons(conclusion) or "<!--" in conclusion
+                or screen(conclusion) or "<!--" in conclusion
                 or conclusion.startswith("#") or "`clawock" in conclusion):
             continue
         if scope not in SCOPES or salience not in SALIENCE or not reason:
@@ -166,6 +173,10 @@ def validate(reply, entries: list[dict]) -> dict[str, dict]:
             "scope": scope,
             "salience": salience,
         }
+        if pooled:
+            accepted[key]["evidence_grade"] = (
+                "B" if item.get("evidence_grade") == "B" else "C")
+            accepted[key]["bindings"] = item.get("bindings") or []
     return accepted
 
 
@@ -228,6 +239,13 @@ def main() -> int:
         raise ReviewError("promotion-rejections.json must be an object")
     pending, report = load_candidates(workspace, approvals, rejections)
     chosen = pending[:max(0, args.limit)]
+    pooled = (workspace / candidate_pool.MARKER).is_file()
+    if pooled and not args.check:
+        for entry in chosen:
+            with candidate_pool.open_candidate(store, entry["text"]) as candidate:
+                candidate_pool.record_source(
+                    candidate, source="ranking", grade="B", source_sha256=entry["sha256"],
+                    review_sha256="", reviewer="", requested="pending")
     summary = {"pending": len(pending), "sent": len(chosen), "approved": 0, "rejected": 0,
                "already_approved": sum(1 for entry in report if entry["decision"] == "approved")}
     if not chosen:
@@ -237,7 +255,10 @@ def main() -> int:
     text = (args.llm_response.read_text(encoding="utf-8") if args.llm_response
             else llm_json.run_model(prompt_for(chosen, catalogue)))
     reply = llm_json.extract_json(text)
-    accepted = validate(reply, chosen)
+    accepted = validate(reply, chosen, pooled=pooled)
+    if pooled:
+        for receipt in accepted.values():
+            receipt["response_sha256"] = candidate_pool.sha256(text.encode())
     rejected = rejected_receipts(reply, chosen)
     # Never suppress a valid approval if a reply repeated its key inconsistently.
     rejected = {key: value for key, value in rejected.items() if key not in accepted}
@@ -252,6 +273,17 @@ def main() -> int:
         approvals.update(accepted)
         write_approvals(approvals_path, approvals)
     if rejected:
+        if pooled:
+            for entry in chosen:
+                if entry["key"] not in rejected:
+                    continue
+                with candidate_pool.open_candidate(store, entry["text"]) as candidate:
+                    candidate_pool.record_source(
+                        candidate, source="ranking", grade="B", source_sha256=entry["sha256"],
+                        review_sha256=candidate_pool.sha256(text.encode()),
+                        reviewer=f"llm:{llm_json.model()}", requested="archive")
+                    if not candidate["result"]:
+                        candidate["result"] = {"outlet": "archive"}
         rejections.update(rejected)
         write_approvals(rejections_path, rejections)
     print(json.dumps({**summary, "keys": sorted(accepted)}, ensure_ascii=False))
