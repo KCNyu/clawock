@@ -2,14 +2,12 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from math import isfinite
 from urllib.parse import quote as quote_url, urlsplit
 
 from clawock.portfolio.breakeven_claims import validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
-from clawock.sessions import HKT
 
 VERSION = 1
 FIELD = 'prose_claims_version'
@@ -199,20 +197,16 @@ def _source_citation(row, title, *, advise=None):
         # normalized citation, before source_label was projected separately.
         display_source = row['cite'].rpartition('》（')[2].split('，', 1)[0].removesuffix('）')
     display_source = display_source or source
+    display_source = _inline(display_source) if display_source else '来源未取到'
     display_source = _NEWS_SOURCE_LABELS.get(display_source, display_source)
     clock = timestamp if has_time else '时间未取到'
-    if has_time and row.get('time_precision') == 'date' and len(timestamp) > 10:
-        # The evidence graph can encode a date as midnight in its source zone.
-        # Its normalized UTC timestamp must not appear as a publication minute.
-        try:
-            parsed = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
-        except ValueError:
-            clock = '时间未取到'
-        else:
-            clock = (parsed.astimezone(HKT) if parsed.tzinfo else parsed).date().isoformat()
-    if has_time and re.fullmatch(r'\d{4}-\d{2}-\d{2}', clock):
+    if has_time and len(clock) == 10:
         clock += '（时刻未知）'
-    fields = [_inline(display_source) if display_source else '来源未取到', clock]
+    elif has_time and row.get('time_precision') == 'date':
+        # An old evidence projection may have kept the graph's normalized
+        # timestamp for a date. The clock in that timestamp is artificial.
+        clock = '发布时刻未知'
+    fields = [display_source, clock]
     if row.get('stale') is True or '开盘前旧闻' in (row.get('cite') or ''):
         fields.append('旧闻')
     if good_url:

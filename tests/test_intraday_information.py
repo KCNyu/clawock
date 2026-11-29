@@ -122,7 +122,10 @@ def test_graph_date_precision_never_claims_a_publication_minute(tmp_path):
     ]
     path.write_text(json.dumps(doc))
     out = info.collect(root, 'us', ['RKLB'], now=NOW, fast_news=lambda limit: [])
-    cites = {row['title']: row['cite'] for row in out['summary']['tickers']['RKLB']}
+    rows = {row['title']: row for row in out['summary']['tickers']['RKLB']}
+    assert rows['Dated filing']['published_at'] == '2026-09-25'
+    assert rows['Timed release']['published_at'] == '2026-09-25T14:30:00+00:00'
+    cites = {title: row['cite'] for title, row in rows.items()}
     assert '发布日期 09-25（时刻未知）' in cites['Dated filing']
     assert '08:00 HKT' not in cites['Dated filing']
     assert '截至 09-25 22:30 HKT' in cites['Timed release']

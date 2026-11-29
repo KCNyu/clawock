@@ -175,12 +175,17 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
         ticker = str(event.get('ticker') or '')
         if ticker not in per_ticker:
             continue
+        clock = event.get('publication_time') or {}
+        published = clock.get('iso')
+        if clock.get('precision') == 'date':
+            parsed = _parse_time(published)
+            published = parsed.astimezone(HKT).date().isoformat() if parsed else None
         row = {
             'source': 'news_evidence_graph', 'source_type': event.get('source_type'),
             'grade': graph_grade(event), 'direction': event.get('impact_direction'),
             'title': event.get('title'),
-            'published_at': ((event.get('publication_time') or {}).get('iso')),
-            'time_precision': ((event.get('publication_time') or {}).get('precision')),
+            'published_at': published,
+            'time_precision': clock.get('precision'),
             'url': event.get('source_url'),
             'publisher': event.get('publisher'),
         }
