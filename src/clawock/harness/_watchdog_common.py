@@ -959,6 +959,15 @@ def telegram_with_receipt(path, send, *, sender, dry_run=False, upgrade=False):
         return ok, out
 
 
+def send_preflight_failure_alert(product_receipt, job_name, *, send, dry_run):
+    """Deduplicate the alert independently of the report's delivery receipt."""
+    receipt = product_receipt.with_suffix('.preflight-alert.json')
+    body = f'🧯 {job_name}预检失败，本档未生成可投递报告。'
+    return telegram_with_receipt(
+        receipt, lambda: send(body), sender='watchdog', dry_run=dry_run,
+    )
+
+
 def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
                     wechat=None, telegram=None, resolve=None, telegram_done=False,
                     telegram_message=None, telegram_receipt=None, upgrade=False):
