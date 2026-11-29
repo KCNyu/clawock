@@ -36,12 +36,13 @@ def bound_numbers(text: str, bindings: list[dict], workspace: Path) -> bool:
         return True
     if not isinstance(bindings, list) or len(bindings) > 24:
         return False
+    ledger_root = Path(os.environ.get("CLAWOCK_RUNTIME_WORKSPACE") or workspace).resolve()
     verified = set()
     try:
         for binding in bindings:
             ledger = binding["ledger"]
-            path = workspace / LEDGERS[ledger]
-            if not path.resolve().is_relative_to(workspace.resolve()):
+            path = ledger_root / LEDGERS[ledger]
+            if not path.resolve().is_relative_to(ledger_root):
                 return False
             raw = path.read_bytes()
             if sha256(raw) != binding["sha256"]:
