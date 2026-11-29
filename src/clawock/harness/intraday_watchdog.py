@@ -99,7 +99,7 @@ from ._watchdog_common import (
     wait_out_inflight, log_after_wait, UNFINISHED_RUN, live_cron_job, intraday_run_slots,
     slot_shipped, note_unobserved_slot,
     send_wechat, resolve_wechat_target, wechat_backstop,
-    wechat_gap_reason, chain_exhausted,
+    wechat_gap_reason, chain_exhausted, send_preflight_failure_alert,
 )
 
 from clawock.automation import cron_heartbeat  # noqa: E402
@@ -438,7 +438,7 @@ def main():
                 extra={'attempts': len(slot_runs), 'rebuilt_context': True},
                 risk_view=context.get('risk_followups'))
             return 0
-        if (context or {}).get('status') != 'market_closed':
+        if (context or {}).get('status') not in {'market_closed', 'preflight_failed'}:
             log({'tag': tag, 'action': 'skip', 'attempts': len(slot_runs),
                  'reason': 'all recorded attempts failed without context; watchdog '
                            f'preflight produced no block ({out})',
@@ -613,6 +613,16 @@ def main():
     # canonical path can set it truthfully. A permanently-false term in an `or`
     # is not redundancy — if it ever did fire it would mark a contract-violating
     # run as delivered and mirror a truncated summary as if it were the report.
+    if not raw_block_first and context.get('status') == 'preflight_failed':
+        if not slot_shipped(flag.parent, 'intraday', market=args.market, slot=expected_slot):
+            ok, out = send_preflight_failure_alert(
+                telegram_receipt, expected_job, dry_run=args.dry_run,
+                send=lambda body: send_telegram(telegram_target(), body, args.dry_run),
+            )
+            log({'tag': tag, 'action': 'preflight-failure-alert', 'sent_ok': ok,
+                 'expected_job': expected_job, 'expected_slot': expected_slot,
+                 'run_at': run_at, 'out': out})
+        return 0
     # A blockless context that is NOT the holiday sentinel (a future status, a
     # truncated write) still has nothing to put in the fallback body. Sending
     # the banner alone would report an LLM failure and then prove nothing about

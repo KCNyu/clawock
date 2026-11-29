@@ -149,3 +149,18 @@ def test_host_crontab_report_is_expected_even_with_openclaw_job_disabled(monkeyp
     assert not common.note_unobserved_slot(
         {"name": "港股开盘报告", "enabled": False}, slot, now=now,
         tag="hk-open", log_event=events.append, dry_run=True)
+
+
+def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(tmp_path, monkeypatch):
+    watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [dict(LIMITED)])
+    today = datetime.now(HKT).strftime('%Y-%m-%d')
+    directory = tmp_path / 'memory' / '.tmp'
+    (directory / f'report-context-hk-open-{today}.json').write_text(
+        json.dumps({'status': 'preflight_failed'}))
+    assert watchdog.main() == 0
+    assert built == []
+    assert len(sent) == 1 and '预检失败' in sent[0]
+    assert events[-1]['action'] == 'preflight-failure-alert'
+    assert not list(directory.glob('watchdog-hk-open-*.done'))
+    assert watchdog.main() == 0
+    assert len(sent) == 1

@@ -149,3 +149,17 @@ def test_only_an_idle_scheduled_intraday_slot_without_evidence_is_reported(tmp_p
     assert sent == built == []
     assert events[-1]["action"] == "scheduled-slot-unobserved"
     assert len(notes) == 1 and SLOT in notes[0][1]
+
+
+def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(tmp_path, monkeypatch):
+    wd, events, sent, built, beats = _wire(monkeypatch, tmp_path, [_failed(23, 3)])
+    directory = tmp_path / 'memory' / '.tmp'
+    (directory / 'intraday-context-us-latest.json').write_text(
+        _context(SLOT, block='', status='preflight_failed'))
+    assert wd.main() == 0
+    assert built == [] and beats == []
+    assert len(sent) == 1 and '预检失败' in sent[0]
+    assert events[-1]['action'] == 'preflight-failure-alert'
+    assert not list(directory.glob('watchdog-intraday-us-*.done'))
+    assert wd.main() == 0
+    assert len(sent) == 1

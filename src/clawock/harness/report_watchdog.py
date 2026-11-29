@@ -71,6 +71,7 @@ from ._watchdog_common import (
     attempt_still_running,  # noqa: F401  re-export; tests learned the rule here
     send_wechat, resolve_wechat_target, wechat_backstop,
     wechat_gap_reason, chain_exhausted, marker_is_fresh, slot_shipped, note_unobserved_slot,
+    send_preflight_failure_alert,
     live_cron_job,
 )
 
@@ -255,7 +256,7 @@ def main():
         # the slot's only one: when preflight already wrote today's report
         # block, hold the slot at the in-flight gate below instead of returning
         # above it (#2646). Without a block there is nothing to back up.
-        if not (ctx.get('raw_wechat_block') or '').strip():
+        if not (ctx.get('raw_wechat_block') or '').strip() and ctx.get('status') != 'preflight_failed':
             if not ctx and _note_unobserved_report(args, tag, today, ctx_path.parent):
                 return 0
             log({'tag': tag, 'action': 'skip', 'reason': 'no completed run recorded today'})
@@ -343,12 +344,23 @@ def main():
                 risk_notices.record(WS, ctx.get('risk_followups'), body)
                 flag.write_text(datetime.now(HKT).isoformat())
             return 0
-        if not ctx.get('status') == 'market_closed':
+        if ctx.get('status') not in {'market_closed', 'preflight_failed'}:
             log({'tag': tag, 'action': 'skip', 'attempts': len(runs_today),
                  'reason': 'all recorded attempts failed without context; watchdog preflight '
                            f'produced no block ({out})'})
             return 0
         raw_block_first = None
+    if not raw_block_first and ctx.get('status') == 'preflight_failed':
+        if not (delivery_receipts.telegram_confirmed(telegram_receipt)
+                or slot_shipped(flag.parent, 'report', market=args.market,
+                                phase=args.phase, date=today)):
+            ok, out = send_preflight_failure_alert(
+                telegram_receipt, args.job_name, dry_run=args.dry_run,
+                send=lambda body: send_telegram(telegram_target(), body, args.dry_run),
+            )
+            log({'tag': tag, 'action': 'preflight-failure-alert', 'sent_ok': ok,
+                 'run_at': run_at, 'out': out})
+        return 0
     if not raw_block_first:
         # Right call either way, but say WHICH state it is: a holiday sentinel
         # and a cron that never fired are the same shape on disk, and logging
