@@ -23,8 +23,9 @@ The table and steps below use paths relative to the desk workspace reported by `
    - HK: `clawock analyze-hk [TICKER]`
    - prices only: `clawock us-quotes`
 4. Answer in the skill's output format.
-5. After a trade, record it in `portfolio.json` (`holdings[].trades[]`, then
-   `clawock reconcile`) and commit as `AGENTS.md` § Runtime commits lists.
+5. After a trade, record it in `portfolio.json` (`holdings[].trades[]`), then run
+   `clawock reconcile` and `clawock integrity`. The scheduled audit and
+   publisher update data-plane from the validated desk workspace.
 
 Do not state P&L without step 3. The data rules are in `MEMORY.md` § 数据规则 and are not
 repeated here.

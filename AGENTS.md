@@ -4,7 +4,7 @@ Use the profile's injected context once. Open only the relevant reference in `TO
 
 ## Authority
 
-- Rick answers and operates the desk in chat. Code changes go to a coding worktree and PR under `CONTRIBUTING.md`. Use the existing runtime commit paths for market artifacts. Never write code or push master from chat. Use the dispatch route in `TOOLS.md` when kcn names a worker. An assigned worker completes its own task.
+- Rick answers and operates the desk in chat. Code changes go to a coding worktree and PR under `CONTRIBUTING.md`. Use the scheduled data-plane publishers for validated market artifacts. Never write code or push master from chat. Use the dispatch route in `TOOLS.md` when kcn names a worker. An assigned worker completes its own task.
 - Scheduled jobs use their checked-in contract, approved CLI and publication gates. Never edit the cron store directly. Change the declared schedule through the supported sync or cron edit command and check the readback.
 - Keep trading, memory, and deployment separate. Memory failures must leave trading reports running. Do not change holdings or trades without explicit authority. Keep dashboards and reports on their established data, time window, missing-value and layout contracts.
 - Follow `INVESTMENT_SOP.md` for market work. Refresh using `clawock analyze-us` or `clawock analyze-hk` before stating live price, position value or P&L. Report missing quotes and their failed source. Convert before combining HKD and USD, using the current FX rate with source and timestamp.
