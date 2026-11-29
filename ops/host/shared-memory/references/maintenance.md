@@ -2,6 +2,25 @@
 
 Set `M` to the skill's `scripts/memory.py` (default install: `~/.agents/skills/shared-memory/scripts/memory.py`) for the commands below; `memctl` is the script next to it.
 
+## Structured store
+
+When `topics/` exists, new topic paths derive from the canonical type prefix.
+Use `memory.py search --type TYPE --scope SCOPE` for facets and `memory.py read SLUG`
+for the canonical or aliased topic. `memory.py archive --reason REASON SLUG`
+records lifecycle in frontmatter and keeps the path and body. `--pin` sets
+`index_pin: true` on a topic for the generated store index.
+Run `memctl regenerate-index` after a manual pin or description edit.
+
+For a rename or merge, put previous slugs in a top-level `aliases` flow list.
+Put consolidated names in `replaces` and `merged_from`. For a superseded
+topic, keep the old record with top-level `status: superseded` and
+`superseded_by: <slug>`. Use `supersedes` on the successor. Preserve the
+review status under `metadata`. Keep retained historical excerpts behind
+the `<!-- historical-topic:start -->` marker. The active vector document and
+projection omit this evidence, and an explicit topic read can still show it.
+
+The following index route and archive path examples apply to flat stores.
+
 ## Topic format
 
 Every topic is one Markdown file with frontmatter compatible with Claude Code auto-memory:

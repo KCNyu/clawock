@@ -104,7 +104,7 @@ def read_topics(store: Path) -> list[tuple[Path, dict, dict, str]]:
     if not store.is_dir():
         raise PromotionError(f"shared memory directory not found: {store}")
     rows = []
-    for path in sorted(store.glob("*.md")):
+    for path in memory_tool.topic_files(store):
         if path.name == "MEMORY.md":
             continue
         try:
@@ -158,6 +158,7 @@ def existing_promotions(store: Path) -> dict[str, dict]:
             "marker": marker.group(0),
             "source_line": source_line,
             "body": body,
+            "key": key,
         }
     return found
 
@@ -230,7 +231,7 @@ def memctl_env(store: Path) -> dict:
 def write_topic(store: Path, memory_py: Path, memctl: Path, entry: dict, receipt: dict,
                 order: int | None) -> str:
     slug = topic_slug(entry)
-    path = store / f"{slug}.md"
+    path = memory_tool.topic_in_store(store, slug)
     if path.exists():
         raise PromotionError(f"topic already exists without this candidate's marker: {path.name}")
     publish = "public" if order is not None else "private"
@@ -257,7 +258,7 @@ def write_topic(store: Path, memory_py: Path, memctl: Path, entry: dict, receipt
         env["SHARED_MEMORY_MEMCTL"] = str(memctl)
         run([sys.executable, str(memory_py), "add", slug,
              "--summary", memory_tool.one_line(receipt["conclusion"]),
-             "--body-file", name, "--type", "project", "--scope", scope,
+             "--body-file", name, "--type", "lessons" if memory_tool.structured(store) else "project", "--scope", scope,
              "--salience", salience, "--status", "verified" if publish == "public" else "hypothesis",
              "--publish", publish],
             env=env, what=f"store write for {slug}")
@@ -405,7 +406,7 @@ def main() -> int:
                         if not candidate["result"]:
                             candidate["result"] = {"outlet": "archive"}
                 continue
-            topic = store / f"{topic_slug(row)}.md"
+            topic = memory_tool.topic_in_store(store, topic_slug(row))
             if pooled and destination == "private" and topic.is_file():
                 parsed = memory_tool.split_frontmatter(topic.read_text(encoding="utf-8"))
                 expected = f"# {topic_heading(row)}\n\n{receipt['conclusion']}"
@@ -413,7 +414,7 @@ def main() -> int:
                     continue
             if topic.exists():
                 raise PromotionError(
-                    f"topic slug collision for {row['key']}: {(store / f'{topic_slug(row)}.md').name}")
+                    f"topic slug collision for {row['key']}: {topic.name}")
             candidates_to_write.append(row)
         candidates_to_write.sort(key=lambda row: row["key"])
         for row in candidates_to_write:
@@ -427,7 +428,7 @@ def main() -> int:
                 raise PromotionError(str(exc)) from exc
 
         active_slugs = {topic["slug"] for topic in projection.load_public_topics(store)} if pooled else None
-        missing = [item for item in existing.values() if projection.project_source_marker(item["marker"]) not in memory_text
+        missing = [item for item in existing.values() if json.dumps(item["key"]) not in memory_text
                    and (active_slugs is None or item["slug"] in active_slugs)]
         projection_changed = False
         if pooled and manifest.is_file() and (workspace / "MEMORY.md").is_file():

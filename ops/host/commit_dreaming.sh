@@ -8,6 +8,7 @@ STORE="${SHARED_MEMORY_DIR:-$HOME/.shared-memory}"
 # The cron PATH has no node and no pnpm prefix. The model review and intake
 # shells run the OpenClaw CLI; give them the same prefix the gateway uses.
 export PATH="/root/.local/share/pnpm:/root/.local/bin:/usr/local/bin:$PATH"
+DREAMING_CODE_DIR="${DREAMING_CODE_DIR:-$WS/ops/host}"
 cd "$WS" || exit 1
 
 if [ "${DREAMING_REVIEW_PAUSED:-0}" = 1 ]; then
@@ -26,11 +27,11 @@ export MEMCTL_AGENT="${MEMCTL_AGENT:-rick}"
 
 MEMORY_OK=1
 DREAMS_OK=1
-if ! python3 "$WS/ops/host/review_dreams.py" --workspace "$WS" --store "$STORE"; then
+if ! python3 "$DREAMING_CODE_DIR/review_dreams.py" --workspace "$WS" --store "$STORE"; then
   echo "$(date -Is) dreaming-review: DREAMS review failed; DREAMS.md needs review"
   DREAMS_OK=0
 fi
-if [ "$DREAMS_OK" = 1 ] && ! python3 "$WS/ops/host/review_dreams.py" --workspace "$WS" --store "$STORE" --check; then
+if [ "$DREAMS_OK" = 1 ] && ! python3 "$DREAMING_CODE_DIR/review_dreams.py" --workspace "$WS" --store "$STORE" --check; then
   echo "$(date -Is) dreaming-review: DREAMS check failed; DREAMS.md needs review"
   DREAMS_OK=0
 fi
@@ -59,18 +60,18 @@ fi
 
 # The missing reviewer: the deterministic gate only approves an exact hash-bound
 # receipt. This model writes one for clean candidates; failures leave them pending.
-if ! timeout 600 python3 "$WS/ops/host/review_dreaming_llm.py" --workspace "$WS" --store "$STORE"; then
+if ! timeout 600 python3 "$DREAMING_CODE_DIR/review_dreaming_llm.py" --workspace "$WS" --store "$STORE"; then
   echo "$(date -Is) dreaming-review: model review failed; candidates stay pending"
 fi
 
 # MEMORY: reviewed candidates -> public store topics -> regenerated MEMORY.md.
 # promote_dreaming.py snapshots the store, writes only approved candidates, runs
 # verify/doctor, and restores the previous projection if generation fails.
-if ! python3 "$WS/ops/host/promote_dreaming.py" --workspace "$WS" --store "$STORE"; then
+if ! python3 "$DREAMING_CODE_DIR/promote_dreaming.py" --workspace "$WS" --store "$STORE"; then
   echo "$(date -Is) dreaming-review: MEMORY promotion failed at the step above; MEMORY.md left at its previous version"
   MEMORY_OK=0
 fi
-if [ "$MEMORY_OK" = 1 ] && ! python3 "$WS/ops/host/review_dreaming.py" --workspace "$WS" --check; then
+if [ "$MEMORY_OK" = 1 ] && ! python3 "$DREAMING_CODE_DIR/review_dreaming.py" --workspace "$WS" --check; then
   echo "$(date -Is) dreaming-review: MEMORY check failed; MEMORY.md needs review"
   MEMORY_OK=0
 fi

@@ -48,6 +48,7 @@ DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/share
 DEFAULT_REPO = Path(os.environ.get("OPENCLAW_WORKSPACE") or (Path.home() / ".openclaw" / "workspace")).expanduser()
 MEMORY_PY = SCRIPTS / "memory.py"
 PUBLISH_PY = SCRIPTS / "publish.py"
+from memory import current_body, lifecycle, split_frontmatter, structured, topic_files  # noqa: E402
 MAX_ATTEMPTS = 3
 MAX_PUBLIC_PER_DAY = 3
 MAX_ITEM_CHARS = 12000
@@ -314,10 +315,13 @@ def store_topics(store: Path) -> list[dict]:
     topics = []
     if not store.is_dir():
         return topics
-    for path in sorted(store.glob("*.md")):
+    for path in topic_files(store):
         if path.name == "MEMORY.md":
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
+        fields, meta, _ = split_frontmatter(text) or ({}, {}, "")
+        if lifecycle(fields, meta) != "active":
+            continue
         match = re.match(r"^---\n([\s\S]*?)\n---\n?", text)
         head = match.group(1) if match else ""
         description = ""
@@ -337,7 +341,7 @@ def store_topics(store: Path) -> list[dict]:
                 publish = value
         topics.append({"slug": path.stem, "description": description, "tags": tags,
                        "salience": salience, "publish": publish,
-                       "body": text[match.end():] if match else text})
+                       "body": current_body(text[match.end():] if match else text)})
     order = {"high": 0, "normal": 1, "low": 2}
     topics.sort(key=lambda topic: (order.get(topic["salience"], 1), topic["slug"]))
     return topics
@@ -543,7 +547,8 @@ def _write_topic_locked(store: Path, repo: Path, decision: dict) -> dict:
         status = "verified" if verified else "hypothesis"
         command = [sys.executable, str(MEMORY_PY), "add", decision["slug"],
                    "--summary", decision["summary"], "--body-file", body_file,
-                   "--type", "feedback" if decision["kind"] in ("preference", "rule") else "project",
+                   "--type", (decision["slug"].split("-", 1)[0] if structured(store) else
+                              "feedback" if decision["kind"] in ("preference", "rule") else "project"),
                    "--scope", decision["scope"], "--salience", decision["salience"],
                    "--status", status, "--publish", publish]
         for tag in decision["tags"]:

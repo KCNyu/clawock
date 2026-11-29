@@ -157,7 +157,7 @@ export function createSharedMemoryRecallMiddleware(_options: RecallIsolationOpti
   };
 }
 
-type Topic = { rel: string; name: string; description: string; tags: string; kind?: string; scope?: string; updated?: string; status?: string; body: string; bodyLine: number; archived: boolean };
+type Topic = { rel: string; name: string; description: string; tags: string; kind?: string; scope?: string; updated?: string; status?: string; body: string; bodyLine: number; archived: boolean; historical: boolean };
 
 function expandHome(path: string): string {
   return path === "~" ? homedir() : path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
@@ -170,7 +170,7 @@ function parse(rel: string, text: string): Topic {
   const head = match?.[1] ?? "";
   const field = (key: string) => new RegExp(`^\\s*${key}:\\s*(.+)$`, "m").exec(head)?.[1]?.trim().replace(/^["']|["']$/g, "");
   return {
-    rel, archived, name: field("name") || fallback, description: field("description") ?? "",
+    rel, archived, historical: /^status:\s*["']?(?:historical|superseded)["']?\s*$/m.test(head), name: field("name") || fallback, description: field("description") ?? "",
     tags: field("tags") ?? "", kind: field("type"), scope: field("scope"), updated: field("updated"), status: field("status"),
     body: match ? text.slice(match[0].length) : text,
     bodyLine: match ? match[0].split("\n").length - 1 : 0,
@@ -263,11 +263,20 @@ export function createSharedMemoryCorpus(options: { root?: string; includeArchiv
     warned = true;
   };
 
+  const typeDirectories = ["feedback", "project", "incident", "decision", "reference", "lessons"];
+  const historyMarker = "\n<!-- historical-topic:start -->";
+
   async function within(rel: string): Promise<string | null> {
     if (!/^(?:archive\/)?[A-Za-z0-9][A-Za-z0-9_.-]*\.md$/.test(rel) || rel.includes("..")) return null;
     const real = await realpath(root);
-    const file = await realpath(join(real, rel));
-    return file.startsWith(real + sep) && relative(real, file) === rel ? file : null;
+    const flat = rel.replace(/^archive\//, "");
+    const kind = typeDirectories.find((value) => flat.startsWith(value + "-"));
+    const nested = kind ? `topics/${kind}/${flat}` : rel;
+    for (const candidate of [rel, nested]) {
+      const file = await realpath(join(real, candidate)).catch(() => null);
+      if (file && file.startsWith(real + sep) && relative(real, file) === candidate) return file;
+    }
+    return null;
   }
 
   async function load(rel: string): Promise<Topic | null> {
@@ -284,6 +293,12 @@ export function createSharedMemoryCorpus(options: { root?: string; includeArchiv
   }
 
   async function listing(): Promise<string[]> {
+    if (await stat(join(root, "topics")).then((info) => info.isDirectory(), () => false)) {
+      const directories = await Promise.all(typeDirectories.map(async (kind) =>
+        (await readdir(join(root, "topics", kind)).catch(() => [])).filter((name) =>
+          name.startsWith(kind + "-") && name.endsWith(".md"))));
+      return directories.flat().sort();
+    }
     const names = (await readdir(root)).filter((n) => n.endsWith(".md")).sort();
     if (!includeArchive) return names;
     const archived = await readdir(join(root, "archive")).catch(() => [] as string[]);
@@ -328,10 +343,10 @@ export function createSharedMemoryCorpus(options: { root?: string; includeArchiv
         const topics = [];
         for (const rel of await listing()) {
           const topic = await load(rel).catch(() => null);
-          if (topic && topic.status !== "superseded") {
+          if (topic && !topic.historical && topic.status !== "superseded") {
             // Tags are write-time metadata; search them next to the description, but keep
             // snippets on the description/body readers expect.
-            const [name, desc, body] = [topic.name, `${topic.description} ${topic.tags}`, topic.body]
+            const [name, desc, body] = [topic.name, `${topic.description} ${topic.tags}`, topic.body.split(historyMarker, 1)[0]]
               .map((t) => t.toLowerCase());
             topics.push({ topic, name, desc, body, hay: `${name}\0${desc}\0${body}\0${rel.toLowerCase()}` });
           }

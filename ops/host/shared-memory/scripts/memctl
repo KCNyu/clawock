@@ -48,12 +48,18 @@ import hashlib
 import json
 import os
 from pathlib import Path
+
+# Also support importing this executable as a module by audit tools.
+sys_path_here = str(Path(__file__).resolve().parent)
 import re
 import shlex
 import shutil
 import subprocess
 import sys
 import time
+
+if sys_path_here not in sys.path:
+    sys.path.insert(0, sys_path_here)
 
 HOME = Path.home()
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -71,7 +77,7 @@ HELD = STATE / "held.json"  # files kept out of history because they look like t
 DEFAULT_VECTOR_VIEW = "~/.openclaw/state/shared-memory-vector"
 MEMORY_PY = Path(os.environ.get("SHARED_MEMORY_PY") or SKILL_DIR / "scripts" / "memory.py")
 HOOK_SCRIPT = SKILL_DIR / "hooks" / "claude-hook.sh"
-PASSTHROUGH = ("read", "search", "index", "inject", "add", "update", "archive", "forget", "normalize")
+PASSTHROUGH = ("read", "search", "index", "inject", "add", "update", "archive", "forget", "normalize", "regenerate-index")
 EXCLUDES = (".*", "__pycache__/", "*.pyc", "*.tmp", "*.bak*")
 AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
 # Operations that legitimately change store files without a memory.py receipt: an import,
@@ -545,6 +551,10 @@ def cmd_snapshot(args: list[str]) -> int:
 
 
 def topic_file(topic: str) -> Path:
+    from memory import structured, topic_path
+
+    if structured(store_root()):
+        return topic_path(store_root(), topic)
     name = topic.removesuffix(".md")
     if not re.fullmatch(r"(?:(?:archive|indexes)/)?[A-Za-z0-9][A-Za-z0-9_.-]*", name) or ".." in name:
         die("topic must be a filename, indexes/filename or archive/filename")
@@ -921,8 +931,27 @@ def vector_view_path() -> Path:
 
 
 def active_topic_files(root: Path) -> list[Path]:
-    """Top-level topics only; the store index and archive are not vector-view inputs."""
-    return sorted(p for p in root.glob("*.md") if p.name != "MEMORY.md" and not p.name.startswith("."))
+    """The vector view includes current topics only."""
+    from memory import lifecycle, split_frontmatter, structured, topic_files
+
+    pages = topic_files(root)
+    if not structured(root):
+        return pages
+    return [path for path in pages if (
+        (parsed := split_frontmatter(path.read_text(encoding="utf-8")))
+        and lifecycle(parsed[0], parsed[1]) == "active"
+    )]
+
+
+def vector_bytes(page: Path) -> bytes:
+    from memory import current_body
+
+    data = page.read_bytes()
+    if page.parent.parent.name != "topics":
+        return data
+    text = data.decode("utf-8")
+    current = current_body(text)
+    return (current + "\n").encode() if current != text.rstrip() else data
 
 
 def _sha256(path: Path) -> str:
@@ -950,7 +979,10 @@ def cmd_index_view(args: list[str]) -> int:
         if limit < 0:
             die("--limit must be non-negative")
         pages = pages[:limit]
-    desired = {page.name: _sha256(page) for page in pages}
+    content = {page.name: vector_bytes(page) for page in pages}
+    desired = {name: hashlib.sha256(data).hexdigest() for name, data in content.items()}
+    if len(desired) != len(pages):
+        die("duplicate slug in vector sources")
     manifest_path = output / "manifest.json"
     current: dict[str, str] = {}
     if manifest_path.is_file():
@@ -988,6 +1020,18 @@ def cmd_index_view(args: list[str]) -> int:
             print(f"index-view: {result['status']} ({len(desired)} topics at {output})")
         return 1 if result["status"] == "STALE" else 0
 
+    if current == desired and set(output.glob("*.md")) == {output / name for name in desired} and all(
+        not (output / name).is_symlink() and _sha256(output / name) == digest
+        for name, digest in desired.items()
+    ):
+        if print_config:
+            print(json.dumps({"agents": {"defaults": {"memorySearch": {"extraPaths": [str(output)]}}}}))
+        if as_json:
+            print(json.dumps({"status": "OK", "output": str(output), "count": len(desired),
+                              "manifest": str(manifest_path)}))
+        elif not quiet:
+            print(f"index-view: unchanged ({len(desired)} topics at {output})")
+        return 0
     output.parent.mkdir(parents=True, exist_ok=True)
     tmp = output.with_name(f".{output.name}.tmp-{os.getpid()}")
     old = output.with_name(f".{output.name}.old-{os.getpid()}")
@@ -998,16 +1042,31 @@ def cmd_index_view(args: list[str]) -> int:
     topics = []
     for page in pages:
         target = tmp / page.name
-        shutil.copyfile(page, target)
+        existing = output / page.name
+        if existing.is_file() and not existing.is_symlink() and _sha256(existing) == desired[page.name]:
+            shutil.copy2(existing, target)
+        else:
+            target.write_bytes(content[page.name])
         os.chmod(target, 0o644)
-        topics.append({"file": page.name, "sha256": _sha256(target), "bytes": target.stat().st_size})
+        topic = {"file": page.name, "sha256": desired[page.name], "bytes": target.stat().st_size}
+        if page.parent.parent.name == "topics":
+            from memory import split_frontmatter
+
+            _, meta, _ = split_frontmatter(content[page.name].decode())
+            topic.update(topic_id=page.stem, type=meta["type"], scope=meta["scope"], updated=meta.get("updated", ""))
+        topics.append(topic)
     manifest = {"generated_at": now(), "source": str(root), "count": len(topics),
                 "limit": limit, "topics": topics}
     (tmp / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
     os.chmod(tmp / "manifest.json", 0o600)
     if output.exists():
         os.replace(output, old)
-    os.replace(tmp, output)
+    try:
+        os.replace(tmp, output)
+    except BaseException:
+        if old.exists():
+            os.replace(old, output)
+        raise
     if old.exists():
         shutil.rmtree(old)
     if print_config:
@@ -1114,10 +1173,10 @@ def shared_text_in(cwd: Path, names: list[str], min_chars: int = 40) -> list[str
     # The projection deliberately repeats public topics. Keep the diagnostic
     # focused on private/legacy/invalid topics after the public-store migration.
     sys.path.insert(0, str(SKILL_DIR / "scripts"))
-    from memory import metadata_problems, missing_metadata, split_frontmatter
+    from memory import lifecycle, metadata_problems, missing_metadata, split_frontmatter, topic_files
 
     shared: dict[str, str] = {}
-    for topic in [*STORE.glob("*.md"), *STORE.glob("archive/*.md")]:
+    for topic in topic_files(STORE, legacy_archive=True):
         text = topic.read_text(encoding="utf-8", errors="replace")
         try:
             parsed = split_frontmatter(text)
@@ -1126,6 +1185,7 @@ def shared_text_in(cwd: Path, names: list[str], min_chars: int = 40) -> list[str
         if parsed:
             fields, meta, _ = parsed
             if ((meta.get("publish") or fields.get("publish")) == "public"
+                    and lifecycle(fields, meta) == "active"
                     and (meta.get("status") or fields.get("status")) != "stale"
                     and not missing_metadata(fields, meta) and not metadata_problems(fields, meta)):
                 continue

@@ -246,3 +246,29 @@ def test_superseded_public_topic_retains_storage_order_but_leaves_view(store):
     assert [item["slug"] for item in projected] == ["feedback-two"]
     assert projected[0]["order"] == 1
     assert publish.load_public_topics(store, include_superseded=True)[1]["order"] == 2
+
+
+def test_topic_layout_merges_promotion_sources_and_excludes_history(tmp_path):
+    store = tmp_path / "store"
+    folder = store / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    receipt = "memory:memory/2026-01-01.md:1:1"
+    (folder / "feedback-one.md").write_text(topic(
+        "feedback-one",
+        f"## Early\n\n<!-- openclaw-memory-promotion:{receipt} -->\n- Same rule.\n"
+        "- Source: memory/2026-01-01.md:1-1 (reviewed 2026-01-01; SHA256 " + "a" * 64 + ")"
+    ))
+    (folder / "feedback-two.md").write_text(topic(
+        "feedback-two", "## Latest\n\nSame rule\n\n<!-- memory-intake:abc -->", order="2"))
+    (folder / "feedback-historical.md").write_text(topic(
+        "feedback-historical", "## Past\n\nA historical rule", order="3"
+    ).replace("  separator: false\n", "  separator: false\nstatus: historical\n"))
+    publish = load_publish()
+    topics = publish.load_public_topics(store)
+    text = publish.render(topics)
+    assert [row["slug"] for row in topics] == ["feedback-two"]
+    assert "\n## Latest\n" in text and "\n## Early\n" not in text
+    assert receipt in text and '"ref": "abc"' in text and '"sha256": "' + "a" * 64 in text
+    assert "\n- Source:" not in text and "A historical rule" not in text
+    assert all(not line.startswith("# ") for line in text.splitlines())
+    assert publish.validate(text, publish.build_manifest(text, topics)) == []
