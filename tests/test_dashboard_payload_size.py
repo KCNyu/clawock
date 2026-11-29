@@ -374,7 +374,7 @@ def test_the_brief_still_gets_the_calibrators_the_dashboard_no_longer_ships():
 
     preflight = (ROOT / "src" / "clawock" /
                  "harness" / "brief_preflight.py").read_text()
-    computed = preflight.split("def compute_decision_metrics", 1)[1][:1500]
+    computed = preflight.split("def compute_decision_metrics", 1)[1].split("\ndef ", 1)[0]
     assert "decision_v2.compute_metrics" in computed
     assert "dashboard.json" not in computed, "the brief must not source metrics from the trimmed payload"
 

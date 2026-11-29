@@ -11,6 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
 from clawock.publish import GitBranchStore  # noqa: E402
 from clawock.publish.offhost_inputs import MANIFEST, PREFIX, collect, digest, entries, verify  # noqa: E402
