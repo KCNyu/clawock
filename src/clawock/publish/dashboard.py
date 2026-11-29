@@ -4511,7 +4511,7 @@ def dashboard_input_fingerprint(ws: Path, now=None, *, previous_source=None,
     # without changing HEAD or any working file's stat metadata.
     h.update(f'committed_source:{scorecard_provenance.git_commit(ws)}\n'.encode())
     try:
-        public_ref = scorecard_provenance.committed_ref(ws, 'refs/remotes/origin/master')
+        public_ref = scorecard_provenance.public_ledger_ref(ws)
     except (OSError, subprocess.SubprocessError):
         public_ref = None
     h.update(f'public_ledger:{public_ref}\n'.encode())

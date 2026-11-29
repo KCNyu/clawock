@@ -54,6 +54,9 @@ from clawock.workspace import workspace_root
 WS = workspace_root()
 SCHEMA_VERSION = 1
 LEDGER_PATH = 'memory/decisions.jsonl'
+OFFHOST_LEDGER_PATH = 'offhost/' + LEDGER_PATH
+DATA_PLANE_REF = 'refs/remotes/origin/data-plane'
+LEGACY_BOOK_REF = 'refs/remotes/origin/master'
 DASHBOARD_PATH = 'assets/data/dashboard.json'
 
 #: Evaluation fields the scorecard reads. Kept explicit rather than digesting the
@@ -250,25 +253,36 @@ def committed_ref(workspace, ref):
         capture_output=True, text=True, timeout=15, check=True).stdout.strip()
 
 
+def _has_ledger(workspace, commit, path):
+    return subprocess.run(['git', 'cat-file', '-e', f'{commit}:{path}'], cwd=workspace,
+                          capture_output=True, timeout=15).returncode == 0
+
+
+def public_ledger_ref(workspace):
+    """Select the current data-plane ledger, with a transition read for historical desks."""
+    try:
+        ref = committed_ref(workspace, DATA_PLANE_REF)
+    except subprocess.CalledProcessError:
+        ref = None
+    if ref and _has_ledger(workspace, ref, OFFHOST_LEDGER_PATH):
+        return ref
+    return committed_ref(workspace, LEGACY_BOOK_REF)
+
+
 def committed_source(workspace, ref='HEAD'):
-    """Read one immutable ledger generation; never consume uncommitted execution edits."""
+    """Read one immutable public input, including pre-migration master commits."""
     commit = committed_ref(workspace, ref)
+    path = OFFHOST_LEDGER_PATH if _has_ledger(workspace, commit, OFFHOST_LEDGER_PATH) else LEDGER_PATH
     raw = subprocess.run(
-        ['git', 'show', f'{commit}:{LEDGER_PATH}'], cwd=workspace,
+        ['git', 'show', f'{commit}:{path}'], cwd=workspace,
         capture_output=True, text=True, timeout=15, check=True).stdout
     return [json.loads(line) for line in raw.splitlines() if line.strip()], commit
 
 
 def dashboard_source(workspace):
-    """Publish only a ledger generation already fetched from the public master.
-
-    A local runtime HEAD can still be unpushed, or disappear in a rebase. The
-    remote-tracking ref is immutable once resolved by committed_source; a stale
-    fetch merely delays new ledger rows. A Git checkout without that ref fails
-    closed. Portable desks without Git remain explicitly unversioned.
-    """
+    """Use an immutable public ledger for Git-backed desks."""
     if git_commit(workspace) is not None:
-        return committed_source(workspace, ref='refs/remotes/origin/master')
+        return committed_source(workspace, ref=public_ledger_ref(workspace))
     path = Path(workspace) / LEDGER_PATH
     text = path.read_text(encoding='utf-8') if path.exists() else ''
     return [json.loads(line) for line in text.splitlines() if line.strip()], None
@@ -359,8 +373,9 @@ def verify_public_source(provenance, workspace):
     ledger['public_source_verified'] = False
     if ledger.get('source_kind') != 'committed' or not ledger.get('source_ref'):
         return
-    subprocess.run(['git', 'merge-base', '--is-ancestor', ledger['source_ref'],
-                    'refs/remotes/origin/master'], cwd=workspace,
+    ref = ledger['source_ref']
+    branch = DATA_PLANE_REF if _has_ledger(workspace, ref, OFFHOST_LEDGER_PATH) else LEGACY_BOOK_REF
+    subprocess.run(['git', 'merge-base', '--is-ancestor', ref, branch], cwd=workspace,
                    capture_output=True, text=True, timeout=15, check=True)
     ledger['public_source_verified'] = True
 

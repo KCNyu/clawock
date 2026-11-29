@@ -1196,35 +1196,24 @@ def test_assign_episode_ids_skips_mind_ledger_rows():
     assert "episode_id" not in broken
 
 
-class TestSharesLookupMemoization(unittest.TestCase):
-    """#916: the verification sweep asks the same dates once per decision row;
-    each repeat must not re-run git log + git show + full JSON parse."""
+def test_shares_lookup_uses_latest_snapshot_at_or_before_date(tmp_path, monkeypatch):
+    import json
+    from clawock.harness import brief_preflight
 
-    def test_repeated_dates_and_tickers_are_served_from_cache(self):
-        import json as _json
-        from types import SimpleNamespace
-        from clawock.harness import brief_preflight
+    def snapshot(path, shares):
+        path.write_text(json.dumps({"portfolios": {"hk_stocks": {"holdings": [
+            {"ticker": "00700", "shares": shares}]}, "us_stocks": {"holdings": []}}}))
 
-        calls = []
-        pf = {"portfolios": {"hk_stocks": {"holdings": [
-            {"ticker": "00700", "shares": 100}]}},
-            "us_stocks": {"holdings": []}}
-
-        def fake_run(cmd, **kwargs):
-            calls.append(cmd[:3])
-            if cmd[1] == "log":
-                return SimpleNamespace(returncode=0, stdout="abc123\n")
-            return SimpleNamespace(returncode=0, stdout=_json.dumps(pf))
-
-        monkey = mock.patch.object
-        with monkey(brief_preflight.subprocess, "run", fake_run), \
-             monkey(brief_preflight, "_shares_sha_cache", {}), \
-             monkey(brief_preflight, "_shares_pf_cache", {}):
-            self.assertEqual(brief_preflight._shares_at_date("00700", "2026-08-01"), 100)
-            self.assertEqual(brief_preflight._shares_at_date("00700", "2026-08-01"), 100)
-            self.assertEqual(len(calls), 2)      # log+show once, then cached
-            self.assertIsNone(brief_preflight._shares_at_date("00388", "2026-08-01"))
-            self.assertEqual(len(calls), 2)      # second ticker reuses the file
+    archive = tmp_path / "_archive"
+    archive.mkdir()
+    snapshot(archive / "2026-07-30.json", 100)
+    snapshot(tmp_path / "2026-08-02.json", 0)
+    monkeypatch.setattr(brief_preflight, "SNAPSHOT_DIR", tmp_path)
+    assert brief_preflight._shares_at_date("00700", "2026-07-29") is None
+    assert brief_preflight._shares_at_date("00700", "2026-08-01") == 100
+    assert brief_preflight._shares_snapshot(tmp_path, "2026-08-01")[0] == "2026-07-30"
+    assert brief_preflight._shares_at_date("00700", "2026-08-02") == 0
+    assert brief_preflight._shares_at_date("00388", "2026-08-02") is None
 
 
 @pytest.mark.book

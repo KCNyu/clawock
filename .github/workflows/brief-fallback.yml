@@ -163,6 +163,10 @@ jobs:
             echo "branch=generated" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Install verified report inputs from data-plane
+        if: steps.check.outputs.skip != 'true'
+        run: python3 ops/publish/offhost_inputs.py install
+
       - name: Run preflight (collect deterministic data)
         if: steps.check.outputs.skip != 'true'
         env:
