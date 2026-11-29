@@ -11,6 +11,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import shutil
+import subprocess
 
 CODE = ("src", "ops", "site", "examples", "pyproject.toml")
 # The workspace validators require the templates and skill bodies to resolve
@@ -62,14 +63,55 @@ def sync_contracts(checkout: Path, workspace: Path) -> None:
         shutil.copytree(checkout / name, target, dirs_exist_ok=True, symlinks=True)
 
 
+def protect_book(checkout: Path, workspace: Path) -> None:
+    """Keep the book external, including when Git switches to an older ref."""
+    checkout, workspace = checkout.resolve(), workspace.resolve()
+    managed = ("portfolio.json", "assets/data", "memory/snapshots", "memory/bars")
+    target = workspace / managed[0]
+    if not target.is_file() or target.is_symlink() or checkout == workspace:
+        raise ValueError("expected an external, regular runtime book")
+    git = ["git", "-C", str(checkout)]
+    if subprocess.check_output([*git, "ls-files", "--", *managed]):
+        raise ValueError("deploy a product revision that has retired the tracked runtime data first")
+    patterns = ("/*\n" + "".join(f"!/{name}\n" for name in managed)).encode()
+    pattern_path = subprocess.check_output(
+        [*git, "rev-parse", "--path-format=absolute", "--git-path", "info/sparse-checkout"]
+    ).decode().strip()
+    existing = Path(pattern_path)
+    if existing.exists() and existing.read_bytes() != patterns:
+        raise ValueError("preserve the custom sparse checkout and exclude the runtime paths there")
+    links = {}
+    for name in managed:
+        alias = checkout / name
+        if alias.is_symlink() and alias.resolve() == (workspace / name).resolve():
+            links[alias] = alias.readlink()
+        elif alias.exists() or alias.is_symlink():
+            raise ValueError(f"unexpected checkout data at {name}, compare it to the runtime first")
+    removed = []
+    try:
+        for alias in links:
+            alias.unlink()
+            removed.append(alias)
+        subprocess.run([*git, "sparse-checkout", "set", "--no-cone", "--stdin"],
+                       input=patterns, check=True)
+    except (OSError, subprocess.SubprocessError):
+        for alias in removed:
+            alias.symlink_to(links[alias])
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
     parser.add_argument("workspace", type=Path)
-    parser.add_argument("--sync-contracts", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sync-contracts", action="store_true")
+    mode.add_argument("--protect-book", action="store_true")
     args = parser.parse_args()
     if args.sync_contracts:
         sync_contracts(args.checkout, args.workspace)
+    elif args.protect_book:
+        protect_book(args.checkout, args.workspace)
     else:
         build(args.checkout, args.workspace)
 

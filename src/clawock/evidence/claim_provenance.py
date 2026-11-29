@@ -41,7 +41,7 @@ from pathlib import Path
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-CARDS_DIR = WS / 'memory' / 'backtests'
+CARDS_DIR = WS / 'docs' / 'research' / 'run-cards'
 ALLOWLIST = WS / 'config' / 'claim-allowlist.json'
 SURFACES_CONFIG = WS / 'config' / 'claim-provenance.json'
 

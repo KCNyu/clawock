@@ -29,7 +29,6 @@
 import json
 import subprocess
 import sys
-import os
 import bisect
 import time
 from datetime import datetime, timezone
@@ -41,11 +40,12 @@ from clawock.market_data.gold.history_status import (
     XAU_FALLBACK_SOURCE, XAU_PRIMARY_SOURCE, history_summary,
 )
 from clawock.sessions import hkt_today
+from clawock.paths import portfolio_path
 from clawock.workspace import workspace_root
 
 WS_ROOT = str(workspace_root())
 
-PORTFOLIO = os.path.join(WS_ROOT, 'portfolio.json')
+PORTFOLIO = str(portfolio_path(WS_ROOT))
 
 # 对账基线字段：merge 时永不被派生计算覆盖
 GROUND_TRUTH_FIELDS = {

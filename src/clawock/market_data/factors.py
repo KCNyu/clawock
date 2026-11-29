@@ -24,6 +24,7 @@ from pathlib import Path
 
 import requests
 
+from clawock.paths import sidecar_dir
 from clawock import seeds
 from clawock import history_store
 from clawock.market_data import bar_signals
@@ -32,14 +33,14 @@ from clawock.workspace import workspace_root
 
 WS = workspace_root()
 CONFIG = WS / 'config' / 'factor-universe.json'
-OUT = WS / 'assets' / 'data' / 'cross_sectional_factor.json'
-HISTORY = WS / 'assets' / 'data' / 'cross_sectional_factor_history.jsonl'
+OUT = sidecar_dir(WS) / 'cross_sectional_factor.json'
+HISTORY = sidecar_dir(WS) / 'cross_sectional_factor_history.jsonl'
 #: Bar-derived liquidity and volatility estimators get their own registered
 #: history rather than riding in the factor snapshot. They are not constituents
 #: of the composite and putting them in the same file would say they were, and
 #: would add about 16KB to every rewrite of a file whose daily churn is already
 #: the reason `history_store` exists.
-BAR_SIGNAL_HISTORY = WS / 'assets' / 'data' / 'bar_signal_history.jsonl'
+BAR_SIGNAL_HISTORY = sidecar_dir(WS) / 'bar_signal_history.jsonl'
 CACHE = WS / '.cache' / 'cross_sectional_quality.json'
 
 TENCENT_QUOTE = 'https://qt.gtimg.cn/q='

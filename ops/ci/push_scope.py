@@ -110,10 +110,9 @@ CODE_GLOBS = [
     "site/robots.txt",
     "site/briefs.md",
     "site/manifest.webmanifest",
-    "AGENTS.md", "BOOTSTRAP.md", "CLAUDE.md",
-    "HEARTBEAT.md", "IDENTITY.md", "INVESTMENT_SOP.md",
-    "SOUL.md", "TOOLS.md",
-    "USER.md",
+    ".gitignore",
+    "examples/*/SKILL.md",
+    "docs/research/run-cards/*",
 ]
 
 # The book: files the runtime loop writes on its own schedule (price refreshes,

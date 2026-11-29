@@ -20,6 +20,7 @@ Modes:
   clawock catalysts --days 30  # custom window
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
 import json
@@ -34,7 +35,7 @@ from clawock.sessions import HKT, hkt_today
 from clawock.workspace import workspace_root
 
 WS_ROOT = workspace_root()
-OUT_FILE = WS_ROOT / 'assets' / 'data' / 'catalysts.json'
+OUT_FILE = sidecar_dir(WS_ROOT) / 'catalysts.json'
 API_KEYS_FILE = WS_ROOT / '.api_keys'
 # Dated company events no vendor supplies (Stock Connect effective dates, lockup
 # expiries, mainnet launches). Hand-maintained; see the file's own _meta.
@@ -49,7 +50,7 @@ TIMEOUT = 10
 # positions and, worse, dropped every leveraged ETF without substituting the
 # company whose earnings actually gaps it. Holding MSFU with MSFT's report date
 # missing is the failure this exists to prevent.
-PORTFOLIO_FILE = WS_ROOT / 'portfolio.json'
+PORTFOLIO_FILE = book_path(WS_ROOT)
 
 
 def earnings_issuer(ticker):

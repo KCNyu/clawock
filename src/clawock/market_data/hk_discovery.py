@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 
+from clawock.paths import portfolio_path
 from clawock.safe_io import to_strict_finite_number
 from clawock.sessions import HKT, HK_HALF_DAYS, latest_completed_session
 
@@ -163,7 +164,7 @@ def collect(workspace, *, now=None):
         return unavailable()
     try:
         snapshot, _ = _read(base / "snapshot.json")
-        portfolio, _ = _read(Path(workspace) / "portfolio.json")
+        portfolio, _ = _read(portfolio_path(workspace))
         registry = load_registry(Path(workspace) / "config/instruments.json", missing_ok=True)
         return screen_snapshot(snapshot, auth, portfolio, registry, now=now, receipt_hash=receipt_hash)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -190,7 +191,7 @@ def _collect_live(workspace, *, now, live_clock=False):
             if row.get('security_type') != 'ordinary_share':
                 raise ValueError('nonordinary universe entry')
             overrides[ticker] = {k: _text(row, k) for k in ('ticker', 'sector', 'industry', 'security_type')}
-        portfolio, _ = _read(Path(workspace) / 'portfolio.json')
+        portfolio, _ = _read(portfolio_path(workspace))
         registry = load_registry(Path(workspace) / 'config/instruments.json', missing_ok=True)
         excluded_exposure(portfolio, registry)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):

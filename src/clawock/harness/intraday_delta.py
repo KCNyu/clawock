@@ -9,6 +9,7 @@ events, source health) plus the leverage regime and risk-alert state.
 """
 from __future__ import annotations
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 
 import argparse
@@ -28,7 +29,7 @@ from clawock.safe_io import load_json_cached, safe_write_json
 WS = workspace_root()
 HKT = trading_calendar.HKT
 ET = trading_calendar.ET
-PORTFOLIO = WS / "portfolio.json"
+PORTFOLIO = book_path(WS)
 
 
 def delivered_state_path(workspace, market):
@@ -287,9 +288,9 @@ def normalized_breaches(holdings, quotes):
 
 def _event_state(market, active_tickers):
     """Local event provenance only; no extra news request in the cheap gate."""
-    paths = [WS / "assets" / "data" / "catalysts.json"]
+    paths = [sidecar_dir(WS) / "catalysts.json"]
     if market == "us":
-        paths.append(WS / "assets" / "data" / "us_news_digest.json")
+        paths.append(sidecar_dir(WS) / "us_news_digest.json")
     state = []
     for path in paths:
         doc = _load(path)
@@ -308,8 +309,8 @@ def _event_state(market, active_tickers):
 
 
 def _regime_state(market):
-    regime = _load(WS / "assets" / "data" / "lev_regime.json")
-    risk = _load(WS / "assets" / "data" / "risk.json")
+    regime = _load(sidecar_dir(WS) / "lev_regime.json")
+    risk = _load(sidecar_dir(WS) / "risk.json")
     leg = regime.get(market) or {}
     names = [
         {"etf": row.get("etf"), "state": row.get("state")}

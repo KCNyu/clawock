@@ -15,6 +15,7 @@ Finance v8 for every active ticker + benchmarks (^GSPC, ^HSI), and computes:
 Writes: assets/data/risk.json
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
 import json
@@ -44,8 +45,8 @@ from clawock.sessions import hkt_today
 from clawock.workspace import workspace_root
 
 WS_ROOT = workspace_root()
-PORTFOLIO_FILE = str(WS_ROOT / 'portfolio.json')
-OUT_FILE = str(WS_ROOT / 'assets' / 'data' / 'risk.json')
+PORTFOLIO_FILE = str(book_path(WS_ROOT))
+OUT_FILE = str(sidecar_dir(WS_ROOT) / 'risk.json')
 
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
       'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0 Safari/537.36 '
@@ -1289,12 +1290,12 @@ def _revive_stale_block(out_block, holdings, prev_block, value_key, value,
 def main(argv=None):
     workspace = workspace_root()
     parser = argparse.ArgumentParser(prog='clawock portfolio-risk')
-    parser.add_argument('--path', type=Path, default=workspace / 'portfolio.json')
+    parser.add_argument('--path', type=Path, default=book_path(workspace))
     parser.add_argument(
         '--config', type=Path,
         default=workspace / 'config' / 'portfolio-derivations.json')
     parser.add_argument(
-        '--out', type=Path, default=workspace / 'assets' / 'data' / 'risk.json')
+        '--out', type=Path, default=sidecar_dir(workspace) / 'risk.json')
     parser.add_argument('--api-keys', type=Path, default=workspace / '.api_keys')
     args = parser.parse_args(argv)
     portfolio_file = str(args.path)

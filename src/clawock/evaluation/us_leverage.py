@@ -17,6 +17,7 @@ Outputs:
 Run: clawock evaluate-us-leverage   (needs the charting extra: pip install 'clawock[evaluation]')
 """
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_number as _share_number
 from clawock.evaluation.series import mdd, rvol, sma, underwater
 import argparse
@@ -47,7 +48,7 @@ NAMES = [(etf, ul, sym) for etf, (ul, sym) in sorted(compute_regime.US_2X_MAP.it
 def held_symbols():
     """Tickers with shares > 0 in portfolio.json (empty when it cannot be read)."""
     try:
-        port = json.loads((WS / 'portfolio.json').read_text())
+        port = json.loads((book_path(WS)).read_text())
     except (OSError, ValueError):
         return set()
     return {h.get('ticker') for leg in port.get('portfolios', {}).values()

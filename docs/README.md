@@ -72,7 +72,6 @@ belongs here.
 
 - [`release.md`](operations/release.md) — publishing to PyPI/npm, and running the
   latest code on the host without a release.
-- [`openclaw-frozen-build.md`](operations/openclaw-frozen-build.md) — pinned fork build, installation and runtime smoke.
 - [`sqlite-maintenance.md`](operations/sqlite-maintenance.md) — offline checkpoint/VACUUM for the OpenClaw memory index and state store, rollback and the quarterly cron job.
 - [`dreaming-review.md`](operations/dreaming-review.md) — private candidates, deterministic screening, model review receipts, permanent promotion and rollback.
 - [`models.md`](operations/models.md) — `config/models.toml`: every model, its parameters and which scenario uses it; OpenClaw, cron, dsh and the MiniMax client follow it.
@@ -89,7 +88,6 @@ belongs here.
 ## Reference
 
 - [`commands.md`](reference/commands.md) — the generated command inventory and operational boundaries (`scripts.md` is a moved-page stub pointing here).
-- [Interactive desk routes](reference/desk-interactive.md) and [scheduled desk routes](reference/desk-cron.md) — the two tool references selected by the session.
 - [`tool-operations.md`](reference/tool-operations.md) — publishing and scheduler operations; provider and search policies live in `data-coverage.md`.
 - [`product-profile-operations.md`](reference/product-profile-operations.md) —
   what belongs to the product, profiles, operations and runtime state.

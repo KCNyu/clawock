@@ -31,6 +31,7 @@ from tempfile import TemporaryDirectory
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
+from clawock.paths import portfolio_path, sidecar_dir  # noqa: E402
 from clawock.workspace import data_plane_only, workspace_root  # noqa: E402
 
 ROOT = workspace_root(_CHECKOUT)
@@ -162,7 +163,7 @@ def generation_label(root: Path) -> str:
     """
     try:
         payload = json.loads(
-            (root / "assets/data/dashboard.json").read_text(encoding="utf-8"))
+            (sidecar_dir(root) / "dashboard.json").read_text(encoding="utf-8"))
         stamp = payload.get("generated_at")
     except (OSError, ValueError):
         stamp = None
@@ -238,7 +239,8 @@ def main() -> int:
     # reads. An unreadable-but-present file is still refused, because that is a
     # real defect rather than a schedule.
     for path in DATA_PLANE_OPTIONAL:
-        target = root / path
+        target = (sidecar_dir(root) / path.removeprefix("assets/data/")
+                  if path.startswith("assets/data/") else root / path)
         if not target.is_file():
             print(f"· data-plane: {path} not written yet — publishing without it")
             continue
@@ -253,8 +255,11 @@ def main() -> int:
         from clawock.publish.artifacts import validate_dashboard
 
         try:
-            inputs = {name: (root / source).read_bytes().decode("utf-8")
-                      for name, source in DASHBOARD_INPUTS.items()}
+            inputs = {
+                name: (portfolio_path(root) if source == "portfolio.json" else root / source)
+                .read_bytes().decode("utf-8")
+                for name, source in DASHBOARD_INPUTS.items()
+            }
             # Validate the captured payload and inputs that will be pushed,
             # even if another quote refresh has already replaced the book.
             with TemporaryDirectory(prefix="dashboard-reconciliation-") as directory:
@@ -277,10 +282,12 @@ def main() -> int:
             return 1
         try:
             for path in sorted(HOST_PUBLIC):
-                target = root / path
+                target = (sidecar_dir(root) / path.removeprefix("assets/data/")
+                  if path.startswith("assets/data/") else root / path)
                 if not target.is_file():
                     continue
-                if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):
+                if target.is_symlink() or not target.resolve().is_relative_to(
+                        sidecar_dir(root).resolve() if path.startswith("assets/data/") else root.resolve()):
                     raise ValueError("host sidecar must resolve inside the workspace")
                 files[path] = target.read_text(encoding="utf-8")
         except (OSError, ValueError) as exc:

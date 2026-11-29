@@ -19,6 +19,7 @@ Outputs: results table + memory/.tmp/combined_*.png
 Run: clawock evaluate-combined-regime   (needs the charting extra: pip install 'clawock[evaluation]')
 """
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import carried_value
 from clawock.evaluation.series import mdd, rvol, sma, underwater
@@ -163,7 +164,7 @@ def book_weights(port):
 
 def weights_usd():
     w, modelled, _book, _specs, _skipped = book_weights(
-        json.loads((WS / 'portfolio.json').read_text()))
+        json.loads((book_path(WS)).read_text()))
     return w, modelled
 
 
@@ -251,7 +252,7 @@ def main(argv=None):
             vol[k].append(last_vol)
 
     w, tot_usd, book_usd, specs, unmodelled = book_weights(
-        json.loads((WS / 'portfolio.json').read_text()))
+        json.loads((book_path(WS)).read_text()))
     print(f'Combined book ≈ ${book_usd:,.0f}  · 共 {len(w) + len(unmodelled)} 持仓'
           f' · 窗口 {dates[0]} → {dates[-1]} ({n} 交易日)')
     if unmodelled:

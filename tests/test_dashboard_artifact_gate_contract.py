@@ -80,8 +80,8 @@ def test_dashboard_gate_failure_is_visible_and_documented():
         readme = (ROOT / readme_name).read_text(encoding='utf-8')
         assert 'dashboard-artifact-gate.yml?label=DATA' in readme
         assert '/actions/workflows/dashboard-artifact-gate.yml' in readme
-    tools = (ROOT / 'TOOLS.md').read_text(encoding='utf-8')
-    assert '`dashboard-artifact-gate.yml`' in tools
+    operations = (ROOT / 'docs/reference/tool-operations.md').read_text(encoding='utf-8')
+    assert 'dashboard-artifact-gate.yml' in operations
 
 
 def test_a_dispatched_run_is_titled_by_the_generation_it_serves():

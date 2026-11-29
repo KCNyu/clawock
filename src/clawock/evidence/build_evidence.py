@@ -44,13 +44,14 @@ import json
 import sys
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock.safe_io import safe_write_json
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-ARTIFACT = WS / 'assets' / 'data' / 'evidence.json'
+ARTIFACT = sidecar_dir(WS) / 'evidence.json'
 CARDS = WS / 'memory' / 'backtests'
-DATA = WS / 'assets' / 'data'
+DATA = sidecar_dir(WS)
 
 VERDICT = {
     'failed': '🔴 未通过',

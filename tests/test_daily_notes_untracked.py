@@ -43,7 +43,7 @@ def test_ignore_rule_covers_diaries_and_report_runtime_files():
 
 
 def test_agents_md_auto_commit_table_no_longer_commits_dailies():
-    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    text = (ROOT / "tests/fixtures/openclaw-context/AGENTS.md").read_text(encoding="utf-8")
     assert "`memory/YYYY-MM-DD.md` created or updated" not in text, \
         "the auto-commit table row was removed with the untracking (#1038); " \
         "a writer following it would re-stage ignored files by force"
@@ -60,7 +60,7 @@ INSTRUCTION_DOCS = ("AGENTS.md", "CLAUDE.md", "BOOTSTRAP.md", "MEMORY.md",
 
 def _instruction_texts():
     for name in INSTRUCTION_DOCS:
-        path = ROOT / name
+        path = ROOT / "tests/fixtures/openclaw-context" / name
         if path.exists():
             yield name, path.read_text(encoding="utf-8")
     for path in sorted(ROOT.glob("skills/*/SKILL.md")):
@@ -94,7 +94,7 @@ def test_no_instruction_file_asks_a_session_to_read_or_write_a_diary():
             offenders[name] = hits
     assert offenders == {}, (
         f"instruction files still point at the retired diaries: {offenders}")
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()
+    agents = (ROOT / "tests/fixtures/openclaw-context/AGENTS.md").read_text(encoding="utf-8").splitlines()
     assert any(line.startswith(_DIARY_BAN) and diary.search(line) for line in agents), (
         "the rule forbidding the diaries is what stops the next session from "
         "recreating them; keep it")

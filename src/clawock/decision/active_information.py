@@ -7,6 +7,7 @@ or prose renderer.
 """
 from __future__ import annotations
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_number as _share_number
 
 import hashlib
@@ -299,7 +300,7 @@ def scan_workspace(workspace, market: str, *, policy=DEFAULT_POLICY, **kwargs) -
 
         kwargs["disclosure_probe"] = cached_probe
     result = scan(
-        _load_portfolio(workspace / "portfolio.json"), market=market,
+        _load_portfolio(book_path(workspace)), market=market,
         policy=policy, registry=registry, **kwargs,
     )
     path = workspace / "memory" / ".tmp" / f"active-information-seen-{market}.json"

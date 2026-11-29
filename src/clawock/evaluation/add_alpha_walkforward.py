@@ -18,6 +18,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock import seeds
 from clawock import history_store
 from clawock.decision import add_alpha, early_trend, signals
@@ -33,9 +34,9 @@ WS = workspace_root()
 FACTOR_CONFIG = WS / "config" / "factor-universe.json"
 ALPHA_POLICY = WS / "config" / "add-alpha-policy.json"
 NEWS_POLICY = WS / "config" / "news-evidence-policy.json"
-FACTOR_HISTORY = WS / "assets" / "data" / "cross_sectional_factor_history.jsonl"
-PEER_HISTORY = WS / "assets" / "data" / "peer_residual_history.jsonl"
-NEWS_HISTORY = WS / "assets" / "data" / "news_evidence_history.jsonl"
+FACTOR_HISTORY = sidecar_dir(WS) / "cross_sectional_factor_history.jsonl"
+PEER_HISTORY = sidecar_dir(WS) / "peer_residual_history.jsonl"
+NEWS_HISTORY = sidecar_dir(WS) / "news_evidence_history.jsonl"
 PEER_MAP = WS / "memory" / "peer-map.json"
 HORIZONS = (1, 5, 20)
 VARIANTS = ("setup_only", "price_relative", "information", "interaction")

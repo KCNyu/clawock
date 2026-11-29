@@ -32,6 +32,7 @@ on:
       - 'pytest.ini'
       - 'tests/**'
       - '.githooks/**'
+      - '.gitignore'
       - '.devcontainer/**'
       # The dashboard moved under site/ in #399; these globs kept the
       # pre-move paths and stopped matching anything.
@@ -71,6 +72,8 @@ on:
       # The portable-workflow job executes these shell entrypoints. A change
       # to one must test the same script on master, not wait for a release tag.
       - 'examples/cli/**'
+      - 'examples/openclaw/**'
+      - 'docs/research/run-cards/**'
       - 'examples/profiles/**'
       - 'examples/claude-code/**'
       - 'examples/codex/**'
@@ -91,15 +94,6 @@ on:
       - 'config/**'
       - '.github/workflows/**'
       - 'skills/**'
-      - 'AGENTS.md'
-      - 'BOOTSTRAP.md'
-      - 'CLAUDE.md'
-      - 'HEARTBEAT.md'
-      - 'IDENTITY.md'
-      - 'INVESTMENT_SOP.md'
-      - 'SOUL.md'
-      - 'TOOLS.md'
-      - 'USER.md'
   pull_request:
   # Weekly full-matrix backstop (inherited from codeql.yml's schedule): a
   # scheduled event has no diffable range, so the detector answers "everything
@@ -484,21 +478,15 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: python3 ops/ci/argparse_probe.py
 
-      - name: Schema-validate portfolio.json
+      - name: Schema-validate the frozen reference book
         if: steps.changes.outputs.code == 'true' || steps.changes.outputs.book == 'true'
         run: |
           python3 << 'PY'
-          import json, sys
-          with open('portfolio.json') as f: p = json.load(f)
-          assert 'portfolios' in p, 'missing top-level portfolios'
-          for region in ('us_stocks', 'hk_stocks'):
-              assert region in p['portfolios'], f'missing {region}'
-              leg = p['portfolios'][region]
-              assert isinstance(leg.get('holdings', []), list), f'{region}.holdings not list'
-              for h in leg['holdings']:
-                  for k in ('ticker', 'shares', 'cost_basis'):
-                      assert k in h, f'{region} holding missing {k}: {h.get("ticker")}'
-          print('portfolio.json: schema OK')
+          import json
+          from pathlib import Path
+          from clawock.portfolio.integrity import validate_book_schema
+
+          validate_book_schema(json.loads(Path("portfolio.json").read_text(encoding="utf-8")))
           PY
 
       - name: Schema-validate canonical instrument registry

@@ -55,6 +55,7 @@ on:
       - 'src/clawock/scheduling.py'
       - 'src/clawock/sessions.py'
       - 'src/clawock/workspace.py'
+      - 'src/clawock/paths.py'
   pull_request:
     paths:
       - '.github/workflows/pages.yml'
@@ -99,6 +100,7 @@ on:
       - 'src/clawock/scheduling.py'
       - 'src/clawock/sessions.py'
       - 'src/clawock/workspace.py'
+      - 'src/clawock/paths.py'
   # The publisher asks for a deploy once a generation reaches the data branch
   # (#314) — unless it differs from the one it replaced only in automation
   # status, which the page's polls read from the branch anyway

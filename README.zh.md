@@ -159,7 +159,7 @@ Agent 不能凭感觉回答。它先写看多的理由，再写最有力的反�
 > - **影子组合是模拟，不是实盘。** 主要指标不含佣金和买卖价差，旁边另列按预设成本扣减的结果；两者都没有模拟大单对价格的影响。
 > - **账户成绩包含人的选择。** 每条判断都记录已跟随、未跟随或未知。
 
-有账本数据时可以复核：`clawock scorecard-provenance --check` 从 `memory/decisions.jsonl` 重算公开的主要指标，`clawock audit-resettle` 重新结算整本账。[打分规则如何处理特殊情况](docs/how-the-desk-works.zh.md#战绩怎么打分硬规则) · [测了什么、什么没通过](docs/how-the-desk-works.zh.md#测了什么什么没通过)。
+有账本数据时可以复核：`clawock scorecard-provenance --check` 按发布代的提交从 [data-plane 账本](https://github.com/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl) 重算公开指标，`clawock audit-resettle` 重新结算整本账。[打分规则如何处理特殊情况](docs/how-the-desk-works.zh.md#战绩怎么打分硬规则) · [测了什么、什么没通过](docs/how-the-desk-works.zh.md#测了什么什么没通过)。
 
 **一份提案不只看它赚没赚。** 2026-10-12，模型提出 MiniMax（`00100`）站上 225 就减 20 股，并给第五个交易日收在 213 下方 0.55 的概率。代码把提案（`prop-7c966b4a33172e8c`）连同输入、它写明的方法和两条异议一起存下，之后分开读两次：这笔交易赚没赚；0.55 给得准不准。[方法评估](https://github.com/KCNyu/clawock/blob/master/docs/architecture/decision-architecture.md#method-records-and-evaluation)两样都报，得分高的方法也不会被自动采用。
 

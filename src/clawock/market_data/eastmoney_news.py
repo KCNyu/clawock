@@ -13,6 +13,7 @@ Pulls, into assets/data/em_news.json:
 Fail-soft: any source error -> that slice is empty, never raises.
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
 import json
@@ -138,10 +139,10 @@ def active_hk_names(portfolio_path: Path, registry_path: Path):
 
 def fetch_workspace(workspace: Path, output: Path | None = None):
     workspace = workspace.expanduser().resolve()
-    output = output or workspace / 'assets' / 'data' / 'em_news.json'
+    output = output or sidecar_dir(workspace) / 'em_news.json'
     by_ticker, failures = {}, []
     for ticker, name in active_hk_names(
-            workspace / 'portfolio.json', workspace / 'config' / 'instruments.json'):
+            book_path(workspace), workspace / 'config' / 'instruments.json'):
         items = em_stock_news(name, failures=failures)
         if items:
             by_ticker[ticker] = {'name': name, 'items': items}

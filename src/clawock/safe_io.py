@@ -39,7 +39,7 @@ def file_lock(path: str):
     across the WHOLE read-modify-write so writers serialize. Keep the critical
     section short — do any network I/O BEFORE acquiring, never inside.
     """
-    lock_path = str(path) + '.lock'
+    lock_path = os.path.realpath(path) + '.lock'
     lf = open(lock_path, 'w')
     try:
         fcntl.flock(lf, fcntl.LOCK_EX)
@@ -69,7 +69,7 @@ def mutate_json(path: str, mutate_fn, default=None):
     `mutate_json(PORTFOLIO, lambda d: merge(d, fetched))` — the merge re-reads
     the current file under lock and applies fetched fields without clobbering a
     concurrent writer's changes."""
-    path = os.path.abspath(path)
+    path = os.path.realpath(path)
     with file_lock(path):
         try:
             with open(path, encoding='utf-8') as f:
@@ -172,7 +172,7 @@ def safe_write_json(path: str, data, indent: int = 2, strict: bool = False) -> N
             raise ValueError(msg)
         print(f'⚠ {msg}', file=sys.stderr)
 
-    path = os.path.abspath(path)
+    path = os.path.realpath(path)
     dirname = os.path.dirname(path) or '.'
     os.makedirs(dirname, exist_ok=True)
 
@@ -204,7 +204,7 @@ def safe_write_text(path: str, text: str) -> None:
 
 def safe_write_bytes(path: str | os.PathLike, data: bytes) -> None:
     """Atomically replace a file with the exact input bytes."""
-    path = os.path.abspath(path)
+    path = os.path.realpath(path)
     dirname = os.path.dirname(path) or '.'
     os.makedirs(dirname, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=dirname, prefix='.tmp-')

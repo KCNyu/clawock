@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from clawock.paths import portfolio_path as book_path
 from clawock.portfolio import aggregates, cash, integrity, realized
 from clawock.workspace import workspace_root
 
@@ -19,7 +20,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     workspace = workspace_root()
-    portfolio = args.path or workspace / "portfolio.json"
+    portfolio = args.path or book_path(workspace)
     derivation_policy = workspace / "config" / "portfolio-derivations.json"
     dry = ["--dry-run"] if args.dry_run else []
 

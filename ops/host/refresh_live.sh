@@ -271,6 +271,7 @@ echo "fast-forwarded to $(git rev-parse --short HEAD)"
 runtime_workspace="$(git config --local --get clawock.runtimeWorkspace || true)"
 if [ -n "$runtime_workspace" ]; then
   python3 ops/host/prepare_runtime_workspace.py "$CHECKOUT" "$runtime_workspace" --sync-contracts
+  python3 ops/host/prepare_runtime_workspace.py "$CHECKOUT" "$runtime_workspace" --protect-book
 fi
 
 if [ "$needs_venv" = "1" ]; then

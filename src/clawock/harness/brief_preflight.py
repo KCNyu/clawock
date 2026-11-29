@@ -27,6 +27,7 @@ Output (stdout): step-by-step progress; final summary with issue count.
 Exit: 0 if no issues, 1 if any data leg failed.
 """
 
+from clawock.paths import bars_dir as book_bars_dir, portfolio_path as book_path, sidecar_dir, snapshots_dir
 from clawock.safe_io import to_number as _share_number
 from clawock.harness.artifacts import refresh_json, clawock_argv, record_checkpoint
 from clawock.harness.deadline import run_bounded
@@ -83,7 +84,7 @@ from clawock.market_data import peer_scan
 WS = workspace_root()
 _CHECKOUT = WS
 TMP_DIR = WS / 'memory' / '.tmp'
-SNAPSHOT_DIR = WS / 'memory' / 'snapshots'
+SNAPSHOT_DIR = snapshots_dir(WS)
 
 from clawock.automation import workflow_outcomes  # noqa: E402
 from ._watchdog_common import slot_shipped  # noqa: E402
@@ -184,7 +185,7 @@ def _opportunity_reads(open_decisions, portfolio):
     profile = add_policy.entry_profile('brief')
 
     signals_by_label, unreadable = {}, []
-    bars_dir = WS / 'memory' / 'bars'
+    bars_dir = book_bars_dir(WS)
     for path in sorted(bars_dir.glob('*.json')):
         label = path.stem
         try:
@@ -373,7 +374,7 @@ def collect_us_fundamentals(portfolio):
 
 
 
-GUARDRAIL_HISTORY = WS / 'assets' / 'data' / 'guardrail_history.jsonl'
+GUARDRAIL_HISTORY = sidecar_dir(WS) / 'guardrail_history.jsonl'
 
 
 def _concentration_line(conc):
@@ -885,7 +886,7 @@ def bars_staleness():
       the warnings. A real per-ticker outage shows up as a laggard that keeps
       growing, which is a question for a human, not an exit code.
     """
-    bars_dir = WS / 'memory' / 'bars'
+    bars_dir = book_bars_dir(WS)
     out = {}
     for leg, market in (('HK', 'hk'), ('US', 'us')):
         per_ticker = {}
@@ -945,7 +946,7 @@ def _recent_price_moves(tickers, lookback_sessions=5):
     out = {}
     for tk in sorted(want):
         try:
-            doc = json.loads((WS / 'memory' / 'bars' / f'{tk}.json').read_text())
+            doc = json.loads((book_bars_dir(WS) / f'{tk}.json').read_text())
             closes = [bar.get('close') for _, bar in sorted((doc.get('bars') or {}).items())]
         except (OSError, json.JSONDecodeError, ValueError):
             continue
@@ -1217,7 +1218,7 @@ def portfolio_risk_node():
     risk = {}
     print('[11/14] Risk metrics')
     try:
-        risk = refresh_json('portfolio-risk', WS / 'assets/data/risk.json',
+        risk = refresh_json('portfolio-risk', sidecar_dir(WS) / 'risk.json',
                             timeout=180, cwd=WS)
         alerts = risk.get('alerts', [])
         print(f'   US β={risk.get("us",{}).get("beta_spx","?")}, combined vol={risk.get("combined",{}).get("vol_30d_annualized","?")}, alerts={len(alerts)}')
@@ -1236,7 +1237,7 @@ def regime_node():
     issues = []
     lev_regime = None
     try:
-        lev_regime = refresh_json('regime', WS / 'assets/data/lev_regime.json',
+        lev_regime = refresh_json('regime', sidecar_dir(WS) / 'lev_regime.json',
                                   timeout=60, cwd=WS)
         expected = trading_calendar.latest_completed_session('hk')
         if expected is None or lev_regime.get('as_of') != expected.isoformat():
@@ -1257,7 +1258,7 @@ def quant_node():
     issues = []
     quant_signals = {}
     try:
-        quant_signals = refresh_json('quant', WS / 'assets/data/quant_signals.json',
+        quant_signals = refresh_json('quant', sidecar_dir(WS) / 'quant_signals.json',
                                      timeout=120, cwd=WS)
         tags = {k: v.get('tag') for k, v in (quant_signals.get('rows') or {}).items()
                 if v.get('status') in (None, 'fresh')}
@@ -1284,7 +1285,7 @@ def quant_review_node():
     issues = []
     quant_review = {}
     try:
-        quant_review = refresh_json('quant-review', WS / 'assets/data/quant_signal_review.json',
+        quant_review = refresh_json('quant-review', sidecar_dir(WS) / 'quant_signal_review.json',
                                     timeout=60, cwd=WS)
         print(f'   📐 factor edge: {quant_review.get("summary", "")[:80]}')
         record_checkpoint(WS, 'quant-review')
@@ -1304,7 +1305,7 @@ def cross_factor_node(portfolio):
     cross_sectional_factor = {}
     cross_sectional_factor_ctx = {}
     try:
-        cross_sectional_factor = refresh_json('cross-factor', WS / 'assets/data/cross_sectional_factor.json',
+        cross_sectional_factor = refresh_json('cross-factor', sidecar_dir(WS) / 'cross_sectional_factor.json',
                                               timeout=240, cwd=WS)
         activation = cross_sectional_factor.get('activation') or {}
         rankings = cross_sectional_factor.get('live_rankings') or {}
@@ -1380,7 +1381,7 @@ def peer_residual_node(portfolio):
     issues = []
     peer_residual_ctx = {}
     try:
-        peer_residual = refresh_json('peer-residual', WS / 'assets/data/peer_residual.json',
+        peer_residual = refresh_json('peer-residual', sidecar_dir(WS) / 'peer_residual.json',
                                      timeout=180, cwd=WS)
         peer_live = peer_residual.get('live') or {}
         held = {
@@ -1426,7 +1427,7 @@ def t0_node():
     issues = []
     t0_setups = {}
     try:
-        t0_setups = refresh_json('t0', WS / 'assets/data/t0_setups.json',
+        t0_setups = refresh_json('t0', sidecar_dir(WS) / 't0_setups.json',
                                  timeout=60, cwd=WS)
         chase = [k for k, v in (t0_setups.get('rows') or {}).items() if v.get('grade') == '🔴']
         print(f'   🎯 T+0 牌面: {len(t0_setups.get("rows", {}))} 票'
@@ -1445,7 +1446,7 @@ def t0_review_node():
     issues = []
     t0_review = {}
     try:
-        t0_review = refresh_json('t0-review', WS / 'assets/data/t0_setup_review.json',
+        t0_review = refresh_json('t0-review', sidecar_dir(WS) / 't0_setup_review.json',
                                  timeout=60, cwd=WS)
         print(f'   🎯 T+0 牌面背书: {t0_review.get("summary", "")[:80]}')
         record_checkpoint(WS, 't0-review')
@@ -1573,7 +1574,7 @@ def news_evidence_node():
         )
         graph_out = (graph_run.stdout or '') + (graph_run.stderr or '')
         graph_ok = graph_run.returncode == 0
-        graph_path = WS / 'assets' / 'data' / 'news_evidence_graph.json'
+        graph_path = sidecar_dir(WS) / 'news_evidence_graph.json'
         if not graph_ok:
             print(f'   ⚠ news evidence graph failed: {graph_out[-150:]}')
             issues.append('news evidence graph failed')
@@ -1716,7 +1717,7 @@ def proposal_universe(portfolio, *, bars_dir=None, today=None):
     (`packet._proposal_universe`). A retired or empty file is skipped, as is
     one that does not parse — a broken bar file must not red the brief.
     """
-    directory = Path(bars_dir) if bars_dir else WS / 'memory' / 'bars'
+    directory = Path(bars_dir) if bars_dir else book_bars_dir(WS)
     from clawock.decision.entry import proposal_authorizations
     gates = proposal_authorizations(directory.parent.parent, today=today) if today else {}
     held = _held_tickers(portfolio)
@@ -1891,7 +1892,7 @@ def _collect(argv=None):
         print(json.dumps(failure, ensure_ascii=False, indent=2))
         return 1
 
-    portfolio_path = WS / 'portfolio.json'
+    portfolio_path = book_path(WS)
     try:
         raw_portfolio = portfolio_path.read_bytes()
         portfolio = json.loads(raw_portfolio)

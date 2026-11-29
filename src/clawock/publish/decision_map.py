@@ -47,13 +47,14 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock import history_store
 from clawock.decision.ledger import leg_sessions
 from clawock.safe_io import safe_write_text, json_safe, to_number as _number
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-DATA = WS / 'assets' / 'data'
+DATA = sidecar_dir(WS)
 LEDGER = WS / 'memory' / 'decisions.jsonl'
 OUT = DATA / 'decision_map.json'
 

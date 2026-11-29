@@ -14,6 +14,7 @@ News source chain (per-ticker fallback):
 Env: MINIMAX_API_KEY required; FINNHUB_API_KEY optional.
 """
 
+from clawock.paths import portfolio_path
 from clawock.safe_io import safe_write_json, to_number as _share_number
 import json
 import os
@@ -244,7 +245,7 @@ def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(prog="clawock-news-digest", description=__doc__)
     parser.parse_args(argv)
-    pf = json.load(open(workspace_root() / 'portfolio.json'))
+    pf = json.load(open(portfolio_path()))
     held = [h['ticker'] for h in pf['portfolios']['us_stocks']['holdings']
             if (_share_number(h.get('shares', 0)) or 0) > 0]
     # Ask about the company, not the fund. A 2x single-stock ETF publishes nothing:
