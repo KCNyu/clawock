@@ -280,7 +280,7 @@ def test_self_return_uses_quote_basis_and_preserves_unknown(wired, previous, exp
 def test_leveraged_panorama_uses_underlying_peers_in_brief_and_report(wired, tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from clawock.harness import brief_sidecars, report_preflight
+    from clawock.harness import brief_render, brief_sidecars, report_preflight
     from clawock.prose_claims import ClaimRenderer
 
     peer_map = json.loads((WS / 'memory' / 'peer-map.json').read_text())
@@ -329,6 +329,10 @@ def test_leveraged_panorama_uses_underlying_peers_in_brief_and_report(wired, tmp
     assert brief_peers['SPCH']['divergence_signal'].startswith('RKLX ')
     assert brief_peers['SPCH']['panorama']['listed_peers'][0]['ticker'] == 'SPCX'
     context = {'peer_scan': brief_peers}
+    peer_rows = brief_render.peer_section({'peer_scan': {'SPCH': brief_peers['SPCH']}}, {})
+    assert peer_map['holdings']['SPCH']['theme'] in peer_rows
+    assert '最强同行 RKLX' not in peer_rows
+    assert '最强同行 SPCX' not in peer_rows
     brief = brief_sidecars.sector_scan(context, tmp_path / 'missing', ClaimRenderer(context))
     space = next(group for group in brief['sectors'] if 'SPCH' in group['tickers_in_book'])
     assert space['tickers_in_book'] == ['SPCH', 'SPCX']
