@@ -65,7 +65,9 @@ Path(sys.argv[sys.argv.index('-o')+1]).write_text('STATUS: DONE\\n')
                         AGENT_DISPATCH_LOCKDIR=str(self.locks), AGENT_DISPATCH_QUOTA_CMD='/bin/true',
                         AGENT_DISPATCH_MEMINFO=str(self.mem), AGENT_DISPATCH_MEMORY_PSI=str(self.psi),
                         CODEX_HOME=str(self.base / 'codex'), DISPATCH_WRAPPED='1',
-                        MIN_RUN_SEC='1', MAX_ATTEMPTS='5', AGENT_DISPATCH_POLL_SEC='0.02')
+                        MIN_RUN_SEC='1', AGENT_DISPATCH_POLL_SEC='0.02')
+        self.env.pop('MAX_ATTEMPTS', None)
+        self.env.pop('QUOTA_RESUMES', None)
         for agent in ('CLAUDE', 'CODEX', 'OPENCODE'):
             self.env.pop(f'AGENT_DISPATCH_MAX_RUNNING_{agent}', None)
 
@@ -117,9 +119,19 @@ Path(sys.argv[sys.argv.index('-o')+1]).write_text('STATUS: DONE\\n')
         self.assertIn('quota resume budget exhausted', (self.task/'run.log').read_text())
 
     def test_meta_without_a_budget_uses_the_runner_fallback(self):
-        # dispatch.sh writes QUOTA_RESUMES (default 3 since 2026-09-23, same as the runner)
-        # into every new task's meta.env; the runner's fallback only covers a meta without it.
-        self.check_quota(None, 4)
+        self.setup_task()
+        self.assertEqual(self.run_runner().returncode, 0)
+        fields = self.fields()
+        self.assertEqual(fields['MAX_ATTEMPTS'], '6')
+        self.assertEqual(fields['QUOTA_RESUMES'], '6')
+        self.assertEqual(fields['INITIAL_MAX_ATTEMPTS'], '6')
+        self.assertEqual(fields['INITIAL_QUOTA_RESUMES'], '6')
+
+    def test_environment_overrides_the_runner_budgets(self):
+        self.env.update(MAX_ATTEMPTS='2', QUOTA_RESUMES='0')
+        self.check_quota(None, 1)
+        self.assertEqual(self.fields()['MAX_ATTEMPTS'], '2')
+        self.assertEqual(self.fields()['QUOTA_RESUMES'], '0')
 
     def test_explicit_one_quota_resume(self):
         self.check_quota(1, 2)

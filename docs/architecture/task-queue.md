@@ -369,14 +369,14 @@ shown. Before #1988 the text answer dropped them without a word, exit 0. Nothing
 | Budget | Owner of the dispatched value | Changed by | Bounds |
 |---|---|---|---|
 | deadline (`DEADLINE_EPOCH`) | `meta.env` (dispatch.sh, at most 72 h after dispatch) | `deadline <id> …` | ≥ now + `MIN_RUN_SEC` + `KILL_MARGIN` (600 + 70 s); ≤ dispatch + 72 h (the dispatch ceiling kept); an expired deadline is never moved earlier |
-| retries (`MAX_ATTEMPTS`) — failed or stalled attempts | runner default 3 (`meta.env` may carry one) | `attempts <id> n` | 1..10, not below the attempts already made |
-| quota resumes (`QUOTA_RESUMES`) — each one replays the session's context | `meta.env` | `resumes <id> n` | 0..6, not below the resumes already used |
+| retries (`MAX_ATTEMPTS`) — failed or stalled attempts | runner default 6 (`meta.env` may carry one) | `attempts <id> n` | 1..10, not below the attempts already made |
+| quota resumes (`QUOTA_RESUMES`) — each one replays the session's context | default 6 (`--quota-resumes 0` disables) | `resumes <id> n` | 0..6, not below the resumes already used |
 
 The two retry budgets are different money: a retry re-runs a failed attempt; a quota resume
 continues the session after a quota wait and pays to replay its context (cache reads).
 
-The entry writes the new value to `override.env` (`reset` removes it; a value equal to the dispatch
-record is not stored) and audits it. A runner of **api 3** rereads these keys at every poll of its
+The entry writes the new value to `override.env` and audits it. Resetting a budget removes the
+override and restores the original deadline or the budget recorded when the runner started. A runner of **api 3** rereads these keys at every poll of its
 lock wait and before every attempt, and publishes what it uses in `result.env`
 (`DEADLINE_EPOCH`, `MAX_ATTEMPTS`, `QUOTA_RESUMES`) — the chip shows those, not the dispatch record.
 When it applies:
@@ -573,6 +573,7 @@ as a service; re-read this section after a Claude Code upgrade that changes `cla
 | `MANDATE_POLICY_VERSION` | the `dispatch.sh`+`run-agent.sh` hash the task's mandate was accepted under (api 5) |
 | `RUNNER_API` | `2` for a runner that honours the queue and `override.env`; `3` also rereads the budgets; `4` also writes `attempt<N>.env` run records; `5` also publishes the mandate and `NEEDS/STAGE/ATTENTION`; `6` also records the ask receipt (`RECEIPT`/`QUESTION`); `7` also honours a `later` wait; absent before |
 | `RECEIPT` / `QUESTION` | api 6: `RECEIPT=none|valid|invalid` for the optional block; `QUESTION=open` only when a valid ask wrote `question.json` |
+| `INITIAL_MAX_ATTEMPTS` / `INITIAL_QUOTA_RESUMES` | starting runner budgets used by `reset` |
 | `LATER_USED` | api 7: later waits already started (`0..LATER_MAX`, default 3); a later turn does not spend `ATTEMPTS` |
 | `DEADLINE_EPOCH` / `MAX_ATTEMPTS` / `QUOTA_RESUMES` | the budgets the runner is using now (api 3; see *deadline, attempts, resumes*) |
 | `TOKENS_IN` / `TOKENS_CACHE_W` / `TOKENS_CACHE_R` / `TOKENS_OUT` / `TOKENS_TOTAL` / `COST_USD` | the `usage` answer as of the last finished attempt (api 3); `COST_USD` is an API-price estimate, `free`, or empty |

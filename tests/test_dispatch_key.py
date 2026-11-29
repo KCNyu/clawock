@@ -27,7 +27,7 @@ def q(tmp_path):
     prompt = tmp_path / "prompt.md"
     prompt.write_text("do the thing\n")
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}",
-           "FAKE_DIR": str(tmp_path), "AGENT_DISPATCH_BASE": str(base),
+           "FAKE_DIR": str(tmp_path), "AGENT_DISPATCH_BASE": str(base), "MEMORY_INTAKE_SCRIPT": "/dev/null/missing",
            "AGENT_DISPATCH_ORIGIN_SESSION": "none"}
     for name in ("AGENT_DISPATCH_TASK_ID", "AGENT_DISPATCH_MANDATE",
                  "AGENT_DISPATCH_PARENT_TASK_ID", "AGENT_DISPATCH_PATROL"):
@@ -131,6 +131,19 @@ def test_keys_older_than_30_days_are_cleaned_up(q):
     assert r.returncode == 0, r.stderr
     assert not old.exists()
     assert key_file(q, "fresh-key").exists()
+
+
+@pytest.mark.parametrize(("flags", "expected"), [
+    ((), 6),
+    (("--quota-resumes", "0"), 0),
+    (("--quota-resumes", "6"), 6),
+    (("--quota-resumes", "17"), 17),
+])
+def test_quota_resumes_in_dispatch_metadata(q, flags, expected):
+    r = lay(q, "--notify", "none", *flags)
+    assert r.returncode == 0, r.stderr
+    meta = q["base"] / dispatched(r) / "meta.env"
+    assert f"QUOTA_RESUMES={expected}" in meta.read_text().splitlines()
 
 
 def freeze_id_clock(q):

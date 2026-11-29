@@ -105,11 +105,9 @@ CLAUDE_HOME_DIR="${CLAUDE_CONFIG_DIR:-/root/.claude}"
 # the environment (dsh 0.2.1 release notes; a missing key fails the turn with MISSING_CREDENTIAL),
 # so an attempt exports the keys the web profile stored here. AGENT_DISPATCH_DSH_CREDENTIALS: test seam.
 DSH_CREDENTIALS="${AGENT_DISPATCH_DSH_CREDENTIALS:-/root/.dsh/.credentials.yaml}"
-MAX_ATTEMPTS="${MAX_ATTEMPTS:-3}"
-QUOTA_RESUMES="${QUOTA_RESUMES:-3}"  # explicit per-task override; 0 disables automatic quota resumes
-# 3, not 1 (kcn 2026-09-23): a long Opus task does not fit in one 5-hour window, and a single
-# resume meant the second exhaustion stopped it until someone typed an append. Each resume
-# replays the session, so this is a real cost — keep it explicit for short, cheap tasks.
+MAX_ATTEMPTS="${MAX_ATTEMPTS:-6}"
+QUOTA_RESUMES="${QUOTA_RESUMES:-6}"  # explicit per-task override; 0 disables automatic quota resumes
+# Long tasks may span several quota windows. Each resume replays the session and costs tokens.
 QUOTA_RESUMES_USED=0
 RETRY_WAIT="${RETRY_WAIT:-600}"
 MIN_RUN_SEC="${MIN_RUN_SEC:-600}"   # do not start an attempt with less than this left
@@ -214,6 +212,7 @@ write_result() {
     printf 'EFFORT_USED=%q\nQUEUED_AT=%q\nWAKE_AT=%q\nNOTIFIED=%q\nNOTIFY_FAILED=%q\nNOTIFY_AT=%q\nRUNNER_API=%q\n' \
       "$EFFORT" "$QUEUED_AT" "$WAKE_AT" "$NOTIFIED" "$NOTIFY_FAILED" "$NOTIFY_AT" "$RUNNER_API"
     printf 'DEADLINE_EPOCH=%q\nMAX_ATTEMPTS=%q\nQUOTA_RESUMES=%q\nLATER_USED=%q\n' "$DEADLINE_EPOCH" "$MAX_ATTEMPTS" "$QUOTA_RESUMES" "$LATER_USED"
+    printf 'INITIAL_MAX_ATTEMPTS=%q\nINITIAL_QUOTA_RESUMES=%q\n' "$META_MAX_ATTEMPTS" "$META_QUOTA_RESUMES"
     printf 'TOKENS_IN=%q\nTOKENS_CACHE_W=%q\nTOKENS_CACHE_R=%q\nTOKENS_OUT=%q\nTOKENS_TOTAL=%q\nCOST_USD=%q\n' \
       "$TOKENS_IN" "$TOKENS_CACHE_W" "$TOKENS_CACHE_R" "$TOKENS_OUT" "$TOKENS_TOTAL" "$COST_USD"
   } >"$tmp" && mv -f "$tmp" "$DIR/result.env"

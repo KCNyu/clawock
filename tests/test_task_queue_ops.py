@@ -774,6 +774,18 @@ def test_a_running_task_gets_the_budget_change_at_its_next_attempt(q):
     assert code == 0 and out["applies"] == "next_attempt" and "next attempt" in out["message"]
 
 
+@pytest.mark.parametrize(("initial", "override"), [(3, 6), (6, 3)])
+def test_attempt_override_and_reset_use_the_runner_starting_budget(q, initial, override):
+    extra = "MAX_ATTEMPTS=3\n" if initial == 3 else "MAX_ATTEMPTS=6\nINITIAL_MAX_ATTEMPTS=6\n"
+    d, _ = _budget_task(q, extra=extra)
+    code, out = q.run("attempts", "t3", str(override))
+    assert code == 0 and out["max_attempts"] == override
+    assert f"MAX_ATTEMPTS={override}" in (d / "override.env").read_text()
+    code, out = q.run("attempts", "t3", "reset")
+    assert code == 0 and out["max_attempts"] == initial
+    assert "MAX_ATTEMPTS" not in (d / "override.env").read_text()
+
+
 def test_budget_changes_refuse_an_older_runner_an_ended_task_and_values_below_what_is_used(q):
     _budget_task(q, tid="t2", api=2)
     code, out = q.run("deadline", "t2", "+1h")

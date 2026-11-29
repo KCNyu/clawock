@@ -146,7 +146,7 @@ PYPRICE
     [ "$scenario" != resumed ] || echo 'RESUME=ses_existing' >>"$d/meta.env"
     e=0
     FALLBACK_WAIT=0 RETRY_WAIT=0 bash "$R" "$d" || e=$?
-    expect "$scenario retains the normal retry budget, empty is never success" "$e/$(field "$d" STATE)/$(field "$d" ATTEMPTS)/$(field "$d" FAILURE_REASON)" 1/failed/4/
+    expect "$scenario retains the normal retry budget, empty is never success" "$e/$(field "$d" STATE)/$(field "$d" ATTEMPTS)/$(field "$d" FAILURE_REASON)" 1/failed/6/
     expect "$scenario final model is not the unused next model" "$(field "$d" MODEL_USED)" other
   done
 fi
