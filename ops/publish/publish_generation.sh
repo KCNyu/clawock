@@ -20,7 +20,7 @@
 # failed last time repairs itself with no new information.
 set -euo pipefail
 
-WS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WS_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$WS_ROOT" || exit 1
 
 # shellcheck source=ops/publish/publish_identity.sh
