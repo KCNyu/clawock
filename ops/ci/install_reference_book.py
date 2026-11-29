@@ -21,11 +21,18 @@ def runtime_input(name: str) -> bool:
     return (
         name.startswith("memory/")
         and not name.startswith("memory/backtests/")
-        and not name.endswith("/README.md")
+        and not name in {"memory/earnings/README.md", "memory/entry-gates/README.md", "memory/theses/README.md"}
     )
 
 
 def main():
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "-z", "--", "portfolio.json", "assets/data", "memory", "logs"],
+        cwd=ROOT,
+    ).decode().split("\0")
+    unexpected = [name for name in tracked if runtime_input(name)]
+    if unexpected:
+        raise SystemExit("Runtime files tracked in the product tree:\n" + "\n".join(unexpected))
     if (ROOT / "portfolio.json").is_file():
         return
     have = subprocess.run(["git", "cat-file", "-e", REFERENCE], cwd=ROOT, capture_output=True)

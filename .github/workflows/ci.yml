@@ -74,18 +74,17 @@ on:
       - 'examples/profiles/**'
       - 'examples/claude-code/**'
       - 'examples/codex/**'
-      # The book (push_scope.BOOK_GLOBS). A push changing only these runs the
-      # `book` lane — the data gates and the tests marked `book` — not the whole
-      # suite: an intraday refresh has no code to test, but it can still break
-      # the money reconciliation, and that must still be able to red master.
-      # The decision ledger: three validate-job gates read it and nothing else
-      # feeds them, so a ledger-only commit used to start no run at all (#1063).
-      # Research artifacts are validated by the suite below, so a
-      # bad thesis/earnings/gate artifact must be able to red it.
+      # Former runtime paths still trigger CI so accidentally reintroducing
+      # the historical book or peer map fails the product tree check.
+      - 'portfolio.json'
+      - 'memory/**-plan.json'
+      - 'memory/decisions.jsonl'
+      - 'memory/archive/eod-history.csv'
+      - 'memory/peer-map.json'
+      # Product research contracts are validated by the suite.
       - 'memory/theses/**'
       - 'memory/earnings/**'
       - 'memory/entry-gates/**'
-      # Hand-maintained peer registry; its contract test reads the real file.
       # Composite actions are code the jobs execute; a broken edit deserves a
       # red run on master too, not only on the PR that introduced it.
       - '.github/actions/**'
