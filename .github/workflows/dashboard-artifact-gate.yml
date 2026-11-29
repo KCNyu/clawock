@@ -47,7 +47,10 @@ jobs:
       # and rebuilding here would validate this runner's output instead of what
       # the site serves.
       - name: Fetch the published generation
-        run: python3 ops/pages/fetch_data_plane.py
+        run: |
+          python3 ops/pages/fetch_data_plane.py --expect-dashboard-inputs
+          install -m 600 dashboard-inputs/portfolio.json portfolio.json
+          install -D -m 600 dashboard-inputs/fx-rates.jsonl memory/fx-rates.jsonl
 
       - name: Validate published dashboard payload
         run: PYTHONPATH=src python3 -m clawock validate-sidecar dashboard

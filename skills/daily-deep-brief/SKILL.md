@@ -119,17 +119,18 @@ clawock brief postflight
   "wechat_prefix": "...",
   "wechat_sent": true,
   "commit_ok": true,
-  "commit_msg": "committed"
+  "data_plane_status": "published"
 }
 ```
 
-- `pass` — 全部 OK，已 `git commit`
-- `warn` — 有非 critical 实质问题或 ≥40KB 极端超长（≤4 个），已 commit 但标 `(validation warnings)`
-- `fail` — 缺文件/JSON 解析错/critical 字段缺失，**不 commit**、**不投递**
+- `pass` — 内容校验通过
+- `warn` — 有非 critical 实质问题或 ≥40KB 极端超长（≤4 个），带校验警告发布
+- `fail` — 缺文件/JSON 解析错/critical 字段缺失，**不发布**、**不投递**
 - `wechat_sent` — postflight 自动投递结果（见下）
+- `data_plane_status` — 公共归档的发布回执。值为 `published` 时发布成功。
 
 **status 不是逐条 issue 判的，别自己猜哪条是硬闸。** `fail` 只由 critical 关键词
-（`缺失` / `解析失败` / `表格 #`）或 issues > 4 条触发；其余都是 warn，照样 commit + 投递。
+（`缺失` / `解析失败` / `表格 #`）或 issues > 4 条触发；其余都是 warn，照常发布和投递。
 
 **`fail` 才需要修**：按 `issues` 一次修正本次阻断项。保留已通过的字段，
 用 `write` 完整覆盖需要修的文件，再运行一次正式 postflight。一次已恢复的 `edit` 工具错误仍会把整个 cron 记成 error。

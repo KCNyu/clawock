@@ -26,6 +26,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
@@ -75,12 +76,19 @@ DATA_PLANE_OPTIONAL = (
 
 DATA_PLANE_FILES = output_paths(ROOT) + DATA_PLANE_EXTRA
 
+# These are the exact inputs to the public monetary reconciliation. The
+# separately audited off-host inputs may belong to an earlier quote refresh.
+DASHBOARD_INPUTS = {
+    "dashboard-inputs/portfolio.json": "portfolio.json",
+    "dashboard-inputs/fx-rates.jsonl": "memory/fx-rates.jsonl",
+}
+
 # Members that only ever report the automation's own state. Nothing on the
 # first paint reads them and the artifact gate validates neither, so a
 # generation that moved only these (and the outputs' `status_fields`) is
 # published to the branch — where `cron-health.yml` and every page poll read
 # it — without asking for a Pages deploy and a gate run.
-STATUS_ONLY_FILES = (*DATA_PLANE_EXTRA, "logs/dashboard_build_status.json")
+STATUS_ONLY_FILES = (*DATA_PLANE_EXTRA, "logs/dashboard_build_status.json", *DASHBOARD_INPUTS)
 
 # Failure classes: `note_degradation` keeps one counted row per kind, and the
 # row shows the latest reason. Reasons stay short fixed phrases — the incident's
@@ -245,12 +253,23 @@ def main() -> int:
         from clawock.publish.artifacts import validate_dashboard
 
         try:
-            validate_dashboard(
-                root / "assets/data/dashboard.json",
-                portfolio_path=root / "portfolio.json",
-                fx_ledger_path=root / "memory/fx-rates.jsonl",
-                overview_path=root / "assets/data/overview.json",
-            )
+            inputs = {name: (root / source).read_bytes().decode("utf-8")
+                      for name, source in DASHBOARD_INPUTS.items()}
+            # Validate the captured payload and inputs that will be pushed,
+            # even if another quote refresh has already replaced the book.
+            with TemporaryDirectory(prefix="dashboard-reconciliation-") as directory:
+                stage = Path(directory)
+                staged = {**inputs, "assets/data/dashboard.json": files["assets/data/dashboard.json"],
+                          "assets/data/overview.json": files["assets/data/overview.json"]}
+                for name, body in staged.items():
+                    (stage / Path(name).name).write_bytes(body.encode("utf-8"))
+                validate_dashboard(
+                    stage / "dashboard.json",
+                    portfolio_path=stage / "portfolio.json",
+                    fx_ledger_path=stage / "fx-rates.jsonl",
+                    overview_path=stage / "overview.json",
+                )
+            files.update(inputs)
         except (AssertionError, OSError, ValueError) as exc:
             # Report stable failure types and leave the previous generation live.
             print(f"✗ data-plane: dashboard reconciliation failed ({type(exc).__name__})", file=sys.stderr)
