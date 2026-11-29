@@ -52,6 +52,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from clawock.paths import bars_dir
 from clawock.market_data import integrity as bar_checks
 from clawock.instruments import canonical_bar_manifest
 from clawock.safe_io import jsonl_line, safe_write_text
@@ -59,7 +60,7 @@ from clawock.sessions import ET, HKT
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-BARS_DIR = WS / "memory" / "bars"
+BARS_DIR = bars_dir(WS)
 # Decisions start 2026-05-17, so settlement alone would only need a margin before
 # that. The floor is earlier because the Decision Mind trace view settles *fills*,
 # and the fill log in portfolio.json goes back to 2025-12-23 — with the old

@@ -12,6 +12,7 @@ Writes:
   assets/data/news_evidence_history.jsonl
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.portfolio.math import session_change_pct
 from clawock.plugin_host import live as live_plugins
 from clawock.safe_io import to_number as _share_number
@@ -34,17 +35,17 @@ from clawock.workspace import workspace_root
 
 WS = workspace_root()
 POLICY = WS / 'config' / 'news-evidence-policy.json'
-PORTFOLIO = WS / 'portfolio.json'
+PORTFOLIO = book_path(WS)
 FACTOR_CONFIG = WS / 'config' / 'factor-universe.json'
-EM_NEWS = WS / 'assets' / 'data' / 'em_news.json'
-US_NEWS = WS / 'assets' / 'data' / 'us_news_digest.json'
-SENTIMENT = WS / 'assets' / 'data' / 'sentiment.json'
-INFLUENCER = WS / 'assets' / 'data' / 'influencer_feed.json'
-CATALYSTS = WS / 'assets' / 'data' / 'catalysts.json'
-PEER_RESIDUAL = WS / 'assets' / 'data' / 'peer_residual.json'
-CROSS_FACTOR = WS / 'assets' / 'data' / 'cross_sectional_factor.json'
-OUT = WS / 'assets' / 'data' / 'news_evidence_graph.json'
-HISTORY = WS / 'assets' / 'data' / 'news_evidence_history.jsonl'
+EM_NEWS = sidecar_dir(WS) / 'em_news.json'
+US_NEWS = sidecar_dir(WS) / 'us_news_digest.json'
+SENTIMENT = sidecar_dir(WS) / 'sentiment.json'
+INFLUENCER = sidecar_dir(WS) / 'influencer_feed.json'
+CATALYSTS = sidecar_dir(WS) / 'catalysts.json'
+PEER_RESIDUAL = sidecar_dir(WS) / 'peer_residual.json'
+CROSS_FACTOR = sidecar_dir(WS) / 'cross_sectional_factor.json'
+OUT = sidecar_dir(WS) / 'news_evidence_graph.json'
+HISTORY = sidecar_dir(WS) / 'news_evidence_history.jsonl'
 
 HARD_EVENT_TYPES = {
     'filing_10k', 'filing_10q', 'filing_8k', 'regulatory',

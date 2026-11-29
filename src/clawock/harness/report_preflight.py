@@ -52,6 +52,7 @@ Output keys:
   needs_risk_section: bool (true if any ALERT, or STOP+TRIM >= 2)
 """
 
+from clawock.paths import portfolio_path as book_path
 from clawock.automation import delivery_receipts
 from clawock.safe_io import safe_write_text
 from clawock.harness import _harness_common
@@ -291,7 +292,7 @@ def collect_peers(market):
     """
     leg = 'hk_stocks' if market == 'hk' else 'us_stocks'
     try:
-        portfolio = json.loads((WS / 'portfolio.json').read_text())
+        portfolio = json.loads((book_path(WS)).read_text())
         # Scope to this market's leg *before* fetching: filtering the result
         # afterwards would still pay the full cross-market network fan-out.
         # stdout is the context JSON the agent parses; diagnostics go to stderr.
@@ -412,7 +413,7 @@ def _collect(argv=None):
     # price for a holding no provider answered and its one "Failed:" line is
     # swallowed in --wechat mode, so the block alone reads as today (#2176).
     coverage = _harness_common.quote_coverage(
-        args.market, WS / 'portfolio.json',
+        args.market, book_path(WS),
         now=datetime.now(trading_calendar.HKT), started_at=started_at)
     raw_wechat_block = disclose_stale_quotes(
         intraday_policy.strip_suppressed_signal_lines(stdout.strip(), policies), coverage)
@@ -477,7 +478,7 @@ def _collect(argv=None):
     followups = risk_notices.review(WS, leg=args.market.upper(), now=started_at)
 
     try:
-        ledger = json.loads((WS / 'portfolio.json').read_text(encoding='utf-8'))
+        ledger = json.loads((book_path(WS)).read_text(encoding='utf-8'))
         bucket = (ledger.get('portfolios') or {}).get(f'{args.market}_stocks') or {}
         holdings = {
             row['ticker']: {key: row.get(key) for key in (

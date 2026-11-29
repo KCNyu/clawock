@@ -44,6 +44,8 @@ from clawock.providers.openclaw import (  # noqa: E402
 )
 # The size report names blocks, and it must name them the way the CI gate does —
 # one helper, so the two cannot describe the same payload differently.
+from clawock.paths import portfolio_path  # noqa: E402
+from clawock.workspace import workspace_root  # noqa: E402
 from clawock.publish import dashboard as dashboard_builder  # noqa: E402
 
 _OPENCLAW_PATHS = openclaw_runtime_paths()
@@ -240,7 +242,7 @@ def check_scripts_compile(r):
 
 
 def check_portfolio_schema(r):
-    p = WS / 'portfolio.json'
+    p = portfolio_path(workspace_root(WS))
     if not p.exists():
         r.add('portfolio.json', CRITICAL, 'missing')
         return
@@ -275,7 +277,7 @@ def check_instrument_registry(r):
     """Canonical metadata must cover every active holding."""
     try:
         from clawock import instruments as instrument_registry
-        portfolio = json.loads((WS / 'portfolio.json').read_text())
+        portfolio = json.loads((portfolio_path(workspace_root(WS))).read_text())
         errors = instrument_registry.validate_active_holdings(portfolio)
     except Exception as e:
         r.add('instrument registry', CRITICAL, f'load/validate failed: {e}')
@@ -388,7 +390,7 @@ def check_dashboard_buildable(r):
 
 def check_peer_map_coverage(r):
     """All active holdings should have a peer-map.json entry."""
-    pf_p = WS / 'portfolio.json'
+    pf_p = portfolio_path(workspace_root(WS))
     pm_p = WS / 'memory' / 'peer-map.json'
     if not pm_p.exists():
         r.add('peer-map coverage', WARNING, 'peer-map.json missing')
@@ -2269,7 +2271,7 @@ def _unthesised_holdings():
         from clawock.decision import theses as thesis_registry
         docs, _ = thesis_registry.load_registry(WS / 'memory' / 'theses')
         have = {str(doc.get('ticker')) for doc in docs}
-        book = json.loads((WS / 'portfolio.json').read_text(encoding='utf-8'))
+        book = json.loads((portfolio_path(workspace_root(WS))).read_text(encoding='utf-8'))
     except Exception:      # noqa: BLE001 — a broken probe must not fail closed
         return []
     out = []

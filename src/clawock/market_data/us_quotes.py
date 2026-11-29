@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 import requests
 
+from clawock.paths import portfolio_path as book_path
 from clawock.credentials import load_api_keys as _load_api_keys
 from clawock.market_data import fanout, integrity as bar_checks
 from clawock import sessions as trading_calendar
@@ -41,7 +42,7 @@ from clawock.safe_io import carried_value, to_finite_number
 from clawock.workspace import workspace_root
 
 WS_ROOT = workspace_root()
-PORTFOLIO_PATH = str(WS_ROOT / 'portfolio.json')
+PORTFOLIO_PATH = str(book_path(WS_ROOT))
 API_KEYS_PATH = str(WS_ROOT / '.api_keys')
 POLYGON_PREV_CACHE_DIR = Path(WS_ROOT) / 'memory' / '.tmp' / 'polygon-prev-close'
 POLYGON_CACHE_SCHEMA_VERSION = 1

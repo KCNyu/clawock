@@ -56,3 +56,30 @@ for tests that exercise existing book shapes and historic calculations.
 The scheduled off-host reports read their verified generation from data-plane.
 Runtime writers keep the live book, snapshots and report artifacts outside the
 product index.
+
+## Issue resolution and publication
+
+Verify each open report on its merits. Close a verified fix as completed with
+the merged PR or a reproducible check. For a false positive, duplicate,
+out-of-scope finding or deliberately deferred patrol item, record the verified
+reason before closing as not planned or applying `patrol:noise`. Keep unresolved
+findings open and record individual outcomes for a partially resolved digest.
+Use plain-text third-party names in public issues, pull requests and comments.
+Put source links in repository documentation.
+
+Use checked-in command entry points. Keep credentials, session state, local
+agent notes, and scratch reports and images out of commits. Guarded workflows
+publish the book, validated plans, reports, risk inputs, execution records and
+dashboard generations to data-plane. Use the scheduled publication entry points
+for these updates. Use a concise typed subject and actual line breaks in commit
+bodies.
+
+`WS` in the Python workflows represents the selected desk workspace. Product
+Python and operational scripts start at the checkout that provides the code.
+`clawock.paths` resolves the book, sidecars, snapshots and bars under
+`CLAWOCK_DATA_DIR` when configured. On a host with an external runtime,
+`clawock.runtimeWorkspace` in the primary checkout selects the default.
+`CLAWOCK_WORKSPACE` selects the desk profile and its config. Set the two
+variables to the same root for the complete audited desk layout. Cron uses the
+configured runtime, CI uses its frozen fixture, and development worktrees use
+their own checkout unless given an explicit workspace.

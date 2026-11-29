@@ -6,6 +6,7 @@ across multiple postflight scripts. All functions accept the workspace root
 as path argument or default to the resolved workspace root.
 """
 
+from clawock.paths import data_root, portfolio_path as book_path, snapshots_dir
 from clawock.safe_io import safe_write_bytes
 from clawock.safe_io import to_number as _share_number
 from clawock.utilities import PACKAGED_UTILITIES
@@ -24,7 +25,7 @@ from clawock.portfolio.integrity import require_publishable_book
 from clawock.portfolio.math import quote_price_is_current
 from clawock.publish import store as publish_store
 from clawock.publish.sidecars import GHA_DATA_FILES
-from clawock.workspace import data_plane_only, without_host_paths, workspace_root
+from clawock.workspace import without_host_paths, workspace_root
 
 WS = workspace_root()
 _CHECKOUT = WS
@@ -43,7 +44,7 @@ DASHBOARD_PUBLISH_LOCK = '/tmp/dashboard_publish.lock'
 from clawock.run_budgets import (  # noqa: E402,F401
     DASHBOARD_LOCK_WAIT_SECONDS, DASHBOARD_BUILD_TIMEOUT_SECONDS,
     DASHBOARD_FETCH_TIMEOUT_SECONDS, DECISION_MAP_TIMEOUT_SECONDS,
-    GIT_STEP_TIMEOUT_SECONDS, GHA_SYNC_FETCH_TIMEOUT_SECONDS, GHA_SYNC_RESTORE_TIMEOUT_SECONDS,
+    GIT_STEP_TIMEOUT_SECONDS, GHA_SYNC_TIMEOUT_SECONDS,
     SAFE_PUSH_ATTEMPTS, PREPUSH_ATTEMPT_SECONDS, PUSH_RETRY_BACKOFF_SECONDS,
     PUSH_TIMEOUT_SECONDS,
 )
@@ -135,7 +136,7 @@ def refresh_today_snapshot(ws=None):
     from datetime import datetime, timedelta
     ws = ws or WS
     try:
-        pf = ws / 'portfolio.json'
+        pf = book_path(ws)
         if not pf.exists():
             return False, 'portfolio.json missing'
         now = datetime.now()
@@ -147,7 +148,7 @@ def refresh_today_snapshot(ws=None):
         else:
             return False, f'skipped (weekend: {now.strftime("%a %H:%M")})'
         date = target.strftime('%Y-%m-%d')
-        snap = ws / 'memory' / 'snapshots' / f'{date}.json'
+        snap = snapshots_dir(ws) / f'{date}.json'
         current = pf.read_bytes()
         try:
             unchanged = snap.read_bytes() == current
@@ -175,83 +176,19 @@ def snapshot_date_for_now():
     return None
 
 
-# Only files a GH Action actually produces belong here — this list is checked out
-# from origin, so anything local wins. `catalysts.json` was in it but no workflow
-# has ever built it: `clawock catalysts` runs in brief preflight alone. So
-# the sync clobbered each freshly-fetched copy with origin's older one, and since
-# it wasn't committed either, origin only moved when an unrelated commit happened
-# to sweep it up — a loop that kept it stale from both ends.
 def sync_gha_data_files(ws=None):
-    """Fetch + restore the latest GH Action–managed data files from origin/master
-    into the working tree, without touching the index or other changes.
-
-    Why: GH Actions (sentiment/macro/news/catalysts scans) push fresh JSON to remote
-    but our local working tree doesn't auto-pull. If we rebuild_dashboard without
-    syncing first, dashboard.json embeds stale data — verified 2026-05-22: brief at
-    08:06 HKT embedded 5-21 sentiment because the 5-22 sentiment GHA didn't finish
-    until 09:27 HKT, and even later commits (16:03) still showed 5-21 data because
-    pull-rebase happens AFTER rebuild_dashboard.
-
-    Non-fatal: any step failing just leaves the local copy in place.
-
-    Returns (ok, summary_msg).
-    """
+    """Refresh workflow-owned sidecars from one committed data-plane generation."""
     ws = ws or WS
-    if data_plane_only():
-        try:
-            names = {f'assets/data/{name}' for name in GHA_DATA_FILES}
-            store = publish_store.GitBranchStore(ws, 'data-plane')
-            written = store.fetch(ws, names=lambda _commit, listed: sorted(names.intersection(listed)))
-            return True, f'synced {len(written)}/{len(GHA_DATA_FILES)} from data-plane'
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            return False, f'data-plane sidecars unavailable: {type(exc).__name__}'
-
     try:
-        fetch = subprocess.run(
-            ['git', 'fetch', 'origin', 'master', '--quiet'],
-            capture_output=True, text=True, timeout=GHA_SYNC_FETCH_TIMEOUT_SECONDS, cwd=str(ws),
+        names = {f'assets/data/{name}' for name in GHA_DATA_FILES}
+        store = publish_store.GitBranchStore(ws, 'data-plane')
+        written = store.fetch(
+            data_root(ws), names=lambda _commit, listed: sorted(names.intersection(listed)),
+            timeout=GHA_SYNC_TIMEOUT_SECONDS,
         )
-        if fetch.returncode != 0:
-            return False, f'fetch failed: {fetch.stderr[-150:]}'
-
-        relpaths = [f'assets/data/{f}' for f in GHA_DATA_FILES]
-        # Working tree only. `git checkout origin/master -- <paths>` also STAGES
-        # them, and brief_postflight's `git commit` takes the whole index — so the
-        # workflow-owned files it deliberately leaves out of its `git add` rode
-        # into the brief commit anyway, and a scan pushed in between turned that
-        # commit into a rebase conflict safe_push cannot resolve.
-        # Fast path: one restore for the whole batch (this chain runs on every
-        # postflight slot; N spawns here were N needless git startups).
-        batch = subprocess.run(
-            ['git', 'restore', '--source=origin/master', '--worktree', '--', *relpaths],
-            capture_output=True, text=True, timeout=GHA_SYNC_RESTORE_TIMEOUT_SECONDS, cwd=str(ws),
-        )
-        if batch.returncode == 0:
-            return True, f'synced {len(GHA_DATA_FILES)}/{len(GHA_DATA_FILES)}'
-        # A missing artifact on origin would fail the whole batch — fall back to
-        # the per-file checkout so the files that do exist still refresh.
-        # The whole fallback shares one deadline: 10s a file was 60s the cron
-        # contract's post-delivery budget never counted (#2565). A file the
-        # deadline cuts off keeps its local copy, like any other failure here.
-        synced = []
-        deadline = time.monotonic() + GHA_SYNC_RESTORE_TIMEOUT_SECONDS
-        for f in GHA_DATA_FILES:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                break
-            try:
-                r = subprocess.run(
-                    ['git', 'restore', '--source=origin/master', '--worktree', '--',
-                     f'assets/data/{f}'],
-                    capture_output=True, text=True, timeout=left, cwd=str(ws),
-                )
-            except subprocess.TimeoutExpired:
-                break
-            if r.returncode == 0:
-                synced.append(f)
-        return True, f'synced {len(synced)}/{len(GHA_DATA_FILES)}'
-    except Exception as e:
-        return False, str(e)
+        return bool(written), f'synced {len(written)}/{len(GHA_DATA_FILES)} from data-plane'
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return False, f'data-plane sidecars unavailable: {type(exc).__name__}'
 
 
 def _record_dashboard_build(build_ok, publish_ok, output, ws=None, timings=None,
@@ -655,7 +592,7 @@ def run_analyze(market):
         return -1, '', f'{module} timeout (120s)'
     if r.returncode == 0:
         try:
-            book = json.loads((WS / 'portfolio.json').read_bytes())
+            book = json.loads((book_path(WS)).read_bytes())
             require_publishable_book(book, workspace=WS)
         except (OSError, ValueError) as exc:
             return 2, '', str(exc)

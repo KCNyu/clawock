@@ -24,6 +24,7 @@ LLM 引用纪律：技术面判断只准引用本表数字，不得自创（SKIL
 它们的作用是把「该不该持有/该多大仓位/何处离场」从感觉变成数字，效果靠 calibration 回头验。
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import json
 import sys
@@ -39,9 +40,9 @@ from clawock.plugin_host import live as live_plugins
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-PORTFOLIO = WS / 'portfolio.json'
-OUT = WS / 'assets' / 'data' / 'quant_signals.json'
-HIST = WS / 'assets' / 'data' / 'quant_signals_history.jsonl'
+PORTFOLIO = book_path(WS)
+OUT = sidecar_dir(WS) / 'quant_signals.json'
+HIST = sidecar_dir(WS) / 'quant_signals_history.jsonl'
 
 MAX_STALE_DAYS = 7
 RETIRED_RETENTION_DAYS = 7

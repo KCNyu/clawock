@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sys
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_number as _share_number
 
 import json
@@ -20,7 +21,7 @@ from clawock import instruments
 
 def load(workspace, market):
     policies = json.loads((workspace / 'config' / 'intraday-strategy-policies.json').read_text())
-    portfolio = json.loads((workspace / 'portfolio.json').read_text())
+    portfolio = json.loads((book_path(workspace)).read_text())
     leg = 'hk_stocks' if market == 'hk' else 'us_stocks'
     rows = portfolio.get('portfolios', {}).get(leg, {}).get('holdings', [])
     return {row['ticker']: {

@@ -13,12 +13,13 @@ import argparse
 import json
 from pathlib import Path
 
+from clawock.paths import portfolio_path as book_path
 from clawock.portfolio.math import derive_cash
 from clawock.safe_io import mutate_json
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-PORTFOLIO = WS / 'portfolio.json'
+PORTFOLIO = book_path(WS)
 POLICY = WS / 'config' / 'portfolio-derivations.json'
 
 

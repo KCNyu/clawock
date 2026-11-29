@@ -18,6 +18,7 @@ import sys
 import time
 from datetime import date, timedelta
 
+from clawock.paths import sidecar_dir
 from clawock import prose_claims
 from clawock.automation import llm
 from clawock.automation.llm import chat
@@ -310,7 +311,7 @@ def aggregate_week(today=None):
                 snapshot_records.append((d_str, snapshot))
 
     risk = None
-    if (ws / 'assets' / 'data' / 'risk.json').exists():
+    if (sidecar_dir(ws) / 'risk.json').exists():
         risk = _load_json('assets/data/risk.json', 'risk', input_errors)
     else:
         input_errors.append('risk assets/data/risk.json: missing')

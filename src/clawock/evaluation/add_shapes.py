@@ -61,11 +61,12 @@ import sys
 import time
 from pathlib import Path
 
+from clawock.paths import bars_dir
 from clawock.evidence import run_card
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-BARS_DIR = WS / "memory" / "bars"
+BARS_DIR = bars_dir(WS)
 POLICY_FILE = WS / "config" / "add-alpha-policy.json"
 CAMPAIGN_POLICY_FILE = WS / "config" / "add-shapes-experiment.json"
 LEFT_POLICY_FILE = WS / "config" / "left-side-policy.json"

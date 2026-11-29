@@ -28,6 +28,7 @@ import os
 import sys
 from datetime import datetime
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock import sessions as tc
 from clawock.portfolio.math import quote_range_gap, quote_session_comparable, session_change_pct
 from clawock.decision.freshness import quant_row_for_session
@@ -36,10 +37,10 @@ from clawock.safe_io import temp_dir_lock, safe_write_json, safe_write_text, jso
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-PORTFOLIO = WS / 'portfolio.json'
-QUANT = WS / 'assets' / 'data' / 'quant_signals.json'
-OUT = WS / 'assets' / 'data' / 't0_setups.json'
-HIST = WS / 'assets' / 'data' / 't0_setups_history.jsonl'
+PORTFOLIO = book_path(WS)
+QUANT = sidecar_dir(WS) / 'quant_signals.json'
+OUT = sidecar_dir(WS) / 't0_setups.json'
+HIST = sidecar_dir(WS) / 't0_setups_history.jsonl'
 HIST_MAX_LINES = 4000   # 盘中每 30min 一行，封顶约 1 年留痕
 
 # 2x/3x 每日杠杆 ETF → (标的, 倍数)，由 canonical registry 生成。

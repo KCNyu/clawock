@@ -7,7 +7,7 @@
 
 The main index uses offline checkpoint and compaction; subsequent runs use
 incremental vacuum unless `--full` is requested. The state store is checkpointed
-only. The [frozen fork](openclaw-frozen-build.md) widens KNN when filtering
+only. The frozen fork widens KNN when filtering
 underfills the query.
 
 Keep the embedding model, dimension and thread settings independent of database

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from clawock.paths import sidecar_dir
 from clawock.safe_io import file_lock, safe_write_json
 from clawock.workspace import workspace_root
 
@@ -207,7 +208,7 @@ def _proposal_followup(workspace, today, doc):
     if not decisions:
         return []
     try:
-        benchmark = json.loads((workspace / "assets/data/benchmark.json").read_text())
+        benchmark = json.loads((sidecar_dir(workspace) / 'benchmark.json').read_text())
     except (OSError, ValueError):
         benchmark = {}
     reps = [{"episode_id": row["episode_id"]} for row in decisions]

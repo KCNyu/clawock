@@ -11,7 +11,7 @@ rules live in code. The figures are in the README; the words they summarise are 
 
 - **A workflow plugin, not another agent.** clawock owns only the decision contract — files and a CLI — so it moves between the runtimes above unchanged.
 - **The loop continues after the answer.** Evidence, the opposing case, thesis, decision, execution, and observed outcome share one lineage. Measured results can propose bounded parameter changes, but never silently rewrite strategy.
-- **Real money, graded in public.** One live Hong Kong + US brokerage account, with a public scorecard that keeps every eligible result — the losses included, and the fact that the active calls haven't beaten buy-and-hold. Each published headline names the ledger slice, window and commit it was computed from, and `clawock scorecard-provenance --check` recomputes it from `memory/decisions.jsonl` — a re-graded row inside a published window shows up as a mismatch.
+- **Real money, graded in public.** One live Hong Kong + US brokerage account, with a public scorecard that keeps every eligible result — the losses included, and the fact that the active calls haven't beaten buy-and-hold. Each published headline names the ledger slice, window and commit it was computed from, and `clawock scorecard-provenance --check` recomputes it from the recorded commit of the [published ledger](https://github.com/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl) — a re-graded row inside a published window shows up as a mismatch.
 - **The model can't grade itself.** LLMs propose trades; Python settles them and computes the scorecard.
 - **One thesis, one episode.** Repeated opinions on the same thesis count once. Each episode is settled from canonical vendor bars, with declared gap-fill rules when a session is missing.
 - **The ledger has to reconcile.** A money-conservation check runs before every push; if cash, positions, and P&L don't balance, nothing is published.
@@ -99,7 +99,7 @@ The daily deep brief runs a structured **multi-agent debate**, adapted from [Tra
 
 Every call is settled mechanically and published — wins, losses, and the cases that can't be graded. Nothing is hand-tuned after the fact.
 
-1. **Record** — the model submits a versioned decision with its strategy, condition, regime, size, and confidence. The authoritative ledger is `memory/decisions.jsonl`.
+1. **Record** — the model submits a versioned decision with its strategy, condition, regime, size, and confidence. The runtime records this in `memory/decisions.jsonl` and publishes the verified replay input to [data-plane](https://github.com/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl).
 2. **Trigger** — Python evaluates it against canonical unadjusted daily bars, counted on each market's own calendar. An unfinished session grades nothing, and a gap straight through a trigger fills at the open — never at a price that was never available.
 3. **Group** — repeated calls of the same strategy collapse into one *episode*, so holding a position for five mornings does not manufacture five samples.
 4. **Grade & publish** — code settles the outcome, scores it against a plain directional baseline, and renders it. Shut sessions, calls that need human evidence, and instruments that didn't trade are published as ungradeable — out of the win-rate denominator, but kept visible in the coverage count instead of silently dropped.

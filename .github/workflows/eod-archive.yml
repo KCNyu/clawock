@@ -13,9 +13,6 @@ concurrency:
   group: data-write
   cancel-in-progress: false
 
-env:
-  CLAWOCK_DATA_PLANE_ONLY: "1"
-
 jobs:
   archive:
     runs-on: ubuntu-latest
@@ -78,8 +75,6 @@ jobs:
       - name: Validate EOD archive coverage
         run: clawock validate-sidecar eod-archive
 
-      # The message needs a date, and a composite's `with:` cannot run shell —
-      # so the stamp is computed here and the composite stays declarative.
       - name: Compose the commit message
         run: |
           # The ISO week of the rows just appended, from the same function that
@@ -88,11 +83,11 @@ jobs:
           WEEK=$(python3 -c 'from datetime import date; from clawock.publish.artifacts import eod_snapshot_date; y, w, _ = date.fromisoformat(eod_snapshot_date()).isocalendar(); print(f"{y}-W{w:02d}")')
           echo "COMMIT_MESSAGE=archive: EOD snapshot $WEEK" >> "$GITHUB_ENV"
 
-      - name: Commit
+      - name: Publish the EOD archive
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
           GH_TOKEN: ${{ github.token }}
-        uses: ./.github/actions/clawock-commit
-        with:
-          paths: memory/archive/
-          message: ${{ env.COMMIT_MESSAGE }}
+        run: |
+          . ops/publish/publish_identity.sh
+          python3 ops/publish/publish_sidecars.py --deploy --remote "${PUBLISH_REMOTE:-origin}" \
+            "$COMMIT_MESSAGE" memory/archive/eod-history.csv

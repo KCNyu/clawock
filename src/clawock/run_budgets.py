@@ -33,11 +33,8 @@ PUSH_TIMEOUT_SECONDS = SAFE_PUSH_ATTEMPTS * PREPUSH_ATTEMPT_SECONDS + PUSH_RETRY
 # so it is shorter than the chain charged here (#2608).
 GIT_STEP_TIMEOUT_SECONDS = 30
 GIT_STEPS_PER_POSTFLIGHT = 2
-# `sync_gha_data_files`: one fetch, one batch restore, and — when the batch
-# fails — a per-file fallback that shares ONE deadline instead of 10s a file.
-GHA_SYNC_FETCH_TIMEOUT_SECONDS = 15
-GHA_SYNC_RESTORE_TIMEOUT_SECONDS = 10
-GHA_SYNC_TIMEOUT_SECONDS = GHA_SYNC_FETCH_TIMEOUT_SECONDS + 2 * GHA_SYNC_RESTORE_TIMEOUT_SECONDS
+# One deadline for fetching and reading workflow-owned sidecars from data-plane.
+GHA_SYNC_TIMEOUT_SECONDS = 35
 #: Every step of the chain that carries its own ceiling, by name. The total is
 #: derived from this one list, so a step added to the chain is added here or the
 #: equation in the tests no longer matches (#2565: three steps were missing and

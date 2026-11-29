@@ -1297,8 +1297,7 @@ def test_cron_turn_covers_actual_post_delivery_chain_and_reserve(tmp_path):
     assert deploy.DEPLOY_REQUEST_TIMEOUT_SECONDS == budgets.DEPLOY_REQUEST_TIMEOUT_SECONDS
     # One list of steps, each the ceiling the code enforces; the budget is its sum (#2565).
     assert budgets.POST_DELIVERY_STEPS == {
-        'gha_data_sync': (common.GHA_SYNC_FETCH_TIMEOUT_SECONDS
-                          + 2 * common.GHA_SYNC_RESTORE_TIMEOUT_SECONDS),
+        'gha_data_sync': common.GHA_SYNC_TIMEOUT_SECONDS,
         'dashboard_fetch': common.DASHBOARD_FETCH_TIMEOUT_SECONDS,
         'dashboard_lock_wait': common.DASHBOARD_LOCK_WAIT_SECONDS,
         'dashboard_build': common.DASHBOARD_BUILD_TIMEOUT_SECONDS,
@@ -1349,26 +1348,24 @@ def test_a_watchdog_is_checked_in_every_season_not_only_the_current_one(
         cron_contract.load_contract(path, workspace=tmp_path)
 
 
-def test_the_gha_sync_fallback_shares_one_deadline(tmp_path, monkeypatch):
-    """Ten seconds a file was 60s nobody budgeted; the fallback now stops at one deadline (#2565)."""
+def test_gha_sync_keeps_local_data_when_data_plane_is_unavailable(tmp_path, monkeypatch):
     from clawock.harness import _harness_common as common
-    calls = []
 
-    def fake_run(cmd, **kwargs):
-        calls.append((cmd, kwargs.get('timeout')))
-        if 'fetch' in cmd:
-            return subprocess.CompletedProcess(cmd, 0, '', '')
-        if len(cmd) > 7:                       # the batch restore names every file
-            return subprocess.CompletedProcess(cmd, 1, '', 'pathspec')
-        raise subprocess.TimeoutExpired(cmd, kwargs.get('timeout'))
+    local = tmp_path / "assets/data/sentiment.json"
+    local.parent.mkdir(parents=True)
+    local.write_text("previous")
+    called = []
 
-    monkeypatch.setattr(common.subprocess, 'run', fake_run)
-    ok, summary = common.sync_gha_data_files(tmp_path)
+    def unavailable(self, into, *, names, timeout):
+        called.append((self.branch, into, timeout))
+        raise subprocess.TimeoutExpired("git fetch", timeout)
 
-    assert (ok, summary) == (True, f'synced 0/{len(common.GHA_DATA_FILES)}')
-    per_file = [t for cmd, t in calls if 'restore' in cmd and len(cmd) <= 7]
-    assert len(per_file) == 1, 'a file that eats the deadline ends the fallback'
-    assert per_file[0] <= common.GHA_SYNC_RESTORE_TIMEOUT_SECONDS
+    monkeypatch.setattr(common.publish_store.GitBranchStore, "fetch", unavailable)
+    assert common.sync_gha_data_files(tmp_path) == (
+        False, "data-plane sidecars unavailable: TimeoutExpired",
+    )
+    assert called == [("data-plane", tmp_path, common.GHA_SYNC_TIMEOUT_SECONDS)]
+    assert local.read_text() == "previous"
 
 
 def test_network_dial_ten_seconds_larger_keeps_contract_loadable(monkeypatch):

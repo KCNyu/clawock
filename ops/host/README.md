@@ -320,5 +320,5 @@ and rollback: [dreaming review](../../docs/operations/dreaming-review.md).
 
 ## Frozen OpenClaw
 
-Follow the [fork build runbook](../../docs/operations/openclaw-frozen-build.md)
+Follow the operator’s fork build runbook
 for approved source, artifact identity, installation and runtime smoke.

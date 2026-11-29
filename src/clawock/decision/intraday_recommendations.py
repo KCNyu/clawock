@@ -7,6 +7,7 @@ import re
 from statistics import fmean, pstdev
 from zoneinfo import ZoneInfo
 
+from clawock.paths import portfolio_path as book_path
 from clawock import sessions
 from clawock.costs import CostModel, trade_cost
 from clawock.market_data import intraday_bars
@@ -52,7 +53,7 @@ def build(workspace, market, research, policies, plan_context, *, now=None, fetc
             return refuse('冻结研究的首个候选不匹配推荐规则')
         if ticker == 'SPCH' or policies.get(ticker, {}).get('forbid_reduce_advice'):
             return refuse('持仓策略禁止减持建议')
-        book = json.loads((workspace / 'portfolio.json').read_text())
+        book = json.loads((book_path(workspace)).read_text())
         leg = book['portfolios']['us_stocks']
         amounts = [r.get('shares') for r in leg['holdings']
                    if isinstance(r, dict) and r.get('ticker') == ticker]

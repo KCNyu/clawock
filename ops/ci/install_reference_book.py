@@ -13,24 +13,31 @@ ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = "844c62bb46a9321b3ac97beaa965459beb56fac7"
 
 
+CONTEXT_FILES = frozenset({
+    "AGENTS.md", "BOOTSTRAP.md", "CLAUDE.md", "DREAMS.md", "HEARTBEAT.md",
+    "IDENTITY.md", "INVESTMENT_SOP.md", "MEMORY.md", "SOUL.md", "TOOLS.md", "USER.md",
+    "docs/reference/desk-cron.md", "docs/reference/desk-interactive.md",
+    "docs/operations/openclaw-frozen-build.md",
+})
+
+
 def runtime_input(name: str) -> bool:
     if name in {"portfolio.json", "logs/dashboard_build_status.json"}:
         return True
-    if name.startswith("assets/data/"):
+    if name == "assets/data" or name.startswith("assets/data/"):
         return True
     return (
         name.startswith("memory/")
-        and not name.startswith("memory/backtests/")
         and not name in {"memory/earnings/README.md", "memory/entry-gates/README.md", "memory/theses/README.md"}
     )
 
 
 def main():
     tracked = subprocess.check_output(
-        ["git", "ls-files", "-z", "--", "portfolio.json", "assets/data", "memory", "logs"],
+        ["git", "ls-files", "-z"],
         cwd=ROOT,
     ).decode().split("\0")
-    unexpected = [name for name in tracked if runtime_input(name)]
+    unexpected = [name for name in tracked if name in CONTEXT_FILES or runtime_input(name)]
     if unexpected:
         raise SystemExit("Runtime files tracked in the product tree:\n" + "\n".join(unexpected))
     if (ROOT / "portfolio.json").is_file():

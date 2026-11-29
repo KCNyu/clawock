@@ -10,7 +10,7 @@
   "valid_for_sessions": 1,
   "evidence": {
     "status": "user_authorized_prospective_experiment",
-    "reference": "memory/backtests/add_campaigns-20260927-12aa143a.json",
+    "reference": "docs/research/run-cards/add_campaigns-20260927-12aa143a.json",
     "supports": "Historical unleveraged, above-MA200 campaigns had positive mean; no established timing advantage over the baseline.",
     "does_not_support": "Leveraged return per deployed unit was negative in both halves. Below-MA200 and information-selected entries are unvalidated; historical results do not validate these new terms.",
     "live_sized_samples_at_registration": 0,

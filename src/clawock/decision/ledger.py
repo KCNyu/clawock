@@ -28,6 +28,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from clawock.paths import bars_dir, sidecar_dir
 from clawock import seeds
 from clawock import sessions as _cal
 from clawock.portfolio.math import ledger_rows, trade_session_date
@@ -982,7 +983,7 @@ def upsert_plan_decisions(
 # session. The workspace bar writer owns the store's refresh contract.
 # ---------------------------------------------------------------------------
 
-BARS_DIR = WS / "memory" / "bars"
+BARS_DIR = bars_dir(WS)
 _BAR_CACHE: dict[str, dict] = {}
 _SESSION_CACHE: dict[str, list[str]] = {}
 
@@ -1948,7 +1949,7 @@ def _default_usdhkd() -> float | None:
 def _usd_capital(row: dict, fx_rate: float | None) -> float | None:
     """One row's capital in USD, or None when it cannot be converted.
 
-    HKD and USD are never added nominally (AGENTS.md). HK capital is divided by
+    HKD and USD are converted before summation. HK capital is divided by
     the USDHKD rate; without a rate the row cannot enter a cross-leg weight.
     """
     capital = _float((row.get("evaluation") or {}).get("capital"))
@@ -3138,7 +3139,7 @@ def compute_backtest(decisions: list[dict], *, benchmark: dict | None = None,
         fx_rate = _default_usdhkd()
     if benchmark is None:
         try:
-            benchmark = json.loads((WS / "assets/data/benchmark.json").read_text())
+            benchmark = json.loads((sidecar_dir(WS) / 'benchmark.json').read_text())
         except (OSError, ValueError):
             benchmark = {}
     if not isinstance(benchmark, dict):

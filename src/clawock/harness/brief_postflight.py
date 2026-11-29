@@ -36,6 +36,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.workspace import data_plane_only, workspace_root
 from clawock.safe_io import safe_write_json, safe_write_text, to_finite_number, to_strict_finite_number
 from clawock import instruments as instrument_registry
@@ -985,7 +986,7 @@ def validate_shared_memory_sources(path, today=None):
     guard = _CHECKOUT / 'ops/host/shared-memory/scripts/provenance.py'
     if not guard.is_file():
         return ['pre-open.md 来源校验缺失（critical）: ops/host/shared-memory/scripts/provenance.py']
-    allowed = [WS / 'portfolio.json']
+    allowed = [book_path(WS)]
     if today:
         allowed += [WS / 'memory' / f'{today}-plan.json',
                     WS / 'memory' / '.tmp' / f'brief-context-{today}.json']
@@ -2028,7 +2029,7 @@ def main(argv=None):
     # or invalid prose is isolated: deterministic technical/risk rows still
     # publish with judgment_status=missing/invalid, and a projection exception
     # never blocks the report/plan commit.
-    projection_path = WS / 'assets' / 'data' / 'brief_projection.json'
+    projection_path = sidecar_dir(WS) / 'brief_projection.json'
     projection_status = 'skipped'
     projection_issues = []
     if status in ('pass', 'warn') and decision_packet and not args.dry_run:

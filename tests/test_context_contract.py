@@ -1,5 +1,6 @@
 """Pin OpenClaw's distinct context profiles and lazy capabilities (#380)."""
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,17 @@ INTERACTIVE = [*CRON, "HEARTBEAT.md", "MEMORY.md"]
 EXCLUDED = ["MEMORY.md", "HEARTBEAT.md", "BOOTSTRAP.md"]
 
 
-def test_live_openclaw_profiles_distinguish_chat_cron_and_heartbeat():
+@pytest.fixture
+def openclaw_workspace(tmp_path):
+    fixture = ROOT / "tests/fixtures/openclaw-context"
+    for name in set(INTERACTIVE + EXCLUDED):
+        shutil.copyfile(fixture / name, tmp_path / name)
+    (tmp_path / "memory").mkdir()
+    (tmp_path / "skills").symlink_to(ROOT / "skills", target_is_directory=True)
+    return tmp_path
+
+
+def test_openclaw_profiles_distinguish_chat_cron_and_heartbeat(openclaw_workspace):
     manifest = load_manifest()
     assert manifest["profiles"]["isolated-cron"]["bootstrap"] == CRON
     assert manifest["profiles"]["isolated-cron"]["excluded"] == EXCLUDED
@@ -31,7 +42,7 @@ def test_live_openclaw_profiles_distinguish_chat_cron_and_heartbeat():
         "bootstrap-pending", "subagent",
     }
     for profile in profile_names():
-        result = audit(ROOT, profile=profile)
+        result = audit(openclaw_workspace, profile=profile)
         assert result["ok"], result
 
 
@@ -209,14 +220,9 @@ CONTEXT_RETIRED = ("scripts",)
 
 
 def _context_docs():
-    manifest = load_manifest()
-    names = dict.fromkeys(
-        name
-        for profile in manifest["profiles"].values()
-        for name in profile.get("bootstrap", [])
-        if name not in manifest["local_projections"]
-    )
-    return [(name, (ROOT / name).read_text(encoding="utf-8")) for name in names]
+    fixture = ROOT / "tests/fixtures/openclaw-context"
+    return [(path.name, path.read_text(encoding="utf-8"))
+            for path in sorted(fixture.glob("*.md"))]
 
 
 def _repo_paths(body):

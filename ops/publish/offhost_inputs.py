@@ -15,6 +15,7 @@ sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
 from clawock.publish import GitBranchStore  # noqa: E402
 from clawock.publish.offhost_inputs import MANIFEST, PREFIX, collect, digest, entries, verify  # noqa: E402
+from clawock.paths import data_root  # noqa: E402
 from clawock.portfolio.integrity import require_publishable_book  # noqa: E402
 from clawock.scorecard_provenance import DATA_PLANE_REF  # noqa: E402
 from clawock.publish.store import write_generation  # noqa: E402
@@ -62,22 +63,31 @@ def main():
                             remember_source=args.remote == "origin" and args.branch == DATA_BRANCH)
             print(f"data-plane: installed {count} verified off-host inputs")
         else:
-            files = collect(args.workspace)
-            findings = credential_findings(files)
-            if findings:
-                raise ValueError(f"credential scan refused {len(findings)} finding(s)")
-            book = files[PREFIX + "portfolio.json"]
             audit = {
                 "version": 1,
                 "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "portfolio_sha256": digest(book),
             }
+            files = {}
             try:
-                integrity = require_publishable_book(json.loads(book), workspace=args.workspace)
-                audit.update(ok=True, error_count=0, warn_count=integrity["warn_count"])
-            except ValueError as exc:
-                # The gate exposes stable schema/validation codes only.
-                audit.update(ok=False, reason=str(exc))
+                files = collect(data_root(args.workspace))
+            except (OSError, ValueError) as exc:
+                audit.update(ok=False, reason=f"input collection failed ({type(exc).__name__})")
+            else:
+                book = files[PREFIX + "portfolio.json"]
+                audit["portfolio_sha256"] = digest(book)
+                if credential_findings(files):
+                    audit.update(ok=False, reason="credential scan refused the generation")
+                else:
+                    try:
+                        document = json.loads(book)
+                    except ValueError:
+                        audit.update(ok=False, reason="portfolio schema: invalid JSON")
+                    else:
+                        try:
+                            integrity = require_publishable_book(document, workspace=args.workspace)
+                            audit.update(ok=True, error_count=0, warn_count=integrity["warn_count"])
+                        except ValueError as exc:
+                            audit.update(ok=False, reason=str(exc))
             audit_path = "assets/data/validation.json"
             published = files if audit["ok"] else {}
             receipt = store.publish(

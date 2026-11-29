@@ -17,6 +17,7 @@ Usage:
   clawock analyze-hk --wechat --md-table  # holdings as a markdown table (intraday cron)
 """
 
+from clawock.paths import portfolio_path as book_path
 from clawock.market_data.analysis_text import price_text
 from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import carried_value, to_finite_number
@@ -42,7 +43,7 @@ from clawock.portfolio.refresh import active_and_zero_closed
 from clawock.workspace import workspace_root
 
 WS_ROOT = workspace_root()
-PORTFOLIO_PATH = str(WS_ROOT / 'portfolio.json')
+PORTFOLIO_PATH = str(book_path(WS_ROOT))
 API_KEYS_PATH = str(WS_ROOT / '.api_keys')
 TIMEOUT = 10
 SESSION = requests.Session()

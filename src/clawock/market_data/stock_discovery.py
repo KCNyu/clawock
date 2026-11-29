@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 import re
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_strict_finite_number
 from clawock.market_data.discovery_common import excluded_exposure, MISSING
 from clawock.workspace import workspace_root
@@ -200,7 +201,7 @@ def collect(workspace: Path, *, fetcher=None, market="US"):
         validate_policy(policy)
         if not policy["enabled"]:
             return {"status": "disabled", "research_only": True, "candidates": []}
-        portfolio = json.loads((workspace / "portfolio.json").read_text())
+        portfolio = json.loads((book_path(workspace)).read_text())
         registry = load_registry(workspace / "config" / "instruments.json", missing_ok=True)
         # Validate book before spending a request, and never emit held names on
         # unreadable ledger/registry data.

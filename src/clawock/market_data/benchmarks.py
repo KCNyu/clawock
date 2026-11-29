@@ -34,12 +34,13 @@ from typing import Dict, List
 
 import requests
 
+from clawock.paths import sidecar_dir
 from clawock.market_data.us_quotes import load_api_keys
 from clawock.safe_io import safe_write_json, to_strict_finite_number
 from clawock.workspace import workspace_root
 
 WS_ROOT = workspace_root()
-OUT_FILE = WS_ROOT / 'assets' / 'data' / 'benchmark.json'
+OUT_FILE = sidecar_dir(WS_ROOT) / 'benchmark.json'
 TIMEOUT = 12
 DEFAULT_DAYS = 60
 # One retry, because the failure this fetcher actually suffers is transient and

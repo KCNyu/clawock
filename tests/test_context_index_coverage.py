@@ -14,15 +14,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLS = (ROOT / "TOOLS.md").read_text(encoding="utf-8")
-ROUTES = "\n".join(
-    (ROOT / path).read_text(encoding="utf-8")
-    for path in ("docs/reference/desk-interactive.md", "docs/reference/desk-cron.md")
-    if f"({path})" in TOOLS
-)
-BOOTSTRAP = (ROOT / "BOOTSTRAP.md").read_text(encoding="utf-8")
-CLAUDE_MD = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-AGENTS_MD = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+FIXTURE = ROOT / "tests/fixtures/openclaw-context"
+TOOLS = (FIXTURE / "TOOLS.md").read_text(encoding="utf-8")
+ROUTES = (FIXTURE / "routes.md").read_text(encoding="utf-8")
+BOOTSTRAP = (FIXTURE / "BOOTSTRAP.md").read_text(encoding="utf-8")
+CLAUDE_MD = (FIXTURE / "CLAUDE.md").read_text(encoding="utf-8")
+AGENTS_MD = (FIXTURE / "AGENTS.md").read_text(encoding="utf-8")
 INJECTION_BUDGET_CHARS = 16000
 
 RESEARCH_SCRIPTS = (

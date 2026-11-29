@@ -17,6 +17,7 @@ brief context and as a warning, and never block a publish.
 """
 from __future__ import annotations
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 
 from clawock.portfolio.math import ledger_rows
@@ -38,8 +39,8 @@ WS = workspace_root()
 THESIS_DIR = WS / "memory" / "theses"
 EARNINGS_DIR = WS / "memory" / "earnings"
 ENTRY_GATE_DIR = WS / "memory" / "entry-gates"
-PORTFOLIO = WS / "portfolio.json"
-CATALYSTS = WS / "assets" / "data" / "catalysts.json"
+PORTFOLIO = book_path(WS)
+CATALYSTS = sidecar_dir(WS) / "catalysts.json"
 
 POLICY_FILE = WS / "config" / "research-governance.json"
 

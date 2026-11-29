@@ -17,6 +17,7 @@ import statistics
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock import history_store
 from clawock.market_data.factors import (
     _last_index,
@@ -32,8 +33,8 @@ WS = workspace_root()
 RULE_CONFIG = WS / 'config' / 'peer-residual-rules.json'
 FACTOR_CONFIG = WS / 'config' / 'factor-universe.json'
 PEER_MAP = WS / 'memory' / 'peer-map.json'
-OUT = WS / 'assets' / 'data' / 'peer_residual.json'
-HISTORY = WS / 'assets' / 'data' / 'peer_residual_history.jsonl'
+OUT = sidecar_dir(WS) / 'peer_residual.json'
+HISTORY = sidecar_dir(WS) / 'peer_residual_history.jsonl'
 HORIZONS = (1, 5, 20)
 
 def load_rule_config(path=RULE_CONFIG):

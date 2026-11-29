@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 
 import json
+from clawock.paths import bars_dir
 from clawock.safe_io import to_strict_finite_number as number
 from clawock.workspace import workspace_root
 from clawock.plugin_host import live as live_plugins
@@ -85,13 +86,12 @@ def measurements(workspace, portfolio, *, at=None):
     Reuses the existing signal calculator without writing its production output.
     Missing/stale/conflicted archives remain explicit unavailable inputs.
     """
-    from pathlib import Path
     from clawock.sessions import latest_completed_session
     from clawock.market_data.integrity import check_bar, flag_implausible_moves
     from clawock.market_data.bars import leverage_context
 
     def bars_of(ticker):
-        doc = json.loads((Path(workspace) / "memory/bars" / f"{ticker}.json").read_text())
+        doc = json.loads((bars_dir(workspace) / f"{ticker}.json").read_text())
         return doc.get("bars") or {}
 
     result = {}
@@ -105,7 +105,7 @@ def measurements(workspace, portfolio, *, at=None):
             unavailable = {"status": "unavailable", "reason": "missing_or_stale_own_instrument_bars"}
             result[ticker] = unavailable
             try:
-                doc = json.loads((Path(workspace) / "memory/bars" / f"{ticker}.json").read_text())
+                doc = json.loads((bars_dir(workspace) / f"{ticker}.json").read_text())
                 bars = doc.get("bars") or {}
                 if doc.get("retired") or not bars or expected is None or max(bars) != expected.isoformat():
                     continue

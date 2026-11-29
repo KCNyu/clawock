@@ -105,12 +105,13 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from clawock.paths import portfolio_path as book_path, snapshots_dir
 from clawock.bar_conflicts import BENIGN_KINDS, classify_conflict
 from clawock.workspace import workspace_root
 from clawock.sessions import hkt_today, is_trading_day, latest_completed_session
 
 WS = workspace_root()
-PORTFOLIO = WS / 'portfolio.json'
+PORTFOLIO = book_path(WS)
 def out_path() -> Path:
     """Resolved per call so `CLAWOCK_WORKSPACE` reaches it (#816); frozen at
     import, a test writing a report landed it in the real checkout."""
@@ -239,7 +240,7 @@ def _prev_snapshot_cash(region, field):
     big jump vs. the last published snapshot). The date lets CASH_SANITY subtract any
     deposits/withdrawals logged *after* that snapshot so a confirmed cash move isn't
     misread as a typo."""
-    snaps = sorted((WS / 'memory' / 'snapshots').glob('*.json'))
+    snaps = sorted((snapshots_dir(WS)).glob('*.json'))
     today = hkt_today().isoformat()
     for f in reversed(snaps):
         if f.stem >= today:          # skip a snapshot already written for today
@@ -1255,8 +1256,8 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     return report
 
 
-def require_publishable_book(document, *, workspace):
-    """Validate the refreshed book before it feeds a report or publication."""
+def validate_book_schema(document):
+    """Validate the shape shared by live data and the frozen CI fixture."""
     portfolios = document.get('portfolios') if isinstance(document, dict) else None
     if not isinstance(portfolios, dict) or not portfolios:
         raise ValueError('portfolio schema: missing portfolios')
@@ -1267,6 +1268,11 @@ def require_publishable_book(document, *, workspace):
             for row in holdings
         ):
             raise ValueError(f'portfolio schema: invalid holdings in {region}')
+
+
+def require_publishable_book(document, *, workspace):
+    """Validate the refreshed book before it feeds a report or publication."""
+    validate_book_schema(document)
     config_path = Path(workspace) / 'config/portfolio-derivations.json'
     report = check(document=document, config_path=config_path)
     failures = sorted({row['code'] for row in report['findings'] if blocks_money_publication(row)})
