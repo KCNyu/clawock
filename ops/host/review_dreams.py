@@ -35,7 +35,7 @@ DEFAULT_STORE = Path(os.environ.get('SHARED_MEMORY_DIR', '~/.shared-memory')).ex
 DIARY_START = '<!-- openclaw:dreaming:diary:start -->'
 DIARY_END = '<!-- openclaw:dreaming:diary:end -->'
 ENTRY = re.compile(
-    r'^\*([A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M GMT[+-]\d+)\*\s*$', re.M)
+    r'^(?:### )?\*([A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M GMT[+-]\d+)\*\s*$', re.M)
 LEDGER_VERSION = 1
 
 
@@ -65,7 +65,7 @@ def parse(text: str):
     entries = []
     for i, match in enumerate(matches):
         stop = matches[i + 1].start() if i + 1 < len(matches) else len(region)
-        body = _strip_block(region[match.start():stop])
+        body = _strip_block(region[match.start():stop]).removeprefix('### ')
         content = '\n'.join(body.splitlines()[1:]).strip()
         entries.append({'date': match.group(1), 'text': body, 'body': content,
                         'sha256': digest(body)})
@@ -238,6 +238,16 @@ def approve(workspace: Path, target: str, reviewer: str, rationale: str,
     return 0
 
 
+def _render_store_diary(text: str) -> str:
+    if text.startswith("# Dream Diary\n"):
+        text = text.replace("# Dream Diary\n", "# DREAMS.md\n\n## Dream Diary\n", 1)
+    parsed = parse(text)
+    if not parsed:
+        return text
+    region = ENTRY.sub(lambda match: "### " + match[0].removeprefix("### "), parsed["region"])
+    return text[:parsed["region_start"]] + region + text[parsed["region_end"]:]
+
+
 def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
     root = store / ".narrative"
     baseline_path = root / "legacy"
@@ -267,6 +277,7 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
         if path.stem != digest(entry["text"]):
             raise ValueError(f"narrative does not match store key {path.name}")
         text = text.replace(DIARY_END, f'\n---\n\n{entry["text"]}\n\n{DIARY_END}', 1)
+    text = _render_store_diary(text)
     if check:
         if dreams_path.read_text(encoding="utf-8") != text:
             raise ValueError("DREAMS.md does not match its store projection")

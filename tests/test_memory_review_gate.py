@@ -471,7 +471,10 @@ def test_store_narrative_rebuilds_from_baseline_and_exact_receipt(tmp_path):
     (private / "narrative-candidates.md").write_text(raw)
     key = dreams.parse(raw)["entries"][0]["sha256"]
     dreams.store_projection(workspace, store, check=False)
-    assert diary.read_text() == original
+    rendered = diary.read_text()
+    assert rendered.startswith("# DREAMS.md\n\n## Dream Diary\n")
+    assert "### *November 28" in rendered
+    assert dreams.parse(rendered)["entries"] == dreams.parse(original)["entries"]
     dreams.approve_store(workspace, store, key, "reviewer", "Checked the source")
     expected = diary.read_bytes()
     assert b"Verify the source before summarizing." in expected

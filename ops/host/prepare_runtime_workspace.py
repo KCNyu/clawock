@@ -87,6 +87,7 @@ def protect_book(checkout: Path, workspace: Path) -> None:
             links[alias] = alias.readlink()
         elif alias.exists() or alias.is_symlink():
             raise ValueError(f"unexpected checkout data at {name}, compare it to the runtime first")
+    shares_git_dir = (workspace / ".git").resolve() == (checkout / ".git").resolve()
     removed = []
     try:
         for alias in links:
@@ -94,6 +95,9 @@ def protect_book(checkout: Path, workspace: Path) -> None:
             removed.append(alias)
         subprocess.run([*git, "sparse-checkout", "set", "--no-cone", "--stdin"],
                        input=patterns, check=True)
+        if shares_git_dir:
+            subprocess.run([*git, "config", "--worktree", "core.worktree", str(checkout)],
+                           check=True)
     except (OSError, subprocess.SubprocessError):
         for alias in removed:
             alias.symlink_to(links[alias])

@@ -427,7 +427,7 @@ def main() -> int:
                 raise PromotionError(str(exc)) from exc
 
         active_slugs = {topic["slug"] for topic in projection.load_public_topics(store)} if pooled else None
-        missing = [item for item in existing.values() if item["marker"] not in memory_text
+        missing = [item for item in existing.values() if projection.project_source_marker(item["marker"]) not in memory_text
                    and (active_slugs is None or item["slug"] in active_slugs)]
         projection_changed = False
         if pooled and manifest.is_file() and (workspace / "MEMORY.md").is_file():
