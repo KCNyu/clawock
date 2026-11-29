@@ -465,6 +465,7 @@ def main() -> int:
         if legacy_sections:
             legacy = archive_legacy_sections(workspace, memory_text, legacy)
 
+        written_slugs = []
         if candidates_to_write and not args.check:
             env = memctl_env(store)
             if os.environ.get("SHARED_MEMORY_STATE"):
@@ -491,7 +492,8 @@ def main() -> int:
                                            order if outlet == "public" else None)
                         candidate["result"] = {"outlet": outlet, "topic": slug}
                 else:
-                    write_topic(store, memory_py, memctl, row, receipt, order)
+                    slug = write_topic(store, memory_py, memctl, row, receipt, order)
+                written_slugs.append(slug)
                 if outlet == "public":
                     order += 1
             run([sys.executable, str(memctl), "verify", "--quiet"], env=env,
@@ -510,7 +512,7 @@ def main() -> int:
 
         sections = len(json.loads(manifest.read_text(encoding="utf-8"))["sections"]) if should_publish else 0
         print(json.dumps({"decisions": summary,
-                          "wrote": [topic_slug(row) for row in candidates_to_write],
+                          "wrote": written_slugs,
                           "regenerated": should_publish, "sections": sections},
                          ensure_ascii=False))
         return 0

@@ -136,7 +136,8 @@ def record_source(row: dict, *, source: str, grade: str, source_sha256: str,
             {field: binding[field] for field in ("ledger", "pointer", "literal", "sha256", "unit")
              if field in binding}
             for binding in bindings
-            if isinstance(binding, dict) and binding.get("ledger") in LEDGERS
+            if isinstance(binding, dict) and isinstance(binding.get("ledger"), str)
+            and binding["ledger"] in LEDGERS
             and isinstance(binding.get("pointer"), str) and binding["pointer"].startswith("/")
             and isinstance(binding.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", binding["sha256"])
             and isinstance(binding.get("literal"), str) and NUMBERS.fullmatch(binding["literal"])

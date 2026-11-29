@@ -89,6 +89,7 @@ belongs here.
 ## Reference
 
 - [`commands.md`](reference/commands.md) — the generated command inventory and operational boundaries (`scripts.md` is a moved-page stub pointing here).
+- [Interactive desk routes](reference/desk-interactive.md) and [scheduled desk routes](reference/desk-cron.md) — the two tool references selected by the session.
 - [`tool-operations.md`](reference/tool-operations.md) — publishing and scheduler operations; provider and search policies live in `data-coverage.md`.
 - [`product-profile-operations.md`](reference/product-profile-operations.md) —
   what belongs to the product, profiles, operations and runtime state.

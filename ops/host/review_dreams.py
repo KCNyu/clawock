@@ -275,7 +275,11 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
 
     stage = workspace / "memory/.dreams/narrative-candidates.md"
     if stage.is_file():
-        parsed = parse(stage.read_text(encoding="utf-8"))
+        staged = stage.read_bytes()
+        staged_sha = hashlib.sha256(staged).hexdigest()
+        stage_receipt = root / "staged.sha256"
+        previous_sha = stage_receipt.read_text().strip() if stage_receipt.is_file() else ""
+        parsed = parse(staged.decode("utf-8")) if staged_sha != previous_sha else None
         if parsed is not None:
             for entry in parsed["entries"]:
                 body = entry["body"]
@@ -289,6 +293,7 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
                         append_quarantine(workspace / "memory/.dreams/dreams-quarantine.jsonl",
                                           [{**entry, "reasons": ["unreviewed"]}])
                         row["result"] = {"outlet": "archive"}
+            atomic_write(stage_receipt, staged_sha + "\n", True)
     if not dreams_path.is_file() or dreams_path.read_text(encoding="utf-8") != text:
         atomic_write(dreams_path, text, True)
     print("dreams review: regenerated from the narrative store")

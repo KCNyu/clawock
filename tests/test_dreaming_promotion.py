@@ -370,3 +370,40 @@ def test_promotion_locks_the_shared_store_across_workspaces(tmp_path):
     assert proc.returncode != 0
     assert 'lock' in proc.stderr.lower()
     assert not list(store.glob('lessons-dreaming-*.md'))
+
+
+def test_pooled_ranking_routes_bound_numbers_and_replays_without_duplicate_topics(tmp_path):
+    import hashlib
+
+    store = make_store(tmp_path)
+    workspace = make_workspace(tmp_path, store)
+    memctl, log = memctl_stub(tmp_path)
+    private = workspace / "memory/.dreams"
+    (private / "store-projection").touch()
+    ledger = workspace / "portfolio.json"
+    ledger.write_text('{"synthetic_policy_limit":12}')
+    first, second = "Read the retained threshold.", "Read the other setting."
+    source = "memory/2026-11-08.md"
+    (private / "promotion-candidates.md").write_text(candidate(first) + "\n" + candidate(second, source=source))
+    approval = receipt(first, "Use the synthetic limit of 12.")
+    approval["evidence_grade"] = "B"
+    approval["bindings"] = [{
+        "ledger": "portfolio", "pointer": "/synthetic_policy_limit", "literal": "12",
+        "sha256": hashlib.sha256(ledger.read_bytes()).hexdigest(),
+    }]
+    unbound = {**receipt(second, "Use the unsupported limit of 14."), "evidence_grade": "B"}
+    (private / "promotion-approvals.json").write_text(json.dumps({
+        key("memory/2026-11-07.md", 3): approval, key(source, 3): unbound,
+    }))
+    first_run = run_promote(workspace, store, memctl, log)
+    assert first_run.returncode == 0, first_run.stderr
+    assert "synthetic limit of 12" in (workspace / "MEMORY.md").read_text()
+    assert "unsupported limit" not in (workspace / "MEMORY.md").read_text()
+    result = json.loads(first_run.stdout.strip().splitlines()[-1])
+    assert len(result["wrote"]) == 2
+    second_run = run_promote(workspace, store, memctl, log)
+    assert second_run.returncode == 0, second_run.stderr
+    assert "no store write" in second_run.stdout
+    pool = [json.loads(path.read_text()) for path in (store / ".candidate-pool").glob("*.json")]
+    assert {row["result"]["outlet"] for row in pool} == {"public", "private"}
+    assert check_store(workspace, store).returncode == 0

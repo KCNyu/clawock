@@ -11,6 +11,7 @@ Use the profile's injected context once. Open only the relevant reference in `TO
 - Confirm external messages in kcn's name, skill installation, destructive operations and gateway settings edits. Back up gateway settings before a permitted edit. Use the designated maintenance entry points and never bypass repository or credential checks.
 
 ## Ownership
+- Never write dated diaries (`memory/YYYY-MM-DD.md`). Put reusable conclusions through the shared store.
 
 - The shared topic store owns durable memory. Generate local `MEMORY.md` from its approved publish set and local `DREAMS.md` from approved narratives. Write durable changes through the memory owner. Follow hash-bound review and preserve the investment topics.
 - The private desk mirror is read-only. Memory projections and the instance profile stay local. Keep the existing portfolio, decision ledger and report publication paths until their consumers are migrated. Public dashboards and brief archives use data-plane.
