@@ -8,7 +8,7 @@ description: Optional Scrapling adapter for static HTML or JS/anti-bot pages whe
 Use the current session's fetch/browser tools first. This repository directory
 does not prove that a Scrapling tool or browser is installed or available in the
 agent catalog. Check availability before offering to fetch; installation follows
-`docs/operations/skills-store-policy.md` and the host's environment rules.
+the operator’s local skills registry policy and environment rules.
 
 For an environment that already provides Scrapling:
 

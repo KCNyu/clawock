@@ -3,8 +3,7 @@
 Status: implemented 2026-11-13. This page owns the path from a dispatch brief or a
 finished task to the shared store, and the model review that closes the 03:20 gate.
 It complements [`agent-memory-unified.md`](agent-memory-unified.md) (the store and
-its views) and [`../operations/dreaming-review.md`](../operations/dreaming-review.md)
-(the hash-bound review contract).
+its views) and [memory components](memory-components.md).
 
 ## The failure this replaces
 

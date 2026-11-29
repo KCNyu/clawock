@@ -253,8 +253,8 @@ behind each command; this page does not maintain a second copy of its parser.
 
 ### Cron map
 
-Schedules, job identities and watchdog mapping are generated in
-[cron schedules](../operations/cron-schedules.md) from
+Render schedules, job identities and watchdog mappings with
+`python3 ops/host/generate_cron_docs.py --stdout`. The renderer reads
 `config/cron-schedules.json`. Payload text lives in `config/cron-payloads/`.
 Check with `python3 ops/host/sync_cron_payloads.py --json`; use `--apply` only
 when synchronizing the live contract. The synchronizer rejects ambiguous jobs

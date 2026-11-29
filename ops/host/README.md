@@ -221,7 +221,7 @@ any restart (no cron run in flight). Tests: `tests/test_shared_memory_corpus.py`
 
 ## Skill registry host extension
 
-`skillhub/` is the maintained host plugin, installed at `$OPENCLAW_STATE_DIR/extensions/skillhub` (default `~/.openclaw/extensions/skillhub`), outside the OpenClaw package tree. `openclaw.json` owns registry fields; `docs/operations/skills-store-policy.md` owns the six rules. The plugin renders that document once at registration and contributes stable system context on every assembled prompt. It never writes policy into user input/history. A per-session "already injected" flag is unsafe: native providers rebuild their system prompt, so subsequent turns, restarts or compaction would lose the constraints. API requests still carry the stable policy; no zero-token claim is made.
+`skillhub/` is the maintained host plugin, installed at `$OPENCLAW_STATE_DIR/extensions/skillhub` (default `~/.openclaw/extensions/skillhub`), outside the OpenClaw package tree. `openclaw.json` owns registry fields; the plugin ships six default rules and accepts a local override at `docs/operations/skills-store-policy.md`. It renders the policy once at registration and contributes stable system context on every assembled prompt. It never writes policy into user input/history. A per-session "already injected" flag is unsafe: native providers rebuild their system prompt, so subsequent turns, restarts or compaction would lose the constraints. API requests still carry the stable policy; no zero-token claim is made.
 
 After a merge/`refresh_live.sh`, run:
 
@@ -316,7 +316,7 @@ The promotion writer uses a private candidate file; the commit job screens candi
 and requires explicit review receipts before adding permanent conclusions. A model
 reviewer now writes those receipts for clean candidates, and a separate private queue
 distils dispatch briefs and finished task reports. Installation, review, verification
-and rollback: [dreaming review](../../docs/operations/dreaming-review.md).
+and rollback follow the operator’s local review runbook. See [memory components](../../docs/architecture/memory-components.md) for the product boundaries.
 
 ## Frozen OpenClaw
 

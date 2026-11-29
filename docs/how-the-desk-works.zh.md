@@ -124,7 +124,7 @@
 每周    归档、体检、复盘与视觉刷新任务
 ```
 
-港股时间按 HKT;美股场次时间按 ET,其 cron 表达式随纽约夏令时自动切换。节假日 + 周末闸门跳过休市场次。精确的生成表见 [docs/operations/cron-schedules.md](operations/cron-schedules.md)。
+港股时间按 HKT;美股场次时间按 ET,其 cron 表达式随纽约夏令时自动切换。节假日 + 周末闸门跳过休市场次。精确的排程见 [config/cron-schedules.json](../config/cron-schedules.json)。
 
 ## 工程细节:架构与写入协调
 

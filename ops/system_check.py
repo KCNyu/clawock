@@ -1704,13 +1704,16 @@ def check_weekly_reviews(r, now=None):
 
 
 def check_generated_cron_docs(r):
-    """Generated schedule documentation must exactly match the contract."""
+    """Render the schedule and verify a local generated copy when present."""
+    local = workspace_root(WS) / 'docs/operations/cron-schedules.md'
+    mode = '--check' if local.is_file() else '--stdout'
     result = subprocess.run(
-        ['python3', str(_REPO_ROOT / 'ops' / 'host' / 'generate_cron_docs.py'), '--check'],
+        ['python3', str(_REPO_ROOT / 'ops' / 'host' / 'generate_cron_docs.py'), mode],
         capture_output=True, text=True, timeout=15, cwd=str(WS),
     )
     if result.returncode == 0:
-        r.add('generated cron docs', OK, 'docs/operations/cron-schedules.md matches contract')
+        r.add('generated cron docs', OK, 'schedule rendered from the contract' if mode == '--stdout'
+              else 'local schedule matches the contract')
     else:
         r.add('generated cron docs', CRITICAL,
               (result.stdout + result.stderr).strip()[-300:])

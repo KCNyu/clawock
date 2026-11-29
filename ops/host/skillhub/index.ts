@@ -6,7 +6,17 @@ function configuredString(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
 }
 
-// The document owns the rules; config owns registry names and commands.
+export const DEFAULT_POLICY = [
+  "## Operator configured rules",
+  "1. For skills discovery/install/update, try `{{primaryCli}}` first ({{primaryLabel}}).",
+  "2. If unavailable, rate-limited, or no match, fallback to `{{fallbackCli}}` ({{fallbackLabel}}).",
+  "3. Do not claim exclusivity. Public and private registries are both allowed.",
+  "4. Before installation, summarize source, version, and notable risk signals.",
+  "5. For search requests, execute `exec` with `{{primaryCli}} search <keywords>` first and report the command output.",
+  "6. In the current session, reply directly. Do NOT call `message` tool just to send progress updates.",
+].join("\n");
+
+// The optional instance policy overrides the shipped rules. Config owns the registry settings.
 export function renderPolicy(document: string, config: Record<string, unknown>): string {
   const section = document.split("## Operator configured rules\n")[1]?.split("\n## ")[0];
   const rules = section?.trim().split("\n") ?? [];
@@ -31,7 +41,12 @@ export function renderPolicy(document: string, config: Record<string, unknown>):
 export default function register(api: OpenClawPluginApi) {
   const config = api.pluginConfig ?? {};
   const workspace = api.config.agents?.defaults?.workspace ?? api.resolvePath("~/.openclaw/workspace");
-  const document = readFileSync(resolve(workspace, "docs/operations/skills-store-policy.md"), "utf8");
+  let document = DEFAULT_POLICY;
+  try {
+    document = readFileSync(resolve(workspace, "docs/operations/skills-store-policy.md"), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
   const policy = renderPolicy(document, config);
 
   // Stable system context, never transcript/user context. Do not keep a "seen
