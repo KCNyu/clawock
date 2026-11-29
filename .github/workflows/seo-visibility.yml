@@ -92,8 +92,8 @@ jobs:
       - name: Commit the weekly snapshot
         if: always()
         env:
-          GH_TOKEN: ${{ github.token }}
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           # Both halves of the same reading: the history is the archive, and the

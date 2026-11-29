@@ -463,9 +463,6 @@ HOST_OWNED_SHELL = {
         1, "default location of the Tavily credit ledger: the skill runs inside "
            "the OpenClaw runtime and keeps the ledger in its home so a workspace "
            "reset cannot zero the spend count; TAVILY_LEDGER_PATH overrides it"),
-    "ops/publish/publish_dashboard.sh": (
-        1, "the host publisher: WS is this machine's live checkout, which is "
-           "what ops/publish/ is defined to own"),
     "ops/publish/publish_identity.sh": (
         1, "refuses the runtime's commit identity outside the live checkout — "
            "the path is the safety check, not a dependency"),

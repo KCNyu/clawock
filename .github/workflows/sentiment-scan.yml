@@ -78,8 +78,8 @@ jobs:
         # Shared helper commits only this workflow's sidecar. The frontend fetches
         # it directly; dashboard.json is not rebuilt for it.
         env:
-          GH_TOKEN: ${{ github.token }}
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           bash ops/publish/gha_commit_push.sh \
             "sentiment: daily Reddit + Google News scan $(TZ=Asia/Hong_Kong date +%Y-%m-%d)" \
