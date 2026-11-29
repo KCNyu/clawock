@@ -70,6 +70,7 @@ def test_removing_the_budget_did_not_remove_the_required_content():
         shared = (ROOT / 'skills' / '_shared' / 'report-prose-rules.md').read_text(
             encoding='utf-8')
         instructions = mode6 + '\n' + shared
-        assert 'Top 5' in instructions and '今日/5 日涨跌' in instructions
+        for panorama in ('top_3', 'rank_size', 'anchor_ticker', '板块全景'):
+            assert panorama in instructions
         for required in ('异动归因', '计划对账', '风险提示', '持仓', '归因'):
             assert required in instructions
