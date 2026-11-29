@@ -9,21 +9,20 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'ops/host/skillhub/index.ts'
 INSTALLER = ROOT / 'ops/host/install_skillhub_plugin.sh'
-POLICY = ROOT / 'docs/operations/skills-store-policy.md'
 
 
 def node(script):
     return subprocess.run(['node', '--experimental-strip-types', '--input-type=module', '-e',
-                           f'import register, {{renderPolicy}} from {json.dumps(PLUGIN.as_uri())};\n' + script],
+                           f'import register, {{DEFAULT_POLICY, renderPolicy}} from {json.dumps(PLUGIN.as_uri())};\n' + script],
                           capture_output=True, text=True)
 
 
-def test_system_context_survives_followups_resume_and_compaction():
+def test_system_context_survives_followups_resume_and_compaction(tmp_path):
     result = node(f'''
 const handlers = {{}};
 register({{
   pluginConfig: {{primaryCli:'skillhub', fallbackCli:'clawhub', primaryLabel:'cn-optimized', fallbackLabel:'public-registry'}},
-  config: {{agents:{{defaults:{{workspace:{json.dumps(str(ROOT))}}}}}}},
+  config: {{agents:{{defaults:{{workspace:{json.dumps(str(tmp_path))}}}}}}},
   on: (name, handler) => {{ handlers[name] = handler; }},
 }});
 const outputs = [];
@@ -50,8 +49,7 @@ console.log(JSON.stringify(outputs));
 
 
 def test_config_substitution_and_optional_note():
-    doc = json.dumps(POLICY.read_text())
-    result = node(f'console.log(renderPolicy({doc}, {{primaryCli:"private-cli", fallbackCli:"public-cli", primaryLabel:"private", fallbackLabel:"public", extraNote:"Operator note"}}));')
+    result = node('console.log(renderPolicy(DEFAULT_POLICY, {primaryCli:"private-cli", fallbackCli:"public-cli", primaryLabel:"private", fallbackLabel:"public", extraNote:"Operator note"}));')
     assert result.returncode == 0, result.stderr
     assert '`private-cli` first (private)' in result.stdout
     assert '`public-cli` (public)' in result.stdout
@@ -60,10 +58,10 @@ def test_config_substitution_and_optional_note():
     assert 'skillhub`' not in result.stdout
 
 
-@pytest.mark.parametrize('document', ['1. incomplete', POLICY.read_text().replace('6. In', '8. In'),
-                                       POLICY.read_text().replace('{{primaryCli}}', '{{unknown}}')])
-def test_invalid_policy_is_rejected(document):
-    result = node(f'renderPolicy({json.dumps(document)}, {{}});')
+@pytest.mark.parametrize('expression', ['"1. incomplete"', 'DEFAULT_POLICY.replace("6. In", "8. In")',
+                                         'DEFAULT_POLICY.replace("{{primaryCli}}", "{{unknown}}")'])
+def test_invalid_policy_is_rejected(expression):
+    result = node(f'renderPolicy({expression}, {{}});')
     assert result.returncode != 0
 
 

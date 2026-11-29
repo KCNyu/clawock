@@ -166,7 +166,7 @@ around it  pre-brief macro / sentiment / event scans, then a pre-US-open news di
 weekly     archive, health, review, and visual-refresh jobs
 ```
 
-Hong Kong times run on HKT; US session times follow ET and their cron expressions shift automatically with New York DST. A holiday + weekend gate skips closed sessions. The exact generated table is in [docs/operations/cron-schedules.md](https://github.com/KCNyu/clawock/blob/master/docs/operations/cron-schedules.md).
+Hong Kong times run on HKT; US session times follow ET and their cron expressions shift automatically with New York DST. A holiday + weekend gate skips closed sessions. The exact schedule is in [config/cron-schedules.json](https://github.com/KCNyu/clawock/blob/master/config/cron-schedules.json).
 
 ## Under the hood
 

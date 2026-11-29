@@ -18,6 +18,9 @@ CONTEXT_FILES = frozenset({
     "IDENTITY.md", "INVESTMENT_SOP.md", "MEMORY.md", "SOUL.md", "TOOLS.md", "USER.md",
     "docs/reference/desk-cron.md", "docs/reference/desk-interactive.md",
     "docs/operations/openclaw-frozen-build.md",
+    "docs/operations/cron-schedules.md",
+    "docs/operations/dreaming-review.md",
+    "docs/operations/skills-store-policy.md",
 })
 
 

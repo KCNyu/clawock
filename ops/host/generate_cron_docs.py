@@ -261,9 +261,14 @@ def render(contract: dict) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the local generated file")
+    mode.add_argument("--stdout", action="store_true", help="render without writing a local file")
     args = parser.parse_args()
     content = render(load_contract())
+    if args.stdout:
+        sys.stdout.write(content)
+        return 0
     if args.check:
         current = OUTPUT.read_text() if OUTPUT.exists() else ""
         if current != content:
@@ -271,6 +276,7 @@ def main() -> int:
             return 1
         print("docs/operations/cron-schedules.md matches contract")
         return 0
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(content)
     print(f"wrote {OUTPUT}")
     return 0

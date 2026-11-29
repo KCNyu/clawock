@@ -59,8 +59,8 @@ published links.
 - Provider coverage, quote quality and failure semantics: [data coverage](data-coverage.md).
 - Lifecycle and delivery: [harness](../architecture/harness.md); intraday-specific
   rules: [intraday agent](../architecture/intraday-agent.md).
-- Schedule and watchdog mapping: [generated cron contract](../operations/cron-schedules.md).
-- Skill installation: [registry policy](../operations/skills-store-policy.md).
+- Render the declared schedules and watchdog mapping with `python3 ops/host/generate_cron_docs.py --stdout`.
+- Follow the deployment’s registry policy for skill installation.
 - Trades: record broker truth and `holdings[].trades[]`, then `clawock reconcile`.
   Holdings and closed names are read from `portfolio.json`, never copied here.
 

@@ -93,7 +93,7 @@ def test_primary_links_present_in_both():
     for target in (
         "https://kcnyu.github.io/clawock/",
         "https://kcnyu.github.io/clawock/briefs.html",
-        "docs/operations/cron-schedules.md",
+        "config/cron-schedules.json",
         "docs/legal/third-party-data.md",
         "LICENSE",
     ):
