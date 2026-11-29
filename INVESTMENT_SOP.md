@@ -5,6 +5,8 @@ trimming, valuation or sentiment. It is read on demand; it is not injected.
 
 ## Sources
 
+The table and steps below use paths relative to the desk workspace reported by `clawock doctor --json`.
+
 | Need | Source |
 |---|---|
 | Holdings, cost, realised P&L | `portfolio.json` (`shares > 0` is active, `shares == 0` is exited) |

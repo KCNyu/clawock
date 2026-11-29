@@ -190,8 +190,7 @@ book 的两腿与 `fx_rate_usdhkd` 从 core 原样抄入；两种合计由宿主
 
 ```bash
 /root/.local/bin/clawock tool decision_packet_judgment_template \
-  --workspace /root/.openclaw/workspace \
-  --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
+  --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
 ```
 
 **schema v3（2026-08-31）**：这份文件现在同时是 Pages projection 的判断层

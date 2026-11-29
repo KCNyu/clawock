@@ -4,21 +4,35 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 import re
 
-ASSET_NAMES = frozenset({
+# The desk creates these outputs during its brief and intraday jobs. Keep the
+# workflow-owned scans, metrics, and validation ledger out of this write set.
+HOST_ASSET_NAMES = frozenset({
     "bar_signal_history.jsonl", "benchmark.json", "brief_projection.json", "catalysts.json",
-    "coverage.json", "crawl_visibility.json", "crawl_visibility_summary.json",
     "cross_sectional_factor.json", "cross_sectional_factor_history.jsonl", "decision_map.json",
-    "em_news.json", "evidence.json", "guardrail_history.jsonl", "influencer_feed.json",
-    "left_side_history.jsonl", "lev_regime.json", "macro.json", "news_evidence_graph.json",
-    "news_evidence_history.jsonl", "peer_residual.json", "peer_residual_history.jsonl",
-    "quant_signal_review.json", "quant_signals.json", "quant_signals_history.jsonl",
-    "readme_metrics.json", "repo-traffic.json", "risk.json", "schedule-drift.json",
-    "sentiment.json", "t0_setup_review.json", "t0_setups.json", "t0_setups_history.jsonl",
-    "us_news_digest.json", "validation.json",
+    "em_news.json", "guardrail_history.jsonl", "left_side_history.jsonl", "lev_regime.json",
+    "news_evidence_graph.json", "news_evidence_history.jsonl", "peer_residual.json",
+    "peer_residual_history.jsonl", "quant_signal_review.json", "quant_signals.json",
+    "quant_signals_history.jsonl", "risk.json", "t0_setup_review.json",
+    "t0_setups.json", "t0_setups_history.jsonl",
 })
-PUBLIC = frozenset(f"assets/data/{name}" for name in ASSET_NAMES) | {
-    "memory/archive/eod-history.csv", "logs/dashboard_build_status.json",
+HOST_HISTORY_NAMES = frozenset(name for name in HOST_ASSET_NAMES if name.endswith(".jsonl"))
+HOST_PUBLIC = (
+    {f"assets/data/{name}" for name in HOST_ASSET_NAMES}
+    | {f"assets/data/archive/{name}" for name in HOST_HISTORY_NAMES}
+    | {"logs/dashboard_build_status.json"}
+)
+
+ASSET_NAMES = HOST_ASSET_NAMES | {
+    "coverage.json", "crawl_visibility.json", "crawl_visibility_summary.json", "evidence.json",
+    "influencer_feed.json", "macro.json", "readme_metrics.json", "repo-traffic.json",
+    "schedule-drift.json", "sentiment.json", "us_news_digest.json", "validation.json",
 }
+PUBLIC = HOST_PUBLIC | {f"assets/data/{name}" for name in ASSET_NAMES} | {"memory/archive/eod-history.csv"}
+
+
+def published_brief_version(path: str) -> bool:
+    return bool(re.fullmatch(
+        r"memory/brief-versions/\d{4}-\d{2}-\d{2}/(?:index\.json|v[1-9]\d*-[a-f0-9]{8}\.md)", path))
 
 
 def published_sidecar(path: str) -> bool:

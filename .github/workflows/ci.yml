@@ -74,13 +74,6 @@ on:
       - 'examples/profiles/**'
       - 'examples/claude-code/**'
       - 'examples/codex/**'
-      # Former runtime paths still trigger CI so accidentally reintroducing
-      # the historical book or peer map fails the product tree check.
-      - 'portfolio.json'
-      - 'memory/**-plan.json'
-      - 'memory/decisions.jsonl'
-      - 'memory/archive/eod-history.csv'
-      - 'memory/peer-map.json'
       # Product research contracts are validated by the suite.
       - 'memory/theses/**'
       - 'memory/earnings/**'
@@ -433,6 +426,9 @@ jobs:
         with:
           install: ${{ needs.scope.outputs.book == 'true' && '.[test]' || '.' }}
 
+      - name: Install the frozen reference workspace
+        run: python3 ops/ci/install_reference_book.py
+
       # A push that changed only the book (`push_scope.BOOK_GLOBS`: price and
       # intraday refreshes, the brief's plan and ledger rows, the EOD archive)
       # has no code to test, so the sharded suite is skipped and this step runs the
@@ -447,9 +443,6 @@ jobs:
       - name: Generated cron docs match contract
         if: steps.changes.outputs.code == 'true'
         run: python3 ops/host/generate_cron_docs.py --check
-
-      - name: Install the frozen reference workspace
-        run: python3 ops/ci/install_reference_book.py
 
       - name: Backtest claims cite a run card that still matches
         # A stale citation is the failure that matters: it points at real
