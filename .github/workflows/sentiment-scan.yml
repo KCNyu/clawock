@@ -51,7 +51,7 @@ jobs:
         id: cycle
         run: python3 ops/ci/skip_completed_scan.py --source assets/data/sentiment.json
 
-      - name: Install the verified book from data-plane
+      - name: Fetch the verified book from data-plane
         if: steps.cycle.outputs.skip != 'true'
         run: python3 ops/publish/offhost_inputs.py install
 

@@ -20,8 +20,8 @@ def _step_run(name):
 
 def test_sentiment_snapshot_requires_coverage_before_exact_publish():
     names = [name for _, name in _steps()]
-    assert names.index('Install the verified book from data-plane') < names.index('Scan sentiment (Reddit + Google News)')
-    assert _step_run('Install the verified book from data-plane') == 'python3 ops/publish/offhost_inputs.py install'
+    assert names.index('Fetch the verified book from data-plane') < names.index('Scan sentiment (Reddit + Google News)')
+    assert _step_run('Fetch the verified book from data-plane') == 'python3 ops/publish/offhost_inputs.py install'
     assert names.index('Scan sentiment (Reddit + Google News)') < names.index('Validate sentiment coverage') < names.index('Commit')
 
     assert_validator_step(WORKFLOW, 'Validate sentiment coverage', 'sentiment')
