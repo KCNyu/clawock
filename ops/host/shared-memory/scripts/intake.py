@@ -39,47 +39,25 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
 import llm_json  # noqa: E402
+from candidate_policy import reasons, scrub  # noqa: E402
+from publish import MANIFEST_REL  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
 DEFAULT_REPO = Path(os.environ.get("OPENCLAW_WORKSPACE") or (Path.home() / ".openclaw" / "workspace")).expanduser()
 MEMORY_PY = SCRIPTS / "memory.py"
 PUBLISH_PY = SCRIPTS / "publish.py"
-MANIFEST_REL = Path("ops/host/shared-memory/publish-manifest.json")
 MAX_ATTEMPTS = 3
 MAX_PUBLIC_PER_DAY = 3
 MAX_ITEM_CHARS = 12000
-_HOST_ROOT = "/" + "root/"
 
-# The same classes review_dreaming.py rejects. The LLM is a semantic filter, not the
-# authority: a conclusion with a price, a dated fact, HTML or an internal path never
-# reaches the store even when the model calls it durable.
-RULES = {
-    "front_matter": r"\b(?:layout|title|description)\s*:",
-    "html": r"</?[A-Za-z][^>]*>",
-    "dated_fact": r"\d{4}-\d{2}-\d{2}|\b\d{1,2}:\d{2}\b|今天|昨天|昨夜|当天|今晚|当日|目标价|收在|收盘价",
-    "price_or_position": r"\d+\.\d+|\d+\s*(?:股|港元|美元)|买入|卖出|加仓|减仓|仓位动作",
-    "internal_metadata": (_HOST_ROOT + r"|/tmp/|/home/|[A-Z]:\\|"
-                          r"\b(?:DONE|BLOCKED|session[_ -]?id|task[_ -]?id|run\s*`?\d+)\b|"
-                          r"任务\s*id|模型自报|release-\d|"
-                          r"[0-9a-f]{8}-[0-9a-f-]{27,}"),
-    "command_like": r"`clawock[ -]",
-}
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 PREFIXES = ("feedback-", "lessons-", "decision-", "project-", "incident-", "reference-")
 KIND_PREFIX = {"preference": "feedback-", "rule": "feedback-", "lessons": "lessons-",
                "lesson": "lessons-", "definition": "reference-", "project": "project-"}
 SECTION_RE = re.compile(r"^【([^】]+)】[^\n]*$", re.M)
 QUOTE_RE = re.compile(r"「([^」]{4,600})」")
-SECRET_PATTERNS = (
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
-    re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{24,}"),
-    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
-    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{30,}"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
-    re.compile(r"\b(?:api[_-]?key|secret|token|passw(?:or)?d)\b[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9_\-/+=]{24,}", re.I),
-)
+
 
 
 class IntakeError(RuntimeError):
@@ -92,16 +70,6 @@ def state_dir() -> Path:
 
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def scrub(text: str) -> str:
-    for pattern in SECRET_PATTERNS:
-        text = pattern.sub("[REDACTED]", text)
-    return text
-
-
-def reasons(text: str) -> list[str]:
-    return [name for name, pattern in RULES.items() if re.search(pattern, text, re.I)]
 
 
 def one_line(text: str) -> bool:
@@ -483,6 +451,8 @@ def validate_decision(decision, topics: list[dict]) -> dict:
         return {"store": False, "reason": "already covered", "existing_topic": covered}
     # A single capture can propose public only for an explicit user rule, with high
     # confidence; the caller still caps and projects it.
+    if not 0 <= confidence <= 1 or isinstance(decision.get("confidence"), bool):
+        raise IntakeError("decision.confidence must be between zero and one")
     if publish == "public" and (kind not in ("preference", "rule") or confidence < 0.8):
         publish = "private"
     return {"store": True, "kind": kind, "summary": summary, "conclusion": conclusion,
@@ -638,6 +608,10 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
                 ("slug", "summary", "conclusion", "scope", "salience", "publish")}}
     written = write_topic(store, repo, decision)
     entry = {**base, "action": "written", **written, "summary": decision["summary"],
+             "source_kind": "distillation",
+             "candidate_sha256": digest(decision["conclusion"]),
+             "response_sha256": digest(text),
+             "reviewer": "fixture" if llm_response is not None else f"llm:{llm_json.model()}",
              "conclusion": decision["conclusion"], "scope": decision["scope"],
              "salience": decision["salience"], "confidence": decision["confidence"],
              "reason": decision["reason"], "user_words_sha256": item["prompt_sha256"]}
@@ -673,13 +647,14 @@ def run_queue(args) -> dict:
                 result = process(item, dry_run=args.dry_run, llm_response=args.llm_response,
                                  repo=args.repo.resolve(), store=args.store.resolve())
             except (IntakeError, llm_json.LLMError, OSError, ValueError) as exc:
-                item["attempts"] = int(item.get("attempts", 0)) + 1
-                item["last_error"] = str(exc)[:400]
-                if item["attempts"] >= MAX_ATTEMPTS:
-                    atomic_write(state_dir() / "failed" / path.name, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
-                    path.unlink(missing_ok=True)
-                else:
-                    atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
+                if not args.dry_run:
+                    item["attempts"] = int(item.get("attempts", 0)) + 1
+                    item["last_error"] = str(exc)[:400]
+                    if item["attempts"] >= MAX_ATTEMPTS:
+                        atomic_write(state_dir() / "failed" / path.name, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
+                        path.unlink(missing_ok=True)
+                    else:
+                        atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
                 summary["failed"] += 1
                 summary["results"].append({"task_id": item.get("task_id"), "action": "failed",
                                            "error": str(exc)[:300]})

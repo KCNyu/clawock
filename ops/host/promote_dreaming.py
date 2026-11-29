@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import date
-import hashlib
 import fcntl
 import json
 import os
@@ -194,7 +193,7 @@ def review_context(existing: dict[str, dict]) -> str:
 def load_inputs(workspace: Path) -> tuple[str, str, dict, str]:
     private = workspace / "memory/.dreams"
     memory_path = workspace / "MEMORY.md"
-    memory_text = memory_path.read_text(encoding="utf-8")
+    memory_text = memory_path.read_text(encoding="utf-8") if memory_path.is_file() else ""
     candidate_path = private / "promotion-candidates.md"
     candidates = candidate_path.read_text(encoding="utf-8") if candidate_path.exists() else ""
     legacy_path = private / "legacy-promotion-candidates.md"
@@ -288,15 +287,15 @@ def restore_bytes(path: Path, content: bytes | None) -> None:
 
 def regenerate(repo: Path, store: Path, publish_py: Path, manifest: Path, memctl: Path) -> None:
     memory_path = repo / "MEMORY.md"
-    before_memory = memory_path.read_bytes()
+    before_memory = memory_path.read_bytes() if memory_path.is_file() else None
     before_manifest = manifest.read_bytes() if manifest.is_file() else None
     try:
         run([sys.executable, str(publish_py), "--write", "--repo", str(repo),
              "--store", str(store), "--manifest", str(manifest)],
             env=memctl_env(store), what="publish.py --write")
-        run([sys.executable, str(publish_py), "--check", "--repo", str(repo),
+        run([sys.executable, str(publish_py), "--check-store", "--repo", str(repo),
              "--store", str(store), "--manifest", str(manifest)],
-            env=memctl_env(store), what="publish.py --check --store")
+            env=memctl_env(store), what="publish.py --check-store")
         run([sys.executable, str(memctl), "verify", "--quiet"], env=memctl_env(store),
             what="memctl verify after regeneration")
         run([sys.executable, str(memctl), "doctor", "--quiet"], env=memctl_env(store),
@@ -308,10 +307,8 @@ def regenerate(repo: Path, store: Path, publish_py: Path, manifest: Path, memctl
         except OSError as restore_exc:
             raise PromotionError(
                 f"{exc}; FURTHERMORE restoring the previous projection failed: {restore_exc}") from exc
-        sha = hashlib.sha256(before_memory).hexdigest()
         raise PromotionError(
-            f"{exc}; restored MEMORY.md (sha256 {sha}) and "
-            f"{manifest.name} from the previous version") from exc
+            f"{exc}; restored MEMORY.md and {manifest.name} to their previous state") from exc
 
 
 def main() -> int:
@@ -396,7 +393,10 @@ def main() -> int:
 
         missing = [item for item in existing.values() if item["marker"] not in memory_text]
         legacy_sections = bool(gate.SECTION.search(memory_text))
-        should_publish = bool(candidates_to_write or missing or legacy_sections)
+        should_publish = bool(
+            candidates_to_write or missing or legacy_sections
+            or not manifest.is_file() or not (workspace / "MEMORY.md").is_file()
+        )
 
         decisions = Counter(row["decision"] for row in report)
         summary = {"approved": decisions.get("approved", 0), "pending": decisions.get("pending", 0),

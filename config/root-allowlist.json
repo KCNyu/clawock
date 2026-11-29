@@ -36,9 +36,9 @@
    "consumer": "Claude Code entry context",
    "baseline": true
   },
-  "DREAMS.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw dreaming promotion (03:00 HKT) appends it; commit_dreaming.sh commits it"
+  "CONTRIBUTING.md": {
+   "owner": "public contributor workflow",
+   "consumer": "README and GitHub contribution guides"
   },
   "HEARTBEAT.md": {
    "owner": "runtime compatibility",
@@ -56,11 +56,6 @@
   "LICENSE": {
    "owner": "legal",
    "consumer": "package metadata, GitHub and Pages staging"
-  },
-  "MEMORY.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw main-session memory; named as the authority by eight tracked instruction files",
-   "baseline": true
   },
   "NOTICE": {
    "owner": "legal",

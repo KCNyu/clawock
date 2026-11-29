@@ -57,10 +57,7 @@ def test_the_whole_memory_class_is_out_of_the_repository():
         "memory/2099-01-01-some-topic.md",       # one-off named note
         "memory/feedback_something.md",          # shared-memory-shaped topic file
     ]
-    # Not memory prose: the two root files are openclaw's own runtime state
-    # (#1074), and the brief/plan are repository data the site renders.
-    keep = ["MEMORY.md", "DREAMS.md",
-            "memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"]
+    keep = ["memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"]
     out = subprocess.run(["git", "-C", str(ROOT), "check-ignore", *probes, *keep],
                          capture_output=True, text=True)
     ignored = set(out.stdout.split())
@@ -71,15 +68,7 @@ def test_the_whole_memory_class_is_out_of_the_repository():
         f"the brief/plan surfaces must stay trackable: {sorted(set(keep) & ignored)}")
 
 
-def test_no_coding_agent_prose_is_tracked_but_the_runtime_index_is():
-    """Both halves, because each one alone was shipped wrong once.
-
-    #1062 asserted only the first half by listing filenames, and the file that
-    was not on the list went into a public repository. #1072 then over-applied
-    the class to `MEMORY.md`/`DREAMS.md`, which are not coding-agent prose at
-    all — so the second half is asserted too, and a future sweep cannot quietly
-    take them out again.
-    """
+def test_runtime_memory_and_coding_notes_stay_out_of_the_public_index():
     tracked = set(_git(ROOT, "ls-files").stdout.split())
     offenders = [name for name in sorted(tracked)
                  if name.startswith("memory/") and name.count("/") == 1
@@ -87,9 +76,10 @@ def test_no_coding_agent_prose_is_tracked_but_the_runtime_index_is():
     assert offenders == [], (
         f"coding-agent prose is in the repository: {offenders}")
 
-    missing = [name for name in ("MEMORY.md", "DREAMS.md") if name not in tracked]
-    assert missing == [], (
-        f"openclaw's own memory left the repository again (#1074): {missing}")
+    local_only = {"MEMORY.md", "DREAMS.md", "ops/host/shared-memory/publish-manifest.json"}
+    assert not local_only & tracked
+    ignored = _git(ROOT, "check-ignore", *sorted(local_only)).stdout.splitlines()
+    assert set(ignored) == local_only
 
 
 def test_the_pre_commit_hook_refuses_staged_memory(tmp_path):
@@ -129,15 +119,10 @@ def test_the_pre_commit_hook_refuses_staged_memory(tmp_path):
     done = commit()
     assert done.returncode != 0, "the hook let the coding-agent prose through"
     assert "2099-01-01-note.md" in done.stderr
-    assert "MEMORY.md" not in done.stderr, (
-        "MEMORY.md is openclaw's runtime state (#1074); blocking it would stop "
-        "commit_dreaming.sh and leave the live worktree permanently dirty")
-    assert "pre-open" not in done.stderr, (
-        "the published brief is not memory; blocking it would break the daily "
-        "postflight commit")
+    assert "MEMORY.md" in done.stderr
+    assert "pre-open" not in done.stderr
 
-    # Drop only the prose: what remains is exactly what the hook must let by.
-    _git(repo, "rm", "--cached", "-q", "-f", "memory/2099-01-01-note.md")
+    _git(repo, "rm", "--cached", "-q", "-f", "MEMORY.md", "memory/2099-01-01-note.md")
     done = commit()
     assert done.returncode == 0, (
         f"the hook blocked a legitimate commit: {done.stderr}")
@@ -262,44 +247,11 @@ def test_a_missing_index_is_itself_the_warning(system_check, live):
     assert "MEMORY.md is missing" in message
 
 
-def test_the_health_gate_requires_the_index_in_every_checkout(
-        system_check, monkeypatch, tmp_path):
-    """One tier again, because there is one truth again (#1074).
-
-    The two-tier split existed only because #1072 untracked the index: keeping
-    the allowlist entries then reported "missing: DREAMS.md, MEMORY.md" as
-    CRITICAL — and pre-push runs this file, so the 20-minute publisher, every
-    watchdog and every agent push were blocked at once (#1073). With the files
-    tracked, the allowlist entries are correct and the baseline is required
-    everywhere, worktrees included, since every checkout ships them.
-    """
-    import json as _json
-    entries = _json.loads(
-        (ROOT / "config" / "root-allowlist.json").read_text(encoding="utf-8"))["entries"]
-    for name in ("MEMORY.md", "DREAMS.md"):
-        assert name in entries, (
-            f"{name} is tracked at the repository root, so the allowlist must "
-            f"own it or `root ownership` reports it as unowned")
-
-    assert "MEMORY.md" in system_check.BASELINE_TRACKED
-    assert not hasattr(system_check, "BASELINE_HOST_LOCAL"), (
-        "the host-local tier was #1073's workaround for #1072; it must not "
-        "outlive the mistake it worked around")
-
-    # Any checkout at all — worktree or live box — with the full baseline: OK.
-    elsewhere = tmp_path / "worktree"
-    elsewhere.mkdir()
+def test_baseline_audit_allows_a_missing_local_projection(system_check, monkeypatch, tmp_path):
+    assert "MEMORY.md" not in system_check.BASELINE_TRACKED
     for name in system_check.BASELINE_TRACKED:
-        (elsewhere / name).write_text("x", encoding="utf-8")
-    monkeypatch.setattr(system_check, "WS", elsewhere)
-    monkeypatch.setattr(system_check, "LIVE_WORKSPACE", tmp_path / "live")
+        (tmp_path / name).write_text("fixture\n", encoding="utf-8")
+    monkeypatch.setattr(system_check, "WS", tmp_path)
     result = system_check.Result()
     system_check.check_baseline_files(result)
     assert result.checks[0][1] == system_check.OK, result.checks
-
-    # And the index missing is CRITICAL there too, not only on the live box.
-    (elsewhere / "MEMORY.md").unlink()
-    result = system_check.Result()
-    system_check.check_baseline_files(result)
-    assert result.checks[0][1] == system_check.CRITICAL
-    assert "MEMORY.md" in result.checks[0][2]

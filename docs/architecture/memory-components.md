@@ -24,8 +24,8 @@ not survive a session as readable context, and nothing in this page changes them
 | Write-time judgement | `metadata.salience`, `metadata.status` and `metadata.tags`, written with the note | `memory.py add|update --salience|--status|--tag` |
 | Representations | Area indexes, a routing table, redirects, and `[[topic]]` links between notes | `MEMORY.md`, `indexes/MEMORY-*.md`, `indexes/routes.tsv`, `indexes/redirects.tsv` |
 | Retrieval | Literal, rarity-weighted topic search; exact tag/status filters; the assistant's semantic `memory_search` with a read-only supplement over the same store | `memory.py search`; `ops/host/shared-memory/openclaw/index.ts` |
-| Injected context | OpenClaw `MEMORY.md` (generated public projection) in direct chats; the shared index for Claude Code sessions in the home directory; payload/skill only in isolated cron and subagent runs | OpenClaw bootstrap; `publish.py`; Claude Code auto-memory + SessionStart hook; dispatch payload |
-| Dreaming | 03:00 HKT candidates in private `memory/.dreams/`, 03:20 HKT model review plus hash-bound promotion into public store topics and a regenerated `MEMORY.md`, plus the separately gated `DREAMS.md` append (legacy diary entries reviewed and pruned 2026-11-08) | `ops/host/review_dreaming.py`, `ops/host/review_dreaming_llm.py`, `ops/host/promote_dreaming.py`, `ops/host/review_dreams.py`, `ops/host/commit_dreaming.sh`, `ops/host/shared-memory/scripts/publish.py`; see [`dreaming-review.md`](../operations/dreaming-review.md) |
+| Injected context | OpenClaw `MEMORY.md` (generated local projection) in direct chats; the shared index for Claude Code sessions in the home directory; payload/skill only in isolated cron and subagent runs | OpenClaw bootstrap; `publish.py`; Claude Code auto-memory + SessionStart hook; dispatch payload |
+| Dreaming | 03:00 HKT candidates in private `memory/.dreams/`, 03:20 HKT model review plus hash-bound promotion into `publish: public` store topics and a regenerated `MEMORY.md`, plus the separately gated `DREAMS.md` append | `ops/host/review_dreaming.py`, `ops/host/review_dreaming_llm.py`, `ops/host/promote_dreaming.py`, `ops/host/review_dreams.py`, `ops/host/commit_dreaming.sh`, `ops/host/shared-memory/scripts/publish.py`; see [`dreaming-review.md`](../operations/dreaming-review.md) |
 | Dispatch/task intake | A private queue of the owner's dispatch words and finished task reports; a one-shot model distils one conclusion, the deterministic screen and de-dupe decide, and `memory.py` writes it | `ops/host/shared-memory/scripts/intake.py`, `ops/host/shared-memory/scripts/llm_json.py`; wired from `ops/host/agent-dispatch/{dispatch,run-agent}.sh`; see [`dispatch-memory-intake.md`](dispatch-memory-intake.md) |
 | Evaluation | Held-out search rows; a three-layer benefit run (no memory / index only / notes) | `ops/host/shared-memory-eval/` |
 
@@ -170,5 +170,5 @@ exposes an answer-bearing note, which is the part a memory change can regress.
 | Read-only assistant supplement | `ops/host/shared-memory/openclaw/index.ts` |
 | Retrieval and benefit evaluations | `ops/host/shared-memory-eval/` |
 | Dreaming review gate | `ops/host/review_dreaming.py`, `ops/host/promote_dreaming.py`, `ops/host/review_dreams.py`, `ops/host/commit_dreaming.sh` |
-| Public projection | `ops/host/shared-memory/scripts/publish.py`, `ops/host/shared-memory/publish-manifest.json` |
+| Public projection | `ops/host/shared-memory/scripts/publish.py`, `memory/.dreams/publish-manifest.json` |
 | Workspace/store separation | `ops/host/shared-memory/wiring.json` |

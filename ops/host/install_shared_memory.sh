@@ -27,7 +27,7 @@ FILES=(
   README.md
   wiring.json
   references/maintenance.md
-  publish-manifest.json
+  scripts/candidate_policy.py
   scripts/recall.py
   scripts/intake.py
   scripts/llm_json.py
@@ -43,6 +43,7 @@ FILES=(
 # Older installs shipped these; an install moves them aside (as .before-update) so the
 # directory holds only the current toolkit.
 RETIRED=(
+  publish-manifest.json
   scripts/test_memory_format.py
 )
 UNITS=(

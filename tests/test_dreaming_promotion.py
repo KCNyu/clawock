@@ -104,7 +104,7 @@ def run_promote(workspace, store, memctl, log, *extra, env_extra=None):
 
 
 def check_store(workspace, store):
-    return subprocess.run([sys.executable, str(PUBLISH), "--check", "--repo", str(workspace),
+    return subprocess.run([sys.executable, str(PUBLISH), "--check-store", "--repo", str(workspace),
                            "--store", str(store)], capture_output=True, text=True)
 
 
@@ -112,6 +112,19 @@ def calls(log):
     if not log.is_file():
         return []
     return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line]
+
+
+def test_missing_local_projection_is_recreated_from_store(tmp_path):
+    store = make_store(tmp_path)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    memctl, log = memctl_stub(tmp_path)
+
+    result = run_promote(workspace, store, memctl, log)
+    assert result.returncode == 0, result.stderr
+    assert check_store(workspace, store).returncode == 0
+    assert (workspace / "MEMORY.md").is_file()
+    assert (workspace / "memory/.dreams/publish-manifest.json").is_file()
 
 
 def test_promotion_writes_a_public_topic_and_regenerates_memory(tmp_path):
@@ -157,14 +170,14 @@ def test_the_same_candidate_twice_is_idempotent(tmp_path):
     assert first.returncode == 0, first.stderr + first.stdout
     topic_path = store / "lessons-dreaming-2026-11-07-3-4.md"
     before = ((workspace / "MEMORY.md").read_bytes(),
-              (workspace / "ops/host/shared-memory/publish-manifest.json").read_bytes(),
+              (workspace / "memory/.dreams/publish-manifest.json").read_bytes(),
               topic_path.read_bytes(),
               sorted(path.name for path in store.glob("*.md")))
 
     second = run_promote(workspace, store, memctl, log)
     assert second.returncode == 0, second.stderr + second.stdout
     after = ((workspace / "MEMORY.md").read_bytes(),
-             (workspace / "ops/host/shared-memory/publish-manifest.json").read_bytes(),
+             (workspace / "memory/.dreams/publish-manifest.json").read_bytes(),
              topic_path.read_bytes(),
              sorted(path.name for path in store.glob("*.md")))
     assert after == before
@@ -196,7 +209,7 @@ def test_generation_failure_restores_the_previous_projection(tmp_path):
     memctl, log = memctl_stub(tmp_path)
     write_candidate(workspace, "Read the primary source before trusting a summary.")
     before_memory = (workspace / "MEMORY.md").read_bytes()
-    manifest = workspace / "ops/host/shared-memory/publish-manifest.json"
+    manifest = workspace / "memory/.dreams/publish-manifest.json"
     before_manifest = manifest.read_bytes()
 
     broken = tmp_path / "broken_publish.py"
@@ -277,7 +290,7 @@ def test_post_generation_doctor_failure_restores_projection(tmp_path):
         f"p = pathlib.Path({str(workspace / 'MEMORY.md')!r})\n"
         "raise SystemExit(1 if sys.argv[1] == 'doctor' and '## Dreaming' in p.read_text() else 0)\n")
     write_candidate(workspace, 'Read the primary source before trusting a summary.')
-    manifest = workspace / 'ops/host/shared-memory/publish-manifest.json'
+    manifest = workspace / 'memory/.dreams/publish-manifest.json'
     before = ((workspace / 'MEMORY.md').read_bytes(), manifest.read_bytes())
     proc = run_promote(workspace, store, memctl, log)
     assert proc.returncode != 0

@@ -1,10 +1,13 @@
 """Dispatch/task intake: raw words are queued privately, a model distils them, and
 only a screened one-line conclusion reaches the store."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 INTAKE = ROOT / "ops/host/shared-memory/scripts/intake.py"
@@ -202,9 +205,18 @@ def test_new_rule_is_written_without_the_raw_quote(tmp_path):
     assert "安装器清单和 --check 要一起改" not in topic
     assert "publish: private" in topic and "scope: engineering" in topic
     assert "salience: high" in topic and "status: verified" in topic
+    [entry] = json.loads(result.stdout)["results"]
+    assert entry["source_kind"] == "distillation" and entry["reviewer"] == "fixture"
+    assert entry["candidate_sha256"] == hashlib.sha256(entry["conclusion"].encode()).hexdigest()
+    assert entry["response_sha256"] == hashlib.sha256(reply.read_bytes()).hexdigest()
 
 
-def test_a_price_or_date_in_the_conclusion_is_rejected(tmp_path):
+@pytest.mark.parametrize(('conclusion', 'reason'), [
+    ('2026-11-13 RKLX 收盘 12.34 美元，减仓一半', 'dated_fact'),
+    ('Open the private notes under /srv/desk/private.md', 'private_location'),
+    ('Credential: keep this binding for next time', 'credentials'),
+])
+def test_unsafe_conclusions_remain_outside_the_store(tmp_path, conclusion, reason):
     store = make_store(tmp_path)
     repo = make_repo(tmp_path, store)
     env = env_for(tmp_path, store, repo)
@@ -213,16 +225,23 @@ def test_a_price_or_date_in_the_conclusion_is_rejected(tmp_path):
     capture(env, task)
     reply = tmp_path / "reply.json"
     reply.write_text(json.dumps({
-        "store": True, "kind": "rule", "summary": "RKLX 减仓",
-        "conclusion": "2026-11-13 RKLX 收盘 12.34 美元，减仓一半",
+        "store": True, "kind": "rule", "summary": "RKLX 交易规则",
+        "conclusion": conclusion,
         "slug": "feedback-rklx", "scope": "investment", "salience": "high",
         "publish": "private", "tags": [], "confidence": 0.9, "reason": "x",
         "existing_topic": None}))
-    result = run(env, tmp_path, store, repo, "run", "--limit", "1", "--llm-response", str(reply))
+    args = ("run", "--limit", "1", "--llm-response", str(reply))
+    job = tmp_path / "state/intake/queue/verify-issues-4-dispatch.json"
+    before = job.read_bytes()
+    dry_run = run(env, tmp_path, store, repo, *args, "--dry-run")
+    assert json.loads(dry_run.stdout)["failed"] == 1
+    assert job.read_bytes() == before
+    result = run(env, tmp_path, store, repo, *args)
     assert result.returncode == 0, result.stderr
     summary = json.loads(result.stdout)
     assert summary["failed"] == 1 and summary["written"] == 0
     assert "contamination" in summary["results"][0]["error"]
+    assert reason in summary["results"][0]["error"]
     assert not (store / "feedback-rklx.md").exists()
     pending = queue_item(tmp_path, "verify-issues-4-dispatch.json")
     assert pending["attempts"] == 1 and "contamination" in pending["last_error"]
