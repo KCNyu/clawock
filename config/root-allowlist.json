@@ -88,10 +88,6 @@
    "consumer": "OpenClaw user context",
    "baseline": true
   },
-  "assets": {
-   "owner": "generated instance state",
-   "consumer": "publisher and Pages data plane"
-  },
   "config": {
    "owner": "workspace and repository contracts",
    "consumer": "package, profiles, CI and operations"
@@ -108,10 +104,6 @@
    "owner": "runnable proofs that the published package works without this checkout",
    "consumer": ".github/workflows/release.yml"
   },
-  "logs": {
-   "owner": "generated operator state",
-   "consumer": "live host checks and cron"
-  },
   "memory": {
    "owner": "runtime compatibility and instance state",
    "consumer": "OpenClaw memory and published briefs"
@@ -119,11 +111,6 @@
   "ops": {
    "owner": "repository operations",
    "consumer": "host, CI, publisher, growth and Pages"
-  },
-  "portfolio.json": {
-   "owner": "KCNyu instance ledger",
-   "consumer": "installed workflows and dashboard",
-   "baseline": true
   },
   "pyproject.toml": {
    "owner": "public package metadata",

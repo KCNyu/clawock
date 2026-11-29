@@ -47,3 +47,12 @@ out of Git.
 
 By contributing, you agree to the repository's MIT license. See
 [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES/) for other terms.
+
+## Reference data
+
+An independent checkout can use any supported workspace with
+`CLAWOCK_WORKSPACE`. CI hydrates a frozen public regression workspace
+for tests that exercise existing book shapes and historic calculations.
+The scheduled off-host reports read their verified generation from data-plane.
+Runtime writers keep the live book, snapshots and report artifacts outside the
+product index.

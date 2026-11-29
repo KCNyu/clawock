@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Install the frozen public regression book in an ephemeral CI checkout."""
+from __future__ import annotations
+
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[2]
+# Historical public snapshot for reproducible verification of the split.
+# Runtime jobs use data-plane and never use this reference.
+REFERENCE = "844c62bb46a9321b3ac97beaa965459beb56fac7"
+
+
+def runtime_input(name: str) -> bool:
+    if name in {"portfolio.json", "logs/dashboard_build_status.json"}:
+        return True
+    if name.startswith("assets/data/"):
+        return True
+    return (
+        name.startswith("memory/")
+        and not name.startswith("memory/backtests/")
+        and not name.endswith("/README.md")
+    )
+
+
+def main():
+    if (ROOT / "portfolio.json").is_file():
+        return
+    have = subprocess.run(["git", "cat-file", "-e", REFERENCE], cwd=ROOT, capture_output=True)
+    if have.returncode:
+        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", REFERENCE],
+                       cwd=ROOT, check=True)
+    with subprocess.Popen(
+        ["git", "archive", REFERENCE, "portfolio.json", "assets/data", "memory", "logs"],
+        cwd=ROOT, stdout=subprocess.PIPE,
+    ) as process:
+        with tarfile.open(fileobj=process.stdout, mode="r|*") as archive:
+            for member in archive:
+                if not member.isfile() or not runtime_input(member.name):
+                    continue
+                path = ROOT / member.name
+                if not path.resolve().is_relative_to(ROOT):
+                    raise ValueError("reference artifact outside checkout")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with archive.extractfile(member) as source, path.open("xb") as target:
+                    shutil.copyfileobj(source, target)
+        if process.wait():
+            raise RuntimeError("cannot materialize the reference workspace")
+    print("installed the frozen public reference book")
+
+
+if __name__ == "__main__":
+    main()
