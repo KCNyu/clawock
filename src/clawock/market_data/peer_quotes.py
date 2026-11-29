@@ -150,6 +150,8 @@ def _apply_quote_age(out: Dict, parts) -> None:
             age = (datetime.now(timezone.utc) - quoted).days
         except ValueError:
             continue
+        market_zone = 'America/New_York' if out.get('region') == 'us' else 'Asia/Hong_Kong'
+        out['quote_session'] = quoted.astimezone(ZoneInfo(market_zone)).date().isoformat()
         if age > STALE_QUOTE_DAYS:
             out['stale_quote'] = f'{raw} ({age}d old)'
         return

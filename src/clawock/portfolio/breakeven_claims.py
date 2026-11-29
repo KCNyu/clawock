@@ -76,8 +76,8 @@ def _claims(text):
                     yield value, aggregate
 
 
-def validate_drag(text, context, *, ticker=None, references=None):
-    if not isinstance(text, str) or 'breakeven_math' not in context:
+def validate_drag(text, context, *, ticker=None, references=None, require_context=False):
+    if not isinstance(text, str) or not (require_context or 'breakeven_math' in context):
         return []
     claims = list(_claims(text))
     if not claims:

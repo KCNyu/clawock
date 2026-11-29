@@ -18,7 +18,7 @@ TOKEN = re.compile(r'\[\[([^\[\]\r\n]+)\]\]')
 _UNBOUND_UNIT = re.compile(
     r'(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*\s*(?:[%％]|港元|美元|HKD|USD|股(?!票|东))')
 _MARKET_TOPIC = re.compile(
-    r'南向|港股通|HIBOR|香港银行同业拆息|港元拆息|港[元币]汇[率价]|'
+    r'南向|北水|港股通|沪港通|深港通|HIBOR|银行同业拆息|隔夜拆息|港元拆息|港[元币]汇[率价]|'
     r'(?:USD/?HKD|HKD/?USD)|(?:美元兑港元|港元兑美元)', re.I)
 _MARKET_NUMBER = re.compile(
     r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[%％万亿兆]|港元|港币|美元|个基点|基点|bp|HKD|USD)'
@@ -26,6 +26,11 @@ _MARKET_NUMBER = re.compile(
     r'|百分之[零〇一二两三四五六七八九十点]+'
     r'|\d+\.\d+|(?:净买入|净卖出|净流[入出]|报|为|升至|降至)\s*[+-]?\d+(?![\d年月日时周天])', re.I)
 _MARKET_CLAUSE = re.compile(r'[。；;！？!?，\n]')
+_POSITION_READING = re.compile(
+    r'(?P<ticker>[A-Z][A-Z0-9.]{0,9}|[0-9]{5})(?![A-Za-z0-9])\s*'
+    r'(?:回本(?:需(?:要)?|要)?(?:再)?涨|仓位占比(?:为)?|'
+    r'持仓占比(?:为)?|浮亏|浮盈|涨幅|跌幅|涨|跌)\s*'
+    r'(?:[+-]?\d+(?:\.\d+)?\s*[%％]|\[\[(?P<token>[^\[\]\r\n]+)\]\])')
 _ACK_FIELDS = {
     'quote_coverage', 'plan_context', 'risk_debts', 'risk_followups', 'session_review',
     'semantic_state', 'semantic_delta', 'signal_count', 'strategy_checks', 'index_direction',
@@ -43,11 +48,11 @@ _SOURCE_FIELDS = {
     'exchange', 'venue', 'time_source', 'source_label', 'primary_source',
 }
 _TIME_FIELDS = {
-    'asof', 'as_of', 'asofdate', 'capturedat', 'captured_at', 'date', 'fetched_at',
+    'anchor_session', 'asof', 'as_of', 'asofdate', 'capturedat', 'captured_at', 'date', 'fetched_at',
     'generated_at', 'last_update', 'observed_at', 'published_at', 'publishedat',
     'session', 'session_date', 'timestamp', 'used_at', 'time',
 }
-_ID_FIELDS = {'ticker', 'symbol', 'index_code', 'proxy_label', 'label'}
+_ID_FIELDS = {'ticker', 'symbol', 'index_code', 'proxy_label', 'label', 'anchor_ticker', 'inherited_from'}
 _STATUS_WORDS = {
     'active': '生效', 'available': '可用', 'clear': '未触发', 'closed': '已关闭',
     'empty': '未查到条目', 'fresh': '本场已更新', 'incomplete': '不完整',
@@ -136,8 +141,8 @@ def _citation(row):
         return _inline(row['cite'])
     title = _inline(row.get('title') or row.get('headline') or row.get('detail'))
     source = _inline(_MOVER_SOURCES.get(row.get('source_class')) or
-                     next((row[key] for key in sorted(_SOURCE_FIELDS)
-                           if isinstance(row.get(key), str) and row[key].strip()), None))
+                     next((row[key] for key in ('publisher', *sorted(_SOURCE_FIELDS - {'publisher'}))
+                           if isinstance(row.get(key), str) and row[key].strip()), '来源未取到'))
     clocks = (
         ('published_at', '发布'), ('publishedAt', '发布'), ('published_date', '发布'),
         ('capturedAt', '采集'), ('captured_at', '采集'), ('observed_at', '观测'),
@@ -156,11 +161,7 @@ def _has_market_reading(text):
     return isinstance(text, str) and _MARKET_TOPIC.search(text) and _MARKET_NUMBER.search(text)
 
 
-def _market_citation(row, citation):
-    """Bind an HK liquidity reading to its actual same-generation source title."""
-    title = row.get('title') or row.get('headline') or ''
-    if not (_has_market_reading(title) or _has_market_reading(citation)):
-        return citation
+def _source_citation(row, title, *, advise=None):
     url = row.get('url') or row.get('source_url')
     try:
         parsed = urlsplit(url) if isinstance(url, str) else None
@@ -172,21 +173,51 @@ def _market_citation(row, citation):
                    if isinstance(row.get(key), str) and row[key].strip()), None)
     timestamp = (row.get('published_at') or row.get('filed_date') or row.get('published_date')
                  or row.get('date') or (row.get('publication_time') or {}).get('iso'))
-    if not (good_url and source and isinstance(timestamp, str) and _TIME_VALUE.fullmatch(timestamp)
-            and _has_market_reading(title)):
-        raise ValueError('外部市场读数需要同代原始标题中的数值、来源、日期和链接')
-    target = quote_url(url, safe=":/?#&=+%@,;~")
-    freshness = '，旧闻' if row.get('stale') is True else ''
-    return f'《{_inline(title)}》（{_inline(source)}，{timestamp}{freshness}，{target}）'
+    has_time = isinstance(timestamp, str) and _TIME_VALUE.fullmatch(timestamp)
+    degraded = not (good_url and source and has_time)
+    if degraded and advise:
+        advise('新闻来源未取到完整的来源、日期和链接')
+    display_source = row.get('publisher') or row.get('source_label')
+    if not display_source and row.get('cite'):
+        # Old live summaries kept the readable provider label only in the
+        # normalized citation, before source_label was projected separately.
+        display_source = row['cite'].rpartition('》（')[2].split('，', 1)[0].removesuffix('）')
+    display_source = display_source or source
+    fields = [_inline(display_source) if display_source else '来源未取到',
+              timestamp if has_time else '时间未取到']
+    if row.get('stale') is True:
+        fields.append('旧闻')
+    if good_url:
+        fields.append(quote_url(url, safe=":/?#&=+%@,;~"))
+    else:
+        fields.append('原文链接未取到')
+    return f'《{_inline(title)}》（{"，".join(fields)}）'
 
 
-def citation(row, *, market=None):
+def citation(row, *, market=None, advise=None):
     value = _citation(row)
-    return _market_citation(row, value) if market in ('hk', 'us') else value
+    title = row.get('title') or row.get('headline') or ''
+    external_reading = market in ('hk', 'us') and (
+        _has_market_reading(title) or _has_market_reading(value))
+    if external_reading and not _has_market_reading(title):
+        raise ValueError('外部市场读数需要同代原始标题中的数值')
+    if external_reading or (row.get('grade') and title):
+        value = _source_citation(row, title, advise=advise)
+    if row.get('inherited_from'):
+        value = f"{_inline(row['inherited_from'])} 的消息：{value}"
+    return value
 
 
-def _has_unbound_market_reading(text, measurements):
+def _has_unbound_market_reading(text, measurements, holdings):
+    def separate_position(match):
+        ticker, token = match['ticker'], match['token']
+        prefix = holdings.get(ticker)
+        if prefix and (token is None or token.startswith(prefix)):
+            return ''
+        return match[0]
+
     for clause in _MARKET_CLAUSE.split(text):
+        clause = _POSITION_READING.sub(separate_position, clause)
         raw = TOKEN.sub('', clause)
         if not _MARKET_TOPIC.search(raw):
             continue
@@ -245,7 +276,10 @@ class ClaimRenderer:
                        or path[0] == 'packet' and 'evidence' in path[1:-1])
             if not allowed:
                 raise ValueError('需要资讯来源字段')
-            return citation(_resolve(roots, path), market=roots['ctx'].get('market')), False
+            return citation(
+                _resolve(roots, path), market=roots['ctx'].get('market'),
+                advise=lambda issue: self.advisories.append(Advisory(f'{pointer}：{issue}')),
+            ), False
         value = _resolve(roots, path)
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
             if value is None or isinstance(value, (dict, list)):
@@ -264,6 +298,8 @@ class ClaimRenderer:
         if field == 'cite' and any(part in _CITE_ROOTS for part in path[1:-1]):
             if roots['ctx'].get('market') in ('hk', 'us') and _has_market_reading(value):
                 raise ValueError('外部市场读数请用原始记录的 |cite')
+            if path[:3] == ['ctx', 'live_information', 'summary']:
+                raise ValueError('实时资讯请用原始记录的 |cite')
             return _inline(value), False
         if field in _SOURCE_FIELDS:
             return _inline(value), False
@@ -281,6 +317,8 @@ class ClaimRenderer:
 
         measurements = {}
         citations = set()
+        expanded_measurements = {}
+        subjects = {}
         numerical_keys = []
 
         def replace(match):
@@ -292,7 +330,11 @@ class ClaimRenderer:
                     numerical_keys.append((match[1], value))
                     if value.endswith('%') and text[match.end():match.end() + 1] in ('%', '％'):
                         value = value[:-1]
+                    expanded_measurements[match.start()] = value
                 pointer, _, mode = match[1].partition('|')
+                if pointer.endswith('/ticker'):
+                    expanded_measurements[match.start()] = value
+                    subjects[match.start()] = value
                 if mode == 'cite' or pointer.endswith('/cite'):
                     citations.add(match.start())
                 if match[1].startswith(('/decision/trim_at_mark/', '/decision/trim_at_trigger/')):
@@ -308,14 +350,21 @@ class ClaimRenderer:
         if '[[' in raw or ']]' in raw:
             self.issues.append(f'{ISSUE} {label} 引用格式不完整')
         result = TOKEN.sub(replace, text)
-        if roots['ctx'].get('market') in ('hk', 'us') and _has_unbound_market_reading(
-                text, set(measurements.values())):
-            self.issues.append(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，缺资料请说明')
+        if roots['ctx'].get('market') in ('hk', 'us'):
+            holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
+            holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'
+                             for index, row in enumerate(roots['ctx'].get('full_holdings') or [])
+                             if row.get('ticker')})
+            market_text = TOKEN.sub(lambda match: subjects.get(match.start(), match[0]), text)
+            if _has_unbound_market_reading(market_text, set(measurements.values()), holdings):
+                self.issues.append(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，缺资料请说明')
         owner = ticker or (decision or {}).get('ticker')
-        if 'breakeven_math' in roots['ctx']:
-            pointers = {token.partition('|')[0] for token, _ in numerical_keys}
-            self.issues.extend(f'{ISSUE} {label} {issue}' for issue in
-                               validate_drag(result, roots['ctx'], ticker=owner, references=pointers))
+        pointers = {token.partition('|')[0] for token, _ in numerical_keys}
+        # Quoted source headlines are not the author's own decay estimates.
+        authored = TOKEN.sub(lambda match: expanded_measurements.get(match.start(), ''), text)
+        self.issues.extend(f'{ISSUE} {label} {issue}' for issue in
+                           validate_drag(authored, roots['ctx'], ticker=owner,
+                                         references=pointers, require_context=True))
         repeated = len(set(numerical_keys)) < len(numerical_keys)
         if scope or owner:
             prior = self.measurements_by_scope.setdefault(scope or owner, set())

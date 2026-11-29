@@ -202,7 +202,7 @@ def test_market_numbers_need_a_same_generation_cite_containing_the_value(surface
         if surface == 'report':
             return report.prepare_report(ctx, BODY.replace('CRCL 随同业', prose + '\nCRCL 随同业'), tmp_path)
         renderer = prose_claims.ClaimRenderer(ctx)
-        return renderer.render(prose, '盘中判断'), renderer.issues
+        return renderer.render(prose, '盘中判断'), [*renderer.issues, *renderer.advisories]
 
     for unsupported in ('南向资金净买入 83 亿港元' + cite,
                         '南向净流入 1,230亿，核对来源。',
@@ -217,8 +217,10 @@ def test_market_numbers_need_a_same_generation_cite_containing_the_value(surface
     source, issues = render(cite)
     assert not issues and '23 亿港元' in source and row['url'] in source
     missing_url = {**context, 'live_information': {'rows': [{**row, 'url': None}]}}
-    _, issues = render(cite, missing_url)
+    source, issues = render(cite, missing_url)
+    assert '原文链接未取到' in source and '23 亿港元' in source
     assert any('来源、日期和链接' in issue for issue in issues)
+    assert not any(prose_claims.ISSUE in issue for issue in issues)
     _, issues = render('[[/ctx/live_information/rows/0/cite]]', {
         **context, 'live_information': {'rows': [{**row, 'cite': '《南向净买入23亿港元》'}]},
     })
@@ -242,14 +244,14 @@ def test_four_grid_has_only_judged_positions_even_with_live_news():
     assert '**NVDA**' not in body and '公司提交新公告' not in body
 
 
-def test_unverifiable_market_headline_is_never_required_for_mover_coverage():
+def test_degraded_market_headline_remains_available_for_mover_coverage():
     row = {'title': '港交所公布南向净买入 23 亿港元', 'source': 'HKEX',
            'cite': '《南向净买入 23 亿港元》（HKEX）', 'stale': False}
     context = {'market': 'hk', 'live_information': {'summary': {'00700': [
         row, {'title': '公司提交公告', 'cite': '《公司提交公告》（港交所）', 'stale': False},
     ]}}}
     assert report.live_news_references(context) == {
-        '00700': ['/ctx/live_information/summary/00700/1'],
+        '00700': ['/ctx/live_information/summary/00700/0', '/ctx/live_information/summary/00700/1'],
     }
 
 
@@ -271,3 +273,67 @@ def test_citations_and_ack_do_not_count_as_report_narrative(tmp_path):
     _, issues = report.prepare_report(ctx, authored, tmp_path)
     assert report.categorize(issues) == 'fail'
     assert any('覆盖不足' in issue and '▎操作建议' in issue for issue in issues)
+
+
+def test_report_requires_a_resolved_sector_panorama_in_sentiment(tmp_path):
+    context = {**STRUCTURED, 'peer_scan': {'RKLX': {
+        'anchor_ticker': 'RKLB', 'top_3': [{'ticker': 'RKLB', 'pct_1d': 8.21}],
+    }}}
+    token = '[[/ctx/peer_scan/RKLX/top_3/0/ticker]]'
+    for anchor in ('', '[[/ctx/peer_scan/RKLX/top_3/9/ticker]]',
+                   '[[/ctx/peer_scan/RKLX/anchor_ticker]]'):
+        _, issues = report.prepare_report(context, BODY.replace('CRCL 随同业', anchor + '随同业'), tmp_path)
+        assert any('板块全景' in issue for issue in issues)
+    good, issues = report.prepare_report(context, BODY.replace('CRCL 随同业', token + '随同业'), tmp_path)
+    assert 'RKLB随同业' in good
+    assert not any('板块全景' in issue for issue in issues)
+
+
+def test_old_hk_news_keeps_the_headline_and_records_degradation(tmp_path):
+    rows = [{'title': f'港交所公布北水净买入 {i + 1} 亿港元', 'stale': False, 'grade': 'soft',
+             'publisher': '', 'url': ''} for i in range(28)]
+    context = {**STRUCTURED, 'market': 'hk', 'live_information': {'summary': {'00700': rows}}}
+    assert len(report.live_news_references(context)['00700']) == 28
+    body, issues = report.prepare_report(context, BODY.replace(
+        'CRCL 随同业', '北水只能先看报道方向。[[/ctx/live_information/summary/00700/0|cite]]\nCRCL 随同业'),
+        tmp_path)
+    assert '港交所公布北水净买入 1 亿港元' in body
+    assert '来源未取到' in body and '原文链接未取到' in body
+    assert any('来源、日期和链接' in issue for issue in issues)
+    assert report.categorize(issues) != 'fail'
+
+
+@pytest.mark.parametrize('statement', ['北水净买入 45 亿', '沪港通净买入 100 亿',
+                                      '深港通成交额 800 亿', '隔夜拆息 4.5%', '银行同业拆息 4.5%'])
+def test_market_reading_aliases_need_a_source_record(statement):
+    renderer = prose_claims.ClaimRenderer({'market': 'hk'})
+    renderer.render(statement, '判断')
+    assert any('外部市场读数' in issue for issue in renderer.issues)
+
+
+def test_same_clause_position_reading_is_not_an_external_market_reading():
+    renderer = prose_claims.ClaimRenderer({'market': 'hk', 'holdings': {
+        '03032': {'ticker': '03032', 'breakeven_pct': 30},
+    }})
+    for text in ('港股通标的中 03032 回本需涨 30%，我按计划等待',
+                 '港股通标的中 [[/ctx/holdings/03032/ticker]] 回本需涨 '
+                 '[[/ctx/holdings/03032/breakeven_pct]]，我按计划等待'):
+        renderer.render(text, '判断')
+        assert not renderer.issues
+    renderer.render('港股通标的中 03032 回本需涨 30% 同时北水净买入 45 亿', '判断')
+    assert any('外部市场读数' in issue for issue in renderer.issues)
+
+
+@pytest.mark.parametrize('market', ['hk', 'us'])
+def test_unmeasured_monthly_drag_cannot_be_added_to_report_or_intraday(market):
+    renderer = prose_claims.ClaimRenderer({'market': market})
+    renderer.render('RKLX 每月横盘衰减 11.69%。三只杠杆 ETF 每月衰减合计 16.67%。', '判断', ticker='RKLX')
+    assert len([issue for issue in renderer.issues if '横盘衰减与测算不符' in issue]) == 2
+
+
+def test_naked_url_and_markdown_link_do_not_count_toward_narrative_floor():
+    from clawock.prose_validation import has_han_narrative
+
+    assert not has_han_narrative('继续观察。https://example.org/绝大部分汉字来自链接')
+    assert not has_han_narrative('今天没数据。[查看来源](https://example.org/带有汉字(原始链接))')
+    assert has_han_narrative('等成交扩散才跟。 https://example.org/原文')
