@@ -96,17 +96,21 @@ def test_a_preflight_that_writes_no_block_sends_nothing(tmp_path, monkeypatch):
     assert events[-1]['action'] == 'skip' and 'produced no block' in events[-1]['reason']
 
 
-@pytest.mark.parametrize("state,day,expected", [
-    ({}, "2026-11-25", True),
-    ({"runningAtMs": 1}, "2026-11-25", False),
-    ({}, "2026-11-28", False),
+@pytest.mark.parametrize("state,day,delay,expected", [
+    ({}, "2026-11-25", 19, False),
+    ({}, "2026-11-25", 20, True),
+    ({}, "2026-11-25", 25, True),
+    ({}, "2026-11-25", 31, True),
+    ({"runningAtMs": 1}, "2026-11-25", 31, False),
+    ({}, "2026-11-28", 31, False),
+    ({}, "2026-11-25", 24 * 60, False),
 ])
 def test_empty_history_reports_only_an_idle_scheduled_trading_slot(
-        tmp_path, monkeypatch, state, day, expected):
+        tmp_path, monkeypatch, state, day, delay, expected):
     from clawock.automation import workflow_outcomes
 
     watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [])
-    now = datetime.fromisoformat(f"{day}T09:50:00+08:00")
+    now = datetime.fromisoformat(f"{day}T09:30:00+08:00") + timedelta(minutes=delay)
 
     class Clock(datetime):
         @classmethod

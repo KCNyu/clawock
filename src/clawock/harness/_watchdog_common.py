@@ -466,9 +466,13 @@ def live_cron_job(job_name):
     return None
 
 
-def note_unobserved_slot(job, slot, *, now, tag, log_event, dry_run, slot_minutes=1):
+def note_unobserved_slot(job, slot, *, now, tag, log_event, dry_run,
+                         slot_minutes=1, max_late_minutes=30):
     """Record a due trading slot with neither a finished run nor a context."""
-    if not job or not timedelta(minutes=20) <= now - slot < timedelta(minutes=30):
+    delay = now - slot
+    if not job or delay < timedelta(minutes=20):
+        return False
+    if max_late_minutes is not None and delay >= timedelta(minutes=max_late_minutes):
         return False
     state = job.get('state') or {}
     last_start = state.get('lastRunAtMs')
