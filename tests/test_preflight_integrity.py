@@ -320,8 +320,10 @@ def test_missing_optional_holding_fields_are_skipped_without_false_positive(run_
         "portfolios": {
             "us_stocks": {
                 "currency": "USD",
-                # the leg total is not optional once a row is active (#2267)
                 "total_pnl": 0.0,
+                "total_cost": 10.0,
+                "total_current_value": 10.0,
+                "today_total_change": 0.0,
                 "holdings": [
                     {
                         "ticker": "SPARSE",

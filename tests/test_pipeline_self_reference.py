@@ -123,7 +123,9 @@ def test_brief_card_leak_stays_in_diagnostics(
     monkeypatch.setattr(pf.workflow_outcomes, 'record_stage', lambda *_a, **_k: None)
     monkeypatch.setattr(pf.workflow_outcomes, 'record_primary_delivery',
                         lambda *_a, **_k: None)
-    monkeypatch.setattr(pf, 'load_preflight_context', lambda _path: ({}, None))
+    monkeypatch.setattr(pf, 'load_preflight_context', lambda _path: ({'generation_id': 'fixture'}, None))
+    monkeypatch.setattr(pf.brief_context, 'validate_run_bundle', lambda *_: [])
+    monkeypatch.setattr(pf.brief_decision_packet, 'read_packet', lambda *_: None)
     monkeypatch.setattr(pf, 'normalize_plan_json',
                         lambda *_a, **_k: ([], plan))
     monkeypatch.setattr(pf, '_judgment_gap_issues', lambda *_a, **_k: [])

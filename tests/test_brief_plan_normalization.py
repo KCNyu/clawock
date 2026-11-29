@@ -236,13 +236,14 @@ def test_main_normalizes_before_calling_plan_validation(tmp_path, monkeypatch):
     plan_path.write_text(json.dumps({
         "schema_version": 2,
         "date": today,
+        "context_generation_id": "fixture",
         "decisions": [_authored_decision()],
     }))
     # A present-but-minimal context: postflight fails closed without one, and
     # this test exercises plan normalization, not the context gate.
     ctx_dir = tmp_path / "memory" / ".tmp"
     ctx_dir.mkdir()
-    (ctx_dir / f"brief-context-{today}.json").write_text("{}")
+    (ctx_dir / f"brief-context-{today}.json").write_text('{"generation_id":"fixture"}')
     (ctx_dir / f"brief-judgment-{today}.json").write_text(
         json.dumps(_filled_judgment(), ensure_ascii=False))
     observed = {}
@@ -254,6 +255,8 @@ def test_main_normalizes_before_calling_plan_validation(tmp_path, monkeypatch):
         return []
 
     monkeypatch.setattr(brief_postflight, "WS", tmp_path)
+    monkeypatch.setattr(brief_postflight.brief_context, "validate_run_bundle", lambda *_: [])
+    monkeypatch.setattr(brief_postflight.brief_decision_packet, "read_packet", lambda *_: None)
     # The degradation ledger resolves its path at call time, so the
     # module attribute above is not enough: without this a postflight
     # run from a test writes into the developer's own workspace (#816).
@@ -289,13 +292,14 @@ def test_dry_run_validates_normalized_plan_without_rewriting_source(
     authored = json.dumps({
         "schema_version": 2,
         "date": today,
+        "context_generation_id": "fixture",
         "decisions": [_authored_decision()],
     })
     plan_path.write_text(authored)
     # Present-but-minimal context: postflight fails closed without one.
     ctx_dir = tmp_path / "memory" / ".tmp"
     ctx_dir.mkdir(parents=True, exist_ok=True)
-    (ctx_dir / f"brief-context-{today}.json").write_text("{}")
+    (ctx_dir / f"brief-context-{today}.json").write_text('{"generation_id":"fixture"}')
     (ctx_dir / f"brief-judgment-{today}.json").write_text(
         json.dumps(_filled_judgment(), ensure_ascii=False))
     before_mtime = plan_path.stat().st_mtime_ns
@@ -309,6 +313,8 @@ def test_dry_run_validates_normalized_plan_without_rewriting_source(
         return observed["issues"]
 
     monkeypatch.setattr(brief_postflight, "WS", tmp_path)
+    monkeypatch.setattr(brief_postflight.brief_context, "validate_run_bundle", lambda *_: [])
+    monkeypatch.setattr(brief_postflight.brief_decision_packet, "read_packet", lambda *_: None)
     # The degradation ledger resolves its path at call time, so the
     # module attribute above is not enough: without this a postflight
     # run from a test writes into the developer's own workspace (#816).
