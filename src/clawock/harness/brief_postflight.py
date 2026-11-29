@@ -1224,9 +1224,9 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
         return False, 'ledger booking blocked: plan.json decisions were not booked (see stderr)'
     record_risk_stances(today)
     record_strategy_lab()
-    published, _ = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    publication = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
     if data_plane_only():
-        return bool(published), f'data-plane only (dashboard={dashboard_publication_state(WS)})'
+        return bool(publication[0]), f'data-plane only (dashboard={dashboard_publication_state(WS)})'
 
     msg_suffix = ' (validation warnings)' if status == 'warn' else ''
     # risk.json / lev_regime.json / benchmark.json are rebuilt fresh by this

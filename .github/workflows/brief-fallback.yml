@@ -266,8 +266,8 @@ jobs:
         # Postflight owns the exact git paths and the safe_push.sh retry. The
         # workflow authenticates only this deterministic publication step.
         env:
-          CLAWOCK_DATA_PLANE_ONLY: "1"
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          CLAWOCK_DATA_PLANE_ONLY: "1"
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e

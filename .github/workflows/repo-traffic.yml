@@ -108,8 +108,8 @@ jobs:
         # it runs before the verdict below, so the data is safe even as the run
         # goes red.
         env:
-          GH_TOKEN: ${{ github.token }}
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           paths: assets/data/repo-traffic.json assets/data/schedule-drift.json
