@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
-from publish_data_branch import DATA_BRANCH, DATA_PLANE_FILES  # noqa: E402
+from publish_data_branch import DASHBOARD_INPUTS, DATA_BRANCH, DATA_PLANE_FILES  # noqa: E402
 from clawock.publish.sidecars import published_sidecar  # noqa: E402
 
 
@@ -119,11 +119,15 @@ def main() -> int:
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--expect-brief-archive", action="store_true",
                         help="fail unless the branch carries the indexed brief archive")
+    parser.add_argument("--expect-dashboard-inputs", action="store_true",
+                        help="read the public book and FX ledger from the dashboard generation")
     args = parser.parse_args()
 
     store = GitBranchStore(args.repo, args.branch, remote=args.remote)
     def names(commit, listed):
         names = list(DATA_PLANE_FILES)
+        if args.expect_dashboard_inputs:
+            names.extend(DASHBOARD_INPUTS)
         names.extend(name for name in listed if published_sidecar(name) and name not in names)
         if args.expect_brief_archive:
             if brief_archive.INDEX not in listed:

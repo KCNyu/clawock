@@ -51,6 +51,10 @@ jobs:
         id: cycle
         run: python3 ops/ci/skip_completed_scan.py --source assets/data/sentiment.json
 
+      - name: Install the verified book from data-plane
+        if: steps.cycle.outputs.skip != 'true'
+        run: python3 ops/publish/offhost_inputs.py install
+
       - name: Scan sentiment (Reddit + Google News)
         if: steps.cycle.outputs.skip != 'true'
         run: clawock sentiment --workspace .

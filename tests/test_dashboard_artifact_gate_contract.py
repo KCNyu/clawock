@@ -68,7 +68,10 @@ def test_dashboard_gate_is_read_only_stdlib_validation():
     # It must validate what was PUBLISHED. The checkout no longer carries the
     # payload, and a rebuild here would validate this runner's output rather than
     # the generation the site serves.
-    assert 'fetch_data_plane.py' in text
+    fetch = step_run(GATE, 'Fetch the published generation')
+    assert 'fetch_data_plane.py --expect-dashboard-inputs' in fetch
+    assert 'dashboard-inputs/portfolio.json portfolio.json' in fetch
+    assert 'dashboard-inputs/fx-rates.jsonl memory/fx-rates.jsonl' in fetch
     assert 'build_dashboard.py' not in text
 
 
