@@ -18,6 +18,7 @@ import hashlib
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -57,6 +58,45 @@ def _truth(value: str | None) -> bool:
     return (value or "").strip().lower() == "true"
 
 
+_HEADING = re.compile(r"^(#{1,6})([ \t]+.+)$")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_METADATA = re.compile(r"^<!-- (openclaw-memory-promotion|memory-intake):([^<>]+) -->$")
+
+
+def project_source_marker(line: str) -> str:
+    match = _METADATA.fullmatch(line)
+    if not match:
+        return line
+    kind = "dreaming" if match[1] == "openclaw-memory-promotion" else "intake"
+    metadata = json.dumps({"kind": kind, "ref": match[2]}, ensure_ascii=False)
+    return f"<!-- memory-source {metadata} -->"
+
+
+def _project_body(body: str) -> str:
+    lines = body.splitlines()
+    heading = _HEADING.fullmatch(lines[0])
+    if heading is None:
+        raise ProjectionError("a public topic must start with an ATX Markdown heading")
+    offset = 2 - len(heading[1])
+    fence = None
+    for index, line in enumerate(lines):
+        marker = _FENCE.fullmatch(line)
+        if marker:
+            if fence is None:
+                fence = marker[1]
+            elif marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        if match := _HEADING.fullmatch(line):
+            depth = 2 if index == 0 else min(6, max(3, len(match[1]) + offset))
+            lines[index] = "#" * depth + match[2]
+        else:
+            lines[index] = project_source_marker(line)
+    return "\n".join(lines)
+
+
 def load_public_topics(store: Path, *, include_superseded: bool = False) -> list[dict]:
     """Read every active public topic, require an explicit order, and sort it."""
     if not store.is_dir():
@@ -91,6 +131,7 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
         clean = body.strip("\n")
         if not clean.lstrip().startswith("#"):
             raise ProjectionError(f"{path.name}: the body must start with its Markdown heading")
+        clean = _project_body(clean)
         topics.append({
             "slug": path.stem,
             "superseded": (meta.get("status") or fields.get("status")) == "superseded",

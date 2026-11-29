@@ -145,6 +145,11 @@ supersede a topic by retaining its body and recording its successor and the
 replacement file digest. Superseded topics remain directly readable and are
 removed from active search and the MEMORY projection.
 
+The local views use one document title and level-two sections. The memory
+view gives reviewed promotions and task intake the same `memory-source`
+metadata shape. The diary uses dated third-level headings and checks the
+underlying narrative against its existing receipt.
+
 ## Verification and recovery
 
 After the 03:00 HKT dreaming run,

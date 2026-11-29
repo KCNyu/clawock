@@ -44,7 +44,7 @@ from clawock.providers.openclaw import (  # noqa: E402
 )
 # The size report names blocks, and it must name them the way the CI gate does —
 # one helper, so the two cannot describe the same payload differently.
-from clawock.paths import portfolio_path  # noqa: E402
+from clawock.paths import portfolio_path, sidecar_dir  # noqa: E402
 from clawock.workspace import workspace_root  # noqa: E402
 from clawock.publish import dashboard as dashboard_builder  # noqa: E402
 
@@ -2234,7 +2234,7 @@ def check_benchmark_freshness(r):
     fetch, which is not staleness — it is the schedule. A job that stops running
     altogether is a different failure and `check_host_cron_logs` owns it.
     """
-    path = WS / 'assets' / 'data' / 'benchmark.json'
+    path = sidecar_dir(workspace_root(WS)) / 'benchmark.json'
     if not path.is_file():
         r.add('benchmark freshness', WARNING, 'assets/data/benchmark.json missing')
         return

@@ -56,6 +56,7 @@ def test_checkout_keeps_legacy_book_out_and_publisher_uses_external_root(tmp_pat
         path.parent.mkdir(parents=True)
         path.write_text("{}")
     book.symlink_to(runtime / book.name)
+    (runtime / ".git").symlink_to(checkout / ".git", target_is_directory=True)
     git(checkout, "config", "--local", "clawock.runtimeWorkspace", str(runtime))
 
     subprocess.run(
@@ -63,7 +64,8 @@ def test_checkout_keeps_legacy_book_out_and_publisher_uses_external_root(tmp_pat
          str(checkout), str(runtime), "--protect-book"],
         check=True,
     )
-    git(checkout, "checkout", "-q", "legacy")
+    assert git(runtime, "rev-parse", "--show-toplevel") == str(checkout)
+    git(runtime, "checkout", "-q", "legacy")
     assert git(checkout, "ls-files", "-t", "portfolio.json") == "S portfolio.json"
     assert not book.exists()
     assert not book.is_symlink()
