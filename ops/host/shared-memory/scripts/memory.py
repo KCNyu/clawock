@@ -52,8 +52,8 @@ DEFAULT_ROOT_PATH = Path.home() / ".shared-memory"
 DEFAULT_STATE = Path.home() / ".local/state/shared-memory"
 WRITE_RECEIPTS: dict[str, str] = {}
 NEW_SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-ROUTE_RE = r"(?:(?:archive|indexes)/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.md"
-TYPES = ("user", "feedback", "project", "reference")
+ROUTE_RE = r"(?:(?:archive|indexes|topics/[a-z]+)/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.md"
+TYPES = ("user", "feedback", "project", "reference", "incident", "decision", "lessons")
 SALIENCE = ("high", "normal", "low")
 STATUSES = ("verified", "hypothesis", "stale", "superseded")
 PUBLISH = ("public", "private")
@@ -78,6 +78,68 @@ PREFIXES = ("feedback-", "lessons-", "decision-", "project-", "incident-", "refe
 
 
 ROUTES = "indexes/routes.tsv"
+TOPIC_TYPES = tuple(prefix[:-1] for prefix in PREFIXES)
+HISTORY_MARKER = "<!-- historical-topic:start -->"
+
+
+def structured(root: Path) -> bool:
+    return (root / "topics").is_dir()
+
+
+def topic_files(root: Path, *, legacy_archive: bool = False) -> list[Path]:
+    if structured(root):
+        return sorted(path for kind in TOPIC_TYPES for path in (root / "topics" / kind).glob("*.md")
+                      if not path.is_symlink())
+    files = [path for path in root.glob("*.md") if path.name != MAIN_INDEX and not path.name.startswith(".")]
+    if legacy_archive:
+        files.extend((root / "archive").glob("*.md"))
+    return sorted(files)
+
+
+def lifecycle(fields: dict, meta: dict) -> str:
+    value = fields.get("status", "active")
+    if value in {"historical", "superseded"}:
+        return value
+    return "superseded" if meta.get("status") == "superseded" else "active"
+
+
+def topic_list(fields: dict, key: str) -> list[str]:
+    try:
+        items = json.loads(fields.get(key, "[]"))
+    except (ValueError, TypeError):
+        return []
+    return [item for item in items if isinstance(item, str)] if isinstance(items, list) else []
+
+
+def current_body(body: str) -> str:
+    return body.split("\n" + HISTORY_MARKER, 1)[0].rstrip()
+
+
+def topic_in_store(root: Path, slug: str) -> Path:
+    kind = next((part for part in TOPIC_TYPES if slug.startswith(part + "-")), "project")
+    return root / "topics" / kind / f"{slug}.md" if structured(root) else root / f"{slug}.md"
+
+
+def generate_index(root: Path) -> str:
+    lines = [
+        "## 共享记忆",
+        "",
+        "按主题检索。已有 slug 用 `memory.py read <slug>`。未知主题用",
+        "`memory.py search '<关键词>' --type <type> --scope <scope>`（筛选项可省略）。",
+        "",
+        "当前用户指令优先。历史条目和旧运行事实只作证据，每次按实际来源核验。",
+        "",
+        "### 长期约定",
+        "",
+    ]
+    for path in topic_files(root):
+        parsed = split_frontmatter(path.read_text(encoding="utf-8"))
+        if parsed and lifecycle(parsed[0], parsed[1]) == "active" and parsed[0].get("index_pin") == "true":
+            lines.append(_format_entry(str(path.relative_to(root)), parsed[0]["description"]))
+    lines.extend(("", "### 主题类型", "",
+                  "feedback 偏好与规则 · project 系统机制 · incident 事故 · decision 决策",
+                  "· reference 查法 · lessons 跨事件教训。", ""))
+    return "\n".join(lines)
 
 
 def default_index(slug: str, root: Path | None = None) -> str:
@@ -96,6 +158,17 @@ def default_index(slug: str, root: Path | None = None) -> str:
 def redirects(root: Path) -> dict[str, str]:
     """old slug -> current slug, from indexes/redirects.tsv (renames and merges)."""
     path = root / REDIRECTS
+    if structured(root):
+        aliases = {}
+        for topic in topic_files(root):
+            fields, _, _ = split_frontmatter(topic.read_text(encoding="utf-8")) or ({}, {}, "")
+            for old in topic_list(fields, "aliases"):
+                if old in aliases and aliases[old] != topic.stem:
+                    raise ValueError(f"alias has multiple owners: {old}")
+                if topic_in_store(root, old).is_file():
+                    raise ValueError(f"alias shadows topic: {old}")
+                aliases[old] = topic.stem
+        return aliases
     if not path.is_file():
         return {}
     pairs = (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()
@@ -144,6 +217,21 @@ def remember_write(path: Path) -> None:
 
 def topic_path(root: Path, topic: str) -> Path:
     name = topic.removesuffix(".md")
+    if structured(root) and name != "MEMORY":
+        name = name.removeprefix("archive/")
+        if "/" not in name and NEW_SLUG_RE.fullmatch(name):
+            direct = topic_in_store(root, name)
+            if direct.is_file() and not direct.is_symlink() and direct.resolve().is_relative_to(root.resolve()):
+                return direct
+            old = redirects(root).get(name)
+            path = topic_in_store(root, old) if old else direct
+            if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+                raise SystemExit("topic must stay inside the shared memory directory")
+            return path
+        if re.fullmatch(r"topics/(?:feedback|project|incident|decision|reference|lessons)/[a-z0-9-]+", name):
+            path = root / f"{name}.md"
+            if not path.is_symlink() and path.resolve().is_relative_to(root.resolve()):
+                return path
     if not re.fullmatch(r"(?:(?:archive|indexes)/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*", name) or ".." in name:
         raise SystemExit("topic must be a filename, indexes/filename or archive/filename")
     path = root / f"{name}.md"
@@ -289,11 +377,16 @@ def split_frontmatter(text: str) -> tuple[dict[str, str], dict[str, str], str] |
     return fields, meta, body
 
 
-def render_topic(slug: str, description: str, meta: dict[str, str], body: str) -> str:
+def render_topic(slug: str, description: str, meta: dict[str, str], body: str,
+                 fields: dict[str, str] | None = None) -> str:
     ordered = {key: meta[key] for key in ("type", "updated") if meta.get(key)}
     ordered.update((key, value) for key, value in meta.items() if key not in ordered and value)
     lines = ["---", f"name: {slug}", f"description: {_quote(description)}", "metadata:"]
     lines += [f"  {key}: {_quote(value)}" for key, value in ordered.items()]
+    for key, value in (fields or {}).items():
+        if key not in {"name", "description", "metadata"}:
+            lines.append(f"{key}: {value}" if key in {"aliases", "replaces", "supersedes", "merged_from"}
+                         else f"{key}: {_quote(value)}")
     return "\n".join(lines) + "\n---\n\n" + body.strip("\n") + "\n"
 
 
@@ -404,11 +497,23 @@ def index_hooks(root: Path) -> dict[str, str]:
 
 
 def topics(root: Path) -> list[Path]:
+    if structured(root):
+        return topic_files(root)
     skip = {root / name for name in index_files(root)}
     return sorted(p for p in root.rglob("*.md") if p not in skip and not p.name.startswith("."))
 
 
 # --- commands --------------------------------------------------------------
+
+def cmd_regenerate_index(args: argparse.Namespace) -> int:
+    root = memory_root()
+    if not structured(root):
+        raise SystemExit("regenerate-index requires topics/")
+    guard_write_isolation()
+    with locked(root):
+        atomic_write(root / MAIN_INDEX, generate_index(root))
+    return 0
+
 
 def cmd_index(args: argparse.Namespace) -> int:
     lines = (memory_root() / MAIN_INDEX).read_text(encoding="utf-8").splitlines()
@@ -422,7 +527,8 @@ def _recall(source: str, paths) -> None:
         root = memory_root()
         names = [str(path.relative_to(root)).removesuffix(".md") if isinstance(path, Path)
                  else str(path).removesuffix(".md") for path in paths]
-        names = [name for name in names if name != "MEMORY" and not name.startswith("indexes/")]
+        names = [Path(name).name if name.startswith("topics/") else name for name in names
+                 if name != "MEMORY" and not name.startswith("indexes/")]
         record_recall(source, names)
     except Exception:
         return
@@ -431,7 +537,7 @@ def _recall(source: str, paths) -> None:
 def cmd_read(args: argparse.Namespace) -> int:
     root = memory_root()
     path = topic_path(root, args.topic)
-    moved = redirects(root).get(path.stem)
+    moved = redirects(root).get(path.stem) if not structured(root) else None
     if not path.is_file() and path.parent == root and moved and (root / f"{moved}.md").is_file():
         print(f"# renamed: {path.stem} -> {moved}", file=sys.stderr)
         path = root / f"{moved}.md"
@@ -532,7 +638,7 @@ def cmd_inject(args: argparse.Namespace) -> int:
     policy = INJECT_AUDIENCES[args.audience]
     skip = {root / name for name in index_files(root)}
     selected, stale_skipped = [], []
-    for path in sorted(root.glob("*.md")):
+    for path in topic_files(root):
         if path in skip or path.name.startswith("."):
             continue
         try:
@@ -542,6 +648,9 @@ def cmd_inject(args: argparse.Namespace) -> int:
         if not parsed:
             continue
         fields, meta, body = parsed
+        if lifecycle(fields, meta) != "active":
+            continue
+        body = current_body(body)
         scope = meta.get("scope") or fields.get("scope")
         if scope not in policy["scopes"]:
             continue
@@ -607,10 +716,12 @@ def cmd_search(args: argparse.Namespace) -> int:
         updated = meta.get("updated", "")
         if not updated:
             return False
-        recalled = (recent.get(rel.removesuffix(".md")) or {}).get("last_recalled") or ""
+        key = Path(rel).stem if structured(root) else rel.removesuffix(".md")
+        recalled = (recent.get(key) or {}).get("last_recalled") or ""
         return max(updated[:10], recalled[:10]) <= cutoff.isoformat() and (recalled or coverage >= 30)
 
-    for path in sorted(root.rglob("*.md")):
+    history = set()
+    for path in (topic_files(root) if structured(root) else sorted(root.rglob("*.md"))):
         rel = str(path.relative_to(root))
         text = path.read_text(encoding="utf-8")
         try:
@@ -619,6 +730,14 @@ def cmd_search(args: argparse.Namespace) -> int:
             parsed = None
         description = parsed[0].get("description", "") if parsed else ""
         meta = parsed[1] if parsed else {}
+        if parsed and structured(root):
+            state = lifecycle(parsed[0], meta)
+            if state != "active":
+                history.add(rel)
+            if args.lifecycle and state != args.lifecycle:
+                continue
+        if args.type and meta.get("type") != args.type:
+            continue
         if meta.get("status") == "superseded" and args.status != "superseded":
             continue
         docs.append((rel, text, description, f"{text.lower()}\0{rel.lower()}", meta))
@@ -627,7 +746,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         tag_filter = parse_tags(args.tag) if args.tag else []
     except ValueError as exc:
         raise SystemExit(str(exc))
-    filtered = bool(tag_filter or args.salience or args.status or args.scope)
+    filtered = bool(tag_filter or args.salience or args.status or args.scope or args.type or args.lifecycle)
 
     def tags_of(meta: dict[str, str]) -> set[str]:
         try:
@@ -726,7 +845,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         score = (10 * len(weights) * coverage
                  + sum(6 * has(rel.lower(), word) + 4 * has(description.lower(), word) for word in present)
                  + min(sum(hit for hit, _, _ in lines), 15)
-                 - (8 if rel.startswith("archive/") else 0)
+                 - (8 if rel.startswith("archive/") or rel in history else 0)
                  - (6 if dormant(rel, meta) else 0))
         lacking = ["+".join(word) + (f"({'+'.join(p for p in fallbacks[word] if p in haystack)})"
                                      if word in partial else "")
@@ -812,7 +931,14 @@ def cmd_add(args: argparse.Namespace) -> int:
         raise SystemExit("summary cannot be empty")
     if not args.slug.startswith(PREFIXES):
         raise SystemExit(f"new topic names start with one of: {', '.join(PREFIXES)}")
-    return write_topic(root, topic_path(root, args.slug), args.summary, _read_body(args.body_file),
+    path = topic_in_store(root, args.slug) if structured(root) else topic_path(root, args.slug)
+    if structured(root) and not path.exists() and args.slug in redirects(root):
+        raise SystemExit("new topic slug is an existing alias")
+    body = _read_body(args.body_file)
+    if structured(root) and args.pin:
+        fields, meta, text = body or ({}, {}, None)
+        body = ({**fields, "index_pin": "true"}, meta, text)
+    return write_topic(root, path, args.summary, body,
                        args.type, MAIN_INDEX if args.pin else (args.index or default_index(args.slug, root)),
                        create=True, replace=args.replace, salience=getattr(args, "salience", None),
                        status=getattr(args, "status", None), tags=cli_tags(getattr(args, "tag", None)),
@@ -844,6 +970,8 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
     if target not in index_files(root):
         raise SystemExit(f"unknown index: {target}")
     guard_write_isolation()
+    if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+        raise SystemExit("topic must stay inside the shared memory directory")
     body_fields, body_meta, body = new_body or ({}, {}, None)
 
     with locked(root):
@@ -870,6 +998,14 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
             if key in body_fields and key not in body_meta:
                 body_meta[key] = body_fields[key]
         meta = {**old_meta, **body_meta}
+        fields = {**old_fields, **body_fields}
+        if structured(root):
+            expected = path.parent.name
+            if expected not in TOPIC_TYPES or kind and kind != expected:
+                raise SystemExit("topic type must match its slug and directory")
+            kind = expected
+            if new_body is not None and old_body and HISTORY_MARKER in old_body and HISTORY_MARKER not in body:
+                body = current_body(body) + "\n\n" + HISTORY_MARKER + old_body.split(HISTORY_MARKER, 1)[1]
         kind = kind or body_meta.get("type") or body_fields.get("type") or old_meta.get("type") or infer_type(path.stem)
         if kind not in TYPES:
             raise SystemExit(f"type must be one of {', '.join(TYPES)}")
@@ -907,7 +1043,7 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
         if meta["status"] == "superseded" and (
             old_meta.get("status") != "superseded" or new_body is not None
         ):
-            successor = root / f"{meta['superseded_by']}.md"
+            successor = topic_in_store(root, meta["superseded_by"])
             if successor == path or successor.is_symlink() or not successor.is_file():
                 raise SystemExit("superseding a topic requires a different active replacement")
             replacement = successor.read_bytes()
@@ -919,7 +1055,18 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
         ordered = {key: meta[key] for key in
                    ("type", "updated", "scope", "salience", "status", "tags", "publish", "agent") if meta.get(key)}
         ordered.update((key, value) for key, value in meta.items() if key not in ordered)
-        topic = render_topic(path.stem, summary, ordered, body)
+        topic = render_topic(path.stem, summary, ordered, body, fields if structured(root) else None)
+        if structured(root):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(path, topic)
+            remember_write(path)
+            index = root / MAIN_INDEX
+            generated = generate_index(root)
+            if not index.exists() or index.read_text(encoding="utf-8") != generated:
+                atomic_write(index, generated)
+                remember_write(index)
+            print(path)
+            return 0
 
         # Update an existing single-route hook in place; grouped hooks keep their other routes.
         # A metadata-only repair must not churn every index line with a new date.
@@ -1061,6 +1208,24 @@ def cmd_archive(args: argparse.Namespace) -> int:
     if not args.dry_run:
         guard_write_isolation()
     with locked(root):
+        if structured(root):
+            paths = [topic_path(root, slug) for slug in args.slugs]
+            if len(set(paths)) != len(paths) or any(not path.is_file() or path == root / MAIN_INDEX for path in paths):
+                raise SystemExit("all archive arguments must be distinct existing topics")
+            for path in paths:
+                text = path.read_text(encoding="utf-8")
+                fields, meta, _ = split_frontmatter(text) or ({}, {}, "")
+                if lifecycle(fields, meta) != "active":
+                    continue
+                print(f"{path.relative_to(root)} -> historical")
+                if not args.dry_run:
+                    end = text.index("\n---\n", 4)
+                    fields = (f"\nstatus: historical\narchived_at: {dt.date.today().isoformat()}"
+                              f"\nreason: {_quote(getattr(args, 'reason', None) or 'Archived by operator')}")
+                    atomic_write(path, text[:end] + fields + text[end:])
+            if not args.dry_run:
+                atomic_write(root / MAIN_INDEX, generate_index(root))
+            return 0
         plan = []
         for slug in args.slugs:
             src = topic_path(root, slug)
@@ -1142,7 +1307,7 @@ def normalize_text(slug: str, text: str, hook: str | None) -> tuple[str, list[st
         description = hook or (heading[1] if heading else slug)
         if parsed is not None:
             changes.append("fill description")
-    new_text = render_topic(slug, one_line(description), meta, body)
+    new_text = render_topic(slug, one_line(description), meta, body, fields)
     if new_text != text and not changes:
         changes.append("reformat frontmatter")
     return new_text, changes
@@ -1190,6 +1355,38 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     def warn(kind: str, item: str) -> None:
         warnings.setdefault(kind, []).append(item)
+
+    if structured(root):
+        paths = topic_files(root)
+        slugs = {path.stem for path in paths}
+        try:
+            aliases = redirects(root)
+        except ValueError as exc:
+            errors.append(str(exc))
+            aliases = {}
+        stray = [path for path in root.glob("*.md") if path.name != MAIN_INDEX]
+        if stray or (root / "archive").exists() or (root / "indexes").exists():
+            errors.append("legacy topics or indexes coexist with topics/")
+        if len(slugs) != len(paths):
+            errors.append("duplicate topic slugs")
+        for path in paths:
+            fields, meta, body = split_frontmatter(path.read_text(encoding="utf-8")) or ({}, {}, "")
+            if (fields.get("name") != path.stem or meta.get("type") != path.parent.name
+                    or not path.stem.startswith(path.parent.name + "-") or not body.strip()):
+                errors.append(f"invalid topic: {path.relative_to(root)}")
+            if fields.get("status", "active") not in {"active", "historical", "superseded"}:
+                errors.append(f"invalid lifecycle: {path.name}")
+            successor = fields.get("superseded_by")
+            if fields.get("status") == "superseded" and (successor == path.stem or successor not in slugs):
+                errors.append(f"invalid successor: {path.name}")
+            if lifecycle(fields, meta) == "active" and missing_metadata(fields, meta):
+                errors.append(f"missing writer metadata: {path.name}")
+        if (root / MAIN_INDEX).read_text(encoding="utf-8") != generate_index(root):
+            errors.append("generated MEMORY.md is stale")
+        for error in errors:
+            print(f"ERROR {error}", file=sys.stderr)
+        print(f"{'FAIL' if errors else 'OK'} {len(paths)} topics, {len(aliases)} aliases")
+        return 1 if errors else 0
 
     listed: set[str] = set()
     routed_in: dict[str, list[str]] = {}
@@ -1327,6 +1524,8 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--tag", action="append", metavar="TAG", help="only topics carrying every tag (repeatable)")
     search.add_argument("--salience", choices=SALIENCE, help="only topics written with this salience")
     search.add_argument("--status", choices=STATUSES, help="only topics written with this review status")
+    search.add_argument("--type", choices=TYPES, help="memory topic type")
+    search.add_argument("--lifecycle", choices=("active", "historical", "superseded"))
     search.add_argument("--scope", metavar="SCOPE", help="only topics written with this memory domain")
     search.add_argument("--limit", type=int, default=10, help="topics to show")
     search.add_argument("--lines", type=int, default=3, help="matching lines per topic")
@@ -1368,12 +1567,15 @@ def build_parser() -> argparse.ArgumentParser:
     archive = sub.add_parser("archive", help="move topics into archive/ (no deletion) and repoint index routes")
     archive.add_argument("slugs", nargs="+")
     archive.add_argument("--drop-hooks", action="store_true", help="remove index lines that only route archived topics")
+    archive.add_argument("--reason", help="record why a topic becomes historical")
     archive.add_argument("--dry-run", action="store_true")
     archive.set_defaults(func=cmd_archive)
 
     normalize = sub.add_parser("normalize", help="migrate topics to the shared frontmatter format (dry run by default)")
     normalize.add_argument("--apply", action="store_true")
     normalize.set_defaults(func=cmd_normalize)
+    regenerate = sub.add_parser("regenerate-index", help="regenerate structured store MEMORY.md")
+    regenerate.set_defaults(func=cmd_regenerate_index)
 
     doctor = sub.add_parser("doctor", help="check index/topic consistency and format health")
     doctor.add_argument("--verbose", action="store_true")

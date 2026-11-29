@@ -24,7 +24,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from memory import metadata_problems, missing_metadata, split_frontmatter  # noqa: E402  (the format owner sits next to us)
+from memory import current_body, lifecycle, metadata_problems, missing_metadata, split_frontmatter, structured, topic_files  # noqa: E402  (the format owner sits next to us)
 import provenance  # noqa: E402  (public artifacts may not copy private bodies)
 
 HEADER = (
@@ -33,6 +33,7 @@ HEADER = (
     "直聊主会话注入本文件；isolated cron 不注入。只放规则、偏好和长期结论。持仓、ticker 列表、\n"
     "金额只在 `portfolio.json`，这里不留副本。"
 )
+DESK_HEADER = HEADER.replace("# MEMORY.md - Rick's Long-Term Memory", "## Rick 的长期记忆")
 MANIFEST_VERSION = 1
 MANIFEST_REL = "memory/.dreams/publish-manifest.json"
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
@@ -72,7 +73,7 @@ def project_source_marker(line: str) -> str:
     return f"<!-- memory-source {metadata} -->"
 
 
-def _project_body(body: str) -> str:
+def _project_body(body: str, *, desk: bool = False) -> str:
     lines = body.splitlines()
     heading = _HEADING.fullmatch(lines[0])
     if heading is None:
@@ -90,11 +91,46 @@ def _project_body(body: str) -> str:
         if fence is not None:
             continue
         if match := _HEADING.fullmatch(line):
-            depth = 2 if index == 0 else min(6, max(3, len(match[1]) + offset))
+            depth = 2 if index == 0 else (3 if desk else min(6, max(3, len(match[1]) + offset)))
             lines[index] = "#" * depth + match[2]
         else:
             lines[index] = project_source_marker(line)
-    return "\n".join(lines)
+    if desk:
+        source = re.compile(r"^- Source: (\S+) \(reviewed (\d{4}-\d{2}-\d{2}); SHA256 ([0-9a-f]{64})\)$")
+        for index, line in enumerate(lines):
+            match = source.fullmatch(line)
+            if not match:
+                continue
+            ref, reviewed, sha = match.groups()
+            for previous in range(index - 1, -1, -1):
+                if lines[previous].startswith("<!-- memory-source "):
+                    row = json.loads(lines[previous][19:-4])
+                    if row.get("kind") == "dreaming":
+                        row.update(source=ref, reviewed=reviewed, sha256=sha)
+                        lines[previous] = "<!-- memory-source " + json.dumps(row, ensure_ascii=False) + " -->"
+                        lines[index] = ""
+                    break
+    return "\n".join(lines).rstrip()
+
+
+def merge_duplicate_conclusions(topics: list[dict]) -> list[dict]:
+    source_line = re.compile(r"^<!-- memory-source .+ -->$")
+    groups = {}
+    for topic in topics:
+        lines = topic["body"].splitlines()[1:]
+        sources = [line for line in lines if source_line.fullmatch(line)]
+        conclusion = " ".join(line.strip().removeprefix("- ") for line in lines if line and line not in sources)
+        key = re.sub(r"\s+", "", conclusion).casefold().rstrip("。.!！") if sources else ""
+        groups.setdefault(("conclusion", key) if key else ("topic", topic["slug"]), []).append((topic, sources))
+    result = []
+    for rows in groups.values():
+        latest, _ = max(rows, key=lambda row: (row[0]["updated"], row[0]["order"]))
+        if len(rows) > 1:
+            sources = dict.fromkeys(source for _, items in rows for source in items)
+            body = "\n".join(line for line in latest["body"].splitlines() if not source_line.fullmatch(line))
+            latest = {**latest, "body": body.rstrip() + "\n\n" + "\n".join(sources)}
+        result.append(latest)
+    return sorted(result, key=lambda topic: topic["order"])
 
 
 def load_public_topics(store: Path, *, include_superseded: bool = False) -> list[dict]:
@@ -102,7 +138,8 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
     if not store.is_dir():
         raise ProjectionError(f"shared memory directory not found: {store}")
     topics: list[dict] = []
-    for path in sorted(store.glob("*.md")):
+    desk = structured(store)
+    for path in topic_files(store):
         if path.name == "MEMORY.md":
             continue
         try:
@@ -128,13 +165,15 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
         raw_separator = (meta.get("separator") or fields.get("separator") or "").strip()
         if raw_separator.lower() not in ("true", "false"):
             raise ProjectionError(f"{path.name}: publish: public needs metadata.separator true|false")
-        clean = body.strip("\n")
+        clean = current_body(body).strip("\n") if desk else body.strip("\n")
         if not clean.lstrip().startswith("#"):
             raise ProjectionError(f"{path.name}: the body must start with its Markdown heading")
-        clean = _project_body(clean)
+        clean = _project_body(clean, desk=desk)
         topics.append({
             "slug": path.stem,
-            "superseded": (meta.get("status") or fields.get("status")) == "superseded",
+            "superseded": lifecycle(fields, meta) != "active",
+            "desk": desk,
+            "updated": meta.get("updated", ""),
             "order": int(raw_order),
             "separator": _truth(raw_separator),
             "body": clean,
@@ -151,10 +190,17 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
     active = [topic for topic in topics if not topic["superseded"]]
     if not active:
         raise ProjectionError("no active topic carries publish: public")
+    if desk:
+        active = merge_duplicate_conclusions(active)
     return [{**topic, "order": index} for index, topic in enumerate(active, start=1)]
 
 
-def render(topics: list[dict], header: str = HEADER) -> str:
+def projection_header(topics: list[dict]) -> str:
+    return DESK_HEADER if topics and topics[0].get("desk") else HEADER
+
+
+def render(topics: list[dict], header: str | None = None) -> str:
+    header = header if header is not None else projection_header(topics)
     blocks = [header.rstrip("\n")]
     for topic in topics:
         if topic["separator"]:
@@ -163,8 +209,8 @@ def render(topics: list[dict], header: str = HEADER) -> str:
     return "\n\n".join(blocks) + "\n"
 
 
-def build_manifest(text: str, topics: list[dict], header: str = HEADER) -> dict:
-    header_text = header.rstrip("\n")
+def build_manifest(text: str, topics: list[dict], header: str | None = None) -> dict:
+    header_text = (header if header is not None else projection_header(topics)).rstrip("\n")
     return {
         "version": MANIFEST_VERSION,
         "generated_by": "ops/host/shared-memory/scripts/publish.py",

@@ -29,7 +29,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import recall  # noqa: E402
-from memory import index_refs, split_frontmatter  # noqa: E402
+from memory import index_refs, split_frontmatter, current_body, lifecycle, topic_files  # noqa: E402
 from replay import now_from  # noqa: E402
 
 STALE_DAYS = int(os.environ.get("SHARED_MEMORY_STALE_DAYS", "90"))
@@ -70,7 +70,7 @@ def topic_hash(text: str) -> str:
 
 def load_topics(store: Path) -> dict[str, dict]:
     topics: dict[str, dict] = {}
-    for path in sorted(store.glob("*.md")):
+    for path in topic_files(store):
         if path.name == "MEMORY.md":
             continue
         text = path.read_text(encoding="utf-8")
@@ -85,6 +85,9 @@ def load_topics(store: Path) -> dict[str, dict]:
                                  "meta": {}, "fields": {}, "body": text}
             continue
         fields, meta, body = parsed
+        if lifecycle(fields, meta) != "active":
+            continue
+        body = current_body(body)
         topics[path.stem] = {"slug": path.stem, "path": path, "text": text, "error": None,
                              "meta": meta, "fields": fields, "body": body}
     return topics

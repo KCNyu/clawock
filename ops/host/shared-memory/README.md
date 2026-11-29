@@ -129,6 +129,13 @@ instruction loading and filesystem skills without moving their roots.
 
 ## Vector staging view (`memctl index-view`)
 
+In structured stores, each active topic produces one document named by its
+canonical slug. Files with historical or superseded lifecycle and the merged
+history tail of active files stay outside the semantic view. The view manifest
+records `topic_id`, `type`, `scope`, `updated` and the staged file digest.
+An unchanged view keeps its files and an incremental refresh preserves the
+mtime of unchanged documents.
+
 OpenClaw's `memory_search` indexes only its own workspace plus configured `extraPaths`. This
 version of OpenClaw skips symlinks at the extraPath root and inside its walker, so the view must be
 a **real copy**, not a link farm:

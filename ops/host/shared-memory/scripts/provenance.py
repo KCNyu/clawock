@@ -27,7 +27,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from memory import split_frontmatter  # noqa: E402  (the topic format owner)
+from memory import current_body, lifecycle, split_frontmatter, topic_files  # noqa: E402  (the topic format owner)
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 MIN_LINE_CHARS = 24
@@ -96,7 +96,7 @@ def _topic_rows(store: Path) -> list[tuple[str, bool, str]]:
     if not store.is_dir():
         raise ProvenanceError(f"shared memory directory not found: {store}")
     rows: list[tuple[str, bool, str]] = []
-    paths = sorted(store.glob("*.md")) + sorted((store / "archive").glob("*.md"))
+    paths = topic_files(store, legacy_archive=True)
     for path in paths:
         if path.name == "MEMORY.md":
             continue
@@ -109,7 +109,12 @@ def _topic_rows(store: Path) -> list[tuple[str, bool, str]]:
             rows.append((path.stem, False, text))
             continue
         fields, meta, body = parsed
-        rows.append((path.stem, _published(fields, meta), body))
+        public = _published(fields, meta)
+        if public and current_body(body) != body.rstrip():
+            main = current_body(body)
+            rows.append((path.stem, False, body[len(main):]))
+            body = main
+        rows.append((path.stem, public and lifecycle(fields, meta) == "active", body))
     return rows
 
 

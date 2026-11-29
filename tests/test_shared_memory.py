@@ -976,3 +976,27 @@ def test_doctor_does_not_warn_about_an_explicit_public_projection(kit):
     assert doctor(kit)['context.openclaw.no_shared_text']['status'] == 'OK'
     kit.ok('update', 'feedback-alpha', '--publish', 'private')
     assert doctor(kit)['context.openclaw.no_shared_text']['status'] == 'WARN'
+
+
+def test_structured_topic_writes_keep_aliases_and_route_by_type(tmp_path, monkeypatch):
+    memory = load_memory_py()
+    root = tmp_path / "store"
+    folder = root / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    path = folder / "feedback-example.md"
+    path.write_text(TOPIC.format(slug=path.stem, desc="Example", body="Current body")
+                    .replace("  agent: test-agent\n", '  agent: test-agent\naliases: ["old-name"]\n'))
+    monkeypatch.setattr(memory, "DEFAULT_ROOT", root)
+    monkeypatch.setenv("SHARED_MEMORY_STATE", str(tmp_path / "state"))
+    (root / "MEMORY.md").write_text(memory.generate_index(root))
+    assert memory.topic_path(root, "old-name") == path
+    parser = memory.build_parser()
+    update = parser.parse_args(["update", "old-name", "--summary", "Updated"])
+    assert memory.cmd_update(update) == 0
+    assert memory.topic_path(root, "old-name") == path
+    assert memory.cmd_archive(parser.parse_args(["archive", path.stem, "--reason", "Recorded"])) == 0
+    fields, meta, body = memory.split_frontmatter(path.read_text())
+    assert fields["status"] == "historical" and fields["reason"] == "Recorded"
+    assert meta["status"] == "verified" and body.strip() == "Current body"
+    assert memory.cmd_doctor(parser.parse_args(["doctor"])) == 0
+    assert not (root / "archive").exists()

@@ -16,7 +16,7 @@ No network, no model, no repository write beyond DREAMS.md.
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, datetime
 import fcntl
 import hashlib
 import json
@@ -248,6 +248,54 @@ def _render_store_diary(text: str) -> str:
     return text[:parsed["region_start"]] + region + text[parsed["region_end"]:]
 
 
+def _desk_diary(review: dict, baseline: str, approved: list[dict]) -> str:
+    entries = parse(baseline)["entries"]
+    rows = review["entries"]
+    if (review["version"] != 1 or review["baseline_sha256"] != hashlib.sha256(baseline.encode()).hexdigest()
+            or len(rows) != len(entries)):
+        raise ValueError("legacy narrative review does not match its baseline")
+    result = {}
+    for expected, (row, entry) in enumerate(zip(rows, entries), 1):
+        sha = hashlib.sha256(entry["text"].encode()).hexdigest()
+        if row["ordinal"] != expected or row["sha256"] != sha or row["date"] != entry["date"]:
+            raise ValueError(f"legacy diary receipt mismatch at entry {expected}")
+        source = {"kind": "narrative", "ref": f"legacy:{expected}", "sha256": sha}
+        if row["decision"] == "merge":
+            item = result[row["into"]]
+            item["paragraphs"].append(row["narrative"])
+            item["sources"].append(source)
+        elif row["decision"] in {"keep", "historical"}:
+            result[expected] = {"date": row["date"], "paragraphs": [row["narrative"]], "sources": [source]}
+        else:
+            raise ValueError(f"invalid legacy review decision at entry {expected}")
+    by_body = {}
+    for entry in approved:
+        candidate = parse(f"{DIARY_START}\n{entry['text']}\n{DIARY_END}")["entries"]
+        if len(candidate) != 1:
+            raise ValueError("reviewed narrative must contain one dated entry")
+        candidate = candidate[0]
+        key = digest(candidate["body"])
+        when = datetime.strptime(candidate["date"].split(" GMT", 1)[0], "%B %d, %Y at %I:%M %p")
+        item = by_body.setdefault(key, {"sources": [], "when": datetime.min})
+        if when >= item["when"]:
+            item.update(when=when, date=candidate["date"], paragraphs=[candidate["body"]])
+        item["sources"].append({"kind": "narrative", "ref": candidate["sha256"],
+                                "sha256": entry["content_sha256"]})
+    blocks = ["## Dream Diary", DIARY_START]
+    for item in [*result.values(), *sorted(by_body.values(), key=lambda row: row["when"])]:
+        body = "\n\n".join(item["paragraphs"])
+        body = re.sub(r"^(?:#{1,2}|#{4,6}) +", "### ", body, flags=re.M)
+        sources = "\n".join("<!-- memory-source " + json.dumps(source, ensure_ascii=False) + " -->"
+                            for source in item["sources"])
+        blocks.append(f"### *{item['date']}*\n\n{body}\n\n{sources}")
+    blocks.append(DIARY_END)
+    if summary := review.get("sweep_narrative"):
+        source = {"kind": "narrative-sweep", "ref": "legacy:deep-sleep", "sha256": review["baseline_sha256"]}
+        blocks.append("## Sweep review\n\n" + summary + "\n\n<!-- memory-source "
+                      + json.dumps(source, ensure_ascii=False) + " -->")
+    return "\n\n".join(blocks) + "\n"
+
+
 def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
     root = store / ".narrative"
     baseline_path = root / "legacy"
@@ -268,7 +316,12 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
     text = baseline_path.read_text(encoding="utf-8")
     if DIARY_END not in text or parse(text) is None:
         raise ValueError("invalid store narrative baseline")
+    review = load_json(root / "legacy-review.json", None)
+    baseline = text
+    approved = []
     for path in sorted(root.glob("*.json")):
+        if path.name == "legacy-review.json":
+            continue
         entry = load_json(path, None)
         if (not isinstance(entry, dict) or entry.get("status") != "approved"
                 or not entry.get("content_sha256") or not entry.get("reviewer")
@@ -276,8 +329,9 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
             raise ValueError(f"invalid reviewed narrative {path.name}")
         if path.stem != digest(entry["text"]):
             raise ValueError(f"narrative does not match store key {path.name}")
+        approved.append(entry)
         text = text.replace(DIARY_END, f'\n---\n\n{entry["text"]}\n\n{DIARY_END}', 1)
-    text = _render_store_diary(text)
+    text = _desk_diary(review, baseline, approved) if review is not None else _render_store_diary(text)
     if check:
         if dreams_path.read_text(encoding="utf-8") != text:
             raise ValueError("DREAMS.md does not match its store projection")
