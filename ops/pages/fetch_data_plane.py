@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
-from publish_data_branch import DASHBOARD_INPUTS, DATA_BRANCH, DATA_PLANE_FILES  # noqa: E402
+from publish_data_branch import DATA_BRANCH, DATA_PLANE_FILES, DASHBOARD_INPUTS  # noqa: E402
 from clawock.publish.sidecars import GHA_DATA_FILES, published_sidecar
 from clawock.publish.store import write_generation  # noqa: E402
 
