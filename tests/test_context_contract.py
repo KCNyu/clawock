@@ -220,14 +220,9 @@ CONTEXT_RETIRED = ("scripts",)
 
 
 def _context_docs():
-    manifest = load_manifest()
-    names = dict.fromkeys(
-        name
-        for profile in manifest["profiles"].values()
-        for name in profile.get("bootstrap", [])
-        if name not in manifest["local_projections"]
-    )
-    return [(name, (ROOT / name).read_text(encoding="utf-8")) for name in names]
+    fixture = ROOT / "tests/fixtures/openclaw-context"
+    return [(path.name, path.read_text(encoding="utf-8"))
+            for path in sorted(fixture.glob("*.md"))]
 
 
 def _repo_paths(body):

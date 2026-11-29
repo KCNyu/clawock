@@ -1116,6 +1116,7 @@ MEMO_NEUTRAL_IMPORTS = (
     'clawock.decision.ledger',
     'clawock.instruments',
     'clawock.workspace',
+    'clawock.paths',
     'clawock.evidence.run_card',
     'clawock.safe_io',
 )

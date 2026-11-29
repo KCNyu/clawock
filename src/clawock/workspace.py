@@ -43,10 +43,13 @@ def _configured_workspace(checkout: Path) -> Path | None:
     config = checkout / ".git/config"
     if not config.is_file() or (checkout / ".git").is_symlink():
         return None
-    result = subprocess.run(
-        ["git", "config", "--file", str(config), "--get", "clawock.runtimeWorkspace"],
-        capture_output=True, text=True, check=False,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "config", "--file", str(config), "--get", "clawock.runtimeWorkspace"],
+            capture_output=True, text=True, check=False,
+        )
+    except FileNotFoundError:
+        return None
     if result.returncode == 1:
         return None
     result.check_returncode()

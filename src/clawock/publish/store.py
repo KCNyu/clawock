@@ -62,7 +62,7 @@ def write_generation(writes: Mapping[str, str]) -> list[str]:
     than closing it, and the payloads carry generation IDs so a reader can still
     tell.
 
-    Returns the paths written, in the order given.
+    Returns the input paths, in the order given.
     """
     targets = {Path(raw).resolve(): text for raw, text in writes.items()}
     if len(targets) != len(writes):

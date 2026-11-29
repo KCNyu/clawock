@@ -86,7 +86,6 @@ def measurements(workspace, portfolio, *, at=None):
     Reuses the existing signal calculator without writing its production output.
     Missing/stale/conflicted archives remain explicit unavailable inputs.
     """
-    from pathlib import Path
     from clawock.sessions import latest_completed_session
     from clawock.market_data.integrity import check_bar, flag_implausible_moves
     from clawock.market_data.bars import leverage_context
