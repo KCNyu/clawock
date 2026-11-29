@@ -170,3 +170,9 @@ def test_plan_invalidation_prose_resolves_before_reaching_decision_trace():
     assert row['thesis_invalidation'] == 'ADR 收回 130.87 就重新评估。'
     assert row['size'] == plan['decisions'][0]['size']
     assert not renderer.issues
+
+
+def test_a_comma_cannot_detach_an_amount_from_the_liquidity_subject():
+    renderer = prose_claims.ClaimRenderer({'market': 'hk'})
+    renderer.render('南向净买入，45 亿港元。', '判断')
+    assert any('外部市场读数' in issue for issue in renderer.issues)

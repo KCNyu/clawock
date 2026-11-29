@@ -118,7 +118,8 @@ def test_missing_or_malformed_gate_config_is_an_error(tmp_path, monkeypatch, raw
 def test_dashboard_rejects_invalid_cost_even_when_payload_matches(tmp_path, monkeypatch, cost):
     from clawock.publish.artifacts import _assert_dashboard_money_reconciles
 
-    book = {'currency': 'USD', 'total_pnl': 0, 'holdings': [
+    book = {'currency': 'USD', 'total_pnl': 0, 'total_current_value': 0,
+            'total_cost': 0, 'today_total_change': 0, 'holdings': [
         {'ticker': 'TEST', 'shares': 2, 'cost_basis': cost}]}
     rep = report(tmp_path, monkeypatch, json.loads(CONFIG.read_text()),
                  {'us_stocks': book, 'hk_stocks': {'currency': 'HKD', 'holdings': []}})

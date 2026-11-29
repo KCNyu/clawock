@@ -949,7 +949,7 @@ def _assert_dashboard_money_reconciles(
             block = data.get(field)
             assert isinstance(block, dict), f'{field} missing or not an object'
             for key, expected in project(portfolio, fx_rate).items():
-                if key != 'combined' and not key.startswith('combined_'):
+                if key == 'formula':
                     continue
                 label = f'{field}.{key}'
                 assert key in block, f'{label} missing'

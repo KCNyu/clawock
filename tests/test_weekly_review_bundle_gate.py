@@ -259,3 +259,14 @@ def test_the_review_reads_and_writes_the_workspace_not_the_cwd(tmp_path, monkeyp
     monkeypatch.setenv("CLAWOCK_WORKSPACE", str(elsewhere))
     empty = weekly.aggregate_week(today=date(2026, 10, 2))
     assert "window: no plan and no snapshot found in this workspace" in empty["input_warnings"]
+
+
+def test_duplicate_numeric_references_across_review_lines_are_reported(capsys):
+    headings = weekly.WEEKLY_SECTION_HEADINGS
+    ref = '[[/ctx/plan_days]]'
+    weekly._render_review('\n'.join([
+        headings[0], f'这个窗口有 {ref} 个计划日。', f'复查同样覆盖 {ref} 天。',
+        headings[1], '决策有明确触发。', headings[2], '风险覆盖完整。',
+        headings[3], '下周继续核对执行。',
+    ]), {'plan_days': 5})
+    assert '重复引用同一数值字段' in capsys.readouterr().err

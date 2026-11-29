@@ -131,6 +131,16 @@ def _record_watchdog_outcome(event):
     """Project watchdog delivery evidence into the independent outcome ledger."""
     if event.get('dry_run'):
         return
+    action = event.get('action')
+    if action == 'ok':
+        status = 'not_required'
+    elif action in {'mirror-telegram', 'deterministic-fallback'}:
+        status = 'success' if event.get('sent_ok') else 'failed'
+    elif action == 'alert-brief-missing':
+        # An alert reports the missing product; it is not a product recovery.
+        status = 'failed'
+    else:
+        return
     tag = event.get('tag')
     if not isinstance(tag, str) or tag.startswith('intraday-'):
         # Intraday has an exact slot-aware cron_heartbeat bridge.
@@ -145,16 +155,6 @@ def _record_watchdog_outcome(event):
         from clawock.automation import workflow_outcomes
         job = workflow_outcomes.job_for(market, phase)
     from clawock.automation import workflow_outcomes
-    action = event.get('action')
-    if action == 'ok':
-        status = 'not_required'
-    elif action in {'mirror-telegram', 'deterministic-fallback'}:
-        status = 'success' if event.get('sent_ok') else 'failed'
-    elif action == 'alert-brief-missing':
-        # An alert reports the missing product; it is not a product recovery.
-        status = 'failed'
-    else:
-        return
     workflow_outcomes.record_stage(
         job,
         'watchdog_delivery',

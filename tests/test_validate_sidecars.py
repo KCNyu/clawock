@@ -314,6 +314,12 @@ def test_real_committed_dashboard_passes(freshly_built_dashboard):
      r'holdings\.us ticker coverage mismatch'),
     (lambda payload: payload['concentration']['us'].update(hhi=0.9999),
      r'concentration\.us\.hhi=.*does not reconcile'),
+    (lambda payload: payload['realized_vs_unrealized']['us'].update(realized=99999),
+     r'realized_vs_unrealized\.us\.realized'),
+    (lambda payload: payload['net_principal_return']['hk'].update(return_pct=99999),
+     r'net_principal_return\.hk\.return_pct'),
+    (lambda payload: payload['capital_deployed']['hk'].update(native=99999),
+     r'capital_deployed\.hk\.native'),
     (lambda payload: payload['realized_vs_unrealized']['combined_usd'].update(realized=99999),
      r'realized_vs_unrealized\.combined_usd\.realized'),
     (lambda payload: payload['realized_vs_unrealized']['combined_usd'].update(unrealized=99999),
@@ -464,7 +470,10 @@ def _unquoted_book(tmp_path, freshly_built_dashboard):
     """Today's book with one active US row as it is before its first quote,
     and the payload the publisher builds from it."""
     from clawock.portfolio import aggregates
-    from clawock.publish.dashboard import compute_hhi, leg_totals, resolve_legs, trim_holding, extract_anomalies
+    from clawock.publish.dashboard import (
+        compute_capital_deployed, compute_hhi, compute_net_principal_return,
+        compute_realized_vs_unrealized, extract_anomalies, leg_totals, resolve_legs, trim_holding,
+    )
 
     portfolio = json.loads((ROOT / 'portfolio.json').read_text())
     us = portfolio['portfolios']['us_stocks']
@@ -478,6 +487,10 @@ def _unquoted_book(tmp_path, freshly_built_dashboard):
     payload = json.loads(freshly_built_dashboard.read_text())
     leg = next(leg for leg in resolve_legs(portfolio) if leg.bucket == 'us_stocks')
     payload['totals']['us'] = leg_totals(leg, us)
+    fx = payload['fx']['usdhkd']
+    payload['capital_deployed'] = compute_capital_deployed(portfolio, fx)
+    payload['net_principal_return'] = compute_net_principal_return(portfolio, fx)
+    payload['realized_vs_unrealized'] = compute_realized_vs_unrealized(portfolio, fx)
     payload['holdings']['us'] = [
         trim_holding(h, 'USD') for h in us['holdings'] if (h.get('shares') or 0) > 0]
     payload['concentration']['us'] = compute_hhi(payload['holdings']['us'])

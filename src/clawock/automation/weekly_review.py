@@ -538,7 +538,7 @@ def _render_review(draft, evidence):
     renderer = prose_claims.ClaimRenderer(evidence)
     rendered = '\n'.join(
         line if line.strip() in WEEKLY_SECTION_HEADINGS else
-        renderer.render(line, '周复盘', dense_measurements=False)
+        renderer.render(line, '周复盘', scope='weekly-review', dense_measurements=False)
         for line in (draft or '').splitlines())
     if renderer.issues:
         raise LLMOutputError('；'.join(renderer.issues[:5]))

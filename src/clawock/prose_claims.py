@@ -271,7 +271,9 @@ def _has_unbound_market_reading(text, measurements, holdings):
         # and a holding name inside a JSON Pointer is not a prose subject.
         raw = TOKEN.sub(lambda match: ' ' * len(match[0]), clause)
         topics = list(_MARKET_TOPIC.finditer(raw))
-        inherits_flow = pending_flow and _FLOW_READING.search(raw)
+        inherits_flow = pending_flow and (
+            _FLOW_READING.search(raw) or _MARKET_NUMBER.match(raw.lstrip())
+        )
         pending_flow = continues and (pending_flow or any(
             topic[0] in {'南向', '北水', '港股通', '沪港通', '滬港通', '深港通'} for topic in topics))
         if not topics and not inherits_flow:

@@ -180,6 +180,17 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
                     'region': market,
                 }
 
+    comparison = _peer_comparison_set(pmap, h_by_ticker)
+    auto_by_anchor = _discover_peers(comparison, log)
+    legacy = {ticker: pmap[ticker] for ticker in comparison
+              if preserve_divergence and ticker in pmap}
+    fetched = _fetch_peer_quotes(comparison, auto_by_anchor, legacy, log)
+    if fetched is None:
+        return {}
+    return _peer_scan_rows(comparison, h_by_ticker, auto_by_anchor, legacy, fetched, log)
+
+
+def _peer_comparison_set(pmap, h_by_ticker):
     # Resolve the comparison set before asking either provider. The two legs
     # around one underlying share discovery and one batched quote request.
     index_members = {info['underlying_index']: info['listed_peers']
@@ -206,6 +217,10 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
                                 'rel': '基础标的'}, **curated}
         comparison[ticker] = (anchor, region, info, list(curated.values()))
 
+    return comparison
+
+
+def _discover_peers(comparison, log):
     auto_by_anchor = {}
     for anchor, region, _, curated in comparison.values():
         if anchor in auto_by_anchor:
@@ -220,15 +235,18 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
             log(f'   ⚠️  auto peers {anchor} failed: {e}')
             auto_by_anchor[anchor] = []
 
-    legacy = {ticker: pmap[ticker].get('listed_peers', []) for ticker in comparison
-              if preserve_divergence and ticker in pmap}
-    requests = [*(row[3] for row in comparison.values()), *legacy.values(), *auto_by_anchor.values()]
+    return auto_by_anchor
+
+
+def _fetch_peer_quotes(comparison, auto_by_anchor, legacy, log):
+    legacy_peers = [row.get('listed_peers', []) for row in legacy.values()]
+    requests = [*(row[3] for row in comparison.values()), *legacy_peers, *auto_by_anchor.values()]
     peer_request = [{'ticker': ticker, 'region': region} for ticker, region in dict.fromkeys(
         (p['ticker'], p['region'])
         for rows in requests
         for p in rows)]
     if not peer_request:
-        return {}
+        return None
 
     # Call the installed package command via subprocess.
     try:
@@ -236,18 +254,45 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
         if r.returncode != 0:
             # Old versions of the script printed their error to stdout, not stderr.
             log(f'   ⚠️  clawock fetch-peers failed (rc={r.returncode}): {(r.stderr or r.stdout)[-300:]}')
-            return {}
+            return None
         fetched = json.loads(r.stdout)['peers']
         if not isinstance(fetched, dict):
             log(f'   ⚠️  clawock fetch-peers returned a malformed peers block: {type(fetched).__name__}')
-            return {}
+            return None
         missing = [p['ticker'] for p in peer_request if 'price' not in fetched.get(p['ticker'], {})]
         log(f'   peers priced {len(peer_request) - len(missing)}/{len(peer_request)}'
               + (f'; missing {",".join(missing)}' if missing else ''))
     except Exception as e:
         log(f'   ⚠️  peer fetch error: {e}')
-        return {}
+        return None
 
+    return fetched
+
+
+def _auto_projection(peers, fetched, log, region, session):
+    auto_results = []
+    for p in peers:
+        pdata = fetched.get(p['ticker'], {})
+        if pdata.get('stale_quote'):
+            log(f'   ⚠️  auto peer {p["ticker"]} quote is stale '
+                f'({pdata["stale_quote"]}), dropped')
+            continue
+        if not _comparable_quote(pdata, p['region'], region, session):
+            continue
+        auto_results.append({
+            'ticker': p['ticker'],
+            'name': pdata.get('name') or p.get('name') or p['ticker'],
+            'label': '同行业·自动',
+            'source': p.get('source'),
+            'pct_1d': pdata.get('pct_1d'),
+            **({'quote_source': pdata['source']} if pdata.get('source') else {}),
+            'pct_5d': pdata.get('pct_5d'),
+        })
+    auto_results.sort(key=_order_by_move, reverse=True)
+    return auto_results
+
+
+def _peer_scan_rows(comparison, h_by_ticker, auto_by_anchor, legacy, fetched, log):
     # Build per-holding peer scan
     scan = {}
     for ticker, (anchor, region, info, curated) in comparison.items():
@@ -278,25 +323,7 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
             (row['pct_1d'] for row in peer_results if row['ticker'] == anchor), None)
         divergence = _divergence(anchor_pct, (row for row in peer_results if row['ticker'] != anchor))
 
-        auto_results = []
-        for p in auto_by_anchor[anchor]:
-            pdata = fetched.get(p['ticker'], {})
-            if pdata.get('stale_quote'):
-                log(f'   ⚠️  auto peer {p["ticker"]} quote is stale '
-                    f'({pdata["stale_quote"]}), dropped')
-                continue
-            if not _comparable_quote(pdata, p['region'], region, session):
-                continue
-            auto_results.append({
-                'ticker': p['ticker'],
-                'name': pdata.get('name') or p.get('name') or p['ticker'],
-                'label': '同行业·自动',
-                'source': p.get('source'),
-                'pct_1d': pdata.get('pct_1d'),
-                **({'quote_source': pdata['source']} if pdata.get('source') else {}),
-                'pct_5d': pdata.get('pct_5d'),
-            })
-        auto_results.sort(key=_order_by_move, reverse=True)
+        auto_results = _auto_projection(auto_by_anchor[anchor], fetched, log, region, session)
 
         scan[ticker] = {
             **({'anchor_ticker': anchor, 'anchor_pct_1d': anchor_pct,
@@ -315,10 +342,13 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
             'key_news_keywords': info.get('key_news_keywords', []),
         }
         if ticker in legacy:
-            listed = sorted(_listed_peers(legacy[ticker], fetched, log), key=_order_by_move, reverse=True)
+            original = legacy[ticker]
+            peers = original.get('listed_peers', [])
+            listed = sorted(_listed_peers(peers, fetched, log), key=_order_by_move, reverse=True)
             row = scan[ticker]
             if listed != row['listed_peers'] or anchor != ticker:
-                row['panorama'] = {'listed_peers': row['listed_peers']}
+                row['panorama'] = {'listed_peers': row['listed_peers'], 'theme': row['theme']}
                 row['listed_peers'] = listed
+                row['theme'] = original.get('theme') or row['theme']
             row['divergence_signal'] = _divergence(self_pct, listed)
     return scan

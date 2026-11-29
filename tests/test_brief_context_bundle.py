@@ -331,6 +331,9 @@ def test_bundle_read_and_postflight_reject_cross_generation(tmp_path):
         "decisions": [{"source_generation_id": stamped["generation_id"]}],
     }
     assert brief_postflight.validate_generation_references(good, stamped) == []
+    unbound = {key: value for key, value in stamped.items() if key != 'generation_id'}
+    assert brief_postflight.categorize(
+        brief_postflight.validate_generation_references(good, unbound)) == 'fail'
 
     bad = {
         "context_generation_id": stamped["generation_id"],

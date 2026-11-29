@@ -75,13 +75,15 @@ def test_fallback_requires_both_publication_receipts(tmp_path):
         (0, {**result, 'date': '2026-11-27'}, approved, False),
     ]
     for code, emitted, status, ok in cases:
-        if status is None:
-            gate.unlink(missing_ok=True)
-        else:
-            gate.write_text(json.dumps(status))
+        publish_gate = (
+            'printf "%s\\n" ' + shlex.quote(json.dumps(status)) + ' > ' + shlex.quote(str(gate))
+            if status is not None else ':'
+        )
         command = (
-            'clawock() { printf "%s\\n" ' + shlex.quote(json.dumps(emitted))
-            + f'; return {code}; }}\n'
+            'clawock() { test "$3" = "--result-json" || return 2; '
+            'printf "%s\\n" "decisions ledger updated"; printf "%s\\n" '
+            + shlex.quote(json.dumps(emitted))
+            + f' > "$4"; {publish_gate}; return {code}; }}\n'
             + body
         )
         completed = subprocess.run(

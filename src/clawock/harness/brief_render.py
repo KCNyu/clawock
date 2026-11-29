@@ -933,7 +933,12 @@ def peer_section(context, judgment):
     judgments = _judgments(judgment)
     rows = []
     for ticker, row in sorted((context.get("peer_scan") or {}).items()):
-        peers = row.get("listed_peers") or []
+        comparison = row.get("panorama") or row
+        anchor = row.get("anchor_ticker") or ticker
+        peers = [
+            peer for peer in comparison.get("listed_peers") or []
+            if peer.get("ticker") != anchor and not instrument_registry.is_leveraged(peer.get("ticker"))
+        ]
         best = max(peers, key=lambda p: p.get("pct_1d") if p.get("pct_1d") is not None else -1e9,
                    default=None)
         gap = None

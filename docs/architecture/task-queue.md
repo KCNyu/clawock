@@ -121,9 +121,9 @@ old task's barrier.
 
 ### priority
 
-Only a live task of the current runner (`RUNNER_API=2` in its `result.env`) that is
+Only a live task with `RUNNER_API >= 2` in its `result.env` that is
 waiting for its agent lock, or asleep on a quota/retry wait (the value then applies when
-it re-queues). Refused (`3`): ended tasks, tasks without `RUNNER_API=2` (their runner would
+it re-queues). Refused (`3`): ended tasks, tasks below `RUNNER_API=2` (their runner would
 ignore the value), patrol rounds, and a task already running. `top` sets one above every other
 reorderable waiter; `up`/`down` swap with the neighbour and renumber the reorderable
 waiters so exactly that swap happens (every task whose value changed gets its own
@@ -431,9 +431,9 @@ The runner looks one poll after it (re-)enters the queue, so tasks that enter to
 fails, a manual task takes the lock when it is free (the old behaviour) and a patrol round
 still never takes it while a manual task of its agent is registered.
 
-### Tasks without RUNNER_API 2
+### Tasks below RUNNER_API 2
 
-Only a task whose `result.env` says `RUNNER_API=2` registers in `.queue/`, writes
+Only a task with `RUNNER_API >= 2` in `result.env` registers in `.queue/`, writes
 `QUEUED_AT` and honours `override.env`. A live task without it (a runner from before
 2026-09-26, or one started by hand) is never shown as an empty queue (kcn 2026-09-26):
 `list` names it under its agent's `unqueued` with the reason, `head --json` adds it to its
@@ -664,7 +664,7 @@ retries, stalls and appends, writes `result.env`, and sends the notification. It
 
 ```
 ops/host/agent-dispatch/
-  run-agent.sh  dispatch.sh            the runner and the host CLI (RUNNER_API=5)
+  run-agent.sh  dispatch.sh            the runner and the host CLI (RUNNER_API=7)
   read-result.py quota.mjs             `dispatch.sh result`, the quota / dsh balance line in notices
   resource-pressure.sh                 memory-pressure reading shared with clawock-patrol
   probe-free-models.sh                 finds dead models in the opencode free pool

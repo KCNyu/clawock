@@ -240,7 +240,7 @@ def _report(args) -> int:
 # parser.
 PHASE_FLAGS = {
     ("brief", "preflight"): (),
-    ("brief", "postflight"): ("--dry-run",),
+    ("brief", "postflight"): ("--dry-run", "--result-json"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
     ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file"),
@@ -268,6 +268,7 @@ def _harness(args, workflow=None) -> int:
         ("--phase", getattr(args, "market_phase", None)),
         ("--context-id", getattr(args, "context_id", None)),
         ("--text-file", getattr(args, "text_file", None)),
+        ("--result-json", getattr(args, "result_json", None)),
         ("--date", getattr(args, "date", None)),
         ("--page-url", getattr(args, "page_url", None)),
         ("--cron-job", getattr(args, "cron_job", None)),
@@ -697,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
             ("--market", {"choices": ("hk", "us")}),
             ("--context-id", {}),
             ("--text-file", {"type": Path}),
+            ("--result-json", {"type": Path}),
             ("--date", {"help": "artifact date, default today in HKT"}),
             ("--page-url", {"help": "URL printed at the foot of the card"}),
             ("--dry-run", {"action": "store_true"}),
