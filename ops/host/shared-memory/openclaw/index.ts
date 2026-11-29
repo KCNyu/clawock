@@ -157,7 +157,7 @@ export function createSharedMemoryRecallMiddleware(_options: RecallIsolationOpti
   };
 }
 
-type Topic = { rel: string; name: string; description: string; tags: string; kind?: string; scope?: string; updated?: string; body: string; bodyLine: number; archived: boolean };
+type Topic = { rel: string; name: string; description: string; tags: string; kind?: string; scope?: string; updated?: string; status?: string; body: string; bodyLine: number; archived: boolean };
 
 function expandHome(path: string): string {
   return path === "~" ? homedir() : path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
@@ -171,7 +171,7 @@ function parse(rel: string, text: string): Topic {
   const field = (key: string) => new RegExp(`^\\s*${key}:\\s*(.+)$`, "m").exec(head)?.[1]?.trim().replace(/^["']|["']$/g, "");
   return {
     rel, archived, name: field("name") || fallback, description: field("description") ?? "",
-    tags: field("tags") ?? "", kind: field("type"), scope: field("scope"), updated: field("updated"),
+    tags: field("tags") ?? "", kind: field("type"), scope: field("scope"), updated: field("updated"), status: field("status"),
     body: match ? text.slice(match[0].length) : text,
     bodyLine: match ? match[0].split("\n").length - 1 : 0,
   };
@@ -314,10 +314,21 @@ export function createSharedMemoryCorpus(options: { root?: string; includeArchiv
     async search(params: { query: string; maxResults?: number; agentSessionKey?: string; corpus?: string }) {
       try {
         if ((params.corpus && params.corpus !== "all") || !sessionAllowed(params.agentSessionKey)) return [];
+        const statsPath = join(dirname(recallLogPath()), "recall-stats.json");
+        const stats = await readFile(statsPath, "utf8")
+          .then((text) => JSON.parse(text), () => null)
+          .catch(() => null);
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        const dormant = (topic: Topic): boolean => {
+          const updated = Date.parse(topic.updated ?? "");
+          const recalled = Date.parse(stats?.topics?.[topic.rel.replace(/\.md$/, "")]?.last_recalled ?? "");
+          const covered = Number(stats?.coverage?.days) >= 30;
+          return updated <= cutoff && (Number.isFinite(recalled) ? recalled <= cutoff : covered);
+        };
         const topics = [];
         for (const rel of await listing()) {
           const topic = await load(rel).catch(() => null);
-          if (topic) {
+          if (topic && topic.status !== "superseded") {
             // Tags are write-time metadata; search them next to the description, but keep
             // snippets on the description/body readers expect.
             const [name, desc, body] = [topic.name, `${topic.description} ${topic.tags}`, topic.body]
@@ -360,7 +371,7 @@ export function createSharedMemoryCorpus(options: { root?: string; includeArchiv
         const best = Math.max(0, ...matched.map((m) => m.coverage));
         const scored = [];
         for (const { t: { topic }, coverage, weight, pieces } of matched.filter((m) => m.coverage >= SEARCH_COVERAGE * best - 1e-9)) {
-          const score = coverage * coverage * (0.5 + 0.5 * Math.min(1, weight / 30)) * (topic.archived ? 0.6 : 1);
+          const score = coverage * coverage * (0.5 + 0.5 * Math.min(1, weight / 30)) * (topic.archived ? 0.6 : 1) * (dormant(topic) ? 0.75 : 1);
           const lines = topic.body.split("\n");
           const first = Math.max(0, lines.findIndex((l) => pieces.some((p) => l.toLowerCase().includes(p))));
           const snippet = [topic.description, ...lines.slice(Math.max(0, first - 1), first + 3)].filter(Boolean).join("\n").slice(0, MAX_SNIPPET);

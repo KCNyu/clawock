@@ -6,7 +6,7 @@ entry points. Changes should work with the contributor's own deployment.
 Use example profiles and test data for development. Keep instance settings and
 generated holdings or reports out of a code PR.
 
-## Open an issue for behavior changes
+## Describe behavior changes
 
 For changes beyond a typo, describe the observed behavior, the expected
 result, and a way to verify the fix. Report security issues through the
@@ -35,9 +35,15 @@ reproduction or replay, and validation. Required checks include `validate`,
 lint, and CodeQL. CI runs the full suite and a Dashboard build on applicable
 changes. Add a regression check when the existing tests miss your change.
 
-The maintainer reviews and merges the PR after the required checks pass.
-If the change affects a running instance, deployment follows that instance's
-operations workflow.
+Authors review their own diff and required checks. Request a cross-agent or
+external review when the maintainer asks for one. Do not post a review from a
+shared maintainer account. Squash-merge only once the required checks pass.
+Never push code directly to master or bypass branch protections. Use a
+`codex/<task>` or `claude/<task>` branch for an assigned agent change. Deploy
+merged changes to the live checkout through
+[`ops/host/refresh_live.sh`](docs/operations/release.md), which stays on master.
+Use the checked-in Git hooks and keep personal credentials and local state
+out of Git.
 
 By contributing, you agree to the repository's MIT license. See
 [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES/) for other terms.

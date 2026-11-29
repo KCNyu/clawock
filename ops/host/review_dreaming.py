@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "shared-memory" / "scripts"))
 from candidate_policy import reasons  # noqa: E402
+import candidate_pool  # noqa: E402
 from publish import MANIFEST_REL  # noqa: E402
 
 SECTION = re.compile(r'^## Promoted From Short-Term Memory \(\d{4}-\d{2}-\d{2}\)\s*$', re.M)
@@ -86,7 +87,7 @@ def validate_batch(text):
         raise ValueError(json.dumps({'contamination': violations, 'duplicate_sources': duplicates}))
 
 
-def review(memory, candidates='', approvals=None):
+def review(memory, candidates='', approvals=None, *, pooled=False):
     base, legacy = extract(clean_rejected_receipts(memory), strict=False)
     _, queued = extract(candidates, strict=False)
     entries = {}
@@ -98,12 +99,13 @@ def review(memory, candidates='', approvals=None):
     approvals = approvals or {}
     counts = Counter(e['source'] for e in entries.values())
     accepted_sources = set(re.findall(r'^- Source: (memory/[\w./-]+\.md):', base, re.M))
+    screen = candidate_pool.hard_reasons if pooled else reasons
     additions, report = [], []
     for entry in entries.values():
         key = entry['key']
         if entry['marker'] in base:
             continue
-        why = reasons(entry['text'])
+        why = screen(entry['text'])
         if entry.get('invalid'):
             why.append('unsafe_source')
         receipt = approvals.get(key)
@@ -116,7 +118,7 @@ def review(memory, candidates='', approvals=None):
             if (receipt.get('sha256') != entry['sha256'] or not receipt.get('reviewer')
                     or not receipt.get('rationale') or receipt.get('durable') is not True
                     or not isinstance(conclusion, str) or not conclusion.strip()
-                    or '\n' in conclusion or reasons(conclusion)
+                    or '\n' in conclusion or screen(conclusion)
                     or re.search(r'<!--|^#|`clawock[ -]', conclusion)):
                 raise ValueError(f'invalid review receipt: {key}')
             reviewed_on = date.fromisoformat(receipt['reviewed_on'])

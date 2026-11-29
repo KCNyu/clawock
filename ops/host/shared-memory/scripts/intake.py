@@ -38,6 +38,7 @@ import tempfile
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
+import candidate_pool  # noqa: E402
 import llm_json  # noqa: E402
 from candidate_policy import reasons, scrub  # noqa: E402
 from publish import MANIFEST_REL  # noqa: E402
@@ -405,7 +406,7 @@ def curator_prompt(item: dict, topics: list[dict]) -> str:
 {{"store": true|false, "kind": "preference|rule|definition|lessons|none", "summary": "一行摘要，<=80字", "conclusion": "一行自足结论，<=200字", "slug": "feedback-...", "scope": "engineering|investment|persona|memory", "salience": "high|normal|low", "publish": "public|private", "tags": ["facet"], "confidence": 0.0, "reason": "一句话", "existing_topic": null}}"""
 
 
-def validate_decision(decision, topics: list[dict]) -> dict:
+def validate_decision(decision, topics: list[dict], *, pooled: bool = False) -> dict:
     if not isinstance(decision, dict):
         raise IntakeError("decision is not an object")
     store = decision.get("store")
@@ -421,9 +422,10 @@ def validate_decision(decision, topics: list[dict]) -> dict:
     conclusion = str(decision.get("conclusion") or "").strip()
     if not one_line(summary) or not one_line(conclusion) or len(conclusion) > 240:
         raise IntakeError("summary/conclusion must be one short line")
+    screen = candidate_pool.hard_reasons if pooled else reasons
     for text in (summary, conclusion):
-        if reasons(text):
-            raise IntakeError(f"contamination: {','.join(reasons(text))}")
+        if findings := screen(text):
+            raise IntakeError(f"contamination: {','.join(findings)}")
         if "<!--" in text or text.startswith("#") or "`clawock" in text:
             raise IntakeError("conclusion contains markup/command text")
     scope = str(decision.get("scope") or "").lower()
@@ -459,6 +461,7 @@ def validate_decision(decision, topics: list[dict]) -> dict:
             "slug": slug, "scope": scope, "salience": salience, "publish": publish,
             "tags": [str(tag)[:32] for tag in (decision.get("tags") or []) if re.fullmatch(r"[a-z0-9-]{1,32}", str(tag))][:6],
             "confidence": confidence, "reason": str(decision.get("reason") or "")[:300],
+            "bindings": decision.get("bindings") or [],
             "existing_topic": None}
 
 
@@ -483,13 +486,14 @@ def next_order(store: Path) -> int | None:
         sys.path.insert(0, str(SCRIPTS))
     try:
         import publish as projection
-        topics = projection.load_public_topics(store)
+        topics = projection.load_public_topics(store, include_superseded=True)
     except Exception:
         return None
     return max(topic["order"] for topic in topics) + 1
 
 
-def write_topic(store: Path, repo: Path, decision: dict) -> dict:
+def write_topic(store: Path, repo: Path, decision: dict, *, pooled: bool = False,
+                source_sha: str = "", review_sha: str = "", reviewer: str = "", grade: str = "C") -> dict:
     # Serialize with promote_dreaming.py: order allocation, the store write and the
     # projection must be one transaction, or two public writers can claim one order.
     lock_path = store / ".dreaming-promotion.lock"
@@ -501,7 +505,17 @@ def write_topic(store: Path, repo: Path, decision: dict) -> dict:
         lock_handle.close()
         raise IntakeError("promotion lock is held; the item stays queued for the next run") from exc
     try:
-        return _write_topic_locked(store, repo, decision)
+        if not pooled:
+            return _write_topic_locked(store, repo, decision)
+        with candidate_pool.open_candidate(store, decision["conclusion"]) as row:
+            candidate_pool.record_source(row, source="distillation", grade=grade, source_sha256=source_sha,
+                                         review_sha256=review_sha, reviewer=reviewer, requested=decision["publish"])
+            prior = row.get("result") or {}
+            if prior.get("outlet") in {"public", "private"}:
+                return {"duplicate": True, "slug": prior.get("topic")}
+            written = _write_topic_locked(store, repo, decision)
+            row["result"] = {"outlet": written["publish"], "topic": written["slug"]}
+            return written
     finally:
         lock_handle.close()
 
@@ -523,7 +537,8 @@ def _write_topic_locked(store: Path, repo: Path, decision: dict) -> dict:
         stream.write(body)
         body_file = stream.name
     try:
-        status = "verified" if decision["kind"] in ("preference", "rule") else "hypothesis"
+        verified = decision["kind"] in ("preference", "rule") and decision.get("evidence_grade") != "C"
+        status = "verified" if verified else "hypothesis"
         command = [sys.executable, str(MEMORY_PY), "add", decision["slug"],
                    "--summary", decision["summary"], "--body-file", body_file,
                    "--type", "feedback" if decision["kind"] in ("preference", "rule") else "project",
@@ -593,20 +608,47 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
         text = Path(llm_response).read_text(encoding="utf-8")
     else:
         text = llm_json.run_model(prompt)
-    decision = validate_decision(llm_json.extract_json(text), topics)
+    pooled = (repo / candidate_pool.MARKER).is_file()
+    decision = validate_decision(llm_json.extract_json(text), topics, pooled=pooled)
+    source_sha = candidate_pool.sha256(json.dumps(item, ensure_ascii=False, sort_keys=True).encode())
+    reviewer = "fixture" if llm_response is not None else f"llm:{llm_json.model()}"
+    grade = "C" if item["stage"] == "outcome" else "B"
+    if pooled and not decision["store"] and not dry_run:
+        with candidate_pool.open_candidate(store, f"archived-distillation:{source_sha}") as row:
+            candidate_pool.record_source(row, source="distillation", grade=grade, source_sha256=source_sha,
+                                         review_sha256=digest(text), reviewer=reviewer, requested="archive")
+            row["result"] = {"outlet": "archive"}
     if not decision["store"]:
         return {**base, "action": "skipped", "reason": decision["reason"],
                 "existing_topic": decision.get("existing_topic")}
     if decision["slug"] and any(topic["slug"] == decision["slug"] for topic in topics):
         return {**base, "action": "skipped", "reason": "slug exists",
                 "existing_topic": decision["slug"]}
+    if pooled:
+        decision["publish"] = candidate_pool.outlet(
+            decision["summary"] + "\n" + decision["conclusion"], source="distillation",
+            grade=grade, wanted=decision["publish"], bindings=decision["bindings"], workspace=repo)
+    if pooled and decision["publish"] in {"archive", "rejected"}:
+        if decision["publish"] == "archive" and not dry_run:
+            with candidate_pool.open_candidate(store, decision["conclusion"]) as row:
+                candidate_pool.record_source(row, source="distillation", grade=grade, source_sha256=source_sha,
+                                             review_sha256=digest(text), reviewer=reviewer, requested="archive")
+                if not row["result"]:
+                    row["result"] = {"outlet": "archive"}
+        return {**base, "action": "skipped", "reason": "transient or protected content"}
+    if pooled:
+        decision["evidence_grade"] = grade
     if decision["publish"] == "public" and public_writes_today() >= MAX_PUBLIC_PER_DAY:
         decision["publish"] = "private"
         decision["reason"] += " (daily public cap)"
     if dry_run:
         return {**base, "action": "would_write", **{key: decision[key] for key in
                 ("slug", "summary", "conclusion", "scope", "salience", "publish")}}
-    written = write_topic(store, repo, decision)
+    written = write_topic(store, repo, decision, pooled=pooled, source_sha=source_sha,
+                          review_sha=digest(text), reviewer=reviewer, grade=grade)
+    if written.get("duplicate"):
+        return {**base, "action": "skipped", "reason": "duplicate candidate",
+                "existing_topic": written.get("slug")}
     entry = {**base, "action": "written", **written, "summary": decision["summary"],
              "source_kind": "distillation",
              "candidate_sha256": digest(decision["conclusion"]),

@@ -40,6 +40,7 @@ SCRIPTS = HOST_DIR / "shared-memory" / "scripts"
 sys.path.insert(0, str(HOST_DIR))
 sys.path.insert(0, str(SCRIPTS))
 
+import candidate_pool  # noqa: E402
 import review_dreaming as gate  # noqa: E402  (the hash-bound review owner)
 import memory as memory_tool  # noqa: E402  (the topic format owner)
 import provenance  # noqa: E402  (public artifacts may not copy private bodies)
@@ -206,7 +207,7 @@ def load_inputs(workspace: Path) -> tuple[str, str, dict, str]:
 
 
 def next_order(store: Path) -> int:
-    rows = projection.load_public_topics(store)
+    rows = projection.load_public_topics(store, include_superseded=True)
     return max(topic["order"] for topic in rows) + 1
 
 
@@ -227,22 +228,25 @@ def memctl_env(store: Path) -> dict:
 
 
 def write_topic(store: Path, memory_py: Path, memctl: Path, entry: dict, receipt: dict,
-                order: int) -> str:
+                order: int | None) -> str:
     slug = topic_slug(entry)
     path = store / f"{slug}.md"
     if path.exists():
         raise PromotionError(f"topic already exists without this candidate's marker: {path.name}")
-    body = body_with_metadata(entry, topic_body(entry, receipt), order)
+    publish = "public" if order is not None else "private"
+    body = (body_with_metadata(entry, topic_body(entry, receipt), order) if order is not None
+            else f"# {topic_heading(entry)}\n\n{receipt['conclusion']}\n")
     scope = (receipt.get("scope") or "memory").strip()
     salience = (receipt.get("salience") or "normal").strip()
     if scope not in ("engineering", "investment", "persona", "memory"):
         raise PromotionError(f"{entry['key']}: invalid review scope {scope!r}")
     if salience not in ("high", "normal", "low"):
         raise PromotionError(f"{entry['key']}: invalid review salience {salience!r}")
-    try:
-        provenance.assert_public_sources(f"dreaming candidate {entry['key']}", body, store)
-    except provenance.ProvenanceError as exc:
-        raise PromotionError(str(exc)) from exc
+    if publish == "public":
+        try:
+            provenance.assert_public_sources(f"dreaming candidate {entry['key']}", body, store)
+        except provenance.ProvenanceError as exc:
+            raise PromotionError(str(exc)) from exc
     fd, name = tempfile.mkstemp(prefix=".promote-", suffix=".md", dir=str(store))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
@@ -254,13 +258,16 @@ def write_topic(store: Path, memory_py: Path, memctl: Path, entry: dict, receipt
         run([sys.executable, str(memory_py), "add", slug,
              "--summary", memory_tool.one_line(receipt["conclusion"]),
              "--body-file", name, "--type", "project", "--scope", scope,
-             "--salience", salience, "--status", "verified", "--publish", "public"],
+             "--salience", salience, "--status", "verified" if publish == "public" else "hypothesis",
+             "--publish", publish],
             env=env, what=f"store write for {slug}")
     finally:
         try:
             os.unlink(name)
         except FileNotFoundError:
             pass
+    if publish == "private":
+        return slug
     parsed = memory_tool.split_frontmatter(path.read_text(encoding="utf-8"))
     if parsed is None:
         raise PromotionError(f"{path.name}: store write produced no frontmatter")
@@ -334,6 +341,7 @@ def main() -> int:
     memory_py = (args.memory_py or SCRIPTS / "memory.py").resolve()
     publish_py = (args.publish_script or SCRIPTS / "publish.py").resolve()
     manifest = workspace / projection.MANIFEST_REL
+    pooled = (workspace / candidate_pool.MARKER).is_file()
 
     lock = None
     store_lock = None
@@ -363,7 +371,7 @@ def main() -> int:
                 raise PromotionError(f"candidate {candidate['key']} changed after promotion")
         base = memory_text.rstrip("\n") + "\n\n" + review_context(existing) + "\n"
         try:
-            _, report = gate.review(base, candidates, approvals)
+            _, report = gate.review(base, candidates, approvals, pooled=pooled)
         except ValueError as exc:
             raise PromotionError(f"review failed: {exc}") from exc
         approved = [row for row in report if row["decision"] == "approved"]
@@ -371,6 +379,7 @@ def main() -> int:
         rejected = [row for row in report if row["decision"] == "rejected"]
 
         candidates_to_write = []
+        outlets = {}
         for row in approved:
             old = existing.get(row["key"])
             if old:
@@ -378,12 +387,38 @@ def main() -> int:
                     raise PromotionError(
                         f"candidate {row['key']} changed after promotion; refusing to rewrite {old['path'].name}")
                 continue
-            if (store / f"{topic_slug(row)}.md").exists():
+            receipt = approvals[row["key"]]
+            destination = candidate_pool.outlet(
+                receipt["conclusion"], source="ranking",
+                grade=receipt.get("evidence_grade", "C"), wanted="public",
+                bindings=receipt.get("bindings", []), workspace=workspace,
+            ) if pooled else "public"
+            outlets[row["key"]] = destination
+            if destination in {"archive", "rejected"}:
+                if destination == "archive" and not args.check:
+                    with candidate_pool.open_candidate(store, receipt["conclusion"]) as candidate:
+                        candidate_pool.record_source(
+                            candidate, source="ranking", grade=receipt.get("evidence_grade", "C"),
+                            source_sha256=row["sha256"],
+                            review_sha256=candidate_pool.sha256(json.dumps(receipt, sort_keys=True).encode()),
+                            reviewer=receipt["reviewer"], requested="archive")
+                        if not candidate["result"]:
+                            candidate["result"] = {"outlet": "archive"}
+                continue
+            topic = store / f"{topic_slug(row)}.md"
+            if pooled and destination == "private" and topic.is_file():
+                parsed = memory_tool.split_frontmatter(topic.read_text(encoding="utf-8"))
+                expected = f"# {topic_heading(row)}\n\n{receipt['conclusion']}"
+                if parsed and parsed[1].get("publish") == "private" and parsed[2].strip() == expected:
+                    continue
+            if topic.exists():
                 raise PromotionError(
                     f"topic slug collision for {row['key']}: {(store / f'{topic_slug(row)}.md').name}")
             candidates_to_write.append(row)
         candidates_to_write.sort(key=lambda row: row["key"])
         for row in candidates_to_write:
+            if outlets[row["key"]] != "public":
+                continue
             try:
                 provenance.assert_public_sources(
                     f"dreaming candidate {row['key']}",
@@ -391,10 +426,18 @@ def main() -> int:
             except provenance.ProvenanceError as exc:
                 raise PromotionError(str(exc)) from exc
 
-        missing = [item for item in existing.values() if item["marker"] not in memory_text]
+        active_slugs = {topic["slug"] for topic in projection.load_public_topics(store)} if pooled else None
+        missing = [item for item in existing.values() if item["marker"] not in memory_text
+                   and (active_slugs is None or item["slug"] in active_slugs)]
+        projection_changed = False
+        if pooled and manifest.is_file() and (workspace / "MEMORY.md").is_file():
+            previous = json.loads(manifest.read_text(encoding="utf-8"))
+            if not projection.validate(memory_text, previous):
+                source = projection.load_public_topics(store)
+                projection_changed = memory_text != projection.render(source)
         legacy_sections = bool(gate.SECTION.search(memory_text))
         should_publish = bool(
-            candidates_to_write or missing or legacy_sections
+            candidates_to_write or missing or legacy_sections or projection_changed
             or not manifest.is_file() or not (workspace / "MEMORY.md").is_file()
         )
 
@@ -431,8 +474,25 @@ def main() -> int:
                 env=env, what="memctl snapshot before the store write")
             order = next_order(store)
             for row in candidates_to_write:
-                write_topic(store, memory_py, memctl, row, approvals[row["key"]], order)
-                order += 1
+                receipt = approvals[row["key"]]
+                outlet = outlets[row["key"]]
+                if pooled:
+                    with candidate_pool.open_candidate(store, receipt["conclusion"]) as candidate:
+                        candidate_pool.record_source(
+                            candidate, source="ranking", grade=receipt.get("evidence_grade", "C"),
+                            source_sha256=row["sha256"],
+                            review_sha256=candidate_pool.sha256(json.dumps(receipt, sort_keys=True).encode()),
+                            reviewer=receipt["reviewer"], requested=outlet)
+                        prior = candidate["result"] or {}
+                        if prior.get("outlet") in {"public", "private"}:
+                            continue
+                        slug = write_topic(store, memory_py, memctl, row, receipt,
+                                           order if outlet == "public" else None)
+                        candidate["result"] = {"outlet": outlet, "topic": slug}
+                else:
+                    write_topic(store, memory_py, memctl, row, receipt, order)
+                if outlet == "public":
+                    order += 1
             run([sys.executable, str(memctl), "verify", "--quiet"], env=env,
                 what="memctl verify after the store write")
             run([sys.executable, str(memctl), "doctor", "--quiet"], env=env,

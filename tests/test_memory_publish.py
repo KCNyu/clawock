@@ -233,3 +233,16 @@ def test_table_delimiter_filter_keeps_real_private_units_blocked(store, private)
     for artifact in (private, separator + "\n" + private):
         with pytest.raises(guard.ProvenanceError, match="project-private"):
             guard.assert_public_sources("brief", artifact, store)
+
+
+def test_superseded_public_topic_retains_storage_order_but_leaves_view(store):
+    publish = load_publish()
+    old = store / "feedback-one.md"
+    replacement_sha = publish.sha256((store / "feedback-two.md").read_text())
+    old.write_text(old.read_text().replace(
+        "  status: verified", f"  status: superseded\n  superseded_by: feedback-two\n"
+        f"  replacement_sha256: {replacement_sha}"))
+    projected = publish.load_public_topics(store)
+    assert [item["slug"] for item in projected] == ["feedback-two"]
+    assert projected[0]["order"] == 1
+    assert publish.load_public_topics(store, include_superseded=True)[1]["order"] == 2

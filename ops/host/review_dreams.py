@@ -28,6 +28,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'shared-memory' / 'scripts'))
 from review_dreaming import atomic_write, reasons  # noqa: E402
+import candidate_pool  # noqa: E402
 import provenance  # noqa: E402  (private topic bodies may not reach a public file)
 
 DEFAULT_STORE = Path(os.environ.get('SHARED_MEMORY_DIR', '~/.shared-memory')).expanduser()
@@ -237,6 +238,87 @@ def approve(workspace: Path, target: str, reviewer: str, rationale: str,
     return 0
 
 
+def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
+    root = store / ".narrative"
+    baseline_path = root / "legacy"
+    dreams_path = workspace / "DREAMS.md"
+    if not baseline_path.exists():
+        if check:
+            raise ValueError("store narrative baseline missing")
+        old = dreams_path.read_text(encoding="utf-8")
+        parsed = parse(old)
+        ledger = load_json(workspace / "memory/.dreams/dreams-review.json", {})
+        if parsed is None or not ledger.get("entries") or any(
+            not receipt_matches(entry, ledger["entries"].get(entry["sha256"]))
+            for entry in parsed["entries"]
+        ):
+            raise ValueError("store narrative baseline must match the reviewed legacy diary")
+        root.mkdir(mode=0o700, exist_ok=True)
+        atomic_write(baseline_path, old, True)
+    text = baseline_path.read_text(encoding="utf-8")
+    if DIARY_END not in text or parse(text) is None:
+        raise ValueError("invalid store narrative baseline")
+    for path in sorted(root.glob("*.json")):
+        entry = load_json(path, None)
+        if (not isinstance(entry, dict) or entry.get("status") != "approved"
+                or not entry.get("content_sha256") or not entry.get("reviewer")
+                or not entry.get("rationale") or not receipt_matches(entry, entry)):
+            raise ValueError(f"invalid reviewed narrative {path.name}")
+        if path.stem != digest(entry["text"]):
+            raise ValueError(f"narrative does not match store key {path.name}")
+        text = text.replace(DIARY_END, f'\n---\n\n{entry["text"]}\n\n{DIARY_END}', 1)
+    if check:
+        if dreams_path.read_text(encoding="utf-8") != text:
+            raise ValueError("DREAMS.md does not match its store projection")
+        print("dreams review: store projection matches")
+        return 0
+
+    stage = workspace / "memory/.dreams/narrative-candidates.md"
+    if stage.is_file():
+        parsed = parse(stage.read_text(encoding="utf-8"))
+        if parsed is not None:
+            for entry in parsed["entries"]:
+                body = entry["body"]
+                if candidate_pool.hard_reasons(body) or not body or private_copy_reasons(body, store):
+                    continue
+                exact = hashlib.sha256(entry["text"].encode()).hexdigest()
+                with candidate_pool.open_candidate(store, body) as row:
+                    candidate_pool.record_source(row, source="narrative", grade="C", source_sha256=exact,
+                                                 review_sha256="", reviewer="", requested="archive")
+                    if not row["result"]:
+                        append_quarantine(workspace / "memory/.dreams/dreams-quarantine.jsonl",
+                                          [{**entry, "reasons": ["unreviewed"]}])
+                        row["result"] = {"outlet": "archive"}
+    if not dreams_path.is_file() or dreams_path.read_text(encoding="utf-8") != text:
+        atomic_write(dreams_path, text, True)
+    print("dreams review: regenerated from the narrative store")
+    return 0
+
+
+def approve_store(workspace: Path, store: Path, target: str, reviewer: str, rationale: str) -> int:
+    path = workspace / "memory/.dreams/dreams-quarantine.jsonl"
+    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
+    entry = next((row for row in rows if row.get("sha256") == target), None)
+    if entry is None or digest(entry["text"]) != target:
+        raise ValueError("no matching quarantined narrative")
+    body = "\n".join(entry["text"].splitlines()[1:]).strip()
+    if candidate_pool.hard_reasons(body) or not body or private_copy_reasons(body, store):
+        raise ValueError("narrative did not pass the privacy gate")
+    exact = hashlib.sha256(entry["text"].encode()).hexdigest()
+    receipt = {"status": "approved", "reviewer": reviewer, "rationale": rationale,
+               "content_sha256": exact, "text": entry["text"]}
+    with candidate_pool.open_candidate(store, body) as row:
+        candidate_pool.record_source(row, source="narrative", grade="C", source_sha256=exact,
+                                     review_sha256=hashlib.sha256(json.dumps(receipt, sort_keys=True).encode()).hexdigest(),
+                                     reviewer=reviewer, requested="private")
+        prior = row.get("result") or {}
+        if prior.get("outlet") in {"private", "public"}:
+            return 0
+        atomic_write(store / ".narrative" / f"{target}.json", json.dumps(receipt, ensure_ascii=False), True)
+        row["result"] = {"outlet": "private", "topic": target}
+    return store_projection(workspace, store, check=False)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', type=Path, required=True)
@@ -254,6 +336,7 @@ def main() -> int:
              (DEFAULT_STORE if DEFAULT_STORE.is_dir() else None))
     if args.store and not store.is_dir():
         parser.error(f'shared memory directory not found: {store}')
+    pooled = store is not None and (workspace / candidate_pool.MARKER).is_file()
     if args.list:
         path = workspace / 'memory/.dreams/dreams-quarantine.jsonl'
         if not path.is_file():
@@ -273,15 +356,21 @@ def main() -> int:
         lock = (lock_dir / 'dreams-review.lock').open('a')
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
+            if pooled:
+                return approve_store(workspace, store, args.approve, args.reviewer, args.rationale)
             return approve(workspace, args.approve, args.reviewer, args.rationale, store)
         finally:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
     if args.check:
+        if pooled:
+            return store_projection(workspace, store, check=True)
         return review(workspace, check_only=True, store=store)
     lock_dir = workspace / 'memory/.dreams'
     lock_dir.mkdir(parents=True, exist_ok=True)
     lock = (lock_dir / 'dreams-review.lock').open('a')
     fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    if pooled:
+        return store_projection(workspace, store, check=False)
     return review(workspace, store=store)
 
 

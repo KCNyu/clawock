@@ -21,15 +21,21 @@ The host uses one promotion engine with two independent outputs:
   in the 03:00–06:00 HKT maintenance window. The resulting views stay local.
   Review failure in one view does not stop the other. `DREAMING_REVIEW_PAUSED=1`
   pauses the nightly review without stopping market reports.
-- `ops/host/review_dreams.py` reviews the DREAMS diary append against a private baseline. Existing
-  entries are grandfathered once; a new entry must be clean under the same deterministic rules and
-  carry an exact hash-bound receipt, or it is removed from DREAMS and preserved in ignored
-  `dreams-quarantine.jsonl`.
-
-A host-only filter would leave unreviewed content in MEMORY between the dreaming run and the
-commit job. A plugin-only filter cannot provide durable review receipts and legacy cleanup. The
-combination closes both gaps without changing scores, selection, narrative generation, model
-routing, or message behavior.
+- With `memory/.dreams/store-projection` present on the frozen OpenClaw build,
+  Memory Core stages raw diary output in `memory/.dreams/narrative-candidates.md`.
+  The host renderer owns the local `DREAMS.md` projection. The marker also
+  excludes retired legacy Markdown and light dreaming from the built-in index.
+- Ranked candidates, distilled intake conclusions and staged narratives share
+  content-addressed receipts in the private store. Receipts merge provenance
+  across sources. Credential, session and private-path matches fail before
+  admission. Explicit model rejection and transient material have an archive
+  outcome. A verified reusable conclusion can go to the MEMORY publish set.
+  Inference and conclusions lacking numeric evidence stay private.
+- A numeric claim needs each literal tied to a numeric JSON field via a
+  JSON Pointer and the SHA-256 of the ledger bytes used for review. Decision
+  ledger pointers start with the zero-based JSONL row index. A changed ledger,
+  missing field or mismatched number prevents publication. Dates and
+  position actions remain outside the durable publish set.
 
 ## Review contract
 
@@ -120,28 +126,24 @@ decisions and the slugs it would write, without touching the store or the reposi
 The [session-ingestion and dispatch intake notes](../architecture/dispatch-memory-intake.md)
 describe how input reaches the gate. Keep private archives, review receipts and candidates local.
 
-### DREAMS.md diary append
+### DREAMS.md narrative projection
 
-`DREAMS.md` is the local reviewed narrative view.
-`review_dreams.py` parses the entries inside the dreaming diary markers:
+On cutover the host preserves the existing reviewed diary bytes as the legacy
+baseline in the private store. New clean narratives are staged for review.
+`review_dreams.py --approve <sha256> --reviewer ... --rationale ...` records a
+private narrative receipt bound to the original bytes. The renderer rebuilds
+the diary from the baseline and approved store records. `--check` compares the
+file byte for byte with the rendered view. Raw staging and quarantine are
+private workspace data. Narrative entries do not enter MEMORY.
 
-- On the first run it writes `memory/.dreams/dreams-review.json` with every current
-  entry marked `grandfathered` and does not rewrite the file. This is a one-time
-  migration; legacy prose is not silently classified as reviewed.
-- The 229 dated blocks (217 unique; 12 duplicate placeholder copies) were read and
-  classified on 2026-11-08. 193 blocks were deleted: 148 as rhetoric, duplicates or
-  material already covered by `MEMORY.md` / `lessons-*` / `incident-*`, then the 45
-  held for confirmation on kcn's explicit instruction. The remaining 36 entries
-  carry a reusable conclusion, decision basis or incident context. The private
-  baseline keeps the removed hashes; the remaining entries were not rewritten.
-- A later entry enters the private quarantine even when its content passes the deterministic
-  checks. With `--list`, an operator can inspect quarantined hashes and use
-  `--approve <sha256> --reviewer ... --rationale ...`. The command screens the content, records
-  the reviewer and exact entry hash in `dreams-review.json`, then restores the approved text.
-  The former standalone approval file is retired. Existing approved and grandfathered ledger
-  entries remain valid.
-- `--check` fails if the baseline is missing, if DREAMS contains an unreviewed
-  entry, or if a quarantined entry is present. No path, marker or site input moves.
+### Topic lifecycle
+
+Search uses the recall counter to downweight a topic after 30 days without a hit
+once its age and recall coverage support that conclusion. A new hit restores its
+rank on the next refresh of the recall statistics. A reviewed replacement can
+supersede a topic by retaining its body and recording its successor and the
+replacement file digest. Superseded topics remain directly readable and are
+removed from active search and the MEMORY projection.
 
 ## Verification and recovery
 
@@ -176,10 +178,10 @@ python3 ops/host/shared-memory/scripts/publish.py
 The store topic may already exist; fix the named cause and run the promotion again. It will skip
 the topic write and retry only the projection.
 
-For DREAMS, confirm the first run bootstrapped `dreams-review.json`, then verify a
-new diary entry went to `dreams-quarantine.jsonl` and disappeared from
-`DREAMS.md`; `--list` names it. After an approval, `--check` must pass and the
-entry must reappear only through the explicit `--approve` path.
+For DREAMS, verify that the source entry is in the ignored staging file and
+that the store projection passes `--check`. `--list` reports the quarantine
+entries available for explicit review. After approval, `--check` verifies the
+new projection against its exact receipt.
 
 For an incident, preserve the private ledger and stop the dreaming commit job
 before investigating. Recover the last verified installation using the

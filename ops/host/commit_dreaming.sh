@@ -38,6 +38,10 @@ fi
 # Dispatch/task intake: a model distils the queued kcn words and task outcomes.
 # Fail-soft: an unreachable model leaves the raw items private for the next run.
 MEMORY_KIT="${SHARED_MEMORY_SKILL_DIR:-$HOME/.agents/skills/shared-memory}"
+if [ -r "$MEMORY_KIT/scripts/recall.py" ]; then
+  python3 "$MEMORY_KIT/scripts/recall.py" stats --write >/dev/null ||
+    echo "$(date -Is) dreaming-review: recall statistics unavailable"
+fi
 if [ -r "$MEMORY_KIT/scripts/intake.py" ]; then
   # Direct chat is a source even when the dreaming score ranked nothing: queue the
   # user lines from yesterday's and today's private corpus, then distil everything.

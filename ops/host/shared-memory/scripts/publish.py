@@ -57,7 +57,7 @@ def _truth(value: str | None) -> bool:
     return (value or "").strip().lower() == "true"
 
 
-def load_public_topics(store: Path) -> list[dict]:
+def load_public_topics(store: Path, *, include_superseded: bool = False) -> list[dict]:
     """Read every active public topic, require an explicit order, and sort it."""
     if not store.is_dir():
         raise ProjectionError(f"shared memory directory not found: {store}")
@@ -93,6 +93,7 @@ def load_public_topics(store: Path) -> list[dict]:
             raise ProjectionError(f"{path.name}: the body must start with its Markdown heading")
         topics.append({
             "slug": path.stem,
+            "superseded": (meta.get("status") or fields.get("status")) == "superseded",
             "order": int(raw_order),
             "separator": _truth(raw_separator),
             "body": clean,
@@ -104,7 +105,12 @@ def load_public_topics(store: Path) -> list[dict]:
     if orders != list(range(1, len(topics) + 1)):
         raise ProjectionError(f"public projection orders must be contiguous 1..{len(topics)} (got {orders})")
     topics.sort(key=lambda topic: topic["order"])
-    return topics
+    if include_superseded:
+        return topics
+    active = [topic for topic in topics if not topic["superseded"]]
+    if not active:
+        raise ProjectionError("no active topic carries publish: public")
+    return [{**topic, "order": index} for index, topic in enumerate(active, start=1)]
 
 
 def render(topics: list[dict], header: str = HEADER) -> str:

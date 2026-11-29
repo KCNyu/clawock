@@ -415,3 +415,73 @@ def test_legacy_writer_refuses_a_generated_projection(tmp_path):
     assert result.returncode != 0
     assert 'promote_dreaming.py' in result.stderr
     assert memory.read_bytes() == before
+
+
+def test_numeric_candidate_requires_exact_ledger_field_and_revision(tmp_path):
+    pool = gate.candidate_pool
+    ledger = tmp_path / "portfolio.json"
+    ledger.write_text('{"limits": {"budget": 12}, "flag": true}')
+    binding = {"ledger": "portfolio", "pointer": "/limits/budget",
+               "literal": "12", "sha256": pool.sha256(ledger.read_bytes())}
+    text = "Use the review limit of 12"
+
+    def route(bindings, grade="B"):
+        return pool.outlet(text, source="ranking", grade=grade, wanted="public",
+                           bindings=bindings, workspace=tmp_path)
+
+    assert route([]) == "private"
+    assert route([binding]) == "public"
+    assert route([binding], "C") == "private"
+    assert route([{**binding, "pointer": "/flag"}]) == "private"
+    assert pool.outlet("Private access token: token-placeholder", source="distillation",
+                       grade="B", wanted="private", bindings=[], workspace=tmp_path) == "rejected"
+    ledger.write_text('{"limits": {"budget": 13}}')
+    assert route([binding]) == "private"
+
+
+def test_pool_deduplicates_approved_conclusion_across_sources(tmp_path):
+    pool = gate.candidate_pool
+    with pool.open_candidate(tmp_path, "Read the primary source") as row:
+        pool.record_source(row, source="ranking", grade="B", source_sha256="a",
+                           review_sha256="a", reviewer="reviewer", requested="public")
+        row["result"] = {"outlet": "public", "topic": "example"}
+    with pool.open_candidate(tmp_path, "Read  the PRIMARY source") as row:
+        pool.record_source(row, source="distillation", grade="B", source_sha256="b",
+                           review_sha256="b", reviewer="reviewer", requested="public")
+        assert row["result"]["topic"] == "example"
+        assert len(row["sources"]) == 2
+    assert len(list((tmp_path / ".candidate-pool").glob("*.json"))) == 1
+
+
+def test_store_narrative_rebuilds_from_baseline_and_exact_receipt(tmp_path):
+    store = tmp_path / "store"
+    store.mkdir()
+    workspace = tmp_path / "workspace"
+    private = workspace / "memory/.dreams"
+    private.mkdir(parents=True)
+    diary = workspace / "DREAMS.md"
+
+    def view(body):
+        return f"# Dream Diary\n\n{dreams.DIARY_START}\n\n{body}\n\n{dreams.DIARY_END}\n"
+
+    original = view("*November 28, 2026 at 3:00 AM GMT+8*\n\nOriginal reviewed diary.")
+    diary.write_text(original)
+    dreams.review(workspace, store=store)
+    raw = view("*November 29, 2026 at 3:00 AM GMT+8*\n\nVerify the source before summarizing.")
+    (private / "narrative-candidates.md").write_text(raw)
+    key = dreams.parse(raw)["entries"][0]["sha256"]
+    dreams.store_projection(workspace, store, check=False)
+    assert diary.read_text() == original
+    dreams.approve_store(workspace, store, key, "reviewer", "Checked the source")
+    expected = diary.read_bytes()
+    assert b"Verify the source before summarizing." in expected
+    diary.unlink()
+    dreams.store_projection(workspace, store, check=False)
+    dreams.store_projection(workspace, store, check=True)
+    assert diary.read_bytes() == expected
+    receipt = store / ".narrative" / f"{key}.json"
+    changed = json.loads(receipt.read_text())
+    changed["text"] += " changed"
+    receipt.write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="invalid reviewed narrative"):
+        dreams.store_projection(workspace, store, check=True)
