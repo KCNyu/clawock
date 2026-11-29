@@ -166,6 +166,12 @@ in `memory/.tmp`. The public plan and Pages overlay contain materialized prose.
 | Delivered channels and produced artifacts | Transport results written to channel receipts, and postflight digests for the brief report, plan and card | Postflight, watchdog and delivery health |
 | Readability, quality and investment interpretation | Deterministic rules for size, layout and policy wording. Semantic interpretation stays with the author or offline evaluation | Publication styles and review |
 
+HK liquidity figures in reports and intraday prose come from a same-generation
+source headline via `|cite`. The citation retains available source, publication
+time and link, and labels any gaps, including date-only precision. Monthly
+leverage-decay figures are brief-only and use that generation's
+`breakeven_math`. Report and intraday prose discuss the risk qualitatively.
+
 Modern report and intraday recovery uses a validated payload recorded after
 a failed send when one is available, and otherwise renders the deterministic
 preflight block. Telegram recovery and normal sends share slot-keyed delivery

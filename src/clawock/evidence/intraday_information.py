@@ -182,6 +182,7 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
             'published_at': ((event.get('publication_time') or {}).get('iso')),
             'time_precision': ((event.get('publication_time') or {}).get('precision')),
             'url': event.get('source_url'),
+            'publisher': event.get('publisher'),
         }
         full_ticker[ticker].append(row)
     em = loaded.get('em_news') or {}
@@ -191,7 +192,7 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
                 full_ticker[ticker].append({
                     'source': 'em_news', 'grade': 'soft', 'direction': None,
                     'title': item.get('title'), 'published_at': item.get('date'),
-                    'url': item.get('url')})
+                    'url': item.get('url'), 'publisher': item.get('publisher')})
     digest = loaded.get('us_news_digest') or {}
     held_via = {via: base for base, vias in (digest.get('held_via') or {}).items()
                 for via in vias}
@@ -199,12 +200,12 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
         for ticker in {base, *[v for v, b in held_via.items() if b == base]}:
             if ticker in full_ticker:
                 for item in items or []:
+                    published = _parse_time(item.get('datetime'))
                     full_ticker[ticker].append({
                         'source': 'us_news_digest', 'grade': 'soft', 'direction': None,
                         'title': item.get('headline'), 'about': base,
-                        'published_at': (_parse_time(item.get('datetime')) or now).isoformat()
-                        if item.get('datetime') else None,
-                        'url': item.get('url')})
+                        'published_at': published.isoformat() if published else None,
+                        'url': item.get('url'), 'publisher': item.get('publisher')})
     order = {'primary': 0, 'authoritative': 1, 'soft': 2}
     for ticker, rows in full_ticker.items():
         # Newest first, then (stable) by grade: primary before soft.
@@ -218,10 +219,8 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
                               sources.get(r['source']) or {}, market, now,
                               r.get('time_precision'))
         per_ticker[ticker] = [
-            {**{k: r[k] for k in ('grade', 'direction', 'title', 'published_at') if r.get(k)},
-             'cite': _cite(r.get('title'), r['source'], r.get('published_at'),
-                           sources.get(r['source']) or {}, market, now,
-                           r.get('time_precision'))}
+            {k: r[k] for k in ('grade', 'direction', 'title', 'source', 'publisher',
+                               'published_at', 'time_precision', 'url', 'cite') if r.get(k)}
             for r in rows[:MAX_ITEMS_PER_TICKER]]
     return per_ticker, full_ticker
 

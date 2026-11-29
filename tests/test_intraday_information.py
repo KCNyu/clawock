@@ -7,6 +7,7 @@ a source that cannot be read is named, never shown as "no news".
 import json
 from datetime import datetime
 
+from clawock import prose_claims
 from clawock.evidence import intraday_information as info
 from clawock.harness import intraday_postflight as post
 from clawock.sessions import HKT
@@ -86,6 +87,27 @@ def test_a_morning_item_uses_its_own_date_not_the_file_write_time(tmp_path):
     cite = out['summary']['tickers']['00100'][0]['cite']
     assert '发布日期 09-23（时刻未知）' in cite
     assert '09-25 08:03' not in cite
+
+
+def test_southbound_summary_cites_the_source_record(tmp_path):
+    root = _workspace(tmp_path)
+    path = root / 'assets/data/em_news.json'
+    payload = json.loads(path.read_text())
+    # Headline, date and link from the November 25 HK intraday archive.
+    headline = '11月23日南向资金净卖出96.27亿港元'
+    url = 'https://finance.eastmoney.com/a/202611233937622491.html'
+    payload['holdings_news']['03033'] = {'items': [
+        {'title': headline, 'date': '2026-11-23', 'url': url},
+    ]}
+    path.write_text(json.dumps(payload))
+    out = info.collect(root, 'hk', ['03033'], now=datetime(2026, 11, 25, 15, 33, tzinfo=HKT),
+                       fast_news=lambda limit: [])
+    renderer = prose_claims.ClaimRenderer({'market': 'hk', 'information': out['summary']})
+    cited = renderer.render('[[/ctx/information/tickers/03033/0|cite]]', '盘中判断')
+    assert not renderer.issues and not renderer.advisories
+    assert all(field in cited for field in (headline, url, '东方财富', '2026-11-23（时刻未知）', '旧闻'))
+    judgment = f'▎我的看法\n先核对旧闻和本场方向。{cited}'
+    assert not post.validate(judgment, {'prose_claims_version': 1}, judgment)
 
 
 def test_graph_date_precision_never_claims_a_publication_minute(tmp_path):

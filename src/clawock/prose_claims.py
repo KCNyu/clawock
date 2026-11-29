@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from math import isfinite
 from urllib.parse import quote as quote_url, urlsplit
 
 from clawock.portfolio.breakeven_claims import validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
+from clawock.sessions import HKT
 
 VERSION = 1
 FIELD = 'prose_claims_version'
@@ -18,19 +20,28 @@ TOKEN = re.compile(r'\[\[([^\[\]\r\n]+)\]\]')
 _UNBOUND_UNIT = re.compile(
     r'(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*\s*(?:[%％]|港元|美元|HKD|USD|股(?!票|东))')
 _MARKET_TOPIC = re.compile(
-    r'南向|北水|港股通|沪港通|深港通|HIBOR|银行同业拆息|隔夜拆息|港元拆息|港[元币]汇[率价]|'
-    r'(?:USD/?HKD|HKD/?USD)|(?:美元兑港元|港元兑美元)', re.I)
+    r'南向|北水|港股通|[沪滬]港通|深港通|HIBOR|[银銀]行同[业業]拆息|隔夜拆息|港元拆息|'
+    r'港[元币幣][汇匯][率价價]|USD/?HKD|HKD/?USD|美元[兑兌]港元|港元[兑兌]美元', re.I)
 _MARKET_NUMBER = re.compile(
-    r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[%％万亿兆]|港元|港币|美元|个基点|基点|bp|HKD|USD)'
-    r'|[零〇一二两三四五六七八九十百千万]+(?:点[零〇一二两三四五六七八九]+)?\s*(?:亿元|亿港元|万港元|个基点|基点|个百分点)'
-    r'|百分之[零〇一二两三四五六七八九十点]+'
-    r'|\d+\.\d+|(?:净买入|净卖出|净流[入出]|报|为|升至|降至)\s*[+-]?\d+(?![\d年月日时周天])', re.I)
-_MARKET_CLAUSE = re.compile(r'[。；;！？!?，\n]')
-_POSITION_READING = re.compile(
-    r'(?P<ticker>[A-Z][A-Z0-9.]{0,9}|[0-9]{5})(?![A-Za-z0-9])\s*'
-    r'(?:回本(?:需(?:要)?|要)?(?:再)?涨|仓位占比(?:为)?|'
-    r'持仓占比(?:为)?|浮亏|浮盈|涨幅|跌幅|涨|跌)\s*'
-    r'(?:[+-]?\d+(?:\.\d+)?\s*[%％]|\[\[(?P<token>[^\[\]\r\n]+)\]\])')
+    r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[%％万萬亿億兆]|港元|港币|港幣|美元|个基点|基点|基點|bp|HKD|USD|股(?!票|东|東))'
+    r'|[零〇一二两兩三四五六七八九十百千万萬]+(?:[点點][零〇一二两兩三四五六七八九]+)?\s*'
+    r'(?:[亿億]元|[亿億万萬]港元|个基点|基[点點]|个百分点|成(?![交分份]))'
+    r'|百分之[零〇一二两兩三四五六七八九十点點]+'
+    r'|\d+\.\d+|(?:[净淨](?:[买買]入|[卖賣]出|流[入出])|[报報]|为|升至|降至)\s*[+-]?\d+'
+    r'(?![\d.,\-:：年月日时分周天档只家]|\s*[%％万萬亿億兆港美股]|\s*(?:个基点|基[点點]|bp|HKD|USD))', re.I)
+# Keep decimal points, grouping commas and the punctuation inside JSON Pointers.
+_MARKET_CLAUSE = re.compile(
+    TOKEN.pattern + r'|[。；;！？!?，\n]|(?<!\d),|,(?!\d{3}(?!\d))'
+    r'|(?<![A-Za-z0-9])\.|\.(?![A-Za-z0-9])')
+_POSITION_METRIC = re.compile(
+    r'回本|解套|仓位|持仓占比|支配度|集中度|浮亏|浮盈|盈亏|涨幅|跌幅|涨跌|回撤|(?<![升下])涨|跌')
+_POSITION_PERCENT = re.compile(r'[+-]?\d+(?:\.\d+)?\s*[%％]')
+_POSITION_GAP = re.compile(r'[\s:：的是为约要需须再还在到至左右上下升超逾近了+\-]*')
+_POSITION_BOUNDARY = re.compile(r'同时|同時|随后|隨後|带动|帶動|推动|推動|拖累')
+_FLOW_READING = re.compile(
+    r'[净淨](?:[买買]入|[卖賣]出|流[入出])|成交(?:额|額)|[拨撥]入'
+    r'|^\s*(?:量比前|环比|環比)'
+    r'|^\s*(?:盘中|午盘|半日|截至|\d{1,2}[:：]\d{2})[^。；;]{0,16}(?:[报報]|已达|已達)')
 _ACK_FIELDS = {
     'quote_coverage', 'plan_context', 'risk_debts', 'risk_followups', 'session_review',
     'semantic_state', 'semantic_delta', 'signal_count', 'strategy_checks', 'index_direction',
@@ -132,6 +143,11 @@ _MOVER_SOURCES = {
     'sec_filing': 'SEC 文件', 'sec_filing_mirror': 'SEC 文件', 'sec_fulltext': 'SEC 文件',
     'finnhub_filing': '公司公告（Finnhub）', 'market_flash': '市场快讯',
 }
+_NEWS_SOURCE_LABELS = {
+    'em_news': '东方财富',
+    'news_evidence_graph': '新闻证据汇总（发布方未取到）',
+    'us_news_digest': '美股资讯汇总（发布方未取到）',
+}
 
 
 def _citation(row):
@@ -183,9 +199,21 @@ def _source_citation(row, title, *, advise=None):
         # normalized citation, before source_label was projected separately.
         display_source = row['cite'].rpartition('》（')[2].split('，', 1)[0].removesuffix('）')
     display_source = display_source or source
-    fields = [_inline(display_source) if display_source else '来源未取到',
-              timestamp if has_time else '时间未取到']
-    if row.get('stale') is True:
+    display_source = _NEWS_SOURCE_LABELS.get(display_source, display_source)
+    clock = timestamp if has_time else '时间未取到'
+    if has_time and row.get('time_precision') == 'date' and len(timestamp) > 10:
+        # The evidence graph can encode a date as midnight in its source zone.
+        # Its normalized UTC timestamp must not appear as a publication minute.
+        try:
+            parsed = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+        except ValueError:
+            clock = '时间未取到'
+        else:
+            clock = (parsed.astimezone(HKT) if parsed.tzinfo else parsed).date().isoformat()
+    if has_time and re.fullmatch(r'\d{4}-\d{2}-\d{2}', clock):
+        clock += '（时刻未知）'
+    fields = [_inline(display_source) if display_source else '来源未取到', clock]
+    if row.get('stale') is True or '开盘前旧闻' in (row.get('cite') or ''):
         fields.append('旧闻')
     if good_url:
         fields.append(quote_url(url, safe=":/?#&=+%@,;~"))
@@ -208,23 +236,72 @@ def citation(row, *, market=None, advise=None):
     return value
 
 
-def _has_unbound_market_reading(text, measurements, holdings):
-    def separate_position(match):
-        ticker, token = match['ticker'], match['token']
-        prefix = holdings.get(ticker)
-        if prefix and (token is None or token.startswith(prefix)):
-            return ''
-        return match[0]
+def _market_clauses(text):
+    start = 0
+    for match in _MARKET_CLAUSE.finditer(text):
+        if match[1] is None:
+            yield text[start:match.start()], match[0] in ',，'
+            start = match.end()
+    yield text[start:], False
 
-    for clause in _MARKET_CLAUSE.split(text):
-        clause = _POSITION_READING.sub(separate_position, clause)
-        raw = TOKEN.sub('', clause)
-        if not _MARKET_TOPIC.search(raw):
+
+def _is_position_reading(clause, start, end, token, boundaries, positions, metrics):
+    # A separate subject between the reading and a position breaks attribution.
+    # Check both directions so "回本需涨 30% 的 03032" works like "03032 涨 30%".
+    left = max((match.end() for match in boundaries if match.end() <= start), default=0)
+    right = min((match.start() for match in boundaries if match.start() >= end), default=len(clause))
+    owners = [prefix for mention, prefix in positions if left <= mention.start() < right]
+    if not owners:
+        return False
+    if token is not None and not any(token.startswith(prefix) for prefix in owners):
+        return False
+    for metric in metrics:
+        if left <= metric.start() and metric.end() <= start:
+            gap = clause[metric.end():start]
+        elif end <= metric.start() and metric.end() <= right:
+            gap = clause[end:metric.start()]
+        else:
             continue
-        if _MARKET_NUMBER.search(raw):
+        if _POSITION_GAP.fullmatch(gap):
             return True
-        if any(match[1] in measurements for match in TOKEN.finditer(clause)):
-            return True
+    return False
+
+
+def _has_unbound_market_reading(text, measurements, holdings):
+    aliases = {ticker.casefold(): prefix for ticker, prefix in holdings.items()}
+    alternatives = '|'.join(map(re.escape, sorted(aliases, key=len, reverse=True)))
+    names = re.compile(rf'(?<![A-Za-z0-9])(?:{alternatives})(?![A-Za-z0-9])', re.I) if aliases else None
+    pending_flow = False
+    for clause, continues in _market_clauses(text):
+        # Blank refs without moving offsets. Only numeric refs are candidates,
+        # and a holding name inside a JSON Pointer is not a prose subject.
+        raw = TOKEN.sub(lambda match: ' ' * len(match[0]), clause)
+        topics = list(_MARKET_TOPIC.finditer(raw))
+        inherits_flow = pending_flow and _FLOW_READING.search(raw)
+        pending_flow = continues and (pending_flow or any(
+            topic[0] in {'南向', '北水', '港股通', '沪港通', '滬港通', '深港通'} for topic in topics))
+        if not topics and not inherits_flow:
+            continue
+        positions = ([(match, aliases[match[0].casefold()]) for match in names.finditer(raw)]
+                     if names else [])
+        # "港股通标的" describes membership and can sit inside a holding clause.
+        anchors = [topic for topic in topics
+                   if not raw[topic.end():].startswith(('标的', '標的', '成分', '名单', '名單'))]
+        anchors.extend(_POSITION_BOUNDARY.finditer(raw))
+        metrics = list(_POSITION_METRIC.finditer(raw))
+        # A holding's code is an anchor even after "净买入", where a bare digit
+        # match would otherwise count the code as a liquidity reading.
+        number_text = list(raw)
+        for mention, _ in positions:
+            number_text[mention.start():mention.end()] = ' ' * len(mention[0])
+        number_text = ''.join(number_text)
+        readings = [(match.start(), match.end(), None) for match in _MARKET_NUMBER.finditer(number_text)]
+        readings.extend((match.start(), match.end(), match[1]) for match in TOKEN.finditer(clause)
+                        if match[1] in measurements)
+        for start, end, token in readings:
+            if (token is None and not _POSITION_PERCENT.fullmatch(raw[start:end])
+                    or not _is_position_reading(number_text, start, end, token, anchors, positions, metrics)):
+                return True
     return False
 
 
