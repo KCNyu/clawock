@@ -1,0 +1,71 @@
+{
+  "generated_at": "2026-09-06T23:17:53.625975+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 14.53,
+    "prev": 14.32,
+    "change_pct": 1.47,
+    "as_of": 1788552901,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.784,
+    "prev": 4.762,
+    "change_pct": 0.46,
+    "as_of": 1788548394,
+    "source": "yahoo",
+    "yield_pct": 4.784
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 99.145,
+    "prev": 99.176,
+    "change_pct": -0.03,
+    "as_of": 1788736068,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 41.9,
+    "rating": "fear",
+    "prev_close": 35.2,
+    "prev_1_week": 52.3,
+    "as_of": "2026-09-04T23:59:43+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 25650.87,
+    "prev": 25213.31,
+    "change_pct": 1.74,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4569.8,
+    "prev": 4468.48,
+    "change_pct": 2.27,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7718.6,
+    "prev": 7747.71,
+    "change_pct": -0.38,
+    "as_of": 1788553986,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 26506.99,
+    "prev": 26584.06,
+    "change_pct": -0.29,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-09-04",
+      "title": "Federal Reserve Board announces termination of enforcement actions with United Texas Bank, Quontic Bank Acquisition Corp., and Quontic Bank Holdings Corp.",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260904a.htm"
+    }
+  ]
+}

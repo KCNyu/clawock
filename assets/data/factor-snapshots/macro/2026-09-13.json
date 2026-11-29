@@ -1,0 +1,76 @@
+{
+  "generated_at": "2026-09-13T23:40:37.652126+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 15.84,
+    "prev": 17.84,
+    "change_pct": -11.21,
+    "as_of": 1789157701,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.975,
+    "prev": 4.944,
+    "change_pct": 0.63,
+    "as_of": 1789153194,
+    "source": "yahoo",
+    "yield_pct": 4.975
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 99.146,
+    "prev": 99.122,
+    "change_pct": 0.02,
+    "as_of": 1789342234,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 33.3,
+    "rating": "fear",
+    "prev_close": 33.1,
+    "prev_1_week": 45.2,
+    "as_of": "2026-09-11T23:59:53+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 24805.63,
+    "prev": 24954.47,
+    "change_pct": -0.6,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4320.57,
+    "prev": 4330.49,
+    "change_pct": -0.23,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7656.98,
+    "prev": 7591.7,
+    "change_pct": 0.86,
+    "as_of": 1789159580,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 26333.04,
+    "prev": 26081.72,
+    "change_pct": 0.96,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-09-11",
+      "title": "Agencies seek comment on proposed third-party risk management guidance and issue statement on community bank engagement with core service providers",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260911a.htm"
+    },
+    {
+      "date": "2026-09-10",
+      "title": "Agencies reduce regulatory burden for community banks, increase eligibility for 18-month exam cycle",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260910a.htm"
+    }
+  ]
+}

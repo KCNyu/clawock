@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-08-24T22:11:15.280528+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 15.85,
+    "prev": 15.13,
+    "change_pct": 4.76,
+    "as_of": 1787602501,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.704,
+    "prev": 4.738,
+    "change_pct": -0.72,
+    "as_of": 1787597992,
+    "source": "yahoo",
+    "yield_pct": 4.704
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 98.985,
+    "prev": 98.8,
+    "change_pct": 0.19,
+    "as_of": 1787608873,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 55.0,
+    "rating": "greed",
+    "prev_close": 55.2,
+    "prev_1_week": 58.4,
+    "as_of": "2026-08-24T21:54:09+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 25517.33,
+    "prev": 26009.46,
+    "change_pct": -1.89,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4594.04,
+    "prev": 4766.16,
+    "change_pct": -3.61,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7652.86,
+    "prev": 7674.37,
+    "change_pct": -0.28,
+    "as_of": 1787603792,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 25980.19,
+    "prev": 26180.45,
+    "change_pct": -0.76,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-08-20",
+      "title": "Federal Reserve Board announces approval of application by National Westminster Bank Plc",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20260820a.htm"
+    },
+    {
+      "date": "2026-08-20",
+      "title": "Federal Reserve Board issues enforcement action with SouthPoint Bancshares, Inc. and announces termination of enforcement action with Deutsche Bank AG, DB USA Corporation, and Deutsche Bank AG New Yor",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260820b.htm"
+    },
+    {
+      "date": "2026-08-20",
+      "title": "Federal Reserve Board issues enforcement actions with former employee of Regions Bank and former employee of United Community Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260820a.htm"
+    },
+    {
+      "date": "2026-08-19",
+      "title": "Minutes of the Federal Open Market Committee, July 28–29, 2026",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm"
+    }
+  ]
+}

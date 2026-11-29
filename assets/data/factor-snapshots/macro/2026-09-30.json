@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-09-30T00:47:45.725339+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 16.04,
+    "prev": 16.07,
+    "change_pct": -0.19,
+    "as_of": 1790712901,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.255,
+    "prev": 5.24,
+    "change_pct": 0.29,
+    "as_of": 1790708395,
+    "source": "yahoo",
+    "yield_pct": 5.255
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 101.408,
+    "prev": 101.372,
+    "change_pct": 0.04,
+    "as_of": 1790728664,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 31.6,
+    "rating": "fear",
+    "prev_close": 33.8,
+    "prev_1_week": 35.0,
+    "as_of": "2026-09-29T23:59:54+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 24523.57,
+    "prev": 24642.51,
+    "change_pct": -0.48,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4249.62,
+    "prev": 4296.0,
+    "change_pct": -1.08,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7670.84,
+    "prev": 7683.69,
+    "change_pct": -0.17,
+    "as_of": 1790714323,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 26797.54,
+    "prev": 26820.38,
+    "change_pct": -0.09,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-09-29",
+      "title": "Agencies publish resolution plan feedback letters for 15 banking organizations",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260929a.htm"
+    },
+    {
+      "date": "2026-09-25",
+      "title": "Federal Reserve Board announces approval of application by Peoples Bancorp Inc.",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20260925a.htm"
+    },
+    {
+      "date": "2026-09-24",
+      "title": "Federal Reserve Board requests public comment on two proposals related to establishing a regulatory framework for Board-supervised payment stablecoin issuers under the GENIUS Act",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260924a.htm"
+    },
+    {
+      "date": "2026-09-24",
+      "title": "Federal Reserve Board issues enforcement action with former employee of Sandy Spring Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260924a.htm"
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-11-27T21:45:38.305697+00:00",
+  "lookback_hours": 48,
+  "tickers": [
+    "CRCL",
+    "RKLB",
+    "SPCX",
+    "ANT"
+  ],
+  "held_via": {
+    "RKLB": [
+      "RKLX"
+    ],
+    "SPCX": [
+      "SPCH"
+    ]
+  },
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX**: FCC 为 Starmind 最多 100 万颗 AI 卫星方案开绿灯，打通轨道数据中心监管路径；首射目标为 2027 年三季度，消息带动股价涨 2.74%。  \n  **Implication**: kcn 持有 **SPCH（2x SPCX）**；2x 会放大获批后的上涨，也会放大漫长落地周期内的延期与回撤。\n- **RKLB**: 获得 **5.15 亿美元 Neutron 发射订单**，总订单积压升至 **35.7 亿美元**，但 Neutron 仍计划延至 2027 年首发。  \n  **Implication**: kcn 持有 **RKLX（2x RKLB）**；2x 同时放大订单带来的重估和项目延期风险。\n- **RKLB**: 完成第 **101 次 Electron 发射**，搭载 Synspective 第 14 颗 StriX；2026 年已完成 22 次 Electron 飞行，至 2031 年已有 47 次发射预订。  \n  **Implication**: kcn 持有 **RKLX（2x RKLB）**；连续成功发射与长期订单提升可见度，2x 会放大执行利好及消息反转。\n- **CRCL**: 股价触及 **52 周低点 47.32 美元**，较 5 月 140 美元高点回撤约 **66%**。  \n  **Implication**: 对 kcn 的直接 CRCL 仓位偏负面；报道未提供新的基本面反转证据，当前主要是价格与波动风险信号。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 52 周低点及约 66% 回撤，未见新增业务或财务催化 - 影响偏空。\n- **RKLB**: Electron 任务执行顺利、Neutron 订单强劲，但后者仍有延期 - 基本面偏多、进度风险上升。\n- **SPCX**: FCC 批准显著降低监管障碍，但商业发射最早指向 2027 年三季度 - 中长期偏多、短期兑现期长。\n- **ANT**: 仅见 CNBC 交易节目式提及股价上涨 1.1%，其余命中多为泛 AI/芯片新闻 - 无实质催化，影响中性。\n\n### 风险 watch (若有)\n- **SPCX**: “AI 数据中心年收入 500 亿美元”是 Ron Baron 的分析师情景，并非公司财务指引；县级政府对吉瓦级项目的阻力及并购传闻增加兑现不确定性，**SPCH 2x** 会放大主题交易的反转。\n- **RKLB**: Neutron 延期至 2027 年，5.15 亿美元订单仍取决于按期执行；**RKLX 2x** 会放大里程碑落空时的跌幅。\n- **组合层面**: RKLX 与 SPCH 同属太空主题且均为 2x ETF，相关负面消息可能造成相关性较高且被放大的回撤。\n- 本批命中未见明确的新增财务指引、大股东减持或失败合约披露。",
+  "raw_news_counts": {
+    "CRCL": 1,
+    "RKLB": 5,
+    "SPCX": 5,
+    "ANT": 5
+  },
+  "raw_news_evidence": {
+    "CRCL": [
+      {
+        "headline": "Circle Is Down 66% From Its May High: Is It Time to Sell, or Load Up?",
+        "datetime": 1795687674,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=1854e608288a16fa540c14b99c51659ed607890e48d31309ff1366b8749e547b"
+      }
+    ],
+    "RKLB": [
+      {
+        "headline": "Nvidia’s Key Man Problem",
+        "datetime": 1795802462,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=6feb27fa03522a555dd069287e89f990372b54580f6ede9098bd27314e8bd25e"
+      },
+      {
+        "headline": "Rocket Lab (RKLB) Completed Its 101st Electron Launch",
+        "datetime": 1795792236,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=cd1390cece47ffb44e71af5ac9554c6bcc4e7a25364c5f4a1d548cf0c36c9970"
+      },
+      {
+        "headline": "AST SpaceMobile Gains 2% Despite Berenberg’s Price Target Cut to $30, Rocket Lab Climbs 5% After Electron Launch; Cathie Wood-Backed SpaceX Rises 3%",
+        "datetime": 1795788292,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=258c25df3bdf2c35ee758116746259b31e1cf1e9994174e2a74765307da21a5b"
+      },
+      {
+        "headline": "SpaceX Cratered 13.5% This Month: Near 300% Returns to Materialize at Today’s Price According to this Pro Analyst",
+        "datetime": 1795781702,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=6b4f77f3f9fecd965a4b835d12518b7e69eee16e2012a2786faff54194cd0145"
+      },
+      {
+        "headline": "Rocket Lab Secures $515 Million in Neutron Launch Orders Ahead of 2027 Debut",
+        "datetime": 1795779575,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=8d0a852ed523dbf40af64db3742b30615b37a3f2732444645d9bdb18faf51507"
+      }
+    ],
+    "SPCX": [
+      {
+        "headline": "SpaceX Stocks Climb 2.74% as FCC Clears One Million AI Satellites",
+        "datetime": 1795807356,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=ec36f66bfc106e89b0bcc4e6941d5f6963c5e43eb790bab6f2c551fe14fe7abb"
+      },
+      {
+        "headline": "Don't have time to shop Black Friday? AI will do it for you",
+        "datetime": 1795807083,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=d9916236f0f3c255d8ae29d8f0c317ca7691690e33eea4891cff4ec337716931"
+      },
+      {
+        "headline": "Stock Market Today: Indexes Log Best Thanksgiving Week In 18 Years",
+        "datetime": 1795806643,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=126cc66e9d953c9bb16d9401242ac8190d5d0bd2982e39f54e833a14a4715a66"
+      },
+      {
+        "headline": "Dell's Strong Results Fail to Ease Concerns About AI Spending Durability, UBS Says",
+        "datetime": 1795805460,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=e258263aa70904a0edcec22fb189dff45f1bab3ca6ae5e0e9e31e00ee4f1c647"
+      },
+      {
+        "headline": "Are billionaires gaining too much influence as they invest in Trump Accounts?",
+        "datetime": 1795803259,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=0bf04bc53580d9d2ae41a9a18c3c2b5c23a3b724d161a1b00e8f1b91e4985838"
+      }
+    ],
+    "ANT": [
+      {
+        "headline": "TSMC: Starting To Look Like A Buy Again (Rating Upgrade)",
+        "datetime": 1795789259,
+        "source": "SeekingAlpha",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=b274ad1eb0b710d8b52b1536fa11c393bdb3afc90081fef72d408e88c611fddd"
+      },
+      {
+        "headline": "Nvidia: Valuing The Jensen-Sized Void",
+        "datetime": 1795776043,
+        "source": "SeekingAlpha",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=7ea157a9dea40754dc4186eeda7c857a1bfcf09b76274a400a1eebd54116717d"
+      },
+      {
+        "headline": "SpaceX Could Make $50 Billion a Year From AI Data Centers. Nvidia’s Biggest Customers Should Pay Attention",
+        "datetime": 1795775283,
+        "source": "Benzinga",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=08e5d5c65b6d1c3f2d256772bc65cb221112043700082d57de290ec3c4d3496c"
+      },
+      {
+        "headline": "TeraWulf Rebounds as AI Infrastructure Bulls Look Past Tech Sell-Off",
+        "datetime": 1795775096,
+        "source": "Benzinga",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=beee5665a70b76a094ac8c015631726d7685f91a49e0aadcf1406f2a384d7865"
+      },
+      {
+        "headline": "Disney, Leidos, Anthropic and a Financial Stock on CNBC’s ‘Final Trades’",
+        "datetime": 1795770291,
+        "source": "Benzinga",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=d8e4eb42c9ee10a5a749a3148329cb924122abb66bf4bbd53cdb5ab57bdf4e95"
+      }
+    ]
+  },
+  "news_source_per_ticker": {
+    "CRCL": "finnhub",
+    "RKLB": "finnhub",
+    "SPCX": "finnhub",
+    "ANT": "finnhub"
+  },
+  "source_status": {
+    "CRCL": {
+      "finnhub": "success",
+      "google_news": "not_attempted"
+    },
+    "RKLB": {
+      "finnhub": "success",
+      "google_news": "not_attempted"
+    },
+    "SPCX": {
+      "finnhub": "success",
+      "google_news": "not_attempted"
+    },
+    "ANT": {
+      "finnhub": "success",
+      "google_news": "not_attempted"
+    }
+  },
+  "no_material_news": false
+}

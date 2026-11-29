@@ -1,0 +1,664 @@
+{
+  "generated_at": "2026-10-02T01:07:12.587468+00:00",
+  "sources": [
+    "reddit-search-rss",
+    "google-news-rss"
+  ],
+  "mention_window_days": 7,
+  "reddit_subreddit_marks": [
+    "stock",
+    "invest",
+    "wallstreetbets",
+    "wsb",
+    "trading",
+    "trader",
+    "finance",
+    "option",
+    "dividend",
+    "bogle",
+    "market",
+    "equit",
+    "shares",
+    "securityanalysis",
+    "valu"
+  ],
+  "tickers": [
+    {
+      "ticker": "CRCL",
+      "name": "Circle Internet Group Inc-A",
+      "region": "us_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "CRCL",
+        "Circle Internet"
+      ],
+      "google_news_en": [
+        {
+          "title": "Circle (CRCL) Stock Looks Fairly Valued Despite Fresh USDC Partnership News",
+          "source": "Yahoo Finance",
+          "published": "Wed, 30 Sep 2026 16:11:47 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPTFUzbHQ0WGhoV1VOX2lRenlSQkIyemN3THJvaDBYUktzdWIwQ1dnNHFhTUlSV1Robm9uYjZ0YXEwdkpUV00tcUJRSDVSTi1ycUhoWFNCVjMyMEFrb2NrVFQ5b2kxWVhSallZY1Y3VnFJdXJST2NRZjgxamZCQWhnQ0p0c1I2UENSdWFaVmJ3aVUzcXJNRC1lQXU4OA?oc=5"
+        },
+        {
+          "title": "After three 50,000-share sales, a former director proposes another at Circle Internet Group (CRCL).",
+          "source": "Stock Titan",
+          "published": "Thu, 01 Oct 2026 13:40:15 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQX3JaOWNRM29uMy1Lam51aTNfUmNCM280dnZialRMS3Q1b05tYTFhdjdpV1lYaTYtS3JweGNXMW5tbDhGUTZwZWtkYWRSNWRMUm5TbEkta0lwNl9MUTNwNFBOWnF4aHQyMF9iYWc5NXNwMzdCbjREZkNCb21pZzZ0dDk4YUFuWkFraXVXRXFUXzhOaVNCc2haN3JBdzI0bzNhbDR0Rg?oc=5"
+        },
+        {
+          "title": "Circle Internet Group (CRCL) Launches Arc And Adds Capital, Is The Stock Cheap?",
+          "source": "Simply Wall Street",
+          "published": "Wed, 30 Sep 2026 20:02:23 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPY2p6dmZYc2RMdTN5dG1sSTYyTHZiamtkanRfSzVwMzQ5T2NWTEFCUmZzOG5QQ04tVk5ZRFl1SDJ1SWVjZU5mdklaeWhwSUhaTWtIWVNBXzRIVXBlWXFZNm92ZnRzUFZPZVJSZWc0cGFQQWhXa0ZVT0UxbGFsaklocnlyWWE1V1BSTUUxMTdHX0V2al9md1BZWnlJUkxVamdsbnR6ZnZUT3RCR0tXMm9lc2draERLaUVtZW55N3I1NUVmVUNNRmplb3dtRzdsV01XNFZz0gHYAUFVX3lxTFBwZlEyN0hpbG9hem9pS3NyVG1GdW5TY1RGbHRPVWlCdnJvVkZXMnhIN2tGUGFGdWdIbUw5dlFXVVpBblN6NFdLTXpBNnZEbU9KamtXdUQ3R1BkU0VfRFZvejczc29vR1FqODhTLVFBNlpSVnc0X2o1U3VVX2RncGhMWTVqZFZPY1FOVWxISzVTeWhqZTd5WC1TeDI2YklaRWJIeFBRX1JtRnQ2TG9sZ1BveTFXRlNEMXpWWHVpUXNmckZ1TEtGWVBjQjVHNVRUSzloc2sxUG56ZQ?oc=5"
+        },
+        {
+          "title": "Why Circle Internet Group (CRCL) Stock Is Down Today",
+          "source": "Quiver Quantitative",
+          "published": "Tue, 15 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQaU1pRDN3VmVGMmY3bWd3RDZoUml5bGM2NlRKRm5lTlR3ZzQ0Y1NSbm9sOS00elRwVC1wWHdUMkpxbzhQTHRrVjVSRWpSYmFoRmw0d0kyRjlkNzdBSHNhOGdLVDZ5THUwWHkyVXk0T01ZNjhFNkZPSHBtOUNIek5fY1lxTS0tOXk1eEZIcDYtUHlKZGc?oc=5"
+        },
+        {
+          "title": "Circle Internet Group (NYSE:CRCL) Stock Price Down 4.7% - Should You Sell?",
+          "source": "MarketBeat",
+          "published": "Fri, 25 Sep 2026 16:26:42 GMT",
+          "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPT0dycWxvckZPRVE5ZmdYOElidG10STVPeGFjMmZRSmp1Tkhkc3FEckl2RGhxLXJ6YWhEZ19NMWdObXdhYkVwbWtfa0ZJbG90a09PTnFVSENVdi1MbDJ3d2tpY1N4MlNFNWZPM0xjQjc2RGFDWVRTQWRnbGdHb0t6dlRiRHNIUXVnazROZFYtLW5xeFlLWVdwTm05R1VwVW1LMVhmejdZV1llOEVvNlkxN1AtcU1kVmtkVXNFWGhnNy0tWXM2NWc?oc=5"
+        },
+        {
+          "title": "CRCL Stock Outlook Ahead of U.S. Core PCE YoY Data Drops Today",
+          "source": "coingape.com",
+          "published": "Wed, 30 Sep 2026 10:39:30 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQZXVoQ2R5WFFmMUZTV1YyUXVLckhWeVNaSWg3c2wzcUpjTS12QXlsQmx4UklwWDlwUFdnaW1rSUpmU3ZaeFdTSjViSjVmRmxxRmFJeFZCc3R1MVgyY2ZGR0N2blZsYldXNkRES3NjYmU5dUdYeXJET19DQ3l6ZjNnWFl5dllTZURkWHU2eWpYZ1BFRkVfa2c?oc=5"
+        }
+      ],
+      "google_news_zh": []
+    },
+    {
+      "ticker": "RKLX",
+      "name": "Defiance Daily Target 2X Long R",
+      "region": "us_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "RKLB",
+        "Rocket Lab"
+      ],
+      "google_news_en": [
+        {
+          "title": "RKLX May 2027 20.000 call (RKLX270521C00020000) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 29 Sep 2026 08:04:50 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9kQ0d4M1U0ZHl4S1Z3LXdrc1F2RDZlVm1yaVdsQWh3RE8tVzJDRC1aZGxkemhnR1NsbUltZXA2bnk2MTJrZXB1U01rV3NYSVBMUGZjOV84QThVOUpITUxYb21SYmlRQQ?oc=5"
+        },
+        {
+          "title": "Discipline and Rules-Based Execution in RKLX Response",
+          "source": "Stock Traders Daily",
+          "published": "Mon, 28 Sep 2026 08:40:02 GMT",
+          "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxOaldMaXVPN3pYWjNoV2pBMXVzVDB2V21aQVBrV204VDNBUXBSLXYzRFA5Z2ktNXpMay1UMENzeTYxYWEwWUhYRU1kckhVQktvZjc1WVZTNUZScWwyZHJBYmtCWDhDRUhxRHhKeThZaWhIRVhGYlJ0QTl4OEQxZ2Z2TWVtbDRSaEx1d0tGNkJWTTc5Z29iOXh4RG9kNDZzX09LV2lUWFFCc0VCdEVFbTVLclJkREYyRFlzbE53c2hORjV1SmRtNUpKRmtXZFQ2QQ?oc=5"
+        },
+        {
+          "title": "RKLX Oct 2026 8.000 put (RKLX261016P00008000) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 29 Sep 2026 07:19:29 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9rdEV5QkhiSG5DY2wxd1pGVDRlV252LVBuX0VlMU1HRUFaMlZwbGpnTHNNVW9QTVA5VmFob2ZpZmxYZG1SM2tfRGhTQjB5V0ZBejlvSzd2anNtUEVDSFZMUXhzY2o2Zw?oc=5"
+        },
+        {
+          "title": "RKLX: Benefits And Risks Of Leveraging Rocket Lab Corporation",
+          "source": "Seeking Alpha",
+          "published": "Wed, 26 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNbU9WSU9DVDhsNThkWU9IV1J3WXZKaUdFTDVJUWtOOGZfMmduX1ctZDJFMi1BTFJPMkpYYWxBcHNlWHh4TkNiVEZDWnBMOWdGTGRNcnFyVmItblV4eElxZkVUVndUOHFIRHBDbVlIM0wtcUdLNEdGY0VUekpHNkxNbzU1T1JEbzlNT3d1LXdPSWtlUTBpeDZ4TXhmYkMzWTRPS1pj?oc=5"
+        },
+        {
+          "title": "Discipline and Rules-Based Execution in RKLX Response",
+          "source": "Stock Traders Daily",
+          "published": "Fri, 18 Sep 2026 01:24:02 GMT",
+          "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNYTdPRnFQekU4XzQ5ZDhRSGg1bHI1UUxYUU5ic3Z6UW1oQ3VqQlRfeGhwVFF1Zl95VmM0MEp5ZkJjV01RNGVOY3dVVE1sN3RmcDVtMWFPUDlnOFkyRUtUUnF0aWMwNVpCd1ZlRzRxVzZMNkFGVmk4ZGMyajNzUC1tSTRfbDdYRmNyVGRwVEI2anVhVFBqVWNYYlNLekE1MDlpS1U4c1pnQjd3MXU5elQxa3RvN1JNRnhtTUdrUXJmbzVZTTZpMms3V0FqUnRFdw?oc=5"
+        },
+        {
+          "title": "RKLX: A Tactical Buy On Rocket Lab's 2x ETF With Q4 Neutron Launch On The Horizon",
+          "source": "Seeking Alpha",
+          "published": "Mon, 24 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPSjR0S2M5OUNuUFNXQ1pBVmZobjdNQ3JIaklEWDNTamJmbWJrNHdZcjI3TG9lbHlLcFJWVVNWOENTUUtrcnB0b3JIT1g2bmlMX0RNN1cxTTdqYnV4UGh1bDNwc1VMLURhcmtWbS1vQWxLRFA4Qi1rVFUxNVFUSHpoQkRLTk5WOXZZQ1VfTU9nMGJTSHQxSkpteWdENmtCODFLclUxTTVfR3dIWGFyWEJmQmJkeXNwYU4tMFdwMw?oc=5"
+        }
+      ],
+      "google_news_zh": []
+    },
+    {
+      "ticker": "SPCX",
+      "name": "SpaceX",
+      "region": "us_stocks",
+      "reddit_mentions_7d": 3,
+      "reddit_posts": [
+        {
+          "sub": "MarketFluxHub",
+          "title": "The Daily Market Flux - Your Complete Market Rundown (10/01/2026)",
+          "url": "https://www.reddit.com/r/MarketFluxHub/comments/1wvf8ld/the_daily_market_flux_your_complete_market/",
+          "created": "2026-10-02T00:00:36+00:00"
+        },
+        {
+          "sub": "safxstock",
+          "title": "Company LinkedIn post... hmmm i wonder if our fuel will power spacex",
+          "url": "https://www.reddit.com/r/safxstock/comments/1wvdq96/company_linkedin_post_hmmm_i_wonder_if_our_fuel/",
+          "created": "2026-10-01T22:51:06+00:00"
+        },
+        {
+          "sub": "StockMarket",
+          "title": "SpaceX launches Google AI chips into orbit in push toward space-based data centers",
+          "url": "https://www.reddit.com/r/StockMarket/comments/1wvdagk/spacex_launches_google_ai_chips_into_orbit_in/",
+          "created": "2026-10-01T22:31:04+00:00"
+        }
+      ],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "SPCX",
+        "SpaceX"
+      ],
+      "google_news_en": [
+        {
+          "title": "Here's What a $10,000 Investment in SpaceX Stock Could Be Worth in 2035 (Hint: It's a Lot)",
+          "source": "The Motley Fool",
+          "published": "Thu, 01 Oct 2026 17:20:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQMk1YcDQ2LTFwRVNESW95b2lBRDFpdk9tSl9rb3NSS0tkRGRtVG5xWGRMaTlKUUFRNjA4ai1NWU1uV25ybEpCYTJWLUJpSEh4bUFrMW5vQW84YXBwLWpjd2Zya1BzSEgzdzQ2dG5uTi05ZVFFdDA3Vm1BcV9jRGp1WTFjdzdlYl9fSF9YMW1LdkVLalhBSjZCeA?oc=5"
+        },
+        {
+          "title": "What's Going On With SpaceX Stock Thursday?",
+          "source": "Benzinga",
+          "published": "Thu, 01 Oct 2026 15:16:33 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPbFBVbFZ2c0VWdnlVRGFGNVpfdWNreG9vd0ZvZXhFcjdETEtOX2JCWjR3OWc5MUE2dTMycm1QNHZtUWtndVdkRWVncGwwdVgzeHBhcVZLLUxCSGJhVVRYSElaQWJiSERHTUtmczdBZVlNYkNGa0FuenBmTHFpRjlJekNRQzZVbVVCRDJwcmpjVVR0X05CTF94dV9ydlI2T3Joenlyaw?oc=5"
+        },
+        {
+          "title": "4 stocks to watch on Wednesday: CAG, MRNA, SPCX, and WDAY (SPX:)",
+          "source": "Seeking Alpha",
+          "published": "Wed, 30 Sep 2026 13:05:18 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOUlI0eUF2SUNKSlBrSmhtSHhOcDYyX2hfQjYtaUh2N1M3czVFLWw5LUVLcjdQcnJuT3E4bnpaMmR0MGt1SWllSWIxdVhBSUw0NS1GWTVIb1NiMEROcWl5bkRWc1ZCUDQ1aGJXZFFKa1RQSnQ0V3BjSGFaMGthcFZ0aFhNT3JUSWVwSkVMZ3NzQzlPUFFfMVE?oc=5"
+        },
+        {
+          "title": "SPCX Stock Eyes 2-Month Winning Streak: Analyst Says SpaceX Could Double On 2,200 Annual Launches By 2030",
+          "source": "Stocktwits",
+          "published": "Wed, 30 Sep 2026 06:12:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPb0RWZWFXOGFjM0R2OU56WS1hQ1lJTEw0SUhjaXlGUVQ2UzV1RHhzbkRweFRFNk9hcWNkV3lKaXAxWGlzNHZYRUthbV9BUUVuajRLTVNUX3NIV0Q2SzNRaERlVUZVS19pRnRqVVR5Q0NRQXNHekhOZkRIREhjMDRUMmVJWmhqSkJuUXBIX0dBQ2RtN0o0aDVfc3pRMnd4NXNsMzBBMXVvNjlBTVc0RjZUWVZ2RVVuZGdWZE1jOU1YUGo3THE4?oc=5"
+        },
+        {
+          "title": "SPCX Stock Alert: What to Know as SpaceX Launches Starship Test Flight",
+          "source": "Yahoo Finance",
+          "published": "Mon, 28 Sep 2026 20:02:08 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNYm5VUlBjaUJlZC11V1NVLWtEVGtjbzZNLUN2MjZSaHpiMHUwVXFtVGRmTXlrWXVFQU9fYmIyQTRBek1EeEdsUEdlTkg4bTM0QU1Bd005LXJKNFZrYnFoT2pqcDdBWFRYVGdvRVNKQW5vYURuT21ybUhlRDlMcFJtQ3pXWFBZN09tQUFmNmsxUEZvMG5YUzhyeQ?oc=5"
+        },
+        {
+          "title": "SpaceX Stock Slips Despite Starship Reaching Orbit for the First Time",
+          "source": "TipRanks",
+          "published": "Mon, 28 Sep 2026 14:27:03 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNVzJ5bmpQWTdDNHI5TXAzajU0Y2Zxbno4MjN5NlQ5aFlqWEYwNlF2QnU1WFhHNkJlbnNnclFkRDFVVTl6d2RtNzBNXzQ2MHBMNWRsQ3phdF9RbTYxa2cyZ01wZGRWdENVNHhaaXR3djV4ZGN4bTJYMmlWSU1FZU55bV85WEliMHAzTXhxZjNQS2h4NXNYdTY5S3ZQZjM2US1r?oc=5"
+        }
+      ],
+      "google_news_zh": []
+    },
+    {
+      "ticker": "SPCH",
+      "name": "Leverage Shares 2X Long SpaceX Daily ETF",
+      "region": "us_stocks",
+      "reddit_mentions_7d": 3,
+      "reddit_posts": [
+        {
+          "sub": "MarketFluxHub",
+          "title": "The Daily Market Flux - Your Complete Market Rundown (10/01/2026)",
+          "url": "https://www.reddit.com/r/MarketFluxHub/comments/1wvf8ld/the_daily_market_flux_your_complete_market/",
+          "created": "2026-10-02T00:00:36+00:00"
+        },
+        {
+          "sub": "safxstock",
+          "title": "Company LinkedIn post... hmmm i wonder if our fuel will power spacex",
+          "url": "https://www.reddit.com/r/safxstock/comments/1wvdq96/company_linkedin_post_hmmm_i_wonder_if_our_fuel/",
+          "created": "2026-10-01T22:51:06+00:00"
+        },
+        {
+          "sub": "StockMarket",
+          "title": "SpaceX launches Google AI chips into orbit in push toward space-based data centers",
+          "url": "https://www.reddit.com/r/StockMarket/comments/1wvdagk/spacex_launches_google_ai_chips_into_orbit_in/",
+          "created": "2026-10-01T22:31:04+00:00"
+        }
+      ],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "SPCX",
+        "SpaceX"
+      ],
+      "google_news_en": [
+        {
+          "title": "SPCH Oct 2026 6.000 call (SPCH261002C00006000) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 29 Sep 2026 06:28:47 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0tVFZOdUoyTEtKNVctS1NrdGh4MjhlOHpwSTlvZ05hUldUcDV0QUlLM1AyQkFHc1oyV19RbVVmVXhrRENseEFDY1FDeVdEV2VNeFEtMnM0amdXRENUWG95X05HQ1JSZw?oc=5"
+        },
+        {
+          "title": "(SPCH) Movement as an Input in Quant Signal Sets",
+          "source": "Stock Traders Daily",
+          "published": "Mon, 28 Sep 2026 11:50:13 GMT",
+          "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNRmVkS0dfeVRoQjFLdmJfUzVqQ1Jmem83dzVkZHRFVk9hTmxJME1IdTJvNHRYOXZjdExvUjVBR2FiREVZYU5UX04wUWNmVExRQVhtUENDM25oYjBUMnBJRVMxMmI0NmVzZXZQTmJOTWVKanN0Z0stSHlhOEtDTDhsOWZwVjdhR1JZTFBrY3hQOXB4V0xGVk5aRGdMRW1SX29iTmxwS1IxVDNnUkFVUlIwM1RGOFc5aDBmOVg0VktDSG9iU2xRcGc?oc=5"
+        },
+        {
+          "title": "SPCH ETF Price and Chart — CBOE:SPCH",
+          "source": "TradingView",
+          "published": "Tue, 16 Jun 2026 12:19:19 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9LY1FkX2hvMTE2bDlNUGd4TllLSE41eU9qckpTczQ2TjlhNUl1UXlWTXNFbFNFSWxaNFhnaFhSV2x1T0NmMkUzMnhDRDZqT0ZxSjZLZXl0OG13UQ?oc=5"
+        },
+        {
+          "title": "SPCH 260925 16.00C (SPCH260925C16000) Stock Options Chain | Quotes & News",
+          "source": "Moomoo",
+          "published": "Mon, 21 Sep 2026 16:07:33 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE05aUxCRjNLS1Z2MmhrZmI1UE5kekNfcVFRTk5qeFctWTFWX0hBNDEwNjhxQkExSmpwcTlQNnpRRW9zUFhYU1dCa3c5dnNDNURsLURvbkgxeVIydDlfTmpB?oc=5"
+        },
+        {
+          "title": "SPCH Oct 2026 7.000 call (SPCH261002C00007000) Stock Historical Prices & Data",
+          "source": "Yahoo! Finance Canada",
+          "published": "Wed, 30 Sep 2026 09:30:30 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBjUDNiZDd6VkRKM0Z5TE44WnRaaElQU3VoaEhFQlhmU216YnBTWFE5SE4tZzV4azdHSkVBZEtXU0xDR2FDSjZraHdUbkZoZnB3WlhkTXp2a28wbW1aMHBTWmFkTnY2ejNKWWdjUzhSVEU?oc=5"
+        },
+        {
+          "title": "Ten SpaceX ETFs Launch as SPCX Hits Market",
+          "source": "ETF Database",
+          "published": "Mon, 15 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE0wY0trcC1GRkIzV3R5bnZNUzFSMDNGN1VuamxtR1k1YmJpeDRkcnNtS0JkWURSeWtsU1BNYTQwRk5yLXZra1JkcUNFNlQtaEFmdXE0RjRJdm1WX0RHamtiMTlRM0hNUE1EcWhuS2Zyd1NUak9HOTBOSw?oc=5"
+        }
+      ],
+      "google_news_zh": []
+    },
+    {
+      "ticker": "00100",
+      "name": "MINIMAX-W",
+      "region": "hk_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "MINIMAX"
+      ],
+      "google_news_en": [
+        {
+          "title": "MiniMax Plunges Nearly 20% on First Day of Lockup Expiry, Testing Hong Kong's AI Sector Liquidity",
+          "source": "finance.biggo.com",
+          "published": "Wed, 08 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE85VTktWTVoaUNBbk9fWFZ2RUlhZkpoMGpIUlgxY09IcWhpMk9SYlBMOS1VYkVwYWsxRkllRlFXd2lnNXg2UkdpQkVIOVdhblBWZE9KV2RSUTFnZUE1dU1xNlJSMk5HVE9iQ1hHcWppWWd2TzdvR3c?oc=5"
+        },
+        {
+          "title": "Hong Kong Stock Market Midday Review | Hang Seng Index rose 0.82% in the morning session, with AI applications surging across the board.",
+          "source": "Moomoo",
+          "published": "Mon, 20 Apr 2026 06:09:56 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQTlRMd0NhUkE4MFpCcXJ1cUNjczdQS05EWFJtZmVfMFIxX1pkNVk0aEhlSk1vZzdPZXAwcW5zXzYtQnluT0xud0NLV0FYYVRkcTIzeF9qaG16UmNnZ292MVpwdHp1M1RySXdtb21fX25POHFSejlCeDZROUlsMUoxWTVFbnY0RmV1VnZGdC1iYWRacnZWc2I4NWFtLUhlY09t?oc=5"
+        },
+        {
+          "title": "Major Brokerage Cuts MiniMax (00100.HK) Target Price to HK$760, Maintains 'Hold' Rating; Impending Lock-up Expiry and Peer IPOs to Dampen Scarcity Premium",
+          "source": "富途牛牛",
+          "published": "Wed, 03 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOZ1pZNWdoMEcxaWpuNEpSbThHakpTVHdPWnJ2QW11VTk2clVjbzdDdnFDRTdLMDJRTGZVTXZLNk5sYmRVZTh5S25nMkFHdDVXRW94UkNpRWJjRjFud2lld2h3WUhSSzdodlVYeGtYdmZiZmNKMHNGWjFSLWNMQjFYeDdqck9HU1B5bGhCVFNUN3RiVV9DZkpmR3g0SFBJdw?oc=5"
+        },
+        {
+          "title": "MiniMax (00100 HK): AI Play with Net Cash, Connect Flows and the September Test",
+          "source": "Smartkarma",
+          "published": "Thu, 06 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPY2ZkZDVGNnlNYTRSb2ZVd1NodWx4bzAtVm9YbWZIb2xoMnBlRGtaYVFTU2tlZHBaRkNGV2E1RDVQV3RfMUpuSFlTaDZPTDlBMVlYT2EtaXFDaVFZU21NWEo0c21JWHVfZ0JxS3FNSHVkd1pBOGxUanFiR1BGY1JZOE9PeXJuQjdSeVhITkZiUjVGUnhOX0xGakMyT2FMN0U1MDVYMFd3dXVTWDFNTWFjNQ?oc=5"
+        }
+      ],
+      "google_news_zh": [
+        {
+          "title": "MINIMAX-W財務報表/環境、社會及管治資料 - [中期/半年度報告]2026中期報告",
+          "source": "moomoo.com",
+          "published": "Wed, 30 Sep 2026 14:13:16 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE44WnMycTVDWjlfQklFbjhhdVhrdUxUVjkxZUZNZFJZN3RDNTJ0RTY1SU10WTl2VTdDaWVKaXFhNWVGUUtyak5TWjlqbUlYakZodnhENUxfUTZreFV5?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100) 股份計劃",
+          "source": "信報網站",
+          "published": "Wed, 30 Sep 2026 01:54:24 GMT",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPb0NGTTJHNGpGRWtzSjZVei1QbkxGWlZ6eERMelJIcWFOOUtyZEcwa0Z5ZmdqalpRdU1VQkZwd1BLZWh2WEN4MEtTVXF6QmhFMDJYQ3dpd3F0LXZpempONlloRDZ0bzY0aDEyekxld3RTT0RXVlRnenZkeDJBSlF6eTJ2bDRqdGR1ZXF0ZzRjaWVEYWxmdm5lVFhQQjR0OXRFbnVQZWc3NUwtak1oNVJoWg?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100)授出合共209.2萬份獎勵 作者 智通財經 - Investing.com 香港",
+          "source": "Investing.com 香港 - 股市報價& 財經新聞",
+          "published": "Tue, 29 Sep 2026 13:40:08 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9vUmJmR280VGJMSEtmQmJkVFo5MDJvakstODdlTzJhR2VrajNCb3VjcGtlVGVXWmk3bHRoUlUtcW5wV1NzYkJDbjA5czdJbE9Lb29sRGV1Z21LeWkwVGxfUzAyak53UVhTRWlaSGUzOVE?oc=5"
+        },
+        {
+          "title": "MINIMAX-W財務報表/環境、社會及管治資料 - [中期/半年度報告]2026中期報告",
+          "source": "富途牛牛",
+          "published": "Wed, 30 Sep 2026 13:04:58 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE4xNnhuVjUxalk3UTlVOEt1WDJ4WE9ublZaS05qWHlpaGtMR1htOHJ1MjVYb3VuWGhxdnFWa1N0TDA1TWNnQVNDcEpPVUVyTW5DMnQ3cw?oc=5"
+        },
+        {
+          "title": "0100.HK 港股報價| MINIMAX-W | MINIMAX-W | 香港即時股票股價",
+          "source": "etnet 經濟通",
+          "published": "Sun, 29 Mar 2026 00:58:52 GMT",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFB4N1dscVBoc29Ub0FwWldMaGZJdS1fMGxYVURSSzUyRVZ2SF9xRXhCYk82N3I0RUZUcFBPWmdwWUF0YWo4OEFGTGxBWHpRQkhPenZoWm1pT2l2R3ptZ05qYm5XMG5qOHFFQnJhODJoMVc5Xy1nM0E?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100) 財務報表/環境、社會及管治資料 - [中期/半年度報告]",
+          "source": "信報網站",
+          "published": "Wed, 30 Sep 2026 19:27:23 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiiwNBVV95cUxQZ0xfTU1aSzNESGdMMlBiaEpxc3RvWktDazV2bWJ0UWNYdS0zbkdIX2dzbEdJQ01ZQWs3dno1XzRSN1I5NG1pcHRfZDR6OW12SFhkVXlKdmgxSjk2bDhYU3FtcDVNUnJrcC10TDJ5dy1wSmt1WW4yeWtQRExlN1FOeDUyWC0wQ0ZsZkhPWkFHdkx4UHVwa2xoSXpNcC1oSkhWY19XZDJtazlWMHd2cUdlZkJPQVVGU3F4WVF0OGlmOTNGQVMyazNVMnF4VmhybVRpX0tZMFlRdTVfSDJwUXFkR3NQYTVWQk5YZVFEdGw0Sm5HMTQwWDNTVS1UMHRfUEVfSGZ1M1ZsTWRDTUJIZXpFUFEtRjhvdVlYMmY0dllEanV6TzB3NFZfSlhNQlo0RzZMZlRaeGJSVS1IdDJPX3NvS3B2NWE2dDlaTkx1WlNRUTFzR2VtTmc1MUMwWjFoLUQwajZIY2w2QjhKVGY3RFBCS3dqTlVwV2N4TVVLc3VHSHUzbHEzd2NQa29jdw?oc=5"
+        }
+      ]
+    },
+    {
+      "ticker": "02208",
+      "name": "金风科技",
+      "region": "hk_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "金风科技"
+      ],
+      "google_news_en": [
+        {
+          "title": "Zhitong Statistics on Significant Changes in Hong Kong Stock Connect Holdings | August 28",
+          "source": "Moomoo",
+          "published": "Thu, 27 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOWHNia2R4Wlg4em5WOFdCRS1JR216OGI5cDBDQTM1UDNMNmFmSlZWdS13cnQ0ajFrQkhmd3FaRFlCWGZQOHk5cFVFUG1RbzdleG03aUpuV2hiX0Q4RHpMVmJFWDBWdGFuel9MS0t6d0hHemJRcG1icmZMQVJMOFJEcmh2YU4tYjFvWWhzLTRpV1hYcHhrVFJTR2FkZ2kzUFk1VFBGb3NhZWgxZDB6YWU4?oc=5"
+        },
+        {
+          "title": "Goldwind Science&Technology Co., Ltd. (2208.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance Singapore",
+          "published": "Sun, 11 Jun 2017 23:29:37 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9yOGxiRExQZUwzQ21ISm50QW1TaTZNQzdfalE3VFlNQmh1SmpQVjU2VzlVYzU2VjZFWWFZMTdYZ1FBWTV6bGx5YmsteExQRDZINGxxN3l3?oc=5"
+        },
+        {
+          "title": "Zhitong HK Stock Short Interest Statistics | September 18",
+          "source": "富途牛牛",
+          "published": "Fri, 18 Sep 2026 11:22:22 GMT",
+          "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQekttTHFBcE9IdnpseWktd3h5ZjdmYU5aejRrbk9Uc0QzYXBoZGg3VDJobEVkTDdnMXl4b3FlQUhQMWljdWJJeEM2REpTRjRHT1hZRE1Zd3Y4Zlp6YmZUNG5nbVVteGxQWjF6QzM1WENwS0lTNVJINTlnRWlmWkZFMThlcUpLeVhKNzV3QmluMlFaMVcwNm1HMlNKZTE?oc=5"
+        },
+        {
+          "title": "Hong Kong-listed wind power stocks bucked the market trend and strengthened, with nearly a year of significant results from industry self-discipline in combating 'internal competition.'",
+          "source": "Moomoo",
+          "published": "Fri, 26 Sep 2025 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPd1B4Ry1TWldQZWVtUTFtRjlDZEh2YVFTNFVrU21FaENXbkZqSWJVRHlESXBtckpQeERscDlqcUc1THk2N2s5R0VOdE9vOGlKS0pGcUdhSENuZnlPNTFpU2RQNFdKT2V6akJwWVpMQldLeWRtQ3RvTkRFWk1udElYU2Y5aTNRdnh4bG1vanQ5QVV5ZmIydEFXLUVYT09IQTYtWEE?oc=5"
+        }
+      ],
+      "google_news_zh": [
+        {
+          "title": "金風科技風機價量齊升可留意",
+          "source": "巴士的報",
+          "published": "Fri, 21 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNZ3JHWkY0aWRaMTEwNU9qeDJtenpmSGpSWUpBUjNHeU1MUHFidm9QTW5kcTJ0dWYxS0R2YlRwNjVHU1ByTWJkeHVMQkRDeHJIQmpVZ2ljdVlVc2hHQUFZYllfQ3RzUXMxTGYwR2R2Sm51Tjc5UG5WQ3c3a0JsWGFFNi1aeFNfOVJPNWpmcUxWeVZ0bWNKRVFndFNWbE5SYmQ3X3NPeXBwcE5uUmlWRkhqUXVkMHdPcjNQLUNaTllqcFZKT3ljY2dCNnhoamtTeFJQS1RrdXpBZk1Lc2dhNkl1STZJM2dMM3FxbVYxcHBvSThkQjV0ekE?oc=5"
+        },
+        {
+          "title": "財律指揮｜中美科技處處角力 金風科技不只做風電 火箭概念有排炒｜曲鳴",
+          "source": "hk.finance.yahoo.com",
+          "published": "Sun, 11 Jan 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiywNBVV95cUxNLThUME1aUm5lQU9nSUpVdlJKem9NT2stQzB4MzFtVWVqaUNKYTZCdmJuODlYOWFCYTNRbUhRVFl2Z1MwLTFsLXZGalM4ZlVCcWlHbENvRzZvVlprN3JHSlJMQTVBeTlTQUZzX0MyOUNGOTI1Y196R3NrSTZaUjBCOXFzdnd4ZkVkQjREZDJVMXhlOEtjaWZZSGt5R0NkYzBPVll3bmdFLTVSMU9ZOHA2dEttTWFZeVE3bUhrbF84RHJXMzdWWTFCLUtGWWJHQmk0N2tXQldCTGdEb2J1ZzdoTVpGemtVZHBoUHY3ZVg4d29ENmszajZ4TmxFOVE3NFJrcURHNk1aUXEwcmJNVVhxX2VKREFwZUl3STlVMWN0bEtGQ21EaW01cWl6dWEwUnI2bkxLU1ppckhwXzlKZDEyMWVHMmpTVmthc0RBSTk3YlBnLWxKRnVCWXM0ZGdlZ01LR3NjYzZUVzJ2OVI5YzZTeGdJOEx0bGJpdVhTWGRDOUswdC1ybHBvdmdIQ1p1Nk9tNzlKejBMRkd2UGlGVW1yUFRLTGdQcGVBc1JBLUc5N0dMb2Q5OU5yNHo2WVEtUmhGQXBmUDEwQmtRT1U?oc=5"
+        },
+        {
+          "title": "歐盟宣佈對中國清潔能源巨頭金風科技展開反補貼深入調查",
+          "source": "DW.com",
+          "published": "Tue, 03 Feb 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMihwNBVV95cUxPZzg2YURBNW9BLUduTUpQTkdTLWZScVJMaHhFUHA0eWM5Q0xXZFplOU9LV3ZLczFsbFJteHVxc2U0emhiQnQ4eEdYN18xdi1SYlJpejFqMV9kcVlzellzTWt0WmRNNjM2REp6Qk4zVzdEb0VRSlBNbmpRclJ0VDJ3ZGJpcHFTcURiUlRQOGR1bmE2Wkxmcm5DZXFkcVNQc0p5Z2xTdE9EQW9UTFQ3cjV2UnM1SDFZOEV3Qlp2ZlhDZGtNdk1uU0k4QS1YYUhjXzMwang0MkZVaktrdHZsZ2N0cV84OFpVYWJ0aUs3Uk15cmtpa3R2aVIwRlNCRUJCVHlJc0xhdXduSDgtWUZxWlpRZEpuZk8xWWtEdFVMeUhJaUNLblV5QXlVb3MwVGtrbkh6RDRtdEZ3Q09TSjlOUFVUZ3Q5RkZvZ0RrY01pUC1nSkVlbG9iY2o1OVR1ZURGUExQWXFqdVdTaWhYcmNma0Z5S1ZCUU1acW85akcycFV2NEhGdzJOWWVN0gGHA0FVX3lxTFA1VVlXSlZzUXJhbjhJS1hkOUJBUklWZmtNTmwzYkowcVF1UGxtck1kcnViYVJVTkc3TndGVEZ1eXdSVGhSSUpNeG8wMXRjcU02YXRWNmJpSEVyZ3hySGpCX0hnaE16S0FhdTlsNzNmR0IzY0NmYjNvV2NHVnZGcERFV2twOWx5cjYxVGhnNVhfbkx0S0pEVVhKMGdxOE5tWm5zN3hSS3BOZUM5NUQzemNSM0tuYkxySDM0a2laMFY1OEFPaFlNRjhqMzhENG5uN2hickJvM0pMVXFsejNwQXBQWHVmQjRFWUtMT1lOS0p3clpZaE93MnJ2OGxab0FZdFh3VHRCUl9DdnZidUlZODdITmVNZHF4ZlFGUUFjaS1UcjM5OHRTa05QNDRJdmVSUFNWeW80VDRTeGtQaUxiS0hJU3NIVUtnUGd3bjVrSWlJMEFqRjY0WlMzajMzVWNMbUcxU0wxSUJfZ253MFRTOUd0bUFOaVBBTlY5dUI2YkJjWWpNYnNZNFk?oc=5"
+        },
+        {
+          "title": "【投資觀察】金風科技業務受惠全球能源轉型- 投資",
+          "source": "香港文匯報",
+          "published": "Mon, 26 Jan 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBCT09sWm9zbm55QVNZeEk3ODZEdjdIbmQ1ZjRFcTdZODYtcHRyS1lCc1NVeTlTalR0Q0VGRDBhZTE4YTNZeWNnRWZ4TXMzQnRQYkhVdmVlSVF6NDNWUkNBQmNhUmRMNTRRQXFZYXFGSkU5MnZXbU1N?oc=5"
+        },
+        {
+          "title": "金風科技：關於2024年限制性股票激勵計劃首次授予部分限制性股票回購註銷完成的公告",
+          "source": "富途牛牛",
+          "published": "Mon, 28 Sep 2026 14:14:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxOWmpnMXk1RGlPM19sb0RWalJaYmhQdk9oR1lnQjBxVWlwX1dKSmhHc3BxZDZSTF9VZkxnNTVlV05iV3prcnhpN0tac3Q2LWFPZzFnRVN2em12LXZhck84YmFubFZkeGNkLXl6Y2hrVkVLd1hpajJiaTZJS0RZeENKQmlPZVpSQmI1c2ZKSXRWUTFNU1NWUDl4Y0ZDN3lPaW9hcXRrbEhpNWgtUzd0YnhxVE0zVEJDYWM?oc=5"
+        },
+        {
+          "title": "金風科技(02208) 海外監管公告-營運業績最新情況",
+          "source": "信報網站",
+          "published": "Tue, 25 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMizgJBVV95cUxOalBRLWhEUEZ0bG9KRlFDLWdzZ2UwcHNDTjJWcmZSOG1Vc1J5b0IxOVZLZ3JKVnBOemNxVTRwNjljbGZWR0NPX2VOY0RoYUY2UU4wcmZ4NUR5VUlsa0pTU0llVjFqb1htcTEwNWtFVXdjUm0xMjJ3UFJfd2MtNzBCQVVyOUxqeERjSVN6NDQtRGxMMXF6OW16cWhxald5ajFQTEJsQl9PS2dnZTkxbURDMk1yV054dUhvUFdJMEVBckRncE94Yk0zVEJrWWpfbkZiSkdObTJBQ1hQeTdUTEFwQ0k4VEdOSDg1ZUdFaXc3U2lBVmludGZIUFNVWEZYQnZkNGtuTUR3WURuQ29JT3VocTBTWHZLbXRjT2JDRDVWdkJGRTY1SjdkUUR1eXhudHJ5WGl2czdlLU8yc3ZlMjdpa1diMnExMzc0a2REQjdR?oc=5"
+        }
+      ]
+    },
+    {
+      "ticker": "03032",
+      "name": "恒生科技ETF",
+      "region": "hk_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "HSTECH",
+        "Hang Seng TECH"
+      ],
+      "google_news_en": [
+        {
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance Singapore",
+          "published": "Sun, 11 Jun 2017 21:58:43 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9QTHVQaUdIUlBkeVlyOE9DeVFBdVJGMWxzTTEtZlRHcE4wR3FyTS1FeklqNGxuemhxd1dwbjk1WTFvZHl3OUZ1MXlWV1h1VERJR1VZejJ3?oc=5"
+        },
+        {
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Mon, 18 Jun 2018 07:39:27 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9LZllEUnRkNWxFODN1NlpIbG1JWFhYdzQ5MTRwUGgwLTY0ZWdubGZ3NTFaQ19HR1pLR0FuMmlaZ0F4YUNyR2dITmx6Z19UQmxRWk15a0VB?oc=5"
+        },
+        {
+          "title": "GF Securities: Optimistic about the rebound opportunities for Hong Kong stocks in the second quarter, particularly in April and May.",
+          "source": "Moomoo",
+          "published": "Sun, 12 Apr 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOaHhVVl9ncktZVzliaTZEQWhkaVFSc0tyRWdoelJWTk5TUVlEU3dHaGQ3VWhMUDZBZXVtQWhHUHlEQU9iMDRleWhkQXBlN0MxczZIdlpvN0w0ZHRWS1RwSEx1Mm12SFFmWndJc01QVS1FbHRIbmVWNnV4V0pVMDdvUGV2aWZDeVpNT0J6eTVEZlR6czFiMHNtajBqMUc0WFFTTlFDb2h6LW1jRUY4VEZrREhn?oc=5"
+        },
+        {
+          "title": "New funds are channeling into the Hong Kong stock market via funds, with the number of newly issued products doubling and existing ETFs attracting 61.1 billion yuan.",
+          "source": "富途牛牛",
+          "published": "Wed, 15 Apr 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQdnZOVEhWSU1iYXM0X2F2QndDRFUzRzd4Z2R4ejQ3eE1MYU5SN0JFbWVocmZnOFRlVE5VVkEwMlo2REpnZWJwbndsQmM0cmRrVGwwdFl2aExSYzNXZXlVd0N4NGdTdldNU0JzWXZfQXV2RkdvWmlzWElHeFZxWlhIRW9BTWI4QWFQX3ZYMks2VEI4RjRkbzhzalN3RjlHUQ?oc=5"
+        }
+      ],
+      "google_news_zh": [
+        {
+          "title": "03032 恒生科技ＥＴＦ - ETF - etnet 經濟通 Mobile|香港新聞財經資訊和生活平台",
+          "source": "etnet 經濟通",
+          "published": "Mon, 28 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9YeHpxVlAwbExFdGFBd28wMzRBOU5vSXczSGlXV004TTBpZ0ZuSDg5LUdPN3pwbGxpWU9PUHBpWERvMWN6cVVuZWlkN0taU0gtREtBSkFYR0pPbXA3SEZzSXpRcXNoN09OVFJzZG82NTA?oc=5"
+        },
+        {
+          "title": "$利安-华侨证券恒生科技ETF(S$) (HST.SG)$ 又要跌破52周新低了？",
+          "source": "moomoo.com",
+          "published": "Tue, 29 Sep 2026 01:46:35 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNQXBwOWdwZk9Udjh6TUVTLXZXWk9jVzJrZUpVektHQlE2ZE5VTW9BbDF3VFdCS2IyRnMyVV9TSGJ2WTlzVVZkaUZnVE9HczY3R2pfOU5pUHBRVi1razFHTEhoeHk0V1dicWNqd2d1R3RmaXJzSjRUaElsX2xKTGtZSGZDNDktNUV3NURtNEE4TTF2NjVxbnYtNjFrb1VhT2psS3JfZg?oc=5"
+        },
+        {
+          "title": "恒生科技ＥＴＦ(03032) 交易所買賣基金的交易資料",
+          "source": "信報網站",
+          "published": "Wed, 30 Sep 2026 16:29:52 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxPZy1Pc0paYWRURzQtN2g5Y1hpODl1MVBVMG03TWpZMVhkYlc3dTY4ejZyeWNvcUxXV0JmQnRGcTBwdFdFb2c1XzZSTXhCdGdWR1BYVV82RTZLdWhKM1VwMjJjMWM3SFRWVGpRVnNkXzNtVk8wOFNBWkVwc19ySzBwdTBZeDdhazEtR2lJRTVSd0NvQk42Y3huX3pHdDBld21tQ2czeXR5eFpKLWtYN1Z1YU5Dc3hZUzRlNmFIeEFXZDZUd1h2MXN5dnJFV2pxMl9GaDVQbmNIX0lqMlRWdnUtTmRUalNsNVUzT2I4d0FOblNESEJFb2xVejhSZVBBNVNRLUY1RGRnWlFFQ29XbEZ3UUJfTHJSSnc0aU9LZEFBTzVWTWx0UmdndFBCVmx1emlZVWVJYVJSS2RSdk1CYW5ENGN0UV9QNnViLVNFZlV4Q1lzMnc?oc=5"
+        },
+        {
+          "title": "ETF融資盤點|短融ETF領銜融資買入，恒生科技ETF、科創50ETF獲加碼",
+          "source": "TradingView",
+          "published": "Thu, 10 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1XX0VsQVp3TUhQU3FiLU1uVURybTdubEhRNGE0cUlzcWxReUk0eXBoZVFlaE9lcmY5c19EOTg4LWsyU3ZsSnowdS1jOVlldFBpdC1SNWE3d2hSVWVobjFIUDRIODlJLXBxSVE?oc=5"
+        },
+        {
+          "title": "港股科技ETF有新選擇港交所科技100、科指、生科如何分工？",
+          "source": "BusinessFocus",
+          "published": "Sun, 28 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimgJBVV95cUxNd1lBdnZYY0hnSHMtZ1VlM21SNDNhbVUzd3UybzBuOVpPNzhQUDdUWE1tcmNJSVZpMER6a1hmSFcwQjdnSmlDVTlSeFYyanpRVF8xSDNVMnVWdk1iT2tQS251cklBb3J5eExpTjZpUFA1bW43SV9kbmhrWnRSU0hLaXdNV0pCZS1NaTN6X1IwSTJzTmpEak0yYVhnbTdpSV9GWTRteklfM0EwQWpxOGJncEpTWDlLVWNTQzd2SmZjMmkySnRlQ25oT0YyczcyRVJVWUIxbzQ0c21GcFhfNlFPQjRrZE1RQXpSejhMeVo0dlNiTlp3WjdGbnlBLVdPcDZIWGk1MVREQi15cDhIWl9CQWg1b09ibkpMOWc?oc=5"
+        },
+        {
+          "title": "告別「外賣指數」？恒生科技或迎史上最大改革，AI與硬件股將成新主角？",
+          "source": "富途牛牛",
+          "published": "Mon, 10 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE11c0RHZ0ptTzludmhSLWl2V0RpcWhSZ3lkTUNiTk1XbjM0RjVvSklDYUNxbmt3b0ZFQjNKQ3V3N2w4RkVuVS1ic0tPbEV2ZkVKVm12N1B2WQ?oc=5"
+        }
+      ]
+    },
+    {
+      "ticker": "07226",
+      "name": "XL二南方恒科",
+      "region": "hk_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "HSTECH",
+        "Hang Seng TECH"
+      ],
+      "google_news_en": [
+        {
+          "title": "CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance Singapore",
+          "published": "Sun, 14 Feb 2021 04:07:13 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9pOXhuNDQ3Z2NBTGJ6WG9rTkduMFF0YTdQZkVLd25UdkRXWTZxYlpyMnNHQS1yN2N3U0lMVWU4a21YcHE0OWRuWDB1UGxNdEIteERyd2lR?oc=5"
+        },
+        {
+          "title": "ETF Market Movement | CSOP FTSE China Tech 2x Leveraged ETF (07226) rises over 6% as the Hang Seng Tech Index gains more than 3%, surpassing the 5,100-point mark",
+          "source": "Moomoo",
+          "published": "Mon, 01 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPRldSelJ3bS1pYzlkenBVSHJvcUhMaWJ1VHlqVU9wbzB6ck1hanlRbFBkU0xua2lFOWE5UkFqZ0xTYlJ0Z2RjcFZ5UTltbmpHVGhjSFlYdWV0SGJmejFKbkFzSl9JMUxLc3U2T2J6NzdDREk5SXdkcmgwd29BVWZnVXF3TEtUUnpuUk16aXZBTUVJQzJxaUlFczBzTThCMlIz?oc=5"
+        },
+        {
+          "title": "CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 26 Jan 2021 22:26:50 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAzekMtVUFKTzVvaFJQbkVEczdIdXQyQXBRa1lYMWM5d2tfTmtrUE01Ymp4VDhsR1hqSExMSnZqUWIwT0tib1NlYkpKYktaS2stdEFxR1F3?oc=5"
+        },
+        {
+          "title": "7226 ETF Price and Chart — HKEX:7226",
+          "source": "TradingView",
+          "published": "Thu, 10 Dec 2020 06:16:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1oNUVvaEdUUFNaX2ozX2s4dWtnT0xxa196ZXFDRndfZEY2NUllaHVhOHJRMElKcUtCNjg2WFhDb0ZTOW5QVGt5TVJZT0JXUmYzUm94LXVYVWpjQQ?oc=5"
+        }
+      ],
+      "google_news_zh": [
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Thu, 01 Oct 2026 06:23:51 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPNk55NFZuMU5jVEowcGk3cEd6cFBia1QzMzZ3QzFSMlVEUUY1aVdBUHBkc1dGckM4eEhVbHZNaHU2b2RHS2ZZbFdwRGwtZ25mVGJZY2NpRVhqRm5ZQ0h3WG9KZXRnUE9nQW42eHVRSzF1Y09xOVBBT3VKMl9OTjNOdmpzaU12aUg2Y1ExVzlkTE5GakRBaFRRQ3l4QlptbEF1WmNrN1JOR3hQcUY4OGV5T21CemRfZW84UDJ6aTZyR3R1S1VBSVprRTVFdHFTWDBFWDVUU0JJNF82bXVmVkhmLTJ1VGFvT2tFNG5mNlY3eFJraW5j?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
+          "source": "hk.finance.yahoo.com",
+          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生科技指數上漲151.06點至4658.1點，漲幅3.35%",
+          "source": "hk.finance.yahoo.com",
+          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivgJBVV95cUxNSUEtNWpTeC0yYzI1Z0ZGdmhaR1dNaV8wekM4alFoTjhpbU1obU9ScXNuXzVZSWVxMWZkaGtpLXM1aUthUGhRR29BNWRqMEZTY052R25rNG5UdzRBZ1NrbWZwU2hNeTVhcDhrV2xXR0xtTjh3RkZLMkdyOC1HVU9YZ2ZMeWVOVXhCdzR6M0dNRUhLZVlfOGxyZlVoemIxWXZGTG8xZ0Y2dUczY1hKTl9jMEQ4V2FLLWpNSDJkV0N2cnNLVzJFUGM4MWZJS2Jtd3pPTHNid3cyd3ZLOFV3Z21PelBjSk9nVmFuaENOdVpuTjNzUXF6QUs1M2lHRGZFeFdEaWxYOW1xVFE5ZWZNeHJxZTlaMnlKRWl6V1VkeTA5aHpDeDJQVXBiTHVBbDh4YzhxTGVsU28tY2s5QW45OEE?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生指數上漲510.01點至25908.19點，漲幅2.01%",
+          "source": "hk.finance.yahoo.com",
+          "published": "Tue, 02 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiqAJBVV95cUxPMG5pVEFxNjNhdG5ua0RtUjJVckNicWxGY25EdjdNY2RIUEkwNU9wcVp3bVU0MVdoSTlrZ2pSYWZOeUdvX3F0MVMtTEl5T0FNYU5YTm1CdGNMMTFhR1lKRXdxMndyMXJxZmt5X2MtWEphXzRqZi1Dek5pc2N6dUM1Z1BEVC1UUXVkODJkcE1ZVEFGMkEyS05jMXFaSUM5YVNEa1BNdzlRNzN2a2d0UGhZZGR0eGRubEkyWnRWNFo5dlA0bUtKZnhLbXlaVWdxUHFMVG1fUWR0YUFGbnktb0doVTlIRkEyQ3B1MG55Qy1uazRMQkNTWTlWc1V4aDlxLXpEOFAwRzI5ZVpnODdnM1UzcGNzUlVPNE9LSFVRWHNWaGtscDFReE1ZYQ?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生科技指數下跌-170.42點至4235.5點，跌幅3.87%",
+          "source": "hk.finance.yahoo.com",
+          "published": "Thu, 25 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipAJBVV95cUxOMy16ak9nNEdQaEU4YWl4NFJSUy1fc3c4ZTRsNHAxRWxlS2xNZVpHem1aU2V4TXBCTWVFNUVYTThCbjBKSkFXUkZVVDNaRDVyMDIySkpPSmFVYndtRDE5V29YbWdDZ3BXZy15c1RPc25aWW9rdEc3NjlSZnhBLXFzN012WlJvWE8wUnJtUmtma0VCb3ZQcGNWalQwYlZGMTFKNGVmY29wUnJJWGNVMkkybGVpcFQ3dmpJcDVTZlViblBZaHNoU3ZTTWZITnZzeVEzaUw5MGdhajRySXE4eFQxR1V1Y0w3cTdTeTktZHlzNUFMekVYaFl1U2dwaV9ESmJrQkFCYkR2S3FOd2xHSHFNdGxaYWpxYjJaN2xjMVFFU19kMEMy?oc=5"
+        },
+        {
+          "title": "ＸＬ二南方恒科(07226) 上市文件 - [認可集體投資計劃]",
+          "source": "信報網站",
+          "published": "Thu, 17 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi5AJBVV95cUxPekJsaXhUZUlDdVVPdk5LSGJIU1Fmb3lVZjAxRzVObExaZGRLazc2bVZnNmpJeFBVUG5xQ3RoNElpNjdfaEVQb3pzYk9DZW90NEhLRmZiTTdzdl9MSVJmS1dDYWVwcnpWV3Qwb0xqb0Rpd2FCR2ZYS25mMzFRZXVNX0lVY19hejZtN1FzYjMyNG90cTAwUFFHbGVFM25CcWxJOGZOY0pPRG8zWlZkLUFKOTdxSGR4enhmUWtsbDZpWG51YV9RcnZleExIMWRaVV8xQWtORjgtM2k5SmtTQUFMTVVoTVRfdFpXR1pFdzF5S2huSmY1VDNzeTEwNG55MzQtSHp4OEo0MGhaaFk2UnZzQ05nZHJEMktWcDdoY2gxeFl2RzBPWWlKUW12R0RpSkZKd0lGODRLcUxNa3NfQl9RMTVtLUNlaGdtX1R3SGE3bDdZejd0d3pjT0RsLUYxT3VVUW1JWg?oc=5"
+        }
+      ]
+    },
+    {
+      "ticker": "03033",
+      "name": "南方恒生科技",
+      "region": "hk_stocks",
+      "reddit_mentions_7d": 0,
+      "reddit_posts": [],
+      "reddit_status": "ok",
+      "reddit_mentions_capped": false,
+      "reddit_query_terms": [
+        "HSTECH",
+        "Hang Seng TECH"
+      ],
+      "google_news_en": [
+        {
+          "title": "Zhitong HK Stock Connect Holdings Analysis | August 26",
+          "source": "Moomoo",
+          "published": "Tue, 25 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPWHRwQUt4eDFaVHBnT2h6aE1ib0JnUUU5cVJwbzNDX0pGb1M5SlNsSTEza3RnX0xJd3NySWxBMmp3R19qRUljelVPdzhsNTlvUnFMS3gyajd3VzNLQ3dFVVh5VHFhUTBucGh1RWNLaS03SXNQa1pIeEtPYmliVW5UTE02WjBrRUJFRFNQNWJNeU1yWjJMZFRfaThn?oc=5"
+        },
+        {
+          "title": "CSOP Hang Seng TECH Index ETF (3033.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Wed, 21 Feb 2018 09:51:20 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84ODdhd18yMEwzV2VQa2dIdVp2RV9vS3h4M2FvTlo3NDVrdmRETzFKbkZWR1hDeXNSRnhoR0pxVFhYdFZzU093UWZJXy12cjRJdDVHT2JB?oc=5"
+        },
+        {
+          "title": "CSOP Hang Seng TECH Index ETF (3033.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance Singapore",
+          "published": "Mon, 12 Jun 2017 09:09:54 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBEOXpFTGNMbWdTOXo1cmxkMlJQQk15SVl2TEJCMWVTZTF0MEwwRDhYS1FMQTVvOXZaZHZEQ0tpUGhsdWowOTk5Ri11bzgxeWR6aGVmMGpB?oc=5"
+        },
+        {
+          "title": "Zhitong Analysis of Stock Connect Holdings | September 11",
+          "source": "富途牛牛",
+          "published": "Thu, 10 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQaWNxTnQ2Wk9lejdIdHNqUWdQdjdZdXN0OHBiSVE1NEw4enU2UGpWXzgzNVJ5b2NUUWw2bGhPM2ZHZWMtWGpSWVkyQ25CbTRQYWZDYXZFdjZmcmVVX3h0RjBFNmxTZjFWLXJZdGVPakxHUmd2SHhGX2I5M0JWT1RhUEZJM0JCeDVWU2czYnJGRkZNTmw5S05zLXNjMkE?oc=5"
+        }
+      ],
+      "google_news_zh": [
+        {
+          "title": "半日沽空金額增35% 盈富基金減4% 南方恒生科技街貨近兩個月高(12:26) - 20260928 - 即時財經新聞",
+          "source": "明報財經網",
+          "published": "Mon, 28 Sep 2026 04:29:21 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipANBVV95cUxOczljQVhXUzRzRmRSZXRhZmozYW1Od0dydmIzajhob2xPMzZDQzM2LU1kdDA0T0o1ZEtrNEJ6QzhLblhrNXdmc2NRdjl3RWY1TFFFdDNPdmRyWDBNUnR5bDBCczBiRFMyaE9nNjZmLVEzUW5fRlg4Z1NpdHpmakZYdGJyYW9rampYRWZXelhuVDA3N0p0dndKMzd0QTBiMzF5Vk1XQzFWU3dLQ1B3R003cWRodGhIWFIzTy0xcmNndWE1RkE4WGs4VUdpa2V4QVE1c2lKNm1sV1JJOVdKRnZvOTE3NjQtOXJHVHBMeVA4SHpoaXA5cnNwVW90ekFVQ2diakNJTFBSZDJ6dUlMMFhRamdsM1FOT21aSjdteGtsenFwcjVmWDZObGpUNkxQaFpDd1RSLXl0YjBwSWF6RTlKSG5meTRSZHdEZHNQWDdnMEYxdGtKVTR3bzc2Y3pJWGdQWXlLRzdkQ0dRNWRGdzFCcDBEX1VBcjdBTjZVdkxCMk5SMElFTE1YMlZEQmxjaHVuYjJnNm8tdTlmSnJCNmpfZlpqem4?oc=5"
+        },
+        {
+          "title": "交易所買賣基金的交易資料",
+          "source": "信報網站",
+          "published": "Wed, 30 Sep 2026 18:19:21 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxORURPMUxuclBQVG1CVjRpUDNWMzFnMi1waEhuRHhTV21iRHBZVWRxNjFsOXBtWWgySnVaZjU5UjRyYVRTcHdhVTFneWF4TWpwbzBuWThrR2ozR2pUODEzOWM4blhjeHRySWlnRVp6dEhMcE9md0xUMllsLTNPMXBrVGd1WFUwQ0xOV1BnLXBtdGtDblVfZWdjMTRvZ3NZa05qR0o5Q0lkOVIwWG1yZlNvTkYydmdjRE96OF84Z2FfeGJId1JaM21wM1pIdHFFYTFWSFpSVVE2UktFS1o2VzB4anpuNnBZXzJYUnlRZTdycDNscnlP?oc=5"
+        },
+        {
+          "title": "交易所買賣基金的交易資料",
+          "source": "信報網站",
+          "published": "Tue, 29 Sep 2026 16:59:57 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxPcV83ZDZ0WDVCdlRyTWR0UFB2YmZJX1NQMHAxUU4tY2tNM0ZjNzAtODdSdVNuR3p1VU1NWjljZ3E2LVVyTDFjak5KalhyUE1GeHc3WngyWWFyWkdiMl9vNjlGZU5XNjNkVE5fWGs0YWF0TlJFQlNsXzNpWnQ3QV84OGFRYmVTSFFranJfZDlFWUN0Vmh5allib0w4X3N2UklkVVpsUS1KRW9nTlB4WmYxTGpxV3hCZ1o4WkN1a2s4dUEyRW9rUHd5djRFVE4zS0FQWlo4aWdjMWRvMlBGdFh4dG9tTGNGUXg4RFpqM0tMQWVLQQ?oc=5"
+        },
+        {
+          "title": "半日沽空金額減3% 南方恒生科技增318% (12:26) - 20260817 - 即時財經新聞",
+          "source": "明報財經網",
+          "published": "Mon, 17 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxOUktHaW5aSFZaM0NqeF9kMmhvM2ZOaG9YNzNqUGtCUWV3TUg0ZnFxN2FhdHVYcUJpYW5ndFIxbldqTF9MQlFpeEVDMGNMUVktV1VFY3R0NlZrREJSX0U5bldZME95SjBoMVMtX01XOUJkakR3VU9DcTBZUy1TYmR5WHRLMC1ULV93WHVRdmprSjlONzY1VHZjeWxsVGNKd2w4X1hvMDI1cmFfenNlTzRxOEZLQjl5MnF2b3BPVnBoNTBhVENJVXRkb3J3d0cyMW03cUh2STdlVEtfNUhzdkJuZjktRG9QekVZSlFoS0w0ZEhlUzJMR190am53MjBHUjVwYU5IZjlzczQ1NU5jVGwwOGhoVHcwS0JTeWxXWHlid1M?oc=5"
+        },
+        {
+          "title": "南方恒生科技(03033) 財務報表/環境、社會及管治資料 - [中期/半年度報告]",
+          "source": "信報網站",
+          "published": "Mon, 31 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivwVBVV95cUxNVXZlbTd4YjFSaTR4a2h6YTcxa0xEaklJanVLYWtQc21VbmVIX0xkcnlqWDFwM2NuWWk5UzVlbmlDMEhCZjV2UXA3M2tWTjBRY2ktNmZUeV9TZjlPcWJCSE8ydk1pMEVzd0hzTHpFVlhDQ2hUa2xOVzNSU09LUFM4QjQ1bWN1cl9YekZwSkc0UzRTSnBaS3FHWGU0WFZaRkVnYkh5YXc0RjdwU2k0QXdpNnZtZ1F1R1lzQzhVbnRiT280bmR1SE5uVWcxOVlSUDd1ZDlLc2U4bHVkRkx6TFlaNElnQjVNZ3duSjdBSTZWemRGclYxMHY4V0RVS3RBQnBYb1ZOQ3BwbVg2Rnc0NkdUeU5SZFNrOTNwcW11aFdKWFYtZ3hER0Q3Nm9OdFMyS05QZHpXRnJoTGNpSTE1bmJZZ1NfTGxaRnhHTEZsQlVDcmdORy0wTTV4VjJaQWVMVUZFZlh3TnlCemJjVVNFRHE4ZjFiWjllUzc5d1hyOEgwbDR5OHNXTldLRldDTXVsUTJjSW1VY043a0RsUVFCVldNdEt6cmpUYmp5aXZldUY5T2N2RHpoNVRRdjRFVEh2Sml6d1VPYkU3Ylk1ZXpoQ2JXOWtHbFZqTWw0ajFhMmNRNjg3cGNYa3JJWGFOMmNSSlVIMXhxRE9TaEltTHNxSVpGN3pUSmVrMnNxdUk4aHVQM2UtMEhSWUVhYU50eC1sRWJ1c3BvNW5pTFNOVmxmTTV5WjZyb2FDcklObzRra1pOMFRDbUM1Znd0ODQ4XzRsR09SaUJmby1YOUxmV0ZMMmVYeFRKdkF6a2kyVDc0ZGo4aWJIdEpuNEhmNVR1V2ppczE0ZENnaS1fNXBtQk45amRLR1lOeUpaMjRpRlRtRENfdXV0U2wzU2pSUDg0V1hqT2hFSl9TQmdxYnhRcDFtT3Vz?oc=5"
+        },
+        {
+          "title": "全日沽空金額減11% 南方恒生科技減6% (16:33) - 20260903 - 即時財經新聞",
+          "source": "明報財經網",
+          "published": "Thu, 03 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQYV96NDhmejN0UXZEMkVjSjJpWHF2N01WdEt3Y1NoS2NSdHlsdmJEQkNxaDFfb1h2NUhaRldPTmpjOUY2cXRkREVjVTQyZkR3WWVOVHlaZi1DdkRLMVdZRU1VZXZJb2ZSbk1uenp1TE9Md1VFM1RTQVV3Q0EzTGh0MXd5ZDdpVjJMTy1kWmcwZzZkQU1WQXRZSk9SSlNqMjR4a3N6c0EtVEZ5WFZMcmVCb0YwaHUzLUdfZHUzb0JsVHZ5WTVZM0RYSkIyOThnRERhTDlZb2tQMFoySDJpSUNSWHVKQ00ydE5nRHRrWlc2ZFhsRGcyVzVpeWFFbmp3TGI0TWpxak9DZGZVaEd4YlNyUDZwR18zN2U0V3RadWpzTQ?oc=5"
+        }
+      ]
+    }
+  ],
+  "source_status": {
+    "reddit": "ok",
+    "google_news": "ok"
+  },
+  "reddit_feed": {
+    "entries": 98,
+    "within_window": 97
+  }
+}

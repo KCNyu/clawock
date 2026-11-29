@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-09-16T23:55:04.627774+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 17.71,
+    "prev": 17.2,
+    "change_pct": 2.97,
+    "as_of": 1789589701,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.006,
+    "prev": 4.996,
+    "change_pct": 0.2,
+    "as_of": 1789585194,
+    "source": "yahoo",
+    "yield_pct": 5.006
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 100.271,
+    "prev": 100.252,
+    "change_pct": 0.02,
+    "as_of": 1789602302,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 26.5,
+    "rating": "fear",
+    "prev_close": 28.7,
+    "prev_1_week": 38.2,
+    "as_of": "2026-09-16T23:35:11+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 24713.78,
+    "prev": 24667.24,
+    "change_pct": 0.19,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4325.45,
+    "prev": 4291.34,
+    "change_pct": 0.79,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7551.81,
+    "prev": 7585.73,
+    "change_pct": -0.45,
+    "as_of": 1789590693,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 25978.42,
+    "prev": 25981.57,
+    "change_pct": -0.01,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-09-16",
+      "title": "Federal Reserve issues FOMC statement",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm"
+    },
+    {
+      "date": "2026-09-16",
+      "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the September 15-16 FOMC meeting",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916b.htm"
+    },
+    {
+      "date": "2026-09-11",
+      "title": "Agencies seek comment on proposed third-party risk management guidance and issue statement on community bank engagement with core service providers",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260911a.htm"
+    },
+    {
+      "date": "2026-09-10",
+      "title": "Agencies reduce regulatory burden for community banks, increase eligibility for 18-month exam cycle",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260910a.htm"
+    }
+  ]
+}

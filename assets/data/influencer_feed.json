@@ -1,0 +1,1120 @@
+{
+  "generated_at": "2026-11-27T21:41:00.109506+00:00",
+  "lookback_hours": 48,
+  "sources": {
+    "trump": "trumpstruth.org/feed (primary)",
+    "musk": "google-news-rss (proxy)",
+    "ark": "arkfunds.io/api/v2/etf/trades (ARK 日度调仓, 一手)",
+    "serenity": "aleabitoreddit.substack.com/feed (public posts)",
+    "duan": "google-news-rss zh-HK (段永平 报道, 二手)",
+    "honghao": "google-news-rss zh-HK (洪灏 报道, 二手)",
+    "burry": "google-news-rss en-US (Burry 报道, 二手)",
+    "pelosi": "google-news-rss en-US (Pelosi 报道, 二手)"
+  },
+  "source_status": {
+    "trump": "success",
+    "musk": "success",
+    "ark": "success",
+    "serenity": "failed",
+    "duan": "success",
+    "honghao": "failed",
+    "burry": "success",
+    "pelosi": "success"
+  },
+  "llm_filtered": true,
+  "llm_filter_status": "ok",
+  "counts": {
+    "total": 24,
+    "held_hits": 2,
+    "new_ideas": 7,
+    "sector_hits": 9
+  },
+  "items": [
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Anthropic, PBC(ANT) 买入 ARKK 214,603 股 / ARKW 29,969 股 / ARKQ 23,823 股 / ARKX 9,744 股 / ARKF 12,345 股 / ARKG 26,569 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2462,
+      "tickers": [
+        "ANT"
+      ],
+      "held": [
+        "ANT"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "生成式AI",
+        "大模型",
+        "AI"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 92,
+      "summary_cn": "ARK Invest同日买入214,603股Anthropic，并在六只主题ETF同步加仓，最大单只ETF占比0.25%，直接命中kcn持仓ANT。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 37,788 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0687,
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 88,
+      "summary_cn": "ARK Invest在ARKK中买入37,788股SpaceX，占该ETF的0.07%，虽属常规再平衡但直接命中kcn持仓。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry closes his Nasdaq bets and shifts to value, but still plans an Nvidia short",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQVFJKYjF3WlJpbmc2OVk2QWJpMzgyVll4UGphbmxwY19LT01XenBDWmFPcUxwNEpLREdsT0pUQzEzYkhibTM4a09nTDJTM0NSVnRvZC1lZGNhZ2MxN2FHUTkwVElkd2E0M2JlOWZmR2JGVDVSbHI3dHdfMG44emkxZ0JQTlMwcmh1bGlSMWwyQVo5RE5zVmQzcTRaTGdGdjk4LWp1ei1pZUlUbTJfdTRyRE5kLWt3YlB0cG5rZEloX3BkLVY4WlFiRkJDdUNJclU4?oc=5",
+      "published": "2026-11-25T22:59:31+00:00",
+      "origin": "gnews-rss",
+      "source": "investingLive",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "英伟达",
+        "AI芯片",
+        "半导体",
+        "美股市场"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry平仓纳指相关头寸并转向价值策略，但仍计划做空英伟达。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Billionaire John Overdeck's former fund, Two Sigma Raised Its Nvidia Stake 67% to $2.39 Billion",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPQzA4enRJcF9CZmtJOFVNNi1ONk10ZWxMRVZ2SFNVWW5lSWpBY1o3RUk1aUlRdFljRjUyc1JaMGlmOXVaYWc2N1RXaFBfdUhWbF9HU2p5LVFvblJwVU5VeVdzRmFTTHFQTGpOTy1PSEVJdDRYY2F2RU9CdkZpT2JkS1Y5TVRqUWdyS1l3d0hxMmNBZGViUnpFdklQV0ZaeU5FTTFaUmlheU8zV1RDMTVaM3V3WnYtOUVRTnlrQ2JWdXJXOFNqOThwcjRHVjZHWFBB?oc=5",
+      "published": "2026-11-26T18:05:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "英伟达",
+        "AI芯片",
+        "半导体",
+        "机构持仓"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道，Two Sigma将英伟达持仓提高67%，增持后价值达到23.9亿美元，显示大型机构继续集中押注AI芯片。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Says He ‘Tried to Warn You’ About Nebius. Why I Think He Was Right... for the Wrong Reasons.",
+      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNZ3hZN3dJWHc0elJCaFByWTRuRkMxc1p0NHNhNzdzZ18xeWp5a0dHVkxVZkpjbHhHRkc2Q1NaYk9oWjg1YzNjVEl5N2hVSi1sRzNpX3BYTTQ1eGpyR1JVdWp1QWI1NDR0aG1HQXJGRjNWbG13elhkM243VlYxeUdMSjV2dXZORlNxN1hONi1nVHhZZzlZcU1kZHNlajdwZkl1ejFYcGNHZHhLVWRpd2U5UFI3NUpGTFVFTlV0Z0RwdFdPU2szZUhWZ0tlZ1BNY0tpQkNOTURXVm1Ebk0?oc=5",
+      "published": "2026-11-27T15:08:30+00:00",
+      "origin": "gnews-rss",
+      "source": "Barchart.com",
+      "tickers": [
+        "NBIS"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NBIS"
+      ],
+      "sectors": [
+        "AI算力",
+        "云服务",
+        "AI数据中心"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry此前警告Nebius存在被低估的风险，并认为相关看空理由最终得到了验证。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Illumina Inc(ILMN) 卖出 ARKK 151,391 股（最大单只 ETF 占比 0.44%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4418,
+      "tickers": [
+        "ILMN"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ILMN"
+      ],
+      "sectors": [
+        "基因测序",
+        "生命科学",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 75,
+      "summary_cn": "ARK Invest在ARKK中卖出151,391股Illumina，单只ETF交易占比0.44%，属于规模较明显的机构减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Roblox Corporation(RBLX) 卖出 ARKW 41,785 股（最大单只 ETF 占比 0.13%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1349,
+      "tickers": [
+        "RBLX"
+      ],
+      "held": [],
+      "new_ideas": [
+        "RBLX"
+      ],
+      "sectors": [
+        "游戏",
+        "元宇宙",
+        "数字娱乐"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在ARKW中卖出41,785股Roblox，单只ETF交易占比0.13%，构成可见的机构减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Netflix, Inc.(NFLX) 卖出 ARKW 25,874 股（最大单只 ETF 占比 0.09%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0898,
+      "tickers": [
+        "NFLX"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NFLX"
+      ],
+      "sectors": [
+        "流媒体",
+        "互联网娱乐"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 55,
+      "summary_cn": "ARK Invest在ARKW中卖出25,874股Netflix，单只ETF交易占比0.09%，属于规模较小的常规减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 149,338 股（最大单只 ETF 占比 0.05%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0492,
+      "tickers": [
+        "BEAM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BEAM"
+      ],
+      "sectors": [
+        "基因编辑",
+        "生物科技",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 50,
+      "summary_cn": "ARK Invest在ARKK中买入149,338股Beam Therapeutics，占该ETF的0.05%，属于低权重常规加仓。"
+    },
+    {
+      "author": "Musk",
+      "text": "FCC says SpaceX can deploy 1 million satellites for data centers in space. Scientists are skeptical",
+      "url": "",
+      "published": "Thu, 26 Nov 2026 06:53:09 GMT",
+      "origin": "gnews-rss",
+      "source": "NPR",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "AI数据中心",
+        "FCC监管"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 86,
+      "summary_cn": "据报道，FCC允许SpaceX部署一百万颗卫星数据中心卫星，但科学家对太空环境的潜在风险表示怀疑。"
+    },
+    {
+      "author": "Musk",
+      "text": "Why does Elon Musk want to put a million satellite data centres in space?",
+      "url": "",
+      "published": "Fri, 27 Nov 2026 10:24:40 GMT",
+      "origin": "gnews-rss",
+      "source": "Al Jazeera",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "AI基础设施",
+        "数据中心"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "据报道，Musk计划在太空部署一百万座卫星数据中心，可能显著扩大SpaceX的AI基础设施业务想象空间。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry flagged report warning AI data center debt is mispriced",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1ibHVfM2VKb1FNUzNJd0NhaXhCa2RXTTJzakVXNGtqUFdlNUl4emhqRzMtMEtJNTV1M1lzZTV2SUtRSHA5QmFDRTU1UmNzTVJDWkR4S2VGTS15YklZcnRBNFdvdEhJUnRPN1U1M2lWdUZESzEzclVzRnp3MFk?oc=5",
+      "published": "2026-11-27T12:14:06+00:00",
+      "origin": "gnews-rss",
+      "source": "Quartz",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI数据中心",
+        "债务市场",
+        "信用风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，Michael Burry警告AI数据中心相关债务的定价可能存在严重问题，对AI基础设施信用风险持看空态度。"
+    },
+    {
+      "author": "Musk",
+      "text": "SpaceX shares jump over 4% amid tech rally and after Musk says he will expand on Trump Account share donations",
+      "url": "",
+      "published": "Fri, 27 Nov 2026 04:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "美股市场"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 74,
+      "summary_cn": "据报道，Musk扩大面向儿童的SpaceX股票赠送计划后，SpaceX股价在科技股上涨带动下升逾4%。"
+    },
+    {
+      "author": "段永平",
+      "text": "李強主持國務院常務會議 要求加力發揮「國家隊」穩市作用",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5hdGt0al96MDFYZnRiMW5aSjFrakR2eUY5d05rc0hoY2ppNFpJVHVQeUo4TFJYcUZQdFlfVWc5RXdSVHpXcmpfcWpjUl9qZEk3cmc?oc=5",
+      "published": "2026-11-27T10:11:42+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "A股",
+        "政策救市",
+        "中国科技股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据报道，段永平转发的国务院常务会议消息要求加力发挥“国家队”稳定A股市场的作用。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Bets on Stock Market Recovery After Thanksgiving",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPT3FQbW5LQmJxUXFOcU4yeDk5Q2JPTFFTWmt2aXYxdDhwRTFvQ1FPd1VxM253LUZ5aktMWUNDR01VV3BBYXJITjNhX1FZSXlOVjhrRUtVaW92SjlGVDBmM2JGOExrQ1FhQWc3VVZodjZiQnRtSnd2UUpSd2Y1SDVqOEViaW8?oc=5",
+      "published": "2026-11-27T16:42:55+00:00",
+      "origin": "gnews-rss",
+      "source": "BeInCrypto",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美股市场",
+        "市场复苏",
+        "宏观交易"
+      ],
+      "sector_holdings": [
+        "ANT",
+        "CRCL",
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry在感恩节后押注美股市场复苏。"
+    },
+    {
+      "author": "Burry",
+      "text": "'Big Short' Investor Michael Burry Thinks This Chinese Stock Is Worth About 60% More Than Its Price. Should You Buy?",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQdmVKR1QtQjFhZE5fVlEteE41VXNjZ21HRGkxaXlVRVhBSnllNTFMazFjcUo1eFQ2MTRaaF9MaS1ZYWFLN3Z3VE43TVE1eThLRjVFVmFtaU5pMkNuQzNJM1VPRnFQSzYwZGFkaGZrWDVXMXYxU1lzc3NEdUV3R2JQY19CWnlmdHBSaV82LVR4d1R0dUI1bUl2eVlTSGRrdw?oc=5",
+      "published": "2026-11-27T18:53:03+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国股票",
+        "价值投资"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 56,
+      "summary_cn": "据报道，Michael Burry认为某只未披露名称的中国股票合理价值比当前价格高约60%，属于看多信号但缺乏具体标的。"
+    },
+    {
+      "author": "段永平",
+      "text": "內地A股波動 胡錫進稱「虧得很痛」 認為散戶值得好報",
+      "url": "https://news.google.com/rss/articles/CBMi4wJBVV95cUxON1lUMC1idGVUeUM3bzlKdkFMN1NubDNtX0NDWlZsNzNobDJnTDRrVWtJcVVaR0RBZ0hKRXJlMDVlN2tDcmFTeFkwS0tqUFhiblVWYXFEakdBTjlOZEVvclUzLVMwZUo1dlVWZDY5dmRBSGdBRTVoeTlpVTI0eFQ4WjAyYU95eG8xOXI2YWN6SmQtY0ZVQWRuMVhoSUFvOXVVRWxMSUxnak83Y0hDNVJib2Y1Mi11aTVmSnptRk1WMnpZYzVMSHdtbXo4UmRhc3Y5VndRbHo4UXJYLV83cVBZb1FLa3lVYzk0dEExbnYweUVTalRCYTl2YW9YV0VRTWtmLVRGdU5ndmdJQ3RYVFFSNko2MXhLR256REg0SlZ0WWtkM0NRaHV6bkEwVlFkUDRpdjNJR2xhbnEzdFBULTlKeU5RQXRLeWZYMmJJLU16TGNsODdDc3hRNm9HQWZhLVoyVEQw?oc=5",
+      "published": "2026-11-26T09:51:11+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "A股",
+        "市场情绪",
+        "中国科技股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 53,
+      "summary_cn": "据报道，段永平转发的市场评论称胡锡进在A股波动中亏损严重并认为散户应保持乐观，反映投资者信心仍弱。"
+    },
+    {
+      "author": "Trump",
+      "text": "David E. Sanger, the mediocre reporter for the Failing New York Times, didn’t mention in his recent story on me the successful closing of the Border, best crime stats in years (lowest murder rate since 1900 - 126 years!), biggest Tax and Regulation Cuts, EVER, the most successful naval blockade in history, the destruction of Iran’s Navy and Air Force (and more!), the ONE DAY WIN against Venezuela, and today’s big success in straightening out the Obama caused mess in Iowa. David Sanger is a lowlife that only writes what he is told to write by his bosses. Also, until the Election, best Market, E",
+      "url": "https://www.trumpstruth.org/statuses/43740",
+      "published": "2026-11-26T05:47:03+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美国经济",
+        "减税",
+        "监管",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "ANT",
+        "CRCL",
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 52,
+      "summary_cn": "Trump攻击《纽约时报》的同时宣传其政府实施大幅减税和放松监管，并提及对伊朗及委内瑞拉的军事行动。"
+    },
+    {
+      "author": "Trump",
+      "text": "It was just revealed that the REAL Numbers on the Economy, published before the Election, were FAKE, and a correction was issued yesterday by the people in the Government Agency that does these numbers. The American Economy under The Trump Administration is doing FAR BETTER than the good numbers already released. Third Quarter GDP Growth has now been corrected to be 4.3%, instead of 3.4%, a major difference! Why wasn’t the correct number issued before the Election? I am asking for an immediate investigation of this situation. This is not a small error, this is a massive, and purposeful, error.",
+      "url": "https://www.trumpstruth.org/statuses/43743",
+      "published": "2026-11-26T14:24:01+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美国经济",
+        "GDP",
+        "宏观经济"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "Trump称美国第三季度GDP增速被上修至4.3%，并要求调查政府机构选前公布错误数据一事。"
+    },
+    {
+      "author": "Trump",
+      "text": "“U.S. Q3 GDP just got revised UP to a massive +4.3% — shattering expert predictions and nearly DOUBLING Q2’s 2.2% growth! The Trump Economy is ROARING, and the mainstream media can’t hide it anymore!”View image",
+      "url": "https://www.trumpstruth.org/statuses/43741",
+      "published": "2026-11-26T12:38:16+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美国经济",
+        "GDP",
+        "宏观经济"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "Trump宣称美国第三季度GDP上修至4.3%，并据此高调唱多“特朗普经济”。"
+    },
+    {
+      "author": "Trump",
+      "text": "RT: https://truthsocial.com/users/realDonaldTrump/statuses/117683175541431490During my conversations in China with President Vladimir Putin, of Russia, I spent a lot of time talking about the fact that I would like to see President Putin pull back all Military aggression against territories throughout Europe, in the hopes that a Deal can be made between Russia and Ukraine, and made quickly. I really believe this is a strong possibility — Thousands of people are being killed each and every month, A COMPLETE BLOODBATH — and will be a Great Tribute to everyone! It was an Honor meeting with Secret",
+      "url": "https://www.trumpstruth.org/statuses/43745",
+      "published": "2026-11-26T14:53:57+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "俄乌冲突",
+        "能源市场",
+        "地缘政治"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 67,
+      "summary_cn": "Trump称正推动俄罗斯从欧洲领土撤军并尽快达成俄乌协议，若落实将影响能源与风险资产定价。"
+    },
+    {
+      "author": "Trump",
+      "text": "A JOINT STATEMENT MADE BY PRESIDENT DONALD J. TRUMP AND SECRETARY GENERAL OF NATO, MARK RUTTE:   President Trump and Secretary General Rutte had an outstanding meeting on Wednesday evening, at what is often referred to as the Southern White House — Mar-a-Lago.The meeting was very impactful, with the War between Russia and Ukraine, and the Conflict in Iran, being the primary subjects of discussion. Additionally, all of the record setting achievements that the U.S. and NATO have made together at the Summits in the Hague, and Ankara, were discussed.We also talked about, at length, the importance ",
+      "url": "https://www.trumpstruth.org/statuses/43742",
+      "published": "2026-11-26T14:19:11+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "伊朗冲突",
+        "俄乌冲突",
+        "能源市场",
+        "北约"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "Trump与北约秘书长讨论俄乌战争及伊朗冲突，地缘局势仍是油价和避险资产的重要变量。"
+    },
+    {
+      "author": "Trump",
+      "text": "We support Iraqi Prime Minister Ali al-Zaidi’s efforts to assert state authority throughout Iraq, stop the smuggling of Iraqi oil, end corruption, and bring all weapons under the exclusive control of the state.We support Prime Minister al-Zaidi’s efforts to build a united, prosperous, and strong Iraq that makes its own political decisions.",
+      "url": "https://www.trumpstruth.org/statuses/43750",
+      "published": "2026-11-27T10:23:58+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "能源",
+        "伊拉克原油",
+        "反腐"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "Trump表示支持伊拉克总理打击原油走私、加强国家对石油资源控制的努力。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Unlike Pelosi, successor Wiener supports Medicare for All",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPdUNlbWNoYzR1XzNuRkpQUTd0RVROTjZPTE01bkUyU002VUY5UC1OOXpGTnN4bHhPVTNnWXExTWFSZG9tazJfRE9pcXFOYl90Q0NfNXFuWlV3ak9yTVB1X0JKVlR3QUNFNHFUQzVkM2ZEbXItdldzZTZXWkpQZlVRbDc4bERHQjZXdHZsN1F2MHdxQmVnaEpR0gGcAUFVX3lxTFBuaE1SeVJ4TDJkY09VdnZVbGFGSGM5bUpjUGVkWFptbEVybDE2ZjhQVmxHeWh5WTVPMkJ2Y3FjaG1Yc1FtUEowZkR2SVpHOEpxQm9wZjdycTR2eUFueUROb1RlRVR4NjNrdGFvRkg0OUNqbV9SZlE0TU1Zb2JCTVVrWWVoMjk2dlVjYm9SZUNNdEVMY1JBWGhxR0Z0dQ?oc=5",
+      "published": "2026-11-27T13:00:00+00:00",
+      "origin": "gnews-rss",
+      "source": "The Center Square",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "医疗保险",
+        "医疗监管",
+        "美国政治"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "报道对比Pelosi与其继任者对全民医保的支持差异，涉及美国医疗体系及医疗行业监管政策。"
+    }
+  ],
+  "held_hits": [
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Anthropic, PBC(ANT) 买入 ARKK 214,603 股 / ARKW 29,969 股 / ARKQ 23,823 股 / ARKX 9,744 股 / ARKF 12,345 股 / ARKG 26,569 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2462,
+      "tickers": [
+        "ANT"
+      ],
+      "held": [
+        "ANT"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "生成式AI",
+        "大模型",
+        "AI"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 92,
+      "summary_cn": "ARK Invest同日买入214,603股Anthropic，并在六只主题ETF同步加仓，最大单只ETF占比0.25%，直接命中kcn持仓ANT。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 37,788 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0687,
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 88,
+      "summary_cn": "ARK Invest在ARKK中买入37,788股SpaceX，占该ETF的0.07%，虽属常规再平衡但直接命中kcn持仓。"
+    }
+  ],
+  "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry closes his Nasdaq bets and shifts to value, but still plans an Nvidia short",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQVFJKYjF3WlJpbmc2OVk2QWJpMzgyVll4UGphbmxwY19LT01XenBDWmFPcUxwNEpLREdsT0pUQzEzYkhibTM4a09nTDJTM0NSVnRvZC1lZGNhZ2MxN2FHUTkwVElkd2E0M2JlOWZmR2JGVDVSbHI3dHdfMG44emkxZ0JQTlMwcmh1bGlSMWwyQVo5RE5zVmQzcTRaTGdGdjk4LWp1ei1pZUlUbTJfdTRyRE5kLWt3YlB0cG5rZEloX3BkLVY4WlFiRkJDdUNJclU4?oc=5",
+      "published": "2026-11-25T22:59:31+00:00",
+      "origin": "gnews-rss",
+      "source": "investingLive",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "英伟达",
+        "AI芯片",
+        "半导体",
+        "美股市场"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry平仓纳指相关头寸并转向价值策略，但仍计划做空英伟达。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Billionaire John Overdeck's former fund, Two Sigma Raised Its Nvidia Stake 67% to $2.39 Billion",
+      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPQzA4enRJcF9CZmtJOFVNNi1ONk10ZWxMRVZ2SFNVWW5lSWpBY1o3RUk1aUlRdFljRjUyc1JaMGlmOXVaYWc2N1RXaFBfdUhWbF9HU2p5LVFvblJwVU5VeVdzRmFTTHFQTGpOTy1PSEVJdDRYY2F2RU9CdkZpT2JkS1Y5TVRqUWdyS1l3d0hxMmNBZGViUnpFdklQV0ZaeU5FTTFaUmlheU8zV1RDMTVaM3V3WnYtOUVRTnlrQ2JWdXJXOFNqOThwcjRHVjZHWFBB?oc=5",
+      "published": "2026-11-26T18:05:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "英伟达",
+        "AI芯片",
+        "半导体",
+        "机构持仓"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道，Two Sigma将英伟达持仓提高67%，增持后价值达到23.9亿美元，显示大型机构继续集中押注AI芯片。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Says He ‘Tried to Warn You’ About Nebius. Why I Think He Was Right... for the Wrong Reasons.",
+      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNZ3hZN3dJWHc0elJCaFByWTRuRkMxc1p0NHNhNzdzZ18xeWp5a0dHVkxVZkpjbHhHRkc2Q1NaYk9oWjg1YzNjVEl5N2hVSi1sRzNpX3BYTTQ1eGpyR1JVdWp1QWI1NDR0aG1HQXJGRjNWbG13elhkM243VlYxeUdMSjV2dXZORlNxN1hONi1nVHhZZzlZcU1kZHNlajdwZkl1ejFYcGNHZHhLVWRpd2U5UFI3NUpGTFVFTlV0Z0RwdFdPU2szZUhWZ0tlZ1BNY0tpQkNOTURXVm1Ebk0?oc=5",
+      "published": "2026-11-27T15:08:30+00:00",
+      "origin": "gnews-rss",
+      "source": "Barchart.com",
+      "tickers": [
+        "NBIS"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NBIS"
+      ],
+      "sectors": [
+        "AI算力",
+        "云服务",
+        "AI数据中心"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry此前警告Nebius存在被低估的风险，并认为相关看空理由最终得到了验证。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Illumina Inc(ILMN) 卖出 ARKK 151,391 股（最大单只 ETF 占比 0.44%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4418,
+      "tickers": [
+        "ILMN"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ILMN"
+      ],
+      "sectors": [
+        "基因测序",
+        "生命科学",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 75,
+      "summary_cn": "ARK Invest在ARKK中卖出151,391股Illumina，单只ETF交易占比0.44%，属于规模较明显的机构减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Roblox Corporation(RBLX) 卖出 ARKW 41,785 股（最大单只 ETF 占比 0.13%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1349,
+      "tickers": [
+        "RBLX"
+      ],
+      "held": [],
+      "new_ideas": [
+        "RBLX"
+      ],
+      "sectors": [
+        "游戏",
+        "元宇宙",
+        "数字娱乐"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在ARKW中卖出41,785股Roblox，单只ETF交易占比0.13%，构成可见的机构减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Netflix, Inc.(NFLX) 卖出 ARKW 25,874 股（最大单只 ETF 占比 0.09%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0898,
+      "tickers": [
+        "NFLX"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NFLX"
+      ],
+      "sectors": [
+        "流媒体",
+        "互联网娱乐"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 55,
+      "summary_cn": "ARK Invest在ARKW中卖出25,874股Netflix，单只ETF交易占比0.09%，属于规模较小的常规减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-25 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 149,338 股（最大单只 ETF 占比 0.05%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-25T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0492,
+      "tickers": [
+        "BEAM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BEAM"
+      ],
+      "sectors": [
+        "基因编辑",
+        "生物科技",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 50,
+      "summary_cn": "ARK Invest在ARKK中买入149,338股Beam Therapeutics，占该ETF的0.05%，属于低权重常规加仓。"
+    }
+  ],
+  "sector_hits": [
+    {
+      "author": "Musk",
+      "text": "FCC says SpaceX can deploy 1 million satellites for data centers in space. Scientists are skeptical",
+      "url": "",
+      "published": "Thu, 26 Nov 2026 06:53:09 GMT",
+      "origin": "gnews-rss",
+      "source": "NPR",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "AI数据中心",
+        "FCC监管"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 86,
+      "summary_cn": "据报道，FCC允许SpaceX部署一百万颗卫星数据中心卫星，但科学家对太空环境的潜在风险表示怀疑。"
+    },
+    {
+      "author": "Musk",
+      "text": "Why does Elon Musk want to put a million satellite data centres in space?",
+      "url": "",
+      "published": "Fri, 27 Nov 2026 10:24:40 GMT",
+      "origin": "gnews-rss",
+      "source": "Al Jazeera",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "AI基础设施",
+        "数据中心"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "据报道，Musk计划在太空部署一百万座卫星数据中心，可能显著扩大SpaceX的AI基础设施业务想象空间。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry flagged report warning AI data center debt is mispriced",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1ibHVfM2VKb1FNUzNJd0NhaXhCa2RXTTJzakVXNGtqUFdlNUl4emhqRzMtMEtJNTV1M1lzZTV2SUtRSHA5QmFDRTU1UmNzTVJDWkR4S2VGTS15YklZcnRBNFdvdEhJUnRPN1U1M2lWdUZESzEzclVzRnp3MFk?oc=5",
+      "published": "2026-11-27T12:14:06+00:00",
+      "origin": "gnews-rss",
+      "source": "Quartz",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI数据中心",
+        "债务市场",
+        "信用风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，Michael Burry警告AI数据中心相关债务的定价可能存在严重问题，对AI基础设施信用风险持看空态度。"
+    },
+    {
+      "author": "Musk",
+      "text": "SpaceX shares jump over 4% amid tech rally and after Musk says he will expand on Trump Account share donations",
+      "url": "",
+      "published": "Fri, 27 Nov 2026 04:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "美股市场"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 74,
+      "summary_cn": "据报道，Musk扩大面向儿童的SpaceX股票赠送计划后，SpaceX股价在科技股上涨带动下升逾4%。"
+    },
+    {
+      "author": "段永平",
+      "text": "李強主持國務院常務會議 要求加力發揮「國家隊」穩市作用",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5hdGt0al96MDFYZnRiMW5aSjFrakR2eUY5d05rc0hoY2ppNFpJVHVQeUo4TFJYcUZQdFlfVWc5RXdSVHpXcmpfcWpjUl9qZEk3cmc?oc=5",
+      "published": "2026-11-27T10:11:42+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "A股",
+        "政策救市",
+        "中国科技股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据报道，段永平转发的国务院常务会议消息要求加力发挥“国家队”稳定A股市场的作用。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Bets on Stock Market Recovery After Thanksgiving",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPT3FQbW5LQmJxUXFOcU4yeDk5Q2JPTFFTWmt2aXYxdDhwRTFvQ1FPd1VxM253LUZ5aktMWUNDR01VV3BBYXJITjNhX1FZSXlOVjhrRUtVaW92SjlGVDBmM2JGOExrQ1FhQWc3VVZodjZiQnRtSnd2UUpSd2Y1SDVqOEViaW8?oc=5",
+      "published": "2026-11-27T16:42:55+00:00",
+      "origin": "gnews-rss",
+      "source": "BeInCrypto",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美股市场",
+        "市场复苏",
+        "宏观交易"
+      ],
+      "sector_holdings": [
+        "ANT",
+        "CRCL",
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry在感恩节后押注美股市场复苏。"
+    },
+    {
+      "author": "Burry",
+      "text": "'Big Short' Investor Michael Burry Thinks This Chinese Stock Is Worth About 60% More Than Its Price. Should You Buy?",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQdmVKR1QtQjFhZE5fVlEteE41VXNjZ21HRGkxaXlVRVhBSnllNTFMazFjcUo1eFQ2MTRaaF9MaS1ZYWFLN3Z3VE43TVE1eThLRjVFVmFtaU5pMkNuQzNJM1VPRnFQSzYwZGFkaGZrWDVXMXYxU1lzc3NEdUV3R2JQY19CWnlmdHBSaV82LVR4d1R0dUI1bUl2eVlTSGRrdw?oc=5",
+      "published": "2026-11-27T18:53:03+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国股票",
+        "价值投资"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 56,
+      "summary_cn": "据报道，Michael Burry认为某只未披露名称的中国股票合理价值比当前价格高约60%，属于看多信号但缺乏具体标的。"
+    },
+    {
+      "author": "段永平",
+      "text": "內地A股波動 胡錫進稱「虧得很痛」 認為散戶值得好報",
+      "url": "https://news.google.com/rss/articles/CBMi4wJBVV95cUxON1lUMC1idGVUeUM3bzlKdkFMN1NubDNtX0NDWlZsNzNobDJnTDRrVWtJcVVaR0RBZ0hKRXJlMDVlN2tDcmFTeFkwS0tqUFhiblVWYXFEakdBTjlOZEVvclUzLVMwZUo1dlVWZDY5dmRBSGdBRTVoeTlpVTI0eFQ4WjAyYU95eG8xOXI2YWN6SmQtY0ZVQWRuMVhoSUFvOXVVRWxMSUxnak83Y0hDNVJib2Y1Mi11aTVmSnptRk1WMnpZYzVMSHdtbXo4UmRhc3Y5VndRbHo4UXJYLV83cVBZb1FLa3lVYzk0dEExbnYweUVTalRCYTl2YW9YV0VRTWtmLVRGdU5ndmdJQ3RYVFFSNko2MXhLR256REg0SlZ0WWtkM0NRaHV6bkEwVlFkUDRpdjNJR2xhbnEzdFBULTlKeU5RQXRLeWZYMmJJLU16TGNsODdDc3hRNm9HQWZhLVoyVEQw?oc=5",
+      "published": "2026-11-26T09:51:11+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "A股",
+        "市场情绪",
+        "中国科技股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 53,
+      "summary_cn": "据报道，段永平转发的市场评论称胡锡进在A股波动中亏损严重并认为散户应保持乐观，反映投资者信心仍弱。"
+    },
+    {
+      "author": "Trump",
+      "text": "David E. Sanger, the mediocre reporter for the Failing New York Times, didn’t mention in his recent story on me the successful closing of the Border, best crime stats in years (lowest murder rate since 1900 - 126 years!), biggest Tax and Regulation Cuts, EVER, the most successful naval blockade in history, the destruction of Iran’s Navy and Air Force (and more!), the ONE DAY WIN against Venezuela, and today’s big success in straightening out the Obama caused mess in Iowa. David Sanger is a lowlife that only writes what he is told to write by his bosses. Also, until the Election, best Market, E",
+      "url": "https://www.trumpstruth.org/statuses/43740",
+      "published": "2026-11-26T05:47:03+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美国经济",
+        "减税",
+        "监管",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "ANT",
+        "CRCL",
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 52,
+      "summary_cn": "Trump攻击《纽约时报》的同时宣传其政府实施大幅减税和放松监管，并提及对伊朗及委内瑞拉的军事行动。"
+    }
+  ]
+}

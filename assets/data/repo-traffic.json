@@ -1,0 +1,4727 @@
+{
+  "generated_at": "2026-11-28T12:15:54Z",
+  "repo": "KCNyu/clawock",
+  "note": "views/clones are per-day series merged across runs. referrers/paths are 14-day aggregates captured as dated snapshots and must not be summed or differenced as daily values.",
+  "views": [
+    {
+      "timestamp": "2026-08-07T00:00:00Z",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-08-08T00:00:00Z",
+      "count": 215,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-08-09T00:00:00Z",
+      "count": 82,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-08-10T00:00:00Z",
+      "count": 71,
+      "uniques": 50
+    },
+    {
+      "timestamp": "2026-08-11T00:00:00Z",
+      "count": 14,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-12T00:00:00Z",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-08-13T00:00:00Z",
+      "count": 5,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-08-14T00:00:00Z",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-08-15T00:00:00Z",
+      "count": 9,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-08-16T00:00:00Z",
+      "count": 30,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-08-17T00:00:00Z",
+      "count": 35,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-18T00:00:00Z",
+      "count": 9,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-08-19T00:00:00Z",
+      "count": 22,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-08-20T00:00:00Z",
+      "count": 19,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-21T00:00:00Z",
+      "count": 6,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-08-22T00:00:00Z",
+      "count": 19,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-08-23T00:00:00Z",
+      "count": 23,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-08-24T00:00:00Z",
+      "count": 13,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-08-25T00:00:00Z",
+      "count": 21,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-26T00:00:00Z",
+      "count": 29,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-08-27T00:00:00Z",
+      "count": 11,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-08-28T00:00:00Z",
+      "count": 16,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-29T00:00:00Z",
+      "count": 10,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-08-30T00:00:00Z",
+      "count": 6,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-08-31T00:00:00Z",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-09-01T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-02T00:00:00Z",
+      "count": 2,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-09-03T00:00:00Z",
+      "count": 6,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-09-04T00:00:00Z",
+      "count": 11,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-09-05T00:00:00Z",
+      "count": 2,
+      "uniques": 2
+    },
+    {
+      "timestamp": "2026-09-06T00:00:00Z",
+      "count": 5,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-09-07T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-08T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-09T00:00:00Z",
+      "count": 6,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-09-10T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-11T00:00:00Z",
+      "count": 7,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-09-12T00:00:00Z",
+      "count": 6,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-09-13T00:00:00Z",
+      "count": 26,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-09-14T00:00:00Z",
+      "count": 17,
+      "uniques": 16
+    },
+    {
+      "timestamp": "2026-09-15T00:00:00Z",
+      "count": 5,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-09-16T00:00:00Z",
+      "count": 5,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-09-17T00:00:00Z",
+      "count": 1,
+      "uniques": 1
+    },
+    {
+      "timestamp": "2026-09-18T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-19T00:00:00Z",
+      "count": 9,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-09-20T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-09-21T00:00:00Z",
+      "count": 19,
+      "uniques": 14
+    },
+    {
+      "timestamp": "2026-09-22T00:00:00Z",
+      "count": 17,
+      "uniques": 14
+    },
+    {
+      "timestamp": "2026-09-23T00:00:00Z",
+      "count": 17,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-09-24T00:00:00Z",
+      "count": 15,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-09-25T00:00:00Z",
+      "count": 16,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-09-26T00:00:00Z",
+      "count": 10,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-09-27T00:00:00Z",
+      "count": 24,
+      "uniques": 16
+    },
+    {
+      "timestamp": "2026-09-28T00:00:00Z",
+      "count": 11,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-09-29T00:00:00Z",
+      "count": 13,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-09-30T00:00:00Z",
+      "count": 12,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-10-01T00:00:00Z",
+      "count": 5,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-10-02T00:00:00Z",
+      "count": 5,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-10-03T00:00:00Z",
+      "count": 7,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-10-04T00:00:00Z",
+      "count": 14,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-10-05T00:00:00Z",
+      "count": 12,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-10-06T00:00:00Z",
+      "count": 21,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-10-07T00:00:00Z",
+      "count": 83,
+      "uniques": 69
+    },
+    {
+      "timestamp": "2026-10-08T00:00:00Z",
+      "count": 71,
+      "uniques": 64
+    },
+    {
+      "timestamp": "2026-10-09T00:00:00Z",
+      "count": 12,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-10-10T00:00:00Z",
+      "count": 4,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-10-11T00:00:00Z",
+      "count": 10,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-10-12T00:00:00Z",
+      "count": 14,
+      "uniques": 14
+    },
+    {
+      "timestamp": "2026-10-13T00:00:00Z",
+      "count": 13,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-10-14T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-10-15T00:00:00Z",
+      "count": 8,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-10-16T00:00:00Z",
+      "count": 10,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-10-17T00:00:00Z",
+      "count": 21,
+      "uniques": 20
+    },
+    {
+      "timestamp": "2026-10-18T00:00:00Z",
+      "count": 9,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-10-19T00:00:00Z",
+      "count": 10,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-10-20T00:00:00Z",
+      "count": 11,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-10-21T00:00:00Z",
+      "count": 4,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-10-22T00:00:00Z",
+      "count": 7,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-10-23T00:00:00Z",
+      "count": 5,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-10-24T00:00:00Z",
+      "count": 26,
+      "uniques": 23
+    },
+    {
+      "timestamp": "2026-10-25T00:00:00Z",
+      "count": 37,
+      "uniques": 31
+    },
+    {
+      "timestamp": "2026-10-26T00:00:00Z",
+      "count": 15,
+      "uniques": 12
+    },
+    {
+      "timestamp": "2026-10-27T00:00:00Z",
+      "count": 19,
+      "uniques": 15
+    },
+    {
+      "timestamp": "2026-10-28T00:00:00Z",
+      "count": 24,
+      "uniques": 20
+    },
+    {
+      "timestamp": "2026-10-29T00:00:00Z",
+      "count": 140,
+      "uniques": 137
+    },
+    {
+      "timestamp": "2026-10-30T00:00:00Z",
+      "count": 58,
+      "uniques": 50
+    },
+    {
+      "timestamp": "2026-10-31T00:00:00Z",
+      "count": 13,
+      "uniques": 12
+    },
+    {
+      "timestamp": "2026-11-01T00:00:00Z",
+      "count": 12,
+      "uniques": 12
+    },
+    {
+      "timestamp": "2026-11-02T00:00:00Z",
+      "count": 20,
+      "uniques": 15
+    },
+    {
+      "timestamp": "2026-11-03T00:00:00Z",
+      "count": 12,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-11-04T00:00:00Z",
+      "count": 10,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-11-05T00:00:00Z",
+      "count": 13,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-11-06T00:00:00Z",
+      "count": 17,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-11-07T00:00:00Z",
+      "count": 4,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-11-08T00:00:00Z",
+      "count": 9,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-11-09T00:00:00Z",
+      "count": 14,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-11-10T00:00:00Z",
+      "count": 21,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-11-11T00:00:00Z",
+      "count": 13,
+      "uniques": 10
+    },
+    {
+      "timestamp": "2026-11-12T00:00:00Z",
+      "count": 5,
+      "uniques": 5
+    },
+    {
+      "timestamp": "2026-11-13T00:00:00Z",
+      "count": 7,
+      "uniques": 7
+    },
+    {
+      "timestamp": "2026-11-14T00:00:00Z",
+      "count": 15,
+      "uniques": 13
+    },
+    {
+      "timestamp": "2026-11-15T00:00:00Z",
+      "count": 7,
+      "uniques": 6
+    },
+    {
+      "timestamp": "2026-11-16T00:00:00Z",
+      "count": 8,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-11-17T00:00:00Z",
+      "count": 8,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-11-18T00:00:00Z",
+      "count": 9,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-11-19T00:00:00Z",
+      "count": 20,
+      "uniques": 16
+    },
+    {
+      "timestamp": "2026-11-20T00:00:00Z",
+      "count": 3,
+      "uniques": 3
+    },
+    {
+      "timestamp": "2026-11-21T00:00:00Z",
+      "count": 4,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-11-22T00:00:00Z",
+      "count": 4,
+      "uniques": 4
+    },
+    {
+      "timestamp": "2026-11-23T00:00:00Z",
+      "count": 15,
+      "uniques": 8
+    },
+    {
+      "timestamp": "2026-11-24T00:00:00Z",
+      "count": 15,
+      "uniques": 14
+    },
+    {
+      "timestamp": "2026-11-25T00:00:00Z",
+      "count": 23,
+      "uniques": 16
+    },
+    {
+      "timestamp": "2026-11-26T00:00:00Z",
+      "count": 36,
+      "uniques": 31
+    },
+    {
+      "timestamp": "2026-11-27T00:00:00Z",
+      "count": 22,
+      "uniques": 21
+    }
+  ],
+  "clones": [
+    {
+      "timestamp": "2026-08-07T00:00:00Z",
+      "count": 410,
+      "uniques": 89
+    },
+    {
+      "timestamp": "2026-08-08T00:00:00Z",
+      "count": 1059,
+      "uniques": 165
+    },
+    {
+      "timestamp": "2026-08-09T00:00:00Z",
+      "count": 918,
+      "uniques": 130
+    },
+    {
+      "timestamp": "2026-08-10T00:00:00Z",
+      "count": 1042,
+      "uniques": 173
+    },
+    {
+      "timestamp": "2026-08-11T00:00:00Z",
+      "count": 870,
+      "uniques": 154
+    },
+    {
+      "timestamp": "2026-08-12T00:00:00Z",
+      "count": 719,
+      "uniques": 131
+    },
+    {
+      "timestamp": "2026-08-13T00:00:00Z",
+      "count": 1187,
+      "uniques": 196
+    },
+    {
+      "timestamp": "2026-08-14T00:00:00Z",
+      "count": 500,
+      "uniques": 79
+    },
+    {
+      "timestamp": "2026-08-15T00:00:00Z",
+      "count": 1022,
+      "uniques": 96
+    },
+    {
+      "timestamp": "2026-08-16T00:00:00Z",
+      "count": 1759,
+      "uniques": 89
+    },
+    {
+      "timestamp": "2026-08-17T00:00:00Z",
+      "count": 965,
+      "uniques": 127
+    },
+    {
+      "timestamp": "2026-08-18T00:00:00Z",
+      "count": 2266,
+      "uniques": 94
+    },
+    {
+      "timestamp": "2026-08-19T00:00:00Z",
+      "count": 1668,
+      "uniques": 83
+    },
+    {
+      "timestamp": "2026-08-20T00:00:00Z",
+      "count": 482,
+      "uniques": 68
+    },
+    {
+      "timestamp": "2026-08-21T00:00:00Z",
+      "count": 833,
+      "uniques": 87
+    },
+    {
+      "timestamp": "2026-08-22T00:00:00Z",
+      "count": 572,
+      "uniques": 42
+    },
+    {
+      "timestamp": "2026-08-23T00:00:00Z",
+      "count": 574,
+      "uniques": 60
+    },
+    {
+      "timestamp": "2026-08-24T00:00:00Z",
+      "count": 1309,
+      "uniques": 125
+    },
+    {
+      "timestamp": "2026-08-25T00:00:00Z",
+      "count": 1049,
+      "uniques": 93
+    },
+    {
+      "timestamp": "2026-08-26T00:00:00Z",
+      "count": 534,
+      "uniques": 55
+    },
+    {
+      "timestamp": "2026-08-27T00:00:00Z",
+      "count": 504,
+      "uniques": 75
+    },
+    {
+      "timestamp": "2026-08-28T00:00:00Z",
+      "count": 565,
+      "uniques": 71
+    },
+    {
+      "timestamp": "2026-08-29T00:00:00Z",
+      "count": 221,
+      "uniques": 75
+    },
+    {
+      "timestamp": "2026-08-30T00:00:00Z",
+      "count": 1547,
+      "uniques": 55
+    },
+    {
+      "timestamp": "2026-08-31T00:00:00Z",
+      "count": 813,
+      "uniques": 64
+    },
+    {
+      "timestamp": "2026-09-01T00:00:00Z",
+      "count": 522,
+      "uniques": 84
+    },
+    {
+      "timestamp": "2026-09-02T00:00:00Z",
+      "count": 377,
+      "uniques": 64
+    },
+    {
+      "timestamp": "2026-09-03T00:00:00Z",
+      "count": 612,
+      "uniques": 81
+    },
+    {
+      "timestamp": "2026-09-04T00:00:00Z",
+      "count": 328,
+      "uniques": 70
+    },
+    {
+      "timestamp": "2026-09-05T00:00:00Z",
+      "count": 468,
+      "uniques": 82
+    },
+    {
+      "timestamp": "2026-09-06T00:00:00Z",
+      "count": 741,
+      "uniques": 82
+    },
+    {
+      "timestamp": "2026-09-07T00:00:00Z",
+      "count": 688,
+      "uniques": 125
+    },
+    {
+      "timestamp": "2026-09-08T00:00:00Z",
+      "count": 782,
+      "uniques": 87
+    },
+    {
+      "timestamp": "2026-09-09T00:00:00Z",
+      "count": 603,
+      "uniques": 78
+    },
+    {
+      "timestamp": "2026-09-10T00:00:00Z",
+      "count": 585,
+      "uniques": 129
+    },
+    {
+      "timestamp": "2026-09-11T00:00:00Z",
+      "count": 859,
+      "uniques": 170
+    },
+    {
+      "timestamp": "2026-09-12T00:00:00Z",
+      "count": 567,
+      "uniques": 137
+    },
+    {
+      "timestamp": "2026-09-13T00:00:00Z",
+      "count": 512,
+      "uniques": 112
+    },
+    {
+      "timestamp": "2026-09-14T00:00:00Z",
+      "count": 865,
+      "uniques": 156
+    },
+    {
+      "timestamp": "2026-09-15T00:00:00Z",
+      "count": 575,
+      "uniques": 143
+    },
+    {
+      "timestamp": "2026-09-16T00:00:00Z",
+      "count": 687,
+      "uniques": 159
+    },
+    {
+      "timestamp": "2026-09-17T00:00:00Z",
+      "count": 1035,
+      "uniques": 201
+    },
+    {
+      "timestamp": "2026-09-18T00:00:00Z",
+      "count": 1129,
+      "uniques": 196
+    },
+    {
+      "timestamp": "2026-09-19T00:00:00Z",
+      "count": 1013,
+      "uniques": 172
+    },
+    {
+      "timestamp": "2026-09-20T00:00:00Z",
+      "count": 887,
+      "uniques": 132
+    },
+    {
+      "timestamp": "2026-09-21T00:00:00Z",
+      "count": 1161,
+      "uniques": 188
+    },
+    {
+      "timestamp": "2026-09-22T00:00:00Z",
+      "count": 1271,
+      "uniques": 307
+    },
+    {
+      "timestamp": "2026-09-23T00:00:00Z",
+      "count": 1377,
+      "uniques": 250
+    },
+    {
+      "timestamp": "2026-09-24T00:00:00Z",
+      "count": 1970,
+      "uniques": 316
+    },
+    {
+      "timestamp": "2026-09-25T00:00:00Z",
+      "count": 1672,
+      "uniques": 284
+    },
+    {
+      "timestamp": "2026-09-26T00:00:00Z",
+      "count": 1070,
+      "uniques": 188
+    },
+    {
+      "timestamp": "2026-09-27T00:00:00Z",
+      "count": 1834,
+      "uniques": 230
+    },
+    {
+      "timestamp": "2026-09-28T00:00:00Z",
+      "count": 1980,
+      "uniques": 288
+    },
+    {
+      "timestamp": "2026-09-29T00:00:00Z",
+      "count": 1278,
+      "uniques": 205
+    },
+    {
+      "timestamp": "2026-09-30T00:00:00Z",
+      "count": 1412,
+      "uniques": 228
+    },
+    {
+      "timestamp": "2026-10-01T00:00:00Z",
+      "count": 865,
+      "uniques": 166
+    },
+    {
+      "timestamp": "2026-10-02T00:00:00Z",
+      "count": 1600,
+      "uniques": 250
+    },
+    {
+      "timestamp": "2026-10-03T00:00:00Z",
+      "count": 1305,
+      "uniques": 211
+    },
+    {
+      "timestamp": "2026-10-04T00:00:00Z",
+      "count": 2014,
+      "uniques": 254
+    },
+    {
+      "timestamp": "2026-10-05T00:00:00Z",
+      "count": 1721,
+      "uniques": 333
+    },
+    {
+      "timestamp": "2026-10-06T00:00:00Z",
+      "count": 1826,
+      "uniques": 284
+    },
+    {
+      "timestamp": "2026-10-07T00:00:00Z",
+      "count": 1547,
+      "uniques": 290
+    },
+    {
+      "timestamp": "2026-10-08T00:00:00Z",
+      "count": 1184,
+      "uniques": 239
+    },
+    {
+      "timestamp": "2026-10-09T00:00:00Z",
+      "count": 1723,
+      "uniques": 248
+    },
+    {
+      "timestamp": "2026-10-10T00:00:00Z",
+      "count": 929,
+      "uniques": 183
+    },
+    {
+      "timestamp": "2026-10-11T00:00:00Z",
+      "count": 1023,
+      "uniques": 140
+    },
+    {
+      "timestamp": "2026-10-12T00:00:00Z",
+      "count": 1843,
+      "uniques": 277
+    },
+    {
+      "timestamp": "2026-10-13T00:00:00Z",
+      "count": 1368,
+      "uniques": 259
+    },
+    {
+      "timestamp": "2026-10-14T00:00:00Z",
+      "count": 1490,
+      "uniques": 291
+    },
+    {
+      "timestamp": "2026-10-15T00:00:00Z",
+      "count": 1152,
+      "uniques": 198
+    },
+    {
+      "timestamp": "2026-10-16T00:00:00Z",
+      "count": 1404,
+      "uniques": 244
+    },
+    {
+      "timestamp": "2026-10-17T00:00:00Z",
+      "count": 991,
+      "uniques": 195
+    },
+    {
+      "timestamp": "2026-10-18T00:00:00Z",
+      "count": 965,
+      "uniques": 159
+    },
+    {
+      "timestamp": "2026-10-19T00:00:00Z",
+      "count": 1431,
+      "uniques": 194
+    },
+    {
+      "timestamp": "2026-10-20T00:00:00Z",
+      "count": 1591,
+      "uniques": 212
+    },
+    {
+      "timestamp": "2026-10-21T00:00:00Z",
+      "count": 1108,
+      "uniques": 171
+    },
+    {
+      "timestamp": "2026-10-22T00:00:00Z",
+      "count": 1266,
+      "uniques": 256
+    },
+    {
+      "timestamp": "2026-10-23T00:00:00Z",
+      "count": 1054,
+      "uniques": 162
+    },
+    {
+      "timestamp": "2026-10-24T00:00:00Z",
+      "count": 396,
+      "uniques": 106
+    },
+    {
+      "timestamp": "2026-10-25T00:00:00Z",
+      "count": 416,
+      "uniques": 89
+    },
+    {
+      "timestamp": "2026-10-26T00:00:00Z",
+      "count": 1055,
+      "uniques": 214
+    },
+    {
+      "timestamp": "2026-10-27T00:00:00Z",
+      "count": 917,
+      "uniques": 184
+    },
+    {
+      "timestamp": "2026-10-28T00:00:00Z",
+      "count": 894,
+      "uniques": 187
+    },
+    {
+      "timestamp": "2026-10-29T00:00:00Z",
+      "count": 866,
+      "uniques": 182
+    },
+    {
+      "timestamp": "2026-10-30T00:00:00Z",
+      "count": 849,
+      "uniques": 199
+    },
+    {
+      "timestamp": "2026-10-31T00:00:00Z",
+      "count": 1085,
+      "uniques": 199
+    },
+    {
+      "timestamp": "2026-11-01T00:00:00Z",
+      "count": 785,
+      "uniques": 180
+    },
+    {
+      "timestamp": "2026-11-02T00:00:00Z",
+      "count": 625,
+      "uniques": 116
+    },
+    {
+      "timestamp": "2026-11-03T00:00:00Z",
+      "count": 642,
+      "uniques": 139
+    },
+    {
+      "timestamp": "2026-11-04T00:00:00Z",
+      "count": 737,
+      "uniques": 166
+    },
+    {
+      "timestamp": "2026-11-05T00:00:00Z",
+      "count": 958,
+      "uniques": 155
+    },
+    {
+      "timestamp": "2026-11-06T00:00:00Z",
+      "count": 1739,
+      "uniques": 262
+    },
+    {
+      "timestamp": "2026-11-07T00:00:00Z",
+      "count": 1326,
+      "uniques": 212
+    },
+    {
+      "timestamp": "2026-11-08T00:00:00Z",
+      "count": 1647,
+      "uniques": 150
+    },
+    {
+      "timestamp": "2026-11-09T00:00:00Z",
+      "count": 1284,
+      "uniques": 210
+    },
+    {
+      "timestamp": "2026-11-10T00:00:00Z",
+      "count": 890,
+      "uniques": 218
+    },
+    {
+      "timestamp": "2026-11-11T00:00:00Z",
+      "count": 1348,
+      "uniques": 180
+    },
+    {
+      "timestamp": "2026-11-12T00:00:00Z",
+      "count": 1323,
+      "uniques": 229
+    },
+    {
+      "timestamp": "2026-11-13T00:00:00Z",
+      "count": 1352,
+      "uniques": 220
+    },
+    {
+      "timestamp": "2026-11-14T00:00:00Z",
+      "count": 816,
+      "uniques": 178
+    },
+    {
+      "timestamp": "2026-11-15T00:00:00Z",
+      "count": 475,
+      "uniques": 142
+    },
+    {
+      "timestamp": "2026-11-16T00:00:00Z",
+      "count": 891,
+      "uniques": 188
+    },
+    {
+      "timestamp": "2026-11-17T00:00:00Z",
+      "count": 1023,
+      "uniques": 232
+    },
+    {
+      "timestamp": "2026-11-18T00:00:00Z",
+      "count": 996,
+      "uniques": 201
+    },
+    {
+      "timestamp": "2026-11-19T00:00:00Z",
+      "count": 1457,
+      "uniques": 308
+    },
+    {
+      "timestamp": "2026-11-20T00:00:00Z",
+      "count": 1181,
+      "uniques": 229
+    },
+    {
+      "timestamp": "2026-11-21T00:00:00Z",
+      "count": 615,
+      "uniques": 166
+    },
+    {
+      "timestamp": "2026-11-22T00:00:00Z",
+      "count": 522,
+      "uniques": 160
+    },
+    {
+      "timestamp": "2026-11-23T00:00:00Z",
+      "count": 892,
+      "uniques": 156
+    },
+    {
+      "timestamp": "2026-11-24T00:00:00Z",
+      "count": 1346,
+      "uniques": 199
+    },
+    {
+      "timestamp": "2026-11-25T00:00:00Z",
+      "count": 889,
+      "uniques": 179
+    },
+    {
+      "timestamp": "2026-11-26T00:00:00Z",
+      "count": 733,
+      "uniques": 200
+    },
+    {
+      "timestamp": "2026-11-27T00:00:00Z",
+      "count": 2381,
+      "uniques": 234
+    }
+  ],
+  "referrers_snapshots": [
+    {
+      "captured_at": "2026-08-21T17:26:26Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 253,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "referrer": "zhihu.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-23T05:43:34Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 253,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "referrer": "zhihu.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-25T04:20:45Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 36,
+          "uniques": 16
+        },
+        {
+          "referrer": "Google",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-29T10:24:10Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 48,
+          "uniques": 24
+        },
+        {
+          "referrer": "Google",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-01T08:53:52Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 38,
+          "uniques": 21
+        },
+        {
+          "referrer": "Google",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-05T07:50:46Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 28,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 6,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 3,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-08T08:18:58Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 23,
+          "uniques": 16
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 7,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "perplexity.ai",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-12T08:06:42Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 17,
+          "uniques": 15
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "perplexity.ai",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-12T10:08:18Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 17,
+          "uniques": 15
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 8,
+          "uniques": 3
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "perplexity.ai",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-15T08:57:05Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 24,
+          "uniques": 20
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 9,
+          "uniques": 4
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "Google",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "perplexity.ai",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-19T08:16:15Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 25,
+          "uniques": 20
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "perplexity.ai",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-22T08:47:20Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 25,
+          "uniques": 22
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-26T08:48:33Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 30,
+          "uniques": 27
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "Google",
+          "count": 4,
+          "uniques": 3
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-29T10:06:44Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 30,
+          "uniques": 27
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "referrer": "Google",
+          "count": 4,
+          "uniques": 3
+        },
+        {
+          "referrer": "chatgpt.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-03T09:24:27Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 21,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-06T10:45:02Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 19,
+          "uniques": 17
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-10T10:06:09Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 10,
+          "uniques": 9
+        },
+        {
+          "referrer": "news.ycombinator.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "kagi.com",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshfind.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-13T11:02:56Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 7,
+          "uniques": 6
+        },
+        {
+          "referrer": "news.ycombinator.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "kagi.com",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "agentsmd.io",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshfind.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-17T08:00:49Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 8,
+          "uniques": 7
+        },
+        {
+          "referrer": "news.ycombinator.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "kagi.com",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshfind.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-20T08:51:27Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 9,
+          "uniques": 8
+        },
+        {
+          "referrer": "news.ycombinator.com",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "kagi.com",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "Google",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "referrer": "dshfind.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "search.brave.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-24T08:22:41Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 16,
+          "uniques": 13
+        },
+        {
+          "referrer": "Google",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-27T09:19:01Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 22,
+          "uniques": 17
+        },
+        {
+          "referrer": "Google",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-31T09:55:24Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "aocr.org",
+          "count": 142,
+          "uniques": 142
+        },
+        {
+          "referrer": "github.com",
+          "count": 31,
+          "uniques": 24
+        },
+        {
+          "referrer": "Google",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "referrer": "dshbase.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-03T11:17:41Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "aocr.org",
+          "count": 142,
+          "uniques": 142
+        },
+        {
+          "referrer": "github.com",
+          "count": 32,
+          "uniques": 25
+        },
+        {
+          "referrer": "Google",
+          "count": 7,
+          "uniques": 6
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshbase.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-07T10:38:50Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "aocr.org",
+          "count": 151,
+          "uniques": 151
+        },
+        {
+          "referrer": "github.com",
+          "count": 36,
+          "uniques": 30
+        },
+        {
+          "referrer": "Google",
+          "count": 10,
+          "uniques": 8
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshbase.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-10T11:42:48Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "aocr.org",
+          "count": 151,
+          "uniques": 151
+        },
+        {
+          "referrer": "github.com",
+          "count": 37,
+          "uniques": 29
+        },
+        {
+          "referrer": "Google",
+          "count": 10,
+          "uniques": 8
+        },
+        {
+          "referrer": "kcnyu.github.io",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "referrer": "dshbase.com",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-14T10:52:01Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 32,
+          "uniques": 26
+        },
+        {
+          "referrer": "Google",
+          "count": 10,
+          "uniques": 7
+        },
+        {
+          "referrer": "aocr.org",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "referrer": "code.jiangshu.ai",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-17T12:24:24Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 30,
+          "uniques": 24
+        },
+        {
+          "referrer": "Google",
+          "count": 10,
+          "uniques": 8
+        },
+        {
+          "referrer": "aocr.org",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "referrer": "code.jiangshu.ai",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-21T11:41:36Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 23,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 10,
+          "uniques": 9
+        },
+        {
+          "referrer": "code.jiangshu.ai",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "skill.miyucaicai.cn",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-24T14:13:40Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 21,
+          "uniques": 20
+        },
+        {
+          "referrer": "Google",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "referrer": "code.jiangshu.ai",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "skill.miyucaicai.cn",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-28T12:15:54Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 23,
+          "uniques": 18
+        },
+        {
+          "referrer": "Google",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "referrer": "skill.miyucaicai.cn",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    }
+  ],
+  "paths_snapshots": [
+    {
+      "captured_at": "2026-08-21T17:26:26Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 165,
+          "uniques": 41
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 38,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 27,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 13,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 6,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/instances/kcnyu",
+          "title": "/tree/master/instances/kcnyu",
+          "count": 6,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/commits/master",
+          "title": "/commits/master",
+          "count": 5,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/issues/380",
+          "title": "/issues/380",
+          "count": 5,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-23T05:43:34Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 170,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 38,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 27,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 13,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 6,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/instances/kcnyu",
+          "title": "/tree/master/instances/kcnyu",
+          "count": 6,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/commits/master",
+          "title": "/commits/master",
+          "count": 5,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/issues/380",
+          "title": "/issues/380",
+          "count": 5,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-25T04:20:45Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 102,
+          "uniques": 42
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 17,
+          "uniques": 12
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 7,
+          "uniques": 7
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 6,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/actions/metrics/usage",
+          "title": "/actions/metrics/usage",
+          "count": 5,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-swarm-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-swarm-review/SKILL.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/us-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/us-stock-analysis/SKILL.md",
+          "count": 4,
+          "uniques": 4
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-08-29T10:24:10Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 154,
+          "uniques": 49
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 16,
+          "uniques": 11
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/actions/metrics/usage",
+          "title": "/actions/metrics/usage",
+          "count": 5,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 4,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/reference/commands.md",
+          "title": "/blob/master/docs/reference/commands.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/network/dependencies",
+          "title": "/network/dependencies",
+          "count": 3,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-01T08:53:52Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 125,
+          "uniques": 37
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 14,
+          "uniques": 14
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 14,
+          "uniques": 10
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/actions/metrics/usage",
+          "title": "/actions/metrics/usage",
+          "count": 4,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/network/dependencies",
+          "title": "/network/dependencies",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/docs",
+          "title": "/tree/master/docs",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.md",
+          "title": "/blob/master/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/TOOLS.md",
+          "title": "/blob/master/TOOLS.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-05T07:50:46Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 96,
+          "uniques": 33
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 11,
+          "uniques": 11
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 11,
+          "uniques": 7
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/actions/metrics/usage",
+          "title": "/actions/metrics/usage",
+          "count": 4,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/network/dependencies",
+          "title": "/network/dependencies",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/TOOLS.md",
+          "title": "/blob/master/TOOLS.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1187",
+          "title": "/issues/1187",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-08T08:18:58Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 77,
+          "uniques": 30
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 10,
+          "uniques": 10
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/TOOLS.md",
+          "title": "/blob/master/TOOLS.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1187",
+          "title": "/issues/1187",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "title": "/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1119",
+          "title": "/issues/1119",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/skills/portfolio-risk-review",
+          "title": "/tree/master/skills/portfolio-risk-review",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-12T08:06:42Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 32,
+          "uniques": 27
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1187",
+          "title": "/issues/1187",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "title": "/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/skills/portfolio-risk-review",
+          "title": "/tree/master/skills/portfolio-risk-review",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/TOOLS.md",
+          "title": "/blob/master/TOOLS.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-12T10:08:18Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 32,
+          "uniques": 27
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1187",
+          "title": "/issues/1187",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "title": "/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/skills/portfolio-risk-review",
+          "title": "/tree/master/skills/portfolio-risk-review",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/TOOLS.md",
+          "title": "/blob/master/TOOLS.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-15T08:57:05Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 41,
+          "uniques": 32
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/cli/workflow-run/run.sh",
+          "title": "/blob/master/examples/cli/workflow-run/run.sh",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 4,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "title": "/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/master/skills/portfolio-risk-review/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md).",
+          "title": "/blob/master/docs/glossary.md).",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/examples/dsh/packages/clawock-dsh",
+          "title": "/tree/master/examples/dsh/packages/clawock-dsh",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-19T08:16:15Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 40,
+          "uniques": 29
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/cli/workflow-run/run.sh",
+          "title": "/blob/master/examples/cli/workflow-run/run.sh",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 7,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "title": "/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md).",
+          "title": "/blob/master/docs/glossary.md).",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "title": "/blob/428320b7476fa9852a4070c4e99bcf423b0f3bfe/examples/dsh/plugin/package.json",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-22T08:47:20Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 50,
+          "uniques": 32
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/cli/workflow-run/run.sh",
+          "title": "/blob/master/examples/cli/workflow-run/run.sh",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 7,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "title": "/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md).",
+          "title": "/blob/master/docs/glossary.md).",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-26T08:48:33Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 69,
+          "uniques": 32
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/cli/workflow-run/run.sh",
+          "title": "/blob/master/examples/cli/workflow-run/run.sh",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 6,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "title": "/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md).",
+          "title": "/blob/master/docs/glossary.md).",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-09-29T10:06:44Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 69,
+          "uniques": 32
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/cli/workflow-run/run.sh",
+          "title": "/blob/master/examples/cli/workflow-run/run.sh",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 6,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "title": "/blob/master/src/clawock/market_data/mover_evidence.py)).",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md).",
+          "title": "/blob/master/docs/glossary.md).",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/README.md",
+          "title": "/blob/master/examples/README.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-03T09:24:27Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 98,
+          "uniques": 31
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1999",
+          "title": "/pull/1999",
+          "count": 15,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 10,
+          "uniques": 10
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 4,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/us-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/us-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/2ee8a42b257157b0fe7be0bbdd7c74fd89827614/BOOTSTRAP.md",
+          "title": "/blob/2ee8a42b257157b0fe7be0bbdd7c74fd89827614/BOOTSTRAP.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-06T10:45:02Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 97,
+          "uniques": 30
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1999",
+          "title": "/pull/1999",
+          "count": 15,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 7,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 5,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/security/secret-scanning/2",
+          "title": "/security/secret-scanning/2",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/security/secret-scanning/3",
+          "title": "/security/secret-scanning/3",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-10T10:06:09Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 109,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.md",
+          "title": "/blob/master/docs/how-the-desk-works.md",
+          "count": 16,
+          "uniques": 16
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1999",
+          "title": "/pull/1999",
+          "count": 15,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 8,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 7,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/AGENTS.md",
+          "title": "/blob/master/AGENTS.md",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/openclaw/SKILL.md",
+          "title": "/blob/master/examples/openclaw/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 5,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md",
+          "title": "/blob/master/docs/glossary.md",
+          "count": 4,
+          "uniques": 4
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-13T11:02:56Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 100,
+          "uniques": 45
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.md",
+          "title": "/blob/master/docs/how-the-desk-works.md",
+          "count": 16,
+          "uniques": 16
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 11,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 8,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/AGENTS.md",
+          "title": "/blob/master/AGENTS.md",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/openclaw/SKILL.md",
+          "title": "/blob/master/examples/openclaw/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md",
+          "title": "/blob/master/docs/glossary.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/claude-code/CLAUDE.md",
+          "title": "/blob/master/examples/claude-code/CLAUDE.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/codex/AGENTS.md",
+          "title": "/blob/master/examples/codex/AGENTS.md",
+          "count": 4,
+          "uniques": 4
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-17T08:00:49Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 84,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.md",
+          "title": "/blob/master/docs/how-the-desk-works.md",
+          "count": 16,
+          "uniques": 16
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 11,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/AGENTS.md",
+          "title": "/blob/master/AGENTS.md",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/openclaw/SKILL.md",
+          "title": "/blob/master/examples/openclaw/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md",
+          "title": "/blob/master/docs/glossary.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/claude-code/CLAUDE.md",
+          "title": "/blob/master/examples/claude-code/CLAUDE.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/codex/AGENTS.md",
+          "title": "/blob/master/examples/codex/AGENTS.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 4,
+          "uniques": 3
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-20T08:51:27Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 83,
+          "uniques": 46
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.md",
+          "title": "/blob/master/docs/how-the-desk-works.md",
+          "count": 16,
+          "uniques": 16
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/AGENTS.md",
+          "title": "/blob/master/AGENTS.md",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 6,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/openclaw/SKILL.md",
+          "title": "/blob/master/examples/openclaw/SKILL.md",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/glossary.md",
+          "title": "/blob/master/docs/glossary.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/claude-code/CLAUDE.md",
+          "title": "/blob/master/examples/claude-code/CLAUDE.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/codex/AGENTS.md",
+          "title": "/blob/master/examples/codex/AGENTS.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 4,
+          "uniques": 3
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-24T08:22:41Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 34,
+          "uniques": 27
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 6,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 6,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 4,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/architecture/strategy-plugins.md",
+          "title": "/blob/master/docs/architecture/strategy-plugins.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/fdb39a2eb6a3ffc5fc96a937ae0503a93388392a/docs/INSTALL.md",
+          "title": "/blob/fdb39a2eb6a3ffc5fc96a937ae0503a93388392a/docs/INSTALL.md",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.zh.md",
+          "title": "/blob/master/docs/how-the-desk-works.zh.md",
+          "count": 1,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/reference/product-profile-operations.md",
+          "title": "/blob/master/docs/reference/product-profile-operations.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-27T09:19:01Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 51,
+          "uniques": 42
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 7,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/architecture/strategy-plugins.md",
+          "title": "/blob/master/docs/architecture/strategy-plugins.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1116",
+          "title": "/issues/1116",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-10-31T09:55:24Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 79,
+          "uniques": 62
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/fetch_catalysts.py",
+          "title": "/blob/master/scripts/data/fetch_catalysts.py",
+          "count": 27,
+          "uniques": 27
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 8,
+          "uniques": 7
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 8,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pull/260",
+          "title": "/pull/260",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues",
+          "title": "/issues",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-03T11:17:41Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 87,
+          "uniques": 68
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/fetch_catalysts.py",
+          "title": "/blob/master/scripts/data/fetch_catalysts.py",
+          "count": 35,
+          "uniques": 35
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 10,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 7,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/trading_calendar.py",
+          "title": "/blob/master/scripts/data/trading_calendar.py",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pull/260",
+          "title": "/pull/260",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pulls",
+          "title": "/pulls",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/discussions",
+          "title": "/discussions",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-07T10:38:50Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 97,
+          "uniques": 77
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/fetch_catalysts.py",
+          "title": "/blob/master/scripts/data/fetch_catalysts.py",
+          "count": 36,
+          "uniques": 36
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 15,
+          "uniques": 10
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 8,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/trading_calendar.py",
+          "title": "/blob/master/scripts/data/trading_calendar.py",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pull/260",
+          "title": "/pull/260",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/actions/runs/26853887670/workflow",
+          "title": "/actions/runs/26853887670/workflow",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/DREAMS.md",
+          "title": "/blob/master/DREAMS.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/scrapling/SKILL.md",
+          "title": "/blob/master/skills/scrapling/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-10T11:42:48Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 80,
+          "uniques": 68
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/fetch_catalysts.py",
+          "title": "/blob/master/scripts/data/fetch_catalysts.py",
+          "count": 36,
+          "uniques": 36
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 13,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 13,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/trading_calendar.py",
+          "title": "/blob/master/scripts/data/trading_calendar.py",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/pull/260",
+          "title": "/pull/260",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/site/assets/rsi-loop.svg",
+          "title": "/blob/master/site/assets/rsi-loop.svg",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/actions/runs/26853887670/workflow",
+          "title": "/actions/runs/26853887670/workflow",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/1043",
+          "title": "/issues/1043",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/2335",
+          "title": "/issues/2335",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-14T10:52:01Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 64,
+          "uniques": 55
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 12,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 12,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/fetch_catalysts.py",
+          "title": "/blob/master/scripts/data/fetch_catalysts.py",
+          "count": 9,
+          "uniques": 9
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/scripts/data/trading_calendar.py",
+          "title": "/blob/master/scripts/data/trading_calendar.py",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/site/assets/rsi-loop.svg",
+          "title": "/blob/master/site/assets/rsi-loop.svg",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/actions/runs/26853887670/workflow",
+          "title": "/actions/runs/26853887670/workflow",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/2335",
+          "title": "/issues/2335",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/884",
+          "title": "/issues/884",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-17T12:24:24Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 57,
+          "uniques": 49
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 12,
+          "uniques": 8
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 10,
+          "uniques": 7
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/site/assets/rsi-loop.svg",
+          "title": "/blob/master/site/assets/rsi-loop.svg",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/actions/runs/26853887670/workflow",
+          "title": "/actions/runs/26853887670/workflow",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/scrapling/SKILL.md",
+          "title": "/blob/master/skills/scrapling/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/issues/884",
+          "title": "/issues/884",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/skills",
+          "title": "/tree/master/skills",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-21T11:41:36Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 48,
+          "uniques": 42
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 11,
+          "uniques": 7
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 6,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/README.md",
+          "title": "/blob/master/examples/dsh/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/packages/clawock-dsh/README.md",
+          "title": "/blob/master/examples/dsh/packages/clawock-dsh/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/site/assets/rsi-loop.svg",
+          "title": "/blob/master/site/assets/rsi-loop.svg",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/discussions/3234",
+          "title": "/discussions/3234",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/b8016a14d71dc08cd145aec058fb6658e5e068de/docs/INSTALL.md",
+          "title": "/blob/b8016a14d71dc08cd145aec058fb6658e5e068de/docs/INSTALL.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-24T14:13:40Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 48,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 7,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/examples/dsh/packages/clawock-dsh/README.md",
+          "title": "/blob/master/examples/dsh/packages/clawock-dsh/README.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/workspace.py",
+          "title": "/blob/master/src/clawock/workspace.py",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/discussions/3234",
+          "title": "/discussions/3234",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/src/clawock/providers",
+          "title": "/tree/master/src/clawock/providers",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/ade944fad1450804601bed26529556a22c039658/docs/INSTALL.md",
+          "title": "/blob/ade944fad1450804601bed26529556a22c039658/docs/INSTALL.md",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-11-28T12:15:54Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 50,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 6,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/scrapling/SKILL.md",
+          "title": "/blob/master/skills/scrapling/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/src/clawock/workspace.py",
+          "title": "/blob/master/src/clawock/workspace.py",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/discussions/3234",
+          "title": "/discussions/3234",
+          "count": 2,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master/src/clawock/providers",
+          "title": "/tree/master/src/clawock/providers",
+          "count": 2,
+          "uniques": 1
+        }
+      ]
+    }
+  ],
+  "authority_snapshots": [
+    {
+      "captured_at": "2026-08-29T10:24:10Z",
+      "stargazers": 14,
+      "forks": 1,
+      "watchers": 0,
+      "open_issues": 68
+    },
+    {
+      "captured_at": "2026-09-01T08:53:52Z",
+      "stargazers": 14,
+      "forks": 1,
+      "watchers": 0,
+      "open_issues": 9
+    },
+    {
+      "captured_at": "2026-09-05T07:50:46Z",
+      "stargazers": 14,
+      "forks": 1,
+      "watchers": 0,
+      "open_issues": 13
+    },
+    {
+      "captured_at": "2026-09-08T08:18:58Z",
+      "stargazers": 14,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 1
+    },
+    {
+      "captured_at": "2026-09-12T08:06:42Z",
+      "stargazers": 14,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 6
+    },
+    {
+      "captured_at": "2026-09-12T10:08:18Z",
+      "stargazers": 14,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 9
+    },
+    {
+      "captured_at": "2026-09-15T08:57:05Z",
+      "stargazers": 14,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 1
+    },
+    {
+      "captured_at": "2026-09-19T08:16:15Z",
+      "stargazers": 14,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 2
+    },
+    {
+      "captured_at": "2026-09-22T08:47:20Z",
+      "stargazers": 15,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 1
+    },
+    {
+      "captured_at": "2026-09-26T08:48:33Z",
+      "stargazers": 15,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 11
+    },
+    {
+      "captured_at": "2026-09-29T10:06:44Z",
+      "stargazers": 15,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 2
+    },
+    {
+      "captured_at": "2026-10-03T09:24:27Z",
+      "stargazers": 17,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 6
+    },
+    {
+      "captured_at": "2026-10-06T10:45:02Z",
+      "stargazers": 17,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 1
+    },
+    {
+      "captured_at": "2026-10-10T10:06:09Z",
+      "stargazers": 19,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 6
+    },
+    {
+      "captured_at": "2026-10-13T11:02:56Z",
+      "stargazers": 19,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 11
+    },
+    {
+      "captured_at": "2026-10-17T08:00:49Z",
+      "stargazers": 20,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 14
+    },
+    {
+      "captured_at": "2026-10-20T08:51:27Z",
+      "stargazers": 21,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 2
+    },
+    {
+      "captured_at": "2026-10-24T08:22:41Z",
+      "stargazers": 21,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-10-27T09:19:01Z",
+      "stargazers": 21,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-10-31T09:55:24Z",
+      "stargazers": 22,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 4
+    },
+    {
+      "captured_at": "2026-11-03T11:17:41Z",
+      "stargazers": 23,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-11-07T10:38:50Z",
+      "stargazers": 23,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-11-10T11:42:48Z",
+      "stargazers": 23,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-11-14T10:52:01Z",
+      "stargazers": 23,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 3
+    },
+    {
+      "captured_at": "2026-11-17T12:24:24Z",
+      "stargazers": 24,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 8
+    },
+    {
+      "captured_at": "2026-11-21T11:41:36Z",
+      "stargazers": 25,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 3
+    },
+    {
+      "captured_at": "2026-11-24T14:13:40Z",
+      "stargazers": 26,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 2
+    },
+    {
+      "captured_at": "2026-11-28T12:15:54Z",
+      "stargazers": 27,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 12
+    }
+  ],
+  "package_downloads": [
+    {
+      "captured_at": "2026-08-21T17:26:26Z",
+      "pypi": {
+        "last_day": 3,
+        "last_month": 896,
+        "last_week": 615
+      },
+      "npm": {
+        "downloads": 1126,
+        "start": "2026-07-21",
+        "end": "2026-08-19"
+      }
+    },
+    {
+      "captured_at": "2026-08-23T05:43:34Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1160,
+        "start": "2026-07-23",
+        "end": "2026-08-21"
+      }
+    },
+    {
+      "captured_at": "2026-08-25T04:20:45Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1200,
+        "start": "2026-07-25",
+        "end": "2026-08-23"
+      }
+    },
+    {
+      "captured_at": "2026-08-29T10:24:10Z",
+      "pypi": {
+        "last_day": 31,
+        "last_month": 1125,
+        "last_week": 203
+      },
+      "npm": {
+        "downloads": 1448,
+        "start": "2026-07-30",
+        "end": "2026-08-28"
+      }
+    },
+    {
+      "captured_at": "2026-09-01T08:53:52Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1461,
+        "start": "2026-07-31",
+        "end": "2026-08-29"
+      }
+    },
+    {
+      "captured_at": "2026-09-05T07:50:46Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1461,
+        "start": "2026-07-31",
+        "end": "2026-08-29"
+      }
+    },
+    {
+      "captured_at": "2026-09-08T08:18:58Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1609,
+        "start": "2026-08-08",
+        "end": "2026-09-06"
+      }
+    },
+    {
+      "captured_at": "2026-09-12T08:06:42Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1660,
+        "start": "2026-08-12",
+        "end": "2026-09-10"
+      }
+    },
+    {
+      "captured_at": "2026-09-12T10:08:18Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1660,
+        "start": "2026-08-12",
+        "end": "2026-09-10"
+      }
+    },
+    {
+      "captured_at": "2026-09-15T08:57:05Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 1681,
+        "start": "2026-08-13",
+        "end": "2026-09-11"
+      }
+    },
+    {
+      "captured_at": "2026-09-19T08:16:15Z",
+      "pypi_error": "https://pypistats.org/api/packages/clawock/recent -> HTTP 429 Too Many Requests",
+      "npm": {
+        "downloads": 887,
+        "start": "2026-08-18",
+        "end": "2026-09-16"
+      }
+    },
+    {
+      "captured_at": "2026-09-22T08:47:20Z",
+      "pypi": {
+        "last_day": 0,
+        "last_month": 424,
+        "last_week": 54
+      },
+      "npm": {
+        "downloads": 835,
+        "start": "2026-08-22",
+        "end": "2026-09-20"
+      }
+    },
+    {
+      "captured_at": "2026-09-26T08:48:33Z",
+      "pypi": {
+        "last_day": 0,
+        "last_month": 367,
+        "last_week": 38
+      },
+      "npm": {
+        "downloads": 858,
+        "start": "2026-08-26",
+        "end": "2026-09-24"
+      }
+    },
+    {
+      "captured_at": "2026-09-29T10:06:44Z",
+      "pypi": {
+        "last_day": 2,
+        "last_month": 367,
+        "last_week": 16
+      },
+      "npm": {
+        "downloads": 740,
+        "start": "2026-08-29",
+        "end": "2026-09-27"
+      }
+    },
+    {
+      "captured_at": "2026-10-03T09:24:27Z",
+      "pypi": {
+        "last_day": 2,
+        "last_month": 367,
+        "last_week": 133
+      },
+      "npm": {
+        "downloads": 875,
+        "start": "2026-09-02",
+        "end": "2026-10-01"
+      }
+    },
+    {
+      "captured_at": "2026-10-06T10:45:02Z",
+      "pypi": {
+        "last_day": 2,
+        "last_month": 311,
+        "last_week": 133
+      },
+      "npm": {
+        "downloads": 6520,
+        "start": "2026-09-05",
+        "end": "2026-10-04"
+      }
+    },
+    {
+      "captured_at": "2026-10-10T10:06:09Z",
+      "pypi": {
+        "last_day": 7,
+        "last_month": 311,
+        "last_week": 143
+      },
+      "npm": {
+        "downloads": 6755,
+        "start": "2026-09-09",
+        "end": "2026-10-08"
+      }
+    },
+    {
+      "captured_at": "2026-10-13T11:02:56Z",
+      "pypi": {
+        "last_day": 23,
+        "last_month": 311,
+        "last_week": 170
+      },
+      "npm": {
+        "downloads": 6749,
+        "start": "2026-09-12",
+        "end": "2026-10-11"
+      }
+    },
+    {
+      "captured_at": "2026-10-17T08:00:49Z",
+      "pypi": {
+        "last_day": 6,
+        "last_month": 311,
+        "last_week": 170
+      },
+      "npm": {
+        "downloads": 6755,
+        "start": "2026-09-13",
+        "end": "2026-10-12"
+      }
+    },
+    {
+      "captured_at": "2026-10-20T08:51:27Z",
+      "pypi": {
+        "last_day": 7,
+        "last_month": 311,
+        "last_week": 151
+      },
+      "npm": {
+        "downloads": 6539,
+        "start": "2026-09-19",
+        "end": "2026-10-18"
+      }
+    },
+    {
+      "captured_at": "2026-10-24T08:22:41Z",
+      "pypi": {
+        "last_day": 11,
+        "last_month": 311,
+        "last_week": 140
+      },
+      "npm": {
+        "downloads": 6647,
+        "start": "2026-09-23",
+        "end": "2026-10-22"
+      }
+    },
+    {
+      "captured_at": "2026-10-27T09:19:01Z",
+      "pypi": {
+        "last_day": 2,
+        "last_month": 311,
+        "last_week": 146
+      },
+      "npm": {
+        "downloads": 0,
+        "start": "2026-06-02",
+        "end": "2026-07-01"
+      }
+    },
+    {
+      "captured_at": "2026-10-31T09:55:24Z",
+      "pypi": {
+        "last_day": 2,
+        "last_month": 311,
+        "last_week": 35
+      },
+      "npm": {
+        "downloads": 6714,
+        "start": "2026-09-30",
+        "end": "2026-10-29"
+      }
+    },
+    {
+      "captured_at": "2026-11-03T11:17:41Z",
+      "pypi": {
+        "last_day": 8,
+        "last_month": 311,
+        "last_week": 18
+      },
+      "npm": {
+        "downloads": 1299,
+        "start": "2026-10-04",
+        "end": "2026-11-02"
+      }
+    },
+    {
+      "captured_at": "2026-11-07T10:38:50Z",
+      "pypi": {
+        "last_day": 11,
+        "last_month": 311,
+        "last_week": 131
+      },
+      "npm": {
+        "downloads": 1220,
+        "start": "2026-10-08",
+        "end": "2026-11-06"
+      }
+    },
+    {
+      "captured_at": "2026-11-10T11:42:48Z",
+      "pypi": {
+        "last_day": 9,
+        "last_month": 311,
+        "last_week": 49
+      },
+      "npm": {
+        "downloads": 1232,
+        "start": "2026-10-11",
+        "end": "2026-11-09"
+      }
+    },
+    {
+      "captured_at": "2026-11-14T10:52:01Z",
+      "pypi": {
+        "last_day": 10,
+        "last_month": 464,
+        "last_week": 146
+      },
+      "npm": {
+        "downloads": 1449,
+        "start": "2026-10-15",
+        "end": "2026-11-13"
+      }
+    },
+    {
+      "captured_at": "2026-11-17T12:24:24Z",
+      "pypi": {
+        "last_day": 39,
+        "last_month": 514,
+        "last_week": 193
+      },
+      "npm": {
+        "downloads": 1440,
+        "start": "2026-10-18",
+        "end": "2026-11-16"
+      }
+    },
+    {
+      "captured_at": "2026-11-21T11:41:36Z",
+      "pypi": {
+        "last_day": 0,
+        "last_month": 491,
+        "last_week": 79
+      },
+      "npm": {
+        "downloads": 1464,
+        "start": "2026-10-22",
+        "end": "2026-11-20"
+      }
+    },
+    {
+      "captured_at": "2026-11-24T14:13:40Z",
+      "pypi": {
+        "last_day": 10,
+        "last_month": 395,
+        "last_week": 29
+      },
+      "npm": {
+        "downloads": 1226,
+        "start": "2026-10-25",
+        "end": "2026-11-23"
+      }
+    },
+    {
+      "captured_at": "2026-11-28T12:15:54Z",
+      "pypi": {
+        "last_day": 0,
+        "last_month": 392,
+        "last_week": 33
+      },
+      "npm": {
+        "downloads": 1118,
+        "start": "2026-10-29",
+        "end": "2026-11-27"
+      }
+    }
+  ]
+}

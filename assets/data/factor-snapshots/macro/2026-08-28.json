@@ -1,0 +1,76 @@
+{
+  "generated_at": "2026-08-28T05:50:23.313016+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 14.51,
+    "prev": 15.21,
+    "change_pct": -4.6,
+    "as_of": 1787861701,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.672,
+    "prev": 4.664,
+    "change_pct": 0.17,
+    "as_of": 1787857194,
+    "source": "yahoo",
+    "yield_pct": 4.672
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 99.199,
+    "prev": 99.159,
+    "change_pct": 0.04,
+    "as_of": 1787895622,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 57.9,
+    "rating": "greed",
+    "prev_close": 58.2,
+    "prev_1_week": 54.5,
+    "as_of": "2026-08-28T00:00:00+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 25644.53,
+    "prev": 25565.74,
+    "change_pct": 0.31,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4623.98,
+    "prev": 4620.29,
+    "change_pct": 0.08,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7730.99,
+    "prev": 7675.7,
+    "change_pct": 0.72,
+    "as_of": 1787864304,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 26541.35,
+    "prev": 26130.2,
+    "change_pct": 1.57,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-08-27",
+      "title": "Federal Reserve Board issues enforcement action with former employee of Banco Popular de Puerto Rico",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260827a.htm"
+    },
+    {
+      "date": "2026-08-25",
+      "title": "Minutes of the Board's discount rate meetings on July 20 and July 29, 2026",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260825a.htm"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "generated_at": "2026-09-25T00:05:20.107665+00:00",
+  "vix": {
+    "symbol": "^VIX",
+    "price": 15.67,
+    "prev": 15.18,
+    "change_pct": 3.23,
+    "as_of": 1790280901,
+    "source": "yahoo"
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.162,
+    "prev": 5.114,
+    "change_pct": 0.94,
+    "as_of": 1790276394,
+    "source": "yahoo",
+    "yield_pct": 5.162
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 101.279,
+    "prev": 101.285,
+    "change_pct": -0.01,
+    "as_of": 1790294118,
+    "source": "yahoo"
+  },
+  "fear_greed": {
+    "score": 36.1,
+    "rating": "fear",
+    "prev_close": 34.7,
+    "prev_1_week": 28.3,
+    "as_of": "2026-09-24T23:47:40+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 24761.13,
+    "prev": 24834.12,
+    "change_pct": -0.29,
+    "source": "tencent"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4361.13,
+    "prev": 4379.07,
+    "change_pct": -0.41,
+    "source": "tencent"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7704.13,
+    "prev": 7706.03,
+    "change_pct": -0.02,
+    "as_of": 1790282212,
+    "source": "yahoo"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 26939.37,
+    "prev": 26936.04,
+    "change_pct": 0.01,
+    "source": "tencent"
+  },
+  "fed_press": [
+    {
+      "date": "2026-09-24",
+      "title": "Federal Reserve Board requests public comment on two proposals related to establishing a regulatory framework for Board-supervised payment stablecoin issuers under the GENIUS Act",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260924a.htm"
+    },
+    {
+      "date": "2026-09-24",
+      "title": "Federal Reserve Board issues enforcement action with former employee of Sandy Spring Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260924a.htm"
+    },
+    {
+      "date": "2026-09-22",
+      "title": "Federal Reserve Board announces approval of application by BancFirst Corporation",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20260922a.htm"
+    },
+    {
+      "date": "2026-09-18",
+      "title": "Federal Reserve Board issues enforcement actions with former employee of Northstar Bank, former employee of American Express Travel Related Services Company, Inc., and former employee of Regions Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260918a.htm"
+    },
+    {
+      "date": "2026-09-18",
+      "title": "Federal Reserve Board announces termination of enforcement action with SNB Bancshares and Bank of Eufaula",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260918b.htm"
+    }
+  ]
+}

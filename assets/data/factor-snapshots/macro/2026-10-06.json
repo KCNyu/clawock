@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-10-06T01:57:39.642636+00:00",
+  "vix": null,
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.311,
+    "prev": 5.277,
+    "change_pct": 0.64,
+    "source": "yahoo",
+    "as_of": 1791226791,
+    "yield_pct": 5.311
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 102.1,
+    "prev": 102.167,
+    "change_pct": -0.07,
+    "source": "yahoo",
+    "as_of": 1791251258
+  },
+  "fear_greed": {
+    "score": 43.1,
+    "rating": "fear",
+    "prev_close": 31.2,
+    "prev_1_week": 34.4,
+    "as_of": "2026-10-05T23:59:42+00:00"
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 24242.02,
+    "prev": 24040.34,
+    "change_pct": 0.84,
+    "source": "tencent",
+    "as_of": "2026-10-06"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 4222.23,
+    "prev": 4183.68,
+    "change_pct": 0.92,
+    "source": "tencent",
+    "as_of": "2026-10-06"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7773.95,
+    "prev": 7722.72,
+    "change_pct": 0.66,
+    "source": "yahoo",
+    "as_of": 1791233310
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 27477.31,
+    "prev": 27190.86,
+    "change_pct": 1.05,
+    "source": "tencent",
+    "as_of": "2026-10-05"
+  },
+  "fed_press": [
+    {
+      "date": "2026-10-05",
+      "title": "Federal Reserve Board announces approval of application by Isabella Bank Corporation",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261005a.htm"
+    },
+    {
+      "date": "2026-10-02",
+      "title": "Federal Reserve Board announces approval of application by Fleur Capital Corporation",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261002a.htm"
+    },
+    {
+      "date": "2026-10-02",
+      "title": "Federal Reserve Board announces it will extend, until November 4, the comment period on its proposal to modernize Regulation O",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261002a.htm"
+    },
+    {
+      "date": "2026-10-02",
+      "title": "Federal Reserve Board issues enforcement action with Ontario Bancorporation, Inc.",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261002a.htm"
+    },
+    {
+      "date": "2026-09-30",
+      "title": "Federal Reserve Board finalizes changes to enhance the transparency and public accountability of its stress test and reduce volatility in its stress test-related capital requirements",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260930a.htm"
+    },
+    {
+      "date": "2026-09-29",
+      "title": "Agencies publish resolution plan feedback letters for 15 banking organizations",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260929a.htm"
+    }
+  ]
+}
