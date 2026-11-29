@@ -38,7 +38,8 @@ sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
 from publish_data_branch import DASHBOARD_INPUTS, DATA_BRANCH, DATA_PLANE_FILES  # noqa: E402
-from clawock.publish.sidecars import published_sidecar  # noqa: E402
+from clawock.publish.sidecars import GHA_DATA_FILES, published_sidecar
+from clawock.publish.store import write_generation  # noqa: E402
 
 
 READ_FAILED = "data_plane_read_failed"
@@ -121,7 +122,10 @@ def main() -> int:
                         help="fail unless the branch carries the indexed brief archive")
     parser.add_argument("--expect-dashboard-inputs", action="store_true",
                         help="read the public book and FX ledger from the dashboard generation")
+    parser.add_argument("--sync-scan-sidecars", type=Path,
+                        help="refresh the scan inputs in the external desk from this same generation")
     args = parser.parse_args()
+    destination = args.into or args.repo
 
     store = GitBranchStore(args.repo, args.branch, remote=args.remote)
     def names(commit, listed):
@@ -141,13 +145,20 @@ def main() -> int:
         def allow_missing(commit, missing):
             excused.extend(pre_split_members(store, missing, commit))
             return excused
-        written = store.fetch(args.into or args.repo, names=names,
+        written = store.fetch(destination, names=names,
                               allow_missing=allow_missing, validate=brief_archive.verify)
         if excused:
             print(f"· data-plane: the published generation predates {excused} "
                   "(its parent still carries the sections) — materialising the rest and "
                   "deriving them from it")
-            written += materialize_split_members(Path(args.into or args.repo), excused)
+            written += materialize_split_members(destination, excused)
+        if args.sync_scan_sidecars:
+            published = set(written)
+            write_generation({
+                str(args.sync_scan_sidecars / name): (destination / name).read_text(encoding="utf-8")
+                for name in (f"assets/data/{asset}" for asset in GHA_DATA_FILES)
+                if name in published
+            })
     except subprocess.TimeoutExpired as exc:
         # Same sibling-not-subclass trap as publish_data_branch: a hung remote
         # reached the caller as a traceback instead of a diagnosis (2026-09-07).

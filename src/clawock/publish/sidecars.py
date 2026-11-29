@@ -22,10 +22,14 @@ HOST_PUBLIC = (
     | {"logs/dashboard_build_status.json"}
 )
 
-ASSET_NAMES = HOST_ASSET_NAMES | {
-    "coverage.json", "crawl_visibility.json", "crawl_visibility_summary.json", "evidence.json",
-    "influencer_feed.json", "macro.json", "readme_metrics.json", "repo-traffic.json",
-    "schedule-drift.json", "sentiment.json", "us_news_digest.json", "validation.json",
+GHA_DATA_FILES = (
+    "sentiment.json", "macro.json", "us_news_digest.json", "influencer_feed.json",
+    "crawl_visibility_summary.json", "crawl_visibility.json",
+)
+
+ASSET_NAMES = HOST_ASSET_NAMES | set(GHA_DATA_FILES) | {
+    "coverage.json", "evidence.json", "readme_metrics.json", "repo-traffic.json",
+    "schedule-drift.json", "validation.json",
 }
 PUBLIC = HOST_PUBLIC | {f"assets/data/{name}" for name in ASSET_NAMES} | {"memory/archive/eod-history.csv"}
 
