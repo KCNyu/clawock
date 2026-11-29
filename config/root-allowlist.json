@@ -17,41 +17,14 @@
    "owner": "repository configuration",
    "consumer": "git"
   },
-  "AGENTS.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw and coding agents",
-   "baseline": true
-  },
-  "BOOTSTRAP.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw bootstrap",
-   "baseline": true
-  },
   "CHANGELOG.md": {
    "owner": "public package release notes",
    "consumer": "PyPI project links and GitHub"
   },
-  "CLAUDE.md": {
-   "owner": "runtime compatibility",
-   "consumer": "Claude Code entry context",
-   "baseline": true
-  },
   "CONTRIBUTING.md": {
    "owner": "public contributor workflow",
-   "consumer": "README and GitHub contribution guides"
-  },
-  "HEARTBEAT.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw heartbeat"
-  },
-  "IDENTITY.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw identity context",
+   "consumer": "README and GitHub contribution guides",
    "baseline": true
-  },
-  "INVESTMENT_SOP.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw investment routing"
   },
   "LICENSE": {
    "owner": "legal",
@@ -63,30 +36,16 @@
   },
   "README.md": {
    "owner": "product documentation",
-   "consumer": "PyPI and GitHub"
+   "consumer": "PyPI and GitHub",
+   "baseline": true
   },
   "README.zh.md": {
    "owner": "product documentation",
    "consumer": "GitHub"
   },
-  "SOUL.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw persona context",
-   "baseline": true
-  },
   "THIRD_PARTY_LICENSES": {
    "owner": "legal",
    "consumer": "GitHub and Pages staging"
-  },
-  "TOOLS.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw tool routing",
-   "baseline": true
-  },
-  "USER.md": {
-   "owner": "runtime compatibility",
-   "consumer": "OpenClaw user context",
-   "baseline": true
   },
   "config": {
    "owner": "workspace and repository contracts",
@@ -105,8 +64,8 @@
    "consumer": ".github/workflows/release.yml"
   },
   "memory": {
-   "owner": "runtime compatibility and instance state",
-   "consumer": "OpenClaw memory and published briefs"
+   "owner": "public research directory contracts",
+   "consumer": "schema and artifact consumers"
   },
   "ops": {
    "owner": "repository operations",

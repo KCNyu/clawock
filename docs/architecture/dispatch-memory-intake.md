@@ -194,7 +194,7 @@ when a receipt exists. No new timer or second dreaming job was added.
 
 ## 7. Session ingestion
 
-The [frozen fork](../operations/openclaw-frozen-build.md) owns selection:
+The frozen fork owns selection:
 
 - sweep cap 240 → 4000, per-file cap 80 → 400, and each changed session gets the
   per-file cap instead of a 1–2 message share;

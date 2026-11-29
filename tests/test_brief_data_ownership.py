@@ -102,6 +102,7 @@ def test_preflight_writes_are_committed():
     # Paths preflight (or a script it runs) writes, taken from the source itself.
     written = set(re.findall(r"WS / 'assets' / 'data' / '([^']+)'", PREFLIGHT))
     written |= set(re.findall(r"WS / 'assets/data/([^']+)'", PREFLIGHT))
+    written |= set(re.findall(r"sidecar_dir\(WS\) / '([^']+)'", PREFLIGHT))
     written |= {'catalysts.json', 't0_setups.json', 't0_setups_history.jsonl',
                 'quant_signals.json', 'quant_signals_history.jsonl', 'em_news.json',
                 'left_side_history.jsonl'}
@@ -147,13 +148,18 @@ def _utility_outputs():
 
     const = re.compile(
         r"^([A-Z_][A-Z0-9_]*)\s*=\s*([A-Z_][A-Z0-9_]*)((?:\s*/\s*'[^']+')+)\s*$", re.M)
+    sidecar = re.compile(
+        r"^([A-Z_][A-Z0-9_]*)\s*=\s*sidecar_dir\((?:WS|WS_ROOT)\)"
+        r"((?:\s*/\s*'[^']+')*)\s*$", re.M)
     out = {}
     for command in _preflight_utilities():
         target = PACKAGED_UTILITIES.get(command)
         if not target:
             continue
         source = Path(importlib.import_module(target).__file__).read_text()
-        relative = {'WS': ''}
+        relative = {'WS': '', 'WS_ROOT': ''}
+        for name, tail in sidecar.findall(source):
+            relative[name] = '/'.join(['assets/data', *re.findall(r"'([^']+)'", tail)])
         for name, base, tail in const.findall(source):
             if base in relative:
                 parts = [relative[base], *re.findall(r"'([^']+)'", tail)]
@@ -271,9 +277,10 @@ def test_syncing_workflow_files_does_not_stage_them_for_the_brief_commit(tmp_pat
 
     ws = tmp_path / 'ws'
     git(tmp_path, 'clone', '-q', str(origin), str(ws))
+    git(writer, 'switch', '-qc', 'data-plane')
     (data / 'sentiment.json').write_text('{"v": 2}\n')
     git(writer, 'commit', '-qam', 'sentiment scan')
-    git(writer, 'push', '-q', 'origin', 'master')
+    git(writer, 'push', '-q', 'origin', 'data-plane')
 
     ok, _msg = _harness_common.sync_gha_data_files(ws)
 

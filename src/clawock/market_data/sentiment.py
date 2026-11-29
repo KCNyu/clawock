@@ -13,6 +13,7 @@ Incomplete, stale or malformed coverage leaves the count unknown.
 Writes: assets/data/sentiment.json
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
 import json
@@ -55,7 +56,7 @@ NAME_TAIL_NOISE = (
 )
 
 def load_tickers(workspace):
-    p = json.loads((workspace / "portfolio.json").read_text(encoding="utf-8"))
+    p = json.loads((book_path(workspace)).read_text(encoding="utf-8"))
     out = []
     for region in ('us_stocks', 'hk_stocks'):
         for h in p['portfolios'].get(region, {}).get('holdings', []):
@@ -301,7 +302,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     workspace = workspace_root(args.workspace)
-    output = args.output or workspace / "assets" / "data" / "sentiment.json"
+    output = args.output or sidecar_dir(workspace) / "sentiment.json"
     if not output.is_absolute():
         output = workspace / output
 

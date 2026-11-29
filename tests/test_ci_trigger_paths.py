@@ -66,12 +66,8 @@ def test_code_and_tests_stay_gated():
 def test_tracked_instruction_and_public_document_surfaces_run_ci():
     """New skill and document files must not silently bypass their contract tests."""
     roots = {"skills"}
-    root_docs = {"AGENTS.md", "BOOTSTRAP.md", "CLAUDE.md",
-                 "DREAMS.md", "HEARTBEAT.md", "IDENTITY.md", "INVESTMENT_SOP.md",
-                 "MEMORY.md", "SOUL.md", "TOOLS.md",
-                 "USER.md"}
     names = [name for name in _tracked() if name.split("/", 1)[0] in roots
-             or name in root_docs]
+             or name.startswith(("examples/openclaw/", "docs/research/run-cards/"))]
     assert names
     triggers = [p.replace("**", "*") for p in push_paths(WORKFLOW_PATH)]
     assert all(push_scope.classify([name])["code"]

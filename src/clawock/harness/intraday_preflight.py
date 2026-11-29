@@ -26,6 +26,7 @@ NB: Mode 7 is lightweight on purpose (8 HK + 10 US slots per trading day).
     postflight publishes a semantic dashboard change, if any.
 """
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.harness import chat_card
 from clawock.harness import _harness_common
 from clawock.harness._harness_common import run_analyze
@@ -258,9 +259,9 @@ def collect_early_trend_candidates(market):
         return {'rows': [],
                 'errors': [{'label': None,
                             'error': f'{type(exc).__name__}: {exc}'[:200]}]}
-    peer_rows = (_load_json(WS / 'assets' / 'data' / 'peer_residual.json')
+    peer_rows = (_load_json(sidecar_dir(WS) / 'peer_residual.json')
                  .get('live') or {})
-    graph = _load_json(WS / 'assets' / 'data' / 'news_evidence_graph.json')
+    graph = _load_json(sidecar_dir(WS) / 'news_evidence_graph.json')
     info_rows = ((graph.get('information_overlay') or {}).get('tickers') or {})
     events = (graph or {}).get('events') or []
     try:
@@ -578,7 +579,7 @@ def quote_coverage(_block, market, portfolio_path=None, *, now=None,
                    started_at=None, fresh_minutes=5):
     """`_harness_common.quote_coverage` on this workspace's book."""
     return _harness_common.quote_coverage(
-        market, portfolio_path or (WS / 'portfolio.json'), now=now,
+        market, portfolio_path or (book_path(WS)), now=now,
         started_at=started_at, fresh_minutes=fresh_minutes)
 
 
@@ -1312,7 +1313,7 @@ def collect_peers(market):
     """
     leg = 'hk_stocks' if market == 'hk' else 'us_stocks'
     try:
-        portfolio = json.loads((WS / 'portfolio.json').read_text())
+        portfolio = json.loads((book_path(WS)).read_text())
         # stdout carries the context JSON the agent parses; logs go to stderr.
         return peer_scan.collect(portfolio, log=lambda m: print(m, file=sys.stderr),
                                  legs=(leg,))
@@ -1695,7 +1696,7 @@ def _collect(argv=None):
         # stays invisible.
         t0_run = subprocess.run([sys.executable, '-m', PACKAGED_UTILITIES['t0']],
                                 capture_output=True, text=True, timeout=45, check=False)
-        t0_path = WS / 'assets' / 'data' / 't0_setups.json'
+        t0_path = sidecar_dir(WS) / 't0_setups.json'
         if t0_run.returncode != 0:
             t0_setups = {'error': f'T+0 collector exit {t0_run.returncode}'}
         elif t0_path.exists():

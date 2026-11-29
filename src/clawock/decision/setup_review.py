@@ -31,6 +31,7 @@ import math
 import sys
 from datetime import date
 
+from clawock.paths import sidecar_dir
 from clawock.decision.session_history import (
     horizon_marks, logged_sessions, normalize_days, session_open_for_symbol,
 )
@@ -53,8 +54,8 @@ from clawock.safe_io import safe_write_json
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-HIST = WS / 'assets' / 'data' / 't0_setups_history.jsonl'
-OUT = WS / 'assets' / 'data' / 't0_setup_review.json'
+HIST = sidecar_dir(WS) / 't0_setups_history.jsonl'
+OUT = sidecar_dir(WS) / 't0_setup_review.json'
 
 MIN_N = 20   # 牌面结论可被引用的最小样本量
 HORIZON = 1  # T+1:按「下一个有该标的留痕的交易日」结算(顶层兼容字段)

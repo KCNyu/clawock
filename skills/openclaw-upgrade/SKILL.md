@@ -5,7 +5,7 @@ description: Build and reinstall the desk's frozen OpenClaw fork. Use for an app
 
 # Frozen OpenClaw reinstall
 
-Read [the frozen build runbook](../../docs/operations/openclaw-frozen-build.md).
+Read the operator’s local fork build runbook before changing a deployment.
 Use its build, install and identity checks and record the actual smoke results.
 Keep the current selection until the candidate passes. Report the failed check
 and its artifact receipt when installation or smoke fails.

@@ -95,6 +95,7 @@ import argparse
 import hashlib
 import json
 
+from clawock.paths import sidecar_dir
 from clawock.evaluation.rank_correlation import spearman as _spearman
 import statistics
 import time
@@ -113,7 +114,7 @@ from clawock.safe_io import to_strict_finite_number as _number
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-DATA = WS / 'assets' / 'data'
+DATA = sidecar_dir(WS)
 HORIZONS = (1, 5, 20)
 
 #: A source is `collecting` until it clears both. Sessions matter more than rows:

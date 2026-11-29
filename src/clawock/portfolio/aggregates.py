@@ -32,12 +32,13 @@ import json
 import sys
 from pathlib import Path
 
+from clawock.paths import portfolio_path as book_path
 from clawock.portfolio.math import active_holdings, carried_value, number, ledger_rows, day_pnl_basis, holding_session, session_day_total, trade_session_date
 from clawock.safe_io import mutate_json
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-PORTFOLIO = WS / 'portfolio.json'
+PORTFOLIO = book_path(WS)
 POLICY = WS / 'config' / 'portfolio-derivations.json'
 
 

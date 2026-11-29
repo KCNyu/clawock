@@ -9,6 +9,7 @@ Outputs: assets/data/overview.json, assets/data/dashboard.json,
 Run ``clawock dashboard-build`` after each portfolio mutation.
 """
 
+from clawock.paths import bars_dir, portfolio_path as book_path, sidecar_dir, snapshots_dir
 from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import carried_value, json_safe
 from clawock.portfolio.valuation import basis as valuation_basis, summary as valuation_summary
@@ -69,7 +70,7 @@ SNAPSHOT_FNAME_RE = history_store.DATED_FILE_RE
 SESSION_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 WS_ROOT = workspace_root()
-OUT_DIR = WS_ROOT / 'assets' / 'data'
+OUT_DIR = sidecar_dir(WS_ROOT)
 OUT_FILE = OUT_DIR / 'dashboard.json'
 OVERVIEW_FILE = OUT_DIR / 'overview.json'
 AUDIT_FILE = OUT_DIR / 'decision_audit.json'
@@ -1015,7 +1016,7 @@ def _session_close_series(ticker, holding, n):
     that same pair (#2301).
     """
     try:
-        doc = json.loads((WS_ROOT / 'memory' / 'bars' / f'{ticker}.json').read_text())
+        doc = json.loads((bars_dir(WS_ROOT) / f'{ticker}.json').read_text())
         bars = sorted((day, float(bar['close'])) for day, bar in doc['bars'].items())
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
@@ -1147,7 +1148,7 @@ def _ledger_legs():
     if _LEDGER_LEGS_CACHE is None:
         try:
             _LEDGER_LEGS_CACHE = resolve_legs(
-                load_json(str(WS_ROOT / 'portfolio.json')) or {})
+                load_json(str(book_path(WS_ROOT))) or {})
         except Exception:
             _LEDGER_LEGS_CACHE = []
     return _LEDGER_LEGS_CACHE
@@ -1159,7 +1160,7 @@ def _canonical_ledger():
     global _LEDGER_CACHE
     if _LEDGER_CACHE is None:
         try:
-            d = load_json(str(WS_ROOT / 'portfolio.json')) or {}
+            d = load_json(str(book_path(WS_ROOT))) or {}
             pf = d.get('portfolios', {})
             _LEDGER_CACHE = {
                 leg.bucket: pf.get(leg.bucket, {}).get('holdings', []) or []
@@ -1280,7 +1281,7 @@ def _bar_close_index(workspace=None, tickers=None):
     index = {}
     ws = workspace or WS_ROOT
     wanted = None if tickers is None else {t for t in tickers if isinstance(t, str)}
-    for p in sorted(glob.glob(str(ws / 'memory' / 'bars' / '*.json'))):
+    for p in sorted(glob.glob(str(bars_dir(ws) / '*.json'))):
         ticker = os.path.basename(p)[:-len('.json')]
         if wanted is not None and ticker not in wanted:
             continue
@@ -1442,7 +1443,7 @@ def build_decision_traces(limit=40, workspace=None, *, portfolio=None):
     dec_by_key = _trace_decision_index(ws)
     # Portfolio doc (single read, used for holdings/trades/positions).
     pf_doc = (portfolio if portfolio is not None
-              else load_json(str(ws / 'portfolio.json')) or {})
+              else load_json(str(book_path(ws))) or {})
     held_pnl = _trace_held_pnl(pf_doc)
     # Flatten all trades with market/currency context.
     traces = []
@@ -1644,7 +1645,7 @@ def build_decision_trace_scope(traces, workspace=None, limit=40, *, portfolio=No
     """
     ws = workspace or WS_ROOT
     pf_doc = (portfolio if portfolio is not None
-              else load_json(str(ws / 'portfolio.json')) or {})
+              else load_json(str(book_path(ws))) or {})
     all_fills = 0
     placeholders = 0
     realized_all = {}
@@ -1753,7 +1754,7 @@ def load_snapshots(live_book=None):
         legs = _ledger_legs()
         live_file = None
     paths = sorted(
-        p for p in glob.glob(str(WS_ROOT / 'memory' / 'snapshots' / '*.json'))
+        p for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
         if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
     )
     # Keep only the most recent N — chronological order so dashboard line chart still ascends
@@ -2033,7 +2034,7 @@ def compute_magnitude_metrics(rows=None):
 
 def total_snapshots_count():
     return sum(
-        1 for p in glob.glob(str(WS_ROOT / 'memory' / 'snapshots' / '*.json'))
+        1 for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
         if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
     )
 
@@ -4270,7 +4271,7 @@ def compute_workflow_outcomes():
     lifecycle implementation belongs to the package.
     """
     try:
-        payload = load_json(WS_ROOT / 'assets' / 'data' / 'workflow-outcomes.json')
+        payload = load_json(sidecar_dir(WS_ROOT) / 'workflow-outcomes.json')
         # The published file is the ledger itself — `{records: [...]}` — because
         # the adapter reads it back as its own fresh-checkout recovery source.
         # The card wants the window fold of it, so do the fold here rather than
@@ -4312,7 +4313,7 @@ def compute_workflow_outcomes():
 def _cron_timetable(ws: Path, now=None):
     from clawock.publish.cron_schedule import timetable  # noqa: PLC0415
     from clawock.scheduling import load_contract  # noqa: PLC0415
-    payload = load_json(ws / 'assets' / 'data' / 'workflow-outcomes.json')
+    payload = load_json(sidecar_dir(ws) / 'workflow-outcomes.json')
     return timetable(load_contract(), (payload or {}).get('records', []), now=now)
 
 
@@ -4835,7 +4836,7 @@ def _risk_cards(out, portfolio, snapshots, fx_rate):
     # v2.1: broker-style analytics
     out['drawdown'] = compute_drawdown(snapshots, fx_rate)
     # Tier 2: pull pre-computed risk metrics (from `clawock portfolio-risk`)
-    risk_path = WS_ROOT / 'assets' / 'data' / 'risk.json'
+    risk_path = sidecar_dir(WS_ROOT) / 'risk.json'
     if risk_path.exists():
         try:
             out['risk'] = trim_deep_risk(json.loads(risk_path.read_text()))
@@ -4851,7 +4852,7 @@ def _risk_cards(out, portfolio, snapshots, fx_rate):
     # Leverage dial (lev_regime.json) — embed for the 🧭 card AND feed the guardrail
     # recompute so the dashboard's leveraged-ETF cap matches the tightened regime cap.
     lev_regime = None
-    lr_path = WS_ROOT / 'assets' / 'data' / 'lev_regime.json'
+    lr_path = sidecar_dir(WS_ROOT) / 'lev_regime.json'
     if lr_path.exists():
         try:
             lev_regime = json.loads(lr_path.read_text())
@@ -4946,7 +4947,7 @@ def _project_decision_cards(out, portfolio, snapshots, plans, fx_rate, shadow_pr
 def _embed_scan_cards(out):
     # Embed GH Action outputs into dashboard.json so the static page can render them
     def _embed(key, fname):
-        path = WS_ROOT / 'assets' / 'data' / fname
+        path = sidecar_dir(WS_ROOT) / fname
         if path.exists():
             try:
                 out[key] = json.loads(path.read_text())
@@ -5047,9 +5048,9 @@ def build_projection(previous_source=None, shadow_previous=None):
     into the payload — a build that cannot compute a card publishes the card's
     failure, it does not abort the generation.
     """
-    portfolio = load_json(WS_ROOT / 'portfolio.json')
+    portfolio = load_json(book_path(WS_ROOT))
     if not portfolio:
-        raise MissingPortfolio(str(WS_ROOT / 'portfolio.json'))
+        raise MissingPortfolio(str(book_path(WS_ROOT)))
 
     # The two books, named by the ledger rather than by this file. `us_h`/`hk_h`
     # keep their names because 40-odd call sites downstream still read them; what
@@ -5117,7 +5118,7 @@ def build_projection(previous_source=None, shadow_previous=None):
         'market_context': load_sector_scan() or portfolio.get('market_context', {}),
         'holdings_history': build_holdings_history(
             sorted(
-                p for p in glob.glob(str(WS_ROOT / 'memory' / 'snapshots' / '*.json'))
+                p for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
                 if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
             ),
             days=8,
@@ -5187,7 +5188,7 @@ def build_projection(previous_source=None, shadow_previous=None):
     # generation's fold over it printed 「全部按时送达」 for slots nobody counted (#3071).
     _presence['workflow_outcomes'] = (
         out.get('workflow_outcomes') is not None
-        and (WS_ROOT / 'assets' / 'data' / 'workflow-outcomes.json').is_file())
+        and (sidecar_dir(WS_ROOT) / 'workflow-outcomes.json').is_file())
 
     # Today's timetable, one light per slot. Built from the same ledger the card
     # above folds — the panel must not develop a second opinion about whether a

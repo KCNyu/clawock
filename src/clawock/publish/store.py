@@ -64,16 +64,19 @@ def write_generation(writes: Mapping[str, str]) -> list[str]:
 
     Returns the paths written, in the order given.
     """
-    for path in map(Path, writes):
+    targets = {Path(raw).resolve(): text for raw, text in writes.items()}
+    if len(targets) != len(writes):
+        raise ValueError("generation contains multiple aliases of the same target")
+    for path in targets:
         if path.is_dir():
             raise IsADirectoryError(
                 f"{path} is a directory; the write set cannot be swapped in")
     staged: list[tuple[str, Path]] = []
     try:
-        for raw, text in writes.items():
-            path = Path(raw)
+        for path, text in targets.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".staged-")
+            staged.append((tmp, path))
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(text)
                 handle.flush()
@@ -87,7 +90,6 @@ def write_generation(writes: Mapping[str, str]) -> list[str]:
             # time a consumer read them off disk instead: the Pages build,
             # whose Jekyll container could not read its own inputs.
             os.chmod(tmp, PUBLISHED_MODE)
-            staged.append((tmp, path))
     except BaseException:
         for tmp, _ in staged:
             try:
@@ -98,7 +100,7 @@ def write_generation(writes: Mapping[str, str]) -> list[str]:
     # Every byte is on disk; only the swaps remain.
     for tmp, path in staged:
         os.replace(tmp, path)
-    return [str(path) for _, path in staged]
+    return list(writes)
 
 
 def _check_names(files: Mapping[str, str]) -> None:
@@ -247,7 +249,7 @@ class GitBranchStore:
         )
         return result.stdout.strip()
 
-    def _git_blob(self, ref: str, name: str) -> str:
+    def _git_blob(self, ref: str, name: str, *, timeout=GIT_CALL_TIMEOUT_SECONDS) -> str:
         """Read a stored file back with its bytes intact.
 
         Separate from `_git` because that one strips — right for a sha or a ref
@@ -259,7 +261,7 @@ class GitBranchStore:
         result = subprocess.run(
             self._argv("cat-file", "blob", f"{ref}:{name}"),
             capture_output=True, check=True,
-            timeout=GIT_CALL_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
         return result.stdout.decode("utf-8")
 
@@ -306,7 +308,7 @@ class GitBranchStore:
                 f"refusing to publish artifacts to protected branch {self.branch!r}")
 
     @contextmanager
-    def _fetched_commit(self, *, timeout=GIT_CALL_TIMEOUT_SECONDS):
+    def _fetched_commit(self, *, timeout=GIT_CALL_TIMEOUT_SECONDS, remaining=None):
         """Pin one remote generation without touching the caller's FETCH_HEAD.
 
         A fetch by another process can change FETCH_HEAD between any two git
@@ -317,7 +319,8 @@ class GitBranchStore:
         try:
             self._git("fetch", "--no-write-fetch-head", self.remote,
                       f"+refs/heads/{self.branch}:{ref}", timeout=timeout)
-            yield self._git("rev-parse", f"{ref}^{{commit}}")
+            yield self._git("rev-parse", f"{ref}^{{commit}}",
+                            timeout=remaining() if remaining else GIT_CALL_TIMEOUT_SECONDS)
         finally:
             self._git("update-ref", "-d", ref)
 
@@ -377,7 +380,8 @@ class GitBranchStore:
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return None
 
-    def fetch(self, into: Path | str, *, names=None, allow_missing=None, validate=None) -> list[str]:
+    def fetch(self, into: Path | str, *, names=None, allow_missing=None,
+              validate=None, timeout=None) -> list[str]:
         """Materialise the stored generation into a directory.
 
         The read side of the same seam. Two callers need it and neither wants a
@@ -397,8 +401,15 @@ class GitBranchStore:
         `allow_missing` may excuse a known pre-split member after checking its
         parent against this same pinned commit. All other missing members fail.
         """
-        with self._fetched_commit() as commit:
-            listed = self._git("ls-tree", "-r", "--name-only", commit).split("\n")
+        deadline = time.monotonic() + timeout if timeout is not None else None
+
+        def remaining():
+            if deadline is None:
+                return GIT_CALL_TIMEOUT_SECONDS
+            return max(0, min(GIT_CALL_TIMEOUT_SECONDS, deadline - time.monotonic()))
+
+        with self._fetched_commit(timeout=remaining(), remaining=remaining) as commit:
+            listed = self._git("ls-tree", "-r", "--name-only", commit, timeout=remaining()).splitlines()
             listed = [name for name in listed if name]
             selected = names(commit, listed) if callable(names) else names
             wanted = list(selected) if selected is not None else listed
@@ -409,7 +420,7 @@ class GitBranchStore:
                     raise FileNotFoundError(
                         f"{self.remote}/{self.branch} does not carry {missing}")
                 wanted = [name for name in wanted if name not in missing]
-            files = {name: self._git_blob(commit, name) for name in wanted}
+            files = {name: self._git_blob(commit, name, timeout=remaining()) for name in wanted}
             if validate is not None:
                 validate(files)
             into = Path(into)

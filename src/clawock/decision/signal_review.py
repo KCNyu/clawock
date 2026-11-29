@@ -36,6 +36,7 @@ fail-open 不剔数据。
 import random
 from datetime import date
 
+from clawock.paths import sidecar_dir
 from clawock import seeds
 from clawock import history_store
 from clawock.decision.session_history import (
@@ -45,8 +46,8 @@ from clawock.safe_io import safe_write_json
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-HIST = WS / 'assets' / 'data' / 'quant_signals_history.jsonl'
-OUT = WS / 'assets' / 'data' / 'quant_signal_review.json'
+HIST = sidecar_dir(WS) / 'quant_signals_history.jsonl'
+OUT = sidecar_dir(WS) / 'quant_signal_review.json'
 
 # 因子结论可被引用的最小样本量——与 setup_review.MIN_N 同一条纪律。此前文档
 # 承诺「样本<20 不解锁」但代码没有这个闸（#934），小样本假解锁全部偏向高估。

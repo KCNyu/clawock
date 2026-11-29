@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""Where the book lives.
-
-Every module resolves its workspace as `Path(__file__).resolve().parents[2]`,
-in 42 places. That is why this repository can only ever operate on the tree it
-sits in: the code is welded to one ledger, and pointing it at another portfolio
-means editing source.
-
-`workspace_root()` keeps the same default and adds one override,
-`CLAWOCK_WORKSPACE`, so the computation can run against a foreign workspace
-without touching the modules. Unset, behaviour is byte-identical to before —
-the live checkout and every cron path are unaffected.
-"""
+"""Resolve the workspace selected for the runtime book and reports."""
 from __future__ import annotations
 
 import os
+import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 ENV_VAR = "CLAWOCK_WORKSPACE"
@@ -45,19 +36,33 @@ def engine_config(name: str) -> Path:
     return Path(__file__).resolve().parent / "config" / name
 
 
-def workspace_root(default: Path | str | None = None) -> Path:
-    """The workspace to operate on.
+@lru_cache
+def _configured_workspace(checkout: Path) -> Path | None:
+    # Only the primary checkout owns this setting. Linked worktrees share its
+    # Git configuration and must continue to use their own test workspaces.
+    config = checkout / ".git/config"
+    if not config.is_file() or (checkout / ".git").is_symlink():
+        return None
+    result = subprocess.run(
+        ["git", "config", "--file", str(config), "--get", "clawock.runtimeWorkspace"],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode == 1:
+        return None
+    result.check_returncode()
+    target = Path(result.stdout.strip()).expanduser()
+    if not target.is_absolute():
+        target = checkout / target
+    return target.resolve()
 
-    Args:
-        default: what to use when the env var is unset. Callers pass their own
-            `parents[2]` so the fallback stays exactly what it was.
-    """
+
+def workspace_root(default: Path | str | None = None) -> Path:
+    """Resolve an explicit environment override, configured runtime, or checkout."""
     override = os.environ.get(ENV_VAR)
     if override:
         return Path(override).expanduser().resolve()
-    if default is not None:
-        return Path(default).resolve()
-    return Path(__file__).resolve().parents[2]
+    checkout = Path(default).resolve() if default is not None else Path(__file__).resolve().parents[2]
+    return _configured_workspace(checkout) or checkout
 
 
 def data_plane_only() -> bool:

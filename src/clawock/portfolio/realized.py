@@ -17,13 +17,13 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+from clawock.paths import portfolio_path
 from clawock.portfolio.math import ledger_date, ledger_rows
 from clawock.safe_io import mutate_json, to_strict_finite_number
-from clawock.workspace import workspace_root
 
 # The CLI operates on the configured workspace. Library callers pass an
 # in-memory ledger and remain independent of filesystem layout.
-PORTFOLIO_PATH = workspace_root() / 'portfolio.json'
+PORTFOLIO_PATH = portfolio_path()
 
 
 def _aggregate(holdings: List[Dict]) -> Tuple[float, str, List[Dict]]:

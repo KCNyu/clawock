@@ -71,6 +71,7 @@ from datetime import date, datetime, timezone
 
 import requests
 
+from clawock.paths import bars_dir, portfolio_path as book_path, sidecar_dir
 from clawock.market_data.daily_prices import positive_price
 from clawock.market_data.tencent_daily import parse_daily_closes
 
@@ -81,8 +82,8 @@ from clawock.sessions import latest_completed_session
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-OUT_FILE = WS / 'assets' / 'data' / 'lev_regime.json'
-PORTFOLIO = WS / 'portfolio.json'
+OUT_FILE = sidecar_dir(WS) / 'lev_regime.json'
+PORTFOLIO = book_path(WS)
 TENCENT_FQ = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/121.0 Safari/537.36')
@@ -280,7 +281,7 @@ US_PROXIES = ('QQQ', 'SPY')
 
 def _bar_store_series(ticker):
     try:
-        doc = json.loads((WS / 'memory' / 'bars' / f'{ticker}.json').read_text())
+        doc = json.loads((bars_dir(WS) / f'{ticker}.json').read_text())
     except Exception:  # noqa: BLE001 — absence is normal, not an error
         return [], []
     bars = doc.get('bars') or {}
@@ -302,7 +303,7 @@ def load_spy_series():
         if len(closes) > len(best[1]):
             best = (dates, closes, ticker)
     try:
-        bench = json.loads((WS / 'assets' / 'data' / 'benchmark.json').read_text())
+        bench = json.loads((sidecar_dir(WS) / 'benchmark.json').read_text())
         spy = (bench.get('series') or {}).get('SPY') or []
         pts = sorted((x['date'], float(x['close'])) for x in spy
                      if x.get('close') is not None)

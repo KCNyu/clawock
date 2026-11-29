@@ -3,7 +3,6 @@
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo"
-export CLAWOCK_WORKSPACE="${CLAWOCK_WORKSPACE:-$repo}"
 # shellcheck source=ops/publish/publish_identity.sh
 . "$repo/ops/publish/publish_identity.sh"
 

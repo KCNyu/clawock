@@ -230,7 +230,7 @@ row per date to `assets/data/left_side_history.jsonl`, a quiet day included.
 kcn may trade the printed ladder at kcn's own discretion; the system gives no size.
 
 Why this shape and not a sized one (run card `add_campaigns-20260927-12aa143a`
-in `memory/backtests/`, 27 Tencent names, split 2025-07-01, non-leveraged OOS):
+in `docs/research/run-cards/`, 27 Tencent names, split 2025-07-01, non-leveraged OOS):
 
 | Measure | Value | Reading |
 |---|---|---|

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import requests
 
+from clawock.paths import sidecar_dir
 from clawock.safe_io import safe_write_json
 from clawock.market_data import cboe, treasury
 from clawock.sessions import latest_completed_session, market_tz
@@ -341,7 +342,7 @@ def main(argv=None):
         from clawock.market_data.private_research import credit_spread
         print(json.dumps(credit_spread(workspace=workspace), ensure_ascii=False, indent=2))
         return 0
-    output = args.output or workspace / "assets" / "data" / "macro.json"
+    output = args.output or sidecar_dir(workspace) / "macro.json"
     if not output.is_absolute():
         output = workspace / output
 

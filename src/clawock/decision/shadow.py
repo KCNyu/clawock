@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Callable
 from zoneinfo import ZoneInfo
 
+from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.decision import ledger as decision_v2
 from clawock import sessions as trading_calendar
 from clawock import costs
@@ -1288,7 +1289,7 @@ def write_shadow_portfolio(
 def main(argv=None) -> int:
     workspace = workspace_root()
     parser = argparse.ArgumentParser(prog="clawock shadow")
-    parser.add_argument("--path", type=Path, default=workspace / "portfolio.json")
+    parser.add_argument("--path", type=Path, default=book_path(workspace))
     parser.add_argument(
         "--config", type=Path,
         default=workspace / "config" / "portfolio-derivations.json")
@@ -1297,7 +1298,7 @@ def main(argv=None) -> int:
         default=workspace / "memory" / "decisions.jsonl")
     parser.add_argument(
         "--out", type=Path,
-        default=workspace / "assets" / "data" / "shadow_portfolio.json")
+        default=sidecar_dir(workspace) / "shadow_portfolio.json")
     args = parser.parse_args(argv)
     portfolio_path = args.path
     if not portfolio_path.exists():

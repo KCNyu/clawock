@@ -133,8 +133,8 @@ def test_fetch_pins_one_generation_across_an_unrelated_fetch(repo, tmp_path, mon
     real_blob = store._git_blob
     reads = []
 
-    def interleaved(ref, name):
-        value = real_blob(ref, name)
+    def interleaved(ref, name, **kwargs):
+        value = real_blob(ref, name, **kwargs)
         reads.append(name)
         if len(reads) == 1:
             _git(repo, "fetch", "origin", "other-data")

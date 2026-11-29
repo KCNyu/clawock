@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock.workspace import without_host_paths_in_json, workspace_root
 from clawock.automation import workflow_outcomes
 # Both ledgers are published. Their writes go through the one atomic JSON
@@ -24,7 +25,7 @@ from clawock.safe_io import safe_write_json as _atomic_write
 
 WS = workspace_root()
 LOCAL_PATH = WS / "memory" / ".tmp" / "cron-heartbeats.json"
-PUBLIC_PATH = WS / "assets" / "data" / "cron-heartbeats.json"
+PUBLIC_PATH = sidecar_dir(WS) / "cron-heartbeats.json"
 HKT = workflow_outcomes.HKT
 SCHEMA_VERSION = 1
 KEEP_HOURS = 72

@@ -8,6 +8,7 @@ module and CI intentionally installs only the project's minimal dependencies.
 
 from __future__ import annotations
 
+from clawock.paths import portfolio_path as book_path
 from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import carried_value
 
@@ -487,7 +488,7 @@ def compute_lookthrough_exposure(portfolio: dict) -> dict[str, dict]:
 
 
 def main() -> int:
-    portfolio_path = WS / "portfolio.json"
+    portfolio_path = book_path(WS)
     portfolio = json.loads(portfolio_path.read_text(encoding="utf-8"))
     errors = validate_active_holdings(portfolio)
     if errors:

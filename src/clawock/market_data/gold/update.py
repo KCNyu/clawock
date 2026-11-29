@@ -30,11 +30,12 @@ from pathlib import Path
 
 from clawock.safe_io import mutate_json
 from clawock import sessions as trading_calendar
+from clawock.paths import portfolio_path
 from clawock.workspace import workspace_root
 
 WS_ROOT = str(workspace_root())
 
-PORTFOLIO = os.path.join(WS_ROOT, 'portfolio.json')
+PORTFOLIO = str(portfolio_path(WS_ROOT))
 
 
 def latest_nav(code):

@@ -15,6 +15,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from clawock.paths import sidecar_dir
 from clawock.instruments import get as get_instrument
 from clawock.instruments import one_x_swap_map
 from clawock.portfolio.math import ledger_rows
@@ -23,7 +24,7 @@ from clawock.workspace import workspace_root
 
 WS = workspace_root()
 LEDGER = WS / "memory" / "risk_breaches.json"
-GUARDRAIL_HISTORY = WS / "assets" / "data" / "guardrail_history.jsonl"
+GUARDRAIL_HISTORY = sidecar_dir(WS) / "guardrail_history.jsonl"
 SCHEMA_VERSION = 1
 
 ADD_ACTIONS = {"add_only_on_trigger", "add_on_breakout"}

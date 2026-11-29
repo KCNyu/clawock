@@ -8,7 +8,7 @@ with the projection generator ([memory components](../architecture/memory-compon
 
 The host uses one promotion engine with two independent outputs:
 
-- The [frozen OpenClaw fork](openclaw-frozen-build.md) writes ranked candidates to
+- The frozen OpenClaw fork writes ranked candidates to
   `memory/.dreams/promotion-candidates.md` for review and names that destination in the
   run report. The local candidate queue retains pending entries.
 - `ops/host/promote_dreaming.py` applies `review_dreaming.py`'s hash-bound decisions. It writes
@@ -185,7 +185,7 @@ new projection against its exact receipt.
 
 For an incident, preserve the private ledger and stop the dreaming commit job
 before investigating. Recover the last verified installation using the
-[frozen fork runbook](openclaw-frozen-build.md). Fix the review gate through a
+frozen fork runbook. Fix the review gate through a
 PR and CI and run `refresh_live.sh`. Restore affected reviewed entries from the
 private before-image. Resume promotion after the corrected gate passes.
 
