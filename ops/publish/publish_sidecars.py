@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -53,6 +54,9 @@ def main():
         if args.deploy and result.changed:
             GitHubDispatchDeployer(REPOSITORY).request(reason=f"data-plane {result.receipt[:12]}")
         print(f"data-plane: verified {len(files)} sidecars at {result.receipt[:12]}")
+        if output := os.environ.get("GITHUB_OUTPUT"):
+            with Path(output).open("a", encoding="utf-8") as handle:
+                handle.write(f"committed={str(result.changed).lower()}\n")
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f"data-plane: sidecar publication failed ({type(exc).__name__})", file=sys.stderr)
         return 1
