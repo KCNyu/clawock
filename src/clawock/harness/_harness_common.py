@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from clawock import sessions as trading_calendar
+from clawock.portfolio.integrity import require_publishable_book
 from clawock.portfolio.math import quote_price_is_current
 from clawock.publish import store as publish_store
 from clawock.workspace import data_plane_only, without_host_paths, workspace_root
@@ -660,9 +661,15 @@ def run_analyze(market):
             [sys.executable, '-m', module, '--wechat', '--md-table'],
             capture_output=True, text=True, timeout=120,
         )
-        return r.returncode, r.stdout, r.stderr
     except subprocess.TimeoutExpired:
         return -1, '', f'{module} timeout (120s)'
+    if r.returncode == 0:
+        try:
+            book = json.loads((WS / 'portfolio.json').read_bytes())
+            require_publishable_book(book, workspace=WS)
+        except (OSError, ValueError) as exc:
+            return 2, '', str(exc)
+    return r.returncode, r.stdout, r.stderr
 
 
 # ── holdings md-table anomalies ───────────────────────────────────────────

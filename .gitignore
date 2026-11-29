@@ -182,3 +182,20 @@ portfolio.json.bak
 
 # Instance delivery targets stay in the local desk profile.
 /config/profiles/kcnyu/
+
+# Desk state belongs to the external workspace and data-plane publication.
+# These three contract notes and the static run cards remain product inputs.
+/portfolio.json
+/assets/data/
+/logs/dashboard_build_status.json
+/memory/*
+!/memory/backtests/
+!/memory/earnings/
+/memory/earnings/*
+!/memory/earnings/README.md
+!/memory/entry-gates/
+/memory/entry-gates/*
+!/memory/entry-gates/README.md
+!/memory/theses/
+/memory/theses/*
+!/memory/theses/README.md

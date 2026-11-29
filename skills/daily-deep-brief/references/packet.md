@@ -60,8 +60,7 @@ tier 为 `none`）而你认为值得的票也可以给 `candidate`，页面会�
 
 ```bash
 /root/.local/bin/clawock tool decision_packet_summary \
-  --workspace /root/.openclaw/workspace \
-  --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
+  --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
 ```
 
 如果 summary 已存为 `"$SUMMARY"`，可按下列命令查看各段大小。`to_entries[]` 的每一项有
@@ -102,8 +101,7 @@ summary 包含 book/concentration、每票 deterministic status、技术/因子�
 
 ```bash
 /root/.local/bin/clawock tool decision_packet_query \
-  --workspace /root/.openclaw/workspace \
-  --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json \
+  --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json \
   --arg ticker=00100 --arg section=technical
 ```
 
@@ -121,15 +119,15 @@ bundle 是审计深钻，不是默认模型输入。只有 packet 没有提供�
 
 ```bash
 # 风险情景 / 解套数学使用前
-/root/.local/bin/clawock tool context_bundle --workspace /root/.openclaw/workspace --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=risk_detail
+/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=risk_detail
 # EDGAR / 同行明细确需原始研究记录时
-/root/.local/bin/clawock tool context_bundle --workspace /root/.openclaw/workspace --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=research
+/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=research
 # 需要查看事件图完整 provenance 时（action 权限仍以 packet constraints 为准）
-/root/.local/bin/clawock tool context_bundle --workspace /root/.openclaw/workspace --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=evidence
+/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=evidence
 # 需要市场级而非 per-ticker 的宏观/名人记录时
-/root/.local/bin/clawock tool context_bundle --workspace /root/.openclaw/workspace --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=market
+/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=market
 # Retrospective / Decision v2 校准段使用前
-/root/.local/bin/clawock tool context_bundle --workspace /root/.openclaw/workspace --arg manifest=/root/.openclaw/workspace/memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=calibration
+/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=calibration
 ```
 
 如果确需检查保存在 `"$RESEARCH"` 的 quant 原始记录，`.quant_signals.rows` 是

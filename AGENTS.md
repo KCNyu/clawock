@@ -14,6 +14,6 @@ Use the profile's injected context once. Open only the relevant reference in `TO
 - Never write dated diaries (`memory/YYYY-MM-DD.md`). Put reusable conclusions through the shared store.
 
 - The shared topic store owns durable memory. Generate local `MEMORY.md` from its approved publish set and local `DREAMS.md` from approved narratives. Write durable changes through the memory owner. Follow hash-bound review and preserve the investment topics.
-- The private desk mirror is read-only. Memory projections and the instance profile stay local. Keep the existing portfolio, decision ledger and report publication paths until their consumers are migrated. Public dashboards and brief archives use data-plane.
+- The private desk mirror is read-only. Memory projections and the instance profile stay local. Use the configured desk workspace for the portfolio, decision ledger, and report outputs. Get its path with `clawock doctor --json`. Public dashboards, the public ledger, and brief archives use data-plane.
 - OpenClaw is frozen on the `kcn/7.1-maint` fork. Deploy builds from the pinned source with build, install and identity checks.
 - Give each rule and contract one owner. Migrate callers and remove replaced paths after regression checks. Mechanical rules belong in hooks or CI. The product's contribution workflow lives in `CONTRIBUTING.md`.

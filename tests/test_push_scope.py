@@ -68,17 +68,17 @@ SCENARIOS = [
         id="docs-only: no push CI or heavy PR checks"),
     pytest.param(
         ["portfolio.json"],
-        _lanes(book=True), True,
-        id="automation price commit: book lane gates the money file, CodeQL skips"),
+        _lanes(book=True), False,
+        id="former price output: scope classifies it for PR checks, no master push trigger"),
     pytest.param(
         ["portfolio.json", "memory/snapshots/2026-10-28.json",
          "logs/dashboard_build_status.json"],
-        _lanes(book=True), True,
-        id="intraday refresh (the ~24-a-day master push): book lane, not the suite"),
+        _lanes(book=True), False,
+        id="former intraday refresh: no master push trigger"),
     pytest.param(
         ["memory/2026-08-24-pre-open.md", "memory/2026-08-24-plan.json"],
-        _lanes(book=True), True,
-        id="daily brief commit (pre-open + plan): book lane, CodeQL skips"),
+        _lanes(book=True), False,
+        id="former daily plan and brief: no master push trigger"),
     pytest.param(
         ["assets/data/sentiment.json", "assets/data/macro.json",
          "assets/data/us_news_digest.json", "assets/data/coverage.json",
@@ -91,8 +91,8 @@ SCENARIOS = [
         id="eod-archive / weekly-review commits: zero CI"),
     pytest.param(
         ["memory/decisions.jsonl"],
-        _lanes(book=True), True,
-        id="ledger-only commit: ledger audit runs in the book lane (#1063)"),
+        _lanes(book=True), False,
+        id="former decision ledger: no master push trigger"),
     pytest.param(
         ["portfolio.json", "src/clawock/portfolio/fx.py"],
         _lanes(code=True, analysable=True), True,
@@ -103,8 +103,8 @@ SCENARIOS = [
         id="book plus UI: browser contract and the whole suite"),
     pytest.param(
         ["memory/peer-map.json"],
-        _lanes(code=True, analysable=False), True,
-        id="hand-maintained peer registry alone runs its contract test (#2527)"),
+        _lanes(code=True, analysable=False), False,
+        id="external peer registry: no master push trigger"),
     pytest.param(
         ["site/assets/shadow-backtest.png", "site/assets/social-card.png",
          "site/assets/dsh-decision-mind.png"],
@@ -152,9 +152,7 @@ SCENARIOS = [
 @pytest.mark.parametrize("files,expected_lanes,expected_trigger", SCENARIOS)
 def test_change_scenarios(files, expected_lanes, expected_trigger):
     assert push_scope.classify(list(files)) == expected_lanes
-    assert _ci_triggers(list(files)) == expected_trigger, (
-        "the classifier and the ci.yml push-path list disagree about this "
-        "scenario — fix whichever half is wrong")
+    assert _ci_triggers(list(files)) == expected_trigger
 
 
 def test_everything_flag_reports_all_lanes():

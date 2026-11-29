@@ -12,7 +12,7 @@ CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
 from clawock.publish import GitBranchStore, GitHubDispatchDeployer  # noqa: E402
-from clawock.publish.sidecars import published_sidecar  # noqa: E402
+from clawock.publish.sidecars import published_brief_version, published_sidecar  # noqa: E402
 from clawock.workspace import workspace_root  # noqa: E402
 from publish_data_branch import BOT_EMAIL, BOT_NAME, DATA_BRANCH, REPOSITORY, credential_findings  # noqa: E402
 
@@ -28,7 +28,7 @@ def selected_files(root, requests):
             if path.is_dir():
                 continue
             relative = path.relative_to(root).as_posix()
-            if not published_sidecar(relative) or path.is_symlink():
+            if path.is_symlink() or not (published_sidecar(relative) or published_brief_version(relative)):
                 raise ValueError(f"unsupported sidecar path: {relative}")
             files[relative] = path.read_bytes().decode("utf-8")
     if not files:

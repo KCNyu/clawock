@@ -20,6 +20,7 @@ REQUIRED = frozenset({
     "assets/data/risk.json",
 })
 OPTIONAL = frozenset({
+    "assets/data/archive/cross_sectional_factor_history.jsonl",
     "assets/data/benchmark.json",
     "assets/data/catalysts.json",
     "assets/data/cross_sectional_factor.json",
@@ -92,6 +93,8 @@ def collect(workspace: Path) -> dict[str, str]:
         target = workspace / name
         if not allowed(name) or (name not in REQUIRED and not target.is_file()):
             continue
+        if target.is_symlink() or not target.resolve().is_relative_to(workspace.resolve()):
+            raise ValueError(f"off-host input must resolve inside the workspace: {name}")
         raw = target.read_bytes().decode("utf-8")
         files[PREFIX + name] = raw
         hashes[name] = digest(raw)

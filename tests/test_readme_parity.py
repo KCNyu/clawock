@@ -250,10 +250,11 @@ def test_hero_is_unchanged_apart_from_weekly_metrics():
     # the jump bar drops its Evidence entry (Reflect holds it now);
     # the pull-quote under the social card is gone and the metrics footnote
     # keeps only its refresh cadence (copy trim, 2026-10-25);
-    # the protected hero layout and all other wording stay pinned.
+    # the public ledger link follows the ledger to data-plane. The layout
+    # and other wording stay pinned.
     for md, expected in (
         (EN, "186dedf6e0559b7d1a37696999d7034e3ea5b2e96f1c4f28f99ec1ac839a7fba"),
-        (ZH, "7a69ef3db5d4fa0d0d400af8a642cda71bb2c58c9bc03a8ab01b6771772b24d5"),
+        (ZH, "397b04a3455bde0f680c13a4e2e801c810123fffaf6066744ba28fa661c0ead3"),
     ):
         hero = md.split("</div>", 1)[0]
         hero = re.sub(r'(<!-- CW_M:\w+ -->).*?(<!-- /CW_M:\w+ -->)', r'\1\2', hero)

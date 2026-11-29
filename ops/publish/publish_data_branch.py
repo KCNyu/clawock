@@ -35,6 +35,7 @@ from clawock.workspace import data_plane_only, workspace_root  # noqa: E402
 ROOT = workspace_root(_CHECKOUT)
 
 from clawock.publish import GitBranchStore, GitHubDispatchDeployer, brief_archive  # noqa: E402
+from clawock.publish.sidecars import HOST_PUBLIC, published_brief_version  # noqa: E402
 from clawock.publish.outputs import (  # noqa: E402
     first_paint_value,
     load_contract,
@@ -79,7 +80,7 @@ DATA_PLANE_FILES = output_paths(ROOT) + DATA_PLANE_EXTRA
 # generation that moved only these (and the outputs' `status_fields`) is
 # published to the branch — where `cron-health.yml` and every page poll read
 # it — without asking for a Pages deploy and a gate run.
-STATUS_ONLY_FILES = DATA_PLANE_EXTRA
+STATUS_ONLY_FILES = (*DATA_PLANE_EXTRA, "logs/dashboard_build_status.json")
 
 # Failure classes: `note_degradation` keeps one counted row per kind, and the
 # row shows the latest reason. Reasons stay short fixed phrases — the incident's
@@ -255,14 +256,32 @@ def main() -> int:
             print(f"✗ data-plane: dashboard reconciliation failed ({type(exc).__name__})", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "dashboard reconciliation failed")
             return 1
-        for path in ("assets/data/decision_map.json", "logs/dashboard_build_status.json"):
-            if (root / path).is_file():
-                files[path] = (root / path).read_text(encoding="utf-8")
+        try:
+            for path in sorted(HOST_PUBLIC):
+                target = root / path
+                if not target.is_file():
+                    continue
+                if target.is_symlink() or not target.resolve().is_relative_to(root.resolve()):
+                    raise ValueError("host sidecar must resolve inside the workspace")
+                files[path] = target.read_text(encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            print(f"✗ data-plane: cannot read public host sidecars ({type(exc).__name__})",
+                  file=sys.stderr)
+            note_failure(PUBLISH_FAILED, "the public host sidecars could not be read")
+            return 1
 
     briefs = {}
     if args.brief:
         try:
             briefs = brief_archive.read_brief(root, args.brief)
+            if data_plane_only() and Path(args.brief).name.endswith("-pre-open.md"):
+                day = Path(args.brief).name.removesuffix("-pre-open.md")
+                for version in sorted((root / "memory/brief-versions" / day).glob("*")):
+                    name = version.relative_to(root).as_posix()
+                    if (published_brief_version(name) and version.is_file()
+                            and version.resolve().is_relative_to(root.resolve())
+                            and not version.is_symlink()):
+                        files[name] = version.read_text(encoding="utf-8")
         except (OSError, ValueError) as exc:
             print(f"✗ data-plane: cannot read validated brief: {exc}", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "the validated brief could not be read")
