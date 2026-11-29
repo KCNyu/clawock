@@ -19,6 +19,10 @@ if [ "${1:-}" = agent ]; then
   echo '{"runId":"fake-run","status":"ok"}'
   exit 0
 fi
+if [ "${1:-}" = gateway ] && [ "${2:-}" = health ]; then
+  echo '{"ok":true}'
+  exit 0
+fi
 sleep "$(cat "$FAKE_DIR/openclaw.sleep" 2>/dev/null || echo 0)"
 prev="" channel="" target=""
 for a in "$@"; do

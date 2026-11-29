@@ -54,16 +54,10 @@ def _timed_out_waiting(output: str | None) -> bool:
     return bool(output) and bool(_GATEWAY_TIMEOUT.search(output))
 
 
-def _names_a_message(output: str | None) -> bool:
-    """Whether the transport's output identifies a message it accepted.
-
-    Only a real id counts: `"messageId": null` is the transport saying it has
-    none, which is the opposite of evidence.
-    """
-    if not output:
-        return False
-    return any(m.group(1).lower() not in ("null", "none", "")
-               for m in _MESSAGE_ID.finditer(output))
+def _message_id(output: str | None) -> str | None:
+    """Read the provider receipt before truncating transport output."""
+    return next((m.group(1) for m in _MESSAGE_ID.finditer(output or "")
+                 if m.group(1).lower() not in ("null", "none", "")), None)
 
 
 @dataclass(frozen=True)
@@ -74,6 +68,9 @@ class DeliveryResult:
     detail: str = ""
     receipt: str | None = None
     idempotency_key: str | None = None
+
+    failure_reason: str | None = None
+    returncode: int | None = None
 
     STATES = ("accepted", "confirmed", "unknown", "failed")
 
@@ -172,9 +169,12 @@ class OpenClawDelivery:
             # Calling this `failed` would invite a duplicate send.
             return DeliveryResult("unknown", channel, str(target),
                                   detail="timed out waiting for the transport",
+                                  failure_reason="timeout",
                                   idempotency_key=idempotency_key)
 
         tail = (output or "").strip()[-400:]
+        receipt = _message_id(output)
+        timed_out = _timed_out_waiting(output)
         if code != 0:
             # A non-zero exit is not proof that nothing was sent. On 2026-08-31
             # the brief's Telegram co-send was recorded failed at 08:08:50 while
@@ -190,12 +190,13 @@ class OpenClawDelivery:
             # and 25.7s. `failed` there wrote tg_ok=false into the marker, the
             # watchdog read it as a miss and mirrored a report kcn already had.
             status = ("unknown"
-                      if _names_a_message(output) or _timed_out_waiting(output)
+                      if receipt or timed_out
                       else "failed")
-            return DeliveryResult(status, channel, str(target), detail=tail,
-                                  idempotency_key=idempotency_key)
+            return DeliveryResult(status, channel, str(target), detail=tail, receipt=receipt,
+                                  failure_reason="timeout" if timed_out else "channel_error",
+                                  returncode=code, idempotency_key=idempotency_key)
         status = "confirmed" if channel in CONFIRMING_CHANNELS else "unknown"
-        return DeliveryResult(status, channel, str(target), detail=tail,
+        return DeliveryResult(status, channel, str(target), detail=tail, receipt=receipt, returncode=code,
                               idempotency_key=idempotency_key)
 
 

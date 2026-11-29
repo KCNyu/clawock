@@ -101,7 +101,8 @@ from ._harness_common import (  # noqa: E402
     snapshot_date_for_now,
 )
 from ._watchdog_common import (  # noqa: E402
-    resolve_wechat_target, send_wechat, cosend_telegram, already_delivered,
+    resolve_wechat_target, send_postflight_wechat as send_wechat,
+    cosend_telegram, already_delivered,
     delivered_channels, slot_shipped,
     claim_send, log, send_per_policy, send_under_claim,
 )
