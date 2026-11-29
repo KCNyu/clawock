@@ -1255,6 +1255,26 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     return report
 
 
+def require_publishable_book(document, *, workspace):
+    """Validate the refreshed book before it feeds a report or publication."""
+    portfolios = document.get('portfolios') if isinstance(document, dict) else None
+    if not isinstance(portfolios, dict) or not portfolios:
+        raise ValueError('portfolio schema: missing portfolios')
+    for region, leg in portfolios.items():
+        holdings = leg.get('holdings') if isinstance(leg, dict) else None
+        if not isinstance(holdings, list) or any(
+            not isinstance(row, dict) or not {'ticker', 'shares', 'cost_basis'} <= row.keys()
+            for row in holdings
+        ):
+            raise ValueError(f'portfolio schema: invalid holdings in {region}')
+    config_path = Path(workspace) / 'config/portfolio-derivations.json'
+    report = check(document=document, config_path=config_path)
+    failures = sorted({row['code'] for row in report['findings'] if blocks_money_publication(row)})
+    if failures:
+        raise ValueError('portfolio integrity: ' + ', '.join(failures))
+    return report
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(

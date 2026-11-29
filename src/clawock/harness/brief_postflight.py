@@ -1787,7 +1787,7 @@ def main(argv=None):
     # macro/sentiment) while the ledger still recorded success.
     ctx_path = WS / 'memory' / '.tmp' / f'brief-context-{today}.json'
     context, context_issue = load_preflight_context(ctx_path)
-    if context and context.get('status') in {'price_refresh_failed', 'preflight_timeout'}:
+    if context and context.get('status') in {'price_refresh_failed', 'portfolio_integrity_failed', 'preflight_timeout'}:
         failure_reason = context['status']
         # What is on disk now is a failed generation, whoever shipped today:
         # the off-host committer must not publish it either way.

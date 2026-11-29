@@ -55,6 +55,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, date, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -67,7 +68,7 @@ from clawock.safe_io import safe_write_bytes, safe_write_text, jsonl_line
 from clawock.context import brief as brief_context
 from clawock.decision import ledger as decision_v2
 from clawock.decision.book import pnl_totals
-from clawock.portfolio import fx as fx_provider
+from clawock.portfolio import fx as fx_provider, integrity as portfolio_integrity
 from clawock.decision import packet as brief_decision_packet
 from clawock.decision import add_policy, add_side, intraday_policy, left_side, preposition
 from clawock.decision import signals as bar_signals
@@ -554,51 +555,29 @@ def collect_peer_scan(portfolio):
     return peer_scan.collect(portfolio, preserve_divergence=True)
 
 
-# Two-level memo for the follow-up verification sweep (#916): every decision
-# row asks the same one-or-two dates, and each ask used to cost a `git log`
-# plus a `git show` with a full JSON re-parse (~5s/slot of pure re-read).
-_shares_sha_cache = {}   # date_iso -> commit sha
-_shares_pf_cache = {}    # sha -> parsed portfolio.json
+@lru_cache(maxsize=180)
+def _shares_snapshot(directory: Path, date_iso: str):
+    """Use the latest available snapshot at or before the requested date."""
+    date.fromisoformat(date_iso)
+    snapshots = {path.stem: path for path in (directory / history_store.ARCHIVE_DIR_NAME).glob('*.json')}
+    snapshots.update({path.stem: path for path in directory.glob('*.json')})
+    selected = max((day for day in snapshots if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
+                    and day <= date_iso), default=None)
+    if selected is None:
+        return None, {}
+    try:
+        data = json.loads(snapshots[selected].read_bytes())
+        rows = [holding for leg in ('hk_stocks', 'us_stocks')
+                for holding in data['portfolios'][leg]['holdings']]
+        amounts = {holding['ticker']: int(holding['shares']) for holding in rows}
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        return None, {}
+    return selected, amounts
 
 
 def _shares_at_date(ticker, date_iso):
-    """Get shares of `ticker` from portfolio.json as committed on/before `date_iso`.
-    Returns int shares, or None if can't determine.
-
-    Past-date answers are immutable — today's commits cannot rewrite what was
-    HEAD before a past day — so the caches are exact there. A today-keyed sha
-    can go stale if a bot commits mid-preflight; the verdict self-heals on the
-    next slot's fresh process.
-    """
-    try:
-        sha = _shares_sha_cache.get(date_iso)
-        if sha is None:
-            r = subprocess.run(
-                ['git', '-C', str(WS), 'log', '--pretty=%H',
-                 f'--before={date_iso} 23:59:59', '-1', '--', 'portfolio.json'],
-                capture_output=True, text=True, timeout=10)
-            sha = r.stdout.strip()
-            if not sha:
-                return None
-            _shares_sha_cache[date_iso] = sha
-        pf = _shares_pf_cache.get(sha)
-        if pf is None:
-            r = subprocess.run(['git', '-C', str(WS), 'show', f'{sha}:portfolio.json'],
-                               capture_output=True, text=True, timeout=10)
-            if r.returncode != 0:
-                return None
-            try:
-                pf = json.loads(r.stdout)
-            except ValueError:
-                return None
-            _shares_pf_cache[sha] = pf
-        for region in ('hk_stocks', 'us_stocks'):
-            for h in pf['portfolios'][region]['holdings']:
-                if h['ticker'] == ticker:
-                    return int(h.get('shares', 0))
-    except Exception:
-        pass
-    return None
+    _selected, amounts = _shares_snapshot(SNAPSHOT_DIR, date_iso)
+    return amounts.get(ticker)
 
 
 def _detect_followed(row, min_window_days=None):
@@ -631,7 +610,7 @@ def _detect_followed(row, min_window_days=None):
             valid_for_sessions=condition.get('valid_for_sessions'),
         )
 
-    # Day BEFORE plan_date (last commit before plan was created)
+    # Day before plan_date anchors the comparison to the preceding book.
     try:
         plan_dt = datetime.strptime(plan_date, '%Y-%m-%d')
         before_dt = (plan_dt - timedelta(days=1)).strftime('%Y-%m-%d')
@@ -650,6 +629,14 @@ def _detect_followed(row, min_window_days=None):
     if shares_before is None or shares_after is None:
         return 'unknown'
 
+    before_source, _ = _shares_snapshot(SNAPSHOT_DIR, before_dt)
+    after_source, _ = _shares_snapshot(SNAPSHOT_DIR, after_dt)
+    row['share_snapshots'] = {
+        'before': {'requested': before_dt, 'as_of': before_source},
+        'after': {'requested': after_dt, 'as_of': after_source},
+    }
+    if before_source is not None and before_source == after_source:
+        return 'unknown'
     delta = shares_after - shares_before
 
     # Apply bucket rule
@@ -811,7 +798,8 @@ def compute_decision_metrics():
             verdict = _detect_followed(legacy_view)
             if verdict in ('true', 'false'):
                 d['execution'] = {'status': 'followed' if verdict == 'true' else 'not_followed',
-                                  'detected_at': datetime.now().isoformat(), 'source': 'git_shares_diff'}
+                                  'detected_at': datetime.now().isoformat(), 'source': 'snapshot_shares_diff',
+                                  'share_snapshots': legacy_view.get('share_snapshots')}
         decision_v2.settle_decisions(decisions)
         decision_v2.write_decisions(decisions)
     from clawock import scorecard_provenance
@@ -1903,11 +1891,25 @@ def _collect(argv=None):
         print(json.dumps(failure, ensure_ascii=False, indent=2))
         return 1
 
+    portfolio_path = WS / 'portfolio.json'
+    try:
+        raw_portfolio = portfolio_path.read_bytes()
+        portfolio = json.loads(raw_portfolio)
+        integrity = portfolio_integrity.require_publishable_book(portfolio, workspace=WS)
+    except (OSError, ValueError) as exc:
+        ctx_path = TMP_DIR / f'brief-context-{today}.json'
+        failure = {'status': 'portfolio_integrity_failed', 'date': today, 'issues': [str(exc)]}
+        brief_context.write_run_bundle(failure, ctx_path)
+        _record_preflight(shipped, 'failed', slot=slot, reason='portfolio_integrity_failed',
+                          issue_count=1, context_path=os.path.relpath(ctx_path, WS),
+                          step_timings=step_timings)
+        print(json.dumps(failure, ensure_ascii=False, indent=2))
+        return 1
+
     # [4] Snapshot
     print('[4/14] Portfolio snapshot')
-    portfolio_path = WS / 'portfolio.json'
     snapshot_path  = SNAPSHOT_DIR / f'{today}.json'
-    safe_write_bytes(snapshot_path, portfolio_path.read_bytes())
+    safe_write_bytes(snapshot_path, raw_portfolio)
     print(f'   ✓ {snapshot_path.name}')
 
     # Roll cold snapshots into _archive/ (#1040): readers look at ≤90 entries,
@@ -1921,9 +1923,6 @@ def _collect(argv=None):
             print(f'   ✓ archived {len(rolled)} cold snapshot(s)')
     except Exception as exc:  # non-fatal: rolling must never kill the brief
         print(f'   ! snapshot roll skipped: {exc}')
-
-    # Load for downstream
-    portfolio = json.loads(portfolio_path.read_text())
 
     # [5] Concentration
     print('[5/14] Concentration')
@@ -2078,32 +2077,8 @@ def _collect(argv=None):
     if reflections:
         print(f'[9b/11] Reflections: {len(reflections)} held tickers with prior-call history')
 
-    # [10b5] 数据体检闸 — 把历史踩过的数字 bug 固化成自动门。warn-only 注入 context
-    # （遵 feedback_no_individual_cron_alerts 不推送），ERROR 由 build_status 健康卡暴露。
-    integrity = {}
-    try:
-        from clawock.portfolio import integrity as _pi
-        integrity = _pi.check(document=portfolio)
-        if not integrity['ok']:
-            print(f'   🔴 数据体检 {integrity["error_count"]} ERROR：')
-            for f in integrity['findings']:
-                if f['level'] == 'ERROR':
-                    print(f'      • {f["code"]}: {f["msg"][:90]}')
-        elif integrity['warn_count']:
-            print(f'   🟡 数据体检 {integrity["warn_count"]} WARN（见 integrity_report.json）')
-        else:
-            print('   ✅ 数据体检全过')
-        # 报价来源台账（#1116）：主源没覆盖满时说一句「今天这本账是谁定的价」。
-        # 不是告警（全本走 fallback 是常态，见 integrity 的 quote_sources 注释），
-        # 但它此前只存在于某次 cron 的 stdout 里，等于不存在。
-        for _region, _row in (integrity.get('quote_sources') or {}).items():
-            if _row['primary_priced'] < _row['active']:
-                _others = ', '.join(
-                    f'{src}×{len(ts)}' for src, ts in _row['by_source'].items())
-                print(f'   ℹ️ {_region} 报价 {_row["primary_priced"]}/{_row["active"]} '
-                      f'来自主源 {_row["primary"]}（{_others}）')
-    except Exception as e:
-        print(f'   ⚠ integrity check failed: {e}')
+    # The same verified book drives the snapshot, packet and output.
+    print(f'   Portfolio integrity passed ({integrity["warn_count"]} warnings)')
 
     # [10c] Risk guardrails — position-sizing / leverage hard caps → trim/cut directives
     guardrail = compute_risk_guardrail(

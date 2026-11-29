@@ -36,7 +36,7 @@ if ! flock -n 9; then
 fi
 
 # Fetch first so we build on top of the latest sidecars other writers pushed.
-git fetch -q origin master || true
+git fetch -q origin master data-plane || true
 git merge -q --ff-only origin/master 2>/dev/null || true
 
 # The last published generation, materialised out of the data branch. Two things

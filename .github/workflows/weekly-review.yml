@@ -50,6 +50,9 @@ jobs:
           print(f'AS_OF={raw}')
           PY
 
+      - name: Install verified report inputs from data-plane
+        run: python3 ops/publish/offhost_inputs.py install
+
       - name: Run weekly review
         env:
           MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}

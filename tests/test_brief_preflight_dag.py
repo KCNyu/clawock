@@ -283,6 +283,10 @@ def _run_with_reloaded_modules(ws, monkeypatch, *, plan, delays,
     from clawock.automation import workflow_outcomes
 
     pf = sys.modules['clawock.harness.brief_preflight']
+    # This harness fixture exercises scheduling, not the book validator. The
+    # dedicated integrity suite exercises the real gate against complete books.
+    monkeypatch.setattr(pf.portfolio_integrity, 'require_publishable_book',
+                        lambda *args, **kwargs: {'ok': True, 'warn_count': 0})
 
     if over_budget_reads:
         real_report = pf.brief_decision_packet.read_budget_report
