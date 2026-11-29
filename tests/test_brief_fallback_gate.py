@@ -65,10 +65,15 @@ def test_fallback_requires_both_publication_receipts(tmp_path):
     body = _workflow_step_run('Commit + push')
     result = {'date': day, 'commit_ok': True, 'data_plane_status': 'published'}
     approved = {'today': day, 'publish_ok': True}
+    closed = {'status': 'market_closed', 'date': day, 'wechat_sent': False, 'issues': []}
     cases = [
         (1, result, approved, True),
         (2, result, approved, False),
         (1, {}, None, False),
+        (0, result, None, False),
+        (0, closed, None, True),
+        (1, closed, None, False),
+        (0, {**closed, 'date': '2026-11-27'}, None, False),
         (0, result, {**approved, 'publish_ok': False}, False),
         (0, {**result, 'commit_ok': False}, approved, False),
         (0, {**result, 'data_plane_status': 'failed'}, approved, False),
@@ -90,3 +95,5 @@ def test_fallback_requires_both_publication_receipts(tmp_path):
             ['bash', '-e', '-o', 'pipefail', '-c', command], cwd=tmp_path,
             env={'TODAY': day, 'RUNNER_TEMP': str(tmp_path)}, capture_output=True)
         assert (completed.returncode == 0) == ok, completed.stderr
+        if ok and emitted == closed:
+            assert b'Both markets are closed today. No brief is due.' in completed.stdout
