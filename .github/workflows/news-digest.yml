@@ -14,6 +14,9 @@ concurrency:
   group: data-write
   cancel-in-progress: false
 
+env:
+  CLAWOCK_DATA_PLANE_ONLY: "1"
+
 jobs:
   digest:
     runs-on: ubuntu-latest
@@ -27,6 +30,9 @@ jobs:
 
       - name: Set up clawock (Python)
         uses: ./.github/actions/clawock-python
+
+      - name: Read the last published sidecars
+        run: python3 ops/pages/fetch_data_plane.py
 
       - name: Fetch news + LLM distill
         env:
@@ -50,6 +56,7 @@ jobs:
       - name: Commit + push
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           paths: assets/data/us_news_digest.json

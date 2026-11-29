@@ -269,6 +269,14 @@ def public_ledger_ref(workspace):
     return committed_ref(workspace, LEGACY_BOOK_REF)
 
 
+def public_ledger_fingerprint(workspace):
+    """Changes to other data-plane members must never retrigger a scorecard build."""
+    ref = public_ledger_ref(workspace)
+    path = OFFHOST_LEDGER_PATH if _has_ledger(workspace, ref, OFFHOST_LEDGER_PATH) else LEDGER_PATH
+    return subprocess.run(['git', 'rev-parse', '--verify', f'{ref}:{path}'], cwd=workspace,
+                          capture_output=True, text=True, timeout=15, check=True).stdout.strip()
+
+
 def committed_source(workspace, ref='HEAD'):
     """Read one immutable public input, including pre-migration master commits."""
     commit = committed_ref(workspace, ref)

@@ -30,6 +30,10 @@ cd "$WS" || exit 1
 /root/.local/bin/clawock dashboard-build --skip-if-unchanged \
   || { echo "$(date -Is) gold dashboard-build 失败"; exit 1; }
 
+if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
+  exec bash "$WS/ops/publish/publish_generation.sh"
+fi
+
 # 自动任务 → 用 bot 身份提交,但走 `git -c`(单次注入)而非 `git config`(持久),
 # 否则会污染交互 Claude-Code 会话的提交身份(kcn 要那些 = KCNyu)。
 BOT_NAME="github-actions[bot]"

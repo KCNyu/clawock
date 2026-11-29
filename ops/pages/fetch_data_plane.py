@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
 from publish_data_branch import DATA_BRANCH, DATA_PLANE_FILES  # noqa: E402
+from clawock.publish.sidecars import published_sidecar  # noqa: E402
 
 
 READ_FAILED = "data_plane_read_failed"
@@ -123,6 +124,7 @@ def main() -> int:
     store = GitBranchStore(args.repo, args.branch, remote=args.remote)
     def names(commit, listed):
         names = list(DATA_PLANE_FILES)
+        names.extend(name for name in listed if published_sidecar(name) and name not in names)
         if args.expect_brief_archive:
             if brief_archive.INDEX not in listed:
                 raise FileNotFoundError("published brief archive index is missing")

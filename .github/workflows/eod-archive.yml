@@ -13,6 +13,9 @@ concurrency:
   group: data-write
   cancel-in-progress: false
 
+env:
+  CLAWOCK_DATA_PLANE_ONLY: "1"
+
 jobs:
   archive:
     runs-on: ubuntu-latest
@@ -24,6 +27,12 @@ jobs:
 
       - name: Set up clawock (Python)
         uses: ./.github/actions/clawock-python
+
+      - name: Read the last published sidecars
+        run: python3 ops/pages/fetch_data_plane.py
+
+      - name: Read the verified portfolio from data-plane
+        run: python3 ops/publish/offhost_inputs.py install
 
       - name: Append week-end snapshot
         run: |
@@ -82,6 +91,7 @@ jobs:
       - name: Commit
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           paths: memory/archive/

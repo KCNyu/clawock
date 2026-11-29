@@ -93,6 +93,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 ops/ci/security_posture.py --warn
 
+      - name: Read verified report inputs from data-plane
+        run: python3 ops/publish/offhost_inputs.py install
+
       - name: Peer-map coverage check
         run: |
           python3 << 'PY'

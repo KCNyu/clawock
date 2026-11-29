@@ -32,6 +32,9 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  CLAWOCK_DATA_PLANE_ONLY: "1"
+
 jobs:
   capture:
     runs-on: ubuntu-latest
@@ -44,6 +47,9 @@ jobs:
         uses: ./.github/actions/clawock-python
         with:
           install: none
+
+      - name: Read the last published sidecars
+        run: python3 ops/pages/fetch_data_plane.py
 
       - name: Capture traffic and package downloads
         id: traffic
@@ -103,6 +109,7 @@ jobs:
         # goes red.
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           paths: assets/data/repo-traffic.json assets/data/schedule-drift.json

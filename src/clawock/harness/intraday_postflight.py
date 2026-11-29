@@ -88,7 +88,7 @@ from ._watchdog_common import (  # noqa: E402
     claim_send, log, send_per_policy, send_under_claim,
 )
 
-from clawock.workspace import workspace_root
+from clawock.workspace import data_plane_only, workspace_root
 from clawock import sessions as trading_calendar
 from clawock.safe_io import safe_write_json, safe_write_text
 
@@ -728,6 +728,8 @@ def publish_data_plane(market, *, timings=None):
         with _timed(timings, 'dashboard_build'):
             ok, _ = rebuild_dashboard()
             publication_state = dashboard_publication_state(WS)
+        if data_plane_only():
+            return ('published' if ok else publication_state), ok, None
         # No dashboard outputs here: #314 untracked them, and `git add` on a
         # gitignored path fails rather than skipping, which would abort the
         # snapshot commit too. The book is written atomically (`mutate_json`),

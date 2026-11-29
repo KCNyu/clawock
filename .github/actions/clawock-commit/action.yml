@@ -1,4 +1,4 @@
-name: Commit and publish to master
+name: Publish a workflow output
 description: >-
   The one way a scheduled workflow puts its output on master: bot identity,
   stage, skip when nothing changed, commit, and push through safe_push.sh.
@@ -24,6 +24,10 @@ inputs:
       Paths to stage, space-separated. Passed to `git add --` so a caller can
       compute them, and so a leading dash cannot turn into a flag.
     required: true
+  data-paths:
+    description: Public runtime paths that go to data-plane before committing product files.
+    required: false
+    default: ''
   message:
     description: Commit message. The caller owns the wording and any date stamp.
     required: true
@@ -39,8 +43,22 @@ runs:
     - name: Commit and push
       id: commit
       shell: bash
+      env:
+        PUBLIC_DATA_PATHS: ${{ inputs.data-paths }}
+        PUBLISH_MESSAGE: ${{ inputs.message }}
+        PUBLISH_PATHS: ${{ inputs.paths }}
       run: |
         set -euo pipefail
+        if [ -n "$PUBLIC_DATA_PATHS" ]; then
+          read -r -a public_paths <<<"$PUBLIC_DATA_PATHS"
+          CLAWOCK_DATA_PLANE_ONLY=1 bash ops/publish/gha_commit_push.sh "$PUBLISH_MESSAGE" "${public_paths[@]}"
+        fi
+        if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
+          read -r -a publish_paths <<<"$PUBLISH_PATHS"
+          bash ops/publish/gha_commit_push.sh "$PUBLISH_MESSAGE" "${publish_paths[@]}"
+          exit 0
+        fi
+
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from workflow_contract_helpers import (
-    assert_validator_step, step_block, step_run, steps, staged_paths)
+    assert_validator_step, step_block, step_run, steps)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +17,10 @@ def _step_run(name):
     return step_run(WORKFLOW, name)
 
 
-def test_weekly_review_is_validated_and_exactly_staged_before_publish():
+def test_weekly_review_validates_and_publishes_the_exact_archive_member():
     names = [name for _, name in _steps()]
-    assert names.index('Run weekly review') < names.index('Validate generated review') < names.index('Commit + push')
+    assert names.index('Install verified report inputs from data-plane') < names.index('Run weekly review')
+    assert names.index('Run weekly review') < names.index('Validate generated review')
 
     assert_validator_step(WORKFLOW, 'Validate generated review', 'weekly-review')
 
@@ -27,7 +28,7 @@ def test_weekly_review_is_validated_and_exactly_staged_before_publish():
     assert names.index('Validate generated review') < names.index('Publish validated review to the archive')
     publish = step_block(WORKFLOW, 'Publish validated review to the archive')
     assert 'publish_generation.sh --archive-only --brief "$COMMIT_PATHS"' in publish
-    assert staged_paths(WORKFLOW, 'Commit + push') == ['memory/weekly/${WEEK_ID}.md']
+    assert 'clawock-commit' not in WORKFLOW.read_text()
 
 
 def test_review_check_and_commit_name_the_one_resolved_week():
