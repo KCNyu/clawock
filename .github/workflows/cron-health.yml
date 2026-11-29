@@ -44,8 +44,6 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 100  # 需要看今日 commit history
 
       # `install: none` — this job runs stdlib scripts against the fetched
       # generation and needs no package, but the Python version still gets
@@ -69,6 +67,7 @@ jobs:
           # ledger from the generation fetched above (gitignored, not tracked).
           # system_check.py compares this contract with the live CLI on the host.
           python3 ops/host/cron_health_check.py \
+            --published-receipts \
             --jobs-file config/cron-schedules.json \
             --heartbeats-file assets/data/cron-heartbeats.json \
             --outcomes-file assets/data/workflow-outcomes.json

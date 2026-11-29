@@ -817,16 +817,29 @@ def test_brief_cron_error_with_published_receipt_is_reported_as_delivered(monkey
     monkeypatch.setattr(cron_health_check, 'runs_finished_today', lambda *_args, **_kw: 0)
     monkeypatch.setattr(cron_health_check, '_market_closed_on', lambda *_args: False)
 
-    def judge():
-        return cron_health_check._judge_job(job, now, now, None, {'records': [record]})
+    def judge(*, published_receipts=False):
+        return cron_health_check._judge_job(
+            job, now, now, None, {'records': [record]},
+            published_receipts=published_receipts)
 
     row, missing, warn = judge()
     assert row['status'] == 'ok' and not missing and not warn
     assert row['runs_today'] == 0 and row['commits_today'] == 1
     assert 'cron 执行 error，简报已送达并发布' in row['detail']
 
+    row, missing, warn = judge(published_receipts=True)
+    assert row['status'] == 'ok' and not missing and not warn
+    assert row['commits_today'] is None
+    assert '1/1 slots have a data-plane receipt' in row['detail']
+    assert '简报已送达' in row['detail']
+
+    record['stages']['postflight']['dry_run'] = True
+    assert judge(published_receipts=True)[1]
+    del record['stages']['postflight']['dry_run']
     record['slot'] = (now - timedelta(days=1)).replace(hour=8, minute=3).isoformat()
     assert '简报已送达' not in judge()[0]['detail']
+    assert judge(published_receipts=True)[1]
     record['slot'] = now.replace(hour=8, minute=3).isoformat()
     record['stages']['postflight']['data_plane_status'] = 'failed'
     assert '简报已送达' not in judge()[0]['detail']
+    assert judge(published_receipts=True)[1]

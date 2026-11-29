@@ -804,6 +804,29 @@ def _judge_commit_evidence(name, tz, verify_date, expected_past, commit_n, revis
     return 'ok', detail
 
 
+def _judge_published_evidence(name, tz, day, slots, outcomes):
+    if outcomes is None:
+        return 'evidence-unavailable', 'published workflow outcomes unavailable'
+    records = _panel_schedule._records_by_slot(
+        outcomes['records'], name, day, ZoneInfo(tz), slots)
+    published = set()
+    for slot, record in records.items():
+        stages = record.get('stages') or {}
+        postflight = stages.get('postflight') or {}
+        if (postflight.get('status') in {'success', 'warning'}
+                and not postflight.get('dry_run')
+                and postflight.get('data_plane_status') in {'published', 'current'}):
+            published.add(slot)
+    recovered = backstop_covered_slots(name, slots, tz, outcomes, today=day) - published
+    missing = set(slots) - published - recovered
+    detail = f'{len(published)}/{len(slots)} slots have a data-plane receipt'
+    if recovered:
+        detail += f', {len(recovered)} recovered by backstop'
+    if missing:
+        return 'missing', detail + ', missing ' + ', '.join(sorted(missing))
+    return ('backstop' if recovered else 'ok'), detail
+
+
 def _brief_execution_error_with_receipt(tz, day, slots, outcomes):
     """Find a scheduled brief whose execution errored after product delivery."""
     records = (outcomes or {}).get('records', [])
@@ -846,7 +869,7 @@ def _judge_dreaming(runs_n, job_id, expected):
     return 'ok-run', f'Dreaming successful runs {runs_n}; no-change is allowed'
 
 
-def _judge_job(job, now, scheduled_day, heartbeat_ledger, outcomes_ledger):
+def _judge_job(job, now, scheduled_day, heartbeat_ledger, outcomes_ledger, *, published_receipts=False):
     name = job.get('name', job.get('id','?'))
     sched = job.get('schedule', {})
     expr = sched.get('expr','')
@@ -869,10 +892,10 @@ def _judge_job(job, now, scheduled_day, heartbeat_ledger, outcomes_ledger):
         expected_past = [s for s in expected if s <= now_local]
     commit_pat = COMMIT_PATTERNS.get(name)
     verify_date = expected_day.astimezone(HKT).date()
-    commit_n = commit_count_on(commit_pat, verify_date)
+    commit_n = None if published_receipts else commit_count_on(commit_pat, verify_date)
     revision_n = (commit_count_on(
         r'^memory: revise daily deep brief \d{4}-\d{2}-\d{2}(?: \(.*\))?$',
-        verify_date) if name == '盘前深度简报' else 0)
+        verify_date) if name == '盘前深度简报' and not published_receipts else 0)
     # Secondary execution evidence (#262); authoritative only for no-change Dreaming.
     runs_n = runs_finished_today(job.get('id'), day=verify_date)
 
@@ -915,6 +938,9 @@ def _judge_job(job, now, scheduled_day, heartbeat_ledger, outcomes_ledger):
     match name:
         case _ if not expected_past:
             status, detail = 'idle', f'next: {expected[0] if expected else "n/a"}'
+        case _ if commit_pat and published_receipts:
+            status, detail = _judge_published_evidence(
+                name, tz, verify_date, expected_past, outcomes_ledger)
         case _ if commit_pat:
             status, detail = _judge_commit_evidence(
                 name, tz, verify_date, expected_past, commit_n, revision_n, outcomes_ledger)
@@ -959,6 +985,9 @@ def main():
     ap.add_argument('--jobs-file', help='tracked cron contract (used by CI)')
     ap.add_argument('--heartbeats-file', help='published heartbeat ledger (used by CI)')
     ap.add_argument('--outcomes-file', help='published workflow-outcomes ledger (used by CI)')
+    ap.add_argument('--published-receipts', action='store_true',
+                    default=os.environ.get('CLAWOCK_DATA_PLANE_ONLY') == '1',
+                    help='judge report production by per-slot data-plane receipts')
     args = ap.parse_args()
 
     try:
@@ -980,7 +1009,9 @@ def main():
     for job in jobs:
         if not job.get('enabled', True):
             continue
-        row, missing, warn = _judge_job(job, now, scheduled_day, heartbeat_ledger, outcomes_ledger)
+        row, missing, warn = _judge_job(
+            job, now, scheduled_day, heartbeat_ledger, outcomes_ledger,
+            published_receipts=args.published_receipts)
         report.append(row)
         has_missing |= missing
         has_warn |= warn
