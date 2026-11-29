@@ -60,6 +60,11 @@ def workspace_root(default: Path | str | None = None) -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def data_plane_only() -> bool:
+    """Enable the split data layout after the off-host inputs are verified."""
+    return os.environ.get("CLAWOCK_DATA_PLANE_ONLY") == "1"
+
+
 def without_host_paths(text, root: Path | str | None = None) -> str:
     """`text` with this host's absolute prefixes removed, for published files.
 

@@ -30,7 +30,7 @@ from pathlib import Path
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
-from clawock.workspace import workspace_root  # noqa: E402
+from clawock.workspace import data_plane_only, workspace_root  # noqa: E402
 
 ROOT = workspace_root(_CHECKOUT)
 
@@ -239,6 +239,25 @@ def main() -> int:
             print(f"✗ data-plane: cannot read {path}: {exc}", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "an output file could not be read")
             return 1
+
+    if data_plane_only():
+        from clawock.publish.artifacts import validate_dashboard
+
+        try:
+            validate_dashboard(
+                root / "assets/data/dashboard.json",
+                portfolio_path=root / "portfolio.json",
+                fx_ledger_path=root / "memory/fx-rates.jsonl",
+                overview_path=root / "assets/data/overview.json",
+            )
+        except (AssertionError, OSError, ValueError) as exc:
+            # Report stable failure types and leave the previous generation live.
+            print(f"✗ data-plane: dashboard reconciliation failed ({type(exc).__name__})", file=sys.stderr)
+            note_failure(PUBLISH_FAILED, "dashboard reconciliation failed")
+            return 1
+        for path in ("assets/data/decision_map.json", "logs/dashboard_build_status.json"):
+            if (root / path).is_file():
+                files[path] = (root / path).read_text(encoding="utf-8")
 
     briefs = {}
     if args.brief:

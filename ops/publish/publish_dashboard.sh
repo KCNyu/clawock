@@ -18,13 +18,14 @@
 # into git config (see feedback-commit-identity-kcnyu).
 set -euo pipefail
 
-WS="/root/.openclaw/workspace"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WS="${CLAWOCK_WORKSPACE:-$REPO}"
 LOCK="/tmp/dashboard_publish.lock"
 # Where the last published generation is materialised for this tick. Gitignored,
 # rewritten every run, and read by two steps that must agree on what "previously
 # published" means.
 PREVIOUS_DIR="$WS/.data-plane.cache"
-cd "$WS"
+cd "$REPO"
 
 
 # Take the lock on fd 9 for the whole critical section (released on exit). -n:

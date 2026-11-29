@@ -42,7 +42,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from clawock.workspace import workspace_root
+from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
 from clawock.safe_io import safe_write_text
 from clawock import sessions as trading_calendar
@@ -271,6 +271,8 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
 def maybe_commit(status, commit_msg):
     rebuild_ok, _ = rebuild_dashboard()
     publication_state = dashboard_publication_state(WS)
+    if data_plane_only():
+        return rebuild_ok, f'data-plane only (dashboard={publication_state})'
     suffix = {
         'warn': ' (validation warnings)',
         'fail': ' (data only; prose rejected)',

@@ -29,6 +29,13 @@ DATA_FILES=("$@")
 # real script against a real repository.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAFE_PUSH="$HERE/safe_push.sh"
+if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
+  # shellcheck source=ops/publish/publish_identity.sh
+  . "$HERE/publish_identity.sh"
+  python3 "$HERE/publish_sidecars.py" --deploy --remote "${PUBLISH_REMOTE:-origin}" \
+    "$MSG" "${DATA_FILES[@]}"
+  exit "$?"
+fi
 
 # Bot identity via per-invocation `-c` injection — NEVER persistent `git config`.
 # This script normally runs on an ephemeral GHA runner, but if it's ever invoked

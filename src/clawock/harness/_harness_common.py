@@ -22,7 +22,7 @@ from pathlib import Path
 from clawock import sessions as trading_calendar
 from clawock.portfolio.math import quote_price_is_current
 from clawock.publish import store as publish_store
-from clawock.workspace import without_host_paths, workspace_root
+from clawock.workspace import data_plane_only, without_host_paths, workspace_root
 
 WS = workspace_root()
 _CHECKOUT = WS
@@ -206,6 +206,15 @@ def sync_gha_data_files(ws=None):
     Returns (ok, summary_msg).
     """
     ws = ws or WS
+    if data_plane_only():
+        try:
+            names = {f'assets/data/{name}' for name in GHA_DATA_FILES}
+            store = publish_store.GitBranchStore(ws, 'data-plane')
+            written = store.fetch(ws, names=lambda _commit, listed: sorted(names.intersection(listed)))
+            return True, f'synced {len(written)}/{len(GHA_DATA_FILES)} from data-plane'
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            return False, f'data-plane sidecars unavailable: {type(exc).__name__}'
+
     try:
         fetch = subprocess.run(
             ['git', 'fetch', 'origin', 'master', '--quiet'],

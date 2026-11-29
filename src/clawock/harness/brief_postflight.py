@@ -36,7 +36,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from clawock.workspace import workspace_root
+from clawock.workspace import data_plane_only, workspace_root
 from clawock.safe_io import safe_write_json, safe_write_text, to_finite_number, to_strict_finite_number
 from clawock import instruments as instrument_registry
 from clawock import sessions as trading_calendar
@@ -1224,7 +1224,9 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
         return False, 'ledger booking blocked: plan.json decisions were not booked (see stderr)'
     record_risk_stances(today)
     record_strategy_lab()
-    rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    published, _ = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    if data_plane_only():
+        return bool(published), f'data-plane only (dashboard={dashboard_publication_state(WS)})'
 
     msg_suffix = ' (validation warnings)' if status == 'warn' else ''
     # risk.json / lev_regime.json / benchmark.json are rebuilt fresh by this
