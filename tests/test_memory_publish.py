@@ -267,8 +267,44 @@ def test_topic_layout_merges_promotion_sources_and_excludes_history(tmp_path):
     topics = publish.load_public_topics(store)
     text = publish.render(topics)
     assert [row["slug"] for row in topics] == ["feedback-two"]
-    assert "\n## Latest\n" in text and "\n## Early\n" not in text
+    assert [line for line in text.splitlines() if line.startswith("## ")] == [
+        "## 规则", "## 偏好", "## 流程", "## 运维",
+    ]
+    assert "\n### 其他运维\n" in text
+    assert "Latest" not in text and "Early" not in text
     assert receipt in text and '"ref": "abc"' in text and '"sha256": "' + "a" * 64 in text
     assert "\n- Source:" not in text and "A historical rule" not in text
-    assert all(not line.startswith("# ") for line in text.splitlines())
+    assert sum(line.startswith("# ") for line in text.splitlines()) == 1
+    assert text.count("<!-- memory-source ") == 1
+    assert '"topics": ["feedback-one", "feedback-two"]' in text
     assert publish.validate(text, publish.build_manifest(text, topics)) == []
+
+
+def test_projection_groups_new_records_and_keeps_fenced_examples(tmp_path):
+    publish = load_publish()
+    folder = tmp_path / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    category = "  projection_category: rules\n  projection_subject: 数据校验\n"
+    first = topic("feedback-one", "# A long conclusion\n\nCheck input.\n\n"
+                  "```markdown\n# Example\n<!-- memory-source example -->\n```")
+    second = topic("feedback-two", "# Another conclusion\n\nCheck output.\n\n"
+                   "<!-- memory-intake:abc -->", order="2")
+    for slug, content in (("feedback-one", first), ("feedback-two", second)):
+        (folder / f"{slug}.md").write_text(content.replace("  separator: false\n", f"  separator: false\n{category}"))
+    (folder / "feedback-three.md").write_text(topic(
+        "feedback-three", "# A new intake conclusion\n\nRun the audit.", order="3"))
+
+    topics = publish.load_public_topics(tmp_path)
+    text = publish.render(topics)
+    assert text.count("### 数据校验\n") == 1
+    assert "Check input." in text and "Check output." in text
+    assert "```markdown\n# Example\n<!-- memory-source example -->\n```" in text
+    assert 'Check output.\n\n<!-- memory-source {"topics": ["feedback-one", "feedback-two"]' in text
+    assert "### 其他运维\n\nRun the audit." in text
+    assert "A new intake conclusion" not in text
+    assert publish.validate(text, publish.build_manifest(text, topics)) == []
+
+    path = folder / "feedback-two.md"
+    path.write_text(path.read_text().replace("projection_category: rules", "projection_category: preferences"))
+    with pytest.raises(publish.ProjectionError, match="more than one projection category"):
+        publish.render(publish.load_public_topics(tmp_path))

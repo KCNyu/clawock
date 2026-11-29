@@ -4,8 +4,8 @@
 The store is the source of truth for the projection. A topic is included only when
 its metadata says `publish: public`; every included topic must carry an integer
 `order` and a boolean `separator`. The output is deterministic: topics are sorted by
-`order`, the header is fixed, and a section that needs the legacy horizontal rule
-sets `separator: true`.
+`order`. Structured stores group topics by category and subject, with one
+source line at the end of each subject. Flat stores keep their legacy layout.
 
 The default command validates the local projection against its manifest.
 `--check-store` also checks the source topics. `--write` regenerates both files.
@@ -33,7 +33,13 @@ HEADER = (
     "直聊主会话注入本文件；isolated cron 不注入。只放规则、偏好和长期结论。持仓、ticker 列表、\n"
     "金额只在 `portfolio.json`，这里不留副本。"
 )
-DESK_HEADER = HEADER.replace("# MEMORY.md - Rick's Long-Term Memory", "## Rick 的长期记忆")
+DESK_HEADER = (
+    "# 长期记忆\n\n"
+    "这里记录直聊使用的长期规则、偏好、流程和运维约定。"
+    "当日事实查运行数据，定时任务按各自的运行契约执行。"
+)
+DESK_CATEGORIES = {"rules": "规则", "preferences": "偏好", "workflows": "流程", "operations": "运维"}
+DESK_SCOPE_DEFAULT = {"persona": "preferences", "memory": "workflows", "engineering": "operations"}
 MANIFEST_VERSION = 1
 MANIFEST_REL = "memory/.dreams/publish-manifest.json"
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
@@ -62,6 +68,21 @@ def _truth(value: str | None) -> bool:
 _HEADING = re.compile(r"^(#{1,6})([ \t]+.+)$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _METADATA = re.compile(r"^<!-- (openclaw-memory-promotion|memory-intake):([^<>]+) -->$")
+_SOURCE_LINE = re.compile(r"^<!-- memory-source (.+) -->$")
+_SUBJECT = re.compile(r"^[^#\x00-\x1f。！？；：.!?]{1,32}$")
+
+
+def _outside_fences(lines):
+    fence = None
+    for index, line in enumerate(lines):
+        marker = _FENCE.fullmatch(line)
+        if marker:
+            if fence is None:
+                fence = marker[1]
+            elif marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+                fence = None
+        elif fence is None:
+            yield index, line
 
 
 def project_source_marker(line: str) -> str:
@@ -79,17 +100,7 @@ def _project_body(body: str, *, desk: bool = False) -> str:
     if heading is None:
         raise ProjectionError("a public topic must start with an ATX Markdown heading")
     offset = 2 - len(heading[1])
-    fence = None
-    for index, line in enumerate(lines):
-        marker = _FENCE.fullmatch(line)
-        if marker:
-            if fence is None:
-                fence = marker[1]
-            elif marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
-                fence = None
-            continue
-        if fence is not None:
-            continue
+    for index, line in _outside_fences(lines):
         if match := _HEADING.fullmatch(line):
             depth = 2 if index == 0 else (3 if desk else min(6, max(3, len(match[1]) + offset)))
             lines[index] = "#" * depth + match[2]
@@ -97,40 +108,67 @@ def _project_body(body: str, *, desk: bool = False) -> str:
             lines[index] = project_source_marker(line)
     if desk:
         source = re.compile(r"^- Source: (\S+) \(reviewed (\d{4}-\d{2}-\d{2}); SHA256 ([0-9a-f]{64})\)$")
-        for index, line in enumerate(lines):
+        previous = None
+        for index, line in _outside_fences(lines):
+            marker = _SOURCE_LINE.fullmatch(line)
+            if marker:
+                previous = index, marker[1]
+                continue
             match = source.fullmatch(line)
-            if not match:
+            if not match or previous is None:
                 continue
             ref, reviewed, sha = match.groups()
-            for previous in range(index - 1, -1, -1):
-                if lines[previous].startswith("<!-- memory-source "):
-                    row = json.loads(lines[previous][19:-4])
-                    if row.get("kind") == "dreaming":
-                        row.update(source=ref, reviewed=reviewed, sha256=sha)
-                        lines[previous] = "<!-- memory-source " + json.dumps(row, ensure_ascii=False) + " -->"
-                        lines[index] = ""
-                    break
+            marker_index, payload = previous
+            row = json.loads(payload)
+            if row.get("kind") == "dreaming":
+                row.update(source=ref, reviewed=reviewed, sha256=sha)
+                lines[marker_index] = "<!-- memory-source " + json.dumps(row, ensure_ascii=False) + " -->"
+                lines[index] = ""
+                previous = None
     return "\n".join(lines).rstrip()
 
 
+def _desk_body(topic):
+    lines = topic["body"].splitlines()[1:]
+    receipts = []
+    for index, line in _outside_fences(lines):
+        if marker := _SOURCE_LINE.fullmatch(line):
+            receipts.append(marker[1])
+            lines[index] = ""
+        elif heading := _HEADING.fullmatch(line):
+            lines[index] = f"**{heading[2].strip()}**"
+    return "\n".join(lines).strip(), receipts
+
+
 def merge_duplicate_conclusions(topics: list[dict]) -> list[dict]:
-    source_line = re.compile(r"^<!-- memory-source .+ -->$")
     groups = {}
     for topic in topics:
-        lines = topic["body"].splitlines()[1:]
-        sources = [line for line in lines if source_line.fullmatch(line)]
-        conclusion = " ".join(line.strip().removeprefix("- ") for line in lines if line and line not in sources)
+        body, sources = _desk_body(topic)
+        conclusion = " ".join(line.strip().removeprefix("- ") for line in body.splitlines())
         key = re.sub(r"\s+", "", conclusion).casefold().rstrip("。.!！") if sources else ""
-        groups.setdefault(("conclusion", key) if key else ("topic", topic["slug"]), []).append((topic, sources))
+        groups.setdefault(("conclusion", key) if key else ("topic", topic["slug"]), []).append((topic, body, sources))
     result = []
     for rows in groups.values():
-        latest, _ = max(rows, key=lambda row: (row[0]["updated"], row[0]["order"]))
-        if len(rows) > 1:
-            sources = dict.fromkeys(source for _, items in rows for source in items)
-            body = "\n".join(line for line in latest["body"].splitlines() if not source_line.fullmatch(line))
-            latest = {**latest, "body": body.rstrip() + "\n\n" + "\n".join(sources)}
-        result.append(latest)
+        latest, body, _ = max(rows, key=lambda row: (row[0]["updated"], row[0]["order"]))
+        placed = [topic for topic, _, _ in rows if topic["explicit_placement"]]
+        placement = max(placed, key=lambda topic: (topic["updated"], topic["order"]), default=latest)
+        result.append({
+            **latest, "category": placement["category"], "subject": placement["subject"],
+            "projection_body": body, "sources": [topic["slug"] for topic, _, _ in rows],
+            "receipts": list(dict.fromkeys(source for _, _, items in rows for source in items)),
+        })
     return sorted(result, key=lambda topic: topic["order"])
+
+
+def _placement(meta, path):
+    category = meta.get("projection_category")
+    subject = meta.get("projection_subject")
+    if category is None and subject is None:
+        category = DESK_SCOPE_DEFAULT.get(meta.get("scope"), "rules")
+        return {"category": category, "subject": "其他" + DESK_CATEGORIES[category], "explicit_placement": False}
+    if category not in DESK_CATEGORIES or not subject or not _SUBJECT.fullmatch(subject.strip()):
+        raise ProjectionError(f"{path.name}: use a projection_category and a short projection_subject")
+    return {"category": category, "subject": subject.strip(), "explicit_placement": True}
 
 
 def load_public_topics(store: Path, *, include_superseded: bool = False) -> list[dict]:
@@ -165,19 +203,21 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
         raw_separator = (meta.get("separator") or fields.get("separator") or "").strip()
         if raw_separator.lower() not in ("true", "false"):
             raise ProjectionError(f"{path.name}: publish: public needs metadata.separator true|false")
+        active = lifecycle(fields, meta) == "active"
         clean = current_body(body).strip("\n") if desk else body.strip("\n")
         if not clean.lstrip().startswith("#"):
             raise ProjectionError(f"{path.name}: the body must start with its Markdown heading")
         clean = _project_body(clean, desk=desk)
         topics.append({
             "slug": path.stem,
-            "superseded": lifecycle(fields, meta) != "active",
+            "superseded": not active,
             "desk": desk,
             "updated": meta.get("updated", ""),
             "order": int(raw_order),
             "separator": _truth(raw_separator),
             "body": clean,
             "heading": clean.splitlines()[0],
+            **(_placement(meta, path) if desk and active else {}),
         })
     if not topics:
         raise ProjectionError("no topic carries publish: public")
@@ -199,10 +239,39 @@ def projection_header(topics: list[dict]) -> str:
     return DESK_HEADER if topics and topics[0].get("desk") else HEADER
 
 
+def _sections(topics):
+    if not topics or not topics[0].get("desk"):
+        return topics
+    categories = {key: {} for key in DESK_CATEGORIES}
+    placements = {}
+    for topic in topics:
+        category, title = topic["category"], topic["subject"]
+        key = title.casefold()
+        if placements.setdefault(key, category) != category:
+            raise ProjectionError(f"subject {title!r} belongs to more than one projection category")
+        categories[category].setdefault(key, []).append(topic)
+    sections = []
+    for order, (category, label) in enumerate(DESK_CATEGORIES.items(), 1):
+        heading = f"## {label}"
+        blocks = [heading]
+        for group in categories[category].values():
+            sources = list(dict.fromkeys(slug for topic in group for slug in topic["sources"]))
+            receipts = dict.fromkeys(receipt for topic in group for receipt in topic["receipts"])
+            metadata = json.dumps({"topics": sources, "receipts": [json.loads(receipt) for receipt in receipts]},
+                                  ensure_ascii=False)
+            blocks.append("\n\n".join((
+                f"### {group[0]['subject']}", *(row["projection_body"] for row in group),
+                f"<!-- memory-source {metadata} -->",
+            )))
+        sections.append({"slug": category, "order": order, "body": "\n\n".join(blocks),
+                         "heading": heading, "separator": False})
+    return sections
+
+
 def render(topics: list[dict], header: str | None = None) -> str:
     header = header if header is not None else projection_header(topics)
     blocks = [header.rstrip("\n")]
-    for topic in topics:
+    for topic in _sections(topics):
         if topic["separator"]:
             blocks.append("---")
         blocks.append(topic["body"].rstrip("\n"))
@@ -228,7 +297,7 @@ def build_manifest(text: str, topics: list[dict], header: str | None = None) -> 
                 "lines": len(topic["body"].splitlines()),
                 "sha256": sha256(topic["body"].rstrip("\n")),
             }
-            for topic in topics
+            for topic in _sections(topics)
         ],
     }
 
