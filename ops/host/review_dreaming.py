@@ -122,7 +122,11 @@ def review(memory, candidates='', approvals=None, *, pooled=False):
                     or re.search(r'<!--|^#|`clawock[ -]', conclusion)):
                 raise ValueError(f'invalid review receipt: {key}')
             reviewed_on = date.fromisoformat(receipt['reviewed_on'])
-            if not 0 <= (date.today() - reviewed_on).days <= 30:
+            age = (date.today() - reviewed_on).days
+            if pooled and age > 30:
+                report.append({**entry, 'decision': 'pending', 'reasons': [*why, 'expired_review']})
+                continue
+            if not 0 <= age <= 30:
                 raise ValueError(f'expired review receipt: {key}')
             if entry['source'] in accepted_sources:
                 status = 'pending'

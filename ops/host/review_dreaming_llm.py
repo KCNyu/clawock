@@ -64,7 +64,9 @@ def load_candidates(workspace: Path, approvals: dict,
     seen_sources = set(re.findall(r"^- Source: (memory/[\w./-]+\.md):", memory, re.M))
     seen_sources.update(entry["source"] for entry in report if entry["decision"] == "approved")
     for entry in report:
-        if entry["decision"] != "pending" or entry["key"] in approvals:
+        if entry["decision"] != "pending":
+            continue
+        if entry["key"] in approvals and "expired_review" not in entry["reasons"]:
             continue
         if entry.get("invalid") or screen(entry["text"]):
             continue

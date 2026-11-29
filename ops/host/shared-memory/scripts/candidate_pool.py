@@ -15,7 +15,7 @@ import unicodedata
 import candidate_policy
 
 MARKER = Path("memory/.dreams/store-projection")
-NUMBERS = re.compile(r"[+-]?\d+(?:\.\d+)?%?")
+NUMBERS = re.compile(r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][+-]?\d+)?%?")
 LEDGERS = {"portfolio": "portfolio.json", "decisions": "memory/decisions.jsonl"}
 
 
@@ -62,8 +62,16 @@ def bound_numbers(text: str, bindings: list[dict], workspace: Path) -> bool:
                 else:
                     value = value[key]
             literal = binding["literal"]
-            if (isinstance(literal, str) and literal in literals and not literal.endswith("%")
-                    and type(value) in (int, Decimal) and Decimal(literal) == value):
+            if not isinstance(literal, str) or literal not in literals or type(value) not in (int, Decimal):
+                continue
+            claim = Decimal(literal.rstrip("%").replace(",", ""))
+            if literal.endswith("%"):
+                unit = binding.get("unit")
+                if unit == "ratio":
+                    claim /= 100
+                elif unit != "percent":
+                    continue
+            if claim == value:
                 verified.add(literal)
     except (AttributeError, IndexError, InvalidOperation, KeyError, OSError, TypeError, ValueError):
         return False
@@ -123,9 +131,14 @@ def record_source(row: dict, *, source: str, grade: str, source_sha256: str,
         "source": source, "grade": grade, "source_sha256": source_sha256,
         "review_sha256": review_sha256, "reviewer": reviewer, "requested": requested,
     }
-    if bindings:
+    if isinstance(bindings, list):
         row["sources"][key]["bindings"] = [
-            {field: binding[field] for field in ("ledger", "pointer", "literal", "sha256")}
-            for binding in bindings if isinstance(binding, dict)
-            and {"ledger", "pointer", "literal", "sha256"} <= binding.keys()
+            {field: binding[field] for field in ("ledger", "pointer", "literal", "sha256", "unit")
+             if field in binding}
+            for binding in bindings
+            if isinstance(binding, dict) and binding.get("ledger") in LEDGERS
+            and isinstance(binding.get("pointer"), str) and binding["pointer"].startswith("/")
+            and isinstance(binding.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", binding["sha256"])
+            and isinstance(binding.get("literal"), str) and NUMBERS.fullmatch(binding["literal"])
+            and binding.get("unit") in (None, "ratio", "percent")
         ]
