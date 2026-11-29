@@ -16,7 +16,7 @@ No network, no model, no repository write beyond DREAMS.md.
 from __future__ import annotations
 
 import argparse
-from datetime import date
+from datetime import date, datetime
 import fcntl
 import hashlib
 import json
@@ -269,30 +269,30 @@ def _desk_diary(review: dict, baseline: str, approved: list[dict]) -> str:
         else:
             raise ValueError(f"invalid legacy review decision at entry {expected}")
     by_body = {}
-    for entry in sorted(approved, key=lambda item: (item.get("reviewed_on", ""), item["content_sha256"])):
+    for entry in approved:
         candidate = parse(f"{DIARY_START}\n{entry['text']}\n{DIARY_END}")["entries"]
         if len(candidate) != 1:
             raise ValueError("reviewed narrative must contain one dated entry")
         candidate = candidate[0]
         key = digest(candidate["body"])
-        item = by_body.get(key, {"sources": []})
-        item.update(date=candidate["date"], paragraphs=[candidate["body"]])
-        item["sources"].append({"kind": "narrative", "ref": entry["sha256"],
+        when = datetime.strptime(candidate["date"].split(" GMT", 1)[0], "%B %d, %Y at %I:%M %p")
+        item = by_body.setdefault(key, {"sources": [], "when": datetime.min})
+        if when >= item["when"]:
+            item.update(when=when, date=candidate["date"], paragraphs=[candidate["body"]])
+        item["sources"].append({"kind": "narrative", "ref": candidate["sha256"],
                                 "sha256": entry["content_sha256"]})
-        by_body[key] = item
     blocks = ["## Dream Diary", DIARY_START]
-    for item in [*result.values(), *by_body.values()]:
+    for item in [*result.values(), *sorted(by_body.values(), key=lambda row: row["when"])]:
         body = "\n\n".join(item["paragraphs"])
         body = re.sub(r"^(?:#{1,2}|#{4,6}) +", "### ", body, flags=re.M)
         sources = "\n".join("<!-- memory-source " + json.dumps(source, ensure_ascii=False) + " -->"
                             for source in item["sources"])
         blocks.append(f"### *{item['date']}*\n\n{body}\n\n{sources}")
     blocks.append(DIARY_END)
-    if review.get("sweep"):
-        sha = review["baseline_sha256"]
-        blocks.append("## 夜间检查回顾\n\n日记旧基线记录了一次召回修复、候选排序和送审。"
-                      "三条是同一轮的运行记录，之后的晋升仍按原审批回执核验。\n\n"
-                      f'<!-- memory-source {{"kind": "narrative-sweep", "ref": "legacy:deep-sleep", "sha256": "{sha}"}} -->')
+    if summary := review.get("sweep_narrative"):
+        source = {"kind": "narrative-sweep", "ref": "legacy:deep-sleep", "sha256": review["baseline_sha256"]}
+        blocks.append("## Sweep review\n\n" + summary + "\n\n<!-- memory-source "
+                      + json.dumps(source, ensure_ascii=False) + " -->")
     return "\n\n".join(blocks) + "\n"
 
 
