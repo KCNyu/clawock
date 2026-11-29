@@ -210,11 +210,15 @@ def _note_unobserved_report(args, tag, today, tmp):
     exchange_day = slot.astimezone(ZoneInfo(
         trading_calendar.MARKET_TZ[args.market])).date()
     session = trading_calendar.phase_session(args.market, args.phase)
-    if (trading_calendar.closed_reason(args.market, exchange_day, session=session)
+    if (slot.astimezone(HKT).date() != now.date()
+            or trading_calendar.closed_reason(args.market, exchange_day, session=session)
             or slot_shipped(tmp, 'report', market=args.market, phase=args.phase, date=today)):
         return False
+    # Each report job owns one slot per HKT day. Its date check above bounds
+    # catch-up while the shared helper retains the half-hour cutoff for intraday.
     return note_unobserved_slot(live_cron_job(args.job_name), slot, now=now,
-                                tag=tag, log_event=log, dry_run=args.dry_run)
+                                tag=tag, log_event=log, dry_run=args.dry_run,
+                                max_late_minutes=None)
 
 
 def main():
