@@ -262,7 +262,7 @@ def test_report_framework_only_promises_auditable_market_readings_and_scope():
     assert '有可核的南向资金读数时' in hk
     assert 'HIBOR 和港元汇率有同代可核读数时' in hk
     assert '`|cite`' in hk and '来源、日期和链接' in hk
-    assert '单票月衰减' in us and 'breakeven_math.priced_chop_drag_sum_pct_per_month' in us
+    assert '不报月衰减读数' in us and 'breakeven_math' not in us
 
 
 def test_citations_and_ack_do_not_count_as_report_narrative(tmp_path):
@@ -304,7 +304,10 @@ def test_old_hk_news_keeps_the_headline_and_records_degradation(tmp_path):
 
 
 @pytest.mark.parametrize('statement', ['北水净买入 45 亿', '沪港通净买入 100 亿',
-                                      '深港通成交额 800 亿', '隔夜拆息 4.5%', '银行同业拆息 4.5%'])
+                                      '深港通成交额 800 亿', '隔夜拆息 4.5%', '银行同业拆息 4.5%',
+                                      '滬港通淨賣出 10 億', '南向资金持续净买入，10:08 报已达 30 亿',
+                                      '南向资金昨天全天净买入，量比前一日放大四成以上',
+                                      '北水增持 00700 共 200 万股'])
 def test_market_reading_aliases_need_a_source_record(statement):
     renderer = prose_claims.ClaimRenderer({'market': 'hk'})
     renderer.render(statement, '判断')
@@ -316,19 +319,44 @@ def test_same_clause_position_reading_is_not_an_external_market_reading():
         '03032': {'ticker': '03032', 'breakeven_pct': 30},
     }})
     for text in ('港股通标的中 03032 回本需涨 30%，我按计划等待',
+                 '港股通标的中，回本需涨 30% 的 03032 先等确认',
+                 '港股通标的中，03032 观察；港股通标的里回本需涨 30% 的是 03032',
+                 '30% 是 03032 的回本涨幅，该票在港股通名单内',
+                 '港股通标的中 30% 是 03032 的回本涨幅',
+                 '03032 作为港股通标的，浮亏仍在扩大',
+                 '隔夜拆息未取到,03032 现价 5.35',
+                 '港股通标的 03032 今日回撤为 30%',
                  '港股通标的中 [[/ctx/holdings/03032/ticker]] 回本需涨 '
-                 '[[/ctx/holdings/03032/breakeven_pct]]，我按计划等待'):
+                 '[[/ctx/holdings/03032/breakeven_pct]]，我按计划等待',
+                 '港股通标的中 回本需涨 [[/ctx/holdings/03032/breakeven_pct]] 的 '
+                 '[[/ctx/holdings/03032/ticker]] 先等确认'):
         renderer.render(text, '判断')
         assert not renderer.issues
     renderer.render('港股通标的中 03032 回本需涨 30% 同时北水净买入 45 亿', '判断')
     assert any('外部市场读数' in issue for issue in renderer.issues)
 
 
+def test_holding_reference_cannot_stand_in_for_a_market_reading():
+    context = {'market': 'hk', 'full_holdings': [{'ticker': '03032', 'pct_1d': 4.2}]}
+    for text in ('隔夜拆息报 [[/ctx/full_holdings/0/pct_1d]]，03032 继续观察',
+                 '隔夜拆息涨 4.5% 同时 03032 继续观察',
+                 '港股通标的中 03032 涨 3% 同时北水净买入 1,020 亿'):
+        renderer = prose_claims.ClaimRenderer(context)
+        renderer.render(text, '判断')
+        assert any('外部市场读数' in issue for issue in renderer.issues)
+
+
 @pytest.mark.parametrize('market', ['hk', 'us'])
-def test_unmeasured_monthly_drag_cannot_be_added_to_report_or_intraday(market):
-    renderer = prose_claims.ClaimRenderer({'market': market})
-    renderer.render('RKLX 每月横盘衰减 11.69%。三只杠杆 ETF 每月衰减合计 16.67%。', '判断', ticker='RKLX')
-    assert len([issue for issue in renderer.issues if '横盘衰减与测算不符' in issue]) == 2
+def test_unmeasured_monthly_drag_cannot_be_added_to_report_or_intraday(market, tmp_path):
+    context = {**STRUCTURED, 'market': market}
+    numeric = 'RKLX 每月横盘衰减 11.69%。三只杠杆 ETF 每月衰减合计 16.67%。'
+    qualitative = '震荡时反复重置会放大衰减。本档波动率未取到。'
+    for prose in (numeric, qualitative):
+        _, issues = report.prepare_report(context, BODY + prose, tmp_path)
+        assert (report.categorize(issues) == 'fail') == (prose == numeric)
+        renderer = prose_claims.ClaimRenderer(context)
+        renderer.render(prose, '盘中判断', ticker='RKLX')
+        assert (intraday_postflight.categorize(renderer.issues) == 'fail') == (prose == numeric)
 
 
 def test_naked_url_and_markdown_link_do_not_count_toward_narrative_floor():
