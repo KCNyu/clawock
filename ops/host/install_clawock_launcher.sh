@@ -10,7 +10,8 @@ CHECKOUT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 TARGET="${2:-$HOME/.local/bin/clawock}"
 VENV="${3:-$HOME/.local/share/clawock/venv}"
 TARGET_DIR="$(dirname "$TARGET")"
-RUNTIME_WORKSPACE="${CLAWOCK_RUNTIME_WORKSPACE:-$CHECKOUT}"
+RUNTIME_WORKSPACE="${CLAWOCK_RUNTIME_WORKSPACE:-$(git -C "$CHECKOUT" config --local --get clawock.runtimeWorkspace || true)}"
+RUNTIME_WORKSPACE="${RUNTIME_WORKSPACE:-$CHECKOUT}"
 RUNTIME_MODE=0
 [[ "$RUNTIME_WORKSPACE" == "$CHECKOUT" ]] || RUNTIME_MODE=1
 if [ "$RUNTIME_MODE" = 1 ] && [ ! -f "$RUNTIME_WORKSPACE/portfolio.json" ]; then

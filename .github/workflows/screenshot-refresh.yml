@@ -137,8 +137,8 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             paths="$paths site/assets/dashboard.gif"
           fi
-          # README metrics placeholders + audit file (refreshed above).
-          paths="$paths README.zh.md README.md assets/data/readme_metrics.json"
+          # README metrics placeholders (refreshed above).
+          paths="$paths README.zh.md README.md"
           # Two-book P&L card, drawn by the metrics step from the same payload.
           paths="$paths site/assets/books.svg site/assets/books-narrow.svg"
           # The DSH shot only changes when the step above actually ran.
@@ -155,4 +155,5 @@ jobs:
         uses: ./.github/actions/clawock-commit
         with:
           paths: ${{ env.COMMIT_PATHS }}
+          data-paths: assets/data/readme_metrics.json
           message: ${{ env.COMMIT_MESSAGE }}

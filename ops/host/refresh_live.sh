@@ -268,6 +268,11 @@ if [ -n "$unmerged" ]; then
 fi
 echo "fast-forwarded to $(git rev-parse --short HEAD)"
 
+runtime_workspace="$(git config --local --get clawock.runtimeWorkspace || true)"
+if [ -n "$runtime_workspace" ]; then
+  python3 ops/host/prepare_runtime_workspace.py "$CHECKOUT" "$runtime_workspace" --sync-contracts
+fi
+
 if [ "$needs_venv" = "1" ]; then
   bash ops/host/install_clawock_launcher.sh "$CHECKOUT"
 fi

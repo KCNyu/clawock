@@ -44,11 +44,12 @@ def test_screenshots_are_validated_and_exactly_staged_before_publish():
         'site/assets/dashboard.gif',
         'README.zh.md',
         'README.md',
-        'assets/data/readme_metrics.json',
         'site/assets/books.svg',
         'site/assets/books-narrow.svg',
         'site/assets/dsh-decision-mind.png',
     ]
+
+    assert 'data-paths: assets/data/readme_metrics.json' in _step_block(commit)
 
     # And the GIF must still be conditional on a manual dispatch — the composite
     # takes a flat list, so the condition lives in the step that builds it.
