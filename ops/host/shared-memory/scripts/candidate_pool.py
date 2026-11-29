@@ -99,22 +99,33 @@ def open_candidate(store: Path, conclusion: str):
         os.fchmod(lock.fileno(), 0o600)
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         path = root / f"{key}.json"
-        row = (json.loads(path.read_text(encoding="utf-8")) if path.exists()
-               else {"sha256": key, "sources": {}, "result": None})
+        previous = path.read_text(encoding="utf-8") if path.exists() else None
+        row = json.loads(previous) if previous else {"sha256": key, "sources": {}, "result": None}
         yield row
+        encoded = json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
+        if encoded == previous:
+            return
         fd, name = tempfile.mkstemp(dir=root)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(row, stream, ensure_ascii=False, sort_keys=True)
-                stream.write("\n")
+                stream.write(encoded)
             os.replace(name, path)
         finally:
             Path(name).unlink(missing_ok=True)
 
 
 def record_source(row: dict, *, source: str, grade: str, source_sha256: str,
-                  review_sha256: str, reviewer: str, requested: str) -> None:
-    row["sources"][f"{source}:{source_sha256}"] = {
+                  review_sha256: str, reviewer: str, requested: str, bindings: list[dict] | None = None) -> None:
+    key = f"{source}:{source_sha256}"
+    if not review_sha256 and (row["sources"].get(key) or {}).get("review_sha256"):
+        return
+    row["sources"][key] = {
         "source": source, "grade": grade, "source_sha256": source_sha256,
         "review_sha256": review_sha256, "reviewer": reviewer, "requested": requested,
     }
+    if bindings:
+        row["sources"][key]["bindings"] = [
+            {field: binding[field] for field in ("ledger", "pointer", "literal", "sha256")}
+            for binding in bindings if isinstance(binding, dict)
+            and {"ledger", "pointer", "literal", "sha256"} <= binding.keys()
+        ]

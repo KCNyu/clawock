@@ -403,7 +403,8 @@ def curator_prompt(item: dict, topics: list[dict]) -> str:
 {json.dumps(payload, ensure_ascii=False)}
 
 只输出一个 JSON 对象，不要 Markdown：
-{{"store": true|false, "kind": "preference|rule|definition|lessons|none", "summary": "一行摘要，<=80字", "conclusion": "一行自足结论，<=200字", "slug": "feedback-...", "scope": "engineering|investment|persona|memory", "salience": "high|normal|low", "publish": "public|private", "tags": ["facet"], "confidence": 0.0, "reason": "一句话", "existing_topic": null}}"""
+{{"store": true|false, "kind": "preference|rule|definition|lessons|none", "summary": "一行摘要，<=80字", "conclusion": "一行自足结论，<=200字", "slug": "feedback-...", "scope": "engineering|investment|persona|memory", "salience": "high|normal|low", "publish": "public|private", "tags": ["facet"], "confidence": 0.0, "reason": "一句话", "existing_topic": null,
+ "bindings": []}}"""
 
 
 def validate_decision(decision, topics: list[dict], *, pooled: bool = False) -> dict:
@@ -509,7 +510,8 @@ def write_topic(store: Path, repo: Path, decision: dict, *, pooled: bool = False
             return _write_topic_locked(store, repo, decision)
         with candidate_pool.open_candidate(store, decision["conclusion"]) as row:
             candidate_pool.record_source(row, source="distillation", grade=grade, source_sha256=source_sha,
-                                         review_sha256=review_sha, reviewer=reviewer, requested=decision["publish"])
+                                         review_sha256=review_sha, reviewer=reviewer, requested=decision["publish"],
+                                         bindings=decision.get("bindings") if decision["publish"] == "public" else None)
             prior = row.get("result") or {}
             if prior.get("outlet") in {"public", "private"}:
                 return {"duplicate": True, "slug": prior.get("topic")}

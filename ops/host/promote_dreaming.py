@@ -482,7 +482,8 @@ def main() -> int:
                             candidate, source="ranking", grade=receipt.get("evidence_grade", "C"),
                             source_sha256=row["sha256"],
                             review_sha256=candidate_pool.sha256(json.dumps(receipt, sort_keys=True).encode()),
-                            reviewer=receipt["reviewer"], requested=outlet)
+                            reviewer=receipt["reviewer"], requested=outlet,
+                            bindings=receipt.get("bindings") if outlet == "public" else None)
                         prior = candidate["result"] or {}
                         if prior.get("outlet") in {"public", "private"}:
                             continue
