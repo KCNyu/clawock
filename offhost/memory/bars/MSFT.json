@@ -1,0 +1,2253 @@
+{
+ "schema_version": 1,
+ "ticker": "MSFT",
+ "leg": "US",
+ "tencent": "usMSFT.OQ",
+ "em_audit_secid": "105.MSFT",
+ "adjustment": "raw",
+ "source": "tencent",
+ "bars": {
+  "2025-12-01": {
+   "open": 488.44,
+   "high": 489.86,
+   "low": 484.65,
+   "close": 486.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-02": {
+   "open": 486.72,
+   "high": 493.5,
+   "low": 486.32,
+   "close": 490.0,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-03": {
+   "open": 476.32,
+   "high": 484.24,
+   "low": 475.2,
+   "close": 477.73,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-04": {
+   "open": 479.76,
+   "high": 481.32,
+   "low": 476.49,
+   "close": 480.84,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-05": {
+   "open": 482.52,
+   "high": 483.4,
+   "low": 478.88,
+   "close": 483.16,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-08": {
+   "open": 484.89,
+   "high": 492.3,
+   "low": 484.38,
+   "close": 491.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-09": {
+   "open": 489.1,
+   "high": 492.12,
+   "low": 488.5,
+   "close": 492.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-10": {
+   "open": 484.03,
+   "high": 484.25,
+   "low": 475.08,
+   "close": 478.56,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-11": {
+   "open": 476.63,
+   "high": 486.03,
+   "low": 475.86,
+   "close": 483.47,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-12": {
+   "open": 479.82,
+   "high": 482.45,
+   "low": 476.34,
+   "close": 478.53,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-15": {
+   "open": 480.1,
+   "high": 480.72,
+   "low": 472.52,
+   "close": 474.82,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-16": {
+   "open": 471.91,
+   "high": 477.89,
+   "low": 470.88,
+   "close": 476.39,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-17": {
+   "open": 476.91,
+   "high": 480.0,
+   "low": 475.0,
+   "close": 476.12,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-18": {
+   "open": 478.19,
+   "high": 489.6,
+   "low": 477.89,
+   "close": 483.98,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-19": {
+   "open": 487.36,
+   "high": 487.85,
+   "low": 482.49,
+   "close": 485.92,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-22": {
+   "open": 486.12,
+   "high": 488.73,
+   "low": 482.69,
+   "close": 484.92,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-23": {
+   "open": 484.98,
+   "high": 487.83,
+   "low": 484.74,
+   "close": 486.85,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-24": {
+   "open": 485.68,
+   "high": 489.16,
+   "low": 484.83,
+   "close": 488.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-26": {
+   "open": 486.71,
+   "high": 488.12,
+   "low": 485.96,
+   "close": 487.71,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-29": {
+   "open": 484.86,
+   "high": 488.35,
+   "low": 484.18,
+   "close": 487.1,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-30": {
+   "open": 485.93,
+   "high": 489.68,
+   "low": 485.5,
+   "close": 487.48,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2025-12-31": {
+   "open": 487.84,
+   "high": 488.14,
+   "low": 483.3,
+   "close": 483.62,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-02": {
+   "open": 484.39,
+   "high": 484.66,
+   "low": 470.16,
+   "close": 472.94,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-05": {
+   "open": 474.06,
+   "high": 476.07,
+   "low": 469.5,
+   "close": 472.85,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-06": {
+   "open": 473.8,
+   "high": 478.74,
+   "low": 469.75,
+   "close": 478.51,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-07": {
+   "open": 479.76,
+   "high": 489.7,
+   "low": 477.95,
+   "close": 483.47,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-08": {
+   "open": 481.24,
+   "high": 482.66,
+   "low": 475.86,
+   "close": 478.11,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-09": {
+   "open": 474.06,
+   "high": 479.82,
+   "low": 472.2,
+   "close": 479.28,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-12": {
+   "open": 476.67,
+   "high": 480.99,
+   "low": 475.68,
+   "close": 477.18,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-13": {
+   "open": 474.68,
+   "high": 475.78,
+   "low": 465.95,
+   "close": 470.67,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-14": {
+   "open": 466.46,
+   "high": 468.2,
+   "low": 457.17,
+   "close": 459.38,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-15": {
+   "open": 464.12,
+   "high": 464.25,
+   "low": 455.9,
+   "close": 456.66,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-16": {
+   "open": 457.83,
+   "high": 463.19,
+   "low": 456.48,
+   "close": 459.86,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-20": {
+   "open": 451.22,
+   "high": 456.8,
+   "low": 449.28,
+   "close": 454.52,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-21": {
+   "open": 452.6,
+   "high": 452.69,
+   "low": 438.68,
+   "close": 444.11,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-22": {
+   "open": 447.62,
+   "high": 452.84,
+   "low": 444.7,
+   "close": 451.14,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-23": {
+   "open": 451.87,
+   "high": 471.1,
+   "low": 450.53,
+   "close": 465.95,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-26": {
+   "open": 465.31,
+   "high": 474.25,
+   "low": 462.0,
+   "close": 470.28,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-27": {
+   "open": 473.7,
+   "high": 482.87,
+   "low": 473.16,
+   "close": 480.58,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-28": {
+   "open": 483.21,
+   "high": 483.74,
+   "low": 478.0,
+   "close": 481.63,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-29": {
+   "open": 439.99,
+   "high": 442.5,
+   "low": 421.02,
+   "close": 433.5,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-01-30": {
+   "open": 439.17,
+   "high": 439.6,
+   "low": 426.45,
+   "close": 430.29,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-02": {
+   "open": 430.24,
+   "high": 430.74,
+   "low": 422.25,
+   "close": 423.37,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-03": {
+   "open": 422.01,
+   "high": 422.05,
+   "low": 408.56,
+   "close": 411.21,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-04": {
+   "open": 411.0,
+   "high": 419.8,
+   "low": 409.24,
+   "close": 414.19,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-05": {
+   "open": 407.44,
+   "high": 408.3,
+   "low": 392.32,
+   "close": 393.67,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-06": {
+   "open": 399.17,
+   "high": 401.79,
+   "low": 392.92,
+   "close": 401.14,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-09": {
+   "open": 404.85,
+   "high": 414.89,
+   "low": 400.87,
+   "close": 413.6,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-10": {
+   "open": 419.62,
+   "high": 423.68,
+   "low": 412.7,
+   "close": 413.27,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-11": {
+   "open": 416.18,
+   "high": 416.46,
+   "low": 401.01,
+   "close": 404.37,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-12": {
+   "open": 405.0,
+   "high": 406.2,
+   "low": 398.01,
+   "close": 401.84,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-13": {
+   "open": 404.45,
+   "high": 405.54,
+   "low": 398.05,
+   "close": 401.32,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-17": {
+   "open": 399.22,
+   "high": 400.52,
+   "low": 394.53,
+   "close": 396.86,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-18": {
+   "open": 398.13,
+   "high": 402.56,
+   "low": 396.32,
+   "close": 399.6,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-19": {
+   "open": 400.69,
+   "high": 404.43,
+   "low": 396.67,
+   "close": 398.46,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-20": {
+   "open": 396.11,
+   "high": 400.12,
+   "low": 395.16,
+   "close": 397.23,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-23": {
+   "open": 395.0,
+   "high": 395.36,
+   "low": 383.1,
+   "close": 384.47,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-24": {
+   "open": 384.14,
+   "high": 389.36,
+   "low": 381.71,
+   "close": 389.0,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-25": {
+   "open": 390.53,
+   "high": 401.47,
+   "low": 390.16,
+   "close": 400.6,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-26": {
+   "open": 404.71,
+   "high": 407.49,
+   "low": 398.74,
+   "close": 401.72,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-02-27": {
+   "open": 390.88,
+   "high": 396.82,
+   "low": 389.88,
+   "close": 392.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-02": {
+   "open": 392.86,
+   "high": 401.19,
+   "low": 390.63,
+   "close": 398.55,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-03": {
+   "open": 393.14,
+   "high": 406.7,
+   "low": 392.67,
+   "close": 403.93,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-04": {
+   "open": 401.27,
+   "high": 411.03,
+   "low": 400.31,
+   "close": 405.2,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-05": {
+   "open": 404.42,
+   "high": 411.61,
+   "low": 404.4,
+   "close": 410.68,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-06": {
+   "open": 409.2,
+   "high": 413.05,
+   "low": 408.51,
+   "close": 408.96,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-09": {
+   "open": 404.92,
+   "high": 410.21,
+   "low": 403.5,
+   "close": 409.41,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-10": {
+   "open": 410.03,
+   "high": 410.2,
+   "low": 402.93,
+   "close": 405.76,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-11": {
+   "open": 405.57,
+   "high": 409.01,
+   "low": 401.59,
+   "close": 404.88,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-12": {
+   "open": 404.63,
+   "high": 406.12,
+   "low": 401.71,
+   "close": 401.86,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-13": {
+   "open": 401.0,
+   "high": 404.8,
+   "low": 394.25,
+   "close": 395.55,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-16": {
+   "open": 398.07,
+   "high": 400.63,
+   "low": 394.79,
+   "close": 399.95,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-17": {
+   "open": 400.27,
+   "high": 404.4,
+   "low": 397.75,
+   "close": 399.41,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-18": {
+   "open": 397.13,
+   "high": 398.0,
+   "low": 391.0,
+   "close": 391.79,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-19": {
+   "open": 390.1,
+   "high": 392.49,
+   "low": 387.06,
+   "close": 389.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-20": {
+   "open": 386.79,
+   "high": 387.0,
+   "low": 380.12,
+   "close": 381.87,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-23": {
+   "open": 383.9,
+   "high": 387.21,
+   "low": 381.68,
+   "close": 383.0,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-24": {
+   "open": 382.36,
+   "high": 382.47,
+   "low": 371.85,
+   "close": 372.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-25": {
+   "open": 376.92,
+   "high": 377.06,
+   "low": 369.63,
+   "close": 371.04,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-26": {
+   "open": 370.82,
+   "high": 374.72,
+   "low": 365.19,
+   "close": 365.97,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-27": {
+   "open": 361.9,
+   "high": 362.45,
+   "low": 356.51,
+   "close": 356.77,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-30": {
+   "open": 361.9,
+   "high": 365.36,
+   "low": 356.28,
+   "close": 358.96,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-03-31": {
+   "open": 364.55,
+   "high": 372.9,
+   "low": 363.07,
+   "close": 370.17,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-01": {
+   "open": 373.49,
+   "high": 373.99,
+   "low": 368.2,
+   "close": 369.37,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-02": {
+   "open": 367.21,
+   "high": 373.64,
+   "low": 364.15,
+   "close": 373.46,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-06": {
+   "open": 373.49,
+   "high": 373.73,
+   "low": 369.5,
+   "close": 372.88,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-07": {
+   "open": 370.34,
+   "high": 372.45,
+   "low": 366.56,
+   "close": 372.29,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-08": {
+   "open": 384.98,
+   "high": 385.0,
+   "low": 371.41,
+   "close": 374.33,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-09": {
+   "open": 372.5,
+   "high": 373.5,
+   "low": 367.05,
+   "close": 373.07,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-10": {
+   "open": 372.98,
+   "high": 375.64,
+   "low": 370.03,
+   "close": 370.87,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-13": {
+   "open": 373.61,
+   "high": 384.54,
+   "low": 371.02,
+   "close": 384.37,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-14": {
+   "open": 387.92,
+   "high": 394.69,
+   "low": 386.52,
+   "close": 393.11,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-15": {
+   "open": 398.0,
+   "high": 414.37,
+   "low": 396.73,
+   "close": 411.22,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-16": {
+   "open": 419.86,
+   "high": 420.82,
+   "low": 412.14,
+   "close": 420.26,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-17": {
+   "open": 424.82,
+   "high": 431.58,
+   "low": 420.69,
+   "close": 422.79,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-20": {
+   "open": 421.15,
+   "high": 423.33,
+   "low": 416.3,
+   "close": 418.07,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-21": {
+   "open": 420.24,
+   "high": 427.18,
+   "low": 417.2,
+   "close": 424.16,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-22": {
+   "open": 426.19,
+   "high": 433.7,
+   "low": 423.67,
+   "close": 432.92,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-23": {
+   "open": 419.89,
+   "high": 423.66,
+   "low": 411.41,
+   "close": 415.75,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-24": {
+   "open": 416.97,
+   "high": 424.95,
+   "low": 415.8,
+   "close": 424.62,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-27": {
+   "open": 422.38,
+   "high": 427.11,
+   "low": 417.07,
+   "close": 424.82,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-28": {
+   "open": 424.57,
+   "high": 429.92,
+   "low": 421.9,
+   "close": 429.25,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-29": {
+   "open": 424.58,
+   "high": 426.82,
+   "low": 420.29,
+   "close": 424.46,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-04-30": {
+   "open": 410.81,
+   "high": 414.42,
+   "low": 398.01,
+   "close": 407.78,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-05-01": {
+   "open": 412.8,
+   "high": 417.11,
+   "low": 410.44,
+   "close": 414.44,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-04": {
+   "open": 411.54,
+   "high": 420.78,
+   "low": 410.8,
+   "close": 413.62,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-05": {
+   "open": 415.32,
+   "high": 416.78,
+   "low": 408.8,
+   "close": 411.38,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-06": {
+   "open": 408.0,
+   "high": 418.42,
+   "low": 405.11,
+   "close": 413.96,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-07": {
+   "open": 420.11,
+   "high": 427.98,
+   "low": 418.76,
+   "close": 420.77,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-08": {
+   "open": 417.39,
+   "high": 418.63,
+   "low": 414.0,
+   "close": 415.12,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-11": {
+   "open": 407.87,
+   "high": 412.69,
+   "low": 405.5,
+   "close": 412.66,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-12": {
+   "open": 414.48,
+   "high": 415.5,
+   "low": 406.64,
+   "close": 407.77,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-13": {
+   "open": 403.2,
+   "high": 406.31,
+   "low": 401.03,
+   "close": 405.21,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-14": {
+   "open": 404.48,
+   "high": 411.84,
+   "low": 400.88,
+   "close": 409.43,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-15": {
+   "open": 414.27,
+   "high": 428.17,
+   "low": 412.91,
+   "close": 421.92,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-18": {
+   "open": 416.62,
+   "high": 425.12,
+   "low": 415.61,
+   "close": 423.54,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-19": {
+   "open": 429.9,
+   "high": 432.7,
+   "low": 416.49,
+   "close": 417.42,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-20": {
+   "open": 414.17,
+   "high": 422.1,
+   "low": 411.3,
+   "close": 421.06,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-21": {
+   "open": 424.75,
+   "high": 426.34,
+   "low": 415.71,
+   "close": 419.09,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-22": {
+   "open": 419.54,
+   "high": 424.4,
+   "low": 416.33,
+   "close": 418.57,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-26": {
+   "open": 416.43,
+   "high": 419.77,
+   "low": 413.02,
+   "close": 416.03,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-27": {
+   "open": 411.01,
+   "high": 415.94,
+   "low": 409.58,
+   "close": 412.67,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-28": {
+   "open": 412.98,
+   "high": 429.49,
+   "low": 412.67,
+   "close": 426.99,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-05-29": {
+   "open": 432.55,
+   "high": 450.33,
+   "low": 432.36,
+   "close": 450.24,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-01": {
+   "open": 464.84,
+   "high": 466.32,
+   "low": 458.27,
+   "close": 460.52,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-02": {
+   "open": 446.88,
+   "high": 453.5,
+   "low": 440.43,
+   "close": 441.31,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-03": {
+   "open": 438.45,
+   "high": 440.39,
+   "low": 424.25,
+   "close": 427.34,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-04": {
+   "open": 435.81,
+   "high": 436.15,
+   "low": 426.41,
+   "close": 428.05,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-05": {
+   "open": 428.34,
+   "high": 429.47,
+   "low": 414.4,
+   "close": 416.67,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-08": {
+   "open": 414.14,
+   "high": 417.16,
+   "low": 408.56,
+   "close": 411.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-09": {
+   "open": 409.03,
+   "high": 411.98,
+   "low": 398.48,
+   "close": 403.41,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-10": {
+   "open": 398.55,
+   "high": 405.04,
+   "low": 397.16,
+   "close": 397.36,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-11": {
+   "open": 395.21,
+   "high": 396.85,
+   "low": 384.0,
+   "close": 390.34,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-12": {
+   "open": 391.43,
+   "high": 391.74,
+   "low": 382.27,
+   "close": 390.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-15": {
+   "open": 396.8,
+   "high": 401.75,
+   "low": 392.85,
+   "close": 399.76,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-16": {
+   "open": 395.79,
+   "high": 396.84,
+   "low": 390.69,
+   "close": 393.83,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-17": {
+   "open": 390.25,
+   "high": 390.37,
+   "low": 377.32,
+   "close": 378.91,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-18": {
+   "open": 377.82,
+   "high": 381.37,
+   "low": 373.28,
+   "close": 379.4,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-22": {
+   "open": 375.74,
+   "high": 381.63,
+   "low": 367.07,
+   "close": 367.34,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-23": {
+   "open": 372.38,
+   "high": 377.22,
+   "low": 370.67,
+   "close": 373.94,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-24": {
+   "open": 371.57,
+   "high": 378.88,
+   "low": 364.78,
+   "close": 365.46,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-25": {
+   "open": 362.77,
+   "high": 364.23,
+   "low": 349.2,
+   "close": 352.83,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-26": {
+   "open": 357.15,
+   "high": 376.61,
+   "low": 355.43,
+   "close": 372.97,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-29": {
+   "open": 377.5,
+   "high": 380.5,
+   "low": 359.9,
+   "close": 368.57,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-06-30": {
+   "open": 371.03,
+   "high": 374.15,
+   "low": 367.45,
+   "close": 373.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-01": {
+   "open": 380.83,
+   "high": 388.83,
+   "low": 374.89,
+   "close": 384.28,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-02": {
+   "open": 384.48,
+   "high": 392.2,
+   "low": 383.7,
+   "close": 390.49,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-06": {
+   "open": 387.04,
+   "high": 389.15,
+   "low": 381.22,
+   "close": 386.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-07": {
+   "open": 392.49,
+   "high": 395.57,
+   "low": 388.22,
+   "close": 388.84,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-08": {
+   "open": 384.03,
+   "high": 385.31,
+   "low": 381.33,
+   "close": 383.34,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-09": {
+   "open": 374.45,
+   "high": 384.65,
+   "low": 373.35,
+   "close": 384.36,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-10": {
+   "open": 387.8,
+   "high": 391.91,
+   "low": 381.5,
+   "close": 385.1,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-13": {
+   "open": 387.75,
+   "high": 393.65,
+   "low": 384.15,
+   "close": 390.99,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-14": {
+   "open": 382.82,
+   "high": 388.19,
+   "low": 378.65,
+   "close": 384.93,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-15T23:39:07+08:00"
+  },
+  "2026-07-15": {
+   "open": 387.8,
+   "high": 398.96,
+   "low": 386.4,
+   "close": 395.63,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-16T08:04:34+08:00"
+  },
+  "2026-07-16": {
+   "open": 398.31,
+   "high": 405.99,
+   "low": 392.05,
+   "close": 401.1,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-17T08:03:44+08:00"
+  },
+  "2026-07-17": {
+   "open": 394.86,
+   "high": 398.39,
+   "low": 389.39,
+   "close": 393.82,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-20T08:03:40+08:00"
+  },
+  "2026-07-20": {
+   "open": 391.41,
+   "high": 403.18,
+   "low": 389.65,
+   "close": 402.29,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-21T08:03:09+08:00"
+  },
+  "2026-07-21": {
+   "open": 398.81,
+   "high": 401.47,
+   "low": 396.32,
+   "close": 397.75,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-22T08:02:41+08:00"
+  },
+  "2026-07-22": {
+   "open": 399.58,
+   "high": 401.0,
+   "low": 386.96,
+   "close": 390.34,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-23T08:02:38+08:00"
+  },
+  "2026-07-23": {
+   "open": 389.97,
+   "high": 391.78,
+   "low": 377.39,
+   "close": 381.58,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-24T08:02:10+08:00"
+  },
+  "2026-07-24": {
+   "open": 387.05,
+   "high": 389.03,
+   "low": 380.65,
+   "close": 381.7,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-26T15:09:48+08:00"
+  },
+  "2026-07-27": {
+   "open": 390.08,
+   "high": 394.2,
+   "low": 387.99,
+   "close": 389.1,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-28T08:03:20+08:00"
+  },
+  "2026-07-28": {
+   "open": 393.16,
+   "high": 400.32,
+   "low": 391.3,
+   "close": 393.35,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-29T08:01:06+08:00"
+  },
+  "2026-07-29": {
+   "open": 393.4,
+   "high": 401.25,
+   "low": 388.74,
+   "close": 390.54,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-30T08:03:38+08:00"
+  },
+  "2026-07-30": {
+   "open": 437.9,
+   "high": 458.69,
+   "low": 432.44,
+   "close": 451.1,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-07-31T08:01:14+08:00"
+  },
+  "2026-07-31": {
+   "open": 450.0,
+   "high": 466.84,
+   "low": 449.33,
+   "close": 464.72,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-03T08:01:23+08:00"
+  },
+  "2026-08-03": {
+   "open": 476.13,
+   "high": 491.65,
+   "low": 475.0,
+   "close": 487.65,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-04T08:02:10+08:00"
+  },
+  "2026-08-04": {
+   "open": 480.9,
+   "high": 499.44,
+   "low": 479.17,
+   "close": 492.81,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-05T08:01:00+08:00"
+  },
+  "2026-08-05": {
+   "open": 496.36,
+   "high": 498.24,
+   "low": 485.68,
+   "close": 487.46,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-06T08:01:28+08:00"
+  },
+  "2026-08-06": {
+   "open": 488.55,
+   "high": 501.56,
+   "low": 488.52,
+   "close": 499.86,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-07T08:00:57+08:00"
+  },
+  "2026-08-07": {
+   "open": 499.21,
+   "high": 505.18,
+   "low": 498.73,
+   "close": 499.99,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-10T08:44:14+08:00"
+  },
+  "2026-08-10": {
+   "open": 503.44,
+   "high": 513.73,
+   "low": 502.27,
+   "close": 506.06,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-11T08:01:22+08:00"
+  },
+  "2026-08-11": {
+   "open": 504.33,
+   "high": 505.33,
+   "low": 499.55,
+   "close": 503.81,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-13T08:01:22+08:00"
+  },
+  "2026-08-12": {
+   "open": 499.99,
+   "high": 501.5,
+   "low": 491.52,
+   "close": 492.43,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-13T08:01:22+08:00"
+  },
+  "2026-08-13": {
+   "open": 493.27,
+   "high": 501.34,
+   "low": 493.01,
+   "close": 496.88,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-14T08:03:29+08:00"
+  },
+  "2026-08-14": {
+   "open": 496.36,
+   "high": 500.01,
+   "low": 493.92,
+   "close": 495.4,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-17T09:11:48+08:00"
+  },
+  "2026-08-17": {
+   "open": 490.14,
+   "high": 492.66,
+   "low": 478.41,
+   "close": 480.35,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-18T08:01:42+08:00"
+  },
+  "2026-08-18": {
+   "open": 481.54,
+   "high": 484.27,
+   "low": 477.15,
+   "close": 481.63,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-19T08:01:39+08:00"
+  },
+  "2026-08-19": {
+   "open": 480.07,
+   "high": 489.3,
+   "low": 479.36,
+   "close": 484.31,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-20T08:00:44+08:00"
+  },
+  "2026-08-20": {
+   "open": 483.3,
+   "high": 484.16,
+   "low": 479.5,
+   "close": 481.15,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-21T08:00:42+08:00"
+  },
+  "2026-08-21": {
+   "open": 479.88,
+   "high": 486.36,
+   "low": 478.53,
+   "close": 483.24,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-22T15:53:30+08:00"
+  },
+  "2026-08-24": {
+   "open": 483.21,
+   "high": 490.61,
+   "low": 481.86,
+   "close": 487.31,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-25T08:07:38+08:00"
+  },
+  "2026-08-25": {
+   "open": 485.44,
+   "high": 492.44,
+   "low": 484.3,
+   "close": 491.71,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-26T08:03:17+08:00"
+  },
+  "2026-08-26": {
+   "open": 487.85,
+   "high": 497.4,
+   "low": 487.31,
+   "close": 496.37,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-27T08:03:19+08:00"
+  },
+  "2026-08-27": {
+   "open": 494.88,
+   "high": 506.48,
+   "low": 490.08,
+   "close": 505.06,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-28T08:03:23+08:00"
+  },
+  "2026-08-28": {
+   "open": 505.33,
+   "high": 517.78,
+   "low": 504.87,
+   "close": 513.53,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-08-31T08:00:46+08:00"
+  },
+  "2026-08-31": {
+   "open": 510.38,
+   "high": 512.19,
+   "low": 506.39,
+   "close": 507.29,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-01T08:01:44+08:00"
+  },
+  "2026-09-01": {
+   "open": 497.52,
+   "high": 505.97,
+   "low": 496.78,
+   "close": 501.02,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-02T08:00:44+08:00"
+  },
+  "2026-09-02": {
+   "open": 499.85,
+   "high": 500.27,
+   "low": 493.81,
+   "close": 496.82,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-03T08:00:47+08:00"
+  },
+  "2026-09-03": {
+   "open": 501.66,
+   "high": 515.65,
+   "low": 500.8,
+   "close": 510.12,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-04T08:04:06+08:00"
+  },
+  "2026-09-04": {
+   "open": 510.0,
+   "high": 511.0,
+   "low": 499.36,
+   "close": 499.7,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-07T08:03:33+08:00"
+  },
+  "2026-09-08": {
+   "open": 493.01,
+   "high": 495.19,
+   "low": 490.15,
+   "close": 493.95,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-09T08:03:38+08:00"
+  },
+  "2026-09-09": {
+   "open": 493.07,
+   "high": 494.39,
+   "low": 489.8,
+   "close": 491.65,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-10T08:03:34+08:00"
+  },
+  "2026-09-10": {
+   "open": 488.32,
+   "high": 494.52,
+   "low": 486.0,
+   "close": 492.44,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-11T08:03:32+08:00"
+  },
+  "2026-09-11": {
+   "open": 495.65,
+   "high": 498.97,
+   "low": 492.58,
+   "close": 495.63,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-14T08:03:40+08:00"
+  },
+  "2026-09-14": {
+   "open": 497.06,
+   "high": 509.95,
+   "low": 495.34,
+   "close": 505.41,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-15T08:03:33+08:00"
+  },
+  "2026-09-15": {
+   "open": 500.06,
+   "high": 505.9,
+   "low": 495.54,
+   "close": 497.12,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-16T08:03:32+08:00"
+  },
+  "2026-09-16": {
+   "open": 493.03,
+   "high": 495.97,
+   "low": 487.23,
+   "close": 490.3,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-17T08:03:34+08:00"
+  },
+  "2026-09-17": {
+   "open": 497.8,
+   "high": 501.47,
+   "low": 493.17,
+   "close": 497.75,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-18T08:03:33+08:00"
+  },
+  "2026-09-18": {
+   "open": 497.97,
+   "high": 498.65,
+   "low": 491.1,
+   "close": 493.78,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-21T08:03:36+08:00"
+  },
+  "2026-09-21": {
+   "open": 494.95,
+   "high": 501.87,
+   "low": 491.33,
+   "close": 501.61,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-22T08:03:34+08:00"
+  },
+  "2026-09-22": {
+   "open": 507.32,
+   "high": 508.5,
+   "low": 493.65,
+   "close": 498.0,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-23T08:03:34+08:00"
+  },
+  "2026-09-23": {
+   "open": 500.76,
+   "high": 509.44,
+   "low": 495.88,
+   "close": 500.59,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-24T08:03:35+08:00"
+  },
+  "2026-09-24": {
+   "open": 495.07,
+   "high": 498.9,
+   "low": 491.22,
+   "close": 497.93,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-25T08:03:32+08:00"
+  },
+  "2026-09-25": {
+   "open": 499.04,
+   "high": 519.4,
+   "low": 497.25,
+   "close": 516.17,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-28T08:03:30+08:00"
+  },
+  "2026-09-28": {
+   "open": 505.47,
+   "high": 513.33,
+   "low": 502.22,
+   "close": 509.22,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-29T08:03:26+08:00"
+  },
+  "2026-09-29": {
+   "open": 508.31,
+   "high": 513.64,
+   "low": 502.4,
+   "close": 508.96,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-09-30T08:03:29+08:00"
+  },
+  "2026-09-30": {
+   "open": 511.61,
+   "high": 519.83,
+   "low": 510.31,
+   "close": 512.9,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-01T08:03:32+08:00"
+  },
+  "2026-10-01": {
+   "open": 519.88,
+   "high": 522.85,
+   "low": 512.17,
+   "close": 512.8,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-02T08:03:35+08:00"
+  },
+  "2026-10-02": {
+   "open": 519.39,
+   "high": 522.5,
+   "low": 513.66,
+   "close": 517.53,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-05T08:03:31+08:00"
+  },
+  "2026-10-05": {
+   "open": 521.62,
+   "high": 532.35,
+   "low": 521.47,
+   "close": 525.18,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-06T08:03:28+08:00"
+  },
+  "2026-10-06": {
+   "open": 531.68,
+   "high": 535.69,
+   "low": 528.78,
+   "close": 529.3,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-07T08:03:26+08:00"
+  },
+  "2026-10-07": {
+   "open": 530.73,
+   "high": 531.73,
+   "low": 524.69,
+   "close": 529.76,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-08T08:03:27+08:00"
+  },
+  "2026-10-08": {
+   "open": 529.81,
+   "high": 533.51,
+   "low": 518.79,
+   "close": 522.61,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-09T08:03:24+08:00"
+  },
+  "2026-10-09": {
+   "open": 528.24,
+   "high": 537.22,
+   "low": 526.24,
+   "close": 535.07,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-12T08:03:29+08:00"
+  },
+  "2026-10-12": {
+   "open": 537.53,
+   "high": 542.74,
+   "low": 535.7,
+   "close": 541.15,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-13T08:03:24+08:00"
+  },
+  "2026-10-13": {
+   "open": 544.64,
+   "high": 551.15,
+   "low": 543.06,
+   "close": 543.45,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-14T08:03:22+08:00"
+  },
+  "2026-10-14": {
+   "open": 545.27,
+   "high": 545.75,
+   "low": 532.54,
+   "close": 533.69,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-15T08:03:26+08:00"
+  },
+  "2026-10-15": {
+   "open": 533.32,
+   "high": 541.13,
+   "low": 531.22,
+   "close": 539.44,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-16T08:03:38+08:00"
+  },
+  "2026-10-16": {
+   "open": 541.31,
+   "high": 543.82,
+   "low": 524.43,
+   "close": 529.05,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-19T08:03:50+08:00"
+  },
+  "2026-10-19": {
+   "open": 528.7,
+   "high": 535.57,
+   "low": 528.06,
+   "close": 533.52,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-20T08:03:36+08:00"
+  },
+  "2026-10-20": {
+   "open": 533.91,
+   "high": 534.21,
+   "low": 525.84,
+   "close": 531.87,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-21T08:03:43+08:00"
+  },
+  "2026-10-21": {
+   "open": 529.44,
+   "high": 533.28,
+   "low": 525.02,
+   "close": 532.95,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-22T08:03:31+08:00"
+  },
+  "2026-10-22": {
+   "open": 533.14,
+   "high": 533.6,
+   "low": 520.3,
+   "close": 521.08,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-23T08:04:21+08:00"
+  },
+  "2026-10-23": {
+   "open": 517.75,
+   "high": 525.77,
+   "low": 515.7,
+   "close": 524.51,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-26T08:03:31+08:00"
+  },
+  "2026-10-26": {
+   "open": 527.4,
+   "high": 533.25,
+   "low": 521.69,
+   "close": 532.6,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-27T08:03:28+08:00"
+  },
+  "2026-10-27": {
+   "open": 532.35,
+   "high": 534.7,
+   "low": 528.33,
+   "close": 531.33,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-28T08:03:24+08:00"
+  },
+  "2026-10-28": {
+   "open": 531.82,
+   "high": 535.0,
+   "low": 526.14,
+   "close": 531.01,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-29T08:03:30+08:00"
+  },
+  "2026-10-29": {
+   "open": 540.22,
+   "high": 541.29,
+   "low": 519.56,
+   "close": 530.14,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-10-30T08:03:25+08:00"
+  },
+  "2026-10-30": {
+   "open": 525.27,
+   "high": 526.0,
+   "low": 514.35,
+   "close": 521.91,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-02T08:03:26+08:00"
+  },
+  "2026-11-02": {
+   "open": 524.02,
+   "high": 529.63,
+   "low": 504.96,
+   "close": 507.12,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-03T08:03:27+08:00"
+  },
+  "2026-11-03": {
+   "open": 509.01,
+   "high": 523.44,
+   "low": 507.82,
+   "close": 520.99,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-04T08:03:26+08:00"
+  },
+  "2026-11-04": {
+   "open": 543.7,
+   "high": 559.15,
+   "low": 542.3,
+   "close": 555.8,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-05T08:03:29+08:00"
+  },
+  "2026-11-05": {
+   "open": 554.94,
+   "high": 557.62,
+   "low": 532.68,
+   "close": 535.93,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-06T08:03:26+08:00"
+  },
+  "2026-11-06": {
+   "open": 525.69,
+   "high": 538.33,
+   "low": 524.47,
+   "close": 530.61,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-09T08:03:23+08:00"
+  },
+  "2026-11-09": {
+   "open": 544.49,
+   "high": 548.28,
+   "low": 538.7,
+   "close": 545.18,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-10T08:03:24+08:00"
+  },
+  "2026-11-10": {
+   "open": 542.98,
+   "high": 544.19,
+   "low": 526.37,
+   "close": 533.16,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-11T08:03:22+08:00"
+  },
+  "2026-11-11": {
+   "open": 534.24,
+   "high": 534.76,
+   "low": 518.45,
+   "close": 521.13,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-12T08:03:25+08:00"
+  },
+  "2026-11-12": {
+   "open": 521.1,
+   "high": 529.66,
+   "low": 520.0,
+   "close": 523.0,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-13T08:03:28+08:00"
+  },
+  "2026-11-13": {
+   "open": 519.75,
+   "high": 526.42,
+   "low": 513.82,
+   "close": 523.88,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-16T08:03:22+08:00"
+  },
+  "2026-11-16": {
+   "open": 525.09,
+   "high": 527.95,
+   "low": 516.82,
+   "close": 517.99,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-17T08:03:26+08:00"
+  },
+  "2026-11-17": {
+   "open": 514.57,
+   "high": 515.64,
+   "low": 496.51,
+   "close": 506.24,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-18T08:03:21+08:00"
+  },
+  "2026-11-18": {
+   "open": 505.5,
+   "high": 510.44,
+   "low": 501.08,
+   "close": 508.29,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-19T08:03:25+08:00"
+  },
+  "2026-11-19": {
+   "open": 519.5,
+   "high": 526.49,
+   "low": 498.16,
+   "close": 498.3,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-20T08:04:13+08:00"
+  },
+  "2026-11-20": {
+   "open": 493.74,
+   "high": 503.8,
+   "low": 481.03,
+   "close": 484.52,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-23T08:03:23+08:00"
+  },
+  "2026-11-23": {
+   "open": 506.06,
+   "high": 509.15,
+   "low": 492.02,
+   "close": 492.5,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-24T08:03:23+08:00"
+  },
+  "2026-11-24": {
+   "open": 490.13,
+   "high": 501.82,
+   "low": 488.43,
+   "close": 496.13,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-25T08:03:23+08:00"
+  },
+  "2026-11-25": {
+   "open": 485.23,
+   "high": 493.44,
+   "low": 477.39,
+   "close": 489.93,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-11-26T08:03:23+08:00"
+  }
+ },
+ "retired": false
+}

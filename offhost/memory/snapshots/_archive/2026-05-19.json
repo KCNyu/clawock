@@ -1,0 +1,1042 @@
+{
+  "owner": "kcn",
+  "last_updated": "2026/05/19 23:04 HKT",
+  "portfolios": {
+    "us_stocks": {
+      "currency": "USD",
+      "holdings": [
+        {
+          "ticker": "NVDA",
+          "shares": 0,
+          "cost_basis": 187,
+          "current_price": 213.0,
+          "today_change_pct": -0.21,
+          "pnl_percent": 13.903743315508022,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "day_high": 208.43,
+          "day_low": 206.5,
+          "day_open": 208.315,
+          "prev_close": 207.83,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": -0.0,
+          "trades": [
+            {
+              "date": "2026-04-15",
+              "action": "sell",
+              "shares": 3,
+              "price": 199.41,
+              "realized_pnl": 37.23,
+              "note": "按用户截图记录清仓"
+            }
+          ],
+          "name": "英伟达",
+          "volume": 13413078.0,
+          "bid": 207.4,
+          "ask": 207.43
+        },
+        {
+          "ticker": "RKLB",
+          "shares": 5,
+          "cost_basis": 71,
+          "current_price": 119.15,
+          "today_change_pct": -9.1568,
+          "pnl_percent": 67.8169,
+          "data_source": "Nasdaq API (stocks) May 19, 2026 11:04 ET",
+          "day_high": 119.15,
+          "day_low": 119.15,
+          "day_open": 119.15,
+          "prev_close": 131.16,
+          "current_value": 595.75,
+          "pnl_abs": 240.75,
+          "today_change": -60.05,
+          "name": "Rocket Lab Corp",
+          "bid": 110.47,
+          "ask": 110.58,
+          "premarket_volume": "298,740.235202",
+          "volume": 5773156,
+          "trades": [],
+          "prev_close_date": "2026-05-18"
+        },
+        {
+          "ticker": "CRCL",
+          "shares": 2,
+          "cost_basis": 87,
+          "current_price": 111.335,
+          "today_change_pct": -0.0494,
+          "pnl_percent": 27.9713,
+          "data_source": "Nasdaq API (stocks) May 19, 2026 11:04 ET",
+          "note": "2026-03-11 卖出5股 @$120，实现盈利 $165；2026-03-23 卖出3股 @$127，实现盈利 $120；剩余2股长期持有（看好稳定币+agent支付赛道）",
+          "day_high": 111.335,
+          "day_low": 111.335,
+          "day_open": 111.335,
+          "prev_close": 111.39,
+          "current_value": 222.67,
+          "pnl_abs": 48.67,
+          "today_change": -0.11,
+          "name": "Circle Internet Group Inc-A",
+          "bid": 108.71,
+          "ask": 109.12,
+          "premarket_volume": "257,338.219173",
+          "volume": 8165939,
+          "prev_close_date": "2026-05-18"
+        },
+        {
+          "ticker": "OKLO",
+          "shares": 0,
+          "cost_basis": 62.83,
+          "current_price": 72.39,
+          "today_change_pct": -1.83,
+          "pnl_percent": 15.215661308292223,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "day_high": 79.5,
+          "day_low": 77.22,
+          "day_open": 78.0,
+          "prev_close": 79.62,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": -0.0,
+          "name": "Oklo Inc-A",
+          "trades": [
+            {
+              "date": "2026-04-22",
+              "action": "sell",
+              "shares": 2,
+              "price": 68.0,
+              "realized_pnl": 10.34,
+              "note": "按用户今晚成交记录清仓"
+            }
+          ],
+          "volume": 1242827.0,
+          "bid": 79.0,
+          "ask": 79.32
+        },
+        {
+          "ticker": "QQQ",
+          "shares": 0,
+          "cost_basis": 622,
+          "current_price": 694.41,
+          "today_change_pct": 0.15,
+          "pnl_percent": 11.641479099678453,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "day_high": 697.03,
+          "day_low": 695.92,
+          "day_open": 696.59,
+          "prev_close": 695.77,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": 0.0,
+          "trades": [
+            {
+              "date": "2026-04-15",
+              "action": "sell",
+              "shares": 1,
+              "price": 631.3,
+              "realized_pnl": 9.3,
+              "note": "按用户截图记录清仓"
+            }
+          ],
+          "name": "纳斯达克100ETF-Invesco",
+          "volume": 2458212.0,
+          "bid": 696.51,
+          "ask": 696.54
+        },
+        {
+          "ticker": "TCOM",
+          "shares": 0,
+          "cost_basis": 52.74,
+          "current_price": 53.328,
+          "today_change_pct": 0.02,
+          "pnl_percent": 1.1149032992036423,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "note": "2026-03-16 买入5股 @$52.74，中线看旅游复苏逻辑",
+          "day_high": 54.48,
+          "day_low": 54.12,
+          "day_open": 54.34,
+          "prev_close": 54.45,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": 0.0,
+          "name": "携程",
+          "trades": [
+            {
+              "date": "2026-04-22",
+              "action": "sell",
+              "shares": 5,
+              "price": 53.86,
+              "realized_pnl": 5.6,
+              "note": "按用户今晚成交记录清仓"
+            }
+          ],
+          "volume": 170074.0,
+          "bid": 54.27,
+          "ask": 54.37
+        },
+        {
+          "ticker": "TQQQ",
+          "shares": 0,
+          "cost_basis": 45.73,
+          "current_price": 71.17,
+          "today_change_pct": 0.5,
+          "pnl_percent": 55.630876886070425,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "note": "2026-03-23 买入8股 @$45.73，纳指反弹趋势押注",
+          "day_high": 72.0,
+          "day_low": 71.66,
+          "day_open": 71.865,
+          "prev_close": 71.57,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": 0.0,
+          "trades": [
+            {
+              "date": "2026-04-16",
+              "action": "sell",
+              "shares": 8,
+              "price": 54.45,
+              "realized_pnl": 69.76,
+              "note": "按用户记录清仓"
+            }
+          ],
+          "name": "三倍做多纳斯达克100ETF-ProShare",
+          "volume": 6698866.0,
+          "bid": 71.91,
+          "ask": 71.92
+        },
+        {
+          "ticker": "HOOD",
+          "shares": 0,
+          "cost_basis": 73.5,
+          "current_price": 76.09,
+          "today_change_pct": -0.63,
+          "pnl_percent": 3.523809523809528,
+          "data_source": "Eastmoney push2 realtime quote May 7, 2026 09:30 ET open",
+          "note": "2026-03-26 买入5股 @$73.5，布林下轨反弹+加密情绪+散户平台逻辑",
+          "day_high": 79.23,
+          "day_low": 78.42,
+          "day_open": 78.83,
+          "prev_close": 79.05,
+          "current_value": 0.0,
+          "pnl_abs": 0.0,
+          "today_change": -0.0,
+          "name": "Robinhood Markets Inc-A",
+          "trades": [
+            {
+              "date": "2026-04-22",
+              "action": "sell",
+              "shares": 5,
+              "price": 88.36,
+              "realized_pnl": 74.3,
+              "note": "按用户今晚成交记录清仓"
+            }
+          ],
+          "bid": 79.02,
+          "ask": 79.04,
+          "premarket_volume": "3,545,264.199405",
+          "volume": 1056321.0
+        },
+        {
+          "ticker": "PLTU",
+          "shares": 14,
+          "cost_basis": 40.957142857142856,
+          "current_price": 35.94,
+          "today_change_pct": -0.4156,
+          "pnl_percent": -12.2497,
+          "data_source": "Nasdaq API (etf) May 19, 2026 11:04 ET",
+          "day_high": 35.94,
+          "day_low": 35.94,
+          "day_open": 35.94,
+          "prev_close": 36.09,
+          "current_value": 503.16,
+          "pnl_abs": -70.24,
+          "today_change": -2.1,
+          "note": "2026-04-16 按用户截图记录买入，做 PLTR 2x 杠杆短线仓",
+          "trades": [
+            {
+              "date": "2026-04-16",
+              "action": "buy",
+              "shares": 11,
+              "price": 42.32,
+              "note": "按用户截图记录买入"
+            },
+            {
+              "date": "2026-05-06",
+              "action": "buy",
+              "shares": 3,
+              "price": 35.96,
+              "note": "用户记录：35.96 买入 3 股 PLTU，加仓摊低成本"
+            }
+          ],
+          "name": "二倍做多PLTR ETF-Direxion",
+          "bid": 35.15,
+          "ask": 35.17,
+          "premarket_volume": "108,608.249988",
+          "volume": 786207,
+          "prev_close_date": "2026-05-18"
+        },
+        {
+          "ticker": "SOXL",
+          "shares": 5,
+          "cost_basis": 91.87,
+          "current_price": 143.32,
+          "today_change_pct": -5.5552,
+          "pnl_percent": 56.003,
+          "data_source": "Nasdaq API (etf) May 19, 2026 11:04 ET",
+          "day_high": 143.32,
+          "day_low": 143.32,
+          "day_open": 143.32,
+          "prev_close": 151.75,
+          "current_value": 716.6,
+          "pnl_abs": 257.25,
+          "today_change": -42.15,
+          "note": "2026-04-17 按用户截图记录买入，做半导体 3x 杠杆短线仓",
+          "trades": [
+            {
+              "date": "2026-04-17",
+              "action": "buy",
+              "shares": 10,
+              "price": 91.87,
+              "note": "按用户截图记录买入"
+            },
+            {
+              "date": "2026-04-23",
+              "action": "sell",
+              "shares": 5,
+              "price": 112.0,
+              "realized_pnl": 100.65,
+              "note": "按用户截图记录卖出，SOXL 减仓一半"
+            }
+          ],
+          "name": "三倍做多半导体ETF-Direxion",
+          "bid": 185.25,
+          "ask": 185.38,
+          "premarket_volume": "5,221,572.506142",
+          "volume": 10791457,
+          "prev_close_date": "2026-05-18"
+        },
+        {
+          "ticker": "RKLX",
+          "shares": 2,
+          "cost_basis": 46.7,
+          "current_price": 72.6751,
+          "today_change_pct": -18.4891,
+          "pnl_percent": 55.6212,
+          "data_source": "Nasdaq API (etf) May 19, 2026 11:04 ET",
+          "day_high": 72.6751,
+          "day_low": 72.6751,
+          "day_open": 72.6751,
+          "prev_close": 89.16,
+          "current_value": 145.35,
+          "pnl_abs": 51.95,
+          "today_change": -32.97,
+          "note": "2026-04-21 按用户截图记录买入，做 RKLB 2x 杠杆短线仓",
+          "trades": [
+            {
+              "date": "2026-04-21",
+              "action": "buy",
+              "shares": 6,
+              "price": 46.7,
+              "note": "按用户截图记录买入"
+            },
+            {
+              "date": "2026-05-11",
+              "action": "sell",
+              "shares": 4,
+              "price": 75.0,
+              "realized_pnl": 113.2,
+              "note": "限价挂单 $75 卖出 4 股"
+            }
+          ],
+          "name": "Defiance Daily Target 2X Long R",
+          "bid": 64.85,
+          "ask": 64.97,
+          "premarket_volume": "113,820",
+          "volume": 1280305,
+          "prev_close_date": "2026-05-18"
+        },
+        {
+          "ticker": "ROBN",
+          "shares": 40,
+          "cost_basis": 23.582500000000003,
+          "current_price": 17.67,
+          "today_change_pct": -9.2002,
+          "data_source": "Nasdaq API (etf) May 19, 2026 11:04 ET",
+          "day_high": 17.67,
+          "day_low": 17.67,
+          "day_open": 17.67,
+          "prev_close": 19.4604,
+          "current_value": 706.8,
+          "pnl_abs": -236.5,
+          "today_change": -71.62,
+          "name": "二倍做多HOOD ETF-T-Rex",
+          "trades": [
+            {
+              "date": "2026-04-22",
+              "action": "buy",
+              "shares": 20,
+              "price": 26.68,
+              "note": "按用户今晚成交记录买入，替代 HOOD 方向为 2x 杠杆仓"
+            },
+            {
+              "date": "2026-05-04",
+              "action": "buy",
+              "shares": 10,
+              "price": 19.67,
+              "note": "按用户记录买入，加仓摊低 ROBN 成本"
+            },
+            {
+              "date": "2026-05-12",
+              "action": "buy",
+              "shares": 10,
+              "price": 21.3,
+              "note": "用 RKLX 卖出资金加仓 ROBN"
+            }
+          ],
+          "pnl_percent": -25.0716,
+          "bid": 18.75,
+          "ask": 18.82,
+          "premarket_volume": "680,373",
+          "volume": 239400,
+          "prev_close_date": "2026-05-19"
+        },
+        {
+          "ticker": "MSFU",
+          "name": "二倍做多微软ETF-Direxion",
+          "shares": 20,
+          "cost_basis": 29.130000000000003,
+          "current_price": 29.315,
+          "current_value": 586.3,
+          "pnl_abs": 3.7,
+          "pnl_percent": 0.6351,
+          "today_change": -2.71,
+          "today_change_pct": -0.4601,
+          "trades": [
+            {
+              "date": "2026-04-24",
+              "action": "buy",
+              "shares": 20,
+              "price": 29.13,
+              "note": "按用户截图记录买入，已成交"
+            }
+          ],
+          "note": "2026-04-24 按用户截图记录买入，微软 2x 杠杆 ETF，财报前修复短线仓",
+          "prev_close": 29.4505,
+          "day_high": 29.315,
+          "day_low": 29.315,
+          "day_open": 29.315,
+          "data_source": "Nasdaq API (etf) May 19, 2026 11:04 ET",
+          "bid": 27.76,
+          "ask": 27.77,
+          "premarket_volume": "378,509.610000",
+          "volume": 1331449,
+          "prev_close_date": "2026-05-19"
+        }
+      ],
+      "total_cost": 3181.05,
+      "total_current_value": 3476.63,
+      "total_pnl": 295.58,
+      "total_pnl_percent": 9.2919,
+      "today_total_change": -211.71,
+      "realized_pnl": 796.83,
+      "realized_note": "NVDA 3股@197.5(+29.19) + CRCL 4股@103.21(+64.84) + CRCL 5股@120(+165) + CRCL 3股@127(+120) + NVDA 3股@199.41(+34.92) + QQQ 1股@631.3(+9.03) + TQQQ 8股@54.45(+69.76) + HOOD 5股@88.36(+74.3) + OKLO 2股@68(+10.34) + TCOM 5股@53.86(+5.6) + SOXL 5股@112(+100.65) + RKLX 4股@75(+113.2)",
+      "last_updated": "May 8, 2026 16:00 ET close",
+      "open_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "source_counts": {
+          "Nasdaq API (stocks)": 2,
+          "Nasdaq API (etf)": 5
+        },
+        "updated_at": "2026-05-19 11:04 UTC-04:00",
+        "note": "Multi-provider fetch. Sources: 2x Nasdaq API (stocks), 5x Nasdaq API (etf)"
+      },
+      "close_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "source_counts": {
+          "finnhub": 7
+        },
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "updated_at": "May 8, 2026 16:00 ET",
+        "indices_snapshot": {
+          "NDX": {
+            "name": "Nasdaq 100",
+            "price": 25806.2,
+            "change_pct": -0.1
+          },
+          "SPX": {
+            "name": "S&P 500",
+            "price": 7337.11,
+            "change_pct": -0.4
+          }
+        }
+      },
+      "last_close_attempted": "May 7, 2026 16:00 ET close",
+      "last_open_attempted": "2026-05-19 11:04 UTC-04:00",
+      "indices_snapshot": {
+        "NDX": {
+          "price": null,
+          "change_pct": null,
+          "source": "unavailable"
+        },
+        "SPX": {
+          "price": 7398.93,
+          "change_pct": null,
+          "source": "Friday May 8 close (web search context)"
+        }
+      },
+      "live_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "source_counts": {
+          "nasdaq": 7,
+          "failed": 0
+        },
+        "updated_at": "May 7, 2026 9:51 AM ET",
+        "note": "用户盘中询问美股；按 portfolio.json active holdings 用 Nasdaq API 实时行情更新。"
+      },
+      "premarket_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "source_counts": {
+          "Nasdaq API (stocks)": 2,
+          "Nasdaq API (etf)": 5
+        },
+        "updated_at": "2026-05-16 08:21 UTC-04:00",
+        "note": "Multi-provider fetch. Sources: 2x Nasdaq API (stocks), 5x Nasdaq API (etf)"
+      },
+      "last_trade_update": "2026-05-06 22:57 HKT",
+      "afterhours_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "source_counts": {
+          "Nasdaq API (stocks)": 2,
+          "Nasdaq API (etf)": 5
+        },
+        "updated_at": "2026-05-18 16:00 UTC-04:00",
+        "note": "Multi-provider fetch. Sources: 2x Nasdaq API (stocks), 5x Nasdaq API (etf)"
+      },
+      "last_afterhours_attempted": "2026-05-18 16:00 UTC-04:00",
+      "closed_fetch_status": {
+        "attempted_all_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "active_holdings": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "updated": [
+          "RKLB",
+          "CRCL",
+          "PLTU",
+          "SOXL",
+          "RKLX",
+          "ROBN",
+          "MSFU"
+        ],
+        "missing_after_fallback": [],
+        "source_counts": {
+          "Nasdaq API (stocks)": 2,
+          "Nasdaq API (etf)": 5
+        },
+        "updated_at": "2026-05-18 23:45 UTC-04:00",
+        "note": "Multi-provider fetch. Sources: 2x Nasdaq API (stocks), 5x Nasdaq API (etf)"
+      },
+      "last_closed_attempted": "2026-05-18 23:45 UTC-04:00",
+      "last_premarket_attempted": "2026-05-16 08:21 UTC-04:00"
+    },
+    "hk_stocks": {
+      "currency": "HKD",
+      "holdings": [
+        {
+          "ticker": "00100",
+          "name": "MINIMAX-W",
+          "ticker_finnhub": "0100.HK",
+          "shares": 60,
+          "cost_basis": 822.83,
+          "current_price": 741.5,
+          "current_value": 44490.0,
+          "pnl_percent": -9.88,
+          "data_source": "Tencent+Eastmoney May 19 16:00 HKT",
+          "today_change": -3510.0,
+          "today_change_pct": -7.31,
+          "pnl_abs": -4879.8,
+          "day_open": 738.0,
+          "day_high": 744.5,
+          "day_low": 731.0,
+          "prev_close": 800.0,
+          "volume": 38060,
+          "lot_size": 20,
+          "note": "2026-04-16 买入 20 股，2026-04-24 869 加仓 20 股，2026-04-27 700 加仓 20 股，做 MiniMax 短线仓",
+          "trades": [
+            {
+              "date": "2026-04-16",
+              "action": "buy",
+              "shares": 20,
+              "price": 899.5,
+              "note": "按用户记录买入"
+            },
+            {
+              "date": "2026-04-24",
+              "action": "buy",
+              "shares": 20,
+              "price": 869.0,
+              "note": "按用户记录加仓"
+            },
+            {
+              "date": "2026-04-27",
+              "action": "buy",
+              "shares": 20,
+              "price": 700.0,
+              "note": "按用户截图记录加仓"
+            }
+          ],
+          "turnover": 28080650.0,
+          "today_change_abs": -4.0,
+          "prev_close_date": "2026-05-19",
+          "stock_name": "MINIMAX-W"
+        },
+        {
+          "ticker": "02208",
+          "name": "金风科技",
+          "ticker_finnhub": "2208.HK",
+          "shares": 400,
+          "cost_basis": 14.084,
+          "current_price": 15.02,
+          "current_value": 6008.0,
+          "pnl_percent": 6.65,
+          "data_source": "Tencent+Eastmoney May 19 16:00 HKT",
+          "today_change": -100.0,
+          "today_change_pct": -1.64,
+          "pnl_abs": 374.4,
+          "day_open": 16.98,
+          "day_high": 17.06,
+          "day_low": 16.62,
+          "prev_close": 15.27,
+          "volume": 889000,
+          "trades": [
+            {
+              "date": "2026-04-27",
+              "action": "sell",
+              "shares": 200,
+              "price": 16.68,
+              "realized_pnl": 519.2,
+              "note": "按用户截图记录减仓200股"
+            }
+          ],
+          "turnover": 14936588.0,
+          "today_change_abs": -0.15,
+          "prev_close_date": "2026-05-19",
+          "stock_name": "金风科技"
+        },
+        {
+          "ticker": "03032",
+          "name": "恒生科技ETF",
+          "ticker_finnhub": "3032.HK",
+          "shares": 200,
+          "cost_basis": 5.405,
+          "current_price": 4.846,
+          "current_value": 969.2,
+          "pnl_percent": -10.34,
+          "data_source": "Tencent+Eastmoney May 19 16:00 HKT",
+          "today_change": 4.0,
+          "today_change_pct": 0.41,
+          "pnl_abs": -111.8,
+          "day_open": 5.09,
+          "day_high": 5.115,
+          "day_low": 5.09,
+          "prev_close": 4.826,
+          "volume": 2690000,
+          "turnover": 13722674.0,
+          "today_change_abs": 0.02,
+          "prev_close_date": "2026-05-19",
+          "stock_name": "恒生科技ETF"
+        },
+        {
+          "ticker": "07226",
+          "name": "XL二南方恒科",
+          "ticker_finnhub": "7226.HK",
+          "shares": 6200,
+          "cost_basis": 4.3632,
+          "current_price": 3.75,
+          "current_value": 23250.0,
+          "pnl_percent": -14.05,
+          "data_source": "Tencent+Eastmoney May 19 16:00 HKT",
+          "trades": [
+            {
+              "date": "2026-03-24",
+              "action": "buy",
+              "shares": 1000,
+              "price": 3.666,
+              "note": "加仓补摊，摊低成本至4.3632"
+            }
+          ],
+          "today_change": 223.2,
+          "today_change_pct": 0.97,
+          "pnl_abs": -3801.84,
+          "day_open": 4.176,
+          "day_high": 4.192,
+          "day_low": 4.158,
+          "prev_close": 3.714,
+          "volume": 10798200,
+          "turnover": 45110333.4,
+          "today_change_abs": 0.034,
+          "prev_close_date": "2026-05-19",
+          "stock_name": "XL二南方恒科"
+        },
+        {
+          "ticker": "03033",
+          "name": "南方恒生科技",
+          "ticker_finnhub": "3033.HK",
+          "shares": 1000,
+          "cost_basis": 5.14,
+          "current_price": 4.76,
+          "current_value": 4760.0,
+          "pnl_percent": -7.39,
+          "data_source": "Tencent+Eastmoney May 19 16:00 HKT",
+          "today_change": 24.0,
+          "today_change_pct": 0.51,
+          "pnl_abs": -380.0,
+          "day_open": 5.04,
+          "day_high": 5.04,
+          "day_low": 5.005,
+          "prev_close": 4.736,
+          "volume": 25157240,
+          "turnover": 126176969.0,
+          "today_change_abs": 0.022,
+          "prev_close_date": "2026-05-19",
+          "stock_name": "南方恒生科技"
+        }
+      ],
+      "total_cost": 88276.24,
+      "total_current_value": 79477.2,
+      "total_pnl": -8799.04,
+      "total_pnl_percent": -9.97,
+      "realized_pnl": 7259.16,
+      "realized_note": "07709 100股@33.14(+144.86) + 07709 100股@34.2(+250.86) + 07709 100股@33.5(+243.38) + 07709 100股@31.76(+226.7) + 07709 100股@31.5(+196.52) + 07747 100股@85(+315) + 07747 100股@83.58(+173.0) + 07709 100股@36(+646.52) + 07709 100股@36.02(+648.52) + 07709 100股@38.7(+916.52) + 07709 400股@36.98(+2978.08) + 02208 200股@16.68(+519.2)",
+      "today_total_change": -3358.8,
+      "last_updated": "2026/05/12 09:30 HKT",
+      "midday_fetch_status": {
+        "attempted_all_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "active_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "updated": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "missing_after_fallback": [],
+        "source": "Tencent qt.gtimg.cn realtime quote",
+        "index_source": "Tencent r_hkHSI + r_hkHSTECH",
+        "errors": [],
+        "note": "按 portfolio.json 动态生成全部港股 holdings；腾讯实时行情午盘快照。",
+        "updated_at": "2026-05-11 11:59 HKT"
+      },
+      "close_fetch_status": {
+        "attempted_all_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "active_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "updated": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "missing_after_fallback": [],
+        "source": "Tencent qt.gtimg.cn close quote",
+        "note": "Tencent qt.gtimg.cn close 2026/05/11 16:02 HKT",
+        "updated_at": "2026-05-11 16:02 HKT",
+        "errors": [],
+        "indices_snapshot": {
+          "HSI": {
+            "name": "恒生指数",
+            "price": 26399.64,
+            "prev_close": 26393.71,
+            "chg_pct": 0.02,
+            "source": "Tencent qt.gtimg.cn close 2026/05/11 16:02 HKT"
+          },
+          "HSTECH": {
+            "name": "恒生科技指数",
+            "price": 5109.89,
+            "prev_close": 5102.79,
+            "chg_pct": 0.14,
+            "source": "Tencent qt.gtimg.cn close 2026/05/11 16:02 HKT"
+          }
+        }
+      },
+      "last_close_attempted": "2026/05/11 16:00 HKT",
+      "open_fetch_status": {
+        "attempted_all_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "active_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "updated": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "missing_after_fallback": [],
+        "source": "Tencent qt.gtimg.cn realtime quote",
+        "index_source": "Tencent r_hkHSI + r_hkHSTECH",
+        "errors": [],
+        "updated_at": "2026-05-12 09:30 HKT"
+      },
+      "indices_snapshot": {
+        "HSI": {
+          "name": "恒生指数",
+          "price": 26500.77,
+          "prev_close": 26406.84,
+          "chg_pct": 0.3557,
+          "source": "Tencent qt.gtimg.cn 2026/05/12 09:30 HKT"
+        },
+        "HSTECH": {
+          "name": "恒生科技指数",
+          "price": 5134.76,
+          "prev_close": 5106.4,
+          "chg_pct": 0.5554,
+          "source": "Tencent qt.gtimg.cn 2026/05/12 09:30 HKT"
+        }
+      },
+      "last_midday_attempted": "2026-05-07 12:00:00 HKT",
+      "last_open_attempted": "2026-05-11 09:30 HKT",
+      "close_report_generated_at": "2026-05-07 16:00 HKT",
+      "open_report_generated_at": "2026-05-11 09:30 HKT",
+      "live_fetch_status": {
+        "attempted_all_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "active_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "updated": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "missing_after_fallback": [],
+        "errors": [],
+        "source": "Tencent qt.gtimg.cn realtime quote",
+        "updated_at": "2026/05/07 11:38:33 HKT",
+        "note": "用户盘中询问，按 portfolio.json 动态生成全部港股 holdings；腾讯实时行情。"
+      },
+      "midday_report_generated_at": "2026-05-07 12:00 HKT",
+      "afternoon_fetch_status": {
+        "attempted_all_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "active_holdings": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "updated": [
+          "00100",
+          "02208",
+          "03032",
+          "07226",
+          "03033"
+        ],
+        "missing_after_fallback": [],
+        "source": "Tencent qt.gtimg.cn realtime quote",
+        "index_source": "Tencent r_hkHSI + r_hkHSTECH",
+        "errors": [],
+        "note": "Afternoon snapshot 2026/05/11 13:30 HKT.",
+        "updated_at": "2026-05-11 13:30 HKT"
+      }
+    }
+  },
+  "market_context": {}
+}
