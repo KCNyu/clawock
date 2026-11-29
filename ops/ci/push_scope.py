@@ -111,7 +111,7 @@ CODE_GLOBS = [
     "site/briefs.md",
     "site/manifest.webmanifest",
     ".gitignore",
-    "examples/openclaw/*",
+    "examples/*/SKILL.md",
     "docs/research/run-cards/*",
 ]
 

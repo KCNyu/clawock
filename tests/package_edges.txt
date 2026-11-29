@@ -172,3 +172,17 @@ publish -> run_budgets
 scheduling -> run_budgets
 scheduling -> model_registry
 portfolio -> scheduling
+
+# Shared runtime data paths have one dependency on workspace selection.
+paths -> workspace
+automation -> paths
+decision -> paths
+evaluation -> paths
+evidence -> paths
+harness -> paths
+instruments -> paths
+market_data -> paths
+portfolio -> paths
+publish -> paths
+strategies -> paths
+strategy_lab -> paths
