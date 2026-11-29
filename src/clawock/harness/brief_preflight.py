@@ -551,7 +551,7 @@ def compute_retrospective(prior_plan_path, portfolio, ledger_decisions=None):
 
 def collect_peer_scan(portfolio):
     """Delegates to the shared peer scanner (also used by report_preflight)."""
-    return peer_scan.collect(portfolio)
+    return peer_scan.collect(portfolio, preserve_divergence=True)
 
 
 # Two-level memo for the follow-up verification sweep (#916): every decision

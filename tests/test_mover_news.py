@@ -496,8 +496,9 @@ def test_mode_6_reports_must_attribute_their_anomalies(skill_name):
     # a red line is context for the move, never permission to act
     assert "mover_thesis" in prose and "操作许可照计划和风控记录" in prose
     assert "catalyst 评级只是登记策略意见" in prose
-    # and when space runs out, the attribution is not what gets cut
-    assert "先砍板块全景" in prose
+    # Keep the compact panorama after shortening old news and per-name detail.
+    assert prose.index("先删逐票旧闻细节") < prose.index("再减每票消息条数")
+    assert "全景至少保留前三、位置与一句归因" in prose
 
 
 def test_mover_attribution_has_room_under_the_ceiling():

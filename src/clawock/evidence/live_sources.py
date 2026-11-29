@@ -266,15 +266,18 @@ def plan(market, tickers, *, targets, names, sources=None):
     from clawock.market_data.sentiment import _clean_name  # noqa: PLC0415
 
     wanted = [s for s in (sources or SOURCES) if market in SOURCES[s].markets]
-    issuers, themes = {}, {}
+    issuers, themes, inherited = {}, {}, {}
     for ticker in tickers:
         target = targets(ticker) or {}
         if target.get('kind') == 'index_fund':
+            inherited[ticker] = target.get('via')
             terms = target.get('theme_terms') or []
             if terms:
                 themes.setdefault(terms[0], []).append(ticker)
             continue
         issuer = str(target.get('issuer') or ticker)
+        if issuer != ticker:
+            inherited[ticker] = issuer
         owners = issuers.setdefault(issuer, [])
         for name in (ticker, issuer):
             if name not in owners:
@@ -319,6 +322,7 @@ def plan(market, tickers, *, targets, names, sources=None):
             out.append({'source': source, 'key': 'market', 'args': (), 'tickers': []})
     for request in out:
         request['entry'] = f"{request['source']}:{request['key']}"
+        request['inherited'] = inherited
     return out
 
 
@@ -379,7 +383,7 @@ def normalize(row, source, market, now, *, fresh_since, labels):
     grade = SOURCES[source].grade
     if source == 'deepseek_search':
         grade = host_grade(row.get('url'))
-    out = {'source': source, 'grade': grade,
+    out = {'source': source, 'source_label': SOURCES[source].label, 'grade': grade,
            **{k: row[k] for k in ('title', 'published_at', 'filed_date', 'publisher',
                                   'signal', 'snippet', 'authority', 'rerank_score')
               if row.get(k) not in (None, '')},
@@ -399,7 +403,7 @@ def _title_key(title):
 GRADE_ORDER = {'primary': 0, 'authoritative': 1, 'soft': 2}
 FRESH_ORDER = {False: 0, None: 1, True: 2}
 SUMMARY_KEYS = ('grade', 'source', 'title', 'published_at', 'filed_date', 'signal',
-                'stale', 'cite', 'url')
+                'stale', 'cite', 'url', 'publisher', 'source_label', 'inherited_from')
 
 
 def summarize(tickers, *, per_ticker=4):
@@ -589,7 +593,9 @@ def collect(market, tickers, *, targets=None, names=None, window_minutes=24 * 60
                 owners = request['by_issuer'].get(str(row.get('issuer'))) or []
             # A holding and the issuer it looks through to (RKLX → RKLB).
             for ticker in owners:
-                by_ticker.setdefault(ticker, []).append(item)
+                issuer = request['inherited'].get(ticker)
+                by_ticker.setdefault(ticker, []).append(
+                    {**item, 'inherited_from': issuer} if issuer else item)
     for ticker, rows in by_ticker.items():
         seen, unique = set(), []
         for row in rows:

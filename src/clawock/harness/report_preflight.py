@@ -147,28 +147,19 @@ AUTO_PEER_TOP_N = 3
 
 
 def trim_peer_scan(peers, *, structured=False):
-    """Keep the peer fields a report actually cites; drop the rest at the source.
-
-    peer_scan was 298 of the context's ~330 lines, and that bulk is what made the
-    agent pipe preflight through `| tail -80` on 2026-07-24 — which cut off the
-    `date` field and started the incident. The fix is to make the context small,
-    NOT to print an abridged view of a fat file: nothing but the model reads
-    peer_scan from a report context (report_postflight never touches it), so a
-    second representation would only be one more thing to keep in sync, and the
-    printed JSON would no longer be what is on disk.
-
-    `listed_peers` and `auto_peers` are already sorted by today's move, so their
-    heads are the compact 板块 views the report asks for. private_peers /
-    key_news_keywords are dropped: they are the長 tail nobody cites in a 4-6
-    line briefing.
-    """
+    """Keep compact peers and compute the panorama before truncating the lists."""
     def compact(row):
         return {key: row[key] for key in ('ticker', 'name', 'pct_1d', 'pct_5d', 'quote_source')
                 if key in row}
 
+    anchor_keys = ('anchor_ticker', 'anchor_pct_1d', 'anchor_region',
+                   'anchor_session', 'leverage_multiple')
     out = {}
     for ticker, scan in (peers or {}).items():
+        ranked, rank = peer_scan.comparison_rows(ticker, scan) if structured else ([], None)
         out[ticker] = {
+            **({key: scan[key] for key in anchor_keys if key in scan} if structured else {}),
+            **({'top_3': ranked[:3], 'rank': rank, 'rank_size': len(ranked)} if structured else {}),
             'theme': scan.get('theme'),
             'self_pct_1d': scan.get('self_pct_1d'),
             'divergence_signal': scan.get('divergence_signal'),

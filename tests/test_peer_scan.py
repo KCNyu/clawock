@@ -275,3 +275,62 @@ def test_self_return_uses_quote_basis_and_preserves_unknown(wired, previous, exp
     assert row['self_session'] == '2026-10-16'
     if expected is None:
         assert row['divergence_signal'] is None
+
+
+def test_leveraged_panorama_uses_underlying_peers_in_brief_and_report(wired, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from clawock.harness import brief_sidecars, report_preflight
+    from clawock.prose_claims import ClaimRenderer
+
+    peer_map = json.loads((WS / 'memory' / 'peer-map.json').read_text())
+    (tmp_path / 'memory' / 'peer-map.json').write_text(json.dumps(peer_map))
+    moves = {'RKLB': 8.21, 'SPCX': 4.5, 'BKSY': 8.95, 'ASTS': 3.19,
+             'IRDM': 2.7, 'ATEX': 10.57, 'RKLX': 16.04, 'SPCH': 9.49,
+             'MNTS': 100, 'SKHY': 2.0, 'MU': 3.0, '03033': 6.26, '03690': 8.21}
+    requests = []
+
+    def fetch(batch):
+        requests.extend(row['ticker'] for row in batch)
+        peers = {ticker: {'price': 1, 'pct_1d': moves[ticker],
+                          'quote_session': '2026-11-27' if ticker != 'MNTS' else '2026-11-26'}
+                 for ticker in requests if ticker in moves}
+        return SimpleNamespace(returncode=0, stdout=json.dumps({'peers': peers}))
+
+    monkeypatch.setattr(wired, '_run_fetch', fetch)
+    monkeypatch.setattr(wired, 'suggest_auto_peers', lambda ticker, *_: [
+        {'ticker': t, 'region': 'us'} for t in ('ATEX', 'RKLX', 'SPCH')
+    ] if ticker in ('SPCX', 'RKLB') else [])
+    portfolio = {'portfolios': {
+        f'{market}_stocks': {'holdings': [
+            {'ticker': t, 'shares': 1, 'current_price': 100 + moves.get(t, 0), 'prev_close': 100,
+             'day_session_date': '2026-11-27'} for t in symbols]}
+        for market, symbols in [('us', ('RKLX', 'SPCH', 'SPCX')), ('hk', ('07226', '07709'))]
+    }}
+    peers = wired.collect(portfolio)
+    assert len(requests) == len(set(requests))
+    assert not {'RKLX', 'SPCH', '07747'}.intersection(requests)
+    assert [p['ticker'] for p in peers['RKLX']['listed_peers']] == ['RKLB', 'BKSY', 'ASTS']
+    assert peers['SPCH']['listed_peers'][0]['ticker'] == 'SPCX'
+    assert peers['07226']['listed_peers'][0]['ticker'] == '03033'
+    assert peers['07709']['listed_peers'][0]['ticker'] == 'SKHY'
+    assert peers['RKLX']['self_pct_1d'] == 16.04
+
+    report = report_preflight.trim_peer_scan(peers, structured=True)
+    assert [r['ticker'] for r in report['SPCH']['top_3']] == ['ATEX', 'BKSY', 'RKLB']
+    assert report['SPCH']['rank'] == report['SPCX']['rank'] == 4
+    assert report['SPCH']['rank_size'] == report['SPCX']['rank_size'] == 6
+    assert report['RKLX']['rank'] == 3
+
+    requests.clear()
+    brief_peers = wired.collect(portfolio, preserve_divergence=True)
+    assert len(requests) == len(set(requests))
+    assert [p['ticker'] for p in brief_peers['SPCH']['listed_peers']] == ['RKLX', 'RKLB', 'ASTS']
+    assert brief_peers['SPCH']['divergence_signal'].startswith('RKLX ')
+    assert brief_peers['SPCH']['panorama']['listed_peers'][0]['ticker'] == 'SPCX'
+    context = {'peer_scan': brief_peers}
+    brief = brief_sidecars.sector_scan(context, tmp_path / 'missing', ClaimRenderer(context))
+    space = next(group for group in brief['sectors'] if 'SPCH' in group['tickers_in_book'])
+    assert space['tickers_in_book'] == ['SPCH', 'SPCX']
+    assert [r['ticker'] for r in space['top_movers']] == ['ATEX', 'BKSY', 'RKLB', 'SPCX', 'ASTS']
+    assert space['self'][0]['rank_text'] == 'SPCX 第 4/6'

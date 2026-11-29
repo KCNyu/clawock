@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from clawock.market_data.peer_scan import comparison_rows
 from clawock.safe_io import to_strict_finite_number
 
 
@@ -59,18 +60,13 @@ def sector_scan(context, attribution_path, renderer, *, narrative=None):
     groups = {}
     sessions = {}
     for ticker, source in (context.get('peer_scan') or {}).items():
-        current = to_strict_finite_number(source.get('self_pct_1d'))
-        peers = {}
-        for peer in [*(source.get('listed_peers') or []), *(source.get('auto_peers') or [])]:
-            pct = to_strict_finite_number(peer.get('pct_1d'))
-            if pct is not None and peer.get('ticker') and peer['ticker'] != ticker:
-                peers.setdefault(peer['ticker'], {
-                    'ticker': peer['ticker'], 'name': peer.get('name'), 'pct': pct,
-                    'source': peer.get('quote_source'),
-                })
-        rank = sector_rank(ticker, current, [
-            *(source.get('listed_peers') or []), *(source.get('auto_peers') or []),
-        ])
+        source = {**source, **(source.get('panorama') or {})}
+        anchor = source.get('anchor_ticker') or ticker
+        current = to_strict_finite_number(source.get('anchor_pct_1d', source.get('self_pct_1d')))
+        ranked, position = comparison_rows(ticker, source)
+        rank = sector_rank(anchor, current, ranked) if position is not None else None
+        if rank and anchor != ticker:
+            rank = f'{anchor} {rank}'
         theme = (_commentary(themes.get(ticker), f'板块主题 {ticker}', renderer)
                  or source.get('theme'))
         region, session = source.get('region'), source.get('self_session')
@@ -80,10 +76,17 @@ def sector_scan(context, attribution_path, renderer, *, narrative=None):
             'theme': theme, 'tickers_in_book': [], 'peers': {}, 'self': [],
         })
         group['tickers_in_book'].append(ticker)
-        for peer_ticker, peer in peers.items():
-            group['peers'].setdefault(peer_ticker, peer)
+        rows = {peer['ticker']: peer for peer in
+                [*(source.get('auto_peers') or []), *(source.get('listed_peers') or [])]}
+        for peer in ranked:
+            symbol = peer['ticker']
+            details = rows.get(symbol, {})
+            group['peers'].setdefault(symbol, {
+                'ticker': symbol, 'name': details.get('name'), 'pct': peer['pct_1d'],
+                'source': details.get('quote_source'),
+            })
         group['self'].append({
-            'ticker': ticker, 'pct': current, 'rank_text': rank,
+            'ticker': ticker, 'pct': source.get('self_pct_1d'), 'rank_text': rank,
             'attribution': _commentary(attribution.get(ticker), f'板块归因 {ticker}', renderer, ticker=ticker),
         })
     if not groups:

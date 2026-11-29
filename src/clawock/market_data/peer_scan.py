@@ -17,14 +17,14 @@ lines get delisted), so two guards live here rather than in the caller:
     is dropped from the comparison rather than read as a flat session.
 """
 
-from clawock.safe_io import to_number as _share_number
+from clawock.safe_io import to_number as _share_number, to_strict_finite_number
 
 import json
 import re
 import subprocess
 import sys
 
-from clawock.instruments import get as get_instrument
+from clawock import instruments
 from clawock.market_data.peer_discovery import suggest_auto_peers
 from clawock.workspace import workspace_root
 from clawock.portfolio.math import session_change_pct, holding_session
@@ -67,13 +67,94 @@ def _run_fetch(peer_request):
     )
 
 
-def collect(portfolio, log=print, legs=None):
+def comparison_anchor(ticker):
+    """The listed 1x line for a leveraged product, or the ticker itself."""
+    meta = instruments.get(ticker) or {}
+    if instruments.is_leveraged(ticker):
+        return meta.get('one_x_substitute') or meta.get('underlying') or ticker
+    return ticker
+
+
+def comparison_rows(ticker, scan):
+    """Rank one observation per underlying, using only priced observations."""
+    anchor = scan.get('anchor_ticker') or ticker
+    rows = {}
+    current = to_strict_finite_number(scan.get('anchor_pct_1d', scan.get('self_pct_1d')))
+    if current is not None:
+        rows[anchor] = {'ticker': anchor, 'pct_1d': current}
+    for peer in [*(scan.get('listed_peers') or []), *(scan.get('auto_peers') or [])]:
+        symbol = peer.get('ticker')
+        pct = to_strict_finite_number(peer.get('pct_1d'))
+        if symbol and pct is not None and not instruments.is_leveraged(symbol):
+            rows.setdefault(symbol, {'ticker': symbol, 'pct_1d': pct})
+    ranked = sorted(rows.values(), key=lambda row: (-row['pct_1d'], row['ticker']))
+    rank = (1 + sum(row['pct_1d'] > current for row in ranked)
+            if current is not None and len(ranked) > 1 else None)
+    return ranked, rank
+
+
+def _comparable_quote(quote, peer_region, anchor_region, session):
+    return (peer_region == anchor_region and 'price' in quote
+            and not quote.get('stale_quote')
+            and (not session or quote.get('quote_session') in (None, session)))
+
+
+def _listed_peers(candidates, fetched, log, *, region=None, session=None):
+    result = []
+    for p in candidates:
+        pdata = fetched.get(p['ticker'], {})
+        if pdata.get('stale_quote'):
+            # A renamed/delisted peer keeps returning its last-ever quote at
+            # 0.00%, which would read as a genuinely flat session and drag the
+            # rotation comparison toward nothing. Drop it and say so.
+            log(f'   ⚠️  peer {p["ticker"]} quote is stale ({pdata["stale_quote"]}), dropped')
+            continue
+        if 'price' in pdata and (region is None or _comparable_quote(pdata, p['region'], region, session)):
+            # Trust the fetched name over the configured one: a stale/typo'd
+            # ticker in peer-map.json would otherwise label another company's
+            # price with the name we expected to see.
+            fetched_name = pdata.get('name')
+            entry = {
+                'ticker': p['ticker'],
+                'name': fetched_name or p['name'],
+                'rel': p['rel'],
+                'pct_1d': pdata.get('pct_1d'),
+                **({'quote_source': pdata['source']} if pdata.get('source') else {}),
+                'pct_5d': pdata.get('pct_5d'),
+            }
+            if fetched_name and not _names_agree(fetched_name, p['name']):
+                entry['name_mismatch'] = f'peer-map says {p["name"]}, feed says {fetched_name}'
+                log(f'   ⚠️  peer-map name mismatch {p["ticker"]}: '
+                      f'configured {p["name"]} vs feed {fetched_name}')
+            result.append(entry)
+    return result
+
+
+def _divergence(current, peers):
+    best = next(iter(peers), None)
+    if current is None or best is None or best.get('pct_1d') is None:
+        return None
+    gap = best['pct_1d'] - current
+    if gap >= 3:
+        return (f'{best["ticker"]} {best["name"]} {best["pct_1d"]:+.1f}% vs self '
+                f'{current:+.1f}% (gap {gap:+.1f}pp)')
+    return None
+
+
+def _order_by_move(row):
+    return row['pct_1d'] if row.get('pct_1d') is not None else float('-inf')
+
+
+def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
     """For each active holding with a peer entry in peer-map.json, fetch peer
     prices and flag divergence (peer up significantly while holding flat/down).
 
     `legs` optionally limits which declared portfolio books are scanned. A
     single-market caller must pass its own leg: filtering the *result* instead
     would still pay the full cross-market network fan-out first.
+
+    The brief also feeds the dashboard’s existing leg-based divergence card.
+    Preserve that projection while deriving its panorama from the same quotes.
     """
     peer_map_path = WS / 'memory' / 'peer-map.json'
     if not peer_map_path.exists():
@@ -90,7 +171,7 @@ def collect(portfolio, log=print, legs=None):
     for book_key in (legs or tuple(books)):
         for h in books.get(book_key, {}).get('holdings', []):
             if (_share_number(h.get('shares', 0)) or 0) > 0:
-                instrument = get_instrument(h.get('ticker')) or {}
+                instrument = instruments.get(h.get('ticker')) or {}
                 market = str(instrument.get('region') or '').lower()
                 h_by_ticker[h['ticker']] = {
                     'pct_1d': session_change_pct(h),
@@ -99,44 +180,53 @@ def collect(portfolio, log=print, legs=None):
                     'region': market,
                 }
 
-    # Suggest first, then price curated + auto peers in ONE fetch-peers batch.
-    # Curated requests remain first, so the existing 8-worker/90s budget gives
-    # the hand-maintained map priority if the combined list is large.
-    auto_by_ticker = {}
-    for ticker, info in pmap.items():
-        if ticker not in h_by_ticker:
+    # Resolve the comparison set before asking either provider. The two legs
+    # around one underlying share discovery and one batched quote request.
+    index_members = {info['underlying_index']: info['listed_peers']
+                     for ticker, info in pmap.items()
+                     if info.get('underlying_index') and instruments.is_leveraged(ticker)}
+    comparison = {}
+    for ticker, held in h_by_ticker.items():
+        anchor = comparison_anchor(ticker)
+        original = pmap.get(ticker)
+        base = pmap.get(anchor)
+        if not (original or base):
             continue
-        region = h_by_ticker[ticker]['region']
-        curated = [p.get('ticker') for p in info.get('listed_peers', [])]
+        info = base or original
+        meta = instruments.get(anchor) or {}
+        region = str(meta.get('region') or held['region']).lower()
+        # Use the index constituents when the underlying is an index. A
+        # second fund tracking the same index is not a comparable company.
+        listed = index_members.get(info.get('underlying_index'), info.get('listed_peers', []))
+        curated = {p['ticker']: p for p in listed
+                   if p['ticker'] != anchor and not instruments.is_leveraged(p['ticker'])}
+        if anchor != ticker:
+            curated = {anchor: {'ticker': anchor, 'region': region,
+                                'name': info.get('name') or meta.get('name') or anchor,
+                                'rel': '基础标的'}, **curated}
+        comparison[ticker] = (anchor, region, info, list(curated.values()))
+
+    auto_by_anchor = {}
+    for anchor, region, _, curated in comparison.values():
+        if anchor in auto_by_anchor:
+            continue
         try:
-            suggested = suggest_auto_peers(ticker, region, curated)
-            auto_by_ticker[ticker] = suggested if isinstance(suggested, list) else []
+            suggested = suggest_auto_peers(anchor, region, [p['ticker'] for p in curated])
+            auto_by_anchor[anchor] = [p for p in suggested if p['ticker'] != anchor
+                                     and not instruments.is_leveraged(p['ticker'])] if isinstance(suggested, list) else []
             if not isinstance(suggested, list):
-                log(f'   ⚠️  auto peers {ticker} returned {type(suggested).__name__}, ignored')
+                log(f'   ⚠️  auto peers {anchor} returned {type(suggested).__name__}, ignored')
         except Exception as e:
-            # suggest_auto_peers itself is fail-safe; this second guard protects
-            # the curated scan from import/test/provider regressions around it.
-            log(f'   ⚠️  auto peers {ticker} failed: {e}')
-            auto_by_ticker[ticker] = []
+            log(f'   ⚠️  auto peers {anchor} failed: {e}')
+            auto_by_anchor[anchor] = []
 
-    # Collect all peer tickers we need.
-    peer_request = []
-    seen = set()
-    for ticker, info in pmap.items():
-        if ticker not in h_by_ticker:  # holding inactive, skip
-            continue
-        for p in info.get('listed_peers', []):
-            key = (p['ticker'], p['region'])
-            if key not in seen:
-                seen.add(key)
-                peer_request.append({'ticker': p['ticker'], 'region': p['region']})
-    for ticker, suggestions in auto_by_ticker.items():
-        for p in suggestions:
-            key = (p['ticker'], p['region'])
-            if key not in seen:
-                seen.add(key)
-                peer_request.append({'ticker': p['ticker'], 'region': p['region']})
-
+    legacy = {ticker: pmap[ticker].get('listed_peers', []) for ticker in comparison
+              if preserve_divergence and ticker in pmap}
+    requests = [*(row[3] for row in comparison.values()), *legacy.values(), *auto_by_anchor.values()]
+    peer_request = [{'ticker': ticker, 'region': region} for ticker, region in dict.fromkeys(
+        (p['ticker'], p['region'])
+        for rows in requests
+        for p in rows)]
     if not peer_request:
         return {}
 
@@ -160,60 +250,42 @@ def collect(portfolio, log=print, legs=None):
 
     # Build per-holding peer scan
     scan = {}
-    for ticker, info in pmap.items():
-        if ticker not in h_by_ticker:
-            continue
+    for ticker, (anchor, region, info, curated) in comparison.items():
         self_pct = h_by_ticker[ticker]['pct_1d']
-        peer_results = []
-        for p in info.get('listed_peers', []):
-            pdata = fetched.get(p['ticker'], {})
-            if pdata.get('stale_quote'):
-                # A renamed/delisted peer keeps returning its last-ever quote at
-                # 0.00%, which would read as a genuinely flat session and drag the
-                # rotation comparison toward nothing. Drop it and say so.
-                log(f'   ⚠️  peer {p["ticker"]} quote is stale ({pdata["stale_quote"]}), dropped')
-                continue
-            if 'price' in pdata:
-                # Trust the fetched name over the configured one: a stale/typo'd
-                # ticker in peer-map.json would otherwise label another company's
-                # price with the name we expected to see.
-                fetched_name = pdata.get('name')
-                entry = {
-                    'ticker': p['ticker'],
-                    'name': fetched_name or p['name'],
-                    'rel': p['rel'],
-                    'pct_1d': pdata.get('pct_1d'),
-                    **({'quote_source': pdata['source']} if pdata.get('source') else {}),
-                    'pct_5d': pdata.get('pct_5d'),
-                }
-                if fetched_name and not _names_agree(fetched_name, p['name']):
-                    entry['name_mismatch'] = f'peer-map says {p["name"]}, feed says {fetched_name}'
-                    log(f'   ⚠️  peer-map name mismatch {p["ticker"]}: '
-                          f'configured {p["name"]} vs feed {fetched_name}')
-                peer_results.append(entry)
+        anchor_quote = fetched.get(anchor, {})
+        session = (h_by_ticker[ticker]['session'] if anchor == ticker else
+                   anchor_quote.get('quote_session'))
+        if anchor != ticker and not session and h_by_ticker[ticker]['region'] == region:
+            session = h_by_ticker[ticker]['session']
+        peer_results = _listed_peers(curated, fetched, log, region=region, session=session)
+        if anchor != ticker:
+            anchor_row = next((row for row in peer_results if row['ticker'] == anchor), None)
+            if anchor_row is None:
+                anchor_row = {'ticker': anchor, 'name': curated[0]['name'], 'pct_1d': None}
+                peer_results.append(anchor_row)
+            held_anchor = h_by_ticker.get(anchor) or {}
+            if session and held_anchor.get('session') == session and held_anchor.get('pct_1d') is not None:
+                anchor_row['pct_1d'] = round(held_anchor['pct_1d'], 2)
 
         # Sort by 1d pct desc, unpriced last. NOT `or -999`: a genuinely flat
         # peer (0.0) would sort below every loser.
         peer_results.sort(
-            key=lambda x: x['pct_1d'] if x.get('pct_1d') is not None else float('-inf'),
+            key=lambda x: (x['ticker'] == anchor, _order_by_move(x)),
             reverse=True)
 
         # Divergence: best peer outperformed holding by ≥3% today
-        best_peer = peer_results[0] if peer_results else None
-        divergence = None
-        if self_pct is not None and best_peer and best_peer.get('pct_1d') is not None:
-            diff = best_peer['pct_1d'] - self_pct
-            if diff >= 3.0:
-                divergence = f'{best_peer["ticker"]} {best_peer["name"]} {best_peer["pct_1d"]:+.1f}% vs self {self_pct:+.1f}% (gap {diff:+.1f}pp)'
+        anchor_pct = self_pct if anchor == ticker else next(
+            (row['pct_1d'] for row in peer_results if row['ticker'] == anchor), None)
+        divergence = _divergence(anchor_pct, (row for row in peer_results if row['ticker'] != anchor))
 
         auto_results = []
-        for p in auto_by_ticker.get(ticker, []):
+        for p in auto_by_anchor[anchor]:
             pdata = fetched.get(p['ticker'], {})
             if pdata.get('stale_quote'):
                 log(f'   ⚠️  auto peer {p["ticker"]} quote is stale '
                     f'({pdata["stale_quote"]}), dropped')
                 continue
-            if 'price' not in pdata:
+            if not _comparable_quote(pdata, p['region'], region, session):
                 continue
             auto_results.append({
                 'ticker': p['ticker'],
@@ -224,11 +296,13 @@ def collect(portfolio, log=print, legs=None):
                 **({'quote_source': pdata['source']} if pdata.get('source') else {}),
                 'pct_5d': pdata.get('pct_5d'),
             })
-        auto_results.sort(
-            key=lambda x: x['pct_1d'] if x.get('pct_1d') is not None else float('-inf'),
-            reverse=True)
+        auto_results.sort(key=_order_by_move, reverse=True)
 
         scan[ticker] = {
+            **({'anchor_ticker': anchor, 'anchor_pct_1d': anchor_pct,
+                'anchor_region': region, 'anchor_session': session,
+                'leverage_multiple': instruments.get(ticker)['leverage_multiple']}
+               if anchor != ticker else {}),
             'theme':            info.get('theme'),
             'self_pct_1d':      round(self_pct, 2) if self_pct is not None else None,
             'self_session':     h_by_ticker[ticker]['session'],
@@ -240,4 +314,11 @@ def collect(portfolio, log=print, legs=None):
             'divergence_signal': divergence,
             'key_news_keywords': info.get('key_news_keywords', []),
         }
+        if ticker in legacy:
+            listed = sorted(_listed_peers(legacy[ticker], fetched, log), key=_order_by_move, reverse=True)
+            row = scan[ticker]
+            if listed != row['listed_peers'] or anchor != ticker:
+                row['panorama'] = {'listed_peers': row['listed_peers']}
+                row['listed_peers'] = listed
+            row['divergence_signal'] = _divergence(self_pct, listed)
     return scan

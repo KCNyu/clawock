@@ -173,8 +173,8 @@ def live_news_references(ctx):
         # Retain them without treating them as intraday news.
         current = []
         for i, row in enumerate(rows):
-            if not row.get('cite') or not (row.get('stale') is False
-                                          or (row.get('stale') is None and row.get('filed_date'))):
+            if not (row.get('stale') is False
+                    or (row.get('stale') is None and row.get('filed_date'))):
                 continue
             try:
                 prose_claims.citation(row, market=ctx.get('market'))
@@ -192,13 +192,16 @@ def live_news_references(ctx):
 
 def _live_news_coverage(refs, ctx):
     missing = [ticker for ticker, paths in live_news_references(ctx).items()
-               if not any(path + suffix in refs for path in paths for suffix in ('|cite', '/cite'))]
+               if not any(path + '|cite' in refs for path in paths)]
     return [f'{_NEWS_ISSUE}（情绪面）：{"、".join(missing)}'] if missing else []
 
 
 def _reference_coverage(draft, rendered, ctx, renderer):
     sentiment = prose_claims.resolved_in(section_body(draft, '▎情绪面'), renderer)
     issues = _live_news_coverage(sentiment, ctx)
+    if any(row.get('top_3') for row in (ctx.get('peer_scan') or {}).values()) and not any(
+            token.startswith('/ctx/peer_scan/') and '/top_3/' in token for token in sentiment):
+        issues.append(f'{_COVERAGE_ISSUE}：▎情绪面需要本代 peer_scan 板块全景引用')
     for section in (*REQUIRED_SECTIONS, '▎风险提示'):
         if (has_han_narrative(section_body(rendered, section))
                 and not has_han_narrative(section_body(draft, section))):

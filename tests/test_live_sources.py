@@ -62,7 +62,8 @@ def test_one_http_seam_serves_every_adapter_and_items_come_out_normalised():
     assert [r['title'] for r in rows] == [
         '內幕消息（公告及通告 - [內幕消息]）', '金风科技中标海上风电', '金风科技昨夜公告']
     assert rows[0] == {
-        'source': 'hkexnews', 'grade': 'primary', 'title': '內幕消息（公告及通告 - [內幕消息]）',
+        'source': 'hkexnews', 'source_label': 'HKEXnews披露易', 'grade': 'primary',
+        'title': '內幕消息（公告及通告 - [內幕消息]）',
         'published_at': '2026-09-28T11:02:00+08:00', 'url': 'https://www1.hkexnews.hk/a.pdf',
         'signal': 'interrupt', 'stale': False,
         'cite': '《內幕消息（公告及通告 - [內幕消息]）》（HKEXnews披露易，09-28 11:02 HKT 发布，盘中实时）'}
@@ -111,7 +112,8 @@ def test_an_edgar_filing_with_no_minute_is_neither_fresh_nor_old(monkeypatch):
     row = out['tickers']['RKLX'][0]
     assert row['stale'] is None and row['signal'] == 'interrupt'
     assert row['cite'] == '《8-K（items 7.01）》（SEC全文检索，2026-09-28 提交，今日提交、时刻未知）'
-    assert out['tickers']['RKLB'] == out['tickers']['RKLX']
+    assert row == {**out['tickers']['RKLB'][0], 'inherited_from': 'RKLB'}
+    assert live.summarize(out['tickers'])['RKLX'][0]['inherited_from'] == 'RKLB'
 
 
 def test_a_source_that_did_not_answer_is_named_and_the_rest_still_land():
