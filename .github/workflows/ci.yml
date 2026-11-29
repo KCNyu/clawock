@@ -78,19 +78,14 @@ on:
       # `book` lane — the data gates and the tests marked `book` — not the whole
       # suite: an intraday refresh has no code to test, but it can still break
       # the money reconciliation, and that must still be able to red master.
-      - 'portfolio.json'
-      - 'memory/**-plan.json'
       # The decision ledger: three validate-job gates read it and nothing else
       # feeds them, so a ledger-only commit used to start no run at all (#1063).
-      - 'memory/decisions.jsonl'
-      - 'memory/archive/eod-history.csv'
       # Research artifacts are validated by the suite below, so a
       # bad thesis/earnings/gate artifact must be able to red it.
       - 'memory/theses/**'
       - 'memory/earnings/**'
       - 'memory/entry-gates/**'
       # Hand-maintained peer registry; its contract test reads the real file.
-      - 'memory/peer-map.json'
       # Composite actions are code the jobs execute; a broken edit deserves a
       # red run on master too, not only on the PR that introduced it.
       - '.github/actions/**'
@@ -879,6 +874,8 @@ jobs:
         # workflow's `push:` paths, so publishing it cannot retrigger this job.
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          CLAWOCK_DATA_PLANE_ONLY: "1"
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pct=$(python3 -c "import json; print(json.load(open('assets/data/coverage.json'))['message'])")

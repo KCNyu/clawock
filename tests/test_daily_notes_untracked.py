@@ -37,21 +37,9 @@ def test_no_tracked_file_is_a_bare_dated_daily_note():
         "only -pre-open.md / -plan.json / weekly surfaces.")
 
 
-def test_ignore_rule_covers_the_diary_and_not_its_site_or_schema_twins():
-    ignored = _git("check-ignore", DAILY, "memory/2099-01-01-pre-open.md",
-                   "memory/2099-01-01-plan.json")
-    # rc=1 means at least one path is NOT ignored; find which.
-    if ignored.returncode != 0:
-        not_ignored = set(ignored.args[4:]) - set(ignored.stdout.splitlines())
-        assert not any(p.endswith(".md") and "pre-open" not in p
-                       for p in not_ignored), (
-            f"the bare-dated diary must be ignored, got exceptions: {not_ignored}")
-    covered = set(ignored.stdout.splitlines())
-    assert DAILY in covered, "new daily notes must be born ignored"
-    assert "memory/2099-01-01-pre-open.md" not in covered, \
-        "pre-open briefs are site-rendered — they must stay trackable"
-    assert "memory/2099-01-01-plan.json" not in covered, \
-        "plan files sit behind the pre-commit schema gate — they must stay trackable"
+def test_ignore_rule_covers_diaries_and_report_runtime_files():
+    paths = {DAILY, "memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"}
+    assert set(_git("check-ignore", *sorted(paths)).stdout.splitlines()) == paths
 
 
 def test_agents_md_auto_commit_table_no_longer_commits_dailies():

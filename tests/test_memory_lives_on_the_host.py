@@ -57,15 +57,13 @@ def test_the_whole_memory_class_is_out_of_the_repository():
         "memory/2099-01-01-some-topic.md",       # one-off named note
         "memory/feedback_something.md",          # shared-memory-shaped topic file
     ]
-    keep = ["memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"]
-    out = subprocess.run(["git", "-C", str(ROOT), "check-ignore", *probes, *keep],
+    probes.extend(["memory/2099-01-01-pre-open.md", "memory/2099-01-01-plan.json"])
+    out = subprocess.run(["git", "-C", str(ROOT), "check-ignore", *probes],
                          capture_output=True, text=True)
     ignored = set(out.stdout.split())
     assert set(probes) <= ignored, (
         f"memory that is not ignored would enter the repo: "
         f"{sorted(set(probes) - ignored)}")
-    assert not (set(keep) & ignored), (
-        f"the brief/plan surfaces must stay trackable: {sorted(set(keep) & ignored)}")
 
 
 def test_runtime_memory_and_coding_notes_stay_out_of_the_public_index():

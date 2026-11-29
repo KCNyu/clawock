@@ -25,7 +25,7 @@
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | 天,真实港美股账户实盘 | 条决策,账本全部公开 | 个案例由代码结算 | 8 层抓取与计算模块 | 种 Agent harness,同一份契约 | 条分数由模型给自己打 |
 
-<sub>数字与图每周刷新;实时仪表盘随交易日更新([原始决策记录](https://github.com/KCNyu/clawock/blob/master/memory/decisions.jsonl))。</sub>
+<sub>数字与图每周刷新;实时仪表盘随交易日更新([原始决策记录](https://github.com/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl))。</sub>
 
 </div>
 
