@@ -34,7 +34,7 @@
 #   --name <slug>          short task label (required)
 #   --prompt-file <f>      read the prompt from a file instead of stdin
 #   --template <name>      append templates/<name>.md before the contract (repeatable; e.g. review)
-#   --quota-resumes <n>   automatic resumes after quota waits (default 3; 0 disables; also bounded by attempts/deadline)
+#   --quota-resumes <n>   automatic resumes after quota waits (default 6; 0 disables; also bounded by attempts/deadline)
 #   --resume <session>     continue an existing claude/codex/opencode/dsh session (to finish interrupted work;
 #                          a re-review is a new task quoting the earlier findings, not a resume)
 #   --cwd <dir>            only with --resume, for a session recorded under another project dir;
@@ -352,8 +352,7 @@ RESTART_ALLOWED=1   # kcn 2026-11-01: making a task's change effective may resta
                     # the default contract records it and --no-restart is the explicit denial
 KEY="" KEY_FORCE=0 KEY_FILE=""  # optional idempotency key for automated callers (see docs § Idempotency key)
 CONTEXT_FILES=()  # materials copied to <task>/context/ (data, never instructions)
-QUOTA_RESUMES=3   # keep in step with run-agent.sh's default (kcn 2026-09-23): long Opus tasks do
-                  # not fit in one 5-hour window; pass --quota-resumes 0/1 for short, cheap ones
+QUOTA_RESUMES=6   # keep in step with the runner default
 TEMPLATE_DIR=/root/tools/agent-dispatch/templates TEMPLATES=()
 while [ $# -gt 0 ]; do
   case "$1" in

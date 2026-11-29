@@ -77,6 +77,7 @@ while (base/'hold-finish').exists(): time.sleep(.01)
                AGENT_DISPATCH_POLL_SEC='.01')
     env.pop('AGENT_DISPATCH_TASK_ID', None)
     env.pop('MAX_ATTEMPTS', None)
+    env.pop('QUOTA_RESUMES', None)
     (tmp_path / 'locks').mkdir()
     procs = []
 
@@ -170,12 +171,13 @@ def test_append_taken_by_a_run_that_never_started_is_not_delivered(sandbox, monk
     assert entry['run'] == {'started': False, 'rc': None, 'kind': None, 'prompt_kind': None}
 
 
-def test_default_quota_and_attempt_budgets_remain_three(sandbox):
+def test_default_quota_and_attempt_budgets_are_six(sandbox):
     _, task, env, start, _ = sandbox
     env['TEST_QUOTA'] = '1'
     assert start().wait(timeout=8) == 75
     fields = reader.read_env(task / 'result.env')
-    assert (fields['ATTEMPTS'], fields['QUOTA_RESUMES_USED'], fields['QUOTA_RESUMES']) == ('3', '2', '3')
+    assert (fields['ATTEMPTS'], fields['MAX_ATTEMPTS']) == ('6', '6')
+    assert (fields['QUOTA_RESUMES_USED'], fields['QUOTA_RESUMES']) == ('5', '6')
     assert fields['STOP_REASON'] == 'attempt_budget'
     assert fields['FINISHED_EPOCH']
 

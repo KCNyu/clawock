@@ -1848,12 +1848,16 @@ def budget_view(meta: dict, result: dict, ov: dict) -> dict:
     else what the runner published in result.env, else the dispatch record."""
     def pick(key: str, default: int) -> int:
         return to_int(ov.get(key) or result.get(key) or meta.get(key), default)
-    return {"deadline_epoch": pick("DEADLINE_EPOCH", 0), "max_attempts": pick("MAX_ATTEMPTS", 3),
-            "quota_resumes": pick("QUOTA_RESUMES", 3), "attempts": to_int(result.get("ATTEMPTS")),
+    # New runners publish their starting budgets before applying overrides. Older runners
+    # only recorded the effective values, so keep their historical defaults as fallbacks.
+    initial_attempts = to_int(result.get("INITIAL_MAX_ATTEMPTS"), to_int(meta.get("MAX_ATTEMPTS"), 3))
+    initial_resumes = to_int(result.get("INITIAL_QUOTA_RESUMES"), to_int(meta.get("QUOTA_RESUMES"), 3))
+    return {"deadline_epoch": pick("DEADLINE_EPOCH", 0), "max_attempts": pick("MAX_ATTEMPTS", initial_attempts),
+            "quota_resumes": pick("QUOTA_RESUMES", initial_resumes), "attempts": to_int(result.get("ATTEMPTS")),
             "quota_resumes_used": to_int(result.get("QUOTA_RESUMES_USED")),
             "ceiling_epoch": (stamp_epoch(meta.get("CREATED", "")) or 0) + DEADLINE_CAP_SEC,
-            "dispatched": {"deadline_epoch": to_int(meta.get("DEADLINE_EPOCH")), "max_attempts": to_int(meta.get("MAX_ATTEMPTS"), 3),
-                           "quota_resumes": to_int(meta.get("QUOTA_RESUMES"), 3)}}
+            "dispatched": {"deadline_epoch": to_int(meta.get("DEADLINE_EPOCH")), "max_attempts": initial_attempts,
+                           "quota_resumes": initial_resumes}}
 
 
 def budget_task(d: Path, task_id: str, action: str) -> tuple[dict, dict, dict]:
