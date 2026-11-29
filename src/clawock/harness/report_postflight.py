@@ -119,8 +119,7 @@ def read_prose_text(market, phase, text_file):
     So the file's own mtime is the gate. Report slots are hours apart, so 30
     minutes is generous and still far below the gap to the previous slot.
     """
-    hint = (f'Step 2 应先把散文写入 memory/.tmp/report-prose-{market}-{phase}.md，'
-            f'再用 --text-file 调用 postflight')
+    hint = 'Step 2 应把散文写入 Step 1 回执的 prose_path，并用该路径作为 postflight --text-file'
     if not text_file:
         text = sys.stdin.read()
         return (text, None) if text.strip() else ('', f'空输入 (stdin) — {hint}')

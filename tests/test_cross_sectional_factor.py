@@ -203,6 +203,20 @@ def test_activation_requires_cluster_ci_lower_bound_above_zero():
     assert result["blockers"] == ["clustered_edge"]
 
 
+def test_activation_requires_adjusted_provider_series_and_the_registered_gate():
+    config = _small_config()
+    config['membership_history_complete'] = True
+    sample = {'n_dates': 30, 'n_tickers': 15, 'n_sectors': 4,
+              'signed_return_ci95': [0.01, 0.02]}
+    key = 'corporate_actions'
+    assert factor.activation_status(config, sample, 1.0, 1.0)['checks'][key]['pass']
+    config['activation_criteria']['corporate_actions_adjusted'] = False
+    assert not factor.activation_status(config, sample, 1.0, 1.0)['checks'][key]['pass']
+    config['activation_criteria']['corporate_actions_adjusted'] = True
+    config['price_adjustment'] = 'unadjusted daily bars'
+    assert not factor.activation_status(config, sample, 1.0, 1.0)['checks'][key]['pass']
+
+
 def test_leveraged_proxy_reports_tracking_and_decay_gap_without_live_permission():
     config = _small_config()
     config["leveraged_proxies"] = [

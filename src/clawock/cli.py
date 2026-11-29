@@ -240,7 +240,7 @@ def _report(args) -> int:
 # parser.
 PHASE_FLAGS = {
     ("brief", "preflight"): (),
-    ("brief", "postflight"): ("--dry-run",),
+    ("brief", "postflight"): ("--dry-run", "--result-json"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
     ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file"),

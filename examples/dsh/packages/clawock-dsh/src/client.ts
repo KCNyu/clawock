@@ -1293,7 +1293,7 @@ function renderPatrolKpis(patrol: NonNullable<PanelModel['patrol']>, t: Translat
     : [latest.state?.text ?? '', latest.facts.when?.text ?? ''].filter((part) => part !== '').join(' · ')
   const latestDot = latest === null || latest.state === null ? null
     : h('span', { className: cx('tq-patrol-kpi-dot'), 'data-role': chartRole(latest.state.role), 'aria-hidden': 'true' })
-  const openAreas = progress === null ? null : progress.areas.length
+  const openAreas = progress?.areas.filter((area) => Number(area.open ?? 0) > 0).length ?? null
   const openLenses = progress === null ? null : progress.lenses.filter((lens) => lens.hasOpen === true).length
   const areaTone = progress === null ? 'unknown' : progress.tone
   const lensTone = progress === null ? 'unknown' : openLenses! > 0 ? 'open' : 'none'

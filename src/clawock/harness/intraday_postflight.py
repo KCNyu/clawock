@@ -90,6 +90,7 @@ from ._watchdog_common import (  # noqa: E402
 
 from clawock.workspace import data_plane_only, workspace_root
 from clawock import sessions as trading_calendar
+from clawock.prose_validation import has_han_narrative
 from clawock.safe_io import safe_write_json, safe_write_text
 
 WS = workspace_root()
@@ -551,7 +552,7 @@ def validate(text, ctx, model_text):
         honest_quiet = bool(ctx.get('semantic_unchanged')) and re.search(
             r'无实质性?变化|没(?:有)?(?:实质性?|新)?变化|无新变化|无变化|与上次一致|无新增(?:变化|异动)', prose)
         if prose_claims.enabled(ctx):
-            if not honest_quiet and sum(c.isalpha() for c in prose) < 4:
+            if not honest_quiet and not has_han_narrative(prose):
                 issues.append(f'缺段标记 "{REQUIRED_SECTION}" 的正文须说明本档变化、关注条件或数据缺口')
         elif len(prose) < 60 and not honest_quiet:
             issues.append(

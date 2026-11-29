@@ -90,7 +90,7 @@ def resolve_symbol(spec):
 
 def parse_bars(payload, symbol):
     node = (payload.get('data') or {}).get(symbol) or {}
-    rows = node.get('qfqday') or node.get('day') or []
+    rows = node.get('qfqday') or []
     out = []
     for row in rows:
         try:
@@ -802,8 +802,9 @@ def activation_status(config, prospective, price_coverage, quality_coverage):
         },
         'corporate_actions': {
             'actual': config['price_adjustment'],
-            'required': 'adjusted',
-            'pass': 'adjusted' in config['price_adjustment'],
+            'required': 'Tencent qfq forward-adjusted daily bars',
+            'pass': (criteria.get('corporate_actions_adjusted') is True
+                     and config['price_adjustment'] == 'Tencent qfq forward-adjusted daily bars'),
         },
     }
     blockers = [name for name, check in checks.items() if not check['pass']]

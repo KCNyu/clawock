@@ -48,6 +48,12 @@
         return { ...index, cur: isPct ? null : index.cur, ccy: isPct ? "%" : "", isPct,
                  strip: index.strip.concat(isPct ? ["pct", "percent"] : []) };
       }
+      const legLoss = /^(hk|us)_leg_float_loss_pct$/.exec(k);
+      if (legLoss) {
+        const leg = legLoss[1];
+        return { cur: safe(DATA, "totals", leg, "pnl_pct") ?? null, ccy: "%", isPct: true,
+                 who: "账面 " + leg.toUpperCase(), strip: [leg, "leg", "pct"] };
+      }
       if (k.includes("book") || k.includes("derisk")) {
         // book_force_derisk_{hk,us}_pct = 账面回撤到 X% 强制减仓。是百分比阈值，
         // 不是价格 → 拿对应区域的账面回报率% 比较（旧代码误用绝对 HKD 金额→显示 -22042%）。

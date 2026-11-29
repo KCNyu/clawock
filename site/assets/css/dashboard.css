@@ -2788,7 +2788,7 @@
   }
   .sect-divider {
     display: flex; align-items: center; gap: var(--space-3);
-    font: 700 var(--fs-sm) var(--mono); letter-spacing: 0.04em;
+    font: 700 var(--fs-sm) var(--mono);
     /* 窄屏档（桌面档见 .panel.active > .sect-divider）：单列时卡间距是
        --space-3，分节就该比它大一档，所以线上方走 --space-4；线下方是下一张
        卡自己的那一档。旧值 2/4 让手机上的分节标题几乎贴住下面那张卡，比卡片

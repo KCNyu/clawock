@@ -271,7 +271,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          clawock brief postflight > "$RUNNER_TEMP/postflight.json" 2> "$RUNNER_TEMP/postflight.log"
+          rm -f "$RUNNER_TEMP/postflight.json" logs/brief_postflight_status.json
+          clawock brief postflight --result-json "$RUNNER_TEMP/postflight.json" > "$RUNNER_TEMP/postflight.log" 2>&1
           code=$?
           set -e
           tail -20 "$RUNNER_TEMP/postflight.log"

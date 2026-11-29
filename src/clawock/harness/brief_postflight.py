@@ -194,7 +194,7 @@ def validate_generation_references(plan, context=None):
     """Require every plan generation reference to belong to this preflight run."""
     expected_generation = (context or {}).get('generation_id')
     if not expected_generation:
-        return []
+        return ['brief context generation_id 缺失'] if context is not None else []
     cited = []
 
     def collect_generation_ids(value):
@@ -1757,7 +1757,13 @@ def main(argv=None):
                          'ledger writes, dashboard rebuild/commit, push, message delivery, '
                          'or delivery-marker writes; validates the rendered preview and still '
                          'writes the publish-gate status')
+    ap.add_argument('--result-json', type=Path, help='write the machine receipt to this file')
     args = ap.parse_args(argv)
+
+    def emit(result):
+        if args.result_json is not None:
+            safe_write_json(args.result_json, result, strict=True)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
 
     today = trading_calendar.hkt_today().isoformat()
     job_name = '盘前深度简报'
@@ -1772,7 +1778,7 @@ def main(argv=None):
         )
         result = {'status': 'market_closed', 'date': today, 'wechat_sent': False,
                   'issues': ['港股+美股均休市，跳过简报投递+commit']}
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        emit(result)
         return 0
 
     md_path   = WS / 'memory' / f'{today}-pre-open.md'
@@ -1817,7 +1823,7 @@ def main(argv=None):
         issues.append(context_issue)
     manifest_path = ctx_path.with_suffix('') / 'manifest.json'
     decision_packet = None
-    if context and context.get('generation_id'):
+    if context is not None:
         issues += brief_context.validate_run_bundle(ctx_path, manifest_path)
         try:
             decision_packet = brief_decision_packet.read_packet(manifest_path)
@@ -2311,7 +2317,7 @@ def main(argv=None):
             failed_status='not_required' if status == 'fail' else 'failed',
             wechat_detail=send_out,
         )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    emit(result)
     if (not args.dry_run and status in ('pass', 'warn')
             and (not projection_ready or data_plane_status != 'published')):
         return 2

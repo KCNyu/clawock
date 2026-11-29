@@ -751,7 +751,9 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         # TCV_SUM --------------------------------------------------------
         tcv = _num(port.get('total_current_value'))
         sum_cv = sum(_carried_value(h) for h in active)
-        if tcv is not None and abs(tcv - sum_cv) > TCV_TOL:
+        if tcv is None and active:
+            add('TCV_SUM', 'ERROR', 'total_current_value 缺失或不是数值', region)
+        elif tcv is not None and abs(tcv - sum_cv) > TCV_TOL:
             add('TCV_SUM', 'ERROR',
                 f'total_current_value={tcv:.2f} ≠ Σ活跃持仓 current_value={sum_cv:.2f} '
                 f'(差 {tcv - sum_cv:+.2f})；疑似手工卖出漏重算聚合 → equity 假新高', region)
@@ -760,7 +762,9 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         tcost = _num(port.get('total_cost'))
         sum_cost = sum((_num(h.get('shares')) or 0) * (_num(h.get('cost_basis')) or 0)
                        for h in active if _num(h.get('cost_basis')) is not None)
-        if tcost is not None and abs(tcost - sum_cost) > TCV_TOL:
+        if tcost is None and active:
+            add('COST_TOTAL', 'ERROR', 'total_cost 缺失或不是数值', region)
+        elif tcost is not None and abs(tcost - sum_cost) > TCV_TOL:
             add('COST_TOTAL', 'ERROR',
                 f'total_cost={tcost:.2f} ≠ Σ活跃持仓 shares×cost_basis={sum_cost:.2f} '
                 f'(差 {tcost - sum_cost:+.2f})；手工记仓漏重算成本 → total_pnl 失真', region)
@@ -797,7 +801,9 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
              None if h.get('quote_stale_asof') else _num(h.get('today_change')))
             for h in active
         )
-        if ttc is not None and abs(ttc - sum_tc) > TCV_TOL:
+        if ttc is None and active:
+            add('TODAY_TOTAL', 'ERROR', 'today_total_change 缺失或不是数值', region)
+        elif ttc is not None and abs(ttc - sum_tc) > TCV_TOL:
             add('TODAY_TOTAL', 'WARN',
                 f'today_total_change={ttc:.2f} ≠ Σ活跃持仓 today_change（最近场次）={sum_tc:.2f} '
                 f'(差 {ttc - sum_tc:+.2f})', region)

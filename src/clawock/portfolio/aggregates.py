@@ -115,7 +115,18 @@ def _recompute_active_holding_leaves(holdings, *, region, last_updated,
             # (#2967), as TCV_SUM reads it.
             if cb is not None:
                 costs.append(sh * cb)
-            current_values.append(carried_value(h))
+            value = carried_value(h)
+            current_values.append(value)
+            cost = sh * cb if cb is not None else None
+            pnl = _r(value - cost) if cost is not None else None
+            pct = round((value - cost) / cost * 100, pct_nd) if cost else (
+                0 if cost == 0 else None)
+            for field, expected in (('pnl_abs', pnl), ('pnl_percent', pct)):
+                if number(h.get(field)) != expected:
+                    diffs.setdefault(f'holdings.{field}', []).append(
+                        (h.get('ticker'), h.get(field), expected))
+                    if not dry_run:
+                        h[field] = expected
             day_changes.append((session, None))
             # Without a quote neither daily leaf is measurable. The region
             # excludes this row too; retaining yesterday's pair breaks TODAY_TOTAL.

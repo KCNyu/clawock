@@ -11765,7 +11765,7 @@ function renderPatrolKpis(patrol, t) {
 		"data-role": chartRole(latest.state.role),
 		"aria-hidden": "true"
 	});
-	const openAreas = progress === null ? null : progress.areas.length;
+	const openAreas = progress?.areas.filter((area) => Number(area.open ?? 0) > 0).length ?? null;
 	const openLenses = progress === null ? null : progress.lenses.filter((lens) => lens.hasOpen === true).length;
 	const areaTone = progress === null ? "unknown" : progress.tone;
 	const lensTone = progress === null ? "unknown" : openLenses > 0 ? "open" : "none";
