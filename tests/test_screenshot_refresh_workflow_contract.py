@@ -50,6 +50,7 @@ def test_screenshots_are_validated_and_exactly_staged_before_publish():
     ]
 
     assert 'data-paths: assets/data/readme_metrics.json' in _step_block(commit)
+    assert 'GH_TOKEN: ${{ github.token }}' in _step_block(commit)
 
     # And the GIF must still be conditional on a manual dispatch — the composite
     # takes a flat list, so the condition lives in the step that builds it.

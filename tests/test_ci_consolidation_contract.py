@@ -131,6 +131,7 @@ def test_coverage_publish_handles_skipped_optional_ancestors_without_bypassing_g
     import yaml
 
     job = yaml.safe_load(TEXT)['jobs']['publish-coverage']
+    assert job['permissions'] == {'contents': 'write'}
     condition = job['if']
     assert job['needs'] == 'validate'
     assert '!cancelled()' in condition

@@ -152,6 +152,7 @@ jobs:
         if: github.ref == 'refs/heads/master'
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
         uses: ./.github/actions/clawock-commit
         with:
           paths: ${{ env.COMMIT_PATHS }}

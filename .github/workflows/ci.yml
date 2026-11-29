@@ -826,6 +826,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     needs: validate
+    permissions:
+      contents: write  # request Pages deployment after publishing to data-plane
     # validate accepts intentionally skipped optional lanes. Override the implicit
     # success() check over its ancestors, but still require a successful gate.
     if: >-
