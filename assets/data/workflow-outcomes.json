@@ -1,63 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T01:05:01.893561+00:00",
+  "updated_at": "2026-11-30T01:39:26.532605+00:00",
   "records": [
-    {
-      "job": "港股开盘报告",
-      "slot": "2026-11-26T09:33:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "success",
-          "at": "2026-11-26T01:33:19.309234+00:00",
-          "context_id": "a727793d5c08"
-        },
-        "llm": {
-          "status": "success",
-          "at": "2026-11-26T01:34:59.268695+00:00",
-          "context_id": "a727793d5c08",
-          "issue_count": 0,
-          "escalating_count": 0,
-          "advisory_count": 0
-        },
-        "postflight": {
-          "status": "success",
-          "at": "2026-11-26T01:36:27.343012+00:00",
-          "delivered": "full report",
-          "data_plane_status": "published",
-          "unpushed_commits": 0,
-          "issue_count": 0,
-          "escalating_count": 0,
-          "advisory_count": 0
-        },
-        "primary_delivery": {
-          "status": "success",
-          "at": "2026-11-26T01:35:38.539987+00:00",
-          "channel": "wechat+telegram",
-          "wechat_ok": true,
-          "telegram_ok": true,
-          "deterministic_fallback": false
-        },
-        "watchdog_delivery": {
-          "status": "not_required",
-          "at": "2026-11-26T01:53:13.703234+00:00",
-          "action": "ok",
-          "reason": "Telegram already delivered this slot; WeChat retry evidence is recorded separately"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795656780058,
-        "finished_at_ms": 1795656994206,
-        "run_id": null,
-        "error_present": false
-      },
-      "updated_at": "2026-11-26T01:53:13.703234+00:00",
-      "final_product": {
-        "status": "success",
-        "reason": "primary delivery succeeded"
-      }
-    },
     {
       "job": "盘中盯盘",
       "slot": "2026-11-26T10:00:00+08:00",
@@ -4037,6 +3982,47 @@
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
+      }
+    },
+    {
+      "job": "港股开盘报告",
+      "slot": "2026-11-30T09:33:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-11-30T01:33:15.357082+00:00",
+          "context_id": "1f27d6cc63a7"
+        },
+        "llm": {
+          "status": "failed",
+          "at": "2026-11-30T01:39:02.430359+00:00",
+          "context_id": "1f27d6cc63a7",
+          "issue_count": 4,
+          "escalating_count": 2,
+          "advisory_count": 2
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "success",
+          "at": "2026-11-30T01:39:26.532605+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": true
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-11-30T01:39:26.532605+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "模型链失败后兜底出货 +1"
       }
     }
   ],
