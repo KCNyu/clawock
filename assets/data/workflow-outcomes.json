@@ -1,43 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T08:30:08.311360+00:00",
+  "updated_at": "2026-11-30T14:33:40.350994+00:00",
   "records": [
-    {
-      "job": "美股开盘报告",
-      "slot": "2026-11-26T22:33:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "skipped",
-          "at": "2026-11-26T14:33:07.215968+00:00",
-          "reason": "节假日休市"
-        },
-        "llm": {
-          "status": "unknown"
-        },
-        "postflight": {
-          "status": "unknown"
-        },
-        "primary_delivery": {
-          "status": "unknown"
-        },
-        "watchdog_delivery": {
-          "status": "unknown"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795703580030,
-        "finished_at_ms": 1795703591059,
-        "run_id": null,
-        "error_present": false
-      },
-      "updated_at": "2026-11-26T14:33:07.215968+00:00",
-      "final_product": {
-        "status": "skipped",
-        "reason": "market/session closed"
-      }
-    },
     {
       "job": "美股盘中盯盘",
       "slot": "2026-11-26T23:00:00+08:00",
@@ -3818,6 +3783,37 @@
       "final_product": {
         "status": "degraded",
         "reason": "模型链失败后兜底出货 +1"
+      }
+    },
+    {
+      "job": "美股开盘报告",
+      "slot": "2026-11-30T22:33:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-11-30T14:33:40.350994+00:00",
+          "context_id": "f483dac6a4dc"
+        },
+        "llm": {
+          "status": "unknown"
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "unknown"
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-11-30T14:33:40.350994+00:00",
+      "final_product": {
+        "status": "pending",
+        "reason": "terminal product evidence not recorded yet"
       }
     }
   ],
