@@ -14,6 +14,7 @@
     "config/add-shapes-experiment.json"
   ],
   "not_backtest_claims": {
+    "docs/architecture/bootstrap-context.md": "The percentage describes published coding-agent inference costs (arXiv 2602.11988v2), not investment returns or a strategy backtest.",
     "_doc": "Files the scanner matches that assert no backtest result. Every source, doc, skill or config file with a match is either a surface above or listed here with its reason, so a new claim cannot sit outside the gate unnoticed (#2556, #2610).",
     "src/clawock/evidence/claim_provenance.py": "the scanner's own comments quote example figures to document its patterns",
     "src/clawock/labeling/triple_barrier.py": "an illustrative sentence about a hypothetical week, not a measured result",

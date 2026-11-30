@@ -144,11 +144,17 @@ def assemble_explicit(workspace, documents) -> ContextBundle:
 def audit_all(workspace) -> dict:
     """Audit all profiles and include their required and local-only gaps."""
     root = Path(workspace).expanduser().resolve()
-    names = list(load_manifest()["profiles"])
+    manifest = load_manifest()
+    completed = {
+        rule["profile"] for name, rule in manifest.get("lifecycle", {}).items()
+        if rule.get("completed_when_absent") and not (root / name).exists()
+    }
+    names = [name for name in manifest["profiles"] if name not in completed]
     profiles = {name: audit(root, profile=name) for name in names}
     return {
         "profiles": profiles,
         "audited": names,
+        "skipped_completed_profiles": sorted(completed),
         # A rollup so a caller does not have to walk every profile to find the
         # one that failed; each entry names the profile it came from.
         "missing": sorted(

@@ -11,6 +11,21 @@
   ],
   "default_profile": "isolated-cron",
   "local_projections": ["MEMORY.md", "DREAMS.md"],
+  "review_budgets": {
+    "profile_chars": 12000,
+    "memory_chars": 8000,
+    "memory_lines": 200,
+    "file_chars": 20000,
+    "unit": "UTF-16 code units; project targets, not backend token limits"
+  },
+  "lifecycle": {
+    "BOOTSTRAP.md": {
+      "profile": "bootstrap-pending",
+      "purpose": "One-time first-run ritual; delete after setup. Never copy into an established desk.",
+      "completed_when_absent": true
+    }
+  },
+  "measurement_note": "Profile lists describe file selection, not backend-specific token usage. Native Codex can retrieve MEMORY.md on demand.",
   "profiles": {
     "interactive": {
       "description": "Normal user-facing chat after workspace bootstrap is complete.",

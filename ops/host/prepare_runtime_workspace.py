@@ -17,7 +17,9 @@ CODE = ("src", "ops", "site", "examples", "pyproject.toml")
 # The workspace validators require the templates and skill bodies to resolve
 # under the desk root. A whole-directory symlink escapes that boundary.
 LOCAL_CONTRACTS = ("config", "skills", "docs")
-BOOTSTRAP = ("AGENTS.md", "BOOTSTRAP.md", "SOUL.md", "IDENTITY.md", "USER.md",
+# This migrates an established desk, not a new assistant's first-run ritual.
+# In particular, never resurrect BOOTSTRAP.md in the destination.
+BOOTSTRAP = ("AGENTS.md", "SOUL.md", "IDENTITY.md", "USER.md",
              "TOOLS.md", "HEARTBEAT.md", "MEMORY.md", "DREAMS.md", "INVESTMENT_SOP.md")
 RUNTIME = ("portfolio.json", "memory", "assets/data", "logs", ".cache", ".data-plane.cache")
 

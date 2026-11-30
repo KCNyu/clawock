@@ -8,6 +8,7 @@ belongs here.
 
 ## Architecture
 
+- [Bootstrap context](architecture/bootstrap-context.md) — readers, lifecycle, source ownership, budgets and evidence.
 - [`harness.md`](architecture/harness.md) — package/profile/runtime boundaries,
   CLI lifecycle, context injection contract, and generation-pinned artifacts.
 - [`brief-versions.md`](architecture/brief-versions.md) — the daily brief's
