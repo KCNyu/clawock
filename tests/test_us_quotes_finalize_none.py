@@ -27,4 +27,4 @@ def test_finalize_ignores_a_null_today_change(monkeypatch):
         all_active=True, tickers=['CRCL'], updated=['CRCL'], missing=[],
         source_counts={})
 
-    assert us['today_total_change'] == 0
+    assert us['today_total_change'] is None

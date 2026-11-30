@@ -60,6 +60,23 @@ news sentiment as substitutes for those fields. A proposed paid route needs
 instrument coverage, licensing/redistribution terms and a current vendor quote;
 no subscription, registration or contractual commitment is made by this code.
 
+### Hong Kong cross-sectional factor history
+
+Cross-sectional factors use the market-specific Tencent forward-adjusted
+endpoint and require a `qfqday` series. A 420-session request on 2026-12-01
+returned adjusted rows for 7 of the 15 configured Hong Kong instruments,
+including the leveraged proxy. For 00020, 01384, 02513, 03032, 03033,
+03317, 06682 and 09678, the provider returned HTTP 200 and success with 221
+to 420 `day` rows and no `qfqday` rows. These instruments are reported as
+`empty_history` and excluded from price-based factor inputs, reducing Hong Kong
+coverage. The adjusted-only gate protects relative returns from unverified
+corporate-action discontinuities.
+
+Re-evaluate the gap when the endpoint returns a usable adjusted series for
+those symbols, or when an alternate provider can supply comparable adjusted
+OHLCV with verified corporate-action treatment and suitable usage terms. A
+provider change also requires rechecking the pre-registered evidence gate.
+
 ## Free accounts and low-frequency use
 
 The implementation reuses an existing Finnhub key from the environment or the

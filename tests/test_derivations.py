@@ -478,5 +478,5 @@ def test_unquoted_holding_clears_stale_daily_pair_without_losing_carried_value(d
         assert row['today_change'] is None and row['today_change_pct'] is None
         book = data['portfolios']['us_stocks']
         assert book['total_cost'] == 50 and book['total_current_value'] == 60
-        assert book['today_total_change'] == 0
+        assert book['today_total_change'] is None
         assert ra.recompute(data) == {}

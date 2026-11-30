@@ -97,7 +97,7 @@ def test_degraded_prior_close_respects_remaining_lots_on_refresh_and_reconcile(b
     aggregates.recompute(data)
     assert holding['today_change'] == expected
     assert holding['today_change_pct'] == (None if expected is None else 3.31)
-    assert book['today_total_change'] == (expected or 0)
+    assert book['today_total_change'] == expected
 
 
 def test_divergence_survives_fetch_write_and_clears_on_new_quote(monkeypatch, tmp_path, capsys):

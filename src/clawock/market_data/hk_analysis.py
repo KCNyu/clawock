@@ -550,7 +550,7 @@ def _hk_finalize_region(data, hk_key, region_before_fetch, active, hkt_str,
     us['total_current_value'] = round(total_value, 2)
     us['total_pnl']           = round(total_pnl, 2)
     us['total_pnl_percent']   = round(total_pnl / total_cost * 100, 2) if total_cost else 0
-    us['today_total_change']  = round(today_chg, 2)
+    us['today_total_change']  = round(today_chg, 2) if today_chg is not None else None
 
     # Refresh HK indices_snapshot (HSI/HSTECH) so dashboard Market Snapshot stays fresh.
     # build_dashboard normalizes "chg_pct" → "change_pct" downstream.
@@ -579,7 +579,8 @@ def _hk_finalize_region(data, hk_key, region_before_fetch, active, hkt_str,
     pnl_s = '+' if total_pnl >= 0 else ''
     print(f"  Total:   HK${total_value:>9,.0f}  (cost HK${total_cost:,.0f})")
     print(f"  P&L:     {pnl_s}HK${total_pnl:>8,.0f}  ({pnl_s}{total_pnl/total_cost*100:.1f}%)" if total_cost else "")
-    print(f"  Today:   HK${today_chg:>+9,.0f}")
+    today_text = f"HK${today_chg:>+9,.0f}" if today_chg is not None else "—"
+    print(f"  Today:   {today_text}")
 
     if missing:
         print(f"  ⚠️  Failed: {', '.join(missing)}")
@@ -670,7 +671,7 @@ def print_report(data: Dict, news_map: Optional[Dict[str, List]] = None):
     total_cost  = us.get('total_cost', 0)
     total_value = us.get('total_current_value', 0)
     total_pnl   = us.get('total_pnl', 0)
-    today_chg   = us.get('today_total_change', 0)
+    today_chg   = us.get('today_total_change')
 
     print(f"\n{'═'*62}")
     print(f"  港股持仓分析   {now_hkt.strftime('%Y-%m-%d %H:%M HKT')}")
@@ -690,8 +691,8 @@ def print_report(data: Dict, news_map: Optional[Dict[str, List]] = None):
     pnl_s = '+' if total_pnl >= 0 else ''
     print(f"  总市值:  HK${total_value:>10,.0f}  (成本 HK${total_cost:,.0f})")
     print(f"  浮盈亏:  {pnl_s}HK${total_pnl:>9,.0f}  ({pnl_s}{total_pnl/total_cost*100:.1f}%)" if total_cost else "")
-    today_s = f"{today_chg:+,.0f}"
-    print(f"  今日:    HK${today_s:>10}")
+    today_s = f"HK${today_chg:>+10,.0f}" if today_chg is not None else "—"
+    print(f"  今日:    {today_s}")
 
     print(f"{'─'*62}")
     print(f"  {'代码':6s} {'名称':8s} {'现价':>8} {'今日':>7} {'成本':>8} {'浮盈':>8} 信号")
@@ -776,7 +777,7 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
     total_cost  = us.get('total_cost', 0)
     total_value = us.get('total_current_value', 0)
     total_pnl   = us.get('total_pnl', 0)
-    today_chg   = us.get('today_total_change', 0)
+    today_chg   = us.get('today_total_change')
     pnl_pct     = total_pnl / total_cost * 100 if total_cost else 0
 
     lines: List[str] = []
@@ -798,12 +799,11 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
 
     # Totals — single line so LLM doesn't reformat 3-line→1-line (verbatim violation)
     pnl_sign   = '+' if total_pnl  >= 0 else ''
-    today_sign = '+' if today_chg >= 0 else ''
     lines.append('')
     lines.append(
         f"📊 市值 HK${total_value:,.0f}"
         f" | 浮盈 {pnl_sign}{total_pnl:,.0f} ({pnl_sign}{pnl_pct:.1f}%)"
-        f" | 今日 {today_sign}{today_chg:,.0f}"
+        f" | 今日 {price_text(today_chg, '+,.0f')}"
     )
 
     # Holdings list

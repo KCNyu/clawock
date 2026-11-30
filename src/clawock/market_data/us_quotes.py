@@ -1321,7 +1321,7 @@ def _us_finalize_region(data, us, *, now_et, et_str, hkt_str, all_active, ticker
     us['total_current_value'] = round(total_value, 2)
     us['total_pnl']           = round(total_pnl, 2)
     us['total_pnl_percent']   = round(total_pnl / total_cost * 100, 4) if total_cost else 0
-    us['today_total_change']  = round(today_chg, 2)
+    us['today_total_change']  = round(today_chg, 2) if today_chg is not None else None
 
     # Determine session label
     h_et = now_et.hour
@@ -1353,7 +1353,8 @@ def _us_finalize_region(data, us, *, now_et, et_str, hkt_str, all_active, ticker
     print(f"  Total P&L:      {pnl_sign}${total_pnl:>9,.2f}  ({pnl_sign}{total_pnl/total_cost*100:.2f}%)" if total_cost else "")
     coverage = (f' ({day}, {covered}/{len(all_active_h)} holdings)'
                 if day and covered < len(all_active_h) else '')
-    print(f"  Today change:   ${today_chg:>+10,.2f}{coverage}")
+    today_text = f"${today_chg:>+10,.2f}" if today_chg is not None else "—"
+    print(f"  Today change:   {today_text}{coverage}")
     print(f"  Updated:        {', '.join(updated)}")
     if missing:
         print(f"  ⚠️  Failed:    {', '.join(missing)}")

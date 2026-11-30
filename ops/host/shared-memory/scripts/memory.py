@@ -720,7 +720,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         recalled = (recent.get(key) or {}).get("last_recalled") or ""
         return max(updated[:10], recalled[:10]) <= cutoff.isoformat() and (recalled or coverage >= 30)
 
-    history = set()
+    history = {}
     for path in (topic_files(root) if structured(root) else sorted(root.rglob("*.md"))):
         rel = str(path.relative_to(root))
         text = path.read_text(encoding="utf-8")
@@ -732,13 +732,15 @@ def cmd_search(args: argparse.Namespace) -> int:
         meta = parsed[1] if parsed else {}
         if parsed and structured(root):
             state = lifecycle(parsed[0], meta)
-            if state != "active":
-                history.add(rel)
-            if args.lifecycle and state != args.lifecycle:
+            requested = args.lifecycle or ("superseded" if args.status == "superseded" else "active")
+            if state != requested:
                 continue
+            if state != "active":
+                history[rel] = state
         if args.type and meta.get("type") != args.type:
             continue
-        if meta.get("status") == "superseded" and args.status != "superseded":
+        if (meta.get("status") == "superseded"
+                and args.status != "superseded" and args.lifecycle != "superseded"):
             continue
         docs.append((rel, text, description, f"{text.lower()}\0{rel.lower()}", meta))
 
@@ -778,7 +780,8 @@ def cmd_search(args: argparse.Namespace) -> int:
         order = {"high": 0, "normal": 1, "low": 2}
         listed = sorted(docs, key=lambda doc: (order.get(doc[4].get("salience", "normal"), 1), doc[0]))
         for rel, _, description, _, meta in listed:
-            print(f"{rel} — {one_line(description)[:160]}")
+            lifecycle_marker = f" [{history[rel]}]" if rel in history else ""
+            print(f"{rel}{lifecycle_marker} — {one_line(description)[:160]}")
         _recall("python-search", [rel for rel, *_ in listed])
         return 0
 
@@ -880,7 +883,8 @@ def cmd_search(args: argparse.Namespace) -> int:
     shown = results[: args.limit]
     for score, rel, description, lines, _, marker in shown:
         suffix = f" — {one_line(description)[:160]}" if description else ""
-        print(f"{rel}{marker}{suffix}")
+        lifecycle_marker = f" [{history[rel]}]" if rel in history else ""
+        print(f"{rel}{lifecycle_marker}{marker}{suffix}")
         for _, number, line in sorted(lines, key=lambda item: (-item[0], item[1]))[: args.lines]:
             print(f"  {number}: {line.strip()[:200]}")
     _recall("python-search", [rel for _, rel, *_ in shown])

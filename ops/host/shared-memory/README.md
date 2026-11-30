@@ -298,6 +298,11 @@ its own language with no shared build step; `tests/test_shared_memory_corpus.py`
 the same queries and requires the same words, credits and kept topics. Change both together, and
 judge a change on the repository's held-out queries (`ops/host/shared-memory-eval/`, not installed).
 
+Default search in a typed store considers active topics in both entry points.
+Use the CLI's `--lifecycle historical` or `--lifecycle superseded` to deliberately
+search those topics. The CLI labels those hits with their lifecycle. Legacy
+flat-store archive matching still follows its existing rules.
+
 1. **Words.** The lowercased query splits on whitespace and CJK / full-width punctuation;
    `MEMORY.md`, `T+0` and `check-clawock-guide` stay whole, and Han and non-Han runs separate
    (`T+0回放` is `t+0` + `回放`). Quotes and brackets are trimmed from non-Han words.
