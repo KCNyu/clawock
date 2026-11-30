@@ -25,7 +25,7 @@ def _context(context_id):
         'strategy_checks': [{'ticker': 'TEST', 'status': 'unavailable'}],
         'information': {'live': {'TEST': [
             {'title': '盘中消息🧾' * 900, 'status': 'fresh'},
-            {'title': '第二条消息' * 1350, 'status': 'degraded'},
+            {'title': '第二条消息' * 1700, 'status': 'degraded'},
         ]}, 'sources': {'reuters': {'status': 'failed'}}},
         'peer_scan': {'TEST': {'detail': context_id}},
     }

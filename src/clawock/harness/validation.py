@@ -781,7 +781,7 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
         return 'fail'
     if not escalating:
         return 'warn'
-    return 'warn' if len(escalating) <= warn_max else 'fail'
+    return 'warn' if sum(not is_soft_char_limit(i) for i in escalating) <= warn_max else 'fail'
 
 
 
@@ -944,16 +944,13 @@ def check_plan_consistency(text, ctx, *, strategy_reduce=True):
 # the same 3000/3500, one here per market and one hardcoded in
 # intraday_postflight, which is how they could drift apart unnoticed.
 #
-# These are NOT a writing target. #214 handed the model an exact pre-write prose
-# budget (2800 assembled minus title and data block ≈ 1,200 chars) and every
-# report was then written under a compression instruction; kcn's call on
-# 2026-08-06 was to take that away and let the model decide length. What is left
-# is a ceiling a normal report never approaches and a repeat-loop always does —
-# a model stuck restating itself blows past it, which is the only automatic
-# signal we have for that failure (see intraday_watchdog's fail-closed path).
-# Widen them if a real report ever legitimately reaches one; do not turn them
-# back into a target.
+# The channel ceiling is measured after assembly. Prepare supplies the remaining
+# room for rendered prose as an upper budget, with no minimum implied.
 REPORT_CHAR_LIMITS = {'soft': 5_000, 'hard': 6_000}
+
+
+def is_soft_char_limit(issue):
+    return bool(re.fullmatch(r'(?:报告|判断段)长度 [0-9]+ 字 > [0-9]+ 软上限 \(warn\)', issue))
 
 
 def is_hard_char_limit(issue):

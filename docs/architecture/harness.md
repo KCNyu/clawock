@@ -23,6 +23,17 @@ and intraday, `--phase` for report and `--cron-job` for the scheduled intraday
 identity. The optional `--date` pins the HKT day. Intraday receipt-only and
 no-change slots can finish during prepare.
 
+Market authoring receipts include `context.reference_modes`, a type and display
+schema, with exact paths and copy-ready tokens for producer-specific fields in
+`context.reference_fields`. A display list containing an empty string denotes
+a bare pointer. An empty list calls for paraphrasing the source evidence.
+`context.authoring` gives the remaining budget after rendering the fixed card,
+the holdings with a mandatory prohibition on reduce advice, and copy-ready
+next-trigger references for intraday. The market packet uses up to six
+lossless parts under the read page floor, with one part when the packet fits.
+Soft character-limit findings remain warnings even when other issues require
+revision. Other findings and hard limits keep their own gates.
+
 For authoring slots, write the drafts named by prepare and call
 `clawock report-pipeline <workflow> submit --context-id <id> --json` with the
 same market and phase. Submit uses the existing postflight, renderer and

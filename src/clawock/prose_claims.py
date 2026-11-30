@@ -58,10 +58,11 @@ _SOURCE_FIELDS = {
 }
 _TIME_FIELDS = {
     'anchor_session', 'asof', 'as_of', 'asofdate', 'capturedat', 'captured_at', 'date', 'fetched_at',
-    'generated_at', 'last_update', 'observed_at', 'published_at', 'publishedat',
+    'generated_at', 'last_update', 'observed_at', 'published_at', 'publishedat', 'review_at',
     'session', 'session_date', 'timestamp', 'used_at', 'time',
 }
 _ID_FIELDS = {'ticker', 'symbol', 'index_code', 'proxy_label', 'label', 'anchor_ticker', 'inherited_from'}
+_STATUS_FIELDS = ('status', 'state', 'delivery_state', 'delivery_mode')
 _STATUS_WORDS = {
     'active': '生效', 'available': '可用', 'clear': '未触发', 'closed': '已关闭',
     'empty': '未查到条目', 'fresh': '本场已更新', 'incomplete': '不完整',
@@ -71,6 +72,37 @@ _STATUS_WORDS = {
     'stale': '已过时', 'success': '成功', 'triggered': '已触发',
     'unavailable': '不可用', 'unknown': '未知', 'warning': '警告',
 }
+# Registered prose renderings for producer-specific enums and policy flags.
+# Free-form producer notes stay evidence for paraphrase, not publication text.
+_SPECIAL_DISPLAYS = {
+    ('mover_news', 'tickers', '*', 'status'): {
+        'no_recent_filing': '本窗口未查到近期公告',
+        'no_recent_disclosure': '本窗口未查到近期披露',
+        'has_recent_filing': '查到近期公告',
+        'index_fund_no_issuer': '指数基金无独立发行人公告',
+        'degraded': '公告资料未取全',
+    },
+    ('session_review', 'intraday_status'): _STATUS_WORDS,
+    ('holding_policies', '*', 'forbid_reduce_advice'): {
+        True: '现行持仓策略不建议减仓', False: '持仓策略未设此限制',
+    },
+    ('strategy_conflicts', '*', 'issue'): {
+        'open reduce plan conflicts with current intraday strategy':
+            '旧减仓计划与现行持仓策略冲突，待复核',
+    },
+}
+_TEXT_EVIDENCE = (
+    ('peer_scan', '*', 'divergence_signal'),
+    ('holding_policies', '*', 'strategy_note'),
+)
+
+
+def _matches(pattern, path):
+    return len(path) == len(pattern) and all(
+        expected == '*' or expected == actual for expected, actual in zip(pattern, path)
+    )
+
+
 _TIME_VALUE = re.compile(
     r'\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?'
     r'(?:Z|[+-]\d{2}:?\d{2}| HKT| ET)?)?|\d{2}:\d{2}')
@@ -367,7 +399,15 @@ class ClaimRenderer:
             if isinstance(value, list):
                 return str(len(value)), True
             raise ValueError('计数需要一个结构化列表')
-        if mode == 'status' and field in {'status', 'state', 'delivery_state', 'delivery_mode'}:
+        if mode == 'status' and path[0] == 'ctx':
+            for pattern, displays in _SPECIAL_DISPLAYS.items():
+                if _matches(pattern, path[1:]):
+                    # Equality of bool and integer is not policy evidence.
+                    if type(value) in (bool, str) and value in displays:
+                        return displays[value], False
+                    if field != 'status':
+                        raise ValueError('缺已登记的状态')
+        if mode == 'status' and field in _STATUS_FIELDS:
             if isinstance(value, str) and value in _STATUS_WORDS:
                 return _STATUS_WORDS[value], False
             raise ValueError('缺已登记的状态')
@@ -477,6 +517,78 @@ class ClaimRenderer:
             except ValueError as exc:
                 self.issues.append(f'{ISSUE} 下一触发：{exc}')
         return prefix + '；'.join(rows) if rows else ''
+
+
+def trigger_references(context):
+    """A copy-ready trigger row per ticker, with both supported directions."""
+    triggers = {}
+    for ticker, rows in (context.get('trigger_prices') or {}).items():
+        for i, row in enumerate(rows):
+            try:
+                _trigger_price(row)
+            except ValueError:
+                continue
+            key = ticker.replace('~', '~0').replace('/', '~1')
+            pointer = f'/ctx/trigger_prices/{key}/{i}'
+            triggers[ticker] = {mode: f'[[{pointer}|{mode}]]' for mode in ('above', 'below')}
+            break
+    return triggers
+
+
+def reference_contract(context):
+    """Compact type/mode schema and exact references for ambiguous fields.
+
+    Structural rules cover every leaf without repeating a schema for each
+    quote or headline. Registered exceptions travel with their actual paths.
+    """
+    modes = {
+        'number': {'display': [''], 'rule': '数值字段属于路径：[[/ctx/full_holdings/0/pct_1d]]，不加竖线；触发价行加 /price'},
+        'date': {'display': [''], 'keys': sorted(_TIME_FIELDS), 'rule': '仅有效日期、时刻'},
+        'text': {'display': [''], 'keys': sorted(_SOURCE_FIELDS | _ID_FIELDS | {'decision_id'}),
+                 'rule': '仅列出的标识和来源；其余文字从证据转述，无显示令牌'},
+        'status': {'display': ['status'], 'keys': list(_STATUS_FIELDS),
+                   'values': sorted(_STATUS_WORDS), 'rule': '仅登记值或 reference_fields 明示的路径'},
+        'list': {'display': ['count'], 'rule': '按列表计数'},
+        'ack': {'display': ['ack'], 'keys': sorted(_ACK_FIELDS), 'rule': '仅 /ctx 根字段，不输出文字'},
+        'cite': {'display': ['cite'], 'roots': sorted(_CITE_ROOTS),
+                 'rule': '引用有出处的资讯记录本身；合格 cite 叶字段也可用裸路径'},
+        'trigger': {'display': ['above', 'below'],
+                    'rule': '仅下一触发引用 /ctx/trigger_prices/代码/行号；散文读数加 /price'},
+        'other': {'display': [], 'rule': '空值、普通对象、布尔或未登记枚举按证据理解，不直接引用'},
+    }
+    renderer = ClaimRenderer(context)
+    fields = {}
+
+    def visit(node, path, pattern, kind, mode):
+        if not pattern:
+            pointer = '/ctx/' + '/'.join(key.replace('~', '~0').replace('/', '~1') for key in path)
+            token = f'{pointer}|{mode}' if mode else pointer
+            entry = {'type': kind, 'display': []}
+            if mode is not None:
+                try:
+                    renderer._claim(token, renderer.roots)
+                except ValueError:
+                    pass
+                else:
+                    entry.update(display=[mode], token=f'[[{token}]]')
+            fields[pointer] = entry
+            return
+        key, *rest = pattern
+        if key == '*':
+            entries = node.items() if isinstance(node, dict) else (
+                enumerate(node) if isinstance(node, list) else ())
+            for name, value in entries:
+                visit(value, [*path, str(name)], rest, kind, mode)
+        elif isinstance(node, dict) and key in node:
+            visit(node[key], [*path, key], rest, kind, mode)
+
+    for pattern in _SPECIAL_DISPLAYS:
+        kind = 'enum' if pattern[-1] in {'issue', 'forbid_reduce_advice'} else 'status'
+        visit(context, [], pattern, kind, 'status')
+    for pattern in _TEXT_EVIDENCE:
+        visit(context, [], pattern, 'text', None)
+    visit(context, [], ('risk_followups', 'rows', '*', 'review_at'), 'date', '')
+    return modes, fields
 
 
 def resolved_in(text, renderer):

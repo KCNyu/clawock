@@ -139,8 +139,7 @@ def test_advisory_never_masks_a_real_failure(hc):
     # A critical issue must still fail with the advisory line alongside it.
     assert post.categorize(['缺段标记 "▎我的看法"', _gate_issue(hc)]) == "fail"
     # And a genuine over-budget pile must still fail.
-    real = ["报告长度 3200 字 > 3000 软上限 (warn)", "段仅 40 字，太敷衍",
-            "段仅 40 字，太敷衍", "报告长度 3200 字 > 3000 软上限 (warn)"]
+    real = ['缺少第一项风险背景', '缺少第二项风险背景', '缺少第三项风险背景']
     assert post.categorize(real + [_gate_issue(hc)]) == "fail"
 
 
