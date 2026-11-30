@@ -101,16 +101,18 @@ def _prepare(args, root, flags, response):
         extra += ['--cron-job', args.cron_job]
     code, receipt = _run(args, 'preflight', flags + extra, root)
     if args.workflow == 'brief' and receipt.get('status') != 'market_closed':
-        context_path, ctx = _brief_context(root, response['date'])
-        generation = ctx.get('generation_id')
-        if code == 0 and generation:
+        ready = (code, receipt.get('status')) in {(0, 'ok'), (1, 'warning')}
+        if ready:
+            context_path, ctx = _brief_context(root, response['date'])
+            generation = ctx.get('generation_id')
             manifest = context_path.with_suffix('') / 'manifest.json'
-            if not manifest.is_file():
-                raise ValueError('brief preflight did not publish a run manifest')
+            if not generation or generation != receipt.get('context_id'):
+                raise ValueError('brief preflight receipt does not match the context generation')
+            if json.loads(manifest.read_text(encoding='utf-8')).get('generation_id') != generation:
+                raise ValueError('brief preflight manifest does not match the context generation')
             receipt = dict(status='ok', context_id=generation, complete=True, manifest=str(manifest),
                            issues=ctx.get('issues', []))
-        else:
-            receipt = receipt or ctx
+            code = 0
     generation = receipt.get('context_id') or receipt.get('generation_id')
     status = receipt.get('status', 'preflight_error')
     response.update(status=status, context_id=generation, generation=generation)

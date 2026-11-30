@@ -559,3 +559,33 @@ def test_active_execution_counts_use_the_active_population(hc):
     assert not hc.check_numeric_claims(right, ctx)
     assert not hc.check_numeric_claims('共执行 127 次。', ctx)
     assert not hc.check_numeric_claims('主动建议执行 0 次；被动建议执行 127 次。', ctx)
+
+
+def test_structured_brief_checks_decision_rates_and_ticker_episode_pairs():
+    from clawock.harness.brief_postflight import _brief_numeric_issues, categorize
+
+    context = {
+        'prose_claims_version': 1,
+        'decision_metrics': {
+            'active': {'n_episodes': 20, 'win_rate': .45},
+            'by_driver': {'catalyst': {'n_episodes': 3, 'win_rate': .3333}},
+            'execution_by_kind': {'active': {'followed': 0, 'not_followed': 44, 'unknown': 21}},
+        },
+        'reflections': {'RKLX': {'n': 11, 'win_rate': .45},
+                        '07226': {'n': 13, 'win_rate': .62}},
+    }
+    wrong = {'narrative': {
+        'risk_conservative': '主动建议执行 0 次、未执行 47 次、判不了 18 次。'
+                             '这份账上主动那部分的胜率是 28.57%，催化 3 个 0% 胜率。',
+    }, 'ticker_judgments': [{'ticker': 'RKLX', 'assessment': '13 个 episode 胜率 62%'}]}
+    findings = _brief_numeric_issues(None, {}, context, overlay=wrong)
+    assert sum('决策胜率口径不符' in issue for issue in findings) == 2
+    assert sum('执行计数口径不符' in issue for issue in findings) == 2
+    assert any('RKLX 自己是 11 个 / 45%' in issue for issue in findings)
+    assert categorize(findings) == 'fail'
+
+    right = {'narrative': {
+        'calibration_read': '主动胜率 45%，催化 3 个 episode 胜率 33.33%。'
+                            '主动建议执行 0 次、未执行 44 次、判不了 21 次。',
+    }, 'ticker_judgments': [{'ticker': 'RKLX', 'assessment': '11 个 episode 胜率 45%'}]}
+    assert _brief_numeric_issues(None, {}, context, overlay=right) == []

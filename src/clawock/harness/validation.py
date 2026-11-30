@@ -500,7 +500,7 @@ def _runs_backwards(lo, hi):
 
 
 from clawock.decision.reflection_claims import (  # noqa: E402,F401
-    _EPISODE_CLAIM, episode_claim_mismatches,
+    _EPISODE_CLAIM, decision_win_rate_claims, episode_claim_mismatches,
 )
 
 
@@ -618,7 +618,17 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
         text = '\n'.join([text, *(f"- **{ticker or ''}** ·\n{prose}"
                                   for ticker, prose, _, _ in scoped_prose)])
     concentration_issues.extend(execution_count_issues(text, ctx or {}))
+    portfolio_claims = list(decision_win_rate_claims(text, (ctx or {}).get('decision_metrics')))
+    concentration_issues.extend(f'{prose_claims.ISSUE} 决策胜率口径不符: {finding}'
+                                for _, finding in portfolio_claims if finding)
+    # Per-ticker pairs and explicitly named portfolio populations have different owners.
+    episode_text = text
+    for (start, end), _ in sorted(portfolio_claims, reverse=True):
+        episode_text = episode_text[:start] + ' ' * (end - start) + episode_text[end:]
+    episode_mismatches = _episode_claim_mismatches(episode_text, ctx)
     if prose_claims.enabled(ctx):
+        if episode_mismatches:
+            concentration_issues.append(Advisory('context 里没有的数字: ' + ', '.join(episode_mismatches)))
         return concentration_issues
     known = _context_numbers(ctx)
     shown_products = _shown_product_results(text, known)
@@ -680,7 +690,7 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
         check_unit('percent', match.group(1), match.start(1))
         check_unit('percent', match.group(2), match.start(2))
 
-    for label in _episode_claim_mismatches(text, ctx):
+    for label in episode_mismatches:
         if label not in unverified:
             unverified.insert(0, label)
 

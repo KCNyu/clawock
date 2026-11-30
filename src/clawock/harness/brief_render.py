@@ -641,7 +641,7 @@ def retrospective_section(context):
         ["票", "Action", "Strategy", "计划股数", "计划信心", "兑现"], rows)
 
 
-def _quant_rows(context):
+def _quant_sources(context):
     """Signals keyed by the holding they speak for.
 
     `quant_signals.rows` is keyed by the instrument actually measured — a
@@ -649,11 +649,13 @@ def _quant_rows(context):
     `source_holdings`. Reading it by holding is what keeps a proxy row from
     silently going missing for the ticker it was computed for.
     """
-    by_holding = {}
     for key, row in ((context.get("quant_signals") or {}).get("rows") or {}).items():
         for holding in (row.get("source_holdings") or [key]):
-            by_holding[str(holding)] = row
-    return by_holding
+            yield str(holding), key, row
+
+
+def _quant_rows(context):
+    return {holding: row for holding, _, row in _quant_sources(context)}
 
 
 def _pnl_by_ticker(context):
@@ -1135,11 +1137,20 @@ def calibration_section(context, judgment):
             f"**{active_n if active_n is not None else MISSING}**；主动口径 Brier "
             f"{num(metrics.get('brier'), 4)} vs 常数预测基准 "
             f"{num(metrics.get('brier_baseline_loo'), 4)}")
+    active_rate = to_finite_number((metrics.get("active") or {}).get("win_rate"))
+    if active_rate is not None:
+        head += f"；主动胜率 {active_rate:.2%}"
+    execution = (metrics.get("execution_by_kind") or {}).get("active") or {}
+    if all(type(execution.get(key)) is int for key in ("followed", "not_followed", "unknown")):
+        head += (f"；主动建议执行 {execution['followed']} 次、未执行 "
+                 f"{execution['not_followed']} 次、判不了 {execution['unknown']} 次")
     rows = []
     for driver, row in sorted((metrics.get("by_driver") or {}).items()):
+        rate = to_finite_number(row.get("win_rate"))
         rows.append([
             driver,
             row.get("n_episodes", MISSING),
+            f"{rate:.2%}" if rate is not None else MISSING,
             pct(row.get("avg_benefit_pct")) if row.get("avg_benefit_pct") is not None else MISSING,
             _interval(row.get("cluster_ci95")),
             "✅" if row.get("edge_significant") else "—",
@@ -1148,7 +1159,7 @@ def calibration_section(context, judgment):
     if active_n is None or active_n < 8:
         out += ["主动校准样本未填满，只作方向性参考。", ""]
     if rows:
-        out += [table(["driven_by", "n", "avg benefit", "cluster CI95", "edge"], rows), ""]
+        out += [table(["driven_by", "n", "胜率", "avg benefit", "cluster CI95", "edge"], rows), ""]
     out.append(text(_narrative(judgment).get("calibration_read")))
     return "\n".join(out)
 
@@ -1349,7 +1360,7 @@ def render_brief(context, judgment, plan, *, date=None, sector_scan=None):
 
 # Labels for code-owned price fields and their actual subjects.
 _LEVEL_WORDS = {
-    "hstech": "恒科", "hsi": "恒指", "book": "账面", "us": "美", "hk": "港",
+    "hstech": "恒科", "恒生科技指数": "恒科", "hsi": "恒指", "book": "账面", "us": "美", "hk": "港",
     "stop": "止损", "support": "支撑", "breakdown": "破位", "breakout": "突破",
     "target": "目标", "force": "强制", "derisk": "减仓", "trim": "减仓",
     "trigger": "触发", "resist": "压力", "resistance": "压力", "reclaim": "收复",
@@ -1424,7 +1435,7 @@ def _card_leg(context, leg):
 
 def _card_levels(context):
     """One fresh technical level per measured instrument, alternating legs."""
-    quant = _quant_rows(context)
+    quant = {holding: (subject, row) for holding, subject, row in _quant_sources(context)}
     legs = []
     seen = set()
     fields = ('prior_20d_low', 'chandelier_stop', 'prior_5d_low', 'prior_20d_high')
@@ -1432,8 +1443,7 @@ def _card_levels(context):
         levels = []
         _, holdings = _holdings(context, leg)
         for ticker in sorted(row['ticker'] for row in holdings if row.get('ticker')):
-            row = quant.get(ticker) or {}
-            subject = row.get('code') or ticker
+            subject, row = quant.get(ticker, (ticker, {}))
             if row.get('status') != 'fresh' or subject in seen:
                 continue
             for field in fields:

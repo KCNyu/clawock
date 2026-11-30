@@ -371,7 +371,7 @@ ARK 日度调仓 + Serenity 选股帖，LLM 已筛市场相关性并交叉匹配
 
 #### 决策校准：`calibration_read`
 
-calibration bundle 的 `decision_metrics` 是 v2 唯一口径：只结算**条件实际触发**的决策；同一 `ticker + strategy_id` 的连续同类决策合并为一个 episode，只取一次代表样本，避免每日重复建议放大样本量。校准表由 harness 印；`calibration_read` 写你从表里读出的结论：
+calibration bundle 的 `decision_metrics` 是 v2 唯一口径：只结算**条件实际触发**的决策；同一 `ticker + strategy_id` 的连续同类决策合并为一个 episode，只取一次代表样本，避免每日重复建议放大样本量。校准表由 harness 印，已包含主动胜率、按驱动分组的胜率和主动建议执行计数。`calibration_read` 写从表里读出的结论；正文需要重复这些数字时，引用 `/ctx/decision_metrics` 下的同口径字段：
 - 说明主动决策的样本和不确定性怎样影响你对策略的信任；信心校准只与 `brier_baseline_loo` 比较
 - 只挑会改变下一次做法的发现，用对应 strategy / action / driven_by 定位
 - 执行状态：**要动手的**与**不用动的**两条腿分开写，执行率不等于建议质量。若在正文报执行率，必须同句交代该腿的 `stranded`（「另有 N 条永远验不了，不在分母」）——那是窗口早已关闭、`_detect_followed` 每次重试都答 unknown 的行，标的从没进过 holdings，被丢掉的样本偏向「没执行」，所以裸报的执行率系统性偏高

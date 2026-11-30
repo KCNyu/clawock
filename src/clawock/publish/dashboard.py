@@ -11,7 +11,7 @@ Run ``clawock dashboard-build`` after each portfolio mutation.
 
 from clawock.paths import bars_dir, portfolio_path as book_path, sidecar_dir, snapshots_dir
 from clawock.safe_io import to_number as _share_number
-from clawock.safe_io import carried_value, json_safe
+from clawock.safe_io import CLOCK_SKEW_HOURS, carried_value, json_safe, payload_age_hours
 from clawock.portfolio.valuation import basis as valuation_basis, summary as valuation_summary
 import argparse
 import copy
@@ -37,8 +37,10 @@ from clawock import sessions as trading_calendar
 from clawock import instruments as instrument_registry
 from clawock import json_repair
 from clawock.decision import ledger as decision_v2
+from clawock.decision.reflection_claims import decision_win_rate_claims
 from clawock.publish import outputs as dashboard_outputs
 from clawock.publish import outcomes as dashboard_outcomes
+from clawock.publish.sidecars import GHA_DATA_FILES
 from clawock.portfolio import fx as fx_rates
 from clawock.portfolio.guardrail import hhi_verdict, _holding_pnl_pct
 from clawock.portfolio.math import day_pnl_basis, quote_range_gap
@@ -4162,33 +4164,32 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
         schedule = policy.get('schedule')
         due = _latest_due_fire(schedule, now, _tc) if schedule else None
         freshness_mode = 'scheduled_fire' if schedule else 'max_age'
-        if name in generated_files or path.exists():
-            mtime = now.timestamp() if name in generated_files else path.stat().st_mtime
-            age_h = (now.timestamp() - mtime) / 3600.0
-            stale = (
-                mtime < due['scheduled_at'].timestamp()
-                if due else age_h > sla
-            )
-            files.append({'name': name, 'age_hours': round(age_h, 1),
-                          'sla_hours': sla, 'stale': stale, 'present': True,
-                          'freshness_mode': freshness_mode,
-                          **({'latest_due_at': due['scheduled_at'].isoformat(),
-                              'deadline_at': due['deadline_at'].isoformat(),
-                              'grace_hours': due['grace_hours']}
-                             if due else {})})
-        else:
-            files.append({'name': name, 'present': False, 'stale': True,
-                          'sla_hours': sla, 'freshness_mode': freshness_mode,
-                          **({'latest_due_at': (
-                                  due['scheduled_at'].isoformat() if due else None
-                              ),
-                              'deadline_at': (
-                                  due['deadline_at'].isoformat() if due else None
-                              ),
-                              'grace_hours': (
-                                  due['grace_hours'] if due else None
-                              )}
-                             if schedule else {})})
+        present = name in generated_files or path.is_file()
+        age_h = None
+        if name in GHA_DATA_FILES and present:
+            payload = load_json(path)
+            if isinstance(payload, dict):
+                age_h = payload_age_hours(payload, now)
+        elif name in generated_files:
+            age_h = 0.0
+        elif present:
+            age_h = (now.timestamp() - path.stat().st_mtime) / 3600.0
+        # Permit minor clock skew, but a wildly future producer time is unusable.
+        stale_hours = (now - due['scheduled_at']).total_seconds() / 3600 if due else sla
+        stale = age_h is None or age_h > stale_hours or (
+            name in GHA_DATA_FILES and age_h < -CLOCK_SKEW_HOURS
+        )
+        row = {'name': name, 'sla_hours': sla, 'stale': stale, 'present': present,
+               'freshness_mode': freshness_mode}
+        if age_h is not None:
+            row['age_hours'] = round(age_h, 1)
+        if due:
+            row.update(latest_due_at=due['scheduled_at'].isoformat(),
+                       deadline_at=due['deadline_at'].isoformat(),
+                       grace_hours=due['grace_hours'])
+        elif schedule and not present:
+            row.update(latest_due_at=None, deadline_at=None, grace_hours=None)
+        files.append(row)
 
     # gold_dca lives inside portfolio.json, whose mtime the HK/US refreshers move
     # a dozen times a day — so the file row above can never see this block go
@@ -4826,6 +4827,7 @@ def _restore_previous_cards(out, previous, presence, portfolio, us_rows, hk_rows
             if not (isinstance(a, dict) and a.get('type') in live_types)]
     _checked_insights = validate_insights(out, known_tickers, weights=insight_weights,
                                           basis_values=basis_values)
+    out['behavioral_review'] = _checked_insights['behavioral_review']
     out['bear_cases'] = _checked_insights['bear_cases']
     out['hidden_concentration'] = _checked_insights['hidden_concentration']
     return _preserved
@@ -4891,6 +4893,22 @@ def _gold_card(portfolio):
             _gold['london'].pop('hist_series', None)
             _gold['london'].pop('fx_hist_series', None)
     return _gold
+
+
+def _check_behavioral_review(out):
+    review = out.get('behavioral_review')
+    if not review:
+        return
+    metrics = out['decision_metrics']
+
+    def contradicts(text):
+        return any(finding for _, finding in decision_win_rate_claims(text, metrics))
+
+    points = [point for point in review['points'] if not contradicts(point['text'])]
+    if not points or contradicts(review['verdict']):
+        out['behavioral_review'] = None
+    elif len(points) != len(review['points']):
+        out['behavioral_review'] = {**review, 'points': points}
 
 
 def _project_decision_cards(out, portfolio, snapshots, plans, fx_rate, shadow_previous):
@@ -5220,6 +5238,7 @@ def build_projection(previous_source=None, shadow_previous=None):
         _basis_values)
     _audit, _shadow = _project_decision_cards(
         out, portfolio, snapshots, plans, fx_rate, shadow_previous)
+    _check_behavioral_review(out)
     _embed_scan_cards(out)
     out['today_ranges'] = compute_today_ranges(portfolio, top_n=8)
     out['realized_vs_unrealized'] = compute_realized_vs_unrealized(portfolio, fx_rate)
