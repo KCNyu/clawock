@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-23T18:40:38Z",
+  "generated_at": "2026-11-30T19:39:56Z",
   "site": "https://kcnyu.github.io/clawock/",
   "note": "windows are fixed-length and end on the last complete day, so consecutive snapshots do not overlap and may be compared directly. `days_with_data` below `days` means GSC had not filled the tail.",
   "snapshots": [
@@ -2203,6 +2203,155 @@
           "impressions": 0,
           "clicks": 0,
           "position": 0
+        }
+      ]
+    },
+    {
+      "as_of": "2026-11-27",
+      "captured_at": "2026-11-30T19:39:56Z",
+      "windows": {
+        "7": {
+          "start": "2026-11-21",
+          "end": "2026-11-27",
+          "days": 7,
+          "complete": true,
+          "days_with_data": 7,
+          "impressions": 3,
+          "clicks": 0,
+          "position": 13.0
+        },
+        "28": {
+          "start": "2026-10-31",
+          "end": "2026-11-27",
+          "days": 28,
+          "complete": true,
+          "days_with_data": 28,
+          "impressions": 16,
+          "clicks": 0,
+          "position": 12.06
+        }
+      },
+      "queries": {
+        "reported": 1,
+        "top": [
+          {
+            "query": "tencent28420",
+            "impressions": 1,
+            "clicks": 0,
+            "position": 10
+          }
+        ]
+      },
+      "pages_with_impressions": 1,
+      "published_urls": 171,
+      "sitemap": {
+        "path": "https://kcnyu.github.io/clawock/sitemap.xml",
+        "lastSubmitted": "2026-08-16T13:59:14.645Z",
+        "lastDownloaded": null,
+        "isPending": true,
+        "errors": "0"
+      },
+      "coverage": {
+        "/": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "lastCrawlTime": "2026-11-17T17:48:17Z"
+        },
+        "briefs.html": {
+          "verdict": "NEUTRAL",
+          "coverageState": "URL is unknown to Google",
+          "lastCrawlTime": null
+        },
+        "faq.html": {
+          "verdict": "NEUTRAL",
+          "coverageState": "URL is unknown to Google",
+          "lastCrawlTime": null
+        }
+      },
+      "daily": [
+        {
+          "date": "2026-11-14",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 19
+        },
+        {
+          "date": "2026-11-15",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-16",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-17",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 10
+        },
+        {
+          "date": "2026-11-18",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 70
+        },
+        {
+          "date": "2026-11-19",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-20",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-21",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-22",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-23",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-24",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 5
+        },
+        {
+          "date": "2026-11-25",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-11-26",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 20
+        },
+        {
+          "date": "2026-11-27",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 14
         }
       ]
     }
