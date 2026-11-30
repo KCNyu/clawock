@@ -97,7 +97,7 @@ export declare function agoOf(t: Translate, ms: number): string;
  * One live task's status phrase and its tone. One colour, one meaning:
  * 'ok' (the host's business blue) = holding its agent's lock and running,
  * 'stale' (the host's warn) = waiting for something (the lock, a slot,
- * memory, a quota reset, a retry), 'none' = neither yet (starting).
+ * memory, a quota reset, a retry or a scheduled resume), 'none' = neither yet (starting).
  */
 export declare function _taskStatus(task: DispatchTask, t: Translate, now?: number, windows?: ReadonlyArray<{
     resetAtMs?: number | null;

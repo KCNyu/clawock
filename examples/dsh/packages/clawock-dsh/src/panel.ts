@@ -248,7 +248,7 @@ export function agoOf(t: Translate, ms: number): string {
  * One live task's status phrase and its tone. One colour, one meaning:
  * 'ok' (the host's business blue) = holding its agent's lock and running,
  * 'stale' (the host's warn) = waiting for something (the lock, a slot,
- * memory, a quota reset, a retry), 'none' = neither yet (starting).
+ * memory, a quota reset, a retry or a scheduled resume), 'none' = neither yet (starting).
  */
 export function _taskStatus(task: DispatchTask, t: Translate, now: number = Date.now(),
   windows?: ReadonlyArray<{ resetAtMs?: number | null }>): { tone: BalanceTone; text: string } {
@@ -276,6 +276,12 @@ export function _taskStatus(task: DispatchTask, t: Translate, now: number = Date
       return { tone: 'stale', text: t('queue.wait.quotaBoth', { time: stamp(wake), reset: stamp(reset), pad: Math.max(0, Math.round((wake - reset) / 60000)) }) }
     }
     case 'retry': return { tone: 'stale', text: at('queue.wait.retry', task.wakeAtMs) }
+    case 'later': return {
+      tone: 'stale',
+      text: task.wakeAtMs === null
+        ? t('queue.wait.laterNoTime')
+        : t('queue.wait.later', { time: clockOf(task.wakeAtMs, now) }),
+    }
     default: break
   }
   const slot = _slotOf(task)
@@ -340,6 +346,7 @@ export function _queueHeadline(result: TaskQueueResult, t: Translate, now: numbe
   const quota = result.active.filter((task) => task.waiting === 'quota').length
   // A retry back-off holds nothing either, but it is still a live task waiting (#1772).
   const retry = result.active.filter((task) => task.waiting === 'retry').length
+  const later = result.active.filter((task) => task.waiting === 'later').length
   // Every kind of wait is counted on the row itself (a retry back-off hidden from it was #1772);
   // the patrol phase is context, so it lives in the title and the panel.
   const waits = [
@@ -347,14 +354,14 @@ export function _queueHeadline(result: TaskQueueResult, t: Translate, now: numbe
     memory > 0 ? t('queue.memoryWait', { n: memory }) : null,
     quota > 0 ? t('queue.quotaWait', { n: quota }) : null,
     retry > 0 ? t('queue.retryWait', { n: retry }) : null,
+    later > 0 ? t('queue.laterWait', { n: later }) : null,
   ].filter((part): part is string => part !== null)
   const parts = [...waits, patrolPhraseOf(result, t, now)]
   const value = result.active.length === 0 ? t('queue.idle') : t('queue.running', { n: result.running })
   const slots = _slotLanes(result).map((lane) => laneText(t, lane)).join(' · ')
-  const waiting = queued + memory + quota + retry
   const tone: BalanceTone = result.status === 'stale' || result.status === 'failed'
     ? 'low'
-    : waiting > 0 ? 'stale' : result.running > 0 ? 'ok' : 'none'
+    : waits.length > 0 ? 'stale' : result.running > 0 ? 'ok' : 'none'
   const ops = result.ops?.available ? t('queue.ops.version', { v: result.ops.version }) : ''
   return {
     tone, value, sub: waits.join(' · '), busy: queued > 0,
@@ -606,7 +613,7 @@ export function _taskState(task: DispatchTask, t: Translate, now: number = Date.
   const stamp = (ms: number): string => resetStampOf(t, { resetAt: '', resetAtMs: ms }, now)
   // The when cell: the wake of a sleeping task, else when it started (or joined the queue).
   const since = task.startedAtMs ?? task.queuedAtMs
-  const when: Fact | null = (task.waiting === 'quota' || task.waiting === 'retry') && task.wakeAtMs !== null
+  const when: Fact | null = (task.waiting === 'quota' || task.waiting === 'retry' || task.waiting === 'later') && task.wakeAtMs !== null
     ? { text: clockOf(task.wakeAtMs, now), said: t('queue.fact.wakes', { time: stamp(task.wakeAtMs) }), voice: 'warn' }
     : since != null ? { text: clockOf(since, now), said: t(_slotOf(task) === null ? 'queue.fact.queuedAt' : 'queue.fact.startedAt', { time: stamp(since) }) } : null
   const slot = _slotOf(task)
@@ -614,7 +621,8 @@ export function _taskState(task: DispatchTask, t: Translate, now: number = Date.
     : task.waiting === 'lock' ? (task.position ? 'queuedAt' : 'queued')
       : task.waiting === 'slot' ? 'slot' : task.waiting === 'memory' ? 'memory'
         : task.waiting === 'quota' ? 'quota' : task.waiting === 'retry' ? 'retry'
-          : slot === null ? 'starting' : slot.slot === '1' ? 'running' : 'runningSlot'
+          : task.waiting === 'later' ? 'later'
+            : slot === null ? 'starting' : slot.slot === '1' ? 'running' : 'runningSlot'
   const role: StateRole = word === 'running' || word === 'runningSlot' ? 'run'
     : word === 'queued' || word === 'queuedAt' || word === 'slot' ? 'queue'
       : word === 'quota' ? 'sleep' : word === 'cancelling' ? 'off' : 'wait'
@@ -831,7 +839,7 @@ export function _queueState(t: Translate, tasks: DispatchTask[]): { text: string
   const run = tasks.filter((task) => task.slot !== '').length
   const queued = tasks.filter(queuedFor).length
   const quota = tasks.filter((task) => task.waiting === 'quota').length
-  const other = tasks.filter((task) => task.waiting === 'retry' || task.waiting === 'memory').length
+  const other = tasks.filter((task) => task.waiting === 'retry' || task.waiting === 'memory' || task.waiting === 'later').length
   const parts: Array<[string, number, StateRole]> = [
     ['panel.q.quota', quota, 'sleep'], ['panel.q.queued', queued, 'queue'], ['panel.q.wait', other, 'wait'], ['panel.q.run', run, 'run'],
   ]
