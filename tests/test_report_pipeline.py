@@ -4,6 +4,7 @@ import pytest
 
 from clawock import cli, prose_claims
 from clawock.harness import pipeline, report
+from clawock.harness.validation import check_plan_consistency
 from clawock.publish.brief_archive import long_prose_lines, strip_google_news_redirects
 
 
@@ -80,6 +81,9 @@ def test_market_prepare_advertises_only_renderable_generation_refs(tmp_path, mon
         if token := entry.get('token'):
             assert renderer.render(token, '报告') != '—'
     assert not renderer.issues
+    flag = fields['/ctx/holding_policies/AAA/forbid_reduce_advice']['token']
+    directive = renderer.render(f'AAA 策略限制：{flag}，现在应该减仓。', '报告')
+    assert check_plan_consistency(directive, context)
     assert renderer.render('[[/ctx/holding_policies/AAA/strategy_note|text]]', '报告') == '—'
     assert renderer.render('[[/ctx/holding_policies/AAA/forbid_reduce_advice]]', '报告') == '—'
 

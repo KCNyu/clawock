@@ -84,7 +84,7 @@ _SPECIAL_DISPLAYS = {
     },
     ('session_review', 'intraday_status'): _STATUS_WORDS,
     ('holding_policies', '*', 'forbid_reduce_advice'): {
-        True: '现行持仓策略不建议减仓', False: '持仓策略未设此限制',
+        True: '是', False: '否',
     },
     ('strategy_conflicts', '*', 'issue'): {
         'open reduce plan conflicts with current intraday strategy':
