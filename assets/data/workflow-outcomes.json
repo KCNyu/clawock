@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T04:34:40.699469+00:00",
+  "updated_at": "2026-11-30T05:00:07.232094+00:00",
   "records": [
     {
       "job": "港股午后快报",
@@ -3989,7 +3989,11 @@
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "error",
+        "run_at_ms": 1796012184036,
+        "finished_at_ms": 1796013786193,
+        "run_id": null,
+        "error_present": true
       },
       "updated_at": "2026-11-30T04:34:40.699469+00:00",
       "final_product": {
