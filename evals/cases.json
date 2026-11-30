@@ -104,7 +104,7 @@
   {
     "track": "regression",
     "dimension": "instructions",
-    "node": "tests/test_cron_contracts.py::test_brief_repair_uses_whole_file_write_instead_of_brittle_edit",
+    "node": "tests/test_cron_contracts.py::test_brief_repair_uses_a_single_field_patch",
     "fixture_commit": "83f91d346b33da0d1109ea1304c076a98285f835"
   },
   {
