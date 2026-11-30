@@ -1,6 +1,6 @@
 {
   "owner": "kcn",
-  "last_updated": "2026/11/28 05:03 HKT",
+  "last_updated": "2026/11/30 08:03 HKT",
   "portfolios": {
     "us_stocks": {
       "currency": "USD",
@@ -97,10 +97,10 @@
           "ticker": "CRCL",
           "shares": 2,
           "cost_basis": 87,
-          "current_price": 49.33,
-          "today_change_pct": 2.196,
-          "pnl_percent": -43.2989,
-          "data_source": "Eastmoney Nov 27, 2026 16:03 ET",
+          "current_price": 49.29,
+          "today_change_pct": 2.1131,
+          "pnl_percent": -43.3448,
+          "data_source": "Eastmoney Nov 29, 2026 19:03 ET",
           "note": "2026-02-26/03-02 共买入14股(@88.35+@86.45,均价≈87);2026-03-04 卖4股@103.21(+64.84);03-11 卖5股@120(+165);03-23 卖3股@127(+120);剩余2股长期持有(看好稳定币+agent支付赛道)",
           "trades": [
             {
@@ -146,11 +146,11 @@
           "day_low": 47.79,
           "day_open": 50.35,
           "prev_close": 48.27,
-          "current_value": 98.66,
-          "pnl_abs": -75.34,
-          "today_change": 2.12,
+          "current_value": 98.58,
+          "pnl_abs": -75.42,
+          "today_change": 2.04,
           "name": "Circle Internet Group Inc-A",
-          "volume": 5714326,
+          "volume": 6308979,
           "prev_close_date": "2026-11-25",
           "day_session_date": "2026-11-27"
         },
@@ -478,7 +478,7 @@
           "current_price": 7.45,
           "today_change_pct": 16.0436,
           "pnl_percent": -66.162,
-          "data_source": "Eastmoney (alt-prefix) Nov 27, 2026 16:03 ET",
+          "data_source": "Eastmoney (alt-prefix) Nov 29, 2026 19:03 ET",
           "day_high": 7.455,
           "day_low": 6.52,
           "day_open": 7.02,
@@ -542,7 +542,7 @@
             }
           ],
           "name": "Defiance Daily Target 2X Long R",
-          "volume": 3305320,
+          "volume": 3377662,
           "prev_close_date": "2026-11-25",
           "day_session_date": "2026-11-27"
         },
@@ -618,13 +618,13 @@
           "name": "SpaceX",
           "shares": 1,
           "cost_basis": 147.5,
-          "current_price": 133.17,
-          "current_value": 133.17,
-          "pnl_abs": -14.33,
-          "pnl_percent": -9.7153,
-          "today_change": 5.73,
-          "today_change_pct": 4.4962,
-          "data_source": "Eastmoney (alt-prefix) Nov 27, 2026 16:03 ET",
+          "current_price": 133.59,
+          "current_value": 133.59,
+          "pnl_abs": -13.91,
+          "pnl_percent": -9.4305,
+          "today_change": 6.15,
+          "today_change_pct": 4.8258,
+          "data_source": "Eastmoney (alt-prefix) Nov 29, 2026 19:03 ET",
           "trades": [
             {
               "date": "2026-06-12",
@@ -655,20 +655,20 @@
           "day_low": 129.1,
           "day_open": 131.195,
           "day_session_date": "2026-11-27",
-          "volume": 47922048
+          "volume": 51364369
         },
         {
           "ticker": "SPCH",
           "name": "Leverage Shares 2X Long SpaceX Daily ETF",
           "shares": 320.0,
           "cost_basis": 11.7487,
-          "current_price": 7.04,
-          "current_value": 2252.8,
-          "pnl_abs": -1506.78,
-          "pnl_percent": -40.0785,
-          "data_source": "Eastmoney Nov 27, 2026 16:03 ET",
-          "today_change": 195.2,
-          "today_change_pct": 9.4868,
+          "current_price": 7.02,
+          "current_value": 2246.4,
+          "pnl_abs": -1513.18,
+          "pnl_percent": -40.2487,
+          "data_source": "Eastmoney Nov 29, 2026 19:03 ET",
+          "today_change": 188.8,
+          "today_change_pct": 9.1757,
           "trades": [
             {
               "date": "2026-07-22",
@@ -874,7 +874,7 @@
             "SPCH 单日跌幅 > 15%",
             "SPCX 正股单周跌幅 > 25%"
           ],
-          "volume": 14569437
+          "volume": 15058541
         },
         {
           "ticker": "MSFU",
@@ -973,13 +973,13 @@
           "name": "Anthropic",
           "shares": 1,
           "cost_basis": 89.0,
-          "current_price": 91.74,
-          "current_value": 91.74,
-          "pnl_abs": 2.74,
-          "pnl_percent": 3.0787,
-          "today_change": 8.95,
-          "today_change_pct": 10.8105,
-          "data_source": "Eastmoney Nov 27, 2026 16:03 ET",
+          "current_price": 91.88,
+          "current_value": 91.88,
+          "pnl_abs": 2.88,
+          "pnl_percent": 3.236,
+          "today_change": 9.09,
+          "today_change_pct": 10.9796,
+          "data_source": "Eastmoney Nov 29, 2026 19:03 ET",
           "trades": [
             {
               "date": "2026-11-20",
@@ -991,18 +991,18 @@
           ],
           "prev_close": 82.79,
           "prev_close_date": "2026-11-25",
-          "day_high": 93.22,
-          "day_low": 84.53,
+          "day_high": 93.39,
+          "day_low": 84.51,
           "day_open": 84.99,
           "day_session_date": "2026-11-27",
-          "volume": 136172228
+          "volume": 143747654
         }
       ],
       "total_cost": 4830.59,
-      "total_current_value": 2799.87,
-      "total_pnl": -2030.71,
-      "total_pnl_percent": -42.0387,
-      "today_total_change": 242.9,
+      "total_current_value": 2793.95,
+      "total_pnl": -2036.63,
+      "total_pnl_percent": -42.1612,
+      "today_total_change": 236.98,
       "realized_pnl": 2375.84,
       "realized_note": "NVDA 3.0股@197.5(+29.19) + CRCL 4.0股@103.21(+64.84) + CRCL 5.0股@120(+165) + CRCL 3.0股@127(+120) + NVDA 3.0股@199.41(+34.92) + QQQ 1.0股@631.3(+9.03) + TQQQ 8.0股@54.45(+69.76) + HOOD 5.0股@88.36(+74.3) + OKLO 2.0股@68(+10.34) + TCOM 5.0股@53.86(+5.6) + SOXL 5.0股@112(+100.65) + RKLX 4.0股@75(+113.2) + RKLX 2.0股@91.03(+88.66) + SOXL 3.0股@170.8(+236.79) + SOXL 2.0股@217.17(+250.6) + RKLB 5.0股@100.17(+145.85) + SPCX 5.0股@168(+48.5) + RKLX 10.0股@53.93(+7.3) + SPCH 20.0股@18.42(+34.8) + ROBN 20.0股@35.175(+231.85) + ROBN 10.0股@40(+164.17) + ROBN 10.0股@37(+134.18) + MSFU 5.0股@31.19(+10.3) + MSFU 5.0股@32(+14.35) + PLTU 4.0股@45(+16.17) + PLTU 5.0股@49(+40.2143) + MSFU 10.0股@37.32(+81.9) + PLTU 5.0股@50(+45.2143) + SKHY 1.0股@197.35(+28.165)",
       "last_updated": "Jun 24, 2026 16:00 ET close",
@@ -1014,25 +1014,25 @@
           "price": 7297.49,
           "prev_close": 7182.78,
           "change_pct": 1.597,
-          "source": "Tencent usINX index @ 2026-11-27 16:03 ET"
+          "source": "Tencent usINX index @ 2026-11-29 19:03 ET"
         },
         "NDX": {
           "name": "Nasdaq 100",
           "price": 26726.39,
           "prev_close": 26046.9,
           "change_pct": 2.609,
-          "source": "Tencent usNDX index @ 2026-11-27 16:03 ET"
+          "source": "Tencent usNDX index @ 2026-11-29 19:03 ET"
         },
         "DJI": {
           "name": "Dow Jones",
           "price": 50774.94,
           "prev_close": 50182.95,
           "change_pct": 1.18,
-          "source": "Tencent usDJI index @ 2026-11-27 16:03 ET"
+          "source": "Tencent usDJI index @ 2026-11-29 19:03 ET"
         }
       },
       "last_trade_update": "2026-11-20",
-      "last_afterhours_attempted": "2026-11-27 16:03 EST",
+      "last_afterhours_attempted": "2026-11-29 19:03 EST",
       "last_closed_attempted": "2026-11-24 00:33 EST",
       "last_premarket_attempted": "2026-08-25 05:54 EDT",
       "premarket_fetch_status": {
@@ -1121,7 +1121,7 @@
           "Eastmoney": 3,
           "Eastmoney (alt-prefix)": 2
         },
-        "updated_at": "2026-11-27 16:03 EST",
+        "updated_at": "2026-11-29 19:03 EST",
         "note": "Multi-provider fetch. Sources: 3x Eastmoney, 2x Eastmoney (alt-prefix)"
       },
       "closed_fetch_status": {
@@ -1178,7 +1178,7 @@
           "current_price": 110.1,
           "current_value": 17616.0,
           "pnl_percent": -76.04,
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "today_change": 2584.0,
           "today_change_pct": 17.19,
           "pnl_abs": -55906.0,
@@ -1262,7 +1262,7 @@
           "current_price": 6.5,
           "current_value": 2600.0,
           "pnl_percent": -53.85,
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "today_change": 150.0,
           "today_change_pct": 6.12,
           "pnl_abs": -3033.6,
@@ -1309,7 +1309,7 @@
           "current_price": 3.64,
           "current_value": 728.0,
           "pnl_percent": -32.65,
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "today_change": 46.0,
           "today_change_pct": 6.74,
           "pnl_abs": -353.0,
@@ -1333,7 +1333,7 @@
           "current_price": 1.946,
           "current_value": 15957.2,
           "pnl_percent": -49.84,
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "trades": [
             {
               "date": "2025-12-23",
@@ -1392,7 +1392,7 @@
           "current_price": 3.564,
           "current_value": 3564.0,
           "pnl_percent": -30.66,
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "today_change": 210.0,
           "today_change_pct": 6.26,
           "pnl_abs": -1576.0,
@@ -1566,7 +1566,7 @@
           "today_change": 292.0,
           "stock_name": "南方每日最多2倍做多海力士",
           "day_session_date": "2026-11-27",
-          "data_source": "Tencent+Eastmoney Nov 27 16:10 HKT",
+          "data_source": "Tencent+Eastmoney Nov 30 08:03 HKT",
           "lot_size": 100,
           "volume": 208611023,
           "day_open": 11.79,
@@ -1639,14 +1639,14 @@
           "price": 22694.77,
           "prev_close": 22226.88,
           "chg_pct": 2.11,
-          "source": "Tencent qt.gtimg.cn 2026/11/27 16:10 HKT"
+          "source": "Tencent qt.gtimg.cn 2026/11/30 08:03 HKT"
         },
         "HSTECH": {
           "name": "恒生科技",
           "price": 3637.88,
           "prev_close": 3417.38,
           "chg_pct": 6.45,
-          "source": "Tencent qt.gtimg.cn 2026/11/27 16:10 HKT"
+          "source": "Tencent qt.gtimg.cn 2026/11/30 08:03 HKT"
         }
       },
       "last_midday_attempted": "2026-05-07 12:00:00 HKT",
