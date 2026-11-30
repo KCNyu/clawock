@@ -294,6 +294,9 @@ function readTask(logDir: string, id: string, alive: boolean): DispatchTask {
   const override = readEnvFile(join(dir, 'override.env'))
   const waiting = alive ? (result.WAITING ?? '') : ''
   const log = logTail(dir)
+  const wakeAtMs = waiting === 'quota' || waiting === 'retry'
+    ? epochMs(result.WAKE_AT) ?? wakeAt(log)
+    : waiting === 'later' ? epochMs(result.WAKE_AT) : null
   const queuedAtMs = epochMs(result.QUEUED_AT)
   const firstSlotMs = alive ? null : firstRunSlotMs(dir)
   const question = alive ? { open: false, recommend: 0 } : openQuestion(dir)
@@ -317,7 +320,7 @@ function readTask(logDir: string, id: string, alive: boolean): DispatchTask {
     outcome: result.OUTCOME ?? '',
     startedAtMs: localStampMs(result.STARTED ?? meta.CREATED),
     updatedAtMs: localStampMs(result.UPDATED),
-    wakeAtMs: alive && (waiting === 'quota' || waiting === 'retry') ? epochMs(result.WAKE_AT) ?? wakeAt(log) : null,
+    wakeAtMs,
     patrol: id.startsWith('patrol-'),
     summary: alive ? '' : finalSummary(log),
     lastEvent: event.text,

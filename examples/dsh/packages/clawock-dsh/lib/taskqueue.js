@@ -310,6 +310,7 @@ function readTask(logDir, id, alive) {
 	const override = readEnvFile(join(dir, "override.env"));
 	const waiting = alive ? result.WAITING ?? "" : "";
 	const log = logTail(dir);
+	const wakeAtMs = waiting === "quota" || waiting === "retry" ? epochMs(result.WAKE_AT) ?? wakeAt(log) : waiting === "later" ? epochMs(result.WAKE_AT) : null;
 	const queuedAtMs = epochMs(result.QUEUED_AT);
 	const firstSlotMs = alive ? null : firstRunSlotMs(dir);
 	const question = alive ? {
@@ -337,7 +338,7 @@ function readTask(logDir, id, alive) {
 		outcome: result.OUTCOME ?? "",
 		startedAtMs: localStampMs(result.STARTED ?? meta.CREATED),
 		updatedAtMs: localStampMs(result.UPDATED),
-		wakeAtMs: alive && (waiting === "quota" || waiting === "retry") ? epochMs(result.WAKE_AT) ?? wakeAt(log) : null,
+		wakeAtMs,
 		patrol: id.startsWith("patrol-"),
 		summary: alive ? "" : finalSummary(log),
 		lastEvent: event.text,

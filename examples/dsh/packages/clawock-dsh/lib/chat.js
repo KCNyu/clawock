@@ -172,6 +172,9 @@ const dictionaries = {
 		"queue.wait.quotaNoTime": "等额度",
 		"queue.wait.retry": "重试等待 · {time}",
 		"queue.wait.retryNoTime": "重试等待",
+		"queue.wait.later": "等待至 {time} 续跑",
+		"queue.wait.laterNoTime": "延后等待",
+		"queue.laterWait": "等续跑 {n}",
 		"queue.meta": "{agent} · {model}",
 		"queue.run": "已跑 {elapsed} · 第 {attempts} 次",
 		"queue.stalls": "卡死 {n}",
@@ -411,6 +414,7 @@ const dictionaries = {
 		"queue.tag.memory": "等内存",
 		"queue.tag.quota": "等额度",
 		"queue.tag.retry": "重试等待",
+		"queue.tag.later": "延后等待",
 		"queue.fact.wakes": "{time} 续跑",
 		"queue.fact.startedAt": "{time} 开始",
 		"queue.fact.queuedAt": "{time} 起排队",
@@ -837,6 +841,9 @@ const dictionaries = {
 		"queue.wait.quotaNoTime": "quota wait",
 		"queue.wait.retry": "retry wait · {time}",
 		"queue.wait.retryNoTime": "retry wait",
+		"queue.wait.later": "waiting to resume at {time}",
+		"queue.wait.laterNoTime": "waiting to resume",
+		"queue.laterWait": "{n} waiting to resume",
 		"queue.meta": "{agent} · {model}",
 		"queue.run": "{elapsed} · attempt {attempts}",
 		"queue.stalls": "{n} stalled",
@@ -1076,6 +1083,7 @@ const dictionaries = {
 		"queue.tag.memory": "memory wait",
 		"queue.tag.quota": "quota wait",
 		"queue.tag.retry": "retry wait",
+		"queue.tag.later": "waiting to resume",
 		"queue.fact.wakes": "resumes {time}",
 		"queue.fact.startedAt": "started {time}",
 		"queue.fact.queuedAt": "queued since {time}",
@@ -1675,7 +1683,7 @@ function agoOf(t, ms) {
 * One live task's status phrase and its tone. One colour, one meaning:
 * 'ok' (the host's business blue) = holding its agent's lock and running,
 * 'stale' (the host's warn) = waiting for something (the lock, a slot,
-* memory, a quota reset, a retry), 'none' = neither yet (starting).
+* memory, a quota reset, a retry or a scheduled resume), 'none' = neither yet (starting).
 */
 function _taskStatus(task, t, now = Date.now(), windows) {
 	const stamp = (ms) => resetStampOf(t, {
@@ -1727,6 +1735,10 @@ function _taskStatus(task, t, now = Date.now(), windows) {
 		case "retry": return {
 			tone: "stale",
 			text: at("queue.wait.retry", task.wakeAtMs)
+		};
+		case "later": return {
+			tone: "stale",
+			text: task.wakeAtMs === null ? t("queue.wait.laterNoTime") : t("queue.wait.later", { time: clockOf(task.wakeAtMs, now) })
 		};
 	}
 	const slot = _slotOf(task);
@@ -1978,7 +1990,7 @@ function _taskState(task, t, now = Date.now(), windows) {
 		resetAtMs: ms
 	}, now);
 	const since = task.startedAtMs ?? task.queuedAtMs;
-	const when = (task.waiting === "quota" || task.waiting === "retry") && task.wakeAtMs !== null ? {
+	const when = (task.waiting === "quota" || task.waiting === "retry" || task.waiting === "later") && task.wakeAtMs !== null ? {
 		text: clockOf(task.wakeAtMs, now),
 		said: t("queue.fact.wakes", { time: stamp(task.wakeAtMs) }),
 		voice: "warn"
@@ -1987,7 +1999,7 @@ function _taskState(task, t, now = Date.now(), windows) {
 		said: t(_slotOf(task) === null ? "queue.fact.queuedAt" : "queue.fact.startedAt", { time: stamp(since) })
 	} : null;
 	const slot = _slotOf(task);
-	const word = task.cancelling ? "cancelling" : task.waiting === "lock" ? task.position ? "queuedAt" : "queued" : task.waiting === "slot" ? "slot" : task.waiting === "memory" ? "memory" : task.waiting === "quota" ? "quota" : task.waiting === "retry" ? "retry" : slot === null ? "starting" : slot.slot === "1" ? "running" : "runningSlot";
+	const word = task.cancelling ? "cancelling" : task.waiting === "lock" ? task.position ? "queuedAt" : "queued" : task.waiting === "slot" ? "slot" : task.waiting === "memory" ? "memory" : task.waiting === "quota" ? "quota" : task.waiting === "retry" ? "retry" : task.waiting === "later" ? "later" : slot === null ? "starting" : slot.slot === "1" ? "running" : "runningSlot";
 	const role = word === "running" || word === "runningSlot" ? "run" : word === "queued" || word === "queuedAt" || word === "slot" ? "queue" : word === "quota" ? "sleep" : word === "cancelling" ? "off" : "wait";
 	return {
 		chip: {
@@ -2289,7 +2301,7 @@ function _queueState(t, tasks) {
 	const run = tasks.filter((task) => task.slot !== "").length;
 	const queued = tasks.filter(queuedFor).length;
 	const quota = tasks.filter((task) => task.waiting === "quota").length;
-	const other = tasks.filter((task) => task.waiting === "retry" || task.waiting === "memory").length;
+	const other = tasks.filter((task) => task.waiting === "retry" || task.waiting === "memory" || task.waiting === "later").length;
 	const present = [
 		[
 			"panel.q.quota",

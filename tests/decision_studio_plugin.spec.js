@@ -3268,6 +3268,57 @@ test("patrol: every give-way reason the supervisor can write gets its true label
   }
 });
 
+test("task queue: scheduled resume reads WAKE_AT and renders as a wait in both locales", async () => {
+  const tq = await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href);
+  const loaded = await loadClient();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-later-"));
+  const now = new Date(2026, 10, 30, 2, 49).getTime();
+  const wake = new Date(2026, 10, 30, 8, 45).getTime();
+  const waits = ["later", "lock", "slot", "memory", "quota", "retry"];
+  try {
+    for (const waiting of waits) {
+      const dir = path.join(root, waiting);
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, "meta.env"), "AGENT=codex\n");
+      fs.writeFileSync(path.join(dir, "result.env"),
+        `STATE=running\nWAITING=${waiting}\nSLOT=''\nWAKE_AT=${wake / 1000}\n`);
+    }
+    const service = tq.createTaskQueueService({ logDir: root, patrolDir: path.join(root, "patrol") }, {
+      activeTaskIds: async () => waits,
+      patrolService: async () => "inactive",
+      patrolLog: async () => [],
+    });
+    const result = await service.get(true);
+    const tasks = new Map(result.active.map((task) => [task.waiting, task]));
+    const zh = translatorFor(api);
+    const en = translatorFor(api, "en");
+    const later = tasks.get("later");
+    assert.equal(later.wakeAtMs, wake);
+    assert.equal(result.running, 0);
+    assert.deepEqual(api._taskStatus(later, zh, now), { tone: "stale", text: "等待至 08:45 续跑" });
+    assert.equal(api._taskStatus(later, en, now).text, "waiting to resume at 08:45");
+    assert.equal(api._taskStatus({ ...later, wakeAtMs: null }, zh, now).text, "延后等待");
+    const row = api._taskState(later, zh, now);
+    assert.deepEqual(row.chip, { text: "延后等待", role: "wait", title: "等待至 08:45 续跑" });
+    assert.equal(row.when.text, "08:45");
+    assert.equal(api._queueState(zh, [later]).text, "等待 1");
+    assert.deepEqual(waits.slice(1).map((waiting) => {
+      const task = tasks.get(waiting);
+      return [task.wakeAtMs, api._taskStatus(task, zh, now).text];
+    }), [
+      [null, "等 codex 锁"], [null, "等 codex 运行槽"], [null, "等内存"],
+      [wake, "等额度 · 今天 08:45 续跑"], [wake, "重试等待 · 今天 08:45"],
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("client: a task backing off to retry is counted on the queue headline, like one waiting on quota", async () => {
   const loaded = await loadClient();
   const api = loaded.factory((s) => {
