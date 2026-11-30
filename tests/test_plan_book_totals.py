@@ -53,14 +53,16 @@ def test_historical_fallback_recomputes_total_without_rewriting_plan(tmp_path, m
     path.write_text(json.dumps(_plan()))
     before = path.read_bytes()
     card = brief_card.build_brief_card('2026-09-30', decision_packet={})
-    assert '**账面 USD$-7474.41**' in card
-    assert '| 港股 HKD | 美股 USD |' in card and '| -50801.64 |' in card
+    assert '**合计盈亏 -7474.41 USD**' in card
+    assert '| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |' in card
+    assert '| 今日 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |' in card
+    assert '| — | — | -50801.64 | — | — | — |' in card
     assert path.read_bytes() == before
     plan = _plan()
     plan['fx_rate_usdhkd'] = 0
     path.write_text(json.dumps(plan))
     card = brief_card.build_brief_card('2026-09-30', decision_packet={})
-    assert '金额未核验' in card and 'USD$-999.56' not in card
+    assert '金额未核验' in card and '-999.56' not in card
 
 
 def test_postflight_recognizes_only_derived_totals_as_owned_errors():
