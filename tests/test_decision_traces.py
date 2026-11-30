@@ -532,3 +532,15 @@ def test_opening_placeholders_are_not_fills_or_t1_denominators():
     assert scope['t1Sides'] == {'reduce': 1}
     assert scope['t1Shown'] == 1
     assert scope['realizedAll'] == scope['realizedShown'] == {'HKD': 17}
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('风险记录 risk-339bb7fd08b7 在账上第 8 天', '风险记录 在账上第 8 天'),
+    ('复核（risk-17fa752f4860）', '复核'),
+    ('复核 (breach risk-66a236e9b7e1, 需减 2232.7 USD)', '复核 (需减 2232.7 USD)'),
+    ('等待 (breach_id=risk-95ac7f6cd591 23d 未消)', '等待 (未消)'),
+])
+def test_trace_rationale_hides_metadata_without_dropping_financial_prose(text, expected):
+    from clawock.publish import dashboard
+
+    assert dashboard._readable_rationale(text) == expected

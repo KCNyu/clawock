@@ -1591,7 +1591,12 @@ def _readable_rationale(text, cap=140):
     """
     if not isinstance(text, str):
         return None
-    cleaned = re.sub(r'\s*\((?:breach\s+)?risk-[0-9a-f]{6,}(?:\s+\d+d)?\)', '', text)
+    identifier = r'(?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}'
+    age = r'(?:\s+[0-9]+d(?![A-Za-z0-9_]))?'
+    cleaned = re.sub(rf'\s*[（(]{identifier}{age}[)）]', '', text, flags=re.I)
+    token = rf'{identifier}(?![A-Za-z0-9_]){age}'
+    cleaned = re.sub(rf'([（(])\s*{token}\s*[,，]?\s*', r'\1', cleaned, flags=re.I)
+    cleaned = re.sub(rf'(?<![A-Za-z0-9_]){token}', '', cleaned, flags=re.I)
     cleaned = re.sub(r'[ \t]{2,}', ' ', cleaned).strip()
     if not cleaned:
         return None

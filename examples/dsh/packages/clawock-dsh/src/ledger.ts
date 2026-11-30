@@ -351,7 +351,9 @@ export function planFillAlignment(
 export function readableRationale(text: string | null | undefined): string | null {
   if (typeof text !== 'string') return null
   const cleaned = text
-    .replace(/\s*\((?:breach\s+)?risk-[0-9a-f]{6,}(?:\s+\d+d)?\)/g, '')
+    .replace(/\s*[（(](?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?:\s+\d+d)?[)）]/gi, '')
+    .replace(/([（(])\s*(?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?![A-Za-z0-9_])(?:\s+\d+d\b)?\s*[,，]?\s*/gi, '$1')
+    .replace(/(?<![A-Za-z0-9_])(?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?![A-Za-z0-9_])(?:\s+\d+d\b)?/gi, '')
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
   return cleaned === '' ? null : cleaned

@@ -3429,7 +3429,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       groupBy === 'source' ? sourceGroups : h('div', { className: cx('wb-status-groups') },
         split.stuck.length === 0 ? null : group('stuck', t('workbench.group.stuck', { n: split.stuck.length }), split.stuck, 'danger', renderRow),
         split.review.length === 0 ? null : group('pending', t('workbench.group.pendingOldest', {
-          n: split.review.length, age: waitShort(counts.oldestPendingMs),
+          n: counts.pending, age: waitShort(counts.oldestPendingMs),
         }), split.review, 'neutral', renderRow),
         live.length === 0 ? null : group('live', t('workbench.group.live', { n: live.length }), live, 'neutral', renderLive)))
   }
@@ -3749,7 +3749,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
             strokeLinecap: 'round', strokeLinejoin: 'round',
           })))),
       h('div', { className: cx('wb-sub') }, tab === 'tasks'
-        ? t('workbench.sub.tasks', { n: counts.total, age: counts.total === 0 ? '—' : waitShort(counts.oldestPendingMs) })
+        ? t('workbench.sub.tasks', { n: counts.pending, age: counts.pending === 0 ? '—' : waitShort(counts.oldestPendingMs) })
         : tab === 'providers'
           ? alerts.length === 1
             ? t('workbench.sub.providersOne', { n: providers.length })
