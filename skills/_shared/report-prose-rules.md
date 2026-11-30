@@ -15,7 +15,7 @@
 
 1. 按 `mover_news.halts` 先交代停牌，说明已知原因与复牌时间；时点未公布就写未知。逐一交代 `anomalies` 的票，同向且共用证据的可以合写。用 `mover_news` 核对出处和时点，`tier=primary` 且 `signal=interrupt` 才有资格作硬催化，`tier=supporting` 作为背景。即使有公告，也要说明它怎样解释这次异动。
 2. `no_recent_filing` 时先看 `known_catalysts`。本窗口没新公告而已知消息仍可能相关时，说清两件事；没依据就先保留归因。`index_fund_no_issuer` 看指数成分与板块，`degraded` 要点名哪项资料没取到。`mover_thesis` 有 `triggered` 或 `watch` 红线时，顺带说一句它跟异动的关系。操作许可照计划和风控记录，catalyst 评级只是登记策略意见。
-3. 逐票查 `live_information.summary`。有当前资讯或只确定了提交日期的公告时，每只相关票至少引一条，优先当前公告。直接用回执给出的 `news_cites`，或引用同票的原记录。保留时间、出处和新旧标签；引用标记为 `inherited_from` 的新闻时明确原股或指数才是消息主体。各源分别核 `live_information.degraded`，说明哪个没取到。旧闻、单条媒体报道和传闻按各自置信度写，单一来源要署名。
+3. 逐票查 `live_information.summary`。有当前资讯或只确定了提交日期的公告时，每只相关票至少引一条，优先当前公告。在情绪面逐一使用回执 `context.news_cites` 所列各票的完整令牌，或引用同票的原记录。保留时间、出处和新旧标签；引用标记为 `inherited_from` 的新闻时明确原股或指数才是消息主体。各源分别核 `live_information.degraded`，说明哪个没取到。旧闻、单条媒体报道和传闻按各自置信度写，单一来源要署名。
 4. 证据紧挨它所支持的那句判断。把 `source_class` 翻成读者熟悉的说法，`exchange_filing` 是交易所公告，`hkexnews_filing` 是港交所公告，`sec_filing`、`sec_filing_mirror`、`sec_fulltext` 是 SEC 文件，`finnhub_filing` 是公司公告（Finnhub），`market_flash` 是市场快讯。异动归因与证据留在原小节内。
 
 ## 数值和引用
@@ -24,7 +24,7 @@
 
 - 数值引用叶字段，在需要显示数值的地方写 `[[/ctx/holdings/00100/today_change_pct]]`。程序带出单位。日期、场次和标的代码同样来自本代，数字代码引用 `ticker` 字段。
 - 新闻引用记录本身，例如 `[[/ctx/live_information/summary/00100/0|cite]]`。数组从零编号。按回执 `reference_fields` 的类型、允许的显示令牌和完整 `token` 引用；未单列字段按 `reference_modes`。空字符串表示裸路径，空数组表示转述证据，禁止把原始备注、枚举或对照摘要塞进引用。数值字段名是路径的一部分，用斜杠。
-- 异动票用回执的 `mover_tickers`。技术面引用本档行情或信号，操作建议引用本档计划，风险提示引用本档风险状态。可用回执的 `coverage_refs` 确认读过对应资料，确认凭据只供校验。引用以后仍要说清自己的判断。
+- 情绪面逐一引用回执 `context.mover_tickers` 里的异动代码令牌，保留板块前三的数值引用。技术面引用本档行情或信号，操作建议引用本档计划，风险提示引用本档风险状态。可用回执的 `coverage_refs` 确认读过对应资料，确认凭据只供校验。引用以后仍要说清自己的判断。
 - 需要另算，只用本次 `clawock tool compute` 回执。证据要和判断属于同一标的、同一口径。可直接用本档证据时就用，需要补查的按标的合批。优先内置搜索或 DeepSeek；Tavily 仅在开盘、收盘或有真实事件时用，带 `--bucket report`。
 
 杠杆腿的同业比较、归因和均线看原股或跟踪指数。腿本身说明倍数、重置和衰减机制。报告和盘中定性判断衰减风险，点名实际标的，不报单票或多票月衰减数字。

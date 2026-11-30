@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 
@@ -184,8 +185,9 @@ def test_prepare_completes_receipt_only_watch_without_authoring(tmp_path, monkey
 def test_brief_prepare_only_accepts_a_ready_generation(
     tmp_path, monkeypatch, capsys, exit_code, status, manifest_id, expected,
 ):
-    date = '2026-11-30'
-    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{date}.json'
+    today = date(2026, 11, 30)
+    monkeypatch.setattr(pipeline.sessions, 'hkt_today', lambda: today)
+    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{today}.json'
     manifest = context.with_suffix('') / 'manifest.json'
     manifest.parent.mkdir(parents=True)
     context.write_text(json.dumps({'generation_id': 'g1', 'issues': ['FX fallback used']}))
@@ -195,7 +197,7 @@ def test_brief_prepare_only_accepts_a_ready_generation(
         receipt['context_id'] = 'g1'
     monkeypatch.setattr(pipeline, '_run', lambda *_args: (exit_code, receipt))
 
-    code, result = invoke(capsys, 'brief', 'prepare', '--date', date,
+    code, result = invoke(capsys, 'brief', 'prepare', '--date', today.isoformat(),
                           '--workspace', str(tmp_path))
     assert result['status'] == expected
     if expected == 'ok':
