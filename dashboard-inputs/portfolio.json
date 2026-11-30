@@ -1,6 +1,6 @@
 {
   "owner": "kcn",
-  "last_updated": "2026/11/30 12:02 HKT",
+  "last_updated": "2026/11/30 12:16 HKT",
   "portfolios": {
     "us_stocks": {
       "currency": "USD",
@@ -1178,7 +1178,7 @@
           "current_price": 115.0,
           "current_value": 18400.0,
           "pnl_percent": -74.97,
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "today_change": 784.0,
           "today_change_pct": 4.45,
           "pnl_abs": -55122.0,
@@ -1262,7 +1262,7 @@
           "current_price": 6.69,
           "current_value": 2676.0,
           "pnl_percent": -52.5,
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "today_change": 76.0,
           "today_change_pct": 2.92,
           "pnl_abs": -2957.6,
@@ -1309,7 +1309,7 @@
           "current_price": 3.66,
           "current_value": 732.0,
           "pnl_percent": -32.28,
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "today_change": 4.0,
           "today_change_pct": 0.55,
           "pnl_abs": -349.0,
@@ -1333,7 +1333,7 @@
           "current_price": 1.97,
           "current_value": 16154.0,
           "pnl_percent": -49.22,
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "trades": [
             {
               "date": "2025-12-23",
@@ -1392,7 +1392,7 @@
           "current_price": 3.588,
           "current_value": 3588.0,
           "pnl_percent": -30.19,
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "today_change": 24.0,
           "today_change_pct": 0.67,
           "pnl_abs": -1552.0,
@@ -1566,7 +1566,7 @@
           "today_change": 434.0,
           "stock_name": "南方每日最多2倍做多海力士",
           "day_session_date": "2026-11-30",
-          "data_source": "Tencent Nov 30 12:02 HKT",
+          "data_source": "Tencent Nov 30 12:16 HKT",
           "lot_size": 100,
           "volume": 134711888,
           "day_open": 14.77,
@@ -1639,14 +1639,14 @@
           "price": 22870.74,
           "prev_close": 22694.77,
           "chg_pct": 0.78,
-          "source": "Tencent qt.gtimg.cn 2026/11/30 12:02 HKT"
+          "source": "Tencent qt.gtimg.cn 2026/11/30 12:16 HKT"
         },
         "HSTECH": {
           "name": "恒生科技",
           "price": 3665.46,
           "prev_close": 3637.88,
           "chg_pct": 0.76,
-          "source": "Tencent qt.gtimg.cn 2026/11/30 12:02 HKT"
+          "source": "Tencent qt.gtimg.cn 2026/11/30 12:16 HKT"
         }
       },
       "last_midday_attempted": "2026-05-07 12:00:00 HKT",
