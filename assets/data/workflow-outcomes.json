@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T05:33:47.057656+00:00",
+  "updated_at": "2026-11-30T06:00:06.339622+00:00",
   "records": [
     {
       "job": "盘中盯盘",
@@ -3963,6 +3963,45 @@
       "final_product": {
         "status": "recovered",
         "reason": "watchdog delivered a usable product"
+      }
+    },
+    {
+      "job": "港股午后快报",
+      "slot": "2026-11-30T13:33:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-11-30T05:53:31.792577+00:00",
+          "context_id": "050662d9dd73"
+        },
+        "llm": {
+          "status": "unknown"
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "unknown"
+        },
+        "watchdog_delivery": {
+          "status": "success",
+          "at": "2026-11-30T05:53:48.646043+00:00",
+          "action": "deterministic-fallback",
+          "reason": "all recorded attempts failed without context; watchdog built the context"
+        }
+      },
+      "raw_execution": {
+        "status": "error",
+        "run_at_ms": 1796017454429,
+        "finished_at_ms": 1796017586470,
+        "run_id": "manual:e9332e0d-bd01-498f-af0c-6b40ce0df61d:1796017447917:1",
+        "error_present": true
+      },
+      "updated_at": "2026-11-30T05:53:48.646043+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "没有语义报告，兜底只含数据块",
+        "fallback_only": true
       }
     }
   ],
