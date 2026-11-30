@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T16:40:05.321216+00:00",
+  "updated_at": "2026-11-30T16:53:30.196050+00:00",
   "records": [
     {
       "job": "美股盘中盯盘-overnight",
@@ -4134,7 +4134,7 @@
           "status": "success",
           "at": "2026-11-30T16:38:56.862109+00:00",
           "market": "us",
-          "updated_at": "2026-11-30T16:39:26.217896+00:00",
+          "updated_at": "2026-12-01T00:53:02.168570+08:00",
           "should_alert": true,
           "anomaly_count": 4,
           "actionable_changes": 0,
@@ -4161,6 +4161,7 @@
               "limit": 900
             }
           },
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -4176,7 +4177,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-11-30T16:39:26.253074+00:00",
+      "updated_at": "2026-11-30T16:53:30.196050+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
