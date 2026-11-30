@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T05:00:07.232094+00:00",
+  "updated_at": "2026-11-30T05:32:17.964321+00:00",
   "records": [
     {
       "job": "港股午后快报",
@@ -3970,17 +3970,28 @@
       "stages": {
         "preflight": {
           "status": "success",
-          "at": "2026-11-30T04:16:42.926891+00:00",
-          "context_id": "946877b9e0d8"
+          "at": "2026-11-30T05:24:08.398505+00:00",
+          "context_id": "e34e629e54d3"
         },
         "llm": {
-          "status": "unknown"
+          "status": "failed",
+          "at": "2026-11-30T05:31:08.202561+00:00",
+          "context_id": "e34e629e54d3",
+          "issue_count": 4,
+          "escalating_count": 2,
+          "advisory_count": 2
         },
         "postflight": {
           "status": "unknown"
         },
         "primary_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-11-30T05:32:17.964321+00:00",
+          "channel": "telegram",
+          "wechat_ok": false,
+          "telegram_ok": true,
+          "deterministic_fallback": true,
+          "wechat_detail": "gateway did not become ready"
         },
         "watchdog_delivery": {
           "status": "success",
@@ -3995,11 +4006,10 @@
         "run_id": null,
         "error_present": true
       },
-      "updated_at": "2026-11-30T04:34:40.699469+00:00",
+      "updated_at": "2026-11-30T05:32:17.964321+00:00",
       "final_product": {
-        "status": "degraded",
-        "reason": "没有语义报告，兜底只含数据块",
-        "fallback_only": true
+        "status": "recovered",
+        "reason": "watchdog delivered a usable product"
       }
     }
   ],
