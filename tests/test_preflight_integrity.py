@@ -323,7 +323,7 @@ def test_missing_optional_holding_fields_are_skipped_without_false_positive(run_
                 "total_pnl": 0.0,
                 "total_cost": 10.0,
                 "total_current_value": 10.0,
-                "today_total_change": 0.0,
+                "today_total_change": None,
                 "holdings": [
                     {
                         "ticker": "SPARSE",

@@ -226,7 +226,7 @@ def test_missing_prior_close_preserves_only_a_fully_fill_based_mark(
         assert any(row["code"] == "TODAY_LEG" for row in integrity.check(path)["findings"])
     aggregates.recompute(book)
     assert holding["today_change"] == expected
-    assert book["portfolios"]["us_stocks"]["today_total_change"] == (expected or 0)
+    assert book["portfolios"]["us_stocks"]["today_total_change"] == expected
     path.write_text(json.dumps(book))
     assert not any(row["code"] == "TODAY_LEG" for row in integrity.check(path)["findings"])
 
@@ -375,7 +375,7 @@ def test_stale_print_cannot_price_session_profit_even_with_a_valid_basis(tmp_pat
     assert any(r["code"] == "TODAY_LEG" for r in integrity.check(path)["findings"])
     aggregates.recompute(book)
     assert holding["today_change"] is holding["today_change_pct"] is None
-    assert book["portfolios"]["us_stocks"]["today_total_change"] == 0
+    assert book["portfolios"]["us_stocks"]["today_total_change"] is None
 
 
 def test_same_session_missing_open_keeps_verified_open_and_gap():

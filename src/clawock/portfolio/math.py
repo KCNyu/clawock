@@ -230,12 +230,14 @@ def session_day_total(changes):
 
     Even an unmeasurable row can identify the new session. Legacy undated
     rows can still be totaled when the whole book has no dated observation.
-    Return the total, selected session and number of measured rows.
+    Return the total, selected session and number of measured rows. An empty
+    book has zero change. A nonempty book without measurements is unknown.
     """
     rows = list(changes)
     session = max((day for day, _ in rows if day), default=None)
     amounts = [amount for day, amount in rows if day == session and amount is not None]
-    return sum(amounts), session, len(amounts)
+    total = sum(amounts) if amounts or not rows else None
+    return total, session, len(amounts)
 
 
 def session_date(market, day):

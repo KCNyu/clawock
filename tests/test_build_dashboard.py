@@ -2585,6 +2585,15 @@ def test_restore_cannot_drop_new_or_keep_closed_leverage_stops():
     assert [a['ticker'] for a in out['anomalies']] == ['07709']
 
 
+def test_delta_keeps_an_explicitly_unknown_day_change_unknown():
+    leg = dashboard.Leg('hk_stocks', 'hk', 'HKD')
+    rows = [_cash_row('2026-11-26', 1000, 600), _cash_row('2026-11-27', 1100, 600)]
+    rows[-1]['hk_today_change'] = None
+    assert dashboard.compute_delta(rows, legs=[leg])['hk']['today_pct'] is None
+    rows[-1]['hk_today_change'] = 0
+    assert dashboard.compute_delta(rows, legs=[leg])['hk']['today_pct'] == 0
+
+
 @pytest.mark.parametrize('flow', [500, -500])
 def test_delta_session_pnl_excludes_same_session_external_cash_flow(flow):
     rows = [_cash_row("2026-11-26", 1000, 600, flows=300),

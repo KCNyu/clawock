@@ -232,7 +232,7 @@ def _recompute_region_totals(pf, sums, *, pct_nd, dry_run, diffs):
         # hk_analysis) write 0, and a None here flip-flopped with them every
         # fetch/reconcile round and leaked past `.get(key, 0)` readers (#1856).
         'total_pnl_percent': (round((sum_cv - sum_cost) / sum_cost * 100, pct_nd) if sum_cost else 0),
-        'today_total_change': _r(sum_tc),
+        'today_total_change': _r(sum_tc) if sum_tc is not None else None,
     }
     for k, v in want.items():
         old = pf.get(k)

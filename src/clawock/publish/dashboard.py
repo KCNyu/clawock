@@ -165,7 +165,7 @@ def leg_totals(leg, book):
         f'cost_{ccy}': book.get('total_cost', 0),
         f'pnl_{ccy}': book.get('total_pnl', 0),
         'pnl_pct': book.get('total_pnl_percent', 0),
-        f'today_change_{ccy}': book.get('today_total_change', 0),
+        f'today_change_{ccy}': book.get('today_total_change'),
         f'realized_{ccy}': book.get('realized_pnl', 0),
         # 现金余额(kcn 对账手填) → 真实总资产 = 持仓市值 + 现金 (trade-invariant).
         # None = 该腿现金未跟踪（HK 长期如此）。
@@ -1822,7 +1822,7 @@ def load_snapshots(live_book=None):
             row[f'{leg.key}_total_value'] = val
             row[f'{leg.key}_total_cost'] = cost
             row[f'{leg.key}_total_pnl'] = book.get('total_pnl', 0)
-            row[f'{leg.key}_today_change'] = book.get('today_total_change', 0)
+            row[f'{leg.key}_today_change'] = book.get('today_total_change')
             row[f'{leg.key}_realized'] = real
             row[f'{leg.key}_equity'] = round(val + real, 2)
             # 总利润 = 浮盈 + 已实现 = equity − 成本基础. Unlike equity, this nets out
@@ -2129,7 +2129,10 @@ def compute_delta(snapshots, legs=None):
             # Even across HKT midnight, do not label an earlier US session Today.
             if asof is not None and asof != today['date']:
                 return None
-            pnl = today.get(f'{leg_key}_today_change')
+            pnl_key = f'{leg_key}_today_change'
+            pnl = today.get(pnl_key)
+            if pnl_key in today and pnl is None:
+                return None
             if _has_cash(today, leg_key) and isinstance(pnl, (int, float)) and not isinstance(pnl, bool):
                 if asof != today['date']:
                     return None
@@ -5056,27 +5059,128 @@ def _project_build_status(out, portfolio, previous_source, preserved, previous_m
             out['build_status']['previous_payload']['missing'] = True
 
 
+def _project_sidecar_cards(out, portfolio, previous_source, brief_ctx,
+                           us_rows, hk_rows, us_h, hk_h, fx_rate):
+    """Project and restore the sidecar-dependent cards before other cards run."""
+    # merge-not-overwrite guard for sidecar-derived cards. A context-less rebuild
+    # (fresh checkout: memory/.tmp is gitignored, so brief-context + insights/
+    # intraday sidecars are ABSENT — meaning "not in THIS checkout", NOT "no insight
+    # today") must NOT blank the cards the last local build published, or Pages
+    # flickers empty. Restore the last non-empty published value whenever the
+    # source context is absent. This regressed to anomalies-only at some point;
+    # restored to all sidecar fields 2026-06-21 — see memory:
+    # openclaw-gha-sidecar-strip-and-prepush-seterr.
+    #
+    # This is the one part of the output that does not come from the workspace,
+    # so the file it comes from is an opt-in argument (`--previous`, default off
+    # since #262 slice 2) and the keys it supplied are reported in build_status.
+    # `prev_dash` is `{}` for every caller that did not ask, which is what makes
+    # a workspace the complete input to a build. Restoration is NOT
+    # dead code: brief-fallback.yml publishes a dashboard rebuilt on an Actions
+    # checkout that has a brief-context but no insights / intraday / sector-scan
+    # sidecars, which is exactly the case this restores. See record_preservation.
+    prev_dash, previous_missing = load_previous_payload(previous_source)
+    prev_dash = prev_dash or {}
+    presence = {}
+
+    out['anomalies'] = extract_anomalies(
+        brief_ctx, us_rows, hk_rows, leg_keys=[leg.key for leg in resolve_legs(portfolio)],
+        concentration=out['concentration'])
+    presence['anomalies'] = bool(brief_ctx)
+
+    # market_context is sector-scan-derived (load_sector_scan reads memory/.tmp,
+    # absent on a fresh checkout) and portfolio.market_context is usually empty —
+    # so a context-less rebuild would blank the 大盘速读 card. Preserve last good,
+    # same merge-not-overwrite contract as the sidecar fields above. Its presence
+    # test is the computed value itself rather than a source flag, because both
+    # of its sources are optional.
+    presence['market_context'] = bool(out.get('market_context'))
+    # #325 moved workflow-outcomes.json to the data branch, so a fresh-checkout
+    # build (brief-fallback, which does not run workflow_outcomes.py) finds no
+    # file at all. Without a presence entry the card would publish empty and
+    # `--previous` could not restore it — the 2026-06-21 shape. The recovery
+    # mechanism exists for exactly this; it just never covered this key.
+    # Computed HERE, next to its presence test, and not 200 lines further down
+    # where it used to be: `merge_previous_payload` runs in between, so the
+    # restored card was overwritten by the empty computed one on exactly the
+    # fresh-checkout build this entry exists to protect. The payload still said
+    # `preserved: ['workflow_outcomes']`, which made the telemetry that decides
+    # whether the merge can be retired report a recovery that never happened.
+    out['workflow_outcomes'] = compute_workflow_outcomes()
+    # Present means the ledger is in this checkout and folded, not that its window
+    # has records: a quiet weekend is an empty window, and restoring the previous
+    # generation's fold over it printed 「全部按时送达」 for slots nobody counted (#3071).
+    presence['workflow_outcomes'] = (
+        out.get('workflow_outcomes') is not None
+        and (sidecar_dir(WS_ROOT) / 'workflow-outcomes.json').is_file())
+
+    # Today's timetable, one light per slot. Built from the same ledger the card
+    # above folds — the panel must not develop a second opinion about whether a
+    # slot landed — joined against the tracked contract for what SHOULD have run.
+    # ~1.4 KB, kept inside dashboard.json rather than published as a new output:
+    # the outputs contract, the fingerprint list and the root allowlist would all
+    # have to agree about a new file, and none of that buys the reader anything.
+    out['cron_schedule'] = compute_cron_schedule()
+    presence['cron_schedule'] = bool((out.get('cron_schedule') or {}).get('jobs'))
+
+    # Search visibility, one line in the data-health card. Embedded rather than
+    # published as its own sidecar for the reason `cron_schedule` above gives,
+    # plus one of its own: the reader is a row in a card that is already inside
+    # this payload, so a separate file would add a fetch and an empty-state to a
+    # panel whose whole job is to say whether the numbers on this page can be
+    # trusted. `crawl_visibility.py --snapshot` writes the summary weekly; a
+    # missing one leaves the row out rather than reporting zero visibility.
+    out['crawl_visibility'] = load_json(OUT_DIR / 'crawl_visibility_summary.json') or {}
+    presence['crawl_visibility'] = bool(out['crawl_visibility'].get('available'))
+
+    known_tickers, insight_weights, basis_values = _narrative_cards(
+        out, presence, portfolio, us_h, hk_h, brief_ctx, fx_rate)
+
+    # Anything added later that falls back to `prev_dash` belongs in `presence`
+    # before this call, or the payload will under-report what it copied.
+    preserved = _restore_previous_cards(
+        out, prev_dash, presence, portfolio, us_rows, hk_rows, known_tickers, insight_weights,
+        basis_values)
+    return {'presence': presence, 'preserved': preserved, 'missing': previous_missing}
+
+
+def _serialize_projection(out, audit, shadow):
+    # The size cap trims `out` and the overview is compiled from the trimmed
+    # result, so both stay part of the projection: they change what the payload
+    # IS, not where it goes. Only the writes belong to the caller.
+    #
+    # dashboard.json is the canonical cross-tab browser document. Keep it compact:
+    # detail activation still pays this parse, and producers should not spend
+    # recovered headroom on indentation that adds no user value.
+    trail = split_decision_trail(out)
+    payload, size_bytes = apply_size_budget(out)
+
+    overview_payload = serialize_dashboard_payload(compile_overview_projection(out))
+    overview_size = len(overview_payload.encode('utf-8'))
+    if overview_size > MAX_OVERVIEW_BYTES:
+        raise ValueError(
+            f'overview projection {overview_size:,} bytes exceeds '
+            f'{MAX_OVERVIEW_BYTES:,}-byte cap')
+
+    payloads = {
+        # Serialized, because the size caps above are enforced on the encoded
+        # bytes: handing back the dict would let a writer re-encode differently
+        # and publish something the cap never saw.
+        'dashboard': payload,
+        'overview': overview_payload,
+        'audit': _strict_json(audit, separators=(',', ':')),
+        'shadow': _strict_json(shadow, indent=2) + '\n',
+        'trail': _strict_json(trail, separators=(',', ':')),
+    }
+    return payloads, size_bytes, overview_size
+
+
 def build_projection(previous_source=None, shadow_previous=None):
-    """Compute the five public payloads from the workspace. Writes nothing.
+    """Build one read-only dashboard generation and its publication metadata.
 
-    Returns `{dashboard, overview, audit, shadow, preservation, summary}` — the
-    complete generation, in memory. Which files those payloads end up in, and
-    whether they are written at all, is `main()`'s business (#262 slice 3).
-
-    Separating this out is what makes the projection testable against a
-    synthetic workspace, and it is the precondition for the later slices: a
-    renderer can only consume a projection directory if a projection is a value
-    rather than a side effect of writing five files.
-
-    `previous_source` is the opt-in payload from slice 2 — a path, read here, and
-    named in `dashboard.build_status.previous_payload`. `shadow_previous` is the
-    shadow sidecar as it stands on disk, needed only to keep the last successful
-    `as_of` as provenance when the simulation fails; the caller reads it because
-    the caller is the one that knows where the sidecar lives.
-
-    Raises `MissingPortfolio` when the ledger is absent. Everything else degrades
-    into the payload — a build that cannot compute a card publishes the card's
-    failure, it does not abort the generation.
+    The optional previous payload supplies recoverable cards. The optional prior
+    shadow supplies the last successful as-of when the simulation fails.
+    main() owns writing the serialized artifacts and preservation telemetry.
     """
     portfolio = load_json(book_path(WS_ROOT))
     if not portfolio:
@@ -5168,86 +5272,9 @@ def build_projection(previous_source=None, shadow_previous=None):
             for h in (pf.get('holdings') or [])
         })
 
-    # merge-not-overwrite guard for sidecar-derived cards. A context-less rebuild
-    # (fresh checkout: memory/.tmp is gitignored, so brief-context + insights/
-    # intraday sidecars are ABSENT — meaning "not in THIS checkout", NOT "no insight
-    # today") must NOT blank the cards the last local build published, or Pages
-    # flickers empty. Restore the last non-empty published value whenever the
-    # source context is absent. This regressed to anomalies-only at some point;
-    # restored to all sidecar fields 2026-06-21 — see memory:
-    # openclaw-gha-sidecar-strip-and-prepush-seterr.
-    #
-    # This is the one part of the output that does not come from the workspace,
-    # so the file it comes from is an opt-in argument (`--previous`, default off
-    # since #262 slice 2) and the keys it supplied are reported in build_status.
-    # `_prev_dash` is `{}` for every caller that did not ask, which is what makes
-    # a workspace the complete input to a build. Restoration is NOT
-    # dead code: brief-fallback.yml publishes a dashboard rebuilt on an Actions
-    # checkout that has a brief-context but no insights / intraday / sector-scan
-    # sidecars, which is exactly the case this restores. See record_preservation.
-    _prev_dash, _previous_missing = load_previous_payload(previous_source)
-    _prev_dash = _prev_dash or {}
-    _presence = {}
-
-    out['anomalies'] = extract_anomalies(
-        brief_ctx, us_rows, hk_rows, leg_keys=[leg.key for leg in resolve_legs(portfolio)],
-        concentration=out['concentration'])
-    _presence['anomalies'] = bool(brief_ctx)
-
-    # market_context is sector-scan-derived (load_sector_scan reads memory/.tmp,
-    # absent on a fresh checkout) and portfolio.market_context is usually empty —
-    # so a context-less rebuild would blank the 大盘速读 card. Preserve last good,
-    # same merge-not-overwrite contract as the sidecar fields above. Its presence
-    # test is the computed value itself rather than a source flag, because both
-    # of its sources are optional.
-    _presence['market_context'] = bool(out.get('market_context'))
-    # #325 moved workflow-outcomes.json to the data branch, so a fresh-checkout
-    # build (brief-fallback, which does not run workflow_outcomes.py) finds no
-    # file at all. Without a presence entry the card would publish empty and
-    # `--previous` could not restore it — the 2026-06-21 shape. The recovery
-    # mechanism exists for exactly this; it just never covered this key.
-    # Computed HERE, next to its presence test, and not 200 lines further down
-    # where it used to be: `merge_previous_payload` runs in between, so the
-    # restored card was overwritten by the empty computed one on exactly the
-    # fresh-checkout build this entry exists to protect. The payload still said
-    # `preserved: ['workflow_outcomes']`, which made the telemetry that decides
-    # whether the merge can be retired report a recovery that never happened.
-    out['workflow_outcomes'] = compute_workflow_outcomes()
-    # Present means the ledger is in this checkout and folded, not that its window
-    # has records: a quiet weekend is an empty window, and restoring the previous
-    # generation's fold over it printed 「全部按时送达」 for slots nobody counted (#3071).
-    _presence['workflow_outcomes'] = (
-        out.get('workflow_outcomes') is not None
-        and (sidecar_dir(WS_ROOT) / 'workflow-outcomes.json').is_file())
-
-    # Today's timetable, one light per slot. Built from the same ledger the card
-    # above folds — the panel must not develop a second opinion about whether a
-    # slot landed — joined against the tracked contract for what SHOULD have run.
-    # ~1.4 KB, kept inside dashboard.json rather than published as a new output:
-    # the outputs contract, the fingerprint list and the root allowlist would all
-    # have to agree about a new file, and none of that buys the reader anything.
-    out['cron_schedule'] = compute_cron_schedule()
-    _presence['cron_schedule'] = bool((out.get('cron_schedule') or {}).get('jobs'))
-
-    # Search visibility, one line in the data-health card. Embedded rather than
-    # published as its own sidecar for the reason `cron_schedule` above gives,
-    # plus one of its own: the reader is a row in a card that is already inside
-    # this payload, so a separate file would add a fetch and an empty-state to a
-    # panel whose whole job is to say whether the numbers on this page can be
-    # trusted. `crawl_visibility.py --snapshot` writes the summary weekly; a
-    # missing one leaves the row out rather than reporting zero visibility.
-    out['crawl_visibility'] = load_json(OUT_DIR / 'crawl_visibility_summary.json') or {}
-    _presence['crawl_visibility'] = bool(out['crawl_visibility'].get('available'))
-
     fx_rate = (out.get('fx') or {}).get('usdhkd')
-    known_tickers, _insight_weights, _basis_values = _narrative_cards(
-        out, _presence, portfolio, us_h, hk_h, brief_ctx, fx_rate)
-
-    # Anything added later that falls back to `_prev_dash` belongs in `_presence`
-    # before this call, or the payload will under-report what it copied.
-    _preserved = _restore_previous_cards(
-        out, _prev_dash, _presence, portfolio, us_rows, hk_rows, known_tickers, _insight_weights,
-        _basis_values)
+    preservation = _project_sidecar_cards(
+        out, portfolio, previous_source, brief_ctx, us_rows, hk_rows, us_h, hk_h, fx_rate)
     _audit, _shadow = _project_decision_cards(
         out, portfolio, snapshots, plans, fx_rate, shadow_previous)
     _check_behavioral_review(out)
@@ -5259,40 +5286,15 @@ def build_projection(previous_source=None, shadow_previous=None):
 
     out['gold_dca'] = _gold_card(portfolio)
 
-    _project_build_status(out, portfolio, previous_source, _preserved, _previous_missing)
+    _project_build_status(out, portfolio, previous_source,
+                          preservation['preserved'], preservation['missing'])
     if brief_ctx_path:
         print(f'  brief-context source: {os.path.basename(brief_ctx_path)}')
 
-    # The size cap trims `out` and the overview is compiled from the trimmed
-    # result, so both stay part of the projection: they change what the payload
-    # IS, not where it goes. Only the writes belong to the caller.
-    #
-    # dashboard.json is the canonical cross-tab browser document. Keep it compact:
-    # detail activation still pays this parse, and producers should not spend
-    # recovered headroom on indentation that adds no user value.
-    _trail = split_decision_trail(out)
-    payload, size_bytes = apply_size_budget(out)
-
-    overview_payload = serialize_dashboard_payload(compile_overview_projection(out))
-    overview_size = len(overview_payload.encode('utf-8'))
-    if overview_size > MAX_OVERVIEW_BYTES:
-        raise ValueError(
-            f'overview projection {overview_size:,} bytes exceeds '
-            f'{MAX_OVERVIEW_BYTES:,}-byte cap')
-
+    payloads, size_bytes, overview_size = _serialize_projection(out, _audit, _shadow)
     return {
-        # Serialized, because the size caps above are enforced on the encoded
-        # bytes: handing back the dict would let a writer re-encode differently
-        # and publish something the cap never saw.
-        'dashboard': payload,
-        'overview': overview_payload,
-        'audit': _strict_json(_audit, separators=(',', ':')),
-        'shadow': _strict_json(_shadow, indent=2) + '\n',
-        'trail': _strict_json(_trail, separators=(',', ':')),
-        # What the caller needs to record the slice-2 telemetry without knowing
-        # how the merge works.
-        'preservation': {'presence': _presence, 'preserved': _preserved,
-                         'missing': _previous_missing},
+        **payloads,
+        'preservation': preservation,
         'summary': {
             'dashboard_bytes': size_bytes,
             'overview_bytes': overview_size,

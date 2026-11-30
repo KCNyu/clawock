@@ -802,7 +802,10 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
              None if h.get('quote_stale_asof') else _num(h.get('today_change')))
             for h in active
         )
-        if ttc is None and active:
+        if sum_tc is None:
+            if port.get('today_total_change') is not None:
+                add('TODAY_TOTAL', 'ERROR', '最近场次无可测持仓，today_total_change 应为空', region)
+        elif ttc is None and active:
             add('TODAY_TOTAL', 'ERROR', 'today_total_change 缺失或不是数值', region)
         elif ttc is not None and abs(ttc - sum_tc) > TCV_TOL:
             add('TODAY_TOTAL', 'WARN',

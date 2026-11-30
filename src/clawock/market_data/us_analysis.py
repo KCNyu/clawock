@@ -270,13 +270,14 @@ def print_report(data: Dict, analyses: List[Dict]):
     tv   = us.get('total_current_value', 0)
     pnl  = us.get('total_pnl') or 0
     pnl_ = us.get('total_pnl_percent') or 0
-    day  = us.get('today_total_change', 0)
+    day  = us.get('today_total_change')
     real = us.get('realized_pnl') or 0
 
     sign = lambda x: '+' if x >= 0 else ''
     print(f"  总市值:  ${tv:>10,.2f}  (成本 ${tc:,.2f})")
     print(f"  浮盈亏:  {sign(pnl)}${pnl:>9,.2f}  ({sign(pnl_)}{pnl_:.2f}%)")
-    print(f"  今日:    {sign(day)}${day:>9,.2f}")
+    today_text = f"{sign(day)}${day:>9,.2f}" if day is not None else "—"
+    print(f"  今日:    {today_text}")
     print(f"  已实现:  {sign(real)}${real:,.2f}")
     print(f"{'─'*w}")
 
@@ -361,7 +362,7 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     tv   = us.get('total_current_value', 0)
     pnl  = us.get('total_pnl') or 0
     pnl_ = us.get('total_pnl_percent') or 0
-    day  = us.get('today_total_change', 0)
+    day  = us.get('today_total_change')
     real = us.get('realized_pnl') or 0
 
     lines: List[str] = []
@@ -370,10 +371,11 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     # Totals — single line so LLM doesn't reformat 3-line→1-line (verbatim violation)
     sgn  = lambda x: '+' if x >= 0 else ''
     lines.append('')
+    today_text = f"{sgn(day)}${day:,.0f}" if day is not None else "—"
     totals = (
         f"📊 市值 ${tv:,.0f}"
         f" | 浮盈 {sgn(pnl)}${pnl:,.0f} ({sgn(pnl_)}{pnl_:.1f}%)"
-        f" | 今日 {sgn(day)}${day:,.0f}"
+        f" | 今日 {today_text}"
     )
     if real:
         totals += f" | ✅ 已实现 {sgn(real)}${real:,.0f}"

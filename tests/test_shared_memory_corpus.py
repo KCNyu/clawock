@@ -508,3 +508,26 @@ console.log(JSON.stringify({{denied, allowed:allowed === undefined}}));
     assert 'PRIVATE_RESULT_SENTINEL' not in json.dumps(out['denied'])
     assert out['denied']['result']['details']['error']
     assert out['allowed'] is True
+
+
+@pytest.mark.parametrize('state', ['historical', 'superseded'])
+def test_typed_search_requires_an_explicit_lifecycle_for_retired_topics(tmp_path, state):
+    root = tmp_path / 'store'
+    topics = root / 'topics' / 'feedback'
+    topics.mkdir(parents=True)
+    for lifecycle in ('active', state):
+        (topics / f'feedback-{lifecycle}.md').write_text(
+            f'---\nname: feedback-{lifecycle}\nstatus: "{lifecycle}"\n---\n\n'
+            'commonquery\n', encoding='utf-8')
+
+    command = [sys.executable, str(MEMORY_PY), 'search', 'commonquery', '--lines', '0']
+    env = {**os.environ, 'SHARED_MEMORY_DIR': str(root),
+           'SHARED_MEMORY_STATE': str(tmp_path / 'state')}
+    default = subprocess.check_output(command, env=env, text=True).splitlines()
+    hits = node(corpus(root, f"await c.search({{query: 'commonquery', agentSessionKey: '{DIRECT}'}})"),
+                env=env)
+    assert default == [
+        'topics/feedback/feedback-active.md']
+    assert [Path(hit['path']).name for hit in hits] == [Path(path).name for path in default]
+    explicit = subprocess.check_output([*command, '--lifecycle', state], env=env, text=True)
+    assert explicit.splitlines() == [f'topics/feedback/feedback-{state}.md [{state}]']

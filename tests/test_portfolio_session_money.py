@@ -249,7 +249,7 @@ def test_reconcile_clears_day_change_if_the_trade_cannot_be_placed_in_a_session(
     aggregates.recompute(book)
     assert holding['today_change'] is None
     assert holding['today_change_pct'] is None
-    assert leg['today_total_change'] == 0
+    assert leg['today_total_change'] is None
 
     holding['day_session_date'] = '2026-11-18'
     aggregates.recompute(book)
@@ -316,4 +316,17 @@ def test_old_shares_without_a_prior_close_still_clear_the_day_change():
     aggregates.recompute(data)
     row = data['portfolios']['us_stocks']['holdings'][0]
     assert row['today_change'] is None and row['today_change_pct'] is None
-    assert data['portfolios']['us_stocks']['today_total_change'] == 0.0
+    leg = data['portfolios']['us_stocks']
+    assert leg['today_total_change'] is None
+
+    def total_findings():
+        return [f for f in integrity.check(document=data)['findings'] if f['code'] == 'TODAY_TOTAL']
+
+    assert not total_findings()
+    leg['today_total_change'] = 0.0
+    assert [finding['level'] for finding in total_findings()] == ['ERROR']
+
+    row.update(prev_close=6.0, trades=[])
+    aggregates.recompute(data)
+    assert leg['today_total_change'] == 0.0
+    assert not total_findings()
