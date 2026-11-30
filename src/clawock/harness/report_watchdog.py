@@ -363,7 +363,7 @@ def main():
                 send=lambda body: send_telegram(telegram_target(), body, args.dry_run),
             )
             log({'tag': tag, 'action': 'preflight-failure-alert', 'sent_ok': ok,
-                 'run_at': run_at, 'out': out})
+                 'run_at': run_at, 'out': out, 'dry_run': args.dry_run})
         return 0
     if not raw_block_first:
         # Right call either way, but say WHICH state it is: a holiday sentinel

@@ -156,8 +156,15 @@ def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(tmp
     directory = tmp_path / 'memory' / '.tmp'
     (directory / 'intraday-context-us-latest.json').write_text(
         _context(SLOT, block='', status='preflight_failed'))
+    heartbeat = []
+    monkeypatch.setattr(wd.cron_heartbeat, 'record',
+                        lambda *args, **kwargs: heartbeat.append((args, kwargs)))
     assert wd.main() == 0
     assert built == [] and beats == []
+    (args, details), = heartbeat
+    assert args == ('us', 'watchdog_failed')
+    assert details['slot'] == SLOT and details['preflight_alert_sent'] is True
+    assert 'telegram_sent' not in details
     assert len(sent) == 1 and '预检失败' in sent[0]
     assert events[-1]['action'] == 'preflight-failure-alert'
     assert not list(directory.glob('watchdog-intraday-us-*.done'))

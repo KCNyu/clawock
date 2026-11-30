@@ -137,7 +137,7 @@ def _record_watchdog_outcome(event):
         status = 'not_required'
     elif action in {'mirror-telegram', 'deterministic-fallback'}:
         status = 'success' if event.get('sent_ok') else 'failed'
-    elif action == 'alert-brief-missing':
+    elif action in {'alert-brief-missing', 'preflight-failure-alert'}:
         # An alert reports the missing product; it is not a product recovery.
         status = 'failed'
     else:
@@ -1090,17 +1090,6 @@ def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None
         entry['detail'] = (out or 'no output from the transport')[-300:]
     log(entry)
     return ok, out
-
-
-def send_mirror_notice(channel, message, *, event_id, state):
-    notifier = Notifier(tag='private-memory-mirror', log=log, state=state)
-    if channel == 'wechat':
-        ok, _ = _send_wechat(*resolve_wechat_target(), message, False,
-                             notifier=notifier, event_id=event_id)
-    else:
-        ok, _ = cosend_telegram(message, 'private-memory-mirror',
-                                notifier=notifier, event_id=event_id)
-    return ok
 
 
 def delivered_channels(marker_path, within_ms=None, slot=None):

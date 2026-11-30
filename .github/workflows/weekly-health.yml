@@ -70,7 +70,13 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 ops/ci/workflow_health.py
+        run: |
+          if git fetch --depth=1 --no-tags origin refs/heads/data-plane; then
+            python3 ops/ci/workflow_health.py --weekly-ref FETCH_HEAD
+          else
+            echo "::warning::Unable to read the published weekly review inventory (data-plane fetch failed)"
+            echo "Published weekly review inventory unavailable (data-plane fetch failed)." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: GitHub security features still off
         # #787 closed at a platform boundary, not a to-do: non-provider patterns

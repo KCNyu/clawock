@@ -2585,3 +2585,12 @@ def test_restore_cannot_drop_new_or_keep_closed_leverage_stops():
         out, previous, {'anomalies': False}, {'portfolios': {}}, [],
         [{'ticker': '07709', 'shares': 10, 'pnl_percent': -30}], set(), [])
     assert [a['ticker'] for a in out['anomalies']] == ['07709']
+
+
+@pytest.mark.parametrize('flow', [500, -500])
+def test_delta_session_pnl_excludes_same_session_external_cash_flow(flow):
+    rows = [_cash_row("2026-11-26", 1000, 600, flows=300),
+            _cash_row("2026-11-27", 1010, 600 + flow, flows=300 + flow)]
+    rows[-1]["hk_today_change"] = 10
+    assert dashboard.compute_delta(rows, legs=[dashboard.Leg('hk_stocks', 'hk', 'HKD')])[
+        "hk"]["today_pct"] == 0.62  # 10 / 1600, regardless of deposits or withdrawals

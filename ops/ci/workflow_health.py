@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -166,7 +167,8 @@ def assess(workflow: str, exprs: list[str], runs: list[Run | dict], now: datetim
     }
 
 
-def report(now: datetime | None = None, runner=None, workflow_dir: Path = WORKFLOW_DIR, source_root: Path = WS) -> dict:
+def report(now: datetime | None = None, runner=None, workflow_dir: Path = WORKFLOW_DIR,
+           source_root: Path = WS, *, published_reviews: list[str] | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     rows = []
     for path in sorted([*workflow_dir.glob("*.yml"), *workflow_dir.glob("*.yaml")]):
@@ -174,12 +176,14 @@ def report(now: datetime | None = None, runner=None, workflow_dir: Path = WORKFL
         if not exprs:
             continue                            # push/PR workflows report through PRs
         rows.append(assess(path.name, exprs, fetch_runs(path.name, runner=runner), now))
-    from clawock.automation.weekly_health import missing_weeks
-    gaps = missing_weeks(source_root, now=now)
+    from clawock.automation.weekly_health import missing_weeks, review_index
+    gaps = (missing_weeks(source_root, now=now) if published_reviews is None
+            else [row['week'] for row in review_index(published_reviews, now=now) if not row['present']])
     for row in rows:
         if row['workflow'] == 'weekly-review.yml':
             row['missing_weeks'] = gaps
-            if gaps:
+            row['weekly_inventory_unavailable'] = published_reviews == []
+            if gaps or row['weekly_inventory_unavailable']:
                 row['status'] = 'attention'
     attention = [r for r in rows if r["status"] == "attention"]
     return {
@@ -191,11 +195,26 @@ def report(now: datetime | None = None, runner=None, workflow_dir: Path = WORKFL
     }
 
 
+def _published_review_names(ref):
+    from clawock.automation.weekly_health import WEEK_FILE_RE
+
+    try:
+        files = subprocess.check_output(
+            ["git", "ls-tree", "--name-only", f"{ref}:memory/weekly"],
+            cwd=_CHECKOUT, text=True, timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [name for name in files.splitlines() if WEEK_FILE_RE.fullmatch(name)]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--weekly-ref", help="read weekly review names from a fetched Git ref")
     args = parser.parse_args(argv)
-    result = report()
+    result = (report(published_reviews=_published_review_names(args.weekly_ref))
+              if args.weekly_ref else report())
     if args.json:
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0
@@ -214,6 +233,8 @@ def main(argv=None) -> int:
 
 def _row_detail(row):
     detail = []
+    if row.get('weekly_inventory_unavailable'):
+        detail.append('published weekly review inventory unavailable')
     if row.get('missing_weeks'):
         detail.append('missing due reviews: ' + ', '.join(row['missing_weeks']))
     if row["consecutive_failures"]:

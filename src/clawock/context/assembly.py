@@ -142,7 +142,7 @@ def assemble_explicit(workspace, documents) -> ContextBundle:
 
 
 def audit_all(workspace) -> dict:
-    """Audit all profiles and include their required and local-only gaps."""
+    """Audit applicable profiles and report skipped completed profiles and context gaps."""
     root = Path(workspace).expanduser().resolve()
     manifest = load_manifest()
     completed = {

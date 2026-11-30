@@ -52,7 +52,7 @@ five-file cron bundle into normal chat.
 Audit the live workspace without invoking a model:
 
 ```bash
-# every profile; non-zero if any of them is missing a required file
+# every applicable profile, with completed lifecycle profiles reported separately
 clawock context audit --workspace /path/to/workspace
 
 # or one profile at a time

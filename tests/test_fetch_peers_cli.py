@@ -308,3 +308,19 @@ def test_peer_map_tickers_are_well_formed():
             assert peer.get("name"), (holding, peer)
             if peer["region"] == "hk":
                 assert peer["ticker"].isdigit() and len(peer["ticker"]) == 5, (holding, peer)
+
+
+def test_peer_five_day_return_refuses_split_in_raw_history(fp, monkeypatch):
+    from types import SimpleNamespace
+
+    def fetch(url, **kwargs):
+        assert '/hkfqkline/get?' in url
+        rows = [[f'2026-11-{day:02}', '100', close]
+                for day, close in enumerate([100, 100, 100, 100, 100, 50], start=20)]
+        return SimpleNamespace(json=lambda: {'data': {'hk00700': {'day': rows}}})
+
+    monkeypatch.setattr(fp.requests, 'get', fetch)
+    result = {'price': 50.0}
+    fp._apply_pct_5d(result, 'hk00700')
+    assert 'pct_5d' not in result
+    assert 'short history' in result['error_kline']

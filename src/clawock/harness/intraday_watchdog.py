@@ -621,7 +621,13 @@ def main():
             )
             log({'tag': tag, 'action': 'preflight-failure-alert', 'sent_ok': ok,
                  'expected_job': expected_job, 'expected_slot': expected_slot,
-                 'run_at': run_at, 'out': out})
+                 'run_at': run_at, 'out': out, 'dry_run': args.dry_run})
+            if not args.dry_run:
+                cron_heartbeat.record(
+                    args.market, 'watchdog_failed', at=watchdog_now,
+                    job_name=expected_job, slot=expected_slot,
+                    watchdog_state='preflight_failure_alert', preflight_alert_sent=ok,
+                )
         return 0
     # A blockless context that is NOT the holiday sentinel (a future status, a
     # truncated write) still has nothing to put in the fallback body. Sending

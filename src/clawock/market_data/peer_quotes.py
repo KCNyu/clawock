@@ -42,7 +42,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from .tencent_daily import parse_daily_closes
+from .tencent_daily import TENCENT_ADJUSTED, parse_daily_closes
 
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'
 HEADERS = {'User-Agent': UA}
@@ -114,17 +114,16 @@ def tencent_closes(sym: str, sessions: int = 8, deadline=None):
     Deliberately the opposite choice from `market_data/bars.py`, which stores the
     raw `day` series because a historical *trigger price* must stay nominal. This
     is a *return* over a window, and a split inside that window would turn into a
-    phantom ±50% move if compared against raw closes. Same qfq source and same
-    `qfqday or day` fallback the repo's other return/risk math uses
-    (`compute_quant_signals.fetch_bars`).
+    phantom ±50% move if compared against raw closes. Require qfqday from the
+    per-market endpoint and leave the return unavailable if it only has raw bars.
     """
-    url = ('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
-           f'?param={sym},day,,,{sessions},qfq')
+    url = (TENCENT_ADJUSTED.format(market=sym[:2])
+           + f'?param={sym},day,,,{sessions},qfq')
     j = requests.get(url, headers=HEADERS, timeout=_req_timeout(deadline)).json()
     node = (j.get('data') or {}).get(sym) or {}
     if not isinstance(node, dict):
         return []
-    rows = node.get('qfqday') or node.get('day') or []
+    rows = node.get('qfqday') or []
     return [close for _, close in parse_daily_closes(rows)]
 
 
