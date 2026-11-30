@@ -30,6 +30,7 @@ import json
 import re
 from datetime import date as _date
 from pathlib import Path
+from itertools import zip_longest
 from urllib.parse import quote as quote_url, urlsplit
 
 from clawock.decision import brief_prose, receipts
@@ -41,8 +42,9 @@ from clawock import sessions as _cal, instruments as instrument_registry
 from clawock.portfolio.math import ledger_rows, session_change_pct
 from clawock.automation.output_validate import escape_raw_html
 from clawock.prose_validation import check_identifier_leak, check_pipeline_self_reference
-from clawock.safe_io import safe_write_json, safe_write_text
+from clawock.safe_io import carried_value, safe_write_json, safe_write_text, to_finite_number
 from clawock.scheduling import BRIEF_SLOT_HKT
+from clawock.publish.brief_archive import is_google_news_redirect, strip_google_news_redirects
 
 WEEKDAYS = ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
 VOICE_LABELS = {
@@ -1016,7 +1018,8 @@ def _news_headline(item):
     if isinstance(url, str):
         try:
             parts = urlsplit(url)
-            if parts.scheme in ("http", "https") and parts.hostname and not parts.username:
+            if (parts.scheme in ("http", "https") and parts.hostname and not parts.username
+                    and not is_google_news_redirect(url)):
                 target = quote_url(url, safe=":/?#&=+%@,;~")
                 title = f"[{title}]({target})"
         except ValueError:
@@ -1341,13 +1344,10 @@ def render_brief(context, judgment, plan, *, date=None, sector_scan=None):
     # does not publish a page full of gaps.
     while "\n\n\n" in body:
         body = body.replace("\n\n\n", "\n\n")
-    return body.rstrip() + "\n"
+    return strip_google_news_redirects(body).rstrip() + "\n"
 
 
-# `watch_levels` keys are snake_case the plan model invents each morning
-# (plans.py); printed verbatim they put `book_force_derisk_usd` on kcn's phone
-# (#2194). Words the dashboard's Watch Levels card already names are named the
-# same way; any other token is kept as a plain word, never the joined key.
+# Labels for code-owned price fields and their actual subjects.
 _LEVEL_WORDS = {
     "hstech": "恒科", "hsi": "恒指", "book": "账面", "us": "美", "hk": "港",
     "stop": "止损", "support": "支撑", "breakdown": "破位", "breakout": "突破",
@@ -1404,6 +1404,48 @@ _DRIVER_WORDS = {"risk_rule": "风控纪律", "technical": "技术面", "catalys
                  "sentiment": "情绪", "peer": "同行"}
 
 
+def _card_leg(context, leg):
+    book, held = _holdings(context, leg)
+    if 'holdings' not in book:
+        return (MISSING,) * 6
+    market_value = to_finite_number(book.get('total_current_value'))
+    leverage = None if market_value is None else 0
+    if market_value:
+        leverage = 100 * sum(carried_value(row) for row in held
+                             if instrument_registry.is_leveraged_holding(row)) / market_value
+    losses = sum((to_finite_number(row.get('pnl_percent')) or 0) < 0 for row in held)
+    standing = money(book.get('total_pnl'))
+    if to_finite_number(book.get('total_pnl_percent')) is not None:
+        standing += f"（{pct(book['total_pnl_percent'], 1)}）"
+    return (money(book.get('today_total_change')), money(market_value), standing,
+            money(book.get('realized_pnl')), f'{losses}/{len(held)}',
+            pct(leverage, 0, sign=False))
+
+
+def _card_levels(context):
+    """One fresh technical level per measured instrument, alternating legs."""
+    quant = _quant_rows(context)
+    legs = []
+    seen = set()
+    fields = ('prior_20d_low', 'chandelier_stop', 'prior_5d_low', 'prior_20d_high')
+    for leg in ('hk', 'us'):
+        levels = []
+        _, holdings = _holdings(context, leg)
+        for ticker in sorted(row['ticker'] for row in holdings if row.get('ticker')):
+            row = quant.get(ticker) or {}
+            subject = row.get('code') or ticker
+            if row.get('status') != 'fresh' or subject in seen:
+                continue
+            for field in fields:
+                level = to_finite_number(row.get(field))
+                if level is not None and level > 0:
+                    levels.append((f'{subject}_{field}', level))
+                    seen.add(subject)
+                    break
+        legs.append(levels)
+    return [level for pair in zip_longest(*legs) for level in pair if level is not None][:8]
+
+
 def render_card(context, judgment, plan, *, date=None, page_url=None):
     """The WeChat/Telegram card: the same facts, cut to what fits a phone.
 
@@ -1430,28 +1472,15 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     """
     from clawock.decision.plans import (ORDER_ACTION_WORDS, ORDER_CONDITION_WORDS,
                                         PRICE_CONDITIONS)
-    from clawock.harness.chat_card import bullet, quote, table, title_line
+    from clawock.harness.chat_card import bullet, leg_summary_lines, quote, title_line
     date = date or context.get("date") or ""
     book = context.get("book_totals") or {}
     fx = context.get("fx") or {}
-    concentration = context.get("concentration") or {}
-    # kcn 2026-10-19: same chat style as the intraday and report cards — a
-    # title, a bold total and a small table, small bold labels, `-` rows that open with the
-    # ticker in bold; no strategy ids or `driven_by=` enums on a reader's card.
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
-    # The book total is a whole bold line and the legs a table with the
-    # currency in the header: WeChat did not bold a line that was half bold
-    # with `$` on both sides of the closing `**` (2026-10-22, chat_card.summary_lines).
-    # The report/intraday cards moved 今日 into their table (2026-10-27); this
-    # total stays a line on purpose: it is a USD sum of both legs, with no
-    # column in a per-currency table.
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
-             f"**账面 USD${money(book.get('usd_base_total'), digits=0)}**", "",
-             *table(["", "港 HKD", "美 USD"], [
-                 ["盈亏", money(book.get('hk_pnl_hkd'), digits=0),
-                  money(book.get('us_pnl_usd'), digits=0)],
-                 ["集中度", num((concentration.get('hk') or {}).get('hhi'), 3),
-                  num((concentration.get('us') or {}).get('hhi'), 3)]], first=":---"),
+             f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
+             *leg_summary_lines('HKD', _card_leg(context, 'hk')),
+             *leg_summary_lines('USD', _card_leg(context, 'us')),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
     if gold_notice:
@@ -1463,7 +1492,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     holds = [d for d in (plan.get("decisions") or [])
              if d.get("action") in ("hold_and_watch", "watch")]
     lines.append(f"**{PAGE_ACTION_HEADING}**")
-    for decision in actions:
+    for decision in actions[:3]:
         size = (decision.get("size") or {}).get("shares")
         condition = decision.get("condition") or {}
         kind, price = condition.get("type"), condition.get("price")
@@ -1477,17 +1506,17 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
         lines.append(bullet(" · ".join(bit for bit in bits if bit)))
         departures = receipts.review_words(decision.get("policy_review"))
         if departures:
-            lines.append(bullet(f"↳ {text(decision.get('ticker'))} 与登记策略不同：{'；'.join(departures)}"))
+            lines[-1] += f" · 与登记策略不同：{'；'.join(departures)}"
     if not actions:
         lines.append(bullet("无主动动作"))
     if holds:
-        lines.append(bullet("持有观察：" + "、".join(str(d.get("ticker")) for d in holds)))
+        lines.append("持有观察：" + "、".join(str(d.get("ticker")) for d in holds))
     lines.append("")
 
-    levels = plan.get("watch_levels") or {}
+    levels = _card_levels(context)
     if levels:
         lines.append("**触发位**")
-        for key, value in levels.items():
+        for key, value in levels:
             lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
         lines.append("")
     if page_url:

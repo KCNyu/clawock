@@ -44,6 +44,7 @@ from pathlib import Path
 
 from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
+from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_text
 from clawock import sessions as trading_calendar
 
@@ -383,6 +384,7 @@ def main(argv=None):
     parser.add_argument('--market', choices=['hk', 'us'], required=True)
     parser.add_argument('--phase', choices=['open', 'mid', 'pm', 'close'], required=True)
     parser.add_argument('--text-file', help='briefing text file (default: stdin)')
+    parser.add_argument('--artifact-file', type=Path)
     parser.add_argument('--context-id', required=True,
                         help='context_id echoed from preflight; must equal the '
                              'context on disk. The model supplies prose only — '
@@ -491,6 +493,7 @@ def main(argv=None):
             and _claim_packet_revision(args.market, ctx['context_id'], args.text_file)):
         print(json.dumps({
             'status': 'revise', 'context_id': ctx['context_id'], 'issues': escalating[:10],
+            'revision_issues': escalating,
             'wechat_sent': None, 'telegram_sent': None, 'commit_ok': False,
             'instruction': '按 issues 修订同一正文一次，使用同一条 postflight 命令。未送达。',
         }, ensure_ascii=False, indent=2))
@@ -520,6 +523,7 @@ def main(argv=None):
     # report's own claims. A manual/dry postflight has no live run and adds
     # nothing; the receipt on a failed send carries this exact body.
     body = run_usage_append(body, job=job_name)
+    rendered = save_rendered(args.artifact_file, (wechat_prefix + body).strip())
 
     # ── Primary WeChat send (fresh token, decoupled from the cron announce) ───
     # Idempotency: this phase's marker is per market+phase+date and fires once/day,
@@ -669,6 +673,7 @@ def main(argv=None):
         'commit_ok':     commit_ok,
         'commit_msg':    commit_msg,
         'data_plane_status': data_plane_status,
+        'files_checked':    rendered,
         'narrative_status': {
             'pass': 'success', 'warn': 'warning', 'fail': 'failed',
         }[product],

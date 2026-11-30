@@ -53,6 +53,7 @@ CONTEXT = {
     }},
     "quant_signals": {"rows": {"HSTECH": {"rsi14": 42.5, "tag": "趋势OFF",
                                           "dist_ma200_pct": -10.1, "status": "fresh",
+                                    "code": "HSTECH", "prior_20d_low": 4246.12,
                                           "source_holdings": ["07226"]}}},
     "retrospective": {"prior_plan_date": "2026-08-28", "decisions": []},
     "peer_scan": {"07226": {"theme": "HK 科技指数 2x", "self_pct_1d": -0.8,
@@ -250,31 +251,48 @@ def test_the_card_carries_the_actions_the_plan_holds():
     assert card.rstrip().endswith("https://example.invalid/brief")
 
 
-def test_a_non_numeric_level_is_printed_rather_than_raising():
-    """Producer fields are occasionally text; the brief still has to go out."""
+def test_calendar_markers_are_excluded_from_card_triggers():
+    """Calendar markers never consume a trigger row."""
     plan = json.loads(json.dumps(PLAN))
     plan["watch_levels"] = {"next_nfp_date": "2026-09-04"}
 
     card = render.render_card(CONTEXT, _judgment(), plan, date="2026-08-31")
 
-    assert "2026-09-04" in card
+    assert "2026-09-04" not in card
+    assert "NFP" not in card
 
 
-def test_the_card_names_levels_in_words_not_plan_keys():
-    """The 2026-09-29 card printed 11 raw keys such as `book_force_derisk_usd` (#2194)."""
+def test_card_triggers_use_fresh_code_owned_levels_and_the_actual_proxy_subject():
     from clawock.harness.validation import check_identifier_leak
 
-    plan = json.loads(json.dumps(PLAN))
-    plan["watch_levels"] = {"hstech_breakdown": 4246.12, "crcl_chandelier_stop": 84.16,
-                            "book_force_derisk_usd": -300, "spcx_5d_ma_reclaim": 148.59}
-
+    plan = copy.deepcopy(PLAN)
+    plan["watch_levels"] = {"hstech_breakdown": 9999, "book_force_derisk_usd": -300}
     card = render.render_card(CONTEXT, _judgment(), plan, date="2026-08-31")
     levels = card[card.index("**触发位**"):]
 
-    assert "- 恒科破位 `4,246.12`" in levels
-    assert "- 账面强制减仓 USD `-300`" in levels
-    assert "- SPCX 5日均线收复 `148.59`" in levels
+    assert "- 恒科前 20日低点 `4,246.12`" in levels
+    assert "07226" not in levels
+    assert "9,999" not in levels and "强制减仓" not in levels
     assert check_identifier_leak(levels) == []
+
+
+def test_card_caps_actions_and_technical_triggers():
+    context = copy.deepcopy(CONTEXT)
+    plan = copy.deepcopy(PLAN)
+    action = next(row for row in PLAN["decisions"] if row["action"] != "hold_and_watch")
+    plan["decisions"] = [{**action, "ticker": f"T{i}"} for i in range(5)]
+    for i in range(10):
+        ticker = f"T{i}"
+        context["portfolio"]["portfolios"]["us_stocks"]["holdings"].append(
+            {"ticker": ticker, "shares": 1})
+        context["quant_signals"]["rows"][ticker] = {
+            "code": ticker, "status": "fresh", "prior_20d_low": 10 + i,
+        }
+    card = render.render_card(context, _judgment(), plan)
+    before, separator, triggers = card.partition("**触发位**")
+    assert separator
+    assert sum(line.startswith("- **T") for line in before.splitlines()) == 3
+    assert sum(line.startswith("- ") for line in triggers.splitlines()) == 8
 
 
 def test_rendering_from_a_workspace_writes_both_artifacts(tmp_path):
@@ -927,11 +945,12 @@ def test_card_book_total_is_a_whole_bold_line_and_the_legs_a_table():
     of the closing `**`. The total is its own bold line; the legs sit in a
     table whose header names the currency, so no line carries two `$`."""
     lines = render.render_card(CONTEXT, _judgment(), PLAN, date="2026-08-31").splitlines()
-    assert lines[1].startswith("**账面 USD$") and lines[1].endswith("**")
-    assert lines[2] == "" and lines[3] == "|  | 港 HKD | 美 USD |"
-    assert lines[5].startswith("| 盈亏 |") and lines[6].startswith("| 集中度 |")
-    assert lines[7] == "" and lines[8].startswith("USDHKD ")
-    assert all(line.count("$") <= 1 for line in lines[:9])
+    assert lines[1] == "**合计盈亏 -6,318 USD**"
+    assert "| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in lines
+    assert "| 今日 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in lines
+    assert "| -160 | — | -6,964（-25.7%） | — | 1/1 | — |" in lines
+    assert not any(currency in '\n'.join(lines) for currency in ("USD$", "HKD$"))
+
 
 
 def test_the_leg_header_collapses_the_alt_prefix_source_spelling():

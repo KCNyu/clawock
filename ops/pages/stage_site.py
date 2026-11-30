@@ -184,8 +184,21 @@ def stage(output_dir: Path, *, source_root: Path = ROOT) -> Path:
     # These files are live-instance outputs. Copying is intentionally one-way:
     # Jekyll must never write back into the portfolio workspace.
     _copy(source_root / "assets" / "data", output_dir / "assets" / "data")
+    from clawock.publish.brief_archive import long_prose_lines, strip_google_news_redirects
+
     for report in sorted((source_root / "memory").glob("*-pre-open.md")):
-        _copy(report, output_dir / "memory" / report.name)
+        destination = output_dir / "memory" / report.name
+        _copy(report, destination)
+        if destination.is_file():
+            original = destination.read_text(encoding="utf-8")
+            body = strip_google_news_redirects(original)
+            if body != original:
+                destination.write_text(body, encoding="utf-8")
+            lines = long_prose_lines(body)
+            if lines:
+                print(f"::warning file=memory/{report.name},line={lines[0]}::"
+                      f"Brief body has {len(lines)} line(s) with tokens longer than 80 characters",
+                      file=sys.stderr)
     _copy(source_root / "memory" / "weekly", output_dir / "memory" / "weekly")
     _write_weekly_index(output_dir, source_root)
     _write_daily_index(output_dir, source_root)

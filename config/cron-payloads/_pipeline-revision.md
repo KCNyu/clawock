@@ -1,0 +1,1 @@
+运行回执的 `context` 包含包路径与作者输入路径，`delivery` 包含投递和发布结果。收到 `status=revise` 时，按 `issues` 的 `path`、`message` 和（如有）`reference` 一次改完所有 `severity=error` 的问题。使用一个 `write` 生成局部修订 JSON，在同一条 submit 命令加 `--patch-file <修订JSON路径>` 并保留原 `context_id`。收到第二次结果就结束本轮。

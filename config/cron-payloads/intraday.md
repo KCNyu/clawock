@@ -6,20 +6,22 @@
 
 {{include:_analysis-inputs.md}}
 
-Step 1：`clawock intraday preflight --market {{market}} --packet-files --cron-job "{{job_name}}"`
-preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `complete: true`、`context_id`、`slot` 与 `parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
+Step 1：`clawock report-pipeline intraday prepare --market {{market}} --cron-job "{{job_name}}" --json`
+preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `context.complete: true`、`context_id`、`context.slot` 与 `context.parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
 
 Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说的标的和缺证据的判断，再把同一标的的参考查询、计算与需要的记忆查询合并为一批工具调用。各标的互不依赖的查询在同一轮发出；结果回来后收束判断，确有缺口就在判断里标明。
 
-`delivery_mode=no_change`：不要生成散文、不要写 prose/sidecar，直接 `clawock intraday postflight --market {{market}} --context-id {CTXID}`，按 Step 4 等待。健康心跳与同档静默标记由 harness 处理，闸失败由 watchdog 兜底。
+`delivery_mode=no_change` 或 `delivery_mode=unchanged_receipt`：不要生成散文、不要写 prose/sidecar。prepare 已执行对应 postflight，收到 `stage=submit` 就按最终回执收尾。
 
-`delivery_mode=review_candidate`：只有软候选首次出现。不值得叫醒时只向 `prose_path` 写精确字面值 `SILENT`，带 `--text-file` 进入 Step 4。值得说时走完整卡流程。
+`delivery_mode=review_candidate`：只有软候选首次出现。不值得叫醒时只向 `prose_path` 写精确字面值 `SILENT`，然后进入 Step 4。值得说时走完整卡流程。
 
 语义未变的 full_delta（每档必发开关打开时的无变化档，context 里 `semantic_unchanged` 为 true）：如实写「本档无实质变化」加继续观察/下一触发，不要为凑字数编异动或把旧信号说成新的。
 
 正文是给 kcn 看的交易语言：context 的字段名与枚举值（任何带下划线的英文标识，如语义未变标记、risk_rule、near_breakout，以及 verdict=wait 这类“键=值”）一律不写进正文，翻译成中文说法；postflight 记录这类问题，并可退回一次改写。
 
 `delivery_mode=full_delta` 或 review_candidate 选择说话时：只写 `▎我的看法` 下 1–3 行判断，优先回答「本档什么条件变了、现在看/等/做什么、下一触发点是什么」。判断之外另起一行写「下一触发」，使用 Mode 7 正文第 2 步的 trigger_prices 引用。不要复述现成卡片。**散文事实用同代字段引用，由后处理渲染数值、来源和时间。**格式和前瞻位规则见 Mode 7 正文第 2 步。结合完整 `plan_context`、`watch_levels`、各来源失败状态，再引用 `semantic_delta`、`plan_triggers`、一手事件及异动；参考层（`peer_scan`、`source_signals_detail` 等）什么判断取哪一条，按 Mode 7 正文第 2 步，不必每档全取；`quote_coverage` 不完整就明确说行情未证实完整刷新，不对缺失行情下动作判断。一级源降级只能说“未取到”，不能说“没有消息”。持仓策略按 `holding_policies`、`strategy_conflicts`、`strategy_checks` 与 `strategy_escalations`；旧 risk_rule 减仓计划若与当前策略冲突，只说明冲突与待核对状态，不重复旧砍仓建议：无限子弹流不重复风险提醒，不写砍仓/减仓建议；只在 `raw_wechat_block` 本档新出现 P0 行时问一次是否继续。`strategy_checks` 给出每条阈值的 observed_pct/status/source；`strategy_escalations` 只列触发项，用于核对本轮证据，不把仍在持续的 P0 当成新事件；只有 `strategy_checks.status=clear` 才能说对应 P0 未触发；`unavailable` 必须说证据未取到，不能用单日涨跌推断五交易日。
+
+下一触发只引用本代现有 `trigger_prices` 行的 `|above` 或 `|below`。如需在判断中引用该行数值，路径加 `/price`。
 
 卡片「加仓侧」由 harness 印出（`add_side_reads` 里不是「等待」的行），正文不复述三态本身；你对某票加仓的判断与它不同（例如情绪/消息面支持或反对）时，在判断里写出处和还缺什么证据。
 
@@ -29,12 +31,16 @@ Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说
 
 Step 3：要发卡时，依 sidecar 规范，同一条回复内并行发出两个 `write` 工具调用，分别写 `sidecar_path`（intraday-insights- 日期用回执的 HKT `date`）和 `prose_path`（intraday-prose-{{market}}.md）。这是本代唯一一次成稿写入，工具返回后直接进入 Step 4。
 
-Step 4：`clawock intraday postflight --market {{market}} --context-id {CTXID} --text-file "{PROSE_PATH}"; echo "EXIT=$?"`。postflight exec 设 `yieldMs: 120000`，沿用系统执行超时，不设 `background: true`。只有 exec 返回 `Command still running` 时，才用 `process` 的 `action: poll` 等同一 session，`timeout: 30000` 是等待毫秒数。若仍运行，继续等该 session 退出。禁止新开 exec 用 sleep/ps/ls/grep 探测进度。postflight 是唯一微信路径，同步 Telegram；禁用 message/send，本 cron `--no-deliver`。
+Step 4：`clawock report-pipeline intraday submit --market {{market}} --context-id {CTXID} --json`。postflight exec 设 `yieldMs: 120000`，沿用系统执行超时，不设 `background: true`。只有 exec 返回 `Command still running` 时，才用 `process` 的 `action: poll` 等同一 session，`timeout: 30000` 是等待毫秒数。若仍运行，继续等该 session 退出。禁止新开 exec 用 sleep/ps/ls/grep 探测进度。postflight 是唯一微信路径，同步 Telegram；禁用 message/send，本 cron `--no-deliver`。
 
-`status: revise` 是唯一修订入口，此时尚未送达。只对 `prose_path` 按 `issues` 做一次局部 `edit`，随后用原命令和原 `context_id` 再提交一次。其他结果直接收尾，已有渠道回执时即使 `EXIT=2` 也按实记录，发布失败交给运维路径处理。
+`status: revise` 时执行下方修订协议。已有渠道回执时按最终结果收尾。
 
 最终回复只写 postflight 的 status、wechat_sent、telegram_sent、dashboard_published、data_plane_status 与 heartbeat.state（有值时）。`committed_local` 表示本地已有提交，`published` 表示远端发布完成；渠道结果独立读取。若进程退出却无终态 JSON，记实际退出码和错误后结束，由 watchdog 接管。
 
 {{include:_exec-contract.md}}
 
 拼装后的全文只有防复读上限：>5000 warn、>6000 fail；判断段 >600 warn、>900 仍 warn（保留判断；整条消息 >6000 才 fail），目标是简短准确。
+
+{{include:_pipeline-revision.md}}
+
+盯盘修订文件形如 `{"prose":[{"old":"原稿中唯一的一段","new":"替换后的判断或触发引用"}]}`。

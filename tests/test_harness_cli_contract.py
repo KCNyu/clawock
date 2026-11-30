@@ -190,7 +190,7 @@ def test_every_subcommand_the_parser_offers_can_actually_be_dispatched():
 
     hand_built = {
         "init", "run", "doctor", "calendar", "profile", "report", "brief",
-        "intraday", "tool", "context", "workflow",
+        "intraday", "tool", "context", "workflow", "report-pipeline",
     }
 
     out = io.StringIO()
@@ -218,7 +218,7 @@ def test_every_subcommand_the_parser_offers_can_actually_be_dispatched():
 
 
 FORWARDED_FLAGS = {"--market", "--phase", "--context-id", "--text-file", "--date",
-                   "--dry-run", "--result-json", "--judgment-packet", "--packet-files", "--page-url", "--cron-job"}
+                   "--dry-run", "--result-json", "--judgment-packet", "--packet-files", "--page-url", "--cron-job", "--preview-only", "--artifact-file"}
 
 
 def _flags_the_phase_module_declares(workflow, phase):
@@ -254,6 +254,7 @@ def test_every_flag_a_lifecycle_help_prints_is_accepted_by_a_phase_it_names(monk
                         lambda *args, **kwargs: ran.append(args) or 0)
     samples = {"--market": ["--market", "hk"], "--phase": ["--phase", "open"],
                "--context-id": ["--context-id", "c1"], "--text-file": ["--text-file", "p.md"],
+               "--preview-only": ["--preview-only"], "--artifact-file": ["--artifact-file", "out.txt"],
                "--result-json": ["--result-json", "receipt.json"],
                "--date": ["--date", "2026-10-05"], "--dry-run": ["--dry-run"],
                "--judgment-packet": ["--judgment-packet"], "--packet-files": ["--packet-files"],

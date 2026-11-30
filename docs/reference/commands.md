@@ -1,7 +1,7 @@
 ---
 layout: default
 title: clawock · command reference
-description: "The complete clawock command reference: 88 installed commands, generated from the distribution's registries, plus flags, API keys, rate limits and cron wiring."
+description: "The complete clawock command reference: 89 installed commands, generated from the distribution's registries, plus flags, API keys, rate limits and cron wiring."
 ---
 
 # Command reference / 命令参考
@@ -26,7 +26,7 @@ description: "The complete clawock command reference: 88 installed commands, gen
 
 ## Installed commands / 已安装命令
 
-**88 commands** are installed by the single `clawock` distribution: 11 lifecycle subcommands built in `src/clawock/cli.py`, 65 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (76 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 29 publish, gate, record or schedule, and are listed with the reason they are not collection.
+**89 commands** are installed by the single `clawock` distribution: 12 lifecycle subcommands built in `src/clawock/cli.py`, 65 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (77 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 29 publish, gate, record or schedule, and are listed with the reason they are not collection.
 
 本节由生成器从 `clawock.cli.build_parser()`、两份 registry 与 `config/information-layers.json` 推导，不手写；新增或删除一条命令，这张表自己会变。
 
@@ -41,6 +41,7 @@ Workspace, run and harness lifecycle commands; details are in the hand-written s
 | `clawock doctor` | audit portfolio and registry prerequisites |
 | `clawock calendar` | check whether an HK or US market session is open |
 | `clawock profile` | validate and describe a declarative runtime profile |
+| `clawock report-pipeline` | prepare or submit a scheduled report |
 | `clawock report` | assemble and validate a market report from a context file |
 | `clawock brief` | run brief harness in-process |
 | `clawock intraday` | run intraday harness in-process |
