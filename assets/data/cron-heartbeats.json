@@ -1,44 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-11-30T14:53:02.083394+08:00",
+  "updated_at": "2026-11-30T07:13:11.743683+00:00",
   "events": [
-    {
-      "job": "盘中盯盘",
-      "market": "hk",
-      "slot": "2026-11-27T15:00:00+08:00",
-      "state": "completed",
-      "updated_at": "2026-11-27T15:23:01.371860+08:00",
-      "should_alert": true,
-      "anomaly_count": 6,
-      "actionable_changes": 0,
-      "postflight_status": "warn",
-      "wechat_sent": true,
-      "telegram_sent": true,
-      "dashboard_published": true,
-      "data_plane_status": "published",
-      "insights_sidecar": true,
-      "issue_count": 1,
-      "unpushed_commits": 0,
-      "timings_seconds": {
-        "validation": 0.319,
-        "delivery_receipt_elapsed": 32.718,
-        "delivery": 32.372,
-        "dashboard_build": 25.562,
-        "runtime_commit": 0.282,
-        "runtime_push": 18.352,
-        "heartbeat_fetch": 0.601
-      },
-      "escalating_count": 1,
-      "advisory_count": 0,
-      "length_warnings": {
-        "judgment": {
-          "chars": 642,
-          "limit": 600
-        }
-      },
-      "watchdog_state": "ok"
-    },
     {
       "job": "盘中盯盘",
       "market": "hk",
@@ -421,6 +385,33 @@
       "anomaly_count": 2,
       "watchdog_state": "deterministic_fallback",
       "telegram_sent": true
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-11-30T15:00:00+08:00",
+      "state": "completed",
+      "updated_at": "2026-11-30T07:13:11.743683+00:00",
+      "should_alert": true,
+      "anomaly_count": 2,
+      "postflight_status": "pass",
+      "wechat_sent": true,
+      "telegram_sent": true,
+      "dashboard_published": true,
+      "data_plane_status": "published",
+      "insights_sidecar": true,
+      "issue_count": 0,
+      "unpushed_commits": 0,
+      "timings_seconds": {
+        "validation": 0.018,
+        "delivery_receipt_elapsed": 38.971,
+        "delivery": 38.941,
+        "dashboard_build": 31.308,
+        "heartbeat_fetch": 0.579
+      },
+      "escalating_count": 0,
+      "advisory_count": 0,
+      "length_warnings": {}
     }
   ]
 }
