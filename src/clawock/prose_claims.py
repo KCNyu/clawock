@@ -301,6 +301,16 @@ def _has_unbound_market_reading(text, measurements, holdings):
     return False
 
 
+def _trigger_price(row):
+    try:
+        price = Decimal(str(row['price']))
+    except (InvalidOperation, KeyError, TypeError):
+        raise ValueError('触发位缺有效价格') from None
+    if not price.is_finite() or price <= 0:
+        raise ValueError('触发位缺有效价格')
+    return price
+
+
 def _trigger(roots, path, spec):
     if len(path) != 4 or path[:2] != ['ctx', 'trigger_prices']:
         raise ValueError('触发位需要指定标的及其 trigger_prices 行')
@@ -308,12 +318,7 @@ def _trigger(roots, path, spec):
     direction, _, proposed = spec.partition('=')
     if direction not in ('above', 'below'):
         raise ValueError('触发方向须为 above 或 below')
-    try:
-        price = Decimal(str(row['price']))
-    except (InvalidOperation, KeyError, TypeError):
-        raise ValueError('触发位缺有效价格') from None
-    if not price.is_finite() or price <= 0:
-        raise ValueError('触发位缺有效价格')
+    price = _trigger_price(row)
     result = str(row['price'])
     if '=' in spec:
         if not _AMOUNT.fullmatch(proposed) or len(proposed) > 24 or row.get('current') is not True:
@@ -368,6 +373,11 @@ class ClaimRenderer:
             raise ValueError('缺已登记的状态')
         if mode:
             raise ValueError('未知显示方式')
+        if len(path) == 5 and path[:2] == ['ctx', 'trigger_prices'] and field == 'price':
+            # This producer preserves quote precision as text. Apply the same
+            # finite, positive price gate used by the next-trigger renderer.
+            _trigger_price(_resolve(roots, path[:-1]))
+            return str(value), True
         if field == 'cite' and any(part in _CITE_ROOTS for part in path[1:-1]):
             if roots['ctx'].get('market') in ('hk', 'us') and _has_market_reading(value):
                 raise ValueError('外部市场读数请用原始记录的 |cite')

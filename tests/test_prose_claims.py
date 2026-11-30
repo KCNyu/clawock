@@ -176,3 +176,19 @@ def test_a_comma_cannot_detach_an_amount_from_the_liquidity_subject():
     renderer = prose_claims.ClaimRenderer({'market': 'hk'})
     renderer.render('南向净买入，45 亿港元。', '判断')
     assert any('外部市场读数' in issue for issue in renderer.issues)
+
+
+
+def test_trigger_price_references_use_the_same_finite_gate_in_prose():
+    ctx = {'trigger_prices': {'HSTECH': [{'price': '3367.15'}, {'price': '-1'},
+                                        {'price': 'Infinity'}]},
+           'other': {'price': '3367.15'}}
+    renderer = prose_claims.ClaimRenderer(ctx)
+    assert renderer.render('复核 [[/ctx/trigger_prices/HSTECH/0/price]]', '盘中判断') == '复核 3367.15'
+    assert renderer.triggers('下一触发：[[/ctx/trigger_prices/HSTECH/0|below]]', '下一触发：') == '下一触发：HSTECH 跌破3367.15'
+    assert not renderer.issues
+    for row in (1, 2):
+        assert renderer.render(f'[[/ctx/trigger_prices/HSTECH/{row}/price]]', '盘中判断') != str(ctx['trigger_prices']['HSTECH'][row]['price'])
+        assert '触发位缺有效价格' in renderer.issues[-1]
+    renderer.render('[[/ctx/other/price]]', '盘中判断')
+    assert '缺有限数值' in renderer.issues[-1]
