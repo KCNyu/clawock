@@ -12,6 +12,7 @@ from clawock import prose_claims, sessions
 from clawock.automation.delivery_receipts import receipt_path
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness.artifacts import clawock_argv
+from clawock.harness.validation import REPORT_CHAR_LIMITS, is_soft_char_limit
 from clawock.safe_io import safe_write_json, safe_write_text, temp_dir_lock
 from clawock.workspace import workspace_root
 
@@ -32,6 +33,7 @@ def findings(messages, status, workflow):
     for message in messages:
         message = str(message)
         severity = ('advisory' if message.endswith('(advisory)') else
+                    'warning' if is_soft_char_limit(message) else
                     'error' if status in ('fail', 'revise') or status.endswith('_error') else 'warning')
         path = '/judgment' if workflow == 'brief' else '/prose'
         code = status if status.endswith('_error') else 'postflight_validation'
@@ -95,6 +97,31 @@ def _brief_context(root, date):
     return context, json.loads(context.read_text(encoding='utf-8'))
 
 
+def market_authoring(workflow, ctx):
+    modes, fields = prose_claims.reference_contract(ctx)
+    if workflow == 'report':
+        from clawock.harness.report import assemble_message
+    else:
+        from clawock.harness.intraday_postflight import (
+            JUDGMENT_SOFT_LIMIT, assemble_message,
+        )
+
+    fixed = len(assemble_message(ctx, ''))
+    soft = REPORT_CHAR_LIMITS['soft']
+    authoring = {
+        'assembled_soft_chars': soft,
+        'fixed_card_chars': fixed,
+        'rendered_prose_budget_chars': max(0, soft - fixed - 2),
+        'no_reduce_advice': sorted(ticker for ticker, policy in
+                                   (ctx.get('holding_policies') or {}).items()
+                                   if isinstance(policy, dict) and policy.get('forbid_reduce_advice')),
+    }
+    if workflow == 'intraday':
+        authoring['judgment_soft_chars'] = JUDGMENT_SOFT_LIMIT
+        authoring['next_trigger_refs'] = prose_claims.trigger_references(ctx)
+    return {'reference_modes': modes, 'reference_fields': fields, 'authoring': authoring}
+
+
 def _prepare(args, root, flags, response):
     extra = [] if args.workflow == 'brief' else ['--packet-files']
     if args.cron_job:
@@ -128,6 +155,12 @@ def _prepare(args, root, flags, response):
                                   for message in receipt.get('issues', ())]
             response['context']['author_paths'] = {key: str(path) for key, path in
                                                    _brief_drafts(root, response['date'], ctx).items()}
+        elif receipt.get('prose_path'):
+            path = Path(receipt['prose_path']).parent / 'context.json'
+            ctx = json.loads(path.read_text(encoding='utf-8'))
+            if ctx.get('context_id') != generation:
+                raise ValueError('market packet does not match the context generation')
+            response['context'].update(market_authoring(args.workflow, ctx))
         return 0
     if status == 'market_closed' and code == 0:
         return 0

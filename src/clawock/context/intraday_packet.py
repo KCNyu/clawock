@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from clawock.safe_io import safe_write_text
 
 # Below OpenClaw read's 32 KiB adaptive page floor, with room for tool metadata.
-PART_BYTES = 24 * 1024
+PART_BYTES = 32 * 1024 - 512
 MAX_PARTS = 6
 KEEP_SECONDS = 2 * 24 * 60 * 60
 

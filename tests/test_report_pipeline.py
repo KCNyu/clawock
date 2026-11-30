@@ -1,9 +1,11 @@
 import json
+from datetime import date
 
 import pytest
 
-from clawock import cli
+from clawock import cli, prose_claims
 from clawock.harness import pipeline, report
+from clawock.harness.validation import check_plan_consistency
 from clawock.publish.brief_archive import long_prose_lines, strip_google_news_redirects
 
 
@@ -41,6 +43,61 @@ def test_validation_receipt_keeps_reference_mode_and_author_path():
                      'path': '/plan/decisions/1/rationale', 'reference': '/ctx/plan_triggers',
                      'display': 'ack'}
     assert advisory['severity'] == 'advisory'
+
+
+def test_market_prepare_advertises_only_renderable_generation_refs(tmp_path, monkeypatch, capsys):
+    context = {
+        'context_id': 'abc', 'market': 'us',
+        'mover_news': {'tickers': {'AAA': {'status': 'no_recent_filing'},
+                                  'BBB': {'status': 'unregistered_enum'}}},
+        'session_review': {'intraday_status': 'unavailable'},
+        'holding_policies': {'AAA': {'forbid_reduce_advice': True,
+                                     'strategy_note': 'producer note 99%'},
+                             'BBB': {'forbid_reduce_advice': False}},
+        'risk_followups': {'rows': [{'review_at': '2026-12-23'}]},
+        'strategy_conflicts': [{'issue': 'open reduce plan conflicts with current intraday strategy'}],
+        'peer_scan': {'AAA': {'divergence_signal': 'peer vs self'}},
+        'trigger_prices': {'AAA': [{'price': None}, {'price': '2.50'}]},
+    }
+    audit = tmp_path / 'context.json'
+    audit.write_text(json.dumps(context))
+    monkeypatch.setattr(pipeline, '_run', lambda *_args: (
+        0, {'status': 'ok', 'context_id': 'abc', 'complete': True,
+            'prose_path': str(tmp_path / 'prose.md')}))
+    code, result = invoke(capsys, 'intraday', 'prepare', '--market', 'us',
+                          '--workspace', str(tmp_path))
+    assert code == 0
+    receipt = result['context']
+    assert receipt['authoring']['no_reduce_advice'] == ['AAA']
+    assert receipt['authoring']['judgment_soft_chars'] == 600
+    assert receipt['authoring']['next_trigger_refs']['AAA']['below'].endswith('/AAA/1|below]]')
+    fields = receipt['reference_fields']
+    assert fields['/ctx/mover_news/tickers/BBB/status'] == {'type': 'status', 'display': []}
+    assert fields['/ctx/holding_policies/AAA/strategy_note'] == {'type': 'text', 'display': []}
+    assert fields['/ctx/peer_scan/AAA/divergence_signal'] == {'type': 'text', 'display': []}
+    assert fields['/ctx/risk_followups/rows/0/review_at']['type'] == 'date'
+    assert fields['/ctx/risk_followups/rows/0/review_at']['display'] == ['']
+    renderer = prose_claims.ClaimRenderer(context)
+    for entry in fields.values():
+        if token := entry.get('token'):
+            assert renderer.render(token, '报告') != '—'
+    assert not renderer.issues
+    flag = fields['/ctx/holding_policies/AAA/forbid_reduce_advice']['token']
+    directive = renderer.render(f'AAA 策略限制：{flag}，现在应该减仓。', '报告')
+    assert check_plan_consistency(directive, context)
+    assert renderer.render('[[/ctx/holding_policies/AAA/strategy_note|text]]', '报告') == '—'
+    assert renderer.render('[[/ctx/holding_policies/AAA/forbid_reduce_advice]]', '报告') == '—'
+
+
+def test_soft_limit_remains_visible_in_mixed_receipt_without_forcing_revision():
+    soft = '报告长度 5838 字 > 5000 软上限 (warn)'
+    hard = '报告长度 6001 字 > 6000 上限'
+    issues = ['风控背景说明不足', '另一条说明不足', '第三条说明不足']
+    assert report.categorize([soft, *issues]) == 'warn'
+    assert report.categorize([soft, hard, *issues]) == 'fail'
+    assert [row['severity'] for row in pipeline.findings([soft, hard], 'revise', 'report')] == [
+        'warning', 'error',
+    ]
 
 
 def test_failure_receipt_is_json_and_does_not_start_postflight(tmp_path, monkeypatch, capsys):
@@ -128,8 +185,9 @@ def test_prepare_completes_receipt_only_watch_without_authoring(tmp_path, monkey
 def test_brief_prepare_only_accepts_a_ready_generation(
     tmp_path, monkeypatch, capsys, exit_code, status, manifest_id, expected,
 ):
-    date = '2026-11-30'
-    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{date}.json'
+    today = date(2026, 11, 30)
+    monkeypatch.setattr(pipeline.sessions, 'hkt_today', lambda: today)
+    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{today}.json'
     manifest = context.with_suffix('') / 'manifest.json'
     manifest.parent.mkdir(parents=True)
     context.write_text(json.dumps({'generation_id': 'g1', 'issues': ['FX fallback used']}))
@@ -139,7 +197,7 @@ def test_brief_prepare_only_accepts_a_ready_generation(
         receipt['context_id'] = 'g1'
     monkeypatch.setattr(pipeline, '_run', lambda *_args: (exit_code, receipt))
 
-    code, result = invoke(capsys, 'brief', 'prepare', '--date', date,
+    code, result = invoke(capsys, 'brief', 'prepare', '--date', today.isoformat(),
                           '--workspace', str(tmp_path))
     assert result['status'] == expected
     if expected == 'ok':

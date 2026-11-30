@@ -92,7 +92,8 @@ addressable detail indexed by name.
 
 Scheduled `clawock intraday preflight --packet-files` publishes a generation
 directory atomically and then prints a short ready receipt. Each of at most six
-JSON files is at most 24 KiB in UTF-8. Parts carry the market, HKT slot/date and
+JSON files is limited to 32 KiB minus 512 bytes in UTF-8, below the
+minimum adaptive read-page budget. Parts carry the market, HKT slot/date and
 context ID and contain pairs of field paths and complete JSON subtrees. The
 receipt lists absolute paths, exact byte lengths and SHA-256 digests. It also
 gives generation-specific draft paths. All listed files are read in parallel
