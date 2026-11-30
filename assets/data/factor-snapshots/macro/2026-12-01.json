@@ -1,0 +1,152 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 21.96,
+    "prev": 23.81,
+    "change_pct": -7.77,
+    "source": "yahoo",
+    "as_of": 1796073301
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.923,
+    "prev": 4.936,
+    "change_pct": -0.26,
+    "source": "yahoo",
+    "as_of": 1796068793,
+    "yield_pct": 4.923
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 104.423,
+    "prev": 104.014,
+    "change_pct": 0.39,
+    "source": "yahoo",
+    "as_of": 1796079893
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22902.43,
+    "prev": 22694.77,
+    "change_pct": 0.92,
+    "source": "tencent",
+    "as_of": "2026-11-30"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3671.79,
+    "prev": 3637.88,
+    "change_pct": 0.93,
+    "source": "tencent",
+    "as_of": "2026-11-30"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7344.73,
+    "prev": 7297.49,
+    "change_pct": 0.65,
+    "source": "tencent",
+    "as_of": "2026-11-30"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24479.21,
+    "prev": 24129.5,
+    "change_pct": 1.45,
+    "source": "tencent",
+    "as_of": "2026-11-30"
+  },
+  "fear_greed": {
+    "score": 29.1,
+    "rating": "fear",
+    "prev_close": 24.9,
+    "prev_1_week": 14.9,
+    "as_of": "2026-11-30T23:04:17+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-11-25",
+      "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-11-30",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.28,
+      "1.5m": 4.29,
+      "2m": 4.31,
+      "3m": 4.32,
+      "4m": 4.4,
+      "6m": 4.5,
+      "1y": 4.64,
+      "2y": 4.74,
+      "3y": 4.74,
+      "5y": 4.76,
+      "7y": 4.83,
+      "10y": 4.93,
+      "20y": 5.35,
+      "30y": 5.31
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 19.0,
+    "spread_10y_3m_bps": 61.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 22.89,
+      "prev": 24.1,
+      "change_pct": -5.02,
+      "source": "cboe",
+      "as_of": "2026-11-30",
+      "previous_as_of": "2026-11-27",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 22.63,
+      "prev": 23.82,
+      "change_pct": -5.0,
+      "source": "cboe",
+      "as_of": "2026-11-30",
+      "previous_as_of": "2026-11-27",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-11-30T23:20:23.545353+00:00"
+}
