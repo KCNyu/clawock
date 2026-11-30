@@ -281,7 +281,7 @@ function planFillAlignment(planAction, fillAction) {
 */
 function readableRationale(text) {
 	if (typeof text !== "string") return null;
-	const cleaned = text.replace(/\s*\((?:breach\s+)?risk-[0-9a-f]{6,}(?:\s+\d+d)?\)/g, "").replace(/[ \t]{2,}/g, " ").trim();
+	const cleaned = text.replace(/\s*[（(](?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?:\s+\d+d)?[)）]/gi, "").replace(/([（(])\s*(?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?![A-Za-z0-9_])(?:\s+\d+d\b)?\s*[,，]?\s*/gi, "$1").replace(/(?<![A-Za-z0-9_])(?:breach(?:_id\s*=\s*|\s+))?risk-[0-9a-f]{6,}(?![A-Za-z0-9_])(?:\s+\d+d\b)?/gi, "").replace(/[ \t]{2,}/g, " ").trim();
 	return cleaned === "" ? null : cleaned;
 }
 /** Good/bad/flat reading of a T+1 move, action-aware and dead-zoned. */

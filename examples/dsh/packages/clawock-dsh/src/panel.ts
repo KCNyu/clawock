@@ -1986,7 +1986,7 @@ export function waitedOf(task: DispatchTask, now: number): number {
   return Math.max(0, now - since)
 }
 
-/** One count for the panellist badge and the queue page header (never two). */
+/** Total work for the badges, with stuck and review counts for their own labels. */
 export type WorkbenchCounts = {
   total: number
   stuck: number

@@ -853,7 +853,7 @@ export declare function waitSpoken(ms: number, t: Translate): string;
 export declare function isStuckTask(task: DispatchTask): boolean;
 /** How long a pending task has waited: since it ended, else since its last write. */
 export declare function waitedOf(task: DispatchTask, now: number): number;
-/** One count for the panellist badge and the queue page header (never two). */
+/** Total work for the badges, with stuck and review counts for their own labels. */
 export type WorkbenchCounts = {
     total: number;
     stuck: number;

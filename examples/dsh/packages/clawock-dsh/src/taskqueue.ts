@@ -153,8 +153,8 @@ export const systemDeps: TaskQueueDeps = {
       if (failed !== null || !Array.isArray(rows) || rows.length >= 1000 || rows.some((r) => !Array.isArray(r.labels) || r.labels.some((l: { name?: unknown }) => typeof l.name !== 'string'))) throw new Error('incomplete labels')
       issueCache = { labels: rows.map((r) => r.labels.map((l: { name: string }) => l.name)), asOf: new Date(now).toISOString() }
     } catch (cause) {
-      // Keep the last success and let the queue service expose its stale/failed
-      // channel. Failed reads never acquire the five-minute success TTL.
+      // Failed reads never acquire the five-minute success TTL. The queue
+      // reports issue counts as unknown until a later read succeeds.
       throw new Error('gh patrol issues: ' + (failed ?? String(cause)))
     }
     issueFetchedAt = now
@@ -642,9 +642,10 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
   if (!existsSync(config.logDir)) {
     return { available: false, asOf, maxRunning: 0, slotLimits: [], running: 0, active: [], recent: [], pending: [], pendingTotal: 0, patrol: empty }
   }
+  const noIssues = { labels: null, asOf: '' }
   const [activeIds, service, log, opsRead, issues] = await Promise.all([
     deps.activeTaskIds(), deps.patrolService(), deps.patrolLog(), readOps(config, deps),
-    deps.patrolIssues?.() ?? Promise.resolve({ labels: null, asOf: '' }),
+    deps.patrolIssues?.().catch(() => noIssues) ?? noIssues,
   ])
   const alive = new Set(activeIds.filter((id) => existsSync(join(config.logDir, id))))
   // QUEUED_AT is the order tasks started waiting in (directory mtime is not: a task that was

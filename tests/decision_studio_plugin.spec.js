@@ -3662,7 +3662,7 @@ test('patrol coverage: full recorded lens history stays separate from eight rows
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test("patrol issue failures preserve the last good queue, disclose stale and retry immediately", async () => {
+test("patrol issue failures preserve fresh queue rows, disclose unknown counts and retry", async () => {
   const cp = await import('node:child_process');
   const { syncBuiltinESMExports } = await import('node:module');
   const original = cp.default.execFile;
@@ -3679,29 +3679,30 @@ test("patrol issue failures preserve the last good queue, disclose stale and ret
   Date.now = () => now;
   try {
     const tq = await import(pathToFileURL(path.join(PLUGIN, 'lib/taskqueue.js')).href + '?patrol-cache-test');
+    fs.writeFileSync(path.join(root, 'labels-known.json'), JSON.stringify(['area:dsh']));
+    fs.mkdirSync(path.join(root, 'started'));
+    fs.writeFileSync(path.join(root, 'started', 'meta.env'), 'AGENT=dsh\nNAME=新任务\n');
+    let active = [];
     const service = tq.createTaskQueueService({ logDir: root, patrolDir: root }, {
-      activeTaskIds: async () => [], patrolService: async () => 'active', patrolLog: async () => [],
+      activeTaskIds: async () => active, patrolService: async () => 'active', patrolLog: async () => [],
       patrolIssues: tq.systemDeps.patrolIssues,
     });
     const good = await service.get(true);
     assert.equal(good.status, 'fresh');
     assert.equal(good.patrol.progress.areas.find(r => r.name === 'dsh').open, 1);
-    now += 301000; fail = true;
-    const stale = await service.get(true);
-    assert.equal(stale.status, 'stale');
-    assert.match(stale.message, /gh patrol issues/);
-    assert.deepEqual(stale.patrol.progress, good.patrol.progress);
+    now += 301000; fail = true; active = ['started'];
+    const degraded = await service.get(true);
+    assert.equal(degraded.status, 'fresh');
+    assert.deepEqual(degraded.active.map(row => row.id), ['started']);
+    assert.equal(degraded.patrol.service, 'active');
+    assert.equal(degraded.patrol.progress.issuesAt, '');
+    assert.equal(degraded.patrol.progress.areas.find(r => r.name === 'dsh').open, null);
     await assert.rejects(tq.systemDeps.patrolIssues(), /temporary gh failure/);
     fail = false;
-    assert.equal((await service.get(true)).status, 'fresh');
+    const recovered = await service.get(true);
+    assert.equal(recovered.status, 'fresh');
+    assert.equal(recovered.patrol.progress.areas.find(r => r.name === 'dsh').open, 1);
     assert.equal(calls, 4);
-    // With no previous snapshot a failed read is explicitly failed, never empty/fresh.
-    now += 301000; fail = true;
-    const empty = tq.createTaskQueueService({ logDir: root, patrolDir: root }, {
-      activeTaskIds: async () => [], patrolService: async () => 'active', patrolLog: async () => [],
-      patrolIssues: tq.systemDeps.patrolIssues,
-    });
-    assert.equal((await empty.get(true)).status, 'failed');
   } finally {
     Date.now = originalNow;
     cp.default.execFile = original; syncBuiltinESMExports();
@@ -3779,6 +3780,23 @@ test("workbench: the signal copy, waits and first sentence are fixed", async () 
   assert.equal(api.firstSentence("请审阅 `a.md` 的 **方案**"), "请审阅 a.md 的 方案");
   assert.equal(api.firstSentence("one. two."), "one");
   assert.equal(api.firstSentence("a".repeat(200), 20).endsWith("…"), true);
+});
+
+test("workbench subtitle uses the same review count and age as its review group", async () => {
+  const client = fs.readFileSync(path.join(PLUGIN, "lib", "client.js"), "utf8");
+  assert.ok(/"workbench\.sub\.tasks", \{\s*n: counts\.pending,\s*age: counts\.pending === 0[^\n]+waitShort\(counts\.oldestPendingMs\)/.test(client));
+  assert.ok(/"workbench\.group\.pendingOldest", \{\s*n: counts\.pending,\s*age: waitShort\(counts\.oldestPendingMs\)/.test(client));
+});
+
+test("ledger: trace rationale hides internal breach ids and keeps the action", async () => {
+  const { readableRationale } = await import(pathToFileURL(path.join(PLUGIN, "lib", "ledger.js")).href);
+  for (const [source, expected] of [
+    ["风险记录 risk-339bb7fd08b7 在账上第 8 天", "风险记录 在账上第 8 天"],
+    ["复核（risk-17fa752f4860）", "复核"],
+    ["复核 (breach risk-66a236e9b7e1, 需减 2232.7 USD)", "复核 (需减 2232.7 USD)"],
+    ["等待 (breach_id=risk-95ac7f6cd591 23d 未消)", "等待 (未消)"],
+    ["risk-off 情绪", "risk-off 情绪"],
+  ]) assert.equal(readableRationale(source), expected);
 });
 
 test("workbench host: pending is ATTENTION=person only, minus continuations and answers", async () => {

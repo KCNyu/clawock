@@ -784,15 +784,16 @@ async function readTaskQueue(config, deps) {
 		pendingTotal: 0,
 		patrol: empty
 	};
+	const noIssues = {
+		labels: null,
+		asOf: ""
+	};
 	const [activeIds, service, log, opsRead, issues] = await Promise.all([
 		deps.activeTaskIds(),
 		deps.patrolService(),
 		deps.patrolLog(),
 		readOps(config, deps),
-		deps.patrolIssues?.() ?? Promise.resolve({
-			labels: null,
-			asOf: ""
-		})
+		deps.patrolIssues?.().catch(() => noIssues) ?? noIssues
 	]);
 	const alive = new Set(activeIds.filter((id) => existsSync(join(config.logDir, id))));
 	const since = (task) => task.queuedAtMs ?? task.startedAtMs ?? Number.MAX_SAFE_INTEGER;
