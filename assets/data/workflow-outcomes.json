@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T08:18:08.909968+00:00",
+  "updated_at": "2026-11-30T08:20:07.746038+00:00",
   "records": [
     {
       "job": "美股开盘报告",
@@ -3782,7 +3782,15 @@
           "advisory_count": 2
         },
         "postflight": {
-          "status": "unknown"
+          "status": "warning",
+          "at": "2026-11-30T08:18:42.266248+00:00",
+          "context_id": "862458a08d63",
+          "delivered": "data-block only (prose rejected)",
+          "data_plane_status": "published",
+          "unpushed_commits": 0,
+          "issue_count": 6,
+          "escalating_count": 4,
+          "advisory_count": 2
         },
         "primary_delivery": {
           "status": "success",
@@ -3797,9 +3805,13 @@
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796026200044,
+        "finished_at_ms": 1796026750020,
+        "run_id": null,
+        "error_present": false
       },
-      "updated_at": "2026-11-30T08:18:08.909968+00:00",
+      "updated_at": "2026-11-30T08:18:42.266248+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型链失败后兜底出货 +1"
