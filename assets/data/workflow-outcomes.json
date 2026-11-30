@@ -1,63 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T05:32:17.964321+00:00",
+  "updated_at": "2026-11-30T05:33:47.057656+00:00",
   "records": [
-    {
-      "job": "港股午后快报",
-      "slot": "2026-11-26T13:33:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "success",
-          "at": "2026-11-26T05:33:32.555365+00:00",
-          "context_id": "c8763faef367"
-        },
-        "llm": {
-          "status": "success",
-          "at": "2026-11-26T05:36:49.895486+00:00",
-          "context_id": "c8763faef367",
-          "issue_count": 0,
-          "escalating_count": 0,
-          "advisory_count": 0
-        },
-        "postflight": {
-          "status": "success",
-          "at": "2026-11-26T05:38:22.585145+00:00",
-          "delivered": "full report",
-          "data_plane_status": "published",
-          "unpushed_commits": 0,
-          "issue_count": 0,
-          "escalating_count": 0,
-          "advisory_count": 0
-        },
-        "primary_delivery": {
-          "status": "success",
-          "at": "2026-11-26T05:37:29.724859+00:00",
-          "channel": "wechat+telegram",
-          "wechat_ok": true,
-          "telegram_ok": true,
-          "deterministic_fallback": false
-        },
-        "watchdog_delivery": {
-          "status": "not_required",
-          "at": "2026-11-26T05:53:12.672075+00:00",
-          "action": "ok",
-          "reason": "Telegram already delivered this slot; WeChat retry evidence is recorded separately"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795671185518,
-        "finished_at_ms": 1795671517302,
-        "run_id": "manual:e9332e0d-bd01-498f-af0c-6b40ce0df61d:1795671185502:2",
-        "error_present": false
-      },
-      "updated_at": "2026-11-26T05:53:12.672075+00:00",
-      "final_product": {
-        "status": "success",
-        "reason": "primary delivery succeeded"
-      }
-    },
     {
       "job": "盘中盯盘",
       "slot": "2026-11-26T14:00:00+08:00",
@@ -3982,7 +3927,15 @@
           "advisory_count": 2
         },
         "postflight": {
-          "status": "unknown"
+          "status": "warning",
+          "at": "2026-11-30T05:33:47.057656+00:00",
+          "context_id": "e34e629e54d3",
+          "delivered": "data-block only (prose rejected)",
+          "data_plane_status": "published",
+          "unpushed_commits": 0,
+          "issue_count": 4,
+          "escalating_count": 2,
+          "advisory_count": 2
         },
         "primary_delivery": {
           "status": "success",
@@ -4006,7 +3959,7 @@
         "run_id": null,
         "error_present": true
       },
-      "updated_at": "2026-11-30T05:32:17.964321+00:00",
+      "updated_at": "2026-11-30T05:33:47.057656+00:00",
       "final_product": {
         "status": "recovered",
         "reason": "watchdog delivered a usable product"
