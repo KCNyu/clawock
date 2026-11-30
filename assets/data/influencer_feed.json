@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T10:27:14.139253+00:00",
+  "generated_at": "2026-11-30T23:25:38.189345+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -24,39 +24,335 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 23,
-    "held_hits": 0,
+    "total": 27,
+    "held_hits": 9,
     "new_ideas": 11,
-    "sector_hits": 9
+    "sector_hits": 3
   },
   "items": [
     {
-      "author": "Musk",
-      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-27T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1685,
       "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "人工智能"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，占ETF权重0.17%，且直接命中kcn持仓。"
+    },
+    {
+      "author": "Musk",
+      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
+      "origin": "gnews-rss",
+      "source": "The Washington Post",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "媒体称伊朗曾利用马斯克的Starlink协助攻击美国，将星链通信与战事用途联系起来。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk’s SpaceX denied Iran used Starlink to attack the U.S., but Trump won’t rule it out",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 18:48:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fortune",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 76,
+      "summary_cn": "SpaceX否认伊朗使用星链攻击美国，但特朗普方面未排除该可能性，形成与国防及地缘政治相关的间接风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies report Iran used Starlink against US forces",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 18:59:30 GMT",
+      "origin": "gnews-rss",
+      "source": "DW.com",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，SpaceX否认有关伊朗利用星链攻击美军的说法，回应潜在声誉与监管风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "A SpaceX-Tesla merger would finally give Elon Musk the control he seeks",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 21:19:00 GMT",
+      "origin": "gnews-rss",
+      "source": "MarketWatch",
+      "tickers": [
+        "SPCX",
         "TSLA"
       ],
-      "held": [],
+      "held": [
+        "SPCX"
+      ],
       "new_ideas": [
         "TSLA"
       ],
       "sectors": [
         "航天",
         "电动车",
-        "公司并购"
+        "并购"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "媒体讨论SpaceX与Tesla合并的可能性，涉及马斯克整合两项核心业务的构想。"
+    },
+    {
+      "author": "Musk",
+      "text": "Trump Accounts to get SpaceX stock from Musk. How much it could mean",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 17:12:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Commercial Appeal",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "媒体讨论通过特朗普账户向公众分发SpaceX股票，若实施可能扩大SpaceX散户股东基础。"
+    },
+    {
+      "author": "Musk",
+      "text": "Could 'every child in America' get SpaceX shares? What to know about Musk's pledge",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 19:02:00 GMT",
+      "origin": "gnews-rss",
+      "source": "USA Today",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "媒体探讨向美国儿童分发SpaceX股份的承诺及其投资安排，若落实或扩大SpaceX股东基础。"
+    },
+    {
+      "author": "Musk",
+      "text": "Free SpaceX Shares Could Start U.S. Kids Investing",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 14:20:02 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "媒体讨论免费向美国儿童提供SpaceX股份的计划，可能提升公众持股比例和散户参与度。"
+    },
+    {
+      "author": "Musk",
+      "text": "Texas ‘blue wave’ threatens Elon Musk’s SpaceX expansion",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 11:00:04 GMT",
+      "origin": "gnews-rss",
+      "source": "Financial Times",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "美国政治",
+        "卫星通信"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据报道，SpaceX与Tesla正接近合并整合Musk旗下资产，若落地将重塑航天与电动车业务估值结构。"
+      "relevance": 55,
+      "summary_cn": "媒体称美国政治格局变化可能威胁SpaceX扩张，反映其政府关系和业务扩张面临政策不确定性。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions",
+      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQM2JFLTZLcWMwNUhyTGhSLVloQ3Qyb0JBaWJlVDJIV2N4OEFWSFdWMXp2UGVnVjEybTN2VmZjQ2pyOE5mLWVkWGg3Z3F5UlJGTTBBV3JPY0M5dFptcFk4SVBIa0dXVFVRT09kckF3aU5FLUxZcjdFUTc0TGY0UHNkcndzcEV2cWxjU09hekpuVmJUVFdlU2s2cXE5WHAtU1FiZkdLNUl1MnFGbWtiWWoxbFpjYVdVdkt0TmtSU3R3WjZCSU41NU9JMkxYOUhCSUpaYjdwYzNkQUIxR0RH?oc=5",
+      "published": "2026-11-30T21:00:25+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "PANW",
+        "CRWD"
+      ],
+      "held": [],
+      "new_ideas": [
+        "CRWD",
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "软件",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 84,
+      "summary_cn": "据报道，Michael Burry计划做空PANW和CRWD，并披露了十项空头仓位。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
+      "published": "2026-11-30T21:01:56+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技",
+        "零售",
+        "银行",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry做空Apple、Costco和JPMorgan等被视为稳健的股票，并披露其他空头仓位。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Says He Is Short Apple, JPMorgan and Other ‘Safe’ Stocks",
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNaXl4a0RwNHVzWlZfS2JJSFBpTlpuNWMycWRORE1fd084dDFpZkFUdC1ROFNQMEt1T2dObWdEdzhHNFU0UUd6ekFOOWVBY0xzREpBNV9OWnFiSS05dkVhaDBYbjVKX2YwZ25XeVJOU1JDWWgtWTVSX0pxdzQ1YzBUSzhLREYtLU9rOVhMQUxCNFZ5bnpvWlJ1d1p5cWZ5VXg1QnBEc0ROaw?oc=5",
+      "published": "2026-11-30T21:54:07+00:00",
+      "origin": "gnews-rss",
+      "source": "AskTraders.com",
+      "tickers": [
+        "AAPL",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技",
+        "银行",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry表示做空Apple和JPMorgan等安全型股票，延续其对大型股估值与风险的谨慎立场。"
     },
     {
       "author": "Cathie Wood",
@@ -75,62 +371,37 @@
       ],
       "sectors": [
         "生物科技",
-        "基因测序"
+        "基因测序",
+        "医疗保健"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 75,
-      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，占ETF比重0.34%，属于规模较大的机构减仓。"
+      "relevance": 76,
+      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，占ETF权重0.34%，属于规模较显著的机构减仓。"
     },
     {
-      "author": "Pelosi",
-      "text": "How to Invest in Unusual Whales Subversive Democratic Trading ETF (NANC)",
-      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPOGtZMDlVTGg2bnE2N2RzcDNiNlV2R2owMkZRVnRjZnUyUlFLMnJ0X09MTDhfTXFmMXI1VFNIcDQ5M2ZrNTRVNXZjelRCU3NUd3Y3b0dVN3ZGTXV5bXU0eWs3dElXN0t2cWxYU2VsTWJSbWlOOWRralVoMkVxWnNMQ0NB?oc=5",
-      "published": "2026-11-29T17:35:00+00:00",
+      "author": "段永平",
+      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91akxmMDZ1cHdTNVpScEVVeHdoMF96b3RVbEw2V2hlSXZJalpwcnZ1UzRrLUl4MjhaU3ZybTVCX2ZJcDktdzdiMlhSRkhjY1NoLWc?oc=5",
+      "published": "2026-11-30T07:52:26+00:00",
       "origin": "gnews-rss",
-      "source": "The Motley Fool",
+      "source": "am730",
       "tickers": [
-        "NANC"
+        "LVMH"
       ],
       "held": [],
       "new_ideas": [
-        "NANC"
+        "LVMH"
       ],
       "sectors": [
-        "主题ETF",
-        "政治交易"
+        "奢侈品",
+        "中国消费",
+        "零售"
       ],
       "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 74,
-      "summary_cn": "最新国会披露信息显示Pelosi相关交易涉及Unusual Whales旗下政治主题ETF NANC，属于披露后的交易线索。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "AVGO Stock Slips Nearly 3% — Broadcom’s AI Spending Is Pushing Credit Risks Higher",
-      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQUE0tRXNKNTY4QU5BWFVNa3RlUmVmRDBvc0lUQ0xnZkhyT0VETnBjdU9DQWtIa2hIM0VETEFjSGJfaTFQNDlLZThKNEZrbld1ZGl3emJHbGtBZUVMbVFKUHBRU0lpU3JkTXBmYVVDbUNMVlZFT2h2MWdFNGt2ZmUwcmd2bXpmaTdWcWhQRlNpNzloaGZ3TnBzNXAyTUtVZzdwY0VkUUw2R21MMkVweGNOd0k4ZGQ3cXhqanFEQTFjcXFta0djM1MxZG1jMjlqX0FMWUZ0SVdNZnl5d1U?oc=5",
-      "published": "2026-11-29T11:25:12+00:00",
-      "origin": "gnews-rss",
-      "source": "Stocktwits",
-      "tickers": [
-        "AVGO"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AVGO"
-      ],
-      "sectors": [
-        "半导体",
-        "AI资本开支",
-        "信用风险"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
       "stance": "attack",
-      "relevance": 66,
-      "summary_cn": "AVGO股价据报下跌近3%，市场担忧其AI支出扩张推高信用风险，压制半导体与AI资本开支链情绪。"
+      "relevance": 70,
+      "summary_cn": "据报道，路易威登考虑更换中国区CEO，背景是中国销售持续疲软，反映品牌对华消费需求承压。"
     },
     {
       "author": "Cathie Wood",
@@ -149,83 +420,37 @@
       ],
       "sectors": [
         "电商",
-        "软件"
+        "软件",
+        "金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 65,
-      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，占ETF比重0.10%，属于达到显著规模的机构减仓。"
-    },
-    {
-      "author": "Burry",
-      "text": "Key facts: Dutch Groups Seek Halt to Meta Glasses Sales; Burry Flags CDS Spreads",
-      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNR3Jpd2lpeFNUSHQ2dTFnSWlLSHhrdUJaSFpoXzlzYVFZZ3lFLW1YZ0pPVWxUUXg4V2xqeUpXVWlUd3ZxdXZLNFhWcFB3ek9PX1RxNWJRcmVNeHUwUWtmSlFheF9xbG51WXdpNU9zcUZNdzN2NG9GU1Etd2ZUUTY2a0JGMmtPNDRTYXpTYmdwdmJDWE5oY2tDNVhWZ1RrOEpsWlkwaGJxemhkbUkwRFdxZGJzMGNJVGFoWWdTaUV5MmMyRkkwdkdNeG5BTGEyYlo2cFhKTGpxUQ?oc=5",
-      "published": "2026-11-29T08:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TradingView",
-      "tickers": [
-        "META"
-      ],
-      "held": [],
-      "new_ideas": [
-        "META"
-      ],
-      "sectors": [
-        "智能眼镜",
-        "可穿戴设备",
-        "信用风险"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，荷兰团体要求暂停Meta智能眼镜销售，同时Burry关注CDS利差，Meta硬件销售与信用风险同时承压。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，占ETF权重0.10%，构成达到披露门槛的机构减仓。"
     },
     {
       "author": "段永平",
-      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
-      "url": "https://news.google.com/rss/articles/CBMingJBVV95cUxNVmhNOXdxUFNwYnRGR2drZUhTa3FlQzVSSGRuSlRlbWtyNEw1azJOQ1A4Nmt6LTFTQWo3UGdkTnIyLW13SlpPQ3JjRTVmQS1kRFF2VGdEWlp4VkNxUmZIVzFwYU9HMVVpUEgxd256czVkZlMtLTFadTNuc2RrTTJON0FUV1JKMC05eGJ5Q1lTWlZKOEJBZ3lGRUhqZWZEV3FfcDVjOFhhNmxyb05rN0d0YUQtN0Y5Y0Nud2NndjVBQjkzUVE2X2N0VkFZaS1yNVp4RzR0S01IbGdUR1d4elFQcG5DcWE4V1NOcWE2a1lmRWxXT2o1OTNNR0FyMXdMYjNEQlFxMGppYVlLdnF5ZGt3R1h6X1V2LUVtemp0d3pB?oc=5",
-      "published": "2026-11-30T07:52:26+00:00",
+      "text": "六福發現暗網有人聲稱兜售客戶資料 尚未能確定有否資料外洩",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1FZlZZWmhHS1J4LWVJU2p1NW1hRmlZM0FFOG5mNExsT3pxeXBPY1hVMlRfS3NQYnczNnUzRTZ4cHdNOURuWlI2Qm42Wk01VFRxLUE?oc=5",
+      "published": "2026-11-30T13:43:24+00:00",
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "MC"
+        "0868"
       ],
       "held": [],
       "new_ideas": [
-        "MC"
+        "0868"
       ],
       "sectors": [
-        "奢侈品",
-        "消费",
-        "中国市场"
+        "零售",
+        "珠宝",
+        "数据安全"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道，LVMH拟更换中国区CEO，原因是管理层不满销售持续疲弱，显示中国奢侈品需求仍然承压。"
-    },
-    {
-      "author": "Musk",
-      "text": "Norway’s Wealth Fund Again Votes No to Musk’s Tesla Pay Package",
-      "url": "",
-      "published": "Sat, 28 Nov 2026 10:15:53 GMT",
-      "origin": "gnews-rss",
-      "source": "Bloomberg.com",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "公司治理"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据报道，挪威主权财富基金再次投票反对Musk的Tesla薪酬方案，增加Tesla治理与股东表决的不确定性。"
+      "relevance": 61,
+      "summary_cn": "据报道，六福发现暗网有人兜售客户资料且尚无法确认是否泄露，涉及客户数据与网络安全风险。"
     },
     {
       "author": "Cathie Wood",
@@ -244,12 +469,13 @@
       ],
       "sectors": [
         "生物科技",
-        "合成生物学"
+        "DNA合成",
+        "基因编辑"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，占ETF比重0.05%，体现小比例配置合成生物学标的。"
+      "relevance": 58,
+      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，占ETF权重0.05%，属于规模较小的常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -268,12 +494,13 @@
       ],
       "sectors": [
         "生物科技",
-        "基因编辑"
+        "基因编辑",
+        "医疗保健"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，占ETF比重0.03%，为小比例加仓基因编辑公司。"
+      "relevance": 57,
+      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，占ETF权重0.03%，属于常规小幅加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -292,161 +519,90 @@
       ],
       "sectors": [
         "人工智能",
-        "医疗AI"
+        "医疗科技",
+        "生物信息学"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 50,
-      "summary_cn": "ARK Invest在ARKK中买入10,114股Tempus AI，占ETF比重0.01%，属于常规的小额再平衡买入。"
+      "relevance": 55,
+      "summary_cn": "ARK Invest在ARKK中买入10,114股Tempus AI，占ETF权重0.01%，属于日常再平衡级别的小幅加仓。"
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Shifts Bearish Bets To Nasdaq, Semiconductor ETF Puts — Sees Market Top Within 9 Months",
-      "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbVo4UEQ5TkNZb1RPeU9kMU5hZm51V3NnU2ctak43N1JVa3EyeEp1NVNoRVlxMTZTalNOTnhXMUJYUFEtMWsySVkzMkQxdHo3Smh2ejU5RnNnRGhTdU9BN1NNeHlVdXV2bzBHanpzR1h5MG4yVS1CV1JzVjRNT1RaSGppRE1ENVBLR3JsNFdCbmQ1VzFNcUo0YU1WcGhOWnNvV2VKV1ZnZEx4bmZhczNJalZpMk9vYi1NTXcxcHI2Q0JoQkxDR3hwN3Q3c2FSQThienVCT29xcEVZLTk0aXhfUzRxZ1llMm5FUW9XSXotcUZlRzdp?oc=5",
-      "published": "2026-11-29T12:18:55+00:00",
+      "author": "Pelosi",
+      "text": "How to Invest in Unusual Whales Subversive Democratic Trading ETF (NANC)",
+      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPOGtZMDlVTGg2bnE2N2RzcDNiNlV2R2owMkZRVnRjZnUyUlFLMnJ0X09MTDhfTXFmMXI1VFNIcDQ5M2ZrNTRVNXZjelRCU3NUd3Y3b0dVN3ZGTXV5bXU0eWs3dElXN0t2cWxYU2VsTWJSbWlOOWRralVoMkVxWnNMQ0NB?oc=5",
+      "published": "2026-11-29T17:35:00+00:00",
       "origin": "gnews-rss",
-      "source": "Stocktwits",
-      "tickers": [],
+      "source": "The Motley Fool",
+      "tickers": [
+        "NANC"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "NANC"
+      ],
       "sectors": [
-        "Nasdaq",
-        "半导体",
-        "期权做空",
-        "AI硬件"
+        "事件驱动",
+        "政治交易",
+        "ETF"
       ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，Michael Burry将看空押注转向Nasdaq及半导体ETF期权，并判断市场可能在九个月内见顶。"
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 51,
+      "summary_cn": "文章介绍如何投资跟随国会交易信号的Unusual Whales Subversive Democratic Trading ETF（NANC）。"
     },
     {
       "author": "Burry",
-      "text": "The Big Long? Michael Burry Closes Nasdaq-100 Short, Says His Portfolio Is Now Almost Entirely Long",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPSkRXcDJPNWRvcGdSVGM0a0NUQk01MnMxTWVuU1ltYms2cV9fUGd6U3kyWjB2VHhIbXY4d0lJbWswdjZLWVRPa1hHRUJNdnpTSjRTQlBVeXFyRWU4dlVvaUlrMDNoVGQ5TXVjUGY4b3dPZVFjdHF0cmNZQjBlRWxPZEl3WFlnQlE5THh3YW9lQ0kxZHpvdWVERWR3?oc=5",
-      "published": "2026-11-28T15:55:02+00:00",
+      "text": "Michael Burry Is Almost All Long, but He Wants You to Read This AI Debt Warning First",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPMklZdV83WFRfYUFIZzYteG1IaTlKSFpPeE9sMHdTS3Jaa1V1MHpnQ1QteHJKMEFVSGI2dlRTWGRfUUhfMm52Vkx5NGNCck9HY213MEluMkh5MVB3RVFZTGhYYkF4YTBHcGZ3ZFpHcDAtdUVZNkNrZkhreUZDbFczN3o0UjY5NFBMSzB6bjRrd2RieDd1a0t6cGNwam0?oc=5",
+      "published": "2026-11-30T16:43:11+00:00",
       "origin": "gnews-rss",
       "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美股",
-        "Nasdaq-100",
-        "做空策略"
+        "人工智能",
+        "信用风险",
+        "科技基础设施",
+        "债券"
       ],
       "sector_holdings": [
-        "02208",
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 67,
+      "summary_cn": "据报道，Michael Burry几乎以做多为主，但警告人工智能相关债务可能积累并引发信用风险。"
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：恒指兩萬二有支持 反彈要走遠看兩件事|香港經濟日報",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPMktIZVVibXJGSWlwR1p1aVJDZUg5eWpLc0FjdlZIdDIxbFBXS3RObHlHUkV6NlpXUzRSMy1Ja3lycWVnRW1aVTFaMEFyODI0UEZia1p6c3FLT3RGUnNlajkyTHpQVUhDQVBOOW1JbzdiX3pqNGtYX1FkbUNKNGcyakdxekZlbHRqQXJn?oc=5",
+      "published": "2026-11-30T12:30:00+00:00",
+      "origin": "gnews-rss",
+      "source": "香港經濟日報HKET",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "港股",
+        "恒生指数",
+        "科技股"
+      ],
+      "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226",
         "07709"
       ],
-      "stance": "buy",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry平掉Nasdaq-100空头并称组合已几乎全部转为多头，释放强烈转向风险资产看多的信号。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Warns AI Data Center Debt Risks Could Trigger a 2008-Style Crisis",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPRnpmNW5XNjVCazJoeFRNRE0zOTNFQkNUN1c3bS1MMi11bERvTU1TZGVoY29fbW4xZU9yT0M4alNpYnViRmg0M3pJdGE0OUIxNkJRQVpNUENwSWRSdkJmcGttbnRJbm40d01JbmEzcnQ3THlYS3dJeXRhelRpczFlWDJXcHNNZ3AzY0xoMzdFSVdMdTlJT2k3emVnZ0JndklIQnh3S0lGSkVOZGozV2dmbA?oc=5",
-      "published": "2026-11-29T01:42:10+00:00",
-      "origin": "gnews-rss",
-      "source": "KuCoin",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "数据中心",
-        "债务风险",
-        "金融危机"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry警告AI数据中心相关债务风险可能引发类似2008年的危机，对AI资本开支链条构成宏观警示。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-11-27T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1685,
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "商业航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，占ETF比重0.17%，显示机构对商业航天资产的显著加仓。"
-    },
-    {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "国防"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，SpaceX否认曾协助伊朗利用Starlink袭击美军，并要求媒体撤稿，凸显卫星通信的战争用途与监管风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk must answer for Iran’s Starlink use, key House Democrat says",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 00:28:05 GMT",
-      "origin": "gnews-rss",
-      "source": "The Washington Post",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "国防",
-        "国会监管"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道，美国众议院民主党议员要求Musk就伊朗使用Starlink一事作出解释，可能引发国会调查与监管压力。"
+      "stance": "endorse",
+      "relevance": 66,
+      "summary_cn": "据报道，洪灏认为恒指22,000点有支撑，并提出判断反弹能否延续需观察两项因素。"
     },
     {
       "author": "洪灏",
@@ -459,62 +615,20 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "股票市场",
-        "短期反弹"
+        "港股",
+        "市场反弹",
+        "宏观经济"
       ],
       "sector_holdings": [
-        "02208",
+        "00100",
         "03032",
         "03033",
         "07226",
         "07709"
       ],
       "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "据媒体称，洪灏判断股市反弹可延续一至两周，属于短期看多而非中长期趋势判断。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk and SpaceX pledge two shares per U.S. child in Trump Accounts, doubling his commitment",
-      "url": "",
-      "published": "Thu, 26 Nov 2026 18:22:34 GMT",
-      "origin": "gnews-rss",
-      "source": "CBS News",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "资本市场"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 50,
-      "summary_cn": "据报道，Musk与SpaceX承诺向每个美国儿童相关账户发放两股SpaceX股份，属于潜在股权需求与激励安排。"
-    },
-    {
-      "author": "Trump",
-      "text": "Shannon Bream is having a show on what she calls Artificial Intelligence (AI) — She says, “Artificial,” over and over again. Can someone please explain to her that it’s Super Intelligence, not Artificial Intelligence, and our Great Chairman of the SEC, Paul Atkins, will soon be making that term mandatory. Like me, he likes ACCURACY in language! Thank you for your attention to this matter. President DONALD J. TRUMP",
-      "url": "https://www.trumpstruth.org/statuses/43771",
-      "published": "2026-11-28T19:03:00+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "SEC监管"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
-      "stance": "neutral",
-      "relevance": 50,
-      "summary_cn": "特朗普表示将要求SEC推动以“超级智能”取代“人工智能”的术语，释放AI监管与政策口径可能调整的信号。"
+      "relevance": 62,
+      "summary_cn": "据报道，洪灏判断当前股市反弹可能持续一至两周，对短期港股及科技股风险偏好偏正面。"
     },
     {
       "author": "Trump",
@@ -526,15 +640,34 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "伊朗局势",
         "外汇",
-        "伊朗经济",
         "制裁",
-        "原油"
+        "宏观经济"
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "特朗普称对伊朗的封锁与制裁正在压低里亚尔汇率，暗示地缘制裁仍将持续并可能影响能源市场。"
+      "relevance": 72,
+      "summary_cn": "特朗普宣称对伊朗的封锁和制裁正在奏效，并提及里亚尔大幅贬值，显示其继续施压伊朗政策的立场。"
+    },
+    {
+      "author": "Trump",
+      "text": "A ‘Silent War’ Grips Iran as Its Economy Strains Under U.S. Blockade: https://www.wsj.com/world/middle-east/a-silent-war-grips-iran-as-its-economy-strains-under-u-s-blockade-36bfa5d4",
+      "url": "https://www.trumpstruth.org/statuses/43785",
+      "published": "2026-11-30T15:15:22+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "伊朗局势",
+        "制裁",
+        "宏观经济"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 66,
+      "summary_cn": "据报道，美国对伊朗的封锁令伊朗经济承压，反映美伊冲突与制裁升级的宏观风险。"
     },
     {
       "author": "Trump",
@@ -547,12 +680,13 @@
       "new_ideas": [],
       "sectors": [
         "影视娱乐",
-        "娱乐产业回流"
+        "美国制造业",
+        "监管政策"
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "特朗普称正推动立法将影视与娱乐制作产业带回美国，利好美国媒体制作与相关基础设施。"
+      "relevance": 58,
+      "summary_cn": "特朗普表示正推动立法将影视娱乐制作迁回美国，利好本土影视制作及相关基础设施。"
     },
     {
       "author": "Pelosi",
@@ -565,45 +699,342 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "石油天然气",
-        "能源价格",
+        "能源",
+        "汽油价格",
         "美国政治"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 45,
-      "summary_cn": "据报道，Pelosi就汽油价格下跌向石油行业相关人士提问，涉及能源价格与美国政治博弈但未形成明确方向性观点。"
+      "relevance": 52,
+      "summary_cn": "报道讨论美国汽油价格下跌及其政治影响，反映能源价格变化可能继续影响消费者与政治议题。"
     }
   ],
-  "held_hits": [],
-  "new_ideas": [
+  "held_hits": [
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-27T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1685,
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "人工智能"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，占ETF权重0.17%，且直接命中kcn持仓。"
+    },
     {
       "author": "Musk",
-      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
+      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
       "url": "",
-      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
+      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
       "origin": "gnews-rss",
-      "source": "WSJ",
+      "source": "The Washington Post",
       "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "媒体称伊朗曾利用马斯克的Starlink协助攻击美国，将星链通信与战事用途联系起来。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk’s SpaceX denied Iran used Starlink to attack the U.S., but Trump won’t rule it out",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 18:48:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fortune",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 76,
+      "summary_cn": "SpaceX否认伊朗使用星链攻击美国，但特朗普方面未排除该可能性，形成与国防及地缘政治相关的间接风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies report Iran used Starlink against US forces",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 18:59:30 GMT",
+      "origin": "gnews-rss",
+      "source": "DW.com",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "国防"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，SpaceX否认有关伊朗利用星链攻击美军的说法，回应潜在声誉与监管风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "A SpaceX-Tesla merger would finally give Elon Musk the control he seeks",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 21:19:00 GMT",
+      "origin": "gnews-rss",
+      "source": "MarketWatch",
+      "tickers": [
+        "SPCX",
         "TSLA"
       ],
-      "held": [],
+      "held": [
+        "SPCX"
+      ],
       "new_ideas": [
         "TSLA"
       ],
       "sectors": [
         "航天",
         "电动车",
-        "公司并购"
+        "并购"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "媒体讨论SpaceX与Tesla合并的可能性，涉及马斯克整合两项核心业务的构想。"
+    },
+    {
+      "author": "Musk",
+      "text": "Trump Accounts to get SpaceX stock from Musk. How much it could mean",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 17:12:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Commercial Appeal",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "媒体讨论通过特朗普账户向公众分发SpaceX股票，若实施可能扩大SpaceX散户股东基础。"
+    },
+    {
+      "author": "Musk",
+      "text": "Could 'every child in America' get SpaceX shares? What to know about Musk's pledge",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 19:02:00 GMT",
+      "origin": "gnews-rss",
+      "source": "USA Today",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "媒体探讨向美国儿童分发SpaceX股份的承诺及其投资安排，若落实或扩大SpaceX股东基础。"
+    },
+    {
+      "author": "Musk",
+      "text": "Free SpaceX Shares Could Start U.S. Kids Investing",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 14:20:02 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权融资",
+        "零售投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "媒体讨论免费向美国儿童提供SpaceX股份的计划，可能提升公众持股比例和散户参与度。"
+    },
+    {
+      "author": "Musk",
+      "text": "Texas ‘blue wave’ threatens Elon Musk’s SpaceX expansion",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 11:00:04 GMT",
+      "origin": "gnews-rss",
+      "source": "Financial Times",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "美国政治",
+        "卫星通信"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据报道，SpaceX与Tesla正接近合并整合Musk旗下资产，若落地将重塑航天与电动车业务估值结构。"
+      "relevance": 55,
+      "summary_cn": "媒体称美国政治格局变化可能威胁SpaceX扩张，反映其政府关系和业务扩张面临政策不确定性。"
+    }
+  ],
+  "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions",
+      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQM2JFLTZLcWMwNUhyTGhSLVloQ3Qyb0JBaWJlVDJIV2N4OEFWSFdWMXp2UGVnVjEybTN2VmZjQ2pyOE5mLWVkWGg3Z3F5UlJGTTBBV3JPY0M5dFptcFk4SVBIa0dXVFVRT09kckF3aU5FLUxZcjdFUTc0TGY0UHNkcndzcEV2cWxjU09hekpuVmJUVFdlU2s2cXE5WHAtU1FiZkdLNUl1MnFGbWtiWWoxbFpjYVdVdkt0TmtSU3R3WjZCSU41NU9JMkxYOUhCSUpaYjdwYzNkQUIxR0RH?oc=5",
+      "published": "2026-11-30T21:00:25+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "PANW",
+        "CRWD"
+      ],
+      "held": [],
+      "new_ideas": [
+        "CRWD",
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "软件",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 84,
+      "summary_cn": "据报道，Michael Burry计划做空PANW和CRWD，并披露了十项空头仓位。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
+      "published": "2026-11-30T21:01:56+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技",
+        "零售",
+        "银行",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry做空Apple、Costco和JPMorgan等被视为稳健的股票，并披露其他空头仓位。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Says He Is Short Apple, JPMorgan and Other ‘Safe’ Stocks",
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNaXl4a0RwNHVzWlZfS2JJSFBpTlpuNWMycWRORE1fd084dDFpZkFUdC1ROFNQMEt1T2dObWdEdzhHNFU0UUd6ekFOOWVBY0xzREpBNV9OWnFiSS05dkVhaDBYbjVKX2YwZ25XeVJOU1JDWWgtWTVSX0pxdzQ1YzBUSzhLREYtLU9rOVhMQUxCNFZ5bnpvWlJ1d1p5cWZ5VXg1QnBEc0ROaw?oc=5",
+      "published": "2026-11-30T21:54:07+00:00",
+      "origin": "gnews-rss",
+      "source": "AskTraders.com",
+      "tickers": [
+        "AAPL",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技",
+        "银行",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry表示做空Apple和JPMorgan等安全型股票，延续其对大型股估值与风险的谨慎立场。"
     },
     {
       "author": "Cathie Wood",
@@ -622,62 +1053,37 @@
       ],
       "sectors": [
         "生物科技",
-        "基因测序"
+        "基因测序",
+        "医疗保健"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 75,
-      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，占ETF比重0.34%，属于规模较大的机构减仓。"
+      "relevance": 76,
+      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，占ETF权重0.34%，属于规模较显著的机构减仓。"
     },
     {
-      "author": "Pelosi",
-      "text": "How to Invest in Unusual Whales Subversive Democratic Trading ETF (NANC)",
-      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPOGtZMDlVTGg2bnE2N2RzcDNiNlV2R2owMkZRVnRjZnUyUlFLMnJ0X09MTDhfTXFmMXI1VFNIcDQ5M2ZrNTRVNXZjelRCU3NUd3Y3b0dVN3ZGTXV5bXU0eWs3dElXN0t2cWxYU2VsTWJSbWlOOWRralVoMkVxWnNMQ0NB?oc=5",
-      "published": "2026-11-29T17:35:00+00:00",
+      "author": "段永平",
+      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91akxmMDZ1cHdTNVpScEVVeHdoMF96b3RVbEw2V2hlSXZJalpwcnZ1UzRrLUl4MjhaU3ZybTVCX2ZJcDktdzdiMlhSRkhjY1NoLWc?oc=5",
+      "published": "2026-11-30T07:52:26+00:00",
       "origin": "gnews-rss",
-      "source": "The Motley Fool",
+      "source": "am730",
       "tickers": [
-        "NANC"
+        "LVMH"
       ],
       "held": [],
       "new_ideas": [
-        "NANC"
+        "LVMH"
       ],
       "sectors": [
-        "主题ETF",
-        "政治交易"
+        "奢侈品",
+        "中国消费",
+        "零售"
       ],
       "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 74,
-      "summary_cn": "最新国会披露信息显示Pelosi相关交易涉及Unusual Whales旗下政治主题ETF NANC，属于披露后的交易线索。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "AVGO Stock Slips Nearly 3% — Broadcom’s AI Spending Is Pushing Credit Risks Higher",
-      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQUE0tRXNKNTY4QU5BWFVNa3RlUmVmRDBvc0lUQ0xnZkhyT0VETnBjdU9DQWtIa2hIM0VETEFjSGJfaTFQNDlLZThKNEZrbld1ZGl3emJHbGtBZUVMbVFKUHBRU0lpU3JkTXBmYVVDbUNMVlZFT2h2MWdFNGt2ZmUwcmd2bXpmaTdWcWhQRlNpNzloaGZ3TnBzNXAyTUtVZzdwY0VkUUw2R21MMkVweGNOd0k4ZGQ3cXhqanFEQTFjcXFta0djM1MxZG1jMjlqX0FMWUZ0SVdNZnl5d1U?oc=5",
-      "published": "2026-11-29T11:25:12+00:00",
-      "origin": "gnews-rss",
-      "source": "Stocktwits",
-      "tickers": [
-        "AVGO"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AVGO"
-      ],
-      "sectors": [
-        "半导体",
-        "AI资本开支",
-        "信用风险"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
       "stance": "attack",
-      "relevance": 66,
-      "summary_cn": "AVGO股价据报下跌近3%，市场担忧其AI支出扩张推高信用风险，压制半导体与AI资本开支链情绪。"
+      "relevance": 70,
+      "summary_cn": "据报道，路易威登考虑更换中国区CEO，背景是中国销售持续疲软，反映品牌对华消费需求承压。"
     },
     {
       "author": "Cathie Wood",
@@ -696,83 +1102,37 @@
       ],
       "sectors": [
         "电商",
-        "软件"
+        "软件",
+        "金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 65,
-      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，占ETF比重0.10%，属于达到显著规模的机构减仓。"
-    },
-    {
-      "author": "Burry",
-      "text": "Key facts: Dutch Groups Seek Halt to Meta Glasses Sales; Burry Flags CDS Spreads",
-      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNR3Jpd2lpeFNUSHQ2dTFnSWlLSHhrdUJaSFpoXzlzYVFZZ3lFLW1YZ0pPVWxUUXg4V2xqeUpXVWlUd3ZxdXZLNFhWcFB3ek9PX1RxNWJRcmVNeHUwUWtmSlFheF9xbG51WXdpNU9zcUZNdzN2NG9GU1Etd2ZUUTY2a0JGMmtPNDRTYXpTYmdwdmJDWE5oY2tDNVhWZ1RrOEpsWlkwaGJxemhkbUkwRFdxZGJzMGNJVGFoWWdTaUV5MmMyRkkwdkdNeG5BTGEyYlo2cFhKTGpxUQ?oc=5",
-      "published": "2026-11-29T08:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TradingView",
-      "tickers": [
-        "META"
-      ],
-      "held": [],
-      "new_ideas": [
-        "META"
-      ],
-      "sectors": [
-        "智能眼镜",
-        "可穿戴设备",
-        "信用风险"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，荷兰团体要求暂停Meta智能眼镜销售，同时Burry关注CDS利差，Meta硬件销售与信用风险同时承压。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，占ETF权重0.10%，构成达到披露门槛的机构减仓。"
     },
     {
       "author": "段永平",
-      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
-      "url": "https://news.google.com/rss/articles/CBMingJBVV95cUxNVmhNOXdxUFNwYnRGR2drZUhTa3FlQzVSSGRuSlRlbWtyNEw1azJOQ1A4Nmt6LTFTQWo3UGdkTnIyLW13SlpPQ3JjRTVmQS1kRFF2VGdEWlp4VkNxUmZIVzFwYU9HMVVpUEgxd256czVkZlMtLTFadTNuc2RrTTJON0FUV1JKMC05eGJ5Q1lTWlZKOEJBZ3lGRUhqZWZEV3FfcDVjOFhhNmxyb05rN0d0YUQtN0Y5Y0Nud2NndjVBQjkzUVE2X2N0VkFZaS1yNVp4RzR0S01IbGdUR1d4elFQcG5DcWE4V1NOcWE2a1lmRWxXT2o1OTNNR0FyMXdMYjNEQlFxMGppYVlLdnF5ZGt3R1h6X1V2LUVtemp0d3pB?oc=5",
-      "published": "2026-11-30T07:52:26+00:00",
+      "text": "六福發現暗網有人聲稱兜售客戶資料 尚未能確定有否資料外洩",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1FZlZZWmhHS1J4LWVJU2p1NW1hRmlZM0FFOG5mNExsT3pxeXBPY1hVMlRfS3NQYnczNnUzRTZ4cHdNOURuWlI2Qm42Wk01VFRxLUE?oc=5",
+      "published": "2026-11-30T13:43:24+00:00",
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "MC"
+        "0868"
       ],
       "held": [],
       "new_ideas": [
-        "MC"
+        "0868"
       ],
       "sectors": [
-        "奢侈品",
-        "消费",
-        "中国市场"
+        "零售",
+        "珠宝",
+        "数据安全"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道，LVMH拟更换中国区CEO，原因是管理层不满销售持续疲弱，显示中国奢侈品需求仍然承压。"
-    },
-    {
-      "author": "Musk",
-      "text": "Norway’s Wealth Fund Again Votes No to Musk’s Tesla Pay Package",
-      "url": "",
-      "published": "Sat, 28 Nov 2026 10:15:53 GMT",
-      "origin": "gnews-rss",
-      "source": "Bloomberg.com",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "公司治理"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据报道，挪威主权财富基金再次投票反对Musk的Tesla薪酬方案，增加Tesla治理与股东表决的不确定性。"
+      "relevance": 61,
+      "summary_cn": "据报道，六福发现暗网有人兜售客户资料且尚无法确认是否泄露，涉及客户数据与网络安全风险。"
     },
     {
       "author": "Cathie Wood",
@@ -791,12 +1151,13 @@
       ],
       "sectors": [
         "生物科技",
-        "合成生物学"
+        "DNA合成",
+        "基因编辑"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，占ETF比重0.05%，体现小比例配置合成生物学标的。"
+      "relevance": 58,
+      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，占ETF权重0.05%，属于规模较小的常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -815,163 +1176,93 @@
       ],
       "sectors": [
         "生物科技",
-        "基因编辑"
+        "基因编辑",
+        "医疗保健"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 57,
+      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，占ETF权重0.03%，属于常规小幅加仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Tempus AI, Inc.(TEM) 买入 ARKK 10,114 股（最大单只 ETF 占比 0.01%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-27T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0102,
+      "tickers": [
+        "TEM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TEM"
+      ],
+      "sectors": [
+        "人工智能",
+        "医疗科技",
+        "生物信息学"
       ],
       "sector_holdings": [],
       "stance": "buy",
       "relevance": 55,
-      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，占ETF比重0.03%，为小比例加仓基因编辑公司。"
+      "summary_cn": "ARK Invest在ARKK中买入10,114股Tempus AI，占ETF权重0.01%，属于日常再平衡级别的小幅加仓。"
     }
   ],
   "sector_hits": [
     {
       "author": "Burry",
-      "text": "Michael Burry Shifts Bearish Bets To Nasdaq, Semiconductor ETF Puts — Sees Market Top Within 9 Months",
-      "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNbVo4UEQ5TkNZb1RPeU9kMU5hZm51V3NnU2ctak43N1JVa3EyeEp1NVNoRVlxMTZTalNOTnhXMUJYUFEtMWsySVkzMkQxdHo3Smh2ejU5RnNnRGhTdU9BN1NNeHlVdXV2bzBHanpzR1h5MG4yVS1CV1JzVjRNT1RaSGppRE1ENVBLR3JsNFdCbmQ1VzFNcUo0YU1WcGhOWnNvV2VKV1ZnZEx4bmZhczNJalZpMk9vYi1NTXcxcHI2Q0JoQkxDR3hwN3Q3c2FSQThienVCT29xcEVZLTk0aXhfUzRxZ1llMm5FUW9XSXotcUZlRzdp?oc=5",
-      "published": "2026-11-29T12:18:55+00:00",
-      "origin": "gnews-rss",
-      "source": "Stocktwits",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "Nasdaq",
-        "半导体",
-        "期权做空",
-        "AI硬件"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，Michael Burry将看空押注转向Nasdaq及半导体ETF期权，并判断市场可能在九个月内见顶。"
-    },
-    {
-      "author": "Burry",
-      "text": "The Big Long? Michael Burry Closes Nasdaq-100 Short, Says His Portfolio Is Now Almost Entirely Long",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPSkRXcDJPNWRvcGdSVGM0a0NUQk01MnMxTWVuU1ltYms2cV9fUGd6U3kyWjB2VHhIbXY4d0lJbWswdjZLWVRPa1hHRUJNdnpTSjRTQlBVeXFyRWU4dlVvaUlrMDNoVGQ5TXVjUGY4b3dPZVFjdHF0cmNZQjBlRWxPZEl3WFlnQlE5THh3YW9lQ0kxZHpvdWVERWR3?oc=5",
-      "published": "2026-11-28T15:55:02+00:00",
+      "text": "Michael Burry Is Almost All Long, but He Wants You to Read This AI Debt Warning First",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPMklZdV83WFRfYUFIZzYteG1IaTlKSFpPeE9sMHdTS3Jaa1V1MHpnQ1QteHJKMEFVSGI2dlRTWGRfUUhfMm52Vkx5NGNCck9HY213MEluMkh5MVB3RVFZTGhYYkF4YTBHcGZ3ZFpHcDAtdUVZNkNrZkhreUZDbFczN3o0UjY5NFBMSzB6bjRrd2RieDd1a0t6cGNwam0?oc=5",
+      "published": "2026-11-30T16:43:11+00:00",
       "origin": "gnews-rss",
       "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美股",
-        "Nasdaq-100",
-        "做空策略"
+        "人工智能",
+        "信用风险",
+        "科技基础设施",
+        "债券"
       ],
       "sector_holdings": [
-        "02208",
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "ANT"
+      ],
+      "stance": "attack",
+      "relevance": 67,
+      "summary_cn": "据报道，Michael Burry几乎以做多为主，但警告人工智能相关债务可能积累并引发信用风险。"
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：恒指兩萬二有支持 反彈要走遠看兩件事|香港經濟日報",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPMktIZVVibXJGSWlwR1p1aVJDZUg5eWpLc0FjdlZIdDIxbFBXS3RObHlHUkV6NlpXUzRSMy1Ja3lycWVnRW1aVTFaMEFyODI0UEZia1p6c3FLT3RGUnNlajkyTHpQVUhDQVBOOW1JbzdiX3pqNGtYX1FkbUNKNGcyakdxekZlbHRqQXJn?oc=5",
+      "published": "2026-11-30T12:30:00+00:00",
+      "origin": "gnews-rss",
+      "source": "香港經濟日報HKET",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "港股",
+        "恒生指数",
+        "科技股"
+      ],
+      "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226",
         "07709"
       ],
-      "stance": "buy",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry平掉Nasdaq-100空头并称组合已几乎全部转为多头，释放强烈转向风险资产看多的信号。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Warns AI Data Center Debt Risks Could Trigger a 2008-Style Crisis",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPRnpmNW5XNjVCazJoeFRNRE0zOTNFQkNUN1c3bS1MMi11bERvTU1TZGVoY29fbW4xZU9yT0M4alNpYnViRmg0M3pJdGE0OUIxNkJRQVpNUENwSWRSdkJmcGttbnRJbm40d01JbmEzcnQ3THlYS3dJeXRhelRpczFlWDJXcHNNZ3AzY0xoMzdFSVdMdTlJT2k3emVnZ0JndklIQnh3S0lGSkVOZGozV2dmbA?oc=5",
-      "published": "2026-11-29T01:42:10+00:00",
-      "origin": "gnews-rss",
-      "source": "KuCoin",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "数据中心",
-        "债务风险",
-        "金融危机"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry警告AI数据中心相关债务风险可能引发类似2008年的危机，对AI资本开支链条构成宏观警示。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-11-27T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1685,
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "商业航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，占ETF比重0.17%，显示机构对商业航天资产的显著加仓。"
-    },
-    {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "国防"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，SpaceX否认曾协助伊朗利用Starlink袭击美军，并要求媒体撤稿，凸显卫星通信的战争用途与监管风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk must answer for Iran’s Starlink use, key House Democrat says",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 00:28:05 GMT",
-      "origin": "gnews-rss",
-      "source": "The Washington Post",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "国防",
-        "国会监管"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道，美国众议院民主党议员要求Musk就伊朗使用Starlink一事作出解释，可能引发国会调查与监管压力。"
+      "stance": "endorse",
+      "relevance": 66,
+      "summary_cn": "据报道，洪灏认为恒指22,000点有支撑，并提出判断反弹能否延续需观察两项因素。"
     },
     {
       "author": "洪灏",
@@ -984,62 +1275,20 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "股票市场",
-        "短期反弹"
+        "港股",
+        "市场反弹",
+        "宏观经济"
       ],
       "sector_holdings": [
-        "02208",
+        "00100",
         "03032",
         "03033",
         "07226",
         "07709"
       ],
       "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "据媒体称，洪灏判断股市反弹可延续一至两周，属于短期看多而非中长期趋势判断。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk and SpaceX pledge two shares per U.S. child in Trump Accounts, doubling his commitment",
-      "url": "",
-      "published": "Thu, 26 Nov 2026 18:22:34 GMT",
-      "origin": "gnews-rss",
-      "source": "CBS News",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "资本市场"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 50,
-      "summary_cn": "据报道，Musk与SpaceX承诺向每个美国儿童相关账户发放两股SpaceX股份，属于潜在股权需求与激励安排。"
-    },
-    {
-      "author": "Trump",
-      "text": "Shannon Bream is having a show on what she calls Artificial Intelligence (AI) — She says, “Artificial,” over and over again. Can someone please explain to her that it’s Super Intelligence, not Artificial Intelligence, and our Great Chairman of the SEC, Paul Atkins, will soon be making that term mandatory. Like me, he likes ACCURACY in language! Thank you for your attention to this matter. President DONALD J. TRUMP",
-      "url": "https://www.trumpstruth.org/statuses/43771",
-      "published": "2026-11-28T19:03:00+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "SEC监管"
-      ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
-      "stance": "neutral",
-      "relevance": 50,
-      "summary_cn": "特朗普表示将要求SEC推动以“超级智能”取代“人工智能”的术语，释放AI监管与政策口径可能调整的信号。"
+      "relevance": 62,
+      "summary_cn": "据报道，洪灏判断当前股市反弹可能持续一至两周，对短期港股及科技股风险偏好偏正面。"
     }
   ]
 }
