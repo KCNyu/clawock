@@ -1,39 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-11-30T02:13:20.618736+00:00",
+  "updated_at": "2026-11-30T02:33:19.497777+00:00",
   "events": [
-    {
-      "job": "盘中盯盘",
-      "market": "hk",
-      "slot": "2026-11-27T10:30:00+08:00",
-      "state": "completed",
-      "updated_at": "2026-11-27T10:53:01.495467+08:00",
-      "should_alert": true,
-      "anomaly_count": 3,
-      "actionable_changes": 2,
-      "postflight_status": "pass",
-      "wechat_sent": true,
-      "telegram_sent": true,
-      "dashboard_published": true,
-      "data_plane_status": "published",
-      "insights_sidecar": true,
-      "issue_count": 0,
-      "unpushed_commits": 0,
-      "timings_seconds": {
-        "validation": 0.152,
-        "delivery_receipt_elapsed": 26.363,
-        "delivery": 26.198,
-        "dashboard_build": 25.149,
-        "runtime_commit": 0.279,
-        "runtime_push": 20.868,
-        "heartbeat_fetch": 0.537
-      },
-      "escalating_count": 0,
-      "advisory_count": 0,
-      "length_warnings": {},
-      "watchdog_state": "ok"
-    },
     {
       "job": "盘中盯盘",
       "market": "hk",
@@ -442,7 +411,7 @@
       "market": "hk",
       "slot": "2026-11-30T10:00:00+08:00",
       "state": "completed",
-      "updated_at": "2026-11-30T02:13:20.618736+00:00",
+      "updated_at": "2026-11-30T10:23:02.090191+08:00",
       "should_alert": true,
       "anomaly_count": 1,
       "actionable_changes": 1,
@@ -468,7 +437,17 @@
           "chars": 1026,
           "limit": 900
         }
-      }
+      },
+      "watchdog_state": "ok"
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-11-30T10:30:00+08:00",
+      "state": "preflight_ok",
+      "updated_at": "2026-11-30T02:33:19.497777+00:00",
+      "should_alert": true,
+      "anomaly_count": 1
     }
   ]
 }
