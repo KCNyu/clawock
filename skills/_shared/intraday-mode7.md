@@ -19,7 +19,7 @@
 
 ## 步骤
 
-拿到 prepare 回执先看 `context.authoring`。判断以 `judgment_soft_chars` 为上限预算，全文剩余空间看 `rendered_prose_budget_chars`，均按引用展开后计。名单 `no_reduce_advice` 是本代硬约束，涉及的股票只交代旧减仓计划的冲突和待复核状态。下一触发直接选 `next_trigger_refs` 里的完整令牌，别把数值字段名写在竖线后。其余引用按 `reference_fields` 和 `reference_modes`，没有显示令牌的字段只用中文转述。
+拿到 prepare 回执先看 `context.authoring`。判断以 `context.authoring.judgment_soft_chars` 为上限预算，全文剩余空间看 `context.authoring.rendered_prose_budget_chars`，均按引用展开后计。名单 `context.authoring.no_reduce_advice` 是本代硬约束，涉及的股票只交代旧减仓计划的冲突和待复核状态。下一触发直接选 `context.authoring.next_trigger_refs` 里的完整令牌，别把数值字段名写在竖线后。其余引用按 `context.reference_fields` 和 `context.reference_modes`，没有显示令牌的字段只用中文转述。
 
 写作前只确定本档变化、动作约束和下一条件。优先用核心包已计算的变化与规则结论，涉及某个具体判断而核心包证据不足时再按标的切片补读。仅解释已登记的策略冲突时，核心包中的现行策略和冲突项已足够，无需再查记忆或过滤前信号。判断与面板都写完后直接提交，回执给出具体错误时才修订。
 

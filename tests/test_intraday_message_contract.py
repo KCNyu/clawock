@@ -60,6 +60,7 @@ def test_mode7_named_context_fields_reach_model():
                   'market_closed', 'full_delta', 'no_change',
                   'review_candidate',
                   'index',  # the core packet's own index (`index.rule_outputs`)
+                  'context',  # prepare receipt; checked in test_report_pipeline
                   'no_recent_filing', 'index_fund_no_issuer', 'suppressed_noise'}
     assert named - non_fields <= produced
     # Reachable: in the core packet, or listed in its index (reference layer).
