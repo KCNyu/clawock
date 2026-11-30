@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T00:19:56.718834+00:00",
+  "updated_at": "2026-11-30T00:25:11.885479+00:00",
   "records": [
     {
       "job": "港股开盘报告",
@@ -3982,17 +3982,17 @@
           }
         },
         "llm": {
-          "status": "failed",
-          "at": "2026-11-30T00:19:55.623102+00:00",
-          "issue_count": 142,
-          "escalating_count": 16,
-          "advisory_count": 126,
+          "status": "warning",
+          "at": "2026-11-30T00:25:11.885479+00:00",
+          "issue_count": 144,
+          "escalating_count": 1,
+          "advisory_count": 143,
           "readability": {
-            "status": "unavailable",
-            "bytes": null,
-            "file_bytes": null,
+            "status": "extreme",
+            "bytes": 80714,
+            "file_bytes": 87985,
             "extreme_bytes": 40000,
-            "over_by_bytes": null
+            "over_by_bytes": 40714
           }
         },
         "postflight": {
@@ -4026,7 +4026,7 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-11-30T00:19:56.718834+00:00",
+      "updated_at": "2026-11-30T00:25:11.885479+00:00",
       "final_product": {
         "status": "failed",
         "reason": "no successful product recovery stage"
