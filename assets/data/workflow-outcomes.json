@@ -1,45 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T15:20:06.849738+00:00",
+  "updated_at": "2026-11-30T15:33:40.672851+00:00",
   "records": [
-    {
-      "job": "美股盘中盯盘",
-      "slot": "2026-11-26T23:30:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "skipped",
-          "at": "2026-11-26T15:33:07.513972+00:00",
-          "market": "us",
-          "updated_at": "2026-11-26T15:33:07.507038+00:00",
-          "reason": "节假日休市"
-        },
-        "llm": {
-          "status": "unknown"
-        },
-        "postflight": {
-          "status": "unknown"
-        },
-        "primary_delivery": {
-          "status": "unknown"
-        },
-        "watchdog_delivery": {
-          "status": "unknown"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795707180050,
-        "finished_at_ms": 1795707192443,
-        "run_id": null,
-        "error_present": false
-      },
-      "updated_at": "2026-11-26T15:33:07.513972+00:00",
-      "final_product": {
-        "status": "skipped",
-        "reason": "market/session closed"
-      }
-    },
     {
       "job": "美股盘中盯盘-overnight",
       "slot": "2026-11-27T00:00:00+08:00",
@@ -3875,7 +3838,7 @@
           "status": "success",
           "at": "2026-11-30T15:08:52.160267+00:00",
           "market": "us",
-          "updated_at": "2026-11-30T15:09:20.722237+00:00",
+          "updated_at": "2026-11-30T23:23:01.914838+08:00",
           "should_alert": true,
           "anomaly_count": 3,
           "actionable_changes": 1,
@@ -3897,6 +3860,7 @@
           "escalating_count": 0,
           "advisory_count": 1,
           "length_warnings": {},
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -3912,10 +3876,45 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-11-30T15:09:20.756154+00:00",
+      "updated_at": "2026-11-30T15:23:12.950354+00:00",
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
+      }
+    },
+    {
+      "job": "美股盘中盯盘",
+      "slot": "2026-11-30T23:30:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-11-30T15:33:40.672851+00:00",
+          "market": "us",
+          "updated_at": "2026-11-30T15:33:40.668664+00:00",
+          "should_alert": true,
+          "anomaly_count": 4,
+          "actionable_changes": 0
+        },
+        "llm": {
+          "status": "unknown"
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "unknown"
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-11-30T15:33:40.672851+00:00",
+      "final_product": {
+        "status": "pending",
+        "reason": "terminal product evidence not recorded yet"
       }
     }
   ],
