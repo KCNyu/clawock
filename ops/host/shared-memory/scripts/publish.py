@@ -252,19 +252,20 @@ def _sections(topics):
         categories[category].setdefault(key, []).append(topic)
     sections = []
     for order, (category, label) in enumerate(DESK_CATEGORIES.items(), 1):
+        if not categories[category]:
+            continue
         heading = f"## {label}"
         blocks = [heading]
+        sources = []
+        receipts = []
         for group in categories[category].values():
-            sources = list(dict.fromkeys(slug for topic in group for slug in topic["sources"]))
-            receipts = dict.fromkeys(receipt for topic in group for receipt in topic["receipts"])
-            metadata = json.dumps({"topics": sources, "receipts": [json.loads(receipt) for receipt in receipts]},
-                                  ensure_ascii=False)
-            blocks.append("\n\n".join((
-                f"### {group[0]['subject']}", *(row["projection_body"] for row in group),
-                f"<!-- memory-source {metadata} -->",
-            )))
+            sources.extend(slug for topic in group for slug in topic["sources"])
+            receipts.extend(receipt for topic in group for receipt in topic["receipts"])
+            blocks.append("\n\n".join((f"### {group[0]['subject']}", *(row["projection_body"] for row in group))))
         sections.append({"slug": category, "order": order, "body": "\n\n".join(blocks),
-                         "heading": heading, "separator": False})
+                         "heading": heading, "separator": False,
+                         "sources": list(dict.fromkeys(sources)),
+                         "receipts": [json.loads(receipt) for receipt in dict.fromkeys(receipts)]})
     return sections
 
 
@@ -296,6 +297,8 @@ def build_manifest(text: str, topics: list[dict], header: str | None = None) -> 
                 "heading": topic["heading"],
                 "lines": len(topic["body"].splitlines()),
                 "sha256": sha256(topic["body"].rstrip("\n")),
+                **({"sources": topic["sources"], "receipts": topic["receipts"]}
+                   if "sources" in topic else {}),
             }
             for topic in _sections(topics)
         ],
