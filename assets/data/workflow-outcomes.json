@@ -1,43 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T18:53:15.082449+00:00",
+  "updated_at": "2026-11-30T21:10:21.796503+00:00",
   "records": [
-    {
-      "job": "美股收盘报告",
-      "slot": "2026-11-27T05:03:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "skipped",
-          "at": "2026-11-26T21:03:04.386337+00:00",
-          "reason": "节假日休市"
-        },
-        "llm": {
-          "status": "unknown"
-        },
-        "postflight": {
-          "status": "unknown"
-        },
-        "primary_delivery": {
-          "status": "unknown"
-        },
-        "watchdog_delivery": {
-          "status": "unknown"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795726980045,
-        "finished_at_ms": 1795726987247,
-        "run_id": null,
-        "error_present": false
-      },
-      "updated_at": "2026-11-26T21:03:04.386337+00:00",
-      "final_product": {
-        "status": "skipped",
-        "reason": "market/session closed"
-      }
-    },
     {
       "job": "盘前深度简报",
       "slot": "2026-11-27T08:03:00+08:00",
@@ -4553,6 +4518,47 @@
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
+      }
+    },
+    {
+      "job": "美股收盘报告",
+      "slot": "2026-12-01T05:03:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-11-30T21:03:21.442695+00:00",
+          "context_id": "3a80fec118e8"
+        },
+        "llm": {
+          "status": "failed",
+          "at": "2026-11-30T21:09:41.127924+00:00",
+          "context_id": "3a80fec118e8",
+          "issue_count": 3,
+          "escalating_count": 1,
+          "advisory_count": 2
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "success",
+          "at": "2026-11-30T21:10:21.796503+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": true
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-11-30T21:10:21.796503+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "模型链失败后兜底出货 +1"
       }
     }
   ],
