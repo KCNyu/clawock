@@ -506,9 +506,9 @@ def test_intraday_payload_contract_bans_heredoc_and_requires_text_file():
     command. Pin the plumbing in the tracked contract so they cannot drift apart
     again."""
     profile = contract()['payload_profiles']['intraday']
-    assert '--text-file' in profile['required_substrings']
+    assert '--patch-file' in profile['required_substrings']
     assert 'intraday-prose-{market}.md' in profile['required_substrings']
-    assert 'clawock intraday postflight --market {market} --context-id' in profile['required_substrings']
+    assert 'clawock report-pipeline intraday submit --market {market} --context-id' in profile['required_substrings']
     assert 'verbatim' in profile['forbidden_substrings']
     assert '<<<' in profile['forbidden_substrings']
     assert 'trading_calendar.py' in profile['forbidden_substrings']
@@ -641,7 +641,7 @@ def test_strategy_crons_require_skill_body_read_in_first_tool_batch():
     assert 'skills/_shared/report-prose-rules.md' in report
     assert 'skills/_shared/report-analysis-us.md' in report
     assert 'us-stock-analysis/SKILL.md' not in report
-    assert '--packet-files' in report
+    assert 'clawock report-pipeline report prepare' in report
     assert 'parts[].path' in report and 'yieldMs: 120000' in report
     assert '按标的合批并行' in report
 
@@ -700,20 +700,15 @@ def test_every_intraday_slot_reads_the_same_mode7_body_and_its_dependency():
         assert (ROOT / path).is_file(), f'the Mode 7 body names a missing {path}'
 
 
-def test_brief_repair_uses_whole_file_write_instead_of_brittle_edit():
+def test_brief_repair_uses_a_single_field_patch():
     data = contract()
     profile = data['payload_profiles']['brief']
     brief = next(job for job in data['jobs'] if job['name'] == '盘前深度简报')
     message = cron_contract.render_payload_message(data, brief)
-    rule = (
-        '首次生成和 postflight 修复 Step 4 产物都只用 `write` 完整覆盖；'
-        '禁止 `edit` 精确文本替换'
-    )
 
-    assert rule in profile['required_substrings']
-    assert rule in message
-    skill = (ROOT / 'skills/daily-deep-brief/SKILL.md').read_text()
-    assert '一次已恢复的 `edit` 工具错误仍会把整个 cron 记成 error' in skill
+    assert '--patch-file' in profile['required_substrings']
+    assert '--patch-file' in message
+    assert '/decisions/0/rationale' in message
 
 
 def test_every_agent_payload_requires_probe_chains_to_exit_zero():
@@ -758,7 +753,7 @@ def test_brief_leaves_the_calendar_gate_to_preflight():
     brief = next(job for job in data['jobs'] if job['name'] == '盘前深度简报')
     message = cron_contract.render_payload_message(data, brief)
 
-    assert 'clawock brief preflight; echo "EXIT=$?"' in message
+    assert 'clawock report-pipeline brief prepare --json' in message
     assert '返回 `market_closed` 就结束' in message
     for market in ('hk', 'us'):
         assert f'clawock calendar {market}' not in message

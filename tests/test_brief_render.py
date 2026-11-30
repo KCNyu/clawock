@@ -250,14 +250,15 @@ def test_the_card_carries_the_actions_the_plan_holds():
     assert card.rstrip().endswith("https://example.invalid/brief")
 
 
-def test_a_non_numeric_level_is_printed_rather_than_raising():
-    """Producer fields are occasionally text; the brief still has to go out."""
+def test_calendar_markers_are_excluded_from_card_triggers():
+    """Calendar markers never consume a trigger row."""
     plan = json.loads(json.dumps(PLAN))
     plan["watch_levels"] = {"next_nfp_date": "2026-09-04"}
 
     card = render.render_card(CONTEXT, _judgment(), plan, date="2026-08-31")
 
-    assert "2026-09-04" in card
+    assert "2026-09-04" not in card
+    assert "**触发位**" not in card
 
 
 def test_the_card_names_levels_in_words_not_plan_keys():
@@ -927,11 +928,12 @@ def test_card_book_total_is_a_whole_bold_line_and_the_legs_a_table():
     of the closing `**`. The total is its own bold line; the legs sit in a
     table whose header names the currency, so no line carries two `$`."""
     lines = render.render_card(CONTEXT, _judgment(), PLAN, date="2026-08-31").splitlines()
-    assert lines[1].startswith("**账面 USD$") and lines[1].endswith("**")
-    assert lines[2] == "" and lines[3] == "|  | 港 HKD | 美 USD |"
-    assert lines[5].startswith("| 盈亏 |") and lines[6].startswith("| 集中度 |")
-    assert lines[7] == "" and lines[8].startswith("USDHKD ")
-    assert all(line.count("$") <= 1 for line in lines[:9])
+    assert lines[1] == "**合计盈亏 -6,318 USD**"
+    assert "| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in lines
+    assert "| 今日 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in lines
+    assert "| -160 | — | -6,964（-25.7%） | — | 1/1 | — |" in lines
+    assert not any(currency in '\n'.join(lines) for currency in ("USD$", "HKD$"))
+
 
 
 def test_the_leg_header_collapses_the_alt_prefix_source_spelling():

@@ -115,6 +115,14 @@ def table(header, rows, first='---:') -> list[str]:
             *(f"| {' | '.join(row)} |" for row in rows)]
 
 
+SUMMARY_COLUMNS = ('市值', '浮亏', '已实现', '亏损', '杠杆')
+
+
+def leg_summary_lines(currency, values):
+    """One currency header and six cells, with today's P&L first."""
+    return ['', *table((f'今日 {currency}', *SUMMARY_COLUMNS), [values])]
+
+
 def summary_lines(book: str, risk: str = '') -> list[str]:
     """Today's P&L and the standing totals as one one-row table, today first.
 

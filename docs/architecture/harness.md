@@ -15,6 +15,33 @@ A generation is the correlated audit unit emitted by one workflow run, not the
 product itself. The product-level loop is evidence → debate/workflow → decision →
 execution/outcome → bounded, reviewable improvement proposal.
 
+## Scheduled report pipeline
+
+`clawock report-pipeline <brief|report|intraday> prepare --json` runs preflight
+and returns the generation and its authoring packet. Use `--market` for report
+and intraday, `--phase` for report and `--cron-job` for the scheduled intraday
+identity. The optional `--date` pins the HKT day. Intraday receipt-only and
+no-change slots can finish during prepare.
+
+For authoring slots, write the drafts named by prepare and call
+`clawock report-pipeline <workflow> submit --context-id <id> --json` with the
+same market and phase. Submit uses the existing postflight, renderer and
+delivery claims. It returns `issues[]` with `code`, `severity`, `message`
+and `path`, plus the artifact and delivery receipts. Some legacy validators
+identify a whole draft when they cannot identify a precise field.
+
+If submit requests revision, write one JSON patch and pass `--patch-file` to
+the same command. Brief patches map each draft name to changed JSON pointers
+and values. Report and intraday patches use a `prose` array of unique
+`{"old": "...", "new": "..."}` replacements. The submit result keeps the
+validator's existing verdict, including report and intraday data-only delivery
+after a failed prose revision.
+
+Use `replay --context-file <saved-context> --prose-file <saved-draft>` with
+report or intraday to run the same narrative validator on archived input.
+Brief replay uses the current HKT day's saved run bundle under the selected
+workspace. Replay has no delivery or publish step.
+
 ## Runtime publishing on the KCNyu host
 
 Scheduled postflights call `push_with_rebase_retry`, which runs

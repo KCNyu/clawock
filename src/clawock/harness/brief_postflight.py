@@ -1759,8 +1759,11 @@ def main(argv=None):
                          'ledger writes, dashboard rebuild/commit, push, message delivery, '
                          'or delivery-marker writes; validates the rendered preview and still '
                          'writes the publish-gate status')
+    ap.add_argument('--preview-only', action='store_true', help='validate without publish-gate or outcome writes')
     ap.add_argument('--result-json', type=Path, help='write the machine receipt to this file')
     args = ap.parse_args(argv)
+    if args.preview_only:
+        args.dry_run = True
 
     def emit(result):
         if args.result_json is not None:
@@ -1801,7 +1804,8 @@ def main(argv=None):
         failure_reason = context['status']
         # What is on disk now is a failed generation, whoever shipped today:
         # the off-host committer must not publish it either way.
-        write_publish_gate('fail', today, reason=failure_reason)
+        if not args.preview_only:
+            write_publish_gate('fail', today, reason=failure_reason)
         if shipped:
             print(f'idempotency: brief already delivered today — {failure_reason} on this '
                   f'attempt is not filed over the delivered slot', file=sys.stderr)
@@ -1893,7 +1897,8 @@ def main(argv=None):
 
     # Both the rendered report and the Pages projection must be current before
     # the off-host committer can publish (#520). Clear any previous verdict first.
-    write_publish_gate('fail', today, reason='pending_render_and_pages_projection')
+    if not args.preview_only:
+        write_publish_gate('fail', today, reason='pending_render_and_pages_projection')
 
     # The report is rendered here, from the judgment and the normalized plan —
     # the model no longer writes markdown at all (see clawock.harness.
@@ -1929,7 +1934,7 @@ def main(argv=None):
         # to the read alone, and the only trace anywhere a grey 「12天前 · 待
         # brief 刷新」 on one dashboard card. A cron log nobody reads twice
         # cannot answer "since when, and how often" (#1146).
-        if brief_render.SECTOR_SCAN_MISSING in render_issues:
+        if brief_render.SECTOR_SCAN_MISSING in render_issues and not args.preview_only:
             workflow_outcomes.note_degradation(
                 None, 'sector_scan_missing', brief_render.SECTOR_SCAN_MISSING)
 
@@ -1960,6 +1965,10 @@ def main(argv=None):
     )
 
     status = 'fail' if render_failed else categorize(issues)
+    if args.preview_only:
+        emit({'status': status, 'issues': issues, 'date': today,
+              'context_id': (context or {}).get('generation_id')})
+        return 2 if status == 'fail' else 0
     if structured and status in ('pass', 'warn') and not args.dry_run:
         safe_write_json(str(plan_path), normalized_plan)
         sidecars = judgment_path.parent
@@ -2262,6 +2271,7 @@ def main(argv=None):
         'issues':        issues,
         'wechat_prefix': wechat_prefix,
         'wechat_sent':   wechat_sent,
+        'telegram_sent': tg_ok,
         'content_revised_after_delivery': revision,
         'brief_version': (brief_version or {}).get('id'),
         'brief_version_path': (brief_version or {}).get('path'),
@@ -2275,6 +2285,7 @@ def main(argv=None):
         'readability': readability,
         'files_checked': {
             'pre_open_md':  str(md_path),
+            'card': str(brief_render.artifact_paths(WS, today)['card']),
             'plan_json':    str(plan_path),
             'judgment_json': str(judgment_path),
             'pages_projection': str(projection_path),

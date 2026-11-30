@@ -92,6 +92,7 @@ from ._watchdog_common import (  # noqa: E402
 from clawock.workspace import data_plane_only, workspace_root
 from clawock import sessions as trading_calendar
 from clawock.prose_validation import has_han_narrative
+from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_json, safe_write_text
 
 WS = workspace_root()
@@ -675,6 +676,29 @@ def validate(text, ctx, model_text):
     return issues
 
 
+def prepare_prose(ctx, model_text, workspace, *, validator=None):
+    """Resolve and validate the author's prose using its own context."""
+    if validator is None:
+        validator = validate
+    issues, receipts = [], ()
+    if prose_claims.enabled(ctx):
+        receipts = with_compute_receipts(ctx, workspace).get('compute_receipts', ())
+        renderer = prose_claims.ClaimRenderer(ctx, receipts=receipts)
+        trigger, judgment = split_next_trigger(model_text)
+        trigger = renderer.triggers(trigger, NEXT_TRIGGER)
+        authored = judgment
+        judgment = renderer.render(authored, '盘中判断')
+        if ctx.get('full_holdings') and not ctx.get('semantic_unchanged'):
+            refs = prose_claims.resolved_in(section_body(authored, REQUIRED_SECTION), renderer)
+            if not refs:
+                issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
+        model_text = '\n'.join(part for part in (judgment, trigger) if part)
+        issues.extend([*renderer.issues, *renderer.advisories])
+    text = assemble_message(ctx, model_text)
+    issues.extend(validator(text, ctx, model_text))
+    return text, model_text, issues, receipts
+
+
 def categorize(issues):
     return categorize_issues(
         issues, CRITICAL_KEYWORDS, warn_max=2, extra_critical=is_hard_char_limit,
@@ -829,6 +853,7 @@ def main(argv=None):
     parser.add_argument('--market', choices=['hk', 'us'], required=True)
     parser.add_argument('--text-file',
                         help='report text file (canonical path; stdin only for manual runs)')
+    parser.add_argument('--artifact-file', type=Path)
     parser.add_argument('--context-id', required=True,
                         help='the context_id printed by intraday_preflight; must equal '
                              'the context on disk. The file holds ONLY the ▎我的看法 '
@@ -928,21 +953,7 @@ def main(argv=None):
     elif receipt_only:
         text = (ctx.get('raw_wechat_block') or '').strip()
     else:
-        if prose_claims.enabled(ctx):
-            receipts = with_compute_receipts(ctx, WS).get('compute_receipts', ())
-            renderer = prose_claims.ClaimRenderer(ctx, receipts=receipts)
-            trigger, judgment = split_next_trigger(model_text)
-            trigger = renderer.triggers(trigger, NEXT_TRIGGER)
-            authored = judgment
-            judgment = renderer.render(authored, '盘中判断')
-            if ctx.get('full_holdings') and not ctx.get('semantic_unchanged'):
-                refs = prose_claims.resolved_in(section_body(authored, REQUIRED_SECTION), renderer)
-                if not refs:
-                    issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
-            model_text = '\n'.join(part for part in (judgment, trigger) if part)
-            issues.extend([*renderer.issues, *renderer.advisories])
-        text = assemble_message(ctx, model_text)
-        issues.extend(validate(text, ctx, model_text))
+        text, model_text, issues, receipts = prepare_prose(ctx, model_text, WS)
     status = 'fail' if stale_generation else categorize(issues)
     length_warnings = ({} if stale_generation or receipt_only
                        else _length_warnings(text, model_text))
@@ -1041,6 +1052,7 @@ def main(argv=None):
     # WeChat and Telegram are judged separately (2026-09-17): a retry after a slot
     # that landed only Telegram re-sends WeChat alone.
     delivered_this_run = False
+    rendered = {}
     this_slot = (ctx.get('heartbeat') or {}).get('slot')
     _, telegram_done = delivered_channels(
         marker, within_ms=20 * 60 * 1000, slot=this_slot)
@@ -1104,6 +1116,7 @@ def main(argv=None):
                 # a recorded failure, once), so
                 # it needs to know if TG already got this.
                 wechat_message = render_for_channel(message, ctx, 'wechat')
+                rendered = save_rendered(args.artifact_file, wechat_message)
                 telegram_message = render_for_channel(message, ctx, 'telegram')
 
                 def send():
@@ -1182,6 +1195,7 @@ def main(argv=None):
         'telegram_sent': tg_ok,
         'dashboard_published': dashboard_published,
         'data_plane_status': data_plane_status,
+        'files_checked':    rendered,
         'narrative_status': {
             'pass': 'success', 'warn': 'warning', 'fail': 'failed',
         }[product],

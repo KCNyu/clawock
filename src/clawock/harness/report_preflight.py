@@ -570,6 +570,10 @@ def write_report_packet(tmp, context, audit):
             'coverage_refs': {field: f'[[/ctx/{field}|ack]]'
                               for field in ('quote_coverage', 'plan_context', 'risk_debts')
                               if field in context},
+            'reference_modes': {'status': 'Use |status on an existing status field',
+                                'ack': 'Use coverage_refs for context acknowledgments',
+                                'cite': 'Use news_cites for original news records',
+                                'ticker': 'Use mover_tickers or an actual /ticker field'},
             'news_cites': {ticker: f'[[{paths[0]}|cite]]' for ticker, paths in refs.items()},
             'mover_tickers': [f'[[/ctx/anomalies/{i}/ticker]]'
                               for i, _ in enumerate(context.get('anomalies') or [])]}

@@ -133,7 +133,7 @@ clawock brief postflight
 （`缺失` / `解析失败` / `表格 #`）或 issues > 4 条触发；其余都是 warn，照常发布和投递。
 
 **`fail` 才需要修**：按 `issues` 一次修正本次阻断项。保留已通过的字段，
-用 `write` 完整覆盖需要修的文件，再运行一次正式 postflight。一次已恢复的 `edit` 工具错误仍会把整个 cron 记成 error。
+定时任务用回执字段路径写一份局部修订 JSON，并用同一代 `submit --patch-file` 提交。手动运行沿原有文件接口提交。
 如果仍返回 `fail`，用最终状态和剩余问题结束本轮，由既有 watchdog 接管。
 
 `commit_ok: false` 表示尚未入库。按 `commit_msg` 定位失败，再跑正式 postflight 并等到完整结果。

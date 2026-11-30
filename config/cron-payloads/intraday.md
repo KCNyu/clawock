@@ -6,14 +6,14 @@
 
 {{include:_analysis-inputs.md}}
 
-Step 1：`clawock intraday preflight --market {{market}} --packet-files --cron-job "{{job_name}}"`
-preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `complete: true`、`context_id`、`slot` 与 `parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
+Step 1：`clawock report-pipeline intraday prepare --market {{market}} --cron-job "{{job_name}}" --json`
+preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `context.complete: true`、`context_id`、`context.slot` 与 `context.parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
 
 Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说的标的和缺证据的判断，再把同一标的的参考查询、计算与需要的记忆查询合并为一批工具调用。各标的互不依赖的查询在同一轮发出；结果回来后收束判断，确有缺口就在判断里标明。
 
-`delivery_mode=no_change`：不要生成散文、不要写 prose/sidecar，直接 `clawock intraday postflight --market {{market}} --context-id {CTXID}`，按 Step 4 等待。健康心跳与同档静默标记由 harness 处理，闸失败由 watchdog 兜底。
+`delivery_mode=no_change` 或 `delivery_mode=unchanged_receipt`：不要生成散文、不要写 prose/sidecar。prepare 已执行对应 postflight，收到 `stage=submit` 就按最终回执收尾。
 
-`delivery_mode=review_candidate`：只有软候选首次出现。不值得叫醒时只向 `prose_path` 写精确字面值 `SILENT`，带 `--text-file` 进入 Step 4。值得说时走完整卡流程。
+`delivery_mode=review_candidate`：只有软候选首次出现。不值得叫醒时只向 `prose_path` 写精确字面值 `SILENT`，然后进入 Step 4。值得说时走完整卡流程。
 
 语义未变的 full_delta（每档必发开关打开时的无变化档，context 里 `semantic_unchanged` 为 true）：如实写「本档无实质变化」加继续观察/下一触发，不要为凑字数编异动或把旧信号说成新的。
 
@@ -29,12 +29,16 @@ Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说
 
 Step 3：要发卡时，依 sidecar 规范，同一条回复内并行发出两个 `write` 工具调用，分别写 `sidecar_path`（intraday-insights- 日期用回执的 HKT `date`）和 `prose_path`（intraday-prose-{{market}}.md）。这是本代唯一一次成稿写入，工具返回后直接进入 Step 4。
 
-Step 4：`clawock intraday postflight --market {{market}} --context-id {CTXID} --text-file "{PROSE_PATH}"; echo "EXIT=$?"`。postflight exec 设 `yieldMs: 120000`，沿用系统执行超时，不设 `background: true`。只有 exec 返回 `Command still running` 时，才用 `process` 的 `action: poll` 等同一 session，`timeout: 30000` 是等待毫秒数。若仍运行，继续等该 session 退出。禁止新开 exec 用 sleep/ps/ls/grep 探测进度。postflight 是唯一微信路径，同步 Telegram；禁用 message/send，本 cron `--no-deliver`。
+Step 4：`clawock report-pipeline intraday submit --market {{market}} --context-id {CTXID} --json`。postflight exec 设 `yieldMs: 120000`，沿用系统执行超时，不设 `background: true`。只有 exec 返回 `Command still running` 时，才用 `process` 的 `action: poll` 等同一 session，`timeout: 30000` 是等待毫秒数。若仍运行，继续等该 session 退出。禁止新开 exec 用 sleep/ps/ls/grep 探测进度。postflight 是唯一微信路径，同步 Telegram；禁用 message/send，本 cron `--no-deliver`。
 
-`status: revise` 是唯一修订入口，此时尚未送达。只对 `prose_path` 按 `issues` 做一次局部 `edit`，随后用原命令和原 `context_id` 再提交一次。其他结果直接收尾，已有渠道回执时即使 `EXIT=2` 也按实记录，发布失败交给运维路径处理。
+`status: revise` 时执行下方修订协议。已有渠道回执时按最终结果收尾。
 
 最终回复只写 postflight 的 status、wechat_sent、telegram_sent、dashboard_published、data_plane_status 与 heartbeat.state（有值时）。`committed_local` 表示本地已有提交，`published` 表示远端发布完成；渠道结果独立读取。若进程退出却无终态 JSON，记实际退出码和错误后结束，由 watchdog 接管。
 
 {{include:_exec-contract.md}}
 
 拼装后的全文只有防复读上限：>5000 warn、>6000 fail；判断段 >600 warn、>900 仍 warn（保留判断；整条消息 >6000 才 fail），目标是简短准确。
+
+{{include:_pipeline-revision.md}}
+
+盯盘修订文件形如 `{"prose":[{"old":"原稿中唯一的一段","new":"替换后的判断或触发引用"}]}`。

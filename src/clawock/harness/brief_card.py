@@ -18,7 +18,7 @@ from clawock.scheduling import BRIEF_SLOT_HKT
 from clawock.decision.packet import preposition_limits
 from clawock.decision.book import plan_totals
 from clawock.workspace import workspace_root
-from clawock.harness.chat_card import risk_review_section, table
+from clawock.harness.chat_card import leg_summary_lines, risk_review_section
 
 WS = workspace_root()
 
@@ -200,15 +200,14 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
     brief_postflight (primary send) and brief_watchdog (backstop).
 
     Preference order:
-      1. LLM-written card at memory/.tmp/brief-card-{date}.txt — the rich TL;DR
-         (核心结论 narrative) the model composes in the SKILL's Step 5.
-      2. Deterministic fallback from memory/{date}-plan.json (book + ≤4 decisions +
+      1. Harness-rendered card at memory/.tmp/brief-card-{date}.txt, including
+         the author's 核心结论 narrative.
+      2. Deterministic fallback from memory/{date}-plan.json (book + ≤3 decisions +
          full-brief link) if the model didn't write the card file — never silent.
 
     In both paths the harness inserts/replaces the deterministic early-candidate
     section from the generation-bound packet. Model omission cannot hide it, and
-    `version` (the archived report the card shows) is appended harness-side so a
-    model-written card cannot forget or invent it.
+    `version` (the archived report the card shows) is appended harness-side.
     """
     url = brief_url(today)
     decision_packet = decision_packet or _brief_decision_packet(today)
@@ -242,14 +241,12 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 bk = {}
                 lines.append('账面金额未核验，见完整报告')
         if bk:
-            # Whole-line bold, legs in a `$`-free table (see chat_card.summary_lines);
-            # a two-leg USD total, so unlike 今日 it has no column to join (brief_render).
-            lines.append(f"**账面 USD${bk.get('usd_total_pnl', '?')}**")
-            lines += ['', *table(['港股 HKD', '美股 USD'],
-                                 [[str(bk.get('hk_leg_hkd', '?')), str(bk.get('us_leg_usd', '?'))]]), '']
+            lines.append(f"**合计盈亏 {bk.get('usd_total_pnl', '—')} USD**")
+            for currency, key in (('HKD', 'hk_leg_hkd'), ('USD', 'us_leg_usd')):
+                lines += leg_summary_lines(currency, ('—', '—', str(bk.get(key, '—')), '—', '—', '—'))
             lines.append(f"USDHKD {plan['fx_rate_usdhkd']}")
         acts = [a for a in (plan.get('decisions') or []) if isinstance(a, dict)
-                and a.get('action') not in ('hold_and_watch', 'watch')][:4]
+                and a.get('action') not in (None, 'hold_and_watch', 'watch')][:3]
         if acts:
             lines += ['', '**今日动作**']
             for a in acts:

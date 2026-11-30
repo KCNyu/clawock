@@ -104,6 +104,12 @@ def write_packet(tmp, packet, audit_payload):
     return {'status': 'ok', **identity, 'delivery_mode': packet['delivery_mode'],
             'part_bytes_max': PART_BYTES, 'parts_max': MAX_PARTS, 'parts': entries,
             'context_budget': parts_budget(entries),
+            'reference_modes': {
+                'next_trigger': 'Use [[/ctx/trigger_prices/TICKER/0|above]] or |below in 下一触发',
+                'trigger_price_in_prose': 'Append /price to the row pointer for the number',
+                'ticker': 'Point to /ticker; the row itself is an object',
+                'news': 'Use |cite on the source record',
+            },
             'complete': True,
             'prose_path': str(target / f"intraday-prose-{identity['market']}.md"),
             'sidecar_path': str(target / f"intraday-insights-{identity['date']}.json")}

@@ -8,6 +8,34 @@ INDEX = "assets/data/brief-archive.json"
 BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}\.md)")
 
 
+_GOOGLE_REDIRECT = re.compile(
+    r'https?://news\.google\.com/rss/articles/[^\s<>()"\x27，。！？；、）]+', re.I)
+
+
+def is_google_news_redirect(url: str) -> bool:
+    return _GOOGLE_REDIRECT.match(url) is not None
+
+
+def strip_google_news_redirects(body: str) -> str:
+    url = _GOOGLE_REDIRECT.pattern
+    body = re.sub(r'\[([^\[\]\n]+)\]\(<?' + url + r'>?\)', r'\1', body, flags=re.I)
+    body = re.sub(r'<a\b[^>]*href=["\x27]' + url + r'["\x27][^>]*>(.*?)</a>',
+                  r'\1', body, flags=re.I | re.S)
+    return _GOOGLE_REDIRECT.sub('', body)
+
+
+def long_prose_lines(body: str, *, limit: int = 80) -> list[int]:
+    """Locate long displayed tokens while ignoring Markdown and HTML link targets."""
+    if body.startswith('---\n'):
+        body = re.sub(r'\A---\n.*?\n---(?=\n)', lambda match: '\n' * match[0].count('\n'),
+                      body, count=1, flags=re.S)
+    body = re.sub(r'\]\((?:[^()\n]|\([^()\n]*\))*\)', ']', body)
+    body = re.sub(r'</?[A-Za-z][^<>\n]*>', ' ', body)
+    pattern = re.compile(r'[^\s\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]{'
+                         + str(limit + 1) + r',}')
+    return [number for number, line in enumerate(body.splitlines(), 1) if pattern.search(line)]
+
+
 def fingerprint(body: str) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 

@@ -62,3 +62,17 @@ def record_checkpoint(workspace, command, *, error=None):
     except OSError as exc:
         workflow_outcomes.note_degradation(
             None, 'brief_checkpoint_write_failed', str(exc), group=command)
+
+
+def save_rendered(path, body):
+    """Persist the generation's rendered payload separately from its receipt."""
+    if path is None:
+        return {}
+    from clawock.safe_io import safe_write_text
+
+    try:
+        safe_write_text(path, body.rstrip() + '\n')
+    except OSError as exc:
+        print(f'warn: rendered artifact unavailable: {exc}', file=sys.stderr)
+        return {}
+    return {'rendered': str(path)}

@@ -198,7 +198,8 @@ def _report(args) -> int:
             return 2
         return _harness(args, "report")
     for flag, value in (("--market", args.market), ("--phase", args.market_phase),
-                        ("--context-id", args.context_id), ("--text-file", args.text_file)):
+                        ("--context-id", args.context_id), ("--text-file", args.text_file),
+                        ("--artifact-file", args.artifact_file)):
         if value is not None:
             print(f"clawock report: {flag} applies to "
                   f"{_flag_phases('report', flag)} only", file=sys.stderr)
@@ -240,12 +241,12 @@ def _report(args) -> int:
 # parser.
 PHASE_FLAGS = {
     ("brief", "preflight"): (),
-    ("brief", "postflight"): ("--dry-run", "--result-json"),
+    ("brief", "postflight"): ("--dry-run", "--result-json", "--preview-only"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
-    ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file"),
+    ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file", "--artifact-file"),
     ("intraday", "preflight"): ("--market", "--judgment-packet", "--packet-files", "--cron-job"),
-    ("intraday", "postflight"): ("--market", "--context-id", "--text-file"),
+    ("intraday", "postflight"): ("--market", "--context-id", "--text-file", "--artifact-file"),
 }
 
 
@@ -268,6 +269,7 @@ def _harness(args, workflow=None) -> int:
         ("--phase", getattr(args, "market_phase", None)),
         ("--context-id", getattr(args, "context_id", None)),
         ("--text-file", getattr(args, "text_file", None)),
+        ("--artifact-file", getattr(args, "artifact_file", None)),
         ("--result-json", getattr(args, "result_json", None)),
         ("--date", getattr(args, "date", None)),
         ("--page-url", getattr(args, "page_url", None)),
@@ -279,7 +281,7 @@ def _harness(args, workflow=None) -> int:
     if getattr(args, "dry_run", False):
         given.append("--dry-run")
         forwarded.append("--dry-run")
-    for flag in ("--judgment-packet", "--packet-files"):
+    for flag in ("--judgment-packet", "--packet-files", "--preview-only"):
         if getattr(args, flag[2:].replace("-", "_"), False):
             given.append(flag)
             forwarded.append(flag)
@@ -660,6 +662,24 @@ def build_parser() -> argparse.ArgumentParser:
     profile.add_argument("--workspace", type=Path, default=None)
     profile.set_defaults(func=_profile)
 
+    from clawock.harness.pipeline import main as report_pipeline
+
+    pipeline = sub.add_parser("report-pipeline", help="prepare or submit a scheduled report")
+    pipeline.add_argument("workflow", choices=("brief", "report", "intraday"))
+    pipeline.add_argument("stage", choices=("prepare", "submit", "replay"))
+    pipeline.add_argument("--market", choices=("hk", "us"))
+    pipeline.add_argument("--phase", choices=("open", "mid", "pm", "close"))
+    pipeline.add_argument("--cron-job", help="OpenClaw intraday job name")
+    pipeline.add_argument("--date", help="HKT date, default today")
+    pipeline.add_argument("--context-id")
+    pipeline.add_argument("--context-file", type=Path, help="saved context for replay")
+    pipeline.add_argument("--prose-file", type=Path, help="saved authored prose for replay")
+    pipeline.add_argument("--patch-file", type=Path, help="apply one targeted draft revision before validation")
+    pipeline.add_argument("--workspace", type=Path)
+    pipeline.add_argument("--profile")
+    pipeline.add_argument("--json", action="store_true", help="results are always JSON")
+    pipeline.set_defaults(func=report_pipeline)
+
     report = sub.add_parser(
         "report", help="assemble and validate a market report from a context file")
     report.add_argument("harness_phase", nargs="?", choices=("preflight", "postflight"),
@@ -677,6 +697,7 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--context-id", help="accepted by " + _flag_phases("report", "--context-id"))
     report.add_argument("--text-file", type=Path,
                         help="accepted by " + _flag_phases("report", "--text-file"))
+    report.add_argument("--artifact-file", type=Path, help="postflight render output")
     report.add_argument("--packet-files", action="store_true",
                         help="preflight: write bounded JSON parts and print their receipt")
     report.add_argument("--workspace", type=Path, default=None)
@@ -698,10 +719,12 @@ def build_parser() -> argparse.ArgumentParser:
             ("--market", {"choices": ("hk", "us")}),
             ("--context-id", {}),
             ("--text-file", {"type": Path}),
+            ("--artifact-file", {"type": Path}),
             ("--result-json", {"type": Path}),
             ("--date", {"help": "artifact date, default today in HKT"}),
             ("--page-url", {"help": "URL printed at the foot of the card"}),
             ("--dry-run", {"action": "store_true"}),
+            ("--preview-only", {"action": "store_true"}),
             ("--cron-job", {"help": "OpenClaw job name for scheduled slot attribution"}),
             ("--packet-files", {"action": "store_true",
                                 "help": "write bounded core JSON files and print their receipt"}),
