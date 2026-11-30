@@ -21,6 +21,8 @@ Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说
 
 `delivery_mode=full_delta` 或 review_candidate 选择说话时：只写 `▎我的看法` 下 1–3 行判断，优先回答「本档什么条件变了、现在看/等/做什么、下一触发点是什么」。判断之外另起一行写「下一触发」，使用 Mode 7 正文第 2 步的 trigger_prices 引用。不要复述现成卡片。**散文事实用同代字段引用，由后处理渲染数值、来源和时间。**格式和前瞻位规则见 Mode 7 正文第 2 步。结合完整 `plan_context`、`watch_levels`、各来源失败状态，再引用 `semantic_delta`、`plan_triggers`、一手事件及异动；参考层（`peer_scan`、`source_signals_detail` 等）什么判断取哪一条，按 Mode 7 正文第 2 步，不必每档全取；`quote_coverage` 不完整就明确说行情未证实完整刷新，不对缺失行情下动作判断。一级源降级只能说“未取到”，不能说“没有消息”。持仓策略按 `holding_policies`、`strategy_conflicts`、`strategy_checks` 与 `strategy_escalations`；旧 risk_rule 减仓计划若与当前策略冲突，只说明冲突与待核对状态，不重复旧砍仓建议：无限子弹流不重复风险提醒，不写砍仓/减仓建议；只在 `raw_wechat_block` 本档新出现 P0 行时问一次是否继续。`strategy_checks` 给出每条阈值的 observed_pct/status/source；`strategy_escalations` 只列触发项，用于核对本轮证据，不把仍在持续的 P0 当成新事件；只有 `strategy_checks.status=clear` 才能说对应 P0 未触发；`unavailable` 必须说证据未取到，不能用单日涨跌推断五交易日。
 
+下一触发只引用本代现有 `trigger_prices` 行的 `|above` 或 `|below`。如需在判断中引用该行数值，路径加 `/price`。
+
 卡片「加仓侧」由 harness 印出（`add_side_reads` 里不是「等待」的行），正文不复述三态本身；你对某票加仓的判断与它不同（例如情绪/消息面支持或反对）时，在判断里写出处和还缺什么证据。
 
 字段 `add_side_reads.rows[].evidence.proxy_label` 表示 20 日高/位来自代理标的：07226 的代理为恒科指数，SPCH 的代理为 SPCX；不得把代理价位当成杠杆产品自身价格。`peer_scan` 已由 preflight 提供全持仓板块全景（参考层，按 index 取）；不要另读 `peer-map.json`，不要另调 `clawock fetch-peers`。缺项需标明，不能用缓存价补。

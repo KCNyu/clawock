@@ -30,6 +30,7 @@ import json
 import re
 from datetime import date as _date
 from pathlib import Path
+from itertools import zip_longest
 from urllib.parse import quote as quote_url, urlsplit
 
 from clawock.decision import brief_prose, receipts
@@ -1346,10 +1347,7 @@ def render_brief(context, judgment, plan, *, date=None, sector_scan=None):
     return strip_google_news_redirects(body).rstrip() + "\n"
 
 
-# `watch_levels` keys are snake_case the plan model invents each morning
-# (plans.py); printed verbatim they put `book_force_derisk_usd` on kcn's phone
-# (#2194). Words the dashboard's Watch Levels card already names are named the
-# same way; any other token is kept as a plain word, never the joined key.
+# Labels for code-owned price fields and their actual subjects.
 _LEVEL_WORDS = {
     "hstech": "恒科", "hsi": "恒指", "book": "账面", "us": "美", "hk": "港",
     "stop": "止损", "support": "支撑", "breakdown": "破位", "breakout": "突破",
@@ -1424,6 +1422,30 @@ def _card_leg(context, leg):
             pct(leverage, 0, sign=False))
 
 
+def _card_levels(context):
+    """One fresh technical level per measured instrument, alternating legs."""
+    quant = _quant_rows(context)
+    legs = []
+    seen = set()
+    fields = ('prior_20d_low', 'chandelier_stop', 'prior_5d_low', 'prior_20d_high')
+    for leg in ('hk', 'us'):
+        levels = []
+        _, holdings = _holdings(context, leg)
+        for ticker in sorted(row['ticker'] for row in holdings if row.get('ticker')):
+            row = quant.get(ticker) or {}
+            subject = row.get('code') or ticker
+            if row.get('status') != 'fresh' or subject in seen:
+                continue
+            for field in fields:
+                level = to_finite_number(row.get(field))
+                if level is not None and level > 0:
+                    levels.append((f'{subject}_{field}', level))
+                    seen.add(subject)
+                    break
+        legs.append(levels)
+    return [level for pair in zip_longest(*legs) for level in pair if level is not None][:8]
+
+
 def render_card(context, judgment, plan, *, date=None, page_url=None):
     """The WeChat/Telegram card: the same facts, cut to what fits a phone.
 
@@ -1491,12 +1513,10 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
         lines.append("持有观察：" + "、".join(str(d.get("ticker")) for d in holds))
     lines.append("")
 
-    levels = [(key, value) for key, value in (plan.get("watch_levels") or {}).items()
-              if to_finite_number(value) is not None
-              and not re.search(r'(^|[_-])(nfp|fomc|session|date|hkt)($|[_-])', key, re.I)]
+    levels = _card_levels(context)
     if levels:
         lines.append("**触发位**")
-        for key, value in levels[:8]:
+        for key, value in levels:
             lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
         lines.append("")
     if page_url:
