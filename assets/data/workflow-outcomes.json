@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-11-30T18:40:04.203335+00:00",
+  "updated_at": "2026-11-30T18:53:15.082449+00:00",
   "records": [
     {
       "job": "美股收盘报告",
@@ -4506,7 +4506,7 @@
           "status": "success",
           "at": "2026-11-30T18:37:01.126560+00:00",
           "market": "us",
-          "updated_at": "2026-11-30T18:37:30.591658+00:00",
+          "updated_at": "2026-12-01T02:53:02.157334+08:00",
           "should_alert": true,
           "anomaly_count": 3,
           "actionable_changes": 0,
@@ -4533,6 +4533,7 @@
               "limit": 900
             }
           },
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -4548,7 +4549,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-11-30T18:37:30.636679+00:00",
+      "updated_at": "2026-11-30T18:53:15.082449+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
