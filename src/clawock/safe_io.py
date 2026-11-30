@@ -24,7 +24,7 @@ import os
 import sys
 import tempfile
 from typing import Any
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -376,3 +376,20 @@ def parse_iso_utc(value, field, errors):
     except (TypeError, ValueError):
         errors.append(f"{field} must be an ISO-8601 timestamp with timezone")
         return None
+
+
+CLOCK_SKEW_HOURS = 2
+
+
+def payload_age_hours(payload, now=None):
+    """Hours since the payload's own `generated_at`; None when it has no readable one."""
+    stamp = (payload or {}).get('generated_at')
+    if not stamp:
+        return None
+    try:
+        at = datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return ((now or datetime.now(timezone.utc)) - at).total_seconds() / 3600

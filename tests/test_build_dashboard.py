@@ -126,12 +126,19 @@ def test_a_brief_artifact_the_page_fetches_is_named_when_it_goes_stale(monkeypat
     assert status["stale_files"] == ["brief_projection.json"]
 
 
+def _stamp_scan(path, generated_at):
+    path.write_text(json.dumps({"generated_at": generated_at.isoformat()}))
+
+
 def _fresh_build_status_fixture(monkeypatch, tmp_path, at):
     data_dir = tmp_path / "assets" / "data"
     data_dir.mkdir(parents=True)
     for name in dashboard._FRESHNESS_POLICY:
         path = tmp_path / name if name == "portfolio.json" else data_dir / name
-        path.write_text("{}")
+        if name in dashboard.GHA_DATA_FILES:
+            _stamp_scan(path, at)
+        else:
+            path.write_text("{}")
         os.utime(path, (at.timestamp(), at.timestamp()))
     monkeypatch.setattr(dashboard, "WS_ROOT", tmp_path)
     integrity = SimpleNamespace(check=lambda *args, **kwargs: {
@@ -855,7 +862,10 @@ def test_stale_market_leg_makes_build_unhealthy(monkeypatch, tmp_path):
     data_dir.mkdir(parents=True)
     for name in dashboard._FRESHNESS_SLA_H:
         path = tmp_path / name if name == "portfolio.json" else data_dir / name
-        path.write_text("{}")
+        if name in dashboard.GHA_DATA_FILES:
+            _stamp_scan(path, datetime.now(timezone.utc))
+        else:
+            path.write_text("{}")
         os.utime(path, None)
     monkeypatch.setattr(dashboard, "WS_ROOT", tmp_path)
     monkeypatch.setitem(
@@ -900,7 +910,10 @@ def test_weekday_scan_newer_than_friday_fire_stays_fresh_on_weekend(
     friday_brief = datetime(2026, 7, 31, 1, 0, tzinfo=timezone.utc)
     mtimes.update({name: friday_brief for name in dashboard._BRIEF_FRESHNESS_ARTIFACTS})
     for name, mtime in mtimes.items():
-        os.utime(data_dir / name, (mtime.timestamp(), mtime.timestamp()))
+        if name in dashboard.GHA_DATA_FILES:
+            _stamp_scan(data_dir / name, mtime)
+        else:
+            os.utime(data_dir / name, (mtime.timestamp(), mtime.timestamp()))
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
 
@@ -913,10 +926,7 @@ def test_scan_does_not_become_due_inside_its_measured_grace(monkeypatch, tmp_pat
     at = datetime(2026, 8, 3, 2, 30, tzinfo=timezone.utc)
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     friday_commit = datetime(2026, 7, 30, 22, 15, tzinfo=timezone.utc)
-    os.utime(
-        data_dir / "macro.json",
-        (friday_commit.timestamp(), friday_commit.timestamp()),
-    )
+    _stamp_scan(data_dir / "macro.json", friday_commit)
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
     macro = next(row for row in status["files"] if row["name"] == "macro.json")
@@ -929,10 +939,7 @@ def test_missed_monday_scan_becomes_stale_after_grace(monkeypatch, tmp_path):
     at = datetime(2026, 8, 3, 2, 46, tzinfo=timezone.utc)
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     friday_commit = datetime(2026, 7, 30, 22, 15, tzinfo=timezone.utc)
-    os.utime(
-        data_dir / "macro.json",
-        (friday_commit.timestamp(), friday_commit.timestamp()),
-    )
+    _stamp_scan(data_dir / "macro.json", friday_commit)
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
     macro = next(row for row in status["files"] if row["name"] == "macro.json")
@@ -954,10 +961,7 @@ def test_genuine_friday_miss_remains_stale_through_weekend(
 ):
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     thursday_commit = datetime(2026, 7, 29, 22, 15, tzinfo=timezone.utc)
-    os.utime(
-        data_dir / "macro.json",
-        (thursday_commit.timestamp(), thursday_commit.timestamp()),
-    )
+    _stamp_scan(data_dir / "macro.json", thursday_commit)
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
 
@@ -996,7 +1000,7 @@ def test_weekday_market_holiday_still_expects_scan(monkeypatch, tmp_path):
     at = datetime(2026, 12, 25, 3, 0, tzinfo=timezone.utc)
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     old = datetime(2026, 12, 23, 22, 15, tzinfo=timezone.utc)
-    os.utime(data_dir / "macro.json", (old.timestamp(), old.timestamp()))
+    _stamp_scan(data_dir / "macro.json", old)
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
 
@@ -1066,10 +1070,7 @@ def test_multiple_daily_fires_use_latest_due_schedule(monkeypatch, tmp_path):
     at = datetime(2026, 7, 31, 19, 0, tzinfo=timezone.utc)
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     after_early_fire = datetime(2026, 7, 30, 22, 0, tzinfo=timezone.utc)
-    os.utime(
-        data_dir / "influencer_feed.json",
-        (after_early_fire.timestamp(), after_early_fire.timestamp()),
-    )
+    _stamp_scan(data_dir / "influencer_feed.json", after_early_fire)
 
     status = dashboard.compute_build_status(portfolio, data_dir, at=at)
     influencer = next(
@@ -1088,10 +1089,7 @@ def test_digest_uses_its_own_seven_hour_grace(monkeypatch, tmp_path):
     portfolio, data_dir = _fresh_build_status_fixture(
         monkeypatch, tmp_path, before_deadline
     )
-    os.utime(
-        data_dir / "us_news_digest.json",
-        (friday_commit.timestamp(), friday_commit.timestamp()),
-    )
+    _stamp_scan(data_dir / "us_news_digest.json", friday_commit)
 
     before = dashboard.compute_build_status(portfolio, data_dir, at=before_deadline)
     row = next(r for r in before["files"] if r["name"] == "us_news_digest.json")
@@ -1106,18 +1104,18 @@ def test_digest_uses_its_own_seven_hour_grace(monkeypatch, tmp_path):
     assert row["stale"] is True
 
 
-def test_scheduled_mtime_boundary_and_missing_file(monkeypatch, tmp_path):
+def test_scheduled_producer_stamp_boundary_and_missing_file(monkeypatch, tmp_path):
     at = datetime(2026, 8, 3, 2, 46, tzinfo=timezone.utc)
     portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
     due = datetime(2026, 8, 2, 21, 45, tzinfo=timezone.utc)
     macro = data_dir / "macro.json"
 
-    os.utime(macro, (due.timestamp(), due.timestamp()))
+    _stamp_scan(macro, due)
     exact = dashboard.compute_build_status(portfolio, data_dir, at=at)
     row = next(r for r in exact["files"] if r["name"] == "macro.json")
     assert row["stale"] is False
 
-    os.utime(macro, (due.timestamp() - 1, due.timestamp() - 1))
+    _stamp_scan(macro, due - timedelta(seconds=1))
     one_second_old = dashboard.compute_build_status(portfolio, data_dir, at=at)
     row = next(r for r in one_second_old["files"] if r["name"] == "macro.json")
     assert row["stale"] is True
@@ -2594,3 +2592,35 @@ def test_delta_session_pnl_excludes_same_session_external_cash_flow(flow):
     rows[-1]["hk_today_change"] = 10
     assert dashboard.compute_delta(rows, legs=[dashboard.Leg('hk_stocks', 'hk', 'HKD')])[
         "hk"]["today_pct"] == 0.62  # 10 / 1600, regardless of deposits or withdrawals
+
+
+@pytest.mark.parametrize("stamp, expected_age", [
+    ("2026-11-27T21:41:00Z", 59.3),
+    ("invalid", None),
+    (None, None),
+])
+def test_republished_scan_keeps_producer_age(monkeypatch, tmp_path, stamp, expected_age):
+    at = datetime(2026, 11, 30, 9, 0, tzinfo=timezone.utc)
+    portfolio, data_dir = _fresh_build_status_fixture(monkeypatch, tmp_path, at)
+    path = data_dir / "influencer_feed.json"
+    path.write_text(json.dumps({"generated_at": stamp}))
+    os.utime(path, (at.timestamp(), at.timestamp()))
+
+    status = dashboard.compute_build_status(portfolio, data_dir, at=at)
+    row = next(row for row in status["files"] if row["name"] == path.name)
+    assert row["present"] and row["stale"]
+    assert row.get("age_hours") == expected_age
+    assert not status["healthy"]
+
+
+def test_behavioral_review_drops_claims_contradicting_the_projected_metrics():
+    points = [
+        {"tag": "bias", "text": "催化 3 个 0% 胜率"},
+        {"tag": "bias", "text": "催化 3 个胜率 33.33%"},
+    ]
+    output = {
+        "decision_metrics": {"by_driver": {"catalyst": {"n_episodes": 3, "win_rate": 0.3333}}},
+        "behavioral_review": {"verdict": "继续观察", "points": points},
+    }
+    dashboard._check_behavioral_review(output)
+    assert output["behavioral_review"]["points"] == points[1:]

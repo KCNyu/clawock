@@ -2354,6 +2354,8 @@ def _collect(argv=None):
                             for row in read_budget['reads']},
         step_timings=step_timings,  # additive detail: per-node ok/wall_s (#916 §1.5)
     )
+    print(json.dumps({'status': 'warning' if issues else 'ok',
+                      'context_id': context['generation_id']}, ensure_ascii=False))
     return 0 if not issues else 1
 
 

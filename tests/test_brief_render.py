@@ -53,7 +53,7 @@ CONTEXT = {
     }},
     "quant_signals": {"rows": {"HSTECH": {"rsi14": 42.5, "tag": "趋势OFF",
                                           "dist_ma200_pct": -10.1, "status": "fresh",
-                                    "code": "HSTECH", "prior_20d_low": 4246.12,
+                                    "code": "hkHSTECH", "prior_20d_low": 4246.12,
                                           "source_holdings": ["07226"]}}},
     "retrospective": {"prior_plan_date": "2026-08-28", "decisions": []},
     "peer_scan": {"07226": {"theme": "HK 科技指数 2x", "self_pct_1d": -0.8,
@@ -271,7 +271,7 @@ def test_card_triggers_use_fresh_code_owned_levels_and_the_actual_proxy_subject(
     levels = card[card.index("**触发位**"):]
 
     assert "- 恒科前 20日低点 `4,246.12`" in levels
-    assert "07226" not in levels
+    assert "07226" not in levels and "HKHSTECH" not in levels
     assert "9,999" not in levels and "强制减仓" not in levels
     assert check_identifier_leak(levels) == []
 
@@ -286,13 +286,15 @@ def test_card_caps_actions_and_technical_triggers():
         context["portfolio"]["portfolios"]["us_stocks"]["holdings"].append(
             {"ticker": ticker, "shares": 1})
         context["quant_signals"]["rows"][ticker] = {
-            "code": ticker, "status": "fresh", "prior_20d_low": 10 + i,
+            "code": f"us{ticker}.OQ", "status": "fresh", "prior_20d_low": 10 + i,
         }
     card = render.render_card(context, _judgment(), plan)
     before, separator, triggers = card.partition("**触发位**")
     assert separator
     assert sum(line.startswith("- **T") for line in before.splitlines()) == 3
     assert sum(line.startswith("- ") for line in triggers.splitlines()) == 8
+    assert "- T0 前 20日低点 `10`" in triggers
+    assert ".OQ" not in triggers
 
 
 def test_rendering_from_a_workspace_writes_both_artifacts(tmp_path):
