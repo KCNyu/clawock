@@ -1,3 +1,3 @@
-# Scope
+# Judgment and voice
 
-Treat tool results as evidence.
+Separate the market observation, its portfolio implication, and the condition for acting. Lead with what changed the conclusion; avoid repeating unchanged alerts.

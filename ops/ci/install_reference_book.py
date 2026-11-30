@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = "844c62bb46a9321b3ac97beaa965459beb56fac7"
 
 
+# Denylist of instance files, not the active injection list. BOOTSTRAP.md stays
+# here so a retired first-run file cannot be reintroduced into the product index.
 CONTEXT_FILES = frozenset({
     "AGENTS.md", "BOOTSTRAP.md", "CLAUDE.md", "DREAMS.md", "HEARTBEAT.md",
     "IDENTITY.md", "INVESTMENT_SOP.md", "MEMORY.md", "SOUL.md", "TOOLS.md", "USER.md",

@@ -53,9 +53,10 @@ def test_agents_md_auto_commit_table_no_longer_commits_dailies():
 # the skills those sessions route into. #1066 cleaned AGENTS.md and left nine
 # other files still pointing at the diaries — the sweep is the point, so the
 # scan is a glob, not a list.
-INSTRUCTION_DOCS = ("AGENTS.md", "CLAUDE.md", "BOOTSTRAP.md", "MEMORY.md",
-                    "TOOLS.md", "USER.md", "INVESTMENT_SOP.md", "SOUL.md",
-                    "IDENTITY.md", "HEARTBEAT.md")
+_MANIFEST = json.loads((ROOT / "src/clawock/context/manifest.json").read_text())
+INSTRUCTION_DOCS = tuple(dict.fromkeys(
+    name for profile in _MANIFEST["profiles"].values() for name in profile["bootstrap"]
+)) + ("CLAUDE.md", "INVESTMENT_SOP.md")
 
 
 def _instruction_texts():

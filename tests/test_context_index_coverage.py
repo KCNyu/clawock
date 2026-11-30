@@ -1,14 +1,7 @@
-"""Whatever context the agent is given must actually index the tools.
+"""Task routes remain reachable from TOOLS.md in every worker profile.
 
-A skill or research script that exists but appears in no index is unreachable: a
-cron session reads `BOOTSTRAP.md` (force-injected) and the `CLAUDE.md`/`AGENTS.md`
-required reads, and finds tools through `TOOLS.md`. Five skill directories —
-including the 08:00 brief's own — were absent from `TOOLS.md` when these tests were
-written, and none of the research-lifecycle scripts were mentioned anywhere in it.
-
-The index also has a budget: openclaw injects the bootstrap file under
-`bootstrapMaxChars` (16000 at the time of writing), and `TOOLS.md` is kept inside
-the same budget so the index cannot be truncated halfway.
+BOOTSTRAP.md is a disposable first-run ritual, never a cron navigation owner.
+The full file/profile budgets are checked in test_bootstrap_lifecycle.py.
 """
 from pathlib import Path
 
@@ -17,10 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/openclaw-context"
 TOOLS = (FIXTURE / "TOOLS.md").read_text(encoding="utf-8")
 ROUTES = (FIXTURE / "routes.md").read_text(encoding="utf-8")
-BOOTSTRAP = (FIXTURE / "BOOTSTRAP.md").read_text(encoding="utf-8")
 CLAUDE_MD = (FIXTURE / "CLAUDE.md").read_text(encoding="utf-8")
 AGENTS_MD = (FIXTURE / "AGENTS.md").read_text(encoding="utf-8")
-INJECTION_BUDGET_CHARS = 16000
 
 RESEARCH_SCRIPTS = (
     "entry_gate.py", "earnings_review.py", "thesis_registry.py",
@@ -80,8 +71,8 @@ def test_every_research_script_is_indexed_in_tools_md():
         assert path.exists()
 
 
-def test_bootstrap_routes_to_the_research_lifecycle_rules():
-    assert "TOOLS.md" in BOOTSTRAP
+def test_tools_routes_to_the_research_lifecycle_rules():
+    assert "routes.md" in TOOLS
     for token in ("clawock entry-gate", "earnings-review", "clawock thesis",
                   "clawock provenance", "clawock research", "gray_needs_evidence", "hard vetoes"):
         assert token in ROUTES, f"desk routes never mention {token}"
@@ -91,7 +82,7 @@ def test_artifact_directories_are_discoverable_from_the_entry_pointers():
     for directory in ARTIFACT_DIRS:
         assert (ROOT / directory).is_dir()
         assert (ROOT / directory / "README.md").exists()
-        assert directory in TOOLS + ROUTES or directory in BOOTSTRAP, (
+        assert directory in TOOLS + ROUTES, (
             f"{directory} is not reachable from the injected context"
         )
 
@@ -99,14 +90,6 @@ def test_artifact_directories_are_discoverable_from_the_entry_pointers():
 def test_required_reads_still_point_at_the_index():
     for text in (CLAUDE_MD, AGENTS_MD):
         assert "TOOLS.md" in text
-
-
-def test_injected_context_stays_inside_the_budget():
-    assert len(BOOTSTRAP) <= INJECTION_BUDGET_CHARS, len(BOOTSTRAP)
-    assert len(TOOLS) <= INJECTION_BUDGET_CHARS, len(TOOLS)
-    # Leave real headroom rather than sitting on the cap: the index grows every
-    # time a tool is added, and a truncated index is worse than a missing one.
-    assert len(TOOLS) <= INJECTION_BUDGET_CHARS * 0.9, len(TOOLS)
 
 
 def test_cadence_decisions_are_written_down_and_linked():
