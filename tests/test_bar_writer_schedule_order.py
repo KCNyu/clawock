@@ -91,6 +91,9 @@ def test_dashboard_normal_writer_schedule_is_healthy(tmp_path, monkeypatch):
     monkeypatch.setattr(integrity, 'check', lambda **k: {
         'ok': True, 'error_count': 0, 'warn_count': len(stale), 'findings': [], 'bar_staleness': stale})
     monkeypatch.setattr(dashboard, '_market_leg_freshness', lambda *a, **k: {'fresh': True})
+    scans = set(dashboard.GHA_DATA_FILES) & dashboard._FRESHNESS_POLICY.keys()
+    for name in scans:
+        (tmp_path / name).write_text(json.dumps({'generated_at': at.isoformat()}))
     status = dashboard.compute_build_status({}, tmp_path, at=at,
-        generated_files={'portfolio.json', *dashboard._FRESHNESS_POLICY})
+        generated_files=set(dashboard._FRESHNESS_POLICY) - scans)
     assert status['healthy'] is True

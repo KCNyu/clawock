@@ -365,3 +365,29 @@ def test_naked_url_and_markdown_link_do_not_count_toward_narrative_floor():
     assert not has_han_narrative('继续观察。https://example.org/绝大部分汉字来自链接')
     assert not has_han_narrative('今天没数据。[查看来源](https://example.org/带有汉字(原始链接))')
     assert has_han_narrative('等成交扩散才跟。 https://example.org/原文')
+
+
+@pytest.mark.parametrize('surface', ['report', 'intraday'])
+def test_citation_query_is_not_an_internal_identifier(surface, tmp_path):
+    url = 'https://news.google.com/rss/articles/story?oc=5&source_id=7'
+    row = {'title': '同行公布订单', 'source': 'Example News', 'grade': 'soft',
+           'published_at': '2026-11-30T10:30:00+08:00', 'url': url}
+    context = {**STRUCTURED, 'market': 'hk', 'live_information': {'rows': [row]}}
+    cite = '[[/ctx/live_information/rows/0|cite]]'
+
+    def run(claim):
+        if surface == 'report':
+            return report.prepare_report(
+                context, BODY.replace('▎技术面', f'{claim}\n▎技术面'), tmp_path)
+        draft = f'▎我的看法\n缩量回落，等收盘确认。{claim}'
+        renderer = prose_claims.ClaimRenderer(context)
+        rendered = renderer.render(draft, '盘中判断')
+        return rendered, renderer.issues + intraday_postflight.validate(rendered, context, draft)
+
+    text, issues = run(cite)
+    assert url in text
+    assert not issues
+    _, issues = run(cite + '；计划全部 hold_and_watch，风控 driven_by=risk_rule。')
+    assert any('字段名/内部标识' in finding and 'driven_by' in finding for finding in issues)
+    _, issues = run('[[/ctx/plan_triggers|unsupported]]')
+    assert any(prose_claims.ISSUE in finding for finding in issues)

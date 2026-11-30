@@ -55,3 +55,51 @@ def episode_claim_mismatches(text, reflections, *, subject=None):
             out.append(label)
     return out
 
+
+
+_DRIVER_NAMES = {
+    '技术面': 'technical', '催化': 'catalyst', '情绪': 'sentiment',
+    '风险纪律': 'risk_rule', '风控纪律': 'risk_rule', '基本面': 'fundamental',
+    '事件': 'event', '宏观': 'macro', '同行': 'peer',
+}
+_RATE = r'\d+(?:\.\d+)?'
+_RATE_WORD = r'胜率\s*(?:是|为|约|达|[:：=])?\s*'
+_SCOPE_RATE = re.compile(
+    rf'(?P<scope>主动|被动)\s*(?:(?:建议|决策|口径|那部分的)\s*)?'
+    rf'{_RATE_WORD}(?P<rate>{_RATE})\s*[%％]'
+)
+_DRIVER_RATE = re.compile(
+    rf'(?P<driver>{"|".join(_DRIVER_NAMES)})\s*(?:只有\s*)?'
+    rf'(?P<count>\d+)\s*个\s*(?:episode\s*)?'
+    rf'(?:{_RATE_WORD}(?P<after>{_RATE})\s*[%％]|'
+    rf'(?:也)?(?:是)?\s*(?P<before>{_RATE})\s*[%％]\s*胜率)'
+)
+
+
+def decision_win_rate_claims(text, metrics):
+    """Return explicitly scoped claim spans and any contradiction with the ledger."""
+    metrics = metrics or {}
+    for pattern in (_SCOPE_RATE, _DRIVER_RATE):
+        for match in pattern.finditer(text):
+            fields = match.groupdict()
+            if 'scope' in fields:
+                row = metrics.get('active' if fields['scope'] == '主动' else 'passive') or {}
+                rate = fields['rate']
+                count = None
+            else:
+                row = (metrics.get('by_driver') or {}).get(_DRIVER_NAMES[fields['driver']]) or {}
+                rate = fields['after'] or fields['before']
+                count = int(fields['count'])
+            expected_rate = row.get('win_rate')
+            expected_count = row.get('n_episodes')
+            finding = None
+            if isinstance(expected_rate, (int, float)):
+                decimals = len(rate.partition('.')[2])
+                if (abs(expected_rate * 100 - float(rate)) > 0.5 * 10 ** -decimals + 1e-9
+                        or (count is not None and expected_count is not None
+                            and count != expected_count)):
+                    expected = f'{expected_rate:.2%}'
+                    if count is not None and expected_count is not None:
+                        expected = f'{expected_count} 个 / {expected}'
+                    finding = f'「{match[0]}」，同代台账为 {expected}'
+            yield match.span(), finding

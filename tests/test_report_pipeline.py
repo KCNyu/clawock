@@ -116,3 +116,38 @@ def test_prepare_completes_receipt_only_watch_without_authoring(tmp_path, monkey
     assert calls == [('preflight', ['--market', 'us', '--packet-files',
                                    '--cron-job', '美股盘中盯盘-overnight']),
                      ('postflight', ['--market', 'us', '--context-id', 'abc'])]
+
+
+@pytest.mark.parametrize('exit_code, status, manifest_id, expected', [
+    (0, 'ok', 'g1', 'ok'),
+    (1, 'warning', 'g1', 'ok'),
+    (1, 'warning', 'older', 'pipeline_error'),
+    (1, 'price_refresh_failed', 'g1', 'price_refresh_failed'),
+    (1, 'preflight_error', 'g1', 'preflight_error'),
+])
+def test_brief_prepare_only_accepts_a_ready_generation(
+    tmp_path, monkeypatch, capsys, exit_code, status, manifest_id, expected,
+):
+    date = '2026-11-30'
+    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{date}.json'
+    manifest = context.with_suffix('') / 'manifest.json'
+    manifest.parent.mkdir(parents=True)
+    context.write_text(json.dumps({'generation_id': 'g1', 'issues': ['FX fallback used']}))
+    manifest.write_text(json.dumps({'generation_id': manifest_id}))
+    receipt = {'status': status}
+    if status in ('ok', 'warning'):
+        receipt['context_id'] = 'g1'
+    monkeypatch.setattr(pipeline, '_run', lambda *_args: (exit_code, receipt))
+
+    code, result = invoke(capsys, 'brief', 'prepare', '--date', date,
+                          '--workspace', str(tmp_path))
+    assert result['status'] == expected
+    if expected == 'ok':
+        assert code == 0
+        assert result['context_id'] == 'g1'
+        assert result['context']['manifest'] == str(manifest)
+        assert result['context']['author_paths']['judgment']
+        assert result['issues'][0]['code'] == 'preflight_notice'
+    else:
+        assert code != 0
+        assert not result.get('context', {}).get('author_paths')

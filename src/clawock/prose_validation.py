@@ -71,11 +71,16 @@ _IDENTIFIER = re.compile(
 _KEY_VALUE = re.compile(r'(?<![A-Za-z0-9_])([a-z][a-z0-9_]+)\s*=\s*[A-Za-z0-9_]')
 
 
+# Citation links may carry query parameters. Keep labels and adjacent prose in scope.
+_CITATION_URL = re.compile(r'https?://[^\s<>()，。！？；：（）「」《》]+', re.IGNORECASE)
+
+
 def check_identifier_leak(text, label='判断段'):
     """One escalating issue listing every field/enum identifier in `text`."""
+    prose = _CITATION_URL.sub(' ', text or '')
     found = []
     for pattern in (_IDENTIFIER, _KEY_VALUE):
-        for match in pattern.finditer(text or ''):
+        for match in pattern.finditer(prose):
             if match.group(1) not in found:
                 found.append(match.group(1))
     if not found:
