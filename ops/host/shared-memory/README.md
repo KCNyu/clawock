@@ -234,11 +234,11 @@ rather than silently ship. On the write path (and on `--check --store`) `publish
 the same guard runs on the rendered brief and the new `DREAMS.md` entry before they are committed.
 
 `MEMORY.md` stays the direct-chat injection source. Structured stores render one title,
-four fixed categories and a heading for each subject. Public topics can set
+the non-empty categories and a heading for each subject. Public topics can set
 `metadata.projection_category` to `rules`, `preferences`, `workflows` or
 `operations` and pair it with a short `metadata.projection_subject`. Topics with
-the same subject share a heading and one trailing `memory-source` line, which records
-the topic slugs and any approved intake or promotion receipts. Unassigned topics
+the same subject share a heading; their slugs and any approved intake or promotion
+receipts are recorded in the manifest, not in the injected file. Unassigned topics
 use the remaining-subject section for their scope. Headings in source topics do
 not create new sections in the structured projection. Flat stores retain the
 legacy section layout and separators.

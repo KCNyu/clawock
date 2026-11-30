@@ -266,18 +266,19 @@ def test_topic_layout_merges_promotion_sources_and_excludes_history(tmp_path):
     publish = load_publish()
     topics = publish.load_public_topics(store)
     text = publish.render(topics)
+    manifest = publish.build_manifest(text, topics)
     assert [row["slug"] for row in topics] == ["feedback-two"]
-    assert [line for line in text.splitlines() if line.startswith("## ")] == [
-        "## 规则", "## 偏好", "## 流程", "## 运维",
-    ]
+    assert [line for line in text.splitlines() if line.startswith("## ")] == ["## 运维"]
     assert "\n### 其他运维\n" in text
     assert "Latest" not in text and "Early" not in text
-    assert receipt in text and '"ref": "abc"' in text and '"sha256": "' + "a" * 64 in text
     assert "\n- Source:" not in text and "A historical rule" not in text
     assert sum(line.startswith("# ") for line in text.splitlines()) == 1
-    assert text.count("<!-- memory-source ") == 1
-    assert '"topics": ["feedback-one", "feedback-two"]' in text
-    assert publish.validate(text, publish.build_manifest(text, topics)) == []
+    assert "<!-- memory-source " not in text
+    section = manifest["sections"][0]
+    assert section["sources"] == ["feedback-one", "feedback-two"]
+    assert [row["ref"] for row in section["receipts"]] == [receipt, "abc"]
+    assert section["receipts"][0]["sha256"] == "a" * 64
+    assert publish.validate(text, manifest) == []
 
 
 def test_projection_groups_new_records_and_keeps_fenced_examples(tmp_path):
@@ -296,13 +297,18 @@ def test_projection_groups_new_records_and_keeps_fenced_examples(tmp_path):
 
     topics = publish.load_public_topics(tmp_path)
     text = publish.render(topics)
+    manifest = publish.build_manifest(text, topics)
+    assert [line for line in text.splitlines() if line.startswith("## ")] == ["## 规则", "## 运维"]
     assert text.count("### 数据校验\n") == 1
     assert "Check input." in text and "Check output." in text
     assert "```markdown\n# Example\n<!-- memory-source example -->\n```" in text
-    assert 'Check output.\n\n<!-- memory-source {"topics": ["feedback-one", "feedback-two"]' in text
+    assert "<!-- memory-source {" not in text
     assert "### 其他运维\n\nRun the audit." in text
     assert "A new intake conclusion" not in text
-    assert publish.validate(text, publish.build_manifest(text, topics)) == []
+    data_section = manifest["sections"][0]
+    assert data_section["sources"] == ["feedback-one", "feedback-two"]
+    assert [row["ref"] for row in data_section["receipts"]] == ["abc"]
+    assert publish.validate(text, manifest) == []
 
     path = folder / "feedback-two.md"
     path.write_text(path.read_text().replace("projection_category: rules", "projection_category: preferences"))
