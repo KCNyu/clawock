@@ -1,4 +1,4 @@
-"""`clawock context audit` with no --profile must cover every profile.
+"""`clawock context audit` with no --profile covers every applicable profile.
 
 #380's acceptance: "Removing or renaming a required context file becomes a
 visible audit failure instead of a silent capability loss."
@@ -44,7 +44,7 @@ def test_a_complete_workspace_passes(workspace):
     assert audit_all(workspace)["ok"] is True
 
 
-def test_every_profile_is_audited(workspace):
+def test_every_profile_is_audited_during_bootstrap(workspace):
     result = audit_all(workspace)
     assert set(result["audited"]) == set(load_manifest()["profiles"])
     assert len(result["audited"]) > 1, (
@@ -52,6 +52,14 @@ def test_every_profile_is_audited(workspace):
         'ever collapses to a single profile, this test should be reconsidered '
         'rather than silently passing'
     )
+
+
+def test_completed_workspace_discloses_its_skipped_bootstrap_profile(workspace):
+    (workspace / "BOOTSTRAP.md").unlink()
+    result = audit_all(workspace)
+    assert result["ok"]
+    assert result["skipped_completed_profiles"] == ["bootstrap-pending"]
+    assert set(result["audited"]) == set(load_manifest()["profiles"]) - {"bootstrap-pending"}
 
 
 def _only_in_non_default_profile(manifest):

@@ -165,6 +165,17 @@ def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(tmp
     assert built == []
     assert len(sent) == 1 and '预检失败' in sent[0]
     assert events[-1]['action'] == 'preflight-failure-alert'
+    from clawock.automation import workflow_outcomes
+    from clawock.harness import _watchdog_common
+
+    stages = []
+    monkeypatch.setattr(workflow_outcomes, 'record_stage',
+                        lambda *args, **kwargs: stages.append((args, kwargs)))
+    _watchdog_common._record_watchdog_outcome(events[-1])
+    _watchdog_common._record_watchdog_outcome({**events[-1], 'dry_run': True})
+    (args, details), = stages
+    assert args[1:] == ('watchdog_delivery', 'failed')
+    assert details['action'] == 'preflight-failure-alert'
     assert not list(directory.glob('watchdog-hk-open-*.done'))
     assert watchdog.main() == 0
     assert len(sent) == 1

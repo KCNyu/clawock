@@ -62,11 +62,16 @@ def weekly_index(source_root: Path, *, now: datetime = None) -> list[dict]:
     """
     now = now or datetime.now(timezone.utc)
     directory = source_root / "memory" / "weekly"
+    return review_index((path.name for path in directory.glob("*.md")), now=now)
+
+
+def review_index(names, *, now: datetime) -> list[dict]:
+    """Build the due-week inventory from published review filenames."""
     present = {}
-    for path in sorted(directory.glob("*.md")) if directory.is_dir() else []:
-        match = WEEK_FILE_RE.match(path.name)
+    for name in names:
+        match = WEEK_FILE_RE.fullmatch(name)
         if match:
-            present[(int(match.group(1)), int(match.group(2)))] = path.name
+            present[(int(match.group(1)), int(match.group(2)))] = name
     if not present:
         return []
 

@@ -266,3 +266,30 @@ def test_checked_in_research_artifact_cannot_silently_become_a_live_signal():
         row["usable_for_decisions"] is False
         for row in artifact["live_rankings"].values()
     )
+
+
+@pytest.mark.parametrize('symbol', ['hk00100', 'usNVDA.OQ'])
+@pytest.mark.parametrize('series', ['qfqday', 'day'])
+def test_cross_sectional_prices_use_the_market_endpoint_and_require_adjusted_bars(
+    monkeypatch, symbol, series,
+):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(factor, 'resolve_symbol', lambda spec: symbol)
+
+    def fetch(url, *, params, **kwargs):
+        assert url.endswith(f'/{symbol[:2]}fqkline/get')
+        assert params['param'] == f'{symbol},day,,,420,qfq'
+        return SimpleNamespace(json=lambda: {'data': {symbol: {
+            series: [['2026-11-27', '10', '11', '12', '9', '250']],
+        }}})
+
+    monkeypatch.setattr(factor.requests, 'get', fetch)
+    result = factor.fetch_bars({'ticker': symbol, 'region': symbol[:2]})
+    if series == 'qfqday':
+        assert result['error'] is None
+        assert result['bars'][0]['close'] == 11
+        assert result['bars'][0]['volume'] == 250
+    else:
+        assert result['error'] == 'empty_history'
+        assert result['bars'] == []

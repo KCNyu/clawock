@@ -375,8 +375,8 @@ def _context(args) -> int:
     root = workspace_root(getattr(args, "workspace", None) or Path.cwd())
     try:
         if args.context_command == "audit":
-            # No --profile means every profile, not the manifest default: the
-            # obvious invocation has to be the safe one (#380).
+            # Without --profile, audit every applicable profile (#380).
+            # Completed lifecycle profiles are reported separately.
             result = (audit(root, profile=args.profile) if args.profile
                       else audit_all(root))
             print(json.dumps(result, ensure_ascii=False, indent=2))

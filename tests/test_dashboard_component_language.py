@@ -588,7 +588,7 @@ def test_no_label_is_uppercased():
     that most labels on this page are written in. A label is set in the case
     it is written in — in the sheet, in the page's inline styles and in the
     style strings the renderers write."""
-    sources = {"dashboard.css": RAW, "index.html": (ROOT / "site" / "index.html").read_text(encoding="utf-8")}
+    sources = {"dashboard.css": RAW, "reading-page layout": LAYOUT_CSS, "index.html": (ROOT / "site" / "index.html").read_text(encoding="utf-8")}
     for script in sorted((ROOT / "site" / "assets" / "js").glob("dashboard.*.js")):
         sources[script.name] = script.read_text(encoding="utf-8")
     shouted = [name for name, text in sources.items()

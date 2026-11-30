@@ -256,3 +256,36 @@ jobs:
     assert len(rows) == 1
     assert rows[0]["schedules"] == ["0 1 * * 0", "0 2 * * 0", "0 3 * * 0"]
     assert rows[0]["status"] == "attention"
+
+
+def test_daily_rollup_installs_its_declared_yaml_dependency():
+    import yaml
+
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "cron-health.yml").read_text())
+    steps = workflow["jobs"]["check"]["steps"]
+    setup = next(step for step in steps if step.get("uses") == "./.github/actions/clawock-python")
+    rollup = next(step for step in steps if "ops/ci/workflow_health.py" in step.get("run", ""))
+    assert setup["with"]["install"] == ".[workflow-health]"
+    assert steps.index(setup) < steps.index(rollup)
+
+
+def test_weekly_rollup_compares_published_inventory_with_due_weeks(tmp_path, capsys, monkeypatch):
+    now = datetime(2026, 11, 30, 1, 59, tzinfo=timezone.utc)
+    wf = tmp_path / "weekly-review.yml"
+    wf.write_text("on: {schedule: [{cron: '0 14 * * 0'}]}\n")
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    runner = lambda *_: json.dumps([{
+        "conclusion": "failure", "createdAt": "2026-11-29T21:30:00Z", "event": "schedule",
+    }])
+
+    for names, message in [
+        (["2026-W47.md"], "missing due reviews: 2026-W48"),
+        ([], "published weekly review inventory unavailable"),
+    ]:
+        result = wh.report(now, runner=runner, workflow_dir=tmp_path, source_root=tmp_path,
+                           published_reviews=names)
+        assert result["needs_attention"] == 1
+        wh._surface(result)
+        assert message in summary.read_text()
+        assert "::warning" in capsys.readouterr().out

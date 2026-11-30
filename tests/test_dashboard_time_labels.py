@@ -101,3 +101,26 @@ def test_sentiment_names_a_failed_reddit_source_instead_of_dropping_it():
     assert "源失败" in note and "源限流" in note
     drill = _body(body, "renderSentimentDrill")
     assert "reddit_status" in drill and "redditSourceNote(" in drill
+
+
+def test_macro_cells_show_dates_and_old_scan_notice():
+    import subprocess
+
+    source = RENDER.read_text(encoding="utf-8")
+    macro = _body(source, "renderMacro")
+    for field in ("vix", "treasury_10y", "dxy", "fear_greed"):
+        assert f"macroDateNote(m.{field}.as_of)" in macro
+    assert "macroScanNotes(m, s)" in macro
+    helpers = "\n".join(_body(source, name) for name in ("macroStamp", "macroDateNote", "macroScanNotes"))
+    js = "const assert = require('node:assert/strict');\n" + helpers + """
+const now = Date.parse('2026-11-29T23:30:00Z');
+const old = {generated_at: '2026-11-26T23:20:24.530492+00:00'};
+const recent = {generated_at: '2026-11-29T23:22:58.004429+00:00'};
+assert.deepEqual(macroScanNotes(old, recent, now), ['宏观扫描已陈旧（72 小时）']);
+assert.deepEqual(macroScanNotes(recent, {}, now), []);
+assert.deepEqual(macroScanNotes({vix: {}}, {}, now), ['宏观扫描时间未知']);
+assert.equal(macroDateNote(Date.parse('2026-11-26T22:00:00Z') / 1000), '2026-11-26');
+assert.equal(macroDateNote('2026-11-27T23:59:59+00:00'), '2026-11-27');
+assert.equal(macroDateNote('invalid'), '日期未知');
+"""
+    subprocess.run(["node", "-e", js], check=True)

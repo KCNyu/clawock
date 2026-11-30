@@ -28,6 +28,7 @@ from clawock.paths import sidecar_dir
 from clawock import seeds
 from clawock import history_store
 from clawock.market_data import bar_signals
+from clawock.market_data.tencent_daily import TENCENT_ADJUSTED
 from clawock.safe_io import safe_write_json, to_finite_number as _as_number
 from clawock.workspace import workspace_root
 
@@ -44,7 +45,6 @@ BAR_SIGNAL_HISTORY = sidecar_dir(WS) / 'bar_signal_history.jsonl'
 CACHE = WS / '.cache' / 'cross_sectional_quality.json'
 
 TENCENT_QUOTE = 'https://qt.gtimg.cn/q='
-TENCENT_KLINE = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
 HEADERS = {'User-Agent': ('Mozilla/5.0 (X11; Linux x86_64) '
                           'AppleWebKit/537.36 clawock-factor-research/1.0')}
 TIMEOUT = 15
@@ -116,7 +116,7 @@ def fetch_bars(spec, count=420):
         return {'ticker': spec['ticker'], 'bars': [], 'error': 'symbol_unresolved'}
     try:
         response = requests.get(
-            TENCENT_KLINE,
+            TENCENT_ADJUSTED.format(market=symbol[:2]),
             params={'param': f'{symbol},day,,,{count},qfq'},
             headers=HEADERS,
             timeout=TIMEOUT,

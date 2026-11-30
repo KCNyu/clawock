@@ -2064,6 +2064,11 @@ def _has_cash(row, leg_key):
                for name in ('total_value', 'cash'))
 
 
+def _external_flow(now, then, leg_key):
+    field = f'{leg_key}_flows'
+    return (now.get(field) or 0) - (then.get(field) or 0)
+
+
 def _window_return(now, then, leg_key):
     """% return of one leg between two snapshot rows.
 
@@ -2076,7 +2081,7 @@ def _window_return(now, then, leg_key):
     """
     if _has_cash(now, leg_key) and _has_cash(then, leg_key):
         base = then[f'{leg_key}_total_value'] + then[f'{leg_key}_cash']
-        external = (now.get(f'{leg_key}_flows') or 0) - (then.get(f'{leg_key}_flows') or 0)
+        external = _external_flow(now, then, leg_key)
         return _pct_change(
             now[f'{leg_key}_total_value'] + now[f'{leg_key}_cash'] - external, base)
     return _pct_change(now.get(f'{leg_key}_equity'), then.get(f'{leg_key}_equity'))
@@ -2124,6 +2129,8 @@ def compute_delta(snapshots, legs=None):
                 if asof != today['date']:
                     return None
                 assets = today[f'{leg_key}_total_value'] + today[f'{leg_key}_cash']
+                if len(snapshots) > 1 and _has_cash(snapshots[-2], leg_key):
+                    assets -= _external_flow(today, snapshots[-2], leg_key)
                 return _pct_change(assets, assets - pnl)
             return window(leg_key, 1)
 

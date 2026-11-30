@@ -847,11 +847,43 @@
       || (status ? "源不可用" : "");
   }
 
+  function macroStamp(value) {
+    const ms = typeof value === 'number' ? value * 1000 : Date.parse(value);
+    const date = new Date(ms);
+    return Number.isFinite(date.getTime()) ? date : null;
+  }
+
+  function macroDateNote(value) {
+    const stamp = macroStamp(value);
+    return stamp ? stamp.toISOString().slice(0, 10) : '日期未知';
+  }
+
+  function macroScanNotes(macro, sentiment, now = Date.now()) {
+    // The scan age is useful across weekends even when its scheduled job is healthy.
+    const maxAge = 36 * 60 * 60 * 1000;
+    return [[macro, '宏观'], [sentiment, '情绪']].flatMap(([scan, name]) => {
+      if (!Object.keys(scan).length) return [];
+      const stamp = macroStamp(scan.generated_at);
+      if (!stamp || stamp.getTime() > now + 2 * 60 * 60 * 1000) {
+        return [`${name}扫描时间未知`];
+      }
+      if (now - stamp <= maxAge) return [];
+      const hours = Math.floor((now - stamp) / (60 * 60 * 1000));
+      return [`${name}扫描已陈旧（${hours} 小时）`];
+    });
+  }
+
   function renderMacro() {
     const wrap = document.getElementById('macro-row');
     if (!wrap) return;
     const m = safe(DATA, 'macro') || {};
     const s = safe(DATA, 'sentiment') || {};
+    const freshness = document.getElementById('macro-freshness');
+    if (freshness) {
+      const notes = macroScanNotes(m, s);
+      freshness.textContent = notes.join(' · ');
+      freshness.hidden = !notes.length;
+    }
 
     // Regime badge — same risk_on/neutral/risk_off the brief acts on.
     const rgEl = document.getElementById('regime-badge');
@@ -883,10 +915,10 @@
       ? ` · ${asOf.slice(5)} 收盘` : '';
 
     // Volatility / rates / dollar (existing)
-    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct), cls: trend(-m.vix.change_pct)});
-    if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '10Y Yield', val: fmt(m.treasury_10y.yield_pct, '%'), sub: ''});
-    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), sub: fmtPct(m.dxy.change_pct), cls: trend(m.dxy.change_pct)});
-    if (m.fear_greed?.score != null) cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: escapeHtml(m.fear_greed.rating || '')});  // CNN API text (#1855)
+    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
+    if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '10Y Yield', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
+    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
+    if (m.fear_greed?.score != null) cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: [escapeHtml(m.fear_greed.rating || ''), macroDateNote(m.fear_greed.as_of)].filter(Boolean).join(' · ')});  // CNN API text (#1855)
 
     // [A] Market indices — newly added so dashboard aligns with brief ▎大盘速读
     const idxFmt = (v) => v == null ? DASH : (v >= 1000 ? Math.round(v).toLocaleString() : fmt(v));
