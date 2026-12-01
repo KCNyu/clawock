@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T03:15:58.342733+00:00",
+  "generated_at": "2026-12-01T10:08:07.169959+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -19,97 +19,158 @@
     "duan": "success",
     "honghao": "success",
     "burry": "success",
-    "pelosi": "failed"
+    "pelosi": "success"
   },
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 20,
-    "held_hits": 0,
-    "new_ideas": 11,
-    "sector_hits": 7
+    "total": 21,
+    "held_hits": 4,
+    "new_ideas": 10,
+    "sector_hits": 4
   },
   "items": [
     {
-      "author": "Burry",
-      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
-      "published": "2026-11-30T21:01:56+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-27T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1685,
       "tickers": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "SPCX"
       ],
-      "held": [],
-      "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM"
+      "held": [
+        "SPCX"
       ],
+      "new_ideas": [],
       "sectors": [
-        "大盘蓝筹",
-        "银行",
-        "消费"
+        "航天",
+        "卫星互联网"
       ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 77,
-      "summary_cn": "据报道，Michael Burry做空Apple、Costco和JPMorgan等多只被视为“将领股”的蓝筹股。"
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest于2026年11月27日买入70,601股SpaceX，占ARKK组合0.17%，直接加仓kcn持仓。"
     },
     {
       "author": "Musk",
       "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
       "url": "",
-      "published": "Sun, 29 Nov 2026 21:38:00 GMT",
+      "published": "Tue, 01 Dec 2026 10:00:44 GMT",
       "origin": "gnews-rss",
       "source": "WSJ",
       "tickers": [
+        "SPCX",
         "TSLA"
       ],
-      "held": [],
+      "held": [
+        "SPCX"
+      ],
       "new_ideas": [
         "TSLA"
       ],
       "sectors": [
         "航天",
-        "商业航天",
-        "电动车"
+        "电动车",
+        "人工智能"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道，SpaceX与Tesla正接近合并，以进一步整合马斯克旗下业务。"
+      "relevance": 70,
+      "summary_cn": "媒体报道称SpaceX与Tesla接近合并，以整合Musk旗下业务，若落地将显著影响航天与电动车资产估值。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk pledges two SpaceX shares for every US child in $18 billion AI charm offensive",
+      "url": "",
+      "published": "Thu, 26 Nov 2026 20:27:35 GMT",
+      "origin": "gnews-rss",
+      "source": "Reuters",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "人工智能",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，Musk承诺向美国儿童每人赠送两股SpaceX股票，并投入180亿美元推进人工智能相关计划。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "国防安全",
+        "伊朗"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，SpaceX否认其Starlink被用于协助伊朗袭击美军，并要求相关媒体撤稿。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQc0NWaDB3dmNrbWxsWDFJLU9JbS02WDJpek9ZdUNuSWNENXVvelJVSDBfTENWX0FtMWUyWVFxWE9aUnhoTUFIMGtUdWNuZWp4V2FIY1h6eGpyVGNheHJnMjZEUU04M2lpU2l6RGhHRm4wMUlUWmtfSmpoYTk5SXc5LXRmTzc0dUFIaE13OXNDeVlocTh3VVpSb1Q5YjU?oc=5",
-      "published": "2026-11-30T21:00:25+00:00",
+      "text": "Michael Burry Flags Nvidia Stock Risk After Report Of 40% Drop In AI Chip Rental Prices",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOWWhMbV9FOW1RV3RWVFpLa2ZYMUZTU0NUS1hGb2tjc3phVDc1SzZmWExwaVhJNm5YVHQ1YzJqd2xkQlpVbVhqZzUtUW5TUTI4eUVkZ2VaRUUzR1JjeERNeVd0WG1oMXFsd0RycnNJWDIzQ3VzQnlSVnhNY0poUWlPMGhXeE1uUkVJVlNnZGxuZ3NWdDZWQjNVXzUtcGdqQQ?oc=5",
+      "published": "2026-12-01T02:41:00+00:00",
       "origin": "gnews-rss",
       "source": "Yahoo Finance",
       "tickers": [
-        "PANW",
-        "CRWD"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "CRWD",
-        "PANW"
+        "NVDA"
       ],
       "sectors": [
-        "网络安全",
-        "软件"
+        "人工智能",
+        "半导体",
+        "AI算力"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据报道，Michael Burry计划做空Palo Alto Networks和CrowdStrike，并披露了十项空头头寸。"
+      "relevance": 75,
+      "summary_cn": "据报道，Michael Burry在AI芯片租赁价格下跌40%的消息后警示Nvidia股价风险。"
     },
     {
       "author": "Cathie Wood",
@@ -127,13 +188,43 @@
         "ILMN"
       ],
       "sectors": [
+        "基因测序",
         "生物科技",
-        "基因测序"
+        "医疗科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，该交易占ETF净值的0.34%。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest于2026年11月27日卖出93,123股Illumina，占ARKK组合0.34%。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals' - Apple (N",
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
+      "published": "2026-11-30T21:01:56+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技股",
+        "消费",
+        "金融",
+        "防御型股票"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 65,
+      "summary_cn": "据报道，Michael Burry做空Apple、Costco、JPMorgan等被其称为“将军”的传统大型股，认为这些股票可能最后下跌。"
     },
     {
       "author": "Cathie Wood",
@@ -151,42 +242,43 @@
         "SHOP"
       ],
       "sectors": [
-        "电商"
+        "电商",
+        "金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 66,
-      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，该交易占ETF净值的0.10%。"
+      "relevance": 65,
+      "summary_cn": "ARK Invest于2026年11月27日卖出39,123股Shopify，占ARKK组合0.10%。"
     },
     {
       "author": "段永平",
-      "text": "恒生指數12月開局低開261點 阿里京東低開近3%",
+      "text": "恒生指數12月開局半日跌176點 小米跌逾4%(更新)",
       "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQT0E1QnNuVkxoaEdjNDFva3VUWjJRRUp3bkhmZmpSdWpEZHQ2WXYyZ1hROUtWTno3aUFMM0VHU3BhY3NEUHVWanNDcDBzMXM4SmRWTVZMOEpndXNVaEo1Mkd2bmkxWFZwTk14NEJKRUU0c3k3ODFuUEt6ZDdOZkFHVExxTjYwSzBxMndDUTE4M19jaExTU052WVRkcTZQQm5kVTZ6WEhIZ2s5SE5yQlVtVjZBVkc1SUdRbWg4aFpjek1PVDFlUXJsV3FGZktpZU5WU2JoQlNEdG9LUmU1N0VYd0IzYUQzMWFxS0dlQmlxU2x4eDdYdngycUFJWF92Vk82bjUwZ0pzNnJLMm1OMkU5aDVERTJkQWxzTnBsMXcyNjFVSUN3SlpJUnFMR0pQeV9nMU04bmlOZVA?oc=5",
       "published": "2026-12-01T02:27:53+00:00",
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "9988",
-        "9618"
+        "1810"
       ],
       "held": [],
       "new_ideas": [
-        "9618",
-        "9988"
+        "1810"
       ],
       "sectors": [
-        "港股",
-        "电商",
-        "中国科技"
+        "港股科技",
+        "消费电子",
+        "智能手机"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，恒生指数低开261点，阿里和京东低开近3%。"
+      "stance": "attack",
+      "relevance": 60,
+      "summary_cn": "据报道，恒生指数半日下跌176点，小米跌逾4%，显示港股科技板块短线承压。"
     },
     {
       "author": "段永平",
@@ -203,14 +295,14 @@
         "0590"
       ],
       "sectors": [
-        "零售",
-        "珠宝",
-        "数据安全"
+        "珠宝零售",
+        "数据安全",
+        "网络安全"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，六福发现暗网有人声称兜售客户资料，但目前尚未确认是否发生数据外泄。"
+      "relevance": 55,
+      "summary_cn": "据报道，六福发现暗网有人声称兜售客户资料，但目前尚无法确认是否发生数据泄露。"
     },
     {
       "author": "段永平",
@@ -220,20 +312,21 @@
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "MC.PA"
+        "LVMH"
       ],
       "held": [],
       "new_ideas": [
-        "MC.PA"
+        "LVMH"
       ],
       "sectors": [
         "奢侈品",
-        "消费"
+        "消费",
+        "中国零售"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，LVMH拟更换中国区CEO，原因是不满中国区销售持续疲软。"
+      "relevance": 55,
+      "summary_cn": "据报道，路易威登考虑更换中国区CEO，原因是销售持续疲软，反映中国奢侈品需求压力。"
     },
     {
       "author": "Cathie Wood",
@@ -251,13 +344,13 @@
         "TWST"
       ],
       "sectors": [
-        "生物科技",
-        "合成生物学"
+        "合成生物学",
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 52,
-      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，该交易占ETF净值的0.05%。"
+      "relevance": 55,
+      "summary_cn": "ARK Invest于2026年11月27日买入24,873股Twist Bioscience，占ARKK组合0.05%，属于低权重常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -275,13 +368,13 @@
         "CRSP"
       ],
       "sectors": [
-        "生物科技",
-        "基因编辑"
+        "基因编辑",
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
       "relevance": 50,
-      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，该交易占ETF净值的0.03%。"
+      "summary_cn": "ARK Invest于2026年11月27日买入35,772股CRISPR Therapeutics，占ARKK组合0.03%，属于低权重常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -299,87 +392,64 @@
         "TEM"
       ],
       "sectors": [
-        "AI",
-        "医疗AI"
+        "人工智能",
+        "医疗科技"
       ],
-      "sector_holdings": [
-        "00100",
-        "ANT"
-      ],
+      "sector_holdings": [],
       "stance": "buy",
-      "relevance": 47,
-      "summary_cn": "ARK Invest在ARKK中买入10,114股Tempus AI，该交易占ETF净值的0.01%。"
+      "relevance": 45,
+      "summary_cn": "ARK Invest于2026年11月27日买入10,114股Tempus AI，占ARKK组合0.01%，属于日常小幅再平衡。"
     },
     {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
+      "author": "洪灏",
+      "text": "財金戰報｜金融條件收緊代聯儲局加息？",
+      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxOZVF4ZVFpZWVXamNzT3AtSkljeXZOb3FFdzF5RWMxanRPUVJ0QnJ1Zm95aG1SQVVneVhQcUd0QnZQWkVZRXRMYTNLVnBuaEV5WmRQdnN2YXhaYU1PaXVPdnVpR0RqSzh6NkdRcGVJV3B1a2NrQTcyb2plSjJZRWVBTmExbEJxcmlFNU9VWUI1ZTBnWjRlTWRZMTFlTDVyRDNLM1U0YmNnWkhpWWh0X19qZjNPQndxU0Q0TWNjM1RYQlA3Q3lkTENkdUpBSktrdndSYXNQUVZrb1NXOE9BdWxHWkc5b1hLaVVWQVVITnlHREZyZmtHVVlDQ3F3WkxzSXlNY3p6MHQyMA?oc=5",
+      "published": "2026-12-01T05:57:00+00:00",
       "origin": "gnews-rss",
-      "source": "CNBC",
+      "source": "TVB",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "卫星互联网",
-        "国防"
+        "美联储",
+        "利率",
+        "金融条件",
+        "港股"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 60,
+      "summary_cn": "据报道，港媒讨论金融条件收紧及美联储再度加息的可能性，对高估值成长股和港股构成压力。"
+    },
+    {
+      "author": "段永平",
+      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
+      "url": "https://news.google.com/rss/articles/CBMirgNBVV95cUxQRVNGZFhIR2dJNm1sbDFSSTRtUDAwcnZaWTQ4aHJON1hhYnNxVWwtQWtRNWZGU2FXSnFrM19rYU92Z2VXOXNYMm9reTRndWZfaVAyOVBPUEN2alVfd1Z2a0FGd2V2QllEOS12RWNqVjNFcTdxRjVmaTJyb1kySjZFbXoxNk5zOUVQY3h0Q2E1V2tmT3VLeGpmLVo3Vkx2Ylk5aEJ0Y01ud01vSFRBMXg3WHlUNEtndHpvb3lFVFp0MS04amFGNWJ5Ujk0VnZtRnlFaWpORXh5S3RoNU5TVXRldVI1QnZfOEhIZXhtZ3lfQjdSb1dxUjlPTmQyb0RVOVIybnVDajJ3V0Vaalo0cHBmbnpvdnQwNEh4NTREcmk3a2NScEJlcmdtVU95c1A3TW5yN3Y1Wnl6QnktdzFwZDFHR2h3MEQzVDFiejk1VEg2UG5YWmtjU1RLNmZ0eU1velVCdDlRNmNyNDNhR0hOaEFyeVlScVh1bHFKd1VTTkYxQTJzSW1PU3N5ZUVRd3oyTlFkdFRfenZlNVZiX1NuNHppa2oybEpFUlc1dHhzYmlB?oc=5",
+      "published": "2026-12-01T02:58:13+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "港股",
+        "ETF",
+        "市场流动性"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 70,
-      "summary_cn": "据报道，SpaceX否认曾向伊朗提供Starlink协助其攻击美军，并要求相关媒体撤稿。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-11-27T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1685,
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "商业航天",
-        "航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，该交易占ETF净值的0.17%。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Every Child In America Gets 2 SpaceX Shares Worth About $255, But Only $2.5 Billion of the $17 Billion Gift Has Been Claimed So Far",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 15:36:10 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "商业航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，马斯克称美国每个孩子将获得约255美元的SpaceX股份，但价值170亿美元的赠股目前仅确认申领25亿美元。"
+      "relevance": 55,
+      "summary_cn": "据报道，内地停止发布部分ETF实时交易数据，使市场更难追踪国家队资金动向，增加港股ETF资金流判断难度。"
     },
     {
       "author": "洪灏",
@@ -393,42 +463,17 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "中国资产"
-      ],
-      "sector_holdings": [
-        "00100",
-        "02208",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道，洪灏认为恒指22,000点有支持，并判断反弹能否走远取决于后续两项因素。"
-    },
-    {
-      "author": "段永平",
-      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
-      "url": "https://news.google.com/rss/articles/CBMirgNBVV95cUxQRVNGZFhIR2dJNm1sbDFSSTRtUDAwcnZaWTQ4aHJON1hhYnNxVWwtQWtRNWZGU2FXSnFrM19rYU92Z2VXOXNYMm9reTRndWZfaVAyOVBPUEN2alVfd1Z2a0FGd2V2QllEOS12RWNqVjNFcTdxRjVmaTJyb1kySjZFbXoxNk5zOUVQY3h0Q2E1V2tmT3VLeGpmLVo3Vkx2Ylk5aEJ0Y01ud01vSFRBMXg3WHlUNEtndHpvb3lFVFp0MS04amFGNWJ5Ujk0VnZtRnlFaWpORXh5S3RoNU5TVXRldVI1QnZfOEhIZXhtZ3lfQjdSb1dxUjlPTmQyb0RVOVIybnVDajJ3V0Vaalo0cHBmbnpvdnQwNEh4NTREcmk3a2NScEJlcmdtVU95c1A3TW5yN3Y1Wnl6QnktdzFwZDFHR2h3MEQzVDFiejk1VEg2UG5YWmtjU1RLNmZ0eU1velVCdDlRNmNyNDNhR0hOaEFyeVlScVh1bHFKd1VTTkYxQTJzSW1PU3N5ZUVRd3oyTlFkdFRfenZlNVZiX1NuNHppa2oybEpFUlc1dHhzYmlB?oc=5",
-      "published": "2026-12-01T02:58:13+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国金融",
-        "ETF",
-        "市场监管"
+        "恒生指数"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "据报道，内地停止发布部分ETF实时交易数据，令市场更难追踪国家队资金动向。"
+      "relevance": 55,
+      "summary_cn": "据洪灏称，恒生指数22,000点附近有支持，反弹能否走远仍取决于后续两项条件。"
     },
     {
       "author": "洪灏",
@@ -442,41 +487,37 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "股市反弹"
+        "市场反弹"
       ],
       "sector_holdings": [
-        "00100",
-        "02208",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
-      "stance": "endorse",
-      "relevance": 59,
-      "summary_cn": "据报道，洪灏预计本轮股市反弹将持续一至两周。"
+      "stance": "neutral",
+      "relevance": 50,
+      "summary_cn": "据报道，洪灏判断当前股市反弹可能持续一至两周。"
     },
     {
-      "author": "Musk",
-      "text": "Texas ‘blue wave’ threatens Elon Musk’s SpaceX expansion",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 11:00:04 GMT",
-      "origin": "gnews-rss",
-      "source": "Financial Times",
+      "author": "Trump",
+      "text": "A ‘Silent War’ Grips Iran as Its Economy Strains Under U.S. Blockade: https://www.wsj.com/world/middle-east/a-silent-war-grips-iran-as-its-economy-strains-under-u-s-blockade-36bfa5d4",
+      "url": "https://www.trumpstruth.org/statuses/43785",
+      "published": "2026-11-30T15:15:22+00:00",
+      "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "商业航天",
-        "监管"
+        "伊朗",
+        "地缘政治",
+        "原油与能源",
+        "制裁"
       ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据报道，得州政治格局变化可能威胁SpaceX在该州的扩张计划。"
+      "relevance": 65,
+      "summary_cn": "报道称美国对伊朗实施封锁，导致伊朗经济承压，并升级美伊地缘政治与能源市场风险。"
     },
     {
       "author": "Trump",
@@ -488,15 +529,15 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "伊朗",
         "外汇",
-        "地缘政治",
-        "能源",
-        "制裁"
+        "制裁",
+        "原油与能源"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "特朗普称其对伊朗的封锁和制裁正在奏效、导致伊朗里亚尔暴跌，并主张继续维持压力。"
+      "relevance": 60,
+      "summary_cn": "Trump转发并支持其对伊朗的封锁和制裁措施，称伊朗里亚尔大幅贬值且制裁正在奏效。"
     },
     {
       "author": "Trump",
@@ -508,98 +549,159 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "媒体",
-        "娱乐",
-        "影视制作"
+        "影视娱乐",
+        "美国制造业"
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "特朗普称正推动立法，将电影、电视及娱乐制作重新带回美国。"
+      "relevance": 50,
+      "summary_cn": "Trump表示正推动立法，将影视与娱乐制作重新带回美国，利好美国本土影视制作与相关产业。"
     }
   ],
-  "held_hits": [],
-  "new_ideas": [
+  "held_hits": [
     {
-      "author": "Burry",
-      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
-      "published": "2026-11-30T21:01:56+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-27T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1685,
       "tickers": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "SPCX"
       ],
-      "held": [],
-      "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM"
+      "held": [
+        "SPCX"
       ],
+      "new_ideas": [],
       "sectors": [
-        "大盘蓝筹",
-        "银行",
-        "消费"
+        "航天",
+        "卫星互联网"
       ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 77,
-      "summary_cn": "据报道，Michael Burry做空Apple、Costco和JPMorgan等多只被视为“将领股”的蓝筹股。"
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest于2026年11月27日买入70,601股SpaceX，占ARKK组合0.17%，直接加仓kcn持仓。"
     },
     {
       "author": "Musk",
       "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
       "url": "",
-      "published": "Sun, 29 Nov 2026 21:38:00 GMT",
+      "published": "Tue, 01 Dec 2026 10:00:44 GMT",
       "origin": "gnews-rss",
       "source": "WSJ",
       "tickers": [
+        "SPCX",
         "TSLA"
       ],
-      "held": [],
+      "held": [
+        "SPCX"
+      ],
       "new_ideas": [
         "TSLA"
       ],
       "sectors": [
         "航天",
-        "商业航天",
-        "电动车"
+        "电动车",
+        "人工智能"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道，SpaceX与Tesla正接近合并，以进一步整合马斯克旗下业务。"
+      "relevance": 70,
+      "summary_cn": "媒体报道称SpaceX与Tesla接近合并，以整合Musk旗下业务，若落地将显著影响航天与电动车资产估值。"
     },
     {
+      "author": "Musk",
+      "text": "Musk pledges two SpaceX shares for every US child in $18 billion AI charm offensive",
+      "url": "",
+      "published": "Thu, 26 Nov 2026 20:27:35 GMT",
+      "origin": "gnews-rss",
+      "source": "Reuters",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "人工智能",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，Musk承诺向美国儿童每人赠送两股SpaceX股票，并投入180亿美元推进人工智能相关计划。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "国防安全",
+        "伊朗"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，SpaceX否认其Starlink被用于协助伊朗袭击美军，并要求相关媒体撤稿。"
+    }
+  ],
+  "new_ideas": [
+    {
       "author": "Burry",
-      "text": "Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQc0NWaDB3dmNrbWxsWDFJLU9JbS02WDJpek9ZdUNuSWNENXVvelJVSDBfTENWX0FtMWUyWVFxWE9aUnhoTUFIMGtUdWNuZWp4V2FIY1h6eGpyVGNheHJnMjZEUU04M2lpU2l6RGhHRm4wMUlUWmtfSmpoYTk5SXc5LXRmTzc0dUFIaE13OXNDeVlocTh3VVpSb1Q5YjU?oc=5",
-      "published": "2026-11-30T21:00:25+00:00",
+      "text": "Michael Burry Flags Nvidia Stock Risk After Report Of 40% Drop In AI Chip Rental Prices",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOWWhMbV9FOW1RV3RWVFpLa2ZYMUZTU0NUS1hGb2tjc3phVDc1SzZmWExwaVhJNm5YVHQ1YzJqd2xkQlpVbVhqZzUtUW5TUTI4eUVkZ2VaRUUzR1JjeERNeVd0WG1oMXFsd0RycnNJWDIzQ3VzQnlSVnhNY0poUWlPMGhXeE1uUkVJVlNnZGxuZ3NWdDZWQjNVXzUtcGdqQQ?oc=5",
+      "published": "2026-12-01T02:41:00+00:00",
       "origin": "gnews-rss",
       "source": "Yahoo Finance",
       "tickers": [
-        "PANW",
-        "CRWD"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "CRWD",
-        "PANW"
+        "NVDA"
       ],
       "sectors": [
-        "网络安全",
-        "软件"
+        "人工智能",
+        "半导体",
+        "AI算力"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据报道，Michael Burry计划做空Palo Alto Networks和CrowdStrike，并披露了十项空头头寸。"
+      "relevance": 75,
+      "summary_cn": "据报道，Michael Burry在AI芯片租赁价格下跌40%的消息后警示Nvidia股价风险。"
     },
     {
       "author": "Cathie Wood",
@@ -617,13 +719,43 @@
         "ILMN"
       ],
       "sectors": [
+        "基因测序",
         "生物科技",
-        "基因测序"
+        "医疗科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKK中卖出93,123股Illumina，该交易占ETF净值的0.34%。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest于2026年11月27日卖出93,123股Illumina，占ARKK组合0.34%。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals' - Apple (N",
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPYWZuS19HM1lJb3Z6RHBDR1JwRzZiV0h1cXNtbUpZb0pLNzU4OTdpUlJHTjc5bVA1Z21wOUZ6d1ZLTTNVTDRfaTNRNkgxYVFLSXVpazRtXy1JdE1tV3htR1NyblVGYzNRSTBJNmlydFVVN3p0RlI5MmJBWGhXbTE1SnhDekl5bzhHcml2cThaX2g1c0t4ZGxrc1BPZ25QTG8zS0t0NHJn?oc=5",
+      "published": "2026-11-30T21:01:56+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL",
+        "COST",
+        "JPM"
+      ],
+      "sectors": [
+        "大型科技股",
+        "消费",
+        "金融",
+        "防御型股票"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 65,
+      "summary_cn": "据报道，Michael Burry做空Apple、Costco、JPMorgan等被其称为“将军”的传统大型股，认为这些股票可能最后下跌。"
     },
     {
       "author": "Cathie Wood",
@@ -641,42 +773,43 @@
         "SHOP"
       ],
       "sectors": [
-        "电商"
+        "电商",
+        "金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 66,
-      "summary_cn": "ARK Invest在ARKK中卖出39,123股Shopify，该交易占ETF净值的0.10%。"
+      "relevance": 65,
+      "summary_cn": "ARK Invest于2026年11月27日卖出39,123股Shopify，占ARKK组合0.10%。"
     },
     {
       "author": "段永平",
-      "text": "恒生指數12月開局低開261點 阿里京東低開近3%",
+      "text": "恒生指數12月開局半日跌176點 小米跌逾4%(更新)",
       "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQT0E1QnNuVkxoaEdjNDFva3VUWjJRRUp3bkhmZmpSdWpEZHQ2WXYyZ1hROUtWTno3aUFMM0VHU3BhY3NEUHVWanNDcDBzMXM4SmRWTVZMOEpndXNVaEo1Mkd2bmkxWFZwTk14NEJKRUU0c3k3ODFuUEt6ZDdOZkFHVExxTjYwSzBxMndDUTE4M19jaExTU052WVRkcTZQQm5kVTZ6WEhIZ2s5SE5yQlVtVjZBVkc1SUdRbWg4aFpjek1PVDFlUXJsV3FGZktpZU5WU2JoQlNEdG9LUmU1N0VYd0IzYUQzMWFxS0dlQmlxU2x4eDdYdngycUFJWF92Vk82bjUwZ0pzNnJLMm1OMkU5aDVERTJkQWxzTnBsMXcyNjFVSUN3SlpJUnFMR0pQeV9nMU04bmlOZVA?oc=5",
       "published": "2026-12-01T02:27:53+00:00",
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "9988",
-        "9618"
+        "1810"
       ],
       "held": [],
       "new_ideas": [
-        "9618",
-        "9988"
+        "1810"
       ],
       "sectors": [
-        "港股",
-        "电商",
-        "中国科技"
+        "港股科技",
+        "消费电子",
+        "智能手机"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，恒生指数低开261点，阿里和京东低开近3%。"
+      "stance": "attack",
+      "relevance": 60,
+      "summary_cn": "据报道，恒生指数半日下跌176点，小米跌逾4%，显示港股科技板块短线承压。"
     },
     {
       "author": "段永平",
@@ -693,14 +826,14 @@
         "0590"
       ],
       "sectors": [
-        "零售",
-        "珠宝",
-        "数据安全"
+        "珠宝零售",
+        "数据安全",
+        "网络安全"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，六福发现暗网有人声称兜售客户资料，但目前尚未确认是否发生数据外泄。"
+      "relevance": 55,
+      "summary_cn": "据报道，六福发现暗网有人声称兜售客户资料，但目前尚无法确认是否发生数据泄露。"
     },
     {
       "author": "段永平",
@@ -710,20 +843,21 @@
       "origin": "gnews-rss",
       "source": "am730",
       "tickers": [
-        "MC.PA"
+        "LVMH"
       ],
       "held": [],
       "new_ideas": [
-        "MC.PA"
+        "LVMH"
       ],
       "sectors": [
         "奢侈品",
-        "消费"
+        "消费",
+        "中国零售"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据报道，LVMH拟更换中国区CEO，原因是不满中国区销售持续疲软。"
+      "relevance": 55,
+      "summary_cn": "据报道，路易威登考虑更换中国区CEO，原因是销售持续疲软，反映中国奢侈品需求压力。"
     },
     {
       "author": "Cathie Wood",
@@ -741,13 +875,13 @@
         "TWST"
       ],
       "sectors": [
-        "生物科技",
-        "合成生物学"
+        "合成生物学",
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 52,
-      "summary_cn": "ARK Invest在ARKK中买入24,873股Twist Bioscience，该交易占ETF净值的0.05%。"
+      "relevance": 55,
+      "summary_cn": "ARK Invest于2026年11月27日买入24,873股Twist Bioscience，占ARKK组合0.05%，属于低权重常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -765,86 +899,90 @@
         "CRSP"
       ],
       "sectors": [
-        "生物科技",
-        "基因编辑"
+        "基因编辑",
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
       "relevance": 50,
-      "summary_cn": "ARK Invest在ARKK中买入35,772股CRISPR Therapeutics，该交易占ETF净值的0.03%。"
-    }
-  ],
-  "sector_hits": [
-    {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星互联网",
-        "国防"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 70,
-      "summary_cn": "据报道，SpaceX否认曾向伊朗提供Starlink协助其攻击美军，并要求相关媒体撤稿。"
+      "summary_cn": "ARK Invest于2026年11月27日买入35,772股CRISPR Therapeutics，占ARKK组合0.03%，属于低权重常规加仓。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Space Exploration Technologies Corp(SPCX) 买入 ARKK 70,601 股（最大单只 ETF 占比 0.17%）",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-27 调仓：Tempus AI, Inc.(TEM) 买入 ARKK 10,114 股（最大单只 ETF 占比 0.01%）",
       "url": "https://www.ark-funds.com/funds/arkk/",
       "published": "2026-11-27T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1685,
+      "etf_percent": 0.0102,
+      "tickers": [
+        "TEM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TEM"
+      ],
+      "sectors": [
+        "人工智能",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 45,
+      "summary_cn": "ARK Invest于2026年11月27日买入10,114股Tempus AI，占ARKK组合0.01%，属于日常小幅再平衡。"
+    }
+  ],
+  "sector_hits": [
+    {
+      "author": "洪灏",
+      "text": "財金戰報｜金融條件收緊代聯儲局加息？",
+      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxOZVF4ZVFpZWVXamNzT3AtSkljeXZOb3FFdzF5RWMxanRPUVJ0QnJ1Zm95aG1SQVVneVhQcUd0QnZQWkVZRXRMYTNLVnBuaEV5WmRQdnN2YXhaYU1PaXVPdnVpR0RqSzh6NkdRcGVJV3B1a2NrQTcyb2plSjJZRWVBTmExbEJxcmlFNU9VWUI1ZTBnWjRlTWRZMTFlTDVyRDNLM1U0YmNnWkhpWWh0X19qZjNPQndxU0Q0TWNjM1RYQlA3Q3lkTENkdUpBSktrdndSYXNQUVZrb1NXOE9BdWxHWkc5b1hLaVVWQVVITnlHREZyZmtHVVlDQ3F3WkxzSXlNY3p6MHQyMA?oc=5",
+      "published": "2026-12-01T05:57:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "商业航天",
-        "航天"
+        "美联储",
+        "利率",
+        "金融条件",
+        "港股"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "ARK Invest在ARKK中买入70,601股SpaceX，该交易占ETF净值的0.17%。"
+      "stance": "attack",
+      "relevance": 60,
+      "summary_cn": "据报道，港媒讨论金融条件收紧及美联储再度加息的可能性，对高估值成长股和港股构成压力。"
     },
     {
-      "author": "Musk",
-      "text": "Elon Musk Says Every Child In America Gets 2 SpaceX Shares Worth About $255, But Only $2.5 Billion of the $17 Billion Gift Has Been Claimed So Far",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 15:36:10 GMT",
+      "author": "段永平",
+      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
+      "url": "https://news.google.com/rss/articles/CBMirgNBVV95cUxQRVNGZFhIR2dJNm1sbDFSSTRtUDAwcnZaWTQ4aHJON1hhYnNxVWwtQWtRNWZGU2FXSnFrM19rYU92Z2VXOXNYMm9reTRndWZfaVAyOVBPUEN2alVfd1Z2a0FGd2V2QllEOS12RWNqVjNFcTdxRjVmaTJyb1kySjZFbXoxNk5zOUVQY3h0Q2E1V2tmT3VLeGpmLVo3Vkx2Ylk5aEJ0Y01ud01vSFRBMXg3WHlUNEtndHpvb3lFVFp0MS04amFGNWJ5Ujk0VnZtRnlFaWpORXh5S3RoNU5TVXRldVI1QnZfOEhIZXhtZ3lfQjdSb1dxUjlPTmQyb0RVOVIybnVDajJ3V0Vaalo0cHBmbnpvdnQwNEh4NTREcmk3a2NScEJlcmdtVU95c1A3TW5yN3Y1Wnl6QnktdzFwZDFHR2h3MEQzVDFiejk1VEg2UG5YWmtjU1RLNmZ0eU1velVCdDlRNmNyNDNhR0hOaEFyeVlScVh1bHFKd1VTTkYxQTJzSW1PU3N5ZUVRd3oyTlFkdFRfenZlNVZiX1NuNHppa2oybEpFUlc1dHhzYmlB?oc=5",
+      "published": "2026-12-01T02:58:13+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "am730",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "商业航天"
+        "港股",
+        "ETF",
+        "市场流动性"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，马斯克称美国每个孩子将获得约255美元的SpaceX股份，但价值170亿美元的赠股目前仅确认申领25亿美元。"
+      "relevance": 55,
+      "summary_cn": "据报道，内地停止发布部分ETF实时交易数据，使市场更难追踪国家队资金动向，增加港股ETF资金流判断难度。"
     },
     {
       "author": "洪灏",
@@ -858,42 +996,17 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "中国资产"
-      ],
-      "sector_holdings": [
-        "00100",
-        "02208",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道，洪灏认为恒指22,000点有支持，并判断反弹能否走远取决于后续两项因素。"
-    },
-    {
-      "author": "段永平",
-      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
-      "url": "https://news.google.com/rss/articles/CBMirgNBVV95cUxQRVNGZFhIR2dJNm1sbDFSSTRtUDAwcnZaWTQ4aHJON1hhYnNxVWwtQWtRNWZGU2FXSnFrM19rYU92Z2VXOXNYMm9reTRndWZfaVAyOVBPUEN2alVfd1Z2a0FGd2V2QllEOS12RWNqVjNFcTdxRjVmaTJyb1kySjZFbXoxNk5zOUVQY3h0Q2E1V2tmT3VLeGpmLVo3Vkx2Ylk5aEJ0Y01ud01vSFRBMXg3WHlUNEtndHpvb3lFVFp0MS04amFGNWJ5Ujk0VnZtRnlFaWpORXh5S3RoNU5TVXRldVI1QnZfOEhIZXhtZ3lfQjdSb1dxUjlPTmQyb0RVOVIybnVDajJ3V0Vaalo0cHBmbnpvdnQwNEh4NTREcmk3a2NScEJlcmdtVU95c1A3TW5yN3Y1Wnl6QnktdzFwZDFHR2h3MEQzVDFiejk1VEg2UG5YWmtjU1RLNmZ0eU1velVCdDlRNmNyNDNhR0hOaEFyeVlScVh1bHFKd1VTTkYxQTJzSW1PU3N5ZUVRd3oyTlFkdFRfenZlNVZiX1NuNHppa2oybEpFUlc1dHhzYmlB?oc=5",
-      "published": "2026-12-01T02:58:13+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国金融",
-        "ETF",
-        "市场监管"
+        "恒生指数"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "据报道，内地停止发布部分ETF实时交易数据，令市场更难追踪国家队资金动向。"
+      "relevance": 55,
+      "summary_cn": "据洪灏称，恒生指数22,000点附近有支持，反弹能否走远仍取决于后续两项条件。"
     },
     {
       "author": "洪灏",
@@ -907,41 +1020,17 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "股市反弹"
+        "市场反弹"
       ],
       "sector_holdings": [
-        "00100",
-        "02208",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
-      "stance": "endorse",
-      "relevance": 59,
-      "summary_cn": "据报道，洪灏预计本轮股市反弹将持续一至两周。"
-    },
-    {
-      "author": "Musk",
-      "text": "Texas ‘blue wave’ threatens Elon Musk’s SpaceX expansion",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 11:00:04 GMT",
-      "origin": "gnews-rss",
-      "source": "Financial Times",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "商业航天",
-        "监管"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据报道，得州政治格局变化可能威胁SpaceX在该州的扩张计划。"
+      "stance": "neutral",
+      "relevance": 50,
+      "summary_cn": "据报道，洪灏判断当前股市反弹可能持续一至两周。"
     }
   ]
 }
