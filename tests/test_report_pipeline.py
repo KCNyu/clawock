@@ -209,3 +209,75 @@ def test_brief_prepare_only_accepts_a_ready_generation(
     else:
         assert code != 0
         assert not result.get('context', {}).get('author_paths')
+
+
+def test_prose_patch_tolerates_whitespace_drift_in_old(tmp_path):
+    prose = tmp_path / 'report.md'
+    prose.write_text('第一句是 [[/ctx/a/b]]，中间。\n第二句 4.26% 收。\n')
+    patch = tmp_path / 'patch.json'
+    # The model's copy of the excerpt drifted (space before %). The patch must
+    # still land on the same sentence instead of rejecting the whole run.
+    patch.write_text(json.dumps({'prose': [{'old': '第二句 4.26 % 收。', 'new': '改写后。'}]}))
+    pipeline._apply_patch(patch, {'prose': prose})
+    assert prose.read_text() == '第一句是 [[/ctx/a/b]]，中间。\n改写后。\n'
+
+
+def test_prose_patch_still_rejects_ambiguous_excerpts(tmp_path):
+    prose = tmp_path / 'report.md'
+    prose.write_text('数据未取到。\n数据未取到。\n')
+    patch = tmp_path / 'patch.json'
+    patch.write_text(json.dumps({'prose': [{'old': '数据 未取到。', 'new': '改写。'}]}))
+    with pytest.raises(ValueError, match='unique excerpt'):
+        pipeline._apply_patch(patch, {'prose': prose})
+    assert prose.read_text() == '数据未取到。\n数据未取到。\n'
+
+
+def test_revise_receipt_quotes_excerpts_and_ready_made_tokens(tmp_path, monkeypatch, capsys):
+    """Blocking issues name the exact place: the authored sentence for a bad
+    reference, the exact cite token for a missing per-ticker citation."""
+    target = tmp_path / 'memory' / '.tmp' / 'report-packets' / 'hk-abc'
+    target.mkdir(parents=True)
+    context = {
+        'market': 'hk', 'phase': 'open', 'context_id': 'abc',
+        'live_information': {'summary': {'SKHY': [{'title': '公司披露新订单', 'stale': False}],
+                                         '03032': [{'title': '公司发布公告', 'stale': False}]}},
+        'anomalies': [{'ticker': '07226'}],
+    }
+    (target / 'context.json').write_text(json.dumps(context))
+    prose = target / 'report-prose.md'
+    prose.write_text('▎情绪面\n今天有异动 [[/ctx/anomalies/0/ticker]] 和 '
+                     '[[/ctx/mover_news/tickers/07226/status]]，先看归因。\n'
+                     '▎技术面\n等确认。\n▎操作建议\n按计划持有。\n')
+
+    revise = {
+        'status': 'revise',
+        'revision_issues': [
+            '事实引用 报告 /ctx/mover_news/tickers/07226/status：缺有限数值',
+            '逐票资讯漏引（情绪面）：SKHY、03032',
+            '异动归因漏写（情绪面缺异动标的引用）：07226',
+        ],
+        'wechat_sent': None, 'telegram_sent': None, 'commit_ok': False,
+    }
+    calls = []
+
+    def phase(_args, name, flags, root):
+        calls.append((name, list(flags)))
+        return 0, revise if name == 'postflight' else {'status': 'ok'}
+
+    monkeypatch.setattr(pipeline, '_run', phase)
+    code, receipt = invoke(capsys, 'report', 'submit', '--market', 'hk', '--phase', 'open',
+                           '--context-id', 'abc', '--workspace', str(tmp_path))
+    assert code == 0
+    assert receipt['status'] == 'revise'
+    by_message = {row['message']: row for row in receipt['issues']}
+    bad_ref = by_message['事实引用 报告 /ctx/mover_news/tickers/07226/status：缺有限数值']
+    assert '今天有异动' in bad_ref['excerpt'] and '07226/status' in bad_ref['excerpt']
+    assert '未取到' in bad_ref['fix']
+    missing_cites = by_message['逐票资讯漏引（情绪面）：SKHY、03032']
+    assert '[[/ctx/live_information/summary/SKHY/0|cite]]' in missing_cites['suggestion']
+    assert '[[/ctx/live_information/summary/03032/0|cite]]' in missing_cites['suggestion']
+    missing_movers = by_message['异动归因漏写（情绪面缺异动标的引用）：07226']
+    assert '[[/ctx/anomalies/0/ticker]]' in missing_movers['suggestion']
+    assert calls == [('postflight', ['--market', 'hk', '--phase', 'open',
+                                     '--context-id', 'abc', '--text-file', str(prose),
+                                     '--artifact-file', str(target / 'rendered.txt')])]

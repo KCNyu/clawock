@@ -48,6 +48,15 @@ and values. Report and intraday patches use a `prose` array of unique
 validator's existing verdict, including report and intraday data-only delivery
 after a failed prose revision.
 
+Report and intraday revision receipts make the one revision round mechanical:
+a blocking issue about a failed reference carries `excerpt` (the authored
+sentence, verbatim, to copy into `old`) and `fix`; missing per-ticker cites and
+mover attributions carry `suggestion` with copy-ready `[[…|cite]]` tokens.
+Matching tolerates whitespace drift between the copied `old` and the file, so a
+slightly mangled copy still lands on the same excerpt instead of failing the
+whole patch; ambiguous or absent excerpts are still rejected. The cron payloads
+bound the agent to this single revision round.
+
 Use `replay --context-file <saved-context> --prose-file <saved-draft>` with
 report or intraday to run the same narrative validator on archived input.
 Brief replay uses the current HKT day's saved run bundle under the selected

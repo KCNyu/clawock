@@ -190,6 +190,39 @@ def _pointer_field(node, key):
     raise ValueError(f'invalid patch segment: {key}')
 
 
+def _prose_excerpt_span(prose, old):
+    """Locate the unique excerpt `old` in the authored prose, as an original span.
+
+    The model copies excerpts between tool results and the patch file, so its
+    copy can drift from the file (whitespace, or an excerpt taken from the
+    already-rendered card instead of the authored draft). Exact match first;
+    then a whitespace-tolerant retry so a drifted copy still lands on the same
+    sentence instead of rejecting the whole patch.
+    """
+    count = prose.count(old)
+    if count == 1:
+        start = prose.find(old)
+        return start, start + len(old)
+    if count > 1:
+        raise ValueError('each prose replacement must match one unique excerpt')
+    folded_old = re.sub(r'\s+', '', old)
+    if len(folded_old) < 6:
+        raise ValueError('each prose replacement must match one unique excerpt')
+    folded = re.sub(r'\s+', '', prose)
+    found = []
+    index = 0
+    while True:
+        hit = folded.find(folded_old, index)
+        if hit < 0:
+            break
+        found.append(hit)
+        index = hit + 1
+    if len(found) != 1:
+        raise ValueError('each prose replacement must match one unique excerpt')
+    positions = [position for position, char in enumerate(prose) if not char.isspace()]
+    return positions[found[0]], positions[found[0] + len(folded_old) - 1] + 1
+
+
 def _apply_patch(path, drafts):
     edits = json.loads(path.read_text(encoding='utf-8'))
     if not isinstance(edits, dict) or not edits:
@@ -204,9 +237,10 @@ def _apply_patch(path, drafts):
             prose = target.read_text(encoding='utf-8')
             for change in changes:
                 old, new = change['old'], change['new']
-                if not isinstance(old, str) or not old or prose.count(old) != 1:
+                if not isinstance(old, str) or not old:
                     raise ValueError('each prose replacement must match one unique excerpt')
-                prose = prose.replace(old, new, 1)
+                start, end = _prose_excerpt_span(prose, old)
+                prose = prose[:start] + new + prose[end:]
             updated[target] = prose
             continue
         draft = json.loads(target.read_text(encoding='utf-8'))
@@ -226,11 +260,74 @@ def _apply_patch(path, drafts):
         else:
             safe_write_json(target, document, strict=True)
 
+def _token_excerpt(prose, reference):
+    """The authored sentence holding a failed reference token, verbatim."""
+    marker = f'[[{reference}'
+    index = prose.find(marker)
+    if index < 0:
+        return None
+    start = index
+    while start > 0 and prose[start - 1] not in '。；\n':
+        start -= 1
+    end = index
+    while end < len(prose) and prose[end] not in '。；\n':
+        end += 1
+    while end < len(prose) and prose[end] in '。；':
+        end += 1
+    return prose[start:end]
+
+
+def _named_tickers(message):
+    return re.findall(r'[A-Za-z0-9]{2,8}', message.split('：')[-1])
+
+
+def _enrich_prose_issues(issues, prose, ctx):
+    """Attach machine-quoted excerpts and ready-made tokens to revise issues.
+
+    The model can only repair mechanically when each blocking issue names the
+    exact place: the authored sentence for a bad reference, the exact cite
+    token for a missing per-ticker citation. Without those the agent
+    reverse-engineers the validator and burns the whole job budget (#3842
+    follow-up: 2026-12-01 港股午盘 29 turns, timeout; 港股收盘 patch drift).
+    """
+    enriched = []
+    for row in issues:
+        row = dict(row)
+        reference = row.get('reference')
+        if reference:
+            excerpt = _token_excerpt(prose, reference)
+            if excerpt:
+                row['excerpt'] = excerpt
+                row['fix'] = ('改写这段原文：把无法核对的值改成「未取到」并去掉引用，'
+                              '或换成本代存在的字段引用')
+        message = row.get('message', '')
+        if '逐票资讯漏引' in message:
+            from clawock.harness.report import live_news_references
+
+            if isinstance((ctx.get('live_information') or {}).get('summary'), dict):
+                tokens = []
+                for ticker in _named_tickers(message):
+                    paths = live_news_references(ctx).get(ticker) or []
+                    if paths:
+                        tokens.append(f'[[{paths[0]}|cite]]')
+                if tokens:
+                    row['suggestion'] = f'情绪面该票的资讯句后粘贴引用：{"、".join(tokens)}'
+        elif '异动归因漏写' in message:
+            tokens = [f'[[/ctx/anomalies/{index}/ticker]]'
+                      for index, entry in enumerate(ctx.get('anomalies') or ())
+                      if entry.get('ticker')]
+            if tokens:
+                row['suggestion'] = f'异动句用本代引用：{"、".join(tokens)}'
+        enriched.append(row)
+    return enriched
+
+
 def _submit(args, root, flags, response):
     if not args.context_id:
         raise ValueError('submit requires --context-id')
     response.update(context_id=args.context_id, generation=args.context_id)
     tmp = root / 'memory' / '.tmp'
+    packet_ctx = None
     if args.workflow == 'brief':
         _, ctx = _brief_context(root, response['date'])
         if ctx.get('generation_id') != args.context_id:
@@ -246,6 +343,12 @@ def _submit(args, root, flags, response):
         else:
             target = packet_dir(tmp, args.market, args.context_id)
             text = target / f'intraday-prose-{args.market}.md'
+        ctx_file = target / 'context.json'
+        if ctx_file.is_file():
+            try:
+                packet_ctx = json.loads(ctx_file.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                packet_ctx = None
         drafts = {'prose': text}
         if args.workflow == 'report' or text.is_file():
             flags += ['--text-file', str(text)]
@@ -281,6 +384,9 @@ def _submit(args, root, flags, response):
         # receipt carries the complete revision list when the phase supplies it.
         response['issues'] = findings(receipt.get('revision_issues', receipt.get('issues', ())),
                                       status, args.workflow)
+        if packet_ctx is not None and text.is_file():
+            response['issues'] = _enrich_prose_issues(
+                response['issues'], text.read_text(encoding='utf-8'), packet_ctx)
     return code
 
 
