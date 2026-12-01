@@ -268,7 +268,8 @@ def test_card_triggers_use_fresh_code_owned_levels_and_the_actual_proxy_subject(
     plan = copy.deepcopy(PLAN)
     plan["watch_levels"] = {"hstech_breakdown": 9999, "book_force_derisk_usd": -300}
     card = render.render_card(CONTEXT, _judgment(), plan, date="2026-08-31")
-    levels = card[card.index("**触发位**"):]
+    # 今日动作 sits below 触发位 (kcn 2026-12-02); levels end where it begins.
+    levels = card[card.index("**触发位**"):card.index(f"**{render.PAGE_ACTION_HEADING}**")]
 
     assert "- 恒科前 20日低点 `4,246.12`" in levels
     assert "07226" not in levels and "HKHSTECH" not in levels
@@ -289,9 +290,12 @@ def test_card_caps_actions_and_technical_triggers():
             "code": f"us{ticker}.OQ", "status": "fresh", "prior_20d_low": 10 + i,
         }
     card = render.render_card(context, _judgment(), plan)
-    before, separator, triggers = card.partition("**触发位**")
+    _, separator, triggers = card.partition("**触发位**")
     assert separator
-    assert sum(line.startswith("- **T") for line in before.splitlines()) == 3
+    triggers, _, action_part = triggers.partition(f"**{render.PAGE_ACTION_HEADING}**")
+    # 今日动作 moved below the levels (kcn 2026-12-02): the caps apply to the
+    # action rows, wherever they sit.
+    assert sum(line.startswith("- **T") for line in action_part.splitlines()) == 3
     assert sum(line.startswith("- ") for line in triggers.splitlines()) == 8
     assert "- T0 前 20日低点 `10`" in triggers
     assert ".OQ" not in triggers
@@ -488,9 +492,11 @@ def test_the_card_and_the_page_agree_on_what_comes_first():
     card = render.render_card(CONTEXT, judgment, PLAN, date="2026-08-31")
 
     # kcn 2026-10-19: the card's book is one summary line under the title (the
-    # 1.3KB section is gone); after it the card follows the page: call, then levels.
-    assert card.index("**核心结论**") < card.index(f"**{render.PAGE_ACTION_HEADING}**") < card.index(
-        "**触发位**"), "the card's call and levels are out of the page's order"
+    # 1.3KB section is gone); after it the card follows the page: call, then
+    # levels. kcn 2026-12-02: 今日动作 moved to the bottom of the card (after
+    # 触发位); the page keeps its own order.
+    assert card.index("**核心结论**") < card.index("**触发位**") < card.index(
+        f"**{render.PAGE_ACTION_HEADING}**"), "the card's call and levels are out of order"
     assert page.index("### " + render.PAGE_ACTION_HEADING) < page.index("## " + render.PAGE_BOOK_PART), (
         "the page puts the book before the call")
 

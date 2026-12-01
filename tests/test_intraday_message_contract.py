@@ -401,7 +401,9 @@ def test_configured_no_reduce_advice_fails_closed():
     prose = '▎我的看法\n建议 AAA 现在砍仓 300 股。' + '今日继续观察其他票的变化。' * 4
     issues = post.validate(post.assemble_message(ctx, prose), ctx, prose)
     assert post.categorize(issues) == 'fail'
-    assert any('AAA 策略冲突' in issue for issue in issues)
+    # The blocking issue names the offending sentence, not just the ticker.
+    assert any('AAA 策略冲突' in issue and '（原句：' in issue
+               and '现在砍仓' in issue for issue in issues)
     for sentence in (
         'AAA 旧计划仍挂 cut，但与当前策略冲突，不重复减仓建议。',
         'AAA 那条挂着待执行的减仓计划与登记的摊本策略冲突，本档没有新证据，我不重复提。',

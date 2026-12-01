@@ -283,8 +283,10 @@ def test_main_sends_the_rendered_card_with_waiting_add_side_rows(pf, run_main, s
     body = sent['messages'][0]
     assert body == pf.assemble_message(context, PROSE)
     table = BLOCK.split('\n\n')[-1]
-    sections = ('| 今日 USD', '⛔ 行情部分未核', chat_card.ACTION, chat_card.CHANGES,
-                table, chat_card.WATCH, chat_card.ADD_SIDE, chat_card.JUDGMENT)
+    # 待你处理 moved to the bottom, below 我的看法 (kcn 2026-12-02).
+    sections = ('| 今日 USD', '⛔ 行情部分未核', chat_card.CHANGES,
+                table, chat_card.WATCH, chat_card.ADD_SIDE, chat_card.JUDGMENT,
+                chat_card.ACTION)
     positions = [body.index(section) for section in sections]
     assert positions == sorted(positions)
     assert body.split(chat_card.ADD_SIDE + '\n', 1)[1].split('\n\n', 1)[0].splitlines() == [

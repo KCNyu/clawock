@@ -879,9 +879,10 @@ def prepend_coverage_warning(block, coverage):
 
 
 # Card layout: `clawock.harness.chat_card` renders the card from this
-# slot's structured data (kcn 2026-10-19: 待你处理 / 本档变化 / table /
-# 接下来盯 / 加仓侧 / 我的看法). The section builders below still produce row
-# text for it; the model reads the complete context regardless.
+# slot's structured data (kcn 2026-10-19; 2026-12-02 待你处理 moved to the
+# bottom: 本档变化 / table / 接下来盯 / 加仓侧 / 我的看法 / 待你处理). The
+# section builders below still produce row text for it; the model reads the
+# complete context regardless.
 DEGRADED = '⛔ 数据降级：'
 INFO_GAP = '⛔ 资讯缺口：'
 STATUS_HEADER = '▎持续状态'
