@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-01T07:07:46.695215+00:00",
+  "updated_at": "2026-12-01T07:33:21.891333+00:00",
   "events": [
     {
       "job": "盘中盯盘",
@@ -665,7 +665,7 @@
       "market": "hk",
       "slot": "2026-12-01T15:00:00+08:00",
       "state": "completed",
-      "updated_at": "2026-12-01T07:07:46.695215+00:00",
+      "updated_at": "2026-12-01T15:23:02.144516+08:00",
       "should_alert": true,
       "anomaly_count": 2,
       "actionable_changes": 0,
@@ -691,7 +691,18 @@
           "chars": 1520,
           "limit": 900
         }
-      }
+      },
+      "watchdog_state": "ok"
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-12-01T15:30:00+08:00",
+      "state": "preflight_ok",
+      "updated_at": "2026-12-01T07:33:21.891333+00:00",
+      "should_alert": true,
+      "anomaly_count": 1,
+      "actionable_changes": 0
     }
   ]
 }
