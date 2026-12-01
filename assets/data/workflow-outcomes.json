@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T01:33:17.334987+00:00",
+  "updated_at": "2026-12-01T01:42:14.898423+00:00",
   "records": [
     {
       "job": "盘中盯盘",
@@ -4501,13 +4501,23 @@
           "context_id": "2d5071c49f88"
         },
         "llm": {
-          "status": "unknown"
+          "status": "warning",
+          "at": "2026-12-01T01:41:45.841495+00:00",
+          "context_id": "2d5071c49f88",
+          "issue_count": 3,
+          "escalating_count": 1,
+          "advisory_count": 2
         },
         "postflight": {
           "status": "unknown"
         },
         "primary_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-01T01:42:14.898423+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": false
         },
         "watchdog_delivery": {
           "status": "unknown"
@@ -4516,10 +4526,10 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-12-01T01:33:17.334987+00:00",
+      "updated_at": "2026-12-01T01:42:14.898423+00:00",
       "final_product": {
-        "status": "pending",
-        "reason": "terminal product evidence not recorded yet"
+        "status": "degraded",
+        "reason": "模型输出校验意见 +1"
       }
     }
   ],
