@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T04:03:18.115900+00:00",
+  "updated_at": "2026-12-01T04:40:06.260320+00:00",
   "records": [
     {
       "job": "港股午后快报",
@@ -4547,16 +4547,23 @@
           "status": "unknown"
         },
         "watchdog_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-01T04:32:39.828731+00:00",
+          "action": "deterministic-fallback"
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "error",
+        "run_at_ms": 1796097780022,
+        "finished_at_ms": 1796099520984,
+        "run_id": null,
+        "error_present": true
       },
-      "updated_at": "2026-12-01T04:03:18.115900+00:00",
+      "updated_at": "2026-12-01T04:32:39.828731+00:00",
       "final_product": {
-        "status": "pending",
-        "reason": "terminal product evidence not recorded yet"
+        "status": "degraded",
+        "reason": "没有语义报告，兜底只含数据块",
+        "fallback_only": true
       }
     }
   ],
