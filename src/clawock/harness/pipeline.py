@@ -61,7 +61,18 @@ def findings(messages, status, workflow):
         elif '下一触发' in message:
             path = '/prose/next_trigger'
         result.append(issue(code, severity, message, path, **details))
-    return result
+    # Identical (message, path) pairs are the same finding twice; only distinct
+    # rows reach the model. Per-item messages now carry their item text, so a
+    # repeated rule over different items survives the fold.
+    seen = set()
+    folded = []
+    for row in result:
+        key = (row['message'], row['path'])
+        if key in seen:
+            continue
+        seen.add(key)
+        folded.append(row)
+    return folded
 
 
 def _receipt(output):

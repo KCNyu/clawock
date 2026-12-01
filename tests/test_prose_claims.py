@@ -192,3 +192,33 @@ def test_trigger_price_references_use_the_same_finite_gate_in_prose():
         assert '触发位缺有效价格' in renderer.issues[-1]
     renderer.render('[[/ctx/other/price]]', '盘中判断')
     assert '缺有限数值' in renderer.issues[-1]
+
+
+def test_next_trigger_errors_name_the_offending_item():
+    ctx = {'trigger_prices': {}}
+    renderer = prose_claims.ClaimRenderer(ctx)
+    renderer.triggers('下一触发：跌破 7.2；[[/ctx/trigger_prices/00100/0|below]]', '下一触发：')
+    # Both items are broken and both are named, each in its own message.
+    assert len(renderer.issues) == 2
+    assert '（当前项：跌破 7.2）' in renderer.issues[0]
+    assert '（当前项：[[/ctx/trigger_prices/00100/0|below]]）' in renderer.issues[1]
+    # Two broken items stay two distinct, named findings (2026-12-02 01:33 had
+    # four identical item-less copies and the patch then made a fifth).
+    renderer = prose_claims.ClaimRenderer(ctx)
+    renderer.triggers('下一触发：跌破 7.2；站上 8.0', '下一触发：')
+    assert len(renderer.issues) == 2
+    assert renderer.issues[0] != renderer.issues[1]
+    assert '（当前项：跌破 7.2）' in renderer.issues[0]
+    assert '（当前项：站上 8.0）' in renderer.issues[1]
+
+
+def test_external_market_reading_error_quotes_the_clause():
+    renderer = prose_claims.ClaimRenderer({'market': 'hk'})
+    renderer.render('银行同业拆息 4.5%。', '报告')
+    assert any('外部市场读数' in issue and '（原句：' in issue for issue in renderer.issues)
+
+
+def test_broken_reference_syntax_names_the_fragment():
+    renderer = prose_claims.ClaimRenderer({})
+    renderer.render('等确认。[[/ctx/holdings/00100/shares 继续观察。', '报告')
+    assert any('引用格式不完整' in issue and '片段' in issue for issue in renderer.issues)

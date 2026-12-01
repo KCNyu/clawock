@@ -7,8 +7,6 @@ is built from the slot's structured data, in the order a reader asks:
 
     title, then today's P&L and the book/risk totals as a one-row table
     ⛔ data health            only when something is degraded
-    **⚠️ 待你处理**           P0 questions, unfilled plan orders, broken plan lines,
-                              a stop newly broken today, the T+0 order if any
     **欠着的账**              open risk breaches with no exit on record (risk.py)
     **本档变化**              each new mover with its underlying and news status,
                               T+0 / observation changes, new primary information
@@ -17,6 +15,10 @@ is built from the slot's structured data, in the order a reader asks:
     **接下来盯**              setups and candidates; postflight adds 下一触发
     **加仓侧**                up to four reads, including 等待; evidence gaps
     **我的看法**              the model's judgment (postflight)
+    **⚠️ 待你处理**           last (kcn 2026-12-02): P0 questions, unfilled plan
+                              orders, broken plan lines, a stop newly broken
+                              today, the T+0 order if any — what to do after
+                              reading what happened
 
 WeChat renders markdown bold, tables and lists but not headings: `## title`
 arrives as literal `## ` in plain weight (kcn 2026-10-20), so every title here
@@ -36,7 +38,8 @@ CHANGES = '**本档变化**'
 WATCH = '**接下来盯**'
 ADD_SIDE = '**加仓侧**'
 JUDGMENT = '**我的看法**'
-SECTION_ORDER = (ACTION, DEBTS, CHANGES, WATCH, ADD_SIDE, JUDGMENT)
+# 待你处理 moved to the bottom (kcn 2026-12-02): read what happened, then act.
+SECTION_ORDER = (DEBTS, CHANGES, WATCH, ADD_SIDE, JUDGMENT, ACTION)
 # A leveraged leg tracking its underlying within this gap is ordinary
 # leverage; only a larger gap is worth a word.
 LEVERAGE_GAP_PP = 1.0
@@ -240,7 +243,7 @@ def debt_rows(debts, *, ordered=(), held=(), error=None) -> list[str]:
             text += f" · `{debt['breach_id']}`"
         with_order = [t for t in targets if t in ordered]
         if with_order:
-            text += f" · 出口：上面 {'、'.join(with_order)} 的单"
+            text += f" · 出口：待你处理中 {'、'.join(with_order)} 的单"
         elif targets and all(t in held for t in targets):
             text += f' · 今日{HELD_BY_PLAN}'
         rows.append(bullet(text))
@@ -423,9 +426,6 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     health = [line for line in health if line]
     if health:
         lines += ['', *health]
-    lines += section(ACTION, action)
-    if recommendation:
-        lines += ['', recommendation]
     lines += section(DEBTS, debts)
     lines += section(CHANGES, changes or [bullet('本档无新变化')])
     lines += review_sections(session_review, risk_followups)
@@ -433,6 +433,10 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
         lines += ['', *parts['table']]
     lines += section(WATCH, watch)
     lines += section(ADD_SIDE, add_side)
+    # 待你处理 last (kcn 2026-12-02): the reader meets the narrative first.
+    lines += section(ACTION, action)
+    if recommendation:
+        lines += ['', recommendation]
     return '\n'.join(lines)
 
 
@@ -440,6 +444,28 @@ def trigger_text(item: str) -> str:
     """A checked 下一触发 item in card style: leading ticker bold, levels as code."""
     item = re.sub(r'^([A-Z0-9]{2,6})(?=\s)', r'**\1**', item.strip())
     return re.sub(r'(?<![A-Za-z0-9_.`+*-])(\d+(?:,\d{3})*(?:\.\d+)?)(?![A-Za-z0-9_.%`*])', r'`\1`', item)
+
+
+def split_action_tail(card: str) -> tuple[str, str]:
+    """Lift the trailing 待你处理 section (plus the T+0 recommendation right
+    after it) out of a card, so the caller can append it below the judgment.
+
+    kcn 2026-12-02: 待你处理 no longer opens the card; it sits at the bottom.
+    `render()` puts it last in the block, and the postflight joins the model's
+    我的看法 after the block — this split lets the message end with the action
+    items instead of leaving them mid-message. Only the trailing section moves;
+    a card whose 待你处理 is not last is returned unchanged.
+    """
+    lines = card.split('\n')
+    if ACTION not in lines:
+        return card, ''
+    at = lines.index(ACTION)
+    if any(line.strip() for line in lines[at + 1:] if line.strip() and
+           not line.strip().startswith(BULLET) and not line.startswith('#')):
+        return card, ''
+    tail = '\n'.join(lines[at:]).strip('\n')
+    head = '\n'.join(lines[:at]).rstrip()
+    return head, tail
 
 
 def quote(text: str) -> str:
@@ -574,7 +600,6 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         why = '；'.join(sig['reasons'])
         action.append(bullet(f"{ticker(sig['ticker'])} 止损线已破 · {sig['detail']}"
                              + (f' · {why}' if why else '')))
-    lines += section(ACTION, action)
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
     lines += review_sections(session_review, risk_followups)
     if parts['table']:
@@ -595,6 +620,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     body = prose_markdown(prose)
     if body:
         lines += ['', body]
+    # 待你处理 last (kcn 2026-12-02): the narrative and prose come first.
+    lines += section(ACTION, action)
     return '\n'.join(lines)
 
 

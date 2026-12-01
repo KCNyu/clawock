@@ -452,17 +452,20 @@ def assemble_message(ctx, prose):
             or chat_card.CHANGES in block.split('\n'):
         # The sectioned card (chat_card): each 下一触发 item is one more
         # row under 接下来盯, and the model's ▎我的看法 marker becomes the card's
-        # own bold heading.
+        # own bold heading. 待你处理 already closes the block; it is lifted
+        # out and re-appended below the judgment so the message ends with the
+        # action items (kcn 2026-12-02).
         if trigger:
             items = [item.strip() for item in _NEXT_TRIGGER_ITEM.split(trigger[len(NEXT_TRIGGER):])
                      if item.strip()]
             block = chat_card.add_watch_rows(block, [chat_card.bullet(chat_card.trigger_text(i))
                                                          for i in items])
+        block, action_tail = chat_card.split_action_tail(block)
         head, marker, body = judgment.partition(REQUIRED_SECTION)
         if marker:
             judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT,
                                               chat_card.quote(body)) if p)
-        return '\n\n'.join(p for p in (block, judgment) if p)
+        return '\n\n'.join(p for p in (block, judgment, action_tail) if p)
     parts = [block, trigger or '', judgment]
     return '\n\n'.join(p for p in parts if p)
 
@@ -651,7 +654,10 @@ def validate(text, ctx, model_text):
         # (`is_reduce_directive` reads clause by clause).
         if any(mentions_ticker(sentence, ticker) and is_reduce_directive(sentence)
                for sentence in re.split(r'[。；\n]', checked)):
-            issues.append(f'{ticker} 策略冲突：盘中判断建议了砍仓/减仓/止损')
+            offender = next(sentence for sentence in re.split(r'[。；\n]', checked)
+                            if mentions_ticker(sentence, ticker) and is_reduce_directive(sentence))
+            issues.append(f'{ticker} 策略冲突：盘中判断建议了砍仓/减仓/止损'
+                          f'（原句：{offender.strip()[:60]}）')
 
     # The judgment against today's plan, the risk ledger and the strategies'
     # hard-stop exemption — escalating and revisable, see check_plan_consistency.
@@ -670,7 +676,8 @@ def validate(text, ctx, model_text):
                          else ('五日' in sentence or '五交易日' in sentence
                                or '单周' in sentence))
                     for row in unavailable_checks)):
-                issues.append('策略证据不足：来源不可用时宣称升级条件未触发')
+                issues.append('策略证据不足：来源不可用时宣称升级条件未触发'
+                              f'（原句：{sentence.strip()[:60]}）')
                 break
 
     return issues

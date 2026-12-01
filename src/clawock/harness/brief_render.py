@@ -1467,6 +1467,9 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     So this follows the page's four-part order (2026-09-06): the call, then the
     book, then the levels. It used to lead with the book, which put 1.3KB of
     balance between the reader and the four cuts the brief exists to state.
+    Exception (kcn 2026-12-02, same as the report/intraday cards): 今日动作
+    moved to the bottom, after 触发位, so the card reads what happened before
+    it asks for anything. The page keeps its own order.
 
     What the card deliberately drops, recorded here so the trim is a decision
     rather than an omission nobody re-examined:
@@ -1501,6 +1504,14 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
                if d.get("action") not in (None, "hold_and_watch", "watch")]
     holds = [d for d in (plan.get("decisions") or [])
              if d.get("action") in ("hold_and_watch", "watch")]
+
+    levels = _card_levels(context)
+    if levels:
+        lines.append("**触发位**")
+        for key, value in levels:
+            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
+        lines.append("")
+    # 今日动作 last (kcn 2026-12-02): 核心结论 and 触发位 come first.
     lines.append(f"**{PAGE_ACTION_HEADING}**")
     for decision in actions[:3]:
         size = (decision.get("size") or {}).get("shares")
@@ -1522,13 +1533,6 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     if holds:
         lines.append("持有观察：" + "、".join(str(d.get("ticker")) for d in holds))
     lines.append("")
-
-    levels = _card_levels(context)
-    if levels:
-        lines.append("**触发位**")
-        for key, value in levels:
-            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
-        lines.append("")
     if page_url:
         lines += [f"完整报告：{page_url}"]
     return "\n".join(lines).rstrip() + "\n"

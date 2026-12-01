@@ -281,3 +281,15 @@ def test_revise_receipt_quotes_excerpts_and_ready_made_tokens(tmp_path, monkeypa
     assert calls == [('postflight', ['--market', 'hk', '--phase', 'open',
                                      '--context-id', 'abc', '--text-file', str(prose),
                                      '--artifact-file', str(target / 'rendered.txt')])]
+
+
+def test_findings_folds_identical_duplicates():
+    rows = pipeline.findings([
+        '事实引用 报告 同一条消息出现两次',
+        '事实引用 报告 同一条消息出现两次',
+        '报告长度 5123 字 > 5000 软上限 (warn)',
+    ], 'revise', 'report')
+    assert [(row['message'], row['severity']) for row in rows] == [
+        ('事实引用 报告 同一条消息出现两次', 'error'),
+        ('报告长度 5123 字 > 5000 软上限 (warn)', 'warning'),
+    ]

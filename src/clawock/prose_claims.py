@@ -285,6 +285,7 @@ def _is_position_reading(clause, start, end, token, boundaries, positions, metri
 
 
 def _has_unbound_market_reading(text, measurements, holdings):
+    """The first clause with an unbound external market reading, else None."""
     aliases = {ticker.casefold(): prefix for ticker, prefix in holdings.items()}
     alternatives = '|'.join(map(re.escape, sorted(aliases, key=len, reverse=True)))
     names = re.compile(rf'(?<![A-Za-z0-9])(?:{alternatives})(?![A-Za-z0-9])', re.I) if aliases else None
@@ -320,8 +321,8 @@ def _has_unbound_market_reading(text, measurements, holdings):
         for start, end, token in readings:
             if (token is None and not _POSITION_PERCENT.fullmatch(raw[start:end])
                     or not _is_position_reading(number_text, start, end, token, anchors, positions, metrics)):
-                return True
-    return False
+                return clause.strip()
+    return None
 
 
 def _trigger_price(row):
@@ -462,7 +463,17 @@ class ClaimRenderer:
         if bad := _UNBOUND_UNIT.search(raw):
             self.advisories.append(Advisory(f'{label}含未绑定读数「{bad[0]}」，请核同代字段'))
         if '[[' in raw or ']]' in raw:
-            self.issues.append(f'{ISSUE} {label} 引用格式不完整')
+            fragment = ''
+            if stray := re.search(r'\[\[[^\]]*$|\A[^[]*\]\]', raw):
+                fragment = stray[0]
+            elif stray := re.search(r'\]\]', raw):
+                fragment = raw[max(0, stray.start() - 20):stray.end() + 20]
+            elif stray := re.search(r'\[\[', raw):
+                fragment = raw[stray.start():stray.end() + 20]
+            if fragment:
+                self.issues.append(f'{ISSUE} {label} 引用格式不完整（片段：…{fragment}…）')
+            else:
+                self.issues.append(f'{ISSUE} {label} 引用格式不完整')
         result = TOKEN.sub(replace, text)
         if roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
@@ -470,8 +481,11 @@ class ClaimRenderer:
                              for index, row in enumerate(roots['ctx'].get('full_holdings') or [])
                              if row.get('ticker')})
             market_text = TOKEN.sub(lambda match: subjects.get(match.start(), match[0]), text)
-            if _has_unbound_market_reading(market_text, set(measurements.values()), holdings):
-                self.issues.append(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，缺资料请说明')
+            if clause := _has_unbound_market_reading(market_text, set(measurements.values()), holdings):
+                # Quote the offending clause so the model edits exactly that
+                # sentence instead of re-hunting through the draft.
+                self.issues.append(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，'
+                                   f'缺资料请说明（原句：{clause[:80]}）')
         owner = ticker or (decision or {}).get('ticker')
         pointers = {token.partition('|')[0] for token, _ in numerical_keys}
         # Quoted source headlines are not the author's own decay estimates.
@@ -502,11 +516,18 @@ class ClaimRenderer:
             try:
                 match = TOKEN.fullmatch(item.strip())
                 if not match:
-                    raise ValueError('每项需要一个 trigger_prices 引用')
+                    # A lone token wrapped in prose is one mechanical step from
+                    # valid: say the exact pure token to write.
+                    bare = TOKEN.findall(item)
+                    hint = f'，应为纯令牌 [[{bare[0]}]]' if len(bare) == 1 else ''
+                    raise ValueError(f'每项需要一个 trigger_prices 引用{hint}')
                 pointer, _, spec = match[1].partition('|')
                 rows.append(_trigger(self.roots, _segments(pointer), spec))
             except ValueError as exc:
-                self.issues.append(f'{ISSUE} 下一触发：{exc}')
+                # Name the offending item: the model must fix exactly that one
+                # (2026-12-02 01:33: four identical, item-less errors, the
+                # patch then made a fifth).
+                self.issues.append(f'{ISSUE} 下一触发：{exc}（当前项：{item.strip()[:60]}）')
         return prefix + '；'.join(rows) if rows else ''
 
 
