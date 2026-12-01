@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T14:33:26.713003+00:00",
+  "updated_at": "2026-12-01T14:41:34.041609+00:00",
   "records": [
     {
       "job": "美股盘中盯盘",
@@ -4529,13 +4529,23 @@
           "context_id": "d1b285f10408"
         },
         "llm": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-01T14:40:59.224667+00:00",
+          "context_id": "d1b285f10408",
+          "issue_count": 1,
+          "escalating_count": 0,
+          "advisory_count": 1
         },
         "postflight": {
           "status": "unknown"
         },
         "primary_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-01T14:41:34.041609+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": false
         },
         "watchdog_delivery": {
           "status": "unknown"
@@ -4544,10 +4554,10 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-12-01T14:33:26.713003+00:00",
+      "updated_at": "2026-12-01T14:41:34.041609+00:00",
       "final_product": {
-        "status": "pending",
-        "reason": "terminal product evidence not recorded yet"
+        "status": "degraded",
+        "reason": "postflight 未记录结果"
       }
     }
   ],
