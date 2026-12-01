@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T03:40:07.009138+00:00",
+  "updated_at": "2026-12-01T03:53:12.288728+00:00",
   "records": [
     {
       "job": "港股午盘报告",
@@ -4534,7 +4534,7 @@
           "status": "success",
           "at": "2026-12-01T03:38:31.286185+00:00",
           "market": "hk",
-          "updated_at": "2026-12-01T03:38:59.736570+00:00",
+          "updated_at": "2026-12-01T11:53:01.913566+08:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -4561,6 +4561,7 @@
               "limit": 600
             }
           },
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -4576,7 +4577,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-01T03:38:59.775254+00:00",
+      "updated_at": "2026-12-01T03:53:12.288728+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
