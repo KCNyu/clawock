@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-01T10:33:19+08:00",
+  "as_of": "2026-12-01T11:03:15+08:00",
   "market_closed": {
     "us": true,
     "hk": false
@@ -115,11 +115,11 @@
       "quant_as_of": "2026-11-30",
       "quant_status": "fresh",
       "name": "MINIMAX-W",
-      "current": 115.8,
-      "today_change_pct": 1.4,
-      "position_day_pct": 1.4,
+      "current": 115.2,
+      "today_change_pct": 0.88,
+      "position_day_pct": 0.88,
       "gap_pct": 2.45,
-      "range_pos": 15.6,
+      "range_pos": 7.8,
       "day_range_pct": 6.74,
       "range_used_atr": 0.46,
       "rsi14": 39.2,
@@ -127,18 +127,18 @@
       "atr14_pct": 14.6,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 16% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 8% 低位；均值回归候选，但有接刀风险"
     },
     "02208": {
       "market": "hk",
       "quant_as_of": "2026-11-30",
       "quant_status": "fresh",
       "name": "金风科技",
-      "current": 6.59,
-      "today_change_pct": -1.79,
-      "position_day_pct": -1.79,
+      "current": 6.565,
+      "today_change_pct": -2.16,
+      "position_day_pct": -2.16,
       "gap_pct": 0.0,
-      "range_pos": 15.6,
+      "range_pos": 0.0,
       "day_range_pct": 2.38,
       "range_used_atr": 0.51,
       "rsi14": 43.6,
@@ -146,18 +146,18 @@
       "atr14_pct": 4.68,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 16% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 0% 低位；均值回归候选，但有接刀风险"
     },
     "03032": {
       "market": "hk",
       "quant_as_of": "2026-11-30",
       "quant_status": "fresh",
       "name": "恒生科技ETF",
-      "current": 3.588,
-      "today_change_pct": -1.91,
-      "position_day_pct": -1.91,
+      "current": 3.59,
+      "today_change_pct": -1.86,
+      "position_day_pct": -1.86,
       "gap_pct": -1.48,
-      "range_pos": 31.6,
+      "range_pos": 36.8,
       "day_range_pct": 1.04,
       "range_used_atr": 0.3,
       "rsi14": 43.8,
@@ -165,7 +165,7 @@
       "atr14_pct": 3.48,
       "grade": "🟡",
       "grade_label": "中性",
-      "grade_reason": "区间 32% 中段，无明显边缘"
+      "grade_reason": "区间 37% 中段，无明显边缘"
     },
     "07226": {
       "market": "hk",
@@ -212,13 +212,13 @@
       "quant_as_of": "2026-11-30",
       "quant_status": "fresh",
       "name": "XL二南方海力士",
-      "current": 17.88,
-      "today_change_pct": 13.09,
-      "position_day_pct": 13.09,
+      "current": 18.06,
+      "today_change_pct": 14.23,
+      "position_day_pct": 14.23,
       "gap_pct": 7.27,
-      "range_pos": 95.2,
-      "day_range_pct": 7.91,
-      "range_used_atr": 0.9,
+      "range_pos": 95.1,
+      "day_range_pct": 9.11,
+      "range_used_atr": 1.04,
       "rsi14": 47.7,
       "zscore20": -0.02,
       "atr14_pct": 8.79,
@@ -226,7 +226,7 @@
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🔴",
       "grade_label": "追高低质",
-      "grade_reason": "现价在当日区间 95% 顶部、今日振幅已达典型日 0.9×，几乎买在最高点"
+      "grade_reason": "现价在当日区间 95% 顶部、今日振幅已达典型日 1.0×，几乎买在最高点"
     }
   }
 }
