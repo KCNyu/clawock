@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 from decimal import Decimal, InvalidOperation
 from math import isfinite
-from urllib.parse import quote as quote_url, urlsplit
 
 from clawock.portfolio.breakeven_claims import validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
@@ -208,21 +207,17 @@ def _has_market_reading(text):
 
 
 def _source_citation(row, title, *, advise=None):
-    url = row.get('url') or row.get('source_url')
-    try:
-        parsed = urlsplit(url) if isinstance(url, str) else None
-        good_url = (parsed is not None and parsed.scheme in ('https', 'http')
-                    and parsed.hostname and not parsed.username and not any(c.isspace() for c in url))
-    except ValueError:
-        good_url = False
+    # kcn 2026-12-01: the reader sees the headline, source and time. The raw
+    # article URL stays in the context record (row['url']), not in the message
+    # — a 200-char Google News redirect adds noise, not provenance, on WeChat.
     source = next((row[key] for key in ('publisher', 'source', 'source_name', 'primary_source', 'provider')
                    if isinstance(row.get(key), str) and row[key].strip()), None)
     timestamp = (row.get('published_at') or row.get('filed_date') or row.get('published_date')
                  or row.get('date') or (row.get('publication_time') or {}).get('iso'))
     has_time = isinstance(timestamp, str) and _TIME_VALUE.fullmatch(timestamp)
-    degraded = not (good_url and source and has_time)
+    degraded = not (source and has_time)
     if degraded and advise:
-        advise('新闻来源未取到完整的来源、日期和链接')
+        advise('新闻来源未取到完整的来源和日期')
     display_source = row.get('publisher') or row.get('source_label')
     if not display_source and row.get('cite'):
         # Old live summaries kept the readable provider label only in the
@@ -241,10 +236,6 @@ def _source_citation(row, title, *, advise=None):
     fields = [display_source, clock]
     if row.get('stale') is True or '开盘前旧闻' in (row.get('cite') or ''):
         fields.append('旧闻')
-    if good_url:
-        fields.append(quote_url(url, safe=":/?#&=+%@,;~"))
-    else:
-        fields.append('原文链接未取到')
     return f'《{_inline(title)}》（{"，".join(fields)}）'
 
 

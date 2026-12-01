@@ -215,12 +215,13 @@ def test_market_numbers_need_a_same_generation_cite_containing_the_value(surface
     honest, issues = render('南向数据未取到。HIBOR 未取到同场读数。')
     assert '未取到' in honest and not issues
     source, issues = render(cite)
-    assert not issues and '23 亿港元' in source and row['url'] in source
+    # kcn 2026-12-01: the citation names headline, source and time; the raw
+    # article URL stays in the context record and never reaches the message.
+    assert not issues and '23 亿港元' in source and row['url'] not in source
     missing_url = {**context, 'live_information': {'rows': [{**row, 'url': None}]}}
     source, issues = render(cite, missing_url)
-    assert '原文链接未取到' in source and '23 亿港元' in source
-    assert any('来源、日期和链接' in issue for issue in issues)
-    assert not any(prose_claims.ISSUE in issue for issue in issues)
+    assert '23 亿港元' in source and '原文链接未取到' not in source
+    assert not issues
     _, issues = render('[[/ctx/live_information/rows/0/cite]]', {
         **context, 'live_information': {'rows': [{**row, 'cite': '《南向净买入23亿港元》'}]},
     })
@@ -261,7 +262,7 @@ def test_report_framework_only_promises_auditable_market_readings_and_scope():
     us = (shared / 'report-analysis-us.md').read_text()
     assert '有可核的南向资金读数时' in hk
     assert 'HIBOR 和港元汇率有同代可核读数时' in hk
-    assert '`|cite`' in hk and '来源、日期和链接' in hk
+    assert '`|cite`' in hk and '来源和日期' in hk
     assert '不报月衰减读数' in us and 'breakeven_math' not in us
 
 
@@ -298,8 +299,8 @@ def test_old_hk_news_keeps_the_headline_and_records_degradation(tmp_path):
         'CRCL 随同业', '北水只能先看报道方向。[[/ctx/live_information/summary/00700/0|cite]]\nCRCL 随同业'),
         tmp_path)
     assert '港交所公布北水净买入 1 亿港元' in body
-    assert '来源未取到' in body and '原文链接未取到' in body
-    assert any('来源、日期和链接' in issue for issue in issues)
+    assert '来源未取到' in body and '时间未取到' in body
+    assert any('来源和日期' in issue for issue in issues)
     assert report.categorize(issues) != 'fail'
 
 
@@ -385,7 +386,8 @@ def test_citation_query_is_not_an_internal_identifier(surface, tmp_path):
         return rendered, renderer.issues + intraday_postflight.validate(rendered, context, draft)
 
     text, issues = run(cite)
-    assert url in text
+    # kcn 2026-12-01: headline/source stay, the full URL does not reach the card.
+    assert url not in text and '同行公布订单' in text and 'Example News' in text
     assert not issues
     _, issues = run(cite + '；计划全部 hold_and_watch，风控 driven_by=risk_rule。')
     assert any('字段名/内部标识' in finding and 'driven_by' in finding for finding in issues)

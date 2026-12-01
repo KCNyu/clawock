@@ -93,6 +93,8 @@ preflight。fallback 会拒绝生成，postflight 也会阻止发布。其他资
 
 摘要为唯一常驻事实输入。按票和按 section 查同代数据，不自行重刷行情或重跑已通过的 preflight。若 preflight 为休市或失败，按 Step 1 停止。
 
+**回合纪律（2026-12-01 起）**：互不依赖的查询合并在同一轮并行发出（每轮至少 3 个调用），不要逐字段探测 JSON 结构；jq/read 探测必须整条自兜底（末尾 `|| true`），失败不要重试同一条命令，改读 manifest 列出的 section 或换 `read`。查询总轮数越少越好：每多一轮就多一次完整 thinking，MiniMax 高峰期单轮可达 2–4 分钟，简报 2400s 预算经不起十几次探测。
+
 ### Step 3: Swarm 分析
 
 [分析前读取分工、证据和风险约束](references/swarm.md)
@@ -104,6 +106,8 @@ preflight。fallback 会拒绝生成，postflight 也会阻止发布。其他资
 [写文件前读取输出协议和字段口径](references/plan-schema.md)
 
 完整写入三份 JSON 草稿。报告 Markdown 和微信卡由 postflight 渲染。
+
+**成稿纪律（2026-12-01 起）**：三份草稿在同一条回复内并行 `write` 完成，写完不回读、不逐段核对，直接进 Step 5。修订只按 postflight/submit 回执点名的 `issues` 做一次。
 
 ### Step 5: 跑 postflight（验证 + commit + 自动投递微信）
 

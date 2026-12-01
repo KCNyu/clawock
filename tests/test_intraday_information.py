@@ -105,7 +105,10 @@ def test_southbound_summary_cites_the_source_record(tmp_path):
     renderer = prose_claims.ClaimRenderer({'market': 'hk', 'information': out['summary']})
     cited = renderer.render('[[/ctx/information/tickers/03033/0|cite]]', '盘中判断')
     assert not renderer.issues and not renderer.advisories
-    assert all(field in cited for field in (headline, url, '东方财富', '2026-11-23（时刻未知）', '旧闻'))
+    # kcn 2026-12-01: the citation names headline, source and time; the raw
+    # article URL stays in the record and never reaches the message.
+    assert all(field in cited for field in (headline, '东方财富', '2026-11-23（时刻未知）', '旧闻'))
+    assert url not in cited
     judgment = f'▎我的看法\n先核对旧闻和本场方向。{cited}'
     assert not post.validate(judgment, {'prose_claims_version': 1}, judgment)
 

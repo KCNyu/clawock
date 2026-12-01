@@ -47,4 +47,4 @@ clawock report-pipeline report submit --market {{market}} --phase {{phase}} --co
 
 {{include:_pipeline-revision.md}}
 
-报告修订文件形如 `{"prose":[{"old":"原稿中唯一的一段","new":"替换后的散文"}]}`。
+报告修订文件形如 `{"prose":[{"old":"逐字复制 issue 的 excerpt","new":"改写后的段落（保留句末标点）"}]}`。

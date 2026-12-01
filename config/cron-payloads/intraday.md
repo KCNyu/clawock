@@ -43,4 +43,4 @@ Step 4：`clawock report-pipeline intraday submit --market {{market}} --context-
 
 {{include:_pipeline-revision.md}}
 
-盯盘修订文件形如 `{"prose":[{"old":"原稿中唯一的一段","new":"替换后的判断或触发引用"}]}`。
+盯盘修订文件形如 `{"prose":[{"old":"逐字复制 issue 的 excerpt","new":"改写后的判断或触发引用"}]}`。
