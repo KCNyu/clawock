@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T00:04:55.788494+00:00",
+  "updated_at": "2026-12-01T00:40:05.153769+00:00",
   "records": [
     {
       "job": "港股开盘报告",
@@ -4532,7 +4532,11 @@
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "error",
+        "run_at_ms": 1796083380044,
+        "finished_at_ms": 1796085445094,
+        "run_id": null,
+        "error_present": true
       },
       "updated_at": "2026-12-01T00:04:55.788494+00:00",
       "final_product": {
