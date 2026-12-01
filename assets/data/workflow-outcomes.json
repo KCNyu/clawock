@@ -1,129 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T03:20:04.956300+00:00",
+  "updated_at": "2026-12-01T03:38:31.286307+00:00",
   "records": [
-    {
-      "job": "盘中盯盘",
-      "slot": "2026-11-27T11:30:00+08:00",
-      "stages": {
-        "preflight": {
-          "status": "success",
-          "at": "2026-11-27T03:33:36.497384+00:00",
-          "market": "hk",
-          "updated_at": "2026-11-27T03:33:36.488842+00:00",
-          "should_alert": true,
-          "anomaly_count": 4,
-          "actionable_changes": 0
-        },
-        "llm": {
-          "status": "success",
-          "at": "2026-11-27T03:38:26.489491+00:00",
-          "market": "hk",
-          "updated_at": "2026-11-27T03:38:26.476842+00:00",
-          "should_alert": true,
-          "anomaly_count": 4,
-          "actionable_changes": 0,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 0,
-          "unpushed_commits": 0,
-          "timings_seconds": {
-            "validation": 0.164,
-            "delivery_receipt_elapsed": 40.372,
-            "delivery": 40.194,
-            "dashboard_build": 26.191,
-            "runtime_commit": 0.257,
-            "runtime_push": 23.08,
-            "heartbeat_fetch": 0.551
-          },
-          "escalating_count": 0,
-          "advisory_count": 0,
-          "length_warnings": {}
-        },
-        "postflight": {
-          "status": "success",
-          "at": "2026-11-27T03:38:26.517102+00:00",
-          "market": "hk",
-          "updated_at": "2026-11-27T03:38:26.476842+00:00",
-          "should_alert": true,
-          "anomaly_count": 4,
-          "actionable_changes": 0,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 0,
-          "unpushed_commits": 0,
-          "timings_seconds": {
-            "validation": 0.164,
-            "delivery_receipt_elapsed": 40.372,
-            "delivery": 40.194,
-            "dashboard_build": 26.191,
-            "runtime_commit": 0.257,
-            "runtime_push": 23.08,
-            "heartbeat_fetch": 0.551
-          },
-          "escalating_count": 0,
-          "advisory_count": 0,
-          "length_warnings": {}
-        },
-        "primary_delivery": {
-          "status": "success",
-          "at": "2026-11-27T03:37:39.138685+00:00",
-          "market": "hk",
-          "updated_at": "2026-11-27T11:53:01.364382+08:00",
-          "should_alert": true,
-          "anomaly_count": 4,
-          "actionable_changes": 0,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 0,
-          "unpushed_commits": 0,
-          "timings_seconds": {
-            "validation": 0.164,
-            "delivery_receipt_elapsed": 40.372,
-            "delivery": 40.194,
-            "dashboard_build": 26.191,
-            "runtime_commit": 0.257,
-            "runtime_push": 23.08,
-            "heartbeat_fetch": 0.551
-          },
-          "escalating_count": 0,
-          "advisory_count": 0,
-          "length_warnings": {},
-          "watchdog_state": "ok",
-          "channel": "wechat+telegram",
-          "wechat_ok": true,
-          "telegram_ok": true
-        },
-        "watchdog_delivery": {
-          "status": "unknown"
-        }
-      },
-      "raw_execution": {
-        "status": "ok",
-        "run_at_ms": 1795750380019,
-        "finished_at_ms": 1795750713037,
-        "run_id": null,
-        "error_present": false
-      },
-      "updated_at": "2026-11-27T03:53:13.720922+00:00",
-      "final_product": {
-        "status": "success",
-        "reason": "primary delivery succeeded"
-      }
-    },
     {
       "job": "港股午盘报告",
       "slot": "2026-11-27T12:03:00+08:00",
@@ -4525,7 +4404,7 @@
           "status": "success",
           "at": "2026-12-01T03:14:00.266803+00:00",
           "market": "hk",
-          "updated_at": "2026-12-01T03:14:29.927412+00:00",
+          "updated_at": "2026-12-01T11:23:01.914707+08:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -4552,6 +4431,7 @@
               "limit": 900
             }
           },
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -4567,10 +4447,50 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-01T03:14:29.966159+00:00",
+      "updated_at": "2026-12-01T03:23:13.907536+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
+      }
+    },
+    {
+      "job": "盘中盯盘",
+      "slot": "2026-12-01T11:30:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-12-01T03:33:20.769943+00:00",
+          "market": "hk",
+          "updated_at": "2026-12-01T03:33:20.765308+00:00",
+          "should_alert": true,
+          "anomaly_count": 2,
+          "actionable_changes": 0
+        },
+        "llm": {
+          "status": "unknown"
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "success",
+          "at": "2026-12-01T03:38:31.286185+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "source": "delivery_receipt"
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-12-01T03:33:20.769943+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "llm / postflight 未记录结果"
       }
     }
   ],
