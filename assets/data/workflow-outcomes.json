@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T17:37:06.090423+00:00",
+  "updated_at": "2026-12-01T17:40:05.271948+00:00",
   "records": [
     {
       "job": "美股盘中盯盘-overnight",
@@ -4447,30 +4447,116 @@
           "anomaly_count": 3
         },
         "llm": {
-          "status": "unknown"
+          "status": "failed",
+          "at": "2026-12-01T17:37:40.170373+00:00",
+          "market": "us",
+          "updated_at": "2026-12-01T17:37:40.162978+00:00",
+          "should_alert": true,
+          "anomaly_count": 3,
+          "postflight_status": "fail",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 6,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.017,
+            "delivery_receipt_elapsed": 37.934,
+            "delivery": 37.902,
+            "dashboard_build": 38.89,
+            "heartbeat_fetch": 0.589
+          },
+          "escalating_count": 5,
+          "advisory_count": 1,
+          "length_warnings": {
+            "judgment": {
+              "chars": 698,
+              "limit": 600
+            }
+          }
         },
         "postflight": {
-          "status": "unknown"
+          "status": "warning",
+          "at": "2026-12-01T17:37:40.187320+00:00",
+          "market": "us",
+          "updated_at": "2026-12-01T17:37:40.162978+00:00",
+          "should_alert": true,
+          "anomaly_count": 3,
+          "postflight_status": "fail",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 6,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.017,
+            "delivery_receipt_elapsed": 37.934,
+            "delivery": 37.902,
+            "dashboard_build": 38.89,
+            "heartbeat_fetch": 0.589
+          },
+          "escalating_count": 5,
+          "advisory_count": 1,
+          "length_warnings": {
+            "judgment": {
+              "chars": 698,
+              "limit": 600
+            }
+          }
         },
         "primary_delivery": {
           "status": "success",
           "at": "2026-12-01T17:37:06.090323+00:00",
+          "market": "us",
+          "updated_at": "2026-12-01T17:37:40.162978+00:00",
+          "should_alert": true,
+          "anomaly_count": 3,
+          "postflight_status": "fail",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 6,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.017,
+            "delivery_receipt_elapsed": 37.934,
+            "delivery": 37.902,
+            "dashboard_build": 38.89,
+            "heartbeat_fetch": 0.589
+          },
+          "escalating_count": 5,
+          "advisory_count": 1,
+          "length_warnings": {
+            "judgment": {
+              "chars": 698,
+              "limit": 600
+            }
+          },
           "channel": "wechat+telegram",
           "wechat_ok": true,
-          "telegram_ok": true,
-          "source": "delivery_receipt"
+          "telegram_ok": true
         },
         "watchdog_delivery": {
           "status": "unknown"
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796146380052,
+        "finished_at_ms": 1796146696196,
+        "run_id": null,
+        "error_present": false
       },
-      "updated_at": "2026-12-01T17:33:28.394896+00:00",
+      "updated_at": "2026-12-01T17:37:40.203946+00:00",
       "final_product": {
         "status": "degraded",
-        "reason": "llm / postflight 未记录结果"
+        "reason": "模型链失败后兜底出货 +1"
       }
     }
   ],
