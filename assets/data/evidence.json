@@ -1,9 +1,7 @@
 {
   "schema_version": 1,
-  "omitted": [
-    "`assets/data/cross_sectional_factor.json`"
-  ],
-  "generated_at": "2026-11-29T23:50:26+08:00",
+  "omitted": [],
+  "generated_at": "2026-12-01T05:10:27+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -48,11 +46,39 @@
       "tone": "idle",
       "sample": "预注册于 2026-07-26",
       "source": "`assets/data/cross_sectional_factor.json`",
-      "reading": "证据源不可读：本次抓价全部失败，无法重算前瞻检验；不将缺失观测解释为尚未到期或零收益。",
+      "reading": "这一层只用 `registered_at` 之后记录的快照做样本外验证，回溯结果永远不能激活它。目前仍未达标，因此不参与任何决策。「还没通过」被公开写出来，是为了让它日后通过时那句话有意义。 当前阻断项：price_coverage、clustered_edge、membership_history。",
       "rows": [
         {
-          "label": "行情覆盖",
-          "value": "证据源不可读；本次未取到任何标的价格"
+          "label": "`prospective_dates`",
+          "value": "69 / 需要 24 · ✅"
+        },
+        {
+          "label": "`prospective_tickers`",
+          "value": "21 / 需要 12 · ✅"
+        },
+        {
+          "label": "`prospective_sectors`",
+          "value": "6 / 需要 3 · ✅"
+        },
+        {
+          "label": "`price_coverage`",
+          "value": "0.5385 / 需要 0.8 · ⚪ 未达标"
+        },
+        {
+          "label": "`quality_coverage`",
+          "value": "0.6667 / 需要 0.6 · ✅"
+        },
+        {
+          "label": "`clustered_edge`",
+          "value": "[-0.011, 0.04731] / 需要 CI lower > 0.0 · ⚪ 未达标"
+        },
+        {
+          "label": "`membership_history`",
+          "value": "否 / 需要 是 · ⚪ 未达标"
+        },
+        {
+          "label": "`corporate_actions`",
+          "value": "Tencent qfq forward-adjusted daily bars / 需要 Tencent qfq forward-adjusted daily bars · ✅"
         }
       ]
     },
@@ -108,7 +134,7 @@
       "verdict": "🟢 通过",
       "verdict_key": "passed",
       "tone": "good",
-      "sample": "留痕 124 天",
+      "sample": "留痕 125 天",
       "source": "`assets/data/quant_signal_review.json`",
       "reading": "解锁规则是 `cluster_ci_entirely_above_or_below_50pct`：先过样本闸（MIN_N，#934），置信区间还必须整体落在 50% 一侧。目前 2/6 个因子达标。CI 跨 50% 是「样本还不够」，不是「因子无效」——两者的处置相同（不入决策），结论不同。",
       "rows": [
@@ -118,15 +144,15 @@
         },
         {
           "label": "`rsi_oversold_bounce`",
-          "value": "命中率 59.5% · CI95 [37.0%, 88.1%] · n=74（40 日 × 10 标的）· ⚪ CI 跨 50%，锁定"
+          "value": "命中率 62.0% · CI95 [39.2%, 89.7%] · n=79（41 日 × 10 标的）· ⚪ CI 跨 50%，锁定"
         },
         {
           "label": "`stop_breach_continue`",
-          "value": "命中率 62.3% · CI95 [53.1%, 70.4%] · n=573（104 日 × 12 标的）· ✅ 可入决策"
+          "value": "命中率 61.3% · CI95 [52.5%, 69.5%] · n=582（105 日 × 12 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_off_avoid`",
-          "value": "命中率 63.2% · CI95 [54.7%, 70.8%] · n=695（116 日 × 11 标的）· ✅ 可入决策"
+          "value": "命中率 62.5% · CI95 [54.1%, 70.5%] · n=702（117 日 × 11 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_on_follow`",
@@ -134,10 +160,10 @@
         },
         {
           "label": "`zscore_extreme_revert`",
-          "value": "命中率 48.3% · CI95 [24.1%, 72.0%] · n=58（33 日 × 9 标的）· ⚪ CI 跨 50%，锁定"
+          "value": "命中率 49.2% · CI95 [24.5%, 72.9%] · n=59（33 日 × 9 标的）· ⚪ CI 跨 50%，锁定"
         }
       ]
     }
   ],
-  "built_at": "2026-11-30T00:04:28.553374+00:00"
+  "built_at": "2026-12-01T00:04:42.738532+00:00"
 }
