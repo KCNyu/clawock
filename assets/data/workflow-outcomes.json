@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T01:42:14.898423+00:00",
+  "updated_at": "2026-12-01T02:00:04.330944+00:00",
   "records": [
     {
       "job": "盘中盯盘",
@@ -4509,7 +4509,15 @@
           "advisory_count": 2
         },
         "postflight": {
-          "status": "unknown"
+          "status": "warning",
+          "at": "2026-12-01T01:43:13.331423+00:00",
+          "context_id": "2d5071c49f88",
+          "delivered": "full report",
+          "data_plane_status": "published",
+          "unpushed_commits": 0,
+          "issue_count": 3,
+          "escalating_count": 1,
+          "advisory_count": 2
         },
         "primary_delivery": {
           "status": "success",
@@ -4520,13 +4528,20 @@
           "deterministic_fallback": false
         },
         "watchdog_delivery": {
-          "status": "unknown"
+          "status": "not_required",
+          "at": "2026-12-01T01:53:11.181438+00:00",
+          "action": "ok",
+          "reason": "Telegram already delivered this slot; WeChat retry evidence is recorded separately"
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796088780018,
+        "finished_at_ms": 1796089405458,
+        "run_id": null,
+        "error_present": false
       },
-      "updated_at": "2026-12-01T01:42:14.898423+00:00",
+      "updated_at": "2026-12-01T01:53:11.181438+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
