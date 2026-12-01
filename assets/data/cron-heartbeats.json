@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-01T06:36:51.790140+00:00",
+  "updated_at": "2026-12-01T14:53:01.490365+08:00",
   "events": [
     {
       "job": "盘中盯盘",
@@ -631,7 +631,7 @@
       "market": "hk",
       "slot": "2026-12-01T14:30:00+08:00",
       "state": "completed",
-      "updated_at": "2026-12-01T06:36:51.790140+00:00",
+      "updated_at": "2026-12-01T14:53:01.490365+08:00",
       "should_alert": true,
       "anomaly_count": 3,
       "actionable_changes": 0,
@@ -657,7 +657,8 @@
           "chars": 933,
           "limit": 900
         }
-      }
+      },
+      "watchdog_state": "ok"
     }
   ]
 }
