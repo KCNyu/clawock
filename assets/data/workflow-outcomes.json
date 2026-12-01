@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T00:40:05.153769+00:00",
+  "updated_at": "2026-12-01T00:47:46.289786+00:00",
   "records": [
     {
       "job": "港股开盘报告",
@@ -4420,101 +4420,101 @@
       "stages": {
         "preflight": {
           "status": "success",
-          "at": "2026-12-01T00:04:55.788494+00:00",
+          "at": "2026-12-01T00:47:46.289786+00:00",
           "issue_count": 0,
           "context_path": "memory/.tmp/brief-context-2026-12-01.json",
-          "context_generation_id": "e56ce1a5f05e216b",
-          "model_context_bytes": 100238,
+          "context_generation_id": "10d921bbaae450c9",
+          "model_context_bytes": 100107,
           "packet_read_ratios": {
-            "summary": 0.866,
+            "summary": 0.855,
             "judgment_template": 0.177,
-            "ticker": 0.628,
+            "ticker": 0.617,
             "ticker_section": 0.181
           },
           "step_timings": {
             "analyze_us": {
               "ok": true,
-              "wall_s": 6.358270529890433
+              "wall_s": 6.113857707940042
             },
             "analyze_hk": {
               "ok": true,
-              "wall_s": 2.748268705094233
+              "wall_s": 5.199286018032581
             },
             "_node_filings": {
               "ok": true,
-              "wall_s": 0.9910460910759866
+              "wall_s": 1.0443637210410088
             },
             "fx_rate": {
               "ok": true,
-              "wall_s": 0.27741968492046
+              "wall_s": 0.16448483802378178
             },
             "peer_scan_node": {
               "ok": true,
-              "wall_s": 8.885868181940168
+              "wall_s": 7.552431571064517
             },
             "daily_bars_node": {
               "ok": true,
-              "wall_s": 6.637551083927974
+              "wall_s": 5.8243615289684385
             },
             "portfolio_risk_node": {
               "ok": true,
-              "wall_s": 8.876054385211319
+              "wall_s": 8.231798064894974
             },
             "quant_node": {
               "ok": true,
-              "wall_s": 2.789536867989227
+              "wall_s": 2.5784728662110865
             },
             "peer_residual_node": {
               "ok": true,
-              "wall_s": 6.2663256279192865
+              "wall_s": 4.893174899974838
             },
             "em_news_node": {
               "ok": true,
-              "wall_s": 7.032600675011054
+              "wall_s": 7.718598617007956
             },
             "catalysts_node": {
               "ok": true,
-              "wall_s": 1.7330537729430944
+              "wall_s": 1.4447501469403505
             },
             "live_sources_node": {
               "ok": true,
-              "wall_s": 5.1136392541229725
+              "wall_s": 5.972238266142085
             },
             "stock_discovery_node": {
               "ok": true,
-              "wall_s": 41.94327915017493
+              "wall_s": 21.997105231974274
             },
             "regime_node": {
               "ok": true,
-              "wall_s": 1.0635330949444324
+              "wall_s": 1.022533053997904
             },
             "quant_review_node": {
               "ok": true,
-              "wall_s": 1.5669960360974073
+              "wall_s": 1.3259045979939401
             },
             "cross_factor_node": {
               "ok": true,
-              "wall_s": 24.057082624873146
+              "wall_s": 24.207599875051528
             },
             "t0_node": {
               "ok": true,
-              "wall_s": 0.20396823715418577
+              "wall_s": 0.22443031705915928
             },
             "evidence_node": {
               "ok": true,
-              "wall_s": 0.07421631785109639
+              "wall_s": 0.07092841411940753
             },
             "t0_review_node": {
               "ok": true,
-              "wall_s": 0.4133659559302032
+              "wall_s": 0.4260228951461613
             },
             "benchmark_node": {
               "ok": true,
-              "wall_s": 1.3051506709307432
+              "wall_s": 1.2999511221423745
             },
             "news_evidence_node": {
               "ok": true,
-              "wall_s": 5.648976508062333
+              "wall_s": 5.666445038979873
             }
           }
         },
@@ -4538,7 +4538,7 @@
         "run_id": null,
         "error_present": true
       },
-      "updated_at": "2026-12-01T00:04:55.788494+00:00",
+      "updated_at": "2026-12-01T00:47:46.289786+00:00",
       "final_product": {
         "status": "pending",
         "reason": "terminal product evidence not recorded yet"

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T00:04:42.826456+00:00",
+  "generated_at": "2026-12-01T00:47:30.297384+00:00",
   "as_of": "2026-12-01",
   "events": [
     {
-      "event_id": "evt_befc6007424445f17af4",
+      "event_id": "evt_34d18518ee944eba671f",
       "ticker": "MARKET",
       "reported_ticker": "MARKET",
       "event_type": "macro_schedule",
       "title": "FOMC 2026-12-08 to 2026-12-09 meeting; rate decision + Powell presser on 2026-12-09",
       "publication_time": {
-        "iso": "2026-12-01T00:03:35.463427+00:00",
+        "iso": "2026-12-01T00:46:41.737580+00:00",
         "precision": "minute"
       },
       "event_time": {
@@ -61,13 +61,13 @@
       "decision_permission": "display_or_watch_only"
     },
     {
-      "event_id": "evt_de6d381cb2bbca2604f8",
+      "event_id": "evt_d84450f1d4b9de894a00",
       "ticker": "MARKET",
       "reported_ticker": "MARKET",
       "event_type": "macro_schedule",
       "title": "Nov jobs report (Non-Farm Payrolls); BLS 8:30 ET",
       "publication_time": {
-        "iso": "2026-12-01T00:03:35.463427+00:00",
+        "iso": "2026-12-01T00:46:41.737580+00:00",
         "precision": "minute"
       },
       "event_time": {
@@ -83,7 +83,7 @@
       "metadata": {},
       "body_persisted": false,
       "duplicate_event_ids": [
-        "evt_5f884063b51fa32059b4"
+        "evt_a301b1b35b34bb058f4c"
       ],
       "evidence_sources": [
         "official published schedule"
@@ -122,196 +122,80 @@
       "decision_permission": "display_or_watch_only"
     },
     {
-      "event_id": "evt_53bd7a76b4907d1f8c1e",
+      "event_id": "evt_a946651b05def1c277e4",
       "ticker": "MARKET",
       "reported_ticker": "MARKET",
       "event_type": "sector_flow",
-      "title": "日韩股市开盘涨跌互现",
+      "title": "婚外情不道德 美媒读者调查：超半数反对黄仁勋回归",
       "publication_time": {
-        "iso": "2026-12-01T00:01:00+00:00",
+        "iso": "2026-12-01T00:43:00+00:00",
         "precision": "minute"
       },
       "event_time": {
-        "iso": "2026-12-01T00:01:00+00:00",
-        "precision": "minute"
-      },
-      "primary_source": "stock.eastmoney.com",
-      "source_type": "market_fast_news",
-      "source_reliability": 0.45,
-      "source_url": "http://stock.eastmoney.com/a/202612013943586574.html",
-      "novelty_cluster": "eb688694bcee5e4a244f",
-      "impact_direction": "unknown",
-      "metadata": {},
-      "body_persisted": false,
-      "duplicate_event_ids": [],
-      "evidence_sources": [
-        "stock.eastmoney.com"
-      ],
-      "corroborating_source_count": 1,
-      "duplicate_novelty_clusters": [],
-      "novelty_score": 0.1,
-      "novelty_reason": "same_cluster_within_2d",
-      "expires_at": "2026-12-02T00:01:00+00:00",
-      "status": "active",
-      "expiry_days": 1,
-      "confirmation": {
-        "price_change_pct": null,
-        "price_change_basis": "session",
-        "price_proxy_ticker": null,
-        "price_aligned": false,
-        "volume_ratio_vs_20d_median": null,
-        "volume_aligned": false,
-        "peer_residual_1d": null,
-        "peer_dispersion_1d": null,
-        "peer_residual_observed": false,
-        "peer_usable_rules": [],
-        "peer_confirmation_usable": false,
-        "confirmed": false
-      },
-      "high_impact": false,
-      "actionable_escalation": false,
-      "actionable_blockers": [
-        "hard_company_event",
-        "reliable_primary_or_wire",
-        "novel",
-        "price_volume_or_validated_peer_confirmation",
-        "disconfirming_negative"
-      ],
-      "decision_permission": "display_or_watch_only"
-    },
-    {
-      "event_id": "evt_1fed5d49d949123118d0",
-      "ticker": "MARKET",
-      "reported_ticker": "MARKET",
-      "event_type": "sector_flow",
-      "title": "美国“网络星期一”在线消费额预计突破152亿美元，电子产品等品类销售强劲",
-      "publication_time": {
-        "iso": "2026-12-01T00:00:00+00:00",
-        "precision": "minute"
-      },
-      "event_time": {
-        "iso": "2026-12-01T00:00:00+00:00",
-        "precision": "minute"
-      },
-      "primary_source": "biz.eastmoney.com",
-      "source_type": "market_fast_news",
-      "source_reliability": 0.45,
-      "source_url": "http://biz.eastmoney.com/a/202612013943584991.html",
-      "novelty_cluster": "a4a6d0f1a95b762c2d1a",
-      "impact_direction": "unknown",
-      "metadata": {},
-      "body_persisted": false,
-      "duplicate_event_ids": [],
-      "evidence_sources": [
-        "biz.eastmoney.com"
-      ],
-      "corroborating_source_count": 1,
-      "duplicate_novelty_clusters": [],
-      "novelty_score": 1.0,
-      "novelty_reason": "new_cluster",
-      "expires_at": "2026-12-02T00:00:00+00:00",
-      "status": "active",
-      "expiry_days": 1,
-      "confirmation": {
-        "price_change_pct": null,
-        "price_change_basis": "session",
-        "price_proxy_ticker": null,
-        "price_aligned": false,
-        "volume_ratio_vs_20d_median": null,
-        "volume_aligned": false,
-        "peer_residual_1d": null,
-        "peer_dispersion_1d": null,
-        "peer_residual_observed": false,
-        "peer_usable_rules": [],
-        "peer_confirmation_usable": false,
-        "confirmed": false
-      },
-      "high_impact": false,
-      "actionable_escalation": false,
-      "actionable_blockers": [
-        "hard_company_event",
-        "reliable_primary_or_wire",
-        "price_volume_or_validated_peer_confirmation",
-        "disconfirming_negative"
-      ],
-      "decision_permission": "display_or_watch_only"
-    },
-    {
-      "event_id": "evt_94e0bb0b9bdc2c2ffca1",
-      "ticker": "MARKET",
-      "reported_ticker": "MARKET",
-      "event_type": "sector_flow",
-      "title": "美联储加息路径影响经济与市场表现",
-      "publication_time": {
-        "iso": "2026-11-30T23:59:00+00:00",
-        "precision": "minute"
-      },
-      "event_time": {
-        "iso": "2026-11-30T23:59:00+00:00",
-        "precision": "minute"
-      },
-      "primary_source": "forex.eastmoney.com",
-      "source_type": "market_fast_news",
-      "source_reliability": 0.45,
-      "source_url": "http://forex.eastmoney.com/a/202612013943363677.html",
-      "novelty_cluster": "9a462d355207bc88650f",
-      "impact_direction": "unknown",
-      "metadata": {},
-      "body_persisted": false,
-      "duplicate_event_ids": [],
-      "evidence_sources": [
-        "forex.eastmoney.com"
-      ],
-      "corroborating_source_count": 1,
-      "duplicate_novelty_clusters": [],
-      "novelty_score": 1.0,
-      "novelty_reason": "new_cluster",
-      "expires_at": "2026-12-01T23:59:00+00:00",
-      "status": "active",
-      "expiry_days": 1,
-      "confirmation": {
-        "price_change_pct": null,
-        "price_change_basis": "session",
-        "price_proxy_ticker": null,
-        "price_aligned": false,
-        "volume_ratio_vs_20d_median": null,
-        "volume_aligned": false,
-        "peer_residual_1d": null,
-        "peer_dispersion_1d": null,
-        "peer_residual_observed": false,
-        "peer_usable_rules": [],
-        "peer_confirmation_usable": false,
-        "confirmed": false
-      },
-      "high_impact": false,
-      "actionable_escalation": false,
-      "actionable_blockers": [
-        "hard_company_event",
-        "reliable_primary_or_wire",
-        "price_volume_or_validated_peer_confirmation",
-        "disconfirming_negative"
-      ],
-      "decision_permission": "display_or_watch_only"
-    },
-    {
-      "event_id": "evt_c49ad21eee3bf17814cc",
-      "ticker": "MARKET",
-      "reported_ticker": "MARKET",
-      "event_type": "sector_flow",
-      "title": "中信建投：短期兼顾红利防御，景气方向宜待调整后择优布局",
-      "publication_time": {
-        "iso": "2026-11-30T23:57:00+00:00",
-        "precision": "minute"
-      },
-      "event_time": {
-        "iso": "2026-11-30T23:57:00+00:00",
+        "iso": "2026-12-01T00:43:00+00:00",
         "precision": "minute"
       },
       "primary_source": "finance.eastmoney.com",
       "source_type": "market_fast_news",
       "source_reliability": 0.45,
-      "source_url": "http://finance.eastmoney.com/a/202612013943572931.html",
-      "novelty_cluster": "891ad8482d4321494c64",
+      "source_url": "http://finance.eastmoney.com/a/202612013943638051.html",
+      "novelty_cluster": "ca2f9ffc01c574a1db1e",
+      "impact_direction": "negative",
+      "metadata": {},
+      "body_persisted": false,
+      "duplicate_event_ids": [],
+      "evidence_sources": [
+        "finance.eastmoney.com"
+      ],
+      "corroborating_source_count": 1,
+      "duplicate_novelty_clusters": [],
+      "novelty_score": 1.0,
+      "novelty_reason": "new_cluster",
+      "expires_at": "2026-12-02T00:43:00+00:00",
+      "status": "active",
+      "expiry_days": 1,
+      "confirmation": {
+        "price_change_pct": null,
+        "price_change_basis": "session",
+        "price_proxy_ticker": null,
+        "price_aligned": false,
+        "volume_ratio_vs_20d_median": null,
+        "volume_aligned": false,
+        "peer_residual_1d": null,
+        "peer_dispersion_1d": null,
+        "peer_residual_observed": false,
+        "peer_usable_rules": [],
+        "peer_confirmation_usable": false,
+        "confirmed": false
+      },
+      "high_impact": false,
+      "actionable_escalation": false,
+      "actionable_blockers": [
+        "hard_company_event",
+        "reliable_primary_or_wire",
+        "price_volume_or_validated_peer_confirmation"
+      ],
+      "decision_permission": "display_or_watch_only"
+    },
+    {
+      "event_id": "evt_7ef1f0a1fd8bbf3b87b8",
+      "ticker": "MARKET",
+      "reported_ticker": "MARKET",
+      "event_type": "sector_flow",
+      "title": "北京商报侃股：稳股市重在培育价值投资生态",
+      "publication_time": {
+        "iso": "2026-12-01T00:43:00+00:00",
+        "precision": "minute"
+      },
+      "event_time": {
+        "iso": "2026-12-01T00:43:00+00:00",
+        "precision": "minute"
+      },
+      "primary_source": "finance.eastmoney.com",
+      "source_type": "market_fast_news",
+      "source_reliability": 0.45,
+      "source_url": "http://finance.eastmoney.com/a/202611303943269555.html",
+      "novelty_cluster": "d0dd7858d15286b1d44d",
       "impact_direction": "unknown",
       "metadata": {},
       "body_persisted": false,
@@ -323,7 +207,7 @@
       "duplicate_novelty_clusters": [],
       "novelty_score": 1.0,
       "novelty_reason": "new_cluster",
-      "expires_at": "2026-12-01T23:57:00+00:00",
+      "expires_at": "2026-12-02T00:43:00+00:00",
       "status": "active",
       "expiry_days": 1,
       "confirmation": {
@@ -351,24 +235,24 @@
       "decision_permission": "display_or_watch_only"
     },
     {
-      "event_id": "evt_670a4aff16cc1ba393ae",
+      "event_id": "evt_00762f5366dc16a0b384",
       "ticker": "MARKET",
       "reported_ticker": "MARKET",
       "event_type": "sector_flow",
-      "title": "国产化算力节点入轨 太空基建稳步搭建",
+      "title": "12月1日投资避雷针：10天8板全筑股份、5连板*ST瑞茂双双停牌核查",
       "publication_time": {
-        "iso": "2026-11-30T23:57:00+00:00",
+        "iso": "2026-12-01T00:40:00+00:00",
         "precision": "minute"
       },
       "event_time": {
-        "iso": "2026-11-30T23:57:00+00:00",
+        "iso": "2026-12-01T00:40:00+00:00",
         "precision": "minute"
       },
       "primary_source": "finance.eastmoney.com",
       "source_type": "market_fast_news",
       "source_reliability": 0.45,
-      "source_url": "http://finance.eastmoney.com/a/202612013943326897.html",
-      "novelty_cluster": "1ac43d4ba0d8b3f27599",
+      "source_url": "http://finance.eastmoney.com/a/202612013943634448.html",
+      "novelty_cluster": "98b57c37f7a24f2a8cd9",
       "impact_direction": "unknown",
       "metadata": {},
       "body_persisted": false,
@@ -380,7 +264,7 @@
       "duplicate_novelty_clusters": [],
       "novelty_score": 1.0,
       "novelty_reason": "new_cluster",
-      "expires_at": "2026-12-01T23:57:00+00:00",
+      "expires_at": "2026-12-02T00:40:00+00:00",
       "status": "active",
       "expiry_days": 1,
       "confirmation": {
@@ -408,24 +292,24 @@
       "decision_permission": "display_or_watch_only"
     },
     {
-      "event_id": "evt_5662296212a3533ad4e6",
+      "event_id": "evt_f22bdb4e056dbb5f7305",
       "ticker": "MARKET",
       "reported_ticker": "MARKET",
       "event_type": "sector_flow",
-      "title": "我国脑机接口取得重大突破 5只概念股获机构加仓",
+      "title": "OpenAI提出超级智能发展原则：人类必须掌握未来主导权",
       "publication_time": {
-        "iso": "2026-11-30T23:55:00+00:00",
+        "iso": "2026-12-01T00:40:00+00:00",
         "precision": "minute"
       },
       "event_time": {
-        "iso": "2026-11-30T23:55:00+00:00",
+        "iso": "2026-12-01T00:40:00+00:00",
         "precision": "minute"
       },
       "primary_source": "finance.eastmoney.com",
       "source_type": "market_fast_news",
       "source_reliability": 0.45,
-      "source_url": "http://finance.eastmoney.com/a/202612013943560761.html",
-      "novelty_cluster": "f237067a454a568c345e",
+      "source_url": "http://finance.eastmoney.com/a/202612013943636962.html",
+      "novelty_cluster": "bb01be757a703ea338fb",
       "impact_direction": "unknown",
       "metadata": {},
       "body_persisted": false,
@@ -437,7 +321,121 @@
       "duplicate_novelty_clusters": [],
       "novelty_score": 1.0,
       "novelty_reason": "new_cluster",
-      "expires_at": "2026-12-01T23:55:00+00:00",
+      "expires_at": "2026-12-02T00:40:00+00:00",
+      "status": "active",
+      "expiry_days": 1,
+      "confirmation": {
+        "price_change_pct": null,
+        "price_change_basis": "session",
+        "price_proxy_ticker": null,
+        "price_aligned": false,
+        "volume_ratio_vs_20d_median": null,
+        "volume_aligned": false,
+        "peer_residual_1d": null,
+        "peer_dispersion_1d": null,
+        "peer_residual_observed": false,
+        "peer_usable_rules": [],
+        "peer_confirmation_usable": false,
+        "confirmed": false
+      },
+      "high_impact": false,
+      "actionable_escalation": false,
+      "actionable_blockers": [
+        "hard_company_event",
+        "reliable_primary_or_wire",
+        "price_volume_or_validated_peer_confirmation",
+        "disconfirming_negative"
+      ],
+      "decision_permission": "display_or_watch_only"
+    },
+    {
+      "event_id": "evt_a8506389d3eff5ba0853",
+      "ticker": "MARKET",
+      "reported_ticker": "MARKET",
+      "event_type": "sector_flow",
+      "title": "把算力部署到水上 三星重工业瞄准全球首个大型浮式数据中心订单",
+      "publication_time": {
+        "iso": "2026-12-01T00:39:00+00:00",
+        "precision": "minute"
+      },
+      "event_time": {
+        "iso": "2026-12-01T00:39:00+00:00",
+        "precision": "minute"
+      },
+      "primary_source": "finance.eastmoney.com",
+      "source_type": "market_fast_news",
+      "source_reliability": 0.45,
+      "source_url": "http://finance.eastmoney.com/a/202612013943636748.html",
+      "novelty_cluster": "b0ef9f135aba847bf900",
+      "impact_direction": "unknown",
+      "metadata": {},
+      "body_persisted": false,
+      "duplicate_event_ids": [],
+      "evidence_sources": [
+        "finance.eastmoney.com"
+      ],
+      "corroborating_source_count": 1,
+      "duplicate_novelty_clusters": [],
+      "novelty_score": 1.0,
+      "novelty_reason": "new_cluster",
+      "expires_at": "2026-12-02T00:39:00+00:00",
+      "status": "active",
+      "expiry_days": 1,
+      "confirmation": {
+        "price_change_pct": null,
+        "price_change_basis": "session",
+        "price_proxy_ticker": null,
+        "price_aligned": false,
+        "volume_ratio_vs_20d_median": null,
+        "volume_aligned": false,
+        "peer_residual_1d": null,
+        "peer_dispersion_1d": null,
+        "peer_residual_observed": false,
+        "peer_usable_rules": [],
+        "peer_confirmation_usable": false,
+        "confirmed": false
+      },
+      "high_impact": false,
+      "actionable_escalation": false,
+      "actionable_blockers": [
+        "hard_company_event",
+        "reliable_primary_or_wire",
+        "price_volume_or_validated_peer_confirmation",
+        "disconfirming_negative"
+      ],
+      "decision_permission": "display_or_watch_only"
+    },
+    {
+      "event_id": "evt_baa4597772c06ce27046",
+      "ticker": "MARKET",
+      "reported_ticker": "MARKET",
+      "event_type": "sector_flow",
+      "title": "什么信号？博通取代英伟达 成为大摩半导体行业“首选股”！",
+      "publication_time": {
+        "iso": "2026-12-01T00:35:00+00:00",
+        "precision": "minute"
+      },
+      "event_time": {
+        "iso": "2026-12-01T00:35:00+00:00",
+        "precision": "minute"
+      },
+      "primary_source": "finance.eastmoney.com",
+      "source_type": "market_fast_news",
+      "source_reliability": 0.45,
+      "source_url": "http://finance.eastmoney.com/a/202612013943627450.html",
+      "novelty_cluster": "71f72eb55b28a1c2901b",
+      "impact_direction": "unknown",
+      "metadata": {},
+      "body_persisted": false,
+      "duplicate_event_ids": [],
+      "evidence_sources": [
+        "finance.eastmoney.com"
+      ],
+      "corroborating_source_count": 1,
+      "duplicate_novelty_clusters": [],
+      "novelty_score": 1.0,
+      "novelty_reason": "new_cluster",
+      "expires_at": "2026-12-02T00:35:00+00:00",
       "status": "active",
       "expiry_days": 1,
       "confirmation": {
@@ -636,7 +634,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -700,7 +698,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -1138,7 +1136,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -1210,7 +1208,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -1735,7 +1733,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -1799,7 +1797,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -1983,7 +1981,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -2041,7 +2039,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -2098,7 +2096,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -2276,7 +2274,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -2702,7 +2700,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -3086,7 +3084,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -3145,7 +3143,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -3204,7 +3202,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -3263,7 +3261,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -3322,7 +3320,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -4480,7 +4478,7 @@
         "disconfirming_negative"
       ],
       "decision_permission": "display_or_watch_only",
-      "information_signed_score": 0.01593
+      "information_signed_score": 0.015713
     },
     {
       "event_id": "evt_6d97cc516370b706c16e",
@@ -5236,7 +5234,7 @@
         "price_change_basis": "session",
         "price_proxy_ticker": null,
         "price_aligned": false,
-        "volume_ratio_vs_20d_median": 0.9753,
+        "volume_ratio_vs_20d_median": 0.9769,
         "volume_aligned": false,
         "peer_residual_1d": -0.001646,
         "peer_dispersion_1d": 0.02092,
@@ -5439,7 +5437,7 @@
   ],
   "information_overlay": {
     "schema_version": 1,
-    "as_of": "2026-12-01T00:04:42.826456+00:00",
+    "as_of": "2026-12-01T00:47:30.297384+00:00",
     "registered_at": "2026-08-13",
     "status": "active",
     "usable_for_decisions": true,
@@ -5479,20 +5477,20 @@
     "tickers": {
       "00100": {
         "ticker": "00100",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.1724,
         "event_count": 0,
-        "attention_score": 0.011487,
-        "attention_comparable_score": 0.011487,
+        "attention_score": 0.011331,
+        "attention_comparable_score": 0.011331,
         "attention_rank": 0.25,
         "attention_rank_scope": "HK",
         "attention_event_count": 6,
         "attention_baseline": 0.220521,
-        "attention_acceleration": 0.3478,
+        "attention_acceleration": 0.3473,
         "attention_source_type_count": 2,
         "attention_components": [
           {
@@ -5501,7 +5499,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1854,
+            "freshness": 0.1828,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5513,9 +5511,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1838,
-            "attention_value": 0.011487,
-            "baseline_comparable_value": 0.011487,
+            "freshness": 0.1813,
+            "attention_value": 0.011331,
+            "baseline_comparable_value": 0.011331,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5525,7 +5523,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1811,
+            "freshness": 0.1786,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5537,7 +5535,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1762,
+            "freshness": 0.1738,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5549,7 +5547,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1753,
+            "freshness": 0.1729,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5561,7 +5559,7 @@
             "novelty": 0.0,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.1348,
+            "freshness": 0.133,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5575,7 +5573,7 @@
       },
       "02208": {
         "ticker": "02208",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
@@ -5597,7 +5595,7 @@
             "novelty": 0.0,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.1348,
+            "freshness": 0.133,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5611,20 +5609,20 @@
       },
       "03032": {
         "ticker": "03032",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.1135,
         "event_count": 0,
-        "attention_score": 0.228016,
-        "attention_comparable_score": 0.228016,
+        "attention_score": 0.224906,
+        "attention_comparable_score": 0.224906,
         "attention_rank": 0.75,
         "attention_rank_scope": "HK",
         "attention_event_count": 3,
         "attention_baseline": 0.191599,
-        "attention_acceleration": 1.1249,
+        "attention_acceleration": 1.1142,
         "attention_source_type_count": 2,
         "attention_components": [
           {
@@ -5633,9 +5631,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.84,
-            "attention_value": 0.052502,
-            "baseline_comparable_value": 0.052502,
+            "freshness": 0.8286,
+            "attention_value": 0.051786,
+            "baseline_comparable_value": 0.051786,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5645,9 +5643,9 @@
             "novelty": 0.25,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.5392,
-            "attention_value": 0.041789,
-            "baseline_comparable_value": 0.041789,
+            "freshness": 0.5319,
+            "attention_value": 0.041219,
+            "baseline_comparable_value": 0.041219,
             "channel": "news",
             "source_type": "eastmoney_company"
           },
@@ -5657,9 +5655,9 @@
             "novelty": 0.8,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.5392,
-            "attention_value": 0.133725,
-            "baseline_comparable_value": 0.133725,
+            "freshness": 0.5319,
+            "attention_value": 0.131901,
+            "baseline_comparable_value": 0.131901,
             "channel": "news",
             "source_type": "eastmoney_company"
           }
@@ -5671,20 +5669,20 @@
       },
       "03033": {
         "ticker": "03033",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
-        "signed_score": 0.01593,
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
+        "signed_score": 0.015713,
         "cross_section_rank": 0.9783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 1,
-        "attention_score": 0.254734,
-        "attention_comparable_score": 0.254734,
+        "attention_score": 0.251261,
+        "attention_comparable_score": 0.251261,
         "attention_rank": 0.9167,
         "attention_rank_scope": "HK",
         "attention_event_count": 9,
         "attention_baseline": 0.107053,
-        "attention_acceleration": 1.7133,
+        "attention_acceleration": 1.6965,
         "attention_source_type_count": 2,
         "attention_components": [
           {
@@ -5693,9 +5691,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8438,
-            "attention_value": 0.052739,
-            "baseline_comparable_value": 0.052739,
+            "freshness": 0.8323,
+            "attention_value": 0.05202,
+            "baseline_comparable_value": 0.05202,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5705,9 +5703,9 @@
             "novelty": 1.0,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.5392,
-            "attention_value": 0.167156,
-            "baseline_comparable_value": 0.167156,
+            "freshness": 0.5319,
+            "attention_value": 0.164877,
+            "baseline_comparable_value": 0.164877,
             "channel": "news",
             "source_type": "eastmoney_company"
           },
@@ -5717,7 +5715,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1717,
+            "freshness": 0.1693,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5729,9 +5727,9 @@
             "novelty": 0.5,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1274,
-            "attention_value": 0.01593,
-            "baseline_comparable_value": 0.01593,
+            "freshness": 0.1257,
+            "attention_value": 0.015713,
+            "baseline_comparable_value": 0.015713,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5741,7 +5739,7 @@
             "novelty": 0.0,
             "reliability": 0.62,
             "corroborating_sources": 1,
-            "freshness": 0.0849,
+            "freshness": 0.0838,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5753,7 +5751,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.0825,
+            "freshness": 0.0814,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5765,9 +5763,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.0756,
-            "attention_value": 0.018909,
-            "baseline_comparable_value": 0.018909,
+            "freshness": 0.0746,
+            "attention_value": 0.018651,
+            "baseline_comparable_value": 0.018651,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5777,7 +5775,7 @@
             "novelty": 0.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.075,
+            "freshness": 0.074,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -5793,9 +5791,9 @@
             "novelty": 0.5,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1274,
+            "freshness": 0.1257,
             "price_nonreaction": 1.0,
-            "signed_score": 0.01593
+            "signed_score": 0.015713
           }
         ],
         "status": "active",
@@ -5803,20 +5801,20 @@
       },
       "07709": {
         "ticker": "07709",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.043705,
-        "attention_comparable_score": 0.043705,
+        "attention_score": 0.043109,
+        "attention_comparable_score": 0.043109,
         "attention_rank": 0.4167,
         "attention_rank_scope": "HK",
         "attention_event_count": 1,
         "attention_baseline": 0.026977,
-        "attention_acceleration": 1.1317,
+        "attention_acceleration": 1.127,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -5825,9 +5823,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.1748,
-            "attention_value": 0.043705,
-            "baseline_comparable_value": 0.043705,
+            "freshness": 0.1724,
+            "attention_value": 0.043109,
+            "baseline_comparable_value": 0.043109,
             "channel": "news",
             "source_type": "google_news_rss"
           }
@@ -5839,20 +5837,20 @@
       },
       "0868": {
         "ticker": "0868",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.20481,
-        "attention_comparable_score": 0.20481,
+        "attention_score": 0.202016,
+        "attention_comparable_score": 0.202016,
         "attention_rank": 0.5833,
         "attention_rank_scope": "HK",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 3.0481,
+        "attention_acceleration": 3.0202,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -5861,9 +5859,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8192,
-            "attention_value": 0.20481,
-            "baseline_comparable_value": 0.20481,
+            "freshness": 0.8081,
+            "attention_value": 0.202016,
+            "baseline_comparable_value": 0.202016,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -5875,20 +5873,20 @@
       },
       "AAPL": {
         "ticker": "AAPL",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": 0.1054,
         "event_count": 0,
-        "attention_score": 0.239739,
-        "attention_comparable_score": 0.239739,
+        "attention_score": 0.23647,
+        "attention_comparable_score": 0.23647,
         "attention_rank": 0.7647,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.013786,
-        "attention_acceleration": 2.9858,
+        "attention_acceleration": 2.957,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -5897,9 +5895,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.959,
-            "attention_value": 0.239739,
-            "baseline_comparable_value": 0.239739,
+            "freshness": 0.9459,
+            "attention_value": 0.23647,
+            "baseline_comparable_value": 0.23647,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -5911,20 +5909,20 @@
       },
       "ANT": {
         "ticker": "ANT",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0.0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.0091,
         "event_count": 1,
-        "attention_score": 0.583497,
-        "attention_comparable_score": 0.583497,
+        "attention_score": 0.575539,
+        "attention_comparable_score": 0.575539,
         "attention_rank": 0.9118,
         "attention_rank_scope": "US",
         "attention_event_count": 12,
         "attention_baseline": 0.094369,
-        "attention_acceleration": 3.5165,
+        "attention_acceleration": 3.4756,
         "attention_source_type_count": 3,
         "attention_components": [
           {
@@ -5933,9 +5931,9 @@
             "novelty": 0.1,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.923,
-            "attention_value": 0.023075,
-            "baseline_comparable_value": 0.023075,
+            "freshness": 0.9104,
+            "attention_value": 0.02276,
+            "baseline_comparable_value": 0.02276,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5945,9 +5943,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9018,
-            "attention_value": 0.225459,
-            "baseline_comparable_value": 0.225459,
+            "freshness": 0.8895,
+            "attention_value": 0.222384,
+            "baseline_comparable_value": 0.222384,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5957,9 +5955,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8964,
-            "attention_value": 0.224107,
-            "baseline_comparable_value": 0.224107,
+            "freshness": 0.8842,
+            "attention_value": 0.221051,
+            "baseline_comparable_value": 0.221051,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5969,9 +5967,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8881,
-            "attention_value": 0.055508,
-            "baseline_comparable_value": 0.055508,
+            "freshness": 0.876,
+            "attention_value": 0.054751,
+            "baseline_comparable_value": 0.054751,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5981,9 +5979,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8324,
-            "attention_value": 0.052022,
-            "baseline_comparable_value": 0.052022,
+            "freshness": 0.821,
+            "attention_value": 0.051312,
+            "baseline_comparable_value": 0.051312,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -5993,7 +5991,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.2073,
+            "freshness": 0.2045,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6005,7 +6003,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.1931,
+            "freshness": 0.1905,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6017,7 +6015,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.1924,
+            "freshness": 0.1897,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6033,7 +6031,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.2073,
+            "freshness": 0.2045,
             "price_nonreaction": 0.6,
             "signed_score": 0.0
           }
@@ -6043,20 +6041,20 @@
       },
       "COST": {
         "ticker": "COST",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.235758,
-        "attention_comparable_score": 0.235758,
+        "attention_score": 0.232543,
+        "attention_comparable_score": 0.232543,
         "attention_rank": 0.6765,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 3.3576,
+        "attention_acceleration": 3.3254,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6065,9 +6063,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.943,
-            "attention_value": 0.235758,
-            "baseline_comparable_value": 0.235758,
+            "freshness": 0.9302,
+            "attention_value": 0.232543,
+            "baseline_comparable_value": 0.232543,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6079,20 +6077,20 @@
       },
       "CRCL": {
         "ticker": "CRCL",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.215,
         "event_count": 0,
-        "attention_score": 0.452455,
-        "attention_comparable_score": 0.452455,
+        "attention_score": 0.446284,
+        "attention_comparable_score": 0.446284,
         "attention_rank": 0.8529,
         "attention_rank_scope": "US",
         "attention_event_count": 6,
         "attention_baseline": 0.732501,
-        "attention_acceleration": 0.6636,
+        "attention_acceleration": 0.6562,
         "attention_source_type_count": 2,
         "attention_components": [
           {
@@ -6101,9 +6099,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9203,
-            "attention_value": 0.057521,
-            "baseline_comparable_value": 0.057521,
+            "freshness": 0.9078,
+            "attention_value": 0.056736,
+            "baseline_comparable_value": 0.056736,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6113,9 +6111,9 @@
             "novelty": 0.5,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8816,
-            "attention_value": 0.110199,
-            "baseline_comparable_value": 0.110199,
+            "freshness": 0.8696,
+            "attention_value": 0.108696,
+            "baseline_comparable_value": 0.108696,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6125,9 +6123,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8731,
-            "attention_value": 0.054568,
-            "baseline_comparable_value": 0.054568,
+            "freshness": 0.8612,
+            "attention_value": 0.053824,
+            "baseline_comparable_value": 0.053824,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6137,9 +6135,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8191,
-            "attention_value": 0.051191,
-            "baseline_comparable_value": 0.051191,
+            "freshness": 0.8079,
+            "attention_value": 0.050493,
+            "baseline_comparable_value": 0.050493,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6149,9 +6147,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.7159,
-            "attention_value": 0.178976,
-            "baseline_comparable_value": 0.178976,
+            "freshness": 0.7061,
+            "attention_value": 0.176535,
+            "baseline_comparable_value": 0.176535,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6161,7 +6159,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.1204,
+            "freshness": 0.1188,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6175,20 +6173,20 @@
       },
       "CRSP": {
         "ticker": "CRSP",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.021667,
-        "attention_comparable_score": 0.021667,
+        "attention_score": 0.021372,
+        "attention_comparable_score": 0.021372,
         "attention_rank": 0.1471,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.004912,
-        "attention_acceleration": 1.1597,
+        "attention_acceleration": 1.1569,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6197,9 +6195,9 @@
             "novelty": 0.25,
             "reliability": 0.75,
             "corroborating_sources": 1,
-            "freshness": 0.2311,
-            "attention_value": 0.021667,
-            "baseline_comparable_value": 0.021667,
+            "freshness": 0.228,
+            "attention_value": 0.021372,
+            "baseline_comparable_value": 0.021372,
             "channel": "influencer_feed",
             "source_type": "ark_daily_trade"
           }
@@ -6211,20 +6209,20 @@
       },
       "CRWD": {
         "ticker": "CRWD",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.235643,
-        "attention_comparable_score": 0.235643,
+        "attention_score": 0.23243,
+        "attention_comparable_score": 0.23243,
         "attention_rank": 0.5882,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.00432,
-        "attention_acceleration": 3.2174,
+        "attention_acceleration": 3.1866,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6233,9 +6231,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9426,
-            "attention_value": 0.235643,
-            "baseline_comparable_value": 0.235643,
+            "freshness": 0.9297,
+            "attention_value": 0.23243,
+            "baseline_comparable_value": 0.23243,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6247,20 +6245,20 @@
       },
       "ILMN": {
         "ticker": "ILMN",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.021667,
-        "attention_comparable_score": 0.021667,
+        "attention_score": 0.021372,
+        "attention_comparable_score": 0.021372,
         "attention_rank": 0.1471,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.003207,
-        "attention_acceleration": 1.1789,
+        "attention_acceleration": 1.176,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6269,9 +6267,9 @@
             "novelty": 0.25,
             "reliability": 0.75,
             "corroborating_sources": 1,
-            "freshness": 0.2311,
-            "attention_value": 0.021667,
-            "baseline_comparable_value": 0.021667,
+            "freshness": 0.228,
+            "attention_value": 0.021372,
+            "baseline_comparable_value": 0.021372,
             "channel": "influencer_feed",
             "source_type": "ark_daily_trade"
           }
@@ -6283,20 +6281,20 @@
       },
       "JPM": {
         "ticker": "JPM",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.239739,
-        "attention_comparable_score": 0.239739,
+        "attention_score": 0.23647,
+        "attention_comparable_score": 0.23647,
         "attention_rank": 0.7647,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 3.3974,
+        "attention_acceleration": 3.3647,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6305,9 +6303,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.959,
-            "attention_value": 0.239739,
-            "baseline_comparable_value": 0.239739,
+            "freshness": 0.9459,
+            "attention_value": 0.23647,
+            "baseline_comparable_value": 0.23647,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6319,20 +6317,20 @@
       },
       "LVMH": {
         "ticker": "LVMH",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.182994,
-        "attention_comparable_score": 0.182994,
+        "attention_score": 0.180499,
+        "attention_comparable_score": 0.180499,
         "attention_rank": 0.5,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 2.8299,
+        "attention_acceleration": 2.805,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6341,9 +6339,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.732,
-            "attention_value": 0.182994,
-            "baseline_comparable_value": 0.182994,
+            "freshness": 0.722,
+            "attention_value": 0.180499,
+            "baseline_comparable_value": 0.180499,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6355,20 +6353,20 @@
       },
       "NANC": {
         "ticker": "NANC",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.138976,
-        "attention_comparable_score": 0.138976,
+        "attention_score": 0.137081,
+        "attention_comparable_score": 0.137081,
         "attention_rank": 0.4412,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 2.3898,
+        "attention_acceleration": 2.3708,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6377,9 +6375,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.5559,
-            "attention_value": 0.138976,
-            "baseline_comparable_value": 0.138976,
+            "freshness": 0.5483,
+            "attention_value": 0.137081,
+            "baseline_comparable_value": 0.137081,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6391,20 +6389,20 @@
       },
       "PANW": {
         "ticker": "PANW",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.235643,
-        "attention_comparable_score": 0.235643,
+        "attention_score": 0.23243,
+        "attention_comparable_score": 0.23243,
         "attention_rank": 0.5882,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.0,
-        "attention_acceleration": 3.3564,
+        "attention_acceleration": 3.3243,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6413,9 +6411,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9426,
-            "attention_value": 0.235643,
-            "baseline_comparable_value": 0.235643,
+            "freshness": 0.9297,
+            "attention_value": 0.23243,
+            "baseline_comparable_value": 0.23243,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6427,20 +6425,20 @@
       },
       "RKLB": {
         "ticker": "RKLB",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.322,
         "event_count": 0,
-        "attention_score": 0.013395,
-        "attention_comparable_score": 0.013395,
+        "attention_score": 0.013212,
+        "attention_comparable_score": 0.013212,
         "attention_rank": 0.0294,
         "attention_rank_scope": "US",
         "attention_event_count": 4,
         "attention_baseline": 0.683841,
-        "attention_acceleration": 0.1447,
+        "attention_acceleration": 0.1444,
         "attention_source_type_count": 2,
         "attention_components": [
           {
@@ -6449,9 +6447,9 @@
             "novelty": 0.1,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.5358,
-            "attention_value": 0.013395,
-            "baseline_comparable_value": 0.013395,
+            "freshness": 0.5285,
+            "attention_value": 0.013212,
+            "baseline_comparable_value": 0.013212,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6461,7 +6459,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.2225,
+            "freshness": 0.2194,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6473,7 +6471,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.2106,
+            "freshness": 0.2077,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6485,7 +6483,7 @@
             "novelty": 0.0,
             "reliability": 0.7,
             "corroborating_sources": 1,
-            "freshness": 0.1991,
+            "freshness": 0.1964,
             "attention_value": 0.0,
             "baseline_comparable_value": 0.0,
             "channel": "news",
@@ -6499,20 +6497,20 @@
       },
       "SHOP": {
         "ticker": "SHOP",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.043335,
-        "attention_comparable_score": 0.043335,
+        "attention_score": 0.042744,
+        "attention_comparable_score": 0.042744,
         "attention_rank": 0.2941,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.003352,
-        "attention_acceleration": 1.3869,
+        "attention_acceleration": 1.3811,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6521,9 +6519,9 @@
             "novelty": 0.5,
             "reliability": 0.75,
             "corroborating_sources": 1,
-            "freshness": 0.2311,
-            "attention_value": 0.043335,
-            "baseline_comparable_value": 0.043335,
+            "freshness": 0.228,
+            "attention_value": 0.042744,
+            "baseline_comparable_value": 0.042744,
             "channel": "influencer_feed",
             "source_type": "ark_daily_trade"
           }
@@ -6535,20 +6533,20 @@
       },
       "SPCX": {
         "ticker": "SPCX",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.1117,
         "event_count": 0,
-        "attention_score": 1.382599,
-        "attention_comparable_score": 1.127567,
+        "attention_score": 1.363745,
+        "attention_comparable_score": 1.112192,
         "attention_rank": 0.9706,
         "attention_rank_scope": "US",
         "attention_event_count": 18,
         "attention_baseline": 1.36121,
-        "attention_acceleration": 0.8401,
+        "attention_acceleration": 0.8296,
         "attention_source_type_count": 3,
         "attention_components": [
           {
@@ -6557,9 +6555,9 @@
             "novelty": 0.5,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9548,
-            "attention_value": 0.119351,
-            "baseline_comparable_value": 0.119351,
+            "freshness": 0.9418,
+            "attention_value": 0.117724,
+            "baseline_comparable_value": 0.117724,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6569,9 +6567,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9482,
-            "attention_value": 0.059263,
-            "baseline_comparable_value": 0.059263,
+            "freshness": 0.9353,
+            "attention_value": 0.058455,
+            "baseline_comparable_value": 0.058455,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           },
@@ -6581,9 +6579,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 2,
-            "freshness": 0.9074,
-            "attention_value": 0.085071,
-            "baseline_comparable_value": 0.056714,
+            "freshness": 0.8951,
+            "attention_value": 0.083911,
+            "baseline_comparable_value": 0.055941,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           },
@@ -6593,9 +6591,9 @@
             "novelty": 1.0,
             "reliability": 0.5,
             "corroborating_sources": 3,
-            "freshness": 0.9067,
-            "attention_value": 0.45335,
-            "baseline_comparable_value": 0.226675,
+            "freshness": 0.8943,
+            "attention_value": 0.447167,
+            "baseline_comparable_value": 0.223584,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           },
@@ -6605,9 +6603,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8302,
-            "attention_value": 0.051887,
-            "baseline_comparable_value": 0.051887,
+            "freshness": 0.8189,
+            "attention_value": 0.05118,
+            "baseline_comparable_value": 0.05118,
             "channel": "news",
             "source_type": "google_news_rss"
           },
@@ -6617,9 +6615,9 @@
             "novelty": 0.8,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.8289,
-            "attention_value": 0.165785,
-            "baseline_comparable_value": 0.165785,
+            "freshness": 0.8176,
+            "attention_value": 0.163524,
+            "baseline_comparable_value": 0.163524,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           },
@@ -6629,9 +6627,9 @@
             "novelty": 0.25,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.7774,
-            "attention_value": 0.048588,
-            "baseline_comparable_value": 0.048588,
+            "freshness": 0.7668,
+            "attention_value": 0.047925,
+            "baseline_comparable_value": 0.047925,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           },
@@ -6641,9 +6639,9 @@
             "novelty": 0.8,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.7669,
-            "attention_value": 0.153373,
-            "baseline_comparable_value": 0.153373,
+            "freshness": 0.7564,
+            "attention_value": 0.151281,
+            "baseline_comparable_value": 0.151281,
             "channel": "news",
             "source_type": "google_news_rss"
           }
@@ -6655,20 +6653,20 @@
       },
       "TEM": {
         "ticker": "TEM",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.043335,
-        "attention_comparable_score": 0.043335,
+        "attention_score": 0.042744,
+        "attention_comparable_score": 0.042744,
         "attention_rank": 0.2941,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.004702,
-        "attention_acceleration": 1.369,
+        "attention_acceleration": 1.3633,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6677,9 +6675,9 @@
             "novelty": 0.5,
             "reliability": 0.75,
             "corroborating_sources": 1,
-            "freshness": 0.2311,
-            "attention_value": 0.043335,
-            "baseline_comparable_value": 0.043335,
+            "freshness": 0.228,
+            "attention_value": 0.042744,
+            "baseline_comparable_value": 0.042744,
             "channel": "influencer_feed",
             "source_type": "ark_daily_trade"
           }
@@ -6691,20 +6689,20 @@
       },
       "TSLA": {
         "ticker": "TSLA",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": -0.1098,
         "event_count": 0,
-        "attention_score": 0.118526,
-        "attention_comparable_score": 0.118526,
+        "attention_score": 0.11691,
+        "attention_comparable_score": 0.11691,
         "attention_rank": 0.3824,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.114742,
-        "attention_acceleration": 1.0176,
+        "attention_acceleration": 1.0101,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6713,9 +6711,9 @@
             "novelty": 0.5,
             "reliability": 0.5,
             "corroborating_sources": 1,
-            "freshness": 0.9482,
-            "attention_value": 0.118526,
-            "baseline_comparable_value": 0.118526,
+            "freshness": 0.9353,
+            "attention_value": 0.11691,
+            "baseline_comparable_value": 0.11691,
             "channel": "influencer_feed",
             "source_type": "google_news_rss"
           }
@@ -6727,20 +6725,20 @@
       },
       "TWST": {
         "ticker": "TWST",
-        "as_of": "2026-12-01T00:04:42.826456+00:00",
+        "as_of": "2026-12-01T00:47:30.297384+00:00",
         "signed_score": 0,
         "cross_section_rank": 0.4783,
         "own_history_dates": 91,
         "prospective_history_dates": 78,
         "own_surprise_z": null,
         "event_count": 0,
-        "attention_score": 0.021667,
-        "attention_comparable_score": 0.021667,
+        "attention_score": 0.021372,
+        "attention_comparable_score": 0.021372,
         "attention_rank": 0.1471,
         "attention_rank_scope": "US",
         "attention_event_count": 1,
         "attention_baseline": 0.007209,
-        "attention_acceleration": 1.1349,
+        "attention_acceleration": 1.1321,
         "attention_source_type_count": 1,
         "attention_components": [
           {
@@ -6749,9 +6747,9 @@
             "novelty": 0.25,
             "reliability": 0.75,
             "corroborating_sources": 1,
-            "freshness": 0.2311,
-            "attention_value": 0.021667,
-            "baseline_comparable_value": 0.021667,
+            "freshness": 0.228,
+            "attention_value": 0.021372,
+            "baseline_comparable_value": 0.021372,
             "channel": "influencer_feed",
             "source_type": "ark_daily_trade"
           }
@@ -6778,7 +6776,7 @@
   "graph": {
     "nodes": [
       {
-        "id": "evt_befc6007424445f17af4",
+        "id": "evt_34d18518ee944eba671f",
         "kind": "event",
         "event_type": "macro_schedule",
         "status": "upcoming"
@@ -6797,7 +6795,7 @@
         "kind": "novelty_cluster"
       },
       {
-        "id": "evt_de6d381cb2bbca2604f8",
+        "id": "evt_d84450f1d4b9de894a00",
         "kind": "event",
         "event_type": "macro_schedule",
         "status": "upcoming"
@@ -6807,52 +6805,7 @@
         "kind": "novelty_cluster"
       },
       {
-        "id": "evt_53bd7a76b4907d1f8c1e",
-        "kind": "event",
-        "event_type": "sector_flow",
-        "status": "active"
-      },
-      {
-        "id": "source:stock.eastmoney.com",
-        "kind": "source",
-        "source_type": "market_fast_news"
-      },
-      {
-        "id": "cluster:eb688694bcee5e4a244f",
-        "kind": "novelty_cluster"
-      },
-      {
-        "id": "evt_1fed5d49d949123118d0",
-        "kind": "event",
-        "event_type": "sector_flow",
-        "status": "active"
-      },
-      {
-        "id": "source:biz.eastmoney.com",
-        "kind": "source",
-        "source_type": "market_fast_news"
-      },
-      {
-        "id": "cluster:a4a6d0f1a95b762c2d1a",
-        "kind": "novelty_cluster"
-      },
-      {
-        "id": "evt_94e0bb0b9bdc2c2ffca1",
-        "kind": "event",
-        "event_type": "sector_flow",
-        "status": "active"
-      },
-      {
-        "id": "source:forex.eastmoney.com",
-        "kind": "source",
-        "source_type": "market_fast_news"
-      },
-      {
-        "id": "cluster:9a462d355207bc88650f",
-        "kind": "novelty_cluster"
-      },
-      {
-        "id": "evt_c49ad21eee3bf17814cc",
+        "id": "evt_a946651b05def1c277e4",
         "kind": "event",
         "event_type": "sector_flow",
         "status": "active"
@@ -6863,27 +6816,57 @@
         "source_type": "market_fast_news"
       },
       {
-        "id": "cluster:891ad8482d4321494c64",
+        "id": "cluster:ca2f9ffc01c574a1db1e",
         "kind": "novelty_cluster"
       },
       {
-        "id": "evt_670a4aff16cc1ba393ae",
+        "id": "evt_7ef1f0a1fd8bbf3b87b8",
         "kind": "event",
         "event_type": "sector_flow",
         "status": "active"
       },
       {
-        "id": "cluster:1ac43d4ba0d8b3f27599",
+        "id": "cluster:d0dd7858d15286b1d44d",
         "kind": "novelty_cluster"
       },
       {
-        "id": "evt_5662296212a3533ad4e6",
+        "id": "evt_00762f5366dc16a0b384",
         "kind": "event",
         "event_type": "sector_flow",
         "status": "active"
       },
       {
-        "id": "cluster:f237067a454a568c345e",
+        "id": "cluster:98b57c37f7a24f2a8cd9",
+        "kind": "novelty_cluster"
+      },
+      {
+        "id": "evt_f22bdb4e056dbb5f7305",
+        "kind": "event",
+        "event_type": "sector_flow",
+        "status": "active"
+      },
+      {
+        "id": "cluster:bb01be757a703ea338fb",
+        "kind": "novelty_cluster"
+      },
+      {
+        "id": "evt_a8506389d3eff5ba0853",
+        "kind": "event",
+        "event_type": "sector_flow",
+        "status": "active"
+      },
+      {
+        "id": "cluster:b0ef9f135aba847bf900",
+        "kind": "novelty_cluster"
+      },
+      {
+        "id": "evt_baa4597772c06ce27046",
+        "kind": "event",
+        "event_type": "sector_flow",
+        "status": "active"
+      },
+      {
+        "id": "cluster:71f72eb55b28a1c2901b",
         "kind": "novelty_cluster"
       },
       {
@@ -7842,123 +7825,123 @@
     ],
     "edges": [
       {
-        "from": "evt_befc6007424445f17af4",
+        "from": "evt_34d18518ee944eba671f",
         "to": "ticker:MARKET",
         "type": "about"
       },
       {
-        "from": "evt_befc6007424445f17af4",
+        "from": "evt_34d18518ee944eba671f",
         "to": "source:official published schedule",
         "type": "reported_by"
       },
       {
-        "from": "evt_befc6007424445f17af4",
+        "from": "evt_34d18518ee944eba671f",
         "to": "cluster:5dba96333b0b029e5506",
         "type": "belongs_to"
       },
       {
-        "from": "evt_de6d381cb2bbca2604f8",
+        "from": "evt_d84450f1d4b9de894a00",
         "to": "ticker:MARKET",
         "type": "about"
       },
       {
-        "from": "evt_de6d381cb2bbca2604f8",
+        "from": "evt_d84450f1d4b9de894a00",
         "to": "source:official published schedule",
         "type": "reported_by"
       },
       {
-        "from": "evt_de6d381cb2bbca2604f8",
+        "from": "evt_d84450f1d4b9de894a00",
         "to": "cluster:2f68c01187777be0a25d",
         "type": "belongs_to"
       },
       {
-        "from": "evt_53bd7a76b4907d1f8c1e",
+        "from": "evt_a946651b05def1c277e4",
         "to": "ticker:MARKET",
         "type": "about"
       },
       {
-        "from": "evt_53bd7a76b4907d1f8c1e",
-        "to": "source:stock.eastmoney.com",
-        "type": "reported_by"
-      },
-      {
-        "from": "evt_53bd7a76b4907d1f8c1e",
-        "to": "cluster:eb688694bcee5e4a244f",
-        "type": "belongs_to"
-      },
-      {
-        "from": "evt_1fed5d49d949123118d0",
-        "to": "ticker:MARKET",
-        "type": "about"
-      },
-      {
-        "from": "evt_1fed5d49d949123118d0",
-        "to": "source:biz.eastmoney.com",
-        "type": "reported_by"
-      },
-      {
-        "from": "evt_1fed5d49d949123118d0",
-        "to": "cluster:a4a6d0f1a95b762c2d1a",
-        "type": "belongs_to"
-      },
-      {
-        "from": "evt_94e0bb0b9bdc2c2ffca1",
-        "to": "ticker:MARKET",
-        "type": "about"
-      },
-      {
-        "from": "evt_94e0bb0b9bdc2c2ffca1",
-        "to": "source:forex.eastmoney.com",
-        "type": "reported_by"
-      },
-      {
-        "from": "evt_94e0bb0b9bdc2c2ffca1",
-        "to": "cluster:9a462d355207bc88650f",
-        "type": "belongs_to"
-      },
-      {
-        "from": "evt_c49ad21eee3bf17814cc",
-        "to": "ticker:MARKET",
-        "type": "about"
-      },
-      {
-        "from": "evt_c49ad21eee3bf17814cc",
+        "from": "evt_a946651b05def1c277e4",
         "to": "source:finance.eastmoney.com",
         "type": "reported_by"
       },
       {
-        "from": "evt_c49ad21eee3bf17814cc",
-        "to": "cluster:891ad8482d4321494c64",
+        "from": "evt_a946651b05def1c277e4",
+        "to": "cluster:ca2f9ffc01c574a1db1e",
         "type": "belongs_to"
       },
       {
-        "from": "evt_670a4aff16cc1ba393ae",
+        "from": "evt_7ef1f0a1fd8bbf3b87b8",
         "to": "ticker:MARKET",
         "type": "about"
       },
       {
-        "from": "evt_670a4aff16cc1ba393ae",
+        "from": "evt_7ef1f0a1fd8bbf3b87b8",
         "to": "source:finance.eastmoney.com",
         "type": "reported_by"
       },
       {
-        "from": "evt_670a4aff16cc1ba393ae",
-        "to": "cluster:1ac43d4ba0d8b3f27599",
+        "from": "evt_7ef1f0a1fd8bbf3b87b8",
+        "to": "cluster:d0dd7858d15286b1d44d",
         "type": "belongs_to"
       },
       {
-        "from": "evt_5662296212a3533ad4e6",
+        "from": "evt_00762f5366dc16a0b384",
         "to": "ticker:MARKET",
         "type": "about"
       },
       {
-        "from": "evt_5662296212a3533ad4e6",
+        "from": "evt_00762f5366dc16a0b384",
         "to": "source:finance.eastmoney.com",
         "type": "reported_by"
       },
       {
-        "from": "evt_5662296212a3533ad4e6",
-        "to": "cluster:f237067a454a568c345e",
+        "from": "evt_00762f5366dc16a0b384",
+        "to": "cluster:98b57c37f7a24f2a8cd9",
+        "type": "belongs_to"
+      },
+      {
+        "from": "evt_f22bdb4e056dbb5f7305",
+        "to": "ticker:MARKET",
+        "type": "about"
+      },
+      {
+        "from": "evt_f22bdb4e056dbb5f7305",
+        "to": "source:finance.eastmoney.com",
+        "type": "reported_by"
+      },
+      {
+        "from": "evt_f22bdb4e056dbb5f7305",
+        "to": "cluster:bb01be757a703ea338fb",
+        "type": "belongs_to"
+      },
+      {
+        "from": "evt_a8506389d3eff5ba0853",
+        "to": "ticker:MARKET",
+        "type": "about"
+      },
+      {
+        "from": "evt_a8506389d3eff5ba0853",
+        "to": "source:finance.eastmoney.com",
+        "type": "reported_by"
+      },
+      {
+        "from": "evt_a8506389d3eff5ba0853",
+        "to": "cluster:b0ef9f135aba847bf900",
+        "type": "belongs_to"
+      },
+      {
+        "from": "evt_baa4597772c06ce27046",
+        "to": "ticker:MARKET",
+        "type": "about"
+      },
+      {
+        "from": "evt_baa4597772c06ce27046",
+        "to": "source:finance.eastmoney.com",
+        "type": "reported_by"
+      },
+      {
+        "from": "evt_baa4597772c06ce27046",
+        "to": "cluster:71f72eb55b28a1c2901b",
         "type": "belongs_to"
       },
       {
