@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-01T18:40:05.500779+00:00",
+  "updated_at": "2026-12-01T18:53:13.437033+00:00",
   "records": [
     {
       "job": "美股收盘报告",
@@ -4680,7 +4680,7 @@
           "status": "success",
           "at": "2026-12-01T18:36:22.329181+00:00",
           "market": "us",
-          "updated_at": "2026-12-01T18:36:51.561897+00:00",
+          "updated_at": "2026-12-02T02:53:01.318102+08:00",
           "should_alert": true,
           "anomaly_count": 2,
           "postflight_status": "pass",
@@ -4701,6 +4701,7 @@
           "escalating_count": 0,
           "advisory_count": 1,
           "length_warnings": {},
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -4716,7 +4717,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-01T18:36:51.636997+00:00",
+      "updated_at": "2026-12-01T18:53:13.437033+00:00",
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
