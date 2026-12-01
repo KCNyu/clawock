@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-01T11:38:33+08:00",
+  "as_of": "2026-12-01T13:00:08+08:00",
   "label": "模拟·非实盘",
   "estimand": "跟随全部已触发主动建议的政策模拟净值，相对同起点、同日收盘计价的买入持有基线；累计差为模拟 timing alpha（毛，不含成本）。net_cumulative_diff 是同一条回放扣掉 cost_assumptions 里账户情景佣金、适用税费与半点差后的同一个量；未覆盖币种净值不可用。",
   "curves": {
@@ -843,6 +843,13 @@
           "followed_sim": 3017.53,
           "buy_and_hold": 2432.59,
           "cumulative_diff": 584.94
+        },
+        {
+          "date": "2026-12-01",
+          "followed_sim": null,
+          "buy_and_hold": null,
+          "cumulative_diff": null,
+          "gap_reason": "no_bar"
         }
       ],
       "cumulative_diff": 584.94,
@@ -1663,6 +1670,13 @@
             "followed_sim": 3016.47,
             "buy_and_hold": 2432.59,
             "cumulative_diff": 583.88
+          },
+          {
+            "date": "2026-12-01",
+            "followed_sim": null,
+            "buy_and_hold": null,
+            "cumulative_diff": null,
+            "gap_reason": "no_bar"
           }
         ],
         "cumulative_diff": 583.88,
@@ -9149,9 +9163,26 @@
         }
       },
       "mark_coverage": {
-        "expected_sessions": 136,
+        "expected_sessions": 137,
         "published_points": 136,
-        "skipped_dates": [],
+        "skipped_dates": [
+          {
+            "date": "2026-12-01",
+            "reason": "no_bar",
+            "tickers": [
+              "CRCL",
+              "MSFT",
+              "MSFU",
+              "PLTR",
+              "PLTU",
+              "RKLB",
+              "RKLX",
+              "ROBN",
+              "SOXL",
+              "SPCX"
+            ]
+          }
+        ],
         "rule": "publish only when both books can be marked to exact same-date canonical closes"
       },
       "corporate_actions": {
