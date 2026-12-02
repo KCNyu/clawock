@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T08:10:20.757520+00:00",
+  "updated_at": "2026-12-02T08:37:15.054900+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -5872,13 +5872,23 @@
           "context_id": "645f1c3acc2c"
         },
         "llm": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-02T08:36:45.750012+00:00",
+          "context_id": "645f1c3acc2c",
+          "issue_count": 2,
+          "escalating_count": 0,
+          "advisory_count": 2
         },
         "postflight": {
           "status": "unknown"
         },
         "primary_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-02T08:37:15.054900+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": false
         },
         "watchdog_delivery": {
           "status": "unknown"
@@ -5887,10 +5897,10 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-12-02T08:10:20.757520+00:00",
+      "updated_at": "2026-12-02T08:37:15.054900+00:00",
       "final_product": {
-        "status": "pending",
-        "reason": "terminal product evidence not recorded yet"
+        "status": "degraded",
+        "reason": "postflight 未记录结果"
       }
     }
   ],
