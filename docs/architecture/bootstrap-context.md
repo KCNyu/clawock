@@ -65,10 +65,10 @@ an authorization to trade.
 
 Inspect without a model call with `python3 ops/host/review_narrative_llm.py
 --workspace WORKSPACE --store STORE --check`. A bounded replay adds
-`--day YYYY-MM-DD --limit 8` without `--check`. Validate the generated diary with
+`--day YYYY-MM-DD --limit 4` without `--check`. Validate the generated diary with
 `review_dreams.py --workspace WORKSPACE --store STORE --check`. Private
 `narrative-rewrites.json` binds source and output hashes and the store entry.
-The default batch is twelve sources, newest first. Preserve the source date in
+The bounded batch is at most four sources, newest first. Preserve the source date in
 the heading; replay must not masquerade as a new observation. After the next
 nightly sweep, check accepted hashes and rendered entries, not just job success.
 No accepted candidates is a valid unchanged result, not proof of fresh output.

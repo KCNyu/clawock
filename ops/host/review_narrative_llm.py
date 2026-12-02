@@ -134,7 +134,7 @@ def approved(reply, proposed: dict[str, dict]) -> dict[str, str]:
     return accepted
 
 
-def run(workspace: Path, store: Path, *, check=False, limit=12, days=()) -> dict:
+def run(workspace: Path, store: Path, *, check=False, limit=4, days=()) -> dict:
     if not (workspace / gate.candidate_pool.MARKER).is_file():
         return {"skipped": "store projection not enabled"}
     private = workspace / "memory/.dreams"
@@ -191,11 +191,11 @@ def main() -> int:
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--store', type=Path, default=gate.DEFAULT_STORE)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--limit', type=int, default=12)
+    parser.add_argument('--limit', type=int, default=4)
     parser.add_argument('--day', action='append', default=[])
     args = parser.parse_args()
-    if not 1 <= args.limit <= 24:
-        parser.error('--limit must be between 1 and 24')
+    if not 1 <= args.limit <= 4:
+        parser.error('--limit must be between 1 and 4')
     with (args.workspace / 'memory/.dreams/dreams-review.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         print(json.dumps(run(args.workspace, args.store, check=args.check,

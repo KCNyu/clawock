@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
-"""Fail-closed review of the public DREAMS.md diary append.
+"""Review and render the local DREAMS diary from its private narrative store.
 
-OpenClaw appends raw narrative to DREAMS.md at 03:00 HKT. That file is tracked
-and published, but the promotion gate only reviews MEMORY.md markers. This gate
-reviews every diary entry appended after its private baseline:
-
-* existing entries are grandfathered once (a one-time bootstrap, no rewrite);
-* a new entry must be free of the deterministic contamination rules and have an
-  exact hash-bound receipt in the private review ledger;
-* anything else is removed from DREAMS.md and preserved in the private
-  memory/.dreams/dreams-quarantine.jsonl, never silently published.
-
-No network, no model, no repository write beyond DREAMS.md.
+New narratives need clean content and exact hash-bound approval receipts.
+Raw staging and quarantine remain private. The renderer never promotes diary
+prose into MEMORY. Legacy workspaces retain their original append-review path.
+No network or model call occurs in this gate; the nightly reviewer is separate.
 """
 from __future__ import annotations
 
