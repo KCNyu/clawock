@@ -17,9 +17,6 @@ def test_rs_keeps_both_legs_and_labels_the_index_source(us, hk, proxy):
     core = (JS / 'dashboard.core.js').read_text()
     hero = (JS / 'dashboard.hero.js').read_text()
     render = re.search(r'^  function renderMarketSnapshot\(\) \{.*?^  \}', hero, re.M | re.S)[0]
-    helpers = '\n'.join(re.findall(
-        r'^  (?:const MINUS = [^\n]*|const fixed = [^\n]*|const fmtPct = .*?^  \};'
-        r'|function deltaSession\(.*?^  \})', core, re.M | re.S))
     data = {'delta': {'us': {'today_pct': us, 'session_date': '2026-10-12'},
                       'hk': {'today_pct': hk, 'session_date': '2026-10-13'}},
             'indices': _aggregate_indices(
@@ -28,14 +25,13 @@ def test_rs_keeps_both_legs_and_labels_the_index_source(us, hk, proxy):
                 {'indices_snapshot': {'HSI': {'change_pct': -0.37,
                                               'source': 'Tencent qt.gtimg.cn 2026/11/27 11:03 HKT'}}},
             )}
-    script = '''const DASH = '—'; const MARKET_INDICES = ['SPX', 'HSI'];
-const safe = (obj, ...keys) => keys.reduce((o, k) => o?.[k], obj);
-const escapeHtml = s => String(s).replaceAll('<', '&lt;');
+    script = core + '\n' + """
+const MARKET_INDICES = ['SPX', 'HSI'];
 const nodes = {}; const document = {getElementById: id => nodes[id] ||= {}};
-''' + 'const DATA = ' + json.dumps(data) + ';\n' + helpers + '\n' + render + '''
+""" + 'DATA = ' + json.dumps(data) + ';\n' + render + """
 renderMarketSnapshot();
 process.stdout.write(JSON.stringify([nodes['market-rs'].innerHTML, nodes['market-grid'].innerHTML]));
-'''
+"""
     text, grid = json.loads(subprocess.check_output(['node', '-e', script], text=True))
     assert f'<div class="lbl">{proxy or "SPX"}</div>' in grid
     assert '<div class="lbl">HSI</div>' in grid
