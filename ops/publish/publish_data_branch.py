@@ -185,6 +185,9 @@ def publication_value(path, value, contract):
     if rows is not None:
         for row in value.get(rows, []):
             row.pop(clock, None)
+            if rows == "records":
+                for stage in row.get("stages", {}).values():
+                    stage.pop(clock, None)
     return value
 
 

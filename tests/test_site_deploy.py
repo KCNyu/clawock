@@ -209,17 +209,21 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     outcomes = "assets/data/workflow-outcomes.json"
     _edit(workspace, dashboard, totals=1, cron_schedule={"running": True})
     _edit(workspace, heartbeat, events=[{"state": "ran", "updated_at": "old"}])
-    _edit(workspace, outcomes, records=[{"stage": "ok", "updated_at": "old"}])
+    def outcome(status, updated, at="delivery time"):
+        return {"updated_at": updated, "stages": {
+            "primary_delivery": {"status": status, "at": at, "updated_at": updated}}}
+
+    _edit(workspace, outcomes, records=[outcome("ok", "old")])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
     _edit(workspace, dashboard, generated_at="new", cron_schedule={"running": False})
     _edit(workspace, overview, generated_at="new", generation_id="new")
     _edit(workspace, heartbeat, updated_at="new", events=[{"state": "ran", "updated_at": "new"}])
-    _edit(workspace, outcomes, updated_at="new", records=[{"stage": "ok", "updated_at": "new"}])
+    _edit(workspace, outcomes, updated_at="new", records=[outcome("ok", "new")])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0] == before
 
-    _edit(workspace, outcomes, records=[{"stage": "failed", "updated_at": "new"}])
+    _edit(workspace, outcomes, records=[outcome("failed", "new")])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     _git(workspace, "fetch", "origin", "data-plane")
     assert _git(workspace, "rev-parse", "origin/data-plane^") == before
@@ -259,6 +263,13 @@ def test_build_status_clock_is_ignored_but_failed_status_is_retained():
     assert not equivalent(path, before, '{"checked_at":"new","ok":false}')
     assert not equivalent(path, '{"checked_at":"old","ok":NaN}',
                           '{"checked_at":"new","ok":NaN}')
+
+
+def test_outcome_delivery_event_time_remains_significant():
+    equivalent = _publisher().publication_equivalent(ROOT)
+    path = "assets/data/workflow-outcomes.json"
+    before = '{"records":[{"stages":{"primary_delivery":{"at":"old"}}}]}'
+    assert not equivalent(path, before, before.replace("old", "new"))
 
 
 def test_failed_push_is_retried_against_the_remote_even_without_new_inputs(
