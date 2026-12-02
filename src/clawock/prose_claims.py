@@ -188,7 +188,7 @@ def _numeric_display(value, path, roots):
 
 def _measurement_edit(before, after, value, pointer):
     # Markdown list markers are separated from their contents by whitespace.
-    if _REFERENCE_SIGN.search(before) and not re.fullmatch(r'\s*[-+]\s+', before.rsplit('\n', 1)[-1]):
+    if _REFERENCE_SIGN.search(before) and not re.fullmatch(r'\s*[-+]\s+', before):
         return '请直接使用引用内的数值符号'
     number = _REFERENCE_NUMBER.match(value)
     if not number:
@@ -515,9 +515,11 @@ class ClaimRenderer:
                 if measurement:
                     measurements[match.start()] = match[1]
                     numerical_keys.append((match[1], value))
-                    after = text[match.end():]
+                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                    after = text[match.end():].split('\n', 1)[0]
                     legacy_percent = value.endswith('%') and after.startswith(('%', '％'))
-                    if issue := _measurement_edit(text[:match.start()], after[1:] if legacy_percent else after, value, match[1]):
+                    suffix = after[1:] if legacy_percent else after
+                    if issue := _measurement_edit(before, suffix, value, match[1]):
                         self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{issue}')
                     if legacy_percent:
                         value = value[:-1]

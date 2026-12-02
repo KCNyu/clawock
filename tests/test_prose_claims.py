@@ -261,6 +261,7 @@ def test_measurement_cannot_be_resigned_rescaled_or_relabelled(draft):
     ('跌 [[/ctx/pct_1d]]', '跌 -5.0%'),
     ('- [[/ctx/pct_1d]]', '- 5.0%'),
     ('共[[/ctx/items|count]]条', '共1条'),
+    ('回报 [[/ctx/pct_1d]]\n百日另记', '回报 5.0%\n百日另记'),
 ])
 def test_measurement_allows_matching_direction_and_existing_formats(draft, expected):
     reading = -5.0 if draft.startswith('跌') else 5.0
