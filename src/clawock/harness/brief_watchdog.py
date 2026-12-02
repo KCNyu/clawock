@@ -62,7 +62,6 @@ Usage: brief_watchdog.py [--check-missing | --check-recovery] [--dry-run]
 """
 import argparse
 import json
-import os
 import subprocess
 import sys
 from datetime import datetime
@@ -70,6 +69,7 @@ from datetime import datetime
 from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
+from clawock.publish import GitBranchStore, brief_archive
 from clawock.safe_io import safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
 
@@ -551,6 +551,9 @@ def alert_brief_missing(today, dry_run, issues=None):
             follow_ok, follow_out = send_telegram(target, follow_up, dry_run)
         except Exception as e:
             follow_ok, follow_out = False, f'{type(e).__name__}: {e}'[:300]
+        if follow_ok and outcome == 'failure' and not dry_run:
+            state['fallback_escalated_at'] = datetime.now(HKT).isoformat()
+            write_missing_state(today, state)
         log({'tag': 'brief', 'action': 'fallback-outcome', 'dry_run': dry_run,
              'outcome': outcome, 'detail': outcome_detail,
              'sent_ok': follow_ok, 'target': target, 'out': follow_out})
@@ -564,39 +567,29 @@ def alert_brief_missing(today, dry_run, issues=None):
 
 
 def _remote_brief_artifacts(today):
-    """(missing artifact issues, detail) for today's files on origin/master.
-
-    A successful fallback run is evidence that the workflow concluded, not
-    that its already-exists branch generated anything (#3452). The two files
-    are the contract; `push` only happens after the workflow validates them,
-    so presence on origin/master is enough here. `missing is None` means the
-    remote could not be read and the caller must not claim success.
-    """
+    """Verify today's published brief against the pinned data-plane archive."""
+    name = f'memory/{today}-pre-open.md'
+    store = GitBranchStore(WS, 'data-plane')
     try:
-        fetch = subprocess.run(
-            ['git', 'fetch', '--quiet', 'origin', 'master'],
-            cwd=WS, capture_output=True, text=True, timeout=45,
-            env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'},
-        )
-        if fetch.returncode != 0:
-            detail = (fetch.stderr or fetch.stdout or '').strip()
-            return None, f'git fetch failed: {detail[:180]}'
-        missing = []
-        for issue, name in (('brief_missing', f'memory/{today}-pre-open.md'),
-                            ('plan_missing', f'memory/{today}-plan.json')):
-            check = subprocess.run(
-                ['git', 'cat-file', '-e', f'origin/master:{name}'],
-                cwd=WS, capture_output=True, text=True, timeout=15,
-            )
-            if check.returncode != 0:
-                missing.append(issue)
-        return missing, ''
-    except Exception as exc:  # noqa: BLE001 — an unreadable remote is not success
-        return None, f'{type(exc).__name__}: {exc}'[:180]
+        with store._fetched_commit(timeout=45) as generation:
+            index = store.read(generation, brief_archive.INDEX)
+            if index is None:
+                return None, 'published brief archive index unavailable'
+            expected = brief_archive.index_entries(index).get(name)
+            if expected is None:
+                return ['brief_missing'], ''
+            body = store.read(generation, name)
+            if body is None:
+                return ['brief_missing'], ''
+            if brief_archive.fingerprint(body) != expected:
+                return ['brief_invalid'], ''
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return None, f'data-plane archive unreadable ({type(exc).__name__})'
+    return [], ''
 
 
 def _verified_fallback_outcome(today, outcome, detail):
-    """Downgrade a `success` whose artifacts are not on origin/master."""
+    """Downgrade success without a verified published brief."""
     if outcome != 'success':
         return outcome, detail
     missing, note = _remote_brief_artifacts(today)
@@ -604,7 +597,7 @@ def _verified_fallback_outcome(today, outcome, detail):
         return 'success-unverified', f'run concluded success; {note}'
     if missing:
         return 'success-incomplete', (
-            'run concluded success, but origin/master still lacks ' + ', '.join(missing))
+            'run concluded success, but the data-plane archive reports ' + ', '.join(missing))
     return outcome, detail
 
 
@@ -613,23 +606,23 @@ def _fallback_outcome_message(today, outcome, detail):
 
     Only a verified 'success' claims the brief exists. A green run whose
     already-exists branch did nothing is `success-incomplete`: the run
-    concluded success, but origin/master still lacks a named artifact (#3452).
+    concluded success, but the archive has no verified brief (#3452).
     """
     if outcome == 'success':
         return (f'✅ off-host 兜底已完成 — {today}\n\n'
                 f'{detail}\n\n'
-                f'pre-open.md + plan.json 已由 workflow 生成并 push。')
+                f'已在 data-plane 归档核实简报；渠道送达须以各自回执确认。')
     if outcome == 'success-incomplete':
         return (f'🔴 off-host 兜底运行结了，但产物仍不完整 — {today}\n\n'
                 f'{detail}\n\n'
                 f'这次运行没有生成/推送 watchdog 缺失的产物，不能当作已恢复。\n'
                 f'请查 gh run view <id> 的 step summary 与 '
-                f'memory/{today}-pre-open.md / plan.json。')
+                f'data-plane 的 memory/{today}-pre-open.md。')
     if outcome == 'success-unverified':
         return (f'⚠️ off-host 兜底运行结论 success，但无法复核产物 — {today}\n\n'
                 f'{detail}\n\n'
-                f'这不代表成功；origin/master 的复核失败，watchdog 不会声称已生成。\n'
-                f'请查 gh run view <id> 与 memory/{today}-pre-open.md / plan.json。')
+                f'data-plane 归档复核失败。\n'
+                f'请查 gh run view <id> 与 data-plane 的 memory/{today}-pre-open.md。')
     if outcome == 'failure':
         return (f'🔴 off-host 兜底失败 — {today}\n\n'
                 f'{detail}\n\n'
@@ -662,8 +655,13 @@ def check_local_recovery(today, dry_run=False):
     # say whether a fallback was in flight, and dropping it here left kcn with
     # only the misleading 09:05 text (#3424).
     corrupt_state = state.get('state_error')
+    failure_unnotified = (
+        state.get('fallback_dispatch_succeeded')
+        and state.get('fallback_outcome') == 'failure'
+        and not state.get('fallback_escalated_at')
+    )
     if ((not state.get('rerun_inflight') and not _rerun_count(today)
-         and not fallback_pending and not corrupt_state)
+         and not fallback_pending and not failure_unnotified and not corrupt_state)
             or state.get('local_recovery_notified')):
         return 0
     issues = inspect_brief_artifacts(today)
@@ -712,6 +710,8 @@ def check_local_recovery(today, dry_run=False):
         state['fallback_outcome'] = outcome
         state['fallback_outcome_detail'] = detail
         message = _fallback_outcome_message(today, outcome, detail)
+    elif state.get('fallback_escalated_at') and state.get('fallback_outcome') == 'failure':
+        return 0
     elif state.get('recovery_dispatch_attempted') or state.get('fallback_dispatch_succeeded'):
         outcome = state.get('fallback_outcome') or 'unconfirmed'
         detail = state.get('fallback_outcome_detail') or '此前已尝试离机恢复'
@@ -749,6 +749,8 @@ def check_local_recovery(today, dry_run=False):
     except Exception as exc:
         sent, detail = False, f'{type(exc).__name__}: {exc}'[:300]
     state['local_recovery_notified'] = bool(sent)
+    if sent and outcome == 'failure' and state.get('fallback_dispatch_succeeded'):
+        state['fallback_escalated_at'] = now.isoformat()
     if not dry_run:
         write_missing_state(today, state)
     log({'tag': 'brief', 'action': 'local-recovery-outcome', 'dry_run': dry_run,

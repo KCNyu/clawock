@@ -47,7 +47,7 @@ def _stub_outcome(monkeypatch, outcome="success", detail="https://example/run/1"
         lambda _since, _dry_run, **_kw: (outcome, detail),
     )
     # A green run is only a claim about the run; the artifact check reads
-    # origin/master. Keep the unit suite off the network and default it to
+    # the data-plane archive. Keep the unit suite off the network and default it to
     # "both files present"; the mismatched case is its own test below.
     monkeypatch.setattr(watchdog, "_remote_brief_artifacts",
                         lambda _today: ([], ""))
@@ -570,7 +570,7 @@ def test_a_green_run_that_left_plan_missing_is_not_reported_as_generated(
 ):
     """#3452: already-exists concludes success while generating nothing.
 
-    Re-inspecting the two files on origin/master is what separates "the run
+    Verifying the brief on the data-plane archive is what separates "the run
     finished" from "the artifact is there".
     """
     messages = _run_alert_capturing_messages(
@@ -578,7 +578,7 @@ def test_a_green_run_that_left_plan_missing_is_not_reported_as_generated(
         remote=(["plan_missing"], ""),
     )
     follow_up = messages[-1]
-    assert "pre-open.md + plan.json 已由 workflow 生成并 push" not in follow_up
+    assert "已在 data-plane 归档核实简报" not in follow_up
     assert "plan_missing" in follow_up
     assert follow_up.startswith("🔴")
 

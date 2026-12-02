@@ -220,3 +220,38 @@ def test_produced_brief_recognizes_both_kinds_of_backstop_receipt(recovery):
 
     assert not dispatches
     assert '微信送达：已确认；Telegram：已确认' in messages[0]
+
+
+def test_failed_offhost_run_retries_only_the_unconfirmed_escalation(recovery):
+    _, _, messages, dispatches, _ = recovery
+    state = watchdog.load_missing_state(TODAY)
+    state.update(rerun_inflight=False, fallback_dispatch_succeeded=True,
+                 fallback_outcome='failure', fallback_outcome_detail='run failed')
+    watchdog.write_missing_state(TODAY, state)
+
+    assert watchdog.check_local_recovery(TODAY) == 0
+    assert watchdog.load_missing_state(TODAY).get('fallback_escalated_at')
+    assert 'off-host 兜底失败' in messages[0]
+    assert watchdog.check_local_recovery(TODAY) == 0
+    assert len(messages) == 1
+    assert not dispatches
+
+
+@pytest.mark.parametrize('published, expected', [
+    ('fixture\n', []), ('mismatch\n', ['brief_invalid']), (None, ['brief_missing']),
+])
+def test_remote_brief_requires_the_indexed_data_plane_blob(monkeypatch, published, expected):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    name = f'memory/{TODAY}-pre-open.md'
+    archive = watchdog.brief_archive
+    files = {archive.INDEX: archive.update_index(None, {name: 'fixture\n'}), name: published}
+
+    def store(workspace, branch):
+        assert branch == 'data-plane'
+        return SimpleNamespace(_fetched_commit=lambda **_: nullcontext('pinned'),
+                               read=lambda commit, path: files.get(path))
+
+    monkeypatch.setattr(watchdog, 'GitBranchStore', store)
+    assert watchdog._remote_brief_artifacts(TODAY) == (expected, '')
