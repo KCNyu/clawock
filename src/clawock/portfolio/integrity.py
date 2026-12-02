@@ -676,6 +676,494 @@ def nonfinite_paths(value, path=''):
             yield from nonfinite_paths(child, f'{path}[{index}]')
 
 
+def _check_region_holdings(holdings, active, *, region, market, last_updated,
+                           quote_ledger, prev_close_coverage, add):
+    """Check individual positions and aggregate their quote and session evidence."""
+    # Closed rows remain as trade history.  Their mark-to-market leaves
+    # must be zero/missing so direct consumers cannot render a phantom
+    # position even while book totals correctly exclude it (#1601).
+    for h in holdings:
+        if _num(h.get('shares')) != 0:
+            continue
+        stale = {
+            field: _num(h.get(field))
+            for field in ('current_value', 'pnl_abs', 'pnl_percent',
+                          'today_change', 'today_change_pct')
+            if _num(h.get(field)) not in (None, 0)
+        }
+        if stale:
+            t = h.get('ticker')
+            detail = ', '.join(f'{field}={value:g}' for field, value in stale.items())
+            add('CLOSED_DERIVED', 'WARN',
+                f'{t} shares=0 但仍有非零派生字段：{detail}；应跑 clawock aggregates 清零',
+                region, t)
+
+    # A row without a numeric share count is neither active (> 0) nor
+    # closed (== 0), so every check above and below skips it and the book
+    # totals silently leave it out. Missing is not zero (#1636).
+    # A negative count lands in the same skip (the book models no shorts),
+    # and a numeric string or bool passes float() here but not the raw
+    # comparisons downstream consumers make (#2173).
+    for h in holdings:
+        raw_shares = h.get('shares')
+        t = h.get('ticker')
+        if _num(raw_shares) is None:
+            add('SHARES_MISSING', 'ERROR',
+                f'{t} shares 缺失或非数字（{raw_shares!r}）：既不算活跃也不算清仓，'
+                f'逐只与总额闸都跳过了它；请补回股数', region, t)
+        elif isinstance(raw_shares, bool) or not isinstance(raw_shares, (int, float)):
+            add('SHARES_INVALID', 'ERROR',
+                f'{t} shares={raw_shares!r} 不是 JSON 数字：下游按原值比较会崩；'
+                f'请写成数字', region, t)
+        elif raw_shares < 0:
+            add('SHARES_INVALID', 'ERROR',
+                f'{t} shares={raw_shares:g} 为负：账本不建模空头，它既不算活跃也不算清仓，'
+                f'逐只与总额闸都跳过了它；请核对股数', region, t)
+        # The same reason holds for every other numeric leaf the dashboard
+        # rounds as-is (`trim_holding`): `_num()` reads "508.47" as a number,
+        # so the gates above pass while the build raises TypeError (#2178).
+        for fld in NUMERIC_LEAVES:
+            raw = h.get(fld)
+            if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
+                continue
+            add('NUMERIC_INVALID', 'ERROR',
+                f'{t} {fld}={raw!r} 不是 JSON 数字：下游按原值 round 会崩；'
+                f'请写成数字', region, t)
+        # trades[] is hand-entered too, and its raw values feed the
+        # dashboard's decision traces and `clawock realized` (#2186).
+        for trade in h.get('trades') or []:
+            if not isinstance(trade, dict):
+                continue
+            for fld in TRADE_NUMERIC_LEAVES:
+                raw = trade.get(fld)
+                if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
+                    continue
+                add('TRADE_NUMERIC_INVALID', 'ERROR',
+                    f'{t} 成交 {trade.get("date")} {trade.get("action")} {fld}={raw!r} '
+                    f'不是 JSON 数字：面板成交轨迹与 clawock realized 按原值算术会崩；'
+                    f'请写成数字', region, t)
+
+    # 逐只 -----------------------------------------------------------
+    sib_dirs = {}
+    asofs = set()
+    quote_sources = {}
+    for h in active:
+        t = h.get('ticker')
+        cur = _num(h.get('current_price'))
+        lo = _num(h.get('day_low'))
+        hi = _num(h.get('day_high'))
+        sh = _num(h.get('shares'))
+        cost = _num(h.get('cost_basis'))
+        pnl = _num(h.get('pnl_abs'))
+        pnl_pct = _num(h.get('pnl_percent'))
+        chg = session_change_pct(h)
+
+        # An active row's cost basis is an input, not a derived leaf: no
+        # writer can recompute it, so a missing or zero one stays wrong
+        # until someone enters it. Splits and bonus issues re-spread the
+        # existing cost over more shares; they never make it zero (#1622).
+        if cost is None:
+            add('COST_MISSING', 'ERROR',
+                f'{t} shares={sh:g} 但 cost_basis 缺失：成本、盈亏与总成本都缺了这一只；'
+                f'请补回成本基数', region, t)
+        elif cost == 0:
+            rendered = '缺失' if pnl_pct is None else f'{pnl_pct:.2f}'
+            add('COST_ZERO', 'ERROR',
+                f'{t} cost_basis=0 但 shares={sh:g}：收益率无定义，'
+                f'pnl_percent={rendered}；请修正成本基数', region, t)
+        # A row bought before its first quote: every per-row price gate
+        # below skips it, so name it rather than let the leg read clean (#2967).
+        if cur is None and sh:
+            carried = _num(h.get('current_value'))
+            basis = (f'市值沿用行内 current_value={carried:.2f}' if carried is not None
+                     else '市值按成本计入合计、盈亏记 0')
+            add('QUOTE_MISSING', 'WARN',
+                f'{t} shares={sh:g} 还没有可用的 current_price：{basis}，逐只价格闸跳过它；'
+                f'先跑一次{f" clawock analyze-{market}" if market else "行情刷新"}', region, t)
+
+        # PRICE_RANGE
+        if cur and lo and hi and lo > 0 and hi > 0:
+            if cur < lo * (1 - RANGE_TOL) or cur > hi * (1 + RANGE_TOL):
+                add('PRICE_RANGE', 'WARN',
+                    f'{t} current={cur} 越出当日区间[{lo}, {hi}]；疑似坏 tick，'
+                    f'用同标的 2x/1x 兄弟验向', region, t)
+
+        # VALUE_LEG：current_value == shares×current_price（喂 TCV→equity 的源；
+        # TCV_SUM 只验「总额==Σcv」，若每只 cv 本身算错则一起错也发现不了）
+        cv = _num(h.get('current_value'))
+        if cur is not None and sh and cv is not None:
+            want_cv = sh * cur
+            if abs(cv - want_cv) > max(PCT_TOL, abs(want_cv) * 0.01) + 1e-9:
+                add('VALUE_LEG', 'ERROR',
+                    f'{t} current_value={cv:.2f} ≠ shares×current_price={want_cv:.2f}'
+                    f'（差 {cv - want_cv:+.2f}）；手工记仓漏重算市值 → equity 失真', region, t)
+
+        # PNL_LEG
+        if cur is not None and sh and cost is not None and pnl is not None:
+            want_pnl = sh * (cur - cost)
+            if abs(pnl - want_pnl) > max(PCT_TOL, abs(want_pnl) * 0.01) + 1e-9:
+                add('PNL_LEG', 'WARN',
+                    f'{t} pnl_abs={pnl:.2f} ≠ shares×(cur−cost)={want_pnl:.2f}', region, t)
+
+        # TODAY_LEG：today_change == `math.day_pnl`，与两个行情写入方和 reconcile
+        # 同一个函数：旧股从前收起算，本 session 买入的那批从成交价起算，所以
+        # 整仓新建/IPO 首日不需要例外。写入方都过这个函数，剩下的不一致只有一种
+        # 来源——改了 shares/trades 却没重算（#2332：加仓后当日盈亏仍按旧股数在
+        # 公开账本上挂了 68 分钟），因此是 ERROR，`clawock reconcile` 即可修。
+        prev = _num(h.get('prev_close'))
+        tchg = _num(h.get('today_change'))
+        sess_date = holding_session(h, last_updated, market)
+        if sh and cur is not None and not sess_date:
+            add('SESSION_STAMP_INVALID', 'ERROR',
+                f'{t} 无法确定报价 session；检查 day_session_date、data_source 和 last_updated；'
+                'STALE_PRICE 与跨 session 校验缺少依据', region, t)
+        if sess_date and cur is not None and sh:
+            want_tc, basis, old_shares = day_pnl_basis(h, sess_date, market=market)
+            prior_unavailable = h.get('quote_incomplete_prev_close')
+            if h.get('quote_stale_asof'):
+                if tchg is not None or h.get('today_change_pct') is not None:
+                    add('TODAY_LEG', 'ERROR',
+                        f'{t} 报价不属本场，无法计量当日盈亏；运行 clawock reconcile',
+                        region, t)
+            elif prior_unavailable and (old_shares > 0 or basis <= 0):
+                if tchg is not None or h.get('today_change_pct') is not None:
+                    add('TODAY_LEG', 'ERROR',
+                        f'{t} 缺可信前收，无法计量旧仓当日盈亏；运行 clawock reconcile',
+                        region, t)
+            elif (tchg is not None and (prev is not None or old_shares == 0)
+                  and abs(tchg - want_tc) > max(PCT_TOL, abs(want_tc) * 0.02) + 1e-9):
+                add('TODAY_LEG', 'ERROR',
+                    f'{t} today_change={tchg:.2f} ≠ 按批当日盈亏={want_tc:.2f}'
+                    f'（差 {tchg - want_tc:+.2f}）；改过 shares/trades 后未重算，'
+                    f'运行 clawock reconcile', region, t)
+
+        # COST_BASIS：仅当 trades 账本完整(净股==当前 shares)时才校验，
+        # 半账本(只记近期 T+0、缺建仓买入)净股对不上 → cost_basis 是手填的、跳过
+        #
+        # 重建建仓分录(#456)让九只的净股重新对上，于是这道闸开始校验它们。
+        # 对其中八只这是真校验：开仓价是从**每笔卖出自己记的 realized_pnl**
+        # 反解的，与 cost_basis 相互独立，两者吻合才有那个价。
+        # 07226 一笔卖出都没有，开仓价只能从 cost_basis 本身反解 —— 再拿这道闸
+        # 去校验 cost_basis 就是循环论证，会把一次诚实的「无法校验」变成一次
+        # 自己构造出来的「已核对」，比原来的跳过更坏。
+        # 所以判据不是「有没有重建分录」，而是「那笔重建有没有独立佐证」。
+        trades = h.get('trades') or []
+        uncorroborated = any(
+            tr.get('reconstructed') and not tr.get('corroborated')
+            for tr in trades)
+        if trades and cost is not None and sh and not uncorroborated:
+            mavg, net = _moving_avg_cost(trades)
+            if mavg is not None and abs(net - sh) < 1e-6 and cost > 0:
+                if abs(mavg - cost) / cost > 0.005:   # 偏离 >0.5%
+                    add('COST_BASIS', 'ERROR',
+                        f'{t} cost_basis={cost:.4f} ≠ trades 移动加权={mavg:.4f}'
+                        f'（差 {cost - mavg:+.4f}）；算均价疑漏冲减 T+0 卖出/重复计已卖买单',
+                        region, t)
+
+        # 收集方向用于 LEV_DIRECTION（恒科同标的族）
+        if t in HSTECH_SIBLINGS and chg is not None:
+            sib_dirs[t] = chg
+
+        # 报价 provider 台账（#1116）。不判对错，只把此前只存在于 stdout
+        # 的东西记进报告，让「今天这本账是谁定的价」变成可读的一行。
+        provider = _quote_provider(h.get('data_source'))
+        if sh and provider:
+            quote_sources.setdefault(provider, []).append(t)
+
+        # Collect actual sessions in both legs, including HK holiday folding.
+        if sh and sess_date:
+            asofs.add(sess_date)
+
+        # STALENESS（逐只 data_source）
+        if market:
+            last = _last_session(market)
+            ref = hkt_today() if market == 'hk' else None
+            iso = _extract_iso(h.get('data_source'), ref=ref)
+            if last and iso and iso < last:
+                add('STALENESS', 'WARN',
+                    f'{t} data_source 日期 {iso} 早于上一交易日 {last}；可能 stale 价当新 session',
+                    region, t)
+
+        # STALE_PRICE：现价与上一交易日前收四位小数完全相等
+        # 刻意不复用 opened_this_session 豁免：那条豁免的判据之一是
+        # prev_close_date == day_session_date，而写坏 prev_close_date 恰恰是同一个
+        # bug 的产物 → 会把这道闸对着「正需要拦的行」关掉。这里只认
+        # prev_close_date < day_session_date（真·上一交易日）这一种情况。
+        # 但 pc==c 若是解析器自己的「没有可信前收」占位，就不是「报价源停在
+        # 昨收」，交由下面的 quote_incomplete_prev_close 说明，避免同一行两条
+        # 互相矛盾的解释。
+        if (cur is not None and prev is not None and sh
+                and h.get('prev_close_date') and sess_date
+                and h['prev_close_date'] < sess_date
+                and not h.get('quote_incomplete_prev_close')
+                and abs(cur - prev) < 1e-4):
+            add('STALE_PRICE', 'WARN',
+                f'{t} current_price={cur:.4f} 与上一交易日前收 {prev:.4f}'
+                f'（{h["prev_close_date"]}）四位小数完全相等；报价源大概率停在昨收，'
+                f'当日涨跌被算成 0（today_change_pct={h.get("today_change_pct")}）',
+                region, t)
+
+        # PREV_CLOSE_SESSION：前收日那天的 canonical bar 收盘 ≠ 记的前收
+        # → 日期戳到了别的 session（#2270：休市日把前收盖成报价自己那一场）。
+        pcd = h.get('prev_close_date')
+        if prev is not None and sh and isinstance(pcd, str):
+            bar_close = _bar_close(t, pcd)
+            if bar_close is None:
+                prev_close_coverage['missing'].append({'region': region, 'ticker': t, 'date': pcd})
+            else:
+                prev_close_coverage['checked'] += 1
+            if bar_close is not None and abs(prev - bar_close) > max(
+                    0.005, abs(bar_close) * 0.0005) + 1e-9:
+                add('PREV_CLOSE_SESSION', 'WARN',
+                    f'{t} prev_close={prev:.4f} 标为 {pcd} 的收盘，但 canonical bar '
+                    f'当日收盘是 {bar_close:.4f}；前收日戳错了 session，当日涨跌的基准日不可信',
+                    region, t)
+
+        # 数据源自己声明的质量降级，别让它只留在 stdout 里
+        if h.get('stale_price_repair'):
+            rp = h['stale_price_repair']
+            add('STALE_PRICE', 'WARN',
+                f'{t} 报价源返回 {rp.get("reported")} == 昨收，已按 {rp.get("basis")} '
+                f'重建为 {rp.get("repaired")}（{rp.get("source")} @ {rp.get("at")}）',
+                region, t)
+        if h.get('quote_divergence'):
+            divergence = h['quote_divergence']
+            add('QUOTE_DIVERGENCE', 'WARN',
+                f"{t} Tencent 与 Eastmoney 报价分歧：现价 {divergence.get('c_div_pct')}%，"
+                f"前收 {divergence.get('pc_div_pct')}%；仍采用 Tencent，请复核（{h.get('data_source')}）",
+                region, t)
+        stale_asof = h.get('quote_stale_asof')
+        prev_incomplete = bool(h.get('quote_incomplete_prev_close'))
+        range_incomplete = bool(h.get('quote_incomplete_range'))
+        # Rows written before the split carry only the aggregate bit; keep
+        # its old wording so an unrefreshed book is not silently forgiven.
+        legacy_incomplete = bool(h.get('quote_incomplete')) and not (
+            stale_asof or prev_incomplete or range_incomplete)
+        reasons = []
+        if stale_asof:
+            reasons.append(
+                f'报价是 {stale_asof} 的旧 print（不是本场），当日涨跌不可比')
+        if prev_incomplete:
+            reasons.append('缺可信前收（上一交易日收盘），当日涨跌不可算')
+        if range_incomplete:
+            reasons.append(
+                '日内区间也不是本场，只由本地累积器推得，别当真实区间读'
+                if stale_asof else
+                '缺日内区间，day_high/day_low 仅由本地累积器推得，别当真实区间读')
+        if legacy_incomplete:
+            reasons.append(
+                '报价不完整（缺前收/日内区间），所有 provider 都没给全；'
+                'day_high/day_low 仅由本地累积器推得，别当真实区间读')
+        if reasons:
+            add('STALE_PRICE', 'WARN', f'{t} ' + '；'.join(reasons), region, t)
+
+    if quote_sources:
+        quote_ledger[region] = {
+            'primary': PRIMARY_QUOTE_SOURCE.get(market or '', [None])[0],
+            'by_source': {src: sorted(ts) for src, ts in sorted(quote_sources.items())},
+            'primary_priced': sum(
+                len(ts) for src, ts in quote_sources.items()
+                if src.startswith(PRIMARY_QUOTE_SOURCE.get(market or '', ('\0',)))),
+            'active': len(active),
+        }
+
+    # LEV_DIRECTION：恒科族两只以上且方向不一致
+    nz = {k: v for k, v in sib_dirs.items() if abs(v) > 0.05 + 1e-10}
+    if len(nz) >= 2:
+        signs = {1 if v > 0 else -1 for v in nz.values()}
+        if len(signs) > 1:
+            detail = ', '.join(f'{k} {v:+.2f}%' for k, v in nz.items())
+            add('LEV_DIRECTION', 'WARN',
+                f'恒科同标的族方向矛盾（{detail}）；疑似某只坏 tick', region)
+
+    # US_ASOF：活跃美股多个 session 日期
+    if market in ('hk', 'us') and len(asofs) > 1:
+        add('HK_ASOF' if market == 'hk' else 'US_ASOF',
+            'ERROR',
+            f'活跃{market.upper()}持仓横跨多个 session 日期 {sorted(asofs)}；每日 P&L 跨天混算', region)
+
+
+def _check_region_book(region, port, *, market, currency, cash_field, last_updated,
+                       quote_ledger, prev_close_coverage, add):
+    """Normalize book rows and run its checks in report order."""
+    holdings = port.get('holdings', []) or []
+    for index, row in enumerate(holdings):
+        if not isinstance(row, dict):
+            add('LEDGER_ROW_INVALID', 'ERROR', f'holdings[{index}]={row!r:.60} 不是 JSON 对象', region)
+    holdings = _ledger_rows(holdings)
+    port['holdings'] = holdings
+    # LEDGER_ROW_INVALID：手填清单里一行不是对象 → 点名，然后在本次体检的
+    # 副本里摘掉它，让其余每道闸照常跑完。以前这一行让整道闸抛异常，五个
+    # 消费方全哑（#2273）。
+    for owner, key, who in (
+            [(h, 'trades', h.get('ticker')) for h in holdings if isinstance(h, dict)]
+            + [(port, 'cash_adjustments', None)]):
+        rows = owner.get(key)
+        if not isinstance(rows, list):
+            continue
+        for index, row in enumerate(rows):
+            if not isinstance(row, dict):
+                add('LEDGER_ROW_INVALID', 'ERROR',
+                    f'{who + " " if who else ""}{key}[{index}]={row!r:.60} 不是 JSON 对象：'
+                    f'这一行不进任何成本/现金/已实现合计；请改成对象或删除', region, who)
+        owner[key] = _ledger_rows(rows)
+    active = _active(holdings)
+
+    # FX_TAG ---------------------------------------------------------
+    ccy = port.get('currency')
+    want = currency
+    if want and ccy != want:
+        add('FX_TAG', 'ERROR', f'{region} currency={ccy} 应为 {want}（HKD/USD 不能混加）', region)
+
+    # TCV_SUM --------------------------------------------------------
+    tcv = _num(port.get('total_current_value'))
+    sum_cv = sum(_carried_value(h) for h in active)
+    if tcv is None and active:
+        add('TCV_SUM', 'ERROR', 'total_current_value 缺失或不是数值', region)
+    elif tcv is not None and abs(tcv - sum_cv) > TCV_TOL:
+        add('TCV_SUM', 'ERROR',
+            f'total_current_value={tcv:.2f} ≠ Σ活跃持仓 current_value={sum_cv:.2f} '
+            f'(差 {tcv - sum_cv:+.2f})；疑似手工卖出漏重算聚合 → equity 假新高', region)
+
+    # COST_TOTAL：total_cost == Σ(活跃持仓 shares×cost_basis)（喂 total_pnl）
+    tcost = _num(port.get('total_cost'))
+    sum_cost = sum((_num(h.get('shares')) or 0) * (_num(h.get('cost_basis')) or 0)
+                   for h in active if _num(h.get('cost_basis')) is not None)
+    if tcost is None and active:
+        add('COST_TOTAL', 'ERROR', 'total_cost 缺失或不是数值', region)
+    elif tcost is not None and abs(tcost - sum_cost) > TCV_TOL:
+        add('COST_TOTAL', 'ERROR',
+            f'total_cost={tcost:.2f} ≠ Σ活跃持仓 shares×cost_basis={sum_cost:.2f} '
+            f'(差 {tcost - sum_cost:+.2f})；手工记仓漏重算成本 → total_pnl 失真', region)
+
+    # PNL_TOTAL ------------------------------------------------------
+    tpnl = _num(port.get('total_pnl'))
+    if tpnl is None and active:
+        # 缺键不是「空仓的 0」：读者按 0 入账就把整条腿从合计里丢掉（#2267）。
+        add('PNL_TOTAL', 'ERROR',
+            'total_pnl 缺失或不是数值，而本区有活跃持仓；合计会把整条腿按 0 入账', region)
+    if tcv is not None and tcost is not None and tpnl is not None:
+        if abs(tpnl - (tcv - tcost)) > TCV_TOL:
+            add('PNL_TOTAL', 'ERROR',
+                f'total_pnl={tpnl:.2f} ≠ TCV−cost={tcv - tcost:.2f}', region)
+
+    # PNL_PCT：total_pnl_percent == total_pnl/total_cost×100（口径=未实现/当前成本）
+    tpct = _num(port.get('total_pnl_percent'))
+    if tpct is not None and tcost == 0:
+        # 分母为 0 时百分比无定义，各写入方都落 0（us_quotes/hk_analysis）或缺失
+        # （aggregates）。「不除」不等于「不校验」：否则遗留的任意百分比直接过闸（#1572）。
+        if abs(tpct) > 0.5:
+            add('PNL_PCT', 'WARN',
+                f'total_pnl_percent={tpct:.2f} 但 total_cost=0：百分比无定义，应为 0 或缺失', region)
+    elif tpct is not None and tpnl is not None and tcost:
+        want_pct = tpnl / tcost * 100
+        if abs(tpct - want_pct) > 0.5:
+            add('PNL_PCT', 'WARN',
+                f'total_pnl_percent={tpct:.2f} ≠ total_pnl/total_cost={want_pct:.2f}', region)
+
+    # TODAY_TOTAL uses the same session scope as refresh and reconcile.
+    ttc = _num(port.get('today_total_change'))
+    sum_tc, _, _ = session_day_total(
+        (holding_session(h, last_updated, region),
+         None if h.get('quote_stale_asof') else _num(h.get('today_change')))
+        for h in active
+    )
+    if sum_tc is None:
+        if port.get('today_total_change') is not None:
+            add('TODAY_TOTAL', 'ERROR', '最近场次无可测持仓，today_total_change 应为空', region)
+    elif ttc is None and active:
+        add('TODAY_TOTAL', 'ERROR', 'today_total_change 缺失或不是数值', region)
+    elif ttc is not None and abs(ttc - sum_tc) > TCV_TOL:
+        add('TODAY_TOTAL', 'WARN',
+            f'today_total_change={ttc:.2f} ≠ Σ活跃持仓 today_change（最近场次）={sum_tc:.2f} '
+            f'(差 {ttc - sum_tc:+.2f})', region)
+
+    # REALIZED_SUM ---------------------------------------------------
+    rp = _num(port.get('realized_pnl'))
+    if rp is not None:
+        tally = 0.0
+        for h in holdings:
+            for tr in h.get('trades', []) or []:
+                # realized.recompute owns the all-entry contract; action
+                # controls share/cash replay, not whether a P&L is counted.
+                tally += _num(tr.get('realized_pnl')) or 0
+        if abs(rp - tally) > 1.0:
+            add('REALIZED_SUM', 'WARN',
+                f'realized_pnl={rp:.2f} ≠ trades 汇总={tally:.2f}（差 {rp - tally:+.2f}）；'
+                f'禁止手写 realized_pnl，应跑 clawock realized', region)
+
+    _check_region_holdings(
+        holdings, active, region=region, market=market, last_updated=last_updated,
+        quote_ledger=quote_ledger, prev_close_coverage=prev_close_coverage, add=add,
+    )
+
+    # TRUE_PRINCIPAL：手填的「峰值净投入」常量是「净本金回报率」的分母，改仓忘
+    # 重算会让回报率失真。不变量：true_principal（历史峰值净投入）≥ 当前净投入
+    # net_principal(total_cost − realized_pnl)。反超 = 常量过期需按现金流账本重算。
+    tp = _num(port.get('true_principal'))
+    if tp is not None and tp > 0:
+        tcost_tp = _num(port.get('total_cost'))
+        real_tp = _num(port.get('realized_pnl'))
+        if tcost_tp is not None and real_tp is not None:
+            net_principal = tcost_tp - real_tp
+            if net_principal > tp + 1:
+                add('TRUE_PRINCIPAL', 'WARN',
+                    f'true_principal={tp:.2f} < 当前净投入 cost−realized={net_principal:.2f}'
+                    f'（差 {net_principal - tp:+.2f}）；峰值净投入常量疑过期，改仓后须按'
+                    f'现金流账本重算（它是「净本金回报率」分母，过期则回报率虚高）', region)
+
+    # CASH_SANITY：手填现金 fat-finger 闸（既有 ERROR 校验只看持仓，抓不到现金笔误）
+    if cash_field and port.get(cash_field) is not None:
+        raw = port.get(cash_field)
+        cash = _num(raw)
+        if cash is None:
+            add('CASH_SANITY', 'WARN', f'{cash_field}={raw!r} 非数值；手填现金损坏', region)
+        else:
+            if cash < 0:
+                add('CASH_SANITY', 'WARN',
+                    f'{cash_field}={cash:.2f} 为负；手填现金异常需核对', region)
+            prev_info = _prev_snapshot_cash(region, cash_field)
+            if prev_info and prev_info[0] > 0 and cash > 0:
+                prev, prev_date = prev_info
+                # A logged deposit/withdrawal after the last snapshot legitimately
+                # moves cash — subtract it so a *confirmed* move doesn't read as a
+                # fat-finger. An unlogged digit typo still trips the ratio gate.
+                # `cash_adjustments` is hand-entered: a null or non-string date
+                # reads as undated (same as math.derive_cash), not raise — a raise
+                # here takes every other gate down with it (#2171, #2179).
+                adj_since = sum(
+                    _num(a.get('amount')) or 0
+                    for a in port.get('cash_adjustments', []) or []
+                    if _ledger_date(a.get('date')) > (prev_date or ''))
+                base = cash - adj_since
+                if base > 0:
+                    ratio = base / prev
+                    if ratio >= 5 or ratio <= 0.2:
+                        explained = f'（已扣登记存取款 {adj_since:+.0f} 后仍 {ratio:.1f}×）' \
+                            if adj_since else f'跳变 {ratio:.1f}×'
+                        add('CASH_SANITY', 'WARN',
+                            f'{cash_field}={cash:.2f} 较上一快照 {prev:.2f} {explained}；'
+                            f'疑似手填多/少一位（总资产 = 持仓 + 现金，会被静默污染）', region)
+
+    # CASH_RECON：现金可复原闸。有对账基线时，cash 必须 == 基线 + 此后 trades
+    # 现金流 + 存取款。抓「加了 trades 没重算现金」（如 6/22-24 漏扣 SPCH $581
+    # 双计）——这是 CASH_SANITY 抓不到的「该降没降」。无基线则跳过（同 COST_BASIS）。
+    if cash_field:
+        try:
+            der = derive_cash(port)
+        except CashInputError as exc:
+            add('CASH_INPUT_INVALID', 'ERROR', f'{cash_field}: {exc}', region)
+            der = None
+        stated = _num(port.get(cash_field))
+        if der is not None and stated is not None:
+            derived, baseline, bdate, n_tr = der
+            if abs(stated - derived) > TCV_TOL:
+                add('CASH_RECON', 'ERROR',
+                    f'{cash_field}={stated:.2f} ≠ 派生值 {derived:.2f}'
+                    f'（基线 {baseline:.2f}@{bdate} + 此后 {n_tr} 笔成交现金流，差 '
+                    f'{stated - derived:+.2f}）；改/补 trades 后须跑 clawock cash', region)
+
+
 def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     """Conservation findings for one book.
 
@@ -720,482 +1208,11 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         if not isinstance(port, dict):
             add('BOOK_GATE_CONFIG', 'ERROR', f'{region}: 账本不是对象，无法校验', region)
             continue
-        market = region_market.get(region)
-        holdings = port.get('holdings', []) or []
-        for index, row in enumerate(holdings):
-            if not isinstance(row, dict):
-                add('LEDGER_ROW_INVALID', 'ERROR', f'holdings[{index}]={row!r:.60} 不是 JSON 对象', region)
-        holdings = _ledger_rows(holdings)
-        port['holdings'] = holdings
-        # LEDGER_ROW_INVALID：手填清单里一行不是对象 → 点名，然后在本次体检的
-        # 副本里摘掉它，让其余每道闸照常跑完。以前这一行让整道闸抛异常，五个
-        # 消费方全哑（#2273）。
-        for owner, key, who in (
-                [(h, 'trades', h.get('ticker')) for h in holdings if isinstance(h, dict)]
-                + [(port, 'cash_adjustments', None)]):
-            rows = owner.get(key)
-            if not isinstance(rows, list):
-                continue
-            for index, row in enumerate(rows):
-                if not isinstance(row, dict):
-                    add('LEDGER_ROW_INVALID', 'ERROR',
-                        f'{who + " " if who else ""}{key}[{index}]={row!r:.60} 不是 JSON 对象：'
-                        f'这一行不进任何成本/现金/已实现合计；请改成对象或删除', region, who)
-            owner[key] = _ledger_rows(rows)
-        active = _active(holdings)
-
-        # FX_TAG ---------------------------------------------------------
-        ccy = port.get('currency')
-        want = region_ccy.get(region)
-        if want and ccy != want:
-            add('FX_TAG', 'ERROR', f'{region} currency={ccy} 应为 {want}（HKD/USD 不能混加）', region)
-
-        # TCV_SUM --------------------------------------------------------
-        tcv = _num(port.get('total_current_value'))
-        sum_cv = sum(_carried_value(h) for h in active)
-        if tcv is None and active:
-            add('TCV_SUM', 'ERROR', 'total_current_value 缺失或不是数值', region)
-        elif tcv is not None and abs(tcv - sum_cv) > TCV_TOL:
-            add('TCV_SUM', 'ERROR',
-                f'total_current_value={tcv:.2f} ≠ Σ活跃持仓 current_value={sum_cv:.2f} '
-                f'(差 {tcv - sum_cv:+.2f})；疑似手工卖出漏重算聚合 → equity 假新高', region)
-
-        # COST_TOTAL：total_cost == Σ(活跃持仓 shares×cost_basis)（喂 total_pnl）
-        tcost = _num(port.get('total_cost'))
-        sum_cost = sum((_num(h.get('shares')) or 0) * (_num(h.get('cost_basis')) or 0)
-                       for h in active if _num(h.get('cost_basis')) is not None)
-        if tcost is None and active:
-            add('COST_TOTAL', 'ERROR', 'total_cost 缺失或不是数值', region)
-        elif tcost is not None and abs(tcost - sum_cost) > TCV_TOL:
-            add('COST_TOTAL', 'ERROR',
-                f'total_cost={tcost:.2f} ≠ Σ活跃持仓 shares×cost_basis={sum_cost:.2f} '
-                f'(差 {tcost - sum_cost:+.2f})；手工记仓漏重算成本 → total_pnl 失真', region)
-
-        # PNL_TOTAL ------------------------------------------------------
-        tpnl = _num(port.get('total_pnl'))
-        if tpnl is None and active:
-            # 缺键不是「空仓的 0」：读者按 0 入账就把整条腿从合计里丢掉（#2267）。
-            add('PNL_TOTAL', 'ERROR',
-                'total_pnl 缺失或不是数值，而本区有活跃持仓；合计会把整条腿按 0 入账', region)
-        if tcv is not None and tcost is not None and tpnl is not None:
-            if abs(tpnl - (tcv - tcost)) > TCV_TOL:
-                add('PNL_TOTAL', 'ERROR',
-                    f'total_pnl={tpnl:.2f} ≠ TCV−cost={tcv - tcost:.2f}', region)
-
-        # PNL_PCT：total_pnl_percent == total_pnl/total_cost×100（口径=未实现/当前成本）
-        tpct = _num(port.get('total_pnl_percent'))
-        if tpct is not None and tcost == 0:
-            # 分母为 0 时百分比无定义，各写入方都落 0（us_quotes/hk_analysis）或缺失
-            # （aggregates）。「不除」不等于「不校验」：否则遗留的任意百分比直接过闸（#1572）。
-            if abs(tpct) > 0.5:
-                add('PNL_PCT', 'WARN',
-                    f'total_pnl_percent={tpct:.2f} 但 total_cost=0：百分比无定义，应为 0 或缺失', region)
-        elif tpct is not None and tpnl is not None and tcost:
-            want_pct = tpnl / tcost * 100
-            if abs(tpct - want_pct) > 0.5:
-                add('PNL_PCT', 'WARN',
-                    f'total_pnl_percent={tpct:.2f} ≠ total_pnl/total_cost={want_pct:.2f}', region)
-
-        # TODAY_TOTAL uses the same session scope as refresh and reconcile.
-        ttc = _num(port.get('today_total_change'))
-        sum_tc, _, _ = session_day_total(
-            (holding_session(h, data.get('last_updated'), region),
-             None if h.get('quote_stale_asof') else _num(h.get('today_change')))
-            for h in active
+        _check_region_book(
+            region, port, market=region_market.get(region), currency=region_ccy.get(region),
+            cash_field=cash_fields.get(region), last_updated=data.get('last_updated'),
+            quote_ledger=quote_ledger, prev_close_coverage=prev_close_coverage, add=add,
         )
-        if sum_tc is None:
-            if port.get('today_total_change') is not None:
-                add('TODAY_TOTAL', 'ERROR', '最近场次无可测持仓，today_total_change 应为空', region)
-        elif ttc is None and active:
-            add('TODAY_TOTAL', 'ERROR', 'today_total_change 缺失或不是数值', region)
-        elif ttc is not None and abs(ttc - sum_tc) > TCV_TOL:
-            add('TODAY_TOTAL', 'WARN',
-                f'today_total_change={ttc:.2f} ≠ Σ活跃持仓 today_change（最近场次）={sum_tc:.2f} '
-                f'(差 {ttc - sum_tc:+.2f})', region)
-
-        # REALIZED_SUM ---------------------------------------------------
-        rp = _num(port.get('realized_pnl'))
-        if rp is not None:
-            tally = 0.0
-            for h in holdings:
-                for tr in h.get('trades', []) or []:
-                    # realized.recompute owns the all-entry contract; action
-                    # controls share/cash replay, not whether a P&L is counted.
-                    tally += _num(tr.get('realized_pnl')) or 0
-            if abs(rp - tally) > 1.0:
-                add('REALIZED_SUM', 'WARN',
-                    f'realized_pnl={rp:.2f} ≠ trades 汇总={tally:.2f}（差 {rp - tally:+.2f}）；'
-                    f'禁止手写 realized_pnl，应跑 clawock realized', region)
-
-        # Closed rows remain as trade history.  Their mark-to-market leaves
-        # must be zero/missing so direct consumers cannot render a phantom
-        # position even while book totals correctly exclude it (#1601).
-        for h in holdings:
-            if _num(h.get('shares')) != 0:
-                continue
-            stale = {
-                field: _num(h.get(field))
-                for field in ('current_value', 'pnl_abs', 'pnl_percent',
-                              'today_change', 'today_change_pct')
-                if _num(h.get(field)) not in (None, 0)
-            }
-            if stale:
-                t = h.get('ticker')
-                detail = ', '.join(f'{field}={value:g}' for field, value in stale.items())
-                add('CLOSED_DERIVED', 'WARN',
-                    f'{t} shares=0 但仍有非零派生字段：{detail}；应跑 clawock aggregates 清零',
-                    region, t)
-
-        # A row without a numeric share count is neither active (> 0) nor
-        # closed (== 0), so every check above and below skips it and the book
-        # totals silently leave it out. Missing is not zero (#1636).
-        # A negative count lands in the same skip (the book models no shorts),
-        # and a numeric string or bool passes float() here but not the raw
-        # comparisons downstream consumers make (#2173).
-        for h in holdings:
-            raw_shares = h.get('shares')
-            t = h.get('ticker')
-            if _num(raw_shares) is None:
-                add('SHARES_MISSING', 'ERROR',
-                    f'{t} shares 缺失或非数字（{raw_shares!r}）：既不算活跃也不算清仓，'
-                    f'逐只与总额闸都跳过了它；请补回股数', region, t)
-            elif isinstance(raw_shares, bool) or not isinstance(raw_shares, (int, float)):
-                add('SHARES_INVALID', 'ERROR',
-                    f'{t} shares={raw_shares!r} 不是 JSON 数字：下游按原值比较会崩；'
-                    f'请写成数字', region, t)
-            elif raw_shares < 0:
-                add('SHARES_INVALID', 'ERROR',
-                    f'{t} shares={raw_shares:g} 为负：账本不建模空头，它既不算活跃也不算清仓，'
-                    f'逐只与总额闸都跳过了它；请核对股数', region, t)
-            # The same reason holds for every other numeric leaf the dashboard
-            # rounds as-is (`trim_holding`): `_num()` reads "508.47" as a number,
-            # so the gates above pass while the build raises TypeError (#2178).
-            for fld in NUMERIC_LEAVES:
-                raw = h.get(fld)
-                if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
-                    continue
-                add('NUMERIC_INVALID', 'ERROR',
-                    f'{t} {fld}={raw!r} 不是 JSON 数字：下游按原值 round 会崩；'
-                    f'请写成数字', region, t)
-            # trades[] is hand-entered too, and its raw values feed the
-            # dashboard's decision traces and `clawock realized` (#2186).
-            for trade in h.get('trades') or []:
-                if not isinstance(trade, dict):
-                    continue
-                for fld in TRADE_NUMERIC_LEAVES:
-                    raw = trade.get(fld)
-                    if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
-                        continue
-                    add('TRADE_NUMERIC_INVALID', 'ERROR',
-                        f'{t} 成交 {trade.get("date")} {trade.get("action")} {fld}={raw!r} '
-                        f'不是 JSON 数字：面板成交轨迹与 clawock realized 按原值算术会崩；'
-                        f'请写成数字', region, t)
-
-        # 逐只 -----------------------------------------------------------
-        sib_dirs = {}
-        asofs = set()
-        quote_sources = {}
-        for h in active:
-            t = h.get('ticker')
-            cur = _num(h.get('current_price'))
-            lo = _num(h.get('day_low'))
-            hi = _num(h.get('day_high'))
-            sh = _num(h.get('shares'))
-            cost = _num(h.get('cost_basis'))
-            pnl = _num(h.get('pnl_abs'))
-            pnl_pct = _num(h.get('pnl_percent'))
-            chg = session_change_pct(h)
-
-            # An active row's cost basis is an input, not a derived leaf: no
-            # writer can recompute it, so a missing or zero one stays wrong
-            # until someone enters it. Splits and bonus issues re-spread the
-            # existing cost over more shares; they never make it zero (#1622).
-            if cost is None:
-                add('COST_MISSING', 'ERROR',
-                    f'{t} shares={sh:g} 但 cost_basis 缺失：成本、盈亏与总成本都缺了这一只；'
-                    f'请补回成本基数', region, t)
-            elif cost == 0:
-                rendered = '缺失' if pnl_pct is None else f'{pnl_pct:.2f}'
-                add('COST_ZERO', 'ERROR',
-                    f'{t} cost_basis=0 但 shares={sh:g}：收益率无定义，'
-                    f'pnl_percent={rendered}；请修正成本基数', region, t)
-            # A row bought before its first quote: every per-row price gate
-            # below skips it, so name it rather than let the leg read clean (#2967).
-            if cur is None and sh:
-                carried = _num(h.get('current_value'))
-                basis = (f'市值沿用行内 current_value={carried:.2f}' if carried is not None
-                         else '市值按成本计入合计、盈亏记 0')
-                add('QUOTE_MISSING', 'WARN',
-                    f'{t} shares={sh:g} 还没有可用的 current_price：{basis}，逐只价格闸跳过它；'
-                    f'先跑一次{f" clawock analyze-{market}" if market else "行情刷新"}', region, t)
-
-            # PRICE_RANGE
-            if cur and lo and hi and lo > 0 and hi > 0:
-                if cur < lo * (1 - RANGE_TOL) or cur > hi * (1 + RANGE_TOL):
-                    add('PRICE_RANGE', 'WARN',
-                        f'{t} current={cur} 越出当日区间[{lo}, {hi}]；疑似坏 tick，'
-                        f'用同标的 2x/1x 兄弟验向', region, t)
-
-            # VALUE_LEG：current_value == shares×current_price（喂 TCV→equity 的源；
-            # TCV_SUM 只验「总额==Σcv」，若每只 cv 本身算错则一起错也发现不了）
-            cv = _num(h.get('current_value'))
-            if cur is not None and sh and cv is not None:
-                want_cv = sh * cur
-                if abs(cv - want_cv) > max(PCT_TOL, abs(want_cv) * 0.01) + 1e-9:
-                    add('VALUE_LEG', 'ERROR',
-                        f'{t} current_value={cv:.2f} ≠ shares×current_price={want_cv:.2f}'
-                        f'（差 {cv - want_cv:+.2f}）；手工记仓漏重算市值 → equity 失真', region, t)
-
-            # PNL_LEG
-            if cur is not None and sh and cost is not None and pnl is not None:
-                want_pnl = sh * (cur - cost)
-                if abs(pnl - want_pnl) > max(PCT_TOL, abs(want_pnl) * 0.01) + 1e-9:
-                    add('PNL_LEG', 'WARN',
-                        f'{t} pnl_abs={pnl:.2f} ≠ shares×(cur−cost)={want_pnl:.2f}', region, t)
-
-            # TODAY_LEG：today_change == `math.day_pnl`，与两个行情写入方和 reconcile
-            # 同一个函数：旧股从前收起算，本 session 买入的那批从成交价起算，所以
-            # 整仓新建/IPO 首日不需要例外。写入方都过这个函数，剩下的不一致只有一种
-            # 来源——改了 shares/trades 却没重算（#2332：加仓后当日盈亏仍按旧股数在
-            # 公开账本上挂了 68 分钟），因此是 ERROR，`clawock reconcile` 即可修。
-            prev = _num(h.get('prev_close'))
-            tchg = _num(h.get('today_change'))
-            sess_date = holding_session(h, data.get('last_updated'), market)
-            if sh and cur is not None and not sess_date:
-                add('SESSION_STAMP_INVALID', 'ERROR',
-                    f'{t} 无法确定报价 session；检查 day_session_date、data_source 和 last_updated；'
-                    'STALE_PRICE 与跨 session 校验缺少依据', region, t)
-            if sess_date and cur is not None and sh:
-                want_tc, basis, old_shares = day_pnl_basis(h, sess_date, market=market)
-                prior_unavailable = h.get('quote_incomplete_prev_close')
-                if h.get('quote_stale_asof'):
-                    if tchg is not None or h.get('today_change_pct') is not None:
-                        add('TODAY_LEG', 'ERROR',
-                            f'{t} 报价不属本场，无法计量当日盈亏；运行 clawock reconcile',
-                            region, t)
-                elif prior_unavailable and (old_shares > 0 or basis <= 0):
-                    if tchg is not None or h.get('today_change_pct') is not None:
-                        add('TODAY_LEG', 'ERROR',
-                            f'{t} 缺可信前收，无法计量旧仓当日盈亏；运行 clawock reconcile',
-                            region, t)
-                elif (tchg is not None and (prev is not None or old_shares == 0)
-                      and abs(tchg - want_tc) > max(PCT_TOL, abs(want_tc) * 0.02) + 1e-9):
-                    add('TODAY_LEG', 'ERROR',
-                        f'{t} today_change={tchg:.2f} ≠ 按批当日盈亏={want_tc:.2f}'
-                        f'（差 {tchg - want_tc:+.2f}）；改过 shares/trades 后未重算，'
-                        f'运行 clawock reconcile', region, t)
-
-            # COST_BASIS：仅当 trades 账本完整(净股==当前 shares)时才校验，
-            # 半账本(只记近期 T+0、缺建仓买入)净股对不上 → cost_basis 是手填的、跳过
-            #
-            # 重建建仓分录(#456)让九只的净股重新对上，于是这道闸开始校验它们。
-            # 对其中八只这是真校验：开仓价是从**每笔卖出自己记的 realized_pnl**
-            # 反解的，与 cost_basis 相互独立，两者吻合才有那个价。
-            # 07226 一笔卖出都没有，开仓价只能从 cost_basis 本身反解 —— 再拿这道闸
-            # 去校验 cost_basis 就是循环论证，会把一次诚实的「无法校验」变成一次
-            # 自己构造出来的「已核对」，比原来的跳过更坏。
-            # 所以判据不是「有没有重建分录」，而是「那笔重建有没有独立佐证」。
-            trades = h.get('trades') or []
-            uncorroborated = any(
-                tr.get('reconstructed') and not tr.get('corroborated')
-                for tr in trades)
-            if trades and cost is not None and sh and not uncorroborated:
-                mavg, net = _moving_avg_cost(trades)
-                if mavg is not None and abs(net - sh) < 1e-6 and cost > 0:
-                    if abs(mavg - cost) / cost > 0.005:   # 偏离 >0.5%
-                        add('COST_BASIS', 'ERROR',
-                            f'{t} cost_basis={cost:.4f} ≠ trades 移动加权={mavg:.4f}'
-                            f'（差 {cost - mavg:+.4f}）；算均价疑漏冲减 T+0 卖出/重复计已卖买单',
-                            region, t)
-
-            # 收集方向用于 LEV_DIRECTION（恒科同标的族）
-            if t in HSTECH_SIBLINGS and chg is not None:
-                sib_dirs[t] = chg
-
-            # 报价 provider 台账（#1116）。不判对错，只把此前只存在于 stdout
-            # 的东西记进报告，让「今天这本账是谁定的价」变成可读的一行。
-            provider = _quote_provider(h.get('data_source'))
-            if sh and provider:
-                quote_sources.setdefault(provider, []).append(t)
-
-            # Collect actual sessions in both legs, including HK holiday folding.
-            if sh and sess_date:
-                asofs.add(sess_date)
-
-            # STALENESS（逐只 data_source）
-            if market:
-                last = _last_session(market)
-                ref = hkt_today() if market == 'hk' else None
-                iso = _extract_iso(h.get('data_source'), ref=ref)
-                if last and iso and iso < last:
-                    add('STALENESS', 'WARN',
-                        f'{t} data_source 日期 {iso} 早于上一交易日 {last}；可能 stale 价当新 session',
-                        region, t)
-
-            # STALE_PRICE：现价与上一交易日前收四位小数完全相等
-            # 刻意不复用 opened_this_session 豁免：那条豁免的判据之一是
-            # prev_close_date == day_session_date，而写坏 prev_close_date 恰恰是同一个
-            # bug 的产物 → 会把这道闸对着「正需要拦的行」关掉。这里只认
-            # prev_close_date < day_session_date（真·上一交易日）这一种情况。
-            # 但 pc==c 若是解析器自己的「没有可信前收」占位，就不是「报价源停在
-            # 昨收」，交由下面的 quote_incomplete_prev_close 说明，避免同一行两条
-            # 互相矛盾的解释。
-            if (cur is not None and prev is not None and sh
-                    and h.get('prev_close_date') and sess_date
-                    and h['prev_close_date'] < sess_date
-                    and not h.get('quote_incomplete_prev_close')
-                    and abs(cur - prev) < 1e-4):
-                add('STALE_PRICE', 'WARN',
-                    f'{t} current_price={cur:.4f} 与上一交易日前收 {prev:.4f}'
-                    f'（{h["prev_close_date"]}）四位小数完全相等；报价源大概率停在昨收，'
-                    f'当日涨跌被算成 0（today_change_pct={h.get("today_change_pct")}）',
-                    region, t)
-
-            # PREV_CLOSE_SESSION：前收日那天的 canonical bar 收盘 ≠ 记的前收
-            # → 日期戳到了别的 session（#2270：休市日把前收盖成报价自己那一场）。
-            pcd = h.get('prev_close_date')
-            if prev is not None and sh and isinstance(pcd, str):
-                bar_close = _bar_close(t, pcd)
-                if bar_close is None:
-                    prev_close_coverage['missing'].append({'region': region, 'ticker': t, 'date': pcd})
-                else:
-                    prev_close_coverage['checked'] += 1
-                if bar_close is not None and abs(prev - bar_close) > max(
-                        0.005, abs(bar_close) * 0.0005) + 1e-9:
-                    add('PREV_CLOSE_SESSION', 'WARN',
-                        f'{t} prev_close={prev:.4f} 标为 {pcd} 的收盘，但 canonical bar '
-                        f'当日收盘是 {bar_close:.4f}；前收日戳错了 session，当日涨跌的基准日不可信',
-                        region, t)
-
-            # 数据源自己声明的质量降级，别让它只留在 stdout 里
-            if h.get('stale_price_repair'):
-                rp = h['stale_price_repair']
-                add('STALE_PRICE', 'WARN',
-                    f'{t} 报价源返回 {rp.get("reported")} == 昨收，已按 {rp.get("basis")} '
-                    f'重建为 {rp.get("repaired")}（{rp.get("source")} @ {rp.get("at")}）',
-                    region, t)
-            if h.get('quote_divergence'):
-                divergence = h['quote_divergence']
-                add('QUOTE_DIVERGENCE', 'WARN',
-                    f"{t} Tencent 与 Eastmoney 报价分歧：现价 {divergence.get('c_div_pct')}%，"
-                    f"前收 {divergence.get('pc_div_pct')}%；仍采用 Tencent，请复核（{h.get('data_source')}）",
-                    region, t)
-            stale_asof = h.get('quote_stale_asof')
-            prev_incomplete = bool(h.get('quote_incomplete_prev_close'))
-            range_incomplete = bool(h.get('quote_incomplete_range'))
-            # Rows written before the split carry only the aggregate bit; keep
-            # its old wording so an unrefreshed book is not silently forgiven.
-            legacy_incomplete = bool(h.get('quote_incomplete')) and not (
-                stale_asof or prev_incomplete or range_incomplete)
-            reasons = []
-            if stale_asof:
-                reasons.append(
-                    f'报价是 {stale_asof} 的旧 print（不是本场），当日涨跌不可比')
-            if prev_incomplete:
-                reasons.append('缺可信前收（上一交易日收盘），当日涨跌不可算')
-            if range_incomplete:
-                reasons.append(
-                    '日内区间也不是本场，只由本地累积器推得，别当真实区间读'
-                    if stale_asof else
-                    '缺日内区间，day_high/day_low 仅由本地累积器推得，别当真实区间读')
-            if legacy_incomplete:
-                reasons.append(
-                    '报价不完整（缺前收/日内区间），所有 provider 都没给全；'
-                    'day_high/day_low 仅由本地累积器推得，别当真实区间读')
-            if reasons:
-                add('STALE_PRICE', 'WARN', f'{t} ' + '；'.join(reasons), region, t)
-
-        if quote_sources:
-            quote_ledger[region] = {
-                'primary': PRIMARY_QUOTE_SOURCE.get(market or '', [None])[0],
-                'by_source': {src: sorted(ts) for src, ts in sorted(quote_sources.items())},
-                'primary_priced': sum(
-                    len(ts) for src, ts in quote_sources.items()
-                    if src.startswith(PRIMARY_QUOTE_SOURCE.get(market or '', ('\0',)))),
-                'active': len(active),
-            }
-
-        # LEV_DIRECTION：恒科族两只以上且方向不一致
-        nz = {k: v for k, v in sib_dirs.items() if abs(v) > 0.05 + 1e-10}
-        if len(nz) >= 2:
-            signs = {1 if v > 0 else -1 for v in nz.values()}
-            if len(signs) > 1:
-                detail = ', '.join(f'{k} {v:+.2f}%' for k, v in nz.items())
-                add('LEV_DIRECTION', 'WARN',
-                    f'恒科同标的族方向矛盾（{detail}）；疑似某只坏 tick', region)
-
-        # US_ASOF：活跃美股多个 session 日期
-        if market in ('hk', 'us') and len(asofs) > 1:
-            add('HK_ASOF' if market == 'hk' else 'US_ASOF',
-                'ERROR',
-                f'活跃{market.upper()}持仓横跨多个 session 日期 {sorted(asofs)}；每日 P&L 跨天混算', region)
-
-        # TRUE_PRINCIPAL：手填的「峰值净投入」常量是「净本金回报率」的分母，改仓忘
-        # 重算会让回报率失真。不变量：true_principal（历史峰值净投入）≥ 当前净投入
-        # net_principal(total_cost − realized_pnl)。反超 = 常量过期需按现金流账本重算。
-        tp = _num(port.get('true_principal'))
-        if tp is not None and tp > 0:
-            tcost_tp = _num(port.get('total_cost'))
-            real_tp = _num(port.get('realized_pnl'))
-            if tcost_tp is not None and real_tp is not None:
-                net_principal = tcost_tp - real_tp
-                if net_principal > tp + 1:
-                    add('TRUE_PRINCIPAL', 'WARN',
-                        f'true_principal={tp:.2f} < 当前净投入 cost−realized={net_principal:.2f}'
-                        f'（差 {net_principal - tp:+.2f}）；峰值净投入常量疑过期，改仓后须按'
-                        f'现金流账本重算（它是「净本金回报率」分母，过期则回报率虚高）', region)
-
-        # CASH_SANITY：手填现金 fat-finger 闸（既有 ERROR 校验只看持仓，抓不到现金笔误）
-        cash_field = cash_fields.get(region)
-        if cash_field and port.get(cash_field) is not None:
-            raw = port.get(cash_field)
-            cash = _num(raw)
-            if cash is None:
-                add('CASH_SANITY', 'WARN', f'{cash_field}={raw!r} 非数值；手填现金损坏', region)
-            else:
-                if cash < 0:
-                    add('CASH_SANITY', 'WARN',
-                        f'{cash_field}={cash:.2f} 为负；手填现金异常需核对', region)
-                prev_info = _prev_snapshot_cash(region, cash_field)
-                if prev_info and prev_info[0] > 0 and cash > 0:
-                    prev, prev_date = prev_info
-                    # A logged deposit/withdrawal after the last snapshot legitimately
-                    # moves cash — subtract it so a *confirmed* move doesn't read as a
-                    # fat-finger. An unlogged digit typo still trips the ratio gate.
-                    # `cash_adjustments` is hand-entered: a null or non-string date
-                    # reads as undated (same as math.derive_cash), not raise — a raise
-                    # here takes every other gate down with it (#2171, #2179).
-                    adj_since = sum(
-                        _num(a.get('amount')) or 0
-                        for a in port.get('cash_adjustments', []) or []
-                        if _ledger_date(a.get('date')) > (prev_date or ''))
-                    base = cash - adj_since
-                    if base > 0:
-                        ratio = base / prev
-                        if ratio >= 5 or ratio <= 0.2:
-                            explained = f'（已扣登记存取款 {adj_since:+.0f} 后仍 {ratio:.1f}×）' \
-                                if adj_since else f'跳变 {ratio:.1f}×'
-                            add('CASH_SANITY', 'WARN',
-                                f'{cash_field}={cash:.2f} 较上一快照 {prev:.2f} {explained}；'
-                                f'疑似手填多/少一位（总资产 = 持仓 + 现金，会被静默污染）', region)
-
-        # CASH_RECON：现金可复原闸。有对账基线时，cash 必须 == 基线 + 此后 trades
-        # 现金流 + 存取款。抓「加了 trades 没重算现金」（如 6/22-24 漏扣 SPCH $581
-        # 双计）——这是 CASH_SANITY 抓不到的「该降没降」。无基线则跳过（同 COST_BASIS）。
-        if cash_field:
-            try:
-                der = derive_cash(port)
-            except CashInputError as exc:
-                add('CASH_INPUT_INVALID', 'ERROR', f'{cash_field}: {exc}', region)
-                der = None
-            stated = _num(port.get(cash_field))
-            if der is not None and stated is not None:
-                derived, baseline, bdate, n_tr = der
-                if abs(stated - derived) > TCV_TOL:
-                    add('CASH_RECON', 'ERROR',
-                        f'{cash_field}={stated:.2f} ≠ 派生值 {derived:.2f}'
-                        f'（基线 {baseline:.2f}@{bdate} + 此后 {n_tr} 笔成交现金流，差 '
-                        f'{stated - derived:+.2f}）；改/补 trades 后须跑 clawock cash', region)
 
     if prev_close_coverage['missing']:
         add('PREV_CLOSE_COVERAGE', 'WARN',
