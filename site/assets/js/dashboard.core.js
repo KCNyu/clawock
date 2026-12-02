@@ -80,7 +80,7 @@
   function sparklineSVG(series, w = 56, h = 18) {
     const pts = (series || []).filter(v => v != null && isFinite(v));
     if (pts.length < 2) {
-      return `<svg width="${w}" height="${h}" class="spark muted-spark"><line x1="2" y1="${h/2}" x2="${w-2}" y2="${h/2}" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>`;
+      return `<svg width="${w}" height="${h}" class="spark muted-spark" aria-hidden="true"><line x1="2" y1="${h/2}" x2="${w-2}" y2="${h/2}" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>`;
     }
     const min = Math.min(...pts), max = Math.max(...pts);
     const range = max - min || 1;
@@ -94,7 +94,7 @@
     const cls = last > first ? "spark-up" : (last < first ? "spark-down" : "spark-flat");
     const lastX = 2 + (pts.length - 1) * stepX;
     const lastY = h - 2 - ((last - min) / range) * (h - 4);
-    return `<svg width="${w}" height="${h}" class="spark ${cls}" viewBox="0 0 ${w} ${h}">
+    return `<svg width="${w}" height="${h}" class="spark ${cls}" role="img" aria-label="近期走势" viewBox="0 0 ${w} ${h}">
       <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
       <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="1.6" fill="currentColor"/>
     </svg>`;

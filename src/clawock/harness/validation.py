@@ -11,6 +11,7 @@ untouched.
 from __future__ import annotations
 
 import re
+import unicodedata
 from functools import lru_cache
 
 from clawock import prose_claims
@@ -56,6 +57,9 @@ def check_md_table_column_consistency(text):
     return issues
 
 
+_TABLE_CODE_SPAN = re.compile(r'(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)')
+
+
 def _cell_separators(line):
     r"""Pipes that actually divide cells.
 
@@ -64,7 +68,9 @@ def _cell_separators(line):
     correct — which is what a news headline ("Market Alert | MINIMAX...") or a
     quoted rationale does to any renderer that escapes its cells properly.
     """
-    return len(re.findall(r'(?<!\\)\|', line))
+    # Kramdown parses code spans before splitting the remaining table text.
+    text = _TABLE_CODE_SPAN.sub('code', line)
+    return len(re.findall(r'(?<!\\)\|', text))
 
 
 def mentions_ticker(text, ticker):
@@ -143,6 +149,7 @@ def _contains_phrase(text, phrase):
     Case-insensitive matching avoids matching identifiers such as TODO_123 or
     numbered references such as TBD-456 while still catching "TODO:" in prose.
     """
+    text = ''.join(char for char in text if unicodedata.category(char) != 'Cf')
     if not phrase.isascii():
         # A direct refusal to wait is an executable judgment, not a placeholder.
         # Inspect every occurrence: an earlier negation cannot excuse a later

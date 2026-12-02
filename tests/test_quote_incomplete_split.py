@@ -387,3 +387,13 @@ def test_same_session_missing_open_keeps_verified_open_and_gap():
     assert holding["day_open"] == 9.9
     assert not holding.get("quote_incomplete_open")
     assert holding_metrics(holding, {"atr14_pct": 2.5})["gap_pct"] == pytest.approx(1.02)
+
+
+def test_flat_session_preserves_zero_range():
+    from clawock.decision.setups import holding_metrics
+
+    holding = {'current_price': 15, 'prev_close': 15, 'day_low': 15, 'day_high': 15}
+    metrics = holding_metrics(holding, {'atr14_pct': 3})
+    assert metrics['day_range_pct'] == metrics['range_used_atr'] == 0
+    assert metrics['range_pos'] is None
+    assert holding_metrics(holding, {'atr14_pct': 0})['range_used_atr'] is None

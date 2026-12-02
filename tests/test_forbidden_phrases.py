@@ -67,3 +67,10 @@ def test_brief_refuses_every_placeholder(phrase, tmp_path):
     issues = brief_postflight.validate_markdown(path)
     assert f'pre-open.md含敷衍词 "{phrase}"' in issues
     assert brief_postflight.categorize(issues) == 'fail', issues
+
+
+@pytest.mark.parametrize('text, phrase', [('TOD\u200bO', 'TODO'), ('TB\u2060D', 'TBD'), ('TO\u00adDO', 'TODO')])
+def test_invisible_formatting_cannot_hide_a_placeholder(text, phrase):
+    from clawock.harness.validation import validate_forbidden_phrases
+
+    assert validate_forbidden_phrases(text, [phrase])

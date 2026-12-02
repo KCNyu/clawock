@@ -1001,3 +1001,13 @@ def test_bold_trigger_remains_extracted_and_price_checked(line):
     bad = prose.replace('3.0（', '9.99（')
     assert any('9.99' in issue for issue in _trigger_issues(bad))
     assert post.split_next_trigger('正文里' + line)[0] is None
+
+
+def test_new_watch_section_does_not_displace_the_action_tail():
+    from clawock.harness import chat_card, intraday_postflight
+
+    block = f"标题\n\n{chat_card.ACTION}\n{chat_card.bullet('核对触发条件')}"
+    prose = f"{intraday_postflight.NEXT_TRIGGER}TEST 站上 12\n{intraday_postflight.REQUIRED_SECTION}先观察"
+    card = intraday_postflight.assemble_message({'raw_wechat_block': block}, prose)
+    assert card.index(chat_card.WATCH) < card.index(chat_card.JUDGMENT) < card.index(chat_card.ACTION)
+    assert card.endswith(chat_card.bullet('核对触发条件'))

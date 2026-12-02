@@ -119,8 +119,8 @@ def holding_metrics(h, q=None):
            if op and open_available and prior_close_available else None)
     rng = (hi - lo) if hi and lo and range_available else None
     range_pos = round((cur - lo) / rng * 100, 1) if (rng and rng > 0 and cur is not None) else None
-    day_range_pct = round(rng / pc * 100, 2) if rng and prior_close_available else None
-    range_used_atr = round(day_range_pct / atr, 2) if (day_range_pct and atr) else None
+    day_range_pct = round(rng / pc * 100, 2) if rng is not None and prior_close_available else None
+    range_used_atr = round(day_range_pct / atr, 2) if day_range_pct is not None and atr else None
     session_pct = session_change_pct(h)
     return {
         'name': h.get('name'), 'current': cur,
