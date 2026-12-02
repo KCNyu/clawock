@@ -11,7 +11,7 @@ const core = fs.readFileSync('site/assets/js/dashboard.core.js', 'utf8');
 const source = fs.readFileSync('site/assets/js/dashboard.render.js', 'utf8');
 const renderer = source.match(/^  function renderReflectKpi\(\) \{.*?^  \}$/ms)[0];
 const owner = ['MINUS', 'fixed'].map(name => core.match(new RegExp('^  const ' + name + ' = .*$', 'm'))[0]).join('\n');
-const formatters = ['fmtMoney', 'fmtPct'].map(name => core.match(new RegExp('^  const ' + name + ' = .*?^  \\};$', 'ms'))[0]).join('\n');
+const formatters = ['fmtMoney', 'finiteNumber', 'fmtPct'].map(name => core.match(new RegExp('^  const ' + name + ' = .*?^  \\};$', 'ms'))[0]).join('\n');
 const cases = [
   [{realized: null, unrealized: null}, 100, '—'],
   [{realized: null, unrealized: -20}, 100, '—'],

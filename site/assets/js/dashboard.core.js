@@ -32,10 +32,15 @@
     // down (#2672).
     return (v < 0 ? MINUS : "") + sym + n;
   };
+  const finiteNumber = (value) => {
+    if (typeof value !== "number" && !(typeof value === "string" && value.trim())) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
   const fmtPct = (v, digits = 2) => {
-    if (v == null || !isFinite(v)) return DASH;
-    const s = v >= 0 ? "+" : "";
-    return s + fixed(v, digits) + "%";
+    const n = finiteNumber(v);
+    if (n == null) return DASH;
+    return (n >= 0 ? "+" : "") + fixed(n, digits) + "%";
   };
   function deltaSession(delta, leg) {
     const row = delta?.[leg] || {};
@@ -71,9 +76,9 @@
     return fixed(v, digits);
   };
   const pnlClass = (v) => {
-    if (v == null || !isFinite(v)) return "neutral";
-    if (v > 0) return "pos";
-    if (v < 0) return "neg";
+    const n = finiteNumber(v);
+    if (n > 0) return "pos";
+    if (n < 0) return "neg";
     return "neutral";
   };
   // Inline-SVG sparkline. Handles null gaps and degenerate (flat / 1-point) series.

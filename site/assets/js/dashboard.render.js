@@ -239,12 +239,19 @@
         }).join("") + `</tbody></table></div>`);
     }
 
+    const hitRate = value => {
+      const rate = finiteNumber(value);
+      return rate == null ? DASH : `${fixed(rate * 100, 1)}%`;
+    };
     const study = data.shapes;
     if (study && study.shapes) {
       const horizons = ["t1", "t5", "t20"];
-      const cell = triple => triple
-        ? `${fixed(triple[1] * 100, 1)}%<span class="muted"> ${triple[2] > 0 ? "+" : ""}${fixed(Number(triple[2]), 2)}%</span>`
-        : DASH;
+      const cell = triple => {
+        if (!triple) return DASH;
+        const mean = finiteNumber(triple[2]);
+        const meanText = mean == null ? DASH : `${mean > 0 ? "+" : ""}${fixed(mean, 2)}%`;
+        return `${hitRate(triple[1])}<span class="muted"> ${meanText}</span>`;
+      };
       const bodyRows = Object.keys(ADD_SHAPE_LABEL)
         .filter(name => study.shapes[name])
         .map(name => `<tr><td>${escapeHtml(ADD_SHAPE_LABEL[name])}</td>` +
@@ -266,7 +273,7 @@
     const trackParts = Object.entries(track)
       .filter(([, seat]) => seat && seat.settled)
       .map(([action, seat]) =>
-        `<code>${escapeHtml(action)}</code> ${fixed(seat.hit_rate * 100, 1)}% ` +
+        `<code>${escapeHtml(action)}</code> ${hitRate(seat.hit_rate)} ` +
         `<span class="muted">(${seat.win}胜/${seat.loss}负${seat.flat ? `/持平${seat.flat}` : ""}, n=${seat.settled})</span>`);
     if (trackParts.length) {
       parts.push(`<p class="chart-hint"><b>历史命中率</b>（T+1，假设成交）：${trackParts.join(" · ")}</p>`);
@@ -2190,12 +2197,15 @@
     if (!card) return;
     if (!r || !(r.watches || []).length) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const num = (v, d = 0) => (v == null ? DASH : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS));
+    const num = (value, digits = 0) => value == null ? DASH
+      : value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', MINUS);
     // 弹药(live 现金,不硬编码)
     const p = r.powder || {};
     const bits = [];
-    if (p.us_cash_usd != null) bits.push(`US $${num(p.us_cash_usd, 0)}`);
-    if (p.hk_cash_hkd != null) bits.push(`HK $${num(p.hk_cash_hkd, 0)}`);
+    const usCash = finiteNumber(p.us_cash_usd);
+    const hkCash = finiteNumber(p.hk_cash_hkd);
+    if (usCash != null) bits.push(`US $${num(usCash)}`);
+    if (hkCash != null) bits.push(`HK $${num(hkCash)}`);
     document.getElementById('reentry-powder').innerHTML =
       `<div class="inset-block" style="padding:8px 12px">
          <span class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">待布局弹药</span>
@@ -2205,13 +2215,15 @@
     // 每个受监控标的一行
     const rows = r.watches.map(w => {
       const on = w.trend_on;
-      const dist = w.dist_ma_pct;
-      const need = (w.close && w.ma && !on) ? (w.ma / w.close - 1) * 100 : null;
+      const close = finiteNumber(w.close);
+      const ma = finiteNumber(w.ma);
+      const dist = finiteNumber(w.dist_ma_pct);
+      const need = close > 0 && ma > 0 && !on ? (ma / close - 1) * 100 : null;
       const color = on ? 'var(--positive)' : (dist != null && dist > -3 ? 'var(--warning)' : 'var(--negative)');
       const mw = (w.ma_window && w.ma_window >= 200) ? '200DMA' : ((w.ma_window || '?') + '日线');
       const badge = on
         ? `<span style="color:var(--positive);font-weight:700">已站回·可布局</span>`
-        : `<span style="color:${color}">还需 +${need != null ? fixed(need, 1) : '?'}% 站回${mw}</span>`;
+        : `<span style="color:${color}">还需 ${fmtPct(need, 1)} 站回${mw}</span>`;
       const prox = dist == null ? 0 : Math.max(0, Math.min(100, (1 + dist / 20) * 100));
       const mkt = `<span class="reentry-mkt">${w.market === 'HK' ? 'HK' : 'US'}</span>`;
       const nameLine = w.etf ? `${w.name} <span class="muted" style="font-size:var(--fs-micro)">(${w.etf} 2x)</span>` : w.name;
@@ -2225,10 +2237,10 @@
             <div style="flex:1;height:5px;border-radius:3px;background:var(--border-subtle);position:relative;overflow:hidden">
               <div style="position:absolute;left:0;top:0;bottom:0;width:${prox.toFixed(0)}%;background:${color};opacity:0.55"></div>
             </div>
-            <span style="font-size:var(--fs-xs);color:${color};min-width:52px;text-align:right">${dist != null ? (dist > 0 ? '+' : '') + fixed(dist, 1) + '%' : DASH}</span>
+            <span style="font-size:var(--fs-xs);color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
           <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:2px">
-            数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(w.close, 2)} · ${mw} ${num(w.ma, 2)}${w.state ? ' · ' + w.state : ''}
+            数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + w.state : ''}
           </div>
         </div>`;
     }).join('');
