@@ -68,3 +68,40 @@ def test_failed_fetch_without_a_cache_has_no_rate(monkeypatch, tmp_path, stdout)
     # fx_rate_usdhkd, and the book check refuses it.
     assert validate_plan_book({'fx_rate_usdhkd': booked['rate'],
                                'book': {'hk_leg_hkd': -1000.0, 'us_leg_usd': 50.0}})
+
+
+def test_successful_cli_with_only_a_peg_estimate_cannot_book_combined_figures(tmp_path, monkeypatch):
+    import sys
+    from pathlib import Path
+
+    from clawock.decision.book import pnl_totals
+
+    # Run the real CLI entry point in a separate process with all three provider
+    # calls stubbed. Its compatibility estimate still exits successfully.
+    root = Path(bp.__file__).resolve().parents[3]
+    monkeypatch.setenv('PYTHONPATH', str(root / 'src'))
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(tmp_path))
+    monkeypatch.setenv('CLAWOCK_DATA_DIR', str(tmp_path))
+    monkeypatch.setattr(bp, 'WS', tmp_path)
+    monkeypatch.setattr(fx, 'CACHE_PATH', str(tmp_path / '.cache/fx_rate.json'))
+    cli = (
+        'from clawock import cli; from clawock.portfolio import fx; '
+        'fx._get_frankfurter = fx._get_open_er_api = fx._get_yahoo = lambda: None; '
+        'raise SystemExit(cli.main())'
+    )
+    def argv(*args):
+        return [sys.executable, '-c', cli, *args]
+
+    monkeypatch.setattr(bp, 'clawock_argv', argv)
+    launched = subprocess.run(argv('fx', '--json'), cwd=tmp_path, capture_output=True, text=True)
+    assert launched.returncode == 0, launched.stderr
+    assert json.loads(launched.stdout)['source'] == fx.PEG_FALLBACK_SOURCE
+
+    booked, issues = bp.fx_rate()
+    assert booked['rate'] is None and booked['source'] == 'UNAVAILABLE'
+    assert fx.PEG_FALLBACK_SOURCE in issues[0]
+    with pytest.raises(ValueError, match='positive USDHKD'):
+        pnl_totals(1000, 100, booked['rate'])
+    assert validate_plan_book({'fx_rate_usdhkd': booked['rate'],
+                               'book': {'hk_leg_hkd': 1000, 'us_leg_usd': 100}})
+    assert not (tmp_path / 'memory/fx-rates.jsonl').exists()
