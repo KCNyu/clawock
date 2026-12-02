@@ -118,10 +118,23 @@ function readPortfolio(workspace) {
 	const books = [];
 	const trades = [];
 	const portfolios = doc["portfolios"];
-	if (portfolios !== null && typeof portfolios === "object" && !Array.isArray(portfolios)) for (const [name, book] of Object.entries(portfolios)) {
-		if (book === null || typeof book !== "object" || Array.isArray(book)) continue;
+	if (portfolios === null || typeof portfolios !== "object" || Array.isArray(portfolios)) return {
+		books: [],
+		trades: [],
+		lastUpdated: null
+	};
+	for (const [name, book] of Object.entries(portfolios)) {
+		if (book === null || typeof book !== "object" || Array.isArray(book)) return {
+			books: [],
+			trades: [],
+			lastUpdated: null
+		};
 		const bookObj = book;
-		if (!Array.isArray(bookObj["holdings"])) continue;
+		if (!Array.isArray(bookObj["holdings"])) return {
+			books: [],
+			trades: [],
+			lastUpdated: null
+		};
 		const rawHoldings = bookObj["holdings"].filter((h) => h !== null && typeof h === "object");
 		const holdings = rawHoldings.filter((h) => (num(h["shares"] ?? h["quantity"]) ?? 0) > 0).map((h) => ({
 			ticker: String(h["ticker"] ?? h["stock_name"] ?? h["name"] ?? "?"),
