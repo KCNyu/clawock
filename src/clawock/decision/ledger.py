@@ -55,6 +55,9 @@ from clawock.workspace import workspace_root
 # Installed package code resolves user state from the caller's workspace, never
 # from site-packages or a source checkout path.
 WS = workspace_root()
+# Compatibility for callers that explicitly use the original checkout path.
+# Ledger operations resolve their implicit path through ledger_path().
+LEDGER = WS / "memory" / "decisions.jsonl"
 
 
 def ledger_path() -> Path:

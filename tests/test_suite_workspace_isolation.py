@@ -27,11 +27,9 @@ def test_harness_constants_resolve_inside_this_checkout():
     from clawock.decision import ledger
     from clawock.harness import brief_postflight
 
-    # The ledger path reaches load/upsert/write as a definition-time default,
-    # which is the seam that leaked: assert the bound default, not just the
-    # module constant a later patch could shadow.
-    bound = ledger.load_decisions.__defaults__[0]
-    for path in (ledger.LEDGER, bound, brief_postflight.WS):
+    # The decision APIs resolve their default at call time. Check both the
+    # active resolver and the compatibility constant against the test checkout.
+    for path in (ledger.LEDGER, ledger.ledger_path(), brief_postflight.WS):
         assert ROOT in Path(path).resolve().parents or Path(path).resolve() == ROOT, (
             f"{path} resolves outside the checkout under test ({ROOT})")
 
@@ -64,7 +62,7 @@ def test_a_foreign_workspace_does_not_survive_conftest_import(tmp_path):
         "print(json.dumps({\n"
         "    'env': os.environ.get('CLAWOCK_WORKSPACE'),\n"
         "    'ledger': str(ledger.LEDGER),\n"
-        "    'bound': str(ledger.load_decisions.__defaults__[0]),\n"
+        "    'resolved': str(ledger.ledger_path()),\n"
         "    'ws': str(brief_postflight.WS),\n"
         "}))\n"
     )
@@ -77,7 +75,7 @@ def test_a_foreign_workspace_does_not_survive_conftest_import(tmp_path):
 
     assert seen["env"] is None, (
         f"the hostile CLAWOCK_WORKSPACE survived conftest import: {seen['env']}")
-    for key in ("ledger", "bound", "ws"):
+    for key in ("ledger", "resolved", "ws"):
         assert str(hostile) not in seen[key], (
             f"{key} resolved into the hostile workspace: {seen[key]}")
         assert seen[key].startswith(str(ROOT)), (
