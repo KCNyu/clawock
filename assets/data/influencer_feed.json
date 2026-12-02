@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T23:25:31.530806+00:00",
+  "generated_at": "2026-12-02T11:21:43.753047+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -15,7 +15,7 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "failed",
+    "serenity": "success_empty",
     "duan": "success",
     "honghao": "success",
     "burry": "success",
@@ -24,287 +24,36 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 32,
-    "held_hits": 7,
-    "new_ideas": 7,
-    "sector_hits": 9
+    "total": 25,
+    "held_hits": 0,
+    "new_ideas": 6,
+    "sector_hits": 11
   },
   "items": [
     {
-      "author": "Musk",
-      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
-      "tickers": [
-        "SPCX",
-        "TSLA"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车",
-        "AI"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "媒体称 SpaceX 与 Tesla 正接近合并，以整合马斯克的航天、电动车和 AI 业务版图。"
-    },
-    {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "地缘政治",
-        "声誉风险"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "SpaceX 否认媒体关于 Starlink 被用于攻击美国军队的报道，并要求撤稿，事件涉及卫星通信业务和声誉风险。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Elon Musk Just Helped Nancy Pelosi Make 2.87x Her Congressional Salary With One SpaceX Announcement",
-      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPcUM4bndoUlZCRk1WXy1wZVZLekJkdEZHRXZrenRYY0hBcmFmZTREYXpvXzl5VFN4ZFRaOWxsR3lENUw5VGg4NUNWNmZVZUJEdFlFMnpjXzJnakZXQVlaS0VENTV6UEtjT1FwYTJsM2dENXJXaFU4UGo3MHpBYmc1akZIUERPNUJLd1BXUS1BSW93ZjNNN1hlWFVUUVh0N1dqMEJNamY0c0ZkZUJ4TUFlOGNRb29HeDFqZmRXS1E2bThkeTZXSHN0QnVRTWItZHo5UkdHLUxlb2pzU2ctN1RGaHVpenZvVThj?oc=5",
-      "published": "2026-12-01T15:34:57+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "燃料电池",
-        "国会披露"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "据报道马斯克关于 SpaceX 燃料电池的公告曾显著提升 Nancy Pelosi 的国会披露交易收益，SpaceX 相关业务预期受到关注。"
-    },
-    {
-      "author": "Musk",
-      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
-      "origin": "gnews-rss",
-      "source": "The Washington Post",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "地缘政治"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "媒体称伊朗曾使用马斯克的 Starlink 协助攻击美国，报道涉及 SpaceX 卫星通信业务及地缘政治风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Is Elon Musk giving away SpaceX shares? How your kids can get theirs",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 14:00:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Detroit Free Press",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "媒体讨论马斯克是否向公众赠送 SpaceX 股份，若落实可能扩大 SpaceX 的股东基础并带来股权融资信号。"
-    },
-    {
-      "author": "Musk",
-      "text": "Could your child get free SpaceX stock? What Elon Musk has promised",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 14:57:00 GMT",
-      "origin": "gnews-rss",
-      "source": "El Paso Times",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "媒体称马斯克承诺可能让儿童获得免费 SpaceX 股票，焦点在于 SpaceX 股权公众化和潜在稀释。"
-    },
-    {
-      "author": "Musk",
-      "text": "Could Georgia children receive free SpaceX shares? What to know",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 18:11:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Savannah Morning News",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "媒体讨论佐治亚州儿童是否可能获得免费 SpaceX 股票，涉及 SpaceX 股权公众化安排。"
-    },
-    {
       "author": "Burry",
-      "text": "Michael Burry bets against Apple, Coca-Cola, JPMorgan and Costco",
-      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOSU8tQTBacW5FNldEWk9FT24wUF9kZlBoN0IyT3pWMERSLXRkUmZqY3RjdGwwR0VkTFphUkpZZFFvb1l5RnhHWHlyUlF0S0ZmTVBTbk91ZDVTS1JJYWdjLUk5ZVJ6LWFsblF3b0pJcWNsRjY0cHZLWUJ4TnFUbTdhaF95TTVROGlZ?oc=5",
-      "published": "2026-12-01T16:44:00+00:00",
+      "text": "Michael Burry Says ‘I Will Short PANW Today’ After Waiting For Better Entry — Insiders Line Up Over $19M In Share Sales",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPdjlQVmxBZzlxdFZ1NXl0N005QUI3dElXRFkzY21Sb0pRLWZaRWIxdUU0NndDZFdVUW1fNjExaHhfYnNiSS1Ua0FmdEc4UFVEaU9zY2ZDT0g4V1JJY2JvSXZtNkpYSEpXU0F2dDRHR0wxRkhDMnZEMmxVRWIxUlRVbGtVcnd4ZDZxRWNQUzVvTXVHbFJTRFQtcWlB?oc=5",
+      "published": "2026-12-02T06:22:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo! Finance Canada",
+      "source": "Yahoo Finance",
       "tickers": [
-        "AAPL",
-        "KO",
-        "JPM",
-        "COST"
+        "PANW"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM",
-        "KO"
+        "PANW"
       ],
       "sectors": [
-        "消费",
-        "科技股",
-        "金融",
-        "零售",
-        "做空"
+        "网络安全",
+        "软件",
+        "做空",
+        "公司治理"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道 Michael Burry 对 Apple、Coca-Cola、JPMorgan 和 Costco 建立看跌头寸，押注大型消费、金融和科技股承压。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry is now shorting market's 'big, safe stocks' (GE:NYSE)",
-      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOMThaU25DbEEzNWdNWF9BenQyTWE5cDIzODRnRl9QeEpSZV9FcmRXMWpwUlRXN2pLQTRDbzJSUlN2d0F4em5xbTBlVU9feF84NkZYVzBKVjVEVWYzR1dzaXZ4Nng5bmRvaXZNTVVaeWhQYlZ5Yy1CU0pzR053ZXhDRFllXzlXVUhSSUh4aHlqdHlSY3ZJVUE?oc=5",
-      "published": "2026-12-01T06:33:03+00:00",
-      "origin": "gnews-rss",
-      "source": "Seeking Alpha",
-      "tickers": [
-        "GE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GE"
-      ],
-      "sectors": [
-        "工业",
-        "防御性股票",
-        "做空"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道 Michael Burry 正做空被市场视为避险资产的 GE 等大型股票，显示其对工业蓝筹估值偏谨慎。"
-    },
-    {
-      "author": "Burry",
-      "text": "Why is Big Short trader buying Chinese tech while staying bearish on Nvidia?",
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxObXh1c21nSE5USTNLeEJ3Mjc2VXlMM1RMeElvT0VQS0hFZVV2UlMtc3pCLUlKVW44V2JaelR2Vzg3TTA3QzdXcnFhOTM1UXQ4NDc3UXN5TmtTb3FxbTcyZ1NkZ1hNSktETkQzYkdWZ1laNEdBUkJCcFA1OFJJRFV6UndPd0hINWUzU0NGLURDM0tldzdUTXJQbE1iRHE3aTY1dnpCdlJZZUMydGRfaDZ0QTU5UlA3Q3k3VHdQNGUtQ2NIVEpkMTM4aTVrUXRuUdIBzgFBVV95cUxOenM5cmpQbmF3RTk2VUxqRTNnOTlBRXozeDhUQ2ZfYXlhb1BfSkZNTHhQYjMwMnRieWJEUGdvNl9ES3hBVkd3VEhhNlN0WWVNY0FSSXhmTkpaeGhuRjVRbGs2ZGE4aGZLOW1FOE9Sd0JWTkNEWWFMMzN3Slg0SHN1QjhSOEVQRTF2RG1JQklQenNZM1RDeGVJSk10eW9ZS1BTWUVGc0wtYW5BdXdiS3ZIc3daRmlaaWlLVHBINHQtSkl5eDBvaUxtYUNVY0RXQQ?oc=5",
-      "published": "2026-12-01T23:00:13+00:00",
-      "origin": "gnews-rss",
-      "source": "South China Morning Post",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "中国科技股",
-        "做空"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道 Michael Burry 买入中国科技股同时继续看空 Nvidia，呈现对中国科技资产偏好、对 AI 芯片龙头谨慎的分化观点。"
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry等待更好的入场点后表示当天将做空Palo Alto Networks，并同时关注其内部人减持。"
     },
     {
       "author": "Pelosi",
@@ -321,63 +70,76 @@
         "BE"
       ],
       "sectors": [
-        "氢能",
         "燃料电池",
-        "能源",
-        "航天"
+        "清洁能源",
+        "航天",
+        "SpaceX"
       ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "最新国会披露显示，Nancy Pelosi 的 Bloom Energy 持仓因市场传出 SpaceX 燃料电池计划而大幅上涨，相关交易被披露本身成为市场焦点。"
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 87,
+      "summary_cn": "据报道，佩洛西最新披露的Bloom Energy持仓因SpaceX燃料电池计划消息而显著受益，显示其交易方向获得催化。"
     },
     {
-      "author": "段永平",
-      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91akxmMDZ1cHdTNVpScEVVeHdoMF96b3RVbEw2V2hlSXZJalpwcnZ1UzRrLUl4MjhaU3ZybTVCX2ZJcDktdzdiMlhSRkhjY1NoLWc?oc=5",
-      "published": "2026-11-30T07:52:26+00:00",
+      "author": "Burry",
+      "text": "Why is Big Short trader buying Chinese tech while staying bearish on Nvidia?",
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxObXh1c21nSE5USTNLeEJ3Mjc2VXlMM1RMeElvT0VQS0hFZVV2UlMtc3pCLUlKVW44V2JaelR2Vzg3TTA3QzdXcnFhOTM1UXQ4NDc3UXN5TmtTb3FxbTcyZ1NkZ1hNSktETkQzYkdWZ1laNEdBUkJCcFA1OFJJRFV6UndPd0hINWUzU0NGLURDM0tldzdUTXJQbE1iRHE3aTY1dnpCdlJZZUMydGRfaDZ0QTU5UlA3Q3k3VHdQNGUtQ2NIVEpkMTM4aTVrUXRuUdIBzgFBVV95cUxOenM5cmpQbmF3RTk2VUxqRTNnOTlBRXozeDhUQ2ZfYXlhb1BfSkZNTHhQYjMwMnRieWJEUGdvNl9ES3hBVkd3VEhhNlN0WWVNY0FSSXhmTkpaeGhuRjVRbGs2ZGE4aGZLOW1FOE9Sd0JWTkNEWWFMMzN3Slg0SHN1QjhSOEVQRTF2RG1JQklQenNZM1RDeGVJSk10eW9ZS1BTWUVGc0wtYW5BdXdiS3ZIc3daRmlaaWlLVHBINHQtSkl5eDBvaUxtYUNVY0RXQQ?oc=5",
+      "published": "2026-12-01T23:00:13+00:00",
       "origin": "gnews-rss",
-      "source": "am730",
+      "source": "South China Morning Post",
       "tickers": [
-        "LVMH"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "LVMH"
+        "NVDA"
       ],
       "sectors": [
-        "奢侈品",
-        "消费",
-        "中国市场"
+        "中国科技股",
+        "半导体",
+        "AI芯片",
+        "做空"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 63,
-      "summary_cn": "据报道 LVMH 拟更换中国区CEO，背景是销售持续疲软，反映奢侈品公司在中国市场面临经营压力。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Michael Burry在买入中国科技股的同时继续看空英伟达，呈现对中国科技相对积极、对AI芯片偏空的策略。"
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-30 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 50,090 股（最大单只 ETF 占比 0.02%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-11-30T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0215,
+      "author": "Musk",
+      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
       "tickers": [
-        "BEAM"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "BEAM"
+        "TSLA"
       ],
       "sectors": [
-        "生物科技",
-        "基因编辑"
+        "航天",
+        "电动车",
+        "并购",
+        "Musk产业整合"
       ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest 于2026年11月30日买入 ARKK 持有的 Beam Therapeutics 50090股，单只ETF占比0.02%，属于常规再平衡规模。"
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 80,
+      "summary_cn": "据报道，SpaceX与Tesla正接近合并，以进一步整合马斯克旗下商业版图。"
     },
     {
       "author": "Cathie Wood",
@@ -396,67 +158,111 @@
       ],
       "sectors": [
         "生物科技",
-        "基因组学"
+        "基因组学",
+        "ARK每日调仓"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 53,
-      "summary_cn": "ARK Invest 于2026年11月30日卖出 ARKK 持有的 Illumina 18407股，单只ETF占比0.07%，属于常规再平衡规模。"
+      "relevance": 52,
+      "summary_cn": "ARK于2026年11月30日卖出18,407股Illumina，方向为减仓，但占ARKK比重仅0.07%，属于常规调仓。"
     },
     {
-      "author": "洪灏",
-      "text": "財金戰報｜金融條件收緊代聯儲局加息？",
-      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxOZVF4ZVFpZWVXamNzT3AtSkljeXZOb3FFdzF5RWMxanRPUVJ0QnJ1Zm95aG1SQVVneVhQcUd0QnZQWkVZRXRMYTNLVnBuaEV5WmRQdnN2YXhaYU1PaXVPdnVpR0RqSzh6NkdRcGVJV3B1a2NrQTcyb2plSjJZRWVBTmExbEJxcmlFNU9VWUI1ZTBnWjRlTWRZMTFlTDVyRDNLM1U0YmNnWkhpWWh0X19qZjNPQndxU0Q0TWNjM1RYQlA3Q3lkTENkdUpBSktrdndSYXNQUVZrb1NXOE9BdWxHWkc5b1hLaVVWQVVITnlHREZyZmtHVVlDQ3F3WkxzSXlNY3p6MHQyMA?oc=5",
-      "published": "2026-12-01T05:57:00+00:00",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-30 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 50,090 股（最大单只 ETF 占比 0.02%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-30T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0215,
+      "tickers": [
+        "BEAM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BEAM"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因编辑",
+        "ARK每日调仓"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 50,
+      "summary_cn": "ARK于2026年11月30日买入50,090股Beam Therapeutics，方向为加仓，但占ARKK比重仅0.02%，属于常规调仓。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Elon Musk Just Helped Nancy Pelosi Make 2.87x Her Congressional Salary With One SpaceX Announcement",
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPcUM4bndoUlZCRk1WXy1wZVZLekJkdEZHRXZrenRYY0hBcmFmZTREYXpvXzl5VFN4ZFRaOWxsR3lENUw5VGg4NUNWNmZVZUJEdFlFMnpjXzJnakZXQVlaS0VENTV6UEtjT1FwYTJsM2dENXJXaFU4UGo3MHpBYmc1akZIUERPNUJLd1BXUS1BSW93ZjNNN1hlWFVUUVh0N1dqMEJNamY0c0ZkZUJ4TUFlOGNRb29HeDFqZmRXS1E2bThkeTZXSHN0QnVRTWItZHo5UkdHLUxlb2pzU2ctN1RGaHVpenZvVThj?oc=5",
+      "published": "2026-12-01T15:34:57+00:00",
       "origin": "gnews-rss",
-      "source": "TVB",
+      "source": "Benzinga",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美联储",
-        "利率",
-        "金融条件",
-        "科技股"
+        "航天",
+        "SpaceX",
+        "私募股权",
+        "国会披露"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道洪灏警告金融条件收紧可能促使美联储加息，对高估值成长股和港股科技板块构成压力。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk moves closer to consolidating his AI business empire",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 11:00:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "ANT",
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "媒体称马斯克正进一步整合其 AI 业务帝国，强化其对 AI 和航天相关资产的业务协同。"
+      "relevance": 88,
+      "summary_cn": "据报道，佩洛西最新披露的SpaceX持仓因马斯克的相关公告取得可观收益，其披露交易账面回报受到关注。"
+    },
+    {
+      "author": "Musk",
+      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
+      "origin": "gnews-rss",
+      "source": "The Washington Post",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "SpaceX",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，伊朗被指利用马斯克的Starlink协助袭击美军，事件对SpaceX的声誉与卫星通信用途构成压力。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "SpaceX",
+        "媒体纠纷",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 75,
+      "summary_cn": "据报道，SpaceX否认《邮报》有关伊朗利用Starlink袭击美军的说法并要求撤稿，以反驳负面指控。"
     },
     {
       "author": "Burry",
@@ -471,8 +277,7 @@
       "sectors": [
         "纳斯达克",
         "科技股",
-        "做空",
-        "宏观"
+        "做空期权"
       ],
       "sector_holdings": [
         "03032",
@@ -481,8 +286,8 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道 Michael Burry 建立纳斯达克指数看跌头寸，表达对科技股和市场整体走弱的战略性看空观点。"
+      "relevance": 72,
+      "summary_cn": "据媒体报道，Michael Burry买入纳斯达克相关看跌期权，以表达对纳斯达克科技股的战略性看空。"
     },
     {
       "author": "洪灏",
@@ -495,19 +300,64 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港股市",
+        "港股",
         "恒生指数",
-        "科技股"
+        "香港经济"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 69,
+      "summary_cn": "据媒体报道，洪灏认为恒指22,000点附近有支撑，并称港股反弹能否延续需观察两项条件。"
+    },
+    {
+      "author": "Musk",
+      "text": "What parents should know about Trump Accounts and Elon Musk's SpaceX stock pledge",
+      "url": "",
+      "published": "Wed, 02 Dec 2026 02:49:04 GMT",
+      "origin": "gnews-rss",
+      "source": "WBFF",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "股权质押"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道洪灏认为恒指22000点附近有支持，但反弹能否走远取决于后续两项条件。"
+      "relevance": 68,
+      "summary_cn": "据报道，SpaceX股票质押安排引发家长关注，提示私人航天企业股权用于融资所带来的风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk moves closer to consolidating his AI business empire",
+      "url": "",
+      "published": "Tue, 01 Dec 2026 11:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "人工智能基础设施",
+        "产业整合"
+      ],
+      "sector_holdings": [
+        "00100",
+        "ANT"
+      ],
+      "stance": "neutral",
+      "relevance": 67,
+      "summary_cn": "据报道，马斯克正进一步整合其AI业务版图，可能强化人工智能基础设施与模型业务的集中度。"
     },
     {
       "author": "洪灏",
@@ -520,124 +370,107 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港股市",
-        "政策资金",
-        "科技股"
+        "港股",
+        "国家队",
+        "政策救市"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
       "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "据媒体转述，洪灏认为国家队稳定市场的作用只是短暂的，港股反弹的政策支撑或难以持续。"
+      "relevance": 64,
+      "summary_cn": "据媒体报道，洪灏认为国家队对港股的稳市作用只是短期因素，支持力度难以长期维持。"
     },
     {
       "author": "Musk",
-      "text": "New Mexico DOJ sues Elon Musk and xAI over Grok's creation of sexually explicit images of children",
+      "text": "Could your child get free SpaceX stock? What Elon Musk has promised",
       "url": "",
-      "published": "Tue, 01 Dec 2026 18:39:00 GMT",
+      "published": "Tue, 01 Dec 2026 14:57:00 GMT",
       "origin": "gnews-rss",
-      "source": "KOAT",
+      "source": "El Paso Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "股权激励"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据报道，马斯克承诺向符合条件的儿童提供SpaceX股票，可能扩大私人航天公司的公众持股基础。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. How to get them",
+      "url": "",
+      "published": "Tue, 01 Dec 2026 22:16:00 GMT",
+      "origin": "gnews-rss",
+      "source": "USA Today",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "股权激励"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 58,
+      "summary_cn": "据报道，马斯克计划向部分儿童提供SpaceX股票，凸显其以股权激励拓展公众持股基础的意图。"
+    },
+    {
+      "author": "Musk",
+      "text": "Mexico sues Elon Musk, xAI over Grok child sexual abuse material",
+      "url": "",
+      "published": "Wed, 02 Dec 2026 08:09:59 GMT",
+      "origin": "gnews-rss",
+      "source": "Anadolu Ajansı",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
         "AI",
+        "xAI",
         "监管",
-        "诉讼",
-        "航天"
+        "诉讼"
       ],
       "sector_holdings": [
         "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "ANT",
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "ANT"
       ],
       "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "媒体称新墨西哥州司法部门起诉马斯克和 xAI，指控 Grok 生成儿童性露骨图片，AI 监管和诉讼风险上升。"
-    },
-    {
-      "author": "洪灏",
-      "text": "小金人：股市反彈1至2周",
-      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPcVBKb05vV3hvSzBMTGdUSEdTbkVFMlByUnN1V0hJWVNVZDFBVURjaVhaZFozMGFlZ2gtTE1FQTNrUnpodkctUGZRMnl1REUyQUVrS0U0ZGFXVHVFNUlpdkZIS3BpaU9ZS3FHWTd0bnpuSlhYRW9DMW9pNHB0RkFVU2QxT3FvaGF1eUZwYTM4YVFZcDZJVlU3Uk9FYzEyeDR1akF3aHhYZ2tYOVhlSUNldlpXbnJZNFpOZC0tNzhQbEFNdGtHZUJrTGd4SWtzMGwycUE?oc=5",
-      "published": "2026-11-30T01:00:24+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "香港股市",
-        "反弹交易"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "endorse",
-      "relevance": 61,
-      "summary_cn": "据媒体转述，洪灏判断当前股市反弹可能持续一至两周，偏向短线反弹观点。"
-    },
-    {
-      "author": "段永平",
-      "text": "恒生指數12月開局半日跌176點 小米跌逾4%(更新)",
-      "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQT0E1QnNuVkxoaEdjNDFva3VUWjJRRUp3bkhmZmpSdWpEZHQ2WXYyZ1hROUtWTno3aUFMM0VHU3BhY3NEUHVWanNDcDBzMXM4SmRWTVZMOEpndXNVaEo1Mkd2bmkxWFZwTk14NEJKRUU0c3k3ODFuUEt6ZDdOZkFHVExxTjYwSzBxMndDUTE4M19jaExTU052WVRkcTZQQm5kVTZ6WEhIZ2s5SE5yQlVtVjZBVkc1SUdRbWg4aFpjek1PVDFlUXJsV3FGZktpZU5WU2JoQlNEdG9LUmU1N0VYd0IzYUQzMWFxS0dlQmlxU2x4eDdYdngycUFJWF92Vk82bjUwZ0pzNnJLMm1OMkU5aDVERTJkQWxzTnBsMXcyNjFVSUN3SlpJUnFMR0pQeV9nMU04bmlOZVA?oc=5",
-      "published": "2026-12-01T02:27:53+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "香港股市",
-        "恒生指数",
-        "科技股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据报道恒生指数12月开局半日下跌176点且小米跌逾4%，显示港股科技板块短线承压。"
-    },
-    {
-      "author": "段永平",
-      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5XajhmMzJKX1c5TllMdTU0STlzY1RHam82N2JTQV9KWmY5UHdKTWJGUU5pekFOR3hDSjFKeWoxRjhxQ3djazRqbnpVNnBSU1l0cHc?oc=5",
-      "published": "2026-12-01T02:58:13+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "ETF",
-        "中国市场",
-        "监管"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
       "relevance": 57,
-      "summary_cn": "据报道内地停止发布部分ETF实时交易数据，市场更难追踪国家队动向，增加政策资金和市场流动性透明度的不确定性。"
+      "summary_cn": "据报道，墨西哥起诉马斯克旗下xAI，内容涉及Grok生成不当儿童材料，令AI平台面临监管与法律风险。"
+    },
+    {
+      "author": "Trump",
+      "text": "Because of Tariffs, more money is flowing into the U.S.A. than at any time in history. Factories , Industrial Plants, and Businesses are opening up at record numbers and speed because these foreign companies and countries don’t want to pay the Tariffs that I imposed on them. They are instead spending TRILLIONS OF DOLLARS in our Country in order to make their product here so that they don’t have to pay Tariffs at the gate. Once their plant opens, THERE WILL BE NO TARIFF ON THEM. They won’t be stealing our jobs and companies anymore, like has gone on for the past 40 years. Every country was ripp",
+      "url": "https://www.trumpstruth.org/statuses/43792",
+      "published": "2026-12-02T04:51:07+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "关税",
+        "美国制造业",
+        "外国投资"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "特朗普称其关税政策正促使外国企业赴美投资建厂，并认为制造业回流将带来更多就业。"
     },
     {
       "author": "Trump",
@@ -650,14 +483,56 @@
       "new_ideas": [],
       "sectors": [
         "伊朗",
-        "地缘政治",
+        "美国封锁",
+        "石油",
         "能源",
-        "美国经济"
+        "地缘政治"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "特朗普转发关于美国封锁下伊朗经济承压的报道，涉及伊朗局势、封锁政策及能源市场风险。"
+      "relevance": 76,
+      "summary_cn": "据《华尔街日报》报道，美国对伊朗的封锁正加剧其经济压力，并可能冲击石油供应和地区局势。"
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝專訪 | 中國經濟「巨型貔貅」難以為繼，核心樓市最後才跌（有片）",
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNcm1COS16SUkzVlNNd2R0OWdRdEdxTm1MV0F2UEgyVUs0YkVuaHBnOUxIQ1lvNUQxLUQ5aGp6RDBrY1JRWmQ4dXlBN1I5Tm5SNWRvWFFva3NJX09hZVlLX1RucDZtbllXeVp2bEphZWdrSm85ajhpYUlMSG5NN1MwYWJyRXB6YTNFeFdheGNrdE5uOHVDZ0NvZTJyUWpSLXNQdE16cG9B?oc=5",
+      "published": "2026-12-02T10:05:00+00:00",
+      "origin": "gnews-rss",
+      "source": "etnet 經濟通",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国宏观经济",
+        "中国房地产",
+        "中国经济"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 70,
+      "summary_cn": "据媒体报道，洪灏认为中国经济当前的缓冲难以持续，并判断核心城市楼市将最后下跌。"
+    },
+    {
+      "author": "洪灏",
+      "text": "財金戰報｜金融條件收緊代聯儲局加息？",
+      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxOZVF4ZVFpZWVXamNzT3AtSkljeXZOb3FFdzF5RWMxanRPUVJ0QnJ1Zm95aG1SQVVneVhQcUd0QnZQWkVZRXRMYTNLVnBuaEV5WmRQdnN2YXhaYU1PaXVPdnVpR0RqSzh6NkdRcGVJV3B1a2NrQTcyb2plSjJZRWVBTmExbEJxcmlFNU9VWUI1ZTBnWjRlTWRZMTFlTDVyRDNLM1U0YmNnWkhpWWh0X19qZjNPQndxU0Q0TWNjM1RYQlA3Q3lkTENkdUpBSktrdndSYXNQUVZrb1NXOE9BdWxHWkc5b1hLaVVWQVVITnlHREZyZmtHVVlDQ3F3WkxzSXlNY3p6MHQyMA?oc=5",
+      "published": "2026-12-01T05:57:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美联储",
+        "加息",
+        "金融条件",
+        "流动性"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 69,
+      "summary_cn": "据媒体报道，洪灏关注金融条件收紧及美联储重新加息的风险，认为这可能继续压制市场流动性。"
     },
     {
       "author": "Trump",
@@ -669,15 +544,15 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "能源",
+        "伊拉克",
         "石油",
-        "地缘政治",
-        "伊拉克"
+        "能源",
+        "地缘政治"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
+      "stance": "endorse",
       "relevance": 68,
-      "summary_cn": "特朗普支持伊拉克加强国家控制、打击石油走私和腐败，潜在影响伊拉克能源供给与地缘风险。"
+      "summary_cn": "特朗普支持伊拉克政府加强国家控制、打击石油走私及腐败，相关局势可能影响原油供应与油价。"
     },
     {
       "author": "Trump",
@@ -689,376 +564,84 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美国经济",
-        "投资",
-        "就业"
+        "许可改革",
+        "美国基建",
+        "就业",
+        "投资"
       ],
       "sector_holdings": [],
       "stance": "endorse",
       "relevance": 62,
-      "summary_cn": "特朗普支持通过《2026年美国可负担性与就业法案》，认为 permitting reform 将带来投资和就业增长。"
+      "summary_cn": "特朗普支持美国通过《2026年可负担性与就业法案》及许可改革，并预期政策将拉动投资和就业。"
     },
     {
-      "author": "段永平",
-      "text": "六福發現暗網有人聲稱兜售客戶資料 尚未能確定有否資料外洩",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1FZlZZWmhHS1J4LWVJU2p1NW1hRmlZM0FFOG5mNExsT3pxeXBPY1hVMlRfS3NQYnczNnUzRTZ4cHdNOURuWlI2Qm42Wk01VFRxLUE?oc=5",
-      "published": "2026-11-30T13:43:24+00:00",
+      "author": "Burry",
+      "text": "Michael Burry Bets Against 10 Stocks Wall Street Considers Safe",
+      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNUDhVX3F1cWp2akdidjV1dUo1QjMwa2hQd050a0RqcURjLU1kTU40ZnhyU3NTTS1ZZW1sLWloSl93d1BYeUJXcndDS1NQZ3VVYWpvME1YZmZCc3pfOHZuR0pIT19XYWgwZG5qN3lWUjlpZW1feWxpaVFLdC1HWE9Ra0dB?oc=5",
+      "published": "2026-12-02T05:02:00+00:00",
       "origin": "gnews-rss",
-      "source": "am730",
+      "source": "BeInCrypto",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "数据安全",
-        "网络安全",
-        "零售",
-        "香港股市"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道六福珠宝发现暗网有人兜售客户资料且尚无法确认是否外泄，事件可能损害公司声誉并带来数据安全风险。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Ro Khanna and Nancy Pelosi face scrutiny as Republican calls for life in prison or ‘death penalty’ over insider trading",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBObzVOUjZHaGpraXRhLWk2OWU2T2YwMXhFOHpBTXU3UHoyUHhJdzVLeVVhRlY3NXZyS2cwb2xKN1BMRTlmZ3hUdm0yem84NjRNemRmNERIWU85VzR6djNzWWl1TUc4TV8xREgyNkVtcGdORlo1MzF2M2xXbw?oc=5",
-      "published": "2026-12-01T07:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AOL.com",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国会",
-        "内幕交易",
-        "监管",
-        "政治风险"
+        "大盘蓝筹",
+        "防御型股票",
+        "做空",
+        "组合对冲"
       ],
       "sector_holdings": [],
       "stance": "attack",
       "relevance": 58,
-      "summary_cn": "据报道 Pelosi 和 Ro Khanna 因股票交易面临政治审查和严重惩罚威胁，增加相关个股交易的政策风险。"
+      "summary_cn": "据媒体报道，Michael Burry建立针对10只被华尔街视为安全股票的看跌交易，以表达对传统防御资产的负面判断。"
     },
     {
-      "author": "Pelosi",
-      "text": "MAGA congressman floats 'death penalty' and targets Pelosi and Khanna's stock trades",
-      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5jd3VUeHRVdU43XzdtM0FOYWhrVWs3ZjBqcmdJY2hNSC1zYVdHcVNqQTNZMV9NeURfSEhGMUZfN0R1V2x1VmxIc3dNLUd2U3Y4V1Fz0gFmQVVfeXFMUDNUUURTY3RQYmhzeFpoUzBRLTY0bzVITHg3WjZ2N0tKYm9wMkJDX2tZanJFc0JhWGVWRUtWOC1vZEFPcVJFNEZNTFpQX2xzeUFMNHpsTmMzcnprVjkxM1l0bVpMUkhR?oc=5",
-      "published": "2026-11-30T17:53:00+00:00",
+      "author": "Burry",
+      "text": "Safe stocks are no longer safe bets, according to ‘Big Short’ investor Michael Burry, who takes shots at ‘Generals’",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOcU9TZDFKczV1Sm1EY2dCUTUxRXhrSENHbXhlVk1TYnU2MzJmLTQ2ZHhtdDJkb2RXLWpUN0FvYTYyYTFoaU5sQ2UzSFh0V1liX08zMTlPR1AweGFHQnZPdy1Hb19ZMUN3OXZxU1JFQi1hYlJCZW9pSW9Vc0JibjBJeDBHMUJEQUsyeUlSUA?oc=5",
+      "published": "2026-12-02T11:15:10+00:00",
       "origin": "gnews-rss",
-      "source": "Raw Story",
+      "source": "Investor Junkie",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "国会",
-        "内幕交易",
-        "监管",
-        "政治风险"
+        "防御型股票",
+        "大盘蓝筹",
+        "市场避险"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 55,
-      "summary_cn": "据报道共和党议员要求对 Pelosi 和 Khanna 的股票交易进行严厉惩罚，相关国会披露交易的政治风险升高。"
-    },
-    {
-      "author": "Trump",
-      "text": "Working hard on legislation to bring back Motion Picture, Television, and Entertainment PRODUCTION to the United States, where it belongs. Moving along quickly! President DJT",
-      "url": "https://www.trumpstruth.org/statuses/43783",
-      "published": "2026-11-30T03:07:01+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "影视娱乐",
-        "美国经济",
-        "监管"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "特朗普称正在推动影视和娱乐制作回流美国，政策重点涉及本土制作和监管环境。"
+      "relevance": 56,
+      "summary_cn": "据媒体报道，Michael Burry认为传统安全防御型股票已不再可靠，并对被视为安全的公司提出质疑。"
     }
   ],
-  "held_hits": [
-    {
-      "author": "Musk",
-      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
-      "url": "",
-      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
-      "tickers": [
-        "SPCX",
-        "TSLA"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车",
-        "AI"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "媒体称 SpaceX 与 Tesla 正接近合并，以整合马斯克的航天、电动车和 AI 业务版图。"
-    },
-    {
-      "author": "Musk",
-      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "地缘政治",
-        "声誉风险"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "SpaceX 否认媒体关于 Starlink 被用于攻击美国军队的报道，并要求撤稿，事件涉及卫星通信业务和声誉风险。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Elon Musk Just Helped Nancy Pelosi Make 2.87x Her Congressional Salary With One SpaceX Announcement",
-      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPcUM4bndoUlZCRk1WXy1wZVZLekJkdEZHRXZrenRYY0hBcmFmZTREYXpvXzl5VFN4ZFRaOWxsR3lENUw5VGg4NUNWNmZVZUJEdFlFMnpjXzJnakZXQVlaS0VENTV6UEtjT1FwYTJsM2dENXJXaFU4UGo3MHpBYmc1akZIUERPNUJLd1BXUS1BSW93ZjNNN1hlWFVUUVh0N1dqMEJNamY0c0ZkZUJ4TUFlOGNRb29HeDFqZmRXS1E2bThkeTZXSHN0QnVRTWItZHo5UkdHLUxlb2pzU2ctN1RGaHVpenZvVThj?oc=5",
-      "published": "2026-12-01T15:34:57+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "燃料电池",
-        "国会披露"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "据报道马斯克关于 SpaceX 燃料电池的公告曾显著提升 Nancy Pelosi 的国会披露交易收益，SpaceX 相关业务预期受到关注。"
-    },
-    {
-      "author": "Musk",
-      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
-      "url": "",
-      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
-      "origin": "gnews-rss",
-      "source": "The Washington Post",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "地缘政治"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "媒体称伊朗曾使用马斯克的 Starlink 协助攻击美国，报道涉及 SpaceX 卫星通信业务及地缘政治风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Is Elon Musk giving away SpaceX shares? How your kids can get theirs",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 14:00:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Detroit Free Press",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "媒体讨论马斯克是否向公众赠送 SpaceX 股份，若落实可能扩大 SpaceX 的股东基础并带来股权融资信号。"
-    },
-    {
-      "author": "Musk",
-      "text": "Could your child get free SpaceX stock? What Elon Musk has promised",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 14:57:00 GMT",
-      "origin": "gnews-rss",
-      "source": "El Paso Times",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "媒体称马斯克承诺可能让儿童获得免费 SpaceX 股票，焦点在于 SpaceX 股权公众化和潜在稀释。"
-    },
-    {
-      "author": "Musk",
-      "text": "Could Georgia children receive free SpaceX shares? What to know",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 18:11:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Savannah Morning News",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCH",
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权融资"
-      ],
-      "sector_holdings": [
-        "RKLX"
-      ],
-      "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "媒体讨论佐治亚州儿童是否可能获得免费 SpaceX 股票，涉及 SpaceX 股权公众化安排。"
-    }
-  ],
+  "held_hits": [],
   "new_ideas": [
     {
       "author": "Burry",
-      "text": "Michael Burry bets against Apple, Coca-Cola, JPMorgan and Costco",
-      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOSU8tQTBacW5FNldEWk9FT24wUF9kZlBoN0IyT3pWMERSLXRkUmZqY3RjdGwwR0VkTFphUkpZZFFvb1l5RnhHWHlyUlF0S0ZmTVBTbk91ZDVTS1JJYWdjLUk5ZVJ6LWFsblF3b0pJcWNsRjY0cHZLWUJ4TnFUbTdhaF95TTVROGlZ?oc=5",
-      "published": "2026-12-01T16:44:00+00:00",
+      "text": "Michael Burry Says ‘I Will Short PANW Today’ After Waiting For Better Entry — Insiders Line Up Over $19M In Share Sales",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPdjlQVmxBZzlxdFZ1NXl0N005QUI3dElXRFkzY21Sb0pRLWZaRWIxdUU0NndDZFdVUW1fNjExaHhfYnNiSS1Ua0FmdEc4UFVEaU9zY2ZDT0g4V1JJY2JvSXZtNkpYSEpXU0F2dDRHR0wxRkhDMnZEMmxVRWIxUlRVbGtVcnd4ZDZxRWNQUzVvTXVHbFJTRFQtcWlB?oc=5",
+      "published": "2026-12-02T06:22:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo! Finance Canada",
+      "source": "Yahoo Finance",
       "tickers": [
-        "AAPL",
-        "KO",
-        "JPM",
-        "COST"
+        "PANW"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM",
-        "KO"
+        "PANW"
       ],
       "sectors": [
-        "消费",
-        "科技股",
-        "金融",
-        "零售",
-        "做空"
+        "网络安全",
+        "软件",
+        "做空",
+        "公司治理"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道 Michael Burry 对 Apple、Coca-Cola、JPMorgan 和 Costco 建立看跌头寸，押注大型消费、金融和科技股承压。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry is now shorting market's 'big, safe stocks' (GE:NYSE)",
-      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOMThaU25DbEEzNWdNWF9BenQyTWE5cDIzODRnRl9QeEpSZV9FcmRXMWpwUlRXN2pLQTRDbzJSUlN2d0F4em5xbTBlVU9feF84NkZYVzBKVjVEVWYzR1dzaXZ4Nng5bmRvaXZNTVVaeWhQYlZ5Yy1CU0pzR053ZXhDRFllXzlXVUhSSUh4aHlqdHlSY3ZJVUE?oc=5",
-      "published": "2026-12-01T06:33:03+00:00",
-      "origin": "gnews-rss",
-      "source": "Seeking Alpha",
-      "tickers": [
-        "GE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GE"
-      ],
-      "sectors": [
-        "工业",
-        "防御性股票",
-        "做空"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道 Michael Burry 正做空被市场视为避险资产的 GE 等大型股票，显示其对工业蓝筹估值偏谨慎。"
-    },
-    {
-      "author": "Burry",
-      "text": "Why is Big Short trader buying Chinese tech while staying bearish on Nvidia?",
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxObXh1c21nSE5USTNLeEJ3Mjc2VXlMM1RMeElvT0VQS0hFZVV2UlMtc3pCLUlKVW44V2JaelR2Vzg3TTA3QzdXcnFhOTM1UXQ4NDc3UXN5TmtTb3FxbTcyZ1NkZ1hNSktETkQzYkdWZ1laNEdBUkJCcFA1OFJJRFV6UndPd0hINWUzU0NGLURDM0tldzdUTXJQbE1iRHE3aTY1dnpCdlJZZUMydGRfaDZ0QTU5UlA3Q3k3VHdQNGUtQ2NIVEpkMTM4aTVrUXRuUdIBzgFBVV95cUxOenM5cmpQbmF3RTk2VUxqRTNnOTlBRXozeDhUQ2ZfYXlhb1BfSkZNTHhQYjMwMnRieWJEUGdvNl9ES3hBVkd3VEhhNlN0WWVNY0FSSXhmTkpaeGhuRjVRbGs2ZGE4aGZLOW1FOE9Sd0JWTkNEWWFMMzN3Slg0SHN1QjhSOEVQRTF2RG1JQklQenNZM1RDeGVJSk10eW9ZS1BTWUVGc0wtYW5BdXdiS3ZIc3daRmlaaWlLVHBINHQtSkl5eDBvaUxtYUNVY0RXQQ?oc=5",
-      "published": "2026-12-01T23:00:13+00:00",
-      "origin": "gnews-rss",
-      "source": "South China Morning Post",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "中国科技股",
-        "做空"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道 Michael Burry 买入中国科技股同时继续看空 Nvidia，呈现对中国科技资产偏好、对 AI 芯片龙头谨慎的分化观点。"
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry等待更好的入场点后表示当天将做空Palo Alto Networks，并同时关注其内部人减持。"
     },
     {
       "author": "Pelosi",
@@ -1075,63 +658,76 @@
         "BE"
       ],
       "sectors": [
-        "氢能",
         "燃料电池",
-        "能源",
-        "航天"
+        "清洁能源",
+        "航天",
+        "SpaceX"
       ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "最新国会披露显示，Nancy Pelosi 的 Bloom Energy 持仓因市场传出 SpaceX 燃料电池计划而大幅上涨，相关交易被披露本身成为市场焦点。"
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 87,
+      "summary_cn": "据报道，佩洛西最新披露的Bloom Energy持仓因SpaceX燃料电池计划消息而显著受益，显示其交易方向获得催化。"
     },
     {
-      "author": "段永平",
-      "text": "LV據報擬換中國區CEO 不滿銷售持續疲軟",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91akxmMDZ1cHdTNVpScEVVeHdoMF96b3RVbEw2V2hlSXZJalpwcnZ1UzRrLUl4MjhaU3ZybTVCX2ZJcDktdzdiMlhSRkhjY1NoLWc?oc=5",
-      "published": "2026-11-30T07:52:26+00:00",
+      "author": "Burry",
+      "text": "Why is Big Short trader buying Chinese tech while staying bearish on Nvidia?",
+      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxObXh1c21nSE5USTNLeEJ3Mjc2VXlMM1RMeElvT0VQS0hFZVV2UlMtc3pCLUlKVW44V2JaelR2Vzg3TTA3QzdXcnFhOTM1UXQ4NDc3UXN5TmtTb3FxbTcyZ1NkZ1hNSktETkQzYkdWZ1laNEdBUkJCcFA1OFJJRFV6UndPd0hINWUzU0NGLURDM0tldzdUTXJQbE1iRHE3aTY1dnpCdlJZZUMydGRfaDZ0QTU5UlA3Q3k3VHdQNGUtQ2NIVEpkMTM4aTVrUXRuUdIBzgFBVV95cUxOenM5cmpQbmF3RTk2VUxqRTNnOTlBRXozeDhUQ2ZfYXlhb1BfSkZNTHhQYjMwMnRieWJEUGdvNl9ES3hBVkd3VEhhNlN0WWVNY0FSSXhmTkpaeGhuRjVRbGs2ZGE4aGZLOW1FOE9Sd0JWTkNEWWFMMzN3Slg0SHN1QjhSOEVQRTF2RG1JQklQenNZM1RDeGVJSk10eW9ZS1BTWUVGc0wtYW5BdXdiS3ZIc3daRmlaaWlLVHBINHQtSkl5eDBvaUxtYUNVY0RXQQ?oc=5",
+      "published": "2026-12-01T23:00:13+00:00",
       "origin": "gnews-rss",
-      "source": "am730",
+      "source": "South China Morning Post",
       "tickers": [
-        "LVMH"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "LVMH"
+        "NVDA"
       ],
       "sectors": [
-        "奢侈品",
-        "消费",
-        "中国市场"
+        "中国科技股",
+        "半导体",
+        "AI芯片",
+        "做空"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 63,
-      "summary_cn": "据报道 LVMH 拟更换中国区CEO，背景是销售持续疲软，反映奢侈品公司在中国市场面临经营压力。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Michael Burry在买入中国科技股的同时继续看空英伟达，呈现对中国科技相对积极、对AI芯片偏空的策略。"
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-30 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 50,090 股（最大单只 ETF 占比 0.02%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-11-30T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0215,
+      "author": "Musk",
+      "text": "SpaceX and Tesla Close In on Merger to Consolidate Musk’s Empire",
+      "url": "",
+      "published": "Mon, 30 Nov 2026 08:14:49 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
       "tickers": [
-        "BEAM"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "BEAM"
+        "TSLA"
       ],
       "sectors": [
-        "生物科技",
-        "基因编辑"
+        "航天",
+        "电动车",
+        "并购",
+        "Musk产业整合"
       ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest 于2026年11月30日买入 ARKK 持有的 Beam Therapeutics 50090股，单只ETF占比0.02%，属于常规再平衡规模。"
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 80,
+      "summary_cn": "据报道，SpaceX与Tesla正接近合并，以进一步整合马斯克旗下商业版图。"
     },
     {
       "author": "Cathie Wood",
@@ -1150,69 +746,113 @@
       ],
       "sectors": [
         "生物科技",
-        "基因组学"
+        "基因组学",
+        "ARK每日调仓"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 53,
-      "summary_cn": "ARK Invest 于2026年11月30日卖出 ARKK 持有的 Illumina 18407股，单只ETF占比0.07%，属于常规再平衡规模。"
+      "relevance": 52,
+      "summary_cn": "ARK于2026年11月30日卖出18,407股Illumina，方向为减仓，但占ARKK比重仅0.07%，属于常规调仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-11-30 调仓：Beam Therapeutics Inc.(BEAM) 买入 ARKK 50,090 股（最大单只 ETF 占比 0.02%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-11-30T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0215,
+      "tickers": [
+        "BEAM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BEAM"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因编辑",
+        "ARK每日调仓"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 50,
+      "summary_cn": "ARK于2026年11月30日买入50,090股Beam Therapeutics，方向为加仓，但占ARKK比重仅0.02%，属于常规调仓。"
     }
   ],
   "sector_hits": [
     {
-      "author": "洪灏",
-      "text": "財金戰報｜金融條件收緊代聯儲局加息？",
-      "url": "https://news.google.com/rss/articles/CBMihwJBVV95cUxOZVF4ZVFpZWVXamNzT3AtSkljeXZOb3FFdzF5RWMxanRPUVJ0QnJ1Zm95aG1SQVVneVhQcUd0QnZQWkVZRXRMYTNLVnBuaEV5WmRQdnN2YXhaYU1PaXVPdnVpR0RqSzh6NkdRcGVJV3B1a2NrQTcyb2plSjJZRWVBTmExbEJxcmlFNU9VWUI1ZTBnWjRlTWRZMTFlTDVyRDNLM1U0YmNnWkhpWWh0X19qZjNPQndxU0Q0TWNjM1RYQlA3Q3lkTENkdUpBSktrdndSYXNQUVZrb1NXOE9BdWxHWkc5b1hLaVVWQVVITnlHREZyZmtHVVlDQ3F3WkxzSXlNY3p6MHQyMA?oc=5",
-      "published": "2026-12-01T05:57:00+00:00",
+      "author": "Pelosi",
+      "text": "Elon Musk Just Helped Nancy Pelosi Make 2.87x Her Congressional Salary With One SpaceX Announcement",
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPcUM4bndoUlZCRk1WXy1wZVZLekJkdEZHRXZrenRYY0hBcmFmZTREYXpvXzl5VFN4ZFRaOWxsR3lENUw5VGg4NUNWNmZVZUJEdFlFMnpjXzJnakZXQVlaS0VENTV6UEtjT1FwYTJsM2dENXJXaFU4UGo3MHpBYmc1akZIUERPNUJLd1BXUS1BSW93ZjNNN1hlWFVUUVh0N1dqMEJNamY0c0ZkZUJ4TUFlOGNRb29HeDFqZmRXS1E2bThkeTZXSHN0QnVRTWItZHo5UkdHLUxlb2pzU2ctN1RGaHVpenZvVThj?oc=5",
+      "published": "2026-12-01T15:34:57+00:00",
       "origin": "gnews-rss",
-      "source": "TVB",
+      "source": "Benzinga",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美联储",
-        "利率",
-        "金融条件",
-        "科技股"
+        "航天",
+        "SpaceX",
+        "私募股权",
+        "国会披露"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道洪灏警告金融条件收紧可能促使美联储加息，对高估值成长股和港股科技板块构成压力。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk moves closer to consolidating his AI business empire",
-      "url": "",
-      "published": "Tue, 01 Dec 2026 11:00:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "ANT",
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "媒体称马斯克正进一步整合其 AI 业务帝国，强化其对 AI 和航天相关资产的业务协同。"
+      "relevance": 88,
+      "summary_cn": "据报道，佩洛西最新披露的SpaceX持仓因马斯克的相关公告取得可观收益，其披露交易账面回报受到关注。"
+    },
+    {
+      "author": "Musk",
+      "text": "Iran used Elon Musk’s Starlink to help wage attacks against U.S.",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 05:00:01 GMT",
+      "origin": "gnews-rss",
+      "source": "The Washington Post",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "SpaceX",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，伊朗被指利用马斯克的Starlink协助袭击美军，事件对SpaceX的声誉与卫星通信用途构成压力。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk's SpaceX denies Post report Iran used Starlink against U.S. forces, demands retraction",
+      "url": "",
+      "published": "Sun, 29 Nov 2026 18:43:29 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星通信",
+        "SpaceX",
+        "媒体纠纷",
+        "地缘政治"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 75,
+      "summary_cn": "据报道，SpaceX否认《邮报》有关伊朗利用Starlink袭击美军的说法并要求撤稿，以反驳负面指控。"
     },
     {
       "author": "Burry",
@@ -1227,8 +867,7 @@
       "sectors": [
         "纳斯达克",
         "科技股",
-        "做空",
-        "宏观"
+        "做空期权"
       ],
       "sector_holdings": [
         "03032",
@@ -1237,8 +876,8 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道 Michael Burry 建立纳斯达克指数看跌头寸，表达对科技股和市场整体走弱的战略性看空观点。"
+      "relevance": 72,
+      "summary_cn": "据媒体报道，Michael Burry买入纳斯达克相关看跌期权，以表达对纳斯达克科技股的战略性看空。"
     },
     {
       "author": "洪灏",
@@ -1251,19 +890,64 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港股市",
+        "港股",
         "恒生指数",
-        "科技股"
+        "香港经济"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 69,
+      "summary_cn": "据媒体报道，洪灏认为恒指22,000点附近有支撑，并称港股反弹能否延续需观察两项条件。"
+    },
+    {
+      "author": "Musk",
+      "text": "What parents should know about Trump Accounts and Elon Musk's SpaceX stock pledge",
+      "url": "",
+      "published": "Wed, 02 Dec 2026 02:49:04 GMT",
+      "origin": "gnews-rss",
+      "source": "WBFF",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "SpaceX",
+        "股权质押"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道洪灏认为恒指22000点附近有支持，但反弹能否走远取决于后续两项条件。"
+      "relevance": 68,
+      "summary_cn": "据报道，SpaceX股票质押安排引发家长关注，提示私人航天企业股权用于融资所带来的风险。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk moves closer to consolidating his AI business empire",
+      "url": "",
+      "published": "Tue, 01 Dec 2026 11:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "人工智能基础设施",
+        "产业整合"
+      ],
+      "sector_holdings": [
+        "00100",
+        "ANT"
+      ],
+      "stance": "neutral",
+      "relevance": 67,
+      "summary_cn": "据报道，马斯克正进一步整合其AI业务版图，可能强化人工智能基础设施与模型业务的集中度。"
     },
     {
       "author": "洪灏",
@@ -1276,124 +960,64 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港股市",
-        "政策资金",
-        "科技股"
+        "港股",
+        "国家队",
+        "政策救市"
       ],
       "sector_holdings": [
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
       "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "据媒体转述，洪灏认为国家队稳定市场的作用只是短暂的，港股反弹的政策支撑或难以持续。"
+      "relevance": 64,
+      "summary_cn": "据媒体报道，洪灏认为国家队对港股的稳市作用只是短期因素，支持力度难以长期维持。"
     },
     {
       "author": "Musk",
-      "text": "New Mexico DOJ sues Elon Musk and xAI over Grok's creation of sexually explicit images of children",
+      "text": "Could your child get free SpaceX stock? What Elon Musk has promised",
       "url": "",
-      "published": "Tue, 01 Dec 2026 18:39:00 GMT",
+      "published": "Tue, 01 Dec 2026 14:57:00 GMT",
       "origin": "gnews-rss",
-      "source": "KOAT",
+      "source": "El Paso Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "监管",
-        "诉讼",
-        "航天"
+        "航天",
+        "SpaceX",
+        "股权激励"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "ANT",
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
-      "stance": "attack",
+      "stance": "endorse",
       "relevance": 62,
-      "summary_cn": "媒体称新墨西哥州司法部门起诉马斯克和 xAI，指控 Grok 生成儿童性露骨图片，AI 监管和诉讼风险上升。"
+      "summary_cn": "据报道，马斯克承诺向符合条件的儿童提供SpaceX股票，可能扩大私人航天公司的公众持股基础。"
     },
     {
-      "author": "洪灏",
-      "text": "小金人：股市反彈1至2周",
-      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPcVBKb05vV3hvSzBMTGdUSEdTbkVFMlByUnN1V0hJWVNVZDFBVURjaVhaZFozMGFlZ2gtTE1FQTNrUnpodkctUGZRMnl1REUyQUVrS0U0ZGFXVHVFNUlpdkZIS3BpaU9ZS3FHWTd0bnpuSlhYRW9DMW9pNHB0RkFVU2QxT3FvaGF1eUZwYTM4YVFZcDZJVlU3Uk9FYzEyeDR1akF3aHhYZ2tYOVhlSUNldlpXbnJZNFpOZC0tNzhQbEFNdGtHZUJrTGd4SWtzMGwycUE?oc=5",
-      "published": "2026-11-30T01:00:24+00:00",
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. How to get them",
+      "url": "",
+      "published": "Tue, 01 Dec 2026 22:16:00 GMT",
       "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
+      "source": "USA Today",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港股市",
-        "反弹交易"
+        "航天",
+        "SpaceX",
+        "股权激励"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
+        "SPCH",
+        "SPCX"
       ],
       "stance": "endorse",
-      "relevance": 61,
-      "summary_cn": "据媒体转述，洪灏判断当前股市反弹可能持续一至两周，偏向短线反弹观点。"
-    },
-    {
-      "author": "段永平",
-      "text": "恒生指數12月開局半日跌176點 小米跌逾4%(更新)",
-      "url": "https://news.google.com/rss/articles/CBMiuAJBVV95cUxQT0E1QnNuVkxoaEdjNDFva3VUWjJRRUp3bkhmZmpSdWpEZHQ2WXYyZ1hROUtWTno3aUFMM0VHU3BhY3NEUHVWanNDcDBzMXM4SmRWTVZMOEpndXNVaEo1Mkd2bmkxWFZwTk14NEJKRUU0c3k3ODFuUEt6ZDdOZkFHVExxTjYwSzBxMndDUTE4M19jaExTU052WVRkcTZQQm5kVTZ6WEhIZ2s5SE5yQlVtVjZBVkc1SUdRbWg4aFpjek1PVDFlUXJsV3FGZktpZU5WU2JoQlNEdG9LUmU1N0VYd0IzYUQzMWFxS0dlQmlxU2x4eDdYdngycUFJWF92Vk82bjUwZ0pzNnJLMm1OMkU5aDVERTJkQWxzTnBsMXcyNjFVSUN3SlpJUnFMR0pQeV9nMU04bmlOZVA?oc=5",
-      "published": "2026-12-01T02:27:53+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "香港股市",
-        "恒生指数",
-        "科技股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
       "relevance": 58,
-      "summary_cn": "据报道恒生指数12月开局半日下跌176点且小米跌逾4%，显示港股科技板块短线承压。"
-    },
-    {
-      "author": "段永平",
-      "text": "內地據報停止發布部分ETF實時交易數據 市場難以追蹤「國家隊」動向",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5XajhmMzJKX1c5TllMdTU0STlzY1RHam82N2JTQV9KWmY5UHdKTWJGUU5pekFOR3hDSjFKeWoxRjhxQ3djazRqbnpVNnBSU1l0cHc?oc=5",
-      "published": "2026-12-01T02:58:13+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "ETF",
-        "中国市场",
-        "监管"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道内地停止发布部分ETF实时交易数据，市场更难追踪国家队动向，增加政策资金和市场流动性透明度的不确定性。"
+      "summary_cn": "据报道，马斯克计划向部分儿童提供SpaceX股票，凸显其以股权激励拓展公众持股基础的意图。"
     }
   ]
 }
