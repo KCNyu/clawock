@@ -248,7 +248,8 @@ def main():
     if evidence.cron_evidence_unreadable(evidence.LAST_LOAD_SOURCE, tag=tag, dry_run=args.dry_run):
         return 0
     if not job_id:
-        log({'tag': tag, 'action': 'skip', 'reason': f'job not found: {args.job_name}'})
+        evidence.note_missing_job(args.job_name, evidence.LAST_LOAD_SOURCE,
+                                  tag=tag, dry_run=args.dry_run)
         return 0
 
     evidence.LAST_RUNS_SOURCE = None

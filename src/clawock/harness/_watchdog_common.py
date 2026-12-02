@@ -222,6 +222,15 @@ def cron_evidence_unreadable(source, *, tag, dry_run=False):
         workflow_outcomes.note_degradation(None, 'scheduler_unreadable', detail, group=tag)
     return True
 
+def note_missing_job(job_name, source, *, tag, dry_run=False):
+    """Record a readable scheduler that has no entry for this watchdog's job."""
+    detail = f'job not found in scheduler ({source}): {job_name}'
+    log({'tag': tag, 'action': 'job-not-found', 'reason': detail, 'dry_run': dry_run})
+    if not dry_run:
+        from clawock.automation import workflow_outcomes
+        workflow_outcomes.note_degradation(None, 'job_not_found', detail, group=tag)
+
+
 def is_today_hkt(ts_ms):
     if not isinstance(ts_ms, (int, float)):
         return False
