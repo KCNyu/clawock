@@ -22,6 +22,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from clawock.brief_usage import record
 from clawock.decision.actions import (
     ACTIVE_ACTIONS, SELL_ACTIONS, SWAP_SELL_ACTIONS, paired_swap_sells,
 )
@@ -3431,8 +3432,15 @@ def read_budget_report(packet: dict) -> dict:
     }
 
 
-def _print_bounded(value, limit: int = MAX_QUERY_BYTES) -> None:
-    print(bounded_payload(value, limit), end="")
+def model_payload(packet, value, section, limit=MAX_QUERY_BYTES):
+    """Encode a model-facing view and record its bytes after the size gate."""
+    text = bounded_payload(value, limit)
+    record((packet.get("_meta") or {}).get("generation_id"), section, len(text.encode("utf-8")))
+    return text
+
+
+def query_section_name(section):
+    return f"packet_{section}" if section in QUERYABLE_SECTIONS else "packet_ticker"
 
 
 def main() -> int:
@@ -3452,12 +3460,15 @@ def main() -> int:
     limit = MAX_QUERY_BYTES
     if args.summary:
         value = summary_view(packet)
+        section = "packet_summary"
         limit = MAX_SUMMARY_BYTES
     elif args.judgment_template:
         value = judgment_template(packet)
+        section = "judgment_template"
     else:
         value = query_view(packet, args.ticker, args.section)
-    _print_bounded(value, limit)
+        section = query_section_name(args.section)
+    print(model_payload(packet, value, section, limit), end="")
     return 0
 
 

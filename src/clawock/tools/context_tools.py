@@ -55,8 +55,8 @@ class DecisionPacketSummary(BaseTool):
         # the source and still dead in production, which is the exact shape the
         # inert-fix rule exists for. The test below pins this call site.
         try:
-            return brief_decision_packet.bounded_payload(
-                brief_decision_packet.summary_view(packet),
+            return brief_decision_packet.model_payload(
+                packet, brief_decision_packet.summary_view(packet), "packet_summary",
                 brief_decision_packet.MAX_SUMMARY_BYTES,
             )
         except ValueError as exc:
@@ -102,7 +102,8 @@ class DecisionPacketQuery(BaseTool):
             raise ToolError(str(exc)) from exc
         # The budget is applied here, not on a print path — that is the bug this
         # layer exists to close: every non-CLI caller used to bypass the cap.
-        return brief_decision_packet.bounded_payload(payload)
+        return brief_decision_packet.model_payload(
+            packet, payload, brief_decision_packet.query_section_name(section))
 
 
 class DecisionPacketJudgmentTemplate(BaseTool):
@@ -122,8 +123,8 @@ class DecisionPacketJudgmentTemplate(BaseTool):
 
     def execute(self, workspace, *, manifest: str) -> str:
         packet = brief_decision_packet.read_packet(_manifest(workspace, manifest))
-        return brief_decision_packet.bounded_payload(
-            brief_decision_packet.judgment_template(packet)
+        return brief_decision_packet.model_payload(
+            packet, brief_decision_packet.judgment_template(packet), "judgment_template"
         )
 
 
@@ -146,7 +147,7 @@ class ContextBundle(BaseTool):
     }
 
     def execute(self, workspace, *, manifest: str, bundle: str) -> str:
-        return brief_context.read_artifact(_manifest(workspace, manifest), bundle)
+        return brief_context.read_artifact(_manifest(workspace, manifest), bundle, observe=True)
 
 
 class ReportContext(BaseTool):

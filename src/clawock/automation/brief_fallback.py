@@ -19,6 +19,7 @@ import time
 from copy import deepcopy
 
 from clawock import prose_claims, sessions
+from clawock.brief_usage import record
 from clawock.decision import brief_prose
 from clawock.prose_validation import storytelling_prompt
 from clawock.automation.llm import chat
@@ -532,11 +533,12 @@ def main(argv=None):
     skill = _read_brief_skill(root)
     system = SINGLE_TURN_ADAPTER
     template = json.dumps(decision_packet.judgment_template(packet), ensure_ascii=False)
+    packet_text = _compact(packet)
     user = (
         f"SKILL.md:\n{skill}\n\n"
         f"{storytelling_prompt()}\n\n"
         f"Decision packet (harness 编译的事实、风险与 action bounds):\n"
-        f"```json\n{_compact(packet)}\n```\n\n"
+        f"```json\n{packet_text}\n```\n\n"
         f"judgment 模板:\n```json\n{template}\n```\n\n"
         f"Preflight context (deterministic data, 数字以此为准；含 section manifest):\n"
         f"```json\n{context}\n```\n\n"
@@ -569,6 +571,9 @@ def main(argv=None):
 
     started = time.monotonic()
     stats = {}
+    for section, text in (("decision_packet", packet_text), ("judgment_template", template),
+                          ("preflight_context", context)):
+        record(generation_id, section, len(text.encode("utf-8")))
     out = chat(system=system, user=user, max_tokens=BRIEF_MAX_TOKENS,
                temperature=0.6, timeout=BRIEF_LLM_TIMEOUT_SECONDS, stats_out=stats)
     report_chain(stats)

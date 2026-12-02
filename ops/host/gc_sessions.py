@@ -38,6 +38,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(_REPO_ROOT / "src"))
+from clawock.brief_usage import expire as expire_brief_usage  # noqa: E402
 from clawock.providers.openclaw import runtime_paths  # noqa: E402
 
 _OPENCLAW_PATHS = runtime_paths()
@@ -330,6 +331,10 @@ def main():
     f, b = gc_workspace_tmp(now, args.dry_run)
     total_files += f
     total_bytes += b
+    f, b = expire_brief_usage(dry_run=args.dry_run)
+    total_files += f
+    total_bytes += b
+    print(f'  brief context usage: {f} expired files, {humansize(b)}')
 
     # Reported on its own line, not folded into the totals below: a trimmed
     # log is still there, and "freed 3 files" would be a lie about it.
