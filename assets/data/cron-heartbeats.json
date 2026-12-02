@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-02T02:03:27.657446+00:00",
+  "updated_at": "2026-12-02T02:37:36.412942+00:00",
   "events": [
     {
       "job": "盘中盯盘",
@@ -986,10 +986,39 @@
       "job": "盘中盯盘",
       "market": "hk",
       "slot": "2026-12-02T10:00:00+08:00",
-      "state": "preflight_ok",
-      "updated_at": "2026-12-02T02:03:27.657446+00:00",
+      "state": "watchdog_backstop",
+      "updated_at": "2026-12-02T10:23:01.387194+08:00",
       "should_alert": true,
-      "anomaly_count": 2
+      "anomaly_count": 2,
+      "watchdog_state": "deterministic_fallback",
+      "telegram_sent": true
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-12-02T10:30:00+08:00",
+      "state": "completed",
+      "updated_at": "2026-12-02T02:37:36.412942+00:00",
+      "should_alert": true,
+      "anomaly_count": 2,
+      "postflight_status": "pass",
+      "wechat_sent": true,
+      "telegram_sent": true,
+      "dashboard_published": true,
+      "data_plane_status": "published",
+      "insights_sidecar": true,
+      "issue_count": 0,
+      "unpushed_commits": 0,
+      "timings_seconds": {
+        "validation": 0.032,
+        "delivery_receipt_elapsed": 31.265,
+        "delivery": 31.221,
+        "dashboard_build": 33.712,
+        "heartbeat_fetch": 0.534
+      },
+      "escalating_count": 0,
+      "advisory_count": 0,
+      "length_warnings": {}
     }
   ]
 }
