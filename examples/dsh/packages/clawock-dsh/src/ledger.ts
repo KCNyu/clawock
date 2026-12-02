@@ -150,65 +150,68 @@ export function readPortfolio(workspace: string): PortfolioResult {
   const books: Book[] = []
   const trades: Trade[] = []
   const portfolios = (doc as { portfolios?: unknown })['portfolios']
-  if (portfolios !== null && typeof portfolios === 'object' && !Array.isArray(portfolios)) {
-    for (const [name, book] of Object.entries(portfolios as Record<string, unknown>)) {
-      if (book === null || typeof book !== 'object' || Array.isArray(book)) continue
-      const bookObj = book as { holdings?: unknown; currency?: unknown; true_principal?: unknown }
-      if (!Array.isArray(bookObj['holdings'])) continue
-      const rawHoldings = bookObj['holdings'].filter((h): h is Record<string, unknown> => h !== null && typeof h === 'object')
-      const holdings: Holding[] = rawHoldings
-        .filter((h) => (num(h['shares'] ?? h['quantity']) ?? 0) > 0) // zero-share and malformed rows are not positions
-        .map((h) => ({
-          ticker: String(h['ticker'] ?? h['stock_name'] ?? h['name'] ?? '?'),
-          shares: num(h['shares'] ?? h['quantity']) ?? 0,
-          cost: num(h['cost_basis']),
-          price: num(h['current_price']),
-          pnlPct: num(h['pnl_percent']),
-          pnlAbs: num(h['pnl_abs']),
-        }))
-      // Known books map by name; an unknown one keeps its own name instead of
-      // being silently filed under US (#839).
-      const market = /^hk/i.test(name) ? 'HK' : (/us/i.test(name) ? 'US' : name)
-      const currency = typeof bookObj['currency'] === 'string'
-        ? bookObj['currency']
-        : (market === 'HK' ? 'HKD' : 'USD')
-      // A book with no positions is not shown — but its fills still happened,
-      // so a book sold down to zero keeps its trades below (#1530).
-      if (holdings.length > 0) {
-        books.push({
-          name,
+  if (portfolios === null || typeof portfolios !== 'object' || Array.isArray(portfolios)) {
+    return { books: [], trades: [], lastUpdated: null }
+  }
+  for (const [name, book] of Object.entries(portfolios as Record<string, unknown>)) {
+    if (book === null || typeof book !== 'object' || Array.isArray(book)) {
+      return { books: [], trades: [], lastUpdated: null }
+    }
+    const bookObj = book as { holdings?: unknown; currency?: unknown; true_principal?: unknown }
+    if (!Array.isArray(bookObj['holdings'])) return { books: [], trades: [], lastUpdated: null }
+    const rawHoldings = bookObj['holdings'].filter((h): h is Record<string, unknown> => h !== null && typeof h === 'object')
+    const holdings: Holding[] = rawHoldings
+      .filter((h) => (num(h['shares'] ?? h['quantity']) ?? 0) > 0) // zero-share and malformed rows are not positions
+      .map((h) => ({
+        ticker: String(h['ticker'] ?? h['stock_name'] ?? h['name'] ?? '?'),
+        shares: num(h['shares'] ?? h['quantity']) ?? 0,
+        cost: num(h['cost_basis']),
+        price: num(h['current_price']),
+        pnlPct: num(h['pnl_percent']),
+        pnlAbs: num(h['pnl_abs']),
+      }))
+    // Known books map by name; an unknown one keeps its own name instead of
+    // being silently filed under US (#839).
+    const market = /^hk/i.test(name) ? 'HK' : (/us/i.test(name) ? 'US' : name)
+    const currency = typeof bookObj['currency'] === 'string'
+      ? bookObj['currency']
+      : (market === 'HK' ? 'HKD' : 'USD')
+    // A book with no positions is not shown — but its fills still happened,
+    // so a book sold down to zero keeps its trades below (#1530).
+    if (holdings.length > 0) {
+      books.push({
+        name,
+        currency,
+        truePrincipal: num(bookObj['true_principal']),
+        holdings,
+      })
+    }
+    // Actual operations: every recorded trade across all holdings, newest
+    // first. This is the "what did I actually do" surface — real fills with
+    // notes and realized P&L, not plan simulations.
+    for (const holding of rawHoldings) {
+      const rawTrades = holding['trades']
+      if (!Array.isArray(rawTrades)) continue
+      for (const tr of rawTrades) {
+        if (tr === null || typeof tr !== 'object') continue
+        const trObj = tr as Record<string, unknown>
+        const shares = num(trObj['shares'] ?? 0)
+        if (shares === null) continue // one malformed fill cannot invalidate the whole strict wire result
+        trades.push({
+          ticker: String(holding['ticker'] ?? holding['stock_name'] ?? holding['name'] ?? '?'),
+          market,
           currency,
-          truePrincipal: num(bookObj['true_principal']),
-          holdings,
+          date: typeof trObj['date'] === 'string' ? trObj['date'] : null,
+          // An absent action stays absent: defaulting it to 'buy' silently
+          // filed every unclassified fill under adds (side='add'), inflating
+          // the buy-side stats (#836). '' keeps it out of both buckets.
+          action: typeof trObj['action'] === 'string' ? trObj['action'] : '',
+          shares,
+          price: num(trObj['price']),
+          realizedPnl: num(trObj['realized_pnl']),
+          note: typeof trObj['note'] === 'string' ? trObj['note'] : null,
+          ...(trObj['reconstructed'] === true ? { reconstructed: true as const } : {}),
         })
-      }
-      // Actual operations: every recorded trade across all holdings, newest
-      // first. This is the "what did I actually do" surface — real fills with
-      // notes and realized P&L, not plan simulations.
-      for (const holding of rawHoldings) {
-        const rawTrades = holding['trades']
-        if (!Array.isArray(rawTrades)) continue
-        for (const tr of rawTrades) {
-          if (tr === null || typeof tr !== 'object') continue
-          const trObj = tr as Record<string, unknown>
-          const shares = num(trObj['shares'] ?? 0)
-          if (shares === null) continue // one malformed fill cannot invalidate the whole strict wire result
-          trades.push({
-            ticker: String(holding['ticker'] ?? holding['stock_name'] ?? holding['name'] ?? '?'),
-            market,
-            currency,
-            date: typeof trObj['date'] === 'string' ? trObj['date'] : null,
-            // An absent action stays absent: defaulting it to 'buy' silently
-            // filed every unclassified fill under adds (side='add'), inflating
-            // the buy-side stats (#836). '' keeps it out of both buckets.
-            action: typeof trObj['action'] === 'string' ? trObj['action'] : '',
-            shares,
-            price: num(trObj['price']),
-            realizedPnl: num(trObj['realized_pnl']),
-            note: typeof trObj['note'] === 'string' ? trObj['note'] : null,
-            ...(trObj['reconstructed'] === true ? { reconstructed: true as const } : {}),
-          })
-        }
       }
     }
   }

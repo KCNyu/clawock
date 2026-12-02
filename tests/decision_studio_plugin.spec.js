@@ -5440,3 +5440,20 @@ test("patrol filing facts include candidate counts in both locales", async () =>
     assert.equal(api.roundFiled("", t), null);
   }
 });
+
+test("ledger: timestamp alone does not make a broken portfolio readable", async () => {
+  const ledger = await import(pathToFileURL(path.join(PLUGIN, "lib", "ledger.js")).href);
+  const root = makeDesk();
+  try {
+    const last_updated = "2026-08-16 13:42 HKT";
+    const file = path.join(root, "portfolio.json");
+    for (const portfolios of [undefined, [], { us_stocks: null }, { us_stocks: { holdings: {} } }]) {
+      fs.writeFileSync(file, JSON.stringify({ last_updated, portfolios }));
+      assert.equal(ledger.readTraces(root).lastUpdated, null);
+    }
+    fs.writeFileSync(file, JSON.stringify({ last_updated, portfolios: { us_stocks: { holdings: [] } } }));
+    assert.equal(ledger.readTraces(root).lastUpdated, last_updated);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
