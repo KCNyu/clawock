@@ -349,6 +349,10 @@ jobs:
               print(f'{key}={value}')
           PYTHON
 
+      - name: Dashboard daily session P&L contract
+        if: steps.changes.outputs.ui == 'true'
+        run: node --test tests/dashboard_daily_sessions.spec.js
+
       - name: Set up Node for Decision Studio plugin contract
         if: steps.changes.outputs.dsplugin == 'true'
         uses: ./.github/actions/clawock-node

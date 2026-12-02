@@ -34,6 +34,9 @@ jobs:
       - name: Read the last published sidecars
         run: python3 ops/pages/fetch_data_plane.py
 
+      - name: Read verified report inputs from data-plane
+        run: python3 ops/publish/offhost_inputs.py install
+
       - name: Fetch news + LLM distill
         env:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}

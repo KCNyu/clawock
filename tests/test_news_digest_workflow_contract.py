@@ -28,3 +28,10 @@ def test_news_digest_is_validated_before_publish():
     # Moved to the clawock-commit composite (#806). Staging the whole of
     # assets/data/ would sweep up whatever else the runner happened to write.
     assert staged_paths(WORKFLOW, 'Commit + push') == ['assets/data/us_news_digest.json']
+
+
+def test_news_digest_hydrates_verified_portfolio_before_reading_it():
+    names = [name for _, name in _steps()]
+    install = 'Read verified report inputs from data-plane'
+    assert names.index(install) < names.index('Fetch news + LLM distill')
+    assert _step_run(install) == 'python3 ops/publish/offhost_inputs.py install'
