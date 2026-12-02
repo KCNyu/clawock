@@ -631,8 +631,7 @@ def cmd_inject(args: argparse.Namespace) -> int:
     """Print the scoped view one audience receives.
 
     The audience policy lives in INJECT_AUDIENCES. A topic over the byte budget is
-    skipped and named, never truncated silently; a skipped topic is a migration
-    signal, not a rendering detail.
+    skipped and named on stderr. Successful stdout stays within the byte budget.
     """
     root = memory_root()
     policy = INJECT_AUDIENCES[args.audience]
@@ -672,17 +671,17 @@ def cmd_inject(args: argparse.Namespace) -> int:
     filters = [f"scope={','.join(policy['scopes'])}"]
     filters += [f"{key}={value}" for key, value in policy.items() if key != "scopes"]
     header = f"# Shared memory injection: {args.audience} ({'; '.join(filters)})"
-    lines, used, skipped, rendered = [header], len(header.encode("utf-8")), [], []
+    blocks, used, skipped, rendered = [header], len(header.encode("utf-8")) + 1, [], []
     for item in selected:
-        block = f"\n## {item['name']}\n\n{item['description']}\n\n{item['body']}\n"
+        block = f"\n\n## {item['name']}\n\n{item['description']}\n\n{item['body']}"
         size = len(block.encode("utf-8"))
         if used + size > args.max_bytes:
             skipped.append(item["name"])
             continue
-        lines.append(block)
+        blocks.append(block)
         used += size
         rendered.append(item["name"])
-    print("\n".join(lines).rstrip())
+    print("".join(blocks))
     if rendered:
         source = "cron-brief" if args.audience == "investment-cron" else f"inject-{args.audience}"
         _recall(source, rendered)
@@ -693,8 +692,9 @@ def cmd_inject(args: argparse.Namespace) -> int:
         note = (f"# inject: {len(skipped)} topic(s) skipped over the {args.max_bytes}B budget: "
                 f"{', '.join(skipped)}")
         print(note, file=sys.stderr)
-        print(note)
-    if not selected or skipped and len(skipped) == len(selected):
+        if not rendered:
+            print(note)
+    if not rendered:
         note = (f"# inject: no topic rendered for {args.audience} "
                 f"({'; '.join(filters)}); refusing a silent empty view")
         print(note, file=sys.stderr)
@@ -1519,7 +1519,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     inject = sub.add_parser("inject", help="print the scoped view a direct chat, worker or investment cron receives")
     inject.add_argument("--audience", choices=tuple(INJECT_AUDIENCES), required=True)
-    inject.add_argument("--max-bytes", type=int, default=12_000, help="skip a topic that would exceed this budget")
+    inject.add_argument("--max-bytes", type=int, default=12_000, help="UTF-8 byte limit for successful stdout; skipped topics are listed on stderr")
     inject.set_defaults(func=cmd_inject)
 
     search = sub.add_parser("search", help="rank topics by the query words they contain, rarer words weighing more (archives included, ranked lower)")
