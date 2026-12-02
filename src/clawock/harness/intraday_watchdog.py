@@ -218,8 +218,8 @@ def context_for_slot(path, job_name, slot):
         context = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
         return None
-    heartbeat = context.get('heartbeat') or {}
-    if (heartbeat.get('job'), heartbeat.get('slot')) != (job_name, slot):
+    heartbeat = context.get('heartbeat') if isinstance(context, dict) else None
+    if not isinstance(heartbeat, dict) or (heartbeat.get('job'), heartbeat.get('slot')) != (job_name, slot):
         return None
     return context
 

@@ -155,12 +155,15 @@ def test_host_crontab_report_is_expected_even_with_openclaw_job_disabled(monkeyp
         tag="hk-open", log_event=events.append, dry_run=True)
 
 
-def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(tmp_path, monkeypatch):
+@pytest.mark.parametrize('context', ['{"status":"preflight_failed"}', '{', 'null', '[]'])
+def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(
+    tmp_path, monkeypatch, context,
+):
     watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [dict(LIMITED)])
     today = datetime.now(HKT).strftime('%Y-%m-%d')
     directory = tmp_path / 'memory' / '.tmp'
     (directory / f'report-context-hk-open-{today}.json').write_text(
-        json.dumps({'status': 'preflight_failed'}))
+        context)
     assert watchdog.main() == 0
     assert built == []
     assert len(sent) == 1 and '预检失败' in sent[0]
