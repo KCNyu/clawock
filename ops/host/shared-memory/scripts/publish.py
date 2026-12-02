@@ -316,6 +316,8 @@ def validate(text: str, manifest: dict) -> list[str]:
         errors.append(f"manifest version {manifest.get('version')!r} is not {MANIFEST_VERSION}")
     if sha256(text) != manifest.get("content_sha256"):
         errors.append("MEMORY.md content hash does not match the manifest")
+    if len(text.encode('utf-8')) != manifest.get('bytes'):
+        errors.append("MEMORY.md byte count does not match the manifest")
     lines = text.splitlines()
     header_lines = int(manifest.get("header_lines") or 0)
     if header_lines <= 0 or header_lines > len(lines):

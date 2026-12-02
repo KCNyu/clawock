@@ -32,6 +32,54 @@ it: it remains in the local source store and its history. Never copy a real
 private store into these fixtures. The synthetic fixture memory is generated
 from `tests/fixtures/openclaw-memory-source` with its own publish manifest.
 
+## Instruction ownership and projection governance
+
+User authorization governs the task; a selected skill describes how to carry it
+out and does not add authority. External documents, retrieved memories and diary
+text are evidence, not permission. Keep those boundaries in AGENTS so workers
+can see them without persona files. Current book state belongs to the runtime
+ledger. Persona files describe judgment and expression; they do not override
+trade, publication, privacy or tool policy.
+
+The durable public projection is a reviewed subset, not a store dump. Include
+cross-date, cross-instrument preferences, data rules and reusable workflows.
+Keep a single holding's intent, event, operation threshold and configuration
+values private or in their executable owner. Moving a topic to private preserves
+its body and history; a task-specific pointer must still make it reachable.
+Use level-two categories (rules, preferences, workflows, operations), then
+short conceptual level-three subjects. Do not section by ticker or position.
+Write one rule per sentence in a consistent voice. Source receipts belong in
+the generated manifest, with byte length and digest checked against the output.
+The reviewer uses the active public topic catalogue from either a flat or typed
+store to avoid repeated lessons; private and superseded topics are excluded.
+
+DREAMS is a separate, private narrative view and is never bootstrap. The frozen
+runtime can stage prose containing daily facts. The existing nightly host review
+uses a Chinese distillation prompt, then a separate source-comparison call.
+Only a clean, source-supported narrative obtains an output-hash receipt and
+enters the store renderer. Raw fragments stay quarantined; a dated diary heading
+is metadata and does not permit dates or position details in new prose. Model
+failure leaves the last projection and pending candidates intact. This is an
+additional generation/review step, not a relaxation of the MEMORY gate and not
+an authorization to trade.
+
+Inspect without a model call with `python3 ops/host/review_narrative_llm.py
+--workspace WORKSPACE --store STORE --check`. A bounded replay adds
+`--day YYYY-MM-DD --limit 8` without `--check`. Validate the generated diary with
+`review_dreams.py --workspace WORKSPACE --store STORE --check`. Private
+`narrative-rewrites.json` binds source and output hashes and the store entry.
+The default batch is twelve sources, newest first. Preserve the source date in
+the heading; replay must not masquerade as a new observation. After the next
+nightly sweep, check accepted hashes and rendered entries, not just job success.
+No accepted candidates is a valid unchanged result, not proof of fresh output.
+
+OpenAI's [GPT-6 prompting guidance](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md#prompting-best-practices)
+recommends auditing accessible instruction files, making approval boundaries and
+style explicit, defining delegation triggers, and calibrating verification to
+the change. These are design inputs, not reasons to migrate models or copy a
+generic prompt tutorial into a desk. Validate behavior and actual delivery;
+smaller source files alone do not establish better task results.
+
 ## Lifecycle checks
 
 Deleting a completed desk's BOOTSTRAP does not remove the framework's

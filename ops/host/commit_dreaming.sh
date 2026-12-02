@@ -31,6 +31,10 @@ if ! python3 "$DREAMING_CODE_DIR/review_dreams.py" --workspace "$WS" --store "$S
   echo "$(date -Is) dreaming-review: DREAMS review failed; DREAMS.md needs review"
   DREAMS_OK=0
 fi
+if [ "$DREAMS_OK" = 1 ] && ! timeout 600 python3 "$DREAMING_CODE_DIR/review_narrative_llm.py" --workspace "$WS" --store "$STORE"; then
+  echo "$(date -Is) dreaming-review: narrative model review failed; sources stay private"
+  DREAMS_OK=0
+fi
 if [ "$DREAMS_OK" = 1 ] && ! python3 "$DREAMING_CODE_DIR/review_dreams.py" --workspace "$WS" --store "$STORE" --check; then
   echo "$(date -Is) dreaming-review: DREAMS check failed; DREAMS.md needs review"
   DREAMS_OK=0

@@ -224,6 +224,7 @@ def _local_projection_trial(tmp_path, *, memory_ok=True, dreams_ok=True):
         if memory_ok else 'raise SystemExit(1)\n')
     (host / 'review_dreaming.py').write_text('raise SystemExit(0)\n')
     (host / 'review_dreaming_llm.py').write_text('raise SystemExit(0)\n')
+    (host / 'review_narrative_llm.py').write_text('raise SystemExit(0)\n')
     (host / 'review_dreams.py').write_text(
         'import sys\nfrom pathlib import Path\n'
         'if "--check" not in sys.argv:\n'
