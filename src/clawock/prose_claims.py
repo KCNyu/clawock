@@ -17,6 +17,17 @@ TOKEN = re.compile(r'\[\[([^\[\]\r\n]+)\]\]')
 # publication are detected by the reference grammar, not by this pattern.
 _UNBOUND_UNIT = re.compile(
     r'(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*\s*(?:[%％]|港元|美元|HKD|USD|股(?!票|东))')
+_REFERENCE_SIGN = re.compile(r'[+＋\-−－负負]\s*$')
+_REFERENCE_NUMBER = re.compile(r'[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?')
+_REFERENCE_SCALE = re.compile(r'\s*(?:[万萬](?!一)|[亿億兆]|[千百](?!分位))')
+_REFERENCE_UNIT = re.compile(
+    r'\s*(?:[%％]|个(?:百分点|基点)|基[点點]|bp\b|HKD\b|USD\b|'
+    r'港元|美元|元(?!旦|素|数据)|股(?!票|东|東)|倍)', re.I)
+_REFERENCE_DIRECTION = re.compile(
+    r'(上涨|上升|走高|涨|下跌|下降|走低|跌|净买入|净卖出|净流入|净流出)'
+    r'\s*(?:了|约)?\s*[:：]?\s*$')
+_POSITIVE_DIRECTIONS = {'上涨', '上升', '走高', '涨', '净买入', '净流入'}
+_FLOW_DIRECTIONS = {'净买入', '净卖出', '净流入', '净流出'}
 _MARKET_TOPIC = re.compile(
     r'南向|北水|港股通|[沪滬]港通|深港通|HIBOR|[银銀]行同[业業]拆息|隔夜拆息|港元拆息|'
     r'港[元币幣][汇匯][率价價]|USD/?HKD|HKD/?USD|美元[兑兌]港元|港元[兑兌]美元', re.I)
@@ -173,6 +184,27 @@ def _numeric_display(value, path, roots):
         if market == 'us' or 'us_stocks' in path:
             return text + ' USD'
     return text
+
+
+def _measurement_edit(before, after, value, pointer):
+    # Markdown list markers are separated from their contents by whitespace.
+    if _REFERENCE_SIGN.search(before) and not re.fullmatch(r'\s*[-+]\s+', before):
+        return '请直接使用引用内的数值符号'
+    number = _REFERENCE_NUMBER.match(value)
+    if not number:
+        return None
+    if _REFERENCE_SCALE.match(after) or (number.end() < len(value) and _REFERENCE_UNIT.match(after)):
+        return '请直接使用引用内的数值单位'
+    direction = _REFERENCE_DIRECTION.search(before)
+    if direction:
+        verb = direction[1]
+        field = pointer.rsplit('/', 1)[-1]
+        flow = verb in _FLOW_DIRECTIONS
+        compatible_field = field.startswith('net_') if flow else value.endswith('%')
+        amount = Decimal(number[0])
+        if compatible_field and amount and (amount > 0) != (verb in _POSITIVE_DIRECTIONS):
+            return f'「{verb}」与本代数值的方向不一致'
+    return None
 
 
 _MOVER_SOURCES = {
@@ -483,7 +515,13 @@ class ClaimRenderer:
                 if measurement:
                     measurements[match.start()] = match[1]
                     numerical_keys.append((match[1], value))
-                    if value.endswith('%') and text[match.end():match.end() + 1] in ('%', '％'):
+                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                    after = text[match.end():].split('\n', 1)[0]
+                    legacy_percent = value.endswith('%') and after.startswith(('%', '％'))
+                    suffix = after[1:] if legacy_percent else after
+                    if issue := _measurement_edit(before, suffix, value, match[1]):
+                        self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{issue}')
+                    if legacy_percent:
                         value = value[:-1]
                     expanded_measurements[match.start()] = value
                 pointer, _, mode = match[1].partition('|')

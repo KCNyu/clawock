@@ -802,13 +802,22 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
 # the same three records instead of asking it to read them right every time.
 # They flag; the model keeps the judgment and the wording.
 
-_REDUCE = r'砍仓|砍掉|清仓|减仓|止损|(?<![A-Za-z])(?:cut|trim)(?![A-Za-z])'
-_DIRECTIVE = r'建议|应当|应该|必须|立即|现在|继续|执行|先砍|先减|砍\s*\d|减\s*\d'
+_REDUCE_SIZE = (
+    r'(?:减|砍)\s*(?:到|至)?\s*(?:'
+    r'\d+(?:\.\d+)?\s*(?:股|[%％]|成)|\d+\s*/\s*\d+(?!\d)'
+    r'|[零〇一二两兩三四五六七八九十百千万萬]+\s*(?:股|成))')
+_REDUCE = (r'砍仓|砍掉|清仓|减仓|减持|减半|减一半|降仓|降低仓位|'
+           r'卖出一部分|卖掉一半|卖掉部分|止损|'
+           r'(?<![A-Za-z])(?:cut|trim)(?![A-Za-z])|' + _REDUCE_SIZE)
+_DIRECTIVE = r'建议|应当|应该|必须|立即|现在|继续|执行|先砍|先减|' + _REDUCE_SIZE
 # Here 执行 describes a plan's status. Other directive words in the same
 # clause still count, including a separate instruction to execute that plan.
 _PLAN_PENDING = re.compile(
     rf'(?:待|未)执行的?(?=\s*(?:{_REDUCE})\s*(?:计划|旧单))', re.IGNORECASE)
-_NEGATED_REDUCE = (rf'不(?:再|要|应|建议|重复)[^。；，,\n]{{0,35}}(?:{_REDUCE})')
+_NEGATED_REDUCE = re.compile(
+    rf'(?<!并非)(?<!不是)(?:不|无需|无须)\s*'
+    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|立即|现在|继续|先|必|对\s*[A-Z0-9]+)\s*)*'
+    rf'(?:{_REDUCE})(?:\s*建议)?', re.IGNORECASE)
 # A plan that holds a name usually names the line that would change that
 # (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
 _CONDITIONAL = r'若|如果|假如|一旦|假设|失守|跌破|破位|才|之后|以后|届时|再谈'
@@ -889,11 +898,10 @@ def is_reduce_directive(sentence):
     (「不重复减仓建议」) is not one; each clause is read on its own so a factual
     first half cannot exempt a directive second half.
     """
-    for clause in re.split(r'[，,]', sentence):
-        if not re.search(_REDUCE, clause, re.IGNORECASE):
-            continue
-        if re.search(_DIRECTIVE, _PLAN_PENDING.sub(' ', clause)) and not re.search(
-                _NEGATED_REDUCE, clause, re.IGNORECASE):
+    for clause in re.split(r'[，,；;。\n]', sentence):
+        actionable = _NEGATED_REDUCE.sub(' ', clause)
+        if (re.search(_REDUCE, actionable, re.IGNORECASE)
+                and re.search(_DIRECTIVE, _PLAN_PENDING.sub(' ', actionable))):
             return True
     return False
 

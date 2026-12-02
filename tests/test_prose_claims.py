@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from clawock import prose_claims
 from clawock.decision import brief_prose
 from clawock.harness import brief_versions
@@ -236,3 +238,33 @@ def test_invalid_brief_reference_suggests_resolvable_same_generation_path():
     assert suggestion in issue
     assert '/other/' not in issue
     assert renderer.render(suggestion, 'judgment narrative.bear') == '1.25'
+
+
+@pytest.mark.parametrize('draft', [
+    '涨幅 -[[/ctx/pct_1d]]', '今日 −[[/ctx/pct_1d]]', '今日负[[/ctx/pct_1d]]',
+    '涨幅 +[[/ctx/pct_1d]]', '跌 [[/ctx/pct_1d]]', '涨 [[/ctx/negative_pct]]',
+    '幅度 [[/ctx/pct_1d]] 个百分点', '幅度 [[/ctx/pct_1d]]%%',
+    '市值 [[/ctx/market_value_hkd]] 万', '持仓 [[/ctx/shares]]股',
+    '净卖出 [[/ctx/net_flow_hkd]]', '净流入 [[/ctx/net_outflow_hkd]]',
+])
+def test_measurement_cannot_be_resigned_rescaled_or_relabelled(draft):
+    renderer = prose_claims.ClaimRenderer({
+        'pct_1d': 5.0, 'negative_pct': -5.0, 'market_value_hkd': 10000.0,
+        'shares': 1000, 'net_flow_hkd': 2500.0, 'net_outflow_hkd': -2500.0,
+    })
+    renderer.render(draft, '盘中判断')
+    assert len(renderer.issues) == 1 and prose_claims.ISSUE in renderer.issues[0]
+
+
+@pytest.mark.parametrize('draft, expected', [
+    ('涨 [[/ctx/pct_1d]]%', '涨 5.0%'),
+    ('跌 [[/ctx/pct_1d]]', '跌 -5.0%'),
+    ('- [[/ctx/pct_1d]]', '- 5.0%'),
+    ('共[[/ctx/items|count]]条', '共1条'),
+    ('回报 [[/ctx/pct_1d]]\n百日另记', '回报 5.0%\n百日另记'),
+])
+def test_measurement_allows_matching_direction_and_existing_formats(draft, expected):
+    reading = -5.0 if draft.startswith('跌') else 5.0
+    renderer = prose_claims.ClaimRenderer({'pct_1d': reading, 'items': [{}]})
+    assert renderer.render(draft, '盘中判断') == expected
+    assert not renderer.issues
