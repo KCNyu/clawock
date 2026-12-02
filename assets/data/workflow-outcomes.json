@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T04:07:35.162540+00:00",
+  "updated_at": "2026-12-02T04:20:07.045974+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -5309,7 +5309,15 @@
           "advisory_count": 2
         },
         "postflight": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-02T04:08:07.108914+00:00",
+          "context_id": "e3293dd470c6",
+          "delivered": "full report",
+          "data_plane_status": "published",
+          "unpushed_commits": 0,
+          "issue_count": 2,
+          "escalating_count": 0,
+          "advisory_count": 2
         },
         "primary_delivery": {
           "status": "success",
@@ -5324,12 +5332,16 @@
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796184180032,
+        "finished_at_ms": 1796184494517,
+        "run_id": null,
+        "error_present": false
       },
-      "updated_at": "2026-12-02T04:07:35.162540+00:00",
+      "updated_at": "2026-12-02T04:08:07.108914+00:00",
       "final_product": {
-        "status": "degraded",
-        "reason": "postflight 未记录结果"
+        "status": "success",
+        "reason": "primary delivery succeeded"
       }
     }
   ],
