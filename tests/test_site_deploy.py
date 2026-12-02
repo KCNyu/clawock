@@ -150,6 +150,14 @@ def test_a_publish_that_could_not_ask_for_a_deploy_is_not_success(workspace, tmp
     assert "published" in result.stdout, (
         "the publish itself succeeded and must still be reported")
 
+    before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane")
+    bin_dir, log, _ = _fake_gh(tmp_path)
+    _edit(workspace, "assets/data/dashboard.json", generated_at="second build")
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane") == before
+    assert len(log.read_text().splitlines()) == 2  # failed request and successful retry
+
 
 def test_a_dispatch_that_timed_out_is_recorded_like_a_refused_one(
         workspace, tmp_path, monkeypatch):
@@ -186,6 +194,97 @@ def test_an_unchanged_generation_asks_for_nothing(workspace, tmp_path):
     assert "already holds this generation" in second.stdout
     assert len(log.read_text().splitlines()) == 1, (
         "the unchanged republish must not have asked for a deploy")
+
+
+def _edit(workspace, name, **fields):
+    path = workspace / name
+    path.write_text(json.dumps({**json.loads(path.read_text()), **fields}))
+
+
+def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, tmp_path):
+    bin_dir, log, _ = _fake_gh(tmp_path)
+    dashboard = "assets/data/dashboard.json"
+    overview = "assets/data/overview.json"
+    heartbeat = "assets/data/cron-heartbeats.json"
+    outcomes = "assets/data/workflow-outcomes.json"
+    _edit(workspace, dashboard, totals=1, cron_schedule={"running": True})
+    _edit(workspace, heartbeat, events=[{"state": "ran", "updated_at": "old"}])
+    _edit(workspace, outcomes, records=[{"stage": "ok", "updated_at": "old"}])
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
+    _edit(workspace, dashboard, generated_at="new", cron_schedule={"running": False})
+    _edit(workspace, overview, generated_at="new", generation_id="new")
+    _edit(workspace, heartbeat, updated_at="new", events=[{"state": "ran", "updated_at": "new"}])
+    _edit(workspace, outcomes, updated_at="new", records=[{"stage": "ok", "updated_at": "new"}])
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0] == before
+
+    _edit(workspace, outcomes, records=[{"stage": "failed", "updated_at": "new"}])
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    assert _git(workspace, "rev-parse", "origin/data-plane^") == before
+    assert len(log.read_text().splitlines()) == 1
+
+    _edit(workspace, dashboard, totals=2)
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    assert _git(workspace, "rev-parse", "origin/data-plane^^") == before
+    assert len(log.read_text().splitlines()) == 2
+
+
+def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp_path):
+    from clawock.publish import GitBranchStore
+
+    bin_dir, _, _ = _fake_gh(tmp_path)
+    store = GitBranchStore(workspace, "data-plane")
+    dashboard = "assets/data/dashboard.json"
+    lagging = store.publish({dashboard: '{"totals": 0}'})
+    assert _publish(workspace, bin_dir).returncode == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    assert _git(workspace, "rev-parse", "origin/data-plane^") == lagging.receipt
+    assert store.read("origin/data-plane", dashboard) == (workspace / dashboard).read_text()
+    assert store.read("origin/data-plane", "assets/data/workflow-outcomes.json") is not None
+
+    _git(workspace, "push", "origin", "--delete", "data-plane")
+    assert _publish(workspace, bin_dir).returncode == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    assert _git(workspace, "rev-list", "--count", "origin/data-plane") == "1"
+
+
+def test_build_status_clock_is_ignored_but_failed_status_is_retained():
+    equivalent = _publisher().publication_equivalent(ROOT)
+    path = "logs/dashboard_build_status.json"
+    before = '{"checked_at":"old","ok":true}'
+    assert equivalent(path, before, '{"checked_at":"new","ok":true}')
+    assert not equivalent(path, before, '{"checked_at":"new","ok":false}')
+
+
+def test_failed_push_is_retried_against_the_remote_even_without_new_inputs(
+        workspace, monkeypatch):
+    import publish_data_branch as publisher
+    from clawock.publish import store as store_module
+
+    monkeypatch.setattr(sys, "argv", ["publish_data_branch.py", "--root", str(workspace)])
+    monkeypatch.setattr(publisher, "note_failure", lambda *_: None)
+    monkeypatch.setattr(store_module.time, "sleep", lambda _: None)
+    assert publisher.main() == 0
+    before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
+    _edit(workspace, "assets/data/dashboard.json", totals=2)
+
+    original = publisher.GitBranchStore._git
+
+    def refused(self, *args, **kwargs):
+        if args[0] == "push":
+            raise subprocess.CalledProcessError(1, args)
+        return original(self, *args, **kwargs)
+
+    with monkeypatch.context() as failure:
+        failure.setattr(publisher.GitBranchStore, "_git", refused)
+        assert publisher.main() == 1
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0] == before
+    assert publisher.main() == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    assert _git(workspace, "rev-parse", "origin/data-plane^") == before
 
 
 def test_publishing_without_the_flag_asks_no_one(workspace, tmp_path):

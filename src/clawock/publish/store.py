@@ -333,11 +333,14 @@ class GitBranchStore:
             return None
 
     def publish(self, files: Mapping[str, str], *, label: str = "", overlay=False,
-                remove=(), expand=None, attempts: int = PUSH_ATTEMPTS) -> PublishResult:
+                remove=(), expand=None, equivalent=None,
+                attempts: int = PUSH_ATTEMPTS) -> PublishResult:
         """Fast-forward one branch, merging with the latest tree on each retry.
 
         Overlay writers own the paths they update or explicitly drop. A caller
         supplying `expand` can update a manifest from this exact parent.
+        `equivalent(path, old, new)` can discount content-only modifications.
+        Added or removed paths and mode changes always count.
         """
         self._reject_protected()
         for attempt in range(1, attempts + 1):
@@ -359,7 +362,9 @@ class GitBranchStore:
                     entries.append(f"100644 {blob}\t{name}\0")
                 self._git("update-index", "-z", "--index-info", env=env, stdin="".join(entries))
                 tree = self._git("write-tree", env=env)
-            if stored and tree == stored[1]:
+            if stored and (tree == stored[1] or (
+                    equivalent is not None and self._equivalent_tree(
+                        previous, tree, writes, equivalent))):
                 return PublishResult(previous, changed=False)
             parent = ("-p", previous) if previous else ()
             commit = self._git("commit-tree", tree, *parent, "-m", label or "generation")
@@ -372,6 +377,18 @@ class GitBranchStore:
             else:
                 return PublishResult(commit, changed=True, previous=previous)
         raise ValueError("publication requires a positive attempt count")
+
+    def _equivalent_tree(self, previous, tree, writes, equivalent):
+        changes = self._git("diff-tree", "--raw", "--no-renames", "-r", "-z",
+                            previous, tree).split("\0")
+        for header, path in zip(changes[::2], changes[1::2]):
+            old_mode, new_mode, _, _, status = header.split()
+            if old_mode != ":100644" or new_mode != "100644" or status != "M":
+                return False
+            before = self.read(previous, path)
+            if before is None or not equivalent(path, before, writes[path]):
+                return False
+        return True
 
     def read(self, receipt: str, name: str) -> str | None:
         """One file of a stored generation by receipt, or None when it is absent."""

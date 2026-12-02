@@ -103,13 +103,10 @@ fi
 # be byte-identical to the ones this tick commits to `master`.
 #
 # Runs on EVERY path, deliberately NOT gated on the local semantic diff. The
-# store compares against what the branch actually holds and no-ops when it
-# matches, so a gate could only ever suppress a publish the store was going to
-# skip anyway — while costing the one thing that matters: a tick that failed to
-# reach the branch is repaired by the next one with no new information. Gated on
-# "nothing changed locally", a failed publish would sit stale until the next
-# genuine change, which on a quiet day is indefinitely. It also covers the first
-# tick, where there is no branch yet.
+# store compares semantically with the remote parent on every attempt. The
+# remote comparison repairs an incomplete or outdated branch even if the
+# local build had no new inputs. A missing branch is published on the first
+# successful tick.
 #
 # There is no longer a master publish to order against — this script's only
 # destination is the data branch (#325).
