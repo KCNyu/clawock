@@ -282,6 +282,26 @@ def get_nasdaq_quote(ticker: str) -> Optional[Dict]:
     return None
 
 
+def _eastmoney_batch_row(item, source):
+    ticker = item.get('f12')
+    current = to_finite_number(item.get('f2'))
+    if not ticker or current is None or current <= 0:
+        return None
+    previous = to_finite_number(item.get('f18'))
+    previous_valid = previous is not None and previous > 0
+    volume = to_finite_number(item.get('f5'))
+    return ticker, {
+        'c': current, 'pc': previous if previous_valid else current, 'pc_ok': previous_valid,
+        'h': to_finite_number(item.get('f15')) or current,
+        'l': to_finite_number(item.get('f16')) or current,
+        'o': to_finite_number(item.get('f17')) or current,
+        'dp': to_finite_number(item.get('f3')) or 0,
+        'name': item.get('f14', ''),
+        'volume': int(volume) if volume is not None else None,
+        'source': source,
+    }
+
+
 def get_eastmoney_batch(tickers: List[str]) -> Dict[str, Dict]:
     """Eastmoney push2 batch through the shared serialized anti-ban client."""
     if not tickers:
@@ -304,27 +324,9 @@ def get_eastmoney_batch(tickers: List[str]) -> Dict[str, Dict]:
         if r is None:
             raise RuntimeError('shared Eastmoney client exhausted retries')
         answered = True
-        for item in r.json().get('data', {}).get('diff', []):
-            ticker = item.get('f12')
-            current = item.get('f2')
-            if not ticker or not current or current == '-':
-                continue
-            c  = float(current)
-            pc_raw = item.get('f18')
-            pc_ok = bool(pc_raw and pc_raw != '-')
-            pc = float(pc_raw) if pc_ok else c
-            dp = float(item.get('f3') or 0)
-            vol = item.get('f5')
-            results[ticker] = {
-                'c': c, 'pc': pc, 'pc_ok': pc_ok,
-                'h': float(item.get('f15') or c),
-                'l': float(item.get('f16') or c),
-                'o': float(item.get('f17') or c),
-                'dp': dp,
-                'name': item.get('f14', ''),
-                'volume': int(vol) if vol and vol != '-' else None,
-                'source': 'Eastmoney',
-            }
+        for item in (r.json().get('data') or {}).get('diff') or []:
+            if isinstance(item, dict) and (row := _eastmoney_batch_row(item, 'Eastmoney')):
+                results[row[0]] = row[1]
     except Exception as e:
         print(f"  ⚠️  Eastmoney batch failed: {e}")
 
@@ -347,25 +349,9 @@ def get_eastmoney_batch(tickers: List[str]) -> Dict[str, Dict]:
                         label='US quote alt-prefix batch')
             if r2 is None:
                 raise RuntimeError('shared Eastmoney client exhausted retries')
-            for item in r2.json().get('data', {}).get('diff', []):
-                ticker = item.get('f12')
-                current = item.get('f2')
-                if not ticker or not current or current == '-' or ticker in results:
-                    continue
-                c  = float(current)
-                pc_raw = item.get('f18')
-                pc_ok = bool(pc_raw and pc_raw != '-')
-                pc = float(pc_raw) if pc_ok else c
-                results[ticker] = {
-                    'c': c, 'pc': pc, 'pc_ok': pc_ok,
-                    'h': float(item.get('f15') or c),
-                    'l': float(item.get('f16') or c),
-                    'o': float(item.get('f17') or c),
-                    'dp': float(item.get('f3') or 0),
-                    'name': item.get('f14', ''),
-                    'volume': int(item['f5']) if item.get('f5') and item['f5'] != '-' else None,
-                    'source': 'Eastmoney (alt-prefix)',
-                }
+            for item in (r2.json().get('data') or {}).get('diff') or []:
+                if isinstance(item, dict) and (row := _eastmoney_batch_row(item, 'Eastmoney (alt-prefix)')):
+                    results.setdefault(*row)
         except Exception:
             pass
 
@@ -1073,9 +1059,9 @@ def _resolve_prev_close(q, holding, prev_closes, *, ticker, today_et_date, expec
         # preflight_integrity's `opened_this_session` exemption and switched
         # off the TODAY_LEG gate for exactly the rows this bug had touched.
         prev_session = expected_prev_session
-        api_pc = q.get('pc')
+        api_pc = to_finite_number(q.get('pc'))
         api_dp = q.get('dp', 0)
-        if api_pc is not None and api_pc != c:
+        if api_pc is not None and api_pc > 0 and api_pc != c:
             pc, pc_date = api_pc, prev_session
             prev_close_ok = True
         elif api_dp and abs(api_dp) > 0.01:

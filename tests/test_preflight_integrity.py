@@ -247,7 +247,7 @@ def test_derive_cash_combines_baseline_trades_adjustments_and_rounds_cents(pi):
         "cash_adjustments": [
             {"date": "2026-07-01", "amount": 999},
             {"date": "2026-07-04", "amount": "10"},
-            {"date": "2026-07-05", "amount": None},
+            {"date": "2026-07-05", "amount": 0},
         ],
     }
     assert pi.derive_cash(port) == (115.0, 100.005, "2026-07-01", 2)
@@ -1054,3 +1054,22 @@ def test_realized_recompute_and_integrity_count_the_same_non_sell_entries(run_ch
     ])])
     recompute(data)
     assert not [f for f in run_check(data)['findings'] if f['code'] == 'REALIZED_SUM']
+
+
+@pytest.mark.parametrize('field', ['price', 'amount'])
+def test_invalid_dated_movement_fails_cash_reconciliation(pi, run_check, field):
+    data = _portfolio_data(cash=100.0)
+    book = _port(data)
+    book.update(cash_reconciled=100, cash_reconciled_date='2026-07-01')
+    if field == 'price':
+        book['holdings'][0]['trades'] = [
+            {'date': '2026-07-02', 'action': 'buy', 'shares': 10, 'price': None},
+        ]
+    else:
+        book['cash_adjustments'] = [{'date': '2026-07-02', 'amount': None}]
+
+    with pytest.raises(pi.CashInputError, match=field):
+        pi.derive_cash(book)
+    report = run_check(data)
+    assert not report['ok']
+    assert any(f['code'] == 'CASH_RECON' and field in f['msg'] for f in report['findings'])

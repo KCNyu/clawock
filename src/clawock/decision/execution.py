@@ -16,7 +16,7 @@ def main(argv=None):
     ap.add_argument("--no", action="store_true", help="mark not_followed")
     ap.add_argument("--list", action="store_true", help="list unknown triggered decisions")
     args = ap.parse_args(argv)
-    path = decision_v2.LEDGER
+    path = decision_v2.ledger_path()
     if args.list:
         for d in decision_v2.load_decisions(path):
             if (d.get("execution") or {}).get("status") == "unknown" and (d.get("evaluation") or {}).get("triggered") is True:

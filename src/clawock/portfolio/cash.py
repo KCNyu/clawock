@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from clawock.paths import portfolio_path as book_path
-from clawock.portfolio.math import derive_cash
+from clawock.portfolio.math import CashInputError, derive_cash
 from clawock.safe_io import mutate_json
 from clawock.workspace import workspace_root
 
@@ -59,7 +59,10 @@ def recompute(dry_run=False, *, portfolio_path=PORTFOLIO, cash_fields=None):
             field = cash_field(region, port, cash_fields)
             if not field:
                 continue
-            der = derive_cash(port)
+            try:
+                der = derive_cash(port)
+            except CashInputError as exc:
+                raise CashInputError(f'{region}: {exc}') from exc
             if der is None:
                 continue  # 无基线，跳过
             derived, baseline, bdate, n_tr = der
@@ -83,11 +86,14 @@ def main(argv=None):
     parser.add_argument('--config', type=Path, default=POLICY)
     args = parser.parse_args(argv)
     dry = args.dry_run
-    changes = recompute(
-        dry_run=dry,
-        portfolio_path=args.path,
-        cash_fields=load_policy(args.config),
-    )
+    try:
+        changes = recompute(
+            dry_run=dry,
+            portfolio_path=args.path,
+            cash_fields=load_policy(args.config),
+        )
+    except CashInputError as exc:
+        parser.error(str(exc))
     if not changes:
         print('无可派生现金的市场（缺 cash_reconciled 基线）')
         return 0

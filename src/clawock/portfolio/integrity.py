@@ -119,6 +119,7 @@ def out_path() -> Path:
 
 from clawock.instruments import INSTRUMENTS
 from clawock.portfolio.math import (
+    CashInputError,
     active_holdings as _active,
     carried_value as _carried_value,
     derive_cash,
@@ -1182,7 +1183,11 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         # 现金流 + 存取款。抓「加了 trades 没重算现金」（如 6/22-24 漏扣 SPCH $581
         # 双计）——这是 CASH_SANITY 抓不到的「该降没降」。无基线则跳过（同 COST_BASIS）。
         if cash_field and port.get(cash_field) is not None:
-            der = derive_cash(port)
+            try:
+                der = derive_cash(port)
+            except CashInputError as exc:
+                add('CASH_RECON', 'ERROR', f'{cash_field}: {exc}', region)
+                der = None
             stated = _num(port.get(cash_field))
             if der is not None and stated is not None:
                 derived, baseline, bdate, n_tr = der
