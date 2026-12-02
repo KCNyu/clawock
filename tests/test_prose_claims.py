@@ -222,3 +222,17 @@ def test_broken_reference_syntax_names_the_fragment():
     renderer = prose_claims.ClaimRenderer({})
     renderer.render('等确认。[[/ctx/holdings/00100/shares 继续观察。', '报告')
     assert any('引用格式不完整' in issue and '片段' in issue for issue in renderer.issues)
+
+
+def test_invalid_brief_reference_suggests_resolvable_same_generation_path():
+    context = {'risk_metrics': {
+        'correlation': {'diversification_ratio': 1.25},
+        'other': {'diversification_ratio': None},
+    }}
+    renderer = prose_claims.ClaimRenderer(context)
+    renderer.render('[[/ctx/risk_metrics/diversification_ratio]]', 'judgment narrative.bear')
+    issue, = renderer.issues
+    suggestion = '[[/ctx/risk_metrics/correlation/diversification_ratio]]'
+    assert suggestion in issue
+    assert '/other/' not in issue
+    assert renderer.render(suggestion, 'judgment narrative.bear') == '1.25'

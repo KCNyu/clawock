@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal, InvalidOperation
+from itertools import islice
 from math import isfinite
 
 from clawock.portfolio.breakeven_claims import validate_drag
@@ -119,16 +120,23 @@ def _segments(pointer):
     return [part.replace('~1', '/').replace('~0', '~') for part in pointer[1:].split('/')]
 
 
+class MissingField(ValueError):
+    def __init__(self, prefix, node):
+        super().__init__('本代没有该字段')
+        self.prefix = prefix
+        self.node = node
+
+
 def _resolve(roots, segments):
     node = roots
-    for part in segments:
+    for index, part in enumerate(segments):
         if isinstance(node, dict) and part in node:
             node = node[part]
         elif (isinstance(node, list) and re.fullmatch(r'0|[1-9][0-9]{0,8}', part)
               and int(part) < len(node)):
             node = node[int(part)]
         else:
-            raise ValueError('本代没有该字段')
+            raise MissingField(segments[:index], node)
     return node
 
 
@@ -425,6 +433,38 @@ class ClaimRenderer:
             return value, False
         return _numeric_display(value, path, roots), True
 
+    def _reference_hint(self, token, error, roots):
+        pointer, sep, mode = token.partition('|')
+        if not error.prefix or not isinstance(error.node, dict) or mode not in ('', 'status', 'count'):
+            return ''
+        missing = _segments(pointer)[-1]
+
+        def options(node, path, depth, *, same_name):
+            for key, value in node.items():
+                if not same_name or key == missing:
+                    candidate = '/' + '/'.join(part.replace('~', '~0').replace('/', '~1')
+                                               for part in (*path, key))
+                    if re.search(r'[\s|\[\]：]', candidate):
+                        continue
+                    candidate += sep + mode
+                    if len(candidate) > 150:
+                        continue
+                    try:
+                        self._claim(candidate, roots)
+                    except ValueError:
+                        continue
+                    yield f'[[{candidate}]]'
+                elif depth and isinstance(value, dict):
+                    yield from options(value, (*path, key), depth - 1, same_name=True)
+
+        matches = list(islice(options(error.node, error.prefix, 3, same_name=True), 3))
+        if matches:
+            return '；同名可引用字段：' + '、'.join(matches)
+        siblings = list(islice(options(error.node, error.prefix, 0, same_name=False), 5))
+        if siblings:
+            return '；最近可引用字段（仅在语义相符时使用）：' + '、'.join(siblings)
+        return '；请改为说明证据缺口'
+
     def render(self, text, label, *, decision=None, ticker=None, scope=None, dense_measurements=True):
         if not isinstance(text, str):
             return text
@@ -456,7 +496,8 @@ class ClaimRenderer:
                     self.references.append(match[1].partition('|')[0])
                 return value
             except ValueError as exc:
-                self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{exc}')
+                hint = self._reference_hint(match[1], exc, roots) if isinstance(exc, MissingField) else ''
+                self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{exc}{hint}')
                 return '—'
 
         raw = TOKEN.sub('', text)
