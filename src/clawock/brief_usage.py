@@ -47,8 +47,8 @@ def _owner_file(info):
             and info.st_uid == os.geteuid() and info.st_nlink == 1)
 
 
-def _expire(fd, today, *, dry_run=False):
-    cutoff = (today - timedelta(days=_days() - 1)).isoformat()
+def _expire(fd, utc_day, *, dry_run=False):
+    cutoff = (utc_day - timedelta(days=_days() - 1)).isoformat()
     files = size = 0
     for name in os.listdir(fd):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}\.jsonl", name) or name[:10] >= cutoff:
@@ -64,10 +64,10 @@ def _expire(fd, today, *, dry_run=False):
 
 def expire(*, dry_run=False, now=None):
     """Use the host's daily cleanup to expire days even when the brief is idle."""
-    today = (now or datetime.now(timezone.utc)).date()
+    utc_day = (now or datetime.now(timezone.utc)).date()
     try:
         with _directory(create=False) as fd:
-            return _expire(fd, today, dry_run=dry_run)
+            return _expire(fd, utc_day, dry_run=dry_run)
     except OSError:
         return 0, 0
 
@@ -81,11 +81,11 @@ def record(generation_id, section, byte_count):
     if not re.fullmatch(r"[a-z][a-z_]{0,48}", section):
         return
     row = json.dumps({"generation_id": generation_id, "section": section, "bytes": byte_count})
-    today = datetime.now(timezone.utc).date()
+    utc_day = datetime.now(timezone.utc).date()
     try:
         with _directory(create=True) as fd:
-            _expire(fd, today)
-            day = os.open(f"{today}.jsonl", os.O_WRONLY | os.O_APPEND | os.O_CREAT
+            _expire(fd, utc_day)
+            day = os.open(f"{utc_day}.jsonl", os.O_WRONLY | os.O_APPEND | os.O_CREAT
                           | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=fd)
             try:
                 if _owner_file(os.fstat(day)):
