@@ -282,6 +282,7 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'trades': z.array(z.object({
   'side': z.union([z.literal("add"), z.literal("reduce"), z.literal(null)]),
   'holdPnl': z.union([z.literal(null), z.number()]),
+  'positionOpen': z.boolean().optional(),
   'reconstructed': z.literal(true).optional(),
   't1': z.union([z.literal(null), z.object({
   'date': z.string(),

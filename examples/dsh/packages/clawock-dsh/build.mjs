@@ -90,6 +90,7 @@ await run(['--config', 'tsdown.host.config.mjs'])
 await patchTypertAlignment()
 await patchTypertSide()
 await patchTypertReconstructed()
+await patchTypertPositionOpen()
 await patchTypertBalance()
 await patchTypertTaskQueue()
 await patchTypertQueueAction()
@@ -730,5 +731,18 @@ async function patchTypertSide() {
     source = source.replace(anchor, `${marker}\n${anchor}`)
     await writeFile(file, source)
     console.log(`patched ${rel}: +EnrichedTrade.side`)
+  }
+}
+
+/** Carry the optional host-side position status through both wire codecs. */
+async function patchTypertPositionOpen() {
+  const marker = `  'positionOpen': z.boolean().optional(),`
+  const anchor = `  'holdPnl': z.union([z.literal(null), z.number()]),`
+  for (const rel of ['lib/typert.host.js', 'lib/typert.remote-client.js']) {
+    const file = join(pkg, rel)
+    const source = await readFile(file, 'utf8')
+    if (source.includes(marker)) continue
+    if (!source.includes(anchor)) throw new Error(`positionOpen schema anchor missing in ${rel}`)
+    await writeFile(file, source.replace(anchor, `${anchor}\n${marker}`))
   }
 }

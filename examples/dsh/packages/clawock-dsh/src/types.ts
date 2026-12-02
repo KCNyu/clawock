@@ -151,6 +151,8 @@ export interface TraceDecision {
 
 export interface EnrichedTrade extends Trade {
   holdPnl: number | null
+  /** Current shares on the source holding row, when known. */
+  positionOpen?: boolean
   t1: TraceT1 | null
   decision: TraceDecision | null
   /**

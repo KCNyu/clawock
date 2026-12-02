@@ -143,6 +143,12 @@ export function readFxRate(workspace: string): FxRecord | null {
  * @returns `{ books, trades, lastUpdated }`.
  */
 export function readPortfolio(workspace: string): PortfolioResult {
+  return readPortfolioWithPositions(workspace)
+}
+
+type TradePosition = Pick<EnrichedTrade, 'positionOpen' | 'holdPnl'>
+
+function readPortfolioWithPositions(workspace: string, positions?: Map<Trade, TradePosition>): PortfolioResult {
   const doc = readJson(join(workspace, 'portfolio.json'))
   if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
     return { books: [], trades: [], lastUpdated: null }
@@ -192,12 +198,13 @@ export function readPortfolio(workspace: string): PortfolioResult {
     for (const holding of rawHoldings) {
       const rawTrades = holding['trades']
       if (!Array.isArray(rawTrades)) continue
+      const currentShares = num(holding['shares'] ?? holding['quantity'])
       for (const tr of rawTrades) {
         if (tr === null || typeof tr !== 'object') continue
         const trObj = tr as Record<string, unknown>
         const shares = num(trObj['shares'] ?? 0)
         if (shares === null) continue // one malformed fill cannot invalidate the whole strict wire result
-        trades.push({
+        const trade: Trade = {
           ticker: String(holding['ticker'] ?? holding['stock_name'] ?? holding['name'] ?? '?'),
           market,
           currency,
@@ -211,7 +218,14 @@ export function readPortfolio(workspace: string): PortfolioResult {
           realizedPnl: num(trObj['realized_pnl']),
           note: typeof trObj['note'] === 'string' ? trObj['note'] : null,
           ...(trObj['reconstructed'] === true ? { reconstructed: true as const } : {}),
-        })
+        }
+        trades.push(trade)
+        if (positions && currentShares !== null && currentShares >= 0) {
+          positions.set(trade, {
+            positionOpen: currentShares > 0,
+            holdPnl: currentShares > 0 ? num(holding['pnl_percent']) : null,
+          })
+        }
       }
     }
   }
@@ -469,10 +483,10 @@ function enrichTrade(
   trade: Trade,
   byTicker: Record<string, Record<string, number>>,
   decByTicker: Record<string, DecisionRow[]>,
-  books: Book[],
+  position: TradePosition | undefined,
 ): EnrichedTrade {
   const out = {
-    ...trade, holdPnl: null, t1: null, decision: null,
+    ...trade, holdPnl: null, ...position, t1: null, decision: null,
     // Unknown actions stay null, never defaulted to 'add': the client treats a
     // null side as "could not place this fill" and keeps it out of both the
     // sell scorecard and the add bucket. Filling it with 'add' would silently
@@ -553,10 +567,6 @@ function enrichTrade(
     }
     out.decision = decision
   }
-  // Current position P&L (live data) for still-held tickers.
-  const held = books.find((bk) => bk.holdings.some((h) => h.ticker === trade.ticker))
-  const row = held?.holdings.find((h) => h.ticker === trade.ticker)
-  if (row) out.holdPnl = row.pnlPct
   return out
 }
 
@@ -571,7 +581,8 @@ function enrichTrade(
  *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
  */
 export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey' | 'signature'> {
-  const { books, trades, lastUpdated } = readPortfolio(workspace)
+  const positions = new Map<Trade, TradePosition>()
+  const { trades, lastUpdated } = readPortfolioWithPositions(workspace, positions)
   const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker))
   const decByKey: Record<string, JsonValue[]> = {}
   const { entries } = readLedger(workspace)
@@ -600,7 +611,7 @@ export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey'
     if (entry === undefined) continue
     ;(decByTicker[ticker] ??= []).push({ date: key.slice(sep + 1), entry })
   }
-  const enriched = trades.map((t) => enrichTrade(t, byTicker, decByTicker, books))
+  const enriched = trades.map((t) => enrichTrade(t, byTicker, decByTicker, positions.get(t)))
   const fx = readFxRate(workspace)
   return {
     trades: enriched,
