@@ -35,6 +35,7 @@ sys.path.insert(0, str(HOST / "shared-memory" / "scripts"))
 import review_dreaming as gate  # noqa: E402
 import llm_json  # noqa: E402
 import candidate_pool  # noqa: E402
+from memory import lifecycle, split_frontmatter, topic_files  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 SCOPES = ("engineering", "investment", "persona", "memory")
@@ -87,21 +88,15 @@ def topic_catalogue(store: Path) -> str:
     rows = []
     if not store.is_dir():
         return ""
-    for path in sorted(store.glob("*.md")):
+    for path in sorted(topic_files(store)):
         if path.name == "MEMORY.md":
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        match = re.match(r"^---\n([\s\S]*?)\n---\n?", text)
-        head = match.group(1) if match else ""
-        description = ""
-        publish = "private"
-        for line in head.splitlines():
-            key, _, value = line.partition(":")
-            if key.strip() == "description":
-                description = value.strip().strip("'\"")
-            elif key.strip() == "publish":
-                publish = value.strip().strip("'\"")
-        if description and publish == "public":
+        parsed = split_frontmatter(path.read_text(encoding="utf-8"))
+        if parsed is None:
+            continue
+        fields, meta, _ = parsed
+        description = fields.get("description", "")
+        if description and meta.get("publish") == "public" and lifecycle(fields, meta) == "active":
             rows.append(f"- {path.stem}: {description[:180]}")
     return "\n".join(rows[:80])
 
@@ -116,6 +111,7 @@ def prompt_for(entries: list[dict], catalogue: str) -> str:
 - 去掉日期和上下文后仍然自足；
 - 不与现有 topic 重复；
 - 不包含价格、仓位动作、HTML、文件路径、task/session id。
+- 公共投影只收跨日期、跨标的的耐久结论；单一持仓、事件、操作阈值保持 private，不按股票/公司分节，不复制配置参数。
 
 先做去重：如果某个现有 topic 的 description 已经覆盖同一条规则（措辞可以不同），
 decision=reject，covered_by 填那个 slug；没有覆盖才 covered_by=null。

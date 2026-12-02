@@ -280,3 +280,17 @@ def test_already_promoted_source_does_not_consume_review_slots(tmp_path):
                                     "reason": "可复用方法"}], "--limit", "1")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["approved"] == 1
+
+
+def test_catalogue_discovers_structured_active_public_topics(tmp_path):
+    import review_dreaming_llm as review
+    root = tmp_path / 'topics/feedback'
+    root.mkdir(parents=True)
+    for slug, status, publish in [('active', 'active', 'public'), ('private', 'active', 'private'),
+                                  ('retired', 'superseded', 'public')]:
+        (root / f'feedback-{slug}.md').write_text(
+            f'---\nname: feedback-{slug}\ndescription: "{slug} lesson"\nstatus: {status}\n'
+            f'metadata:\n  publish: {publish}\n---\n\n# Topic\n')
+    catalogue = review.topic_catalogue(tmp_path)
+    assert 'active lesson' in catalogue
+    assert 'private lesson' not in catalogue and 'retired lesson' not in catalogue

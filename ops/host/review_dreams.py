@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
-"""Fail-closed review of the public DREAMS.md diary append.
+"""Review and render the local DREAMS diary from its private narrative store.
 
-OpenClaw appends raw narrative to DREAMS.md at 03:00 HKT. That file is tracked
-and published, but the promotion gate only reviews MEMORY.md markers. This gate
-reviews every diary entry appended after its private baseline:
-
-* existing entries are grandfathered once (a one-time bootstrap, no rewrite);
-* a new entry must be free of the deterministic contamination rules and have an
-  exact hash-bound receipt in the private review ledger;
-* anything else is removed from DREAMS.md and preserved in the private
-  memory/.dreams/dreams-quarantine.jsonl, never silently published.
-
-No network, no model, no repository write beyond DREAMS.md.
+New narratives need clean content and exact hash-bound approval receipts.
+Raw staging and quarantine remain private. The renderer never promotes diary
+prose into MEMORY. Legacy workspaces retain their original append-review path.
+No network or model call occurs in this gate; the nightly reviewer is separate.
 """
 from __future__ import annotations
 
@@ -130,6 +123,20 @@ def private_copy_reasons(body: str, store: Path | None) -> list[str]:
     except provenance.ProvenanceError as exc:
         raise ValueError(f'private-topic source check failed: {exc}') from exc
     return [f"private_topic_copy:{item['topic']}" for item in copies]
+
+
+def narrative_reasons(body: str, store: Path | None) -> list[str]:
+    """New diary prose is durable, even though its source remains private.
+
+    Keep the dated heading outside this check. Do not weaken the MEMORY gate
+    or grandfather new prose through the candidate pool's private outlet.
+    """
+    findings = [*reasons(body), *private_copy_reasons(body, store)]
+    if re.search(r"\d|[%$€£]|\b[A-Z]{2,6}\b", body):
+        findings.append("narrative_numeric_or_symbol")
+    if re.search(r"\b(?:today|yesterday|tonight|tomorrow|shares|bought|sold)\b", body, re.I):
+        findings.append("narrative_transient")
+    return list(dict.fromkeys(findings))
 
 
 def review(workspace: Path, check_only: bool = False, store: Path | None = None) -> int:
@@ -329,6 +336,8 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
             raise ValueError(f"invalid reviewed narrative {path.name}")
         if path.stem != digest(entry["text"]):
             raise ValueError(f"narrative does not match store key {path.name}")
+        if narrative_reasons('\n'.join(entry['text'].splitlines()[1:]).strip(), store):
+            raise ValueError(f"reviewed narrative failed content gate: {path.name}")
         approved.append(entry)
         text = text.replace(DIARY_END, f'\n---\n\n{entry["text"]}\n\n{DIARY_END}', 1)
     text = _desk_diary(review, baseline, approved) if review is not None else _render_store_diary(text)
@@ -372,8 +381,8 @@ def approve_store(workspace: Path, store: Path, target: str, reviewer: str, rati
     if entry is None or digest(entry["text"]) != target:
         raise ValueError("no matching quarantined narrative")
     body = "\n".join(entry["text"].splitlines()[1:]).strip()
-    if candidate_pool.hard_reasons(body) or not body or private_copy_reasons(body, store):
-        raise ValueError("narrative did not pass the privacy gate")
+    if not body or narrative_reasons(body, store):
+        raise ValueError("narrative did not pass the privacy/durability gate")
     exact = hashlib.sha256(entry["text"].encode()).hexdigest()
     receipt = {"status": "approved", "reviewer": reviewer, "rationale": rationale,
                "content_sha256": exact, "text": entry["text"]}

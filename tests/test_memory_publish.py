@@ -314,3 +314,12 @@ def test_projection_groups_new_records_and_keeps_fenced_examples(tmp_path):
     path.write_text(path.read_text().replace("projection_category: rules", "projection_category: preferences"))
     with pytest.raises(publish.ProjectionError, match="more than one projection category"):
         publish.render(publish.load_public_topics(tmp_path))
+
+
+def test_manifest_byte_count_is_verified_independently(store):
+    publish = load_publish()
+    topics = publish.load_public_topics(store)
+    text = publish.render(topics)
+    manifest = publish.build_manifest(text, topics)
+    manifest['bytes'] += 1
+    assert 'MEMORY.md byte count does not match the manifest' in publish.validate(text, manifest)
