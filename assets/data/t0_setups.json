@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-03T00:33:19+08:00",
+  "as_of": "2026-12-03T01:03:16+08:00",
   "market_closed": {
     "us": false,
     "hk": true
@@ -16,11 +16,11 @@
       "quant_as_of": "2026-12-01",
       "quant_status": "fresh",
       "name": "Circle Internet Group Inc-A",
-      "current": 50.39,
-      "today_change_pct": 1.76,
-      "position_day_pct": 1.76,
+      "current": 50.5,
+      "today_change_pct": 1.98,
+      "position_day_pct": 1.98,
       "gap_pct": -1.92,
-      "range_pos": 70.7,
+      "range_pos": 74.1,
       "day_range_pct": 6.65,
       "range_used_atr": 0.71,
       "rsi14": 31.0,
@@ -28,18 +28,18 @@
       "atr14_pct": 9.36,
       "grade": "🟡",
       "grade_label": "偏高位（追高风险）",
-      "grade_reason": "现价在当日区间 71% 偏高位，追买性价比差，等回踩"
+      "grade_reason": "现价在当日区间 74% 偏高位，追买性价比差，等回踩"
     },
     "RKLX": {
       "market": "us",
       "quant_as_of": "2026-12-01",
       "quant_status": "fresh",
       "name": "Defiance Daily Target 2X Long R",
-      "current": 9.64,
-      "today_change_pct": 0.0,
-      "position_day_pct": 0.0,
+      "current": 9.56,
+      "today_change_pct": -0.83,
+      "position_day_pct": -0.83,
       "gap_pct": -4.25,
-      "range_pos": 55.8,
+      "range_pos": 48.4,
       "day_range_pct": 11.24,
       "range_used_atr": 1.31,
       "rsi14": 53.8,
@@ -49,18 +49,18 @@
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🟡",
       "grade_label": "中性",
-      "grade_reason": "区间 56% 中段，无明显边缘"
+      "grade_reason": "区间 48% 中段，无明显边缘"
     },
     "SPCX": {
       "market": "us",
       "quant_as_of": "2026-12-01",
       "quant_status": "fresh",
       "name": "SpaceX",
-      "current": 137.87,
-      "today_change_pct": 0.27,
-      "position_day_pct": 0.27,
+      "current": 138.08,
+      "today_change_pct": 0.42,
+      "position_day_pct": 0.42,
       "gap_pct": -1.71,
-      "range_pos": 74.9,
+      "range_pos": 80.7,
       "day_range_pct": 2.64,
       "range_used_atr": 0.43,
       "rsi14": 49.2,
@@ -68,18 +68,18 @@
       "atr14_pct": 6.18,
       "grade": "🟡",
       "grade_label": "偏高位（追高风险）",
-      "grade_reason": "现价在当日区间 75% 偏高位，追买性价比差，等回踩"
+      "grade_reason": "现价在当日区间 81% 偏高位，追买性价比差，等回踩"
     },
     "SPCH": {
       "market": "us",
       "quant_as_of": "2026-12-01",
       "quant_status": "fresh",
       "name": "Leverage Shares 2X Long SpaceX Daily ETF",
-      "current": 7.52,
-      "today_change_pct": 0.8,
-      "position_day_pct": 0.8,
+      "current": 7.54,
+      "today_change_pct": 1.07,
+      "position_day_pct": 1.07,
       "gap_pct": -2.95,
-      "range_pos": 76.3,
+      "range_pos": 81.6,
       "day_range_pct": 5.09,
       "range_used_atr": 0.82,
       "rsi14": 49.2,
@@ -89,7 +89,7 @@
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🔴",
       "grade_label": "追高低质",
-      "grade_reason": "现价在当日区间 76% 高位、今日振幅已达典型日的 0.8×，追在尾部"
+      "grade_reason": "现价在当日区间 82% 高位、今日振幅已达典型日的 0.8×，追在尾部"
     },
     "00100": {
       "market": "hk",
