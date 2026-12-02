@@ -69,7 +69,7 @@ from datetime import datetime
 from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
-from clawock.publish import GitBranchStore, brief_archive
+from clawock.publish import GitBranchStore, brief_archive, offhost_inputs
 from clawock.safe_io import safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
 
@@ -113,9 +113,9 @@ def inspect_brief_artifacts(today):
     brief_path = WS / 'memory' / f'{today}-pre-open.md'
     plan_path = WS / 'memory' / f'{today}-plan.json'
     issues = []
-    if not brief_path.exists():
+    if not brief_path.is_file():
         issues.append('brief_missing')
-    if not plan_path.exists():
+    if not plan_path.is_file():
         issues.append('plan_missing')
         return issues
     context_path = WS / 'memory' / '.tmp' / f'brief-context-{today}.json'
@@ -124,19 +124,26 @@ def inspect_brief_artifacts(today):
             issues.append('brief_artifacts_unverified')
         return issues
     try:
-        plan = json.loads(plan_path.read_text())
-    except Exception:
+        valid = _valid_plan(plan_path.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError):
+        valid = False
+    if not valid:
         issues.append('plan_invalid')
-        return issues
+    return issues
+
+
+def _valid_plan(text):
+    try:
+        plan = json.loads(text)
+    except ValueError:
+        return False
     if not isinstance(plan, dict):
-        return [*issues, 'plan_invalid']
+        return False
     actions = plan.get('decisions')
     if actions is None:
         actions = plan.get('actions')
-    if (not isinstance(actions, list) or not actions
-            or not all(isinstance(row, dict) and row.get('action') for row in actions)):
-        issues.append('plan_invalid')
-    return issues
+    return (isinstance(actions, list) and bool(actions)
+            and all(isinstance(row, dict) and row.get('action') for row in actions))
 
 
 def rerun_flag_path(today):
@@ -157,7 +164,7 @@ def _mark_rerun(today):
     safe_write_text(str(rerun_flag_path(today)), str(_rerun_count(today) + 1))
 
 
-def _rerun_once(today, dry_run, attempt, job=None):
+def _rerun_once(today, dry_run, attempt, job=None, *, evidence=None):
     """Queue one on-host re-run, deduped to MAX_ONHOST_RERUNS per day (#550).
 
     The 08:46 pass fires attempt 1; if its re-run itself failed (2026-08-12),
@@ -199,7 +206,7 @@ def _rerun_once(today, dry_run, attempt, job=None):
          'dry_run': dry_run, 'queued_ok': ok,
          'job_id': job.get('id'), 'job_name': job.get('name'),
          'reason': f'the {BRIEF_SLOT_HKT} attempt ended; retry budget {verdict}',
-         'run_evidence': _brief_retry_evidence(job, today)[1],
+         'run_evidence': evidence or _brief_retry_evidence(job, today)[1],
          'retry_budget': budget.describe(), 'retry_budget_exhausted': budget.exhausted,
          'out': out})
     return ok
@@ -214,7 +221,7 @@ def _safe_brief_cron_job_state():
         return None
 
 
-def _brief_retry_evidence(job, today):
+def _brief_retry_evidence(job, today, *, incomplete=False):
     """Keep unknown/in-flight distinct from an ended, empty successful turn."""
     failed = cron_run_ended_in_failure(job, today)
     if failed is True:
@@ -227,6 +234,8 @@ def _brief_retry_evidence(job, today):
         for path in artifacts:
             try:
                 path.stat()
+                if incomplete:
+                    return True, 'ended-with-incomplete-artifacts'
                 return False, 'last run ok'
             except FileNotFoundError:
                 continue
@@ -394,15 +403,15 @@ def _decide_local_recovery(today, dry_run, state):
                 or '(prior dispatch attempt; outcome unavailable)')
 
     # Second on-host chance before the off-host fallback (#550). #606 gates it
-    # on evidence: only a run that already ended in failure today is proof the
-    # attempt is over, and the counter only caps the number of chances.
+    # on an ended run today (#606). The 09:05 inspection has already shown
+    # that a successful scheduler status can still leave unusable artifacts.
     job = _safe_brief_cron_job_state()
-    failed, evidence = _brief_retry_evidence(job, today)
+    failed, evidence = _brief_retry_evidence(job, today, incomplete=bool(state.get('issues')))
     state['run_evidence'] = evidence
     state['local_rerun_after_ms'] = ((job or {}).get('state') or {}).get('runningAtMs')
     if failed and _rerun_count(today) < MAX_ONHOST_RERUNS:
         state['local_rerun_after_ms'] = int(datetime.now(HKT).timestamp() * 1000)
-        rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job)
+        rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job, evidence=evidence)
     rerun_inflight = bool(
         isinstance(job, dict) and _rerun_count(today) > 0
         and (job.get('status') == 'running'
@@ -435,6 +444,7 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
         'brief_missing': f'brief 缺失：memory/{today}-pre-open.md 不存在',
         'plan_missing': f'plan 缺失：memory/{today}-plan.json 不存在',
         'plan_invalid': f'plan 无效：memory/{today}-plan.json 无法解析或没有非空动作数组',
+        'brief_artifacts_unverified': '简报与计划未通过同代产物校验',
     }
     issue_text = '\n'.join(f'- {labels[x]}' for x in issues)
     if rerun_inflight:
@@ -567,7 +577,7 @@ def alert_brief_missing(today, dry_run, issues=None):
 
 
 def _remote_brief_artifacts(today):
-    """Verify today's published brief against the pinned data-plane archive."""
+    """Verify today's brief and plan at the same pinned data-plane commit."""
     name = f'memory/{today}-pre-open.md'
     store = GitBranchStore(WS, 'data-plane')
     try:
@@ -583,13 +593,25 @@ def _remote_brief_artifacts(today):
                 return ['brief_missing'], ''
             if brief_archive.fingerprint(body) != expected:
                 return ['brief_invalid'], ''
+            plan_name = f'memory/{today}-plan.json'
+            manifest = store.read(generation, offhost_inputs.MANIFEST)
+            if manifest is None:
+                return None, 'published off-host input manifest unavailable'
+            plan_hash = offhost_inputs.entries(manifest).get(plan_name)
+            if plan_hash is None:
+                return ['plan_missing'], ''
+            plan = store.read(generation, offhost_inputs.PREFIX + plan_name)
+            if plan is None:
+                return ['plan_missing'], ''
+            if offhost_inputs.digest(plan) != plan_hash or not _valid_plan(plan):
+                return ['plan_invalid'], ''
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return None, f'data-plane archive unreadable ({type(exc).__name__})'
     return [], ''
 
 
 def _verified_fallback_outcome(today, outcome, detail):
-    """Downgrade success without a verified published brief."""
+    """Downgrade success without a verified published brief and plan."""
     if outcome != 'success':
         return outcome, detail
     missing, note = _remote_brief_artifacts(today)
@@ -597,7 +619,7 @@ def _verified_fallback_outcome(today, outcome, detail):
         return 'success-unverified', f'run concluded success; {note}'
     if missing:
         return 'success-incomplete', (
-            'run concluded success, but the data-plane archive reports ' + ', '.join(missing))
+            'run concluded success, but data-plane reports ' + ', '.join(missing))
     return outcome, detail
 
 
@@ -611,13 +633,13 @@ def _fallback_outcome_message(today, outcome, detail):
     if outcome == 'success':
         return (f'✅ off-host 兜底已完成 — {today}\n\n'
                 f'{detail}\n\n'
-                f'已在 data-plane 归档核实简报；渠道送达须以各自回执确认。')
+                f'已在 data-plane 核实简报与计划；渠道送达须以各自回执确认。')
     if outcome == 'success-incomplete':
         return (f'🔴 off-host 兜底运行结了，但产物仍不完整 — {today}\n\n'
                 f'{detail}\n\n'
                 f'这次运行没有生成/推送 watchdog 缺失的产物，不能当作已恢复。\n'
                 f'请查 gh run view <id> 的 step summary 与 '
-                f'data-plane 的 memory/{today}-pre-open.md。')
+                f'data-plane 的 memory/{today}-pre-open.md 与 offhost/memory/{today}-plan.json。')
     if outcome == 'success-unverified':
         return (f'⚠️ off-host 兜底运行结论 success，但无法复核产物 — {today}\n\n'
                 f'{detail}\n\n'

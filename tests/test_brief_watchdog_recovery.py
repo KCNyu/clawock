@@ -237,21 +237,47 @@ def test_failed_offhost_run_retries_only_the_unconfirmed_escalation(recovery):
     assert not dispatches
 
 
-@pytest.mark.parametrize('published, expected', [
-    ('fixture\n', []), ('mismatch\n', ['brief_invalid']), (None, ['brief_missing']),
+@pytest.mark.parametrize('brief, plan, indexed_plan, expected', [
+    ('fixture\n', '{"decisions":[{"action":"hold"}]}', '{"decisions":[{"action":"hold"}]}', []),
+    ('mismatch\n', None, None, ['brief_invalid']),
+    (None, None, None, ['brief_missing']),
+    ('fixture\n', None, None, ['plan_missing']),
+    ('fixture\n', None, '{}', ['plan_missing']),
+    ('fixture\n', '{}', '{}', ['plan_invalid']),
+    ('fixture\n', '{"actions":[{"action":"cut"}]}', '{}', ['plan_invalid']),
 ])
-def test_remote_brief_requires_the_indexed_data_plane_blob(monkeypatch, published, expected):
+def test_remote_brief_requires_verified_brief_and_plan(monkeypatch, brief, plan, indexed_plan, expected):
+    import json
     from contextlib import nullcontext
     from types import SimpleNamespace
 
     name = f'memory/{TODAY}-pre-open.md'
+    plan_name = f'memory/{TODAY}-plan.json'
     archive = watchdog.brief_archive
-    files = {archive.INDEX: archive.update_index(None, {name: 'fixture\n'}), name: published}
+    offhost = watchdog.offhost_inputs
+    hashes = {path: offhost.digest('fixture') for path in offhost.REQUIRED}
+    if indexed_plan is not None:
+        hashes[plan_name] = offhost.digest(indexed_plan)
+    files = {archive.INDEX: archive.update_index(None, {name: 'fixture\n'}), name: brief,
+             offhost.MANIFEST: json.dumps({'version': 1, 'sha256': hashes}),
+             offhost.PREFIX + plan_name: plan}
+
+    def read(commit, path):
+        assert commit == 'pinned'
+        return files.get(path)
 
     def store(workspace, branch):
         assert branch == 'data-plane'
-        return SimpleNamespace(_fetched_commit=lambda **_: nullcontext('pinned'),
-                               read=lambda commit, path: files.get(path))
+        return SimpleNamespace(_fetched_commit=lambda **_: nullcontext('pinned'), read=read)
 
     monkeypatch.setattr(watchdog, 'GitBranchStore', store)
     assert watchdog._remote_brief_artifacts(TODAY) == (expected, '')
+    outcome, detail = watchdog._verified_fallback_outcome(TODAY, 'success', 'fixture')
+    message = watchdog._fallback_outcome_message(TODAY, outcome, detail)
+    if expected:
+        assert outcome == 'success-incomplete'
+        assert expected[0] in message
+        assert '兜底已完成' not in message
+    else:
+        assert outcome == 'success'
+        assert '核实简报与计划' in message

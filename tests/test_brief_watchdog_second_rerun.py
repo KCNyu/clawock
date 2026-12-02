@@ -62,19 +62,19 @@ def test_miss_detector_fires_second_rerun_before_fallback(monkeypatch, tmp_path)
     assert spy["logs"][-1]["rerun_queued"] is True
 
 
-def test_miss_detector_with_healthy_run_skips_rerun_and_dispatches_fallback(monkeypatch, tmp_path):
-    """#606: a finished run with a plan has progressed past preflight."""
+def test_miss_detector_with_complete_artifacts_needs_no_recovery(monkeypatch, tmp_path):
     ran_at = int(datetime(2026, 8, 12, 8, 5, tzinfo=HKT).timestamp() * 1000)
     spy = _watch(monkeypatch, tmp_path,
                  job=_job(lastStatus="ok", lastRunAtMs=ran_at))
     plan = tmp_path / 'memory' / f'{TODAY}-plan.json'
     plan.parent.mkdir(parents=True, exist_ok=True)
-    plan.write_text('{"decisions": []}')
+    plan.write_text('{"decisions": [{"action": "hold"}]}')
+    (plan.parent / f'{TODAY}-pre-open.md').write_text('# Brief')
 
-    assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
+    assert watchdog.alert_brief_missing(TODAY, False) == 0
 
     assert spy.get("reruns") is None
-    assert spy.get("fallbacks") == [1]
+    assert spy.get("fallbacks") is None
 
 
 def test_miss_detector_with_no_run_evidence_dispatches_fallback(monkeypatch, tmp_path):

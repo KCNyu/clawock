@@ -223,3 +223,28 @@ def test_ok_with_only_preflight_context_is_retried(tmp_path, monkeypatch):
 
     assert spy['reruns'] == [JOB_ID]
     assert any(event.get('run_evidence') == 'ended-with-context-only' for event in spy['logs'])
+
+
+@pytest.mark.parametrize('artifact_issue', ['plan_missing', 'brief_missing', 'plan_invalid',
+                                           'brief_artifacts_unverified'])
+def test_0905_retries_finished_turn_with_incomplete_artifacts(tmp_path, monkeypatch, artifact_issue):
+    spy = {}
+    _watch(monkeypatch, tmp_path, _job(lastStatus='ok', lastRunAtMs=_at('08:07')), spy)
+    monkeypatch.setattr(watchdog, 'send_telegram', lambda *_: (True, 'sent'))
+    monkeypatch.setattr(watchdog, 'dispatch_brief_fallback',
+                        lambda *_: pytest.fail('must not race the local retry'))
+    memory = tmp_path / 'memory'
+    memory.mkdir()
+    if artifact_issue != 'brief_missing':
+        (memory / f'{TODAY}-pre-open.md').write_text('# Brief')
+    if artifact_issue != 'plan_missing':
+        plan = '{}' if artifact_issue == 'plan_invalid' else '{"decisions":[{"action":"hold"}]}'
+        (memory / f'{TODAY}-plan.json').write_text(plan)
+    if artifact_issue == 'brief_artifacts_unverified':
+        monkeypatch.setattr(watchdog.prose_claims, 'enabled', lambda _: True)
+        monkeypatch.setattr(watchdog.brief_versions, 'artifacts_verified', lambda *_: False)
+
+    assert watchdog.inspect_brief_artifacts(TODAY) == [artifact_issue]
+    assert watchdog.alert_brief_missing(TODAY, False) == 0
+    assert spy['reruns'] == [JOB_ID]
+    assert watchdog.load_missing_state(TODAY)['run_evidence'] == 'ended-with-incomplete-artifacts'
