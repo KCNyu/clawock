@@ -201,8 +201,8 @@ def publication_equivalent(root):
             old, new = json.loads(before), json.loads(after)
             if not isinstance(old, dict) or not isinstance(new, dict):
                 return False
-            return (json.dumps(publication_value(path, old, contract), sort_keys=True)
-                    == json.dumps(publication_value(path, new, contract), sort_keys=True))
+            return (json.dumps(publication_value(path, old, contract), sort_keys=True, allow_nan=False)
+                    == json.dumps(publication_value(path, new, contract), sort_keys=True, allow_nan=False))
         except (AttributeError, TypeError, ValueError):
             return False
 

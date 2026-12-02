@@ -257,6 +257,8 @@ def test_build_status_clock_is_ignored_but_failed_status_is_retained():
     before = '{"checked_at":"old","ok":true}'
     assert equivalent(path, before, '{"checked_at":"new","ok":true}')
     assert not equivalent(path, before, '{"checked_at":"new","ok":false}')
+    assert not equivalent(path, '{"checked_at":"old","ok":NaN}',
+                          '{"checked_at":"new","ok":NaN}')
 
 
 def test_failed_push_is_retried_against_the_remote_even_without_new_inputs(
@@ -285,6 +287,30 @@ def test_failed_push_is_retried_against_the_remote_even_without_new_inputs(
     assert publisher.main() == 0
     _git(workspace, "fetch", "origin", "data-plane")
     assert _git(workspace, "rev-parse", "origin/data-plane^") == before
+
+
+def test_confirmed_remote_push_with_lost_reply_still_requests_deploy(
+        workspace, monkeypatch):
+    import publish_data_branch as publisher
+    from clawock.publish import store as store_module
+
+    monkeypatch.setattr(sys, "argv", ["publish_data_branch.py", "--root", str(workspace), "--deploy"])
+    monkeypatch.setattr(store_module.time, "sleep", lambda _: None)
+    deploys = []
+    monkeypatch.setattr(publisher.GitHubDispatchDeployer, "request",
+                        lambda _, reason: deploys.append(reason) or "requested")
+    original = publisher.GitBranchStore._git
+
+    def lost_reply(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        if args[0] == "push":
+            raise subprocess.TimeoutExpired(args, 120)
+        return result
+
+    monkeypatch.setattr(publisher.GitBranchStore, "_git", lost_reply)
+    assert publisher.main() == 0
+    published = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
+    assert deploys == [f"data-plane {published[:12]}"]
 
 
 def test_publishing_without_the_flag_asks_no_one(workspace, tmp_path):

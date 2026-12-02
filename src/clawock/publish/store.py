@@ -343,9 +343,13 @@ class GitBranchStore:
         Added or removed paths and mode changes always count.
         """
         self._reject_protected()
+        unconfirmed = None
         for attempt in range(1, attempts + 1):
             stored = self._stored_generation()
             previous = stored[0] if stored else None
+            if unconfirmed is not None and previous == unconfirmed.receipt:
+                # The server accepted our push before the client lost its reply.
+                return unconfirmed
             writes = {**files, **(expand(previous) if expand else {})}
             _check_names(writes)
             removals = {name: "" for name in remove if name not in writes}
@@ -373,6 +377,7 @@ class GitBranchStore:
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 if attempt == attempts:
                     raise
+                unconfirmed = PublishResult(commit, changed=True, previous=previous)
                 time.sleep(attempt * PUSH_RETRY_BACKOFF_STEP_SECONDS)
             else:
                 return PublishResult(commit, changed=True, previous=previous)
