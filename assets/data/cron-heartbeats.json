@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-02T02:53:01.318102+08:00",
+  "updated_at": "2026-12-02T02:03:27.657446+00:00",
   "events": [
     {
       "job": "盘中盯盘",
@@ -981,6 +981,15 @@
       "advisory_count": 1,
       "length_warnings": {},
       "watchdog_state": "ok"
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-12-02T10:00:00+08:00",
+      "state": "preflight_ok",
+      "updated_at": "2026-12-02T02:03:27.657446+00:00",
+      "should_alert": true,
+      "anomaly_count": 2
     }
   ]
 }
