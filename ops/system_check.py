@@ -1738,13 +1738,14 @@ def check_brief_coverage(r, today=None):
     from clawock import sessions
 
     memory = WS / 'memory'
-    if not any(memory.glob('20??-??-??-plan.json')):
-        r.add('brief coverage', OK, 'no brief plans in this workspace (skipped)')
-        return
     today = today or sessions.hkt_today()
     due = [day for day in (today - timedelta(days=n) for n in range(BRIEF_COVERAGE_DAYS, 0, -1))
            if not all(sessions.brief_closed_reasons(day))]
-    missing = [day.isoformat() for day in due if not (memory / f'{day.isoformat()}-plan.json').is_file()]
+    try:
+        missing = [day.isoformat() for day in due if not (memory / f'{day.isoformat()}-plan.json').is_file()]
+    except OSError as exc:
+        r.add('brief coverage', WARNING, f'cannot verify brief plans in {memory}: {exc}')
+        return
     if missing:
         r.add('brief coverage', WARNING,
               f"no brief plan for {', '.join(missing)} ({len(due) - len(missing)}/{len(due)} brief days "
