@@ -118,7 +118,7 @@ def read_topics(store: Path) -> list[tuple[Path, dict, dict, str]]:
 
 
 def existing_promotions(store: Path) -> dict[str, dict]:
-    """Reviewed candidates already written to a public topic, keyed by marker key."""
+    """Reviewed candidates already written to a topic, keyed by marker key."""
     found: dict[str, dict] = {}
     for path, fields, meta, body in read_topics(store):
         key = (meta.get("dreaming_key") or "").strip()
@@ -132,8 +132,13 @@ def existing_promotions(store: Path) -> dict[str, dict]:
         if not marker:
             raise PromotionError(f"{path.name}: dreaming_key has no promotion marker in the body")
         publish = (meta.get("publish") or fields.get("publish") or "").strip()
+        if key in found:
+            raise PromotionError(f"candidate {key} appears in both {found[key]['path'].name} and {path.name}")
+        if publish == "private":
+            found[key] = {"path": path, "key": key, "marker": marker.group(0), "publish": publish}
+            continue
         if publish != "public":
-            raise PromotionError(f"{path.name}: an already promoted candidate is not publish: public")
+            raise PromotionError(f"{path.name}: an already promoted candidate has invalid visibility")
         order = (meta.get("order") or fields.get("order") or "").strip()
         if not order.isdigit():
             raise PromotionError(f"{path.name}: an already promoted candidate has no integer order")
@@ -147,8 +152,6 @@ def existing_promotions(store: Path) -> dict[str, dict]:
             sha = sha_match.group(1) if sha_match else ""
         if not sha:
             raise PromotionError(f"{path.name}: cannot read the promoted candidate hash")
-        if key in found:
-            raise PromotionError(f"candidate {key} appears in both {found[key]['path'].name} and {path.name}")
         source_match = SOURCE_LINE.search(body)
         source_line = source_match.group(0) if source_match else ""
         found[key] = {
@@ -159,6 +162,7 @@ def existing_promotions(store: Path) -> dict[str, dict]:
             "source_line": source_line,
             "body": body,
             "key": key,
+            "publish": publish,
         }
     return found
 
@@ -189,7 +193,7 @@ def archive_legacy_sections(workspace: Path, memory_text: str, legacy: str) -> s
 def review_context(existing: dict[str, dict]) -> str:
     """Markers already promoted: review() skips them before receipt expiry."""
     return "\n".join(part for item in existing.values()
-                     for part in (item["marker"], item["source_line"]) if part)
+                     for part in (item["marker"], item.get("source_line")) if part)
 
 
 def load_inputs(workspace: Path) -> tuple[str, str, dict, str]:
@@ -368,7 +372,7 @@ def main() -> int:
         existing = existing_promotions(store)
         for candidate in gate.extract(candidates, strict=False)[1]:
             old = existing.get(candidate["key"])
-            if old and old["sha256"] != candidate["sha256"]:
+            if old and old["publish"] == "public" and old["sha256"] != candidate["sha256"]:
                 raise PromotionError(f"candidate {candidate['key']} changed after promotion")
         base = memory_text.rstrip("\n") + "\n\n" + review_context(existing) + "\n"
         try:
@@ -384,7 +388,7 @@ def main() -> int:
         for row in approved:
             old = existing.get(row["key"])
             if old:
-                if old["sha256"] != row["sha256"]:
+                if old["publish"] == "public" and old["sha256"] != row["sha256"]:
                     raise PromotionError(
                         f"candidate {row['key']} changed after promotion; refusing to rewrite {old['path'].name}")
                 continue
@@ -428,10 +432,11 @@ def main() -> int:
                 raise PromotionError(str(exc)) from exc
 
         active_slugs = {topic["slug"] for topic in projection.load_public_topics(store)} if pooled else None
-        missing = [item for item in existing.values() if json.dumps(item["key"]) not in memory_text
+        missing = [item for item in existing.values() if item["publish"] == "public" and json.dumps(item["key"]) not in memory_text
                    and (active_slugs is None or item["slug"] in active_slugs)]
         projection_changed = False
-        if pooled and manifest.is_file() and (workspace / "MEMORY.md").is_file():
+        has_private_promotions = any(item["publish"] == "private" for item in existing.values())
+        if (pooled or has_private_promotions) and manifest.is_file() and (workspace / "MEMORY.md").is_file():
             previous = json.loads(manifest.read_text(encoding="utf-8"))
             if not projection.validate(memory_text, previous):
                 source = projection.load_public_topics(store)

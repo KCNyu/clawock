@@ -407,3 +407,38 @@ def test_pooled_ranking_routes_bound_numbers_and_replays_without_duplicate_topic
     pool = [json.loads(path.read_text()) for path in (store / ".candidate-pool").glob("*.json")]
     assert {row["result"]["outlet"] for row in pool} == {"public", "private"}
     assert check_store(workspace, store).returncode == 0
+
+
+def test_private_previous_promotion_does_not_block_next_candidate(tmp_path):
+    store = make_store(tmp_path)
+    workspace = make_workspace(tmp_path, store)
+    memctl, log = memctl_stub(tmp_path)
+    prior = "Use a synthetic prior conclusion."
+    write_candidate(workspace, prior, conclusion=prior)
+    first = run_promote(workspace, store, memctl, log)
+    assert first.returncode == 0, first.stderr
+
+    path = store / "lessons-dreaming-2026-11-07-3-4.md"
+    private_topic = path.read_text().replace("publish: public", "publish: private")
+    path.write_text(private_topic)
+    next_text = "Use a synthetic follow-up conclusion."
+    source = "memory/2026-11-08.md"
+    queued = workspace / "memory/.dreams/promotion-candidates.md"
+    queued.write_text(candidate(prior) + "\n" + candidate(next_text, source=source))
+    approvals = queued.with_name("promotion-approvals.json")
+    approvals.write_text(json.dumps({
+        key("memory/2026-11-07.md", 3): receipt(prior, prior),
+        key(source, 3): receipt(next_text, next_text),
+    }))
+
+    result = run_promote(workspace, store, memctl, log)
+    assert result.returncode == 0, result.stderr
+    assert path.read_text() == private_topic
+    memory = (workspace / "MEMORY.md").read_text()
+    assert prior not in memory
+    assert next_text in memory
+    assert check_store(workspace, store).returncode == 0
+
+    replay = run_promote(workspace, store, memctl, log)
+    assert replay.returncode == 0, replay.stderr
+    assert "no store write" in replay.stdout
