@@ -301,9 +301,13 @@ def fetch_fx_rate():
         out, ok = f'{type(exc).__name__}: {exc}', False
     if ok:
         try:
-            return json.loads(out)
+            payload = json.loads(out)
         except json.JSONDecodeError:
-            pass
+            payload = None
+        if isinstance(payload, dict) and payload.get('rate') is not None:
+            if payload.get('source') != fx_provider.PEG_FALLBACK_SOURCE:
+                return payload
+            out = f"{fx_provider.PEG_FALLBACK_SOURCE}: {payload.get('warning', 'no observed rate')}"
     # A failed fetch reads the FX owner's cache: an observed rate (stale ones
     # flagged) or `rate: None`. This returned a written-in 7.80 that
     # pnl_totals accepted and the plan's book carried as a real rate (#3183).

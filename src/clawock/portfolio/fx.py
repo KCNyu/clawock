@@ -41,6 +41,7 @@ CACHE_PATH = str(WS_ROOT / '.cache' / 'fx_rate.json')
 # Append-only, so a morning that fails to commit loses nothing — the next one
 # carries both days.
 LEDGER_PATH = str(WS_ROOT / 'memory' / 'fx-rates.jsonl')
+PEG_FALLBACK_SOURCE = 'HARDCODED_PEG_FALLBACK'
 CACHE_TTL_HOURS = 4   # FX moves slowly intraday; refresh 6x/day is enough
 # How old the cache may get before an offline reader calls it stale. The cache
 # is refreshed each trading morning, so Friday's rate is ~72h old by Monday's
@@ -299,13 +300,13 @@ def get_usdhkd(force_refresh: bool = False) -> Dict:
     # Last-resort hard-coded peg midpoint
     data = {
         'rate':       7.80,
-        'source':     'HARDCODED_PEG_FALLBACK',
+        'source':     PEG_FALLBACK_SOURCE,
         'fetched_at': datetime.now(timezone.utc).isoformat(),
         'pair':       'USDHKD',
         'fallback_used': True,
         'warning':    'all live sources failed; using hard-coded HKD peg midpoint',
     }
-    _record_rate(data)
+    # A compatibility estimate is not an observed rate for historical replay.
     return data
 
 

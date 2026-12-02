@@ -165,7 +165,7 @@ def test_a_missing_or_torn_cache_is_null_with_a_warning_not_a_guess(
         assert fx["warning"]
 
 
-def test_failed_sources_record_hardcoded_and_stale_use_without_refreshing_cache(tmp_path, monkeypatch):
+def test_failed_sources_record_only_observed_stale_use_without_refreshing_cache(tmp_path, monkeypatch):
     import json
     from datetime import datetime, timezone
     ledger = tmp_path / 'fx-rates.jsonl'
@@ -176,7 +176,8 @@ def test_failed_sources_record_hardcoded_and_stale_use_without_refreshing_cache(
         monkeypatch.setattr(fetch_fx, name, lambda: None)
     used_day = datetime.now(timezone.utc).astimezone(fetch_fx.HKT).date().isoformat()
     result = fetch_fx.get_usdhkd(force_refresh=True)
-    assert fetch_fx.read_rate_ledger()[used_day]['source'] == 'HARDCODED_PEG_FALLBACK'
+    assert result['source'] == fetch_fx.PEG_FALLBACK_SOURCE
+    assert not ledger.exists()
     assert not cache.exists()
     old = _entry(7.8011, day='2020-01-01')
     cache.write_text(json.dumps(old))
