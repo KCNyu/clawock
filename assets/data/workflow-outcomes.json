@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T06:33:20.179094+00:00",
+  "updated_at": "2026-12-02T06:42:04.613863+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -5548,7 +5548,12 @@
           "status": "unknown"
         },
         "primary_delivery": {
-          "status": "unknown"
+          "status": "success",
+          "at": "2026-12-02T06:42:04.613818+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "source": "delivery_receipt"
         },
         "watchdog_delivery": {
           "status": "unknown"
@@ -5559,8 +5564,8 @@
       },
       "updated_at": "2026-12-02T06:33:20.179094+00:00",
       "final_product": {
-        "status": "pending",
-        "reason": "terminal product evidence not recorded yet"
+        "status": "degraded",
+        "reason": "llm / postflight 未记录结果"
       }
     }
   ],
