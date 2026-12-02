@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -90,6 +91,11 @@ DASHBOARD_INPUTS = {
 # published to the branch — where `cron-health.yml` and every page poll read
 # it — without asking for a Pages deploy and a gate run.
 STATUS_ONLY_FILES = (*DATA_PLANE_EXTRA, "logs/dashboard_build_status.json", *DASHBOARD_INPUTS)
+STATUS_CLOCKS = {
+    DATA_PLANE_EXTRA[0]: ("updated_at", "events"),
+    DATA_PLANE_EXTRA[1]: ("updated_at", "records"),
+    "logs/dashboard_build_status.json": ("checked_at", None),
+}
 
 # Failure classes: `note_degradation` keeps one counted row per kind, and the
 # row shows the latest reason. Reasons stay short fixed phrases — the incident's
@@ -168,6 +174,42 @@ def generation_label(root: Path) -> str:
     except (OSError, ValueError):
         stamp = None
     return f"data: dashboard generation {stamp}" if stamp else "data: dashboard generation"
+
+
+def publication_value(path, value, contract):
+    """Discount display clocks while retaining observations and sidecar outcomes."""
+    if path in contract["outputs"]:
+        return first_paint_value(path, value, contract=contract)
+    clock, rows = STATUS_CLOCKS[path]
+    value.pop(clock, None)
+    if rows is not None:
+        for row in value.get(rows, []):
+            row.pop(clock, None)
+            if rows == "records":
+                for stage in row.get("stages", {}).values():
+                    stage.pop(clock, None)
+    return value
+
+
+def publication_equivalent(root):
+    try:
+        contract = load_contract(root)
+    except (OSError, ValueError):
+        return None
+
+    def equivalent(path, before, after):
+        if path not in contract["outputs"] and path not in STATUS_CLOCKS:
+            return False
+        try:
+            old, new = json.loads(before), json.loads(after)
+            if not isinstance(old, dict) or not isinstance(new, dict):
+                return False
+            return (json.dumps(publication_value(path, old, contract), sort_keys=True, allow_nan=False)
+                    == json.dumps(publication_value(path, new, contract), sort_keys=True, allow_nan=False))
+        except (AttributeError, TypeError, ValueError):
+            return False
+
+    return equivalent
 
 
 def deploy_relevant(store, previous: str | None, files: dict[str, str],
@@ -337,7 +379,8 @@ def main() -> int:
     try:
         result = store.publish(
             {**files, **briefs}, label=generation_label(root), overlay=True,
-            remove=DATA_PLANE_OPTIONAL, expand=expand)
+            remove=DATA_PLANE_OPTIONAL, expand=expand,
+            equivalent=publication_equivalent(root) if not briefs else None)
     except subprocess.TimeoutExpired as exc:
         # A timeout is a diagnosis, not a crash. It is a SIBLING of
         # CalledProcessError, so before 2026-09-07 it fell through every handler
@@ -365,24 +408,36 @@ def main() -> int:
         note_failure(PUBLISH_FAILED, "the generation was rejected before publishing")
         return 1
     if not result.changed and not briefs:
-        # No deploy request either: the site already serves this generation, and
-        # asking on every quiet tick would rebuild it 72 times a day for nothing.
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
-              f"generation ({result.receipt[:12]})")
-        return 0
-    print(f"✓ data-plane: published {len(files)} outputs as "
-          f"{result.receipt[:12]} → {args.remote} {args.branch}")
+              f"generation ({result.receipt[:12]}, including clock/status-only differences)")
+    else:
+        print(f"✓ data-plane: published {len(files)} outputs as "
+              f"{result.receipt[:12]} → {args.remote} {args.branch}")
 
     if not args.deploy:
         return 0
-    if not briefs and not deploy_relevant(store, result.previous, files, root):
+    needs_deploy = bool(briefs) or (result.changed and
+                                    deploy_relevant(store, result.previous, files, root))
+    if result.changed and not needs_deploy:
         print(f"· data-plane: {result.receipt[:12]} differs from "
               f"{(result.previous or '')[:12]} only in automation status — "
               f"pages polls read it from the branch; no site deploy requested")
-        return 0
     try:
+        # Persist the intent before contacting GitHub. One marker per receipt
+        # lets a concurrent publish keep an intent registered after this attempt
+        # snapshots the pending set. Pages always reads the latest branch tip.
+        target = hashlib.sha256(json.dumps([args.branch, args.remote]).encode()).hexdigest()
+        pending = root / "logs" / "data-plane-deploy-pending" / target
+        if needs_deploy:
+            pending.mkdir(parents=True, exist_ok=True)
+            (pending / result.receipt).touch()
+        requests = list(pending.iterdir()) if pending.is_dir() else []
+        if not requests:
+            return 0
         receipt = GitHubDispatchDeployer(REPOSITORY).request(
             reason=f"data-plane {result.receipt[:12]}")
+        for request in requests:
+            request.unlink(missing_ok=True)
     except (subprocess.SubprocessError, OSError) as exc:
         # SubprocessError, not CalledProcessError: the request's own 120s
         # timeout raises TimeoutExpired, a sibling, and escaping here skipped
@@ -394,9 +449,8 @@ def main() -> int:
         detail = getattr(exc, "stderr", "") or exc
         print(f"✗ data-plane: published, but the site deploy was not requested: "
               f"{detail}", file=sys.stderr)
-        # Its own class: the branch has the generation and the site does not,
-        # which is the one failure here that does not repair itself on the next
-        # tick — the next tick finds the branch unchanged and asks for nothing.
+        # The next tick retries the pending request even if the branch already
+        # holds the generation.
         note_failure("data_plane_deploy_not_requested",
                      "published to the branch, the site deploy was refused")
         return 1

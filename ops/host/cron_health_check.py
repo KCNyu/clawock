@@ -601,6 +601,8 @@ def check_scheduled_publisher(now=None, path=None):
     so `assets/data/dashboard.json` here IS the last generation the site serves.
     Run on a host instead of in CI it answers the weaker local question ("when
     did this host last build"), which is why it never escalates past a warning.
+    A successful tick can now retain an unchanged generation, so the stamp
+    measures publication age and cannot establish publisher liveness.
     """
     path = path or (WS / 'assets' / 'data' / 'dashboard.json')
     now = now or datetime.now(timezone.utc)
@@ -626,9 +628,8 @@ def check_scheduled_publisher(now=None, path=None):
     if judged > PUBLISHER_STALE_HOURS:
         within = '' if session_hours is None else f'，其中盘中 {session_hours}h'
         return {'state': 'stale',
-                'detail': (f'已发布的那一代已 {age_hours}h 未更新{within} '
-                           f'(> {PUBLISHER_STALE_HOURS}h) — 0,20,40 的 '
-                           f'publish_dashboard.sh 大概率没在跑'),
+                'detail': (f'已发布的内容已 {age_hours}h 无实质更新{within} '
+                           f'(> {PUBLISHER_STALE_HOURS}h)，请核对发布日志与行情时间'),
                 'age_hours': age_hours, 'session_hours': session_hours}
     detail = f'last generation {age_hours}h old'
     if session_hours is not None and session_hours < age_hours:

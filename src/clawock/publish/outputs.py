@@ -141,10 +141,10 @@ def first_paint_value(path: str, value, *, contract=None, root: Path | str = ROO
     which slot finished, when each job last succeeded. They change on their
     own: an intraday postflight publishes while its job is still running, and
     the next tick publishes it finished, three minutes later, with nothing
-    else different. That generation still goes to the data branch, where every
-    page poll reads it within seconds. What it does not need is a Pages deploy
-    (first paint only) and a gate run (which validates none of these blocks),
-    so the deploy decision compares this value, not `semantic_value`.
+    else different. A change in the authoritative sidecars still goes to the
+    data branch, where page polls can read the newer generation. These blocks
+    alone need neither a commit nor a Pages deploy, so both decisions use this
+    projection for the dashboard payloads.
     """
     contract = contract or load_contract(root)
     value = semantic_value(path, value, contract=contract)
