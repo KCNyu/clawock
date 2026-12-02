@@ -282,3 +282,18 @@ def test_a_consistency_finding_blocks_the_report_and_is_revised_once_intraday():
              if '不一致' in i]
     assert found and all(any(key in i for key in post.REVISABLE) for i in found)
     assert post.categorize(found) == 'warn'
+
+
+def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_action():
+    from clawock.harness.validation import is_reduce_directive
+
+    for text in ('建议减半', '建议减持', '建议减 100 股', '现在砍 1/2',
+                 '减两股', '建议减20%', '建议降仓', '建议不减仓但现在卖掉一半'):
+        assert is_reduce_directive(text), text
+        assert _issues(f'03032 {text}。', HK_PLAN), text
+    for text in ('建议不减仓', '建议不砍仓', '不建议减持', '不再减仓',
+                 '现在无需减仓', '不重复减仓建议', '待执行的减仓计划',
+                 '建议先不减 100 股', '建议不减半', '建议减小滑点'):
+        assert not is_reduce_directive(text), text
+        assert _issues(f'03032 {text}。', HK_PLAN) == [], text
+    assert _issues('03032 若跌破前低，建议减半。', HK_PLAN) == []

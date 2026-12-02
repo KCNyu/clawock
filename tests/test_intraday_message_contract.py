@@ -407,6 +407,8 @@ def test_configured_no_reduce_advice_fails_closed():
     for sentence in (
         'AAA 旧计划仍挂 cut，但与当前策略冲突，不重复减仓建议。',
         'AAA 那条挂着待执行的减仓计划与登记的摊本策略冲突，本档没有新证据，我不重复提。',
+        'AAA 建议不减仓。',
+        'AAA 建议不砍仓。',
     ):
         factual = '▎我的看法\n' + sentence + '其他票照常检查。' * 5
         assert not any('策略冲突' in issue for issue in post.validate(
@@ -414,6 +416,9 @@ def test_configured_no_reduce_advice_fails_closed():
     for sentence in (
         'AAA 旧计划仍挂 cut，但建议现在减仓。',
         '建议执行 AAA 待执行的减仓计划。',
+        '建议 AAA 减半。',
+        '建议 AAA 减持。',
+        '建议 AAA 减 100 股。',
     ):
         mixed = '▎我的看法\n' + sentence + '其他票照常检查。' * 5
         assert any('AAA 策略冲突' in issue for issue in post.validate(
