@@ -8,6 +8,9 @@ moves, because OpenClaw's swallows cron-expression ticks from 2026.9.1 (#139215)
 """
 import importlib.util
 import json
+import errno
+import subprocess
+from datetime import datetime, timedelta, timezone
 import sys
 from pathlib import Path
 
@@ -17,6 +20,7 @@ from clawock import scheduling
 from clawock.automation import cron_trigger
 
 ROOT = Path(__file__).resolve().parents[1]
+AFTERNOON_SLOT = datetime(2026, 12, 1, 5, 33, 1, tzinfo=timezone.utc)
 CMD = '/root/.local/bin/clawock cron-trigger --job-name "港股午后快报" >> /x.log 2>&1'
 
 
@@ -72,7 +76,7 @@ def test_the_trigger_queues_the_disabled_job_and_logs_it(tmp_path):
     live = [{"name": "港股午后快报", "id": "job-1", "enabled": False}]
     code = cron_trigger.trigger("港股午后快报", contract={"jobs": [_job()]}, live_jobs=live,
                                 run=lambda job_id: (ran.append(job_id) or (True, "queued")),
-                                workspace=tmp_path)
+                                workspace=tmp_path, now=AFTERNOON_SLOT)
     assert code == 0 and ran == ["job-1"]
     assert '"ok": true' in (tmp_path / "logs" / "cron-trigger.jsonl").read_text()
 
@@ -119,7 +123,7 @@ def test_trigger_accepts_authoritative_runtime_sources(tmp_path, monkeypatch, so
                         (ran.append(job_id) or (True, "queued")))
     ran = []
     assert cron_trigger.trigger(
-        "港股午后快报", contract={"jobs": [_job()]}, workspace=tmp_path,
+        "港股午后快报", contract={"jobs": [_job()]}, workspace=tmp_path, now=AFTERNOON_SLOT,
     ) == 0
     assert ran == ["job-1"]
     assert reads == (["sqlite", "cli"] if source == "cli" else ["sqlite"])
@@ -164,3 +168,54 @@ def test_the_live_contract_trial_is_one_hk_job():
     contract = scheduling.load_contract()
     hosted = [job["name"] for job in contract["jobs"] if scheduling.host_trigger(job)]
     assert hosted == ["港股午后快报"]
+
+
+@pytest.mark.parametrize("slot_time", [
+    AFTERNOON_SLOT - timedelta(days=1),  # November 30 actual late start
+    AFTERNOON_SLOT,  # December 1 slot replay
+])
+def test_hk_afternoon_timeout_claim_is_reconciled_without_resubmitting(tmp_path, monkeypatch, slot_time):
+    provider = cron_trigger.openclaw
+    calls = []
+    current = []
+
+    def launch(argv, timeout):
+        calls.append((argv, timeout))
+        raise subprocess.TimeoutExpired(argv, timeout)
+
+    monkeypatch.setattr(provider, "_run_enqueue_command", launch)
+    monkeypatch.setattr(provider, "_sqlite_runs", lambda *_, **__: [])
+    monkeypatch.setattr(provider, "_sqlite_jobs", lambda: current)
+    args = dict(contract={"jobs": [_job()]}, workspace=tmp_path, now=slot_time,
+                live_jobs=[{"name": "港股午后快报", "id": "job-1", "enabled": False}])
+    assert cron_trigger.trigger("港股午后快报", **args) == 1
+    assert cron_trigger.trigger("港股午后快报", **args) == 1
+    [claim] = (tmp_path / "logs" / "cron-enqueue").glob("*.json")
+    row = json.loads(claim.read_text())
+    assert row["slot"] == f"{slot_time.date()}T13:33:00+08:00"
+    assert row["ok"] is None
+
+    current.append({"id": "job-1", "state": {"runningAtMs": row["since_ms"] + 11 * 60_000}})
+    assert cron_trigger.trigger("港股午后快报", **args) == 0
+    assert cron_trigger.trigger("港股午后快报", **args) == 0
+    assert len(calls) == 1
+    assert calls[0][0][-2:] == ["--timeout", "105000"]
+    assert calls[0][1] == 120
+
+
+def test_confirmed_process_creation_failure_is_retried_once(monkeypatch):
+    provider = cron_trigger.openclaw
+    real_popen = subprocess.Popen
+    calls = []
+
+    def spawn(argv, **kwargs):
+        calls.append(argv)
+        if len(calls) == 1:
+            raise OSError(errno.EAGAIN, "temporarily unable to start process")
+        reply = json.dumps({"ok": True, "enqueued": True, "runId": "one"})
+        return real_popen([sys.executable, "-c", f"print({reply!r})"], **kwargs)
+
+    monkeypatch.setattr(provider.subprocess, "Popen", spawn)
+    ok, detail = provider.run_cron_job("job-1", binary="openclaw-fixture")
+    assert ok is True and "one" in detail
+    assert len(calls) == 2

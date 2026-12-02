@@ -248,3 +248,26 @@ def test_0905_retries_finished_turn_with_incomplete_artifacts(tmp_path, monkeypa
     assert watchdog.alert_brief_missing(TODAY, False) == 0
     assert spy['reruns'] == [JOB_ID]
     assert watchdog.load_missing_state(TODAY)['run_evidence'] == 'ended-with-incomplete-artifacts'
+
+
+@pytest.mark.parametrize("pass_name", ["retrigger_or_wait", "alert_brief_missing"])
+def test_lost_enqueue_reply_keeps_local_attempt_and_blocks_second_writer(tmp_path, monkeypatch, pass_name):
+    spy = {}
+    _watch(monkeypatch, tmp_path, _job(lastStatus='error', lastRunAtMs=_at('08:07')), spy)
+    monkeypatch.setattr(watchdog, 'send_telegram', lambda *_: (True, 'sent'))
+    monkeypatch.setattr(watchdog, 'dispatch_brief_fallback',
+                        lambda *_: pytest.fail('an unconfirmed enqueue may still be waiting'))
+
+    def lose_reply(job_id, dry_run):
+        saved = watchdog.load_missing_state(TODAY)
+        assert saved['rerun_inflight'] is True
+        assert saved['local_rerun_after_ms'] > _at('08:07')
+        spy.setdefault('reruns', []).append(job_id)
+        return None, 'timeout on enqueue reply'
+
+    monkeypatch.setattr(watchdog, 'rerun_cron_job', lose_reply)
+    assert getattr(watchdog, pass_name)(TODAY, False) == 0
+    assert watchdog.alert_brief_missing(TODAY, False) == 0
+    assert watchdog.check_local_recovery(TODAY, False) == 0
+    assert spy['reruns'] == [JOB_ID]
+    assert watchdog.load_missing_state(TODAY)['local_recovery_outcome'] == 'unconfirmed'

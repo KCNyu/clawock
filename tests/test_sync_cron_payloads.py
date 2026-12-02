@@ -223,3 +223,24 @@ def test_apply_rechecks_running_state_before_each_edit():
     )
     assert errors == ["first: job started running before apply; stopped"]
     assert calls == []
+
+
+def test_turn_budget_is_copied_from_each_execution_profile_and_kept_separate_from_rpc():
+    data = contract()
+    execution_profiles = {"report", "intraday", "brief"}
+    live = live_from_contract(data)
+    expected = {}
+    for spec, job in zip(data["jobs"], live, strict=True):
+        profile = spec["payload_profile"]
+        if profile not in execution_profiles:
+            continue
+        expected[job["id"]] = data["payload_profiles"][profile]["timeout_seconds"]
+        job["payload"]["timeoutSeconds"] = 120
+    changes, errors = sync_cron_payloads.desired_changes(data, live, JULY)
+    assert not errors and len(changes) == len(expected)
+    assert set(expected.values()) == {1740, 2400}
+    for change in changes:
+        command = sync_cron_payloads.build_edit_command(change)
+        assert int(command[command.index("--timeout-seconds") + 1]) == expected[change["id"]]
+        assert int(command[command.index("--timeout") + 1]) == sync_cron_payloads.rpc_ceiling_ms(
+            sync_cron_payloads.EDIT_SUBPROCESS_TIMEOUT_SECONDS)
