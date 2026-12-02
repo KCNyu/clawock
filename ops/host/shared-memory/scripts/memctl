@@ -25,6 +25,8 @@ Usage:
   memctl log [<topic>] [-n N]                  audit history
   memctl show <commit>                         one change in full
   memctl restore <topic> --at <commit>         bring back a topic's content (never deletes)
+  memctl attest --reason R [--agent A] [--expect-sha256 HASH] <topic.md>...
+                                               append receipts for reviewed current snapshots
   memctl reattribute [--agent A] [--reason R] [<topic>...]
                                                append a correction for unattributed ledger entries
   memctl doctor [--deep] [--json] [--write-status] [--quiet]
@@ -82,7 +84,7 @@ EXCLUDES = (".*", "__pycache__/", "*.pyc", "*.tmp", "*.bak*")
 AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
 # Operations that legitimately change store files without a memory.py receipt: an import,
 # a structural move/restore, the format normalizer, and a Claude hook-captured native edit.
-UNRECEIPTED_OK = {"init", "baseline", "archive", "restore", "forget", "normalize", "claude-edit", "reattribute"}
+UNRECEIPTED_OK = {"init", "baseline", "archive", "restore", "forget", "normalize", "claude-edit", "reattribute", "attest"}
 
 # Credentials never belong in memory. Each pattern is checked on lines a change adds; the
 # OpenClaw corpus plugin redacts with the same list (tests hold the two together).
@@ -577,10 +579,8 @@ def cmd_log(args: list[str]) -> int:
     n = _opt(args, "-n", "20")
     if not history_ready():
         die("history not initialised; run `memctl init`")
-    paths = []
-    if args:
-        path = topic_file(args[0])
-        paths = ["--follow", "--", str(path.relative_to(store_root()))]
+    topic = str(topic_file(args[0]).relative_to(store_root())) if args else None
+    paths = ["--follow", "--", topic] if topic else []
     fmt = "%x1e%h %ad %an%x09%s"
     out = git("log", f"-n{n}", "--date=format-local:%Y-%m-%d %H:%M", f"--format={fmt}", "--name-status", "-M", *paths)
     for block in out.split("\x1e")[1:]:
@@ -590,7 +590,20 @@ def cmd_log(args: list[str]) -> int:
             print("    " + line)
         if len(files) > 8:
             print(f"    … {len(files) - 8} more (memctl show {head.split()[0]})")
-    if out.strip() == "":
+    attestations = []
+    for line in reversed(_ledger_lines()):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("op") == "attest" and (topic is None or topic in entry["wrote"]):
+            attestations.append(entry)
+    for entry in attestations[:int(n)]:
+        print(f"ledger seq {entry['seq']} {entry['ts']} {entry['agent']} attest: {entry['reason']}")
+        for path, digest in entry["wrote"].items():
+            if topic is None or topic == path:
+                print(f"    {path} sha256={digest}")
+    if not out.strip() and not attestations:
         print("(no history)")
     return 0
 
@@ -623,6 +636,61 @@ def cmd_restore(args: list[str]) -> int:
         entry = commit("restore", f"{reason} ({rel} @ {at})", detect_agent(), extra={"targets": [rel], "from": at})
     print(f"restored {rel} from {at}" + (f" as {entry['commit']}" if entry else " (already identical)"))
     print("note: index routes are not changed by restore; run `memory.py doctor`.", file=sys.stderr)
+    return 0
+
+
+def cmd_attest(args: list[str]) -> int:
+    """Append receipts for reviewed snapshot bytes without writing the store."""
+    reason = (_opt(args, "--reason") or "").strip()
+    agent = _opt(args, "--agent")
+    expected = _opt(args, "--expect-sha256")
+    if not reason or not args or any(arg.startswith("-") for arg in args):
+        die("usage: memctl attest --reason R [--agent A] [--expect-sha256 HASH] <topic.md>...")
+    if agent is not None and not agent.strip():
+        die("--agent must not be empty")
+    if expected is not None and (len(args) != 1 or not re.fullmatch(r"[a-fA-F0-9]{64}", expected)):
+        die("--expect-sha256 needs a SHA-256 and exactly one topic")
+    guard_state_isolation()
+    if not history_ready():
+        die("history not initialised; run `memctl init`")
+    root = store_root()
+    with StateLock():
+        head = git("rev-parse", "HEAD").strip()
+        try:
+            recorded_commit = next(
+                (entry["commit"] for entry in map(json.loads, reversed(_ledger_lines()))
+                 if entry.get("commit")), None)
+        except ValueError:
+            die("ledger contains a non-JSON line; repair it before attesting")
+        if not recorded_commit or git("rev-parse", f"{recorded_commit}^{{commit}}").strip() != head:
+            die("history HEAD differs from the last recorded commit")
+        wrote = {}
+        for arg in args:
+            path = (root / Path(arg).expanduser()).resolve()
+            if not path.is_relative_to(root) or Path(arg).suffix != ".md" or path.suffix != ".md":
+                die(f"attest needs an in-store .md path: {arg!r}")
+            relative = path.relative_to(root).as_posix()
+            if not path.is_file():
+                die(f"topic not found: {relative}")
+            try:
+                digest = file_sha256(path)
+            except OSError as exc:
+                die(f"cannot hash topic {relative}: {exc}")
+            if expected is not None and digest != expected.lower():
+                die(f"SHA-256 mismatch for {relative}")
+            committed = _commit_bytes(head, relative)
+            if committed is None or hashlib.sha256(committed).hexdigest() != digest:
+                die(f"current bytes differ from the history snapshot: {relative}")
+            wrote[relative] = digest
+        attribution = detect_agent()
+        if agent is not None:
+            attribution["agent"] = agent.strip()
+        entry = ledger_append({
+            "ts": now(), **attribution, "op": "attest", "reason": redact(reason),
+            "files": [], "wrote": wrote, "via": "memctl",
+            "commit": head, "tree": git("rev-parse", f"{head}^{{tree}}").strip(),
+        })
+    print(json.dumps(entry, ensure_ascii=False))
     return 0
 
 
@@ -1643,7 +1711,8 @@ def main(argv: list[str]) -> int:
     if cmd in PASSTHROUGH:
         return cmd_passthrough(argv)
     table = {"init": cmd_init, "snapshot": cmd_snapshot, "log": cmd_log, "show": cmd_show,
-             "restore": cmd_restore, "reattribute": cmd_reattribute, "bundle": cmd_bundle, "verify": cmd_verify,
+             "restore": cmd_restore, "reattribute": cmd_reattribute, "attest": cmd_attest,
+             "bundle": cmd_bundle, "verify": cmd_verify,
              "index-view": cmd_index_view, "doctor": cmd_doctor, "hook": cmd_hook}
     if cmd not in table:
         die(f"unknown command {cmd!r}; see `memctl --help`")

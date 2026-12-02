@@ -1,5 +1,6 @@
 """ops/host/shared-memory: the coding agents' shared Markdown memory toolkit, against throwaway
 stores and a throwaway HOME only (never the host's store)."""
+import hashlib
 import importlib.machinery
 import importlib.util
 import json
@@ -846,6 +847,61 @@ def test_hand_written_file_in_a_dispatched_task_is_still_unreceipted(kit):
     proc = kit.run("verify")
     assert proc.returncode == 1
     assert "UNRECEIPTED" in proc.stdout and "feedback-hand.md" in proc.stdout
+
+
+def test_attest_binds_reviewed_snapshot_without_a_new_commit(kit):
+    path = kit.store / "feedback-alpha.md"
+    path.write_text(path.read_text() + "\nreviewed hand edit\n")
+    kit.ok("snapshot", "--op", "update")
+    assert "UNRECEIPTED" in kit.run("verify").stdout
+    contents = path.read_bytes()
+    digest = hashlib.sha256(contents).hexdigest()
+    head = kit.git("rev-parse", "HEAD")
+
+    kit.ok("attest", "--reason", "reviewed original snapshot", "--agent", "operator",
+           "--expect-sha256", digest, str(path))
+    entry = kit.ledger()[-1]
+    assert (entry["op"], entry["agent"], entry["files"]) == ("attest", "operator", [])
+    assert entry["wrote"] == {path.name: digest}
+    assert kit.git("rev-parse", "HEAD") == head
+    assert path.read_bytes() == contents
+    log = kit.ok("log", path.name).stdout
+    assert f"ledger seq {entry['seq']}" in log and "reviewed original snapshot" in log
+    kit.ok("verify")
+
+    path.write_bytes(contents + b"later unreviewed content\n")
+    kit.ok("snapshot", "--op", "update")
+    result = kit.run("verify")
+    assert result.returncode == 1
+    assert "UNRECEIPTED" in result.stdout and path.name in result.stdout
+
+
+def test_attest_rejects_mismatched_digest_and_unsnapshotted_bytes(kit):
+    path = kit.store / "feedback-alpha.md"
+    ledger = kit.ledger()
+    mismatch = kit.run("attest", "--reason", "review", "--expect-sha256", "0" * 64, path.name)
+    assert mismatch.returncode == 2 and "SHA-256 mismatch" in mismatch.stderr
+    path.write_text(path.read_text() + "\nunsnapshotted edit\n")
+    dirty = kit.run("attest", "--reason", "review", path.name)
+    assert dirty.returncode == 2 and "differ from the history snapshot" in dirty.stderr
+    assert kit.ledger() == ledger
+
+
+@pytest.mark.parametrize("reason,target", [
+    ("   ", "feedback-alpha.md"),
+    ("review", "../outside.md"),
+    ("review", "missing.md"),
+    ("review", "indexes/routes.tsv"),
+    ("review", "symlink-outside.md"),
+])
+def test_attest_rejects_invalid_requests_atomically(kit, reason, target):
+    outside = kit.tmp / "outside.md"
+    outside.write_text("outside")
+    (kit.store / "symlink-outside.md").symlink_to(outside)
+    ledger = kit.ledger()
+    result = kit.run("attest", "--reason", reason, "feedback-alpha.md", target)
+    assert result.returncode == 2
+    assert kit.ledger() == ledger
 
 
 def test_reattribute_clears_unattributed_but_not_unreceipted(kit):
