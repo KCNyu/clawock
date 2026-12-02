@@ -128,6 +128,8 @@ def inspect_brief_artifacts(today):
     except Exception:
         issues.append('plan_invalid')
         return issues
+    if not isinstance(plan, dict):
+        return [*issues, 'plan_invalid']
     actions = plan.get('decisions')
     if actions is None:
         actions = plan.get('actions')
@@ -220,8 +222,7 @@ def _brief_retry_evidence(job, today):
     if failed is None:
         return None, 'none'
     artifacts = [WS / 'memory' / f'{today}-pre-open.md',
-                 WS / 'memory' / f'{today}-plan.json',
-                 WS / 'memory' / '.tmp' / f'brief-context-{today}.json']
+                 WS / 'memory' / f'{today}-plan.json']
     try:
         for path in artifacts:
             try:
@@ -231,6 +232,9 @@ def _brief_retry_evidence(job, today):
                 continue
     except OSError:
         return None, 'artifacts unreadable'
+    context = WS / 'memory' / '.tmp' / f'brief-context-{today}.json'
+    if context.is_file():
+        return True, 'ended-with-context-only'
     return True, 'ended-with-nothing'
 
 

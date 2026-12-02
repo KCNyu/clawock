@@ -200,14 +200,26 @@ def test_ok_but_empty_finished_turn_is_retried(tmp_path, monkeypatch, pass_name)
     assert any(e.get('run_evidence') == 'ended-with-nothing' for e in spy['logs'])
 
 
-@pytest.mark.parametrize('artifact', ['context', 'brief', 'plan'])
+@pytest.mark.parametrize('artifact', ['brief', 'plan'])
 def test_ok_with_artifacts_is_not_an_empty_attempt(tmp_path, monkeypatch, artifact):
     spy = {}
     _watch(monkeypatch, tmp_path, _job(lastStatus='ok', lastRunAtMs=_at('08:07')), spy)
-    path = (tmp_path / 'memory' / '.tmp' / f'brief-context-{TODAY}.json'
-            if artifact == 'context' else tmp_path / 'memory' /
-            (f'{TODAY}-pre-open.md' if artifact == 'brief' else f'{TODAY}-plan.json'))
+    path = tmp_path / 'memory' / (f'{TODAY}-pre-open.md' if artifact == 'brief' else f'{TODAY}-plan.json')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('{}')
     watchdog.retrigger_or_wait(TODAY, False)
     assert not spy.get('reruns')
+
+
+
+def test_ok_with_only_preflight_context_is_retried(tmp_path, monkeypatch):
+    spy = {}
+    _watch(monkeypatch, tmp_path, _job(lastRunStatus='ok', lastRunAtMs=_at('08:03')), spy)
+    path = tmp_path / 'memory' / '.tmp' / f'brief-context-{TODAY}.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"generation_id": "fixture"}')
+
+    watchdog.retrigger_or_wait(TODAY, False)
+
+    assert spy['reruns'] == [JOB_ID]
+    assert any(event.get('run_evidence') == 'ended-with-context-only' for event in spy['logs'])
