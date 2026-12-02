@@ -656,7 +656,7 @@ def blocks_money_publication(finding):
             or finding.get('code') in MONEY_WARNING_CODES)
 
 
-def _nonfinite_paths(value, path=''):
+def nonfinite_paths(value, path=''):
     """Every non-finite float in a decoded book, with its JSON path.
 
     ``json.loads`` accepts the ``NaN``/``Infinity`` tokens Python writes, and
@@ -670,10 +670,10 @@ def _nonfinite_paths(value, path=''):
     elif isinstance(value, dict):
         for key, child in value.items():
             child_path = f'{path}.{key}' if path else str(key)
-            yield from _nonfinite_paths(child, child_path)
+            yield from nonfinite_paths(child, child_path)
     elif isinstance(value, list):
         for index, child in enumerate(value):
-            yield from _nonfinite_paths(child, f'{path}[{index}]')
+            yield from nonfinite_paths(child, f'{path}[{index}]')
 
 
 def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
@@ -697,7 +697,7 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     # comparison below reads as healthy (`abs(nan - x) > tol` is false), and
     # `safe_write_json` would later launder it into null. Name it before the
     # book can be published or rewritten (#3491).
-    for path, value in _nonfinite_paths(data):
+    for path, value in nonfinite_paths(data):
         add('NUMERIC_INVALID', 'ERROR',
             f'{path}={value!r} 不是有限数（NaN/Inf）：金额闸的比较会把它当健康值放行，'
             f'写入时又会被洗成 null；请改成有限数值或删除该字段')

@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 from clawock.paths import portfolio_path as book_path
+from clawock.portfolio.integrity import nonfinite_paths
 from clawock.portfolio.math import active_holdings, carried_value, number, ledger_rows, day_pnl_basis, holding_session, session_day_total, trade_session_date
 from clawock.safe_io import mutate_json
 from clawock.workspace import workspace_root
@@ -244,8 +245,16 @@ def _recompute_region_totals(pf, sums, *, pct_nd, dry_run, diffs):
             pf[k] = v
 
 
+class NonfiniteBookError(ValueError):
+    """The input book must be repaired before deriving or writing totals."""
+
+
 def recompute(data, dry_run=False, percent_rounding=None, price_rounding=None):
     """Mutate `data` in place. Return per-region dict of {field: (old, new)} diffs."""
+    invalid = next(nonfinite_paths(data), None)
+    if invalid is not None:
+        path, value = invalid
+        raise NonfiniteBookError(f'NUMERIC_INVALID {path}={value!r}: expected a finite number')
     changes = {}
     precision = percent_rounding or {}
     price_precision = price_rounding or {}
@@ -294,12 +303,16 @@ def main(argv=None):
                             price_rounding=price_precision)
         return data
 
-    if dry:
-        data = json.loads(path.read_text())
-        changes = recompute(data, dry_run=True, percent_rounding=precision,
-                            price_rounding=price_precision)
-    else:
-        mutate_json(str(path), _mutate)
+    try:
+        if dry:
+            data = json.loads(path.read_text())
+            changes = recompute(data, dry_run=True, percent_rounding=precision,
+                                price_rounding=price_precision)
+        else:
+            mutate_json(str(path), _mutate)
+    except NonfiniteBookError as exc:
+        print(f'🔴 {exc}', file=sys.stderr)
+        return 2
 
     if not changes:
         print('recompute_aggregates: ✓ all derived fields already consistent')
