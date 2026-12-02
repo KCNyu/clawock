@@ -13,6 +13,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The newest heading here has to match the version in `pyproject.toml` — CI fails
 otherwise, so a release cannot ship an entry that was never written.
 
+## [0.5.0] — 2026-12-02
+
+### Added
+
+- `clawock report-pipeline` gives brief, market report, and intraday workflows a common prepare and submit interface. Prepare receipts identify the paths, evidence references, and constraints for the current generation. [#3842](https://github.com/KCNyu/clawock/pull/3842), [#3851](https://github.com/KCNyu/clawock/pull/3851)
+- Brief, market report, and intraday validators resolve structured claims against the evidence captured for the same run. Invalid references can include valid replacement tokens from that generation. [#3759](https://github.com/KCNyu/clawock/pull/3759), [#3891](https://github.com/KCNyu/clawock/pull/3891)
+- Published briefs retain a version chain so readers can inspect revisions after delivery. [#3474](https://github.com/KCNyu/clawock/pull/3474)
+
+### Fixed
+
+- The brief watchdog treats a completed scheduler turn with only preflight output as unfinished and can start recovery. Malformed delivery claims and report context fall through to the existing recovery paths. [#3891](https://github.com/KCNyu/clawock/pull/3891), [#3892](https://github.com/KCNyu/clawock/pull/3892)
+- Concurrent updates preserve both writes to the same bar history. Decision matching retains fractional quantities, and cash reconciliation rejects movements with missing values before updating derived totals. [#3895](https://github.com/KCNyu/clawock/pull/3895)
+- The DSH plugin shows unreadable portfolio inputs as unavailable in decision traces. A valid empty portfolio still reports zero fills. [#3894](https://github.com/KCNyu/clawock/pull/3894)
+- Dashboard totals stay unavailable when market value is missing, and inline charts have accessible names. [#3896](https://github.com/KCNyu/clawock/pull/3896)
+
 ## [0.4.3] — 2026-11-13
 
 ### Added
