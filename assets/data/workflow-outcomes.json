@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T18:53:13.617938+00:00",
+  "updated_at": "2026-12-02T21:05:37.944711+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -6905,6 +6905,47 @@
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
+      }
+    },
+    {
+      "job": "美股收盘报告",
+      "slot": "2026-12-03T05:03:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-12-02T21:03:21.704746+00:00",
+          "context_id": "571448dafcd8"
+        },
+        "llm": {
+          "status": "success",
+          "at": "2026-12-02T21:05:01.318104+00:00",
+          "context_id": "571448dafcd8",
+          "issue_count": 2,
+          "escalating_count": 0,
+          "advisory_count": 2
+        },
+        "postflight": {
+          "status": "unknown"
+        },
+        "primary_delivery": {
+          "status": "success",
+          "at": "2026-12-02T21:05:37.944711+00:00",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true,
+          "deterministic_fallback": false
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "unknown"
+      },
+      "updated_at": "2026-12-02T21:05:37.944711+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "postflight 未记录结果"
       }
     }
   ],
