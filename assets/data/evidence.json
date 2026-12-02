@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "omitted": [],
-  "generated_at": "2026-12-01T08:20:06+08:00",
+  "generated_at": "2026-12-02T05:07:43+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -50,7 +50,7 @@
       "rows": [
         {
           "label": "`prospective_dates`",
-          "value": "69 / 需要 24 · ✅"
+          "value": "70 / 需要 24 · ✅"
         },
         {
           "label": "`prospective_tickers`",
@@ -70,7 +70,7 @@
         },
         {
           "label": "`clustered_edge`",
-          "value": "[-0.011, 0.04731] / 需要 CI lower > 0.0 · ⚪ 未达标"
+          "value": "[-0.01277, 0.04691] / 需要 CI lower > 0.0 · ⚪ 未达标"
         },
         {
           "label": "`membership_history`",
@@ -134,7 +134,7 @@
       "verdict": "🟢 通过",
       "verdict_key": "passed",
       "tone": "good",
-      "sample": "留痕 125 天",
+      "sample": "留痕 126 天",
       "source": "`assets/data/quant_signal_review.json`",
       "reading": "解锁规则是 `cluster_ci_entirely_above_or_below_50pct`：先过样本闸（MIN_N，#934），置信区间还必须整体落在 50% 一侧。目前 2/6 个因子达标。CI 跨 50% 是「样本还不够」，不是「因子无效」——两者的处置相同（不入决策），结论不同。",
       "rows": [
@@ -144,15 +144,15 @@
         },
         {
           "label": "`rsi_oversold_bounce`",
-          "value": "命中率 62.0% · CI95 [39.2%, 89.7%] · n=79（41 日 × 10 标的）· ⚪ CI 跨 50%，锁定"
+          "value": "命中率 63.1% · CI95 [39.2%, 90.5%] · n=84（42 日 × 10 标的）· ⚪ CI 跨 50%，锁定"
         },
         {
           "label": "`stop_breach_continue`",
-          "value": "命中率 61.3% · CI95 [52.5%, 69.5%] · n=582（105 日 × 12 标的）· ✅ 可入决策"
+          "value": "命中率 60.7% · CI95 [51.5%, 68.9%] · n=590（106 日 × 12 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_off_avoid`",
-          "value": "命中率 62.5% · CI95 [54.1%, 70.5%] · n=702（117 日 × 11 标的）· ✅ 可入决策"
+          "value": "命中率 62.1% · CI95 [53.7%, 69.8%] · n=709（118 日 × 11 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_on_follow`",
@@ -165,5 +165,5 @@
       ]
     }
   ],
-  "built_at": "2026-12-01T00:47:30.215349+00:00"
+  "built_at": "2026-12-02T00:04:25.435084+00:00"
 }

@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-01T08:46:41.737580+08:00",
+  "generated_at": "2026-12-02T08:03:37.786591+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-01",
-  "window_end": "2026-12-15",
+  "window_start": "2026-12-02",
+  "window_end": "2026-12-16",
   "earnings_queried": [
     "ANT",
     "CRCL",
@@ -37,6 +37,6 @@
     "macro_count": 2,
     "scheduled_count": 0,
     "scheduled_undated": 0,
-    "highest_impact_within_7d": "NFP 2026-12-04"
+    "highest_impact_within_7d": "FOMC 2026-12-09 (rate decision)"
   }
 }
