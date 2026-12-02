@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-02T23:53:01.806600+08:00",
+  "updated_at": "2026-12-02T16:07:07.397518+00:00",
   "events": [
     {
       "job": "盘中盯盘",
@@ -1249,6 +1249,38 @@
       "advisory_count": 0,
       "length_warnings": {},
       "watchdog_state": "ok"
+    },
+    {
+      "job": "美股盘中盯盘-overnight",
+      "market": "us",
+      "slot": "2026-12-03T00:00:00+08:00",
+      "state": "completed",
+      "updated_at": "2026-12-02T16:07:07.397518+00:00",
+      "should_alert": true,
+      "anomaly_count": 0,
+      "postflight_status": "warn",
+      "wechat_sent": true,
+      "telegram_sent": true,
+      "dashboard_published": true,
+      "data_plane_status": "published",
+      "insights_sidecar": false,
+      "issue_count": 2,
+      "unpushed_commits": 0,
+      "timings_seconds": {
+        "validation": 0.019,
+        "delivery_receipt_elapsed": 35.288,
+        "delivery": 35.261,
+        "dashboard_build": 34.059,
+        "heartbeat_fetch": 0.574
+      },
+      "escalating_count": 1,
+      "advisory_count": 1,
+      "length_warnings": {
+        "judgment": {
+          "chars": 606,
+          "limit": 600
+        }
+      }
     }
   ]
 }
