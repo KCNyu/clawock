@@ -109,6 +109,9 @@ function readFxRate(workspace) {
 * @returns `{ books, trades, lastUpdated }`.
 */
 function readPortfolio(workspace) {
+	return readPortfolioWithPositions(workspace);
+}
+function readPortfolioWithPositions(workspace, positions) {
 	const doc = readJson(join(workspace, "portfolio.json"));
 	if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return {
 		books: [],
@@ -155,12 +158,13 @@ function readPortfolio(workspace) {
 		for (const holding of rawHoldings) {
 			const rawTrades = holding["trades"];
 			if (!Array.isArray(rawTrades)) continue;
+			const currentShares = num(holding["shares"] ?? holding["quantity"]);
 			for (const tr of rawTrades) {
 				if (tr === null || typeof tr !== "object") continue;
 				const trObj = tr;
 				const shares = num(trObj["shares"] ?? 0);
 				if (shares === null) continue;
-				trades.push({
+				const trade = {
 					ticker: String(holding["ticker"] ?? holding["stock_name"] ?? holding["name"] ?? "?"),
 					market,
 					currency,
@@ -171,6 +175,11 @@ function readPortfolio(workspace) {
 					realizedPnl: num(trObj["realized_pnl"]),
 					note: typeof trObj["note"] === "string" ? trObj["note"] : null,
 					...trObj["reconstructed"] === true ? { reconstructed: true } : {}
+				};
+				trades.push(trade);
+				if (positions && currentShares !== null && currentShares >= 0) positions.set(trade, {
+					positionOpen: currentShares > 0,
+					holdPnl: currentShares > 0 ? num(holding["pnl_percent"]) : null
 				});
 			}
 		}
@@ -389,10 +398,11 @@ function futureClose(byTicker, ticker, date, n, maxGapDays = 4) {
 	};
 }
 /** One real fill, enriched for the trace view. */
-function enrichTrade(trade, byTicker, decByTicker, books) {
+function enrichTrade(trade, byTicker, decByTicker, position) {
 	const out = {
 		...trade,
 		holdPnl: null,
+		...position,
 		t1: null,
 		decision: null,
 		side: isSellAction(trade.action) ? "reduce" : ADD_ACTIONS.has(trade.action) ? "add" : null
@@ -454,8 +464,6 @@ function enrichTrade(trade, byTicker, decByTicker, books) {
 			alignment: planFillAlignment(typeof b["action"] === "string" ? b["action"] : null, trade.action)
 		};
 	}
-	const row = books.find((bk) => bk.holdings.some((h) => h.ticker === trade.ticker))?.holdings.find((h) => h.ticker === trade.ticker);
-	if (row) out.holdPnl = row.pnlPct;
 	return out;
 }
 /**
@@ -469,7 +477,8 @@ function enrichTrade(trade, byTicker, decByTicker, books) {
 *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
 */
 function readTraces(workspace) {
-	const { books, trades, lastUpdated } = readPortfolio(workspace);
+	const positions = /* @__PURE__ */ new Map();
+	const { trades, lastUpdated } = readPortfolioWithPositions(workspace, positions);
 	const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker));
 	const decByKey = {};
 	const { entries } = readLedger(workspace);
@@ -494,7 +503,7 @@ function readTraces(workspace) {
 			entry
 		});
 	}
-	const enriched = trades.map((t) => enrichTrade(t, byTicker, decByTicker, books));
+	const enriched = trades.map((t) => enrichTrade(t, byTicker, decByTicker, positions.get(t)));
 	const fx = readFxRate(workspace);
 	return {
 		trades: enriched,

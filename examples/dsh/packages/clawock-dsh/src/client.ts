@@ -276,6 +276,7 @@ export interface DisplayEntry {
   note: string | null
   t1: TraceT1 | null
   holdPnl: number | null
+  positionOpen: boolean | null
   decision: TraceDecision | null
   /**
    * 'add' | 'reduce' decided host-side (see EnrichedTrade.side), or null when
@@ -308,6 +309,7 @@ export function _displayEntry(trace: EnrichedTrade): DisplayEntry {
     note: trace.note ?? null,
     t1: trace.t1 ?? null,
     holdPnl: trace.holdPnl ?? null,
+    positionOpen: trace.positionOpen ?? null,
     decision: trace.decision ?? null,
     // Passed through, never recomputed and never defaulted: the browser must
     // not own a second copy of the action set (#739), and an absent side is
@@ -319,6 +321,12 @@ export function _displayEntry(trace: EnrichedTrade): DisplayEntry {
 
 function Chip(props: { children?: React.ReactNode }): React.ReactElement {
   return h('span', { className: cx('tag') }, props.children)
+}
+
+function positionStatus(trace: DisplayEntry, t: Translate): string {
+  if (trace.positionOpen === false) return t('trace.closedPosition')
+  if (trace.positionOpen === true) return t('trace.openPosition')
+  return '—'
 }
 
 function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactElement {
@@ -386,7 +394,7 @@ function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactE
     pnlTone = trace.holdPnl >= 0 ? 'win' : 'loss'
     pnlLabel = t('trace.floating', { ticker: trace.ticker })
   } else {
-    pnlText = t('trace.openPosition')
+    pnlText = positionStatus(trace, t)
     pnlTone = ''
     pnlLabel = t('trace.pnl')
   }
@@ -433,7 +441,7 @@ function TraceCell(props: TraceCellProps): React.ReactElement {
     pnl = h('span', { className: cx('pnl', trace.holdPnl >= 0 ? 'up' : 'down') },
       h('span', { className: cx('pnlk') }, t('trace.holding')), _fmtPct(trace.holdPnl, 1))
   } else {
-    pnl = h('span', { className: cx('pnl', 'na') }, '—')
+    pnl = h('span', { className: cx('pnl', 'na') }, positionStatus(trace, t))
   }
   let t1tag: React.ReactElement
   if (trace.t1 !== null) {

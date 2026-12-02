@@ -5919,6 +5919,7 @@ const clawock_dsh_clawockStudio_traces_result$schema = object({
 			literal(null)
 		]),
 		"holdPnl": union([literal(null), number()]),
+		"positionOpen": boolean().optional(),
 		"reconstructed": literal(true).optional(),
 		"t1": union([literal(null), object({
 			"date": string(),
@@ -7347,7 +7348,8 @@ const dictionaries = {
 		"trace.selfGrade": "账本自评: ",
 		"trace.realized": "本笔已实现",
 		"trace.pnl": "本笔盈亏",
-		"trace.openPosition": "— 未平仓",
+		"trace.openPosition": "持仓中 · 盈亏未知",
+		"trace.closedPosition": "该持仓已清",
 		"trace.floating": "该持仓当前浮动 ({ticker} 全仓,非本笔)",
 		"trace.why": "为什么 ",
 		"trace.emotion": "情绪 ",
@@ -8016,7 +8018,8 @@ const dictionaries = {
 		"trace.selfGrade": "Ledger self-grade: ",
 		"trace.realized": "Realized on this fill",
 		"trace.pnl": "P&L on this fill",
-		"trace.openPosition": "— still open",
+		"trace.openPosition": "Open · P&L unavailable",
+		"trace.closedPosition": "Position closed",
 		"trace.floating": "This position is floating ({ticker} whole book, not this fill)",
 		"trace.why": "Why ",
 		"trace.emotion": "Emotion ",
@@ -10809,6 +10812,7 @@ function _displayEntry(trace) {
 		note: trace.note ?? null,
 		t1: trace.t1 ?? null,
 		holdPnl: trace.holdPnl ?? null,
+		positionOpen: trace.positionOpen ?? null,
 		decision: trace.decision ?? null,
 		side: trace.side === "reduce" || trace.side === "add" ? trace.side : null,
 		reconstructed: trace.reconstructed === true
@@ -10816,6 +10820,11 @@ function _displayEntry(trace) {
 }
 function Chip(props) {
 	return h("span", { className: cx("tag") }, props.children);
+}
+function positionStatus(trace, t) {
+	if (trace.positionOpen === false) return t("trace.closedPosition");
+	if (trace.positionOpen === true) return t("trace.openPosition");
+	return "—";
 }
 function TraceDetail(props) {
 	const t = props.t;
@@ -10859,7 +10868,7 @@ function TraceDetail(props) {
 		pnlTone = trace.holdPnl >= 0 ? "win" : "loss";
 		pnlLabel = t("trace.floating", { ticker: trace.ticker });
 	} else {
-		pnlText = t("trace.openPosition");
+		pnlText = positionStatus(trace, t);
 		pnlTone = "";
 		pnlLabel = t("trace.pnl");
 	}
@@ -10871,7 +10880,7 @@ function TraceCell(props) {
 	let pnl;
 	if (trace.realizedPnl !== null) pnl = h("span", { className: cx("pnl", trace.realizedPnl >= 0 ? "up" : "down") }, _fmtMoney(trace.realizedPnl, trace.currency));
 	else if (trace.holdPnl !== null) pnl = h("span", { className: cx("pnl", trace.holdPnl >= 0 ? "up" : "down") }, h("span", { className: cx("pnlk") }, t("trace.holding")), _fmtPct(trace.holdPnl, 1));
-	else pnl = h("span", { className: cx("pnl", "na") }, "—");
+	else pnl = h("span", { className: cx("pnl", "na") }, positionStatus(trace, t));
 	let t1tag;
 	if (trace.t1 !== null) {
 		const tone = t1ChipClass(trace.t1.tone);

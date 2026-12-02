@@ -128,6 +128,7 @@ export interface DisplayEntry {
     note: string | null;
     t1: TraceT1 | null;
     holdPnl: number | null;
+    positionOpen: boolean | null;
     decision: TraceDecision | null;
     /**
      * 'add' | 'reduce' decided host-side (see EnrichedTrade.side), or null when
