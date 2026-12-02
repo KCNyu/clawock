@@ -107,6 +107,14 @@ or deleting the ledger: `memctl reattribute --agent <id> [<topic>...]` appends a
 `verify` then treats the earlier entry as attributed; a hand-written file still reports
 `UNRECEIPTED`. The daily timer writes a git bundle (14 kept).
 
+For an independently reviewed historical write, run
+`memctl attest --reason "review evidence" [--agent A] <topic.md>...`.
+The receipt binds the current SHA-256 of each topic to its existing history
+snapshot. Use `--expect-sha256 HASH` with one topic to require the reviewer’s
+exact digest. The command appends to the hash-chained ledger without changing
+the topic or creating a history commit. `memctl log <topic>` shows the reason,
+sequence and digest. Later edits require their own receipts.
+
 A copied store must be paired with a copied state directory: `memctl` refuses to write when
 `SHARED_MEMORY_DIR` is not the default and `SHARED_MEMORY_STATE` is unset or still the live
 state, and when the history's configured worktree is not that store.
