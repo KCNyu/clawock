@@ -104,16 +104,6 @@ def _fetch_hk_results_notices(ticker):
     return ((payload or {}).get("data") or {}).get("data") or []
 
 
-def _run(script, args=None, timeout=120):
-    """Run a workspace script; return (stdout, ok)."""
-    cmd = ['python3', str(WS / script)] + (args or [])
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        return r.stdout, r.returncode == 0
-    except Exception as e:
-        return f'{type(e).__name__}: {e}', False
-
-
 def _run_clawock(command, args=None, timeout=120):
     """Run one package command in the selected workspace."""
     try:
