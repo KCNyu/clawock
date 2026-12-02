@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T15:40:06.921325+00:00",
+  "updated_at": "2026-12-02T15:53:13.400757+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -6153,7 +6153,7 @@
           "status": "success",
           "at": "2026-12-02T15:36:52.645978+00:00",
           "market": "us",
-          "updated_at": "2026-12-02T15:37:22.616478+00:00",
+          "updated_at": "2026-12-02T23:53:01.806600+08:00",
           "should_alert": true,
           "anomaly_count": 0,
           "postflight_status": "pass",
@@ -6174,6 +6174,7 @@
           "escalating_count": 0,
           "advisory_count": 0,
           "length_warnings": {},
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -6189,7 +6190,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-02T15:37:23.770872+00:00",
+      "updated_at": "2026-12-02T15:53:13.400757+00:00",
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
