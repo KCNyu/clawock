@@ -1,13 +1,8 @@
 {
-  "generated_at": "2026-12-01T00:47:31.852801Z",
+  "generated_at": "2026-12-02T00:04:27.043177Z",
   "window_days": 60,
   "series": {
     "SPY": [
-      {
-        "open": 770.58,
-        "date": "2026-10-02",
-        "close": 769.64
-      },
       {
         "open": 769.69,
         "date": "2026-10-05",
@@ -202,14 +197,14 @@
         "open": 725.86,
         "date": "2026-11-27",
         "close": 728.32
+      },
+      {
+        "open": 731.83,
+        "date": "2026-11-30",
+        "close": 732.92
       }
     ],
     "HSI": [
-      {
-        "date": "2026-10-02",
-        "close": 23972.29,
-        "open": 24099.73
-      },
       {
         "date": "2026-10-05",
         "close": 24040.34,
@@ -409,14 +404,14 @@
         "date": "2026-11-30",
         "close": 22902.43,
         "open": 22808.02
+      },
+      {
+        "date": "2026-12-01",
+        "close": 22800.89,
+        "open": 22640.95
       }
     ],
     "HSTECH": [
-      {
-        "date": "2026-10-02",
-        "close": 4157.94,
-        "open": 4176.92
-      },
       {
         "date": "2026-10-05",
         "close": 4183.68,
@@ -616,25 +611,30 @@
         "date": "2026-11-30",
         "close": 3671.79,
         "open": 3679.48
+      },
+      {
+        "date": "2026-12-01",
+        "close": 3587.07,
+        "open": 3601.83
       }
     ]
   },
   "freshness": {
     "SPY": {
       "market": "us",
-      "last_session": "2026-11-27",
+      "last_session": "2026-11-30",
       "sessions_behind": 1,
       "expected_lag_sessions": 1
     },
     "HSI": {
       "market": "hk",
-      "last_session": "2026-11-30",
+      "last_session": "2026-12-01",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     },
     "HSTECH": {
       "market": "hk",
-      "last_session": "2026-11-30",
+      "last_session": "2026-12-01",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     }
