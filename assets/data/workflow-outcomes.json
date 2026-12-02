@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-02T00:04:43.573855+00:00",
+  "updated_at": "2026-12-02T00:40:06.968524+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -4842,7 +4842,11 @@
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796169780063,
+        "finished_at_ms": 1796171234650,
+        "run_id": null,
+        "error_present": false
       },
       "updated_at": "2026-12-02T00:04:43.573855+00:00",
       "final_product": {
