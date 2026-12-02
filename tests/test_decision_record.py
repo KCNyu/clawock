@@ -92,7 +92,7 @@ def test_main_appends_and_survives_settle_round_trip(tmp_path):
 
 def test_main_uses_workspace_ledger_by_default(tmp_path, monkeypatch):
     ledger = tmp_path / "memory" / "decisions.jsonl"
-    monkeypatch.setattr(decision_v2, "LEDGER", ledger)
+    monkeypatch.setattr(decision_v2, "ledger_path", lambda: ledger)
     argv = [
         "--source", "codex",
         "--subject", "00100", "--market", "HK", "--currency", "HKD",

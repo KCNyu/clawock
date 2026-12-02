@@ -387,3 +387,17 @@ def test_a_refused_bar_is_named_as_the_hole_it_leaves(tmp_path, monkeypatch):
     # The hole closes when the bar lands; the log's history does not matter.
     _bar_file(bars, 'RKLX', 'US', week)
     assert not [f for f in integrity.check(book, config_path=Path(__file__).resolve().parents[1] / 'config/portfolio-derivations.json')['findings'] if f['code'] == 'BAR_COVERAGE']
+
+
+def test_two_bar_writers_preserve_disjoint_sessions(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    bars = _bars_module(tmp_path, monkeypatch)
+    def batch(day):
+        return [{'date': day, 'open': 10, 'high': 11, 'low': 9, 'close': 10}]
+
+    days = ['2026-01-05', '2026-01-06']
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        added = list(pool.map(lambda day: bars.merge('TEST', batch(day), False)[0], days))
+    assert added == [1, 1]
+    assert sorted(bars.load_bars('TEST')['bars']) == days

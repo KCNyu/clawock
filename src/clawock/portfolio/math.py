@@ -131,6 +131,10 @@ def ledger_rows(rows: Any) -> list[Mapping[str, Any]]:
         if isinstance(rows, (list, tuple)) else []
 
 
+class CashInputError(ValueError):
+    """A dated cash movement cannot be valued from its recorded fields."""
+
+
 def trade_cashflow_after(
     holdings: Iterable[Mapping[str, Any]], after_date: str,
 ) -> tuple[float, int]:
@@ -142,14 +146,15 @@ def trade_cashflow_after(
             trade_date = ledger_date(trade.get("date"))
             if not trade_date or trade_date <= after_date:
                 continue
-            quantity = number(trade.get("shares")) or 0
-            price = number(trade.get("price")) or 0
-            if trade.get("action") == "sell":
-                flow += quantity * price
-            elif trade.get("action") == "buy":
-                flow -= quantity * price
-            else:
+            action = trade.get("action")
+            if action not in ("buy", "sell"):
                 continue
+            quantity = number(trade.get("shares"))
+            price = number(trade.get("price"))
+            if quantity is None or price is None:
+                ticker = holding.get("ticker") or holding.get("code") or "?"
+                raise CashInputError(f"{ticker} {trade_date} {action}: shares or price is missing/invalid")
+            flow += quantity * price if action == "sell" else -quantity * price
             count += 1
     return flow, count
 
@@ -162,10 +167,13 @@ def derive_cash(book: Mapping[str, Any]) -> tuple[float, float, str, int] | None
         return None
     flow, count = trade_cashflow_after(book.get("holdings", []), baseline_date)
     adjustments = 0.0
-    for adjustment in ledger_rows(book.get("cash_adjustments")):
+    for index, adjustment in enumerate(ledger_rows(book.get("cash_adjustments"))):
         adjustment_date = ledger_date(adjustment.get("date"))
         if adjustment_date and adjustment_date > baseline_date:
-            adjustments += number(adjustment.get("amount")) or 0
+            amount = number(adjustment.get("amount"))
+            if amount is None:
+                raise CashInputError(f"cash_adjustments[{index}] {adjustment_date}: amount is missing/invalid")
+            adjustments += amount
     return round(baseline + flow + adjustments, 2), baseline, baseline_date, count
 
 

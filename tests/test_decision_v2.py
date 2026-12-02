@@ -1590,3 +1590,18 @@ def test_coverage_separates_all_untriggered_from_mixed_unresolved_episodes():
     assert cov['episodes_graded'] == metrics['active']['n_episodes'] == 1
     assert cov['episodes_not_triggered'] == cov['episodes_unresolved'] == 1
     assert cov['unresolved_reasons'] == {'not_triggered': 2, 'pending:session_not_final': 1}
+
+
+def test_fractional_fill_does_not_match_whole_share_decision():
+    from clawock.decision.ledger import match_real_executions
+
+    decision = {
+        'decision_id': 'fixture', 'ticker': 'TEST', 'action': 'add_only_on_trigger',
+        'size': {'shares': 10}, 'execution': {'status': 'followed'},
+        'evaluation': {'triggered': True, 'trigger_session': '2026-07-15'},
+    }
+    trade = {'date': '2026-07-15', 'action': 'buy', 'shares': 10.5, 'price': 2}
+    portfolio = {'portfolios': {'us_stocks': {'holdings': [{'ticker': 'TEST', 'trades': [trade]}]}}}
+    assert match_real_executions([decision], portfolio) == {}
+    decision['size']['shares'] = 10.5
+    assert match_real_executions([decision], portfolio)['fixture']['shares'] == 10.5

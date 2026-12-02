@@ -203,3 +203,25 @@ def test_subset_refresh_excludes_prior_day_amount_even_after_reconcile(monkeypat
         assert region['today_total_change'] == refreshed['today_change']
         recompute(result[key])
         assert region['today_total_change'] == refreshed['today_change']
+
+
+def test_zero_provider_previous_close_does_not_confirm_day_move():
+    from clawock.market_data.us_quotes import _resolve_prev_close
+
+    assert _resolve_prev_close({'c': 15., 'pc': 0.}, {}, {}, ticker='TEST',
+                               today_et_date='2026-07-15',
+                               expected_prev_session='2026-07-14') == (15., 15., '2026-07-14', False)
+
+
+def test_eastmoney_missing_optional_values_do_not_discard_other_rows(monkeypatch):
+    from types import SimpleNamespace
+    from clawock.market_data import us_quotes
+
+    rows = [{'f12': 'TEST', 'f2': 12, 'f3': '-', 'f18': '-', 'f15': '-', 'f5': '-'},
+            {'f12': 'NEXT', 'f2': 14, 'f18': 13, 'f5': 101}]
+    monkeypatch.setattr(us_quotes, 'em_get', lambda *a, **kw: SimpleNamespace(
+        json=lambda: {'data': {'diff': rows}}))
+    quotes = us_quotes.get_eastmoney_batch(['TEST', 'NEXT'])
+    assert quotes['TEST']['pc_ok'] is False
+    assert quotes['TEST']['volume'] is None
+    assert quotes['NEXT']['volume'] == 101

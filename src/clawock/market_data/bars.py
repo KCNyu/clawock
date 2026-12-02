@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from functools import wraps
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -55,7 +56,7 @@ from pathlib import Path
 from clawock.paths import bars_dir
 from clawock.market_data import integrity as bar_checks
 from clawock.instruments import canonical_bar_manifest
-from clawock.safe_io import jsonl_line, safe_write_text
+from clawock.safe_io import jsonl_line, safe_write_text, temp_dir_lock
 from clawock.sessions import ET, HKT
 from clawock.workspace import workspace_root
 
@@ -99,6 +100,15 @@ def write_bars(ticker: str, doc: dict) -> None:
     safe_write_text(str(bars_path(ticker)), json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
 
 
+def _serialize_bar_update(update):
+    @wraps(update)
+    def locked(ticker, *args, **kwargs):
+        with temp_dir_lock(bars_path(ticker).resolve(), "dailybars"):
+            return update(ticker, *args, **kwargs)
+    return locked
+
+
+@_serialize_bar_update
 def _sync_manifest_flags(ticker: str) -> None:
     """Persist manifest-declared flags (currently `retired`) into an existing bar JSON
     without needing a successful fetch. merge() already does this on a non-empty fetch;
@@ -225,6 +235,7 @@ def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = Non
     return len(conflicts)
 
 
+@_serialize_bar_update
 def merge(ticker: str, fresh: list[dict], repair: bool) -> tuple[int, int, list[dict]]:
     # The implausible-move check reads the nearest stored prior close, and bars
     # are stored as we go. Processing a batch out of order therefore compares a
@@ -363,6 +374,7 @@ def leverage_context(ticker: str, bars_of=None) -> dict:
         return {'multiple': multiple, 'underlying': {}}
 
 
+@_serialize_bar_update
 def grade_stored(ticker: str) -> int:
     """Backfill quality flags only; retain OHLC and audit each flag set or cleared."""
     doc = load_bars(ticker)

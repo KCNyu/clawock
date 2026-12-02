@@ -77,7 +77,7 @@ def _pct_explained(stored, cp, ref, price_step, ref_step, pct_nd):
     return low - slack <= stored <= high + slack
 
 
-def _zero_closed_derived_leaves(holdings, *, dry_run, diffs):
+def _clear_inactive_derived_leaves(holdings, *, dry_run, diffs):
     # Closed rows are retained for history, but their mark-to-market leaves
     # must not keep describing the position that used to be open (#1601).
     for h in ledger_rows(holdings):
@@ -85,17 +85,19 @@ def _zero_closed_derived_leaves(holdings, *, dry_run, diffs):
             diffs.setdefault('holdings.today_change_abs', []).append((h.get('ticker'), h['today_change_abs'], None))
             if not dry_run:
                 h.pop('today_change_abs')
-        if number(h.get('shares')) != 0:
+        shares = number(h.get('shares'))
+        if shares is not None and shares != 0:
             continue
+        cleared = 0 if shares == 0 else None
         for field in ('current_value', 'pnl_abs', 'pnl_percent',
                       'today_change', 'today_change_pct'):
             if field not in h:
                 continue
-            if number(h.get(field)) != 0:
-                diffs.setdefault(f'holdings.{field}', []).append(
-                    (h.get('ticker'), h.get(field), 0))
+            old = h[field]
+            if (cleared is None and old is not None) or (cleared == 0 and number(old) != 0):
+                diffs.setdefault(f'holdings.{field}', []).append((h.get('ticker'), old, cleared))
             if not dry_run:
-                h[field] = 0
+                h[field] = cleared
 
 
 def _recompute_active_holding_leaves(holdings, *, region, last_updated,
@@ -261,7 +263,7 @@ def recompute(data, dry_run=False, percent_rounding=None, price_rounding=None):
         price_step = 0.5 * 10 ** -price_nd if price_nd is not None else 0
 
         holdings = pf.get('holdings')
-        _zero_closed_derived_leaves(holdings, dry_run=dry_run, diffs=diffs)
+        _clear_inactive_derived_leaves(holdings, dry_run=dry_run, diffs=diffs)
         sums = _recompute_active_holding_leaves(
             holdings, region=region, last_updated=data.get('last_updated'),
             pct_nd=pct_nd, price_step=price_step,

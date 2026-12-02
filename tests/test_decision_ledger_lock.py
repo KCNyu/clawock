@@ -37,7 +37,7 @@ def _slow_settle(path: str, held, release):
 def test_mark_followed_waits_for_a_concurrent_settle(tmp_path, monkeypatch):
     path = tmp_path / "decisions.jsonl"
     decision_v2.write_decisions(_rows(), path)
-    monkeypatch.setattr(decision_v2, "LEDGER", path)
+    monkeypatch.setattr(decision_v2, "ledger_path", lambda: path)
 
     ctx = multiprocessing.get_context("fork")
     held, release = ctx.Event(), ctx.Event()
@@ -75,3 +75,14 @@ def test_shared_temp_lock_does_not_leave_memory_artifacts(tmp_path):
     with temp_dir_lock(path, 'risk'):
         pass
     assert list(path.parent.iterdir()) == []
+
+
+def test_default_ledger_follows_workspace_changes(monkeypatch, tmp_path):
+    old, new = (tmp_path / name for name in ('old', 'new'))
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(old))
+    decision_v2.write_decisions([{'decision_id': 'old'}])
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(new))
+    assert decision_v2.load_decisions() == []
+    decision_v2.upsert_plan_decisions({'decisions': [{'decision_id': 'new'}]})
+    assert decision_v2.load_decisions()[0]['decision_id'] == 'new'
+    assert decision_v2.load_decisions(old / 'memory' / 'decisions.jsonl')[0]['decision_id'] == 'old'

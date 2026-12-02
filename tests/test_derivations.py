@@ -480,3 +480,15 @@ def test_unquoted_holding_clears_stale_daily_pair_without_losing_carried_value(d
         assert book['total_cost'] == 50 and book['total_current_value'] == 60
         assert book['today_total_change'] is None
         assert ra.recompute(data) == {}
+
+
+def test_invalid_share_count_clears_stale_leaves_without_guessing_zero():
+    holding = {'ticker': 'TEST', 'shares': 'invalid', 'current_value': 12, 'today_change': 1}
+    book = {'portfolios': {'us_stocks': {'holdings': [holding]}}}
+    before = dict(holding)
+    changes = ra.recompute(book, dry_run=True)
+    assert holding == before
+    assert changes['us_stocks']['holdings.current_value'] == [('TEST', 12, None)]
+    ra.recompute(book)
+    assert holding['shares'] == 'invalid'
+    assert holding['current_value'] is None and holding['today_change'] is None

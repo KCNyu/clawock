@@ -55,7 +55,14 @@ from clawock.workspace import workspace_root
 # Installed package code resolves user state from the caller's workspace, never
 # from site-packages or a source checkout path.
 WS = workspace_root()
+# Compatibility for callers that explicitly use the original checkout path.
+# Ledger operations resolve their implicit path through ledger_path().
 LEDGER = WS / "memory" / "decisions.jsonl"
+
+
+def ledger_path() -> Path:
+    return workspace_root() / "memory" / "decisions.jsonl"
+
 
 # Lock depth per resolved ledger path, so a writer that already holds the lock can
 # call a helper that takes it again. flock is per open file description: a second
@@ -64,7 +71,7 @@ _LEDGER_LOCK_DEPTH: dict[str, int] = {}
 
 
 @contextlib.contextmanager
-def ledger_lock(path: Path = LEDGER):
+def ledger_lock(path: Path | None = None):
     """Serialize every load -> mutate -> write of the ledger across processes (#1482).
 
     `write_decisions` is atomic, which stops a half-written file but not a lost
@@ -73,7 +80,7 @@ def ledger_lock(path: Path = LEDGER):
     settles rows, the brief preflight marks execution, and `mark-followed` runs
     whenever kcn types it — hold this across the whole span, not just the write.
     """
-    key = str(Path(path).resolve())
+    key = str(Path(path if path is not None else ledger_path()).resolve())
     if _LEDGER_LOCK_DEPTH.get(key):
         _LEDGER_LOCK_DEPTH[key] += 1
         try:
@@ -815,7 +822,7 @@ def _harness_owned_ids(item: dict, plan_date: str, own_ids: set) -> dict:
     return out
 
 
-def normalize_authored_plan(plan: dict, ledger_path: Path = LEDGER) -> dict:
+def normalize_authored_plan(plan: dict, ledger_path: Path | None = None) -> dict:
     """Fill deterministic v2 ids/defaults before postflight validation."""
     plan_date = plan.get("date") or _cal.hkt_today().isoformat()
     source = plan.get("decisions") or []
@@ -834,7 +841,8 @@ def normalize_authored_plan(plan: dict, ledger_path: Path = LEDGER) -> dict:
     return out
 
 
-def load_decisions(path: Path = LEDGER) -> list[dict]:
+def load_decisions(path: Path | None = None) -> list[dict]:
+    path = path if path is not None else ledger_path()
     if not path.exists():
         return []
     out = []
@@ -848,7 +856,7 @@ def load_decisions(path: Path = LEDGER) -> list[dict]:
     return out
 
 
-def write_decisions(decisions: list[dict], path: Path = LEDGER) -> None:
+def write_decisions(decisions: list[dict], path: Path | None = None) -> None:
     """Replace the ledger with `decisions`, atomically and as valid JSON.
 
     `load_decisions` above parses every line back and raises on the first one
@@ -858,6 +866,7 @@ def write_decisions(decisions: list[dict], path: Path = LEDGER) -> None:
     (#1733). `jsonl_line` is the same sanitize-report-then-`allow_nan=False`
     path every other writer here goes through.
     """
+    path = path if path is not None else ledger_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     body = "".join(
         jsonl_line(d, label=f"{path.name}:{d.get('decision_id', '?')}")
@@ -880,7 +889,7 @@ def _unknown_execution() -> dict:
 
 
 def upsert_plan_decisions(
-    plan: dict, path: Path = LEDGER,
+    plan: dict, path: Path | None = None,
     ledger: list[dict] | None = None, write: bool = True,
 ) -> tuple[int, int]:
     """Upsert one plan's decisions into the ledger.
@@ -907,6 +916,7 @@ def upsert_plan_decisions(
     name these rows, so it must not hold them, and the caller is the layer that
     knows whether that is a warn or a crash.
     """
+    path = path if path is not None else ledger_path()
     if ledger is None and write:
         with ledger_lock(path):
             return upsert_plan_decisions(plan, path, load_decisions(path), write=True)
@@ -1546,9 +1556,9 @@ def match_real_executions(decisions: list[dict], portfolio: dict) -> dict[str, d
         did = decision.get("decision_id")
         ev = decision.get("evaluation") or {}
         execution = decision.get("execution") or {}
-        shares = _int((decision.get("size") or {}).get("shares"))
+        shares = _float((decision.get("size") or {}).get("shares"))
         if (not did or execution.get("status") != "followed"
-                or ev.get("triggered") is not True or not shares
+                or ev.get("triggered") is not True or shares is None or shares <= 0
                 or decision.get("action") not in ACTIVE_ACTIONS):
             continue
         direction = "sell" if decision.get("action") in SELL_ACTIONS else "buy"
@@ -1558,7 +1568,7 @@ def match_real_executions(decisions: list[dict], portfolio: dict) -> dict[str, d
             if t.get("ticker") == decision.get("ticker")
             and trade_session_date(t["leg"].lower(), t) == session
             and str(t.get("action") or "").lower() == direction
-            and _int(t.get("shares")) == shares
+            and _float(t.get("shares")) == shares
             and _float(t.get("price")) is not None
         ]
         candidates[did] = rows
@@ -1675,7 +1685,7 @@ def compute_timing_diagnostic(decisions: list[dict], portfolio: dict,
         close_bar = bar(str(decision.get("ticker") or ""), session) if session else None
         close = _float((close_bar or {}).get("close"))
         price = _float(trade.get("price"))
-        shares = _int(trade.get("shares"))
+        shares = _float(trade.get("shares"))
         if close is None or close <= 0 or price is None or not shares:
             continue
         sell = decision.get("action") in SELL_ACTIONS
@@ -1760,7 +1770,7 @@ def build_audit_sidecar(decisions: list[dict], portfolio: dict,
             "status": (decision.get("execution") or {}).get("status", "unknown"),
             "matched": bool(trade),
             "price": _float((trade or {}).get("price")),
-            "shares": _int((trade or {}).get("shares")),
+            "shares": _float((trade or {}).get("shares")),
             "session": (trade or {}).get("date"),
             "source": "portfolio.trades" if trade else None,
         }

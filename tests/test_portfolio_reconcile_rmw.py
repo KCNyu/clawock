@@ -93,3 +93,19 @@ def test_reconcile_names_a_quoted_fill_instead_of_crashing_in_realized(tmp_path,
     assert reconcile.main(['--path', str(path)]) == 2
     assert 'TRADE_NUMERIC_INVALID' in capsys.readouterr().out
     assert _read(path) == ledger
+
+
+def test_reconcile_refuses_an_invalid_cash_movement_before_writing(tmp_path, capsys):
+    from clawock.portfolio import reconcile
+
+    path = tmp_path / 'portfolio.json'
+    ledger = {'portfolios': {'us_stocks': {
+        'currency': 'USD', 'cash_usd': 100, 'cash_reconciled': 100,
+        'cash_reconciled_date': '2026-07-01', 'holdings': [],
+        'cash_adjustments': [{'date': '2026-07-02', 'amount': None}],
+    }}}
+    _write(path, ledger)
+    before = path.read_bytes()
+    assert reconcile.main(['--path', str(path)]) == 2
+    assert 'CASH_INPUT_INVALID' in capsys.readouterr().out
+    assert path.read_bytes() == before
