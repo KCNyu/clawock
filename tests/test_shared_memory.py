@@ -1056,3 +1056,14 @@ def test_structured_topic_writes_keep_aliases_and_route_by_type(tmp_path, monkey
     assert meta["status"] == "verified" and body.strip() == "Current body"
     assert memory.cmd_doctor(parser.parse_args(["doctor"])) == 0
     assert not (root / "archive").exists()
+
+
+def test_inject_success_stdout_stays_within_byte_budget(kit):
+    for name, body in [('fits', '中文字' * 20), ('oversized', '中文字' * 400)]:
+        kit.ok("add", f"feedback-worker-{name}", "--scope", "engineering",
+               "--status", "verified", "--summary", name, "--body-file", kit.body(body),
+               script=MEMORY_PY)
+    proc = kit.ok("inject", "--audience", "worker", "--max-bytes", "330", script=MEMORY_PY)
+    assert "## feedback-worker-fits" in proc.stdout
+    assert len(proc.stdout.encode("utf-8")) <= 330
+    assert "feedback-worker-oversized" in proc.stderr
