@@ -15,6 +15,7 @@ import os
 from copy import deepcopy
 from pathlib import Path
 
+from clawock.brief_usage import record
 from clawock.safe_io import json_safe
 
 
@@ -631,7 +632,7 @@ def validate_run_bundle(audit_path: Path, manifest_path: Path) -> list[str]:
     return issues
 
 
-def read_artifact(manifest_path: Path, kind: str) -> str:
+def read_artifact(manifest_path: Path, kind: str, *, observe=False) -> str:
     """Read one generation-checked core/bundle for model consumption."""
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     entry = (
@@ -651,6 +652,8 @@ def read_artifact(manifest_path: Path, kind: str) -> str:
         or entry.get("sha256") != _sha256_text(text)
     ):
         raise ValueError(f"brief context artifact failed generation/hash check: {kind}")
+    if observe and kind in {"core", "extras", *BUNDLE_FIELDS}:
+        record(generation_id, "context_" + kind, len(text.encode("utf-8")))
     return text
 
 
@@ -661,7 +664,7 @@ def main() -> int:
     group.add_argument("--core", action="store_true")
     group.add_argument("--bundle", choices=tuple(BUNDLE_FIELDS) + ("extras",))
     args = parser.parse_args()
-    print(read_artifact(args.manifest, "core" if args.core else args.bundle), end="")
+    print(read_artifact(args.manifest, "core" if args.core else args.bundle, observe=True), end="")
     return 0
 
 

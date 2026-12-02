@@ -53,14 +53,6 @@ def test_the_query_budget_is_enforced_through_the_tool(tmp_path, monkeypatch):
     """The cap lived only in the CLI's print path. Any caller using
     read_packet()/summary_view() directly — i.e. every non-CLI consumer —
     bypassed it."""
-    def bounded_payload(value):
-        text = json.dumps(value, ensure_ascii=False, indent=2) + "\n"
-        if len(text.encode()) > 24 * 1024:
-            raise ValueError("decision packet query exceeds")
-        return text
-
-    monkeypatch.setattr(context_tools.brief_decision_packet,
-                        "bounded_payload", bounded_payload)
     monkeypatch.setattr(context_tools.brief_decision_packet, "read_packet", lambda path: {
         "tickers": {"00100": {"technical": {"blob": "x" * 40_000}}}}
     )
@@ -141,14 +133,6 @@ def test_the_cli_consumer_refuses_an_over_budget_query_instead_of_crashing(
     """
     from clawock import cli
 
-    def bounded_payload(value):
-        text = json.dumps(value, ensure_ascii=False, indent=2) + "\n"
-        if len(text.encode()) > 24 * 1024:
-            raise ValueError("decision packet query exceeds")
-        return text
-
-    monkeypatch.setattr(context_tools.brief_decision_packet,
-                        "bounded_payload", bounded_payload)
     monkeypatch.setattr(context_tools.brief_decision_packet, "read_packet", lambda path: {
         "_meta": {"generation_id": "gen"},
         "tickers": {"00100": {"technical": {"blob": "x" * 40_000}}}}
@@ -176,11 +160,6 @@ def test_a_narrowed_query_keeps_the_generation_pin(tmp_path, monkeypatch):
     here; the tool dropped it, so every narrowed query through the registry was
     silently un-pinned — invisible until a real consumer compared the two.
     """
-    monkeypatch.setattr(
-        context_tools.brief_decision_packet,
-        "bounded_payload",
-        lambda value: json.dumps(value),
-    )
     monkeypatch.setattr(context_tools.brief_decision_packet, "read_packet", lambda path: {
         "_meta": {"generation_id": "gen-abc"},
         "tickers": {"00100": {"technical": {"tag": "trend-off"}}}}

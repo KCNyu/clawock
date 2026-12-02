@@ -47,6 +47,8 @@ import pytest
 os.environ["CLAWOCK_DELIVERY_DISABLED"] = "1"
 # The host-wide backstop dedupe flag lives under $HOME; tests opt in per test.
 os.environ["CLAWOCK_DELIVERY_STATE_DIR"] = ""
+# Keep model context test fixtures out of the host-private usage history.
+os.environ["CLAWOCK_BRIEF_TRACE"] = "0"
 # The brief's post-delivery chain runs the strategy lab: a minute of network and
 # arithmetic that no test of that chain is about.
 os.environ["CLAWOCK_STRATEGY_LAB_RECORD_DISABLED"] = "1"

@@ -6,6 +6,7 @@
 # Stdlib-only ceilings: contracts and callers share budget arithmetic, not implementations.
 (root) -> workspace
 __main__ -> cli
+automation -> brief_usage
 automation -> decision
 automation -> instruments
 automation -> market_data
@@ -30,9 +31,11 @@ cli -> workflows
 cli -> workspace
 # #3511: browser-bound brief context uses the same strict non-finite JSON
 # policy as every other writer; the helper is the single owner of that rule.
+context -> brief_usage
 context -> safe_io
 costs -> market_data
 costs -> workspace
+decision -> brief_usage
 decision -> code_identity
 decision -> costs
 decision -> history_store
