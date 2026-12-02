@@ -1072,4 +1072,4 @@ def test_invalid_dated_movement_fails_cash_reconciliation(pi, run_check, field):
         pi.derive_cash(book)
     report = run_check(data)
     assert not report['ok']
-    assert any(f['code'] == 'CASH_RECON' and field in f['msg'] for f in report['findings'])
+    assert any(f['code'] == 'CASH_INPUT_INVALID' and field in f['msg'] for f in report['findings'])

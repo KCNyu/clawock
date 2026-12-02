@@ -1182,11 +1182,11 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         # CASH_RECON：现金可复原闸。有对账基线时，cash 必须 == 基线 + 此后 trades
         # 现金流 + 存取款。抓「加了 trades 没重算现金」（如 6/22-24 漏扣 SPCH $581
         # 双计）——这是 CASH_SANITY 抓不到的「该降没降」。无基线则跳过（同 COST_BASIS）。
-        if cash_field and port.get(cash_field) is not None:
+        if cash_field:
             try:
                 der = derive_cash(port)
             except CashInputError as exc:
-                add('CASH_RECON', 'ERROR', f'{cash_field}: {exc}', region)
+                add('CASH_INPUT_INVALID', 'ERROR', f'{cash_field}: {exc}', region)
                 der = None
             stated = _num(port.get(cash_field))
             if der is not None and stated is not None:
