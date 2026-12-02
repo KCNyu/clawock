@@ -442,3 +442,31 @@ def test_private_previous_promotion_does_not_block_next_candidate(tmp_path):
     replay = run_promote(workspace, store, memctl, log)
     assert replay.returncode == 0, replay.stderr
     assert "no store write" in replay.stdout
+
+
+def test_existing_audit_signal_refuses_promotion_before_writing(tmp_path):
+    store = make_store(tmp_path)
+    workspace = make_workspace(tmp_path, store)
+    memctl = ROOT / 'ops/host/shared-memory/scripts/memctl'
+    state = tmp_path / 'state'
+    env = {**os.environ, 'SHARED_MEMORY_DIR': str(store),
+           'SHARED_MEMORY_STATE': str(state), 'MEMCTL_AGENT': 'test'}
+    for command in (['init'], ['verify']):
+        init = subprocess.run([sys.executable, str(memctl), *command],
+                              env=env, capture_output=True, text=True)
+        assert init.returncode == 0, init.stdout + init.stderr
+    (store / 'unreviewed.md').write_text('# Pre-existing direct write\n')
+    write_candidate(workspace, 'Read the primary source before trusting a summary.')
+    manifest = workspace / 'memory/.dreams/publish-manifest.json'
+    before = {path.name: path.read_bytes() for path in store.glob('*.md')}
+    projection = (workspace / 'MEMORY.md').read_bytes(), manifest.read_bytes()
+    audit = (state / 'ledger.jsonl').read_bytes()
+
+    result = run_promote(workspace, store, memctl, tmp_path / 'unused.log')
+
+    assert result.returncode == 1
+    assert 'before promotion or regeneration' in result.stderr
+    assert 'uncommitted=1' in result.stderr
+    assert before == {path.name: path.read_bytes() for path in store.glob('*.md')}
+    assert projection == ((workspace / 'MEMORY.md').read_bytes(), manifest.read_bytes())
+    assert audit == (state / 'ledger.jsonl').read_bytes()

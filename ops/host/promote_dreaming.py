@@ -232,6 +232,22 @@ def memctl_env(store: Path) -> dict:
     return env
 
 
+def verify_store(memctl: Path, env: dict, *, phase: str) -> None:
+    proc = subprocess.run([sys.executable, str(memctl), "verify", "--json"],
+                          text=True, capture_output=True, env=env)
+    if proc.returncode == 0:
+        return
+    try:
+        bypasses = json.loads(proc.stdout)["bypasses"]
+        counts = Counter(item["kind"] for item in bypasses)
+    except (ValueError, KeyError, TypeError):
+        counts = {}
+    detail = ", ".join(f"{kind}={count}" for kind, count in sorted(counts.items()))
+    if not detail:
+        detail = proc.stderr.strip()[-1200:] or "audit result unavailable"
+    raise PromotionError(f"memctl verify {phase} failed (exit {proc.returncode}): {detail}")
+
+
 def write_topic(store: Path, memory_py: Path, memctl: Path, entry: dict, receipt: dict,
                 order: int | None) -> str:
     slug = topic_slug(entry)
@@ -468,14 +484,13 @@ def main() -> int:
                   f"(pending={summary['pending']}, rejected={summary['rejected']})")
             return 0
 
+        env = memctl_env(store)
+        verify_store(memctl, env, phase="before promotion or regeneration")
         if legacy_sections:
             legacy = archive_legacy_sections(workspace, memory_text, legacy)
 
         written_slugs = []
-        if candidates_to_write and not args.check:
-            env = memctl_env(store)
-            if os.environ.get("SHARED_MEMORY_STATE"):
-                env["SHARED_MEMORY_STATE"] = os.environ["SHARED_MEMORY_STATE"]
+        if candidates_to_write:
             run([sys.executable, str(memctl), "snapshot", "--reason",
                  f"pre-dreaming-promotion {date.today().isoformat()}"],
                 env=env, what="memctl snapshot before the store write")
@@ -502,17 +517,12 @@ def main() -> int:
                 written_slugs.append(slug)
                 if outlet == "public":
                     order += 1
-            run([sys.executable, str(memctl), "verify", "--quiet"], env=env,
-                what="memctl verify after the store write")
+            verify_store(memctl, env, phase="after the store write")
             run([sys.executable, str(memctl), "doctor", "--quiet"], env=env,
                 what="memctl doctor after the store write")
 
         if should_publish:
-            # A prior failed attempt may already have written its topic. Audit
-            # that retry path too, before exposing its projection.
-            run([sys.executable, str(memctl), "verify", "--quiet"], env=memctl_env(store),
-                what="memctl verify before regeneration")
-            run([sys.executable, str(memctl), "doctor", "--quiet"], env=memctl_env(store),
+            run([sys.executable, str(memctl), "doctor", "--quiet"], env=env,
                 what="memctl doctor before regeneration")
             regenerate(workspace, store, publish_py, manifest, memctl)
 
