@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-27T21:45:38.305697+00:00",
+  "generated_at": "2026-12-02T11:29:12.867198+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -15,9 +15,9 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX**: FCC 为 Starmind 最多 100 万颗 AI 卫星方案开绿灯，打通轨道数据中心监管路径；首射目标为 2027 年三季度，消息带动股价涨 2.74%。  \n  **Implication**: kcn 持有 **SPCH（2x SPCX）**；2x 会放大获批后的上涨，也会放大漫长落地周期内的延期与回撤。\n- **RKLB**: 获得 **5.15 亿美元 Neutron 发射订单**，总订单积压升至 **35.7 亿美元**，但 Neutron 仍计划延至 2027 年首发。  \n  **Implication**: kcn 持有 **RKLX（2x RKLB）**；2x 同时放大订单带来的重估和项目延期风险。\n- **RKLB**: 完成第 **101 次 Electron 发射**，搭载 Synspective 第 14 颗 StriX；2026 年已完成 22 次 Electron 飞行，至 2031 年已有 47 次发射预订。  \n  **Implication**: kcn 持有 **RKLX（2x RKLB）**；连续成功发射与长期订单提升可见度，2x 会放大执行利好及消息反转。\n- **CRCL**: 股价触及 **52 周低点 47.32 美元**，较 5 月 140 美元高点回撤约 **66%**。  \n  **Implication**: 对 kcn 的直接 CRCL 仓位偏负面；报道未提供新的基本面反转证据，当前主要是价格与波动风险信号。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 52 周低点及约 66% 回撤，未见新增业务或财务催化 - 影响偏空。\n- **RKLB**: Electron 任务执行顺利、Neutron 订单强劲，但后者仍有延期 - 基本面偏多、进度风险上升。\n- **SPCX**: FCC 批准显著降低监管障碍，但商业发射最早指向 2027 年三季度 - 中长期偏多、短期兑现期长。\n- **ANT**: 仅见 CNBC 交易节目式提及股价上涨 1.1%，其余命中多为泛 AI/芯片新闻 - 无实质催化，影响中性。\n\n### 风险 watch (若有)\n- **SPCX**: “AI 数据中心年收入 500 亿美元”是 Ron Baron 的分析师情景，并非公司财务指引；县级政府对吉瓦级项目的阻力及并购传闻增加兑现不确定性，**SPCH 2x** 会放大主题交易的反转。\n- **RKLB**: Neutron 延期至 2027 年，5.15 亿美元订单仍取决于按期执行；**RKLX 2x** 会放大里程碑落空时的跌幅。\n- **组合层面**: RKLX 与 SPCH 同属太空主题且均为 2x ETF，相关负面消息可能造成相关性较高且被放大的回撤。\n- 本批命中未见明确的新增财务指引、大股东减持或失败合约披露。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX:** 据报 Tesla 与 SpaceX 正进行合并谈判，但仍有重大分歧、交易尚未确认；**Implication:** kcn 持有的是 SPCH（SpaceX 2x），2x 将放大潜在重估，也会放大传闻反转。\n- **RKLB:** CFO Adam Spice 提交出售约 **$7.6M** 股票的文件，9–11 月按既定计划已三次合计售出 **$26.1M**；**Implication:** kcn 持有的是 RKLX（Rocket Lab 2x），2x 将放大持续供给与估值压制。\n- **SPCX:** 乌克兰裔美国人团体呼吁 FCC 阻止 SpaceX 的频谱收购，但目前并非监管决定；**Implication:** SPCH 的 2x 将放大监管尾部的下行波动。\n- **ANT:** OpenAI 向投资者称销售明年将增至近三倍，被解读为验证 AI 需求、同时提高 Anthropic 的竞争门槛；**Implication:** 对 kcn 的 ANT 仓位是“需求利好、业绩未证实”，不能将 OpenAI 数字视为 ANT 收入。\n- **CRCL:** Circle 在新机构稳定币指数中排在 Paxos、Ripple、Tether 之前，Roundtable 100 排名上升 7 位；**Implication:** 对 kcn 的 CRCL 仓位仅属轻量情绪利好，缺少财报或业务增量支撑。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL:** 两项第三方榜单偏多，但另一估值稿称股价年内已跌 **42.1%**、仍偏贵，估值压力尚未解除。\n- **RKLB:** 近期 **6.7%** 上涨没有财报或 SEC filing 配合；订单簿被描述为饱满，但 Neutron 延期与售股风险仍压制兑现。\n- **SPCX:** 事件密集：Tesla 合并谈判传闻、频谱收购面临 FCC 阻断呼吁、中国完成在轨空间武器测试；后两项对 SPCH（2x）构成监管与战略尾部风险。\n- **ANT:** 新闻聚焦 Anthropic IPO 关注度、Amazon 扩大芯片布局的正向外溢，以及 OpenAI 销售指引；未提供 ANT 的收入、订单或发行条款。\n\n### 风险 watch (若有)\n- **RKLB:** CFO 计划制减持金额虽不意外，但连续出售形成持续供给；现有报道另提及 Neutron 再延期及大规模售股风险，未披露新增时间表或规模。\n- **SPCX:** FCC 阻止频谱交易目前只是团体呼吁；Tesla 合并谈判未经确认；中国空间武器测试对 Starlink 的实际影响亦未量化。\n- **ANT:** OpenAI “明年销售增至近三倍”构成竞争基准；若兑现，Anthropic 的增长和投入门槛同步上升。\n- **CRCL:** 年内下跌 **42.1%** 后仍被判断估值偏高，而两项榜单利好未提供新的盈利数据来重置估值。",
   "raw_news_counts": {
-    "CRCL": 1,
+    "CRCL": 5,
     "RKLB": 5,
     "SPCX": 5,
     "ANT": 5
@@ -25,122 +25,150 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "Circle Is Down 66% From Its May High: Is It Time to Sell, or Load Up?",
-        "datetime": 1795687674,
+        "headline": "Circle jumps 7 spots on the Roundtable 100",
+        "datetime": 1796155588,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=1854e608288a16fa540c14b99c51659ed607890e48d31309ff1366b8749e547b"
+        "url": "https://finnhub.io/api/news?id=ce42d89b8db8144c7031fafe887292c62329f27ed78f0db76df712b1fd4fc198"
+      },
+      {
+        "headline": "Tether Ranks Behind Paxos and Ripple in Institutional Stablecoin Index",
+        "datetime": 1796141168,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=860004185c9c99121490780ce28e3b80e44a81633731d354274933d584beeb36"
+      },
+      {
+        "headline": "Strategy Soars 7% as Bitcoin Rebounds: Cryptographer Calls Anthropic Encryption Rumor “Silly to Begin With”",
+        "datetime": 1796135609,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=7c0c9e8e6598de794a07a3004375db3ea9d14d73640fe4867602ed0da6d05b3b"
+      },
+      {
+        "headline": "Circle (CRCL) Stock Still Looks Expensive After Its 42% Slide",
+        "datetime": 1796130685,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=89b62e510d683ab86cfb3b593baff507d74c9b8ed9d4ce74c3a31a8653e2aa51"
+      },
+      {
+        "headline": "Ripple’s RLUSD Ranks Third Among Fiat-Backed Dollar Stablecoins as Lending Nears",
+        "datetime": 1796124737,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=b2778e670bbe20a74fb804ad8c211bfdef82f19d074f900c4bf6c0bd3b2e44bd"
       }
     ],
     "RKLB": [
       {
-        "headline": "Nvidia’s Key Man Problem",
-        "datetime": 1795802462,
+        "headline": "Tesla, SpaceX, and Rocket Lab Stock: Only 1 Is a Buy to Me",
+        "datetime": 1796182382,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=6feb27fa03522a555dd069287e89f990372b54580f6ede9098bd27314e8bd25e"
+        "url": "https://finnhub.io/api/news?id=97afddec33d3d72c2b614beaaa2e3cb2abca29f39071f3112f777df6511ff3f9"
       },
       {
-        "headline": "Rocket Lab (RKLB) Completed Its 101st Electron Launch",
-        "datetime": 1795792236,
+        "headline": "RKLB Stock Slips Overnight: Rocket Lab CFO Files To Sell $7.6M In Shares — Traders Weigh Upside Against SpaceX",
+        "datetime": 1796176592,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=cd1390cece47ffb44e71af5ac9554c6bcc4e7a25364c5f4a1d548cf0c36c9970"
+        "url": "https://finnhub.io/api/news?id=fd62a8c820ee9045648151e9ae551deccbca3e5f9a249d5b295d114c34f71a87"
       },
       {
-        "headline": "AST SpaceMobile Gains 2% Despite Berenberg’s Price Target Cut to $30, Rocket Lab Climbs 5% After Electron Launch; Cathie Wood-Backed SpaceX Rises 3%",
-        "datetime": 1795788292,
+        "headline": "What Just Happened To Rocket Lab Stock?",
+        "datetime": 1796152394,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=258c25df3bdf2c35ee758116746259b31e1cf1e9994174e2a74765307da21a5b"
+        "url": "https://finnhub.io/api/news?id=56a4bbac3b70dd14466cc21d20068c330990d84aead568eb58a071fae32045b0"
       },
       {
-        "headline": "SpaceX Cratered 13.5% This Month: Near 300% Returns to Materialize at Today’s Price According to this Pro Analyst",
-        "datetime": 1795781702,
+        "headline": "Rocket Lab’s $3.57 Billion Opportunity Could Make 2027 a Defining Year for Investors",
+        "datetime": 1796141071,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=6b4f77f3f9fecd965a4b835d12518b7e69eee16e2012a2786faff54194cd0145"
+        "url": "https://finnhub.io/api/news?id=f065c801260176f70a54e47c7e78828dfe0b5d22e46f371c59d49b760c3b38ff"
       },
       {
-        "headline": "Rocket Lab Secures $515 Million in Neutron Launch Orders Ahead of 2027 Debut",
-        "datetime": 1795779575,
+        "headline": "What Happens To Rocket Lab Stock If Neutron Slips Again?",
+        "datetime": 1796133302,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=8d0a852ed523dbf40af64db3742b30615b37a3f2732444645d9bdb18faf51507"
+        "url": "https://finnhub.io/api/news?id=08bc0ca74d6fe6fb203d382a61ba8f68153e396ddb2006aac140305673902ec6"
       }
     ],
     "SPCX": [
       {
-        "headline": "SpaceX Stocks Climb 2.74% as FCC Clears One Million AI Satellites",
-        "datetime": 1795807356,
+        "headline": "Market Chatter: Ukrainian-American Groups Urge FCC to Block SpaceX Spectrum Deal",
+        "datetime": 1796203133,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ec36f66bfc106e89b0bcc4e6941d5f6963c5e43eb790bab6f2c551fe14fe7abb"
+        "url": "https://finnhub.io/api/news?id=5d1a58647f9fca9cde3b57998e770d7f58d607ca25e631a548f3d8a10892c3cd"
       },
       {
-        "headline": "Don't have time to shop Black Friday? AI will do it for you",
-        "datetime": 1795807083,
+        "headline": "ZTO Express Cayman And 2 Other Founder Run Stocks",
+        "datetime": 1796199061,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d9916236f0f3c255d8ae29d8f0c317ca7691690e33eea4891cff4ec337716931"
+        "url": "https://finnhub.io/api/news?id=bd6a2cb1f9c7b8f7699fc76b02e9689742b561f4eb8373ee5fe7d2cbafca20b7"
       },
       {
-        "headline": "Stock Market Today: Indexes Log Best Thanksgiving Week In 18 Years",
-        "datetime": 1795806643,
+        "headline": "Lockheed Martin Targets $500 Billion Backlog as Missile Production Ramps Up",
+        "datetime": 1796195537,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=126cc66e9d953c9bb16d9401242ac8190d5d0bd2982e39f54e833a14a4715a66"
+        "url": "https://finnhub.io/api/news?id=7534d657a44f356ad9ef468ad0ca932a9a05ed245c03e0026e44095c560c8ea1"
       },
       {
-        "headline": "Dell's Strong Results Fail to Ease Concerns About AI Spending Durability, UBS Says",
-        "datetime": 1795805460,
+        "headline": "Is SpaceX's Starlink at Risk From China's New Space Weapon?",
+        "datetime": 1796195529,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e258263aa70904a0edcec22fb189dff45f1bab3ca6ae5e0e9e31e00ee4f1c647"
+        "url": "https://finnhub.io/api/news?id=e1ae20078c523b2eb9cc0d0a7aabb0cbea4f0400bce0c988557711e47225e2d2"
       },
       {
-        "headline": "Are billionaires gaining too much influence as they invest in Trump Accounts?",
-        "datetime": 1795803259,
+        "headline": "Tesla and SpaceX Are Reportedly in Merger Talks. Here's Which Stock I'd Rather Own Ahead of a Deal.",
+        "datetime": 1796195222,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0bf04bc53580d9d2ae41a9a18c3c2b5c23a3b724d161a1b00e8f1b91e4985838"
+        "url": "https://finnhub.io/api/news?id=a45da7798a1f844795b2be5c21047778e256c52a113e186291d4ca714f92f459"
       }
     ],
     "ANT": [
       {
-        "headline": "TSMC: Starting To Look Like A Buy Again (Rating Upgrade)",
-        "datetime": 1795789259,
-        "source": "SeekingAlpha",
+        "headline": "Stock Market Today: Chips Rally on Jensen Huang's Defense, but Lawmakers Call It \"Willful Blindness\"",
+        "datetime": 1796203316,
+        "source": "ChartMill",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=b274ad1eb0b710d8b52b1536fa11c393bdb3afc90081fef72d408e88c611fddd"
+        "url": "https://finnhub.io/api/news?id=ceb40db30928993028b20af789eca729bc46325640f60e3d3b746da1d4fca65c"
       },
       {
-        "headline": "Nvidia: Valuing The Jensen-Sized Void",
-        "datetime": 1795776043,
-        "source": "SeekingAlpha",
+        "headline": "Michael Burry Says ‘I Will Short PANW Today’ After Waiting For Better Entry — Insiders Line Up Over $19M In Share Sales",
+        "datetime": 1796192553,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=7ea157a9dea40754dc4186eeda7c857a1bfcf09b76274a400a1eebd54116717d"
+        "url": "https://finnhub.io/api/news?id=7ab3b8f93327e4b0f5aefa71e49d497defe288a48f713c2a78f98e5aa5e45fd0"
       },
       {
-        "headline": "SpaceX Could Make $50 Billion a Year From AI Data Centers. Nvidia’s Biggest Customers Should Pay Attention",
-        "datetime": 1795775283,
-        "source": "Benzinga",
+        "headline": "3 Growth Stocks That Will Benefit From Anthropic's IPO",
+        "datetime": 1796188802,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=08e5d5c65b6d1c3f2d256772bc65cb221112043700082d57de290ec3c4d3496c"
+        "url": "https://finnhub.io/api/news?id=af02379bb632ddf345e5dce4f9c83e9602080a282f8b35117c83e5a0bf3c3e32"
       },
       {
-        "headline": "TeraWulf Rebounds as AI Infrastructure Bulls Look Past Tech Sell-Off",
-        "datetime": 1795775096,
-        "source": "Benzinga",
+        "headline": "Amazon Founder Jeff Bezos Just Delivered Great News for Anthropic",
+        "datetime": 1796183401,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=beee5665a70b76a094ac8c015631726d7685f91a49e0aadcf1406f2a384d7865"
+        "url": "https://finnhub.io/api/news?id=d8f8dd69ab83f630cfe516b8a749735009a031d6db4b59cf311208861dda357f"
       },
       {
-        "headline": "Disney, Leidos, Anthropic and a Financial Stock on CNBC’s ‘Final Trades’",
-        "datetime": 1795770291,
-        "source": "Benzinga",
+        "headline": "Is OpenAI Accidentally Making the Case for Anthropic?",
+        "datetime": 1796172602,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d8e4eb42c9ee10a5a749a3148329cb924122abb66bf4bbd53cdb5ab57bdf4e95"
+        "url": "https://finnhub.io/api/news?id=10e8586be0d99f95fc401d9d37c124be86bad04b4d15ed697b1e75eefa4002a7"
       }
     ]
   },
