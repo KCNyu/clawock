@@ -1707,8 +1707,9 @@ def test_the_health_check_names_a_brief_day_that_has_no_plan(monkeypatch, tmp_pa
         return result.checks[-1]
 
     sunday = date(2026, 10, 11)
-    assert verdict(sunday)[1] == system_check.OK and "skipped" in verdict(sunday)[2]
+    assert verdict(sunday)[1] == system_check.WARNING and "0/5" in verdict(sunday)[2]
     (tmp_path / "memory").mkdir()
+    assert verdict(sunday)[1] == system_check.WARNING and "0/5" in verdict(sunday)[2]
     for day in ("05", "06", "07", "08"):                       # Mon-Thu; Friday the 9th is the gap
         (tmp_path / "memory" / f"2026-10-{day}-plan.json").write_text("{}")
     name, severity, detail = verdict(sunday)
