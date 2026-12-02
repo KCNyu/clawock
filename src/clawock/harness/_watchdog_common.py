@@ -762,17 +762,7 @@ def log_after_wait(context, last, *, waited, budget_s, tag, run_at, lead=None, j
 
 
 def rerun_cron_job(job_id, dry_run=False):
-    """Queue one more run of an on-host cron job. Returns (ok, tail).
-
-    `openclaw cron run` only enqueues (`{"enqueued": true, "runId": …}`, logged
-    within seconds of the watchdog starting on every re-run so far); the 120s is
-    a bound on a hung gateway, not a wait for the agent turn. It stays a waited
-    call rather than fire-and-forget on purpose: `queued_ok` is what lets the
-    09:05 pass skip the off-host fallback without racing it on the same brief
-    files (#606), and a detached process would leave that unknown. A hung
-    gateway costs at most that bound before the fallback is dispatched, well
-    inside brief-fallback.yml's 10:00 HKT cutoff (#1637).
-    """
+    """Return the enqueue acknowledgement (True, False, or unknown) and its detail."""
     if dry_run:
         return True, f'(dry-run) openclaw cron run {job_id}'
     return _openclaw.run_cron_job(job_id)

@@ -47,9 +47,11 @@ from clawock.scheduling import (  # noqa: E402
 from clawock.providers.openclaw import (  # noqa: E402
     build_cron_edit_argv,
     read_jobs_strict,
+    rpc_ceiling_ms,
 )
 
 Runner = Callable[..., subprocess.CompletedProcess]
+EDIT_SUBPROCESS_TIMEOUT_SECONDS = 135
 
 
 
@@ -235,7 +237,7 @@ def build_edit_command(change: dict) -> list[str]:
     """
     try:
         return build_cron_edit_argv(
-            change["id"], change["patch"], run_timeout_ms=120000)
+            change["id"], change["patch"], rpc_timeout_ms=rpc_ceiling_ms(EDIT_SUBPROCESS_TIMEOUT_SECONDS))
     except ValueError as exc:
         raise ValueError(f"{change['name']}: {exc}") from exc
 
@@ -271,7 +273,7 @@ def apply_changes(changes: list[dict], runner: Runner = subprocess.run,
             cwd=WS,
             capture_output=True,
             text=True,
-            timeout=130,
+            timeout=EDIT_SUBPROCESS_TIMEOUT_SECONDS,
         )
         if result.returncode != 0:
             detail = (result.stdout + result.stderr).strip()[-500:]

@@ -18,13 +18,17 @@ job, and OpenClaw must have it disabled. Either one missing is exit 2 with the f
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
+from datetime import datetime, time as clock_time, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from clawock.providers import openclaw
-from clawock.scheduling import host_trigger, load_contract
+from clawock.safe_io import file_lock, safe_write_json
+from clawock.scheduling import effective_schedule, host_trigger, load_contract, parse_cron_slots
 from clawock.workspace import workspace_root
 
 EXIT_REFUSED = 2
@@ -40,8 +44,51 @@ def _log(entry, workspace=None) -> None:
         pass
 
 
+def _due_slot(spec, now):
+    schedule = effective_schedule(spec, now)
+    zone = ZoneInfo(schedule["tz"])
+    local = now.astimezone(zone)
+    slots = parse_cron_slots(schedule["expr"], schedule["tz"], now)
+    eligible = [slot for slot in slots if slot <= local.strftime("%H:%M")]
+    if eligible:
+        return datetime.combine(local.date(), clock_time.fromisoformat(max(eligible)), zone).isoformat()
+    return None
+
+
+def _claim_and_enqueue(path, slot, job_id, run):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with file_lock(str(path)):
+        try:
+            previous = json.loads(path.read_text())
+        except FileNotFoundError:
+            previous = None
+        else:
+            if (not isinstance(previous, dict) or not isinstance(previous.get("slot"), str)
+                    or type(previous.get("since_ms")) is not int or "ok" not in previous
+                    or (previous["ok"] is not None and type(previous["ok"]) is not bool)):
+                raise ValueError("invalid cron slot claim")
+        if previous and previous["slot"] > slot:
+            return None, "slot precedes saved claim"
+        if previous and previous["slot"] == slot:
+            if previous.get("ok") is True:
+                return True, "slot already accepted"
+            if previous.get("ok") is False:
+                return False, "slot already refused"
+            if openclaw.cron_run_observed(job_id, previous["since_ms"]):
+                safe_write_json(path, {**previous, "ok": True})
+                return True, "run observed for claimed slot"
+            return None, "prior enqueue unconfirmed; slot remains claimed"
+        # Persist before contacting the gateway. An interrupted process leaves
+        # an unknown claim and a subsequent invocation can only observe it.
+        claim = {"slot": slot, "since_ms": time.time_ns() // 1_000_000, "ok": None}
+        safe_write_json(path, claim)
+        ok, detail = run(job_id)
+        safe_write_json(path, {**claim, "ok": ok})
+        return ok, detail
+
+
 def trigger(job_name, *, contract=None, live_jobs=None, run=None, workspace=None,
-            check=False) -> int:
+            check=False, now=None) -> int:
     contract = contract if contract is not None else load_contract()
     spec = next((job for job in contract["jobs"] if job.get("name") == job_name), None)
     if spec is None:
@@ -83,10 +130,23 @@ def trigger(job_name, *, contract=None, live_jobs=None, run=None, workspace=None
         print(f"✓ {job_name}: contract says host, OpenClaw has it disabled — would queue "
               f"{live['id']} (check only, nothing fired)")
         return 0
-    ok, out = (run or openclaw.run_cron_job)(live["id"])
+    try:
+        slot = _due_slot(spec, now or datetime.now(timezone.utc))
+    except (KeyError, ValueError) as exc:
+        print(f"✗ {job_name}: invalid host schedule: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    if slot is None:
+        print(f"✗ {job_name}: no due host slot today", file=sys.stderr)
+        return EXIT_REFUSED
+    key = hashlib.sha256(job_name.encode()).hexdigest()
+    claim = Path(workspace or workspace_root()) / "logs" / "cron-enqueue" / f"{key}.json"
+    try:
+        ok, out = _claim_and_enqueue(claim, slot, live["id"], run or openclaw.run_cron_job)
+    except (OSError, ValueError, AttributeError) as exc:
+        ok, out = None, f"cannot use cron slot claim: {exc}"
     _log({"job": job_name, "id": live["id"], "ok": ok, "source": source,
-          "elapsed_s": round(time.monotonic() - started, 3), "out": out[-300:]}, workspace)
-    result = "queued" if ok else "queue failed"
+          "slot": slot, "elapsed_s": round(time.monotonic() - started, 3), "out": out[-300:]}, workspace)
+    result = "queued" if ok else ("queue unconfirmed" if ok is None else "queue refused")
     print(f"{'✓' if ok else '✗'} {job_name}: {result} via `openclaw cron run` — {out[-160:]}")
     return 0 if ok else 1
 

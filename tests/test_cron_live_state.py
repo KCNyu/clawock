@@ -225,7 +225,8 @@ def test_one_name_for_the_runtime(monkeypatch):
     seen = []
 
     class Result:
-        stdout = "{}"
+        stdout = '{"ok":true,"enqueued":true}'
+        stderr = ""
 
     provider.cron_cli_json(["list", "--json"],
                            runner=lambda cmd: seen.append(cmd) or Result())
@@ -237,3 +238,13 @@ def test_one_name_for_the_runtime(monkeypatch):
         f"a call site ignored CLAWOCK_OPENCLAW_BIN: {sorted(used)}")
     assert provider.runtime_paths().binary == "/opt/example/openclaw"
 
+
+
+def test_enqueue_observation_uses_the_start_time_not_the_finish_time(monkeypatch):
+    monkeypatch.setattr(provider, "_sqlite_jobs",
+                        lambda: [{"id": "target", "state": {"lastRunAtMs": 99}}])
+    runs = [{"runAtMs": 99, "ts": 120}, {"ts": 140}]
+    monkeypatch.setattr(provider, "_sqlite_runs", lambda job_id, since_ms: runs)
+    assert not provider.cron_run_observed("target", 100)
+    runs.append({"runAtMs": 101, "ts": 132})
+    assert provider.cron_run_observed("target", 100)

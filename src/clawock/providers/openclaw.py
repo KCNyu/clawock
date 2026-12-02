@@ -13,6 +13,7 @@ the alias has now been retired.
 """
 from __future__ import annotations
 
+import errno
 import json
 import math
 import os
@@ -277,11 +278,12 @@ def runtime_paths(environ: Mapping[str, str] | None = None) -> OpenClawPaths:
 # way to the ceiling), so the 42s read this number was chosen for could not
 # have completed and the fallback it was chosen to prevent happened anyway.
 # `runtime_env(call_timeout=…)` is what makes the CLI serve the same budget.
-CRON_TIMEOUT_SECONDS = 120
+CRON_READ_TIMEOUT_SECONDS = 120
+CRON_ENQUEUE_ACK_TIMEOUT_SECONDS = 120
 
 
 def cron_cli_json(cli_args, *, binary: str | None = None,
-                  timeout: int = CRON_TIMEOUT_SECONDS, runner=None):
+                  timeout: int = CRON_READ_TIMEOUT_SECONDS, runner=None):
     """Run `openclaw cron <args> --json` and parse the object it prints.
 
     Returns the dict, or None on any failure — the caller decides what an
@@ -310,31 +312,76 @@ def cron_cli_json(cli_args, *, binary: str | None = None,
         return None
 
 
-def run_cron_job(job_id, *, binary: str | None = None,
-                 timeout: int = CRON_TIMEOUT_SECONDS, runner=None):
-    """Ask the runtime to run a cron job now. Returns (ok, output tail).
+def cron_run_observed(job_id, since_ms):
+    """Positive start evidence only. The scheduler's waiting lane is invisible."""
+    jobs = _sqlite_jobs() or []
+    for job in jobs:
+        if job.get("id") == job_id:
+            state = job.get("state")
+            if isinstance(state, dict) and any(type(state.get(key)) in (int, float) and state[key] >= since_ms
+                   for key in ("runningAtMs", "lastRunAtMs")):
+                return True
+            break
+    return any(type(row.get("runAtMs")) in (int, float) and row["runAtMs"] >= since_ms
+               for row in _sqlite_runs(job_id, since_ms=since_ms) or [])
 
-    The runtime queues the run and returns; it is not waited on, because the
-    callers are watchdogs that must not hold a crontab slot for the length of an
-    agent turn.
 
-    This exists because the runtime's own transient retry is budgeted by
-    `consecutiveErrors`, which only resets on success and is not per slot: a job
-    that gets one attempt a day loses its retry after `cron.retry.maxAttempts`
-    bad days (5 on the live host, 3 by runtime default) and keeps it lost
-    (#493). Recovery for such a job has to be driven from outside the
-    scheduler's own accounting.
-    """
-    selected_binary = binary or runtime_paths().binary
-    run = runner or (lambda cmd: subprocess.run(
-        cmd, capture_output=True, text=True, timeout=timeout,
-        env=runtime_env(call_timeout=timeout)))
+class _EnqueueSpawnError(OSError):
+    """Process creation failed before any cron request was sent."""
+
+
+def _run_enqueue_command(command, timeout):
     try:
-        done = run([selected_binary, "cron", "run", str(job_id)])
-        tail = ((done.stdout or "") + (done.stderr or ""))[-400:]
-        return done.returncode == 0, tail
-    except Exception as exc:
-        return False, f"{type(exc).__name__}: {exc}"[:300]
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, env=runtime_env(call_timeout=timeout))
+    except OSError as exc:
+        raise _EnqueueSpawnError(exc.errno, exc.strerror) from exc
+    with process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except BaseException:
+            process.kill()
+            process.wait()
+            raise
+        return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def run_cron_job(job_id, *, binary: str | None = None,
+                 timeout: int = CRON_ENQUEUE_ACK_TIMEOUT_SECONDS, runner=None):
+    """Queue a run. True means accepted or observed, False means not submitted,
+    and None means the caller must preserve the claim while the outcome is unknown.
+    """
+    timeout = min(timeout, CRON_ENQUEUE_ACK_TIMEOUT_SECONDS)
+    selected_binary = binary or runtime_paths().binary
+    command = [selected_binary, "cron", "run", str(job_id), "--timeout", str(rpc_ceiling_ms(timeout))]
+    run = runner or (lambda cmd: _run_enqueue_command(cmd, timeout))
+    since_ms = time.time_ns() // 1_000_000
+    for attempt in range(2):
+        try:
+            done = run(command)
+        except _EnqueueSpawnError as exc:
+            if exc.errno in (errno.EAGAIN, errno.EINTR) and attempt == 0:
+                continue
+            return False, f"not submitted: {exc}"[:300]
+        except Exception as exc:
+            detail = f"{type(exc).__name__}: {exc}"[:300]
+        else:
+            stdout = done.stdout or ""
+            detail = (stdout + (done.stderr or ""))[-400:]
+            try:
+                reply = json.loads(stdout[stdout.index("{"):])
+            except (ValueError, TypeError):
+                reply = {}
+            if isinstance(reply, dict) and reply.get("ok") is True:
+                if reply.get("enqueued") is True or reply.get("ran") is True:
+                    return True, detail
+                if (reply.get("ran") is False and reply.get("reason") in
+                        {"not-due", "invalid-spec", "stopped"}):
+                    return False, detail
+        break
+    if cron_run_observed(job_id, since_ms):
+        return True, f"run observed after unconfirmed enqueue response: {detail}"
+    return None, f"enqueue unconfirmed: {detail}"
 
 
 # The runtime's own default when `cron.retry.maxAttempts` is unset
@@ -690,7 +737,7 @@ def read_jobs_strict(*, paths: OpenClawPaths | None = None, runner=None) -> list
 
 def build_cron_edit_argv(job_id: str, patch: dict, *,
                          binary: str | None = None,
-                         run_timeout_ms: int | None = None) -> list[str]:
+                         rpc_timeout_ms: int | None = None) -> list[str]:
     """One job patch as this runtime's `cron edit` command line.
 
     Only declared fields are emitted, so an edit never carries a value the caller
@@ -747,8 +794,8 @@ def build_cron_edit_argv(job_id: str, patch: dict, *,
         command.extend(["--trigger-script", trigger["scriptPath"]])
         if trigger["once"]:
             command.append("--trigger-once")
-    if run_timeout_ms is not None:
-        command.extend(["--timeout", str(run_timeout_ms)])
+    if rpc_timeout_ms is not None:
+        command.extend(["--timeout", str(rpc_timeout_ms)])
     return command
 
 

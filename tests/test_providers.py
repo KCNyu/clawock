@@ -228,34 +228,34 @@ def test_delivery_rewire_preserves_the_ok_contract_callers_depend_on():
         assert (result.status != "failed") is expected_ok, result
 
 
-def test_running_a_cron_job_reports_instead_of_raising():
-    """`run_cron_job` is a watchdog's recovery lever, so it answers `(ok, tail)`
-    like every other adapter call: a scheduler that is down must read as "not
-    queued", never as an exception inside a crontab entry (#493)."""
+def test_running_a_cron_job_reports_instead_of_raising(monkeypatch):
+    """An acknowledgement or positive scheduler evidence has to be observed."""
     from types import SimpleNamespace
+    from clawock.providers import openclaw
 
-    from clawock.providers.openclaw import run_cron_job
+    run_cron_job = openclaw.run_cron_job
+    monkeypatch.setattr(openclaw, "cron_run_observed", lambda *_: False)
 
     calls = []
 
     def queued(cmd):
         calls.append(cmd)
-        return SimpleNamespace(returncode=0, stdout="queued run 42", stderr="")
+        return SimpleNamespace(returncode=0, stdout='{"ok":true,"enqueued":true,"runId":"run-42"}', stderr="")
 
     ok, tail = run_cron_job("job-1", binary="/opt/openclaw", runner=queued)
-    assert ok and "queued run 42" in tail
-    assert calls == [["/opt/openclaw", "cron", "run", "job-1"]]
+    assert ok is True and "run-42" in tail
+    assert calls == [["/opt/openclaw", "cron", "run", "job-1", "--timeout", "105000"]]
 
     ok, tail = run_cron_job(
         "job-1", runner=lambda _cmd: SimpleNamespace(
             returncode=1, stdout="", stderr="gateway unreachable"))
-    assert not ok and "gateway unreachable" in tail
+    assert ok is None and "gateway unreachable" in tail
 
     def explode(_cmd):
         raise TimeoutError("no gateway")
 
     ok, tail = run_cron_job("job-1", runner=explode)
-    assert not ok and "TimeoutError" in tail
+    assert ok is None and "TimeoutError" in tail
 
 
 def test_a_gateway_timeout_is_not_a_refusal():
@@ -325,7 +325,7 @@ def test_the_cli_is_told_to_wait_as_long_as_we_are_waiting():
 
 
 def test_a_cron_read_gives_the_cli_the_same_budget_it_gives_the_process():
-    """`CRON_TIMEOUT_SECONDS` was 120s of subprocess and 10s of CLI (#1405).
+    """`CRON_READ_TIMEOUT_SECONDS` was 120s of subprocess and 10s of CLI (#1405).
 
     The comment on that constant says a tight timeout makes callers "read as
     'no data' and quietly fall back to a stale source" — which is exactly what
@@ -353,7 +353,7 @@ def test_a_cron_read_gives_the_cli_the_same_budget_it_gives_the_process():
         openclaw.subprocess.run = original
 
     assert seen['cmd'][1:] == ['cron', 'list', '--json']
-    assert seen['timeout'] == openclaw.CRON_TIMEOUT_SECONDS == 120
+    assert seen['timeout'] == openclaw.CRON_READ_TIMEOUT_SECONDS == 120
     assert seen['env']['OPENCLAW_HANDSHAKE_TIMEOUT_MS'] == '105000'
 
 

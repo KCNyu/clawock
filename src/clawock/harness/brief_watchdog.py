@@ -61,6 +61,7 @@ failure mode with no owner: too early for the 08:46 pass to call, too late for G
 Usage: brief_watchdog.py [--check-missing | --check-recovery] [--dry-run]
 """
 import argparse
+from contextlib import nullcontext
 import json
 import subprocess
 import sys
@@ -70,7 +71,7 @@ from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
 from clawock.publish import GitBranchStore, brief_archive, offhost_inputs
-from clawock.safe_io import safe_write_text
+from clawock.safe_io import file_lock, safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
 
 from .brief_card import build_brief_card
@@ -182,12 +183,18 @@ def _rerun_once(today, dry_run, attempt, job=None, *, evidence=None):
         # must not wait on (#1641).
         return False
     queued_after = int(datetime.now(HKT).timestamp() * 1000)
+    if not dry_run:
+        previous = load_missing_state(today)
+        if previous.get('state_error'):
+            return None
+        write_missing_state(today, {**previous, 'rerun_inflight': True,
+                                    'local_rerun_after_ms': queued_after})
     ok, out = rerun_cron_job(job.get('id'), dry_run)
-    if ok and not dry_run:
-        _mark_rerun(today)
-        state = load_missing_state(today)
-        state.update(rerun_inflight=True, local_rerun_after_ms=queued_after)
-        write_missing_state(today, state)
+    if not dry_run:
+        if ok is False:
+            write_missing_state(today, previous)
+        else:
+            _mark_rerun(today)
     budget = cron_retry_budget(job)
     # The re-run fires on the run being over, not on the budget — but what the
     # log may *claim* about the budget is only what was read. The old wording
@@ -281,9 +288,10 @@ def retrigger_or_wait(today, dry_run):
         return 0
 
     flag = rerun_flag_path(today)
-    if flag.exists():
+    state = load_missing_state(today)
+    if flag.exists() or state.get('rerun_inflight') or state.get('fallback_dispatch_attempted'):
         log({'tag': tag, 'action': 'skip',
-             'reason': 'on-host re-run already fired today (dedupe flag present)'})
+             'reason': 'recovery already selected today'})
         return 0
 
     _rerun_once(today, dry_run, attempt=1, job=job)
@@ -408,14 +416,19 @@ def _decide_local_recovery(today, dry_run, state):
     job = _safe_brief_cron_job_state()
     failed, evidence = _brief_retry_evidence(job, today, incomplete=bool(state.get('issues')))
     state['run_evidence'] = evidence
-    state['local_rerun_after_ms'] = ((job or {}).get('state') or {}).get('runningAtMs')
-    if failed and _rerun_count(today) < MAX_ONHOST_RERUNS:
-        state['local_rerun_after_ms'] = int(datetime.now(HKT).timestamp() * 1000)
-        rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job, evidence=evidence)
-    rerun_inflight = bool(
+    job_state = (job or {}).get('state') or {}
+    prior_pending = rerun_inflight and not _selected_rerun_ended(job, today, state)
+    if prior_pending:
+        state['run_evidence'] = 'earlier local enqueue unresolved'
+    else:
+        state['local_rerun_after_ms'] = job_state.get('runningAtMs')
+        if failed and _rerun_count(today) < MAX_ONHOST_RERUNS:
+            state['local_rerun_after_ms'] = int(datetime.now(HKT).timestamp() * 1000)
+            rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job, evidence=evidence)
+    rerun_inflight = (prior_pending or rerun_queued is None or bool(
         isinstance(job, dict) and _rerun_count(today) > 0
-        and (job.get('status') == 'running'
-             or (job.get('state') or {}).get('runningAtMs') is not None))
+        and (job.get('status') == 'running' or job_state.get('runningAtMs') is not None)))
+    rerun_queued = rerun_queued is True
     if rerun_inflight:
         log({'tag': 'brief', 'action': 'skip-offhost-inflight'})
     if rerun_queued or rerun_inflight:
@@ -449,7 +462,7 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
     issue_text = '\n'.join(f'- {labels[x]}' for x in issues)
     if rerun_inflight:
         recovery_note = (
-            '🔄 先前排队的本地重跑仍在执行，off-host 兜底已跳过（防双写）。'
+            '🔄 本地重跑尚未确认结束，off-host 兜底已跳过（防双写）。'
             '09:50 会自动复核结果；确认结束仍缺产物时转离机兜底\n')
     elif rerun_queued:
         recovery_note = (
@@ -657,6 +670,14 @@ def _fallback_outcome_message(today, outcome, detail):
             f'gh run list --workflow=brief-fallback.yml')
 
 
+def _selected_rerun_ended(job, today, state):
+    ended = cron_run_ended_in_failure(job, today)
+    last_run = ((job or {}).get('state') or {}).get('lastRunAtMs')
+    after = state.get('local_rerun_after_ms')
+    return (ended is not None and isinstance(last_run, (int, float))
+            and isinstance(after, (int, float)) and last_run >= after)
+
+
 def check_local_recovery(today, dry_run=False):
     """09:50: own the result of any local rerun selected today.
 
@@ -688,12 +709,7 @@ def check_local_recovery(today, dry_run=False):
         return 0
     issues = inspect_brief_artifacts(today)
     job = _safe_brief_cron_job_state()
-    ended = cron_run_ended_in_failure(job, today)
-    job_state = (job or {}).get('state') or {}
-    last_run = job_state.get('lastRunAtMs')
-    after = state.get('local_rerun_after_ms')
-    selected_ended = (ended is not None and isinstance(last_run, (int, float))
-                      and isinstance(after, (int, float)) and last_run >= after)
+    selected_ended = _selected_rerun_ended(job, today, state)
     now = datetime.now(HKT)
     message = f'⚠️ 本地简报重跑结果未确认 — {today}\n仍在运行、尚未开始或状态不可读；未启动第二个写者。'
     outcome = 'unconfirmed'
@@ -812,31 +828,35 @@ def main():
              'check_missing': bool(args.check_missing)})
         return 0
 
-    if args.check_recovery:
-        check_local_recovery(today, args.dry_run)
-        if inspect_brief_artifacts(today):
-            return 0
-        # Produced is not delivered: reuse the channel receipt/backstop below.
+    path = missing_state_path(today)
+    if not args.dry_run:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with nullcontext() if args.dry_run else file_lock(str(path)):
+        if args.check_recovery:
+            check_local_recovery(today, args.dry_run)
+            if inspect_brief_artifacts(today):
+                return 0
+            # Produced is not delivered: reuse the channel receipt/backstop below.
 
-    if args.check_missing:
-        issues = inspect_brief_artifacts(today)
-        if issues:
-            return alert_brief_missing(today, args.dry_run, issues)
-        # Landed is not delivered (#1899): a postflight that wrote the plan and
-        # then died before sending leaves both artifacts on disk and no receipt,
-        # so the miss detector also checks delivery. So it falls through to
-        # the per-channel judgement below — the same one the 08:46 pass makes —
-        # rather than asking `delivery_receipts.delivered()`: that is the ledger's
-        # "any channel" question, and a WeChat-only receipt (Telegram cosend
-        # failed) answered it "yes" here while 08:46 mirrored it (#2143). A
-        # brief landing after 08:46 is only ever seen by this pass.
+        if args.check_missing:
+            issues = inspect_brief_artifacts(today)
+            if issues:
+                return alert_brief_missing(today, args.dry_run, issues)
+            # Landed is not delivered (#1899): a postflight that wrote the plan and
+            # then died before sending leaves both artifacts on disk and no receipt,
+            # so the miss detector also checks delivery. So it falls through to
+            # the per-channel judgement below — the same one the 08:46 pass makes —
+            # rather than asking `delivery_receipts.delivered()`: that is the ledger's
+            # "any channel" question, and a WeChat-only receipt (Telegram cosend
+            # failed) answered it "yes" here while 08:46 mirrored it (#2143). A
+            # brief landing after 08:46 is only ever seen by this pass.
 
-    # No brief on disk. There is no card to mirror either way — what differs is whether
-    # we can yet call it a miss. At 08:46 we are inside the landing window (08:13-08:49
-    # observed) so silence is correct; at 09:05 the window has closed, so it is a miss.
-    # Unless the scheduler already says the run is over: then nothing is landing.
-    if not (WS / 'memory' / f'{today}-pre-open.md').exists():
-        return retrigger_or_wait(today, args.dry_run)
+        # No brief on disk. There is no card to mirror either way — what differs is whether
+        # we can yet call it a miss. At 08:46 we are inside the landing window (08:13-08:49
+        # observed) so silence is correct; at 09:05 the window has closed, so it is a miss.
+        # Unless the scheduler already says the run is over: then nothing is landing.
+        if not (WS / 'memory' / f'{today}-pre-open.md').exists():
+            return retrigger_or_wait(today, args.dry_run)
 
     marker_path = delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'brief', date=today)
     with brief_delivery_lock(marker_path, args.dry_run):
