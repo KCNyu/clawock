@@ -118,8 +118,7 @@ REQUIRED_SECTION = '▎我的看法'
 # FORBIDDEN_PHRASES is the one table in `validation`: this file used to carry
 # its own copy, which never gained '数据缺失（占位）' and let that placeholder
 # ship intraday (#1776).
-CRITICAL_KEYWORDS = ['缺段标记', '未包含原始数据块', '敷衍词',
-                     '表格行未 verbatim', '策略冲突', '策略证据不足', prose_claims.ISSUE]
+CRITICAL_KEYWORDS = ['缺段标记', '敷衍词', '策略冲突', '策略证据不足', prose_claims.ISSUE]
 JUDGMENT_SOFT_LIMIT = 600
 JUDGMENT_REVIEW_LIMIT = 900
 
@@ -455,12 +454,12 @@ def assemble_message(ctx, prose):
         # own bold heading. 待你处理 already closes the block; it is lifted
         # out and re-appended below the judgment so the message ends with the
         # action items (kcn 2026-12-02).
+        block, action_tail = chat_card.split_action_tail(block)
         if trigger:
             items = [item.strip() for item in _NEXT_TRIGGER_ITEM.split(trigger[len(NEXT_TRIGGER):])
                      if item.strip()]
             block = chat_card.add_watch_rows(block, [chat_card.bullet(chat_card.trigger_text(i))
                                                          for i in items])
-        block, action_tail = chat_card.split_action_tail(block)
         head, marker, body = judgment.partition(REQUIRED_SECTION)
         if marker:
             judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT,

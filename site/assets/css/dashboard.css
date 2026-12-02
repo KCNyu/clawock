@@ -1635,7 +1635,7 @@
   .pd-top { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-md); }
   .pd-tk { font-weight: 700; color: var(--text); }
   .pd-self { font-weight: 700; }
-  .pd-gap { margin-left: auto; font-size: var(--fs-xs); font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .pd-gap { margin-left: 0; font-size: var(--fs-xs); font-weight: 700; padding: 2px 8px; border-radius: 4px; }
   .pd-gap.lag  { background: color-mix(in srgb, var(--negative) var(--tint-soft), transparent); color: var(--negative-ink); }
   .pd-gap.lead { background: color-mix(in srgb, var(--positive) var(--tint-soft), transparent); color: var(--positive-ink); }
   .pd-vs { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 3px; }
@@ -4145,10 +4145,10 @@
   }
   .overview-jump,
   .overview-strip-link {
-    appearance: none; border: 0; background: transparent; color: var(--accent);
+    appearance: none; border: 0; background: transparent;
     font: 600 var(--fs-micro)/1.2 var(--mono); cursor: pointer;
   }
-  .overview-jump { padding: 6px 0 6px 8px; white-space: nowrap; }
+  .overview-jump { padding: 6px 0 6px 8px; white-space: nowrap; color: var(--accent); }
   .overview-jump:focus-visible,
   .overview-strip-link:focus-visible {
     outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
@@ -4588,7 +4588,6 @@
     overflow-wrap: anywhere;
   }
   .calib-badge, .pd-top { flex-wrap: wrap; }
-  .pd-gap { margin-left: 0; }
   .table-wrap {
     width: 100%; max-width: 100%; min-width: 0; padding-bottom: 3px;
     overscroll-behavior-x: contain;
@@ -4935,11 +4934,12 @@
   }
   .book-heat .bh-row { display: contents; }
   .book-heat .bh-tk, .book-heat .bh-c, .book-heat .bh-v, .book-heat .bh-s {
-    display: flex; align-items: center; height: 26px; font-size: var(--fs-xs);
+    display: flex; align-items: center; height: 26px;
     font-variant-numeric: tabular-nums;
   }
   /* 标的列冻结：热力格横向滚过去时，每一行仍然说得出自己是谁。底色必须
      不透明，否则滚过去的格子会从名字底下透出来（同持仓主表的冻结列）。 */
+  .book-heat .bh-tk, .book-heat .bh-v, .book-heat .bh-s { font-size: var(--fs-xs); }
   .book-heat .bh-tk { padding-right: 8px; position: sticky; left: 0; z-index: 1; background-color: var(--surface-1); }
   .book-heat .bh-c { justify-content: center; border-radius: 3px; color: var(--text-secondary); font-size: var(--fs-micro); }
   .book-heat .bh-c.is-empty { background: color-mix(in srgb, var(--text) 5%, transparent); }

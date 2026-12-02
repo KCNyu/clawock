@@ -474,6 +474,7 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await stubLiveOrigin(page, {
     patch: (_name, payload) => payload.drawdown ? ({
       ...payload,
+      totals: { ...payload.totals, hk: { ...payload.totals?.hk, value_hkd: null, cash_hkd: 1200 } },
       drawdown: { ...payload.drawdown, profit: {
         us: leg(-21.05, 2420.77, 1870.33, "USD"),          // crosses break-even
         hk: leg(-50304.24, -13820.68, -48309.84, "HKD"),   // never above zero
@@ -508,6 +509,9 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   assert(us.zeroLine && us.zero === "0" && us.loss > 0 && us.loss < 0.02,
     "break-even is inside this range and was not drawn where it falls");
 
+  const hkTotal = page.locator("#ext-region-hk .ext-row")
+    .filter({ hasText: "＝真实总资产" }).locator(".v");
+  assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
   const hk = await read("hk");
   assert.deepEqual(hk.ends, ["−HK$50,304", "−HK$13,821"],
     "a high that is still a loss must be drawn as itself, not dropped or zeroed");

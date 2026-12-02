@@ -2273,7 +2273,7 @@
   function unresolvedReasonLabel(reason) {
     const labels = { not_triggered: "未触发", market_closed: "休市", session_not_final: "未收盘",
       confirmation_window_open: "待确认", needs_human_evidence: "需人工核实", invalid_authored_timestamp: "时间戳不可信",
-      bar_missing: "行情缺失", degenerate_bar: "行情无有效区间", implausible_move: "行情异常",
+      bar_missing: "行情缺失", mark_pending: "待结算", mark_bar_missing: "结算行情缺失", degenerate_bar: "行情无有效区间", implausible_move: "行情异常",
       instrument_inactive: "标的未启用", campaign_invalidated: "计划已失效" };
     return labels[String(reason || "").replace(/^pending:/, "")] || "原因未记录";
   }
@@ -3582,7 +3582,7 @@
         taLine = `
             <div class="ext-row"><span class="k">　持仓市值</span><span class="v">${money(mv, "HKD")}</span></div>
             <div class="ext-row"><span class="k">　＋现金</span><span class="v">${cash != null ? money(cash, "HKD") : "<span class='muted'>未跟踪</span>"}</span></div>
-            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent)">${cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
+            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent)">${mv == null ? DASH : cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
       } else { // combined: US(市值+现金)折美元 + HK(市值+现金)折美元
         const um = safe(tot, "us", "value_usd"), uc = safe(tot, "us", "cash_usd");
         const hm = safe(tot, "hk", "value_hkd"), hc = safe(tot, "hk", "cash_hkd");

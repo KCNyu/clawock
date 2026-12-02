@@ -996,3 +996,14 @@ def test_the_card_names_every_driver_the_ledger_can_carry():
         "confidence": 0.62, "size": {"shares": 10}, "condition": {"type": "open"}}]}
     card = render.render_card(CONTEXT, _judgment(), plan, date="2026-08-31")
     assert "同行" in card, card
+
+
+def test_table_validation_uses_kramdown_code_span_boundaries():
+    from clawock.harness.validation import check_md_table_column_consistency
+
+    good = "| a | b |\n|---|---|\n| `x|y` | z |\n| ``x`|y`` | z |"
+    short = "| a | b | c |\n|---|---|---|\n| x | `y|z` |"
+    unmatched = "| a | b |\n|---|---|\n| ``x|y | z |"
+    assert not check_md_table_column_consistency(good)
+    assert check_md_table_column_consistency(short)
+    assert check_md_table_column_consistency(unmatched)

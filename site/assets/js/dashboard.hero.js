@@ -2235,7 +2235,7 @@
           const fLast = cs[cs.length - 1][1], lLast = cs[cs.length - 1][2];
           const fColor = fLast >= 100 ? 'var(--positive)' : 'var(--negative)';
           html +=
-            `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:8px">
+            `<svg role="img" aria-label="伦敦金与基金的归一化走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:8px">
                <line x1="0" y1="${y(100).toFixed(1)}" x2="${W}" y2="${y(100).toFixed(1)}" stroke="var(--border-subtle)" stroke-width="0.8" stroke-dasharray="2 2"/>
                <polyline points="${lineL}" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
                <polyline points="${lineF}" fill="none" stroke="${fColor}" stroke-width="1.6" stroke-dasharray="4 2"/>
@@ -2273,7 +2273,7 @@
       // 已经站上去的参照（绿）。线本身语义不变，只换情绪。
       const costColor = aboveWater ? 'var(--positive)' : 'var(--warning)';
       sp.innerHTML =
-        `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:4px">
+        `<svg role="img" aria-label="黄金基金净值走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:4px">
           ${avgY != null ? `<line x1="0" y1="${avgY.toFixed(1)}" x2="${W}" y2="${avgY.toFixed(1)}" stroke="${costColor}" stroke-width="1" stroke-dasharray="3 2" opacity="0.7"/>` : ''}
           <polyline points="${pts}" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
           <circle cx="${x(startIdx).toFixed(1)}" cy="${y(hist[startIdx][1]).toFixed(1)}" r="2.6" fill="var(--accent)"/>
