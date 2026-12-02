@@ -156,11 +156,11 @@ DATA_GLOBS = [
 UI_RE = (r"^(\.github/(workflows/ci\.yml$|actions/clawock-playwright/)|"
          r"site/assets/(css|js)/|site/index\.html$|site/_layouts/|"
          r"site/decimap/|src/clawock/publish/decision_map\.py$|"
-         r"tests/browser_shard\.cjs$|tests/(dashboard_tab_runtime|site_layout_mobile|decimap_board)\.spec\.js$)")
+         r"tests/browser_shard\.cjs$|tests/(dashboard_tab_runtime|dashboard_daily_sessions|site_layout_mobile|decimap_board)\.spec\.js$)")
 # `quota.mjs` imports the package's built lib/balance.js and the plugin spec pins its wording.
 DSPLUGIN_RE = (r"^(.github/actions/clawock-node/|examples/dsh/|ops/host/agent-dispatch/quota\.mjs$|"
                r"ops/host/patrol\.sh$|ops/host/agent-dispatch/resource-pressure\.sh$|"
-               r"tests/(decision_studio_plugin|workbench_fsm|workbench_typography|workbench_overlap)\.spec\.js$|tests/dsh_plugin_package_contract\.mjs$)")
+               r"tests/(decision_studio_plugin|workbench_fsm|workbench_typography|workbench_tokens|workbench_overlap)\.spec\.js$|tests/dsh_plugin_package_contract\.mjs$)")
 
 WORKFLOWS_PREFIX = ".github/workflows/"
 

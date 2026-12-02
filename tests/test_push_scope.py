@@ -179,7 +179,8 @@ def test_main_json_mode(monkeypatch, capsys):
 
 
 def test_workbench_contracts_select_the_plugin_lane():
-    for name in ("workbench_fsm.spec.js", "workbench_typography.spec.js", "workbench_overlap.spec.js"):
+    for name in ("workbench_fsm.spec.js", "workbench_typography.spec.js", "workbench_tokens.spec.js",
+                 "workbench_overlap.spec.js"):
         assert push_scope.classify(["tests/" + name])["dsplugin"], name
         assert push_scope.classify(["tests/" + name])["code"], name
 
@@ -291,3 +292,9 @@ def test_required_validate_context_enforces_workbench_geometry(workbench):
     needs = next(line for line in block.splitlines() if line.strip().startswith('needs:'))
     assert 'workbench-overlap' in needs, 'required validate must wait for the geometry job'
     assert 'WORKBENCH: ${{ needs.workbench-overlap.result }}' in block
+
+
+
+def test_dashboard_daily_sessions_spec_selects_ui_lane():
+    result = push_scope.classify(["tests/dashboard_daily_sessions.spec.js"])
+    assert result["ui"] and result["code"]
