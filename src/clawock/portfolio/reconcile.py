@@ -24,18 +24,20 @@ def main(argv=None) -> int:
     derivation_policy = workspace / "config" / "portfolio-derivations.json"
     dry = ["--dry-run"] if args.dry_run else []
 
-    # Validate movements before any of the three writers touches the book.
+    # Validate calculation inputs before any of the three writers touches the book.
     # Quoted fill numbers also crash the realized arithmetic (#2186).
     malformed = [f for f in integrity.check(portfolio)['findings']
-                 if f['code'] in {'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID'}]
+                 if f['code'] in {'NUMERIC_INVALID', 'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID'}]
     if malformed:
         for f in malformed:
             print(f"🔴 {f['code']} [{f.get('region') or '-'}] {f['msg']}")
-        print("\n账本现金流或成交计算输入无效，先修正再重算 → ❌ 未重算")
+        print("\n账本计算输入无效，先修正再重算 → ❌ 未重算")
         return 2
 
     print("▸ recompute aggregates")
-    aggregates.main(["--path", str(portfolio), "--config", str(derivation_policy), *dry])
+    status = aggregates.main(["--path", str(portfolio), "--config", str(derivation_policy), *dry])
+    if status:
+        return status
     print("▸ recompute cash")
     cash.main(["--path", str(portfolio), "--config", str(derivation_policy), *dry])
     print("▸ recompute realized P&L")

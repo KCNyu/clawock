@@ -2,6 +2,8 @@
 import json
 import sys
 
+import pytest
+
 from clawock.safe_io import mutate_json
 from clawock.portfolio import aggregates, realized
 from clawock.market_data.gold import update as gold_update
@@ -109,3 +111,42 @@ def test_reconcile_refuses_an_invalid_cash_movement_before_writing(tmp_path, cap
     assert reconcile.main(['--path', str(path)]) == 2
     assert 'CASH_INPUT_INVALID' in capsys.readouterr().out
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize('shares', [float('nan'), float('inf'), float('-inf')])
+def test_recompute_and_reconcile_refuse_nonfinite_shares_without_writing(tmp_path, capsys, shares):
+    from clawock.portfolio import reconcile
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {'total_current_value': 100,
+        'holdings': [{'ticker': 'X', 'shares': shares, 'current_value': 100}]}}})
+    before = path.read_bytes()
+    data = _read(path)
+    with pytest.raises(aggregates.NonfiniteBookError, match=r'holdings\[0\]\.shares'):
+        aggregates.recompute(data)
+    assert data['portfolios']['us_stocks']['total_current_value'] == 100
+    for command in (aggregates, reconcile):
+        assert command.main(['--path', str(path)]) == 2
+        assert path.read_bytes() == before
+        captured = capsys.readouterr()
+        assert 'NUMERIC_INVALID' in captured.out + captured.err
+
+
+def test_reconcile_stops_when_the_book_changes_before_aggregate_lock(tmp_path, monkeypatch):
+    from clawock.portfolio import reconcile
+
+    path = tmp_path / 'portfolio.json'
+    initial = {'portfolios': {'us_stocks': {'total_current_value': 100,
+        'holdings': [{'ticker': 'X', 'shares': 1, 'current_value': 100}]}}}
+    _write(path, initial)
+    initial['portfolios']['us_stocks']['holdings'][0]['shares'] = float('nan')
+
+    def corrupt_then_lock(path, callback):
+        from pathlib import Path
+        _write(Path(path), initial)
+        return mutate_json(path, callback)
+
+    monkeypatch.setattr(aggregates, 'mutate_json', corrupt_then_lock)
+    monkeypatch.setattr(reconcile.cash, 'main', lambda *_: pytest.fail('must stop after refusal'))
+    assert reconcile.main(['--path', str(path)]) == 2
+    assert path.read_text() == json.dumps(initial)
