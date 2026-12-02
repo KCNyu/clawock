@@ -532,3 +532,12 @@ def test_blockless_context_never_sends_a_bodyless_fallback(
 def watchdog_loop_threshold():
     from clawock.harness import intraday_watchdog as watchdog
     return watchdog.LOOP_THRESHOLD
+
+
+def test_non_object_context_or_heartbeat_has_no_slot(tmp_path):
+    from clawock.harness import intraday_watchdog as watchdog
+
+    path = tmp_path / 'context.json'
+    for context in (None, [], 123, 'x', True, {'heartbeat': ['invalid']}):
+        path.write_text(json.dumps(context))
+        assert watchdog.context_for_slot(path, '盘中盯盘', 'fixture') is None

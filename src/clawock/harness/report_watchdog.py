@@ -170,11 +170,16 @@ def marker_matches_slot(marker, ctx_id, raw_block_first, now_ms, ctx_generated_a
 
 
 def _read_json(path):
-    """Best-effort JSON read — a missing or half-written file reads as {}."""
+    """Use a blockless failure sentinel for present but unreadable context."""
     try:
-        return json.loads(path.read_text())
-    except Exception:
+        context = json.loads(path.read_text())
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        context = None
+    if not isinstance(context, dict):
+        return {'status': 'preflight_failed', 'reason': 'context_invalid'}
+    return context
 
 
 def _flag_key(run_at, today):
@@ -363,7 +368,8 @@ def main():
                 send=lambda body: send_telegram(telegram_target(), body, args.dry_run),
             )
             log({'tag': tag, 'action': 'preflight-failure-alert', 'sent_ok': ok,
-                 'run_at': run_at, 'out': out, 'dry_run': args.dry_run})
+                 'run_at': run_at, 'out': out, 'dry_run': args.dry_run,
+                 'context_reason': ctx.get('reason')})
         return 0
     if not raw_block_first:
         # Right call either way, but say WHICH state it is: a holiday sentinel

@@ -1504,6 +1504,10 @@ def _claim_send_locked(path, mine, stale_after_ms):
         # An unreadable claim proves nothing about a send. Fail open.
         return True, f'claim-unreadable-fail-open: {e}'
 
+    if not isinstance(held, dict):
+        _write_claim(path, mine)
+        return True, 'took-over-invalid-claim'
+
     held_ts = held.get('ts')
     if not isinstance(held_ts, (int, float)) or mine['ts'] - held_ts >= stale_after_ms:
         _write_claim(path, mine)
@@ -1573,8 +1577,10 @@ def mark_send_started(claim_path):
     path = Path(claim_path)
     try:
         held = json.loads(path.read_text())
-    except Exception:
-        held = {'pid': os.getpid()}
+    except (OSError, ValueError):
+        held = None
+    if not isinstance(held, dict):
+        held = {'pid': os.getpid(), 'ts': int(datetime.now().timestamp() * 1000)}
     held['send_started_at'] = int(datetime.now().timestamp() * 1000)
     try:
         _write_claim(path, held)

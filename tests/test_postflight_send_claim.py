@@ -482,3 +482,14 @@ def test_two_retries_cannot_both_take_over_a_stale_claim(tmp_path, monkeypatch):
             allow_write.set()
         assert first.result(timeout=2) == (True, 'took-over-stale-claim')
         assert second.result(timeout=2) == (False, 'in-flight')
+
+
+@pytest.mark.parametrize('payload', ['null', '[]', '123', '"x"', 'true'])
+def test_non_object_claim_is_replaced_and_send_start_persists(tmp_path, payload):
+    common = _common()
+    path = tmp_path / 'slot.claim'
+    path.write_text(payload)
+    assert common.claim_send(path, now_ms=NOW_MS) == (True, 'took-over-invalid-claim')
+    path.write_text(payload)
+    common.mark_send_started(path)
+    assert json.loads(path.read_text())['send_started_at'] > 0
