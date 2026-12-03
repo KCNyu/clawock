@@ -595,3 +595,12 @@ def test_a_signed_prose_claim_cannot_reverse_the_source(hc):
     assert not hc.check_numeric_claims('下跌 4.52%', context)
     assert not hc.check_numeric_claims('当日 -4.52%', context)
     assert hc.check_numeric_claims('当日 +4.52%', context)
+
+
+def test_currency_sign_from_explicit_symbol_or_adjacent_direction(hc):
+    context = {'today_pnl': -5000}
+    assert hc.check_numeric_claims('今日盈利 5000元', context)
+    assert hc.check_numeric_claims('今日 HK$+5000', context)
+    assert not hc.check_numeric_claims('今日亏损 5000元', context)
+    assert not hc.check_numeric_claims('今日 HK$-5000', context)
+    assert not hc.check_numeric_claims('今日亏损 5000元', {'raw_wechat_block': '今日亏损 5000元'})

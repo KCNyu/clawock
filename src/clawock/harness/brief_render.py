@@ -1130,7 +1130,7 @@ def _interval(bounds):
     if not isinstance(bounds, (list, tuple)) or len(bounds) != 2:
         return MISSING
     low, high = (_numeric(bound) for bound in bounds)
-    if low is None or high is None:
+    if not all(bound is not None and math.isfinite(bound) for bound in (low, high)):
         return MISSING
     return f"[{low:+.2f}%, {high:+.2f}%]"
 
