@@ -849,3 +849,29 @@ def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
     assert events == [('build', True), ('add', True), ('commit', True), ('push', True),
                       ('fetch', True), ('heartbeat', slot)]
     assert json.loads((tmp_path / sidecar.name).read_text())['status_banner'] == '本档判断'
+
+
+@pytest.mark.parametrize('published', [True, False])
+def test_data_plane_completion_is_passed_after_delivery_but_local_verdict_waits(
+    pf, sent, run_main, monkeypatch, published,
+):
+    calls = []
+    monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
+    monkeypatch.setattr(pf.cron_heartbeat, 'unpushed_commits', lambda **_: 0)
+    monkeypatch.setattr(pf.cron_heartbeat, 'unpushed_oldest_hours', lambda: None)
+    monkeypatch.setattr(pf.cron_heartbeat, 'record',
+                        lambda market, state, **kw: calls.append(('local', state)))
+
+    def publish(market, *, timings, completion):
+        assert sent['messages'], 'delivery must already have happened'
+        assert calls == [], 'no local completed receipt before the push'
+        assert completion['wechat_sent'] is True
+        assert completion['data_plane_status'] == 'published'
+        calls.append(('push', published))
+        return ('published' if published else 'publish_failed', published, None)
+
+    monkeypatch.setattr(pf, 'publish_data_plane', publish)
+    ctx = _ctx(heartbeat={'job': '美股盘中盯盘', 'slot': '2026-07-28T00:30:00+08:00'})
+    rc, out = run_main(PROSE, context_id='abc123def456', ctx=ctx)
+    assert calls == [('push', published), ('local', 'completed' if published else 'publish_failed')]
+    assert rc == (0 if published else 2)

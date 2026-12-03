@@ -313,6 +313,7 @@ def main() -> int:
     parser.add_argument("--deploy", action="store_true",
                         help="ask GitHub to rebuild the site when this publish "
                              "changed the branch")
+    parser.add_argument("--completion-json", help="intraday completion carried by this atomic generation")
     parser.add_argument("--brief", metavar="PATH",
                         help="include the validated public brief in the dashboard generation")
     args = parser.parse_args()
@@ -408,6 +409,15 @@ def main() -> int:
             note_failure(PUBLISH_FAILED, "the validated brief could not be read")
             return 1
 
+    if args.completion_json:
+        from clawock.automation.publication_completion import include_completion
+        try:
+            files = include_completion(files, json.loads(args.completion_json))
+        except (KeyError, TypeError, ValueError) as exc:
+            print(f"✗ data-plane: invalid completion ({type(exc).__name__})", file=sys.stderr)
+            note_failure(PUBLISH_FAILED, "invalid generation completion")
+            return 1
+
     try:
         findings = credential_findings({**files, **briefs})
     except Exception as exc:  # no verdict is not a pass
@@ -429,11 +439,19 @@ def main() -> int:
         def expand(previous):
             return brief_archive.generation_index(store, previous, briefs)
 
+    from receipt_policy import archive_receipt_details, defer_receipt_details
+
+    def defer(previous, writes):
+        return defer_receipt_details(
+            store, previous, writes,
+            content_changed=lambda: deploy_relevant(store, previous, writes, root)) and archive_receipt_details(root, writes)
+
     try:
         result = store.publish(
             {**files, **briefs}, label=generation_label(root), overlay=True,
             remove=DATA_PLANE_OPTIONAL, expand=expand,
-            equivalent=publication_equivalent(root) if not briefs else None)
+            equivalent=publication_equivalent(root) if not briefs else None,
+            defer=defer if not briefs else None)
     except subprocess.TimeoutExpired as exc:
         # A timeout is a diagnosis, not a crash. It is a SIBLING of
         # CalledProcessError, so before 2026-09-07 it fell through every handler
@@ -460,7 +478,10 @@ def main() -> int:
         print(f"✗ data-plane: {exc}", file=sys.stderr)
         note_failure(PUBLISH_FAILED, "the generation was rejected before publishing")
         return 1
-    if not result.changed and not briefs:
+    if result.deferred:
+        print(f"· data-plane: batched receipt details behind {result.receipt[:12]}; "
+              "health and delivery evidence unchanged (flush due after 2h)")
+    elif not result.changed and not briefs:
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
               f"generation ({result.receipt[:12]}, including bookkeeping-only differences)")
     else:

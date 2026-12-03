@@ -752,13 +752,14 @@ def _timed(timings, stage):
         timings[stage] = round(monotonic() - started, 3)
 
 
-def publish_data_plane(market, *, timings=None):
+def publish_data_plane(market, *, timings=None, completion=None):
     """Publish deterministic dashboard outputs, returning status, published, and push diagnostics."""
     if timings is None:
         timings = {}
     try:
         with _timed(timings, 'dashboard_build'):
-            ok, _ = rebuild_dashboard()
+            ok, _ = (rebuild_dashboard(publication_completion=completion)
+                     if completion is not None else rebuild_dashboard())
             publication_state = dashboard_publication_state(WS)
         if data_plane_only():
             return ('published' if ok else publication_state), ok, None
@@ -1182,9 +1183,35 @@ def main(argv=None):
 
     raw_block = (ctx.get('raw_wechat_block', '') or '').strip()
     data_plane_ready = ctx.get('status') == 'ok' and bool(raw_block)
+    heartbeat = ctx.get('heartbeat') or {}
+    completion = None
+    unpushed_commits = unpushed_oldest_h = None
+    if (data_plane_only() and not retry_of_shipped and not send_claim_declined
+            and heartbeat.get('job') and heartbeat.get('slot')):
+        # This describes an outgoing generation, NOT a local success receipt.
+        # It becomes evidence only if the atomic data-plane push lands. Local
+        # completion below still records the actual push verdict.
+        with _timed(timings, 'heartbeat_fetch'):
+            unpushed_commits = cron_heartbeat.unpushed_commits(refresh=True)
+            unpushed_oldest_h = cron_heartbeat.unpushed_oldest_hours()
+        completion = {
+            'job': heartbeat['job'], 'slot': heartbeat['slot'], 'market': args.market,
+            'state': 'completed', 'postflight_status': product,
+            'wechat_sent': wechat_sent, 'telegram_sent': tg_ok,
+            'wechat_detail': (send_out or 'no output from the transport')[-200:]
+            if wechat_sent is False else None,
+            'dashboard_published': True, 'data_plane_status': 'published',
+            'insights_sidecar': insights_written, 'issue_count': len(issues),
+            'escalating_count': len(escalating), 'advisory_count': len(advisories),
+            'length_warnings': length_warnings,
+            'unpushed_commits': unpushed_commits, 'unpushed_oldest_h': unpushed_oldest_h,
+        }
     if data_plane_ready:
+        kwargs = {'timings': timings}
+        if completion is not None:
+            kwargs['completion'] = completion
         data_plane_status, dashboard_published, push_detail = publish_data_plane(
-            args.market, timings=timings)
+            args.market, **kwargs)
     else:
         data_plane_status, dashboard_published, push_detail = 'unavailable', False, None
 
@@ -1223,10 +1250,12 @@ def main(argv=None):
               f'({status}, {heartbeat_state}) files no heartbeat over the delivered slot',
               file=sys.stderr)
     else:
-        # Refresh the tracking ref after the push before measuring backlog (#2298).
-        with _timed(timings, 'heartbeat_fetch'):
-            unpushed_commits = cron_heartbeat.unpushed_commits(refresh=True)
-            unpushed_oldest_h = cron_heartbeat.unpushed_oldest_hours()
+        # Legacy mode measures after its master push (#2298). Data-plane-only
+        # mode captured the same master backlog before the artifact-only push.
+        if completion is None:
+            with _timed(timings, 'heartbeat_fetch'):
+                unpushed_commits = cron_heartbeat.unpushed_commits(refresh=True)
+                unpushed_oldest_h = cron_heartbeat.unpushed_oldest_hours()
         heartbeat_started = monotonic()
         cron_heartbeat.record(
             args.market,

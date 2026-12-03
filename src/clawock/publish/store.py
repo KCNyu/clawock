@@ -135,6 +135,7 @@ class PublishResult:
     # The receipt this call replaced, when the store can name one. The deploy
     # decision compares against exactly that generation (publish_data_branch).
     previous: str | None = None
+    deferred: bool = False
 
 
 class ArtifactStore(Protocol):
@@ -333,7 +334,7 @@ class GitBranchStore:
             return None
 
     def publish(self, files: Mapping[str, str], *, label: str = "", overlay=False,
-                remove=(), expand=None, equivalent=None,
+                remove=(), expand=None, equivalent=None, defer=None,
                 attempts: int = PUSH_ATTEMPTS) -> PublishResult:
         """Fast-forward one branch, merging with the latest tree on each retry.
 
@@ -341,6 +342,8 @@ class GitBranchStore:
         supplying `expand` can update a manifest from this exact parent.
         `equivalent(path, old, new)` can discount content-only modifications.
         Added or removed paths and mode changes always count.
+        `defer(previous, writes)` may postpone a changed generation; it is
+        reevaluated against each fetched parent, and reports deferred=True.
         """
         self._reject_protected()
         unconfirmed = None
@@ -370,6 +373,8 @@ class GitBranchStore:
                     equivalent is not None and self._equivalent_tree(
                         previous, tree, writes, equivalent))):
                 return PublishResult(previous, changed=False)
+            if previous and defer is not None and defer(previous, writes):
+                return PublishResult(previous, changed=False, deferred=True)
             parent = ("-p", previous) if previous else ()
             commit = self._git("commit-tree", tree, *parent, "-m", label or "generation")
             try:

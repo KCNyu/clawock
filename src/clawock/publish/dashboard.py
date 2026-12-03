@@ -4279,7 +4279,7 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
 NO_RECORD_SLOTS_SHOWN = 6
 
 
-def compute_workflow_outcomes():
+def compute_workflow_outcomes(*, payload=None):
     """Read and summarize the package-produced outcome sidecar.
 
     The dashboard projection treats the ledger like any other optional
@@ -4287,7 +4287,8 @@ def compute_workflow_outcomes():
     lifecycle implementation belongs to the package.
     """
     try:
-        payload = load_json(sidecar_dir(WS_ROOT) / 'workflow-outcomes.json')
+        if payload is None:
+            payload = load_json(sidecar_dir(WS_ROOT) / 'workflow-outcomes.json')
         # The published file is the ledger itself — `{records: [...]}` — because
         # the adapter reads it back as its own fresh-checkout recovery source.
         # The card wants the window fold of it, so do the fold here rather than
@@ -4326,10 +4327,11 @@ def compute_workflow_outcomes():
         return None
 
 
-def _cron_timetable(ws: Path, now=None):
+def _cron_timetable(ws: Path, now=None, *, payload=None):
     from clawock.publish.cron_schedule import timetable  # noqa: PLC0415
     from clawock.scheduling import load_contract  # noqa: PLC0415
-    payload = load_json(sidecar_dir(ws) / 'workflow-outcomes.json')
+    if payload is None:
+        payload = load_json(sidecar_dir(ws) / 'workflow-outcomes.json')
     return timetable(load_contract(), (payload or {}).get('records', []), now=now)
 
 
