@@ -1,83 +1,73 @@
 {
   "vix": {
     "symbol": "^VIX",
-    "price": 19.26,
-    "prev": 21.96,
-    "change_pct": -12.3,
+    "price": 18.38,
+    "prev": 19.26,
+    "change_pct": -4.57,
     "source": "yahoo",
-    "as_of": 1796159701
+    "as_of": 1796246101
   },
   "treasury_10y": {
     "symbol": "^TNX",
-    "price": 5.054,
-    "prev": 4.923,
-    "change_pct": 2.66,
+    "price": 5.076,
+    "prev": 5.054,
+    "change_pct": 0.44,
     "source": "yahoo",
-    "as_of": 1796155195,
-    "yield_pct": 5.054
+    "as_of": 1796241594,
+    "yield_pct": 5.076
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 104.729,
-    "prev": 104.388,
-    "change_pct": 0.33,
+    "price": 104.842,
+    "prev": 104.721,
+    "change_pct": 0.12,
     "source": "yahoo",
-    "as_of": 1796166299
+    "as_of": 1796252699
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 22800.89,
-    "prev": 22902.43,
-    "change_pct": -0.44,
+    "price": 22663.35,
+    "prev": 22800.89,
+    "change_pct": -0.6,
     "source": "tencent",
-    "as_of": "2026-12-01"
+    "as_of": "2026-12-02"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3587.07,
-    "prev": 3671.79,
-    "change_pct": -2.31,
+    "price": 3540.35,
+    "prev": 3587.07,
+    "change_pct": -1.3,
     "source": "tencent",
-    "as_of": "2026-12-01"
+    "as_of": "2026-12-02"
   },
   "spx": {
     "symbol": "^GSPC",
-    "price": 7404.2,
-    "prev": 7344.73,
-    "change_pct": 0.81,
+    "price": 7401.26,
+    "prev": 7404.2,
+    "change_pct": -0.04,
     "source": "tencent",
-    "as_of": "2026-12-01"
+    "as_of": "2026-12-02"
   },
   "nasdaq": {
     "symbol": "^IXIC",
-    "price": 24800.05,
-    "prev": 24479.21,
-    "change_pct": 1.31,
+    "price": 24689.01,
+    "prev": 24800.05,
+    "change_pct": -0.45,
     "source": "tencent",
-    "as_of": "2026-12-01"
+    "as_of": "2026-12-02"
   },
   "fear_greed": {
-    "score": 35.0,
+    "score": 32.4,
     "rating": "fear",
-    "prev_close": 29.1,
-    "prev_1_week": 11.0,
-    "as_of": "2026-12-01T23:01:16+00:00"
+    "prev_close": 35.0,
+    "prev_1_week": 20.9,
+    "as_of": "2026-12-02T23:03:04+00:00"
   },
   "fed_press": [
     {
       "date": "2026-12-01",
       "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastruc",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm"
-    },
-    {
-      "date": "2026-11-25",
-      "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm"
-    },
-    {
-      "date": "2026-11-25",
-      "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm"
     }
   ],
   "treasury_curve": null,
@@ -85,23 +75,23 @@
     "vix": null,
     "vix9d": {
       "symbol": "VIX9D",
-      "price": 19.41,
-      "prev": 22.89,
-      "change_pct": -15.2,
+      "price": 17.76,
+      "prev": 19.41,
+      "change_pct": -8.5,
       "source": "cboe",
-      "as_of": "2026-12-01",
-      "previous_as_of": "2026-11-30",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
     },
     "vix3m": {
       "symbol": "VIX3M",
-      "price": 20.78,
-      "prev": 22.63,
-      "change_pct": -8.17,
+      "price": 20.25,
+      "prev": 20.78,
+      "change_pct": -2.55,
       "source": "cboe",
-      "as_of": "2026-12-01",
-      "previous_as_of": "2026-11-30",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
@@ -121,5 +111,5 @@
     "skew": "unavailable",
     "treasury_curve": "unavailable"
   },
-  "generated_at": "2026-12-01T23:20:30.353724+00:00"
+  "generated_at": "2026-12-02T23:20:29.969400+00:00"
 }
