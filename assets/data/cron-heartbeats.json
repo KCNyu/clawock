@@ -1,36 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-03T07:13:02.989952+00:00",
+  "updated_at": "2026-12-03T07:38:53.527722+00:00",
   "events": [
-    {
-      "job": "盘中盯盘",
-      "market": "hk",
-      "slot": "2026-11-30T15:30:00+08:00",
-      "state": "completed",
-      "updated_at": "2026-11-30T15:53:01.564396+08:00",
-      "should_alert": true,
-      "anomaly_count": 2,
-      "postflight_status": "pass",
-      "wechat_sent": true,
-      "telegram_sent": true,
-      "dashboard_published": true,
-      "data_plane_status": "published",
-      "insights_sidecar": false,
-      "issue_count": 0,
-      "unpushed_commits": 0,
-      "timings_seconds": {
-        "validation": 0.017,
-        "delivery_receipt_elapsed": 25.757,
-        "delivery": 25.732,
-        "dashboard_build": 29.843,
-        "heartbeat_fetch": 0.535
-      },
-      "escalating_count": 0,
-      "advisory_count": 0,
-      "length_warnings": {},
-      "watchdog_state": "ok"
-    },
     {
       "job": "美股盘中盯盘",
       "market": "us",
@@ -1449,7 +1421,7 @@
       "market": "hk",
       "slot": "2026-12-03T15:00:00+08:00",
       "state": "completed",
-      "updated_at": "2026-12-03T07:13:02.989952+00:00",
+      "updated_at": "2026-12-03T15:23:01.836204+08:00",
       "should_alert": true,
       "anomaly_count": 2,
       "actionable_changes": 0,
@@ -1473,6 +1445,40 @@
       "length_warnings": {
         "judgment": {
           "chars": 817,
+          "limit": 600
+        }
+      },
+      "watchdog_state": "ok"
+    },
+    {
+      "job": "盘中盯盘",
+      "market": "hk",
+      "slot": "2026-12-03T15:30:00+08:00",
+      "state": "completed",
+      "updated_at": "2026-12-03T07:38:53.527722+00:00",
+      "should_alert": true,
+      "anomaly_count": 2,
+      "actionable_changes": 0,
+      "postflight_status": "warn",
+      "wechat_sent": true,
+      "telegram_sent": true,
+      "dashboard_published": true,
+      "data_plane_status": "published",
+      "insights_sidecar": true,
+      "issue_count": 2,
+      "unpushed_commits": 0,
+      "timings_seconds": {
+        "validation": 0.037,
+        "delivery_receipt_elapsed": 33.184,
+        "delivery": 33.132,
+        "dashboard_build": 33.593,
+        "heartbeat_fetch": 0.593
+      },
+      "escalating_count": 1,
+      "advisory_count": 1,
+      "length_warnings": {
+        "judgment": {
+          "chars": 679,
           "limit": 600
         }
       }
