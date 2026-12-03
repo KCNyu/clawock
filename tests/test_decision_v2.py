@@ -1,4 +1,5 @@
 import copy
+import json
 import sys
 import unittest
 from datetime import date, timedelta
@@ -1605,3 +1606,113 @@ def test_fractional_fill_does_not_match_whole_share_decision():
     assert match_real_executions([decision], portfolio) == {}
     decision['size']['shares'] = 10.5
     assert match_real_executions([decision], portfolio)['fixture']['shares'] == 10.5
+
+
+@pytest.mark.parametrize(("field", "bad"), [
+    ("open", float("nan")), ("high", float("nan")),
+    ("low", float("nan")), ("close", float("nan")),
+    ("high", float("inf")), ("low", float("-inf")),
+])
+def test_settlement_refuses_bad_ohlc_before_trigger_or_invalidation(field, bad):
+    day, later = "2026-07-01", "2026-07-02"
+    bad_bar = {**_bar(10, 11, 8, 10), field: bad}
+    row = dv2.legacy_action_to_decision({
+        "ticker": "AAA", "action": "add_only_on_trigger",
+        "condition": {"type": "price_above", "price": 9.5, "valid_for_sessions": 2},
+        "invalidation_price": 9, "size": {"shares": 100},
+    }, day)
+    assert dv2.condition_execution(row, bad_bar) == (None, None, "invalid_ohlc")
+    with _patched({day: bad_bar, later: _bar(11)}):
+        dv2.settle_decisions([row], now_date="2026-07-04")
+    ev = row["evaluation"]
+    assert (ev["triggered"], ev["status"], ev["not_evaluable_reason"]) == (
+        None, "not_evaluable", "invalid_ohlc")
+    assert ev["trigger_session"] == day
+    assert not {"execution_price", "capital", "benefit_t1_pct"} & ev.keys()
+
+
+@pytest.mark.parametrize("bad_day", ["2026-07-02", "2026-07-04"])
+def test_nonfinite_ohlc_withholds_infected_horizons(tmp_path, bad_day):
+    bars = {f"2026-07-{day:02d}": _bar(10 + day / 10) for day in range(1, 22)}
+    bars[bad_day]["close"] = float("nan")
+    row = dv2.legacy_action_to_decision({
+        "ticker": "AAA", "action": "cut", "condition": {"type": "open"},
+        "size": {"shares": 100},
+    }, "2026-07-01")
+    with _patched(bars):
+        dv2.settle_decisions([row], now_date="2026-07-23")
+    ev = row["evaluation"]
+    assert ev["execution_price"] == 10.1
+    if bad_day == "2026-07-02":
+        assert (ev["status"], ev["outcome"], ev["not_evaluable_reason"]) == (
+            "not_evaluable", "unknown", "invalid_ohlc")
+        assert ev["benefit_t1_pct"] is None
+    else:
+        assert ev["status"] == "settled"
+        assert ev["benefit_t1_pct"] is not None
+    for horizon in ("t5", "t20"):
+        assert ev[f"benefit_{horizon}_pct"] is None
+        assert ev[f"mark_{horizon}_reason"] == "invalid_ohlc"
+    dv2.write_decisions([row], tmp_path / "ledger.jsonl")
+    assert dv2.load_decisions(tmp_path / "ledger.jsonl") == [row]
+
+
+@pytest.mark.parametrize("bad_doc", ['{"bars":', '{"bars": []}', '{"bars":{"2026-07-01":null}}', '[]'])
+def test_corrupt_bar_read_aborts_entire_resettlement_and_allows_retry(tmp_path, monkeypatch, bad_doc):
+    monkeypatch.setattr(dv2, "bars_dir", lambda: tmp_path)
+    monkeypatch.setattr(dv2, "_BAR_CACHE", {})
+    monkeypatch.setattr(dv2, "_SESSION_CACHE", {})
+    day, end, today = "2026-07-01", "2026-07-02", "2026-07-04"
+    path = tmp_path / "decisions.jsonl"
+    rows = []
+    for ticker in ("AAA", "BBB"):
+        (tmp_path / f"{ticker}.json").write_text(json.dumps({
+            "leg": "US", "bars": {day: _bar(10), end: _bar(11)},
+        }))
+        rows.append(dv2.legacy_action_to_decision({
+            "ticker": ticker, "action": "cut", "condition": {"type": "open"},
+        }, day))
+    assert dv2.settle_decisions(rows, now_date=today) == 2
+    assert all(row["evaluation"]["status"] == "settled" for row in rows)
+    dv2.write_decisions(rows, path)
+
+    a, b = (tmp_path / f"{ticker}.json" for ticker in ("AAA", "BBB"))
+    intact_a, intact_b = a.read_text(), b.read_text()
+    a.write_text(json.dumps({"leg": "US", "bars": {day: _bar(10), end: _bar(12)}}))
+    b.write_text(bad_doc)
+    before = copy.deepcopy(rows)
+    with pytest.raises(ValueError, match="canonical bars .*BBB.json"):
+        dv2.settle_decisions(rows, now_date=today)
+    assert rows == before
+    assert dv2.load_decisions(path) == before
+    a.write_text(intact_a)
+    b.write_text(intact_b)
+    assert dv2.settle_decisions(rows, now_date=today) == 0
+    assert rows == before
+
+
+def test_plan_revision_drops_removed_fields_and_preserves_ledger_state(tmp_path):
+    path = tmp_path / "decisions.jsonl"
+    day = "2026-10-08"
+    revised = dv2.normalize_authored_plan(_authored(day), path)["decisions"][0]
+    fields_removed = {
+        "technical_trace_version": 1, "technical_setup_id": "old-setup",
+        "technical_campaign_id": "old-campaign", "tranche_number": 1,
+        "invalidation_price": 10, "prose_claims": {"old": "claim"},
+    }
+    for field in fields_removed:
+        revised.pop(field, None)
+    execution = {"status": "followed", "source": "manual", "detected_at": None}
+    evaluation = {"status": "settled", "outcome": "win", "benefit_t1_pct": 1.2}
+    old = {**revised, **fields_removed, "execution": execution, "evaluation": evaluation}
+    revised["driven_by"] = "fundamental"
+    dv2.write_decisions([old], path)
+    plan = {"date": day, "decisions": [revised]}
+
+    assert dv2.upsert_plan_decisions(plan, path=path) == (0, 1)
+    [booked] = dv2.load_decisions(path)
+    assert not fields_removed.keys() & booked.keys()
+    assert booked["driven_by"] == "fundamental"
+    assert booked["execution"] == execution and booked["evaluation"] == evaluation
+    assert booked["decision_id"] == old["decision_id"]
+    assert booked["episode_id"] == old["episode_id"]

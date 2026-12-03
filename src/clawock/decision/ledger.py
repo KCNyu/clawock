@@ -956,12 +956,11 @@ def upsert_plan_decisions(
         if did in by_id:
             old = by_id[did]
             # Preserve live evaluation/execution while refreshing authored fields.
-            evaluation = old.get("evaluation")
-            execution = old.get("execution")
-            old.update(d)
-            if evaluation:
-                old["evaluation"] = evaluation
-            old["execution"] = execution or _unknown_execution()
+            replacement = {**d, "execution": old.get("execution") or _unknown_execution()}
+            if "evaluation" in old:
+                replacement["evaluation"] = old["evaluation"]
+            old.clear()
+            old.update(replacement)
             updated += 1
         else:
             # A row the ledger has never held has no execution history, whatever
@@ -997,27 +996,36 @@ _BAR_CACHE: dict[tuple[Path, str], dict] = {}
 _SESSION_CACHE: dict[tuple[Path, str], list[str]] = {}
 
 
+def _read_bar_file(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"bars": {}}
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"cannot read canonical bars {path}: {exc}") from exc
+    rows = doc.get("bars") if isinstance(doc, dict) else None
+    if not isinstance(rows, dict) or any(not isinstance(row, dict) for row in rows.values()):
+        raise ValueError(f"invalid canonical bars {path}: expected a mapping of sessions to bars")
+    return doc
+
+
 def load_ticker_bars(ticker: str) -> dict:
-    """{date: {open, high, low, close, ...}} for one ticker. Empty if unknown."""
+    """Session bars for one ticker. An absent file is empty; a bad read raises."""
     root = bars_dir()
     key = (root, ticker)
     if key not in _BAR_CACHE:
-        try:
-            from clawock.market_data.integrity import flag_implausible_moves
-            from clawock.market_data.bars import leverage_context
+        from clawock.market_data.integrity import flag_implausible_moves
+        from clawock.market_data.bars import leverage_context
 
-            def stored_bars(symbol):
-                path = root / f"{symbol}.json"
-                return (json.loads(path.read_text()).get("bars") or {}) if path.exists() else {}
+        def stored_bars(symbol):
+            return _read_bar_file(root / f"{symbol}.json")["bars"]
 
-            # A leveraged fund is graded with its underlying's bars from the
-            # same store: a 2x move that the underlying explains is not suspect.
-            _BAR_CACHE[key] = flag_implausible_moves(
-                stored_bars(ticker), **leverage_context(ticker, stored_bars))
-        except Exception:
-            _BAR_CACHE[key] = {}
+        # A leveraged fund is graded with its underlying's bars from the
+        # same store: a 2x move that the underlying explains is not suspect.
+        rows = stored_bars(ticker)
+        _BAR_CACHE[key] = flag_implausible_moves(
+            rows, **leverage_context(ticker, stored_bars, strict=True)) if rows else {}
     return _BAR_CACHE[key]
-
 
 def bar(ticker: str, day: str) -> dict | None:
     return load_ticker_bars(ticker).get(day)
@@ -1033,11 +1041,7 @@ def ticker_retired(ticker: str) -> bool:
     instrument_inactive and quietly left the denominator, which is the same
     silent-shrinkage failure `leg_sessions` above refuses to commit.
     """
-    p = bars_dir() / f"{ticker}.json"
-    try:
-        return bool(json.loads(p.read_text()).get("retired", False)) if p.exists() else False
-    except Exception:
-        return False
+    return bool(_read_bar_file(bars_dir() / f"{ticker}.json").get("retired", False))
 
 
 def leg_sessions(leg: str) -> list[str]:
@@ -1054,12 +1058,9 @@ def leg_sessions(leg: str) -> list[str]:
     if key not in _SESSION_CACHE:
         days: set[str] = set()
         for p in root.glob("*.json"):
-            try:
-                doc = json.loads(p.read_text())
-            except Exception:
-                continue
+            doc = _read_bar_file(p)
             if doc.get("leg") == leg:
-                days.update(doc.get("bars") or {})
+                days.update(doc["bars"])
         _SESSION_CACHE[key] = sorted(days)
     return _SESSION_CACHE[key]
 
@@ -1137,6 +1138,13 @@ def evaluation_session(decision: dict) -> tuple[str | None, str]:
     return pd, "plan_date"
 
 
+def _valid_ohlc(row: dict) -> bool:
+    return all(
+        (to_strict_finite_number(row.get(key)) or 0) > 0
+        for key in ("open", "high", "low", "close")
+    )
+
+
 def condition_execution(decision: dict, day_bar: dict | None) -> tuple[bool | None, float | None, str]:
     """(fired, fill_price, reason) for one decision against one canonical bar.
 
@@ -1151,6 +1159,8 @@ def condition_execution(decision: dict, day_bar: dict | None) -> tuple[bool | No
     action = decision.get("action")
     if day_bar is None:
         return None, None, "no_bar"
+    if not _valid_ohlc(day_bar):
+        return None, None, "invalid_ohlc"
     if day_bar.get("implausible_move"):
         return None, None, "implausible_move"
     if day_bar.get("degenerate"):
@@ -1185,7 +1195,9 @@ def condition_execution(decision: dict, day_bar: dict | None) -> tuple[bool | No
 def _benefit(action: str, entry: float | None, later: float | None) -> tuple[float | None, float | None]:
     if not entry or later is None:
         return None, None
-    underlying = (later - entry) / entry * 100
+    underlying = _float((later - entry) / entry * 100)
+    if underlying is None:
+        return None, None
     advantage = -underlying if action in SELL_ACTIONS else underlying
     return round(underlying, 4), round(advantage, 4)
 
@@ -1221,6 +1233,7 @@ def _trigger_window(d, *, ticker, leg, candidate_sessions, today):
     missing_session = None
     degenerate_session = None
     implausible_session = None
+    invalid_bar_session = None
     invalidated_session = None
     invalidation = _float(d.get("invalidation_price"))
     for candidate in candidate_sessions:
@@ -1233,6 +1246,9 @@ def _trigger_window(d, *, ticker, leg, candidate_sessions, today):
             break
         # A suspect traded session cannot be skipped as if nothing traded:
         # a later clean bar cannot prove the trigger/invalidation order.
+        if not _valid_ohlc(day_bar):
+            invalid_bar_session = candidate
+            break
         if day_bar.get("implausible_move"):
             implausible_session = candidate
             break
@@ -1264,7 +1280,7 @@ def _trigger_window(d, *, ticker, leg, candidate_sessions, today):
         'evaluated': evaluated, 'fired': fired, 'fill': fill, 'fill_reason': fill_reason,
         'trigger_session': trigger_session, 'pending_session': pending_session,
         'missing_session': missing_session, 'degenerate_session': degenerate_session,
-        'implausible_session': implausible_session,
+        'implausible_session': implausible_session, 'invalid_bar_session': invalid_bar_session,
         'invalidated_session': invalidated_session,
     }
 
@@ -1280,10 +1296,11 @@ def _window_refusal(scan, *, ticker, leg):
     pending_session, missing_session = scan['pending_session'], scan['missing_session']
     degenerate_session, implausible_session = scan['degenerate_session'], scan['implausible_session']
     invalidated_session = scan['invalidated_session']
-    if implausible_session is not None:
+    invalid_bar_session = scan['invalid_bar_session']
+    if invalid_bar_session is not None or implausible_session is not None:
         return {"triggered": None, "status": "not_evaluable", "outcome": "unknown",
-                "not_evaluable_reason": "implausible_move",
-                "trigger_session": implausible_session,
+                "not_evaluable_reason": "invalid_ohlc" if invalid_bar_session else "implausible_move",
+                "trigger_session": invalid_bar_session or implausible_session,
                 "evaluation_schema_version": EVAL_SCHEMA_VERSION}
     if missing_session is not None:
         inactive = ticker_retired(ticker)
@@ -1339,11 +1356,18 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
     """
     out = {}
     marks = next_sessions(leg, fill_session, 20)
-    suspect_days = [day for day, row in load_ticker_bars(ticker).items()
-                    if day > fill_session and row.get("implausible_move")]
+    last_mark = marks[-1] if marks else fill_session
+    suspect_days = {}
+    for day, row in load_ticker_bars(ticker).items():
+        if fill_session < day <= last_mark and day < today:
+            if not _valid_ohlc(row):
+                suspect_days[day] = "invalid_ohlc"
+            elif row.get("implausible_move"):
+                suspect_days[day] = "implausible_move"
 
-    def crosses_suspect_move(mark):
-        return any(day <= mark for day in suspect_days)
+    def suspect_reason(mark):
+        first = min((day for day in suspect_days if day <= mark), default=None)
+        return suspect_days.get(first)
 
     b1 = b5 = b20 = u1 = None
     m1 = m5 = m20 = None
@@ -1362,10 +1386,12 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
             # session that did happen" are different facts.
             reason = ("mark_pending" if m1 > (last_closed_session(leg) or "")
                       else "mark_bar_missing")
-        elif crosses_suspect_move(m1):
-            reason = "implausible_move"
         else:
-            u1, b1 = _benefit(d.get("action"), entry, nb["close"])
+            reason = suspect_reason(m1)
+            if reason is None:
+                u1, b1 = _benefit(d.get("action"), entry, nb["close"])
+                if b1 is None:
+                    reason = "mark_return_nonfinite"
     def longer_mark(mark):
         # A mark that has not come due needs no diagnostic. A completed
         # session with a missing bar must remain distinguishable from it.
@@ -1376,9 +1402,11 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
             if mark <= (last_closed_session(leg) or ""):
                 return None, "mark_bar_missing"
             return None, None
-        if crosses_suspect_move(mark):
-            return None, "implausible_move"
-        return _benefit(d.get("action"), entry, target["close"])[1], None
+        reason = suspect_reason(mark)
+        if reason:
+            return None, reason
+        benefit = _benefit(d.get("action"), entry, target["close"])[1]
+        return benefit, "mark_return_nonfinite" if benefit is None else None
 
     r5 = r20 = None
     if len(marks) >= 5:
@@ -1402,7 +1430,7 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
     for key, why in (("mark_t5_reason", r5), ("mark_t20_reason", r20)):
         if why:
             out[key] = why
-    if b1 is None and reason == "implausible_move":
+    if b1 is None and reason in {"implausible_move", "invalid_ohlc", "mark_return_nonfinite"}:
         out.update({"status": "not_evaluable", "outcome": "unknown",
                    "not_evaluable_reason": reason})
     elif b1 is None and reason:
@@ -1424,6 +1452,10 @@ def settle_decisions(decisions: list[dict], now_date: str | None = None) -> int:
     """
     today = now_date or datetime.now(HKT).date().isoformat()
     changed = 0
+    updates = []
+    root = bars_dir()
+    tickers = set()
+    legs = set()
     for d in decisions:
         plan_date = d.get("plan_date")
         if not plan_date or plan_date > today:
@@ -1431,7 +1463,15 @@ def settle_decisions(decisions: list[dict], now_date: str | None = None) -> int:
         before = json.dumps(d.get("evaluation"), sort_keys=True)
         ticker = d.get("ticker")
         leg = d.get("leg") or ("HK" if str(ticker or "").isdigit() else "US")
-        ev = d.setdefault("evaluation", {})
+        # Use fresh reads for each batch, while sharing them across its decisions.
+        if ticker not in tickers:
+            _BAR_CACHE.pop((root, ticker), None)
+            tickers.add(ticker)
+        if leg not in legs:
+            _SESSION_CACHE.pop((root, leg), None)
+            legs.add(leg)
+        ev = dict(d.get("evaluation") or {})
+        updates.append((d, ev))
         # Wipe derived fields so a stale value can never survive a rule change.
         for k in ("triggered", "trigger_session", "execution_price", "capital", "status",
                   "outcome", "underlying_return_t1_pct", "benefit_t1_pct", "benefit_t5_pct",
@@ -1494,7 +1534,7 @@ def settle_decisions(decisions: list[dict], now_date: str | None = None) -> int:
                 "evaluation_mode": "active_fill",
                 "condition_role": "entry",
                 "execution_price": fill,
-                "capital": round(fill * shares, 2) if fill and shares else None,
+                "capital": _float(round(fill * shares, 2)) if fill and shares else None,
                 "fill_reason": fill_reason,
                 "fill_assumed": bool(fired),
                 "fill_model": "daily_ohlc_gap_aware_v1" if fired else None,
@@ -1524,6 +1564,9 @@ def settle_decisions(decisions: list[dict], now_date: str | None = None) -> int:
                                      fill_session=fill_session, today=today))
         if json.dumps(ev, sort_keys=True) != before:
             changed += 1
+    # Publish evaluations only after the entire batch has read successfully.
+    for d, ev in updates:
+        d["evaluation"] = ev
     return changed
 
 

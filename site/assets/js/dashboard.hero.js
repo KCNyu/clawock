@@ -1991,7 +1991,6 @@
       return;
     }
     const breaches = g.breaches || [], stops = g.hard_stop_watch || [];
-    const n = g.breach_count || 0;
     const ICON = { single_name: '', factor_concentration: '', leveraged_exposure: '', beta: '', regime_delever: '' };
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
     const row = (icon, sev, detail, action) => {
@@ -2005,6 +2004,7 @@
       ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: stripEmoji(b.action) })),
       ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: stripEmoji(s.action) })),
     ];
+    const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
     // 「是不是 high」排 —— 同为 high 时排序稳定，于是 6 条 breach 永远排在
     // 3 条 hard stop 前面，牌上那三个槽位只看得到限额比例，而「已经跌穿

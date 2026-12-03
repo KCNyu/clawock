@@ -189,3 +189,16 @@ def test_ledger_bars_and_session_cache_follow_the_active_data_dir(monkeypatch, t
     assert ledger.ledger_path().is_relative_to(b)
     assert ledger.bar('CACHE', '2026-01-05')['close'] == 10
     assert ledger.leg_sessions('us') == ['2026-01-05']
+
+
+def test_write_bars_rejects_nonfinite_price_without_replacing_the_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(bars, "BARS_DIR", tmp_path)
+    row = {"open": 10, "high": 11, "low": 9, "close": 10}
+    doc = {"bars": {"2026-07-01": row}}
+    bars.write_bars("TEST", doc)
+    path = bars.bars_path("TEST")
+    before = path.read_bytes()
+    row["close"] = float("nan")
+    with pytest.raises(ValueError, match="Out of range float"):
+        bars.write_bars("TEST", doc)
+    assert path.read_bytes() == before
