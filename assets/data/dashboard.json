@@ -1,22 +1,22 @@
 {
-  "generated_at": "2026-12-03T15:14:45.659698Z",
-  "last_updated": "2026/12/03 23:03 HKT",
+  "generated_at": "2026-12-03T15:39:49.344029Z",
+  "last_updated": "2026/12/03 23:33 HKT",
   "fx": {
     "usdhkd": 7.8364,
     "source": "Frankfurter",
     "fetched_at": "2026-12-03T00:03:21.004752+00:00",
     "fallback_used": false,
     "stale": false,
-    "age_hours": 15.2,
+    "age_hours": 15.6,
     "warning": null
   },
   "totals": {
     "us": {
-      "value_usd": 2945.33,
+      "value_usd": 3019.84,
       "cost_usd": 4741.59,
-      "pnl_usd": -1796.25,
-      "pnl_pct": -37.883,
-      "today_change_usd": -58.22,
+      "pnl_usd": -1721.74,
+      "pnl_pct": -36.3116,
+      "today_change_usd": 16.29,
       "realized_usd": 2397.75,
       "cash_usd": 178.35
     },
@@ -32,35 +32,35 @@
   },
   "concentration": {
     "us": {
-      "hhi": 0.6849,
-      "top2": 0.9223,
+      "hhi": 0.6848,
+      "top2": 0.9226,
       "positions": [
         {
           "ticker": "SPCH",
           "name": "Leverage Shares 2X Long SpaceX Daily ETF",
-          "value": 2412.8,
-          "weight": 0.8192
+          "value": 2473.6,
+          "weight": 0.8191
         },
         {
           "ticker": "RKLX",
           "name": "Defiance Daily Target 2X Long RKLB",
-          "value": 303.6,
-          "weight": 0.1031
+          "value": 312.6,
+          "weight": 0.1035
         },
         {
           "ticker": "SPCX",
           "name": "SpaceX exposure",
-          "value": 138.23,
-          "weight": 0.0469
+          "value": 139.84,
+          "weight": 0.0463
         },
         {
           "ticker": "CRCL",
           "name": "Circle Internet Group",
-          "value": 90.7,
-          "weight": 0.0308
+          "value": 93.8,
+          "weight": 0.0311
         }
       ],
-      "total": 2945.33,
+      "total": 3019.84,
       "verdict": {
         "level": "danger",
         "label": "危险集中"
@@ -71,28 +71,28 @@
             "ticker": "CRCL",
             "kind": "quote",
             "label": "报价估值",
-            "source": "Finnhub Dec 03, 2026 10:03 ET",
+            "source": "Finnhub Dec 03, 2026 10:33 ET",
             "session": "2026-12-03"
           },
           {
             "ticker": "RKLX",
             "kind": "quote",
             "label": "报价估值",
-            "source": "Finnhub Dec 03, 2026 10:03 ET",
+            "source": "Finnhub Dec 03, 2026 10:33 ET",
             "session": "2026-12-03"
           },
           {
             "ticker": "SPCX",
             "kind": "quote",
             "label": "报价估值",
-            "source": "Finnhub Dec 03, 2026 10:03 ET",
+            "source": "Finnhub Dec 03, 2026 10:33 ET",
             "session": "2026-12-03"
           },
           {
             "ticker": "SPCH",
             "kind": "quote",
             "label": "报价估值",
-            "source": "Finnhub Dec 03, 2026 10:03 ET",
+            "source": "Finnhub Dec 03, 2026 10:33 ET",
             "session": "2026-12-03"
           }
         ],
@@ -208,20 +208,20 @@
         "currency": "USD",
         "shares": 2,
         "cost_basis": 87.0,
-        "current_price": 45.35,
-        "current_value": 90.7,
+        "current_price": 46.9,
+        "current_value": 93.8,
         "valuation_basis": {
           "kind": "quote",
           "label": "报价估值",
-          "source": "Finnhub Dec 03, 2026 10:03 ET",
+          "source": "Finnhub Dec 03, 2026 10:33 ET",
           "session": "2026-12-03"
         },
-        "today_change": -10.08,
-        "today_change_pct": -10.0,
+        "today_change": -6.98,
+        "today_change_pct": -6.93,
         "day_high": 47.27,
         "day_low": 45.2101,
-        "pnl_abs": -83.3,
-        "pnl_percent": -47.87,
+        "pnl_abs": -80.2,
+        "pnl_percent": -46.09,
         "is_active": true,
         "trades_count": 5,
         "day_session_date": "2026-12-03"
@@ -232,20 +232,20 @@
         "currency": "USD",
         "shares": 30.0,
         "cost_basis": 22.0167,
-        "current_price": 10.12,
-        "current_value": 303.6,
+        "current_price": 10.42,
+        "current_value": 312.6,
         "valuation_basis": {
           "kind": "quote",
           "label": "报价估值",
-          "source": "Finnhub Dec 03, 2026 10:03 ET",
+          "source": "Finnhub Dec 03, 2026 10:33 ET",
           "session": "2026-12-03"
         },
-        "today_change": 11.1,
-        "today_change_pct": 3.79,
-        "day_high": 10.1368,
+        "today_change": 20.1,
+        "today_change_pct": 6.87,
+        "day_high": 10.446,
         "day_low": 9.7,
-        "pnl_abs": -356.9,
-        "pnl_percent": -54.03,
+        "pnl_abs": -347.9,
+        "pnl_percent": -52.67,
         "is_active": true,
         "trades_count": 7,
         "day_session_date": "2026-12-03"
@@ -256,20 +256,20 @@
         "currency": "USD",
         "shares": 1,
         "cost_basis": 147.5,
-        "current_price": 138.23,
-        "current_value": 138.23,
+        "current_price": 139.84,
+        "current_value": 139.84,
         "valuation_basis": {
           "kind": "quote",
           "label": "报价估值",
-          "source": "Finnhub Dec 03, 2026 10:03 ET",
+          "source": "Finnhub Dec 03, 2026 10:33 ET",
           "session": "2026-12-03"
         },
-        "today_change": -1.64,
-        "today_change_pct": -1.17,
+        "today_change": -0.03,
+        "today_change_pct": -0.02,
         "day_high": 140.7,
-        "day_low": 138.11,
-        "pnl_abs": -9.27,
-        "pnl_percent": -6.28,
+        "day_low": 137.93,
+        "pnl_abs": -7.66,
+        "pnl_percent": -5.19,
         "is_active": true,
         "trades_count": 3,
         "day_session_date": "2026-12-03"
@@ -280,20 +280,20 @@
         "currency": "USD",
         "shares": 320.0,
         "cost_basis": 11.7487,
-        "current_price": 7.54,
-        "current_value": 2412.8,
+        "current_price": 7.73,
+        "current_value": 2473.6,
         "valuation_basis": {
           "kind": "quote",
           "label": "报价估值",
-          "source": "Finnhub Dec 03, 2026 10:03 ET",
+          "source": "Finnhub Dec 03, 2026 10:33 ET",
           "session": "2026-12-03"
         },
-        "today_change": -57.6,
-        "today_change_pct": -2.33,
+        "today_change": 3.2,
+        "today_change_pct": 0.13,
         "day_high": 7.8162,
-        "day_low": 7.53,
-        "pnl_abs": -1346.78,
-        "pnl_percent": -35.82,
+        "day_low": 7.51,
+        "pnl_abs": -1285.98,
+        "pnl_percent": -34.21,
         "is_active": true,
         "trades_count": 27,
         "day_session_date": "2026-12-03"
@@ -2586,13 +2586,13 @@
     [
       "2026-12-03",
       "2026-12-03.json",
-      2945.33,
+      3019.84,
       4741.59,
-      -1796.25,
-      -58.22,
+      -1721.74,
+      16.29,
       2397.75,
-      5343.08,
-      601.49,
+      5417.59,
+      676.0,
       46489.2,
       120483.5,
       -73994.3,
@@ -2770,30 +2770,30 @@
   "indices": {
     "SPX": {
       "name": "S&P 500",
-      "price": 7369.46,
+      "price": 7383.96,
       "prev_close": 7401.26,
-      "change_pct": -0.43,
-      "source": "Tencent usINX index @ 2026-12-03 10:03 ET",
+      "change_pct": -0.234,
+      "source": "Tencent usINX index @ 2026-12-03 10:33 ET",
       "session": "2026-12-03",
       "intraday": true,
       "stale": false
     },
     "NDX": {
       "name": "Nasdaq 100",
-      "price": 27418.55,
+      "price": 27530.16,
       "prev_close": 27367.56,
-      "change_pct": 0.186,
-      "source": "Tencent usNDX index @ 2026-12-03 10:03 ET",
+      "change_pct": 0.594,
+      "source": "Tencent usNDX index @ 2026-12-03 10:33 ET",
       "session": "2026-12-03",
       "intraday": true,
       "stale": false
     },
     "DJI": {
       "name": "Dow Jones",
-      "price": 50953.25,
+      "price": 51034.82,
       "prev_close": 51257.32,
-      "change_pct": -0.593,
-      "source": "Tencent usDJI index @ 2026-12-03 10:03 ET",
+      "change_pct": -0.434,
+      "source": "Tencent usDJI index @ 2026-12-03 10:33 ET",
       "session": "2026-12-03",
       "intraday": true,
       "stale": false
@@ -3204,7 +3204,7 @@
       48.35,
       49.52,
       50.39,
-      45.35
+      46.9
     ],
     "OKLO": [
       72.39,
@@ -3284,7 +3284,7 @@
       8.41,
       9.64,
       9.75,
-      10.12
+      10.42
     ],
     "ROBN": [
       37.15,
@@ -3304,7 +3304,7 @@
       137.92,
       137.5,
       139.87,
-      138.23
+      139.84
     ],
     "SPCH": [
       7.08,
@@ -3314,7 +3314,7 @@
       7.52,
       7.46,
       7.72,
-      7.54
+      7.73
     ],
     "MSFU": [
       37.26,
@@ -3419,10 +3419,10 @@
   },
   "delta": {
     "us": {
-      "today_pct": -1.83,
+      "today_pct": 0.51,
       "session_date": "2026-12-03",
-      "7d_pct": 19.02,
-      "30d_pct": -7.59
+      "7d_pct": 21.86,
+      "30d_pct": -5.39
     },
     "hk": {
       "today_pct": 7.4,
@@ -3441,16 +3441,6 @@
       "session": "2026-12-03"
     },
     {
-      "ticker": "CRCL",
-      "name": "Circle Internet Group",
-      "region": "us",
-      "today_change_pct": -10.0,
-      "current_price": 45.35,
-      "session": "2026-12-03",
-      "note": "CRCL 跌 -10.0% 至 45.35：软证据指向加密板块退潮（比特币暴跌、券商降级），仍分不清个股消息与板块带动；窗口内无新一手公告，先不补。",
-      "note_at": "2026-12-03T15:14:05Z"
-    },
-    {
       "ticker": "07709",
       "name": "XL二南方海力士",
       "region": "hk",
@@ -3459,21 +3449,31 @@
       "session": "2026-12-03"
     },
     {
+      "ticker": "CRCL",
+      "name": "Circle Internet Group",
+      "region": "us",
+      "today_change_pct": -6.93,
+      "current_price": 46.9,
+      "session": "2026-12-03",
+      "note": "加密板块自身抛售加一条 Seaport 降级到中性，窗口内无新一手公告；逆势跌非大盘拖累，同业今日读数未取到，个股消息与板块带动还分不清，先观望不追，回踩失效位 43.11。",
+      "note_at": "2026-12-03T15:39:06Z"
+    },
+    {
       "ticker": "RKLX",
       "name": "Defiance Daily Target 2X Long RKLB",
       "region": "us",
-      "today_change_pct": 3.79,
-      "current_price": 10.12,
+      "today_change_pct": 6.87,
+      "current_price": 10.42,
       "session": "2026-12-03",
-      "note": "RKLX 涨 3.79% 是 RKLB 涨 1.37% 的两倍放大，窗口内无新一手公告，属纯杠杆放大而非个股催化，不追。",
-      "note_at": "2026-12-03T15:14:05Z"
+      "note": "标的 RKLB 窗口内无新一手公告；其上涨 3.71% 被 2 倍杠杆放大到 6.87%，属标的带动加杠杆放大、非自身催化，日内位置接近顶部，观望不追。",
+      "note_at": "2026-12-03T15:39:06Z"
     }
   ],
   "anomalies": [
     {
       "type": "high_weight_loss",
       "ticker": "SPCH",
-      "detail": "weight 81.9% + pnl -35.8%",
+      "detail": "weight 81.9% + pnl -34.2%",
       "severity": "high"
     },
     {
@@ -3491,13 +3491,13 @@
     {
       "type": "leveraged_etf_stop",
       "ticker": "RKLX",
-      "detail": "leveraged ETF: pnl -54.0%",
+      "detail": "leveraged ETF: pnl -52.7%",
       "severity": "high"
     },
     {
       "type": "leveraged_etf_stop",
       "ticker": "SPCH",
-      "detail": "leveraged ETF: pnl -35.8%",
+      "detail": "leveraged ETF: pnl -34.2%",
       "severity": "high"
     },
     {
@@ -3508,11 +3508,11 @@
     }
   ],
   "workflow_outcomes": {
-    "generated_at": "2026-12-03T23:14:56.341440+08:00",
+    "generated_at": "2026-12-03T23:40:00.076480+08:00",
     "window_hours": 36,
     "counts": {
-      "degraded": 11,
-      "success": 22
+      "success": 22,
+      "degraded": 11
     },
     "fallback_only": 0,
     "raw_error_but_product_usable": 0,
@@ -3593,19 +3593,39 @@
         "not_required": 0
       },
       "actionable": {
-        "changed": 1,
+        "changed": 2,
         "unchanged": 8,
-        "unknown": 24
+        "unknown": 23
       }
     },
     "recent": [
       {
         "job": "美股盘中盯盘",
-        "slot": "2026-12-03T23:00:00+08:00",
+        "slot": "2026-12-03T23:30:00+08:00",
         "raw_execution": {
           "status": "unknown"
         },
-        "updated_at": "2026-12-03T15:14:56.338894+00:00",
+        "updated_at": "2026-12-03T15:40:00.073937+00:00",
+        "final_product": {
+          "status": "success",
+          "reason": "primary delivery succeeded"
+        },
+        "primary_delivery": {
+          "wechat_ok": true,
+          "telegram_ok": true
+        }
+      },
+      {
+        "job": "美股盘中盯盘",
+        "slot": "2026-12-03T23:00:00+08:00",
+        "raw_execution": {
+          "status": "ok",
+          "run_at_ms": 1796310180055,
+          "finished_at_ms": 1796310946682,
+          "run_id": null,
+          "error_present": false
+        },
+        "updated_at": "2026-12-03T15:23:12.712143+00:00",
         "final_product": {
           "status": "degraded",
           "reason": "模型输出校验意见 +1"
@@ -3900,26 +3920,6 @@
           "file_bytes": 47592,
           "extreme_bytes": 40000,
           "over_by_bytes": 1660
-        }
-      },
-      {
-        "job": "美股收盘报告",
-        "slot": "2026-12-03T05:03:00+08:00",
-        "raw_execution": {
-          "status": "ok",
-          "run_at_ms": 1796245380101,
-          "finished_at_ms": 1796245581525,
-          "run_id": null,
-          "error_present": false
-        },
-        "updated_at": "2026-12-02T21:23:11.335923+00:00",
-        "final_product": {
-          "status": "success",
-          "reason": "primary delivery succeeded"
-        },
-        "primary_delivery": {
-          "wechat_ok": true,
-          "telegram_ok": true
         }
       }
     ],
@@ -4278,10 +4278,10 @@
           },
           {
             "at": "23:33",
-            "state": "upcoming"
+            "state": "ok"
           }
         ],
-        "last_success_at": "2026-12-03T15:14:44.670369+00:00"
+        "last_success_at": "2026-12-03T15:39:48.196029+00:00"
       }
     ]
   },
@@ -4304,8 +4304,8 @@
     "us": [
       {
         "sector": "Aerospace",
-        "value": 2854.63,
-        "pct": 96.92,
+        "value": 2926.04,
+        "pct": 96.89,
         "tickers": [
           "RKLX",
           "SPCX",
@@ -4314,8 +4314,8 @@
       },
       {
         "sector": "Crypto / Stablecoin",
-        "value": 90.7,
-        "pct": 3.08,
+        "value": 93.8,
+        "pct": 3.11,
         "tickers": [
           "CRCL"
         ]
@@ -4359,9 +4359,9 @@
     ]
   },
   "leveraged_etf": {
-    "us_pct": 92.23,
+    "us_pct": 92.26,
     "hk_pct": 39.88,
-    "combined_pct": 57.25,
+    "combined_pct": 57.55,
     "tickers": [
       "07226",
       "07709",
@@ -4442,10 +4442,10 @@
     "written_at": "12-03 08:15",
     "dropped": []
   },
-  "status_banner": "指数窄幅、VIX -4.57%、情绪指数仍在恐惧区；组合今日仍为负，拖累集中在美股杠杆腿与 CRCL 急跌。最该盯 CRCL 回踩能否收复本档价位，以及 RKLX 的纪律动作是否了结。",
+  "status_banner": "美股盘中分化：纳指100一度触盘中高点，CRCL 逆势跌（加密板块抛售加一条降级，无新一手公告），RKLX 是标的上涨的 2 倍杠杆放大。最该盯：CRCL 回踩失效位 43.11；SPCH 旧减仓计划与摊平策略的冲突等你核对。",
   "status_banner_meta": {
     "source": "intraday-insights-2026-12-03.json",
-    "generated_at": "2026-12-03T15:14:05Z",
+    "generated_at": "2026-12-03T15:39:06Z",
     "stale": false
   },
   "peer_divergence": {
@@ -4459,7 +4459,7 @@
     "window_days": 30,
     "provenance": {
       "schema_version": 1,
-      "generated_at": "2026-12-03T15:14:47+00:00",
+      "generated_at": "2026-12-03T15:39:50+00:00",
       "code_commit": "4baab0871",
       "code": [
         {
@@ -4498,7 +4498,7 @@
           "evaluation"
         ],
         "source_kind": "committed",
-        "source_ref": "37e4a71741e8d61953387c20c48d40ae71420c76",
+        "source_ref": "e41421ad5ca453c1ade1acf7bf46c5aefdc2800d",
         "view": "in_memory_settled",
         "settlement_day": "2026-12-03",
         "source_projection": "all_non_evaluation_fields",
@@ -5973,7 +5973,7 @@
     {
       "ticker": "SPCH",
       "region": "us",
-      "weight_pct": 81.92,
+      "weight_pct": 81.91,
       "avg_confidence": 0.538,
       "n_actions": 6,
       "quadrant": "high_risk"
@@ -6021,7 +6021,7 @@
     {
       "ticker": "SPCX",
       "region": "us",
-      "weight_pct": 4.69,
+      "weight_pct": 4.63,
       "avg_confidence": 0.55,
       "n_actions": 1,
       "quadrant": "low_conv_small"
@@ -6029,7 +6029,7 @@
     {
       "ticker": "CRCL",
       "region": "us",
-      "weight_pct": 3.08,
+      "weight_pct": 3.11,
       "avg_confidence": 0.45,
       "n_actions": 1,
       "quadrant": "low_conv_small"
@@ -6045,7 +6045,7 @@
     {
       "ticker": "RKLX",
       "region": "us",
-      "weight_pct": 10.31,
+      "weight_pct": 10.35,
       "avg_confidence": 0.658,
       "n_actions": 4,
       "quadrant": "comfort"
@@ -6055,7 +6055,7 @@
     "max_pct_30d_hk": -26.7,
     "max_pct_30d_us": -20.2,
     "current_pct_hk": -8.98,
-    "current_pct_us": -3.58,
+    "current_pct_us": -2.24,
     "us": {
       "peak": {
         "value": 6857.17,
@@ -6066,11 +6066,11 @@
         "date": "2026-07-31"
       },
       "current": {
-        "value": 5343.08,
+        "value": 5417.59,
         "date": "2026-12-03"
       },
-      "from_peak_abs": -1514.09,
-      "current_dd_pct": -22.08,
+      "from_peak_abs": -1439.58,
+      "current_dd_pct": -20.99,
       "max_dd_pct": -34.06,
       "max_dd_abs": 2335.26,
       "max_dd_peak_date": "2026-10-06",
@@ -6085,8 +6085,8 @@
           "date": "2026-11-25"
         },
         "depth_abs": -2335.26,
-        "to_peak_abs": -1514.09,
-        "recovery_pct": 35.16,
+        "to_peak_abs": -1439.58,
+        "recovery_pct": 38.35,
         "reclaimed_date": null,
         "status": "recovering"
       },
@@ -6100,8 +6100,8 @@
           "date": "2026-11-25"
         },
         "depth_abs": -2335.26,
-        "to_peak_abs": -1514.09,
-        "recovery_pct": 35.16,
+        "to_peak_abs": -1439.58,
+        "recovery_pct": 38.35,
         "reclaimed_date": null,
         "status": "recovering"
       },
@@ -6170,11 +6170,11 @@
         "date": "2026-11-25"
       },
       "current": {
-        "value": 95618.87,
+        "value": 96202.76,
         "date": "2026-12-03"
       },
-      "from_peak_abs": -30711.44,
-      "current_dd_pct": -24.31,
+      "from_peak_abs": -30127.55,
+      "current_dd_pct": -23.85,
       "max_dd_pct": -37.46,
       "max_dd_abs": 47326.06,
       "max_dd_peak_date": "2026-09-04",
@@ -6189,8 +6189,8 @@
           "date": "2026-11-25"
         },
         "depth_abs": -47326.06,
-        "to_peak_abs": -30711.44,
-        "recovery_pct": 35.11,
+        "to_peak_abs": -30127.55,
+        "recovery_pct": 36.34,
         "reclaimed_date": null,
         "status": "recovering"
       },
@@ -6204,8 +6204,8 @@
           "date": "2026-11-25"
         },
         "depth_abs": -47326.06,
-        "to_peak_abs": -30711.44,
-        "recovery_pct": 35.11,
+        "to_peak_abs": -30127.55,
+        "recovery_pct": 36.34,
         "reclaimed_date": null,
         "status": "recovering"
       },
@@ -6224,11 +6224,11 @@
           "date": "2026-11-25"
         },
         "current": {
-          "value": 601.49,
+          "value": 676.0,
           "date": "2026-12-03"
         },
-        "from_peak_abs": -1819.28,
-        "current_dd_pct": -75.15,
+        "from_peak_abs": -1744.77,
+        "current_dd_pct": -72.08,
         "max_dd_abs": -2729.45,
         "max_dd_pct": null,
         "max_dd_peak_date": "2026-10-06",
@@ -6245,8 +6245,8 @@
             "date": "2026-11-25"
           },
           "depth_abs": -2729.45,
-          "to_peak_abs": -1819.28,
-          "recovery_pct": 33.35,
+          "to_peak_abs": -1744.77,
+          "recovery_pct": 36.08,
           "reclaimed_date": null,
           "status": "recovering"
         },
@@ -6260,8 +6260,8 @@
             "date": "2026-11-25"
           },
           "depth_abs": -2729.45,
-          "to_peak_abs": -1819.28,
-          "recovery_pct": 33.35,
+          "to_peak_abs": -1744.77,
+          "recovery_pct": 36.08,
           "reclaimed_date": null,
           "status": "recovering"
         },
@@ -6332,10 +6332,10 @@
           "date": "2026-11-25"
         },
         "current": {
-          "value": -62021.62,
+          "value": -61437.73,
           "date": "2026-12-03"
         },
-        "from_peak_abs": -50523.41,
+        "from_peak_abs": -49939.52,
         "current_dd_pct": null,
         "max_dd_abs": -67835.47,
         "max_dd_pct": null,
@@ -6353,8 +6353,8 @@
             "date": "2026-11-25"
           },
           "depth_abs": -67835.47,
-          "to_peak_abs": -50523.41,
-          "recovery_pct": 25.52,
+          "to_peak_abs": -49939.52,
+          "recovery_pct": 26.38,
           "reclaimed_date": null,
           "status": "recovering"
         },
@@ -6368,8 +6368,8 @@
             "date": "2026-11-25"
           },
           "depth_abs": -67835.47,
-          "to_peak_abs": -50523.41,
-          "recovery_pct": 25.52,
+          "to_peak_abs": -49939.52,
+          "recovery_pct": 26.38,
           "reclaimed_date": null,
           "status": "recovering"
         },
@@ -7110,7 +7110,7 @@
           ],
           "swap_to": "RKLB",
           "minimum_shares": 30.0,
-          "minimum_value": 303.6,
+          "minimum_value": 312.6,
           "currency": "USD"
         },
         "age_days": 7
@@ -7142,19 +7142,19 @@
         "leg": "US",
         "ticker": "RKLX",
         "severity": "critical",
-        "detail": "RKLX 浮亏 -54.0% ≤ 硬止损线 -18%",
+        "detail": "RKLX 浮亏 -52.7% ≤ 硬止损线 -18%",
         "action": "RKLX 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 RKLB（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
         "required_reduction": {
           "kind": "full_leveraged_position",
           "minimum_shares": 30.0,
-          "minimum_value": 303.6,
+          "minimum_value": 312.6,
           "currency": "USD",
           "target_tickers": [
             "RKLX"
           ],
           "swap_to": "RKLB"
         },
-        "pnl_pct": -54.0,
+        "pnl_pct": -52.7,
         "age_days": 101,
         "age_capped": true
       }
@@ -7194,27 +7194,27 @@
         "ticker": "SPCH",
         "name": "Leverage Shares 2X Long SpaceX Daily ETF",
         "severity": "advisory",
-        "weight_pct": 81.92,
+        "weight_pct": 81.91,
         "currency": "USD",
         "review_pct": 35,
         "trim_inputs": {
           "shares": 320.0,
-          "value": 2412.8,
-          "total": 2945.33,
-          "price": 7.540000000000001,
+          "value": 2473.6,
+          "total": 3019.84,
+          "price": 7.7299999999999995,
           "lot_size": 1,
           "target_pct": 35
         },
         "trim_to_review_line": {
           "shares": 282,
-          "value": 2126.28,
-          "price": 7.540000000000001,
+          "value": 2179.86,
+          "price": 7.7299999999999995,
           "target_pct": 35,
           "shares_to_review_line": 282,
           "remaining_shares_at_review_line": 38.0,
-          "post_trim_weight_pct": 34.98
+          "post_trim_weight_pct": 34.97
         },
-        "detail": "SPCH = 81.92% of US (2x/3x); above the 35% review line, no mandatory trim"
+        "detail": "SPCH = 81.91% of US (2x/3x); above the 35% review line, no mandatory trim"
       }
     ],
     "breach_count": 3,
@@ -7365,18 +7365,6 @@
         "leveraged": false
       },
       {
-        "ticker": "RKLX",
-        "leg": "US",
-        "pnl_pct": -54.0,
-        "breakeven_need_pct": 117.6,
-        "leveraged": true,
-        "swap_1x": "RKLB",
-        "underlying_need_if_1x_pct": 117.6,
-        "underlying_vol_pct": 122.3,
-        "chop_drag_pct_per_month": 12.47,
-        "underlying_need_2x_6m_pct": 114.4
-      },
-      {
         "ticker": "07226",
         "leg": "HK",
         "pnl_pct": -53.3,
@@ -7389,23 +7377,23 @@
         "underlying_need_2x_6m_pct": 52.8
       },
       {
-        "ticker": "CRCL",
+        "ticker": "RKLX",
         "leg": "US",
-        "pnl_pct": -47.9,
-        "breakeven_need_pct": 91.8,
-        "leveraged": false
+        "pnl_pct": -52.7,
+        "breakeven_need_pct": 111.3,
+        "leveraged": true,
+        "swap_1x": "RKLB",
+        "underlying_need_if_1x_pct": 111.3,
+        "underlying_vol_pct": 122.3,
+        "chop_drag_pct_per_month": 12.47,
+        "underlying_need_2x_6m_pct": 111.3
       },
       {
-        "ticker": "SPCH",
+        "ticker": "CRCL",
         "leg": "US",
-        "pnl_pct": -35.8,
-        "breakeven_need_pct": 55.8,
-        "leveraged": true,
-        "swap_1x": "SPCX",
-        "underlying_need_if_1x_pct": 55.8,
-        "underlying_vol_pct": 71.5,
-        "chop_drag_pct_per_month": 4.25,
-        "underlying_need_2x_6m_pct": 41.8
+        "pnl_pct": -46.1,
+        "breakeven_need_pct": 85.5,
+        "leveraged": false
       },
       {
         "ticker": "03032",
@@ -7413,6 +7401,18 @@
         "pnl_pct": -34.9,
         "breakeven_need_pct": 53.7,
         "leveraged": false
+      },
+      {
+        "ticker": "SPCH",
+        "leg": "US",
+        "pnl_pct": -34.2,
+        "breakeven_need_pct": 52.0,
+        "leveraged": true,
+        "swap_1x": "SPCX",
+        "underlying_need_if_1x_pct": 52.0,
+        "underlying_vol_pct": 71.5,
+        "chop_drag_pct_per_month": 4.25,
+        "underlying_need_2x_6m_pct": 40.1
       },
       {
         "ticker": "03033",
@@ -7424,15 +7424,15 @@
       {
         "ticker": "SPCX",
         "leg": "US",
-        "pnl_pct": -6.3,
-        "breakeven_need_pct": 6.7,
+        "pnl_pct": -5.2,
+        "breakeven_need_pct": 5.5,
         "leveraged": false
       }
     ],
     "priced_chop_drag_sum_pct_per_month": 18.14,
     "priced_chop_drag_tickers": [
-      "RKLX",
       "07226",
+      "RKLX",
       "SPCH"
     ],
     "note": "每行分别给出回本涨幅、已测算的月衰减与半年窗等效标的涨幅。合计仅为已测算行的算术和，没有按组合仓位加权。解读纪律：直线涨→2x 回本更快；横盘→2x 每月白付 decay；再跌→2x 双倍挨打。换 1x 买的是后两种情景的保护，不是回本速度。"
@@ -7923,7 +7923,7 @@
     "discipline": "自迭代规则：公开 n_events/n_dates/n_tickers；date×ticker 双向聚类 CI 跨 50% 不入决策；只有反向 CI 整体低于 50% 才允许反向解读。driven_by=technical 的整体战绩以 dashboard 的实时 decision_metrics.by_driver.technical 为准，不使用固定百分比。"
   },
   "t0_setups": {
-    "as_of": "2026-12-03T23:03:19+08:00",
+    "as_of": "2026-12-03T23:33:26+08:00",
     "market_closed": {
       "us": false,
       "hk": true
@@ -7940,32 +7940,32 @@
         "quant_as_of": "2026-12-02",
         "quant_status": "fresh",
         "name": "Circle Internet Group Inc-A",
-        "current": 45.35,
-        "today_change_pct": -10.0,
-        "position_day_pct": -10.0,
+        "current": 46.9,
+        "today_change_pct": -6.93,
+        "position_day_pct": -6.93,
         "gap_pct": -8.04,
-        "range_pos": 6.8,
+        "range_pos": 82.0,
         "day_range_pct": 4.09,
         "range_used_atr": 0.45,
         "rsi14": 32.9,
         "zscore20": -0.8,
         "atr14_pct": 9.01,
         "grade": "🟡",
-        "grade_label": "低位/超卖（观察）",
-        "grade_reason": "区间 7% 低位；均值回归候选，但有接刀风险"
+        "grade_label": "偏高位（追高风险）",
+        "grade_reason": "现价在当日区间 82% 偏高位，追买性价比差，等回踩"
       },
       "RKLX": {
         "market": "us",
         "quant_as_of": "2026-12-02",
         "quant_status": "fresh",
         "name": "Defiance Daily Target 2X Long R",
-        "current": 10.12,
-        "today_change_pct": 3.79,
-        "position_day_pct": 3.79,
+        "current": 10.42,
+        "today_change_pct": 6.87,
+        "position_day_pct": 6.87,
         "gap_pct": 1.13,
-        "range_pos": 96.2,
-        "day_range_pct": 4.48,
-        "range_used_atr": 0.54,
+        "range_pos": 96.5,
+        "day_range_pct": 7.65,
+        "range_used_atr": 0.93,
         "rsi14": 54.3,
         "zscore20": 0.66,
         "atr14_pct": 8.25,
@@ -7973,47 +7973,47 @@
         "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
         "grade": "🔴",
         "grade_label": "追高低质",
-        "grade_reason": "现价在当日区间 96% 顶部、今日振幅已达典型日 0.5×，几乎买在最高点"
+        "grade_reason": "现价在当日区间 96% 顶部、今日振幅已达典型日 0.9×，几乎买在最高点"
       },
       "SPCX": {
         "market": "us",
         "quant_as_of": "2026-12-02",
         "quant_status": "fresh",
         "name": "SpaceX",
-        "current": 138.23,
-        "today_change_pct": -1.17,
-        "position_day_pct": -1.17,
+        "current": 139.84,
+        "today_change_pct": -0.02,
+        "position_day_pct": -0.02,
         "gap_pct": -0.64,
-        "range_pos": 4.6,
-        "day_range_pct": 1.85,
-        "range_used_atr": 0.31,
+        "range_pos": 69.0,
+        "day_range_pct": 1.98,
+        "range_used_atr": 0.34,
         "rsi14": 51.2,
         "zscore20": 0.66,
         "atr14_pct": 5.9,
         "grade": "🟡",
-        "grade_label": "低位/超卖（观察）",
-        "grade_reason": "区间 5% 低位；均值回归候选，但有接刀风险"
+        "grade_label": "中性",
+        "grade_reason": "区间 69% 中段，无明显边缘"
       },
       "SPCH": {
         "market": "us",
         "quant_as_of": "2026-12-02",
         "quant_status": "fresh",
         "name": "Leverage Shares 2X Long SpaceX Daily ETF",
-        "current": 7.54,
-        "today_change_pct": -2.33,
-        "position_day_pct": -2.33,
+        "current": 7.73,
+        "today_change_pct": 0.13,
+        "position_day_pct": 0.13,
         "gap_pct": -1.94,
-        "range_pos": 3.5,
-        "day_range_pct": 3.71,
-        "range_used_atr": 0.63,
+        "range_pos": 71.8,
+        "day_range_pct": 3.97,
+        "range_used_atr": 0.67,
         "rsi14": 51.2,
         "zscore20": 0.66,
         "atr14_pct": 5.9,
         "leveraged": "2x SPCX",
         "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
         "grade": "🟡",
-        "grade_label": "低位/超卖（观察）",
-        "grade_reason": "区间 4% 低位；均值回归候选，但有接刀风险"
+        "grade_label": "偏高位（追高风险）",
+        "grade_reason": "现价在当日区间 72% 偏高位，追买性价比差，等回踩"
       },
       "00100": {
         "market": "hk",
@@ -9336,28 +9336,28 @@
       "range_pct": 9.36
     },
     {
+      "ticker": "RKLX",
+      "region": "us",
+      "high": 10.446,
+      "low": 9.7,
+      "current": 10.42,
+      "range_pct": 7.16
+    },
+    {
       "ticker": "CRCL",
       "region": "us",
       "high": 47.27,
       "low": 45.2101,
-      "current": 45.35,
-      "range_pct": 4.54
-    },
-    {
-      "ticker": "RKLX",
-      "region": "us",
-      "high": 10.1368,
-      "low": 9.7,
-      "current": 10.12,
-      "range_pct": 4.32
+      "current": 46.9,
+      "range_pct": 4.39
     },
     {
       "ticker": "SPCH",
       "region": "us",
       "high": 7.8162,
-      "low": 7.53,
-      "current": 7.54,
-      "range_pct": 3.8
+      "low": 7.51,
+      "current": 7.73,
+      "range_pct": 3.96
     },
     {
       "ticker": "07226",
@@ -9379,15 +9379,15 @@
       "ticker": "SPCX",
       "region": "us",
       "high": 140.7,
-      "low": 138.11,
-      "current": 138.23,
-      "range_pct": 1.87
+      "low": 137.93,
+      "current": 139.84,
+      "range_pct": 1.98
     }
   ],
   "realized_vs_unrealized": {
     "us": {
       "realized": 2397.75,
-      "unrealized": -1796.25
+      "unrealized": -1721.74
     },
     "hk": {
       "realized": 7259.16,
@@ -9395,7 +9395,7 @@
     },
     "combined_usd": {
       "realized": 3324.09,
-      "unrealized": -11238.63
+      "unrealized": -11164.12
     }
   },
   "capital_deployed": {
@@ -9412,8 +9412,8 @@
   "net_principal_return": {
     "us": {
       "net_principal": 2343.84,
-      "total_profit": 601.5,
-      "return_pct": 24.14,
+      "total_profit": 676.01,
+      "return_pct": 27.13,
       "return_basis": "true_principal",
       "true_principal": 2491.36
     },
@@ -9425,8 +9425,8 @@
     },
     "combined_usd": {
       "net_principal": 16939.87,
-      "total_profit": -7914.55,
-      "return_pct": -46.72,
+      "total_profit": -7840.04,
+      "return_pct": -46.28,
       "return_basis": "mixed"
     },
     "formula": "回报率 = (浮动 + 已实现) ÷ 本金；本金优先用 true_principal（峰值净投入），否则用 净投入本金=累计成本−已实现"
@@ -10402,11 +10402,9 @@
     }
   },
   "build_status": {
-    "generated_at": "2026-12-03T23:14:48+08:00",
-    "healthy": false,
-    "stale_files": [
-      "us_news_digest.json"
-    ],
+    "generated_at": "2026-12-03T23:39:52+08:00",
+    "healthy": true,
+    "stale_files": [],
     "stale_markets": [],
     "files": [
       {
@@ -10415,7 +10413,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "max_age",
-        "age_hours": 0.2
+        "age_hours": 0.1
       },
       {
         "name": "benchmark.json",
@@ -10423,7 +10421,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10434,7 +10432,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.0,
+        "age_hours": 15.4,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10445,7 +10443,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10456,7 +10454,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10478,7 +10476,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 0.3,
+        "age_hours": 0.4,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10489,7 +10487,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10500,7 +10498,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10511,7 +10509,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.8,
+        "age_hours": 0.3,
         "latest_due_at": "2026-12-02T21:40:00+00:00",
         "deadline_at": "2026-12-03T03:40:00+00:00",
         "grace_hours": 6
@@ -10522,7 +10520,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10533,7 +10531,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.9,
+        "age_hours": 16.3,
         "latest_due_at": "2026-12-02T21:45:00+00:00",
         "deadline_at": "2026-12-03T02:45:00+00:00",
         "grace_hours": 5
@@ -10544,7 +10542,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10555,7 +10553,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10566,7 +10564,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10577,7 +10575,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10588,7 +10586,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10599,7 +10597,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.9,
+        "age_hours": 16.3,
         "latest_due_at": "2026-12-02T21:30:00+00:00",
         "deadline_at": "2026-12-03T03:30:00+00:00",
         "grace_hours": 6
@@ -10610,7 +10608,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 15.2,
+        "age_hours": 15.6,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10621,7 +10619,7 @@
         "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 0.2,
+        "age_hours": 0.1,
         "latest_due_at": "2026-12-03T00:03:00+00:00",
         "deadline_at": "2026-12-03T06:03:00+00:00",
         "grace_hours": 6
@@ -10629,10 +10627,10 @@
       {
         "name": "us_news_digest.json",
         "sla_hours": 30,
-        "stale": true,
+        "stale": false,
         "present": true,
         "freshness_mode": "scheduled_fire",
-        "age_hours": 27.8,
+        "age_hours": 0.2,
         "latest_due_at": "2026-12-02T13:00:00+00:00",
         "deadline_at": "2026-12-02T20:00:00+00:00",
         "grace_hours": 7
@@ -10643,7 +10641,7 @@
         "freshness_mode": "max_age",
         "nav_date": "2026-12-02",
         "present": true,
-        "age_hours": 23.4,
+        "age_hours": 23.8,
         "stale": false
       }
     ],

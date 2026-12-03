@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T15:14:56.338894+00:00",
+  "updated_at": "2026-12-03T15:40:00.073937+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -8395,9 +8395,9 @@
         },
         "llm": {
           "status": "warning",
-          "at": "2026-12-03T15:14:56.338894+00:00",
+          "at": "2026-12-03T15:15:14.337801+00:00",
           "market": "us",
-          "updated_at": "2026-12-03T15:14:56.338894+00:00",
+          "updated_at": "2026-12-03T15:15:14.330333+00:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -8408,16 +8408,23 @@
           "data_plane_status": "published",
           "insights_sidecar": true,
           "issue_count": 1,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.048,
+            "delivery_receipt_elapsed": 35.303,
+            "delivery": 35.238,
+            "heartbeat_fetch": 1.331,
+            "dashboard_build": 32.663
+          },
           "escalating_count": 1,
           "advisory_count": 0,
-          "length_warnings": {},
-          "unpushed_commits": 0
+          "length_warnings": {}
         },
         "postflight": {
           "status": "warning",
-          "at": "2026-12-03T15:14:56.338894+00:00",
+          "at": "2026-12-03T15:15:14.375766+00:00",
           "market": "us",
-          "updated_at": "2026-12-03T15:14:56.338894+00:00",
+          "updated_at": "2026-12-03T15:15:14.330333+00:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -8428,16 +8435,23 @@
           "data_plane_status": "published",
           "insights_sidecar": true,
           "issue_count": 1,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.048,
+            "delivery_receipt_elapsed": 35.303,
+            "delivery": 35.238,
+            "heartbeat_fetch": 1.331,
+            "dashboard_build": 32.663
+          },
           "escalating_count": 1,
           "advisory_count": 0,
-          "length_warnings": {},
-          "unpushed_commits": 0
+          "length_warnings": {}
         },
         "primary_delivery": {
           "status": "success",
           "at": "2026-12-03T15:14:44.670369+00:00",
           "market": "us",
-          "updated_at": "2026-12-03T15:14:56.338894+00:00",
+          "updated_at": "2026-12-03T23:23:01.602595+08:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -8448,8 +8462,109 @@
           "data_plane_status": "published",
           "insights_sidecar": true,
           "issue_count": 1,
+          "unpushed_commits": 0,
+          "timings_seconds": {
+            "validation": 0.048,
+            "delivery_receipt_elapsed": 35.303,
+            "delivery": 35.238,
+            "heartbeat_fetch": 1.331,
+            "dashboard_build": 32.663
+          },
           "escalating_count": 1,
           "advisory_count": 0,
+          "length_warnings": {},
+          "watchdog_state": "ok",
+          "channel": "wechat+telegram",
+          "wechat_ok": true,
+          "telegram_ok": true
+        },
+        "watchdog_delivery": {
+          "status": "unknown"
+        }
+      },
+      "raw_execution": {
+        "status": "ok",
+        "run_at_ms": 1796310180055,
+        "finished_at_ms": 1796310946682,
+        "run_id": null,
+        "error_present": false
+      },
+      "updated_at": "2026-12-03T15:23:12.712143+00:00",
+      "final_product": {
+        "status": "degraded",
+        "reason": "模型输出校验意见 +1"
+      }
+    },
+    {
+      "job": "美股盘中盯盘",
+      "slot": "2026-12-03T23:30:00+08:00",
+      "stages": {
+        "preflight": {
+          "status": "success",
+          "at": "2026-12-03T15:33:35.939938+00:00",
+          "market": "us",
+          "updated_at": "2026-12-03T15:33:35.933025+00:00",
+          "should_alert": true,
+          "anomaly_count": 2,
+          "actionable_changes": 1
+        },
+        "llm": {
+          "status": "success",
+          "at": "2026-12-03T15:40:00.073937+00:00",
+          "market": "us",
+          "updated_at": "2026-12-03T15:40:00.073937+00:00",
+          "should_alert": true,
+          "anomaly_count": 2,
+          "actionable_changes": 1,
+          "postflight_status": "pass",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 1,
+          "escalating_count": 0,
+          "advisory_count": 1,
+          "length_warnings": {},
+          "unpushed_commits": 0
+        },
+        "postflight": {
+          "status": "success",
+          "at": "2026-12-03T15:40:00.073937+00:00",
+          "market": "us",
+          "updated_at": "2026-12-03T15:40:00.073937+00:00",
+          "should_alert": true,
+          "anomaly_count": 2,
+          "actionable_changes": 1,
+          "postflight_status": "pass",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 1,
+          "escalating_count": 0,
+          "advisory_count": 1,
+          "length_warnings": {},
+          "unpushed_commits": 0
+        },
+        "primary_delivery": {
+          "status": "success",
+          "at": "2026-12-03T15:39:48.196029+00:00",
+          "market": "us",
+          "updated_at": "2026-12-03T15:40:00.073937+00:00",
+          "should_alert": true,
+          "anomaly_count": 2,
+          "actionable_changes": 1,
+          "postflight_status": "pass",
+          "wechat_sent": true,
+          "telegram_sent": true,
+          "dashboard_published": true,
+          "data_plane_status": "published",
+          "insights_sidecar": true,
+          "issue_count": 1,
+          "escalating_count": 0,
+          "advisory_count": 1,
           "length_warnings": {},
           "unpushed_commits": 0,
           "channel": "wechat+telegram",
@@ -8463,10 +8578,10 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-12-03T15:14:56.338894+00:00",
+      "updated_at": "2026-12-03T15:40:00.073937+00:00",
       "final_product": {
-        "status": "degraded",
-        "reason": "模型输出校验意见 +1"
+        "status": "success",
+        "reason": "primary delivery succeeded"
       }
     }
   ],
