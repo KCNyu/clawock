@@ -304,6 +304,31 @@ async function testRuntime(browser, base) {
   assert.deepEqual(mismatchState.errors, []);
 }
 
+async function testGuardrailTallyFollowsTheRows(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await withoutWarmup(page);
+  await stubLiveOrigin(page, {
+    patch: (name, json) => {
+      if (!["overview.json", "dashboard.json"].includes(name)) return null;
+      json.risk_guardrail = {
+        computed: true, breach_count: 0,
+        breaches: [{ detail: "Limit crossed", severity: "high" }],
+        hard_stop_watch: [{ detail: "Hard stop crossed", severity: "critical" }],
+      };
+      return json;
+    },
+  });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await waitForTab(page, "hero");
+  assert.equal(await page.locator("#overview-guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#overview-guardrail-list .risk-alert").count(), 2);
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
+  assert.equal(await page.locator("#guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#guardrail-list .risk-alert").count(), 2);
+  await page.close();
+}
+
 // #2140: the first-paint bundle's light renderers must not write another panel's card.
 // A reader deep-linked into Risk / Reflect who visits Overview and comes back used to
 // find the Overview pass's copy (no "连续 N 天" chips, no 幅度校准 row), and the tab's
@@ -4906,6 +4931,7 @@ async function main() {
       testASidecarFallbackThatNeverAnswersReleasesTheTab(browser, base));
     await run("testAStaleSidecarDoesNotHoldAPaintedTabOnTheNetwork", () =>
       testAStaleSidecarDoesNotHoldAPaintedTabOnTheNetwork(browser, base));
+    await run("testGuardrailTallyFollowsTheRows", () => testGuardrailTallyFollowsTheRows(browser, base));
     await run("testOverviewDoesNotOverwriteTheDetailPanelsCards", () => testOverviewDoesNotOverwriteTheDetailPanelsCards(browser, base));
     await run("testEquityTouch", () => testEquityTouch(browser, base));
     await run("testTabGuardWithoutForcedLayout", () => testTabGuardWithoutForcedLayout(browser, base));

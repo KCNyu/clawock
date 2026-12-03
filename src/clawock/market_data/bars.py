@@ -97,7 +97,7 @@ def write_bars(ticker: str, doc: dict) -> None:
     BARS_DIR.mkdir(parents=True, exist_ok=True)
     doc["bars"] = dict(sorted(doc["bars"].items()))
     # The entire settlement history must survive an interrupted update.
-    safe_write_text(str(bars_path(ticker)), json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+    safe_write_text(str(bars_path(ticker)), json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def _serialize_bar_update(update):
@@ -349,7 +349,7 @@ def incremental_beg(ticker: str) -> str:
                (date.fromisoformat(max(bars)) - timedelta(days=2)).isoformat())
 
 
-def leverage_context(ticker: str, bars_of=None) -> dict:
+def leverage_context(ticker: str, bars_of=None, *, strict=False) -> dict:
     """What `flag_implausible_moves` needs to know about a leveraged product.
 
     `{}` for a 1x name. `bars_of(symbol) -> {day: bar}` lets a caller with its
@@ -370,7 +370,9 @@ def leverage_context(ticker: str, bars_of=None) -> dict:
         if not underlying and substitute and substitute != symbol:
             underlying = read(substitute)
         return {'multiple': multiple, 'underlying': underlying or {}}
-    except Exception:  # noqa: BLE001 — no evidence means the plain 50% line
+    except Exception:  # noqa: BLE001 — best-effort grading uses the plain 50% line
+        if strict:
+            raise
         return {'multiple': multiple, 'underlying': {}}
 
 
