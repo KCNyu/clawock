@@ -1,0 +1,140 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 18.47,
+    "prev": 18.38,
+    "change_pct": 0.49,
+    "source": "yahoo",
+    "as_of": 1796331346
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.076,
+    "prev": 5.076,
+    "change_pct": null,
+    "source": "yahoo",
+    "as_of": 1796327995,
+    "yield_pct": 5.076
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 105.09,
+    "prev": 104.836,
+    "change_pct": 0.24,
+    "source": "yahoo",
+    "as_of": 1796331646
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22536.62,
+    "prev": 22663.35,
+    "change_pct": -0.56,
+    "source": "tencent",
+    "as_of": "2026-12-03"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3517.81,
+    "prev": 3540.35,
+    "change_pct": -0.64,
+    "source": "tencent",
+    "as_of": "2026-12-03"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7405.98,
+    "prev": 7401.26,
+    "change_pct": 0.06,
+    "source": "tencent",
+    "as_of": "2026-12-03"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24773.02,
+    "prev": 24689.01,
+    "change_pct": 0.34,
+    "source": "tencent",
+    "as_of": "2026-12-03"
+  },
+  "fear_greed": {
+    "score": 46.9,
+    "rating": "neutral",
+    "prev_close": 32.4,
+    "prev_1_week": 21.3,
+    "as_of": "2026-12-03T20:59:59+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-01",
+      "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastruc",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm"
+    }
+  ],
+  "treasury_curve": null,
+  "volatility": {
+    "vix": {
+      "symbol": "VIX",
+      "price": 18.38,
+      "prev": 19.26,
+      "change_pct": -4.57,
+      "source": "cboe",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+    },
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 17.76,
+      "prev": 19.41,
+      "change_pct": -8.5,
+      "source": "cboe",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 20.25,
+      "prev": 20.78,
+      "change_pct": -2.55,
+      "source": "cboe",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": {
+      "symbol": "SKEW",
+      "price": 152.8,
+      "prev": 152.58,
+      "change_pct": 0.14,
+      "source": "cboe",
+      "as_of": "2026-12-02",
+      "previous_as_of": "2026-12-01",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"
+    }
+  },
+  "volatility_term_structure": {
+    "vix_to_vix3m": 0.9077,
+    "as_of": "2026-12-02",
+    "source": "cboe",
+    "frequency": "daily_close"
+  },
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "ok",
+    "treasury_curve": "unavailable"
+  },
+  "generated_at": "2026-12-03T21:10:48.260592+00:00"
+}
