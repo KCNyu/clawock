@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T07:40:04.628686+00:00",
+  "updated_at": "2026-12-03T07:53:12.252991+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -8219,7 +8219,7 @@
           "status": "success",
           "at": "2026-12-03T07:38:24.411108+00:00",
           "market": "hk",
-          "updated_at": "2026-12-03T07:38:53.527722+00:00",
+          "updated_at": "2026-12-03T15:53:01.960568+08:00",
           "should_alert": true,
           "anomaly_count": 2,
           "actionable_changes": 0,
@@ -8246,6 +8246,7 @@
               "limit": 600
             }
           },
+          "watchdog_state": "ok",
           "channel": "wechat+telegram",
           "wechat_ok": true,
           "telegram_ok": true
@@ -8261,7 +8262,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-03T07:38:53.588973+00:00",
+      "updated_at": "2026-12-03T07:53:12.252991+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
