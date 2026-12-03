@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T01:40:04.486366+00:00",
+  "updated_at": "2026-12-03T01:53:14.384917+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -7117,7 +7117,7 @@
         },
         "watchdog_delivery": {
           "status": "not_required",
-          "at": "2026-12-03T01:05:01.550251+00:00",
+          "at": "2026-12-03T01:50:01.972380+00:00",
           "action": "ok",
           "reason": "Telegram already delivered today; WeChat retry evidence is recorded separately"
         }
@@ -7129,7 +7129,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-03T01:05:01.550251+00:00",
+      "updated_at": "2026-12-03T01:50:01.972380+00:00",
       "final_product": {
         "status": "degraded",
         "reason": "模型输出校验意见 +1"
@@ -7172,7 +7172,10 @@
           "deterministic_fallback": false
         },
         "watchdog_delivery": {
-          "status": "unknown"
+          "status": "not_required",
+          "at": "2026-12-03T01:53:14.384917+00:00",
+          "action": "ok",
+          "reason": "Telegram already delivered this slot; WeChat retry evidence is recorded separately"
         }
       },
       "raw_execution": {
@@ -7182,7 +7185,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-03T01:36:53.551667+00:00",
+      "updated_at": "2026-12-03T01:53:14.384917+00:00",
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
