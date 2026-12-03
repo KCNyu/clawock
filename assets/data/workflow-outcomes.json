@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T00:15:34.643698+00:00",
+  "updated_at": "2026-12-03T00:20:04.500297+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -7082,40 +7082,45 @@
           }
         },
         "postflight": {
-          "status": "failed",
-          "at": "2026-12-03T00:12:23.792571+00:00",
-          "issue_count": 27,
-          "escalating_count": 14,
-          "advisory_count": 13,
-          "commit_ok": false,
+          "status": "warning",
+          "at": "2026-12-03T00:18:52.653547+00:00",
+          "issue_count": 3,
+          "escalating_count": 1,
+          "advisory_count": 2,
+          "commit_ok": true,
           "readability": {
-            "status": "unavailable",
-            "bytes": null,
-            "file_bytes": null,
+            "status": "extreme",
+            "bytes": 41660,
+            "file_bytes": 47592,
             "extreme_bytes": 40000,
-            "over_by_bytes": null
+            "over_by_bytes": 1660
           },
-          "data_plane_status": "skipped",
+          "data_plane_status": "published",
           "unpushed_commits": 0
         },
         "primary_delivery": {
-          "status": "not_required",
-          "at": "2026-12-03T00:12:23.819748+00:00",
-          "channel": "none",
+          "status": "success",
+          "at": "2026-12-03T00:18:52.680064+00:00",
+          "channel": "telegram",
           "wechat_ok": false,
-          "telegram_ok": false
+          "telegram_ok": true,
+          "wechat_detail": "OutboundDeliveryError: sendMessage ret=-2 errmsg=prepare failed"
         },
         "watchdog_delivery": {
           "status": "unknown"
         }
       },
       "raw_execution": {
-        "status": "unknown"
+        "status": "ok",
+        "run_at_ms": 1796256180065,
+        "finished_at_ms": 1796257146014,
+        "run_id": null,
+        "error_present": false
       },
-      "updated_at": "2026-12-03T00:15:34.643698+00:00",
+      "updated_at": "2026-12-03T00:18:52.680064+00:00",
       "final_product": {
-        "status": "failed",
-        "reason": "no successful product recovery stage"
+        "status": "degraded",
+        "reason": "模型输出校验意见 +1"
       }
     }
   ],
