@@ -149,3 +149,31 @@ def test_carry_keeps_a_newer_attempt_or_terminal_candidate(state, now):
     candidate['events'][0].update(state=state, updated_at=now)
     files[HEARTBEATS] = json.dumps(candidate)
     assert carry_published_completion(files, lambda: parent[HEARTBEATS]) is files
+
+
+def test_completion_preserves_compact_browser_wire_shape_and_caps():
+    from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
+
+    files, event = sample()
+    dash = 'assets/data/dashboard.json'
+    overview = 'assets/data/overview.json'
+    # Each candidate fits its cap on the wire. Reindenting the whole payload
+    # would break both caps even though the projected receipt is tiny.
+    sample_rows = [[1234, 5678, 9012, 3456]] * 6000
+    for path, rows in [(dash, sample_rows), (overview, sample_rows[:2400])]:
+        files[path] = json.dumps({'snapshots_columns': ['a', 'b', 'c', 'd'],
+                                  'snapshots': rows, 'totals': 123},
+                                 separators=(',', ':'))
+
+    published = include_completion(files, event)
+    for path, limit in [(dash, DASHBOARD_MAX_BYTES), (overview, OVERVIEW_MAX_BYTES)]:
+        assert len(published[path].encode()) < limit
+        before, after = json.loads(files[path]), json.loads(published[path])
+        assert after['snapshots'] == before['snapshots']
+        assert after['snapshots_columns'] == before['snapshots_columns']
+        assert after['totals'] == before['totals']
+        assert after['workflow_outcomes']['final']['status'] == 'success'
+
+    files[dash] = json.dumps({'test': 'x' * DASHBOARD_MAX_BYTES})
+    with pytest.raises(ValueError, match='cap after completion'):
+        include_completion(files, event)
