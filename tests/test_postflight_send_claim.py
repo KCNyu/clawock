@@ -493,3 +493,37 @@ def test_non_object_claim_is_replaced_and_send_start_persists(tmp_path, payload)
     path.write_text(payload)
     common.mark_send_started(path)
     assert json.loads(path.read_text())['send_started_at'] > 0
+
+
+@pytest.mark.parametrize('pid', [2**31, float('inf')])
+def test_an_unrepresentable_claim_pid_cannot_prevent_a_send(tmp_path, pid):
+    c = _common()
+    claim = tmp_path / 'send.claim'
+    claim.write_text(json.dumps({'pid': pid, 'ts': NOW_MS}))
+    assert c.claim_send(claim, now_ms=NOW_MS)[0] is True
+
+
+def test_telegram_receipt_failure_still_records_confirmed_slot_delivery(tmp_path, monkeypatch):
+    from clawock import safe_io
+
+    c = _common()
+    claim = _held_claim(c, tmp_path)
+    receipt = tmp_path / 'telegram.json'
+
+    def fail(*args, **kwargs):
+        raise OSError('disk full')
+
+    monkeypatch.setattr(safe_io, 'safe_write_json', fail)
+    filed = []
+
+    def send():
+        return c.telegram_with_receipt(receipt, lambda: (True, 'sent'), sender='postflight')
+
+    def write_slot_receipt(result):
+        filed.append(result)
+        return True
+
+    result, marker_written = c.send_under_claim(claim, send, write_slot_receipt)
+    assert marker_written and result == (True, 'sent')
+    assert filed == [result]
+    assert not claim.exists()

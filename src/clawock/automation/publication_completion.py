@@ -35,8 +35,11 @@ def include_completion(files, event, *, now=None):
     if len(matches) != 1:
         raise ValueError('completion needs one existing preflight slot')
     record = matches[0]
-    # A retry cannot replace an already completed attempt in this snapshot.
-    if record['stages']['postflight']['status'] not in {'unknown', 'pending'}:
+    # Heartbeat completion cannot replace an upgraded report. Its pending
+    # postflight can only be finished by the matching report context.
+    stages = record['stages']
+    if (stages['primary_delivery'].get('report_upgraded')
+            or stages['postflight']['status'] not in {'unknown', 'pending'}):
         return files
 
     def capture(job, stage, status, *, slot, **details):

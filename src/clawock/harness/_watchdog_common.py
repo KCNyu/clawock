@@ -34,7 +34,6 @@ from clawock.scheduling import HKT, effective_schedule, host_trigger, load_contr
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
-_CHECKOUT = WS
 
 
 # A claim stamped in the seconds AFTER the watchdog read its own clock is
@@ -985,9 +984,15 @@ def telegram_with_receipt(path, send, *, sender, dry_run=False, upgrade=False):
             return True, 'Telegram already confirmed for this slot'
         ok, out = send()
         if ok:
-            safe_write_json(str(path), delivery_receipts.build_receipt(
-                ts=int(datetime.now().timestamp() * 1000), sent_ok=False, tg_ok=True,
-                sender=sender))
+            try:
+                safe_write_json(str(path), delivery_receipts.build_receipt(
+                    ts=int(datetime.now().timestamp() * 1000), sent_ok=False, tg_ok=True,
+                    sender=sender))
+            except OSError as exc:
+                # Delivery already happened. The caller can still record it in
+                # the combined slot receipt and release the claim if that lands.
+                print(f'warn: Telegram receipt write failed: {type(exc).__name__}',
+                      file=sys.stderr)
         return ok, out
 
 
@@ -1430,7 +1435,7 @@ SEND_CLAIM_STALE_MS = 30 * 60 * 1000
 def _pid_alive(pid):
     try:
         os.kill(int(pid), 0)
-    except (ProcessLookupError, ValueError, TypeError):
+    except (ProcessLookupError, ValueError, TypeError, OverflowError):
         return False
     except PermissionError:
         return True

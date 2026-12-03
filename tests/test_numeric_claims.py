@@ -264,9 +264,9 @@ def test_absent_market_units_stay_one_advisory(hc):
 
 @pytest.mark.parametrize("written, context_value", [
     ("+8%", 8.2),        # 2026-08-26 hk-pm: 02208 +8.2%
-    ("-36%", 36.3),      # 2026-08-26 hk-open: 00100 浮亏 -36.3%
+    ("-36%", -36.3),      # 2026-08-26 hk-open: 00100 浮亏 -36.3%
     ("80%", 79.61),      # 2026-08-26 us-open: SPCH 单名 79.61%
-    ("-2.1σ", 2.13),     # 2026-08-26 hk-close: z=-2.13σ
+    ("-2.1σ", -2.13),     # 2026-08-26 hk-close: z=-2.13σ
 ])
 def test_a_rounded_restatement_is_not_an_invented_number(hc, written, context_value):
     ctx = {"peer_scan": {"X": {"self_pct_1d": context_value}}}
@@ -588,3 +588,10 @@ def test_structured_brief_checks_decision_rates_and_ticker_episode_pairs():
                             '主动建议执行 0 次、未执行 44 次、判不了 21 次。',
     }, 'ticker_judgments': [{'ticker': 'RKLX', 'assessment': '11 个 episode 胜率 45%'}]}
     assert _brief_numeric_issues(None, {}, context, overlay=right) == []
+
+
+def test_a_signed_prose_claim_cannot_reverse_the_source(hc):
+    context = {'quote': {'day_change_pct': -4.52}}
+    assert not hc.check_numeric_claims('下跌 4.52%', context)
+    assert not hc.check_numeric_claims('当日 -4.52%', context)
+    assert hc.check_numeric_claims('当日 +4.52%', context)

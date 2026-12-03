@@ -242,10 +242,10 @@ jobs:
           if ! clawock brief render; then
             not_verified "This run wrote a plan and judgment ($receipt) but the report could not be rendered from them"
           fi
-          rm -f logs/brief_postflight_status.json
-          clawock brief postflight --dry-run > "${RUNNER_TEMP:-/tmp}/rehearsal-postflight.log" 2>&1
+          rm -f logs/brief_postflight_status.json logs/dashboard_build_status.json
+          clawock brief postflight --dry-run --result-json "$RUNNER_TEMP/postflight.json" > "$RUNNER_TEMP/postflight.log" 2>&1
           code=$?
-          tail -20 "${RUNNER_TEMP:-/tmp}/rehearsal-postflight.log"
+          printf '%s\n' "$code" > "$RUNNER_TEMP/postflight.exit"
           ok=$(python3 -c "import json;print(json.load(open('logs/brief_postflight_status.json'))['publish_ok'])" 2>/dev/null || echo "None")
           if [ "$code" -ge 2 ] || [ "$ok" != "True" ]; then
             not_verified "This run wrote a plan and judgment ($receipt) but postflight --dry-run would not publish them (exit $code, publish_ok=$ok)"
@@ -268,14 +268,16 @@ jobs:
         env:
           CLAWOCK_PUBLISH_SSH_KEY: ${{ secrets.CLAWOCK_PUBLISH_SSH_KEY }}
           CLAWOCK_DATA_PLANE_ONLY: "1"
+          CLAWOCK_OFFHOST_DIAGNOSTICS: "1"
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          rm -f "$RUNNER_TEMP/postflight.json" logs/brief_postflight_status.json
+          rm -f "$RUNNER_TEMP/postflight.json" logs/brief_postflight_status.json logs/dashboard_build_status.json
           clawock brief postflight --result-json "$RUNNER_TEMP/postflight.json" > "$RUNNER_TEMP/postflight.log" 2>&1
           code=$?
           set -e
-          tail -20 "$RUNNER_TEMP/postflight.log"
+          printf '%s\n' "$code" > "$RUNNER_TEMP/postflight.exit"
+          echo "brief postflight exit: $code"
           [ "$code" -lt 2 ] || exit "$code"
           python3 - "$RUNNER_TEMP/postflight.json" "$TODAY" "$code" <<'PY'
           import json, sys
@@ -296,6 +298,24 @@ jobs:
                   or result.get("data_plane_status") != "published"):
               raise SystemExit("postflight did not confirm publication of today's brief")
           PY
+
+      - name: Prepare public postflight diagnostics
+        id: postflight-diagnostics
+        if: always() && steps.check.outputs.skip == 'false'
+        run: |
+          if [ -f "$RUNNER_TEMP/postflight.log" ]; then
+            python3 ops/publish/brief_fallback_diagnostics.py "$RUNNER_TEMP" logs
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload public postflight diagnostics
+        if: always() && steps.postflight-diagnostics.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: brief-postflight-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brief-postflight-diagnostics.json
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Report which cards the recovery restored
         # #302's detector was "scan master's history for a build whose payload

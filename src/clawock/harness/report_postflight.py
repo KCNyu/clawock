@@ -49,7 +49,6 @@ from clawock.safe_io import safe_write_text
 from clawock import sessions as trading_calendar
 
 WS = workspace_root()
-_CHECKOUT = WS
 TMP = WS / 'memory' / '.tmp'
 
 from clawock.automation import cron_heartbeat, workflow_outcomes  # noqa: E402

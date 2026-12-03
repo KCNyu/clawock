@@ -8,6 +8,8 @@ cheaper than the fallback and lands well before the 10:00 HKT cutoff.
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 from clawock.harness import brief_watchdog as watchdog  # noqa: E402
 
@@ -118,3 +120,14 @@ def test_previous_rerun_still_running_suppresses_offhost(monkeypatch, tmp_path):
     assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
     assert not spy.get("fallbacks") and not spy.get("reruns")
     assert any(e.get("action") == "skip-offhost-inflight" for e in spy["logs"])
+
+
+@pytest.mark.parametrize('body', ['', '-1', 'broken'])
+def test_corrupt_rerun_counter_cannot_queue_again(tmp_path, monkeypatch, body):
+    monkeypatch.setattr(watchdog, 'WS', tmp_path)
+    flag = watchdog.rerun_flag_path(TODAY)
+    flag.parent.mkdir(parents=True)
+    assert watchdog._rerun_count(TODAY) == 0
+    flag.write_text(body)
+    assert watchdog._rerun_once(TODAY, dry_run=False, attempt=2) is False
+    assert flag.read_text() == body
