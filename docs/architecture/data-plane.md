@@ -131,6 +131,31 @@ writes the archive and Dashboard generation in one fast-forward publication.
 The weekly workflow overlays its single validated review. Both use
 `publish_generation.sh` for publishing identity and Pages dispatch.
 
+During rollout, the daily and weekly writers also keep their existing
+source-branch commit so the live delivery and weekly health checks can still
+observe new files. The source-branch paths can exit tracking once those
+checks read archive evidence and the next real daily and weekly publications
+have been verified. The master history and all brief URLs remain available.
+
+## Receipt readers
+
+| Reader | Receipt source | Cadence and checks |
+| --- | --- | --- |
+| Host `cron_health_check.py` | `memory/.tmp/` heartbeat and outcome ledgers first, with the existing `assets/data/` fallback. Build status comes from `logs/`. | The host judges the original per-slot records and build result. |
+| Off-host `cron-health.yml` | The verified data-plane generation for dashboard freshness, plus a compressed receipt snapshot in the GitHub Actions repository variable `CLAWOCK_CRON_RECEIPTS`. | The same `--published-receipts`, `--heartbeats-file` and `--outcomes-file` slot judges read the decoded snapshot. Build status travels in the same snapshot. CI reports a missing, invalid or stale source. |
+| Browser | The existing `workflow_outcomes` and `cron_schedule` fields in Dashboard and Overview. | The fields ride each substantive panel publish. The browser has no heartbeat reader. |
+
+The Actions variable is a non-Git channel for complete, scanned health receipts.
+It advances on the 20-minute publisher schedule, including quiet dashboard
+ticks, so failures, degradations, delivery results and slot transitions reach
+the health reader without the former two-hour buffer. The existing 25-minute
+heartbeat grace still governs the slot judges.
+
+Intraday postflight projects validation and delivery evidence into the outgoing
+panel. Local completion continues to record the actual publication verdict after
+the call returns. On a competing branch update, the publisher carries the newer
+ledger's pair of browser summaries without substituting its monetary content.
+
 During rollout, seed the Actions variable from the current host projections
 with `ops/publish/cron_receipts.py` using the live runtime as the workspace.
 The off-host reader accepts the three legacy generation members while the
