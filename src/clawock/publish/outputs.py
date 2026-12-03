@@ -20,6 +20,11 @@ ROOT = workspace_root()
 CONTRACT_NAME = "dashboard-outputs.json"
 
 
+def serialize_dashboard_payload(value):
+    """Encode a prepared browser projection without spending space on whitespace."""
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
 def load_contract(root: Path | str = ROOT) -> dict:
     """Load and validate the workspace-owned output contract."""
     path = Path(root) / "config" / CONTRACT_NAME

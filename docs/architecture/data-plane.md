@@ -5,10 +5,10 @@ The public dashboard has two delivery surfaces with different jobs:
 - GitHub Pages serves the static HTML, CSS, JavaScript, and the cold-start copy
   of the JSON payloads. Its workflow follows GitHub's supported Pages model:
   build a site, upload a Pages artifact, then deploy it with `deploy-pages`.
-- The browser's later polls read the current seven required generation files from the
+- The browser's later polls read the current five required generation files from the
   `data-plane` branch through `raw.githubusercontent.com`. The branch is an
   publication branch. Its branch tip represents the latest public state, and
-  not an audit log. An eighth file, `evidence.json`, is published when available
+  not an audit log. An optional file, `evidence.json`, is published when available
   on its own cadence.
 
 ## Status: a GitHub-only compatibility layer
@@ -30,7 +30,7 @@ Treat that as an operational trade, not product architecture:
 - `FilesystemStore` remains clawock's default artifact store. A foreign install
   never pushes to this repository.
 - `GitBranchStore` and the raw URL are instance adapters owned by KCNyu/clawock.
-- A data-plane push is independent of `master`'s ledger gate. The seven required payloads
+- A data-plane push is independent of `master`'s ledger gate. The five required payloads
   are read as one set and scanned for credentials before the branch is replaced.
   Where present, generation IDs let the Pages and browser readers detect
   mismatched dashboard documents.
@@ -61,22 +61,22 @@ from that build.
   verification. When the accompanying source digest is present, the digest
   determines whether the input changed. The newest branch commit can become
   the next build's source ref even if the ledger bytes stayed the same.
-- The dashboard's 36-hour outcome rollup and the schedule grid are derived
-  from the authoritative workflow ledger and the clock. Aggregate changes
-  and slots entering or leaving the displayed window ride with the next
-  substantive publish. Projection availability and outcome degradations
-  still count. Stage transitions, execution and delivery evidence, build
-  health and changes to the actual outcome ledger or heartbeat records count
-  on their own.
+- The dashboard's 36-hour outcome rollup and the schedule grid ride each
+  content publish. Per-slot evidence and build receipts reach Cron Health
+  Check through the independent snapshot described below. The browser's
+  portfolio-integrity findings and freshness verdicts still count. Moving a
+  freshness deadline without changing its verdict is clock bookkeeping.
 - Quote, holdings, risk, reconciliation inputs, and changes to the set of
   published files still count. A missing branch or a branch missing
   substantive updates is repaired on the next successful publish. The
   captured write set still passes reconciliation and credential scanning
   before the store decides whether to update the branch.
-- Automation-only updates can go to the branch without dispatching Pages.
-  The browser polls the same branch and Pages still provides the cold-start
-  copy. Failed Pages dispatch intents are kept locally and retried on the
-  next publisher invocation, even when that invocation creates no commit.
+- Dashboard and Overview use the same compact encoding in the builder,
+  postflight and publication entry point. A compact replacement for an
+  oversized parent triggers a publish and Pages deploy.
+- Contents relevant to Pages request a deploy. Failed Pages dispatch
+  intents are kept locally and retried on the next publisher invocation,
+  even when that invocation creates no commit.
 - A published timestamp measures the age of the content. Cron health keeps
   the existing threshold of three trading-session hours without a substantive
   update. Use the host's publisher log to verify that quiet ticks ran.
@@ -84,7 +84,7 @@ from that build.
 ## Long-term target
 
 If the dashboard needs a freshness guarantee tighter than GitHub's caches and
-Pages propagation, move the seven required JSON objects and optional evidence file to an object store/static data
+Pages propagation, move the five required JSON objects and optional evidence file to an object store/static data
 service with atomic generation promotion, explicit cache headers, CORS, and
 health telemetry. Keep Pages for the static shell. GitHub Actions artifacts are
 build/deployment inputs with retention, not a public runtime API, so replacing
@@ -93,7 +93,7 @@ plane.
 
 Selection criteria for a replacement are deliberately provider-neutral:
 
-1. publish all seven required objects, then atomically move one manifest/current pointer;
+1. publish all five required objects, then atomically move one manifest/current pointer;
 2. reject an older generation overwriting a newer one;
 3. set and observe cache TTL rather than inherit an undocumented raw-content
    cache;
@@ -137,35 +137,33 @@ observe new files. The source-branch paths can exit tracking once those
 checks read archive evidence and the next real daily and weekly publications
 have been verified. The master history and all brief URLs remain available.
 
-### Receipt publication cadence
+## Receipt readers
 
-Intraday postflight includes its completed validation and delivery verdict in
-its outgoing generation. The public heartbeat and workflow ledger, plus their
-Dashboard/Overview views, travel in that same atomic branch push. This is a
-projection of an outgoing generation, not an early write of local success:
-local postflight records the actual publication verdict only after the call
-returns. A refused push publishes no completion; a successful push whose reply
-is lost still leaves truthful evidence on the branch. Existing completed
-attempts cannot be replaced by this projection. Other postflight paths retain
-their existing completion order.
+| Reader | Receipt source | Cadence and checks |
+| --- | --- | --- |
+| Host `cron_health_check.py` | `memory/.tmp/` heartbeat and outcome ledgers first, with the existing `assets/data/` fallback. Build status comes from `logs/`. | The host judges the original per-slot records and build result. |
+| Off-host `cron-health.yml` | The verified data-plane generation for dashboard freshness, plus a compressed receipt snapshot in the GitHub Actions repository variable `CLAWOCK_CRON_RECEIPTS`. | The same `--published-receipts`, `--heartbeats-file` and `--outcomes-file` slot judges read the decoded snapshot. Build status travels in the same snapshot. CI reports a missing, invalid or stale source. |
+| Browser | The existing `workflow_outcomes` and `cron_schedule` fields in Dashboard and Overview. | The fields ride each substantive panel publish. The browser has no heartbeat reader. |
 
-The publisher separately decides whether receipt detail needs its own commit.
-New slot coverage, stage transitions, failure/degradation diagnostics, delivery
-changes, backlog readings and build warnings still publish immediately. Run
-clocks, durations, repeated successful watchdog confirmations, successful build
-log tails and a successful raw scheduler finish can ride the next meaningful
-publication. Before deferring, the complete heartbeat, outcome and build receipt snapshots
-are durably archived under `logs/data-plane-receipts/<sha256>.json.gz`. An archive
-write failure falls back to normal publication. Local ledgers are never
-rewritten to the older public copy. Pending detail is flushed once the published
-outcome snapshot is at least two hours old, at the next successful publisher
-invocation. The policy is evaluated against each fetched parent on push retries;
-an unreadable snapshot publishes normally. This does not change the semantic
-comparator or the 20-minute tick and 25-minute heartbeat grace contracts.
+The Actions variable is a non-Git channel for complete, scanned health receipts.
+It advances on the 20-minute publisher schedule, including quiet dashboard
+ticks, so failures, degradations, delivery results and slot transitions reach
+the health reader without the former two-hour buffer. The existing 25-minute
+heartbeat grace still governs the slot judges.
 
-Monetary inputs and non-status content are never batched by this policy.
-Validation and credential scanning still run before the decision, explicit
-brief archives bypass batching, and a pending Pages request is retried even
-when no branch commit was needed. Rollback is a normal revert of the receipt
-publication change followed by `ops/host/refresh_live.sh`; local full ledgers
-let the next tick republish any deferred details without migration.
+Intraday postflight projects validation and delivery evidence into the outgoing
+panel. Local completion continues to record the actual publication verdict after
+the call returns. On a competing branch update, the publisher carries the newer
+ledger's pair of browser summaries without substituting its monetary content.
+
+During rollout, seed the Actions variable from the current host projections
+with `ops/publish/cron_receipts.py` using the live runtime as the workspace.
+The off-host reader accepts the three legacy generation members while the
+variable is absent. An invalid or more than 45-minute-old variable makes the
+health fetch fail. A failed upload is logged and the next 20-minute tick
+retries it. The dashboard publisher removes the legacy members with its
+normal branch update.
+
+Rollback is a normal revert and live refresh. The reverted workflow reads the
+legacy members, and the next scheduled tick republishes them from local
+ledgers. The Actions variable can be left in place during rollback.

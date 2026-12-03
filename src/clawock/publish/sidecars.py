@@ -19,7 +19,6 @@ HOST_HISTORY_NAMES = frozenset(name for name in HOST_ASSET_NAMES if name.endswit
 HOST_PUBLIC = (
     {f"assets/data/{name}" for name in HOST_ASSET_NAMES}
     | {f"assets/data/archive/{name}" for name in HOST_HISTORY_NAMES}
-    | {"logs/dashboard_build_status.json"}
 )
 
 GHA_DATA_FILES = (

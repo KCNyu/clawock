@@ -556,7 +556,7 @@
   // the head would compete with the stylesheet for the connection that matters.
   const DATA_PLANE_ORIGIN = "https://raw.githubusercontent.com/KCNyu/clawock/data-plane/";
   const DATA_PLANE_FILES = new Set([
-    "cron-heartbeats", "dashboard", "overview", "workflow-outcomes",
+    "dashboard", "overview",
     "brief_projection", "decision_audit", "decision_map", "decision_trail",
     "em_news", "evidence", "influencer_feed", "macro", "sentiment",
     "shadow_portfolio", "us_news_digest",

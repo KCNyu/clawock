@@ -460,16 +460,10 @@ def test_a_clock_only_rebuild_is_restored_from_whatever_the_baseline_is(tmp_path
         "the clock-only rebuild must be rolled back, not left dirty")
 
 
-def test_the_two_sidecars_are_published_with_the_generation():
-    """They are written by the same tick and read out of the same place, so a
-    consumer that fetches the generation must get all six or none — a partial
-    fetch is how `cron_health_check` ends up reading an absent heartbeat ledger
-    and reporting every intraday slot as missed."""
+def test_generation_members_follow_the_dashboard_output_contract():
     from publish_data_branch import DATA_PLANE_FILES
 
-    assert set(dashboard_outputs.output_paths(ROOT)) < set(DATA_PLANE_FILES)
-    assert "assets/data/cron-heartbeats.json" in DATA_PLANE_FILES
-    assert "assets/data/workflow-outcomes.json" in DATA_PLANE_FILES
+    assert DATA_PLANE_FILES == dashboard_outputs.output_paths(ROOT)
 
 
 def test_a_file_written_weekly_does_not_gate_the_whole_generation(tmp_path):
