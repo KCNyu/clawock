@@ -525,7 +525,8 @@ def test_daily_publish_updates_dashboard_and_archive_together(repo, tmp_path):
     for name, body in previous.items():
         assert (pages_source / name).read_text() == body
     for name in publish_data_branch.DATA_PLANE_FILES:
-        assert (pages_source / name).read_bytes() == (repo / name).read_bytes()
+        expected = b"{}" if name in publish_data_branch.BROWSER_PAYLOADS else (repo / name).read_bytes()
+        assert (pages_source / name).read_bytes() == expected
 
 
 def test_deferred_generation_does_not_claim_to_be_stored_and_flushes_intact(repo):
