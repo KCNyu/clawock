@@ -1016,4 +1016,5 @@ def test_non_finite_numbers_render_as_missing():
         assert render.num(value) == render.MISSING
         assert render.confidence_pct(value) == render.MISSING
         assert render._level_value('target_pct', value) == render.MISSING
+        assert render._interval([0.1, value]) == render.MISSING
     assert render.num('待公布') == '待公布'

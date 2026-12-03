@@ -195,10 +195,12 @@ _CURRENCY = r'(?:HK\$|US\$|RMB|USD|HKD|CNY|\$|¥|港元|美元|港币|元)'
 # unverifiable number "00100,12pp".
 _DIGITS = r'(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)'
 _NUM = rf'-?{_DIGITS}(?:\.\d+)?'
-_SHARE_CLAIM = re.compile(rf'({_NUM})\s*({_MAG})?\s*(?:股|shares?(?![A-Za-z0-9_]))')
+_UNIT_NUM = rf'[+-]?{_DIGITS}(?:\.\d+)?'
+_SHARE_CLAIM = re.compile(rf'({_UNIT_NUM})\s*({_MAG})?\s*(?:股|shares?(?![A-Za-z0-9_]))')
 _CURRENCY_CLAIM = re.compile(
-    rf'{_CURRENCY}\s*({_NUM})\s*({_MAG})?|({_NUM})\s*({_MAG})?\s*{_CURRENCY}'
+    rf'{_CURRENCY}\s*({_UNIT_NUM})\s*({_MAG})?|({_UNIT_NUM})\s*({_MAG})?\s*{_CURRENCY}'
 )
+_CASH_DIRECTION = re.compile(r'(盈利|浮盈|亏损|浮亏)\s*[:：]?\s*$')
 _HAS_DIGIT = re.compile(r'\d')
 _SHARE_KEY = re.compile(r'(?:^|_)(?:shares?|quantity|qty|size_shares)(?:_|$)')
 _MONEY_KEY = re.compile(
@@ -212,8 +214,7 @@ _HOLDING_SHARES = re.compile(r'^\s*\|\s*[^|]+\|\s*(' + _NUM + r')\s*\|', re.MULT
 # the most common phrase in these reports — parsed as a range from 07226 to 3.5.
 # Checked against 23 real sent reports: that one character was every false
 # positive. `~` is what the observed defect ("+0.3~-0.4%") actually used.
-_RANGE = re.compile(rf'({_NUM})\s*(?:~|～|—|–|到|至)\s*({_NUM})\s*%')
-_UNIT_NUM = rf'[+-]?{_DIGITS}(?:\.\d+)?'
+_RANGE = re.compile(rf'({_UNIT_NUM})\s*(?:~|～|—|–|到|至)\s*({_UNIT_NUM})\s*%')
 _UNIT_CLAIMS = {
     'percent': re.compile(rf'({_UNIT_NUM})\s*[%％]'),
     'pp': re.compile(rf'({_UNIT_NUM})\s*(?:pp(?![A-Za-z0-9_])|个百分点|百分点)', re.IGNORECASE),
@@ -268,6 +269,15 @@ _PRODUCT = re.compile(
 MIN_CHECKED_AMOUNT = 1_000
 
 
+def _cash_direction(text, start, raw):
+    if raw.startswith(('+', '-')):
+        return raw[0]
+    direction = _CASH_DIRECTION.search(text[max(0, start - 10):start])
+    if direction:
+        return '-' if direction[1] in {'亏损', '浮亏'} else '+'
+    return ''
+
+
 def _rounding_tolerance(raw, magnitude=None):
     """Half a unit of the last digit the model actually wrote.
 
@@ -301,7 +311,8 @@ def _states(known, value, tolerance, *, signed=False):
     if target in known or (not signed and -target in known):
         return True
     if signed:
-        return any(abs(candidate - target) <= tolerance for candidate in known)
+        return any(candidate * value >= 0 and abs(candidate - target) <= tolerance
+                   for candidate in known)
     return any(abs(abs(candidate) - target) <= tolerance for candidate in known)
 
 
@@ -364,7 +375,9 @@ def _context_numbers(ctx):
             for raw, magnitude in _SHARE_CLAIM.findall(node):
                 add('shares', raw, magnitude)
             for match in _CURRENCY_CLAIM.finditer(node):
-                add('currency', match.group(1) or match.group(3),
+                raw = match.group(1) or match.group(3)
+                direction = _cash_direction(node, match.start(), raw)
+                add('currency', direction + raw.lstrip('+-'),
                     match.group(2) or match.group(4))
             if key == 'raw_wechat_block':
                 for raw in _HOLDING_SHARES.findall(node):
@@ -643,26 +656,27 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
     shown_products = _shown_product_results(text, known)
     unverified = []
 
-    def check(value, label, tolerance, unit, at=None):
+    def check(value, label, tolerance, unit, at=None, *, signed=False):
         if at in shown_products['currency']:
             return
-        if _states(known[unit], value, tolerance, signed=label.startswith(("+", "-"))):
+        if _states(known[unit], value, tolerance, signed=signed):
             return
         if label not in unverified:
             unverified.append(label)
 
     for raw, magnitude in _SHARE_CLAIM.findall(text):
         check(_as_number(raw, magnitude), f'{raw}{magnitude or ""}股',
-              _rounding_tolerance(raw, magnitude), 'shares')
+              _rounding_tolerance(raw, magnitude), 'shares', signed=raw.startswith(('+', '-')))
     for match in _CURRENCY_CLAIM.finditer(text):
         if match.group(1):
             raw, magnitude, at = match.group(1), match.group(2), match.start(1)
         else:
             raw, magnitude, at = match.group(3), match.group(4), match.start(3)
-        amount = _as_number(raw, magnitude)
+        direction = _cash_direction(text, match.start(), raw)
+        amount = _as_number(direction + raw.lstrip('+-'), magnitude)
         if amount is not None and abs(amount) >= MIN_CHECKED_AMOUNT:
             check(amount, f'{raw}{magnitude or ""}',
-                  _rounding_tolerance(raw, magnitude), 'currency', at)
+                  _rounding_tolerance(raw, magnitude), 'currency', at, signed=bool(direction))
 
     def check_unit(unit, raw, at):
         if unit == 'percent' and _is_hypothetical_percent(text, at):
