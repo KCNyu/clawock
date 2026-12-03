@@ -1,42 +1,8 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-16T02:17:00+08:00",
-  "updated_at": "2026-12-03T18:07:23.303120+00:00",
+  "updated_at": "2026-12-03T18:38:18.833430+00:00",
   "events": [
-    {
-      "job": "美股盘中盯盘-overnight",
-      "market": "us",
-      "slot": "2026-12-01T02:30:00+08:00",
-      "state": "completed",
-      "updated_at": "2026-12-01T02:53:02.157334+08:00",
-      "should_alert": true,
-      "anomaly_count": 3,
-      "actionable_changes": 0,
-      "postflight_status": "warn",
-      "wechat_sent": true,
-      "telegram_sent": true,
-      "dashboard_published": true,
-      "data_plane_status": "published",
-      "insights_sidecar": true,
-      "issue_count": 2,
-      "unpushed_commits": 0,
-      "timings_seconds": {
-        "validation": 0.033,
-        "delivery_receipt_elapsed": 44.584,
-        "delivery": 44.524,
-        "dashboard_build": 34.838,
-        "heartbeat_fetch": 0.551
-      },
-      "escalating_count": 1,
-      "advisory_count": 1,
-      "length_warnings": {
-        "judgment": {
-          "chars": 1782,
-          "limit": 900
-        }
-      },
-      "watchdog_state": "ok"
-    },
     {
       "job": "盘中盯盘",
       "market": "hk",
@@ -1440,7 +1406,7 @@
       "market": "us",
       "slot": "2026-12-04T02:00:00+08:00",
       "state": "completed",
-      "updated_at": "2026-12-03T18:07:23.303120+00:00",
+      "updated_at": "2026-12-04T02:23:01.953324+08:00",
       "should_alert": true,
       "anomaly_count": 2,
       "actionable_changes": 0,
@@ -1451,9 +1417,43 @@
       "data_plane_status": "published",
       "insights_sidecar": true,
       "issue_count": 1,
+      "unpushed_commits": 0,
+      "timings_seconds": {
+        "validation": 0.02,
+        "delivery_receipt_elapsed": 29.536,
+        "delivery": 29.504,
+        "heartbeat_fetch": 1.123,
+        "dashboard_build": 40.824
+      },
       "escalating_count": 0,
       "advisory_count": 1,
       "length_warnings": {},
+      "watchdog_state": "ok"
+    },
+    {
+      "job": "美股盘中盯盘-overnight",
+      "market": "us",
+      "slot": "2026-12-04T02:30:00+08:00",
+      "state": "completed",
+      "updated_at": "2026-12-03T18:38:18.833430+00:00",
+      "should_alert": true,
+      "anomaly_count": 2,
+      "actionable_changes": 0,
+      "postflight_status": "warn",
+      "wechat_sent": true,
+      "telegram_sent": true,
+      "dashboard_published": true,
+      "data_plane_status": "published",
+      "insights_sidecar": true,
+      "issue_count": 2,
+      "escalating_count": 1,
+      "advisory_count": 1,
+      "length_warnings": {
+        "judgment": {
+          "chars": 629,
+          "limit": 600
+        }
+      },
       "unpushed_commits": 0
     }
   ]
