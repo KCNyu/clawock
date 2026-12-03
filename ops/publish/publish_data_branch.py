@@ -439,12 +439,12 @@ def main() -> int:
         def expand(previous):
             return brief_archive.generation_index(store, previous, briefs)
 
-    from receipt_policy import defer_receipt_details
+    from receipt_policy import archive_receipt_details, defer_receipt_details
 
     def defer(previous, writes):
         return defer_receipt_details(
             store, previous, writes,
-            content_changed=lambda: deploy_relevant(store, previous, writes, root))
+            content_changed=lambda: deploy_relevant(store, previous, writes, root)) and archive_receipt_details(root, writes)
 
     try:
         result = store.publish(

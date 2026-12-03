@@ -154,7 +154,9 @@ New slot coverage, stage transitions, failure/degradation diagnostics, delivery
 changes, backlog readings and build warnings still publish immediately. Run
 clocks, durations, repeated successful watchdog confirmations, successful build
 log tails and a successful raw scheduler finish can ride the next meaningful
-publication. Complete payloads remain in the local ledgers/logs and are never
+publication. Before deferring, the complete heartbeat, outcome and build receipt snapshots
+are durably archived under `logs/data-plane-receipts/<sha256>.json.gz`. An archive
+write failure falls back to normal publication. Local ledgers are never
 rewritten to the older public copy. Pending detail is flushed once the published
 outcome snapshot is at least two hours old, at the next successful publisher
 invocation. The policy is evaluated against each fetched parent on push retries;

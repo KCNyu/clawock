@@ -5,6 +5,8 @@ write set is sent on the next meaningful transition, or after two hours.
 Local ledgers and per-run logs remain authoritative for individual timings.
 """
 from datetime import datetime, timezone
+import gzip
+import hashlib
 import json
 import re
 
@@ -87,4 +89,23 @@ def defer_receipt_details(store, previous, files, *, content_changed, now=None):
                 docs[path] = publication_value(path, docs[path], {"outputs": {}})
         return receipt_signals(*(old[p] for p in names)) == receipt_signals(*(new[p] for p in names))
     except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def archive_receipt_details(root, files):
+    """Keep a content-addressed, complete receipt snapshot before deferring it.
+
+    No retention deletion here: an operator can archive these small compressed
+    public receipts separately. Disk failures fall back to publishing the data.
+    """
+    from clawock.safe_io import safe_write_bytes
+    try:
+        payload = json.dumps({path: files[path] for path in (HEARTBEATS, OUTCOMES, BUILD)},
+                             sort_keys=True, ensure_ascii=False).encode('utf-8')
+        key = hashlib.sha256(payload).hexdigest()
+        target = root / 'logs' / 'data-plane-receipts' / (key + '.json.gz')
+        if not target.is_file():
+            safe_write_bytes(target, gzip.compress(payload, mtime=0))
+        return True
+    except (OSError, KeyError, TypeError, ValueError):
         return False

@@ -86,3 +86,22 @@ def test_unknown_or_changed_content_is_never_batched():
                                      content_changed=lambda: False, now=NOW)
     assert not defer_receipt_details(Stored(generation()), 'parent', files,
                                      content_changed=lambda: True, now=NOW)
+
+
+def test_deferred_receipts_are_archived_intact_and_disk_failure_refuses_deferral(tmp_path, monkeypatch):
+    import gzip
+    from receipt_policy import archive_receipt_details
+    from clawock import safe_io
+    files = Stored(generation()).files
+    assert archive_receipt_details(tmp_path, files)
+    assert archive_receipt_details(tmp_path, files)
+    archives = list((tmp_path / 'logs/data-plane-receipts').glob('*.json.gz'))
+    assert len(archives) == 1
+    assert json.loads(gzip.decompress(archives[0].read_bytes())) == files
+
+    def fail(*args):
+        raise OSError('disk full')
+
+    monkeypatch.setattr(safe_io, 'safe_write_bytes', fail)
+    files[BUILD] = '{"ok":true,"tail":"a different run"}'
+    assert not archive_receipt_details(tmp_path, files)
