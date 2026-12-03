@@ -136,3 +136,34 @@ source-branch commit so the live delivery and weekly health checks can still
 observe new files. The source-branch paths can exit tracking once those
 checks read archive evidence and the next real daily and weekly publications
 have been verified. The master history and all brief URLs remain available.
+
+### Receipt publication cadence
+
+Intraday postflight includes its completed validation and delivery verdict in
+its outgoing generation. The public heartbeat and workflow ledger, plus their
+Dashboard/Overview views, travel in that same atomic branch push. This is a
+projection of an outgoing generation, not an early write of local success:
+local postflight records the actual publication verdict only after the call
+returns. A refused push publishes no completion; a successful push whose reply
+is lost still leaves truthful evidence on the branch. Existing completed
+attempts cannot be replaced by this projection. Other postflight paths retain
+their existing completion order.
+
+The publisher separately decides whether receipt detail needs its own commit.
+New slot coverage, stage transitions, failure/degradation diagnostics, delivery
+changes, backlog readings and build warnings still publish immediately. Run
+clocks, durations, repeated successful watchdog confirmations, successful build
+log tails and a successful raw scheduler finish can ride the next meaningful
+publication. Complete payloads remain in the local ledgers/logs and are never
+rewritten to the older public copy. Pending detail is flushed once the published
+outcome snapshot is at least two hours old, at the next successful publisher
+invocation. The policy is evaluated against each fetched parent on push retries;
+an unreadable snapshot publishes normally. This does not change the semantic
+comparator or the 20-minute tick and 25-minute heartbeat grace contracts.
+
+Monetary inputs and non-status content are never batched by this policy.
+Validation and credential scanning still run before the decision, explicit
+brief archives bypass batching, and a pending Pages request is retried even
+when no branch commit was needed. Rollback is a normal revert of the receipt
+publication change followed by `ops/host/refresh_live.sh`; local full ledgers
+let the next tick republish any deferred details without migration.

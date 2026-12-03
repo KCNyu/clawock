@@ -526,3 +526,22 @@ def test_daily_publish_updates_dashboard_and_archive_together(repo, tmp_path):
         assert (pages_source / name).read_text() == body
     for name in publish_data_branch.DATA_PLANE_FILES:
         assert (pages_source / name).read_bytes() == (repo / name).read_bytes()
+
+
+def test_deferred_generation_does_not_claim_to_be_stored_and_flushes_intact(repo):
+    store = GitBranchStore(repo, 'data-plane')
+    first = store.publish(GENERATION)
+    writes = {**GENERATION, 'receipt.json': '{"timings": 123}'}
+    seen = []
+
+    def defer(previous, captured):
+        seen.append((previous, captured))
+        return True
+
+    held = store.publish(writes, overlay=True, defer=defer)
+    assert held.deferred and not held.changed and held.receipt == first.receipt
+    assert store.read(held.receipt, 'receipt.json') is None
+    assert seen == [(first.receipt, writes)]
+    flushed = store.publish(writes, overlay=True, defer=lambda *_: False)
+    assert flushed.changed and not flushed.deferred
+    assert store.read(flushed.receipt, 'receipt.json') == writes['receipt.json']

@@ -724,8 +724,9 @@ def record_wechat_backstop(*, slot=None, job_name=None, at=None, sent_ok=True,
         return 0
 
 
-def record_from_heartbeat(event):
+def record_from_heartbeat(event, *, recorder=None):
     """Bridge the existing intraday slot ledger into explicit independent stages."""
+    record = recorder or record_stage
     job = event.get("job")
     slot = event.get("slot")
     state = event.get("state")
@@ -733,17 +734,17 @@ def record_from_heartbeat(event):
         return
     details = {key: value for key, value in event.items() if key not in {"job", "slot", "state"}}
     if state == "started":
-        record_stage(job, "preflight", "pending", slot=slot, **details)
+        record(job, "preflight", "pending", slot=slot, **details)
     elif state == "market_closed":
-        record_stage(job, "preflight", "skipped", slot=slot, **details)
+        record(job, "preflight", "skipped", slot=slot, **details)
     elif state == "preflight_failed":
-        record_stage(job, "preflight", "failed", slot=slot, **details)
+        record(job, "preflight", "failed", slot=slot, **details)
     elif state == "preflight_ok":
-        record_stage(job, "preflight", "success", slot=slot, **details)
+        record(job, "preflight", "success", slot=slot, **details)
     elif state == "postflight_failed":
         if event.get("failure_stage") == "input":
-            record_stage(job, "llm", "failed", slot=slot, **details)
-        record_stage(job, "postflight", "failed", slot=slot, **details)
+            record(job, "llm", "failed", slot=slot, **details)
+        record(job, "postflight", "failed", slot=slot, **details)
     elif state in {"completed", "publish_failed"}:
         # `publish_failed` is the heartbeat intraday_postflight emits when the
         # sends succeeded but the dashboard data plane did not publish. It used
@@ -761,8 +762,8 @@ def record_from_heartbeat(event):
             "warn": "warning",
             "fail": "failed",
         }.get(postflight, "warning")
-        record_stage(job, "llm", llm_status, slot=slot, **details)
-        record_stage(
+        record(job, "llm", llm_status, slot=slot, **details)
+        record(
             job,
             "postflight",
             "success" if postflight == "pass" and data_plane_ok else "warning",
@@ -783,7 +784,7 @@ def record_from_heartbeat(event):
             # process that actually sent.
             pass
         else:
-            record_stage(
+            record(
                 job,
                 "primary_delivery",
                 "success" if (wechat_ok or telegram_ok) else "failed",
@@ -801,17 +802,17 @@ def record_from_heartbeat(event):
         # without this branch the slot sat at `pending` until receipt
         # reconciliation filed the quiet marker as a failed send.
         data_plane_ok = event.get("data_plane_status") in {None, "published", "current"}
-        record_stage(job, "llm",
+        record(job, "llm",
                      "success" if event.get("reasoning_invoked") else "not_required",
                      slot=slot, **details)
-        record_stage(job, "postflight", "success" if data_plane_ok else "warning",
+        record(job, "postflight", "success" if data_plane_ok else "warning",
                      slot=slot, **details)
-        record_stage(job, "primary_delivery", "not_required", slot=slot,
+        record(job, "primary_delivery", "not_required", slot=slot,
                      **{**details, "reason": "healthy semantic no_change"})
     elif state == "watchdog_backstop":
-        record_stage(job, "watchdog_delivery", "success", slot=slot, **details)
+        record(job, "watchdog_delivery", "success", slot=slot, **details)
     elif state in {"watchdog_failed", "watchdog_rejected"}:
-        record_stage(job, "watchdog_delivery", "failed", slot=slot, **details)
+        record(job, "watchdog_delivery", "failed", slot=slot, **details)
 
 
 def _match_run(record, entries):

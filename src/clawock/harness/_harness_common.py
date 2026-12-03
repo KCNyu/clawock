@@ -282,7 +282,7 @@ def _record_dashboard_build(build_ok, publish_ok, output, ws=None, timings=None,
         print(f'(could not record dashboard build status: {e})', file=sys.stderr)
 
 
-def rebuild_dashboard(ws=None, *, brief_path=None):
+def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
     """Run the installed dashboard builder to refresh its manifest-listed public outputs.
 
     Refreshes today's snapshot AND syncs GH Action-managed data files first, so
@@ -336,6 +336,9 @@ def rebuild_dashboard(ws=None, *, brief_path=None):
         from clawock.automation import workflow_outcomes
         _t0 = time.monotonic()
         workflow_outcomes.publish()
+        if publication_completion is not None:
+            from clawock.automation import cron_heartbeat
+            cron_heartbeat.publish()
         timings['workflow_outcomes'] = round(time.monotonic() - _t0, 3)
 
         _t0 = time.monotonic()
@@ -389,10 +392,12 @@ def rebuild_dashboard(ws=None, *, brief_path=None):
                 full += f'\ndecision-map: {error}'
         if build_ok:
             _t0 = time.monotonic()
-            publish_ok, publish_detail = (
-                _publish_generation(ws, '--brief', brief_path) if brief_path
-                else _publish_generation(ws)
-            )
+            options = []
+            if brief_path:
+                options.extend(('--brief', brief_path))
+            if publication_completion is not None:
+                options.extend(('--completion-json', json.dumps(publication_completion)))
+            publish_ok, publish_detail = _publish_generation(ws, *options)
             timings['publish_generation'] = round(time.monotonic() - _t0, 3)
             full += publish_detail
         ok = bool(build_ok and publish_ok)
