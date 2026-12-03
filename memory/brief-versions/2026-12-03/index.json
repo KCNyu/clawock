@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-03",
+  "current": "v1-dffef678",
+  "current_sha256": "dffef6783e0293a259b96dc2d91f000881a742f5c156a0198f64ecae54f6d6bd",
+  "updated_at": "2026-12-03T08:16:23+08:00",
+  "versions": [
+    {
+      "id": "v1-dffef678",
+      "seq": 1,
+      "sha256": "dffef6783e0293a259b96dc2d91f000881a742f5c156a0198f64ecae54f6d6bd",
+      "bytes": 47592,
+      "file": "v1-dffef678.md",
+      "path": "memory/brief-versions/2026-12-03/v1-dffef678.md",
+      "created_at": "2026-12-03T08:15:34+08:00",
+      "generation_id": "e03b9ec5c2e30b18",
+      "parent": null,
+      "delivery": {
+        "at": "2026-12-03T08:16:23+08:00",
+        "channels": {
+          "wechat": false,
+          "telegram": true
+        },
+        "receipt": "brief-sent-2026-12-03.json"
+      }
+    }
+  ]
+}
