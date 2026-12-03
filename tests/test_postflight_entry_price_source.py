@@ -69,7 +69,7 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(
         decision_v2.upsert_plan_decisions, "__defaults__",
         (ledger_path, None, True))
-    monkeypatch.setattr(decision_v2, "BARS_DIR", tmp_path / "memory" / "bars")
+    monkeypatch.setattr(decision_v2, "bars_dir", lambda: tmp_path / "memory" / "bars")
     monkeypatch.setattr(decision_v2, "_BAR_CACHE", {})
     monkeypatch.setattr(decision_v2, "_SESSION_CACHE", {})
 

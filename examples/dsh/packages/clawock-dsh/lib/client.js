@@ -5974,7 +5974,8 @@ const clawock_dsh_clawockStudio_traces_result$schema = object({
 	})),
 	"rate": union([literal(null), number()]),
 	"rateSource": union([literal(null), string()]),
-	"lastUpdated": union([literal(null), string()])
+	"lastUpdated": union([literal(null), string()]),
+	"portfolioReadable": boolean().optional()
 });
 const TYPERT_REMOTE = {
 	package: "clawock-dsh",
@@ -10931,12 +10932,7 @@ function SkeletonRow() {
 function messageOf(error) {
 	return error instanceof Error ? error.message : String(error);
 }
-/**
-* The host answered, but read no ledger. `readPortfolio` reports a missing or
-* unparseable portfolio.json as an empty book with `lastUpdated: null`, and
-* every ledger writer stamps `last_updated`, so a null there is "could not
-* read", not "no fills" — which the tab used to print as $0 and 0/0 (#2180).
-*/
+/** The host answered without a readable portfolio. */
 var LedgerUnreadable = class extends Error {};
 function todayIso() {
 	const now = /* @__PURE__ */ new Date();
@@ -15005,7 +15001,7 @@ async function apply(ctx) {
 		cachedTraces: () => cached,
 		fetchTraces: async () => {
 			const result = await call("traces");
-			if (result.lastUpdated === null) throw new LedgerUnreadable("portfolio.json unreadable");
+			if (!(result.portfolioReadable ?? result.lastUpdated !== null)) throw new LedgerUnreadable("portfolio.json unreadable");
 			const snapshot = {
 				workspaceKey: result.workspaceKey,
 				signature: result.signature,

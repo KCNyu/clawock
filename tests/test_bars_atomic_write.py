@@ -97,7 +97,7 @@ def test_grade_stored_is_idempotent_and_never_rewrites_prices(tmp_path, monkeypa
 
 def test_ledger_grades_legacy_unflagged_bars_without_mutating_the_store(tmp_path, monkeypatch):
     from clawock.decision import ledger
-    monkeypatch.setattr(ledger, 'BARS_DIR', tmp_path)
+    monkeypatch.setattr(ledger, "bars_dir", lambda: tmp_path)
     monkeypatch.setattr(ledger, '_BAR_CACHE', {})
     path = tmp_path / 'PLTU.json'
     path.write_text(json.dumps({'bars': {
@@ -111,7 +111,7 @@ def test_ledger_grades_legacy_unflagged_bars_without_mutating_the_store(tmp_path
 def test_ledger_grades_a_leveraged_fund_with_its_underlying_from_the_same_store(tmp_path, monkeypatch):
     """With PLTR's two closes beside it, PLTU's +57.9% is its multiple, not a suspect bar (#2595)."""
     from clawock.decision import ledger
-    monkeypatch.setattr(ledger, 'BARS_DIR', tmp_path)
+    monkeypatch.setattr(ledger, "bars_dir", lambda: tmp_path)
     monkeypatch.setattr(ledger, '_BAR_CACHE', {})
     (tmp_path / 'PLTU.json').write_text(json.dumps({'bars': {
         '2026-08-03': {'open': 28, 'high': 29, 'low': 27, 'close': 28.39},
@@ -159,3 +159,33 @@ def test_merge_grades_a_batch_in_date_order_not_input_order(tmp_path, monkeypatc
     stored = bars.load_bars("TEST")["bars"]
     assert stored["2026-01-02"]["implausible_move"] == "200.0%"
     assert stored["2026-01-03"]["implausible_move"] == "63.3%"
+
+
+def test_ledger_bars_and_session_cache_follow_the_active_data_dir(monkeypatch, tmp_path):
+    from clawock.decision import ledger
+
+    a, b = tmp_path / 'a', tmp_path / 'b'
+    for desk, day, close in [(a, '2026-01-05', 10), (b, '2026-01-06', 11)]:
+        path = desk / 'memory/bars/CACHE.json'
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({
+            'leg': 'us', 'retired': desk == b,
+            'bars': {day: {'open': close, 'high': close, 'low': close, 'close': close}},
+        }))
+
+    monkeypatch.delenv('CLAWOCK_DATA_DIR', raising=False)
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(a))
+    assert ledger.bar('CACHE', '2026-01-05')['close'] == 10
+    assert ledger.leg_sessions('us') == ['2026-01-05']
+    assert not ledger.ticker_retired('CACHE')
+
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(b))
+    assert ledger.ledger_path().is_relative_to(b)
+    assert ledger.bar('CACHE', '2026-01-06')['close'] == 11
+    assert ledger.leg_sessions('us') == ['2026-01-06']
+    assert ledger.ticker_retired('CACHE')
+
+    monkeypatch.setenv('CLAWOCK_DATA_DIR', str(a))
+    assert ledger.ledger_path().is_relative_to(b)
+    assert ledger.bar('CACHE', '2026-01-05')['close'] == 10
+    assert ledger.leg_sessions('us') == ['2026-01-05']

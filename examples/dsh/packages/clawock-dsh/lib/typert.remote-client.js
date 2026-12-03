@@ -323,6 +323,7 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'rate': z.union([z.literal(null), z.number()]),
   'rateSource': z.union([z.literal(null), z.string()]),
   'lastUpdated': z.union([z.literal(null), z.string()]),
+  'portfolioReadable': z.boolean().optional(),
 })
 
 export const TYPERT_REMOTE = {

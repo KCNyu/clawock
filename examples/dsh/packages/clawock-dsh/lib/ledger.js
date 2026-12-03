@@ -109,14 +109,20 @@ function readFxRate(workspace) {
 * @returns `{ books, trades, lastUpdated }`.
 */
 function readPortfolio(workspace) {
-	return readPortfolioWithPositions(workspace);
+	const { books, trades, lastUpdated } = readPortfolioWithPositions(workspace);
+	return {
+		books,
+		trades,
+		lastUpdated
+	};
 }
 function readPortfolioWithPositions(workspace, positions) {
 	const doc = readJson(join(workspace, "portfolio.json"));
 	if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return {
 		books: [],
 		trades: [],
-		lastUpdated: null
+		lastUpdated: null,
+		portfolioReadable: false
 	};
 	const books = [];
 	const trades = [];
@@ -124,19 +130,22 @@ function readPortfolioWithPositions(workspace, positions) {
 	if (portfolios === null || typeof portfolios !== "object" || Array.isArray(portfolios)) return {
 		books: [],
 		trades: [],
-		lastUpdated: null
+		lastUpdated: null,
+		portfolioReadable: false
 	};
 	for (const [name, book] of Object.entries(portfolios)) {
 		if (book === null || typeof book !== "object" || Array.isArray(book)) return {
 			books: [],
 			trades: [],
-			lastUpdated: null
+			lastUpdated: null,
+			portfolioReadable: false
 		};
 		const bookObj = book;
 		if (!Array.isArray(bookObj["holdings"])) return {
 			books: [],
 			trades: [],
-			lastUpdated: null
+			lastUpdated: null,
+			portfolioReadable: false
 		};
 		const rawHoldings = bookObj["holdings"].filter((h) => h !== null && typeof h === "object");
 		const holdings = rawHoldings.filter((h) => (num(h["shares"] ?? h["quantity"]) ?? 0) > 0).map((h) => ({
@@ -188,7 +197,8 @@ function readPortfolioWithPositions(workspace, positions) {
 	return {
 		books,
 		trades,
-		lastUpdated: typeof doc["last_updated"] === "string" ? doc["last_updated"] : null
+		lastUpdated: typeof doc["last_updated"] === "string" ? doc["last_updated"] : null,
+		portfolioReadable: true
 	};
 }
 /**
@@ -472,13 +482,13 @@ function enrichTrade(trade, byTicker, decByTicker, position) {
 * view the plugin shows — one list, one spine (real fills), decisions as
 * the "why" layer, no parallel tabs.
 * @param workspace - desk workspace root.
-* @returns `{ trades, rate, rateSource, lastUpdated }` — `trades` is the
+* @returns `{ trades, rate, rateSource, lastUpdated, portfolioReadable }` — `trades` is the
 *          enriched fill list; `rate` is the USD/HKD FX rate when the desk
 *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
 */
 function readTraces(workspace) {
 	const positions = /* @__PURE__ */ new Map();
-	const { trades, lastUpdated } = readPortfolioWithPositions(workspace, positions);
+	const { trades, lastUpdated, portfolioReadable } = readPortfolioWithPositions(workspace, positions);
 	const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker));
 	const decByKey = {};
 	const { entries } = readLedger(workspace);
@@ -509,7 +519,8 @@ function readTraces(workspace) {
 		trades: enriched,
 		rate: fx === null ? null : fx.rate,
 		rateSource: fx === null ? null : fxProvenance(fx, Date.now()),
-		lastUpdated
+		lastUpdated,
+		portfolioReadable
 	};
 }
 export { FX_STALE_READ_HOURS, T1_FLAT_BAND_PCT, T1_MAX_GAP_DAYS, dayGap, fxProvenance, isSellAction, planFillAlignment, readBarCloses, readFxRate, readLedger, readPlans, readPortfolio, readTraces, readableRationale, t1ToneOf, t1VerdictKindOf, t1VerdictOf };

@@ -212,7 +212,13 @@ test("trace position status survives the host and browser codecs (#3919)", async
     const result = { workspaceKey: "test", signature: "test", ...ledger.readTraces(root) };
     const host = TYPERT.invocations.find(i => i.id === "clawock-dsh#clawockStudio/traces");
     const remote = TYPERT_REMOTE.descriptors.find(d => d.method === "traces");
-    const traces = remote.result.create().parse(host.result.create().parse(result)).trades;
+    const decoded = remote.result.create().parse(host.result.create().parse(result));
+    assert.equal(decoded.lastUpdated, null);
+    assert.equal(decoded.portfolioReadable, true, "an unstamped book is readable");
+    fs.writeFileSync(path.join(root, "portfolio.json"), "{");
+    const broken = { workspaceKey: "test", signature: "broken", ...ledger.readTraces(root) };
+    assert.equal(remote.result.create().parse(host.result.create().parse(broken)).portfolioReadable, false);
+    const traces = decoded.trades;
     const positions = Object.fromEntries(traces.map(row => [row.ticker, [row.positionOpen, row.holdPnl]]));
     assert.deepEqual(positions, { CLOSED: [false, null], OPEN: [true, null], UNKNOWN: [undefined, null] });
     assert.ok(ledger.readPortfolio(root).trades.every(row => !Object.hasOwn(row, "positionOpen")));
@@ -1016,6 +1022,13 @@ test("client: an unreadable workspace says so instead of printing a $0 ledger (#
   assert.match(joined, /读不到工作区的 portfolio\.json/);
   assert.doesNotMatch(joined, /\$0|没有符合条件的成交/);
   assert.equal(injected.cachedTraces(), null, "an unread ledger must not be cached as an empty one");
+  remoteFace.traces = async () => ({ ok: true, value: {
+    workspaceKey: "ws1", signature: "sig1", trades: [], rate: null,
+    rateSource: null, lastUpdated: null, portfolioReadable: true,
+  } });
+  assert.equal((await injected.fetchTraces()).changed, true);
+  assert.deepEqual(injected.cachedTraces().trades, []);
+
 });
 
 test("client: trace list batches older days behind 'show earlier' and folds by day", async () => {
