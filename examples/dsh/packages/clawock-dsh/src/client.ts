@@ -532,12 +532,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/**
- * The host answered, but read no ledger. `readPortfolio` reports a missing or
- * unparseable portfolio.json as an empty book with `lastUpdated: null`, and
- * every ledger writer stamps `last_updated`, so a null there is "could not
- * read", not "no fills" — which the tab used to print as $0 and 0/0 (#2180).
- */
+/** The host answered without a readable portfolio. */
 class LedgerUnreadable extends Error {}
 
 function todayIso(): string {
@@ -4081,7 +4076,8 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
     fetchTraces: async () => {
       const result = await call<TracesResult>('traces')
       // Not cached: a later mount retries instead of replaying the empty book.
-      if (result.lastUpdated === null) throw new LedgerUnreadable('portfolio.json unreadable')
+      const readable = result.portfolioReadable ?? (result.lastUpdated !== null)
+      if (!readable) throw new LedgerUnreadable('portfolio.json unreadable')
       const snapshot: TraceSnapshot = {
         workspaceKey: result.workspaceKey,
         signature: result.signature,

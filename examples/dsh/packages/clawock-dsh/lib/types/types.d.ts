@@ -159,6 +159,8 @@ export interface TracesResult {
     rate: number | null;
     rateSource: string | null;
     lastUpdated: string | null;
+    /** Absent when the host still uses lastUpdated as its read sentinel. */
+    portfolioReadable?: boolean;
 }
 /**
  * One quota window worth its own line in the panel's per-window grid.

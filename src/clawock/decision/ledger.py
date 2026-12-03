@@ -993,29 +993,30 @@ def upsert_plan_decisions(
 # session. The workspace bar writer owns the store's refresh contract.
 # ---------------------------------------------------------------------------
 
-BARS_DIR = bars_dir(WS)
-_BAR_CACHE: dict[str, dict] = {}
-_SESSION_CACHE: dict[str, list[str]] = {}
+_BAR_CACHE: dict[tuple[Path, str], dict] = {}
+_SESSION_CACHE: dict[tuple[Path, str], list[str]] = {}
 
 
 def load_ticker_bars(ticker: str) -> dict:
     """{date: {open, high, low, close, ...}} for one ticker. Empty if unknown."""
-    if ticker not in _BAR_CACHE:
+    root = bars_dir()
+    key = (root, ticker)
+    if key not in _BAR_CACHE:
         try:
             from clawock.market_data.integrity import flag_implausible_moves
             from clawock.market_data.bars import leverage_context
 
             def stored_bars(symbol):
-                path = BARS_DIR / f"{symbol}.json"
+                path = root / f"{symbol}.json"
                 return (json.loads(path.read_text()).get("bars") or {}) if path.exists() else {}
 
             # A leveraged fund is graded with its underlying's bars from the
             # same store: a 2x move that the underlying explains is not suspect.
-            _BAR_CACHE[ticker] = flag_implausible_moves(
+            _BAR_CACHE[key] = flag_implausible_moves(
                 stored_bars(ticker), **leverage_context(ticker, stored_bars))
         except Exception:
-            _BAR_CACHE[ticker] = {}
-    return _BAR_CACHE[ticker]
+            _BAR_CACHE[key] = {}
+    return _BAR_CACHE[key]
 
 
 def bar(ticker: str, day: str) -> dict | None:
@@ -1032,7 +1033,7 @@ def ticker_retired(ticker: str) -> bool:
     instrument_inactive and quietly left the denominator, which is the same
     silent-shrinkage failure `leg_sessions` above refuses to commit.
     """
-    p = BARS_DIR / f"{ticker}.json"
+    p = bars_dir() / f"{ticker}.json"
     try:
         return bool(json.loads(p.read_text()).get("retired", False)) if p.exists() else False
     except Exception:
@@ -1048,17 +1049,19 @@ def leg_sessions(leg: str) -> list[str]:
     holiday would file 10 live decisions as "market_closed" and quietly drop them
     from the denominator. `trading_calendar` is the authority on open/closed.
     """
-    if leg not in _SESSION_CACHE:
+    root = bars_dir()
+    key = (root, leg)
+    if key not in _SESSION_CACHE:
         days: set[str] = set()
-        for p in BARS_DIR.glob("*.json"):
+        for p in root.glob("*.json"):
             try:
                 doc = json.loads(p.read_text())
             except Exception:
                 continue
             if doc.get("leg") == leg:
                 days.update(doc.get("bars") or {})
-        _SESSION_CACHE[leg] = sorted(days)
-    return _SESSION_CACHE[leg]
+        _SESSION_CACHE[key] = sorted(days)
+    return _SESSION_CACHE[key]
 
 
 def is_session(leg: str, day: str) -> bool:
@@ -1949,7 +1952,7 @@ def _default_usdhkd() -> float | None:
     """
     try:
         from clawock.portfolio import fx as fx_rates
-        cached = fx_rates.read_cached_usdhkd(str(WS / ".cache" / "fx_rate.json"))
+        cached = fx_rates.read_cached_usdhkd(str(workspace_root() / ".cache" / "fx_rate.json"))
     except Exception:
         return None
     rate = _float(cached.get("rate"))
@@ -3149,7 +3152,7 @@ def compute_backtest(decisions: list[dict], *, benchmark: dict | None = None,
         fx_rate = _default_usdhkd()
     if benchmark is None:
         try:
-            benchmark = json.loads((sidecar_dir(WS) / 'benchmark.json').read_text())
+            benchmark = json.loads((sidecar_dir() / 'benchmark.json').read_text())
         except (OSError, ValueError):
             benchmark = {}
     if not isinstance(benchmark, dict):

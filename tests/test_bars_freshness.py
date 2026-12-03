@@ -138,7 +138,7 @@ def test_retirement_is_declared_never_inferred(tmp_path, monkeypatch):
             'ticker': ticker, 'leg': 'US', 'adjustment': 'raw', 'retired': retired,
             'bars': {'2026-06-01': {'open': 1.0, 'high': 1.0, 'low': 1.0, 'close': 1.0}},
         }))
-    monkeypatch.setattr(decision_v2, 'BARS_DIR', d)
+    monkeypatch.setattr(decision_v2, "bars_dir", lambda: d)
 
     assert decision_v2.ticker_retired('RETIRED') is True
     assert decision_v2.ticker_retired('FROZEN') is False, (

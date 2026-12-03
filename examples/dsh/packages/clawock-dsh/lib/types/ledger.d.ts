@@ -129,7 +129,7 @@ export declare function readBarCloses(workspace: string, tickers: Iterable<strin
  * view the plugin shows — one list, one spine (real fills), decisions as
  * the "why" layer, no parallel tabs.
  * @param workspace - desk workspace root.
- * @returns `{ trades, rate, rateSource, lastUpdated }` — `trades` is the
+ * @returns `{ trades, rate, rateSource, lastUpdated, portfolioReadable }` — `trades` is the
  *          enriched fill list; `rate` is the USD/HKD FX rate when the desk
  *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
  */

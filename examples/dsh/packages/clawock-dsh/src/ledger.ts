@@ -143,28 +143,31 @@ export function readFxRate(workspace: string): FxRecord | null {
  * @returns `{ books, trades, lastUpdated }`.
  */
 export function readPortfolio(workspace: string): PortfolioResult {
-  return readPortfolioWithPositions(workspace)
+  const { books, trades, lastUpdated } = readPortfolioWithPositions(workspace)
+  return { books, trades, lastUpdated }
 }
 
 type TradePosition = Pick<EnrichedTrade, 'positionOpen' | 'holdPnl'>
 
-function readPortfolioWithPositions(workspace: string, positions?: Map<Trade, TradePosition>): PortfolioResult {
+function readPortfolioWithPositions(
+  workspace: string, positions?: Map<Trade, TradePosition>,
+): PortfolioResult & { portfolioReadable: boolean } {
   const doc = readJson(join(workspace, 'portfolio.json'))
   if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
-    return { books: [], trades: [], lastUpdated: null }
+    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
   }
   const books: Book[] = []
   const trades: Trade[] = []
   const portfolios = (doc as { portfolios?: unknown })['portfolios']
   if (portfolios === null || typeof portfolios !== 'object' || Array.isArray(portfolios)) {
-    return { books: [], trades: [], lastUpdated: null }
+    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
   }
   for (const [name, book] of Object.entries(portfolios as Record<string, unknown>)) {
     if (book === null || typeof book !== 'object' || Array.isArray(book)) {
-      return { books: [], trades: [], lastUpdated: null }
+      return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
     }
     const bookObj = book as { holdings?: unknown; currency?: unknown; true_principal?: unknown }
-    if (!Array.isArray(bookObj['holdings'])) return { books: [], trades: [], lastUpdated: null }
+    if (!Array.isArray(bookObj['holdings'])) return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
     const rawHoldings = bookObj['holdings'].filter((h): h is Record<string, unknown> => h !== null && typeof h === 'object')
     const holdings: Holding[] = rawHoldings
       .filter((h) => (num(h['shares'] ?? h['quantity']) ?? 0) > 0) // zero-share and malformed rows are not positions
@@ -233,7 +236,7 @@ function readPortfolioWithPositions(workspace: string, positions?: Map<Trade, Tr
   const lastUpdated = typeof (doc as { last_updated?: unknown })['last_updated'] === 'string'
     ? (doc as { last_updated?: unknown })['last_updated'] as string
     : null
-  return { books, trades, lastUpdated }
+  return { books, trades, lastUpdated, portfolioReadable: true }
 }
 
 /**
@@ -576,13 +579,13 @@ function enrichTrade(
  * view the plugin shows — one list, one spine (real fills), decisions as
  * the "why" layer, no parallel tabs.
  * @param workspace - desk workspace root.
- * @returns `{ trades, rate, rateSource, lastUpdated }` — `trades` is the
+ * @returns `{ trades, rate, rateSource, lastUpdated, portfolioReadable }` — `trades` is the
  *          enriched fill list; `rate` is the USD/HKD FX rate when the desk
  *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
  */
 export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey' | 'signature'> {
   const positions = new Map<Trade, TradePosition>()
-  const { trades, lastUpdated } = readPortfolioWithPositions(workspace, positions)
+  const { trades, lastUpdated, portfolioReadable } = readPortfolioWithPositions(workspace, positions)
   const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker))
   const decByKey: Record<string, JsonValue[]> = {}
   const { entries } = readLedger(workspace)
@@ -618,5 +621,6 @@ export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey'
     rate: fx === null ? null : fx.rate,
     rateSource: fx === null ? null : fxProvenance(fx, Date.now()),
     lastUpdated,
+    portfolioReadable,
   }
 }

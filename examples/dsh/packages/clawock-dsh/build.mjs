@@ -91,6 +91,7 @@ await patchTypertAlignment()
 await patchTypertSide()
 await patchTypertReconstructed()
 await patchTypertPositionOpen()
+await patchTypertPortfolioReadable()
 await patchTypertBalance()
 await patchTypertTaskQueue()
 await patchTypertQueueAction()
@@ -743,6 +744,21 @@ async function patchTypertPositionOpen() {
     const source = await readFile(file, 'utf8')
     if (source.includes(marker)) continue
     if (!source.includes(anchor)) throw new Error(`positionOpen schema anchor missing in ${rel}`)
+    await writeFile(file, source.replace(anchor, `${anchor}\n${marker}`))
+  }
+}
+
+
+/** Accept older trace payloads while keeping file readability on the wire. */
+async function patchTypertPortfolioReadable() {
+  const marker = `  'portfolioReadable': z.boolean().optional(),`
+  const anchor = `  'rateSource': z.union([z.literal(null), z.string()]),
+  'lastUpdated': z.union([z.literal(null), z.string()]),`
+  for (const rel of ['lib/typert.host.js', 'lib/typert.remote-client.js']) {
+    const file = join(pkg, rel)
+    const source = await readFile(file, 'utf8')
+    if (source.includes(marker)) continue
+    if (!source.includes(anchor)) throw new Error(`trace readability anchor missing in ${rel}`)
     await writeFile(file, source.replace(anchor, `${anchor}\n${marker}`))
   }
 }

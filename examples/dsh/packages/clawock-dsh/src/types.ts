@@ -174,6 +174,8 @@ export interface TracesResult {
   rate: number | null
   rateSource: string | null
   lastUpdated: string | null
+  /** Absent when the host still uses lastUpdated as its read sentinel. */
+  portfolioReadable?: boolean
 }
 
 /**

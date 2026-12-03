@@ -104,6 +104,11 @@ def postflight_validation_banner(today):
     return '🔴 Validation FAILED — postflight 拒绝发布这份简报\n\n'
 
 
+def _required_brief_artifacts(today):
+    """Workspace-relative brief and plan names shared by the recovery checks."""
+    return f'memory/{today}-pre-open.md', f'memory/{today}-plan.json'
+
+
 def inspect_brief_artifacts(today):
     """Return concrete 09:05 artifact failures; an empty list means usable.
 
@@ -111,8 +116,7 @@ def inspect_brief_artifacts(today):
     legacy ``actions`` spelling is accepted here only so the miss detector can
     describe old artifacts accurately; postflight remains the schema authority.
     """
-    brief_path = WS / 'memory' / f'{today}-pre-open.md'
-    plan_path = WS / 'memory' / f'{today}-plan.json'
+    brief_path, plan_path = (WS / name for name in _required_brief_artifacts(today))
     issues = []
     if not brief_path.is_file():
         issues.append('brief_missing')
@@ -235,12 +239,10 @@ def _brief_retry_evidence(job, today, *, incomplete=False):
         return True, 'last run failed'
     if failed is None:
         return None, 'none'
-    artifacts = [WS / 'memory' / f'{today}-pre-open.md',
-                 WS / 'memory' / f'{today}-plan.json']
     try:
-        for path in artifacts:
+        for name in _required_brief_artifacts(today):
             try:
-                path.stat()
+                (WS / name).stat()
                 if incomplete:
                     return True, 'ended-with-incomplete-artifacts'
                 return False, 'last run ok'
@@ -591,7 +593,7 @@ def alert_brief_missing(today, dry_run, issues=None):
 
 def _remote_brief_artifacts(today):
     """Verify today's brief and plan at the same pinned data-plane commit."""
-    name = f'memory/{today}-pre-open.md'
+    name, plan_name = _required_brief_artifacts(today)
     store = GitBranchStore(WS, 'data-plane')
     try:
         with store._fetched_commit(timeout=45) as generation:
@@ -606,7 +608,6 @@ def _remote_brief_artifacts(today):
                 return ['brief_missing'], ''
             if brief_archive.fingerprint(body) != expected:
                 return ['brief_invalid'], ''
-            plan_name = f'memory/{today}-plan.json'
             manifest = store.read(generation, offhost_inputs.MANIFEST)
             if manifest is None:
                 return None, 'published off-host input manifest unavailable'
