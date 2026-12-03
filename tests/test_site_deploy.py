@@ -439,3 +439,14 @@ def test_no_verdict_is_a_deploy():
     assert publisher.deploy_relevant(_Stored(broken), "prev", after, ROOT) is True
     dropped = {**_generation(evidence="{}")}
     assert publisher.deploy_relevant(_Stored(dropped), "prev", after, ROOT) is True
+
+
+@pytest.mark.parametrize('name', ['dashboard', 'overview'])
+def test_a_restored_wire_budget_is_a_publish_and_deploy_even_with_equal_json(name):
+    publisher = _publisher()
+    before, after = _generation(), _generation()
+    path = f'assets/data/{name}.json'
+    before[path] += ' ' * 200_000
+    assert json.loads(before[path]) == json.loads(after[path])
+    assert publisher.publication_equivalent(ROOT)(path, before[path], after[path]) is False
+    assert publisher.deploy_relevant(_Stored(before), 'prev', after, ROOT) is True

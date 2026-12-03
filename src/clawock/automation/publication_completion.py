@@ -74,18 +74,26 @@ def include_completion(files, event, *, now=None, completed_at=None):
         if not previous_at or _utc(previous_at) < _utc(stamp):
             document['updated_at'] = stamp
     result = dict(files)
-    documents = {HEARTBEATS: heartbeats, OUTCOMES: outcomes}
-    from clawock.publish.dashboard import compute_workflow_outcomes, _cron_timetable
+    for path, doc in ((HEARTBEATS, heartbeats), (OUTCOMES, outcomes)):
+        result[path] = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
+    from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
+    from clawock.publish.dashboard import (
+        _cron_timetable, compute_workflow_outcomes, serialize_dashboard_payload,
+    )
     from clawock.workspace import workspace_root
     summary = compute_workflow_outcomes(payload=outcomes)
     schedule = _cron_timetable(workspace_root(), now=at, payload=outcomes)
-    for path in ('assets/data/dashboard.json', 'assets/data/overview.json'):
+    for path, limit in (('assets/data/dashboard.json', DASHBOARD_MAX_BYTES),
+                        ('assets/data/overview.json', OVERVIEW_MAX_BYTES)):
         doc = json.loads(files[path])
         doc['workflow_outcomes'] = summary
         doc['cron_schedule'] = schedule
-        documents[path] = doc
-    for path, doc in documents.items():
-        result[path] = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
+        # The candidate is already in its wire shape (including packed
+        # snapshots). Use the browser encoder without unpacking or reindenting it.
+        payload = serialize_dashboard_payload(doc)
+        if len(payload.encode('utf-8')) >= limit:
+            raise ValueError(f'{path} exceeds the {limit:,}-byte cap after completion')
+        result[path] = payload
     return result
 
 

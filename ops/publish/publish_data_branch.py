@@ -244,6 +244,15 @@ def publication_value(path, value, contract):
     return value
 
 
+def _repairs_browser_size(path, before, after):
+    if path not in {"assets/data/dashboard.json", "assets/data/overview.json"}:
+        return False
+    from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
+
+    limit = DASHBOARD_MAX_BYTES if path == "assets/data/dashboard.json" else OVERVIEW_MAX_BYTES
+    return len(after.encode("utf-8")) < limit <= len(before.encode("utf-8"))
+
+
 def publication_equivalent(root):
     try:
         contract = load_contract(root)
@@ -252,6 +261,8 @@ def publication_equivalent(root):
 
     def equivalent(path, before, after):
         if path not in contract["outputs"] and path not in STATUS_CLOCKS:
+            return False
+        if _repairs_browser_size(path, before, after):
             return False
         try:
             old, new = json.loads(before), json.loads(after)
@@ -290,7 +301,7 @@ def deploy_relevant(store, previous: str | None, files: dict[str, str],
         for path, text in files.items():
             if path in STATUS_ONLY_FILES or text == stored[path]:
                 continue
-            if path not in contract["outputs"]:
+            if path not in contract["outputs"] or _repairs_browser_size(path, stored[path], text):
                 return True
             if _dashboard_content(path, json.loads(text), contract) != \
                     _dashboard_content(path, json.loads(stored[path]), contract):
