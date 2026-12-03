@@ -1,19 +1,19 @@
 {
-  "checked_at": "2026-12-03T04:12:51Z",
+  "checked_at": "2026-12-03T05:37:29Z",
   "ok": true,
   "build_ok": true,
   "publish_ok": true,
   "lock_busy": false,
   "warn_count": 0,
   "repair_count": 0,
-  "tail": "  brief-context source: brief-context-2026-12-03.json\n✓ wrote assets/data/overview.json (64,724 bytes)\n✓ wrote assets/data/dashboard.json (156,717 bytes)\n✓ wrote assets/data/decision_audit.json (decision audit sidecar)\n✓ wrote assets/data/shadow_portfolio.json (shadow portfolio sidecar, 模拟·非实盘)\n✓ wrote assets/data/decision_trail.json (decision trail sidecar: traces + plan timeline)\n  US: 17 holdings, 4 active, value $3004\n  HK: 7 holdings, 6 active, value HK$43960\n  Snapshots: 90 embedded / 129 on disk\n  Plans: 5 embedded / 136 on disk\n  Snapshots: 90 | Plans: 5\n  FX USDHKD: 7.8364 (Frankfurter)\ndecision_map: 1341 decisions · 34 signals · 20 tickers · 53694 bytes (cards_and_matrix_only)\n\n  dashboard structural validation + money reconciliation OK: /tmp/dashboard-reconciliation-d4d9z5rq/dashboard.json\n✓ data-plane: published 33 outputs as 479c1bf2f3a8 → git@github.com:KCNyu/clawock.git data-plane\n✓ data-plane: requested data-plane-published → KCNyu/clawock",
+  "tail": "  brief-context source: brief-context-2026-12-03.json\n✓ wrote assets/data/overview.json (64,716 bytes)\n✓ wrote assets/data/dashboard.json (156,702 bytes)\n✓ wrote assets/data/decision_audit.json (decision audit sidecar)\n✓ wrote assets/data/shadow_portfolio.json (shadow portfolio sidecar, 模拟·非实盘)\n✓ wrote assets/data/decision_trail.json (decision trail sidecar: traces + plan timeline)\n  US: 17 holdings, 4 active, value $3004\n  HK: 7 holdings, 6 active, value HK$43738\n  Snapshots: 90 embedded / 129 on disk\n  Plans: 5 embedded / 136 on disk\n  Snapshots: 90 | Plans: 5\n  FX USDHKD: 7.8364 (Frankfurter)\ndecision_map: 1341 decisions · 34 signals · 20 tickers · 53694 bytes (cards_and_matrix_only)\n\n  dashboard structural validation + money reconciliation OK: /tmp/dashboard-reconciliation-vjd7e27y/dashboard.json\n✓ data-plane: published 33 outputs as c85e3ceb05b4 → git@github.com:KCNyu/clawock.git data-plane\n✓ data-plane: requested data-plane-published → KCNyu/clawock",
   "timings_s": {
-    "prepare_inputs": 1.101,
-    "fetch_data_plane": 1.946,
-    "workflow_outcomes": 2.445,
-    "dashboard_build": 3.989,
-    "decision_map": 6.502,
-    "publish_generation": 17.7,
+    "prepare_inputs": 1.198,
+    "fetch_data_plane": 2.059,
+    "workflow_outcomes": 0.492,
+    "dashboard_build": 4.119,
+    "decision_map": 6.713,
+    "publish_generation": 17.819,
     "skipped": false
   }
 }
