@@ -66,9 +66,9 @@ def decode(encoded, *, now):
 
 
 def main():
-    checkout = Path(__file__).resolve().parents[2]
-    sys.path.insert(0, str(checkout))
-    sys.path.insert(0, str(checkout / "src"))
+    _CHECKOUT = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(_CHECKOUT))
+    sys.path.insert(0, str(_CHECKOUT / "src"))
     from publish_data_branch import REPOSITORY, ROOT, credential_findings
     from clawock.paths import sidecar_dir
     from clawock.workspace import without_host_paths_in_json
