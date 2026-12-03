@@ -434,10 +434,19 @@ def main() -> int:
         args.repo or root, args.branch, remote=args.remote,
         author_name=BOT_NAME, author_email=BOT_EMAIL,
     )
-    expand = None
-    if briefs:
-        def expand(previous):
-            return brief_archive.generation_index(store, previous, briefs)
+    def expand(previous):
+        # A scheduled writer can build on an unfinished slot while postflight
+        # is pushing that slot's completion. Reconcile against this attempt's
+        # actual parent before comparing or publishing any of the outputs.
+        additions = {}
+        if previous is not None:
+            from clawock.automation.publication_completion import HEARTBEATS, carry_published_completion
+            reconciled = carry_published_completion(
+                files, lambda: store.read(previous, HEARTBEATS))
+            additions.update({path: body for path, body in reconciled.items() if files[path] != body})
+        if briefs:
+            additions.update(brief_archive.generation_index(store, previous, briefs))
+        return additions
 
     from receipt_policy import archive_receipt_details, defer_receipt_details
 
