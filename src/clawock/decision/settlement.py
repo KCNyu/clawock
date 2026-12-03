@@ -7,7 +7,7 @@ A re-settlement moves the public scorecard. "The win rate after the fix" is not 
 reportable number on its own: the fix removes some rows and adds others, and if the
 removed ones happened to be losers the record improves for no honest reason. This
 prints the whole transition matrix so the direction of every change is attributable,
-and it never writes the ledger.
+and it writes the ledger only with --write.
 
   clawock audit-resettle                 # dry-run + full report
   clawock audit-resettle --write         # apply to memory/decisions.jsonl

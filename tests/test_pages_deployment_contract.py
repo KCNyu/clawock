@@ -267,6 +267,9 @@ def test_the_browser_reads_the_same_branch_and_files_the_publisher_writes():
         DATA_BRANCH, DATA_PLANE_FILES, DATA_PLANE_OPTIONAL,
     )
 
+    from clawock.publish.sidecars import PUBLIC
+    browser_data = json.loads((ROOT / "config/pages-public.json").read_text())["browser_data"]
+
     origin = re.search(r'DATA_PLANE_ORIGIN\s*=\s*"([^"]+)"', UI).group(1)
     assert origin.endswith(f"/{DATA_BRANCH}/"), (
         f"the browser polls {origin}, the publisher writes {DATA_BRANCH}")
@@ -277,7 +280,10 @@ def test_the_browser_reads_the_same_branch_and_files_the_publisher_writes():
     # exist at all, and the point of the split is that the browser may ask for one
     # before the first weekly run has written it. Leaving them out here would make
     # the check pass by looking at less.
-    published = {Path(name).stem for name in DATA_PLANE_FILES + DATA_PLANE_OPTIONAL}
+    published = {
+        Path(name).stem for name in set(DATA_PLANE_FILES + DATA_PLANE_OPTIONAL)
+        | PUBLIC.intersection(browser_data)
+    }
     assert browser == published, (
         f"browser reads {sorted(browser)}, publisher writes {sorted(published)}")
 

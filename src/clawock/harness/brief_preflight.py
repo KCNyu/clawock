@@ -82,7 +82,6 @@ from clawock.market_data import mover_evidence as mover_news
 from clawock.market_data import peer_scan
 
 WS = workspace_root()
-_CHECKOUT = WS
 TMP_DIR = WS / 'memory' / '.tmp'
 SNAPSHOT_DIR = snapshots_dir(WS)
 

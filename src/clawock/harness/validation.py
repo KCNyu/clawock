@@ -289,18 +289,20 @@ def _rounding_tolerance(raw, magnitude=None):
     return 0.5 * (10 ** -decimals) * _MAGNITUDE.get(magnitude, 1)
 
 
-def _states(known, value, tolerance):
+def _states(known, value, tolerance, *, signed=False):
     """Does `known` hold a number `value` could be a rounding of?
 
-    Exact membership stays the fast path — the tolerance only ever widens what
-    already matched, so no previously-quiet report can start reporting.
+    An unsigned number may be a magnitude with direction carried by prose.
+    An explicit sign must agree with the source.
     """
     if value is None:
         return True
-    target = round(abs(value), 4)
-    if target in known:
+    target = round(value if signed else abs(value), 4)
+    if target in known or (not signed and -target in known):
         return True
-    return any(abs(candidate - target) <= tolerance for candidate in known)
+    if signed:
+        return any(abs(candidate - target) <= tolerance for candidate in known)
+    return any(abs(abs(candidate) - target) <= tolerance for candidate in known)
 
 
 def _as_number(raw, magnitude=None):
@@ -333,7 +335,7 @@ def _context_numbers(ctx):
     def add(unit, raw, magnitude=None):
         value = _as_number(raw, magnitude)
         if value is not None:
-            seen[unit].add(round(abs(value), 4))
+            seen[unit].add(round(value, 4))
 
     def walk(node, key=''):
         if isinstance(node, dict):
@@ -644,7 +646,7 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
     def check(value, label, tolerance, unit, at=None):
         if at in shown_products['currency']:
             return
-        if _states(known[unit], value, tolerance):
+        if _states(known[unit], value, tolerance, signed=label.startswith(("+", "-"))):
             return
         if label not in unverified:
             unverified.append(label)
@@ -670,7 +672,8 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
         # The unit set stays exact-per-unit on purpose: a rounding is a rounding
         # of the SAME quantity, so widening tolerance must not also let a percent
         # authorize a multiple. Only the width changes here.
-        if _states(known[unit], _as_number(raw), _rounding_tolerance(raw)):
+        if _states(known[unit], _as_number(raw), _rounding_tolerance(raw),
+                   signed=raw.startswith(("+", "-"))):
             return
         # An operand of a written-out product ("0.38% × 6200 × 现价") is not a
         # claimed multiple; the formula is what the SKILL asks prose to show.

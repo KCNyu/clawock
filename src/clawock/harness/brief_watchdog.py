@@ -154,9 +154,16 @@ def rerun_flag_path(today):
 def _rerun_count(today):
     """How many on-host re-runs fired today (flag file now holds a counter)."""
     try:
-        return int(rerun_flag_path(today).read_text().strip() or 0)
-    except (OSError, ValueError):
+        count = int(rerun_flag_path(today).read_text())
+        if count < 0:
+            raise ValueError('negative rerun count')
+        return count
+    except FileNotFoundError:
         return 0
+    except (OSError, ValueError) as exc:
+        print(f'brief watchdog: rerun counter unavailable ({type(exc).__name__})',
+              file=sys.stderr)
+        return MAX_ONHOST_RERUNS
 
 
 def _mark_rerun(today):

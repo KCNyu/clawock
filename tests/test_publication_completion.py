@@ -91,3 +91,15 @@ def test_projection_preserves_confirmed_delivery_time_and_terminal_llm():
     actual = json.loads(new['assets/data/workflow-outcomes.json'])['records'][0]['stages']
     assert actual['primary_delivery']['at'] == 'actual-send-time'
     assert actual['llm'] == stages['llm']
+
+
+def test_completion_cannot_replace_a_pending_report_upgrade():
+    files, event = sample()
+    path = 'assets/data/workflow-outcomes.json'
+    doc = json.loads(files[path])
+    stages = doc['records'][0]['stages']
+    stages['primary_delivery'] = {'status': 'success', 'report_upgraded': True}
+    stages['llm'] = {'status': 'success', 'context_id': 'report-upgrade'}
+    stages['postflight'] = {'status': 'pending', 'delivered': 'full report'}
+    files[path] = json.dumps(doc)
+    assert include_completion(files, event) is files

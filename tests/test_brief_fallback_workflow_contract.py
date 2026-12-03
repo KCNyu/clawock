@@ -194,3 +194,56 @@ def test_the_backstop_has_a_concurrency_lane_of_its_own(workflow):
             shared.append(path.name)
     assert shared == []
     assert workflow["concurrency"]["cancel-in-progress"] is False
+
+
+def test_failed_postflight_uploads_only_the_public_diagnostic(job):
+    steps = _steps_by_name(job)
+    collector = steps['Prepare public postflight diagnostics']
+    uploader = steps['Upload public postflight diagnostics']
+    assert collector['if'].startswith('always()')
+    assert uploader['if'] == "always() && steps.postflight-diagnostics.outputs.ready == 'true'"
+    assert uploader['with']['path'] == '${{ runner.temp }}/brief-postflight-diagnostics.json'
+    assert 'tail -20' not in steps['Commit + push']['run']
+
+
+@pytest.mark.parametrize('status_file', [True, False])
+def test_diagnostics_keep_full_phase_history_without_raw_payloads(tmp_path, status_file):
+    import json
+    import subprocess
+    import sys
+
+    runner = tmp_path / 'runner'
+    logs = tmp_path / 'logs'
+    runner.mkdir()
+    logs.mkdir()
+    private = 'UNPUBLISHED MESSAGE OR CREDENTIAL'
+    lines = ['judgment field 缺失 ' + private, 'offhost phase dashboard_build exit 0']
+    lines += [private] * 25 + ['site deploy was not requested: ' + private]
+    (runner / 'postflight.log').write_text('\n'.join(lines))
+    (runner / 'postflight.exit').write_text('2\n')
+    (runner / 'postflight.json').write_text(json.dumps({
+        'publication_ready': True, 'commit_ok': False,
+        'data_plane_status': 'failed', 'projection_status': 'valid',
+        'issues': [lines[0]], 'commit_msg': private,
+    }))
+    if status_file:
+        (logs / 'dashboard_build_status.json').write_text(json.dumps({
+            'build_ok': True, 'publish_ok': False, 'tail': private,
+        }))
+
+    subprocess.run([sys.executable, str(ROOT / 'ops/publish/brief_fallback_diagnostics.py'),
+                    runner, logs], check=True)
+    raw = (runner / 'brief-postflight-diagnostics.json').read_text()
+    assert private not in raw
+    artifact = json.loads(raw)
+    assert artifact['postflight_exit'] == 2
+    assert artifact['result']['issues'] == [['validation_missing', 'validation_judgment']]
+    assert artifact['result']['publication_ready'] is True
+    assert artifact['result']['commit_ok'] is False
+    assert artifact['result']['data_plane_status'] == 'failed'
+    assert artifact['dashboard_build'] == (
+        {'build_ok': True, 'publish_ok': False} if status_file else {'receipt_state': 'missing'}
+    )
+    assert len(artifact['log']) == len(lines)
+    assert artifact['log'][1] == {'phase': 'dashboard_build', 'exit': 0}
+    assert artifact['log'][-1] == ['deploy_dispatch']

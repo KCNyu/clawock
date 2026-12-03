@@ -27,6 +27,7 @@ from clawock.safe_io import to_number as _share_number
 
 import argparse
 import json
+import math
 import re
 from datetime import date as _date
 from pathlib import Path
@@ -107,6 +108,8 @@ def pct(value, digits=2, sign=True):
     number = _numeric(value)
     if number is None:
         return MISSING if value is None else str(value)
+    if not math.isfinite(number):
+        return MISSING
     return f"{number:+.{digits}f}%" if sign else f"{number:.{digits}f}%"
 
 
@@ -114,6 +117,8 @@ def money(value, currency="", digits=0):
     number = _numeric(value)
     if number is None:
         return MISSING if value is None else str(value)
+    if not math.isfinite(number):
+        return MISSING
     body = f"{number:,.{digits}f}"
     return f"{currency}{body}" if currency else body
 
@@ -122,6 +127,8 @@ def num(value, digits=2):
     number = _numeric(value)
     if number is None:
         return MISSING if value is None else str(value)
+    if not math.isfinite(number):
+        return MISSING
     return f"{number:,.{digits}f}"
 
 
@@ -1406,6 +1413,8 @@ def _level_value(key, value):
         number = float(value)
     except (TypeError, ValueError):
         return str(value)
+    if not math.isfinite(number):
+        return MISSING
     shown = f"{number:,.0f}" if number.is_integer() else f"{number:,.2f}"
     return shown + ("%" if str(key).lower().endswith("pct") else "")
 

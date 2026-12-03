@@ -12,6 +12,7 @@ from clawock.safe_io import to_number as _share_number
 from clawock.utilities import PACKAGED_UTILITIES
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -28,7 +29,6 @@ from clawock.publish.sidecars import GHA_DATA_FILES
 from clawock.workspace import without_host_paths, workspace_root
 
 WS = workspace_root()
-_CHECKOUT = WS
 
 # Single-publisher mutex for all dashboard build outputs (Option 1, 2026-07-04).
 # Shared by the host harness rebuild and publish_dashboard.sh crontab so the two
@@ -282,6 +282,14 @@ def _record_dashboard_build(build_ok, publish_ok, output, ws=None, timings=None,
         print(f'(could not record dashboard build status: {e})', file=sys.stderr)
 
 
+def _offhost_subprocess_diagnostics(stage, result):
+    # Brief Fallback captures this stream in runner temp and allowlists the
+    # public artifact. The ordinary on-host paths keep their existing output.
+    if os.environ.get('CLAWOCK_OFFHOST_DIAGNOSTICS') == '1':
+        print(f'offhost phase {stage} exit {result.returncode}', file=sys.stderr)
+        print(result.stdout + result.stderr, file=sys.stderr)
+
+
 def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
     """Run the installed dashboard builder to refresh its manifest-listed public outputs.
 
@@ -326,11 +334,12 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
         # stop a publish, and build_dashboard reports it loudly either way (#315).
         previous = ws / '.data-plane.cache'
         _t0 = time.monotonic()
-        subprocess.run(
+        fetched = subprocess.run(
             ['python3', str(ws / 'ops' / 'pages' / 'fetch_data_plane.py'),
              '--into', str(previous)],
             capture_output=True, text=True, timeout=DASHBOARD_FETCH_TIMEOUT_SECONDS, cwd=str(ws), check=False,
         )
+        _offhost_subprocess_diagnostics('fetch_data_plane', fetched)
         timings['fetch_data_plane'] = round(time.monotonic() - _t0, 3)
 
         from clawock.automation import workflow_outcomes
@@ -364,6 +373,7 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
             capture_output=True, text=True, cwd=str(ws),
             timeout=DASHBOARD_LOCK_WAIT_SECONDS + DASHBOARD_BUILD_TIMEOUT_SECONDS,
         )
+        _offhost_subprocess_diagnostics('dashboard_build', r)
         timings['dashboard_build'] = round(time.monotonic() - _t0, 3)
         if r.returncode == DASHBOARD_LOCK_BUSY_EXIT:
             full = r.stdout + r.stderr
@@ -386,6 +396,7 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
                     [sys.executable, '-m', 'clawock', 'decision-map'],
                     capture_output=True, text=True, timeout=DECISION_MAP_TIMEOUT_SECONDS, cwd=str(ws),
                 )
+                _offhost_subprocess_diagnostics('decision_map', mapped)
                 timings['decision_map'] = round(time.monotonic() - _t0, 3)
                 full += mapped.stdout + mapped.stderr
             except (OSError, subprocess.SubprocessError) as error:
@@ -455,6 +466,7 @@ def _publish_generation(ws, *options):
     # A failed git push ends with a generic one-line summary. The hook/remote
     # reason precedes it, so 200 characters erased the only actionable evidence
     # in the 2026-08-08 data-plane freeze (#370).
+    _offhost_subprocess_diagnostics('publish_generation', r)
     tail = (r.stdout + r.stderr).strip()[-2000:]
     if r.returncode != 0:
         return False, f'\n  data-plane publish failed: {tail}'

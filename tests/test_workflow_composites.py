@@ -211,3 +211,13 @@ def test_every_playwright_job_is_pinned_to_a_supported_image(name):
             f"{name} installs Playwright on {job.get('runs-on')!r}; the pinned "
             "browser build has no support for the ubuntu-26.04 image behind "
             "ubuntu-latest. Pin ubuntu-24.04 like ci.yml.")
+
+
+def test_commit_inputs_are_shell_arguments():
+    import yaml
+
+    action = yaml.safe_load((ACTIONS / 'clawock-commit' / 'action.yml').read_text())
+    step, = action['runs']['steps']
+    assert '${{' not in step['run']
+    assert 'git add -- "${publish_paths[@]}"' in step['run']
+    assert 'git commit -m "$PUBLISH_MESSAGE"' in step['run']

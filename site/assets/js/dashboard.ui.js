@@ -538,7 +538,7 @@
   // generation mismatch against the branch has to be read.
   let OVERVIEW_FROM_LIVE = false;
 
-  // Seven required outputs and one optional evidence file reach `data-plane` and only
+  // Dashboard outputs and lazy sidecars reach `data-plane` and only
   // reach this origin through a Pages deployment. Measured 2026-08-06: the
   // deployment reports success within seconds but its content becomes visible
   // ~14 minutes later, and a deployment created while another is still
@@ -556,16 +556,10 @@
   // the head would compete with the stylesheet for the connection that matters.
   const DATA_PLANE_ORIGIN = "https://raw.githubusercontent.com/KCNyu/clawock/data-plane/";
   const DATA_PLANE_FILES = new Set([
-    "cron-heartbeats", "dashboard", "decision_audit", "decision_trail",
-    "overview", "shadow_portfolio", "workflow-outcomes",
-    // The validation ledger, rebuilt daily by brief preflight. In this list for
-    // the same reason as the rest — its Pages copy only refreshes when the site
-    // is rebuilt, so the same-origin path would serve a ledger up to a rebuild
-    // behind. It is also a member the data plane may legitimately not carry yet
-    // (the artifact did not exist before 2026-09-12), which the loader already
-    // survives: a miss gives the card an empty body, and the publisher handles
-    // absence on the write side.
-    "evidence",
+    "cron-heartbeats", "dashboard", "overview", "workflow-outcomes",
+    "brief_projection", "decision_audit", "decision_map", "decision_trail",
+    "em_news", "evidence", "influencer_feed", "macro", "sentiment",
+    "shadow_portfolio", "us_news_digest",
   ]);
   // null until the first paint succeeds, and back to null for good if that
   // origin ever fails us — in which case the page degrades to reading Pages, as

@@ -37,7 +37,7 @@ from clawock.portfolio import stress as _stress
 from clawock.portfolio.guardrail import GUARDRAIL_CAPS
 from clawock.portfolio.math import ledger_rows
 from clawock.portfolio.math import carried_value
-from clawock.portfolio.fx import get_usdhkd
+from clawock.portfolio.fx import PEG_FALLBACK_SOURCE, get_usdhkd
 from clawock.instruments import get as get_instrument
 from clawock.instruments import leverage_map, require as require_instrument
 from clawock.safe_io import safe_write_json
@@ -1224,6 +1224,8 @@ def _correlation_alerts(correlation):
 def load_canonical_fx():
     """Return HKD→USD plus provenance from the shared portfolio FX source."""
     fx = get_usdhkd()
+    if fx.get('source') == PEG_FALLBACK_SOURCE:
+        raise ValueError('observed USDHKD rate unavailable for portfolio risk')
     rate = float(fx.get('rate') or 0)
     if not 7.0 < rate < 9.0:
         raise ValueError(f'invalid USDHKD rate from clawock fx: {rate!r}')

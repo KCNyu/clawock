@@ -130,3 +130,11 @@ def test_gold_eastmoney_legs_use_shared_client_and_keep_truth_separate(monkeypat
     }
     derived = gold.compute(seed, [("2026-07-01", 3.4, 0.0), ("2026-07-15", 3.5, 0.5)], None)
     assert gold.GROUND_TRUTH_FIELDS.isdisjoint(derived)
+
+
+def test_risk_does_not_use_a_synthetic_fx_rate(monkeypatch):
+    monkeypatch.setattr(risk, 'get_usdhkd', lambda: {
+        'rate': 7.8, 'source': fx.PEG_FALLBACK_SOURCE,
+    })
+    with pytest.raises(ValueError, match='observed USDHKD'):
+        risk.load_canonical_fx()

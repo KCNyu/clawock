@@ -53,8 +53,8 @@ runs:
           read -r -a public_paths <<<"$PUBLIC_DATA_PATHS"
           CLAWOCK_DATA_PLANE_ONLY=1 bash ops/publish/gha_commit_push.sh "$PUBLISH_MESSAGE" "${public_paths[@]}"
         fi
+        read -r -a publish_paths <<<"$PUBLISH_PATHS"
         if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
-          read -r -a publish_paths <<<"$PUBLISH_PATHS"
           bash ops/publish/gha_commit_push.sh "$PUBLISH_MESSAGE" "${publish_paths[@]}"
           exit 0
         fi
@@ -62,11 +62,7 @@ runs:
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-        # Unquoted on purpose: `paths` is a space-separated list and each element
-        # has to become its own argument. `--` keeps a path that starts with a
-        # dash from being read as a flag.
-        # shellcheck disable=SC2086
-        git add -- ${{ inputs.paths }}
+        git add -- "${publish_paths[@]}"
 
         if git diff --cached --quiet; then
           echo "nothing to commit"
@@ -74,6 +70,6 @@ runs:
           exit 0
         fi
 
-        git commit -m "${{ inputs.message }}"
+        git commit -m "$PUBLISH_MESSAGE"
         bash ops/publish/safe_push.sh
         echo "committed=true" >> "$GITHUB_OUTPUT"

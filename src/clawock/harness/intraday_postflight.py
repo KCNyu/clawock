@@ -96,7 +96,6 @@ from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_json, safe_write_text
 
 WS = workspace_root()
-_CHECKOUT = WS
 TMP = WS / 'memory' / '.tmp'
 
 from clawock.automation import cron_heartbeat  # noqa: E402
