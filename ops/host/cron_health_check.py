@@ -543,12 +543,9 @@ def heartbeat_coverage(job_name, slots, tz_name, now, ledger, day=None):
             'failed': failed, 'pending': pending}
 
 
-# How long the published generation may sit unchanged on a trading day before
-# the scheduled publisher is presumed dead. Deliberately generous: the publisher
-# only pushes when the semantic diff says something changed, so a quiet tick
-# publishing nothing is healthy. This threshold is not "the cadence" (20 min) —
-# it is "nothing has moved in the book for three hours during a session", which
-# on a trading day means the 0,20,40 crontab entry stopped running.
+# Warn when published content has been quiet across three trading-session hours.
+# Successful bookkeeping-only ticks leave the public timestamp untouched.
+# The host publish log records whether a tick ran.
 PUBLISHER_STALE_HOURS = 3
 # Resolution of the session-time count below. Five minutes against a three-hour
 # threshold is noise; it keeps a three-day lookback to under a thousand probes.
@@ -585,7 +582,7 @@ def _session_hours_between(start, end):
 
 
 def check_scheduled_publisher(now=None, path=None):
-    """Is the every-20-minutes publisher still reaching the data branch?
+    """How old is the last substantive dashboard generation?
 
     #325 moved the generated outputs off `master`, which removed the
     `dashboard: scheduled publish <ts>` commits — the de-facto liveness signal

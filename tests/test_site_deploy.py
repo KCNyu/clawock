@@ -207,7 +207,18 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     overview = "assets/data/overview.json"
     heartbeat = "assets/data/cron-heartbeats.json"
     outcomes = "assets/data/workflow-outcomes.json"
-    _edit(workspace, dashboard, totals=1, cron_schedule={"running": True})
+    def summary(slot, count):
+        return {"window_hours": 36, "generated_at": slot, "counts": {"ok": count},
+                "due_no_record": count, "recent": [{"slot": slot}],
+                "degraded_slots": [{"slot": slot}], "no_record_slots": [{"slot": slot}]}
+
+    def provenance(ref):
+        return {"provenance": {"ledger": {"source_ref": ref, "source_digest": "unchanged"}}}
+
+    _edit(workspace, dashboard, totals=1, cron_schedule={"running": True},
+          fx={"age": 1, "age_hours": 1, "rate": 7.8},
+          workflow_outcomes=summary("old", 1), decision_metrics=provenance("old"))
+    _edit(workspace, overview, workflow_outcomes=summary("old", 1))
     _edit(workspace, heartbeat, events=[{"state": "ran", "updated_at": "old"}])
     def outcome(status, updated, at="delivery time"):
         return {"updated_at": updated, "stages": {
@@ -216,8 +227,11 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     _edit(workspace, outcomes, records=[outcome("ok", "old")])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
-    _edit(workspace, dashboard, generated_at="new", cron_schedule={"running": False})
-    _edit(workspace, overview, generated_at="new", generation_id="new")
+    _edit(workspace, dashboard, generated_at="new", cron_schedule={"running": False},
+          fx={"age": 2, "age_hours": 2, "rate": 7.8},
+          workflow_outcomes=summary("new", 2), decision_metrics=provenance("new"))
+    _edit(workspace, overview, generated_at="new", generation_id="new",
+          workflow_outcomes=summary("new", 2))
     _edit(workspace, heartbeat, updated_at="new", events=[{"state": "ran", "updated_at": "new"}])
     _edit(workspace, outcomes, updated_at="new", records=[outcome("ok", "new")])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
@@ -227,6 +241,8 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     _git(workspace, "fetch", "origin", "data-plane")
     assert _git(workspace, "rev-parse", "origin/data-plane^") == before
+    for name in (dashboard, overview, heartbeat, outcomes):
+        assert _git(workspace, "show", f"origin/data-plane:{name}") == (workspace / name).read_text()
     assert len(log.read_text().splitlines()) == 1
 
     _edit(workspace, dashboard, totals=2)
@@ -255,14 +271,31 @@ def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp
     assert _git(workspace, "rev-list", "--count", "origin/data-plane") == "1"
 
 
-def test_build_status_clock_is_ignored_but_failed_status_is_retained():
+def test_build_status_measurements_are_ignored_but_health_is_retained():
     equivalent = _publisher().publication_equivalent(ROOT)
     path = "logs/dashboard_build_status.json"
     before = '{"checked_at":"old","ok":true}'
     assert equivalent(path, before, '{"checked_at":"new","ok":true}')
     assert not equivalent(path, before, '{"checked_at":"new","ok":false}')
+    measured = '{"ok":true,"timings_s":{"dashboard_build":1.2,"skipped":false}}'
+    assert equivalent(path, measured, measured.replace("1.2", "2.3"))
+    assert not equivalent(path, measured, measured.replace("false", "true"))
+    assert not equivalent(path, measured, measured.replace("1.2", "1e999"))
+    assert not equivalent(path, measured, json.dumps({**json.loads(measured), "tail": "warning"}))
     assert not equivalent(path, '{"checked_at":"old","ok":NaN}',
                           '{"checked_at":"new","ok":NaN}')
+
+
+@pytest.mark.parametrize("after", [
+    {"due_no_record": None},
+    {"due_no_record": 1, "degradations": [{"kind": "delivery_ledger_unreadable"}]},
+    None,
+])
+def test_workflow_projection_health_changes_are_significant(after):
+    equivalent = _publisher().publication_equivalent(ROOT)
+    path = "assets/data/dashboard.json"
+    assert not equivalent(path, '{"workflow_outcomes":{"due_no_record":1}}',
+                          json.dumps({"workflow_outcomes": after}))
 
 
 def test_outcome_delivery_event_time_remains_significant():
