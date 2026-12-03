@@ -158,6 +158,11 @@ NUMERIC_LEAVES = ('cost_basis', 'current_price', 'current_value', 'prev_close',
 # Per-fill numbers consumers use as-is (`dashboard.build_decision_traces`,
 # `realized` totals and `:g` formatting).
 TRADE_NUMERIC_LEAVES = ('shares', 'price', 'realized_pnl')
+REGION_NUMERIC_TEXT = frozenset({
+    'cash_usd', 'cash_hkd', 'cash_reconciled', 'true_principal', 'realized_pnl',
+    'total_current_value', 'total_cost', 'total_pnl', 'total_pnl_percent',
+    'today_total_change',
+})
 
 
 def _last_session(market):
@@ -657,7 +662,7 @@ def blocks_money_publication(finding):
 
 
 def nonfinite_paths(value, path='', *, numeric_text_keys=()):
-    """Every non-finite float in a decoded book, with its JSON path.
+    """Numbers outside finite float range in a decoded book, with their JSON path.
 
     ``json.loads`` accepts the ``NaN``/``Infinity`` tokens Python writes, and
     ``json.dumps`` writes them back. A gate that reads such a value with
@@ -666,7 +671,8 @@ def nonfinite_paths(value, path='', *, numeric_text_keys=()):
     document itself fail closed before any comparison can treat it as healthy.
     Callers that accept numeric strings can also identify those field names.
     """
-    if isinstance(value, float) and not math.isfinite(value):
+    if ((isinstance(value, float) and not math.isfinite(value))
+            or (type(value) is int and _num(value) is None)):
         yield path or '<root>', value
     elif isinstance(value, dict):
         for key, child in value.items():
@@ -1192,10 +1198,9 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     # comparison below reads as healthy (`abs(nan - x) > tol` is false), and
     # `safe_write_json` would later launder it into null. Name it before the
     # book can be published or rewritten (#3491).
-    for path, value in nonfinite_paths(data):
+    for path, value in nonfinite_paths(data, numeric_text_keys=REGION_NUMERIC_TEXT):
         add('NUMERIC_INVALID', 'ERROR',
-            f'{path}={value!r} 不是有限数（NaN/Inf）：金额闸的比较会把它当健康值放行，'
-            f'写入时又会被洗成 null；请改成有限数值或删除该字段')
+            f'{path}={value!r} 不是有限数或超出可表示范围；请改成范围内的有限数值或删除该字段')
 
     quote_ledger = {}
     region_market, region_ccy, cash_fields = {}, {}, {}

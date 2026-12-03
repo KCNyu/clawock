@@ -192,3 +192,40 @@ def test_reconcile_dry_run_verifies_the_same_projection_as_write(tmp_path, monke
     assert reconcile.main(['--path', str(path)]) == 0
     assert _read(path)['portfolios']['hk_stocks']['total_pnl'] == 10000
     assert gate_path.is_file()
+
+
+@pytest.mark.parametrize('shares', [10**400, -(10**400)])
+def test_unrepresentable_json_integer_reports_numeric_invalid(tmp_path, monkeypatch, capsys, shares):
+    from clawock.portfolio import integrity, reconcile
+    from clawock.safe_io import to_number, to_finite_number, to_strict_finite_number
+
+    for read_number in (to_number, to_finite_number, to_strict_finite_number):
+        assert read_number(shares) is None
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {'holdings': [{'ticker': 'X', 'shares': shares}]}}})
+    before = path.read_bytes()
+    monkeypatch.setattr(integrity, 'out_path', lambda: tmp_path / 'integrity.json')
+    for command in (integrity, aggregates, reconcile):
+        args = [str(path)] if command is integrity else ['--path', str(path)]
+        assert command.main(args) == 2
+        assert path.read_bytes() == before
+        output = capsys.readouterr()
+        assert 'NUMERIC_INVALID' in output.out + output.err
+
+
+@pytest.mark.parametrize('value', ['nan', '-inf', '1e999'])
+def test_cash_text_without_baseline_is_blocked_at_the_publication_gate(tmp_path, capsys, value):
+    from clawock.portfolio import integrity, reconcile
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'hk_stocks': {'currency': 'HKD', 'cash_hkd': value, 'holdings': []}}})
+    before = path.read_bytes()
+    report = integrity.check(path)
+    assert not report['ok']
+    assert any(integrity.blocks_money_publication(finding) for finding in report['findings'])
+    assert any(f['code'] == 'NUMERIC_INVALID' and 'cash_hkd' in f['msg']
+               for f in report['findings'])
+    assert reconcile.main(['--path', str(path)]) == 2
+    assert 'NUMERIC_INVALID' in capsys.readouterr().out
+    assert path.read_bytes() == before
