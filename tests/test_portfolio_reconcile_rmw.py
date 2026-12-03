@@ -150,3 +150,45 @@ def test_reconcile_stops_when_the_book_changes_before_aggregate_lock(tmp_path, m
     monkeypatch.setattr(reconcile.cash, 'main', lambda *_: pytest.fail('must stop after refusal'))
     assert reconcile.main(['--path', str(path)]) == 2
     assert path.read_text() == json.dumps(initial)
+
+
+@pytest.mark.parametrize('value', ['nan', '-inf', '1e999'])
+def test_standalone_money_writers_refuse_nonfinite_text_in_a_fill(tmp_path, value):
+    from clawock.portfolio import cash
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {
+        'currency': 'USD', 'cash_usd': 500, 'cash_reconciled': 1000,
+        'cash_reconciled_date': '2026-01-01',
+        'holdings': [{'ticker': 'X', 'shares': 1, 'trades': [
+            {'date': '2026-01-05', 'action': 'sell', 'shares': 1, 'price': value},
+        ]}],
+    }}})
+    before = path.read_bytes()
+    assert aggregates.main(['--path', str(path)]) == 2
+    with pytest.raises(SystemExit) as exc:
+        cash.main(['--path', str(path)])
+    assert exc.value.code == 2
+    assert path.read_bytes() == before
+
+
+def test_reconcile_dry_run_verifies_the_same_projection_as_write(tmp_path, monkeypatch, capsys):
+    from clawock.portfolio import integrity, reconcile
+
+    path = tmp_path / 'portfolio.json'
+    gate_path = tmp_path / 'integrity.json'
+    monkeypatch.setattr(integrity, 'out_path', lambda: gate_path)
+    _write(path, {'last_updated': '2026/12/03 16:00 HKT', 'portfolios': {'hk_stocks': {
+        'currency': 'HKD', 'cash_hkd': 0, 'realized_pnl': 999, 'total_cost': 30000,
+        'holdings': [{'ticker': '00700', 'shares': 100, 'cost_basis': 300,
+                      'current_price': 400, 'day_session_date': '2026-12-03'}],
+    }}})
+    before = path.read_bytes()
+    assert integrity.check(path)['ok'] is False
+    assert reconcile.main(['--path', str(path), '--dry-run']) == 0
+    assert path.read_bytes() == before
+    assert not gate_path.exists()
+    assert 'projected book (dry run)' in capsys.readouterr().out
+    assert reconcile.main(['--path', str(path)]) == 0
+    assert _read(path)['portfolios']['hk_stocks']['total_pnl'] == 10000
+    assert gate_path.is_file()

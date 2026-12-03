@@ -6,7 +6,9 @@ broker-truth leaves in ``portfolio.json``.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from clawock.paths import portfolio_path as book_path
 from clawock.portfolio import aggregates, cash, integrity, realized
@@ -22,11 +24,12 @@ def main(argv=None) -> int:
     workspace = workspace_root()
     portfolio = args.path or book_path(workspace)
     derivation_policy = workspace / "config" / "portfolio-derivations.json"
-    dry = ["--dry-run"] if args.dry_run else []
 
     # Validate calculation inputs before any of the three writers touches the book.
     # Quoted fill numbers also crash the realized arithmetic (#2186).
-    malformed = [f for f in integrity.check(portfolio)['findings']
+    snapshot = portfolio.read_bytes() if args.dry_run else None
+    initial = integrity.check(portfolio, document=json.loads(snapshot) if snapshot is not None else None)
+    malformed = [f for f in initial['findings']
                  if f['code'] in {'NUMERIC_INVALID', 'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID'}]
     if malformed:
         for f in malformed:
@@ -34,16 +37,35 @@ def main(argv=None) -> int:
         print("\n账本计算输入无效，先修正再重算 → ❌ 未重算")
         return 2
 
+    if snapshot is not None:
+        with TemporaryDirectory(prefix="clawock-reconcile-") as directory:
+            projected = Path(directory) / portfolio.name
+            projected.write_bytes(snapshot)
+            status = _recompute(projected, derivation_policy)
+            if status:
+                return status
+            document = json.loads(projected.read_text())
+            print("▸ verify money conservation on the projected book (dry run)")
+            return integrity.print_report(integrity.check(portfolio, document=document))
+
+    status = _recompute(portfolio, derivation_policy)
+    if status:
+        return status
+    print("▸ verify money conservation")
+    return integrity.main([str(portfolio)])
+
+
+def _recompute(portfolio, derivation_policy):
     print("▸ recompute aggregates")
-    status = aggregates.main(["--path", str(portfolio), "--config", str(derivation_policy), *dry])
+    status = aggregates.main(["--path", str(portfolio), "--config", str(derivation_policy)])
     if status:
         return status
     print("▸ recompute cash")
-    cash.main(["--path", str(portfolio), "--config", str(derivation_policy), *dry])
+    status = cash.main(["--path", str(portfolio), "--config", str(derivation_policy)])
+    if status:
+        return status
     print("▸ recompute realized P&L")
-    realized.main(["--path", str(portfolio), *dry])
-    print("▸ verify money conservation")
-    return integrity.main([str(portfolio)])
+    return realized.main(["--path", str(portfolio)])
 
 
 if __name__ == "__main__":
