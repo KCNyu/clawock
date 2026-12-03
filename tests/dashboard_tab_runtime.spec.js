@@ -800,6 +800,11 @@ async function testLiveDataOrigin(browser, base) {
   assert.ok(served.includes("dashboard.json"),
     "the full document was not read from the data branch");
   assert.equal(state.fullRequests, 1, "the full document was fetched more than once");
+  await clickTab(page, "market");
+  await waitForTab(page, "market");
+  for (const sidecar of ["macro", "sentiment", "influencer_feed", "us_news_digest", "em_news"]) {
+    assert.ok(served.includes(sidecar + ".json"), sidecar + " did not use the live origin");
+  }
   assert.deepEqual(state.failures, []);
   assert.deepEqual(state.errors, []);
   await page.close();

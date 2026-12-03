@@ -748,7 +748,7 @@
     });
   }
 
-  function _fetchSidecar(k, triggeredByUser, requestStamp) {
+  function _fetchSidecar(k, triggeredByUser, requestStamp, { sameOrigin = false } = {}) {
     const state = _sidecarState(k);
     if (state.inFlight) return state.inFlight;
     if (state.ready && !state.stale) return Promise.resolve(false);
@@ -756,7 +756,7 @@
     const bust = triggeredByUser ? "?t=" + requestStamp : "";
     const init = { cache: triggeredByUser ? "no-store" : "no-cache" };
     const load = async () => {
-      const url = _dataUrl(k, bust);
+      const url = sameOrigin ? "assets/data/" + k + ".json" + bust : _dataUrl(k, bust);
       try {
         const response = await _fetchJson(url, init);
         if (response.ok) return response.value;
@@ -1240,9 +1240,10 @@
     const link = document.getElementById("latest-brief-link");
     if (!date || !summary || !link) return;
     try {
-      // Holdings maps the same file as a sidecar. Read it through that owner so
-      // the first visit to Holdings does not download it a second time.
-      await _fetchSidecar("brief_projection", false, Date.now());
+      // The boot card shares the sidecar cache with the detail tabs. Keep its
+      // initial request on Pages with Overview. Later refreshes can revalidate
+      // the saved sidecar through the live origin.
+      await _fetchSidecar("brief_projection", false, Date.now(), { sameOrigin: true });
       const brief = _sidecarState("brief_projection").value;
       if (!brief) return;
       const asOf = typeof brief.as_of === "string" && /^\d{4}-\d{2}-\d{2}$/.test(brief.as_of)
