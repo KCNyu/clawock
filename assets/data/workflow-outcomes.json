@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T15:40:00.073937+00:00",
+  "updated_at": "2026-12-03T15:39:48.196127+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -8509,67 +8509,18 @@
           "actionable_changes": 1
         },
         "llm": {
-          "status": "success",
-          "at": "2026-12-03T15:40:00.073937+00:00",
-          "market": "us",
-          "updated_at": "2026-12-03T15:40:00.073937+00:00",
-          "should_alert": true,
-          "anomaly_count": 2,
-          "actionable_changes": 1,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 1,
-          "escalating_count": 0,
-          "advisory_count": 1,
-          "length_warnings": {},
-          "unpushed_commits": 0
+          "status": "unknown"
         },
         "postflight": {
-          "status": "success",
-          "at": "2026-12-03T15:40:00.073937+00:00",
-          "market": "us",
-          "updated_at": "2026-12-03T15:40:00.073937+00:00",
-          "should_alert": true,
-          "anomaly_count": 2,
-          "actionable_changes": 1,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 1,
-          "escalating_count": 0,
-          "advisory_count": 1,
-          "length_warnings": {},
-          "unpushed_commits": 0
+          "status": "unknown"
         },
         "primary_delivery": {
           "status": "success",
           "at": "2026-12-03T15:39:48.196029+00:00",
-          "market": "us",
-          "updated_at": "2026-12-03T15:40:00.073937+00:00",
-          "should_alert": true,
-          "anomaly_count": 2,
-          "actionable_changes": 1,
-          "postflight_status": "pass",
-          "wechat_sent": true,
-          "telegram_sent": true,
-          "dashboard_published": true,
-          "data_plane_status": "published",
-          "insights_sidecar": true,
-          "issue_count": 1,
-          "escalating_count": 0,
-          "advisory_count": 1,
-          "length_warnings": {},
-          "unpushed_commits": 0,
           "channel": "wechat+telegram",
           "wechat_ok": true,
-          "telegram_ok": true
+          "telegram_ok": true,
+          "source": "delivery_receipt"
         },
         "watchdog_delivery": {
           "status": "unknown"
@@ -8578,10 +8529,10 @@
       "raw_execution": {
         "status": "unknown"
       },
-      "updated_at": "2026-12-03T15:40:00.073937+00:00",
+      "updated_at": "2026-12-03T15:33:35.939938+00:00",
       "final_product": {
-        "status": "success",
-        "reason": "primary delivery succeeded"
+        "status": "degraded",
+        "reason": "llm / postflight 未记录结果"
       }
     }
   ],
