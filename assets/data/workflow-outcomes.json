@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "monitoring_started_at": "2026-07-26T08:00:00+08:00",
-  "updated_at": "2026-12-03T04:20:06.585122+00:00",
+  "updated_at": "2026-12-03T04:23:17.262056+00:00",
   "records": [
     {
       "job": "盘前深度简报",
@@ -7688,7 +7688,10 @@
           "deterministic_fallback": false
         },
         "watchdog_delivery": {
-          "status": "unknown"
+          "status": "not_required",
+          "at": "2026-12-03T04:23:17.262056+00:00",
+          "action": "ok",
+          "reason": "Telegram already delivered this slot; WeChat retry evidence is recorded separately"
         }
       },
       "raw_execution": {
@@ -7698,7 +7701,7 @@
         "run_id": null,
         "error_present": false
       },
-      "updated_at": "2026-12-03T04:12:52.233642+00:00",
+      "updated_at": "2026-12-03T04:23:17.262056+00:00",
       "final_product": {
         "status": "success",
         "reason": "primary delivery succeeded"
