@@ -9,6 +9,11 @@ import gzip
 import hashlib
 import json
 import re
+import sys
+from pathlib import Path
+
+_CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_CHECKOUT / "src"))
 
 HEARTBEATS = 'assets/data/cron-heartbeats.json'
 OUTCOMES = 'assets/data/workflow-outcomes.json'
