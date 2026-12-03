@@ -310,23 +310,13 @@ def test_the_publish_path_for_the_outputs_is_the_data_branch_alone():
             "was staging them")
 
 
-def test_the_publisher_compares_against_what_was_published():
-    """The semantic diff answers "did this rebuild change anything that matters",
-    and its answer came from `git show HEAD:…`. With the outputs untracked, HEAD
-    has nothing to say — every output would read as changed on every tick, and
-    every tick would republish and redeploy the site.
-
-    So the baseline has to be the data branch. This pins both halves: the
-    publisher materialises the last published generation, and hands that
-    directory to the diff rather than letting it default to git.
-    """
+def test_the_scheduled_publisher_uses_the_previous_generation_for_recovery():
+    """The branch store owns comparison, so the tick hands it the original build."""
     publisher = (ROOT / "ops/publish/publish_dashboard.sh").read_text()
 
     assert "fetch_data_plane.py" in publisher
-    assert "--baseline-dir" in publisher
-    assert '--previous "$PREVIOUS_DIR' in publisher, (
-        "the recovery source must be the published generation, not this host's "
-        "own last build")
+    assert "dashboard-outputs" not in publisher
+    assert '--previous "$PREVIOUS_DIR' in publisher
 
 
 def test_an_unreachable_data_plane_does_not_stop_the_publish():
@@ -335,9 +325,8 @@ def test_an_unreachable_data_plane_does_not_stop_the_publish():
     publisher would be strictly LESS resilient than before the migration, and
     detection is not allowed to degrade into not-publishing.
 
-    What a failed fetch actually costs is bounded: the build goes workspace-only
-    and says so (#315), and the semantic diff falls back to "everything changed",
-    so the tick republishes once and the next fetch repairs it.
+    The store fetches its own parent, so a failed recovery fetch can still
+    leave the tick able to publish.
     """
     lines = (ROOT / "ops/publish/publish_dashboard.sh").read_text().splitlines()
     invocation = next(i for i, line in enumerate(lines)

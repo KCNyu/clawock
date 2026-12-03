@@ -21,15 +21,12 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WS="${CLAWOCK_WORKSPACE:-$REPO}"
 LOCK="/tmp/dashboard_publish.lock"
-# Where the last published generation is materialised for this tick. Gitignored,
-# rewritten every run, and read by two steps that must agree on what "previously
-# published" means.
+# A materialized copy of the published generation for build recovery.
 PREVIOUS_DIR="$WS/.data-plane.cache"
 cd "$REPO"
 
-
-# Take the lock on fd 9 for the whole critical section (released on exit). -n:
-# if the host harness is mid-rebuild, skip this tick rather than pile up.
+# Take the lock on fd 9 for the whole critical section. -n yields if a build
+# is already in flight.
 exec 9>"$LOCK"
 if ! flock -n 9; then
   echo "publish_dashboard: another build holds the lock — skipping this tick"
@@ -40,24 +37,8 @@ fi
 git fetch -q origin master data-plane || true
 git merge -q --ff-only origin/master 2>/dev/null || true
 
-# The last published generation, materialised out of the data branch. Two things
-# need it and both used to get it from this repository: the recovery source for
-# `--previous`, and the baseline the semantic diff compares against. Neither is a
-# git question any more — the outputs are not tracked (#314) — and the worktree
-# copy would answer both with "whatever this host built last time", which is the
-# wrong answer on any checkout that did not build the previous one.
-#
-# NOT fatal, deliberately. `set -e` is on, so a bare invocation here would turn
-# a transient network failure into "this tick publishes nothing at all" — the
-# publisher would be strictly less resilient than before the migration, and
-# detection is not allowed to degrade into not-publishing. What a failed fetch
-# actually costs is bounded and self-correcting:
-#   • --previous does not resolve → the build is workspace-only and says so (#315);
-#   • the baseline is absent or one generation stale → the semantic diff falls
-#     back to "everything changed", so the tick republishes and redeploys. Noisy
-#     for one tick, correct, and repaired by the next fetch.
-# A stale $PREVIOUS_DIR is not a problem either: it still holds the last
-# generation this host saw published, which is exactly what the baseline means.
+# Failure here leaves the build without a fresh recovery source. The store
+# still fetches and compares its own parent before deciding whether to publish.
 sync_scan_sidecars=()
 if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
   sync_scan_sidecars=(--sync-scan-sidecars "$WS")
@@ -82,34 +63,9 @@ fi
 # 72x/day before the gate). A changed desk builds exactly as before.
 /root/.local/bin/clawock dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged
 
-# build_dashboard writes five public files. The shared ownership helper compares
-# all five against the last published generation, strips build-clock metadata,
-# and restores clock-only rewrites — so a rebuild that changed nothing but
-# `generated_at` is not republished, and does not trigger a site deploy for a
-# generation the site already serves.
-#
-# The comparison target is the data branch, not HEAD: these files left the
-# repository's history in #314, so `git show HEAD:…` has nothing to answer with
-# and every output would read as changed on every tick. The return value is no
-# longer a commit pathspec — nothing commits these any more — so it is discarded;
-# the restore is the part that matters.
-/root/.local/bin/clawock dashboard-outputs --baseline-dir "$PREVIOUS_DIR" > /dev/null
-
-# ── Data plane (#314) ────────────────────────────────────────────────────────
-# The same generation, also published to the orphan data branch, and the site
-# deploy asked for explicitly. Dual write while the migration is in flight:
-# `master` stays the served source until the outputs stop being tracked, which
-# makes this verifiable the only way that matters — the branch's five files must
-# be byte-identical to the ones this tick commits to `master`.
-#
-# Runs on EVERY path, deliberately NOT gated on the local semantic diff. The
-# store compares semantically with the remote parent on every attempt. The
-# remote comparison repairs an incomplete or outdated branch even if the
-# local build had no new inputs. A missing branch is published on the first
-# successful tick.
-#
-# There is no longer a master publish to order against — this script's only
-# destination is the data branch (#325).
+# Publish the current write set intact. The store compares against the fetched
+# parent on every attempt. Restoring bookkeeping-only output files here would
+# put old ages and clocks into a generation pushed for a real sidecar change.
 data_plane_failed=0
 publish_data_plane() {
   # One entry point, shared with the harness postflights (#328) — identity

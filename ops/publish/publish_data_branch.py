@@ -10,9 +10,8 @@ is the mechanism, and its default sibling `FilesystemStore` is what a third part
 gets without configuring a remote. What lives here is the choice of *the manifest-listed
 files, this branch, this repository*.
 
-Reads the outputs from the worktree exactly as they stand, so whatever the
-semantic diff selected (including clock-only files restored to their previous
-bytes) is what the data branch receives as one generation.
+Compare against the fetched data-plane parent. A substantive change publishes
+the complete captured write set, including its current bookkeeping.
 
 Usage:
   python3 ops/publish/publish_data_branch.py                # publish HEAD-of-worktree
@@ -24,6 +23,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -96,6 +96,19 @@ STATUS_CLOCKS = {
     DATA_PLANE_EXTRA[1]: ("updated_at", "records"),
     "logs/dashboard_build_status.json": ("checked_at", None),
 }
+
+# These are derived from the 36-hour summary or its capped display lists.
+# The full records (and their stage evidence) are compared in the sidecar.
+WORKFLOW_ROLLUP_FIELDS = (
+    "counts", "fallback_only", "raw_error_but_product_usable",
+    "wechat_dropped_telegram_covered", "wechat_dropped_slots", "degraded_slots",
+    "product_evidence", "recent", "no_record_slots", "stages_source",
+)
+
+BUILD_DURATION_FIELDS = (
+    "prepare_inputs", "fetch_data_plane", "workflow_outcomes", "dashboard_build",
+    "decision_map", "publish_generation",
+)
 
 # Failure classes: `note_degradation` keeps one counted row per kind, and the
 # row shows the latest reason. Reasons stay short fixed phrases — the incident's
@@ -176,12 +189,52 @@ def generation_label(root: Path) -> str:
     return f"data: dashboard generation {stamp}" if stamp else "data: dashboard generation"
 
 
+def _dashboard_content(path, value, contract):
+    projected = first_paint_value(path, value, contract=contract)
+    # `age_hours` is already covered by the output contract. Accept the
+    # shorter `age` spelling only on clock-derived freshness readings.
+    if "workflow_outcomes" in contract["outputs"][path].get("status_fields", ()):
+        fx = projected.get("fx", {})
+        health = projected.get("build_status", {})
+        rows = health.get("files", []) if isinstance(health, dict) else []
+        if isinstance(fx, dict):
+            fx.pop("age", None)
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict):
+                    row.pop("age", None)
+    return projected
+
+
 def publication_value(path, value, contract):
-    """Discount display clocks while retaining observations and sidecar outcomes."""
+    """Compare content and keep the original write set available for publication."""
     if path in contract["outputs"]:
-        return first_paint_value(path, value, contract=contract)
+        projected = _dashboard_content(path, value, contract)
+        status_fields = contract["outputs"][path].get("status_fields", ())
+        if "workflow_outcomes" in status_fields and "workflow_outcomes" in value:
+            workflow = value["workflow_outcomes"]
+            if isinstance(workflow, dict):
+                workflow = {key: item for key, item in workflow.items()
+                            if key not in WORKFLOW_ROLLUP_FIELDS and key != "generated_at"}
+                if type(workflow.get("due_no_record")) is int:
+                    # Preserve the distinction between a measured and unavailable count.
+                    workflow["due_no_record"] = "measured"
+            projected["workflow_outcomes"] = workflow
+        if "cron_schedule" in status_fields and "cron_schedule" in value:
+            # Calendar cells are derived from the clock and the same outcome
+            # ledger. Preserve whether the projection was available.
+            projected["cron_schedule"] = value["cron_schedule"] is not None
+        return projected
     clock, rows = STATUS_CLOCKS[path]
     value.pop(clock, None)
+    if path == "logs/dashboard_build_status.json" and value.get("ok") is True:
+        timings = value.get("timings_s")
+        if isinstance(timings, dict):
+            # Durations measure the run. Keep flags and diagnostic text.
+            for key in BUILD_DURATION_FIELDS:
+                seconds = timings.get(key)
+                if type(seconds) is int or (type(seconds) is float and math.isfinite(seconds)):
+                    timings.pop(key)
     if rows is not None:
         for row in value.get(rows, []):
             row.pop(clock, None)
@@ -239,8 +292,8 @@ def deploy_relevant(store, previous: str | None, files: dict[str, str],
                 continue
             if path not in contract["outputs"]:
                 return True
-            if first_paint_value(path, json.loads(text), contract=contract) != \
-                    first_paint_value(path, json.loads(stored[path]), contract=contract):
+            if _dashboard_content(path, json.loads(text), contract) != \
+                    _dashboard_content(path, json.loads(stored[path]), contract):
                 return True
         return False
     except Exception:  # no verdict is a deploy
@@ -409,7 +462,7 @@ def main() -> int:
         return 1
     if not result.changed and not briefs:
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
-              f"generation ({result.receipt[:12]}, including clock/status-only differences)")
+              f"generation ({result.receipt[:12]}, including bookkeeping-only differences)")
     else:
         print(f"✓ data-plane: published {len(files)} outputs as "
               f"{result.receipt[:12]} → {args.remote} {args.branch}")

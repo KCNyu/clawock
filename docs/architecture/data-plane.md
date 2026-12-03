@@ -48,15 +48,38 @@ Treat that as an operational trade, not product architecture:
   document on the branch that is a generation newer. That is the normal state
   during a session, not an error: the page keeps the document, reads the
   branch's Overview once, and paints both.
-- Every changed generation goes to the branch; only some ask for a Pages
-  deploy and an artifact-gate run. Build clocks and the provenance commit
-  pointers whose content digests did not move are not a change at all
-  (`config/dashboard-outputs.json` `*_clock_fields`, `locator_fields`). A
-  generation that differs from the one it replaced only in the automation's
-  status (`status_fields`, `cron-heartbeats.json`, `workflow-outcomes.json`) is
-  published without a dispatch: the polls read it from the branch, the gate
-  validates none of it, and each intraday slot used to cost two deploys — one
-  when its postflight published, one when the next tick saw the job finish.
+## Publication rules
+
+The dashboard publisher compares its complete write set with the freshly
+fetched branch parent. A tick whose only differences are bookkeeping leaves
+the parent in place. The next substantive publish carries the captured write
+set verbatim, with the clocks, derived ages, provenance and workflow summary
+from that build.
+
+- Build clocks and clock-derived freshness ages are ignored in comparison.
+  The scorecard's source commit remains in the published payload for
+  verification. When the accompanying source digest is present, the digest
+  determines whether the input changed. The newest branch commit can become
+  the next build's source ref even if the ledger bytes stayed the same.
+- The dashboard's 36-hour outcome rollup and the schedule grid are derived
+  from the authoritative workflow ledger and the clock. Aggregate changes
+  and slots entering or leaving the displayed window ride with the next
+  substantive publish. Projection availability and outcome degradations
+  still count. Stage transitions, execution and delivery evidence, build
+  health and changes to the actual outcome ledger or heartbeat records count
+  on their own.
+- Quote, holdings, risk, reconciliation inputs, and changes to the set of
+  published files still count. A missing branch or a branch missing
+  substantive updates is repaired on the next successful publish. The
+  captured write set still passes reconciliation and credential scanning
+  before the store decides whether to update the branch.
+- Automation-only updates can go to the branch without dispatching Pages.
+  The browser polls the same branch and Pages still provides the cold-start
+  copy. Failed Pages dispatch intents are kept locally and retried on the
+  next publisher invocation, even when that invocation creates no commit.
+- A published timestamp measures the age of the content. Cron health keeps
+  the existing threshold of three trading-session hours without a substantive
+  update. Use the host's publisher log to verify that quiet ticks ran.
 
 ## Long-term target
 
