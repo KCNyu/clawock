@@ -497,9 +497,7 @@ def trim_workflow_outcomes(summary):
     36h window, and the renderer touches none of it: the dot reads `counts`
     and `raw_error_but_product_usable`, the tooltip reads only `job`, `slot`,
     `raw_execution.status`, `final_product.status`, and the compact readability
-    assessment. The complete ledger is published on its own at
-    assets/data/workflow-outcomes.json, so this is the same duplication the
-    calibrator and regime-history trims removed.
+    assessment. The host and off-host health check retain the complete ledger.
     """
     if not isinstance(summary, dict):
         return summary
@@ -507,7 +505,6 @@ def trim_workflow_outcomes(summary):
     if not isinstance(recent, list):
         return summary
     trimmed = []
-    dropped = False
     for record in recent:
         if not isinstance(record, dict):
             trimmed.append(record)
@@ -532,11 +529,8 @@ def trim_workflow_outcomes(summary):
                 if isinstance(candidate, dict):
                     compact['readability'] = candidate
                     break
-        dropped = dropped or 'stages' in record
         trimmed.append(compact)
     summary = {**summary, 'recent': trimmed}
-    if dropped:
-        summary['stages_source'] = 'assets/data/workflow-outcomes.json'
     return summary
 
 
@@ -627,7 +621,8 @@ def _strict_json(value, **kwargs):
 
 def serialize_dashboard_payload(value):
     """Serialize a browser projection without spending headroom on whitespace."""
-    return _strict_json(value, separators=(',', ':'))
+    safe, _ = json_safe(value)
+    return dashboard_outputs.serialize_dashboard_payload(safe)
 
 
 SNAPSHOTS_PACKED_COLUMNS_KEY = 'snapshots_columns'
@@ -4289,10 +4284,8 @@ def compute_workflow_outcomes(*, payload=None):
     try:
         if payload is None:
             payload = load_json(sidecar_dir(WS_ROOT) / 'workflow-outcomes.json')
-        # The published file is the ledger itself — `{records: [...]}` — because
-        # the adapter reads it back as its own fresh-checkout recovery source.
-        # The card wants the window fold of it, so do the fold here rather than
-        # trimming raw records into a payload with no `counts` and no `recent`.
+        # The local projection is the full ledger. The card uses its window
+        # rollup and keeps the source clock for concurrent publication.
         summary = trim_workflow_outcomes(dashboard_outcomes.summarize_records(
             (payload or {}).get('records', [])))
         # The chain's own faults ride with the counts they call into question
@@ -4302,6 +4295,7 @@ def compute_workflow_outcomes(*, payload=None):
         # absent; when it is not, every number beside it was computed by a
         # bookkeeping pass that knows it degraded.
         if isinstance(summary, dict):
+            summary['source_updated_at'] = (payload or {}).get('updated_at')
             # Slots the contract says were due in the same window and that have
             # no record at all: the card's denominator, not only its records (#2546).
             try:
@@ -5097,17 +5091,8 @@ def _project_sidecar_cards(out, portfolio, previous_source, brief_ctx,
     # test is the computed value itself rather than a source flag, because both
     # of its sources are optional.
     presence['market_context'] = bool(out.get('market_context'))
-    # #325 moved workflow-outcomes.json to the data branch, so a fresh-checkout
-    # build (brief-fallback, which does not run workflow_outcomes.py) finds no
-    # file at all. Without a presence entry the card would publish empty and
-    # `--previous` could not restore it — the 2026-06-21 shape. The recovery
-    # mechanism exists for exactly this; it just never covered this key.
-    # Computed HERE, next to its presence test, and not 200 lines further down
-    # where it used to be: `merge_previous_payload` runs in between, so the
-    # restored card was overwritten by the empty computed one on exactly the
-    # fresh-checkout build this entry exists to protect. The payload still said
-    # `preserved: ['workflow_outcomes']`, which made the telemetry that decides
-    # whether the merge can be retired report a recovery that never happened.
+    # A fresh checkout can lack the local receipt ledger. The previous
+    # dashboard is the recovery source for the browser-facing summary.
     out['workflow_outcomes'] = compute_workflow_outcomes()
     # Present means the ledger is in this checkout and folded, not that its window
     # has records: a quiet weekend is an empty window, and restoring the previous

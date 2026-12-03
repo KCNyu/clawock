@@ -25,8 +25,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,6 +40,7 @@ sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
 from publish_data_branch import DATA_BRANCH, DATA_PLANE_FILES, DASHBOARD_INPUTS  # noqa: E402
+from cron_receipts import BUILD, HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES, VARIABLE, decode  # noqa: E402
 from clawock.publish.sidecars import GHA_DATA_FILES, published_sidecar
 from clawock.publish.store import write_generation  # noqa: E402
 
@@ -124,15 +127,24 @@ def main() -> int:
                         help="read the public book and FX ledger from the dashboard generation")
     parser.add_argument("--sync-scan-sidecars", type=Path,
                         help="refresh the scan inputs in the external desk from this same generation")
+    parser.add_argument("--health-receipts", action="store_true",
+                        help="materialize the Actions health snapshot alongside the generation")
     args = parser.parse_args()
     destination = args.into or args.repo
 
     store = GitBranchStore(args.repo, args.branch, remote=args.remote)
+    health = os.environ.get(VARIABLE) if args.health_receipts else None
+
     def names(commit, listed):
         names = list(DATA_PLANE_FILES)
         if args.expect_dashboard_inputs:
             names.extend(DASHBOARD_INPUTS)
         names.extend(name for name in listed if published_sidecar(name) and name not in names)
+        if args.health_receipts and not health:
+            # Compatibility before the first independent snapshot is available.
+            names.extend((HEARTBEATS, OUTCOMES))
+            if BUILD in listed:
+                names.append(BUILD)
         if args.expect_brief_archive:
             if brief_archive.INDEX not in listed:
                 raise FileNotFoundError("published brief archive index is missing")
@@ -141,6 +153,7 @@ def main() -> int:
         return names
 
     try:
+        receipts = decode(health, now=datetime.now(timezone.utc)) if health else {}
         excused = []
         def allow_missing(commit, missing):
             excused.extend(pre_split_members(store, missing, commit))
@@ -152,6 +165,10 @@ def main() -> int:
                   "(its parent still carries the sections) — materialising the rest and "
                   "deriving them from it")
             written += materialize_split_members(destination, excused)
+        if receipts:
+            written += write_generation({str(destination / name): text for name, text in receipts.items()})
+            for name in set(LEGACY_RECEIPTS) - receipts.keys():
+                (destination / name).unlink(missing_ok=True)
         if args.sync_scan_sidecars:
             published = set(written)
             write_generation({

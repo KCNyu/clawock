@@ -51,19 +51,17 @@ jobs:
         with:
           install: ".[workflow-health]"
 
-      # The heartbeat ledger is published to the data branch, not committed
-      # (#325), so it has to be fetched before the check can read it. Loud on
-      # failure: a health check that silently read an absent ledger would
-      # report every intraday slot as missed.
-      - name: Fetch the published generation
-        run: python3 ops/pages/fetch_data_plane.py
+      # The variable carries host evidence independently of dashboard commits.
+      # The fetch still verifies the dashboard used for publisher freshness.
+      - name: Fetch the published generation and health snapshot
+        env:
+          CLAWOCK_CRON_RECEIPTS: ${{ vars.CLAWOCK_CRON_RECEIPTS }}
+        run: python3 ops/pages/fetch_data_plane.py --health-receipts
 
       - name: Run cron health check
         id: health
         run: |
-          # CI cannot query the host's SQLite, so it consumes the heartbeat
-          # ledger from the generation fetched above (gitignored, not tracked).
-          # system_check.py compares this contract with the live CLI on the host.
+          # system_check.py compares this slot contract with the live host CLI.
           python3 ops/host/cron_health_check.py \
             --published-receipts \
             --jobs-file config/cron-schedules.json \

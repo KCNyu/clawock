@@ -23,9 +23,9 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import math
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -43,6 +43,7 @@ from clawock.publish.outputs import (  # noqa: E402
     first_paint_value,
     load_contract,
     output_paths,
+    serialize_dashboard_payload,
 )
 
 # The one place this name is decided. The reader imports it from here rather
@@ -50,16 +51,9 @@ from clawock.publish.outputs import (  # noqa: E402
 # updated only the writer would serve a stale generation with every gate green.
 DATA_BRANCH = "data-plane"
 
-# The required generation is the declared dashboard outputs plus these two,
-# written by the same tick and published with them (#325). Neither is fetched
-# by the browser. `workflow-outcomes.json` reaches the page because
-# `build_dashboard` folds it into the payload; `cron-heartbeats.json` is not
-# embedded anywhere — its one reader is `cron-health.yml`, which fetches the
-# generation off the data branch and passes the file to the health check.
-DATA_PLANE_EXTRA = (
-    "assets/data/cron-heartbeats.json",
-    "assets/data/workflow-outcomes.json",
-)
+from cron_receipts import HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES  # noqa: E402
+
+BROWSER_PAYLOADS = ("assets/data/dashboard.json", "assets/data/overview.json")
 
 # Files the browser DOES fetch, and the only members of this generation written
 # on a different cadence from the rest: the validation ledger (rebuilt daily by
@@ -76,7 +70,7 @@ DATA_PLANE_OPTIONAL = (
     "assets/data/evidence.json",
 )
 
-DATA_PLANE_FILES = output_paths(ROOT) + DATA_PLANE_EXTRA
+DATA_PLANE_FILES = output_paths(ROOT)
 
 # These are the exact inputs to the public monetary reconciliation. The
 # separately audited off-host inputs may belong to an earlier quote refresh.
@@ -84,31 +78,6 @@ DASHBOARD_INPUTS = {
     "dashboard-inputs/portfolio.json": "portfolio.json",
     "dashboard-inputs/fx-rates.jsonl": "memory/fx-rates.jsonl",
 }
-
-# Members that only ever report the automation's own state. Nothing on the
-# first paint reads them and the artifact gate validates neither, so a
-# generation that moved only these (and the outputs' `status_fields`) is
-# published to the branch — where `cron-health.yml` and every page poll read
-# it — without asking for a Pages deploy and a gate run.
-STATUS_ONLY_FILES = (*DATA_PLANE_EXTRA, "logs/dashboard_build_status.json", *DASHBOARD_INPUTS)
-STATUS_CLOCKS = {
-    DATA_PLANE_EXTRA[0]: ("updated_at", "events"),
-    DATA_PLANE_EXTRA[1]: ("updated_at", "records"),
-    "logs/dashboard_build_status.json": ("checked_at", None),
-}
-
-# These are derived from the 36-hour summary or its capped display lists.
-# The full records (and their stage evidence) are compared in the sidecar.
-WORKFLOW_ROLLUP_FIELDS = (
-    "counts", "fallback_only", "raw_error_but_product_usable",
-    "wechat_dropped_telegram_covered", "wechat_dropped_slots", "degraded_slots",
-    "product_evidence", "recent", "no_record_slots", "stages_source",
-)
-
-BUILD_DURATION_FIELDS = (
-    "prepare_inputs", "fetch_data_plane", "workflow_outcomes", "dashboard_build",
-    "decision_map", "publish_generation",
-)
 
 # Failure classes: `note_degradation` keeps one counted row per kind, and the
 # row shows the latest reason. Reasons stay short fixed phrases — the incident's
@@ -202,50 +171,15 @@ def _dashboard_content(path, value, contract):
         if isinstance(rows, list):
             for row in rows:
                 if isinstance(row, dict):
-                    row.pop("age", None)
+                    # The due/deadline clocks explain the freshness verdict.
+                    # A new deadline by itself does not change that verdict.
+                    for key in ("age", "latest_due_at", "deadline_at"):
+                        row.pop(key, None)
     return projected
 
 
-def publication_value(path, value, contract):
-    """Compare content and keep the original write set available for publication."""
-    if path in contract["outputs"]:
-        projected = _dashboard_content(path, value, contract)
-        status_fields = contract["outputs"][path].get("status_fields", ())
-        if "workflow_outcomes" in status_fields and "workflow_outcomes" in value:
-            workflow = value["workflow_outcomes"]
-            if isinstance(workflow, dict):
-                workflow = {key: item for key, item in workflow.items()
-                            if key not in WORKFLOW_ROLLUP_FIELDS and key != "generated_at"}
-                if type(workflow.get("due_no_record")) is int:
-                    # Preserve the distinction between a measured and unavailable count.
-                    workflow["due_no_record"] = "measured"
-            projected["workflow_outcomes"] = workflow
-        if "cron_schedule" in status_fields and "cron_schedule" in value:
-            # Calendar cells are derived from the clock and the same outcome
-            # ledger. Preserve whether the projection was available.
-            projected["cron_schedule"] = value["cron_schedule"] is not None
-        return projected
-    clock, rows = STATUS_CLOCKS[path]
-    value.pop(clock, None)
-    if path == "logs/dashboard_build_status.json" and value.get("ok") is True:
-        timings = value.get("timings_s")
-        if isinstance(timings, dict):
-            # Durations measure the run. Keep flags and diagnostic text.
-            for key in BUILD_DURATION_FIELDS:
-                seconds = timings.get(key)
-                if type(seconds) is int or (type(seconds) is float and math.isfinite(seconds)):
-                    timings.pop(key)
-    if rows is not None:
-        for row in value.get(rows, []):
-            row.pop(clock, None)
-            if rows == "records":
-                for stage in row.get("stages", {}).values():
-                    stage.pop(clock, None)
-    return value
-
-
 def _repairs_browser_size(path, before, after):
-    if path not in {"assets/data/dashboard.json", "assets/data/overview.json"}:
+    if path not in BROWSER_PAYLOADS:
         return False
     from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
 
@@ -260,7 +194,7 @@ def publication_equivalent(root):
         return None
 
     def equivalent(path, before, after):
-        if path not in contract["outputs"] and path not in STATUS_CLOCKS:
+        if path not in contract["outputs"]:
             return False
         if _repairs_browser_size(path, before, after):
             return False
@@ -268,12 +202,45 @@ def publication_equivalent(root):
             old, new = json.loads(before), json.loads(after)
             if not isinstance(old, dict) or not isinstance(new, dict):
                 return False
-            return (json.dumps(publication_value(path, old, contract), sort_keys=True, allow_nan=False)
-                    == json.dumps(publication_value(path, new, contract), sort_keys=True, allow_nan=False))
+            return (json.dumps(_dashboard_content(path, old, contract), sort_keys=True, allow_nan=False)
+                    == json.dumps(_dashboard_content(path, new, contract), sort_keys=True, allow_nan=False))
         except (AttributeError, TypeError, ValueError):
             return False
 
     return equivalent
+
+
+def carry_newer_status(store, previous, files):
+    """Keep the paired summaries when the fetched parent saw a newer ledger.
+
+    A scheduled build can capture a slot before postflight publishes its
+    completion. The captured monetary content still belongs to the candidate.
+    A later ledger snapshot (including a newer attempt) wins normally.
+    """
+    from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
+
+    if previous is None:
+        return {}
+    try:
+        old = {name: json.loads(store.read(previous, name)) for name in BROWSER_PAYLOADS}
+        new = {name: json.loads(files[name]) for name in BROWSER_PAYLOADS}
+        dashboard = BROWSER_PAYLOADS[0]
+        def stamp(doc):
+            return datetime.fromisoformat(doc["workflow_outcomes"]["source_updated_at"])
+
+        if stamp(old[dashboard]) <= stamp(new[dashboard]):
+            return {}
+        for name, limit in zip(BROWSER_PAYLOADS, (DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES)):
+            for key in ("workflow_outcomes", "cron_schedule"):
+                new[name][key] = old[name][key]
+            new[name] = serialize_dashboard_payload(new[name])
+            if len(new[name].encode("utf-8")) >= limit:
+                return {}
+        if credential_findings(new):
+            return {}
+        return new
+    except (KeyError, TypeError, ValueError):
+        return {}
 
 
 def deploy_relevant(store, previous: str | None, files: dict[str, str],
@@ -299,7 +266,7 @@ def deploy_relevant(store, previous: str | None, files: dict[str, str],
                 if path not in files):
             return True
         for path, text in files.items():
-            if path in STATUS_ONLY_FILES or text == stored[path]:
+            if path in DASHBOARD_INPUTS or text == stored[path]:
                 continue
             if path not in contract["outputs"] or _repairs_browser_size(path, stored[path], text):
                 return True
@@ -339,6 +306,14 @@ def main() -> int:
             print(f"✗ data-plane: cannot read {path}: {exc}", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "an output file could not be read")
             return 1
+
+    try:
+        for path in BROWSER_PAYLOADS:
+            files[path] = serialize_dashboard_payload(json.loads(files[path]))
+    except (TypeError, ValueError) as exc:
+        print(f"✗ data-plane: invalid browser payload ({type(exc).__name__})", file=sys.stderr)
+        note_failure(PUBLISH_FAILED, "invalid browser payload")
+        return 1
 
     # Same whole-branch rule, opposite consequence, and the difference is the
     # cadence rather than the importance. See DATA_PLANE_OPTIONAL: refusing here
@@ -423,8 +398,13 @@ def main() -> int:
     if args.completion_json:
         from clawock.automation.publication_completion import include_completion
         try:
-            files = include_completion(files, json.loads(args.completion_json))
-        except (KeyError, TypeError, ValueError) as exc:
+            receipts = {
+                name: (sidecar_dir(root) / Path(name).name).read_text(encoding="utf-8")
+                for name in (HEARTBEATS, OUTCOMES)
+            }
+            projected = include_completion({**files, **receipts}, json.loads(args.completion_json))
+            files.update({name: projected[name] for name in BROWSER_PAYLOADS})
+        except (KeyError, OSError, TypeError, ValueError) as exc:
             print(f"✗ data-plane: invalid completion ({type(exc).__name__})", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "invalid generation completion")
             return 1
@@ -446,32 +426,17 @@ def main() -> int:
         author_name=BOT_NAME, author_email=BOT_EMAIL,
     )
     def expand(previous):
-        # A scheduled writer can build on an unfinished slot while postflight
-        # is pushing that slot's completion. Reconcile against this attempt's
-        # actual parent before comparing or publishing any of the outputs.
-        additions = {}
-        if previous is not None:
-            from clawock.automation.publication_completion import HEARTBEATS, carry_published_completion
-            reconciled = carry_published_completion(
-                files, lambda: store.read(previous, HEARTBEATS))
-            additions.update({path: body for path, body in reconciled.items() if files[path] != body})
+        additions = carry_newer_status(store, previous, files)
         if briefs:
             additions.update(brief_archive.generation_index(store, previous, briefs))
         return additions
 
-    from receipt_policy import archive_receipt_details, defer_receipt_details
-
-    def defer(previous, writes):
-        return defer_receipt_details(
-            store, previous, writes,
-            content_changed=lambda: deploy_relevant(store, previous, writes, root)) and archive_receipt_details(root, writes)
-
     try:
         result = store.publish(
             {**files, **briefs}, label=generation_label(root), overlay=True,
-            remove=DATA_PLANE_OPTIONAL, expand=expand,
-            equivalent=publication_equivalent(root) if not briefs else None,
-            defer=defer if not briefs else None)
+            remove=(*DATA_PLANE_OPTIONAL, *LEGACY_RECEIPTS),
+            expand=expand,
+            equivalent=publication_equivalent(root) if not briefs else None)
     except subprocess.TimeoutExpired as exc:
         # A timeout is a diagnosis, not a crash. It is a SIBLING of
         # CalledProcessError, so before 2026-09-07 it fell through every handler
@@ -498,10 +463,7 @@ def main() -> int:
         print(f"✗ data-plane: {exc}", file=sys.stderr)
         note_failure(PUBLISH_FAILED, "the generation was rejected before publishing")
         return 1
-    if result.deferred:
-        print(f"· data-plane: batched receipt details behind {result.receipt[:12]}; "
-              "health and delivery evidence unchanged (flush due after 2h)")
-    elif not result.changed and not briefs:
+    if not result.changed and not briefs:
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
               f"generation ({result.receipt[:12]}, including bookkeeping-only differences)")
     else:

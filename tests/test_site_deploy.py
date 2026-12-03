@@ -219,12 +219,8 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
           fx={"age": 1, "age_hours": 1, "rate": 7.8},
           workflow_outcomes=summary("old", 1), decision_metrics=provenance("old"))
     _edit(workspace, overview, workflow_outcomes=summary("old", 1))
-    _edit(workspace, heartbeat, events=[{"state": "ran", "updated_at": "old"}])
-    def outcome(status, updated, at="delivery time"):
-        return {"updated_at": updated, "stages": {
-            "primary_delivery": {"status": status, "at": at, "updated_at": updated}}}
-
-    _edit(workspace, outcomes, records=[outcome("ok", "old")])
+    for name in (heartbeat, outcomes):
+        (workspace / name).write_text('{"schema_version":1}')
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
     _edit(workspace, dashboard, generated_at="new", cron_schedule={"running": False},
@@ -233,22 +229,19 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     _edit(workspace, overview, generated_at="new", generation_id="new",
           workflow_outcomes=summary("new", 2))
     _edit(workspace, heartbeat, updated_at="new", events=[{"state": "ran", "updated_at": "new"}])
-    _edit(workspace, outcomes, updated_at="new", records=[outcome("ok", "new")])
+    _edit(workspace, outcomes, updated_at="new", records=[{"status": "failed"}])
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0] == before
-
-    _edit(workspace, outcomes, records=[outcome("failed", "new")])
-    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
-    _git(workspace, "fetch", "origin", "data-plane")
-    assert _git(workspace, "rev-parse", "origin/data-plane^") == before
-    for name in (dashboard, overview, heartbeat, outcomes):
-        assert _git(workspace, "show", f"origin/data-plane:{name}") == (workspace / name).read_text()
-    assert len(log.read_text().splitlines()) == 1
 
     _edit(workspace, dashboard, totals=2)
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     _git(workspace, "fetch", "origin", "data-plane")
-    assert _git(workspace, "rev-parse", "origin/data-plane^^") == before
+    assert _git(workspace, "rev-parse", "origin/data-plane^") == before
+    for name in (dashboard, overview):
+        assert json.loads(_git(workspace, "show", f"origin/data-plane:{name}")) == json.loads(
+            (workspace / name).read_text())
+    tree = _git(workspace, "ls-tree", "-r", "--name-only", "origin/data-plane")
+    assert heartbeat not in tree and outcomes not in tree
     assert len(log.read_text().splitlines()) == 2
 
 
@@ -262,8 +255,8 @@ def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp
     assert _publish(workspace, bin_dir).returncode == 0
     _git(workspace, "fetch", "origin", "data-plane")
     assert _git(workspace, "rev-parse", "origin/data-plane^") == lagging.receipt
-    assert store.read("origin/data-plane", dashboard) == (workspace / dashboard).read_text()
-    assert store.read("origin/data-plane", "assets/data/workflow-outcomes.json") is not None
+    assert json.loads(store.read("origin/data-plane", dashboard)) == json.loads((workspace / dashboard).read_text())
+    assert store.read("origin/data-plane", "assets/data/workflow-outcomes.json") is None
 
     _git(workspace, "push", "origin", "--delete", "data-plane")
     assert _publish(workspace, bin_dir).returncode == 0
@@ -271,38 +264,37 @@ def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp
     assert _git(workspace, "rev-list", "--count", "origin/data-plane") == "1"
 
 
-def test_build_status_measurements_are_ignored_but_health_is_retained():
-    equivalent = _publisher().publication_equivalent(ROOT)
-    path = "logs/dashboard_build_status.json"
-    before = '{"checked_at":"old","ok":true}'
-    assert equivalent(path, before, '{"checked_at":"new","ok":true}')
-    assert not equivalent(path, before, '{"checked_at":"new","ok":false}')
-    measured = '{"ok":true,"timings_s":{"dashboard_build":1.2,"skipped":false}}'
-    assert equivalent(path, measured, measured.replace("1.2", "2.3"))
-    assert not equivalent(path, measured, measured.replace("false", "true"))
-    assert not equivalent(path, measured, measured.replace("1.2", "1e999"))
-    assert not equivalent(path, measured, json.dumps({**json.loads(measured), "tail": "warning"}))
-    assert not equivalent(path, '{"checked_at":"old","ok":NaN}',
-                          '{"checked_at":"new","ok":NaN}')
+def test_format_only_republish_does_not_create_another_generation(workspace, tmp_path):
+    bin_dir, log, _ = _fake_gh(tmp_path)
+    from clawock.publish import GitBranchStore
+
+    dashboard = "assets/data/dashboard.json"
+    candidate = {"totals": 7, "labels": ["港股", "美股"]}
+    (workspace / dashboard).write_text(json.dumps(candidate, indent=2, ensure_ascii=False))
+    store = GitBranchStore(workspace, "data-plane")
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    _git(workspace, "fetch", "origin", "data-plane")
+    before = _git(workspace, "rev-parse", "origin/data-plane")
+    assert store.read(before, dashboard) == json.dumps(candidate, ensure_ascii=False, separators=(",", ":"))
+
+    (workspace / dashboard).write_text(json.dumps(candidate, indent=4))
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0] == before
+    assert len(log.read_text().splitlines()) == 1
 
 
-@pytest.mark.parametrize("after", [
-    {"due_no_record": None},
-    {"due_no_record": 1, "degradations": [{"kind": "delivery_ledger_unreadable"}]},
-    None,
-])
-def test_workflow_projection_health_changes_are_significant(after):
-    equivalent = _publisher().publication_equivalent(ROOT)
-    path = "assets/data/dashboard.json"
-    assert not equivalent(path, '{"workflow_outcomes":{"due_no_record":1}}',
-                          json.dumps({"workflow_outcomes": after}))
+def test_legacy_receipts_are_removed_from_existing_generation(workspace, tmp_path):
+    from clawock.publish import GitBranchStore
+    from cron_receipts import LEGACY_RECEIPTS
 
-
-def test_outcome_delivery_event_time_remains_significant():
-    equivalent = _publisher().publication_equivalent(ROOT)
-    path = "assets/data/workflow-outcomes.json"
-    before = '{"records":[{"stages":{"primary_delivery":{"at":"old"}}}]}'
-    assert not equivalent(path, before, before.replace("old", "new"))
+    bin_dir, _, _ = _fake_gh(tmp_path)
+    assert _publish(workspace, bin_dir).returncode == 0
+    store = GitBranchStore(workspace, "data-plane")
+    legacy = store.publish(dict.fromkeys(LEGACY_RECEIPTS, "{}"), overlay=True)
+    assert _publish(workspace, bin_dir).returncode == 0
+    tip = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane").split()[0]
+    assert tip != legacy.receipt
+    assert all(store.read(tip, name) is None for name in LEGACY_RECEIPTS)
 
 
 def test_failed_push_is_retried_against_the_remote_even_without_new_inputs(
@@ -393,7 +385,7 @@ class _Stored:
         return self.files.get(name)
 
 
-def _generation(*, totals=1, slot="running", heartbeat="a", evidence=None):
+def _generation(*, totals=1, slot="running", evidence=None):
     status = {"recent": [{"job": "intraday", "raw_execution": {"status": slot}}]}
     files = {
         "assets/data/overview.json": json.dumps(
@@ -404,8 +396,6 @@ def _generation(*, totals=1, slot="running", heartbeat="a", evidence=None):
         "assets/data/decision_audit.json": json.dumps({"as_of": slot}),
         "assets/data/shadow_portfolio.json": json.dumps({"as_of": slot}),
         "assets/data/decision_trail.json": json.dumps({"as_of": slot}),
-        "assets/data/cron-heartbeats.json": json.dumps({"events": [heartbeat]}),
-        "assets/data/workflow-outcomes.json": json.dumps({"records": [slot]}),
     }
     if evidence is not None:
         files["assets/data/evidence.json"] = evidence
@@ -417,8 +407,8 @@ def test_a_slot_finishing_after_its_postflight_published_asks_for_no_deploy():
     next tick published it finished. Same money, same everything else — the
     branch takes it, the site and the gate are not asked again."""
     publisher = _publisher()
-    before = _generation(slot="running", heartbeat="a")
-    after = _generation(slot="finished", heartbeat="b")
+    before = _generation(slot="running")
+    after = _generation(slot="finished")
     assert publisher.deploy_relevant(_Stored(before), "prev", after, ROOT) is False
 
 
@@ -441,6 +431,26 @@ def test_no_verdict_is_a_deploy():
     assert publisher.deploy_relevant(_Stored(dropped), "prev", after, ROOT) is True
 
 
+def test_parent_completion_survives_a_concurrent_older_snapshot():
+    publisher = _publisher()
+    before, after = _generation(slot="finished"), _generation(totals=2)
+    for path in publisher.BROWSER_PAYLOADS:
+        parent, candidate = map(json.loads, (before[path], after[path]))
+        parent["workflow_outcomes"]["source_updated_at"] = "2026-12-04T02:08:00+08:00"
+        candidate["workflow_outcomes"]["source_updated_at"] = "2026-12-04T02:03:00+08:00"
+        parent["cron_schedule"] = {"jobs": [{"status": "complete"}]}
+        before[path], after[path] = map(json.dumps, (parent, candidate))
+
+    carried = publisher.carry_newer_status(_Stored(before), "parent", after)
+    for path in publisher.BROWSER_PAYLOADS:
+        output, parent = map(json.loads, (carried[path], before[path]))
+        assert output["totals"] == 2
+        for key in ("workflow_outcomes", "cron_schedule"):
+            assert output[key] == parent[key]
+        after[path] = after[path].replace("02:03:00", "02:09:00")
+    assert publisher.carry_newer_status(_Stored(before), "parent", after) == {}
+
+
 @pytest.mark.parametrize('name', ['dashboard', 'overview'])
 def test_a_restored_wire_budget_is_a_publish_and_deploy_even_with_equal_json(name):
     publisher = _publisher()
@@ -450,3 +460,29 @@ def test_a_restored_wire_budget_is_a_publish_and_deploy_even_with_equal_json(nam
     assert json.loads(before[path]) == json.loads(after[path])
     assert publisher.publication_equivalent(ROOT)(path, before[path], after[path]) is False
     assert publisher.deploy_relevant(_Stored(before), 'prev', after, ROOT) is True
+
+
+def test_health_fetch_reads_independent_receipts_after_retirement(workspace, tmp_path):
+    from datetime import datetime, timezone
+    from cron_receipts import BUILD, HEARTBEATS, OUTCOMES, VARIABLE, encode
+
+    bin_dir, _, _ = _fake_gh(tmp_path)
+    assert _publish(workspace, bin_dir).returncode == 0
+    destination = tmp_path / "health"
+    command = [sys.executable, str(ROOT / "ops/pages/fetch_data_plane.py"),
+               "--repo", str(workspace), "--into", str(destination), "--health-receipts"]
+    files = {HEARTBEATS: '{"schema_version":1,"events":[]}',
+             OUTCOMES: '{"schema_version":1,"records":[]}',
+             BUILD: '{"ok":false}'}
+    value = encode(files, now=datetime.now(timezone.utc))
+    env = {**os.environ, "CLAWOCK_WORKSPACE": str(workspace)}
+    run = subprocess.run(command, env={**env, VARIABLE: value},
+                         capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    for name, body in files.items():
+        assert (destination / name).read_text() == body
+    assert (destination / "assets/data/dashboard.json").is_file()
+
+    run = subprocess.run(command, env={**env, VARIABLE: ""},
+                         capture_output=True, text=True)
+    assert run.returncode == 1

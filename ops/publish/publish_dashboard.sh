@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# publish_dashboard.sh — the single scheduled publisher for dashboard-generated
-# JSON and the Mode 7 heartbeat sidecar (Option 1, 2026-07-04). GH Action scans commit ONLY
-# their sidecar files (macro/sentiment/influencer/…); index.html fetches those
-# directly, so this publisher does not embed them. This crontab-run publisher
-# rebuilds portfolio-derived dashboard data and publishes the whole generation —
-# five payloads plus the heartbeat and workflow-outcome sidecars — to the orphan
-# data branch. It no longer commits anything to `master` (#325).
+# Rebuild and publish the dashboard. Health receipts reach Cron Health Check
+# through a separate snapshot on the same schedule.
 #
 # Concurrency: holds /tmp/dashboard_publish.lock (the same lock the host harness
 # rebuild takes, see _harness_common.DASHBOARD_PUBLISH_LOCK) for the WHOLE
@@ -54,6 +49,10 @@ fi
 # degraded run publishes the last good cards instead of blanking them.
 /root/.local/bin/clawock-cron-heartbeat --publish
 /root/.local/bin/clawock-workflow-outcomes --publish
+health_failed=0
+if ! python3 ops/publish/cron_receipts.py; then
+  health_failed=1
+fi
 # Local frozen-trial reports are independent of dashboard publication.
 if ! python3 ops/host/report_due_method_trials.py; then
   echo "publish_dashboard: expired method trial report failed; will retry next tick" >&2
@@ -76,19 +75,5 @@ publish_data_plane() {
   fi
 }
 
-# Nothing to commit any more. The scheduled publisher's entire commit pathspec
-# was `cron-heartbeats.json` + `workflow-outcomes.json`, and both went to the
-# data branch with the five payloads (#325) — so this publisher stops writing to
-# `master` altogether.
-#
-# The `git diff --quiet` checks that used to gate the commit are gone with it:
-# git cannot answer "did this change" for an untracked file, and the store
-# already answers it better by comparing against what the branch actually holds.
-#
-# Side effect worth naming: `master` no longer receives a push from this script,
-# so the tick no longer triggers a Pages deploy by pushing AND by dispatching.
-# That double trigger is what produced the `cancelled` runs in #321.
-
-
 publish_data_plane || data_plane_failed=1
-exit "$data_plane_failed"
+exit "$((data_plane_failed || health_failed))"

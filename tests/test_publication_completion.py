@@ -105,52 +105,6 @@ def test_completion_cannot_replace_a_pending_report_upgrade():
     assert include_completion(files, event) is files
 
 
-def test_publisher_reuses_confirmed_completion_over_an_older_snapshot():
-    from datetime import datetime, timezone
-    from clawock.automation.publication_completion import HEARTBEATS, OUTCOMES, carry_published_completion
-
-    files, event = sample()
-    preflight_heartbeat = json.loads(files[HEARTBEATS])
-    preflight_heartbeat['events'][0]['updated_at'] = '2026-12-03T02:03:00+00:00'
-    files[HEARTBEATS] = json.dumps(preflight_heartbeat)
-    passed_at = datetime(2026, 12, 3, 2, 8, tzinfo=timezone.utc)
-    # The postflight author landed first, with confirmed data-plane completion.
-    parent = include_completion(files, event, now=passed_at)
-    # A concurrent publisher still has the initial receipt but fresher input data.
-    stale = {**files, 'assets/data/dashboard.json': '{"totals":456}'}
-    fresh_stamp = '2026-12-03T02:09:00+00:00'
-    for path in (HEARTBEATS, OUTCOMES):
-        stale[path] = json.dumps({**json.loads(stale[path]), 'updated_at': fresh_stamp})
-    reconciled = carry_published_completion(stale, lambda: parent[HEARTBEATS])
-
-    out = json.loads(reconciled[OUTCOMES])
-    assert out['updated_at'] == fresh_stamp
-    assert out['records'][0]['updated_at'] == passed_at.isoformat()
-    assert out['records'][0]['final_product']['status'] == 'success'
-    assert json.loads(reconciled[HEARTBEATS])['events'][0]['state'] == 'completed'
-    dashboard = json.loads(reconciled['assets/data/dashboard.json'])
-    assert dashboard['totals'] == 456
-    assert dashboard['workflow_outcomes']['final']['status'] == 'success'
-    assert json.loads(stale[HEARTBEATS])['events'][0]['state'] == 'preflight_ok'
-
-
-@pytest.mark.parametrize('state, now', [
-    ('preflight_ok', '2026-12-03T02:09:00+00:00'),
-    ('preflight_failed', '2026-12-03T02:03:00+00:00'),
-    ('no_change', '2026-12-03T02:03:00+00:00'),
-])
-def test_carry_keeps_a_newer_attempt_or_terminal_candidate(state, now):
-    from datetime import datetime, timezone
-    from clawock.automation.publication_completion import HEARTBEATS, carry_published_completion
-
-    files, event = sample()
-    parent = include_completion(files, event, now=datetime(2026, 12, 3, 2, 8, tzinfo=timezone.utc))
-    candidate = json.loads(files[HEARTBEATS])
-    candidate['events'][0].update(state=state, updated_at=now)
-    files[HEARTBEATS] = json.dumps(candidate)
-    assert carry_published_completion(files, lambda: parent[HEARTBEATS]) is files
-
-
 def test_completion_preserves_compact_browser_wire_shape_and_caps():
     from clawock.publish.artifacts import DASHBOARD_MAX_BYTES, OVERVIEW_MAX_BYTES
 
