@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
+import math
 import re
 
 # The ledger's float-or-None reading is the shared one (#2625).
@@ -151,7 +152,8 @@ def trade_cashflow_after(
                 continue
             quantity = number(trade.get("shares"))
             price = number(trade.get("price"))
-            if quantity is None or price is None:
+            if (quantity is None or price is None
+                    or not math.isfinite(quantity) or not math.isfinite(price)):
                 ticker = holding.get("ticker") or holding.get("code") or "?"
                 raise CashInputError(f"{ticker} {trade_date} {action}: shares or price is missing/invalid")
             flow += quantity * price if action == "sell" else -quantity * price
@@ -162,6 +164,8 @@ def trade_cashflow_after(
 def derive_cash(book: Mapping[str, Any]) -> tuple[float, float, str, int] | None:
     """Cash from a reconciled baseline, later trades, and later adjustments."""
     baseline = number(book.get("cash_reconciled"))
+    if baseline is not None and not math.isfinite(baseline):
+        raise CashInputError("cash_reconciled: expected a finite baseline")
     baseline_date = book.get("cash_reconciled_date")
     if baseline is None or not isinstance(baseline_date, str) or not baseline_date:
         return None
@@ -171,10 +175,13 @@ def derive_cash(book: Mapping[str, Any]) -> tuple[float, float, str, int] | None
         adjustment_date = ledger_date(adjustment.get("date"))
         if adjustment_date and adjustment_date > baseline_date:
             amount = number(adjustment.get("amount"))
-            if amount is None:
+            if amount is None or not math.isfinite(amount):
                 raise CashInputError(f"cash_adjustments[{index}] {adjustment_date}: amount is missing/invalid")
             adjustments += amount
-    return round(baseline + flow + adjustments, 2), baseline, baseline_date, count
+    total = baseline + flow + adjustments
+    if not math.isfinite(total):
+        raise CashInputError("derived cash is not finite")
+    return round(total, 2), baseline, baseline_date, count
 
 
 _MONTHS = {m: i for i, m in enumerate(

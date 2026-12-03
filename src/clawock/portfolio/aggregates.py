@@ -251,7 +251,9 @@ class NonfiniteBookError(ValueError):
 
 def recompute(data, dry_run=False, percent_rounding=None, price_rounding=None):
     """Mutate `data` in place. Return per-region dict of {field: (old, new)} diffs."""
-    invalid = next(nonfinite_paths(data), None)
+    invalid = next(nonfinite_paths(
+        data, numeric_text_keys={'shares', 'price', 'current_price', 'prev_close', 'cost_basis'},
+    ), None)
     if invalid is not None:
         path, value = invalid
         raise NonfiniteBookError(f'NUMERIC_INVALID {path}={value!r}: expected a finite number')

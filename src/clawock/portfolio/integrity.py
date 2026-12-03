@@ -656,7 +656,7 @@ def blocks_money_publication(finding):
             or finding.get('code') in MONEY_WARNING_CODES)
 
 
-def nonfinite_paths(value, path=''):
+def nonfinite_paths(value, path='', *, numeric_text_keys=()):
     """Every non-finite float in a decoded book, with its JSON path.
 
     ``json.loads`` accepts the ``NaN``/``Infinity`` tokens Python writes, and
@@ -664,16 +664,23 @@ def nonfinite_paths(value, path=''):
     ``float()`` sees a number; its comparisons (``abs(nan - x) > tol``) are all
     false, so the book passes every money rule. Naming the path here makes the
     document itself fail closed before any comparison can treat it as healthy.
+    Callers that accept numeric strings can also identify those field names.
     """
     if isinstance(value, float) and not math.isfinite(value):
         yield path or '<root>', value
     elif isinstance(value, dict):
         for key, child in value.items():
             child_path = f'{path}.{key}' if path else str(key)
-            yield from nonfinite_paths(child, child_path)
+            if isinstance(child, str) and key in numeric_text_keys:
+                try:
+                    if not math.isfinite(float(child)):
+                        yield child_path, child
+                except ValueError:
+                    pass
+            yield from nonfinite_paths(child, child_path, numeric_text_keys=numeric_text_keys)
     elif isinstance(value, list):
         for index, child in enumerate(value):
-            yield from nonfinite_paths(child, f'{path}[{index}]')
+            yield from nonfinite_paths(child, f'{path}[{index}]', numeric_text_keys=numeric_text_keys)
 
 
 def _check_region_holdings(holdings, active, *, region, market, last_updated,
@@ -1321,7 +1328,10 @@ def main(argv=None):
     path = parser.parse_args(argv).portfolio
     report = check(path)
     safe_write_json(str(out_path()), report)
+    return print_report(report)
 
+
+def print_report(report):
     icon = {'ERROR': '🔴', 'WARN': '🟡'}
     if not report['findings']:
         print('✅ 数据体检全过，无异常')
