@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-03T10:33:11+08:00",
+  "as_of": "2026-12-03T11:03:18+08:00",
   "market_closed": {
     "us": true,
     "hk": false
@@ -96,11 +96,11 @@
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "MINIMAX-W",
-      "current": 116.2,
-      "today_change_pct": 4.4,
-      "position_day_pct": 4.4,
+      "current": 114.0,
+      "today_change_pct": 2.43,
+      "position_day_pct": 2.43,
       "gap_pct": 1.08,
-      "range_pos": 51.8,
+      "range_pos": 25.3,
       "day_range_pct": 7.46,
       "range_used_atr": 0.51,
       "rsi14": 38.4,
@@ -108,18 +108,18 @@
       "atr14_pct": 14.69,
       "grade": "🟡",
       "grade_label": "中性",
-      "grade_reason": "区间 52% 中段，无明显边缘"
+      "grade_reason": "区间 25% 中段，无明显边缘"
     },
     "02208": {
       "market": "hk",
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "金风科技",
-      "current": 6.495,
-      "today_change_pct": -0.76,
-      "position_day_pct": -0.76,
+      "current": 6.5,
+      "today_change_pct": -0.69,
+      "position_day_pct": -0.69,
       "gap_pct": 0.0,
-      "range_pos": 16.0,
+      "range_pos": 20.0,
       "day_range_pct": 1.91,
       "range_used_atr": 0.4,
       "rsi14": 40.9,
@@ -127,18 +127,18 @@
       "atr14_pct": 4.77,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 16% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 20% 低位；均值回归候选，但有接刀风险"
     },
     "03032": {
       "market": "hk",
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "恒生科技ETF",
-      "current": 3.51,
-      "today_change_pct": -0.74,
-      "position_day_pct": -0.74,
+      "current": 3.508,
+      "today_change_pct": -0.79,
+      "position_day_pct": -0.79,
       "gap_pct": 0.11,
-      "range_pos": 8.0,
+      "range_pos": 4.0,
       "day_range_pct": 1.41,
       "range_used_atr": 0.4,
       "rsi14": 38.5,
@@ -146,18 +146,18 @@
       "atr14_pct": 3.49,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 8% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 4% 低位；均值回归候选，但有接刀风险"
     },
     "07226": {
       "market": "hk",
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "XL二南方恒科",
-      "current": 1.806,
-      "today_change_pct": -1.85,
-      "position_day_pct": -1.85,
+      "current": 1.802,
+      "today_change_pct": -2.07,
+      "position_day_pct": -2.07,
       "gap_pct": 0.0,
-      "range_pos": 10.7,
+      "range_pos": 3.6,
       "day_range_pct": 3.04,
       "range_used_atr": 0.87,
       "rsi14": 38.9,
@@ -167,18 +167,18 @@
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 11% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 4% 低位；均值回归候选，但有接刀风险"
     },
     "03033": {
       "market": "hk",
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "南方恒生科技",
-      "current": 3.44,
-      "today_change_pct": -0.75,
-      "position_day_pct": -0.75,
+      "current": 3.436,
+      "today_change_pct": -0.87,
+      "position_day_pct": -0.87,
       "gap_pct": 0.12,
-      "range_pos": 11.5,
+      "range_pos": 3.8,
       "day_range_pct": 1.5,
       "range_used_atr": 0.43,
       "rsi14": 38.7,
@@ -186,18 +186,18 @@
       "atr14_pct": 3.45,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 12% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 4% 低位；均值回归候选，但有接刀风险"
     },
     "07709": {
       "market": "hk",
       "quant_as_of": "2026-12-02",
       "quant_status": "fresh",
       "name": "XL二南方海力士",
-      "current": 17.87,
-      "today_change_pct": 4.02,
-      "position_day_pct": 4.02,
+      "current": 18.06,
+      "today_change_pct": 5.12,
+      "position_day_pct": 5.12,
       "gap_pct": 1.92,
-      "range_pos": 38.3,
+      "range_pos": 58.5,
       "day_range_pct": 5.47,
       "range_used_atr": 0.68,
       "rsi14": 50.3,
@@ -207,7 +207,7 @@
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🟡",
       "grade_label": "中性",
-      "grade_reason": "区间 38% 中段，无明显边缘"
+      "grade_reason": "区间 58% 中段，无明显边缘"
     }
   }
 }
