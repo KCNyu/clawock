@@ -56,7 +56,7 @@ its lateness gate. kcn found out by asking. A brief that was never written was t
 failure mode with no owner: too early for the 08:46 pass to call, too late for GHA's.
 
   --check-recovery 09:50 — observe the local re-run selected at 09:05; only a
-                   confirmed ended run can hand off to the off-host fallback.
+                   ended or expired run can hand off to the off-host fallback.
 
 Usage: brief_watchdog.py [--check-missing | --check-recovery] [--dry-run]
 """
@@ -90,6 +90,7 @@ from ._watchdog_common import (
 
 MISSING_STATE_VERSION = 1
 NOTIFICATION_ATTEMPTS_PER_RUN = 2
+RUN_TIMEOUT_GRACE_SECONDS = 300
 MAX_ONHOST_RERUNS = 2  # 08:46 first re-run; 09:05 second chance before off-host fallback (#550)
 
 
@@ -394,6 +395,20 @@ def retry_budget_note():
             f'    ⇒ {remedy}\n\n')
 
 
+def _expired_running_marker(job, now, *, selected_after_ms=None):
+    """Use a positive runtime start and its configured timeout before takeover."""
+    if not job:
+        return False
+    started = (job.get('state') or {}).get('runningAtMs')
+    budget = (job.get('payload') or {}).get('timeoutSeconds')
+    if type(started) is not int or started <= 0 or type(budget) is not int or budget <= 0:
+        return False
+    if selected_after_ms is not None and (
+            type(selected_after_ms) not in (int, float) or started < selected_after_ms):
+        return False
+    return now.timestamp() * 1000 >= started + (budget + RUN_TIMEOUT_GRACE_SECONDS) * 1000
+
+
 def _decide_local_recovery(today, dry_run, state):
     """Decide the one recovery path for this miss and persist the decision.
 
@@ -428,7 +443,13 @@ def _decide_local_recovery(today, dry_run, state):
     state['cron_state_unreadable'] = False
     state['run_evidence'] = evidence
     job_state = (job or {}).get('state') or {}
-    prior_pending = rerun_inflight and not _selected_rerun_ended(job, today, state)
+    now = datetime.now(HKT)
+    selected_after_ms = state.get('local_rerun_after_ms')
+    stale = _expired_running_marker(job, now)
+    selected_expired = selected_after_ms is not None and _expired_running_marker(
+        job, now, selected_after_ms=selected_after_ms)
+    prior_pending = rerun_inflight and not (
+        _selected_rerun_ended(job, today, state) or selected_expired)
     if prior_pending:
         state['run_evidence'] = 'earlier local enqueue unresolved'
     else:
@@ -438,7 +459,10 @@ def _decide_local_recovery(today, dry_run, state):
             rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job, evidence=evidence)
     current_run_active = isinstance(job, dict) and (
         job.get('status') == 'running' or job_state.get('runningAtMs') is not None)
-    rerun_inflight = prior_pending or rerun_queued is None or current_run_active
+    if stale and not prior_pending:
+        state['run_evidence'] = 'local running marker exceeded runtime timeout and grace'
+        log({'tag': 'brief', 'action': 'expired-running-marker', 'check': '09:05'})
+    rerun_inflight = prior_pending or rerun_queued is None or (current_run_active and not stale)
     rerun_queued = rerun_queued is True
     if rerun_inflight:
         log({'tag': 'brief', 'action': 'skip-offhost-inflight'})
@@ -673,7 +697,7 @@ def check_local_recovery(today, dry_run=False):
     """09:50: own the result of any local rerun selected today.
 
     Notification dedupe is independent of recovery. Only positive evidence
-    that the selected local run ended permits another writer before 10:00.
+    that the selected local run ended or expired permits another writer before 10:00.
     """
     state = load_missing_state(today)
     # A 09:05 off-host dispatch whose run outlived the 15-minute poll budget
@@ -705,6 +729,10 @@ def check_local_recovery(today, dry_run=False):
     if state.get('cron_state_unreadable') and not state.get('rerun_inflight'):
         selected_ended = cron_run_ended_in_failure(job, today) is not None
     now = datetime.now(HKT)
+    selected_after_ms = state.get('local_rerun_after_ms')
+    selected_expired = (
+        selected_after_ms is not None or state.get('cron_state_unreadable')
+    ) and _expired_running_marker(job, now, selected_after_ms=selected_after_ms)
     message = f'⚠️ 本地简报重跑结果未确认 — {today}\n仍在运行、尚未开始或状态不可读；未启动第二个写者。'
     outcome = 'unconfirmed'
     if not issues:
@@ -750,9 +778,12 @@ def check_local_recovery(today, dry_run=False):
         outcome, detail = _verified_fallback_outcome(today, outcome, detail)
         state['fallback_outcome'], state['fallback_outcome_detail'] = outcome, detail
         message = _fallback_outcome_message(today, outcome, detail)
-    elif selected_ended and now.date().isoformat() == today and now.hour < 10:
+    elif (selected_ended or selected_expired) and now.date().isoformat() == today and now.hour < 10:
         # Persist BEFORE dispatch. A crash leaves an explicit unknown result,
         # never a second workflow on the next invocation.
+        if selected_expired:
+            state['run_evidence'] = 'local running marker exceeded runtime timeout and grace'
+            log({'tag': 'brief', 'action': 'expired-running-marker', 'check': '09:50'})
         state['recovery_dispatch_attempted'] = True
         state['recovery_dispatch_at'] = now.isoformat()
         if not dry_run:
@@ -770,7 +801,7 @@ def check_local_recovery(today, dry_run=False):
             outcome = 'failure'
         state['fallback_outcome'], state['fallback_outcome_detail'] = outcome, detail
         message = _fallback_outcome_message(today, outcome, detail)
-    elif selected_ended:
+    elif selected_ended or selected_expired:
         outcome = 'expired'
         message = f'🔴 本地简报重跑结束但产物不完整 — {today}\n已过 10:00 离机恢复窗口，未派发过期简报。'
     state['local_recovery_outcome'] = outcome

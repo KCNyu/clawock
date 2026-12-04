@@ -69,6 +69,17 @@ def test_no_second_writer_without_selected_run_ending(recovery, evidence):
     assert not dispatches and '未确认' in messages[0]
 
 
+@pytest.mark.parametrize('start_delay_s, dispatch', [(0, True), (1, False)])
+def test_recovery_hands_off_only_after_runtime_timeout_and_grace(recovery, start_delay_s, dispatch):
+    _, job, messages, dispatches, start = recovery
+    job['payload'] = {'timeoutSeconds': 2400}
+    job['state']['runningAtMs'] = start + start_delay_s * 1000
+    watchdog.check_local_recovery(TODAY)
+    watchdog.check_local_recovery(TODAY)
+    assert len(dispatches) == int(dispatch)
+    assert len(messages) == 1
+
+
 def test_corrupt_state_is_not_silence_at_the_0950_check(tmp_path, monkeypatch):
     """#3424: an unreadable state file used to return 0 with no message."""
     monkeypatch.setattr(watchdog, 'WS', tmp_path)
