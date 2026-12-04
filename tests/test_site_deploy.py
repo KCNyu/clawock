@@ -451,6 +451,19 @@ def test_a_slot_finishing_after_its_postflight_published_asks_for_no_deploy():
     assert publisher.deploy_relevant(_Stored(before), "prev", after, ROOT) is False
 
 
+def test_decision_map_build_time_rides_the_next_substantive_publish():
+    publisher = _publisher()
+    path = publisher.DECISION_MAP
+    before = {**_generation(), path: '{"generated_at":"earlier","as_of":"2026-12-02"}'}
+    after = {**before, path: '{"generated_at":"later","as_of":"2026-12-02"}'}
+    changed = {**before, path: '{"generated_at":"later","as_of":"2026-12-03"}'}
+    equivalent = publisher.publication_equivalent(ROOT)
+    assert equivalent(path, before[path], after[path])
+    assert not equivalent(path, before[path], changed[path])
+    assert not publisher.deploy_relevant(_Stored(before), "prev", after, ROOT)
+    assert publisher.deploy_relevant(_Stored(before), "prev", changed, ROOT)
+
+
 @pytest.mark.parametrize("after", [
     _generation(slot="finished", totals=2),
     _generation(slot="finished", evidence="{}"),

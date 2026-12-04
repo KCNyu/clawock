@@ -14,6 +14,7 @@ CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
 from clawock.publish import GitBranchStore  # noqa: E402
+from clawock.publish.audit_batch import AUDIT_PATH, publish_audit  # noqa: E402
 from clawock.publish.offhost_inputs import MANIFEST, PREFIX, collect, digest, entries, verify  # noqa: E402
 from clawock.paths import data_root  # noqa: E402
 from clawock.portfolio.integrity import require_publishable_book  # noqa: E402
@@ -54,6 +55,8 @@ def main():
     parser.add_argument("--repo", type=Path, default=CHECKOUT)
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--branch", default=DATA_BRANCH)
+    parser.add_argument("--join-dashboard", action="store_true",
+                        help="offer a successful audit to the concurrent dashboard tick")
     args = parser.parse_args()
     store = GitBranchStore(args.repo, args.branch, remote=args.remote,
                            author_name=BOT_NAME, author_email=BOT_EMAIL)
@@ -88,11 +91,11 @@ def main():
                             audit.update(ok=True, error_count=0, warn_count=integrity["warn_count"])
                         except ValueError as exc:
                             audit.update(ok=False, reason=str(exc))
-            audit_path = "assets/data/validation.json"
             published = files if audit["ok"] else {}
-            receipt = store.publish(
-                {**published, audit_path: json.dumps(audit, sort_keys=True) + "\n"},
-                label="data: audit off-host report inputs", overlay=True)
+            receipt = publish_audit(
+                store, data_root(args.workspace),
+                {**published, AUDIT_PATH: json.dumps(audit, sort_keys=True) + "\n"},
+                join_dashboard=args.join_dashboard and audit["ok"])
             if not audit["ok"]:
                 print("data-plane: portfolio audit failed; held the previous report inputs", file=sys.stderr)
                 return 2

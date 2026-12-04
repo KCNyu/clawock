@@ -80,6 +80,15 @@ from that build.
 - A published timestamp measures the age of the content. Cron health keeps
   the existing threshold of three trading-session hours without a substantive
   update. Use the host's publisher log to verify that quiet ticks ran.
+- A decision-map rebuild that changes only `generated_at` rides the next
+  substantive publication. Changes to the map itself publish immediately.
+- The weekday 09:20 HKT report-input audit can share the concurrent scheduled
+  dashboard commit when its validated write set is ready. A dashboard with
+  publishable changes reads the ready audit without waiting. The audit holds
+  its offer for at most 45 seconds, then uses the usual independent publisher
+  to verify or deliver the same write set. A failed audit publishes its
+  failure immediately. Scan workflows and the other audit slots publish on
+  their own schedules.
 
 ## Long-term target
 

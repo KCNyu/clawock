@@ -69,7 +69,7 @@ data_plane_failed=0
 publish_data_plane() {
   # One entry point, shared with the harness postflights (#328) — identity
   # selection and the publish itself must not drift between the two callers.
-  if ! bash ops/publish/publish_generation.sh; then
+  if ! bash ops/publish/publish_generation.sh --join-audit; then
     echo "✗ publish_dashboard: data plane not published or not deployed" >&2
     return 1
   fi
