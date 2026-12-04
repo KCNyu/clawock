@@ -71,7 +71,7 @@ from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
 from clawock.providers import openclaw
-from clawock.publish import GitBranchStore, brief_archive
+from clawock.publish import GitBranchStore, brief_archive, offhost_inputs
 from clawock.safe_io import file_lock, safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
 
@@ -107,7 +107,7 @@ def postflight_validation_banner(today):
 
 def _required_brief_artifacts(today):
     """Workspace-relative brief and plan names shared by the recovery checks."""
-    return brief_archive.daily_paths(today)
+    return f'memory/{today}-pre-open.md', f'memory/{today}-plan.json'
 
 
 def inspect_brief_artifacts(today):
@@ -130,12 +130,26 @@ def inspect_brief_artifacts(today):
             issues.append('brief_artifacts_unverified')
         return issues
     try:
-        valid = brief_archive.valid_daily_plan(plan_path.read_text(encoding='utf-8'))
+        valid = _valid_plan(plan_path.read_text(encoding='utf-8'))
     except (OSError, UnicodeError):
         valid = False
     if not valid:
         issues.append('plan_invalid')
     return issues
+
+
+def _valid_plan(text):
+    try:
+        plan = json.loads(text)
+    except ValueError:
+        return False
+    if not isinstance(plan, dict):
+        return False
+    actions = plan.get('decisions')
+    if actions is None:
+        actions = plan.get('actions')
+    return (isinstance(actions, list) and bool(actions)
+            and all(isinstance(row, dict) and row.get('action') for row in actions))
 
 
 def rerun_flag_path(today):
@@ -435,8 +449,8 @@ def _decide_local_recovery(today, dry_run, state):
     if rerun_inflight:
         log({'tag': 'brief', 'action': 'skip-offhost-inflight'})
     if rerun_queued or rerun_inflight:
-        # The queued local re-run writes the same artifacts the fallback would;
-        # two LLMs racing on them risks duplicate delivery (#508).
+        # A queued or active local run may publish the same date as the fallback.
+        # Keep the off-host writer out until the selected local run ends (#508).
         dispatched, out = False, 'local run queued or active; off-host fallback skipped'
     else:
         dispatched, out = dispatch_brief_fallback(dry_run)
@@ -594,13 +608,35 @@ def alert_brief_missing(today, dry_run, issues=None):
 
 def _remote_brief_artifacts(today):
     """Verify today's brief and plan at the same pinned data-plane commit."""
+    name, plan_name = _required_brief_artifacts(today)
     store = GitBranchStore(WS, 'data-plane')
     try:
         with store._fetched_commit(timeout=45) as generation:
-            return brief_archive.daily_artifact_issues(
-                today, lambda path: store.read(generation, path))
+            index = store.read(generation, brief_archive.INDEX)
+            if index is None:
+                return None, 'published brief archive index unavailable'
+            expected = brief_archive.index_entries(index).get(name)
+            if expected is None:
+                return ['brief_missing'], ''
+            body = store.read(generation, name)
+            if body is None:
+                return ['brief_missing'], ''
+            if brief_archive.fingerprint(body) != expected:
+                return ['brief_invalid'], ''
+            manifest = store.read(generation, offhost_inputs.MANIFEST)
+            if manifest is None:
+                return None, 'published off-host input manifest unavailable'
+            plan_hash = offhost_inputs.entries(manifest).get(plan_name)
+            if plan_hash is None:
+                return ['plan_missing'], ''
+            plan = store.read(generation, offhost_inputs.PREFIX + plan_name)
+            if plan is None:
+                return ['plan_missing'], ''
+            if offhost_inputs.digest(plan) != plan_hash or not _valid_plan(plan):
+                return ['plan_invalid'], ''
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return None, f'data-plane archive unreadable ({type(exc).__name__})'
+    return [], ''
 
 
 def _verified_fallback_outcome(today, outcome, detail):

@@ -137,13 +137,10 @@ jobs:
             echo "branch=rehearsal" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          archive_status=0
-          python3 ops/publish/offhost_inputs.py check-brief --date "$TODAY" || archive_status=$?
-          if [ "$archive_status" -ne 0 ] && [ "$archive_status" -ne 3 ]; then
-            exit "$archive_status"
-          fi
-          if [ "$archive_status" -eq 0 ]; then
-            echo "today's brief and plan are verified — skip fallback"
+          python3 ops/pages/fetch_data_plane.py --expect-brief-archive \
+            --into "$RUNNER_TEMP/brief-archive"
+          if [ -f "$RUNNER_TEMP/brief-archive/memory/${TODAY}-pre-open.md" ]; then
+            echo "today's brief already exists — skip fallback"
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "branch=already-exists" >> "$GITHUB_OUTPUT"
           elif [ "$HOUR" -ge 10 ]; then
