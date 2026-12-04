@@ -31,6 +31,7 @@ from pathlib import Path
 from clawock.paths import bars_dir, sidecar_dir
 from clawock import seeds
 from clawock import sessions as _cal
+from clawock.market_data.integrity import is_structurally_sane
 from clawock.portfolio.math import ledger_rows, trade_session_date
 from clawock.decision import proposals
 from clawock.decision.mind_record import validate_mind_record
@@ -1138,13 +1139,6 @@ def evaluation_session(decision: dict) -> tuple[str | None, str]:
     return pd, "plan_date"
 
 
-def _valid_ohlc(row: dict) -> bool:
-    return all(
-        (to_strict_finite_number(row.get(key)) or 0) > 0
-        for key in ("open", "high", "low", "close")
-    )
-
-
 def condition_execution(decision: dict, day_bar: dict | None) -> tuple[bool | None, float | None, str]:
     """(fired, fill_price, reason) for one decision against one canonical bar.
 
@@ -1159,14 +1153,14 @@ def condition_execution(decision: dict, day_bar: dict | None) -> tuple[bool | No
     action = decision.get("action")
     if day_bar is None:
         return None, None, "no_bar"
-    if not _valid_ohlc(day_bar):
+    if not is_structurally_sane(day_bar):
         return None, None, "invalid_ohlc"
     if day_bar.get("implausible_move"):
         return None, None, "implausible_move"
     if day_bar.get("degenerate"):
         return None, None, "degenerate_bar"
 
-    o, h, l = day_bar["open"], day_bar["high"], day_bar["low"]
+    o, h, l = (float(day_bar[key]) for key in ("open", "high", "low"))
 
     # hold/watch take no action. There is no fill: the position is simply carried,
     # so the open is a *reference* price, not an execution. Their `condition` is
@@ -1246,7 +1240,7 @@ def _trigger_window(d, *, ticker, leg, candidate_sessions, today):
             break
         # A suspect traded session cannot be skipped as if nothing traded:
         # a later clean bar cannot prove the trigger/invalidation order.
-        if not _valid_ohlc(day_bar):
+        if not is_structurally_sane(day_bar):
             invalid_bar_session = candidate
             break
         if day_bar.get("implausible_move"):
@@ -1267,7 +1261,7 @@ def _trigger_window(d, *, ticker, leg, candidate_sessions, today):
         if (
             d.get("action") in ADD_ACTIONS
             and invalidation is not None
-            and day_bar["low"] <= invalidation
+            and float(day_bar["low"]) <= invalidation
         ):
             invalidated_session = candidate
             fired, fill, fill_reason = False, None, "invalidation_traded"
@@ -1360,7 +1354,7 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
     suspect_days = {}
     for day, row in load_ticker_bars(ticker).items():
         if fill_session < day <= last_mark and day < today:
-            if not _valid_ohlc(row):
+            if not is_structurally_sane(row):
                 suspect_days[day] = "invalid_ohlc"
             elif row.get("implausible_move"):
                 suspect_days[day] = "implausible_move"
@@ -1389,7 +1383,7 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
         else:
             reason = suspect_reason(m1)
             if reason is None:
-                u1, b1 = _benefit(d.get("action"), entry, nb["close"])
+                u1, b1 = _benefit(d.get("action"), entry, float(nb["close"]))
                 if b1 is None:
                     reason = "mark_return_nonfinite"
     def longer_mark(mark):
@@ -1405,7 +1399,7 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
         reason = suspect_reason(mark)
         if reason:
             return None, reason
-        benefit = _benefit(d.get("action"), entry, target["close"])[1]
+        benefit = _benefit(d.get("action"), entry, float(target["close"]))[1]
         return benefit, "mark_return_nonfinite" if benefit is None else None
 
     r5 = r20 = None

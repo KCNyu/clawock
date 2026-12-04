@@ -1612,6 +1612,8 @@ def test_fractional_fill_does_not_match_whole_share_decision():
     ("open", float("nan")), ("high", float("nan")),
     ("low", float("nan")), ("close", float("nan")),
     ("high", float("inf")), ("low", float("-inf")),
+    pytest.param("close", 10**400, id="overflowing-close"),
+    ("high", 7), ("open", 7), ("open", 12), ("close", 7), ("close", 12),
 ])
 def test_settlement_refuses_bad_ohlc_before_trigger_or_invalidation(field, bad):
     day, later = "2026-07-01", "2026-07-02"
@@ -1632,9 +1634,10 @@ def test_settlement_refuses_bad_ohlc_before_trigger_or_invalidation(field, bad):
 
 
 @pytest.mark.parametrize("bad_day", ["2026-07-02", "2026-07-04"])
-def test_nonfinite_ohlc_withholds_infected_horizons(tmp_path, bad_day):
+@pytest.mark.parametrize("bad_close", [float("nan"), 100])
+def test_invalid_ohlc_withholds_horizons(tmp_path, bad_day, bad_close):
     bars = {f"2026-07-{day:02d}": _bar(10 + day / 10) for day in range(1, 22)}
-    bars[bad_day]["close"] = float("nan")
+    bars[bad_day]["close"] = bad_close
     row = dv2.legacy_action_to_decision({
         "ticker": "AAA", "action": "cut", "condition": {"type": "open"},
         "size": {"shares": 100},
