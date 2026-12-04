@@ -32,7 +32,7 @@ from tempfile import TemporaryDirectory
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
-from clawock.paths import portfolio_path, sidecar_dir  # noqa: E402
+from clawock.paths import data_root, portfolio_path, sidecar_dir  # noqa: E402
 from clawock.workspace import data_plane_only, workspace_root  # noqa: E402
 
 ROOT = workspace_root(_CHECKOUT)
@@ -52,8 +52,10 @@ from clawock.publish.outputs import (  # noqa: E402
 DATA_BRANCH = "data-plane"
 
 from cron_receipts import HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES  # noqa: E402
+from audit_batch import pending_audit  # noqa: E402
 
 BROWSER_PAYLOADS = ("assets/data/dashboard.json", "assets/data/overview.json")
+DECISION_MAP = "assets/data/decision_map.json"
 
 # Files the browser DOES fetch, and the only members of this generation written
 # on a different cadence from the rest: the validation ledger (rebuilt daily by
@@ -159,6 +161,8 @@ def generation_label(root: Path) -> str:
 
 
 def _dashboard_content(path, value, contract):
+    if path == DECISION_MAP:
+        return {key: item for key, item in value.items() if key != "generated_at"}
     projected = first_paint_value(path, value, contract=contract)
     # `age_hours` is already covered by the output contract. Accept the
     # shorter `age` spelling only on clock-derived freshness readings.
@@ -181,7 +185,7 @@ def _dashboard_content(path, value, contract):
 def _publication_content(path, value, contract):
     """Keep exceptional automation changes visible between Pages generations."""
     content = _dashboard_content(path, value, contract)
-    status_fields = contract["outputs"][path].get("status_fields", ())
+    status_fields = contract["outputs"].get(path, {}).get("status_fields", ())
     if "workflow_outcomes" in status_fields:
         workflow = value.get("workflow_outcomes")
         content["workflow_outcomes"] = None
@@ -223,7 +227,7 @@ def publication_equivalent(root):
         return None
 
     def equivalent(path, before, after):
-        if path not in contract["outputs"]:
+        if path not in contract["outputs"] and path != DECISION_MAP:
             return False
         if _repairs_browser_size(path, before, after):
             return False
@@ -297,7 +301,8 @@ def deploy_relevant(store, previous: str | None, files: dict[str, str],
         for path, text in files.items():
             if path in DASHBOARD_INPUTS or text == stored[path]:
                 continue
-            if path not in contract["outputs"] or _repairs_browser_size(path, stored[path], text):
+            if (path not in contract["outputs"] and path != DECISION_MAP
+                    or _repairs_browser_size(path, stored[path], text)):
                 return True
             if _dashboard_content(path, json.loads(text), contract) != \
                     _dashboard_content(path, json.loads(stored[path]), contract):
@@ -323,6 +328,8 @@ def main() -> int:
     parser.add_argument("--completion-json", help="intraday completion carried by this atomic generation")
     parser.add_argument("--brief", metavar="PATH",
                         help="include the validated public brief in the dashboard generation")
+    parser.add_argument("--join-audit", action="store_true",
+                        help="carry verified inputs already ready from the concurrent host audit")
     args = parser.parse_args()
 
     root = Path(args.root)
@@ -460,12 +467,23 @@ def main() -> int:
             additions.update(brief_archive.generation_index(store, previous, briefs))
         return additions
 
+    def join_audit(previous):
+        extra = pending_audit(store, data_root(root), previous)
+        if extra:
+            try:
+                if not credential_findings(extra):
+                    return extra
+            except Exception as exc:
+                print(f"data-plane: audit handoff scan failed ({type(exc).__name__})", file=sys.stderr)
+        return {}
+
     try:
         result = store.publish(
             {**files, **briefs}, label=generation_label(root), overlay=True,
             remove=(*DATA_PLANE_OPTIONAL, *LEGACY_RECEIPTS),
             expand=expand,
-            equivalent=publication_equivalent(root) if not briefs else None)
+            equivalent=publication_equivalent(root) if not briefs else None,
+            join=join_audit if args.join_audit and data_plane_only() else None)
     except subprocess.TimeoutExpired as exc:
         # A timeout is a diagnosis, not a crash. It is a SIBLING of
         # CalledProcessError, so before 2026-09-07 it fell through every handler

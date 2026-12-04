@@ -366,7 +366,7 @@ class GitBranchStore:
             return None
 
     def publish(self, files: Mapping[str, str], *, label: str = "", overlay=False,
-                remove=(), expand=None, equivalent=None, defer=None,
+                remove=(), expand=None, equivalent=None, defer=None, join=None,
                 attempts: int = PUSH_ATTEMPTS) -> PublishResult:
         """Fast-forward one branch, merging with the latest tree on each retry.
 
@@ -376,6 +376,8 @@ class GitBranchStore:
         Added or removed paths and mode changes always count.
         `defer(previous, writes)` may postpone a changed generation; it is
         reevaluated against each fetched parent, and reports deferred=True.
+        `join(previous)` may add disjoint, ready files to a changed generation.
+        The callback is never called for an unchanged or deferred generation.
         """
         self._reject_protected()
         unconfirmed = None
@@ -395,18 +397,21 @@ class GitBranchStore:
                 self._git("read-tree", previous if overlay and previous else "--empty", env=env)
                 for name in removals:
                     self._git("update-index", "--force-remove", "--", name, env=env)
-                entries = []
-                for name, body in sorted(writes.items()):
-                    blob = self._git("hash-object", "-w", "--stdin", stdin=body)
-                    entries.append(f"100644 {blob}\t{name}\0")
-                self._git("update-index", "-z", "--index-info", env=env, stdin="".join(entries))
+                self._write_index(writes, env)
                 tree = self._git("write-tree", env=env)
-            if stored and (tree == stored[1] or (
-                    equivalent is not None and self._equivalent_tree(
-                        previous, tree, writes, equivalent))):
-                return PublishResult(previous, changed=False)
-            if previous and defer is not None and defer(previous, writes):
-                return PublishResult(previous, changed=False, deferred=True)
+                if stored and (tree == stored[1] or (
+                        equivalent is not None and self._equivalent_tree(
+                            previous, tree, writes, equivalent))):
+                    return PublishResult(previous, changed=False)
+                if previous and defer is not None and defer(previous, writes):
+                    return PublishResult(previous, changed=False, deferred=True)
+                extra = join(previous) if join else {}
+                if extra:
+                    _check_names(extra)
+                    if extra.keys() & (writes.keys() | removals.keys()):
+                        raise ValueError("joined publication overlaps the primary write set")
+                    self._write_index(extra, env)
+                    tree = self._git("write-tree", env=env)
             parent = ("-p", previous) if previous else ()
             commit = self._git("commit-tree", tree, *parent, "-m", label or "generation")
             try:
@@ -419,6 +424,13 @@ class GitBranchStore:
             else:
                 return PublishResult(commit, changed=True, previous=previous)
         raise ValueError("publication requires a positive attempt count")
+
+    def _write_index(self, files, env):
+        entries = []
+        for name, body in sorted(files.items()):
+            blob = self._git("hash-object", "-w", "--stdin", stdin=body)
+            entries.append(f"100644 {blob}\t{name}\0")
+        self._git("update-index", "-z", "--index-info", env=env, stdin="".join(entries))
 
     def _equivalent_tree(self, previous, tree, writes, equivalent):
         changes = self._git("diff-tree", "--raw", "--no-renames", "-r", "-z",

@@ -64,6 +64,49 @@ def test_the_current_branch_tree_contains_the_current_generation(repo):
     }, "the branch holds exactly the latest generation, at its published paths"
 
 
+@pytest.mark.parametrize("dashboard_changed", [True, False])
+def test_a_ready_host_audit_shares_only_a_substantive_publication(
+        repo, monkeypatch, dashboard_changed):
+    import json
+
+    from clawock.publish.offhost_inputs import REQUIRED, collect, verify
+    from ops.publish import audit_batch
+
+    store = GitBranchStore(repo, "data-plane")
+    start = store.publish(GENERATION)
+    for name in REQUIRED:
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'{"audit":true}\r\n')
+    audit = collect(repo)
+    validation = '{"ok":true,"checked_at":"2026-12-04T01:20:02+00:00"}\n'
+    joined = []
+
+    def dashboard_during_handoff(seconds):
+        assert seconds == audit_batch.JOIN_WINDOW_SECONDS
+        candidate = {**GENERATION, "assets/data/dashboard.json": '{"totals": 2}'}
+        joined.append(store.publish(
+            candidate, overlay=True,
+            equivalent=lambda *_: not dashboard_changed,
+            join=lambda parent: audit_batch.pending_audit(store, repo, parent)))
+
+    monkeypatch.setattr(audit_batch, "sleep", dashboard_during_handoff)
+    result = audit_batch.publish_audit(
+        store, repo, {**audit, audit_batch.AUDIT_PATH: validation}, join_dashboard=True)
+
+    assert joined[0].changed is dashboard_changed
+    assert result.changed is not dashboard_changed
+    assert _git(repo, "rev-list", "--count", result.receipt) == "2"
+    assert _git(repo, "rev-parse", f"{result.receipt}^") == start.receipt
+    assert store.read(result.receipt, audit_batch.AUDIT_PATH) == validation
+    fetched = {name: store.read(result.receipt, name) for name in audit}
+    assert fetched == audit
+    verify(fetched)
+    dashboard = store.read(result.receipt, "assets/data/dashboard.json")
+    assert json.loads(dashboard)["totals"] == (2 if dashboard_changed else 1)
+    assert not audit_batch.pending_path(store, repo).exists()
+
+
 def test_publishing_leaves_the_caller_checkout_alone(repo):
     """The live publisher runs inside the workspace checkout while it is on
     `master` with other files in flight. A store that reached the branch by

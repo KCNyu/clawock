@@ -6,7 +6,7 @@ cd "$repo"
 # shellcheck source=ops/publish/publish_identity.sh
 . "$repo/ops/publish/publish_identity.sh"
 
-if python3 "$repo/ops/publish/offhost_inputs.py" publish --repo "$repo" --remote "${PUBLISH_REMOTE:-origin}"; then
+if python3 "$repo/ops/publish/offhost_inputs.py" publish --repo "$repo" --remote "${PUBLISH_REMOTE:-origin}" --join-dashboard; then
   exit 0
 fi
 
