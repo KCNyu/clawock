@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 
+from . import offhost_inputs
+
 INDEX = "assets/data/brief-archive.json"
 BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}\.md)")
 
@@ -83,3 +85,49 @@ def generation_index(store, previous: str | None, briefs: dict[str, str]) -> dic
     if previous and store._git("ls-tree", "--name-only", previous, INDEX):
         prior = store._git_blob(previous, INDEX)
     return {INDEX: update_index(prior, briefs)}
+
+
+def daily_paths(day):
+    return f'memory/{day}-pre-open.md', f'memory/{day}-plan.json'
+
+
+def valid_daily_plan(text):
+    try:
+        plan = json.loads(text)
+    except ValueError:
+        return False
+    if not isinstance(plan, dict):
+        return False
+    actions = plan.get('decisions')
+    if actions is None:
+        actions = plan.get('actions')
+    return (isinstance(actions, list) and bool(actions)
+            and all(isinstance(row, dict) and row.get('action') for row in actions))
+
+
+def daily_artifact_issues(day, read):
+    """Verify the daily Markdown and plan from one pinned data-plane commit."""
+    name, plan_name = daily_paths(day)
+    index = read(INDEX)
+    if index is None:
+        return None, 'published brief archive index unavailable'
+    expected = index_entries(index).get(name)
+    if expected is None:
+        return ['brief_missing'], ''
+    body = read(name)
+    if body is None:
+        return ['brief_missing'], ''
+    if fingerprint(body) != expected:
+        return ['brief_invalid'], ''
+    manifest = read(offhost_inputs.MANIFEST)
+    if manifest is None:
+        return None, 'published off-host input manifest unavailable'
+    plan_hash = offhost_inputs.entries(manifest).get(plan_name)
+    if plan_hash is None:
+        return ['plan_missing'], ''
+    plan = read(offhost_inputs.PREFIX + plan_name)
+    if plan is None:
+        return ['plan_missing'], ''
+    if offhost_inputs.digest(plan) != plan_hash or not valid_daily_plan(plan):
+        return ['plan_invalid'], ''
+    return [], ''

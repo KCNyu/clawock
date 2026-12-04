@@ -5,8 +5,10 @@ queued but ITS run also failed, and by 09:05 there was no brief — the only
 recovery left was the vendor fallback. A second on-host re-run at 09:05 is
 cheaper than the fallback and lands well before the 10:00 HKT cutoff.
 """
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -79,15 +81,15 @@ def test_miss_detector_with_complete_artifacts_needs_no_recovery(monkeypatch, tm
     assert spy.get("fallbacks") is None
 
 
-def test_miss_detector_with_no_run_evidence_dispatches_fallback(monkeypatch, tmp_path):
-    """#606: a job still running (or unreadable) is no evidence the attempt is
-    over — no rerun, fallback dispatched (the alert invariant is the core)."""
+def test_miss_detector_does_not_dispatch_while_original_run_is_active(monkeypatch, tmp_path):
+    """The primary can still publish even when no watchdog rerun was queued."""
     spy = _watch(monkeypatch, tmp_path, job=_job(status="running", runningAtMs=1))
 
     assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
 
     assert spy.get("reruns") is None
-    assert spy.get("fallbacks") == [1]
+    assert spy.get("fallbacks") is None
+    assert any(event.get("action") == "skip-offhost-inflight" for event in spy["logs"])
 
 
 def test_miss_detector_stops_after_two_reruns(monkeypatch, tmp_path):
@@ -131,3 +133,41 @@ def test_corrupt_rerun_counter_cannot_queue_again(tmp_path, monkeypatch, body):
     flag.write_text(body)
     assert watchdog._rerun_once(TODAY, dry_run=False, attempt=2) is False
     assert flag.read_text() == body
+
+
+@pytest.mark.parametrize('length, payload, row_matches, expect_rerun', [
+    (True, False, True, False),
+    (True, True, True, True),
+    (True, False, False, True),
+    (False, False, True, True),
+])
+def test_finished_thinking_limit_controls_local_rerun(
+        monkeypatch, tmp_path, length, payload, row_matches, expect_rerun):
+    started = int(datetime(2026, 8, 12, 8, 30, tzinfo=HKT).timestamp() * 1000)
+    job = _job(lastRunAtMs=started, lastStatus='error')
+    spy = _watch(monkeypatch, tmp_path, job)
+    session = 'fbee74a2-daf9-4a9f-80b8-b34b362d8d15'
+    row = {'sessionId': session, 'runAtMs': started if row_matches else started - 1,
+           'status': 'error'}
+    provider = watchdog.openclaw
+    monkeypatch.setattr(watchdog, 'cron_retry_budget',
+                        lambda job: provider.CronRetryBudget(0, 5, False))
+    monkeypatch.setattr(provider, 'runtime_paths', lambda: SimpleNamespace(sessions_dir=tmp_path))
+    monkeypatch.setattr(provider, 'read_runs',
+                        lambda job_id, source, *, paths: provider.CronRead([row], 'sqlite'))
+    content = [{'type': 'thinking', 'thinking': 'fixture'}]
+    if payload:
+        content.append({'type': 'text', 'text': 'fixture'})
+    assistant = {'role': 'assistant', 'stopReason': 'length' if length else 'stop',
+                 'content': content}
+    (tmp_path / f'{session}.jsonl').write_text(json.dumps({'message': assistant}) + '\n')
+
+    assert watchdog.retrigger_or_wait(TODAY, dry_run=True) == 0
+    assert bool(spy.get('reruns')) is expect_rerun
+    spy.clear()
+    day_flag = watchdog.rerun_flag_path(TODAY)
+    day_flag.parent.mkdir(parents=True)
+    day_flag.write_text('1')
+    assert watchdog.alert_brief_missing(TODAY, False, ['brief_missing']) == 0
+    assert bool(spy.get('reruns')) is expect_rerun
+    assert bool(spy.get('fallbacks')) is not expect_rerun

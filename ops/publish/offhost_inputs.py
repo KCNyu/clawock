@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
-from clawock.publish import GitBranchStore  # noqa: E402
+from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
 from clawock.publish.offhost_inputs import MANIFEST, PREFIX, collect, digest, entries, verify  # noqa: E402
 from clawock.paths import data_root  # noqa: E402
 from clawock.portfolio.integrity import require_publishable_book  # noqa: E402
@@ -49,16 +49,30 @@ def install(store, workspace, *, remember_source=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("publish", "install"))
+    parser.add_argument("operation", choices=("publish", "install", "check-brief"))
+    parser.add_argument("--date", type=date.fromisoformat)
     parser.add_argument("--workspace", type=Path, default=workspace_root(CHECKOUT))
     parser.add_argument("--repo", type=Path, default=CHECKOUT)
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--branch", default=DATA_BRANCH)
     args = parser.parse_args()
+    if args.operation == "check-brief" and args.date is None:
+        parser.error("check-brief requires --date")
     store = GitBranchStore(args.repo, args.branch, remote=args.remote,
                            author_name=BOT_NAME, author_email=BOT_EMAIL)
     try:
-        if args.operation == "install":
+        if args.operation == "check-brief":
+            with store._fetched_commit(timeout=45) as commit:
+                issues, detail = brief_archive.daily_artifact_issues(
+                    args.date.isoformat(), lambda path: store.read(commit, path))
+            if issues is None:
+                print(detail, file=sys.stderr)
+                return 1
+            if issues:
+                print("data-plane: " + ", ".join(issues))
+                return 3
+            print("data-plane: verified daily brief and plan")
+        elif args.operation == "install":
             count = install(store, args.workspace,
                             remember_source=args.remote == "origin" and args.branch == DATA_BRANCH)
             print(f"data-plane: installed {count} verified off-host inputs")

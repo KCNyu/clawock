@@ -50,12 +50,34 @@ def test_postflight_writes_the_gate_before_it_can_raise():
     assert 0 <= gate_at < commit_at, 'publish gate is written after maybe_commit (or not at all)'
 
 
-def test_fallback_checks_the_verified_archive_before_regenerating():
-    check_run = _workflow_step_run("Check if openclaw already ran today's brief")
-    fetch_at = check_run.index('fetch_data_plane.py --expect-brief-archive')
-    skip_at = check_run.index('brief-archive/memory/${TODAY}-pre-open.md')
-    assert fetch_at < skip_at
-    assert 'git log' not in check_run
+def test_fallback_checks_the_verified_archive_before_regenerating(tmp_path):
+    body = _workflow_step_run("Check if openclaw already ran today's brief")
+    for archive_status, hour, branch, code in [
+        (0, 9, 'already-exists', 0),
+        (3, 9, 'generated', 0),
+        (3, 10, 'too-late', 0),
+        (1, 9, None, 1),
+    ]:
+        output = tmp_path / 'output'
+        output.unlink(missing_ok=True)
+        command = f"""
+            date() {{
+                if [ "$1" = "+%-H" ]; then echo {hour}; else echo 2026-12-04; fi
+            }}
+            python3() {{
+                test "$*" = "ops/publish/offhost_inputs.py check-brief --date 2026-12-04"
+                return {archive_status}
+            }}
+        """ + body
+        result = subprocess.run(
+            ['bash', '-e', '-c', command], cwd=tmp_path,
+            env={'GITHUB_ENV': str(tmp_path / 'env'), 'GITHUB_OUTPUT': str(output)},
+            capture_output=True)
+        assert result.returncode == code, result.stderr
+        if branch:
+            assert f'branch={branch}' in output.read_text().splitlines()
+        else:
+            assert not output.exists()
 
 
 def test_fallback_requires_both_publication_receipts(tmp_path):
