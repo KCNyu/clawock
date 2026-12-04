@@ -178,6 +178,35 @@ def _dashboard_content(path, value, contract):
     return projected
 
 
+def _publication_content(path, value, contract):
+    """Keep exceptional automation changes visible between Pages generations."""
+    content = _dashboard_content(path, value, contract)
+    status_fields = contract["outputs"][path].get("status_fields", ())
+    if "workflow_outcomes" in status_fields:
+        workflow = value.get("workflow_outcomes")
+        content["workflow_outcomes"] = None
+        if isinstance(workflow, dict):
+            content["workflow_outcomes"] = {
+                "due_no_record": workflow.get("due_no_record"),
+                "no_record_slots": workflow.get("no_record_slots", []),
+                "degradations": [
+                    {key: row[key] for key in ("kind", "group", "count", "detail") if key in row}
+                    for row in workflow.get("degradations", [])
+                ],
+            }
+    if "cron_schedule" in status_fields:
+        schedule = value.get("cron_schedule")
+        content["cron_schedule"] = None
+        if isinstance(schedule, dict):
+            exceptions = [
+                (job["job"], slot["at"], slot["state"], slot.get("note"))
+                for job in schedule.get("jobs", []) for slot in job.get("slots", [])
+                if slot.get("state") in {"missed", "failed", "degraded", "recovered", "unconfirmed"}
+            ]
+            content["cron_schedule"] = {"date": schedule.get("date"), "exceptions": exceptions}
+    return content
+
+
 def _repairs_browser_size(path, before, after):
     if path not in BROWSER_PAYLOADS:
         return False
@@ -202,9 +231,9 @@ def publication_equivalent(root):
             old, new = json.loads(before), json.loads(after)
             if not isinstance(old, dict) or not isinstance(new, dict):
                 return False
-            return (json.dumps(_dashboard_content(path, old, contract), sort_keys=True, allow_nan=False)
-                    == json.dumps(_dashboard_content(path, new, contract), sort_keys=True, allow_nan=False))
-        except (AttributeError, TypeError, ValueError):
+            return (json.dumps(_publication_content(path, old, contract), sort_keys=True, allow_nan=False)
+                    == json.dumps(_publication_content(path, new, contract), sort_keys=True, allow_nan=False))
+        except (AttributeError, KeyError, TypeError, ValueError):
             return False
 
     return equivalent

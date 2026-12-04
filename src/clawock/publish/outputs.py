@@ -146,10 +146,9 @@ def first_paint_value(path: str, value, *, contract=None, root: Path | str = ROO
     which slot finished, when each job last succeeded. They change on their
     own: an intraday postflight publishes while its job is still running, and
     the next tick publishes it finished, three minutes later, with nothing
-    else different. The browser summaries ride the next substantive generation.
+    else different. Pages uses this projection, and the branch publisher adds
+    diagnostics and timetable date changes for the live browser summaries.
     Off-host health reads the independently refreshed Actions receipt snapshot.
-    Both the data-branch and Pages decisions use this projection for the
-    dashboard payloads.
     """
     contract = contract or load_contract(root)
     value = semantic_value(path, value, contract=contract)
