@@ -35,6 +35,7 @@ from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 import requests
 
+from clawock.credentials import load_api_keys
 from clawock.safe_io import safe_write_json
 from clawock.workspace import workspace_root
 
@@ -52,14 +53,9 @@ _last_call = 0.0
 
 def _load_user_agent() -> str:
     """SEC requires User-Agent: 'Name email@domain'. Read from .api_keys or env."""
-    try:
-        with API_KEYS_PATH.open() as f:
-            for line in f:
-                line = line.strip()
-                if line.startswith('SEC_USER_AGENT='):
-                    return line.split('=', 1)[1].strip().strip('"\'')
-    except FileNotFoundError:
-        pass
+    configured = load_api_keys(API_KEYS_PATH)
+    if 'SEC_USER_AGENT' in configured:
+        return configured['SEC_USER_AGENT'].strip('"\'')
     env_ua = os.environ.get('SEC_USER_AGENT', '').strip()
     if env_ua:
         return env_ua

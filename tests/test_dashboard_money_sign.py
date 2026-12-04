@@ -66,14 +66,14 @@ def test_a_rate_and_a_bare_number_print_a_loss_with_the_amounts_minus():
     script = (core + "\n"
               "const out = [fmtMoney(-7269.43, 'USD'), fmtPct(-7.269), fmtPct(-7.26, 1),"
               " fmtNum(-2.571), fixed(-0.39, 2), numText(-246.28), numText('-n/a'),"
-              " fmtPct(7.269), fmtPct(null), numText(null), fixed(12.5, 1)];\n"
+              " fmtPct(7.269), fmtPct(null), numText(null), fixed(12.5, 1), numText('A & B')];\n"
               "process.stdout.write(JSON.stringify("
               "{out, signs: out.slice(0, 6).map(s => s.codePointAt(0).toString(16))}));\n")
     got = json.loads(subprocess.run([shutil.which("node"), "-e", script], check=True,
                                     capture_output=True, text=True).stdout)
     assert got["out"] == ["−$7,269", "−7.27%", "−7.3%", "−2.57", "−0.39", "−246.28",
                           # a string the producer wrote is quoted, not reformatted
-                          "-n/a", "+7.27%", "—", "—", "12.5"]
+                          "-n/a", "+7.27%", "—", "—", "12.5", "A &amp; B"]
     assert set(got["signs"]) == {"2212"}
 
 

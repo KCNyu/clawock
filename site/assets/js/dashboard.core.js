@@ -47,12 +47,12 @@
     return { value: row.today_pct, text: fmtPct(row.today_pct),
       date: escapeHtml(row.session_date || "日期未核实") };
   }
-  // A number printed as the producer wrote it, or DASH when it is missing. For the
+  // A number or escaped legacy text for HTML. Missing values use DASH. For the
   // places that interpolate a raw field (`${r.pnl_pct}%`) instead of formatting it:
   // there a missing field used to print "undefined%" / "null @ $null" (2026-09-12,
   // found by rendering every tab with the numbers nulled out and then removed).
   const numText = (v) => (v == null || (typeof v === "number" && !isFinite(v))) ? DASH
-    : typeof v === "number" ? String(v).replace("-", MINUS) : String(v);
+    : typeof v === "number" ? String(v).replace("-", MINUS) : escapeHtml(v);
   // 「数据健康」那条读数行把每个事实包成一个 .dh-meta-bit（nowrap），折行只允许
   // 发生在 bit 之间。这条规则的前提是**每一段都比屏幕窄**：2026-09-12 的
   // crawl_visibility 一行四个事实挤成一段，390px 实测把整块牌顶宽 158px，顺带

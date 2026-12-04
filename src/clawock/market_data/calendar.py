@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, date
 import requests
 
 from clawock import instruments as instrument_registry
+from clawock.credentials import load_api_keys
 from clawock.safe_io import safe_write_json
 from clawock.sessions import HKT, hkt_today
 from clawock.workspace import workspace_root
@@ -142,17 +143,8 @@ PCE_2026 = [
 def read_finnhub_key():
     """Parse .api_keys to find FINNHUB_API_KEY."""
     try:
-        with open(API_KEYS_FILE, encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line.startswith('FINNHUB_API_KEY='):
-                    return line.split('=', 1)[1].strip()
-    except FileNotFoundError:
-        # No key file is a normal deployment, and every caller handles None.
-        # Warning here put a line on stderr for each probe on CI, which is how a
-        # warning channel stops being read.
-        pass
-    except Exception as e:
+        return load_api_keys(API_KEYS_FILE).get('FINNHUB_API_KEY')
+    except (OSError, UnicodeError) as e:
         print(f'  warn: read .api_keys failed: {e}', file=sys.stderr)
     return None
 

@@ -49,6 +49,32 @@ def test_load_api_keys_round_trips(tmp_path):
     assert credentials.load_api_keys(p) == {"A": "1", "B": "2"}
 
 
+def test_market_clients_agree_on_duplicate_credentials(tmp_path, monkeypatch):
+    from clawock.market_data import calendar, filings, peer_discovery
+
+    path = tmp_path / ".api_keys"
+    finnhub = "FINNHUB_API_KEY"
+    path.write_text(
+        f'{finnhub}=first-fixture\n'
+        f'  {finnhub} = second-fixture\n'
+        'SEC_USER_AGENT=First fixture\n'
+        'SEC_USER_AGENT="Second fixture"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(calendar, "API_KEYS_FILE", path)
+    monkeypatch.setattr(filings, "API_KEYS_PATH", path)
+    monkeypatch.setattr(peer_discovery, "API_KEYS_PATH", path)
+    monkeypatch.setenv("SEC_USER_AGENT", "Environment fixture")
+
+    expected = credentials.load_api_keys(path)["FINNHUB_API_KEY"]
+    assert expected == "second-fixture"
+    assert peer_discovery._api_key("FINNHUB_API_KEY") == expected
+    assert calendar.read_finnhub_key() == expected
+    assert filings._load_user_agent() == "Second fixture"
+    path.unlink()
+    assert filings._load_user_agent() == "Environment fixture"
+
+
 # ---------------------------------------------------------------------------
 # benchmarks — HTTP-seam parsing: mock requests, assert the row contract.
 # ---------------------------------------------------------------------------

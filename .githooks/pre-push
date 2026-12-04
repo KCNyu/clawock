@@ -175,8 +175,8 @@ if [ "$IRC" = 127 ]; then
   echo "   install the current package before publishing this ledger"
   exit 1
 fi
-# Same rule as above: 0 = clean, 2 = ERROR findings, anything else = the checker
-# never reached a verdict and must not be read as a pass.
+# clawock integrity: 0 = clean or warnings only, 2 = ERROR findings.
+# Any other exit means the checker did not reach a verdict.
 if [ "$IRC" != "0" ]; then
   echo
   if [ "$IRC" = "2" ]; then
@@ -192,5 +192,5 @@ if [ "$IRC" != "0" ]; then
   exit 1
 fi
 
-# RC=0 (all OK) or RC=2 (warnings) — allow push
+# Money gate passed (IRC=0).
 exit 0
