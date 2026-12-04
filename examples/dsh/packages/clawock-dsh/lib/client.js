@@ -9831,11 +9831,10 @@ function providerSignal(row) {
 	if (snapshot === null) return "none";
 	if (snapshot.unit !== "pct") {
 		if (invalidMoneyBalance(snapshot)) return "none";
-		if (!snapshot.isAvailable) return "alert";
 		const total = balanceAmount(snapshot.totalBalance);
 		const credit = balanceAmount(snapshot.grantedBalance) ?? 0;
 		if (total === null) return "none";
-		if (total + credit <= 0) return "alert";
+		if (!snapshot.isAvailable || total + credit <= 0) return "alert";
 		return result.low || total < 10 ? "warn" : "ok";
 	}
 	const windows = (snapshot.windows ?? []).filter((window) => Number.isFinite(window.percent));
