@@ -11,6 +11,8 @@ belongs here.
 - [Bootstrap context](architecture/bootstrap-context.md) — readers, lifecycle, source ownership, budgets and evidence.
 - [`harness.md`](architecture/harness.md) — package/profile/runtime boundaries,
   CLI lifecycle, context injection contract, and generation-pinned artifacts.
+- [Frozen authoring replay](architecture/authoring-replay.md) — market fixtures,
+  runtime captures, validation metrics and simulated delivery.
 - [`brief-versions.md`](architecture/brief-versions.md) — the daily brief's
   immutable version chain, its current pointer, and how delivery receipts bind
   the card that went out.
