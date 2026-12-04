@@ -1,0 +1,11 @@
+{
+  "context_id": "synthetic-2020-01-02",
+  "status": "ok",
+  "market": "hk",
+  "phase": "close",
+  "date": "2020-01-02",
+  "generated_at": "2020-01-02T16:10:00+08:00",
+  "title": "合成收盘演练",
+  "raw_wechat_block": "演练样本没有行情记录。",
+  "commit_msg": "synthetic replay"
+}

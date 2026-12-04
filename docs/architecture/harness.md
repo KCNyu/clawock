@@ -62,6 +62,9 @@ report or intraday to run the same narrative validator on archived input.
 Brief replay uses the current HKT day's saved run bundle under the selected
 workspace. Replay has no delivery or publish step.
 
+Use the [frozen market authoring replay](authoring-replay.md) for executor
+experiments, runtime capture ingestion and simulated delivery receipts.
+
 ## Runtime publishing on the KCNyu host
 
 Scheduled postflights call `push_with_rebase_retry`, which runs

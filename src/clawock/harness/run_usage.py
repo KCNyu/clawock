@@ -9,10 +9,34 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 
 from clawock.harness import chat_card
 from clawock.providers import openclaw
 from clawock.workspace import workspace_root
+
+
+def measure_frozen_authoring(path: Path) -> tuple[int, int | None, float | None]:
+    """Measure assistant messages in a frozen OpenClaw transcript excerpt."""
+    starts, ends = [], []
+    turns = 0
+    with path.open(encoding='utf-8') as stream:
+        for line in stream:
+            event = json.loads(line)
+            message = event.get('message', {})
+            if event.get('type') != 'message' or message.get('role') != 'assistant':
+                continue
+            if (message.get('__openclaw') or {}).get('mirrorOrigin') == 'codex-app-server':
+                raise ValueError('native Codex rollout usage requires a dedicated executor')
+            turns += 1
+            started = message.get('timestamp')
+            ended = openclaw.record_timestamp(event.get('timestamp'))
+            if type(started) in (int, float) and 0 < started / 1000 <= ended:
+                starts.append(started / 1000)
+                ends.append(ended)
+    scan = openclaw._scan_transcript(path, {}, include_codex=False)
+    wall = max(ends) - min(starts) if turns and len(starts) == turns else None
+    return turns, scan.prompt_tokens, wall
 
 
 def footer(*, paths=None, now_ms=None, job=None) -> str:
