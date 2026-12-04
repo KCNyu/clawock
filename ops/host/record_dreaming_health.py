@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+_CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_CHECKOUT))
+sys.path.insert(0, str(_CHECKOUT / "src"))
 
 import promote_dreaming as promotion  # noqa: E402
 import review_dreaming_llm as ranking  # noqa: E402
@@ -40,7 +42,8 @@ def main():
             ranking_pending=len(ranking_pending),
             narrative_pending=len(narrative_rows),
             oldest_pending_days=max(0, (args.day - date.fromisoformat(min(dates, default=day))).days),
-            approved=sum(r["reviewed_on"] == day for r in approvals.values()) + sum(
+            approved=sum(r["reviewed_on"] == day and r["sha256"] != rejections.get(key, {}).get("sha256")
+                         for key, r in approvals.items()) + sum(
                 r.get("reviewed_on") == day and r.get("status") != "rejected" for r in narrative_state.values()),
             rejected=sum(r["reviewed_on"] == day for r in rejections.values()) + sum(
                 r.get("reviewed_on") == day and r.get("status") == "rejected" for r in narrative_state.values()),

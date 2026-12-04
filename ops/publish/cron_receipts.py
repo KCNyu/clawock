@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 _CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
 
 VARIABLE = "CLAWOCK_CRON_RECEIPTS"
@@ -79,8 +80,6 @@ def decode(encoded, *, now):
 
 
 def main():
-    sys.path.insert(0, str(_CHECKOUT))
-    sys.path.insert(0, str(_CHECKOUT / "src"))
     from publish_data_branch import REPOSITORY, ROOT, credential_findings
     from clawock.automation import dreaming_health
     from clawock.paths import sidecar_dir
