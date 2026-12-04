@@ -341,11 +341,11 @@ def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=No
 
     A quote with no prior close cannot value the old shares, but when every
     remaining share was bought in this session the fill price is the whole
-    basis and the day's move is still measurable (#3451). An unavailable basis
-    yields an unknown amount and reference capital.
+    basis and the day's move is still measurable (#3451). An unavailable mark
+    or basis yields an unknown amount and reference capital.
     """
     shares = number(holding.get('shares')) or 0
-    current = number(holding.get('current_price') if current is None else current) or 0
+    current = to_finite_number(holding.get('current_price') if current is None else current)
     prev = (None if holding.get('quote_incomplete_prev_close')
             else to_finite_number(holding.get('prev_close')))
     trades = [t for t in ledger_rows(holding.get('trades'))
@@ -378,7 +378,8 @@ def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=No
         new_shares += used
         remaining -= used
     old_shares = shares - new_shares
-    if old_shares > 0 and (prev is None or prev <= 0):
+    if (current is None or current <= 0
+            or (old_shares > 0 and (prev is None or prev <= 0))):
         return None, None, old_shares
     base = old_shares * (prev or 0) + new_base
     return shares * current - base, base, old_shares
