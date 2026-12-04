@@ -461,16 +461,19 @@ def main() -> int:
             except provenance.ProvenanceError as exc:
                 raise PromotionError(str(exc)) from exc
 
-        active_slugs = {topic["slug"] for topic in projection.load_public_topics(store)} if pooled else None
-        missing = [item for item in existing.values() if item["publish"] == "public" and json.dumps(item["key"]) not in memory_text
-                   and (active_slugs is None or item["slug"] in active_slugs)]
+        missing = [
+            item for item in existing.values()
+            if not pooled and item["publish"] == "public" and json.dumps(item["key"]) not in memory_text
+        ]
         projection_changed = False
         has_private_promotions = any(item["publish"] == "private" for item in existing.values())
         if (pooled or has_private_promotions) and manifest.is_file() and (workspace / "MEMORY.md").is_file():
             previous = json.loads(manifest.read_text(encoding="utf-8"))
             if not projection.validate(memory_text, previous):
                 source = projection.load_public_topics(store)
-                projection_changed = memory_text != projection.render(source)
+                expected = projection.render(source)
+                projection_changed = (memory_text != expected
+                                      or previous != projection.build_manifest(expected, source))
         legacy_sections = bool(gate.SECTION.search(memory_text))
         should_publish = bool(
             candidates_to_write or missing or legacy_sections or projection_changed

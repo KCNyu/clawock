@@ -42,6 +42,9 @@ def candidates(workspace: Path) -> dict[str, dict]:
         rows.extend(parsed["entries"])
     result = {}
     for row in rows:
+        # A synthetic rewrite is review evidence. It must never nominate itself.
+        if "reviewed_rewrite" in row.get("reasons", []) and row.get("source_sha256"):
+            continue
         text = row["text"]
         if gate.digest(text) != row["sha256"]:
             raise ValueError("narrative source hash mismatch")
@@ -228,6 +231,17 @@ def run(workspace: Path, store: Path, *, check=False, limit=4, days=()) -> dict:
             "reasons": ["reviewed_rewrite"], "source_sha256": key,
         }])
         gate.approve_store(workspace, store, target, f"llm:{llm_json.model()}", accepted[key])
+        if not (store / ".narrative" / f"{target}.json").is_file():
+            # The candidate pool can deduplicate identical output across dates.
+            prior = next((receipt for receipt in state.values()
+                          if receipt.get("output_sha256") == proposed[key]["output_sha256"]
+                          and (store / ".narrative" / f"{receipt.get('entry_sha256')}.json").is_file()), None)
+            if prior is None:
+                raise ValueError("narrative was not written and has no earlier output receipt")
+            state[key] = closure(key, f"llm:{llm_json.model()}", "Rewrite already recorded in DREAMS.")
+            write_state(state_path, state)
+            report["rejected"] += 1
+            continue
         # Both hashes and the original source remain private and replayable.
         state[key] = {"version": VERSION, "source_sha256": key, "entry_sha256": target,
                       "output_sha256": proposed[key]["output_sha256"],

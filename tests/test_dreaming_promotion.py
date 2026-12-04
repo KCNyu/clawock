@@ -470,3 +470,26 @@ def test_existing_audit_signal_refuses_promotion_before_writing(tmp_path):
     assert before == {path.name: path.read_bytes() for path in store.glob('*.md')}
     assert projection == ((workspace / 'MEMORY.md').read_bytes(), manifest.read_bytes())
     assert audit == (state / 'ledger.jsonl').read_bytes()
+
+
+def test_structured_projection_with_existing_promotion_is_a_noop(tmp_path):
+    store = make_store(tmp_path)
+    topics = store / "topics/feedback"
+    topics.mkdir(parents=True)
+    (store / "feedback-existing.md").rename(topics / "feedback-existing.md")
+    workspace = make_workspace(tmp_path, store)
+    memctl, log = memctl_stub(tmp_path)
+    (workspace / "memory/.dreams/store-projection").touch()
+    write_candidate(workspace, "Permanent notes must preserve verifiable evidence.")
+    approvals = workspace / "memory/.dreams/promotion-approvals.json"
+    entries = json.loads(approvals.read_text())
+    for item in entries.values():
+        item["evidence_grade"] = "B"
+    approvals.write_text(json.dumps(entries))
+
+    first = run_promote(workspace, store, memctl, log)
+    assert first.returncode == 0, first.stderr
+    assert json.loads(first.stdout.splitlines()[-1])["wrote"]
+    replay = run_promote(workspace, store, memctl, log, "--check")
+    assert replay.returncode == 0, replay.stderr
+    assert json.loads(replay.stdout)["decisions"]["would_regenerate"] is False

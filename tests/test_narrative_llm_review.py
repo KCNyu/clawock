@@ -138,3 +138,18 @@ def test_explicit_narrative_rejection_closes_only_the_reviewed_hash(tmp_path, mo
     path = ws / "memory/.dreams/narrative-candidates.md"
     path.write_text(path.read_text().replace("intentions felt complete", "the evidence had changed"))
     assert review.run(ws, store, check=True)["pending"] == 1
+
+
+def test_existing_rewrite_is_not_promoted_again_under_a_new_date(tmp_path, monkeypatch):
+    ws, store = setup(tmp_path)
+    model(monkeypatch)
+    assert review.run(ws, store)["approved"] == 1
+    projection = (ws / "DREAMS.md").read_bytes()
+    stage = ws / "memory/.dreams/narrative-candidates.md"
+    stage.write_text(stage.read_text().replace("December 1", "December 2"))
+    model(monkeypatch)
+    result = review.run(ws, store)
+    assert result["approved"] == 0
+    assert result["rejected"] == 1
+    assert review.run(ws, store, check=True)["pending"] == 0
+    assert (ws / "DREAMS.md").read_bytes() == projection
