@@ -546,3 +546,26 @@ def test_deferred_generation_does_not_claim_to_be_stored_and_flushes_intact(repo
     flushed = store.publish(writes, overlay=True, defer=lambda *_: False)
     assert flushed.changed and not flushed.deferred
     assert store.read(flushed.receipt, 'receipt.json') == writes['receipt.json']
+
+
+def test_daily_brief_archive_keeps_its_plan_beyond_a_dashboard_refresh(tmp_path):
+    from clawock.publish import brief_archive
+
+    day = '2026-12-04'
+    report = f'memory/{day}-pre-open.md'
+    plan = f'memory/{day}-plan.json'
+    files = {report: '# Validated brief\n', plan: '{"decisions": [{"action": "hold"}]}'}
+    for path, body in files.items():
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body)
+    artifacts = brief_archive.read_brief(tmp_path, report, include_plan=True)
+    assert artifacts == files
+    index = brief_archive.update_index(None, artifacts)
+    # An ordinary overlay publisher updates only its dashboard paths.
+    generation = {brief_archive.INDEX: index, **artifacts, 'assets/data/dashboard.json': '{}'}
+    assert brief_archive.inspect_slot(generation.get, day) == ([], '')
+    generation[plan] = '{}'
+    assert brief_archive.inspect_slot(generation.get, day) == (['plan_invalid'], '')
+    revised = brief_archive.update_index(index, {report: '# Unpaired revision\n'})
+    assert plan not in brief_archive.plan_entries(revised)

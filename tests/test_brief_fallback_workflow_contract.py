@@ -159,7 +159,7 @@ def test_every_branch_of_the_skip_decision_is_recorded(job):
     text = WORKFLOW.read_text(encoding="utf-8")
     decision = text.split("id: check", 1)[1].split("- name:", 1)[0]
     branches = set(re.findall(r'branch=([a-z-]+)', decision))
-    assert branches == {"rehearsal", "already-exists", "too-late", "generated"}, (
+    assert branches == {"rehearsal", "already-exists", "partial-awaiting-dispatch", "too-late", "generated"}, (
         f"a skip path with no recorded branch is an invisible one: {branches}"
     )
 

@@ -71,7 +71,7 @@ from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
 from clawock.providers import openclaw
-from clawock.publish import GitBranchStore, brief_archive, offhost_inputs
+from clawock.publish import GitBranchStore, brief_archive
 from clawock.safe_io import file_lock, safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
 
@@ -130,26 +130,12 @@ def inspect_brief_artifacts(today):
             issues.append('brief_artifacts_unverified')
         return issues
     try:
-        valid = _valid_plan(plan_path.read_text(encoding='utf-8'))
+        valid = brief_archive.valid_plan(plan_path.read_text(encoding='utf-8'))
     except (OSError, UnicodeError):
         valid = False
     if not valid:
         issues.append('plan_invalid')
     return issues
-
-
-def _valid_plan(text):
-    try:
-        plan = json.loads(text)
-    except ValueError:
-        return False
-    if not isinstance(plan, dict):
-        return False
-    actions = plan.get('decisions')
-    if actions is None:
-        actions = plan.get('actions')
-    return (isinstance(actions, list) and bool(actions)
-            and all(isinstance(row, dict) and row.get('action') for row in actions))
 
 
 def rerun_flag_path(today):
@@ -620,35 +606,12 @@ def alert_brief_missing(today, dry_run, issues=None):
 
 def _remote_brief_artifacts(today):
     """Verify today's brief and plan at the same pinned data-plane commit."""
-    name, plan_name = _required_brief_artifacts(today)
     store = GitBranchStore(WS, 'data-plane')
     try:
         with store._fetched_commit(timeout=45) as generation:
-            index = store.read(generation, brief_archive.INDEX)
-            if index is None:
-                return None, 'published brief archive index unavailable'
-            expected = brief_archive.index_entries(index).get(name)
-            if expected is None:
-                return ['brief_missing'], ''
-            body = store.read(generation, name)
-            if body is None:
-                return ['brief_missing'], ''
-            if brief_archive.fingerprint(body) != expected:
-                return ['brief_invalid'], ''
-            manifest = store.read(generation, offhost_inputs.MANIFEST)
-            if manifest is None:
-                return None, 'published off-host input manifest unavailable'
-            plan_hash = offhost_inputs.entries(manifest).get(plan_name)
-            if plan_hash is None:
-                return ['plan_missing'], ''
-            plan = store.read(generation, offhost_inputs.PREFIX + plan_name)
-            if plan is None:
-                return ['plan_missing'], ''
-            if offhost_inputs.digest(plan) != plan_hash or not _valid_plan(plan):
-                return ['plan_invalid'], ''
+            return brief_archive.inspect_slot(lambda path: store.read(generation, path), today)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return None, f'data-plane archive unreadable ({type(exc).__name__})'
-    return [], ''
 
 
 def _verified_fallback_outcome(today, outcome, detail):

@@ -3,7 +3,7 @@ name: Brief Fallback (off-host LLM)
 # 08:25 HKT = 00:25 UTC 工作日, 晚 openclaw 25 分钟兜底
 # 窗口从 5min 拉宽到 25min (2026-05-30): 主 cron 08:00 启动但 LLM 生成常要几分钟,
 # 5min 太窄会在主 brief 落地前误判"没出"→重复生成→push 撞主 cron commit 的 rebase 冲突
-# 如果已发布今天的 pre-open.md → skip
+# 已发布完整的简报与计划时跳过；正文单独存在时等待宿主确认接管。
 # 否则用远端 MiniMax（唯一 provider，2026-09-13 起不再有 opencode 回退）直跑 brief
 #
 # #780: this backstop had never once produced a brief. Every one of the 34
@@ -124,6 +124,8 @@ jobs:
 
       - name: Check if openclaw already ran today's brief
         id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           TODAY=$(TZ=Asia/Hong_Kong date +%Y-%m-%d)
           HOUR=$(TZ=Asia/Hong_Kong date +%-H)
@@ -137,12 +139,27 @@ jobs:
             echo "branch=rehearsal" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python3 ops/pages/fetch_data_plane.py --expect-brief-archive \
-            --into "$RUNNER_TEMP/brief-archive"
-          if [ -f "$RUNNER_TEMP/brief-archive/memory/${TODAY}-pre-open.md" ]; then
-            echo "today's brief already exists — skip fallback"
+          archive=$(python3 - "$TODAY" <<'PY'
+          import sys
+          from pathlib import Path
+          from clawock.publish import GitBranchStore, brief_archive
+          store = GitBranchStore(Path.cwd(), "data-plane")
+          with store._fetched_commit(timeout=45) as generation:
+              issues, detail = brief_archive.inspect_slot(
+                  lambda path: store.read(generation, path), sys.argv[1])
+          if issues is None:
+              raise SystemExit(detail)
+          print(issues[0] if issues else "complete")
+          PY
+          )
+          if [ "$archive" = complete ]; then
+            echo "today's brief and plan already exist — skip fallback"
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "branch=already-exists" >> "$GITHUB_OUTPUT"
+          elif [ "$archive" != brief_missing ] && [ "$EVENT_NAME" = schedule ]; then
+            echo "::warning::today's brief archive is incomplete ($archive); scheduled fallback leaves repair to the host watchdog"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "branch=partial-awaiting-dispatch" >> "$GITHUB_OUTPUT"
           elif [ "$HOUR" -ge 10 ]; then
             # Lateness gate: a "pre-open" brief generated after HK open is stale
             # noise (intraday reports already cover the session) — never generate.
@@ -158,7 +175,7 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "branch=too-late" >> "$GITHUB_OUTPUT"
           else
-            echo "no brief found — fallback will run"
+            echo "brief archive incomplete ($archive) — fallback will run"
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "branch=generated" >> "$GITHUB_OUTPUT"
           fi
@@ -369,7 +386,8 @@ jobs:
             echo
             echo "Branch taken: \`${BRANCH:-unknown}\`"
             case "${BRANCH:-unknown}" in
-              already-exists) echo; echo "The primary brief landed. Nothing to do — but note that this branch, and only this branch, has been taken on every scheduled run since 2026-07-07." ;;
+              already-exists) echo; echo "The published brief and plan are complete." ;;
+              partial-awaiting-dispatch) echo; echo "The archive is incomplete. A host watchdog or operator must confirm handoff before repair." ;;
               too-late)       echo; echo "**The backstop declined.** It arrived past its usefulness window. If today's primary brief failed, nothing replaced it." ;;
               generated)      echo; echo "The generation chain ran for real." ;;
               rehearsal)      echo; echo "Rehearsal — the generation chain ran and the result was discarded. Job status: ${REHEARSAL_RESULT}." ;;

@@ -254,7 +254,7 @@ def test_remote_brief_requires_verified_brief_and_plan(monkeypatch, brief, plan,
     name = f'memory/{TODAY}-pre-open.md'
     plan_name = f'memory/{TODAY}-plan.json'
     archive = watchdog.brief_archive
-    offhost = watchdog.offhost_inputs
+    offhost = archive.offhost_inputs
     hashes = {path: offhost.digest('fixture') for path in offhost.REQUIRED}
     if indexed_plan is not None:
         hashes[plan_name] = offhost.digest(indexed_plan)
