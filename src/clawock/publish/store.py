@@ -266,6 +266,38 @@ class GitBranchStore:
         )
         return result.stdout.decode("utf-8")
 
+    def _git_blobs(self, ref: str, names: list[str], *, timeout=GIT_CALL_TIMEOUT_SECONDS) -> dict[str, str]:
+        """Read selected UTF-8 blobs in order with one Git process."""
+        if not names:
+            return {}
+        refs = [f"{ref}:{name}" for name in names]
+        if any("\n" in item or "\0" in item for item in refs):
+            raise ValueError("blob references cannot contain a newline or NUL")
+        result = subprocess.run(
+            self._argv("cat-file", "--batch"),
+            input=("\n".join(refs) + "\n").encode("utf-8"),
+            capture_output=True, check=True, timeout=timeout,
+        )
+        data = result.stdout
+        cursor = 0
+        files = {}
+        for name in names:
+            header_end = data.find(b"\n", cursor)
+            if header_end < 0:
+                raise ValueError("incomplete Git blob batch header")
+            header = data[cursor:header_end].split()
+            if len(header) != 3 or header[1] != b"blob" or not header[2].isdigit():
+                raise FileNotFoundError(f"Git generation has no blob at {name}")
+            start = header_end + 1
+            end = start + int(header[2])
+            if data[end:end + 1] != b"\n":
+                raise ValueError(f"incomplete Git blob batch body for {name}")
+            files[name] = data[start:end].decode("utf-8")
+            cursor = end + 1
+        if cursor != len(data):
+            raise ValueError("unexpected trailing Git blob batch data")
+        return files
+
     def _default_branch(self) -> str | None:
         """The remote's own default branch, asked of the remote.
 
@@ -447,7 +479,7 @@ class GitBranchStore:
                     raise FileNotFoundError(
                         f"{self.remote}/{self.branch} does not carry {missing}")
                 wanted = [name for name in wanted if name not in missing]
-            files = {name: self._git_blob(commit, name, timeout=remaining()) for name in wanted}
+            files = self._git_blobs(commit, wanted, timeout=remaining())
             if validate is not None:
                 validate(files)
             into = Path(into)

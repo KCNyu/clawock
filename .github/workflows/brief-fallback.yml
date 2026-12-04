@@ -145,8 +145,14 @@ jobs:
           from clawock.publish import GitBranchStore, brief_archive
           store = GitBranchStore(Path.cwd(), "data-plane")
           with store._fetched_commit(timeout=45) as generation:
-              issues, detail = brief_archive.inspect_slot(
-                  lambda path: store.read(generation, path), sys.argv[1])
+              listed = set(store._git("ls-tree", "-r", "--name-only", generation).splitlines())
+
+              def read(path):
+                  if path in listed:
+                      return store._git_blob(generation, path)
+                  return None
+
+              issues, detail = brief_archive.inspect_slot(read, sys.argv[1])
           if issues is None:
               raise SystemExit(detail)
           print(issues[0] if issues else "complete")
