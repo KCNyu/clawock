@@ -142,6 +142,9 @@ def _recompute_active_holding_leaves(holdings, *, region, last_updated,
                     if not dry_run:
                         h[field] = None
             continue
+        if cp <= 0:
+            raise InvalidPriceError(
+                f"CURRENT_INVALID {region}/{h.get('ticker')}: current_price must be positive")
         cv = _r(sh * cp)
         current_values.append(cv)
         if cb is not None:
@@ -237,6 +240,10 @@ def _recompute_region_totals(pf, sums, *, pct_nd, dry_run, diffs):
             pf[k] = v
 
 
+class InvalidPriceError(ValueError):
+    """An active quote cannot mark a holding at a nonpositive price."""
+
+
 class NonfiniteBookError(ValueError):
     """The input book must be repaired before deriving or writing totals."""
 
@@ -310,7 +317,7 @@ def main(argv=None):
                                 price_rounding=price_precision)
         else:
             mutate_json(str(path), _mutate)
-    except NonfiniteBookError as exc:
+    except (InvalidPriceError, NonfiniteBookError) as exc:
         print(f'🔴 {exc}', file=sys.stderr)
         return 2
 

@@ -284,3 +284,22 @@ def test_aggregates_refuses_unrepresentable_carry_or_derived_value(tmp_path, hol
         assert aggregates.main(['--path', str(path), *flags]) == 2
         assert path.read_bytes() == before
         assert 'NUMERIC_INVALID' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('price', [0, -1])
+def test_nonpositive_current_mark_blocks_reconcile_without_writing(tmp_path, price, capsys):
+    from clawock.portfolio import integrity, reconcile
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {'currency': 'USD', 'holdings': [
+        {'ticker': 'X', 'shares': 10, 'cost_basis': 5, 'current_price': price,
+         'prev_close': 6, 'day_session_date': '2026-12-04'},
+    ]}}})
+    before = path.read_bytes()
+    assert any(f['code'] == 'CURRENT_INVALID' and integrity.blocks_money_publication(f)
+               for f in integrity.check(path)['findings'])
+    for command in (aggregates, reconcile):
+        assert command.main(['--path', str(path)]) == 2
+        assert path.read_bytes() == before
+        captured = capsys.readouterr()
+        assert 'CURRENT_INVALID' in captured.out + captured.err

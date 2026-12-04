@@ -358,3 +358,10 @@ def test_invalid_and_closed_quote_session_stamps():
     assert invalid is None
     assert closed == '2026-12-04'
     assert session_day_total([(invalid, 10), (closed, 3)]) == (3, closed, 1)
+
+
+@pytest.mark.parametrize('price', [None, 'abc', 0, -1, float('inf'), float('nan')])
+def test_day_pnl_needs_a_current_mark(price):
+    row = {'shares': 10, 'prev_close': 6, 'current_price': price}
+    assert day_pnl(row, '2026-12-04', market='us') == (None, None)
+    assert day_pnl(row, '2026-12-04', current=7, market='us') == (10, 60)

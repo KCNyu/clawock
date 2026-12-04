@@ -793,6 +793,9 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
             add('QUOTE_MISSING', 'WARN',
                 f'{t} shares={sh:g} 还没有可用的 current_price：{basis}，逐只价格闸跳过它；'
                 f'先跑一次{f" clawock analyze-{market}" if market else "行情刷新"}', region, t)
+        elif cur is not None and cur <= 0:
+            add('CURRENT_INVALID', 'ERROR',
+                f'{t} current_price={cur:g} 不是有效现价；请核对并刷新行情', region, t)
 
         # PRICE_RANGE
         if cur and lo and hi and lo > 0 and hi > 0:
@@ -840,7 +843,7 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
             elif basis is None or basis <= 0:
                 if tchg is not None or h.get('today_change_pct') is not None:
                     add('TODAY_LEG', 'ERROR',
-                        f'{t} 缺可信前收，无法计量旧仓当日盈亏；运行 clawock reconcile',
+                        f'{t} 缺可信现价或前收，无法计量当日盈亏；核对行情后运行 clawock reconcile',
                         region, t)
             elif (tchg is not None
                   and abs(tchg - want_tc) > max(PCT_TOL, abs(want_tc) * 0.02) + 1e-9):

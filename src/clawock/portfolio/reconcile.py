@@ -31,7 +31,7 @@ def main(argv=None) -> int:
     snapshot = portfolio.read_bytes()
     initial = integrity.check(portfolio, config_path=derivation_policy, document=json.loads(snapshot))
     malformed = [f for f in initial['findings']
-                 if f['code'] in {'NUMERIC_INVALID', 'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID'}]
+                 if f['code'] in {'NUMERIC_INVALID', 'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID', 'CURRENT_INVALID'}]
     if malformed:
         for f in malformed:
             print(f"🔴 {f['code']} [{f.get('region') or '-'}] {f['msg']}")
