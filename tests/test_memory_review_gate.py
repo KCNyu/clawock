@@ -72,13 +72,13 @@ def test_same_source_cannot_supply_two_promotions():
         gate.validate_batch(raw)
     entries = gate.extract(raw)[1]
     clean, rows = gate.review('', raw, {e['key']: receipt(e) for e in entries})
-    assert [r['decision'] for r in rows] == ['approved', 'pending']
+    assert [r['decision'] for r in rows] == ['approved', 'rejected']
     assert clean.count('- Source:') == 1
     # A subsequent batch cannot count the same source again either.
     newer = candidate('A different lesson.', 3)
     entry = gate.extract(newer)[1][0]
     clean2, rows = gate.review(clean, newer, {entry['key']: receipt(entry)})
-    assert clean2 == clean and rows[0]['decision'] == 'pending'
+    assert clean2 == clean and rows[0]['decision'] == 'rejected'
 
 
 def test_pending_is_not_approval_and_approved_text_is_permanent():
@@ -225,6 +225,7 @@ def _local_projection_trial(tmp_path, *, memory_ok=True, dreams_ok=True):
     (host / 'review_dreaming.py').write_text('raise SystemExit(0)\n')
     (host / 'review_dreaming_llm.py').write_text('raise SystemExit(0)\n')
     (host / 'review_narrative_llm.py').write_text('raise SystemExit(0)\n')
+    (host / 'record_dreaming_health.py').write_text('raise SystemExit(0)\n')
     (host / 'review_dreams.py').write_text(
         'import sys\nfrom pathlib import Path\n'
         'if "--check" not in sys.argv:\n'
@@ -243,7 +244,7 @@ def test_nightly_projections_are_independent_and_stay_local(tmp_path, memory_ok,
     ws, env = _local_projection_trial(tmp_path, memory_ok=memory_ok, dreams_ok=dreams_ok)
     proc = subprocess.run(['bash', str(ws / 'ops/host/commit_dreaming.sh')], cwd=ws,
                           env=env, capture_output=True, text=True)
-    assert (proc.returncode == 0) == (memory_ok or dreams_ok), proc.stderr + proc.stdout
+    assert (proc.returncode == 0) == (memory_ok and dreams_ok), proc.stderr + proc.stdout
     assert ('## Promoted' in (ws / 'MEMORY.md').read_text()) is memory_ok
     assert ('new diary line' in (ws / 'DREAMS.md').read_text()) is dreams_ok
     staged = subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=ws, text=True)

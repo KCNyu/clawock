@@ -65,6 +65,7 @@ jobs:
           python3 ops/host/cron_health_check.py \
             --published-receipts \
             --jobs-file config/cron-schedules.json \
+            --dreaming-review-file logs/dreaming_review_health.json \
             --heartbeats-file assets/data/cron-heartbeats.json \
             --outcomes-file assets/data/workflow-outcomes.json
           # On a miss this exits non-zero and remains visible in Actions. We deliberately

@@ -125,3 +125,16 @@ def test_duplicate_or_string_boolean_review_fails_closed():
     assert review.approved([row], proposed) == {}
     with pytest.raises(ValueError, match='duplicate'):
         review.approved([row, row], proposed)
+
+
+def test_explicit_narrative_rejection_closes_only_the_reviewed_hash(tmp_path, monkeypatch):
+    ws, store = setup(tmp_path)
+    keys = list(review.candidates(ws))
+    monkeypatch.setattr(review.llm_json, "run_model", lambda _: json.dumps([
+        {"key": keys[0], "decision": "reject", "reason": "No durable insight in the source."}
+    ]))
+    assert review.run(ws, store)["rejected"] == 1
+    assert review.run(ws, store, check=True)["pending"] == 0
+    path = ws / "memory/.dreams/narrative-candidates.md"
+    path.write_text(path.read_text().replace("intentions felt complete", "the evidence had changed"))
+    assert review.run(ws, store, check=True)["pending"] == 1

@@ -21,17 +21,18 @@ not the private store.
 from __future__ import annotations
 
 import argparse
+import fcntl
 from datetime import date
 import json
 import os
 from pathlib import Path
-import re
 import sys
 
 HOST = Path(__file__).resolve().parent
 sys.path.insert(0, str(HOST))
 sys.path.insert(0, str(HOST / "shared-memory" / "scripts"))
 
+import promote_dreaming as promotion  # noqa: E402
 import review_dreaming as gate  # noqa: E402
 import llm_json  # noqa: E402
 import candidate_pool  # noqa: E402
@@ -46,38 +47,16 @@ class ReviewError(RuntimeError):
     pass
 
 
-def load_candidates(workspace: Path, approvals: dict,
-                    rejections: dict | None = None) -> tuple[list[dict], list[dict]]:
-    private = workspace / "memory/.dreams"
-    candidates = ""
-    for name in ("promotion-candidates.md", "legacy-promotion-candidates.md"):
-        path = private / name
-        if path.exists():
-            candidates += path.read_text(encoding="utf-8") + "\n"
-    memory_path = workspace / "MEMORY.md"
-    memory = memory_path.read_text(encoding="utf-8") if memory_path.is_file() else ""
+def load_candidates(workspace: Path, store: Path) -> tuple[list[dict], list[dict]]:
+    memory, candidates, approvals, rejections, _legacy = promotion.load_inputs(workspace)
+    known = promotion.review_context(promotion.existing_promotions(store))
     pooled = (workspace / candidate_pool.MARKER).is_file()
-    screen = candidate_pool.hard_reasons if pooled else gate.reasons
-    _, report = gate.review(memory, candidates, approvals, pooled=pooled)
+    _, report = gate.review(memory + "\n" + known, candidates, approvals,
+                            pooled=pooled, rejections=rejections)
     pending = []
-    # The gate enforces one accepted conclusion per source, including earlier
-    # batches. Do not spend review slots on that source's remaining candidates.
-    seen_sources = set(re.findall(r"^- Source: (memory/[\w./-]+\.md):", memory, re.M))
-    seen_sources.update(entry["source"] for entry in report if entry["decision"] == "approved")
-    for entry in report:
-        if entry["decision"] != "pending":
-            continue
-        if entry["key"] in approvals and "expired_review" not in entry["reasons"]:
-            continue
-        if entry.get("invalid") or screen(entry["text"]):
-            continue
-        if "source_already_accepted" in entry.get("reasons", []):
-            continue
-        if (rejections or {}).get(entry["key"], {}).get("sha256") == entry["sha256"]:
-            continue
-        # The gate accepts one conclusion per source. Review the first candidate
-        # from each source; the rest stay pending behind source_already_accepted.
-        if entry["source"] in seen_sources:
+    seen_sources = set()
+    for entry in sorted(report, key=lambda entry: entry["nominated_on"]):
+        if entry["decision"] != "pending" or entry["source"] in seen_sources:
             continue
         seen_sources.add(entry["source"])
         pending.append(entry)
@@ -225,6 +204,17 @@ def main() -> int:
     args = parser.parse_args()
     workspace = args.workspace.resolve()
     store = args.store.expanduser().resolve()
+    if args.check and not args.llm_response:
+        pending, report = load_candidates(workspace, store)
+        print(json.dumps({"pending": sum(row["decision"] == "pending" for row in report),
+                          "eligible_sources": len(pending), "sent": 0}))
+        return 0
+    with (workspace / "memory/.dreams/promotion-review.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return run(args, workspace, store)
+
+
+def run(args, workspace, store):
     approvals_path = workspace / "memory/.dreams/promotion-approvals.json"
     approvals = json.loads(approvals_path.read_text(encoding="utf-8")) if approvals_path.exists() else {}
     if not isinstance(approvals, dict):
@@ -233,7 +223,7 @@ def main() -> int:
     rejections = json.loads(rejections_path.read_text(encoding="utf-8")) if rejections_path.exists() else {}
     if not isinstance(rejections, dict):
         raise ReviewError("promotion-rejections.json must be an object")
-    pending, report = load_candidates(workspace, approvals, rejections)
+    pending, report = load_candidates(workspace, store)
     chosen = pending[:max(0, args.limit)]
     pooled = (workspace / candidate_pool.MARKER).is_file()
     if pooled and not args.check:
@@ -256,10 +246,11 @@ def main() -> int:
         for receipt in accepted.values():
             receipt["response_sha256"] = candidate_pool.sha256(text.encode())
     rejected = rejected_receipts(reply, chosen)
-    # Never suppress a valid approval if a reply repeated its key inconsistently.
-    rejected = {key: value for key, value in rejected.items() if key not in accepted}
+    # A rejection wins over an approval, including a conflicting model reply.
+    accepted = {key: value for key, value in accepted.items() if key not in rejected}
     summary["approved"] = len(accepted)
-    summary["rejected"] = len(chosen) - len(accepted)
+    summary["rejected"] = len(rejected)
+    summary["unanswered"] = len(chosen) - len(accepted) - len(rejected)
     if args.check:
         print(json.dumps({**summary, "decisions": [
             {"key": key, "conclusion": value["conclusion"], "scope": value["scope"],
@@ -283,12 +274,12 @@ def main() -> int:
         rejections.update(rejected)
         write_approvals(rejections_path, rejections)
     print(json.dumps({**summary, "keys": sorted(accepted)}, ensure_ascii=False))
-    return 0
+    return int(summary["unanswered"] > 0)
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (ReviewError, llm_json.LLMError, OSError, ValueError) as exc:
+    except (ReviewError, llm_json.LLMError, OSError, ValueError, promotion.PromotionError) as exc:
         print(f"review_dreaming_llm: {exc}", file=sys.stderr)
         raise SystemExit(1)

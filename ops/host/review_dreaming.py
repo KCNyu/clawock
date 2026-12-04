@@ -22,7 +22,7 @@ from candidate_policy import reasons  # noqa: E402
 import candidate_pool  # noqa: E402
 from publish import MANIFEST_REL  # noqa: E402
 
-SECTION = re.compile(r'^## Promoted From Short-Term Memory \(\d{4}-\d{2}-\d{2}\)\s*$', re.M)
+SECTION = re.compile(r'^## Promoted From Short-Term Memory \((\d{4}-\d{2}-\d{2})\)\s*$', re.M)
 MARKER = re.compile(r'<!-- openclaw-memory-promotion:(memory:([^\n<>]+?):(\d+):(\d+)) -->')
 HEADING = '## Reviewed Dreaming Memory'
 REJECTED_RECEIPT = re.compile(
@@ -69,7 +69,7 @@ def extract(text, strict=True):
             unsafe = not re.fullmatch(r'memory/[\w./-]+\.md', source) or '..' in Path(source).parts
             if unsafe and strict:
                 raise ValueError('unsafe promotion source')
-            entries.append(dict(key=match[1], source=source, marker=match[0], text=content,
+            entries.append(dict(nominated_on=section[1], key=match[1], source=source, marker=match[0], text=content,
                                 sha256=digest(content),
                                 **({'invalid': 'unsafe promotion source'} if unsafe else {})))
         spans.append((section.start(), stop))
@@ -87,7 +87,7 @@ def validate_batch(text):
         raise ValueError(json.dumps({'contamination': violations, 'duplicate_sources': duplicates}))
 
 
-def review(memory, candidates='', approvals=None, *, pooled=False):
+def review(memory, candidates='', approvals=None, *, pooled=False, rejections=None):
     base, legacy = extract(clean_rejected_receipts(memory), strict=False)
     _, queued = extract(candidates, strict=False)
     entries = {}
@@ -95,13 +95,17 @@ def review(memory, candidates='', approvals=None, *, pooled=False):
         old = entries.get(entry['key'])
         if old and old['sha256'] != entry['sha256']:
             raise ValueError('same marker has conflicting content')
-        entries[entry['key']] = entry
+        if not old or entry['nominated_on'] < old['nominated_on']:
+            entries[entry['key']] = entry
     approvals = approvals or {}
+    rejections = rejections or {}
     counts = Counter(e['source'] for e in entries.values())
     accepted_sources = set(re.findall(r'^- Source: (memory/[\w./-]+\.md):', base, re.M))
+    accepted_sources.update(marker[2] for marker in MARKER.finditer(base))
     screen = candidate_pool.hard_reasons if pooled else reasons
     additions, report = [], []
-    for entry in entries.values():
+    # Evaluate receipts first so known siblings never count as waiting for review.
+    for entry in sorted(entries.values(), key=lambda row: row['key'] not in approvals):
         key = entry['key']
         if entry['marker'] in base:
             continue
@@ -112,6 +116,14 @@ def review(memory, candidates='', approvals=None, *, pooled=False):
         status = 'rejected' if why else 'pending'
         if counts[entry['source']] > 1:
             why.append('same_source_not_independent')
+        rejection = rejections.get(key, {})
+        if (rejection.get('sha256') == entry['sha256'] and rejection.get('reviewer')
+                and rejection.get('rationale') and rejection.get('reviewed_on')):
+            status = 'rejected'
+            why.append('explicit_hash_bound_rejection')
+        if entry['source'] in accepted_sources:
+            status = 'rejected'
+            why.append('source_already_accepted')
         conclusion = ''
         if receipt and status != 'rejected':
             conclusion = receipt.get('conclusion', '')
@@ -128,13 +140,9 @@ def review(memory, candidates='', approvals=None, *, pooled=False):
                 continue
             if not 0 <= age <= 30:
                 raise ValueError(f'expired review receipt: {key}')
-            if entry['source'] in accepted_sources:
-                status = 'pending'
-                why.append('source_already_accepted')
-            else:
-                accepted_sources.add(entry['source'])
-                status = 'approved'
-                why.append('explicit_hash_bound_durable_review')
+            accepted_sources.add(entry['source'])
+            status = 'approved'
+            why.append('explicit_hash_bound_durable_review')
         report.append({**entry, 'decision': status, 'reasons': why})
         if status != 'approved':
             continue

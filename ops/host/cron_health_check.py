@@ -34,7 +34,7 @@ _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
 from clawock.scheduling import parse_cron_slots  # noqa: E402
-from clawock.automation import cron_heartbeat  # noqa: E402
+from clawock.automation import cron_heartbeat, dreaming_health  # noqa: E402
 from clawock.publish import cron_schedule as _panel_schedule  # noqa: E402
 from clawock.publish.outcomes import backstop_delivered  # noqa: E402
 from clawock.workspace import workspace_root  # noqa: E402
@@ -986,6 +986,7 @@ def main():
     ap.add_argument('--published-receipts', action='store_true',
                     default=os.environ.get('CLAWOCK_DATA_PLANE_ONLY') == '1',
                     help='judge report production by per-slot data-plane receipts')
+    ap.add_argument('--dreaming-review-file', type=Path, help='counts-only review evidence (CI)')
     args = ap.parse_args()
 
     try:
@@ -1013,6 +1014,18 @@ def main():
         report.append(row)
         has_missing |= missing
         has_warn |= warn
+
+    dreaming = None
+    if args.dreaming_review_file or (not args.jobs_file and (_CHECKOUT / 'memory/.dreams/store-projection').is_file()):
+        path = args.dreaming_review_file or (_CHECKOUT / dreaming_health.RECEIPT)
+        try:
+            history = dreaming_health.validate(json.loads(path.read_text())) if path.exists() else {}
+            dreaming = dreaming_health.judge(history, day=scheduled_day.astimezone(HKT).date(),
+                                             now=now.astimezone(HKT))
+        except (OSError, ValueError, TypeError):
+            dreaming = {"state": "failed", "detail": "03:20 review evidence unreadable"}
+        has_missing |= dreaming["state"] == "failed"
+        has_warn |= dreaming["state"] == "degraded"
 
     dash = check_dashboard_build()
     if dash['state'] == 'failed':
@@ -1046,6 +1059,7 @@ def main():
         'generated_at': now.isoformat(),
         'now_hkt': now.astimezone(HKT).strftime('%Y-%m-%d %H:%M HKT'),
         'jobs': report,
+        'dreaming_review': dreaming,
         'dashboard_build': dash,
         'scheduled_publisher': publisher,
         'publish_backlog': backlog,
@@ -1068,6 +1082,9 @@ def main():
                     'holiday':'🏖','backstop':'⚠','over':'⚠',
                     'evidence-unavailable':'?', 'untracked':'⚠'}.get(r['status'], '·')
             print(f"  {icon} {r['name']:25s}  {r['detail']}")
+        if dreaming:
+            icon = "·" if dreaming["state"] == "idle" else DASHBOARD_STATE_ICONS[dreaming["state"]]
+            print(f"  {icon} {'dreaming review':25s}  {dreaming['detail']}")
         dash_icon = DASHBOARD_STATE_ICONS[dash['state']]
         print(f"  {dash_icon} {'dashboard build':25s}  {dash['detail']}")
         pub_icon = DASHBOARD_STATE_ICONS[publisher['state']]

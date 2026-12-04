@@ -10,16 +10,29 @@ STORE="${SHARED_MEMORY_DIR:-$HOME/.shared-memory}"
 export PATH="/root/.local/share/pnpm:/root/.local/bin:/usr/local/bin:$PATH"
 DREAMING_CODE_DIR="${DREAMING_CODE_DIR:-$WS/ops/host}"
 cd "$WS" || exit 1
+review_day=$(TZ=Asia/Hong_Kong date +%F)
+failures=0
+status=ok
+# Serialize the upkeep wrapper including its final, counts-only receipt.
+mkdir -p memory/.dreams || exit 1
+exec 9>memory/.dreams/nightly-review.lock || exit 1
+flock -n 9 || exit 1
+record_health() {
+  python3 "$DREAMING_CODE_DIR/record_dreaming_health.py" "$WS" "$STORE" "$review_day" "$status" "$failures"
+}
 
 if [ "${DREAMING_REVIEW_PAUSED:-0}" = 1 ]; then
   echo "dreaming-review: paused"
-  exit 0
+  status=paused
+  record_health
+  exit $?
 fi
 if [ "$(pwd -P)" = "$LIVE" ]; then
   hour=$(TZ=Asia/Hong_Kong date +%-H)
   if [ "$hour" -lt 3 ] || [ "$hour" -ge 6 ]; then
     echo "dreaming-review: outside the 03:00–06:00 HKT maintenance window"
-    exit 0
+    # An ad hoc late invocation must not overwrite the scheduled receipt.
+    exit 1
   fi
 fi
 
@@ -59,6 +72,7 @@ if [ -r "$MEMORY_KIT/scripts/intake.py" ]; then
   if ! timeout 600 python3 "$MEMORY_KIT/scripts/intake.py" --store "$STORE" \
       --repo "$WS" run --limit 20; then
     echo "$(date -Is) dreaming-review: memory intake failed; raw items stay queued"
+    failures=$((failures + 1))
   fi
 fi
 
@@ -66,6 +80,7 @@ fi
 # receipt. This model writes one for clean candidates; failures leave them pending.
 if ! timeout 600 python3 "$DREAMING_CODE_DIR/review_dreaming_llm.py" --workspace "$WS" --store "$STORE"; then
   echo "$(date -Is) dreaming-review: model review failed; candidates stay pending"
+  failures=$((failures + 1))
 fi
 
 # MEMORY: reviewed candidates -> public store topics -> regenerated MEMORY.md.
@@ -81,4 +96,9 @@ if [ "$MEMORY_OK" = 1 ] && ! python3 "$DREAMING_CODE_DIR/review_dreaming.py" --w
 fi
 
 printf 'dreaming-review: local check results MEMORY_OK=%s DREAMS_OK=%s\n' "$MEMORY_OK" "$DREAMS_OK"
-[ "$MEMORY_OK" = 1 ] || [ "$DREAMS_OK" = 1 ]
+failures=$((failures + 2 - MEMORY_OK - DREAMS_OK))
+if [ "$failures" -gt 0 ]; then
+  status=failed
+fi
+record_health || exit 1
+[ "$status" = ok ]

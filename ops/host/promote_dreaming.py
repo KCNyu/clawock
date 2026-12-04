@@ -196,7 +196,7 @@ def review_context(existing: dict[str, dict]) -> str:
                      for part in (item["marker"], item.get("source_line")) if part)
 
 
-def load_inputs(workspace: Path) -> tuple[str, str, dict, str]:
+def load_inputs(workspace: Path) -> tuple[str, str, dict, dict, str]:
     private = workspace / "memory/.dreams"
     memory_path = workspace / "MEMORY.md"
     memory_text = memory_path.read_text(encoding="utf-8") if memory_path.is_file() else ""
@@ -208,7 +208,11 @@ def load_inputs(workspace: Path) -> tuple[str, str, dict, str]:
     approvals = json.loads(approvals_path.read_text(encoding="utf-8")) if approvals_path.exists() else {}
     if not isinstance(approvals, dict):
         raise PromotionError("promotion-approvals.json must be an object")
-    return memory_text, candidates + "\n" + legacy, approvals, legacy
+    rejections_path = private / "promotion-rejections.json"
+    rejections = json.loads(rejections_path.read_text(encoding="utf-8")) if rejections_path.exists() else {}
+    if not isinstance(rejections, dict):
+        raise PromotionError("promotion-rejections.json must be an object")
+    return memory_text, candidates + "\n" + legacy, approvals, rejections, legacy
 
 
 def next_order(store: Path) -> int:
@@ -380,7 +384,7 @@ def main() -> int:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
                 raise PromotionError("promotion review lock is held; retry after the other writer") from exc
-        memory_text, candidates, approvals, legacy = load_inputs(workspace)
+        memory_text, candidates, approvals, rejections, legacy = load_inputs(workspace)
         if gate.HEADING in memory_text:
             raise PromotionError(
                 "MEMORY.md still carries the legacy '## Reviewed Dreaming Memory' section; "
@@ -392,7 +396,7 @@ def main() -> int:
                 raise PromotionError(f"candidate {candidate['key']} changed after promotion")
         base = memory_text.rstrip("\n") + "\n\n" + review_context(existing) + "\n"
         try:
-            _, report = gate.review(base, candidates, approvals, pooled=pooled)
+            _, report = gate.review(base, candidates, approvals, pooled=pooled, rejections=rejections)
         except ValueError as exc:
             raise PromotionError(f"review failed: {exc}") from exc
         approved = [row for row in report if row["decision"] == "approved"]
@@ -401,6 +405,7 @@ def main() -> int:
 
         candidates_to_write = []
         outlets = {}
+        archived = {}
         for row in approved:
             old = existing.get(row["key"])
             if old:
@@ -425,6 +430,11 @@ def main() -> int:
                             reviewer=receipt["reviewer"], requested="archive")
                         if not candidate["result"]:
                             candidate["result"] = {"outlet": "archive"}
+                    archived[row["key"]] = {
+                        "sha256": row["sha256"], "reviewer": "promotion-gate",
+                        "reviewed_on": date.today().isoformat(),
+                        "rationale": "Reviewed conclusion is a dated fact or position action; retained in archive.",
+                    }
                 continue
             topic = memory_tool.topic_in_store(store, topic_slug(row))
             if pooled and destination == "private" and topic.is_file():
@@ -436,6 +446,10 @@ def main() -> int:
                 raise PromotionError(
                     f"topic slug collision for {row['key']}: {topic.name}")
             candidates_to_write.append(row)
+        if archived:
+            rejections.update(archived)
+            gate.atomic_write(workspace / "memory/.dreams/promotion-rejections.json",
+                              json.dumps(rejections, ensure_ascii=False, indent=2) + "\n", True)
         candidates_to_write.sort(key=lambda row: row["key"])
         for row in candidates_to_write:
             if outlets[row["key"]] != "public":

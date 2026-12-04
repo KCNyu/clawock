@@ -8,7 +8,7 @@ No model/tool configuration, scheduler or MEMORY publication changes.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import date, datetime
 import fcntl
 import hashlib
 import json
@@ -134,30 +134,82 @@ def approved(reply, proposed: dict[str, dict]) -> dict[str, str]:
     return accepted
 
 
+def rejection_receipts(reply, entries, proposed=None):
+    """Close explicit first-pass rejects and exact second-pass refusals."""
+    known = {entry["key"] for entry in entries}
+    rejected = {}
+    for row in reply:
+        if not isinstance(row, dict):
+            continue
+        key = row.get("key")
+        reason = row.get("reason")
+        if not isinstance(key, str) or key not in known or not isinstance(reason, str) or not reason.strip():
+            continue
+        if proposed is None:
+            refuse = row.get("decision") == "reject"
+        else:
+            flags = [row.get(field) for field in ("supported", "durable", "safe")]
+            refuse = (key in proposed and row.get("output_sha256") == proposed[key]["output_sha256"]
+                      and all(type(flag) is bool for flag in flags) and not all(flags))
+        if refuse:
+            rejected[key] = closure(key, f"llm:{llm_json.model()}", reason.strip()[:500])
+    return rejected
+
+
+def closure(key: str, reviewer: str, rationale: str) -> dict:
+    return {"version": VERSION, "status": "rejected", "source_sha256": key,
+            "reviewed_on": date.today().isoformat(), "reviewer": reviewer, "rationale": rationale}
+
+
+def pending_entries(workspace: Path, store: Path, days=()):
+    state = gate.load_json(workspace / "memory/.dreams" / STATE, {})
+    processed = {r.get("entry_sha256") for r in state.values() if r.get("source_sha256")}
+    return sorted([
+        entry for key, entry in candidates(workspace).items()
+        if not (state.get(key, {}).get("source_sha256") == key
+                and state[key].get("reviewer") and state[key].get("rationale"))
+        and entry["sha256"] not in processed and (not days or entry["day"] in days)
+        and not gate.candidate_pool.hard_reasons(entry["body"])
+        and not gate.private_copy_reasons(entry["body"], store)
+    ], key=lambda entry: (entry["day"], entry["date"], entry["key"]))
+
+
+def write_state(path: Path, state: dict):
+    gate.atomic_write(path, json.dumps(state, ensure_ascii=False, indent=2) + '\n', True)
+
+
 def run(workspace: Path, store: Path, *, check=False, limit=4, days=()) -> dict:
     if not (workspace / gate.candidate_pool.MARKER).is_file():
         return {"skipped": "store projection not enabled"}
     private = workspace / "memory/.dreams"
     state_path = private / STATE
     state = gate.load_json(state_path, {})
-    all_rows = candidates(workspace)
-    processed = {r.get("entry_sha256") for r in state.values()}
-    pending = [e for key, e in all_rows.items()
-               if key not in state and e["sha256"] not in processed
-               and (not days or e["day"] in days)
-               and not gate.candidate_pool.hard_reasons(e["body"])
-               and not gate.private_copy_reasons(e["body"], store)]
-    pending.sort(key=lambda e: (e["day"], e["date"], e["key"]), reverse=True)
-    pending = pending[:limit]
-    report = {"pending": len(pending), "keys": [e["key"] for e in pending], "approved": 0}
+    backlog = pending_entries(workspace, store, days)
+    pending = backlog[:limit]
+    report = {"pending": len(backlog), "sent": len(pending),
+              "keys": [e["key"] for e in pending], "approved": 0, "rejected": 0, "unanswered": 0}
     if check or not pending:
         return report
-    proposed = drafts(llm_json.extract_json(llm_json.run_model(prompt_for(pending))), pending, store)
-    report['drafted'] = len(proposed)
-    if not proposed:
+    reply = llm_json.extract_json(llm_json.run_model(prompt_for(pending)))
+    proposed = drafts(reply, pending, store)
+    rejected = rejection_receipts(reply, pending)
+    if rejected:
+        state.update(rejected)
+        write_state(state_path, state)
+    if proposed:
+        review_reply = llm_json.extract_json(llm_json.run_model(review_prompt(pending, proposed)))
+        accepted = approved(review_reply, proposed)
+        refused = rejection_receipts(review_reply, pending, proposed)
+        if refused:
+            rejected.update(refused)
+            state.update(refused)
+            write_state(state_path, state)
+    else:
+        accepted = {}
+    report["rejected"] = len(rejected)
+    report["unanswered"] = len(pending) - len(accepted) - len(rejected)
+    if not accepted:
         return report
-    accepted = approved(llm_json.extract_json(llm_json.run_model(review_prompt(pending, proposed))), proposed)
-    report['reviewed'] = len(accepted)
     # Re-read after model work. The renderer never blesses a moved source.
     current = candidates(workspace)
     for entry in sorted(pending, key=lambda e: (e["day"], e["key"])):
@@ -179,8 +231,9 @@ def run(workspace: Path, store: Path, *, check=False, limit=4, days=()) -> dict:
         # Both hashes and the original source remain private and replayable.
         state[key] = {"version": VERSION, "source_sha256": key, "entry_sha256": target,
                       "output_sha256": proposed[key]["output_sha256"],
+                      "reviewed_on": date.today().isoformat(),
                       "reviewer": f"llm:{llm_json.model()}", "rationale": accepted[key]}
-        gate.atomic_write(state_path, json.dumps(state, ensure_ascii=False, indent=2) + '\n', True)
+        write_state(state_path, state)
         report["approved"] += 1
     gate.store_projection(workspace, store, check=True)
     return report
@@ -198,9 +251,9 @@ def main() -> int:
         parser.error('--limit must be between 1 and 4')
     with (args.workspace / 'memory/.dreams/dreams-review.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        print(json.dumps(run(args.workspace, args.store, check=args.check,
-                             limit=args.limit, days=args.day), ensure_ascii=False))
-    return 0
+        report = run(args.workspace, args.store, check=args.check, limit=args.limit, days=args.day)
+        print(json.dumps(report, ensure_ascii=False))
+    return int(report.get("unanswered", 0) > 0)
 
 
 if __name__ == '__main__':

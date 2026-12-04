@@ -161,9 +161,9 @@ def test_a_contaminated_model_conclusion_is_dropped(tmp_path):
         "key": entry["key"], "decision": "approve",
         "conclusion": "2026-11-13 收盘 12.34 美元，减仓",
         "scope": "investment", "salience": "high", "reason": "x"}])
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 1, result.stderr
     summary = json.loads(result.stdout)
-    assert summary["approved"] == 0 and summary["rejected"] == 1
+    assert summary["approved"] == 0 and summary["rejected"] == 0 and summary["unanswered"] == 1
     assert not (ws / "memory/.dreams/promotion-approvals.json").exists()
 
 
@@ -219,7 +219,7 @@ def test_rejected_batch_does_not_starve_later_sources(tmp_path):
         result = run_review(ws, store, [{"key": entry["key"], "decision": "reject",
                                         "reason": "已有结论覆盖"}], "--limit", "1")
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout)["sent"] == 1
+        assert json.loads(result.stdout)["rejected"] == 1
     exhausted = run_review(ws, store, [], "--limit", "1")
     assert exhausted.returncode == 0, exhausted.stderr
     assert json.loads(exhausted.stdout)["sent"] == 0
@@ -249,8 +249,8 @@ def test_missing_model_answer_and_invalid_approval_remain_retryable(tmp_path):
             (ws / "memory/.dreams/promotion-candidates.md").read_text())[1][0]["key"],
             "decision": "approve", "conclusion": "今天 12.34 美元", "reason": "x"}]):
         result = run_review(ws, store, reply)
-        assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout)["sent"] == 1
+        assert result.returncode == 1, result.stderr
+        assert json.loads(result.stdout)["unanswered"] == 1
         assert not (ws / "memory/.dreams/promotion-rejections.json").exists()
 
 
@@ -294,3 +294,19 @@ def test_catalogue_discovers_structured_active_public_topics(tmp_path):
     catalogue = review.topic_catalogue(tmp_path)
     assert 'active lesson' in catalogue
     assert 'private lesson' not in catalogue and 'retired lesson' not in catalogue
+
+
+def test_explicit_rejection_wins_over_an_approval_for_the_same_hash(tmp_path):
+    store = tmp_path / "store"
+    store.mkdir()
+    text = candidate("Verify original evidence before drawing conclusions.")
+    ws = workspace(tmp_path, text)
+    entry = load_gate().extract(text)[1][0]
+    result = run_review(ws, store, [
+        {"key": entry["key"], "decision": "approve", "conclusion": entry["text"],
+         "scope": "engineering", "salience": "normal", "reason": "Reusable"},
+        {"key": entry["key"], "decision": "reject", "reason": "Already covered"},
+    ])
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["rejected"] == 1
+    assert not (ws / "memory/.dreams/promotion-approvals.json").exists()
