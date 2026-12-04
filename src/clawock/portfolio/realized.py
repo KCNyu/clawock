@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 from clawock.paths import portfolio_path
+from clawock.portfolio.aggregates import NonfiniteBookError
+from clawock.portfolio.integrity import nonfinite_paths
 from clawock.portfolio.math import ledger_date, ledger_rows
 from clawock.safe_io import mutate_json, to_strict_finite_number
 
@@ -67,6 +69,10 @@ def _aggregate(holdings: List[Dict]) -> Tuple[float, str, List[Dict]]:
 
 def recompute(data: Dict) -> Dict[str, Dict]:
     """Mutate `data` in place. Return per-region {realized_pnl, realized_note}."""
+    invalid = next(nonfinite_paths(data, numeric_text_keys={'realized_pnl'}), None)
+    if invalid is not None:
+        path, value = invalid
+        raise NonfiniteBookError(f'NUMERIC_INVALID {path}={value!r}: expected a finite number')
     out = {}
     for region, pf in (data.get('portfolios') or {}).items():
         if not isinstance(pf, dict):
@@ -104,11 +110,15 @@ def main(argv=None):
         after = recompute(data)
         return data
 
-    if args.dry_run:
-        with open(args.path, encoding='utf-8') as f:
-            _mutate(json.load(f))
-    else:
-        mutate_json(str(args.path), _mutate)
+    try:
+        if args.dry_run:
+            with open(args.path, encoding='utf-8') as f:
+                _mutate(json.load(f))
+        else:
+            mutate_json(str(args.path), _mutate)
+    except NonfiniteBookError as exc:
+        print(f'🔴 {exc}', file=sys.stderr)
+        return 2
 
     for r in after:
         b = before[r]

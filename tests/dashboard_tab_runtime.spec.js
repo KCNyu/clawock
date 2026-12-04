@@ -2867,7 +2867,7 @@ async function testDataHealthAnswersIsAnythingWrongAtEveryWidth(browser, base) {
           expanded: c.getAttribute("aria-expanded") })),
         todo: [...card.querySelectorAll("#dh-todo .dh-item")].map(r => ({
           name: text(r.querySelector(".dh-item-name")), why: text(r.querySelector(".dh-item-detail")),
-          shown: r.getBoundingClientRect().height > 0 })),
+          next: text(r.querySelector(".dh-item-next")), shown: r.getBoundingClientRect().height > 0 })),
         rows: rows.map(r => ({ job: r.dataset.job, tone: r.dataset.tone,
           state: text(r.querySelector(".dh-job-row > .dh-state")),
           last: text(r.querySelector(".dh-job-last")),
@@ -2900,6 +2900,7 @@ async function testDataHealthAnswersIsAnythingWrongAtEveryWidth(browser, base) {
     // 需处理不藏在点击后面；watch 级的槽不混进来。
     assert.deepEqual(seen.todo.map(t => t.name), ["失败任务"], `${label}: ${JSON.stringify(seen.todo)}`);
     assert(seen.todo[0].shown && seen.todo[0].why.includes("成品没有送达"));
+    assert.match(seen.todo[0].next, /宿主机 memory\/\.tmp\/workflow-outcomes\.json/);
     // 每个任务一行、自己的状态；有事的在上，安静的按时刻表原序。
     assert.deepEqual(seen.rows.map(r => r.tone), ["bad", "warn", "stale", "idle", "idle", "ok", "ok", "pending"],
       `${label}: row order ${JSON.stringify(seen.rows.map(r => r.job))}`);

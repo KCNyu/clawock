@@ -4075,8 +4075,10 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
     cachedTraces: () => cached,
     fetchTraces: async () => {
       const result = await call<TracesResult>('traces')
+      // Old hosts return no stamp for both unreadable and unstamped books.
+      // A returned trade is positive evidence that the old host read the book.
+      const readable = result.portfolioReadable ?? (result.lastUpdated !== null || result.trades.length > 0)
       // Not cached: a later mount retries instead of replaying the empty book.
-      const readable = result.portfolioReadable ?? (result.lastUpdated !== null)
       if (!readable) throw new LedgerUnreadable('portfolio.json unreadable')
       const snapshot: TraceSnapshot = {
         workspaceKey: result.workspaceKey,

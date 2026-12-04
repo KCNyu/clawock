@@ -1010,7 +1010,7 @@ def test_table_validation_uses_kramdown_code_span_boundaries():
 
 
 def test_non_finite_numbers_render_as_missing():
-    for value in (float('nan'), float('inf'), '-inf', '1e999'):
+    for value in (float('nan'), float('inf'), '-inf', '1e999', 10**400, -10**400):
         assert render.money(value, currency='USD ') == render.MISSING
         assert render.pct(value) == render.MISSING
         assert render.num(value) == render.MISSING

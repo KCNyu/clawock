@@ -96,10 +96,12 @@ def _numeric(value):
     """
     if isinstance(value, bool) or value is None:
         return None
-    if isinstance(value, (int, float)):
-        return value
+    if not isinstance(value, (int, float)):
+        value = str(value).replace(",", "").strip()
     try:
-        return float(str(value).replace(",", "").strip())
+        return float(value)
+    except OverflowError:
+        return math.inf
     except (TypeError, ValueError):
         return None
 
@@ -1411,6 +1413,8 @@ def _level_value(key, value):
     """`3950` → `3,950`; a `_pct` key carries its unit: `-15` → `-15%`."""
     try:
         number = float(value)
+    except OverflowError:
+        return MISSING
     except (TypeError, ValueError):
         return str(value)
     if not math.isfinite(number):

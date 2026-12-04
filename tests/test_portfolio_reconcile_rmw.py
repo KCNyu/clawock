@@ -172,6 +172,30 @@ def test_standalone_money_writers_refuse_nonfinite_text_in_a_fill(tmp_path, valu
     assert path.read_bytes() == before
 
 
+@pytest.mark.parametrize('value', ['nan', 'inf', '-inf', '1e999', float('nan'),
+                                   float('inf'), float('-inf'),
+                                   pytest.param(10**400, id='overflowing-positive-int'),
+                                   pytest.param(-10**400, id='overflowing-negative-int')])
+def test_realized_refuses_invalid_trade_pnl_without_writing(tmp_path, capsys, value):
+    from clawock.portfolio import realized
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {
+        'realized_pnl': 12345,
+        'holdings': [{'ticker': 'X', 'trades': [
+            {'action': 'sell', 'shares': 1, 'price': 100, 'realized_pnl': 50},
+            {'action': 'sell', 'shares': 1, 'price': 120, 'realized_pnl': value},
+        ]}],
+    }}})
+    before = path.read_bytes()
+    for flags in ([], ['--dry-run']):
+        assert realized.main(['--path', str(path), *flags]) == 2
+        assert path.read_bytes() == before
+        captured = capsys.readouterr()
+        assert 'NUMERIC_INVALID portfolios.us_stocks.holdings[0].trades[1].realized_pnl' in captured.err
+        assert 'Saved' not in captured.out
+
+
 def test_reconcile_dry_run_verifies_the_same_projection_as_write(tmp_path, monkeypatch, capsys):
     from clawock.portfolio import integrity, reconcile
 

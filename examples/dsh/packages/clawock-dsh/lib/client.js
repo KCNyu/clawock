@@ -15001,7 +15001,7 @@ async function apply(ctx) {
 		cachedTraces: () => cached,
 		fetchTraces: async () => {
 			const result = await call("traces");
-			if (!(result.portfolioReadable ?? result.lastUpdated !== null)) throw new LedgerUnreadable("portfolio.json unreadable");
+			if (!(result.portfolioReadable ?? (result.lastUpdated !== null || result.trades.length > 0))) throw new LedgerUnreadable("portfolio.json unreadable");
 			const snapshot = {
 				workspaceKey: result.workspaceKey,
 				signature: result.signature,

@@ -1512,13 +1512,13 @@
     const seen = new Set(cronTodo.map(c => `${c.job}@${cs.date} ${c.at}`));
     slotsWith("failed").filter(r => !seen.has(`${r.job}@${r.slot}`)).forEach(r => todo.push({
       name: r.job, where: r.slot, why: "成品未落地（final_product=failed）",
-      next: "看 workflow-outcomes.json 里这一槽的 stages" }));
+      next: "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
     crashedFallbacks.filter(r => !seen.has(`${r.job}@${r.slot}`)).forEach(r => todo.push({
       name: r.job, where: r.slot, why: r.reason,
-      next: "看 workflow-outcomes.json 里这一槽的 preflight" }));
+      next: "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的预检回执" }));
     cronTodo.forEach(c => todo.push({
       name: c.job, where: c.at, why: (c.slot.note || {}).text || `${DH_SLOT[c.state][1]}`,
-      next: c.state === "missed" ? "看 openclaw cron 有没有卡住" : "看 workflow-outcomes.json 这一槽的 stages" }));
+      next: c.state === "missed" ? "看 openclaw cron 有没有卡住" : "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
     const todoNames = new Set(todo.map(t => t.name));
 
     // 观察：兜底生效、成品到了，只记不动。按「东西」去重，不按档数。
@@ -1651,7 +1651,7 @@
     const dropRows = dropped.map(r => item(r.job || "未具名任务",
       String(r.slot || "").slice(0, 16).replace("T", " "), "微信 sendMessage ret=-2，Telegram 已送达",
       dhState("idle", "已知不修"))).join("")
-      + (unnamed ? item(`另有 ${unnamed} 档`, "", "更早的槽位见 workflow-outcomes.json", "") : "");
+      + (unnamed ? item(`另有 ${unnamed} 档`, "", "公开摘要仅列近期档位，较早回执见宿主机日志", "") : "");
     const countBits = [[okCount, "成功"], [wc.recovered || 0, "恢复"], [wc.degraded || 0, "降级"],
       [failed, "未落地"], [unconfirmed, "仅存档"], [pending, "进行中"]].filter(([v]) => v).map(([v, k]) => `${v} ${k}`).join(" · ");
     const judgment = productEvidence?.judgment;
