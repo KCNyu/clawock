@@ -113,6 +113,7 @@ def test_a_published_generation_reads_back_byte_for_byte(repo, tmp_path):
     generation = {
         "assets/data/dashboard.json": '{"totals": 1}\n',
         "assets/data/overview.json": '{"generation_id": "one"}\n',
+        "memory/brief notes.md": "盤前\n0123456789 blob 99\r\n尾行",
     }
     store = GitBranchStore(repo, "data-plane")
     store.publish(generation, label="round trip")
@@ -122,7 +123,7 @@ def test_a_published_generation_reads_back_byte_for_byte(repo, tmp_path):
 
     assert written == list(generation)
     for name, text in generation.items():
-        assert (into / name).read_text(encoding="utf-8") == text
+        assert (into / name).read_bytes() == text.encode("utf-8")
 
 
 def test_fetch_pins_one_generation_across_an_unrelated_fetch(repo, tmp_path, monkeypatch):
@@ -130,17 +131,13 @@ def test_fetch_pins_one_generation_across_an_unrelated_fetch(repo, tmp_path, mon
     store.publish(GENERATION)
     other = {name: "unrelated generation" for name in GENERATION}
     GitBranchStore(repo, "other-data").publish(other)
-    real_blob = store._git_blob
-    reads = []
+    real_blobs = store._git_blobs
 
-    def interleaved(ref, name, **kwargs):
-        value = real_blob(ref, name, **kwargs)
-        reads.append(name)
-        if len(reads) == 1:
-            _git(repo, "fetch", "origin", "other-data")
-        return value
+    def interleaved(ref, names, **kwargs):
+        _git(repo, "fetch", "origin", "other-data")
+        return real_blobs(ref, names, **kwargs)
 
-    monkeypatch.setattr(store, "_git_blob", interleaved)
+    monkeypatch.setattr(store, "_git_blobs", interleaved)
     into = tmp_path / "materialised"
     store.fetch(into, names=list(GENERATION))
     assert {name: (into / name).read_text() for name in GENERATION} == GENERATION
