@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T23:25:37.385098+00:00",
+  "generated_at": "2026-12-04T10:46:49.018100+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -24,12 +24,78 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 27,
+    "total": 21,
     "held_hits": 0,
-    "new_ideas": 8,
-    "sector_hits": 3
+    "new_ideas": 12,
+    "sector_hits": 4
   },
   "items": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry Can’t Find A Price To Buy Oracle, Calls It A Potential ‘WorldCom’ — MSFT Tops His Cloud Picks Ahead Of AMZN, META, GOOG",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQNzVWaTRud3BvWjNzaGROYjU0cm5oQXpxS0I5Szg1Sjd1OXNrV2p6WU5zcVBuVHluaUZ2SUw2ZmV5LUVoakgxdTR0SkpMYXktb2tIYWhtTWVWX3dhR0ZzNHc2Ullyemx2Q1BGanQxcDBLZVh6Y3NxWWthN3ZreW5PZW16eVVhVkZfSDBwVnpXOXB4ZDRO?oc=5",
+      "published": "2026-12-04T02:39:00+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "ORCL",
+        "MSFT",
+        "AMZN",
+        "META",
+        "GOOG"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AMZN",
+        "GOOG",
+        "META",
+        "MSFT",
+        "ORCL"
+      ],
+      "sectors": [
+        "云计算",
+        "AI"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry认为Oracle估值难以支撑并可能重演WorldCom式崩溃，同时将Microsoft列为首选云股票。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Nailed the Nvidia Short. Here Are 5 Stocks He's Buying Now.",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPV0lEOVVzaklQNEhHVFI3TEhJRnZrNWszV0tlSzJiRzJmdG1zeEZzbFVSQWVYVEZtdjB1TFIwY0NvWUx3R2E4Ti12QTdEWHZSM01KdXAybENBQjlmLU1MUUItc0xDSUg0cURHcFcxMHJ4WjBlU0Uxc19TdVNTUE1ySWtGLVVPa0VxTC0yUjdEazdYVUI4YllFRDRmdWNGM3N2cjBOMDFsR1ZwZl96cE9iMHFjMlE?oc=5",
+      "published": "2026-12-03T16:45:02+00:00",
+      "origin": "gnews-rss",
+      "source": "The Motley Fool",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "做空"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry此前成功做空NVIDIA并继续寻找新买入标的。"
+    },
     {
       "author": "Cathie Wood",
       "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-02 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 15,461 股（最大单只 ETF 占比 0.35%）",
@@ -47,13 +113,41 @@
       ],
       "sectors": [
         "AI",
-        "软件",
-        "网络安全"
+        "数据分析"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "sell",
+      "relevance": 75,
+      "summary_cn": "ARK Invest于2026年12月2日卖出15,461股Palantir，单只ETF交易占比0.35%。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla CEO Elon Musk warns of Cybercab risks: ‘Taxi life is a hard life’",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 00:38:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "Robotaxi"
       ],
       "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "ARK Invest在ARKF中卖出15,461股Palantir，单只ETF占比0.35%，属于规模较大的机构减仓。"
+      "stance": "attack",
+      "relevance": 74,
+      "summary_cn": "据报道，Musk警告Tesla Cybercab存在风险，Robotaxi商业运营可能面临困难。"
     },
     {
       "author": "Cathie Wood",
@@ -71,15 +165,66 @@
         "NVDA"
       ],
       "sectors": [
-        "半导体",
-        "AI"
+        "AI",
+        "半导体"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "sell",
-      "relevance": 75,
-      "summary_cn": "ARK Invest在ARKF中卖出10,605股英伟达，单只ETF占比0.20%，但该动作代表机构减仓而非看空。"
+      "relevance": 74,
+      "summary_cn": "ARK Invest于2026年12月2日卖出10,605股NVIDIA，单只ETF交易占比0.20%。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk says MKBHD should save his head as Tesla prepares to sell a 'few' Cybercabs",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 10:11:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "Robotaxi"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Musk表示Tesla准备出售少量Cybercab。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Just Announced He Is Betting Against Blue-Chip Coca-Cola Stock. Here’s Why.",
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOOTV2YjlOeW9JenpOTEpBcGFlUVYzZk9WWmlzNndsV1F1bUdlcVBwUGZ2VzNuRGhRYkJGZVVqNFROZHM3SDU4akZnLWV4RndRQ05EVS13enJZbTRNUTNvWmJmSjN0dnQ5MWUtWTZTZ0dLN015Wi1DVXdZSXRuWVpoa2RXbHpNcUE4UDBfY2VXWWc2U09oZlZ6M1ZYcEdwZk1JQ3FIN1pKNGw4NmFqbW41UlB5b0UtcmZqMnBvdmhPT2J1UExJNU5DdWxB?oc=5",
+      "published": "2026-12-03T18:18:31+00:00",
+      "origin": "gnews-rss",
+      "source": "Barchart.com",
+      "tickers": [
+        "KO"
+      ],
+      "held": [],
+      "new_ideas": [
+        "KO"
+      ],
+      "sectors": [
+        "消费必需品",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry宣布做空蓝筹股Coca-Cola。"
     },
     {
       "author": "Cathie Wood",
@@ -98,68 +243,40 @@
       ],
       "sectors": [
         "网络安全",
-        "软件",
-        "AI"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKF中卖出7,437股CrowdStrike，单只ETF占比0.21%，表明机构在减持该网络安全持仓。"
+      "relevance": 72,
+      "summary_cn": "ARK Invest于2026年12月2日卖出7,437股CrowdStrike，单只ETF交易占比0.21%。"
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPZVZNdHViRWM2c25MVGNvVVJMR2Vyckw4cjVuaER1cUcyMTBqc01NQ2J4YlhNel9JSC1lT2lZWWM5cWR3eklNaHA2ckM2MmhIZXZENkJBRUdicDJUck5mSVZZeFcyTVBZQmh2ZDBObzhmRHEtNzYwMlJaVkp3Nk8zN3hkM2ZqTGlzaGxtMzgxUWdrSjVOQXRyZWtzNm5CbHM?oc=5",
-      "published": "2026-12-02T13:00:00+00:00",
+      "author": "Musk",
+      "text": "Tesla, SpaceX yet to agree on mega merger",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 00:01:17 GMT",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Reuters",
       "tickers": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "TSLA"
       ],
       "sectors": [
-        "消费科技",
-        "零售",
-        "金融",
-        "估值风险"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry做空苹果、Costco和摩根大通等九只他认为估值偏高的传统蓝筹股。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Nailed the Nvidia Short. Here Are 5 Stocks He's Buying Now.",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPV0lEOVVzaklQNEhHVFI3TEhJRnZrNWszV0tlSzJiRzJmdG1zeEZzbFVSQWVYVEZtdjB1TFIwY0NvWUx3R2E4Ti12QTdEWHZSM01KdXAybENBQjlmLU1MUUItc0xDSUg0cURHcFcxMHJ4WjBlU0Uxc19TdVNTUE1ySWtGLVVPa0VxTC0yUjdEazdYVUI4YllFRDRmdWNGM3N2cjBOMDFsR1ZwZl96cE9iMHFjMlE?oc=5",
-      "published": "2026-12-03T16:45:02+00:00",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "AI",
-        "做空股票"
+        "航天",
+        "电动车",
+        "企业并购"
       ],
       "sector_holdings": [
-        "07709"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "attack",
+      "stance": "neutral",
       "relevance": 70,
-      "summary_cn": "据报道，Michael Burry此前做空英伟达获利，并正在买入五只股票，但报道标题未列明新买入标的。"
+      "summary_cn": "据报道，Tesla与SpaceX尚未就大型合并交易达成协议。"
     },
     {
       "author": "Cathie Wood",
@@ -178,366 +295,85 @@
       ],
       "sectors": [
         "金融科技",
-        "支付软件"
-      ],
-      "sector_holdings": [
-        "CRCL"
-      ],
-      "stance": "sell",
-      "relevance": 68,
-      "summary_cn": "ARK Invest在ARKF中卖出24,300股Toast，单只ETF占比0.11%，属于达到披露规模的机构减仓。"
-    },
-    {
-      "author": "Trump",
-      "text": "Elizabeth “Pocahontas” Warren, who spent her life defrauding Educational Institutions and the Federal Government by saying that she was of Indian Heritage (A NOW PROVEN LIE!), and getting Education and Jobs that she was in no way entitled to have, is really “grilling” Jensen Huang at a Senate Banking Committee Hearing. Between her and Richard “Da Nang Dick” Blumenthal, who spent his entire political career falsely saying and certifying that he fought bravely in Vietnam, for years, and was a great “War Hero” when, in fact, he was never even there — We have to all remember these sources of anger",
-      "url": "https://www.trumpstruth.org/statuses/43799",
-      "published": "2026-12-03T16:23:58+00:00",
-      "origin": "truthsocial",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "AI",
-        "国会监管"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "特朗普提及参议院银行委员会正在质询英伟达CEO黄仁勋，事件本身未表达明确的多空态度。"
-    },
-    {
-      "author": "洪灏",
-      "text": "學術論文變身互動式網站！台大教授用Gemini不到10分鐘完成- AI頻道",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0waVVxc3liVGZiak11eDlpT1VFRHVHTzl5NE9XWjJXRDNmbTBWSjZxMXhYQ3FwMkwxUGFQcHk4bVl4d2tHQmxBWDFzaU4yTzZiRVUtSUIwVW1LaGxSQi00R2cxd2VpdjhVdWE0?oc=5",
-      "published": "2026-12-03T04:22:31+00:00",
-      "origin": "gnews-rss",
-      "source": "自由時報",
-      "tickers": [
-        "GOOGL"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GOOGL"
-      ],
-      "sectors": [
-        "AI",
         "软件"
       ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "neutral",
-      "relevance": 51,
-      "summary_cn": "据报道，台大教授借助谷歌Gemini不到十分钟便将学术论文转化为互动网站，展示生成式AI提升科研与教育生产力的潜力。"
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝專訪 | 中國經濟「巨型貔貅」難以為繼，核心樓市最後才跌（有片）",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNcm1COS16SUkzVlNNd2R0OWdRdEdxTm1MV0F2UEgyVUs0YkVuaHBnOUxIQ1lvNUQxLUQ5aGp6RDBrY1JRWmQ4dXlBN1I5Tm5SNWRvWFFva3NJX09hZVlLX1RucDZtbllXeVp2bEphZWdrSm85ajhpYUlMSG5NN1MwYWJyRXB6YTNFeFdheGNrdE5uOHVDZ0NvZTJyUWpSLXNQdE16cG9B?oc=5",
-      "published": "2026-12-02T10:05:00+00:00",
-      "origin": "gnews-rss",
-      "source": "etnet 經濟通",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国经济",
-        "房地产",
-        "港股"
-      ],
-      "sector_holdings": [
-        "00100",
-        "02208",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "洪灏接受专访时认为中国经济面临“巨型貔貅”问题，核心城市楼市可能在最后阶段才下跌，整体持偏谨慎观点。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "China’s AI Race: How U.S. Companies Are Helping Beijing",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPeWR6dXRhaVN5bHpTamYxX21Hak1KcDVFa1FQXzZFN2JZWk9IMzBrdmNNZ2NFSDVobEVyUEhsUjF2N0pidS1wWm9YdDRoaHI3YXk0WjVXMWdqblNPTjA3OXVBZ185Snc3bnFCY01JSEIycU5uQ0pHR1M0eGtUQ3ZQbDdXUXlDek9VblYwOUxGa0hGNURUcjF2TG9TSHlBMlkteFM2QjFFa0hhZUk?oc=5",
-      "published": "2026-12-03T20:08:37+00:00",
-      "origin": "gnews-rss",
-      "source": "National Review",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "中美关系",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "媒体报道讨论美国企业协助中国推进AI竞赛可能带来的竞争与政策风险，但标题未点名具体上市公司。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Is Betting Against Warren Buffett’s Favorite Stocks. It’s No Longer Just the AI Bubble He’s Targeting.",
-      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNNGUtWUpOa1JRenR5VGFCRkYxVjU4RFVJaWVVVjdjbUNyT3Nrem1zM0Z5RnZ6UUJaRzRzRGE3M0hSc01kd095TTR5YXg3eXB0b1VMY2ZlQUszOUxBdmN1SHEwazFVOWtXTHhSMF92RTRvVkZrNE1nWjdpU1NSWk02RDVsd0RlNzNsVWNic1hwSFdQaFpvZEF4aFphbnMwMWJMb0p6YmVWQTBoMXZkcXVuVmxJZl9QOUtidnp6cjRkakRKTWhwblh0UzRxZnluOEtkcjRTMnZhSUE1bjdROE8yaUxIZi1jb2JfdEtj?oc=5",
-      "published": "2026-12-03T16:32:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "价值股",
-        "估值风险"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据报道，Michael Burry的做空策略已从AI泡沫扩大至巴菲特偏爱的蓝筹股，显示其对高估值资产的质疑加深。"
-    },
-    {
-      "author": "Trump",
-      "text": "Because of Tariffs, more money is flowing into the U.S.A. than at any time in history. Factories , Industrial Plants, and Businesses are opening up at record numbers and speed because these foreign companies and countries don’t want to pay the Tariffs that I imposed on them. They are instead spending TRILLIONS OF DOLLARS in our Country in order to make their product here so that they don’t have to pay Tariffs at the gate. Once their plant opens, THERE WILL BE NO TARIFF ON THEM. They won’t be stealing our jobs and companies anymore, like has gone on for the past 40 years. Every country was ripp",
-      "url": "https://www.trumpstruth.org/statuses/43792",
-      "published": "2026-12-02T04:51:07+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "关税",
-        "制造业",
-        "美国经济"
-      ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 76,
-      "summary_cn": "特朗普宣称关税正促使海外企业赴美投资设厂，并主张对已在美建厂的企业免除关税。"
+      "stance": "sell",
+      "relevance": 69,
+      "summary_cn": "ARK Invest于2026年12月2日卖出24,300股Toast，单只ETF交易占比0.11%。"
     },
     {
       "author": "Musk",
-      "text": "Tesla and SpaceX aiming to announce merger by Christmas, sources tell CNBC",
+      "text": "Elon Musk’s Biggest Billionaire Fanboy Is Back And He Wants SpaceX And Tesla Merged",
       "url": "",
-      "published": "Thu, 03 Dec 2026 16:24:34 GMT",
+      "published": "Thu, 03 Dec 2026 17:53:47 GMT",
       "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
+      "source": "Forbes",
+      "tickers": [
+        "TSLA"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "TSLA"
+      ],
       "sectors": [
         "航天",
-        "电动车"
+        "电动车",
+        "企业并购"
       ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "据CNBC报道，Tesla与SpaceX正寻求在圣诞节前宣布合并，若成行将整合马斯克旗下航天与电动车业务。"
-    },
-    {
-      "author": "Trump",
-      "text": "China is spending over 4 Trillion Dollars, including Subsidies, on their Military — A record amount! It is imperative that the U.S. House and Senate approve the 1.5 Trillion Dollars that has been requested by our Military for over a year. This will keep us safe and sound! Without it, we will be placed in a very precarious position. We are all set to go — READY, WILLING, AND ABLE. Nobody will be even close to competing with us. The 1.5 Trillion Dollar Military Request cannot be cut! Thank you for your attention to this matter. President DONALD J. TRUMP",
-      "url": "https://www.trumpstruth.org/statuses/43794",
-      "published": "2026-12-02T19:34:14+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国防军工",
-        "中美关系",
-        "财政支出"
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "特朗普以中国投入超过4万亿美元军费为由，敦促国会不要削减美国1.5万亿美元军事预算。"
-    },
-    {
-      "author": "Trump",
-      "text": "The statement made by the Fake News Washington Post that I am looking to replace Pete Hegseth is FALSE AND COMPLETELY WITHOUT MERIT. They never even asked me for a comment! I agree that Pete is a “Bad Ass,” but actually, for the position of Secretary of War, that is exactly what I want. Pete is smart (A great student at Princeton & Harvard!), tough, and truly loves the USA. We won the war in Venezuela in one day, and are kicking the hell out of Iran, with the best Blockade in Naval history, and without even using major force - We could end it very quickly. I AM VERY HAPPY WITH THE JOB THAT PET",
-      "url": "https://www.trumpstruth.org/statuses/43798",
-      "published": "2026-12-03T13:08:43+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "地缘政治",
-        "能源",
-        "国防军工"
-      ],
-      "sector_holdings": [],
       "stance": "neutral",
       "relevance": 68,
-      "summary_cn": "特朗普称美国正在对伊朗实施海上封锁并可迅速结束行动，增加能源供应与地缘政治风险的不确定性。"
-    },
-    {
-      "author": "Musk",
-      "text": "Tesla Forgets Its Memory Chip. Elon Musk Scraps Plans For New AI4.5 Chip.",
-      "url": "",
-      "published": "Thu, 03 Dec 2026 13:39:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "自动驾驶",
-        "电动车",
-        "半导体"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，Tesla取消新AI4.5芯片计划，可能影响其自动驾驶与机器人业务的自研芯片路线。"
-    },
-    {
-      "author": "洪灏",
-      "text": "【黃金前景】花旗料金價最快半年後重上5000美元 點解大行估金市明年次季轉勢",
-      "url": "https://news.google.com/rss/articles/CBMi-wNBVV95cUxNUXI2RURSbnAxdWxSVF84RW5qdHRUQU1ial9POG4zdmN2U09HM3E1cEhtWHVTd3BpWXl2WVNfUkxRdXdlemJodlZ4RnBEOGxVYW9JdC1tNEhYNGRWVExyM0FtYVFxSDNqRUV0RXI2MlRhUnhPSV9WQWltd3pOSk5kc0RucnNuS1FzRHdxZGduUmVVS1cxRUVuX29MTmxOZTM4Y3l5MTRKRVRnXzJZbFdyUnZaZ3hjU0loc29SYXJCQVNhOXFoTTgzVXB4aVk1eWgxQjI0c0hFdkhzallQQlhpdF91cExHOVAwSC1jRElnRGV5YmhHRlBxcUE2YS15NjZKMGd4LUJlMlN2YnBfdmVvajRGckN6N3dOTkpGV1V2UlBqNEdyM0QxR3pkYmZaa0t6WGJvMk5zS2E0MmdRcXBBRXFuN3ZTMlotX0xfckREN0k1VVItdFdCQ1VJUUJVVm1jRTJ6QVRsTHR5dmZ0SUlaQWR4WFFMUlVVVHZycnczZXAwMnBrSVFqaEVsQ3ZiLUhPN3JqSFVIV1R4dy1yQUYxZDNtcHpXOEFIeGl3eDRWcDZGVG8wS3hQbjJwZk9yWmJyYzlUTDYxeVFwWEx3bFJ0TDVyQkdJMG9CNUdGX2VoQlBJZW1vbzV2bGRORVlUVDJNZnh1X01ubGVLdk0?oc=5",
-      "published": "2026-12-02T00:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "黄金",
-        "贵金属"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 66,
-      "summary_cn": "据报道，花旗预计金价最快半年后重返每盎司5000美元，并认为市场将在明年第二季度转向。"
-    },
-    {
-      "author": "Musk",
-      "text": "Tesla Will Sell 'A Few' Cybercabs This Month, Elon Musk Says",
-      "url": "",
-      "published": "Thu, 03 Dec 2026 23:01:00 GMT",
-      "origin": "gnews-rss",
-      "source": "InsideEVs",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "自动驾驶",
-        "电动车"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 64,
-      "summary_cn": "据报道，马斯克表示Tesla本月将销售“少量”Cybercab，释放自动驾驶出租车业务开始商业交付的信号。"
-    },
-    {
-      "author": "Trump",
-      "text": "The first “80 Star Letter” in U.S. History (Twenty 4 Star Generals/Admirals). Every Leader in the U.S. Military agrees we need immediate Defense Funding, to the max! President DONALD J. TRUMPView imageView image",
-      "url": "https://www.trumpstruth.org/statuses/43801",
-      "published": "2026-12-03T23:06:08+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国防军工",
-        "财政支出"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 62,
-      "summary_cn": "特朗普呼吁美国国会立即足额批准1.5万亿美元国防拨款，强化美国军工投入预期。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Congressman Rep. Randy Fine Floats 'Death Penalty' for Insider Trading, Takes Aim at Nancy Pelosi and Ro Khanna's Stock Trades",
-      "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNbFZ3ZjU5YUpZeXVNVFRzR1RudElYeHU5NzNxckk0ZVhhLXY3YmJZTjFQdGVCV3Y5OWtQYTFiODNnX2pCbUJXdGt1U250R293elZ2VWZTUlVXY3ZTY0JtYkthaUJCLUJWUTBTVlFmMnpUVEtoNkhhNWNkRUY0WUFFalRaZw?oc=5",
-      "published": "2026-12-02T00:27:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AOL.com",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "金融监管",
-        "国会",
-        "内幕交易"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "美国众议员Randy Fine提议对内幕交易处以死刑，并将矛头指向Pelosi与Ro Khanna的交易，若推进将显著强化监管威慑。"
-    },
-    {
-      "author": "Musk",
-      "text": "Even Tesla owners are now turning against Elon Musk, survey says",
-      "url": "",
-      "published": "Thu, 03 Dec 2026 10:58:13 GMT",
-      "origin": "gnews-rss",
-      "source": "Mashable",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "电动车",
-        "消费 sentiment",
-        "品牌风险"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道，调查称部分Tesla车主因马斯克相关因素而态度转差，对Tesla品牌与消费需求构成轻度负面信号。"
+      "summary_cn": "据报道，Musk的主要支持者再次主张合并SpaceX与Tesla，但双方尚未达成协议。"
     },
     {
       "author": "Musk",
       "text": "Elon Musk: No injuries so far in Tesla robotaxis",
       "url": "",
-      "published": "Thu, 03 Dec 2026 22:27:18 GMT",
+      "published": "Thu, 03 Dec 2026 22:27:54 GMT",
       "origin": "gnews-rss",
       "source": "Axios",
-      "tickers": [],
+      "tickers": [
+        "TSLA"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "TSLA"
+      ],
       "sectors": [
+        "电动车",
         "自动驾驶",
-        "电动车"
+        "Robotaxi"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，马斯克称Tesla无人出租车目前尚未造成人员伤亡，暂未反映重大事故冲击。"
+      "relevance": 67,
+      "summary_cn": "据报道，Musk称Tesla机器人出租车目前尚无人员受伤。"
     },
     {
-      "author": "Pelosi",
-      "text": "Elon Musk Just Helped Nancy Pelosi Make 2.87x Her Congressional Salary With One SpaceX Announcement",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPaHZjcVBsaVJYd1VfNy1LaHpKU1V3U3dJNS1CSG16OVZjSzZLa2U5MjRqNWF3Z01aMTV1RXNLRWNDUHdzTWhSUTREcEhUUERINTdwc3B3b2VROFdHSzZUY3BIMnVfYjVXeDgybFBJUko3b0dxWHRyWGFmaXEzV2QzcHI1a2R1TlhMVjBqZmlVQW8zN1pHZmFB?oc=5",
-      "published": "2026-12-02T23:00:06+00:00",
+      "author": "Musk",
+      "text": "Elon Musk Says ‘Bitcoin’s Long-Term Future Is Good’ Despite Crash",
+      "url": "",
+      "published": "Thu, 03 Dec 2026 23:10:11 GMT",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Bitcoin Magazine",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "国会交易披露",
-        "私募股权"
+        "加密货币",
+        "比特币"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "CRCL"
+      ],
       "stance": "endorse",
-      "relevance": 57,
-      "summary_cn": "据报道，SpaceX的一项公告提升了Pelosi持有相关未上市公司股权的账面回报，但报道未披露其具体持股和成本。"
+      "relevance": 80,
+      "summary_cn": "据报道，Musk在比特币暴跌后仍称其长期前景良好，释放加密资产偏长期看多的信号。"
     },
     {
       "author": "Musk",
@@ -550,74 +386,229 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私募股权"
+        "航天"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "据报道，马斯克计划以赠送SpaceX股份的方式让子女持有该未上市公司股权，反映其继续推动SpaceX内部持股。"
+      "relevance": 70,
+      "summary_cn": "据报道，Musk正在向孩子赠送SpaceX股份，强化其对私人航天资产的长期配置叙事。"
     },
     {
-      "author": "Pelosi",
-      "text": "Nancy Pelosi’s Stock Trades Just Got Beaten",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNS2Nsay1BeERJaWFFZXBtbVpSQjFpT2Nxc2tQUmZ4MjVGbHV5aVV0WkVxbF9CeFNKdkFGeThlSnB3TEwwQWNzTDE3alo1c3dIQ1FVUE53dUZmV3hncTJKTkJ6N3R0Y1FiSGlJS1EtbFhWWXlRd19MRFZOZEZsNERQbGhNZzRpZ3BTWlduVFVtVFBtWHJORV90WFFINk4zQQ?oc=5",
-      "published": "2026-12-03T15:54:44+00:00",
+      "author": "段永平",
+      "text": "加密早報：美國 11 月 ADP 就業人數 7.6 萬人,黃仁勳承認有芯片被轉運至中國",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOLTd2alNQQXo2MnI1TnpfMXNaYUVDMWxUV1hycFNlRjZFazhmUXNrVm9OYUpLM05QZ2lqNHRkRkNxTmNnNFJhbjV3NEFKbDgwSUlMOGlnRVdteGxSeFVFYU8td01CYS15Wk80R3pqbjd0SFY5YWlpeW5NazB2SzJpUGRRdUU5d3hSSDlkbFNtWjRydGhlWW9HeV9ISDhxeU5FSEtPb2J0QjNTUmNzZkQ1bTd3?oc=5",
+      "published": "2026-12-03T06:07:44+00:00",
       "origin": "gnews-rss",
-      "source": "National Review",
+      "source": "深潮TechFlow",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "国会交易披露",
-        "政治交易"
+        "加密货币",
+        "半导体",
+        "中国",
+        "美国就业"
+      ],
+      "sector_holdings": [
+        "07709",
+        "CRCL"
+      ],
+      "stance": "neutral",
+      "relevance": 67,
+      "summary_cn": "据报道，美国11月ADP就业人数为7.6万，且黄仁勋承认有芯片被转运至中国，涉及加密市场及半导体贸易信号。"
+    },
+    {
+      "author": "洪灏",
+      "text": "學術論文變身互動式網站！台大教授用Gemini不到10分鐘完成- AI頻道",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE0waVVxc3liVGZiak11eDlpT1VFRHVHTzl5NE9XWjJXRDNmbTBWSjZxMXhYQ3FwMkwxUGFQcHk4bVl4d2tHQmxBWDFzaU4yTzZiRVUtSUIwVW1LaGxSQi00R2cxd2VpdjhVdWE0?oc=5",
+      "published": "2026-12-03T04:22:31+00:00",
+      "origin": "gnews-rss",
+      "source": "自由時報",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "教育科技"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据报道，台湾大学教授使用Gemini不到10分钟便将学术论文转化为互动式网站，展示生成式AI的应用扩张。"
+    },
+    {
+      "author": "Trump",
+      "text": "China is spending over 4 Trillion Dollars, including Subsidies, on their Military — A record amount! It is imperative that the U.S. House and Senate approve the 1.5 Trillion Dollars that has been requested by our Military for over a year. This will keep us safe and sound! Without it, we will be placed in a very precarious position. We are all set to go — READY, WILLING, AND ABLE. Nobody will be even close to competing with us. The 1.5 Trillion Dollar Military Request cannot be cut! Thank you for your attention to this matter. President DONALD J. TRUMP",
+      "url": "https://www.trumpstruth.org/statuses/43794",
+      "published": "2026-12-02T19:34:14+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "国防",
+        "中国",
+        "财政支出"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 52,
-      "summary_cn": "国会交易披露相关报道显示Pelosi披露组合表现落后，但标题未提供具体持仓或足够信息以提取交易标的。"
+      "relevance": 72,
+      "summary_cn": "Trump要求国会批准1.5万亿美元国防预算，并称中国包括补贴在内的军事投入超过4万亿美元。"
+    },
+    {
+      "author": "Trump",
+      "text": "The statement made by the Fake News Washington Post that I am looking to replace Pete Hegseth is FALSE AND COMPLETELY WITHOUT MERIT. They never even asked me for a comment! I agree that Pete is a “Bad Ass,” but actually, for the position of Secretary of War, that is exactly what I want. Pete is smart (A great student at Princeton & Harvard!), tough, and truly loves the USA. We won the war in Venezuela in one day, and are kicking the hell out of Iran, with the best Blockade in Naval history, and without even using major force - We could end it very quickly. I AM VERY HAPPY WITH THE JOB THAT PET",
+      "url": "https://www.trumpstruth.org/statuses/43798",
+      "published": "2026-12-03T13:08:43+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "国防",
+        "地缘政治",
+        "能源"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，Musk称特朗普支持继续担任国防部长，并提及对伊朗的海上封锁及快速结束战争的可能性。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Gridlock looms on congressional stock trade ban as parties clash over divestment",
+      "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxQN1dwOUY5dUYwdF9PY051Z3VjcHRoOFc0eTVEaHY5dzZoMDhpZDVOa2h4ZkVSX214U2dJcmtZaEk1akZIRUN4dGxTemd6UU5aWlRwNUZtektac1NIdHI1T2lDSmJLNjZxNm9nOTUyZ3dFRzdsMElqSzZWTHl0V0NzUDVPQ0hPRlJBSVVVV2doQkdKVlBPVWV5TUFRYmxWbVhYd3JORzY2cTZCeUZDeHpiVUdOVTU1eVo5dUlHTmlEc1V6ZDQxdWs0RWcxVTBZbkg4YlBEVEsyT1hlbFQ4ODdUNjZLUkNiSkQzX2RfYjNvS2tFUTJnd2ktZ19OSERUdFBt?oc=5",
+      "published": "2026-12-03T03:00:35+00:00",
+      "origin": "gnews-rss",
+      "source": "KATU",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "资本市场监管",
+        "国会议员交易"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 67,
+      "summary_cn": "据报道，美国国会围绕国会议员股票交易禁令及利益剥离规定陷入党派僵局，资本市场监管前景仍不明朗。"
+    },
+    {
+      "author": "Trump",
+      "text": "The first “80 Star Letter” in U.S. History (Twenty 4 Star Generals/Admirals). Every Leader in the U.S. Military agrees we need immediate Defense Funding, to the max! President DONALD J. TRUMPView imageView image",
+      "url": "https://www.trumpstruth.org/statuses/43801",
+      "published": "2026-12-03T23:06:08+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "国防",
+        "财政支出"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 65,
+      "summary_cn": "Trump呼吁立即将美国国防资金提高到最高水平，并称美国军方高层一致支持追加拨款。"
     },
     {
       "author": "Musk",
-      "text": "I Changed My Mind on Opening Trump Accounts for My Kids, Thanks to Elon Musk and Free SpaceX Stock",
+      "text": "Elon Musk’s DOGE cost the Energy Department $235 million to pay workers to stay home",
       "url": "",
-      "published": "Thu, 03 Dec 2026 12:33:44 GMT",
+      "published": "Fri, 04 Dec 2026 07:57:00 GMT",
       "origin": "gnews-rss",
-      "source": "The Motley Fool",
+      "source": "Fortune",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私募股权"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 48,
-      "summary_cn": "据报道，一位用户因马斯克免费提供SpaceX股票而改变对孩子开设投资账户的看法，显示免费持股对散户具有宣传效应。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "What You Aren’t Being Told About Ro Khanna’s Trades",
-      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPNTc5TkVJR0djWFRBSENwYzlPUUJYMnMzTDB0QXlzc29RYVpTYThqOGN5LXdrSEdZRWk5RXIySVpVZDRQZk15RWZKYWJrRjZ1bkFnQzFRcDMxejJUTk1sdURFNmdSNzBlZDhiSFV4OFB2TVliMWtvb2pIN3FyOW0xQXZfZTdqVzJNQ19FaUVQY1BjcGdjY0taUUZGcFBkTnhoSkhob094Tlo?oc=5",
-      "published": "2026-12-03T15:39:24+00:00",
-      "origin": "gnews-rss",
-      "source": "National Review",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国会交易披露",
-        "政治交易"
+        "能源",
+        "政府效率",
+        "政策"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 45,
-      "summary_cn": "媒体报道继续质疑Ro Khanna的交易情况，但未提供可提取的具体资产、成交方向或金额。"
+      "relevance": 58,
+      "summary_cn": "据报道，Musk的DOGE削减计划使美国能源部花费2.35亿美元支付留职员工。"
     }
   ],
   "held_hits": [],
   "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry Can’t Find A Price To Buy Oracle, Calls It A Potential ‘WorldCom’ — MSFT Tops His Cloud Picks Ahead Of AMZN, META, GOOG",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQNzVWaTRud3BvWjNzaGROYjU0cm5oQXpxS0I5Szg1Sjd1OXNrV2p6WU5zcVBuVHluaUZ2SUw2ZmV5LUVoakgxdTR0SkpMYXktb2tIYWhtTWVWX3dhR0ZzNHc2Ullyemx2Q1BGanQxcDBLZVh6Y3NxWWthN3ZreW5PZW16eVVhVkZfSDBwVnpXOXB4ZDRO?oc=5",
+      "published": "2026-12-04T02:39:00+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "ORCL",
+        "MSFT",
+        "AMZN",
+        "META",
+        "GOOG"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AMZN",
+        "GOOG",
+        "META",
+        "MSFT",
+        "ORCL"
+      ],
+      "sectors": [
+        "云计算",
+        "AI"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry认为Oracle估值难以支撑并可能重演WorldCom式崩溃，同时将Microsoft列为首选云股票。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Nailed the Nvidia Short. Here Are 5 Stocks He's Buying Now.",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPV0lEOVVzaklQNEhHVFI3TEhJRnZrNWszV0tlSzJiRzJmdG1zeEZzbFVSQWVYVEZtdjB1TFIwY0NvWUx3R2E4Ti12QTdEWHZSM01KdXAybENBQjlmLU1MUUItc0xDSUg0cURHcFcxMHJ4WjBlU0Uxc19TdVNTUE1ySWtGLVVPa0VxTC0yUjdEazdYVUI4YllFRDRmdWNGM3N2cjBOMDFsR1ZwZl96cE9iMHFjMlE?oc=5",
+      "published": "2026-12-03T16:45:02+00:00",
+      "origin": "gnews-rss",
+      "source": "The Motley Fool",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "做空"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry此前成功做空NVIDIA并继续寻找新买入标的。"
+    },
     {
       "author": "Cathie Wood",
       "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-02 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 15,461 股（最大单只 ETF 占比 0.35%）",
@@ -635,13 +626,41 @@
       ],
       "sectors": [
         "AI",
-        "软件",
-        "网络安全"
+        "数据分析"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "sell",
+      "relevance": 75,
+      "summary_cn": "ARK Invest于2026年12月2日卖出15,461股Palantir，单只ETF交易占比0.35%。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla CEO Elon Musk warns of Cybercab risks: ‘Taxi life is a hard life’",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 00:38:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CNBC",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "Robotaxi"
       ],
       "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "ARK Invest在ARKF中卖出15,461股Palantir，单只ETF占比0.35%，属于规模较大的机构减仓。"
+      "stance": "attack",
+      "relevance": 74,
+      "summary_cn": "据报道，Musk警告Tesla Cybercab存在风险，Robotaxi商业运营可能面临困难。"
     },
     {
       "author": "Cathie Wood",
@@ -659,15 +678,66 @@
         "NVDA"
       ],
       "sectors": [
-        "半导体",
-        "AI"
+        "AI",
+        "半导体"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "sell",
-      "relevance": 75,
-      "summary_cn": "ARK Invest在ARKF中卖出10,605股英伟达，单只ETF占比0.20%，但该动作代表机构减仓而非看空。"
+      "relevance": 74,
+      "summary_cn": "ARK Invest于2026年12月2日卖出10,605股NVIDIA，单只ETF交易占比0.20%。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk says MKBHD should save his head as Tesla prepares to sell a 'few' Cybercabs",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 10:11:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "Robotaxi"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Musk表示Tesla准备出售少量Cybercab。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Just Announced He Is Betting Against Blue-Chip Coca-Cola Stock. Here’s Why.",
+      "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOOTV2YjlOeW9JenpOTEpBcGFlUVYzZk9WWmlzNndsV1F1bUdlcVBwUGZ2VzNuRGhRYkJGZVVqNFROZHM3SDU4akZnLWV4RndRQ05EVS13enJZbTRNUTNvWmJmSjN0dnQ5MWUtWTZTZ0dLN015Wi1DVXdZSXRuWVpoa2RXbHpNcUE4UDBfY2VXWWc2U09oZlZ6M1ZYcEdwZk1JQ3FIN1pKNGw4NmFqbW41UlB5b0UtcmZqMnBvdmhPT2J1UExJNU5DdWxB?oc=5",
+      "published": "2026-12-03T18:18:31+00:00",
+      "origin": "gnews-rss",
+      "source": "Barchart.com",
+      "tickers": [
+        "KO"
+      ],
+      "held": [],
+      "new_ideas": [
+        "KO"
+      ],
+      "sectors": [
+        "消费必需品",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry宣布做空蓝筹股Coca-Cola。"
     },
     {
       "author": "Cathie Wood",
@@ -686,68 +756,40 @@
       ],
       "sectors": [
         "网络安全",
-        "软件",
-        "AI"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKF中卖出7,437股CrowdStrike，单只ETF占比0.21%，表明机构在减持该网络安全持仓。"
+      "relevance": 72,
+      "summary_cn": "ARK Invest于2026年12月2日卖出7,437股CrowdStrike，单只ETF交易占比0.21%。"
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Shorts Apple, Costco, JPMorgan and 7 Other 'Safe' Stocks He Calls the 'Generals'",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPZVZNdHViRWM2c25MVGNvVVJMR2Vyckw4cjVuaER1cUcyMTBqc01NQ2J4YlhNel9JSC1lT2lZWWM5cWR3eklNaHA2ckM2MmhIZXZENkJBRUdicDJUck5mSVZZeFcyTVBZQmh2ZDBObzhmRHEtNzYwMlJaVkp3Nk8zN3hkM2ZqTGlzaGxtMzgxUWdrSjVOQXRyZWtzNm5CbHM?oc=5",
-      "published": "2026-12-02T13:00:00+00:00",
+      "author": "Musk",
+      "text": "Tesla, SpaceX yet to agree on mega merger",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 00:01:17 GMT",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Reuters",
       "tickers": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL",
-        "COST",
-        "JPM"
+        "TSLA"
       ],
       "sectors": [
-        "消费科技",
-        "零售",
-        "金融",
-        "估值风险"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry做空苹果、Costco和摩根大通等九只他认为估值偏高的传统蓝筹股。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Nailed the Nvidia Short. Here Are 5 Stocks He's Buying Now.",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPV0lEOVVzaklQNEhHVFI3TEhJRnZrNWszV0tlSzJiRzJmdG1zeEZzbFVSQWVYVEZtdjB1TFIwY0NvWUx3R2E4Ti12QTdEWHZSM01KdXAybENBQjlmLU1MUUItc0xDSUg0cURHcFcxMHJ4WjBlU0Uxc19TdVNTUE1ySWtGLVVPa0VxTC0yUjdEazdYVUI4YllFRDRmdWNGM3N2cjBOMDFsR1ZwZl96cE9iMHFjMlE?oc=5",
-      "published": "2026-12-03T16:45:02+00:00",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "AI",
-        "做空股票"
+        "航天",
+        "电动车",
+        "企业并购"
       ],
       "sector_holdings": [
-        "07709"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "attack",
+      "stance": "neutral",
       "relevance": 70,
-      "summary_cn": "据报道，Michael Burry此前做空英伟达获利，并正在买入五只股票，但报道标题未列明新买入标的。"
+      "summary_cn": "据报道，Tesla与SpaceX尚未就大型合并交易达成协议。"
     },
     {
       "author": "Cathie Wood",
@@ -766,39 +808,81 @@
       ],
       "sectors": [
         "金融科技",
-        "支付软件"
+        "软件"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 69,
+      "summary_cn": "ARK Invest于2026年12月2日卖出24,300股Toast，单只ETF交易占比0.11%。"
+    }
+  ],
+  "sector_hits": [
+    {
+      "author": "Musk",
+      "text": "Elon Musk Says ‘Bitcoin’s Long-Term Future Is Good’ Despite Crash",
+      "url": "",
+      "published": "Thu, 03 Dec 2026 23:10:11 GMT",
+      "origin": "gnews-rss",
+      "source": "Bitcoin Magazine",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "加密货币",
+        "比特币"
       ],
       "sector_holdings": [
         "CRCL"
       ],
-      "stance": "sell",
-      "relevance": 68,
-      "summary_cn": "ARK Invest在ARKF中卖出24,300股Toast，单只ETF占比0.11%，属于达到披露规模的机构减仓。"
+      "stance": "endorse",
+      "relevance": 80,
+      "summary_cn": "据报道，Musk在比特币暴跌后仍称其长期前景良好，释放加密资产偏长期看多的信号。"
     },
     {
-      "author": "Trump",
-      "text": "Elizabeth “Pocahontas” Warren, who spent her life defrauding Educational Institutions and the Federal Government by saying that she was of Indian Heritage (A NOW PROVEN LIE!), and getting Education and Jobs that she was in no way entitled to have, is really “grilling” Jensen Huang at a Senate Banking Committee Hearing. Between her and Richard “Da Nang Dick” Blumenthal, who spent his entire political career falsely saying and certifying that he fought bravely in Vietnam, for years, and was a great “War Hero” when, in fact, he was never even there — We have to all remember these sources of anger",
-      "url": "https://www.trumpstruth.org/statuses/43799",
-      "published": "2026-12-03T16:23:58+00:00",
-      "origin": "truthsocial",
-      "tickers": [
-        "NVDA"
-      ],
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. Here's how to get them.",
+      "url": "",
+      "published": "Thu, 03 Dec 2026 15:43:31 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
       "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
+      "new_ideas": [],
       "sectors": [
-        "半导体",
-        "AI",
-        "国会监管"
+        "航天"
       ],
       "sector_holdings": [
-        "07709"
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 70,
+      "summary_cn": "据报道，Musk正在向孩子赠送SpaceX股份，强化其对私人航天资产的长期配置叙事。"
+    },
+    {
+      "author": "段永平",
+      "text": "加密早報：美國 11 月 ADP 就業人數 7.6 萬人,黃仁勳承認有芯片被轉運至中國",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOLTd2alNQQXo2MnI1TnpfMXNaYUVDMWxUV1hycFNlRjZFazhmUXNrVm9OYUpLM05QZ2lqNHRkRkNxTmNnNFJhbjV3NEFKbDgwSUlMOGlnRVdteGxSeFVFYU8td01CYS15Wk80R3pqbjd0SFY5YWlpeW5NazB2SzJpUGRRdUU5d3hSSDlkbFNtWjRydGhlWW9HeV9ISDhxeU5FSEtPb2J0QjNTUmNzZkQ1bTd3?oc=5",
+      "published": "2026-12-03T06:07:44+00:00",
+      "origin": "gnews-rss",
+      "source": "深潮TechFlow",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "加密货币",
+        "半导体",
+        "中国",
+        "美国就业"
+      ],
+      "sector_holdings": [
+        "07709",
+        "CRCL"
       ],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "特朗普提及参议院银行委员会正在质询英伟达CEO黄仁勋，事件本身未表达明确的多空态度。"
+      "relevance": 67,
+      "summary_cn": "据报道，美国11月ADP就业人数为7.6万，且黄仁勋承认有芯片被转运至中国，涉及加密市场及半导体贸易信号。"
     },
     {
       "author": "洪灏",
@@ -807,95 +891,22 @@
       "published": "2026-12-03T04:22:31+00:00",
       "origin": "gnews-rss",
       "source": "自由時報",
-      "tickers": [
-        "GOOGL"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GOOGL"
-      ],
-      "sectors": [
-        "AI",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "neutral",
-      "relevance": 51,
-      "summary_cn": "据报道，台大教授借助谷歌Gemini不到十分钟便将学术论文转化为互动网站，展示生成式AI提升科研与教育生产力的潜力。"
-    }
-  ],
-  "sector_hits": [
-    {
-      "author": "洪灏",
-      "text": "洪灝專訪 | 中國經濟「巨型貔貅」難以為繼，核心樓市最後才跌（有片）",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNcm1COS16SUkzVlNNd2R0OWdRdEdxTm1MV0F2UEgyVUs0YkVuaHBnOUxIQ1lvNUQxLUQ5aGp6RDBrY1JRWmQ4dXlBN1I5Tm5SNWRvWFFva3NJX09hZVlLX1RucDZtbllXeVp2bEphZWdrSm85ajhpYUlMSG5NN1MwYWJyRXB6YTNFeFdheGNrdE5uOHVDZ0NvZTJyUWpSLXNQdE16cG9B?oc=5",
-      "published": "2026-12-02T10:05:00+00:00",
-      "origin": "gnews-rss",
-      "source": "etnet 經濟通",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "中国经济",
-        "房地产",
-        "港股"
+        "AI",
+        "教育科技"
       ],
       "sector_holdings": [
         "00100",
-        "02208",
         "03032",
         "03033",
         "07226"
       ],
-      "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "洪灏接受专访时认为中国经济面临“巨型貔貅”问题，核心城市楼市可能在最后阶段才下跌，整体持偏谨慎观点。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "China’s AI Race: How U.S. Companies Are Helping Beijing",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPeWR6dXRhaVN5bHpTamYxX21Hak1KcDVFa1FQXzZFN2JZWk9IMzBrdmNNZ2NFSDVobEVyUEhsUjF2N0pidS1wWm9YdDRoaHI3YXk0WjVXMWdqblNPTjA3OXVBZ185Snc3bnFCY01JSEIycU5uQ0pHR1M0eGtUQ3ZQbDdXUXlDek9VblYwOUxGa0hGNURUcjF2TG9TSHlBMlkteFM2QjFFa0hhZUk?oc=5",
-      "published": "2026-12-03T20:08:37+00:00",
-      "origin": "gnews-rss",
-      "source": "National Review",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "中美关系",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "媒体报道讨论美国企业协助中国推进AI竞赛可能带来的竞争与政策风险，但标题未点名具体上市公司。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Is Betting Against Warren Buffett’s Favorite Stocks. It’s No Longer Just the AI Bubble He’s Targeting.",
-      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNNGUtWUpOa1JRenR5VGFCRkYxVjU4RFVJaWVVVjdjbUNyT3Nrem1zM0Z5RnZ6UUJaRzRzRGE3M0hSc01kd095TTR5YXg3eXB0b1VMY2ZlQUszOUxBdmN1SHEwazFVOWtXTHhSMF92RTRvVkZrNE1nWjdpU1NSWk02RDVsd0RlNzNsVWNic1hwSFdQaFpvZEF4aFphbnMwMWJMb0p6YmVWQTBoMXZkcXVuVmxJZl9QOUtidnp6cjRkakRKTWhwblh0UzRxZnluOEtkcjRTMnZhSUE1bjdROE8yaUxIZi1jb2JfdEtj?oc=5",
-      "published": "2026-12-03T16:32:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "价值股",
-        "估值风险"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
+      "stance": "neutral",
       "relevance": 58,
-      "summary_cn": "据报道，Michael Burry的做空策略已从AI泡沫扩大至巴菲特偏爱的蓝筹股，显示其对高估值资产的质疑加深。"
+      "summary_cn": "据报道，台湾大学教授使用Gemini不到10分钟便将学术论文转化为互动式网站，展示生成式AI的应用扩张。"
     }
   ]
 }
