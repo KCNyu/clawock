@@ -18,6 +18,7 @@ from typing import Iterable
 
 import requests
 
+from clawock.credentials import load_api_keys
 from clawock.market_data.eastmoney_http import em_get
 from clawock.workspace import workspace_root
 
@@ -101,14 +102,9 @@ def _response_json(response, source: str):
 
 def _api_key(name: str) -> str:
     try:
-        for line in API_KEYS_PATH.read_text(encoding="utf-8").splitlines():
-            if line and not line.startswith("#") and "=" in line:
-                key, value = line.split("=", 1)
-                if key.strip() == name:
-                    return value.strip()
+        return load_api_keys(API_KEYS_PATH).get(name, "")
     except OSError:
-        pass
-    return ""
+        return ""
 
 
 def _suggest_us(ticker: str, curated_tickers: Iterable[object]) -> list[dict]:

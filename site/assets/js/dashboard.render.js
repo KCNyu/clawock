@@ -3190,7 +3190,7 @@
     // coerce, so they are escaped like any other untrusted string.
     function fillNode(t) {
       const sym = t.currency === "HKD" ? "HK$" : "$";
-      return `${esc(ACT[t.action] || t.action)} ${esc(numText(t.shares))} 股 @ ${t.price == null ? DASH : sym + esc(String(t.price))}`;
+      return `${esc(ACT[t.action] || t.action)} ${numText(t.shares)} 股 @ ${t.price == null ? DASH : sym + esc(String(t.price))}`;
     }
 
     // What actually happened to the money on this row. Two different
@@ -3306,7 +3306,7 @@
                 <span class="tr-dot ${t.decision ? "has" : ""}" title="${t.decision ? "有当日计划记录" : "无当日计划记录"}"></span>
                 <span class="tr-tk">${esc(t.ticker)}</span>
                 <span class="tr-act ${tone}">${esc(ACT[t.action] || t.action)}</span>
-                <span class="tr-qty">${esc(numText(t.shares))} @${esc(numText(t.price))}</span>
+                <span class="tr-qty">${numText(t.shares)} @${numText(t.price)}</span>
                 <span class="tr-spacer"></span>
                 ${alignTag}
                 ${t1tag}
