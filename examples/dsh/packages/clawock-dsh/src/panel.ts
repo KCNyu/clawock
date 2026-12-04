@@ -10,9 +10,9 @@
  * glyph (`RowLead`), the fallback mark and the delivery receipts (`Fact`).
  */
 import { PROVIDER_JOIN, byAgentRank, sourceRank, type ProviderJoin } from './providers.ts'
-import { _usedLevel, type UsedLevel } from './levels.ts'
+import { _usedLevel, balanceAmount, type UsedLevel } from './levels.ts'
 import { resetStampPartsOf, resetStampOf, windowsOf, type Translate } from './copy.ts'
-import type { AgentQueue, AgentStats, BalanceResult, BalancesResult, DispatchTask, PatrolRound, TaskQueueResult, TaskStats } from './types.ts'
+import type { AgentQueue, AgentStats, BalanceResult, BalanceSnapshot, BalancesResult, DispatchTask, PatrolRound, TaskQueueResult, TaskStats } from './types.ts'
 
 /** The four visual states one provider's reading can take. */
 export type BalanceTone = 'ok' | 'low' | 'stale' | 'none'
@@ -28,6 +28,15 @@ export type QuotaWindowView = { label: string; percent: number; reset: string }
  * the rate formatter an ASCII hyphen until #2957.
  */
 export const MINUS = '−'
+
+function invalidMoneyBalance(snapshot: BalanceSnapshot): boolean {
+  return snapshot.unit !== 'pct' && (
+    (snapshot.isAvailable && balanceAmount(snapshot.totalBalance) === null)
+    || [snapshot.totalBalance, snapshot.grantedBalance, snapshot.toppedUpBalance].some(
+      (amount) => amount !== '' && balanceAmount(amount) === null,
+    )
+  )
+}
 
 /**
  * Display projection of ONE provider's answer (test seam, like _displayEntry):
@@ -52,14 +61,14 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
   // when the primary window is absent this cycle (Claude between sessions),
   // the first readable window steps up instead of rendering a bare '—'.
   const pctWins = isPct && Array.isArray(snapshot.windows)
-    ? snapshot.windows.filter((w) => w.percent !== null)
+    ? snapshot.windows.filter((w) => Number.isFinite(w.percent))
     : []
-  const parsed = Number.parseFloat(snapshot.totalBalance)
+  const parsed = balanceAmount(snapshot.totalBalance) ?? NaN
   const value = isFinite(parsed)
     ? (isPct ? String(Math.round(parsed)) + '%' : (parsed < 0 ? MINUS : '') + symbol + Math.abs(parsed).toLocaleString(undefined, { maximumFractionDigits: 2 }))
     : pctWins.length > 0
       ? String(Math.round(pctWins[0].percent as number)) + '%'
-      : (snapshot.totalBalance === '' ? '—' : symbol + snapshot.totalBalance)
+      : '—'
   const second = pctWins.length > 1 ? pctWins[1] : null
   // 头条窗口自己的重置时刻(↻ 前缀,面板每窗一行同款):额度用尽时用户要能
   // 看到「什么时候恢复」而不是一句「已用尽」。跟头条数字同一个窗——头条
@@ -73,7 +82,7 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
     : null
   const tone: BalanceTone = result.status === 'stale'
     ? 'stale'
-    : (result.low || !snapshot.isAvailable ? 'low' : 'ok')
+    : invalidMoneyBalance(snapshot) ? 'none' : (result.low || !snapshot.isAvailable ? 'low' : 'ok')
   // 新鲜读数不展示更新时间:轮询是静默的,手动刷新有 ✓ 反馈——时间戳只增加噪音。
   // 刷新失败时不一样:那时要说的是「显示的是几点的读数」,由 staleNote 带上(#3119)。
   // The quota line is composed from the structured windows, not from the
@@ -89,7 +98,7 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
   const quotaLine = wins.length === 0
     ? (snapshot.note !== '' ? snapshot.note : t('balance.windowsUsed'))
     : [...wins
-      .filter((w) => w.percent !== null)
+      .filter((w) => Number.isFinite(w.percent))
       .map((w) => (w.reset === ''
         ? t('balance.windowNote', { label: w.label, percent: Math.round(w.percent as number) })
         : t('balance.windowNoteReset', { label: w.label, percent: Math.round(w.percent as number), reset: w.reset }))),
@@ -97,19 +106,20 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
       .join(' · ')
   const parts = [
     snapshot.unit === 'pct' ? quotaLine : t('balance.apiBalance'),
-    !isPct && snapshot.grantedBalance !== '' ? t('balance.granted') + symbol + snapshot.grantedBalance : null,
-    !isPct && snapshot.toppedUpBalance !== '' ? t('balance.toppedUp') + symbol + snapshot.toppedUpBalance : null,
+    !isPct && balanceAmount(snapshot.grantedBalance) !== null ? t('balance.granted') + symbol + snapshot.grantedBalance : null,
+    !isPct && balanceAmount(snapshot.toppedUpBalance) !== null ? t('balance.toppedUp') + symbol + snapshot.toppedUpBalance : null,
     // 用尽不再说话(kcn 反馈):配额行的进度条(100%)+重置时间自己会讲,
     // 一句「已用尽」只会把那两样顶掉。金额行没有条可讲,保留原句。
     snapshot.isAvailable || isPct ? null : t('balance.insufficient'),
     result.status === 'stale' ? staleNote(result, t, now) : null,
+    invalidMoneyBalance(snapshot) ? t('balance.fetchFailed') : null,
   ].filter((part): part is string => part !== null)
   // 用量档位取「最紧的那个窗口」:头条只读第一个窗口时,Codex 的 5h 48%
   // 会绿着,而同一行的周 96% 已经红了。头条数字和面板里的每窗读数可以不同,
   // 但一个 provider 的整体颜色必须回答「现在最紧的那条线有多紧」。金额行没有
   // 用量语义,level 为 null,颜色仍走 tone(money low = 红)。
   const winViews: QuotaWindowView[] = wins
-    .filter((w) => w.percent !== null)
+    .filter((w) => Number.isFinite(w.percent))
     .map((w) => ({ label: w.label, percent: Math.round(w.percent as number), reset: w.reset }))
   const tightest = winViews.reduce<QuotaWindowView | null>(
     (max, w) => (max === null || w.percent > max.percent ? w : max), null)
@@ -158,6 +168,7 @@ export function _balanceNote(result: BalanceResult | null, t: Translate, now: nu
   if (!result.configured) return result.message ?? t('balance.unconfiguredKey')
   if (result.snapshot === null) return result.message ?? t('balance.fetchFailed')
   if (result.status === 'stale') return staleNote(result, t, now)
+  if (invalidMoneyBalance(result.snapshot)) return t('balance.fetchFailed')
   if (!result.snapshot.isAvailable) {
     return result.snapshot.unit === 'pct' ? null : t('balance.insufficient')
   }
@@ -1057,14 +1068,15 @@ export function providerSignal(row: BalanceRow): ProviderSignal {
   const snapshot = result.snapshot
   if (snapshot === null) return 'none'
   if (snapshot.unit !== 'pct') {
-    const total = Number(snapshot.totalBalance)
-    if (snapshot.totalBalance.trim() === '' || !Number.isFinite(total)) return 'none'
-    const credit = Number(snapshot.grantedBalance)
-    if (!Number.isFinite(credit)) return 'none'
-    if (snapshot.isAvailable === false || total + credit <= 0) return 'alert'
+    if (invalidMoneyBalance(snapshot)) return 'none'
+    if (!snapshot.isAvailable) return 'alert'
+    const total = balanceAmount(snapshot.totalBalance)
+    const credit = balanceAmount(snapshot.grantedBalance) ?? 0
+    if (total === null) return 'none'
+    if (total + credit <= 0) return 'alert'
     return result.low || total < 10 ? 'warn' : 'ok'
   }
-  const windows = (snapshot.windows ?? []).filter((window) => window.percent !== null)
+  const windows = (snapshot.windows ?? []).filter((window) => Number.isFinite(window.percent))
   if (windows.length === 0) return 'none'
   if (snapshot.isAvailable === false || windows.some((window) => (window.percent as number) >= 90)) return 'alert'
   return windows.some((window) => (window.percent as number) >= 70) ? 'warn' : 'ok'

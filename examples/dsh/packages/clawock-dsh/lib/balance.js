@@ -1,4 +1,4 @@
-import { _usedLevel } from "./levels.js";
+import { _usedLevel, balanceAmount } from "./levels.js";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -61,10 +61,14 @@ function pickCnyBalanceInfo(infos) {
 	if (!Array.isArray(infos) || infos.length === 0) return void 0;
 	return infos.find((entry) => (entry.currency ?? "").toUpperCase() === "CNY") ?? infos[0];
 }
+function readMoneyAmount(value, field) {
+	if (value == null || value === "") return "";
+	if (typeof value !== "string" || balanceAmount(value) === null) throw new Error(`余额接口金额无效(${field})`);
+	return value;
+}
 /**
-* Tolerant parse: a missing field degrades to '' (the availability flag to
-* "not denied") rather than throwing,
-* so a shape drift upstream reads as an empty box, never as a crashed tab.
+* Parse absent amounts as blank and reject supplied malformed amounts.
+* The balance service reports a failed refresh and retains its last good reading.
 */
 function parseBalancePayload(body, asOf) {
 	const raw = typeof body === "object" && body !== null ? body : {};
@@ -73,9 +77,9 @@ function parseBalancePayload(body, asOf) {
 		isAvailable: raw.is_available !== false,
 		unit: "money",
 		currency: typeof entry?.currency === "string" ? entry.currency : "",
-		totalBalance: typeof entry?.total_balance === "string" ? entry.total_balance : "",
-		grantedBalance: typeof entry?.granted_balance === "string" ? entry.granted_balance : "",
-		toppedUpBalance: typeof entry?.topped_up_balance === "string" ? entry.topped_up_balance : "",
+		totalBalance: readMoneyAmount(entry?.total_balance, "total_balance"),
+		grantedBalance: readMoneyAmount(entry?.granted_balance, "granted_balance"),
+		toppedUpBalance: readMoneyAmount(entry?.topped_up_balance, "topped_up_balance"),
 		asOf,
 		note: "",
 		windows: []
@@ -357,6 +361,13 @@ function readLastGood(path) {
 	];
 	if (typeof raw.isAvailable !== "boolean" || strings.some((value) => typeof value !== "string")) return null;
 	if (!Array.isArray(raw.windows) || isNaN(Date.parse(raw.asOf))) return null;
+	if ([
+		raw.totalBalance,
+		raw.grantedBalance,
+		raw.toppedUpBalance
+	].some((amount) => amount !== "" && balanceAmount(amount) === null)) return null;
+	if (raw.unit !== "pct" && raw.isAvailable && balanceAmount(raw.totalBalance) === null) return null;
+	if (raw.windows.some((window) => !window || typeof window.label !== "string" || typeof window.resetAt !== "string" || window.percent !== null && finiteNumber(window.percent) === null || window.resetAtMs != null && finiteNumber(window.resetAtMs) === null || window.durationMins != null && finiteNumber(window.durationMins) === null)) return null;
 	return raw;
 }
 /** Written by rename: the dsh gateway and the OpenClaw gateway share the file and must never read half of it. */
@@ -498,7 +509,7 @@ function createBalanceService(deps, config = {}) {
 				401: "API Key 无效或已过期",
 				429: "请求过于频繁,请稍后再试"
 			}), (/* @__PURE__ */ new Date()).toISOString());
-			if (snapshot.isAvailable && !isFinite(Number.parseFloat(snapshot.totalBalance))) throw new Error("余额接口没有返回金额");
+			if (snapshot.isAvailable && balanceAmount(snapshot.totalBalance) === null) throw new Error("余额接口没有返回金额");
 			return snapshot;
 		},
 		isLow: (snapshot) => snapshot.unit === "money" && snapshot.isAvailable && numOrInfinity(snapshot.totalBalance) <= threshold

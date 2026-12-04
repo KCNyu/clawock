@@ -37,6 +37,7 @@
  */
 
 export { _usedLevel } from './levels.ts'
+import { balanceAmount } from './levels.ts'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -180,10 +181,17 @@ interface RawBalanceBody {
   balance_infos?: BalanceInfoEntry[]
 }
 
+function readMoneyAmount(value: unknown, field: string): string {
+  if (value == null || value === '') return ''
+  if (typeof value !== 'string' || balanceAmount(value) === null) {
+    throw new Error(`余额接口金额无效(${field})`)
+  }
+  return value
+}
+
 /**
- * Tolerant parse: a missing field degrades to '' (the availability flag to
- * "not denied") rather than throwing,
- * so a shape drift upstream reads as an empty box, never as a crashed tab.
+ * Parse absent amounts as blank and reject supplied malformed amounts.
+ * The balance service reports a failed refresh and retains its last good reading.
  */
 export function parseBalancePayload(body: unknown, asOf: string): BalanceSnapshot {
   const raw = (typeof body === 'object' && body !== null ? body : {}) as RawBalanceBody
@@ -196,9 +204,9 @@ export function parseBalancePayload(body: unknown, asOf: string): BalanceSnapsho
     isAvailable: raw.is_available !== false,
     unit: 'money',
     currency: typeof entry?.currency === 'string' ? entry.currency : '',
-    totalBalance: typeof entry?.total_balance === 'string' ? entry.total_balance : '',
-    grantedBalance: typeof entry?.granted_balance === 'string' ? entry.granted_balance : '',
-    toppedUpBalance: typeof entry?.topped_up_balance === 'string' ? entry.topped_up_balance : '',
+    totalBalance: readMoneyAmount(entry?.total_balance, 'total_balance'),
+    grantedBalance: readMoneyAmount(entry?.granted_balance, 'granted_balance'),
+    toppedUpBalance: readMoneyAmount(entry?.topped_up_balance, 'topped_up_balance'),
     asOf,
     note: '',
     windows: [],
@@ -662,6 +670,15 @@ export function readLastGood(path: string): BalanceSnapshot | null {
   const strings = [raw.unit, raw.currency, raw.totalBalance, raw.grantedBalance, raw.toppedUpBalance, raw.asOf, raw.note]
   if (typeof raw.isAvailable !== 'boolean' || strings.some((value) => typeof value !== 'string')) return null
   if (!Array.isArray(raw.windows) || isNaN(Date.parse(raw.asOf as string))) return null
+  if ([raw.totalBalance, raw.grantedBalance, raw.toppedUpBalance].some(
+    (amount) => amount !== '' && balanceAmount(amount) === null,
+  )) return null
+  if (raw.unit !== 'pct' && raw.isAvailable && balanceAmount(raw.totalBalance) === null) return null
+  if (raw.windows.some((window) => !window || typeof window.label !== 'string'
+    || typeof window.resetAt !== 'string'
+    || (window.percent !== null && finiteNumber(window.percent) === null)
+    || (window.resetAtMs != null && finiteNumber(window.resetAtMs) === null)
+    || (window.durationMins != null && finiteNumber(window.durationMins) === null))) return null
   return raw as BalanceSnapshot
 }
 
@@ -847,7 +864,7 @@ export function createBalanceService(
       // 200 without an amount is "not read", and `isLow` would call it healthy
       // (no number is above every floor). Fail like the other three providers
       // so the row reads failed/stale, never a green dot beside a dash.
-      if (snapshot.isAvailable && !isFinite(Number.parseFloat(snapshot.totalBalance))) {
+      if (snapshot.isAvailable && balanceAmount(snapshot.totalBalance) === null) {
         throw new Error('余额接口没有返回金额')
       }
       return snapshot

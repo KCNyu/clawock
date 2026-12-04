@@ -174,13 +174,15 @@ test("ledger: malformed shares cannot reject the portfolio or traces wire (#1821
     const holdings = doc.portfolios.us_stocks.holdings;
     holdings.push({ ticker: "BAD", shares: "20股", trades: [
       { date: "2026-08-14", action: "buy", shares: "abc", price: 10 },
+      { date: "2026-08-14", action: "sell", shares: null, price: 10 },
+      { date: "2026-08-14", action: "sell", price: 10 },
     ] });
     holdings[1].trades.push({ date: "2026-08-15", action: "buy", shares: "20", price: 51 });
     fs.writeFileSync(file, JSON.stringify(doc));
 
     const portfolio = ledger.readPortfolio(root);
     assert.equal(portfolio.books.find((b) => b.name === "us_stocks").holdings.length, 1);
-    assert.equal(portfolio.trades.length, 5, "only the malformed fill is skipped");
+    assert.equal(portfolio.trades.length, 5, "invalid and absent quantities are skipped");
     assert.equal(portfolio.trades[0].shares, 20, "numeric strings remain valid");
     assert.ok(portfolio.trades.every((t) => Number.isFinite(t.shares)));
     const traces = ledger.readTraces(root);
@@ -1897,6 +1899,37 @@ test("locale: a previous-version host omits the structured fields and still rend
   assert.equal(api.verdictOf(api.createTranslator(api.dictionaries.zh), { verdictKind: "soldEarly", verdict: "卖飞" }), "卖飞");
 });
 
+test("balance: malformed money cannot masquerade as a last good reading", async () => {
+  const { readLastGood, parseBalancePayload } = await import(pathToFileURL(path.join(PLUGIN, "lib", "balance.js")).href);
+  const loaded = await loadClient();
+  const api = loaded.factory((id) => {
+    if (id === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (id === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${id}`);
+  });
+  const t = api.createTranslator(api.dictionaries.en);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-balance-"));
+  try {
+    const cache = path.join(root, "balance.json");
+    const clean = parseBalancePayload({
+      balance_infos: [{ currency: "CNY", total_balance: "110.00", granted_balance: "0", topped_up_balance: "110" }],
+    }, new Date().toISOString());
+    fs.writeFileSync(cache, JSON.stringify({ snapshot: clean }));
+    assert.equal(readLastGood(cache).grantedBalance, "0");
+
+    const snapshot = { ...clean, grantedBalance: "garbage", totalBalance: "20garbage" };
+    fs.writeFileSync(cache, JSON.stringify({ snapshot }));
+    assert.equal(readLastGood(cache), null);
+
+    const result = { configured: true, snapshot, status: "fresh", low: false };
+    assert.equal(api._rowDisplay(result, t).value, "—");
+    assert.doesNotMatch(api._rowDisplay(result, t).title, /garbage/);
+    assert.equal(api._balanceNote(result, t), t("balance.fetchFailed"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("balance: CNY picking, tolerant parsing and the service's polite-cadence states", async () => {
   const balance = await import(pathToFileURL(path.join(PLUGIN, "lib", "balance.js")).href);
   const { createBalanceService, parseBalancePayload, pickCnyBalanceInfo } = balance;
@@ -1929,6 +1962,12 @@ test("balance: CNY picking, tolerant parsing and the service's polite-cadence st
   assert.equal(parseBalancePayload({
     balance_infos: [{ currency: "CNY", total_balance: "110.00" }],
   }, "2026-08-23T10:00:00.000Z").isAvailable, true);
+
+  for (const field of ["total_balance", "granted_balance", "topped_up_balance"]) {
+    assert.throws(() => parseBalancePayload({
+      balance_infos: [{ currency: "CNY", total_balance: "110.00", [field]: "12garbage" }],
+    }, parsed.asOf), /金额无效/);
+  }
 
   // Service: key from the credentials seam, TTL cache, forced refresh,
   // in-flight join, stale retention and the host-side low reading.

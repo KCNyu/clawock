@@ -171,7 +171,7 @@ function readPortfolioWithPositions(workspace, positions) {
 			for (const tr of rawTrades) {
 				if (tr === null || typeof tr !== "object") continue;
 				const trObj = tr;
-				const shares = num(trObj["shares"] ?? 0);
+				const shares = num(trObj["shares"]);
 				if (shares === null) continue;
 				const trade = {
 					ticker: String(holding["ticker"] ?? holding["stock_name"] ?? holding["name"] ?? "?"),

@@ -22,3 +22,11 @@ export function _usedLevel(percent: number | null, threshold: number): UsedLevel
   if (percent >= 100 - 2 * threshold) return 'mid'
   return 'ok'
 }
+
+
+/** Read a decimal wire amount while preserving its original display precision. */
+export function balanceAmount(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(value.trim())) return null
+  const amount = Number(value)
+  return Number.isFinite(amount) ? amount : null
+}
