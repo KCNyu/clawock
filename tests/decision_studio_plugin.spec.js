@@ -1029,6 +1029,16 @@ test("client: an unreadable workspace says so instead of printing a $0 ledger (#
   assert.equal((await injected.fetchTraces()).changed, true);
   assert.deepEqual(injected.cachedTraces().trades, []);
 
+  const oldHost = {
+    workspaceKey: "ws1", signature: "sig2", rate: null, rateSource: null, lastUpdated: null,
+    trades: [{ ticker: "AAA", market: "US", currency: "USD", date: "2026-08-15",
+      action: "buy", shares: 1, price: 10, realizedPnl: null }],
+  };
+  remoteFace.traces = async () => ({ ok: true, value: oldHost });
+  assert.deepEqual((await injected.fetchTraces()).snapshot.trades, oldHost.trades);
+
+  remoteFace.traces = async () => ({ ok: true, value: { ...oldHost, portfolioReadable: false } });
+  await assert.rejects(injected.fetchTraces(), /portfolio.json unreadable/);
 });
 
 test("client: trace list batches older days behind 'show earlier' and folds by day", async () => {
