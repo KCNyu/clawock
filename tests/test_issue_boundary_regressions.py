@@ -138,3 +138,15 @@ def test_publish_gate_failed_replacement_keeps_the_previous_complete_gate(tmp_pa
     with pytest.raises(OSError):
         brief_postflight.write_publish_gate('pass', '2026-01-01')
     assert path.read_text() == previous
+
+
+def test_indented_code_cannot_supply_a_required_section():
+    from clawock.harness.brief_postflight import _section_markers
+    from clawock.harness.validation import has_section_marker
+
+    for indent in ('\t', ' \t', '    '):
+        text = f'{indent}## ▎技术面'
+        assert not has_section_marker(text, '▎技术面')
+        assert _section_markers(text) == []
+    assert has_section_marker('   ## ▎技术面', '▎技术面')
+    assert _section_markers('   ## ▎技术面')

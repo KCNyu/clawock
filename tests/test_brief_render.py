@@ -11,6 +11,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -1018,3 +1020,11 @@ def test_non_finite_numbers_render_as_missing():
         assert render._level_value('target_pct', value) == render.MISSING
         assert render._interval([0.1, value]) == render.MISSING
     assert render.num('待公布') == '待公布'
+
+
+@pytest.mark.parametrize('fence', ['```', '~~~'])
+def test_column_check_ignores_fenced_examples_and_keeps_real_tables(fence):
+    bad_table = '| a | b |\n| --- | --- |\n| one |\n'
+    example = f'{fence}markdown\n{bad_table}{fence}\n'
+    assert check_md_table_column_consistency(example) == []
+    assert len(check_md_table_column_consistency(example + bad_table)) == 1

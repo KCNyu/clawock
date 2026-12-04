@@ -164,11 +164,11 @@ def _section_markers(text):
     """
     markers = []
     for _, line in section_prose_lines(text):
-        if (re.match(r'^\s{0,3}#{1,6}\s+\S', line)
-                or re.match(r'^\s{0,3}▎\s*\S', line)):
+        if (re.match(r'^[ \u3000]{0,3}#{1,6}\s+\S', line)
+                or re.match(r'^[ \u3000]{0,3}▎\s*\S', line)):
             markers.append(line.strip())
             continue
-        bold = re.match(r'^\s{0,3}\*\*(\S.*?)\*\*', line)
+        bold = re.match(r'^[ \u3000]{0,3}\*\*(\S.*?)\*\*', line)
         if bold:
             markers.append(bold.group(1).strip())
     return markers

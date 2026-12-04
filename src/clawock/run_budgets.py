@@ -62,6 +62,7 @@ CRON_BUDGET_HEADROOM_SECONDS = 60
 # The preflight has many per-node ceilings and two workers; their sum is not
 # the turn reservation. Its public entry supervises the WHOLE process group.
 BRIEF_PREFLIGHT_TIMEOUT_SECONDS = 600
+REPORT_PREFLIGHT_TIMEOUT_SECONDS = 600
 
 
 def pre_delivery_reserve_seconds(profile):
