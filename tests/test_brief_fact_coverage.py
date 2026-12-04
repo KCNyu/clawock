@@ -60,6 +60,24 @@ def test_structured_drag_rejects_same_number_from_another_field():
     assert any('须引用同票测算字段' in i for i in renderer.issues)
 
 
+def test_drag_revision_names_the_measured_position_before_a_swap():
+    ctx = {**CTX, 'holdings': {'us': [{'ticker': 'RKLB'}]}}
+    cite = '[[/ctx/breakeven_math/rows/1/chop_drag_pct_per_month]]'
+    renderer = prose_claims.ClaimRenderer(ctx)
+    renderer.render('RKLX 的横盘衰减为每月 11.69%。', 'hypothesis', ticker='RKLX')
+    assert any('单独成句，以「RKLX 的横盘衰减为每月」开头' in i for i in renderer.issues)
+
+    renderer = prose_claims.ClaimRenderer(ctx)
+    renderer.render(f'把 RKLX 换成 RKLB，停止支付每月 {cite} 的横盘衰减。', 'hypothesis',
+                    ticker='RKLX')
+    assert any('RKLB 这只的衰减算不出来' in i for i in renderer.issues)
+
+    renderer = prose_claims.ClaimRenderer(ctx)
+    renderer.render(f'RKLX 的横盘衰减为每月 {cite}。把 RKLX 换成 RKLB。', 'hypothesis',
+                    ticker='RKLX')
+    assert not renderer.issues
+
+
 def test_legacy_unverified_decay_refuses_workspace_publication(tmp_path):
     context = {**CTX, 'date': '2026-11-27'}
     plan = {'decisions': [{'ticker': '07709', 'rationale': '每月 4.4% 的横盘衰减。'}]}
