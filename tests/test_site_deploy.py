@@ -209,8 +209,8 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     outcomes = "assets/data/workflow-outcomes.json"
     def summary(slot, count):
         return {"window_hours": 36, "generated_at": slot, "counts": {"ok": count},
-                "due_no_record": count, "recent": [{"slot": slot}],
-                "degraded_slots": [{"slot": slot}], "no_record_slots": [{"slot": slot}]}
+                "due_no_record": 0, "recent": [{"slot": slot}],
+                "degraded_slots": [{"slot": slot}], "no_record_slots": []}
 
     def provenance(ref):
         return {"provenance": {"ledger": {"source_ref": ref, "source_digest": "unchanged"}}}
@@ -243,6 +243,45 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     tree = _git(workspace, "ls-tree", "-r", "--name-only", "origin/data-plane")
     assert heartbeat not in tree and outcomes not in tree
     assert len(log.read_text().splitlines()) == 2
+
+
+def test_actionable_status_publishes_without_pages_deploy(workspace, tmp_path):
+    bin_dir, log, _ = _fake_gh(tmp_path)
+    path = "assets/data/dashboard.json"
+    _edit(workspace, path, workflow_outcomes={"due_no_record": 0},
+          cron_schedule={"date": "2026-12-04", "jobs": []})
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    before = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane")
+
+    _edit(workspace, path, workflow_outcomes={"due_no_record": 1, "no_record_slots": [
+        {"slot": "2026-12-04T08:03:00+08:00", "job": "fixture"}]})
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    missed = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane")
+    assert missed != before
+
+    _edit(workspace, path, workflow_outcomes={"due_no_record": None, "degradations": [
+        {"kind": "delivery_ledger_unreadable", "detail": "fixture", "count": 1}]},
+        cron_schedule={"date": "2026-12-05", "jobs": []})
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane") != missed
+    assert len(log.read_text().splitlines()) == 1
+
+
+@pytest.mark.parametrize("kind", ["day", "degradation", "exception"])
+def test_independent_diagnostic_changes_publish(kind):
+    publisher = _publisher()
+    path = "assets/data/dashboard.json"
+    before = {"workflow_outcomes": {"due_no_record": 0},
+              "cron_schedule": {"date": "2026-12-04", "jobs": [
+                  {"job": "fixture", "slots": [{"at": "08:03", "state": "running"}]}]}}
+    after = json.loads(json.dumps(before))
+    if kind == "day":
+        after["cron_schedule"]["date"] = "2026-12-05"
+    elif kind == "degradation":
+        after["workflow_outcomes"]["degradations"] = [{"kind": "fixture", "count": 1}]
+    else:
+        after["cron_schedule"]["jobs"][0]["slots"][0]["state"] = "failed"
+    assert publisher.publication_equivalent(ROOT)(path, json.dumps(before), json.dumps(after)) is False
 
 
 def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp_path):
