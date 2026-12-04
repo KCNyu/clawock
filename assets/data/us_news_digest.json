@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T15:25:21.126179+00:00",
+  "generated_at": "2026-12-04T21:17:14.952539+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,7 +14,7 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n\n- **CRCL**\n  - 核心事实：比特币因 NSA 推动后量子加密引发的“AI 加密恐慌”暴跌 12%，Circle 被列入同步下跌的加密相关股。\n  - 对 kcn 的 implication：CRCL 为直接持仓，短线同时承受加密 beta 与政策叙事去风险；无 2x ETF 放大，但高波动会直接放大账户损益。\n- **CRCL**\n  - 核心事实：Seaport Global 将 CRCL 从 Buy 下调至 Neutral。\n  - 对 kcn 的 implication：这是第二个独立负向信号，直接仓位以控仓为主，不把技术反弹视为基本面修复。\n- **SPCX**\n  - 核心事实：OpenAI 与 SpaceX 据报道达成 AI coding deal，此前围绕 $60B SpaceX 收购的冲突后缓和，但商业条款与 fine print 未披露。\n  - 对 kcn 的 implication：kcn 持有 SPCX，底层为 SPCH；该交易并非 SPCH 的已确认合同或收入，SPCX 的 2x 会放大 SpaceX 情绪映射及 headline 反转。\n- **RKLB**\n  - 核心事实：RKLB 一周上涨 24%，所给窗口未见新合同或财务指引，报道主轴为动能与止盈。\n  - 对 kcn 的 implication：kcn 持有 2x 的 RKLX，不宜追涨；上涨与回撤均被 2x 放大，止盈纪律优先。\n\n### Per-ticker 简报 (有新闻才列)\n\n- **CRCL**：加密板块急跌叠加 Buy→Neutral 降级，48h 内两条催化同向偏空。\n- **RKLB**：一周 +24% 属交易性强势，新增基本面催化有限；发射供给评论未改变 RKLB 盈利预期。\n- **SPCX**：AI coding deal、潜在 Tesla 合并及 ARK 调仓提振 SpaceX 主题情绪，但对 SPCH 的直接经济利益尚未确认。\n\n### 风险 watch\n\n- **CRCL**：NSA 后量子加密推动是板块抛售触发器，并非针对 Circle 的监管行动；叠加降级，尾部风险仍高。\n- **SPCX**：AI coding deal 未披露商业条款；Kalshi 的 Tesla–SpaceX 合并概率及 ARK 调仓均不是交易确认，SPCX 的 2x 会在情绪反转时放大回撤。\n- **RKLB/RKLX**：一周 +24% 后止盈与回撤风险升高，RKLX 的 2x 同步放大跌幅；所引发射供给担忧属于行业观点，并非 RKLB 指引或合约失败。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX**: 拟议 Tesla–SpaceX 合并或令 SPCX 股东最多稀释约 50%；目前仅为外部评论，尚非官方交易条款。  \n  **对 kcn 的仓位**：持有 **SPCH（2x）**；2x 会放大换股比例公布后的稀释冲击及波动，避免只因 TSLA 溢价叙事追买。\n- **CRCL**: CRCL 随加密板块抛售下跌 9.27%，TD Cowen 维持 Buy 但将目标价由 $87 降至 $66。  \n  **对 kcn 的仓位**：直接 CRCL 仓位短线偏负；Circle 更依赖储备收益，尚不能把股价回撤直接等同基本面恶化，但目标价下修削弱上行空间。\n- **SPCX**: SpaceX 推进轨道 AI 算力基础设施，披露拟每年发射估值约 $19B 的 AI 芯片，Bloom 燃料电池许可申请亦指向建设需求。  \n  **对 kcn 的仓位**：持有 **SPCH（2x）**；2x 会放大太空数据中心叙事及预期落空的双向波动，$19B 目前是估值量级而非已确认收入。\n- **CRCL**: ARK Invest 两只基金合计买入 285,752 股 CRCL，按当日收盘计算约 $13M。  \n  **对 kcn 的仓位**：直接 CRCL 仓位获得边际机构买盘支撑，但该信号仍与目标价下调并存，净影响偏中性。\n- **RKLB**: 新消息称 RKLB 获得一项发射协议，但所给内容未披露合同金额、客户或交付时间。  \n  **对 kcn 的仓位**：持有 **RKLX（2x）**；2x 会放大协议确认或不及预期的波动，现阶段不宜提前计入重大收入贡献。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 9.27% 回撤、TD Cowen 降目标价构成压力，ARK $13M 买入提供缓冲——短线情绪偏空，但储备收入模型相对币价更稳。\n- **RKLB**: 新发射协议是唯一方向性利好，其余内容主要为估值预测或无关持仓新闻——影响温和正面，尚缺合同经济性佐证；RKLX 的 2x 放大后续波动。\n- **SPCX**: 合并稀释风险压过短期基本面，Bernstein 给出 $268 目标价且 AI 基建提供长期可选项——结构性风险与高弹性并存；SPCH 的 2x 放大两端波动。\n\n### 风险 watch (若有)\n- **SPCX**: Tesla–SpaceX 合并据称可造成最高 50% 稀释；官方换股比例及保护条款缺失，是 SPCH 首要事件风险。\n- **SPCX**: $19B AI 芯片数字属于年度估值估算，Bloom 许可亦伴随执行风险，不能视为已落地订单。\n- **CRCL**: NSA/量子加密警告触发广泛加密抛售与流动性冲击；未见针对 Circle 的执法行动，但 CRCL 对风险偏好收缩仍敏感。\n- **RKLB**: 相关评论指出公司仍处亏损状态，且新发射协议条款缺失；RKLX 的 2x 杠杆会放大业绩或合同预期偏差。",
   "raw_news_counts": {
     "CRCL": 5,
     "RKLB": 5,
@@ -23,113 +23,113 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "Elon Musk Warns of 'The Inevitable' as Bitcoin Crashes to 2024 Lows",
-        "datetime": 1796294135,
-        "source": "Benzinga",
+        "headline": "Circle Stocks Fall 9.27% as Crypto Selloff Spreads After NSA Warning",
+        "datetime": 1796386313,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=58e95214fcf2cf450b5223939bb9a75ebfc6f4d60d6cedde58bd6164f73111ba"
+        "url": "https://finnhub.io/api/news?id=003b5bb3bcfe32baa6e909b1de7740741b5718f087ae0f49f66a0537785bcf88"
       },
       {
-        "headline": "Bitcoin Crashes 12% on AI Encryption Scare: Cloudflare, Palo Alto and Quantinuum Cash In",
-        "datetime": 1796292506,
-        "source": "Benzinga",
+        "headline": "Cathie Wood buys $36.7 million worth of crypto dip",
+        "datetime": 1796384317,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=fa012df42e71768bb8f03417ec2ca80b397aa410d157b596a05414e134e40d11"
+        "url": "https://finnhub.io/api/news?id=4abf957c9d4bef6c4ebd447bef8b526f10bffecc1e5d8d9269b96559c8388072"
       },
       {
-        "headline": "This Honeywell Analyst Is No Longer Bullish; Here Are Top 5 Downgrades For Thursday",
-        "datetime": 1796290283,
-        "source": "Benzinga",
+        "headline": "Bitcoin Nears $50K, Hits Over 2-Year Low As Quantum Fears, Metaplanet Sale Plan Trigger $3B In Liquidations",
+        "datetime": 1796384014,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=fec6ce8ac0633646eb63271ee1a28091fbe8f78ad2b475cb810d4a469aee88e7"
+        "url": "https://finnhub.io/api/news?id=6114731f270307813f66c1f7c9143b55491e01020c514f194d886f13730a4f9e"
       },
       {
-        "headline": "American Eagle Posts Mixed Q3 Results, Joins Blue Bird, C3.ai And Other Big Stocks Moving Lower In Thursday’s Pre-Market Session",
-        "datetime": 1796288708,
+        "headline": "TD Cowen Maintains Buy on Circle Internet Group, Lowers Price Target to $66",
+        "datetime": 1796380563,
         "source": "Benzinga",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=a873e107bf1e5cad982d43c1864ec6517ca9f11e2a60805ae9350c992216d958"
+        "url": "https://finnhub.io/api/news?id=fb7aef5d897952d7c7a3d11809ed285eb17d34ca95d2f1d927bd146e7065eec1"
       },
       {
-        "headline": "Seaport Global Downgrades Circle Internet Group to Neutral",
-        "datetime": 1796286317,
-        "source": "Benzinga",
+        "headline": "Cathie Wood Just Bought $13 Million of Circle Internet Across 2 ARK Funds",
+        "datetime": 1796374003,
+        "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0f2e7f0e2050e0c0ea47f9fedbf3449c9d0e2dda02609083d60cbfcf9f0f1b83"
+        "url": "https://finnhub.io/api/news?id=8f4c0b753d1f0bbc245c614103760af258a09bc5a5d51c01877689b980f4333c"
       }
     ],
     "RKLB": [
       {
-        "headline": "Parallax Space Emerges from Stealth Following Successful Launches on SpaceX Transporter-17 and Transporter-18",
-        "datetime": 1796304600,
+        "headline": "Billionaire Paul Tudor Jones’ Firm Cut Its Microsoft Shares 93.9% and Opened New SK hynix and Iridium Positions",
+        "datetime": 1796409421,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5a00d02dc270431bebbd5476a3b48f76a20673206bc219307abf2516a5398ee0"
+        "url": "https://finnhub.io/api/news?id=6bf1ed3e7dfa912bde42a09809dc52d972c4efb87b5863bbb3ecc8f14b46cbb8"
       },
       {
-        "headline": "Top 3 Growth Stocks To Watch In December 2026",
-        "datetime": 1796300042,
+        "headline": "Bernstein’s Douglas Harned Says SpaceX Could Double to $268. Today the Stock Is Down 5%, Back Below Its $135 IPO Price",
+        "datetime": 1796407372,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=94ec5a2488e4e828ef27250624d8c94f9debe60f5699d6422a0010ba992ee341"
+        "url": "https://finnhub.io/api/news?id=734f9b0c8709f10848d5fbbf06ba5e7a6285b82ec90647fb962b92ced61c3e81"
       },
       {
-        "headline": "Within 5 Years, Musk Sees SpaceX Launching More AI Each Year Than “the Cumulative Total on Earth”",
-        "datetime": 1796293221,
+        "headline": "Barclays’ Mathieu Robilliard Upgraded AST SpaceMobile Monday With a $30 Target. Today the Stock Is Sliding 6% and Dropping Back Below That Target",
+        "datetime": 1796403478,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=cdae2b068f60ad60693d517ec4a1829173d281729a97584ce7c266b589ef86e8"
+        "url": "https://finnhub.io/api/news?id=66773bea304b75478af746c1db31d350f6309388350aa6e2a2397d4376d220ba"
       },
       {
-        "headline": "Rocket Lab Just Gained 24% in a Week: Take Profits, or Buy More?",
-        "datetime": 1796291435,
+        "headline": "Prediction: Here's Where I Think Rocket Lab Stock Will Trade When 2030 Ends",
+        "datetime": 1796398982,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=8b8e773f4a3ee3527d6c3c8dd128fdb5570bd3f21639b233f1244a44fe5d105f"
+        "url": "https://finnhub.io/api/news?id=751c0e77111b52b59e8d5c63f7a370eb1c524ec02f1196930ef52ef6c4569d5a"
       },
       {
-        "headline": "Redwire vs. Rocket Lab: Which Space Infrastructure Is a Better Buy for 2027?",
-        "datetime": 1796251802,
+        "headline": "Rocket Lab (RKLB) Stock Could Be 34% Undervalued Despite Fresh Launch Deal News",
+        "datetime": 1796393895,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e5b1eea37fa7fc6d1e0d157ebee38441380330718164eb1d62bca8885d6cb9ac"
+        "url": "https://finnhub.io/api/news?id=ce70a1854e5f243bdf4e715c042ab9f7266146206c79244de74c0251fb996814"
       }
     ],
     "SPCX": [
       {
-        "headline": "OpenAI and Elon Musk’s SpaceX Strike a Surprise AI Coding Deal",
-        "datetime": 1796305042,
+        "headline": "Elon Musk's Tesla-SpaceX Merger Could Dilute SpaceX Shareholders by Up to 50%, Says Paul Kedrosky",
+        "datetime": 1796414406,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=f8422ab2695c9e0cfd3387c048cf25ae2f6d9a4541fa4440d6540ba8dec721ec"
+        "url": "https://finnhub.io/api/news?id=2b67c4cd12908ef4de074fe833da5f06624dcf3bf2541336ae20062d4b818ec5"
       },
       {
-        "headline": "Parallax Space Emerges from Stealth Following Successful Launches on SpaceX Transporter-17 and Transporter-18",
-        "datetime": 1796304600,
+        "headline": "Prediction: A $10,000 Investment Split Evenly Between SpaceX and Anthropic Stocks Will Be Worth This Much by Year-End 2029",
+        "datetime": 1796412902,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5a00d02dc270431bebbd5476a3b48f76a20673206bc219307abf2516a5398ee0"
+        "url": "https://finnhub.io/api/news?id=06a2a86e478404bcd14d04d47dbed8cdbdac6d9b48a02b39a94d7ad21cd91cc0"
       },
       {
-        "headline": "Cathie Wood Sells $3.4 Million of Tesla and Buys $3.4 Million of SpaceX as Musk’s Two Companies Weigh a Merger",
-        "datetime": 1796304379,
+        "headline": "Investing.com’s stocks of the week",
+        "datetime": 1796412550,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=07d7ed95560c33b2fd4302424f18848b5a8cd5b7927efe1047317b0e80b3eeb2"
+        "url": "https://finnhub.io/api/news?id=4c27509c54fd8a9854c058a669530de6304a63616cdfa36a0eb8d88b5d956620"
       },
       {
-        "headline": "Tesla-SpaceX Merger Odds on Kalshi Top 75%. Here's Why Investors Might Love It.",
-        "datetime": 1796303702,
+        "headline": "Bloom Energy Has the Demand. Can It Build Fast Enough to Take Advantage?",
+        "datetime": 1796411837,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=34ca5d9481bb0541900ffead5ad869ac52ccc8abb57da1bd260d097f0c97b225"
+        "url": "https://finnhub.io/api/news?id=0f75384d35e224c03c90dad757f14c3394ed59292d852604938f0e6a0234ea26"
       },
       {
-        "headline": "Own a Nasdaq-100 Index Fund? Here's How Much SpaceX Stock You Already Have.",
-        "datetime": 1796303402,
+        "headline": "SpaceX Wants to Launch What Is Estimated to Be $19 Billion of AI Chips Into Space Every Year. Here's 1 Stock That Would Almost Certainly Benefit if That Were to Happen.",
+        "datetime": 1796411102,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ca0067b4dc7b37e7c4448886b505d22653a51a55d062cc8cd2c0ec691e9eaef6"
+        "url": "https://finnhub.io/api/news?id=772a72c5b6072093a5ceb8d12c7142608365a24deb2af0d9b5cca76f1f9f387f"
       }
     ]
   },
