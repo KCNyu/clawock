@@ -202,3 +202,33 @@ def test_write_bars_rejects_nonfinite_price_without_replacing_the_file(tmp_path,
     with pytest.raises(ValueError, match="Out of range float"):
         bars.write_bars("TEST", doc)
     assert path.read_bytes() == before
+
+
+def test_invalid_provider_dates_are_conflicts_and_cannot_enter_the_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(bars, 'BARS_DIR', tmp_path)
+    monkeypatch.setitem(bars.MANIFEST, 'TEST', {'tencent': 'usTEST', 'leg': 'US'})
+    monkeypatch.setattr(bars, '_last_closed_session', lambda leg: '2026-03-03')
+    quote = {'open': 10, 'high': 11, 'low': 9, 'close': 10}
+    added, revised, conflicts = bars.merge('TEST', [
+        {**quote, 'date': '2026-02-27'}, {**quote, 'date': '2026-02-30'},
+        {**quote, 'date': 20260227}, quote,
+    ], False)
+    assert (added, revised) == (1, 0)
+    assert [c['kind'] for c in conflicts] == ['invalid_date'] * 3
+    assert list(bars.load_bars('TEST')['bars']) == ['2026-02-27']
+
+
+def test_old_invalid_session_is_diagnosed_without_rewriting_history(tmp_path, monkeypatch):
+    from clawock.decision import ledger
+
+    monkeypatch.setattr(bars, 'BARS_DIR', tmp_path)
+    path = bars.bars_path('TEST')
+    old = {'bars': {'2026-02-27': {'close': 10}, '2026-02-30': {'close': 11}}}
+    path.write_text(json.dumps(old))
+    source = path.read_bytes()
+    assert bars.incremental_beg('TEST') == '2026-02-25'
+    with pytest.raises(ValueError, match='2026-02-30'):
+        ledger._read_bar_file(path)
+    with pytest.raises(ValueError, match='2026-02-30'):
+        bars.write_bars('TEST', old)
+    assert path.read_bytes() == source

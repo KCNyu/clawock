@@ -93,7 +93,14 @@ def load_bars(ticker: str) -> dict:
     return json.loads(p.read_text())
 
 
+def _require_valid_sessions(ticker, rows):
+    for day in rows:
+        if not bar_checks.valid_bar_date(day):
+            raise ValueError(f"invalid canonical bar session for {ticker}: {day!r}")
+
+
 def write_bars(ticker: str, doc: dict) -> None:
+    _require_valid_sessions(ticker, doc["bars"])
     BARS_DIR.mkdir(parents=True, exist_ok=True)
     doc["bars"] = dict(sorted(doc["bars"].items()))
     # The entire settlement history must survive an interrupted update.
@@ -247,13 +254,18 @@ def merge(ticker: str, fresh: list[dict], repair: bool) -> tuple[int, int, list[
     # The manifest is the declaration; docs written before it existed get it here.
     doc["retired"] = bool(MANIFEST[ticker].get("retired", False))
     bars = doc["bars"]
+    _require_valid_sessions(ticker, bars)
     last_closed = _last_closed_session(doc.get("leg") or MANIFEST[ticker]["leg"])
     now = datetime.now(HKT).isoformat(timespec="seconds")
     added = revised = 0
     conflicts: list[dict] = []
     leverage = leverage_context(ticker)
     for b in fresh:
-        d = b["date"]
+        d = b.get("date")
+        if not bar_checks.valid_bar_date(d):
+            conflicts.append({"date": str(d), "kind": "invalid_date",
+                              "detail": f"invalid provider session date {d!r}"})
+            continue
         if d > last_closed:
             continue                      # session not finished — never store a live bar
         # The move check needs the prior stored close; without it the >50% jump
@@ -341,12 +353,13 @@ def incremental_beg(ticker: str) -> str:
     """
     doc = load_bars(ticker)
     bars = doc.get("bars") or {}
-    if not bars:
+    newest = max((day for day in bars if bar_checks.valid_bar_date(day)), default=None)
+    if newest is None:
         return START_DATE
     # Two days of overlap so a provider revision to the last stored session is still
     # seen (and reported as a conflict) rather than skipped past.
     return max(START_DATE,
-               (date.fromisoformat(max(bars)) - timedelta(days=2)).isoformat())
+               (date.fromisoformat(newest) - timedelta(days=2)).isoformat())
 
 
 def leverage_context(ticker: str, bars_of=None, *, strict=False) -> dict:

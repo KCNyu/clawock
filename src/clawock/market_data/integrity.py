@@ -43,6 +43,7 @@ before numpy is available.
 """
 from __future__ import annotations
 
+from datetime import date as calendar_date
 import math
 
 from clawock.bar_conflicts import leveraged_move_explained as leveraged_move_explained
@@ -74,6 +75,16 @@ def _finite_number(value):
     except (TypeError, ValueError, OverflowError):
         return None
     return out if math.isfinite(out) else None
+
+
+def valid_bar_date(value):
+    """The canonical store keys sessions by real YYYY-MM-DD calendar dates."""
+    if not isinstance(value, str) or len(value) != 10:
+        return False
+    try:
+        return calendar_date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
 
 
 def range_tolerance(price: float) -> float:

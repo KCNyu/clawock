@@ -1007,6 +1007,11 @@ def _read_bar_file(path: Path) -> dict:
     rows = doc.get("bars") if isinstance(doc, dict) else None
     if not isinstance(rows, dict) or any(not isinstance(row, dict) for row in rows.values()):
         raise ValueError(f"invalid canonical bars {path}: expected a mapping of sessions to bars")
+    from clawock.market_data.integrity import valid_bar_date
+
+    for day in rows:
+        if not valid_bar_date(day):
+            raise ValueError(f"invalid canonical bar session in {path}: {day!r}")
     return doc
 
 
