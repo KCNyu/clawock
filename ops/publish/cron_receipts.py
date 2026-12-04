@@ -15,21 +15,28 @@ from pathlib import Path
 
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT / "src"))
-from clawock.automation import dreaming_health  # noqa: E402
 
 VARIABLE = "CLAWOCK_CRON_RECEIPTS"
 HEARTBEATS = "assets/data/cron-heartbeats.json"
 OUTCOMES = "assets/data/workflow-outcomes.json"
 BUILD = "logs/dashboard_build_status.json"
-LEGACY_RECEIPTS = (HEARTBEATS, OUTCOMES, BUILD, dreaming_health.RECEIPT)
+LEGACY_RECEIPTS = (HEARTBEATS, OUTCOMES, BUILD)
 MAX_ENCODED = 48 * 1024
 MAX_DECODED = 2 * 1024 * 1024
 # Allow one missed 20-minute publisher tick and five minutes of jitter.
 MAX_AGE = timedelta(minutes=45)
 
 
+def snapshot_paths():
+    from clawock.automation import dreaming_health
+
+    return (*LEGACY_RECEIPTS, dreaming_health.RECEIPT)
+
+
 def _check_files(files):
-    if not isinstance(files, dict) or set(files) - set(LEGACY_RECEIPTS):
+    from clawock.automation import dreaming_health
+
+    if not isinstance(files, dict) or set(files) - set(snapshot_paths()):
         raise ValueError("unexpected health snapshot members")
     for name, rows in ((HEARTBEATS, "events"), (OUTCOMES, "records")):
         doc = json.loads(files[name])
@@ -75,6 +82,7 @@ def main():
     sys.path.insert(0, str(_CHECKOUT))
     sys.path.insert(0, str(_CHECKOUT / "src"))
     from publish_data_branch import REPOSITORY, ROOT, credential_findings
+    from clawock.automation import dreaming_health
     from clawock.paths import sidecar_dir
     from clawock.workspace import without_host_paths_in_json
 
