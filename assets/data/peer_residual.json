@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T01:16:52.315080+00:00",
+  "generated_at": "2026-12-04T01:05:58.359296+00:00",
   "as_of": "2026-12-03",
   "registered_at": "2026-07-26",
   "taxonomy": {
@@ -9,12 +9,12 @@
     "targets": 17,
     "priced_symbols": 33,
     "failed_symbols": {
-      "09678": "empty_history",
-      "03317": "empty_history",
-      "02513": "empty_history",
-      "01384": "empty_history",
-      "00020": "empty_history",
       "06682": "empty_history",
+      "02513": "empty_history",
+      "03317": "empty_history",
+      "00020": "empty_history",
+      "01384": "empty_history",
+      "09678": "empty_history",
       "03032": "empty_history",
       "03033": "empty_history",
       "RKLB": "empty_history",
@@ -22,8 +22,8 @@
       "CRCL": "empty_history",
       "COIN": "empty_history",
       "HOOD": "empty_history",
-      "PLTR": "empty_history",
       "XYZ": "empty_history",
+      "PLTR": "empty_history",
       "SNOW": "empty_history",
       "DDOG": "empty_history",
       "NET": "empty_history",
@@ -226,10 +226,10 @@
       "peer_count_20d": 5,
       "liquidity_weights_20d": {
         "NVDA": 0.4,
-        "TSM": 0.087147,
         "AVGO": 0.136562,
-        "AMD": 0.298836,
-        "SMH": 0.077455
+        "TSM": 0.087147,
+        "SMH": 0.077455,
+        "AMD": 0.298836
       },
       "leadership_persistence": 3,
       "laggard_persistence": 0,
@@ -277,10 +277,10 @@
       "peer_dispersion_20d": 0.065024,
       "peer_count_20d": 4,
       "liquidity_weights_20d": {
-        "GOOGL": 0.280966,
         "ORCL": 0.080002,
-        "META": 0.253256,
-        "AAPL": 0.385777
+        "AAPL": 0.385777,
+        "GOOGL": 0.280966,
+        "META": 0.253256
       },
       "leadership_persistence": 0,
       "laggard_persistence": 3,
@@ -452,37 +452,55 @@
     },
     "prospective": {
       "leader_continuation": {
-        "n_events": 0,
-        "n_dates": 0,
-        "n_tickers": 0,
-        "mean_signed_forward_residual": null,
-        "signed_residual_ci95": null,
-        "hit_rate": null,
-        "hit_rate_ci95": null,
+        "n_events": 73,
+        "n_dates": 46,
+        "n_tickers": 5,
+        "mean_signed_forward_residual": 0.027229,
+        "signed_residual_ci95": [
+          -0.013886,
+          0.055367
+        ],
+        "hit_rate": 0.6712,
+        "hit_rate_ci95": [
+          0.358491,
+          0.86747
+        ],
         "ci_method": "date_ticker_two_way_cluster_bootstrap",
         "status": "pre_registered_prospective_only",
         "registered_at": "2026-07-26"
       },
       "laggard_avoidance": {
-        "n_events": 0,
-        "n_dates": 0,
-        "n_tickers": 0,
-        "mean_signed_forward_residual": null,
-        "signed_residual_ci95": null,
-        "hit_rate": null,
-        "hit_rate_ci95": null,
+        "n_events": 48,
+        "n_dates": 38,
+        "n_tickers": 5,
+        "mean_signed_forward_residual": -0.007829,
+        "signed_residual_ci95": [
+          -0.06176,
+          0.019253
+        ],
+        "hit_rate": 0.6667,
+        "hit_rate_ci95": [
+          0.377358,
+          0.863636
+        ],
         "ci_method": "date_ticker_two_way_cluster_bootstrap",
         "status": "pre_registered_prospective_only",
         "registered_at": "2026-07-26"
       },
       "mean_reversion": {
-        "n_events": 0,
-        "n_dates": 0,
-        "n_tickers": 0,
-        "mean_signed_forward_residual": null,
-        "signed_residual_ci95": null,
-        "hit_rate": null,
-        "hit_rate_ci95": null,
+        "n_events": 24,
+        "n_dates": 22,
+        "n_tickers": 4,
+        "mean_signed_forward_residual": -0.006787,
+        "signed_residual_ci95": [
+          -0.046491,
+          0.026442
+        ],
+        "hit_rate": 0.5833,
+        "hit_rate_ci95": [
+          0.0,
+          0.857143
+        ],
         "ci_method": "date_ticker_two_way_cluster_bootstrap",
         "status": "pre_registered_prospective_only",
         "registered_at": "2026-07-26"
@@ -494,16 +512,14 @@
       "active": false,
       "usable_for_decisions": false,
       "checks": {
-        "dates": false,
-        "tickers": false,
+        "dates": true,
+        "tickers": true,
         "signed_residual_ci": false,
         "hit_rate_ci": false,
         "curated_taxonomy": true,
         "hk_automatic_discovery_disabled": true
       },
       "blockers": [
-        "dates",
-        "tickers",
         "signed_residual_ci",
         "hit_rate_ci"
       ]
@@ -512,16 +528,14 @@
       "active": false,
       "usable_for_decisions": false,
       "checks": {
-        "dates": false,
-        "tickers": false,
+        "dates": true,
+        "tickers": true,
         "signed_residual_ci": false,
         "hit_rate_ci": false,
         "curated_taxonomy": true,
         "hk_automatic_discovery_disabled": true
       },
       "blockers": [
-        "dates",
-        "tickers",
         "signed_residual_ci",
         "hit_rate_ci"
       ]
@@ -531,7 +545,7 @@
       "usable_for_decisions": false,
       "checks": {
         "dates": false,
-        "tickers": false,
+        "tickers": true,
         "signed_residual_ci": false,
         "hit_rate_ci": false,
         "curated_taxonomy": true,
@@ -539,7 +553,6 @@
       },
       "blockers": [
         "dates",
-        "tickers",
         "signed_residual_ci",
         "hit_rate_ci"
       ]
