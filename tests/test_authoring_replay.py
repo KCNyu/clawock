@@ -137,12 +137,33 @@ def test_fixture_rejects_other_generation_and_symlink(frozen, tmp_path):
         replay(root)
 
 
+def test_citations_require_a_resolved_reference_and_an_accepted_draft(frozen):
+    root, _ = frozen
+    context_path = root / "context.json"
+    ctx = json.loads(context_path.read_text(encoding="utf-8"))
+    ctx["prose_claims_version"] = 1
+    ctx["live_information"] = {"summary": {
+        "SAMPLE": [{"title": "演练公告", "publisher": "演练来源",
+                    "published_at": "2020-01-02", "stale": False}],
+    }}
+    write_json(context_path, ctx)
+    pointer = "/ctx/live_information/summary/SAMPLE/0|cite"
+    prose = (root / "prose.md").read_text(encoding="utf-8").replace(
+        "演练资料不足以判断市场情绪。", f"参考[[{pointer}]]，演练资料不足以判断市场情绪。")
+    accepted = replay(root, executor=lambda _: Execution({"prose.md": prose}))
+    assert accepted["accepted_citations"] == [pointer]
+    altered = prose.replace("/SAMPLE/0|", "/SAMPLE/1|")
+    rejected = replay(root, executor=lambda _: Execution({"prose.md": altered}))
+    assert rejected["validation_status"] == "fail"
+    assert rejected["accepted_citations"] == []
+
+
 @pytest.mark.parametrize("first,second", [
     ("semantic", "watchdog"), ("watchdog", "semantic"),
 ])
 def test_intraday_continuation_and_watchdog_share_telegram_receipt(tmp_path, first, second):
     receipt = delivery_receipts.telegram_path(
-        tmp_path, "intraday", market="hk", slot="2026-12-02T10:03:00+08:00")
+        tmp_path, "intraday", market="hk", slot="2026-12-02T10:00:00+08:00")
     sent = []
 
     def send(sender):

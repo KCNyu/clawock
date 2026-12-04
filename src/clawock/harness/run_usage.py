@@ -35,6 +35,8 @@ def measure_frozen_authoring(path: Path) -> tuple[int, int | None, float | None]
                 starts.append(started / 1000)
                 ends.append(ended)
     scan = openclaw._scan_transcript(path, {}, include_codex=False)
+    if scan is None:
+        raise OSError("frozen authoring transcript became unreadable")
     wall = max(ends) - min(starts) if turns and len(starts) == turns else None
     return turns, scan.prompt_tokens, wall
 
