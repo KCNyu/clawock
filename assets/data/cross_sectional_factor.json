@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T01:06:36.571309+00:00",
+  "generated_at": "2026-12-04T01:17:22.620576+00:00",
   "as_of": "2026-12-03",
   "registered_at": "2026-07-26",
   "universe": {
@@ -18,22 +18,22 @@
       "memory_semis"
     ],
     "failed": {
-      "03317": "empty_history",
-      "00020": "empty_history",
-      "01384": "empty_history",
-      "09678": "empty_history",
-      "06682": "empty_history",
       "02513": "empty_history",
+      "01384": "empty_history",
+      "03317": "empty_history",
+      "06682": "empty_history",
+      "00020": "empty_history",
+      "09678": "empty_history",
       "03032": "empty_history",
       "03033": "empty_history",
-      "ASTS": "empty_history",
       "RKLB": "empty_history",
+      "ASTS": "empty_history",
       "CRCL": "empty_history",
       "COIN": "empty_history",
       "HOOD": "empty_history",
+      "XYZ": "empty_history",
       "PLTR": "empty_history",
       "SNOW": "empty_history",
-      "XYZ": "empty_history",
       "DDOG": "empty_history",
       "NET": "empty_history",
       "SPCH": "empty_history"
@@ -56,19 +56,10 @@
       "liquidity": 690229724.68,
       "low_volatility": -0.300038,
       "drawdown_resilience": -0.03362,
-      "quality_profitability": 0.105769,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-22",
-        "period_end": "2026-09-27",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": 0.118377,
-          "operating_margin": 0.118803,
-          "return_on_assets": 0.080127
-        },
-        "raw_score": 0.105769,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -90,18 +81,17 @@
         "breadth": 0.0,
         "liquidity": 0.1667,
         "low_volatility": 0.5,
-        "drawdown_resilience": 0.5,
-        "quality_profitability": 0.1667
+        "drawdown_resilience": 0.5
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.291667,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.298246,
       "market_percentile": 0.9286,
       "sector_universe_size": 4,
       "bar_signals": {
         "amihud_illiquidity": 0.024987,
         "roll_spread_pct": null,
         "corwin_schultz_spread_pct": 0.733092,
-        "volume_ratio": 0.985818,
+        "volume_ratio": 0.98582,
         "ewma_volatility": 0.332005,
         "realised_volatility_20d": 0.292441,
         "garch_forecast_volatility": 0.306238,
@@ -126,19 +116,10 @@
       "liquidity": 28566334.22,
       "low_volatility": -0.380774,
       "drawdown_resilience": -0.050775,
-      "quality_profitability": 0.106716,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-20",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.168601,
-          "return_on_assets": 0.04483
-        },
-        "raw_score": 0.106716,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -160,11 +141,10 @@
         "breadth": 0.0,
         "liquidity": -0.1667,
         "low_volatility": 0.1667,
-        "drawdown_resilience": 0.1667,
-        "quality_profitability": 0.5
+        "drawdown_resilience": 0.1667
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.175,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.157895,
       "market_percentile": 0.7857,
       "sector_universe_size": 4,
       "bar_signals": {
@@ -196,19 +176,10 @@
       "liquidity": 13023799926.47,
       "low_volatility": -0.700766,
       "drawdown_resilience": -0.192997,
-      "quality_profitability": 0.012203,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-22",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.026031,
-          "return_on_assets": -0.001626
-        },
-        "raw_score": 0.012203,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 121,
       "corporate_action_basis": "qfq",
@@ -229,11 +200,10 @@
         "breadth": 0.0,
         "liquidity": 0.5,
         "low_volatility": -0.1667,
-        "drawdown_resilience": -0.1667,
-        "quality_profitability": -0.1667
+        "drawdown_resilience": -0.1667
       },
-      "factor_coverage_pct": 80.0,
-      "composite_score": -0.114583,
+      "factor_coverage_pct": 75.0,
+      "composite_score": -0.111111,
       "market_percentile": 0.2143,
       "sector_universe_size": 4,
       "bar_signals": {
@@ -265,19 +235,10 @@
       "liquidity": 22761297.99,
       "low_volatility": -1.178618,
       "drawdown_resilience": -0.277178,
-      "quality_profitability": -0.164185,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-11-05",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": -0.267512,
-          "return_on_assets": -0.060859
-        },
-        "raw_score": -0.164185,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -299,11 +260,10 @@
         "breadth": 0.0,
         "liquidity": -0.5,
         "low_volatility": -0.5,
-        "drawdown_resilience": -0.5,
-        "quality_profitability": -0.5
+        "drawdown_resilience": -0.5
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.375,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.368421,
       "market_percentile": 0.0714,
       "sector_universe_size": 4,
       "bar_signals": {
@@ -335,19 +295,10 @@
       "liquidity": 541804487.94,
       "low_volatility": -0.349277,
       "drawdown_resilience": -0.036047,
-      "quality_profitability": 0.104408,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-27",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.168508,
-          "return_on_assets": 0.040308
-        },
-        "raw_score": 0.104408,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -369,10 +320,9 @@
         "breadth": 0.0,
         "liquidity": 0.0,
         "low_volatility": 0.0,
-        "drawdown_resilience": 0.0,
-        "quality_profitability": 0.0
+        "drawdown_resilience": 0.0
       },
-      "factor_coverage_pct": 100.0,
+      "factor_coverage_pct": 95.0,
       "composite_score": 0.0,
       "market_percentile": 0.5,
       "sector_universe_size": 1,
@@ -765,19 +715,10 @@
       "liquidity": 14272835124.345,
       "low_volatility": -0.195757,
       "drawdown_resilience": -0.032604,
-      "quality_profitability": 0.381559,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-11-03",
-        "period_end": "2026-09-26",
-        "form": "10-K",
-        "metrics": {
-          "gross_margin": 0.487856,
-          "operating_margin": 0.3301,
-          "return_on_assets": 0.326723
-        },
-        "raw_score": 0.381559,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -799,11 +740,10 @@
         "breadth": 0.0,
         "liquidity": 0.5,
         "low_volatility": 0.5,
-        "drawdown_resilience": 0.5,
-        "quality_profitability": 0.25
+        "drawdown_resilience": 0.5
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.4625,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.473684,
       "market_percentile": 1.0,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -835,19 +775,10 @@
       "liquidity": 14210171150.08,
       "low_volatility": -0.259639,
       "drawdown_resilience": -0.157966,
-      "quality_profitability": 0.407499,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-28",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": 0.677933,
-          "operating_margin": 0.497567,
-          "return_on_assets": 0.046996
-        },
-        "raw_score": 0.407499,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -869,11 +800,10 @@
         "breadth": 0.0,
         "liquidity": 0.25,
         "low_volatility": 0.25,
-        "drawdown_resilience": 0.25,
-        "quality_profitability": 0.5
+        "drawdown_resilience": 0.25
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.0875,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.065789,
       "market_percentile": 0.6429,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -905,19 +835,10 @@
       "liquidity": 9369874075.16,
       "low_volatility": -0.500595,
       "drawdown_resilience": -0.193007,
-      "quality_profitability": 0.205135,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-22",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.300668,
-          "return_on_assets": 0.109601
-        },
-        "raw_score": 0.205135,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -939,11 +860,10 @@
         "breadth": 0.0,
         "liquidity": -0.25,
         "low_volatility": -0.25,
-        "drawdown_resilience": -0.25,
-        "quality_profitability": -0.25
+        "drawdown_resilience": -0.25
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.025,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.039474,
       "market_percentile": 0.5714,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -975,19 +895,10 @@
       "liquidity": 10395087389.735,
       "low_volatility": -0.466652,
       "drawdown_resilience": -0.178212,
-      "quality_profitability": 0.269686,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-29",
-        "period_end": "2026-09-30",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.338798,
-          "return_on_assets": 0.200575
-        },
-        "raw_score": 0.269686,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1009,12 +920,11 @@
         "breadth": 0.0,
         "liquidity": 0.0,
         "low_volatility": 0.0,
-        "drawdown_resilience": 0.0,
-        "quality_profitability": 0.0
+        "drawdown_resilience": 0.0
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.1,
-      "market_percentile": 0.3571,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.105263,
+      "market_percentile": 0.2857,
       "sector_universe_size": 5,
       "bar_signals": {
         "amihud_illiquidity": 0.001837,
@@ -1045,19 +955,10 @@
       "liquidity": 2959868772.355,
       "low_volatility": -0.789164,
       "drawdown_resilience": -0.334918,
-      "quality_profitability": 0.181743,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-09-11",
-        "period_end": "2026-08-31",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.34779,
-          "return_on_assets": 0.015696
-        },
-        "raw_score": 0.181743,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1079,18 +980,17 @@
         "breadth": 0.0,
         "liquidity": -0.5,
         "low_volatility": -0.5,
-        "drawdown_resilience": -0.5,
-        "quality_profitability": -0.5
+        "drawdown_resilience": -0.5
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.475,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.473684,
       "market_percentile": 0.0,
       "sector_universe_size": 5,
       "bar_signals": {
         "amihud_illiquidity": 0.010637,
         "roll_spread_pct": 4.811256,
         "corwin_schultz_spread_pct": 2.5137,
-        "volume_ratio": 1.091301,
+        "volume_ratio": 1.091326,
         "ewma_volatility": 0.746851,
         "realised_volatility_20d": 0.769182,
         "garch_forecast_volatility": 0.563597,
@@ -1118,7 +1018,7 @@
       "quality_profitability": null,
       "quality": {
         "available": false,
-        "reason": "no_point_in_time_revenue"
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 103,
       "corporate_action_basis": "qfq",
@@ -1174,19 +1074,10 @@
       "liquidity": 24546735310.515,
       "low_volatility": -1.390237,
       "drawdown_resilience": -0.306306,
-      "quality_profitability": 0.662262,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-09",
-        "period_end": "2026-09-03",
-        "form": "10-K",
-        "metrics": {
-          "gross_margin": 0.80716,
-          "operating_margin": 0.745863,
-          "return_on_assets": 0.433763
-        },
-        "raw_score": 0.662262,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1208,11 +1099,10 @@
         "breadth": 0.0,
         "liquidity": 0.375,
         "low_volatility": -0.5,
-        "drawdown_resilience": 0.25,
-        "quality_profitability": 0.5
+        "drawdown_resilience": 0.25
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": 0.17125,
+      "factor_coverage_pct": 95.0,
+      "composite_score": 0.153947,
       "market_percentile": 0.7143,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -1244,19 +1134,10 @@
       "liquidity": 2564758881.75,
       "low_volatility": -1.217143,
       "drawdown_resilience": -0.384826,
-      "quality_profitability": 0.329069,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-29",
-        "period_end": "2026-10-02",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": null,
-          "operating_margin": 0.487597,
-          "return_on_assets": 0.17054
-        },
-        "raw_score": 0.329069,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1278,11 +1159,10 @@
         "breadth": 0.0,
         "liquidity": -0.25,
         "low_volatility": 0.5,
-        "drawdown_resilience": -0.5,
-        "quality_profitability": -0.5
+        "drawdown_resilience": -0.5
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.053333,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.029825,
       "market_percentile": 0.4286,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -1314,19 +1194,10 @@
       "liquidity": 2032368664.15,
       "low_volatility": -1.222475,
       "drawdown_resilience": -0.316206,
-      "quality_profitability": 0.390121,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-10-23",
-        "period_end": "2026-10-02",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": 0.578407,
-          "operating_margin": 0.467017,
-          "return_on_assets": 0.124939
-        },
-        "raw_score": 0.390121,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1348,12 +1219,11 @@
         "breadth": 0.0,
         "liquidity": -0.5,
         "low_volatility": 0.25,
-        "drawdown_resilience": 0.0,
-        "quality_profitability": -0.1667
+        "drawdown_resilience": 0.0
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.100833,
-      "market_percentile": 0.2857,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.097368,
+      "market_percentile": 0.3571,
       "sector_universe_size": 5,
       "bar_signals": {
         "amihud_illiquidity": 0.024314,
@@ -1384,19 +1254,10 @@
       "liquidity": 55072617055.035,
       "low_volatility": -1.3831,
       "drawdown_resilience": -0.369631,
-      "quality_profitability": 0.592483,
+      "quality_profitability": null,
       "quality": {
-        "available": true,
-        "known_as_of": "2026-08-26",
-        "period_end": "2026-07-26",
-        "form": "10-Q",
-        "metrics": {
-          "gross_margin": 0.749557,
-          "operating_margin": 0.659424,
-          "return_on_assets": 0.368468
-        },
-        "raw_score": 0.592483,
-        "source": "SEC XBRL filed-date-filtered"
+        "available": false,
+        "reason": "SEC_facts_unavailable"
       },
       "bars_available": 420,
       "corporate_action_basis": "qfq",
@@ -1418,11 +1279,10 @@
         "breadth": 0.0,
         "liquidity": 0.375,
         "low_volatility": -0.25,
-        "drawdown_resilience": -0.25,
-        "quality_profitability": 0.1667
+        "drawdown_resilience": -0.25
       },
-      "factor_coverage_pct": 100.0,
-      "composite_score": -0.227083,
+      "factor_coverage_pct": 95.0,
+      "composite_score": -0.247807,
       "market_percentile": 0.1429,
       "sector_universe_size": 5,
       "bar_signals": {
@@ -1494,7 +1354,7 @@
     "MSFU": {
       "underlying": "MSFT",
       "leverage": 2,
-      "underlying_sector_neutral_score": 0.0875,
+      "underlying_sector_neutral_score": 0.065789,
       "horizons": {
         "1m": {
           "proxy_return": -0.208448,
@@ -1524,7 +1384,7 @@
     "SPCH": {
       "underlying": "SPCX",
       "leverage": 2,
-      "underlying_sector_neutral_score": -0.114583,
+      "underlying_sector_neutral_score": -0.111111,
       "horizons": {
         "1m": null,
         "3m": null,
@@ -1609,9 +1469,9 @@
         "pass": false
       },
       "quality_coverage": {
-        "actual": 0.6666666666666666,
+        "actual": 0.0,
         "required": 0.6,
-        "pass": true
+        "pass": false
       },
       "clustered_edge": {
         "actual": [
@@ -1634,6 +1494,7 @@
     },
     "blockers": [
       "price_coverage",
+      "quality_coverage",
       "clustered_edge",
       "membership_history"
     ],

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T09:05:47.670153+08:00",
+  "generated_at": "2026-12-04T09:16:38.481635+08:00",
   "lookback_window_days": 14,
   "window_start": "2026-12-04",
   "window_end": "2026-12-18",
@@ -37,5 +37,12 @@
     "scheduled_count": 0,
     "scheduled_undated": 0,
     "highest_impact_within_7d": "FOMC 2026-12-09 (rate decision)"
+  },
+  "error": {
+    "earnings": {
+      "CRCL": "no FINNHUB_API_KEY",
+      "RKLB": "no FINNHUB_API_KEY",
+      "SPCX": "no FINNHUB_API_KEY"
+    }
   }
 }
