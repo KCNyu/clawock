@@ -70,6 +70,7 @@ from datetime import datetime
 from clawock import prose_claims
 from clawock.automation import delivery_receipts
 from clawock import sessions as trading_calendar
+from clawock.providers import openclaw
 from clawock.publish import GitBranchStore, brief_archive, offhost_inputs
 from clawock.safe_io import file_lock, safe_write_text
 from clawock.scheduling import BRIEF_SLOT_HKT
@@ -243,6 +244,10 @@ def _brief_retry_evidence(job, today, *, incomplete=False):
     """Keep unknown/in-flight distinct from an ended, empty successful turn."""
     failed = cron_run_ended_in_failure(job, today)
     if failed is True:
+        started_ms = (job.get('state') or {}).get('lastRunAtMs')
+        if job.get('id') and isinstance(started_ms, int) and openclaw.ended_with_thinking_limit(
+                job['id'], started_ms):
+            return False, 'thinking-only output limit'
         return True, 'last run failed'
     if failed is None:
         return None, 'none'
@@ -289,6 +294,9 @@ def retrigger_or_wait(today, dry_run):
     tag = 'brief'
     job = _safe_brief_cron_job_state()
     failed, evidence = _brief_retry_evidence(job, today)
+    if evidence == 'thinking-only output limit':
+        log({'tag': tag, 'action': 'skip', 'reason': evidence})
+        return 0
     if not failed:
         log({'tag': tag, 'action': 'skip',
              'reason': 'no pre-open.md yet (inside 08:13-08:49 landing window; '
@@ -434,16 +442,16 @@ def _decide_local_recovery(today, dry_run, state):
         if failed and _rerun_count(today) < MAX_ONHOST_RERUNS:
             state['local_rerun_after_ms'] = int(datetime.now(HKT).timestamp() * 1000)
             rerun_queued = _rerun_once(today, dry_run, attempt=2, job=job, evidence=evidence)
-    rerun_inflight = (prior_pending or rerun_queued is None or bool(
-        isinstance(job, dict) and _rerun_count(today) > 0
-        and (job.get('status') == 'running' or job_state.get('runningAtMs') is not None)))
+    current_run_active = isinstance(job, dict) and (
+        job.get('status') == 'running' or job_state.get('runningAtMs') is not None)
+    rerun_inflight = prior_pending or rerun_queued is None or current_run_active
     rerun_queued = rerun_queued is True
     if rerun_inflight:
         log({'tag': 'brief', 'action': 'skip-offhost-inflight'})
     if rerun_queued or rerun_inflight:
-        # The queued local re-run writes the same artifacts the fallback would;
-        # two LLMs racing on them risks duplicate delivery (#508).
-        dispatched, out = False, 'local rerun queued; off-host fallback skipped'
+        # A queued or active local run may publish the same date as the fallback.
+        # Keep the off-host writer out until the selected local run ends (#508).
+        dispatched, out = False, 'local run queued or active; off-host fallback skipped'
     else:
         dispatched, out = dispatch_brief_fallback(dry_run)
     state.update({

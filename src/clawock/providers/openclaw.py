@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Mapping
 from urllib.request import ProxyHandler, build_opener
+from uuid import UUID
 
 from ._codex_cron_usage import record_timestamp, read_codex_turns
 
@@ -702,6 +703,38 @@ def read_runs(job_id: str, source: str = "auto", *,
                   f"for {job_id}", file=sys.stderr)
             return CronRead(entries, "fossil")
     return CronRead([], "empty")
+
+
+def ended_with_thinking_limit(job_id: str, started_ms: int, *,
+                              paths: OpenClawPaths | None = None) -> bool:
+    """Check the matching finished failure for a terminal thinking-only length stop."""
+    paths = paths or runtime_paths()
+    runs = read_runs(job_id, 'sqlite', paths=paths).entries
+    if not runs:
+        return False
+    latest = runs[-1]
+    if latest.get('runAtMs') != started_ms or latest.get('status') != 'error':
+        return False
+    session = latest.get('sessionId')
+    if not isinstance(session, str):
+        return False
+    try:
+        if str(UUID(session)) != session:
+            return False
+        assistant = {}
+        with (paths.sessions_dir / f'{session}.jsonl').open(encoding='utf-8') as transcript:
+            for line in transcript:
+                event = json.loads(line)
+                message = event.get('message') if isinstance(event, dict) else None
+                if isinstance(message, dict):
+                    assistant = message if message.get('role') == 'assistant' else {}
+    except (OSError, ValueError):
+        return False
+    content = assistant.get('content')
+    return (assistant.get('stopReason') == 'length'
+            and isinstance(content, list) and bool(content)
+            and all(isinstance(block, dict) and block.get('type') == 'thinking'
+                    for block in content))
 
 
 # ── Scheduling ───────────────────────────────────────────────────────────────
