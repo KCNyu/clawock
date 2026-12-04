@@ -2292,6 +2292,15 @@
    "source": "tencent",
    "adjustment": "raw",
    "fetched_at": "2026-12-03T08:03:26+08:00"
+  },
+  "2026-12-03": {
+   "open": 40.82,
+   "high": 40.99,
+   "low": 39.57,
+   "close": 39.74,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-12-04T08:03:26+08:00"
   }
  }
 }

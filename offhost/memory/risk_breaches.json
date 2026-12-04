@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-03T00:16:23+00:00",
+  "updated_at": "2026-12-04T01:06:46+00:00",
   "records": [
     {
       "breach_id": "risk-0a0af7ae3b3a",
@@ -11,16 +11,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-07-15T00:00:00+00:00",
-      "last_seen_at": "2026-12-03T00:04:36+00:00",
-      "last_changed_at": "2026-12-03T00:04:36+00:00",
-      "age_days": 141,
+      "last_seen_at": "2026-12-04T01:06:46+00:00",
+      "last_changed_at": "2026-12-04T00:04:36+00:00",
+      "age_days": 142,
       "recurrence_count": 1,
-      "detail": "RKLX 浮亏 -55.7% ≤ 硬止损线 -18%",
+      "detail": "RKLX 浮亏 -53.4% ≤ 硬止损线 -18%",
       "required_action": "RKLX 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 RKLB（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 30.0,
-        "minimum_value": 292.5,
+        "minimum_value": 307.5,
         "currency": "USD",
         "target_tickers": [
           "RKLX"
@@ -43,10 +43,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "ad5e771fa6b356c1",
+      "fingerprint": "97d2f6eb5b5f94c6",
       "resolution": null,
       "standing": {
-        "days_open": 141,
+        "days_open": 142,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -58,7 +58,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -55.7
+        "value": -53.4
       },
       "adaptive": {
         "eligible": true,
@@ -83,7 +83,7 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 0,
+        "days_since_reissue": 1,
         "forced_on": "2026-12-31",
         "rearm_at": "浮亏 ≤ -65.7%",
         "stances": [
@@ -149,16 +149,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-08-13T00:02:17+00:00",
-      "last_seen_at": "2026-12-03T00:04:36+00:00",
-      "last_changed_at": "2026-12-03T00:04:36+00:00",
-      "age_days": 112,
+      "last_seen_at": "2026-12-04T01:06:46+00:00",
+      "last_changed_at": "2026-12-04T01:06:46+00:00",
+      "age_days": 113,
       "recurrence_count": 3,
-      "detail": "07226 浮亏 -52.6% ≤ 硬止损线 -18%",
+      "detail": "07226 浮亏 -53.6% ≤ 硬止损线 -18%",
       "required_action": "07226 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 03033（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 8200,
-        "minimum_value": 15088.0,
+        "minimum_value": 14760.0,
         "currency": "HKD",
         "target_tickers": [
           "07226"
@@ -181,10 +181,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "e9fd0e04c21c46a5",
+      "fingerprint": "835a5f7c1b22ebd3",
       "resolution": null,
       "standing": {
-        "days_open": 112,
+        "days_open": 113,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -196,7 +196,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -52.6
+        "value": -53.6
       },
       "adaptive": {
         "eligible": true,
@@ -221,7 +221,7 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-11-26",
-        "days_since_reissue": 7,
+        "days_since_reissue": 8,
         "forced_on": "2026-12-24",
         "rearm_at": "浮亏 ≤ -66.7%",
         "stances": [
@@ -287,11 +287,11 @@
       "severity": "high",
       "first_seen_at": "2026-07-27T00:00:00+00:00",
       "current_opened_at": "2026-10-28T00:04:39+00:00",
-      "last_seen_at": "2026-12-03T00:04:36+00:00",
-      "last_changed_at": "2026-12-03T00:04:36+00:00",
-      "age_days": 36,
+      "last_seen_at": "2026-12-04T01:06:46+00:00",
+      "last_changed_at": "2026-12-04T00:04:36+00:00",
+      "age_days": 37,
       "recurrence_count": 6,
-      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-24.0%)+波动 122% 过热 → 杠杆制度 red",
+      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-21.9%)+波动 121% 过热 → 杠杆制度 red",
       "required_action": "RKLX 2x→RKLB 现货换仓(driven_by=risk_rule,规则非择时)：标的趋势off 且波动>70%，2x 日内重置在下杀里放大衰减；RKLB 收复200线(green)再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
@@ -300,7 +300,7 @@
         ],
         "swap_to": "RKLB",
         "minimum_shares": 30.0,
-        "minimum_value": 292.5,
+        "minimum_value": 307.5,
         "currency": "USD"
       },
       "acknowledgement": {
@@ -319,10 +319,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "b92c7ad31095af34",
+      "fingerprint": "e53490f5a5c8d963",
       "resolution": null,
       "standing": {
-        "days_open": 36,
+        "days_open": 37,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -334,14 +334,14 @@
       },
       "pressure": {
         "kind": "minimum_value",
-        "value": 292.5,
+        "value": 307.5,
         "currency": "USD"
       },
       "adaptive": {
         "eligible": true,
-        "may_stand": false,
-        "must_reissue": true,
-        "must_reason": "需减额 184 → 292 USD（≥1.5×）",
+        "may_stand": true,
+        "must_reissue": false,
+        "must_reason": "",
         "stance": {
           "stance": "contrary",
           "since": "2026-10-28",
@@ -361,7 +361,7 @@
         },
         "anchor_severity": "high",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 0,
+        "days_since_reissue": 1,
         "forced_on": "2026-12-31",
         "rearm_at": "需减额 ≥ 439 USD",
         "stances": [

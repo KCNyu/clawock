@@ -1,11 +1,11 @@
 {
   "vix": {
     "symbol": "^VIX",
-    "price": 18.47,
+    "price": 18.46,
     "prev": 18.38,
-    "change_pct": 0.49,
+    "change_pct": 0.44,
     "source": "yahoo",
-    "as_of": 1796331346
+    "as_of": 1796332501
   },
   "treasury_10y": {
     "symbol": "^TNX",
@@ -18,11 +18,11 @@
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 105.09,
+    "price": 105.051,
     "prev": 104.836,
-    "change_pct": 0.24,
+    "change_pct": 0.21,
     "source": "yahoo",
-    "as_of": 1796331646
+    "as_of": 1796339099
   },
   "hsi": {
     "symbol": "^HSI",
@@ -57,11 +57,11 @@
     "as_of": "2026-12-03"
   },
   "fear_greed": {
-    "score": 46.9,
+    "score": 47.2,
     "rating": "neutral",
     "prev_close": 32.4,
     "prev_1_week": 21.3,
-    "as_of": "2026-12-03T20:59:59+00:00"
+    "as_of": "2026-12-03T22:59:47+00:00"
   },
   "fed_press": [
     {
@@ -72,57 +72,32 @@
   ],
   "treasury_curve": null,
   "volatility": {
-    "vix": {
-      "symbol": "VIX",
-      "price": 18.38,
-      "prev": 19.26,
-      "change_pct": -4.57,
-      "source": "cboe",
-      "as_of": "2026-12-02",
-      "previous_as_of": "2026-12-01",
-      "frequency": "daily_close",
-      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
-    },
+    "vix": null,
     "vix9d": {
       "symbol": "VIX9D",
-      "price": 17.76,
-      "prev": 19.41,
-      "change_pct": -8.5,
+      "price": 17.99,
+      "prev": 17.76,
+      "change_pct": 1.3,
       "source": "cboe",
-      "as_of": "2026-12-02",
-      "previous_as_of": "2026-12-01",
+      "as_of": "2026-12-03",
+      "previous_as_of": "2026-12-02",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
     },
     "vix3m": {
       "symbol": "VIX3M",
-      "price": 20.25,
-      "prev": 20.78,
-      "change_pct": -2.55,
+      "price": 20.31,
+      "prev": 20.25,
+      "change_pct": 0.3,
       "source": "cboe",
-      "as_of": "2026-12-02",
-      "previous_as_of": "2026-12-01",
+      "as_of": "2026-12-03",
+      "previous_as_of": "2026-12-02",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
-    "skew": {
-      "symbol": "SKEW",
-      "price": 152.8,
-      "prev": 152.58,
-      "change_pct": 0.14,
-      "source": "cboe",
-      "as_of": "2026-12-02",
-      "previous_as_of": "2026-12-01",
-      "frequency": "daily_close",
-      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"
-    }
+    "skew": null
   },
-  "volatility_term_structure": {
-    "vix_to_vix3m": 0.9077,
-    "as_of": "2026-12-02",
-    "source": "cboe",
-    "frequency": "daily_close"
-  },
+  "volatility_term_structure": null,
   "coverage": {
     "vix": "ok",
     "treasury_10y": "ok",
@@ -133,8 +108,8 @@
     "nasdaq": "ok",
     "vix9d": "ok",
     "vix3m": "ok",
-    "skew": "ok",
+    "skew": "unavailable",
     "treasury_curve": "unavailable"
   },
-  "generated_at": "2026-12-03T21:10:48.260592+00:00"
+  "generated_at": "2026-12-03T23:20:27.123102+00:00"
 }
