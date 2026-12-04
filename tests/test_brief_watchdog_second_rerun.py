@@ -29,7 +29,7 @@ def _watch(monkeypatch, tmp_path, job=None):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
     monkeypatch.setattr(watchdog, "log", lambda event: spy.setdefault("logs", []).append(event))
     monkeypatch.setattr(watchdog, "brief_cron_job_state",
-                        lambda: job if job is not None else {})
+                        lambda: job)
     if job is not None:
         monkeypatch.setattr(
             watchdog, "rerun_cron_job",
@@ -106,12 +106,14 @@ def test_miss_detector_stops_after_two_reruns(monkeypatch, tmp_path):
 
 
 def test_miss_detector_without_schedule_still_alerts(monkeypatch, tmp_path):
-    """Unreadable schedule must not block the alert: fallback + notification only."""
+    """An unreadable schedule defers dispatch while the alert still runs."""
     spy = _watch(monkeypatch, tmp_path, job=None)  # brief_cron_job_state returns None
 
     assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
 
     assert spy.get("reruns") is None
+    assert spy.get("fallbacks") is None
+    assert spy["logs"][-1]["sent_ok"] is True
 
 
 def test_previous_rerun_still_running_suppresses_offhost(monkeypatch, tmp_path):

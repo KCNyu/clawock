@@ -188,8 +188,7 @@ def _rerun_once(today, dry_run, attempt, job=None, *, evidence=None):
     if _rerun_count(today) >= MAX_ONHOST_RERUNS:
         return False
     if not isinstance(job, dict) or not job.get('id'):
-        # The 09:05 alert is the core invariant; an unreadable schedule must
-        # never block it — fall back to the off-host path without a re-run.
+        # The 09:05 alert can still run when the scheduler is unreadable.
         # No second lookup through the CLI here: the caller already read the
         # local state DB, and a gateway round trip is exactly what this path
         # must not wait on (#1641).
@@ -431,7 +430,16 @@ def _decide_local_recovery(today, dry_run, state):
     # on an ended run today (#606). The 09:05 inspection has already shown
     # that a successful scheduler status can still leave unusable artifacts.
     job = _safe_brief_cron_job_state()
+    if not job:
+        state.update(run_evidence='cron state unreadable',
+                     cron_state_unreadable=True,
+                     dispatch_out='cron state unreadable; off-host fallback deferred')
+        if not dry_run:
+            write_missing_state(today, state)
+        return False, rerun_inflight, False, state['dispatch_out']
+
     failed, evidence = _brief_retry_evidence(job, today, incomplete=bool(state.get('issues')))
+    state['cron_state_unreadable'] = False
     state['run_evidence'] = evidence
     job_state = (job or {}).get('state') or {}
     prior_pending = rerun_inflight and not _selected_rerun_ended(job, today, state)
@@ -477,7 +485,11 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
         'brief_artifacts_unverified': '简报与计划未通过同代产物校验',
     }
     issue_text = '\n'.join(f'- {labels[x]}' for x in issues)
-    if rerun_inflight:
+    if state.get('cron_state_unreadable'):
+        recovery_note = (
+            '⚠️ 无法读取调度状态，未启动离机兜底（防双写）。'
+            '09:50 将重新检查本地任务是否已结束。\n')
+    elif rerun_inflight:
         recovery_note = (
             '🔄 本地重跑尚未确认结束，off-host 兜底已跳过（防双写）。'
             '09:50 会自动复核结果；确认结束仍缺产物时转离机兜底\n')
@@ -720,12 +732,15 @@ def check_local_recovery(today, dry_run=False):
         and not state.get('fallback_escalated_at')
     )
     if ((not state.get('rerun_inflight') and not _rerun_count(today)
-         and not fallback_pending and not failure_unnotified and not corrupt_state)
+         and not fallback_pending and not failure_unnotified and not corrupt_state
+         and not state.get('cron_state_unreadable'))
             or state.get('local_recovery_notified')):
         return 0
     issues = inspect_brief_artifacts(today)
     job = _safe_brief_cron_job_state()
     selected_ended = _selected_rerun_ended(job, today, state)
+    if state.get('cron_state_unreadable') and not state.get('rerun_inflight'):
+        selected_ended = cron_run_ended_in_failure(job, today) is not None
     now = datetime.now(HKT)
     message = f'⚠️ 本地简报重跑结果未确认 — {today}\n仍在运行、尚未开始或状态不可读；未启动第二个写者。'
     outcome = 'unconfirmed'

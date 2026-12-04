@@ -164,9 +164,9 @@ def test_an_unreadable_state_never_falls_back_to_the_gateway(tmp_path, monkeypat
     assert spy.get("reruns") is None
 
 
-def test_a_state_read_that_raises_still_dispatches_the_off_host_fallback(
+def test_a_state_read_that_raises_defers_the_off_host_fallback(
         tmp_path, monkeypatch):
-    """#1626: an unreadable schedule is logged, and 09:05 still self-heals off-host."""
+    """An unreadable scheduler leaves the local writer's status unknown."""
     spy = {}
     _watch(monkeypatch, tmp_path, None, spy)
 
@@ -184,8 +184,12 @@ def test_a_state_read_that_raises_still_dispatches_the_off_host_fallback(
     assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
 
     assert spy.get("reruns") is None
-    assert spy.get("dispatched") == [1]
+    assert spy.get("dispatched") is None
     assert "cron-state-unreadable" in _actions(spy)
+    state = watchdog.load_missing_state(TODAY)
+    assert state["cron_state_unreadable"] is True
+    assert state["fallback_dispatch_attempted"] is False
+    assert state["notification_succeeded"] is True
 
 
 @pytest.mark.parametrize('pass_name', ['retrigger_or_wait', 'alert_brief_missing'])

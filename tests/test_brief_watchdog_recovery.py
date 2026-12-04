@@ -281,3 +281,18 @@ def test_remote_brief_requires_verified_brief_and_plan(monkeypatch, brief, plan,
     else:
         assert outcome == 'success'
         assert '核实简报与计划' in message
+
+
+@pytest.mark.parametrize('readable', [True, False])
+def test_0950_rechecks_scheduler_after_unreadable_0905(recovery, monkeypatch, readable):
+    _, job, messages, dispatches, _ = recovery
+    state = watchdog.load_missing_state(TODAY)
+    state.update(rerun_inflight=False, fallback_dispatch_attempted=False,
+                 local_rerun_after_ms=None, cron_state_unreadable=True)
+    watchdog.write_missing_state(TODAY, state)
+    if not readable:
+        monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: None)
+    watchdog.check_local_recovery(TODAY)
+    assert bool(dispatches) is readable
+    assert len(messages) == 1
+    assert ('未确认' in messages[0]) is not readable
