@@ -158,7 +158,8 @@ def _alert_text(monkeypatch, tmp_path, job, budget=None):
 
 def _baseline(monkeypatch, tmp_path):
     """The alert as it reads when the budget contributes nothing."""
-    return _alert_text(monkeypatch, tmp_path, None)
+    return _alert_text(monkeypatch, tmp_path, _job(),
+                       provider.CronRetryBudget(None, None, None))
 
 
 def test_the_alert_names_the_exhausted_budget_and_the_only_way_out(

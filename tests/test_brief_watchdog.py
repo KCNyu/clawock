@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 from clawock.harness import brief_watchdog as watchdog  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def stub_scheduler(monkeypatch):
+    monkeypatch.setattr(watchdog, 'brief_cron_job_state', lambda: {'state': {}})
+
+
 def test_missing_brief_alert_does_not_count_as_product_recovery(monkeypatch):
     from clawock.harness import _watchdog_common
     from clawock.automation import workflow_outcomes
