@@ -381,7 +381,7 @@ def main() -> int:
     briefs = {}
     if args.brief:
         try:
-            briefs = brief_archive.read_brief(root, args.brief)
+            briefs = brief_archive.read_brief(root, args.brief, include_plan=data_plane_only())
             if data_plane_only() and Path(args.brief).name.endswith("-pre-open.md"):
                 day = Path(args.brief).name.removesuffix("-pre-open.md")
                 for version in sorted((root / "memory/brief-versions" / day).glob("*")):

@@ -5,6 +5,8 @@ import subprocess
 import textwrap
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 from clawock.harness import brief_postflight
 
@@ -52,10 +54,35 @@ def test_postflight_writes_the_gate_before_it_can_raise():
 
 def test_fallback_checks_the_verified_archive_before_regenerating():
     check_run = _workflow_step_run("Check if openclaw already ran today's brief")
-    fetch_at = check_run.index('fetch_data_plane.py --expect-brief-archive')
-    skip_at = check_run.index('brief-archive/memory/${TODAY}-pre-open.md')
-    assert fetch_at < skip_at
+    fetch_at = check_run.index('store._fetched_commit')
+    inspect_at = check_run.index('brief_archive.inspect_slot')
+    skip_at = check_run.index('[ "$archive" = complete ]')
+    assert fetch_at < inspect_at < skip_at
+    assert '[ "$EVENT_NAME" = schedule ]' in check_run
     assert 'git log' not in check_run
+
+
+@pytest.mark.parametrize('event,archive,hour,branch', [
+    ('schedule', 'complete', '9', 'already-exists'),
+    ('schedule', 'plan_missing', '9', 'partial-awaiting-dispatch'),
+    ('workflow_dispatch', 'complete', '9', 'already-exists'),
+    ('workflow_dispatch', 'plan_missing', '9', 'generated'),
+    ('workflow_dispatch', 'plan_missing', '10', 'too-late'),
+])
+def test_fallback_dispatch_honors_archive_completeness_and_cutoff(tmp_path, event, archive, hour, branch):
+    check = _workflow_step_run("Check if openclaw already ran today's brief")
+    runner_output = tmp_path / 'outputs'
+    command = (
+        'date() { if [ "$1" = "+%-H" ]; then echo "$TEST_HOUR"; else echo 2026-12-04; fi; }\n'
+        'python3() { cat >/dev/null; echo "$TEST_ARCHIVE"; }\n'
+        + check
+    )
+    subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', command], check=True,
+                   cwd=tmp_path, env={'EVENT_NAME': event, 'TEST_ARCHIVE': archive,
+                                      'TEST_HOUR': hour, 'REHEARSE': 'false',
+                                      'GITHUB_OUTPUT': str(runner_output),
+                                      'GITHUB_ENV': str(tmp_path / 'env')})
+    assert f'branch={branch}' in runner_output.read_text().splitlines()
 
 
 def test_fallback_requires_both_publication_receipts(tmp_path):
