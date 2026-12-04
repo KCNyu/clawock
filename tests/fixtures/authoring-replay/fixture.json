@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "workflow": "report",
+  "generation_id": "synthetic-2020-01-02",
+  "context": {"primary": "context.json", "packets": ["packet.json"]},
+  "prompt": "prompt.md",
+  "accepted_artifacts": {"prose.md": "prose.md"},
+  "simulated_channels": {"wechat": true, "telegram": true},
+  "expected": {"validation_status": "pass", "kind": "semantic", "wechat": true, "telegram": true}
+}

@@ -860,7 +860,7 @@ def _token_count(value) -> int:
     return int(value) if _finite_number(value) and value > 0 else 0
 
 
-def _scan_transcript(path: Path, config: dict) -> _TranscriptUsage | None:
+def _scan_transcript(path: Path, config: dict, *, include_codex: bool = True) -> _TranscriptUsage | None:
     """Sum transcript charges and the native turns mirrored into this session."""
     model = provider = None
     model_at = 0.0
@@ -927,7 +927,7 @@ def _scan_transcript(path: Path, config: dict) -> _TranscriptUsage | None:
                     unpriced = True
     except OSError:
         return None
-    codex_turns = read_codex_turns(path, config)
+    codex_turns = read_codex_turns(path, config) if include_codex else ()
     if mirrored_codex and not codex_turns:
         unpriced = True
     for turn in codex_turns:
