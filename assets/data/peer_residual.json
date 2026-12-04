@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T00:03:44.959564+00:00",
+  "generated_at": "2026-12-04T00:47:11.534763+00:00",
   "as_of": "2026-12-03",
   "registered_at": "2026-07-26",
   "taxonomy": {
@@ -9,23 +9,23 @@
     "targets": 17,
     "priced_symbols": 33,
     "failed_symbols": {
+      "01384": "empty_history",
       "02513": "empty_history",
+      "06682": "empty_history",
       "03317": "empty_history",
       "09678": "empty_history",
-      "01384": "empty_history",
       "00020": "empty_history",
-      "06682": "empty_history",
-      "03032": "empty_history",
       "03033": "empty_history",
+      "03032": "empty_history",
       "RKLB": "empty_history",
       "ASTS": "empty_history",
-      "COIN": "empty_history",
       "CRCL": "empty_history",
+      "COIN": "empty_history",
       "HOOD": "empty_history",
-      "XYZ": "empty_history",
       "PLTR": "empty_history",
-      "DDOG": "empty_history",
+      "XYZ": "empty_history",
       "SNOW": "empty_history",
+      "DDOG": "empty_history",
       "NET": "empty_history",
       "03690": "empty_history",
       "07747": "empty_history",
@@ -226,10 +226,10 @@
       "peer_count_20d": 5,
       "liquidity_weights_20d": {
         "NVDA": 0.4,
-        "AMD": 0.298836,
-        "TSM": 0.087147,
         "SMH": 0.077455,
-        "AVGO": 0.136562
+        "AMD": 0.298836,
+        "AVGO": 0.136562,
+        "TSM": 0.087147
       },
       "leadership_persistence": 3,
       "laggard_persistence": 0,
@@ -277,10 +277,10 @@
       "peer_dispersion_20d": 0.065024,
       "peer_count_20d": 4,
       "liquidity_weights_20d": {
-        "GOOGL": 0.280966,
         "ORCL": 0.080002,
-        "AAPL": 0.385777,
-        "META": 0.253256
+        "META": 0.253256,
+        "GOOGL": 0.280966,
+        "AAPL": 0.385777
       },
       "leadership_persistence": 0,
       "laggard_persistence": 3,
@@ -311,9 +311,9 @@
       "peer_count_1d": 4,
       "target_return_5d": 0.28062,
       "peer_equal_return_5d": 0.179487,
-      "peer_liquidity_return_5d": 0.154836,
+      "peer_liquidity_return_5d": 0.154837,
       "residual_equal_5d": 0.101133,
-      "residual_liquidity_5d": 0.125784,
+      "residual_liquidity_5d": 0.125783,
       "residual_blend_5d": 0.113458,
       "peer_breadth_5d": 1.0,
       "peer_dispersion_5d": 0.115193,
@@ -322,7 +322,7 @@
       "peer_equal_return_20d": -0.056691,
       "peer_liquidity_return_20d": -0.109184,
       "residual_equal_20d": 0.048498,
-      "residual_liquidity_20d": 0.100991,
+      "residual_liquidity_20d": 0.10099,
       "residual_blend_20d": 0.074744,
       "peer_breadth_20d": 0.5,
       "peer_dispersion_20d": 0.131667,
@@ -330,8 +330,8 @@
       "liquidity_weights_20d": {
         "NVDA": 0.4,
         "MU": 0.4,
-        "WDC": 0.088466,
-        "STX": 0.111534
+        "STX": 0.111555,
+        "WDC": 0.088445
       },
       "leadership_persistence": 3,
       "laggard_persistence": 0,
