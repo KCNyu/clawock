@@ -2638,7 +2638,7 @@ async function testAPanelSaysWhenItsDataDidNotLoad(browser, base) {
 // 这块牌三层：判词 + 四个领域读数 → 定时任务监测板 → 选中后就地展开的明细。
 // payload 由用例自己造（形状固定，不随当日数据时灵时不灵），量的是浏览器
 // 真排出来的东西。
-function dataHealthFixture(json, { stale = false, outcomes = null, preserved = null } = {}) {
+function dataHealthFixture(json, { stale = false, outcomes = null, preserved = null, now }) {
   json.build_status = json.build_status || {};
   if (preserved) json.build_status.previous_payload = { source: "previous.json", preserved };
   json.build_status.integrity = { error_count: 0, warn_count: 1, top: [
@@ -2655,7 +2655,7 @@ function dataHealthFixture(json, { stale = false, outcomes = null, preserved = n
     ],
   };
   if (outcomes) json.workflow_outcomes = outcomes;
-  const hkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date());
+  const hkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(now);
   json.cron_schedule = { date: stale ? "2026-09-20" : hkt, jobs: [
     { job: "正常任务", last_success_at: "2026-09-24T08:05:00+08:00",
       slots: [{ at: "08:00", state: "ok" }, { at: "08:30", state: "ok" }] },
@@ -2679,8 +2679,10 @@ async function openDataHealth(browser, base, width, options = {}) {
     isMobile: width < 768, hasTouch: width < 768 });
   const page = await context.newPage();
   const state = observe(page);
+  const now = new Date("2026-12-04T23:59:00+08:00");
+  await page.clock.setFixedTime(now);
   await stubLiveOrigin(page, { patch: (name, json) =>
-    (name === "overview.json" || name === "dashboard.json") ? dataHealthFixture(json, options) : null });
+    (name === "overview.json" || name === "dashboard.json") ? dataHealthFixture(json, { ...options, now }) : null });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
   await page.waitForSelector("#data-health:not(.is-pending)", { timeout: 5000 });
@@ -2929,11 +2931,12 @@ async function testDataHealthDrillsDownWhereYouTapAndSurvivesARefresh(browser, b
     const { context, page, state } = await openDataHealth(browser, base, width);
     const label = `${width}px`;
     // 一个任务：键盘就能打开，明细就地摊开，带原始字段与来源。
-    const row = page.locator(".dh-job-row").first();
+    const job = page.locator(".dh-job[data-job='失败任务']");
+    const row = job.locator(".dh-job-row");
     await row.focus();
     await page.keyboard.press("Enter");
     assert.equal(await row.getAttribute("aria-expanded"), "true", `${label}: Enter did not open the row`);
-    const detail = page.locator(".dh-job-detail").first();
+    const detail = job.locator(".dh-job-detail");
     assert(await detail.isVisible(), `${label}: the row's detail stayed hidden`);
     assert.match(await detail.innerText(), /10:00[\s\S]*未落地[\s\S]*成品没有送达/);
     assert.match(await detail.innerText(), /last_success_at:[\s\S]*schedule\.date:/);
@@ -2959,9 +2962,12 @@ async function testDataHealthDrillsDownWhereYouTapAndSurvivesARefresh(browser, b
     assert.deepEqual(edges, { overflow: 0, page: 0, outside: [], clipped: [] }, `${label} open: ${JSON.stringify(edges)}`);
 
     // 刷新是每几分钟一次的事：读者刚打开的东西不能被合回去。
+    await page.clock.setFixedTime(new Date("2026-12-05T00:01:00+08:00"));
     await page.evaluate(() => renderDataHealth());
     assert.deepEqual(await panels(), ["dh-panel-integrity"], `${label}: a refresh closed the ledger`);
-    assert.equal(await page.locator(".dh-job-row").first().getAttribute("aria-expanded"), "true",
+    assert.equal(await page.locator(".dh-job").first().getAttribute("data-job"), "正常任务",
+      `${label}: a stale timetable should return to its original order`);
+    assert.equal(await row.getAttribute("aria-expanded"), "true",
       `${label}: a refresh closed the open row`);
     await page.click("button.dh-cell[data-key='integrity']");
     assert.deepEqual(await panels(), [], `${label}: pressing the open reading again did not close it`);
