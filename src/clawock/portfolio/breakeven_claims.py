@@ -101,7 +101,11 @@ def validate_drag(text, context, *, ticker=None, references=None, require_contex
             elif not isclose(value, expected, abs_tol=1e-9):
                 findings.add(f'{ISSUE}：{subject} 每月 {value:g}%，同票测算为 {expected:g}%')
             elif references is not None and paths[subject] not in references:
-                findings.add(f'{ISSUE}：{subject} 的衰减须引用同票测算字段')
+                findings.add(
+                    f'{ISSUE}：{subject} 的衰减须引用同票测算字段。'
+                    f'请单独成句，以「{subject} 的横盘衰减为每月」开头，'
+                    '接同票测算引用，再另起一句写换仓或其他标的。'
+                )
     for value, aggregate in claims:
         if aggregate:
             if total is None or not isclose(value, total, abs_tol=1e-9):
