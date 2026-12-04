@@ -1,44 +1,44 @@
 {
-  "as_of": "2026-12-03",
-  "days_logged": 148,
+  "as_of": "2026-12-04",
+  "days_logged": 149,
   "min_n": 20,
   "horizon": 1,
   "grades": {
     "chase_low_quality": {
       "label": "🔴 追高低质",
-      "n": 235,
-      "hit_rate": 0.553,
+      "n": 237,
+      "hit_rate": 0.557,
       "ci95": [
-        0.489,
-        0.615
+        0.493,
+        0.619
       ],
       "edge_significant": false,
       "sample_sufficient": true,
       "edge_supported": false,
       "reverse_edge_supported": false,
       "decision_direction": null,
-      "avg_dir_fwd_pct": 0.16,
+      "avg_dir_fwd_pct": 0.17,
       "usable": false,
       "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-      "non_overlap_cap": 2329
+      "non_overlap_cap": 2346
     },
     "elevated": {
       "label": "🟡 偏高位",
-      "n": 120,
-      "hit_rate": 0.583,
+      "n": 121,
+      "hit_rate": 0.587,
       "ci95": [
-        0.494,
-        0.668
+        0.498,
+        0.671
       ],
       "edge_significant": false,
       "sample_sufficient": true,
       "edge_supported": false,
       "reverse_edge_supported": false,
       "decision_direction": null,
-      "avg_dir_fwd_pct": 0.58,
+      "avg_dir_fwd_pct": 0.65,
       "usable": false,
       "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-      "non_overlap_cap": 2329
+      "non_overlap_cap": 2346
     },
     "oversold_low": {
       "label": "🟡 低位/超卖",
@@ -56,10 +56,10 @@
       "avg_dir_fwd_pct": 0.16,
       "usable": false,
       "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-      "non_overlap_cap": 2329
+      "non_overlap_cap": 2346
     }
   },
-  "summary": "没有牌面同时通过样本与正向 edge 闸（148 交易日留痕）——结论未解锁",
+  "summary": "没有牌面同时通过样本与正向 edge 闸（149 交易日留痕）——结论未解锁",
   "closed_market_rows_excluded": 45,
   "multi_horizon": {
     "H1": {
@@ -67,39 +67,39 @@
       "grades": {
         "chase_low_quality": {
           "label": "🔴 追高低质",
-          "n": 235,
-          "hit_rate": 0.553,
+          "n": 237,
+          "hit_rate": 0.557,
           "ci95": [
-            0.489,
-            0.615
+            0.493,
+            0.619
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": false,
           "decision_direction": null,
-          "avg_dir_fwd_pct": 0.16,
+          "avg_dir_fwd_pct": 0.17,
           "usable": false,
           "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-          "non_overlap_cap": 2329
+          "non_overlap_cap": 2346
         },
         "elevated": {
           "label": "🟡 偏高位",
-          "n": 120,
-          "hit_rate": 0.583,
+          "n": 121,
+          "hit_rate": 0.587,
           "ci95": [
-            0.494,
-            0.668
+            0.498,
+            0.671
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": false,
           "decision_direction": null,
-          "avg_dir_fwd_pct": 0.58,
+          "avg_dir_fwd_pct": 0.65,
           "usable": false,
           "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-          "non_overlap_cap": 2329
+          "non_overlap_cap": 2346
         },
         "oversold_low": {
           "label": "🟡 低位/超卖",
@@ -117,7 +117,7 @@
           "avg_dir_fwd_pct": 0.16,
           "usable": false,
           "note": "Wilson CI 跨 50%，正向 edge 未获支持",
-          "non_overlap_cap": 2329
+          "non_overlap_cap": 2346
         }
       },
       "summary": "没有牌面同时通过样本与正向 edge 闸——结论未解锁"
@@ -127,18 +127,18 @@
       "grades": {
         "chase_low_quality": {
           "label": "🔴 追高低质",
-          "n": 213,
-          "hit_rate": 0.61,
+          "n": 217,
+          "hit_rate": 0.604,
           "ci95": [
-            0.543,
-            0.673
+            0.537,
+            0.666
           ],
           "edge_significant": true,
           "sample_sufficient": true,
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 2.2,
+          "avg_dir_fwd_pct": 1.79,
           "usable": true,
           "note": "",
           "non_overlap_cap": 459
@@ -163,144 +163,144 @@
         },
         "oversold_low": {
           "label": "🟡 低位/超卖",
-          "n": 405,
-          "hit_rate": 0.452,
+          "n": 411,
+          "hit_rate": 0.46,
           "ci95": [
-            0.404,
-            0.501
+            0.412,
+            0.508
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": false,
           "decision_direction": null,
-          "avg_dir_fwd_pct": -0.34,
+          "avg_dir_fwd_pct": -0.04,
           "usable": false,
           "note": "Wilson CI 跨 50%，正向 edge 未获支持",
           "non_overlap_cap": 459
         }
       },
-      "summary": "🔴 追高低质 命中61%[54–67](n=213)"
+      "summary": "🔴 追高低质 命中60%[54–67](n=217)"
     },
     "H10": {
       "horizon": 10,
       "grades": {
         "chase_low_quality": {
           "label": "🔴 追高低质",
-          "n": 202,
-          "hit_rate": 0.678,
+          "n": 203,
+          "hit_rate": 0.675,
           "ci95": [
-            0.611,
-            0.739
+            0.608,
+            0.736
           ],
           "edge_significant": true,
           "sample_sufficient": true,
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 4.73,
+          "avg_dir_fwd_pct": 4.59,
           "usable": true,
           "note": "",
           "non_overlap_cap": 221
         },
         "elevated": {
           "label": "🟡 偏高位",
-          "n": 105,
-          "hit_rate": 0.581,
+          "n": 106,
+          "hit_rate": 0.575,
           "ci95": [
-            0.485,
-            0.671
+            0.48,
+            0.665
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": false,
           "decision_direction": null,
-          "avg_dir_fwd_pct": 1.46,
+          "avg_dir_fwd_pct": 1.3,
           "usable": false,
           "note": "Wilson CI 跨 50%，正向 edge 未获支持",
           "non_overlap_cap": 221
         },
         "oversold_low": {
           "label": "🟡 低位/超卖",
-          "n": 369,
-          "hit_rate": 0.35,
+          "n": 373,
+          "hit_rate": 0.349,
           "ci95": [
-            0.303,
-            0.4
+            0.302,
+            0.398
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": true,
           "decision_direction": null,
-          "avg_dir_fwd_pct": -2.57,
+          "avg_dir_fwd_pct": -2.56,
           "usable": false,
           "note": "Wilson CI 支持相反方向；原牌面禁用，不自动反向交易",
           "non_overlap_cap": 221
         }
       },
-      "summary": "🔴 追高低质 命中68%[61–74](n=202)"
+      "summary": "🔴 追高低质 命中68%[61–74](n=203)"
     },
     "H20": {
       "horizon": 20,
       "grades": {
         "chase_low_quality": {
           "label": "🔴 追高低质",
-          "n": 179,
-          "hit_rate": 0.676,
+          "n": 182,
+          "hit_rate": 0.681,
           "ci95": [
-            0.604,
-            0.74
+            0.61,
+            0.745
           ],
           "edge_significant": true,
           "sample_sufficient": true,
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 7.0,
+          "avg_dir_fwd_pct": 7.22,
           "usable": true,
           "note": "",
           "non_overlap_cap": 102
         },
         "elevated": {
           "label": "🟡 偏高位",
-          "n": 98,
-          "hit_rate": 0.694,
+          "n": 99,
+          "hit_rate": 0.697,
           "ci95": [
-            0.597,
-            0.776
+            0.6,
+            0.779
           ],
           "edge_significant": true,
           "sample_sufficient": true,
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 4.51,
+          "avg_dir_fwd_pct": 4.87,
           "usable": true,
           "note": "",
           "non_overlap_cap": 102
         },
         "oversold_low": {
           "label": "🟡 低位/超卖",
-          "n": 322,
-          "hit_rate": 0.273,
+          "n": 323,
+          "hit_rate": 0.276,
           "ci95": [
-            0.228,
-            0.324
+            0.23,
+            0.327
           ],
           "edge_significant": false,
           "sample_sufficient": true,
           "edge_supported": false,
           "reverse_edge_supported": true,
           "decision_direction": null,
-          "avg_dir_fwd_pct": -6.97,
+          "avg_dir_fwd_pct": -6.94,
           "usable": false,
           "note": "Wilson CI 支持相反方向；原牌面禁用，不自动反向交易",
           "non_overlap_cap": 102
         }
       },
-      "summary": "🔴 追高低质 命中68%[60–74](n=179)、🟡 偏高位 命中69%[60–78](n=98)"
+      "summary": "🔴 追高低质 命中68%[61–74](n=182)、🟡 偏高位 命中70%[60–78](n=99)"
     }
   },
   "overlap_note": "留痕窗口重叠,Wilson CI 假设独立,故偏乐观;grades 内 non_overlap_cap = 标的数 × (交易日 ÷ horizon) 的非重叠上限,n 超过该上限时结论必须打折。",
