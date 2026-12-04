@@ -92,6 +92,24 @@ def test_miss_detector_does_not_dispatch_while_original_run_is_active(monkeypatc
     assert any(event.get("action") == "skip-offhost-inflight" for event in spy["logs"])
 
 
+def test_miss_detector_dispatches_when_primary_running_marker_is_stale(monkeypatch, tmp_path):
+    now = datetime(2026, 8, 12, 9, 5, tzinfo=HKT)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    started = int(now.replace(hour=8, minute=3).timestamp() * 1000)
+    job = {**_job(runningAtMs=started), "payload": {"timeoutSeconds": 2400}}
+    spy = _watch(monkeypatch, tmp_path, job=job)
+    monkeypatch.setattr(watchdog, "datetime", Clock)
+
+    assert watchdog.alert_brief_missing(TODAY, False, ["brief_missing"]) == 0
+    assert spy.get("reruns") is None
+    assert len(spy["fallbacks"]) == 1
+
+
 def test_miss_detector_stops_after_two_reruns(monkeypatch, tmp_path):
     """Both on-host chances used: no third re-run, fallback still dispatched."""
     spy = _watch(monkeypatch, tmp_path, job=_job(lastStatus="error", consecutiveErrors=8))
