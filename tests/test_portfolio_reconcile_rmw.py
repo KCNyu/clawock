@@ -132,24 +132,41 @@ def test_recompute_and_reconcile_refuse_nonfinite_shares_without_writing(tmp_pat
         assert 'NUMERIC_INVALID' in captured.out + captured.err
 
 
-def test_reconcile_stops_when_the_book_changes_before_aggregate_lock(tmp_path, monkeypatch):
+def test_reconcile_preserves_a_concurrent_update(tmp_path, monkeypatch):
+    from clawock.portfolio import integrity, reconcile
+
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {'currency': 'USD',
+        'holdings': [], 'total_current_value': 100, 'cash_usd': 50}}})
+    newer = _read(path)
+    newer['portfolios']['us_stocks']['cash_usd'] = 70
+    recompute = reconcile._recompute
+
+    def refresh_while_projecting(projected, policy):
+        mutate_json(str(path), lambda _: newer)
+        return recompute(projected, policy)
+
+    monkeypatch.setattr(reconcile, '_recompute', refresh_while_projecting)
+    monkeypatch.setattr(integrity, 'out_path', lambda: tmp_path / 'integrity.json')
+    assert reconcile.main(['--path', str(path)]) == 2
+    assert _read(path) == newer
+    assert not integrity.out_path().exists()
+
+
+def test_reconcile_never_commits_after_cash_exits(tmp_path, monkeypatch):
     from clawock.portfolio import reconcile
 
     path = tmp_path / 'portfolio.json'
-    initial = {'portfolios': {'us_stocks': {'total_current_value': 100,
-        'holdings': [{'ticker': 'X', 'shares': 1, 'current_value': 100}]}}}
-    _write(path, initial)
-    initial['portfolios']['us_stocks']['holdings'][0]['shares'] = float('nan')
+    _write(path, {'portfolios': {'us_stocks': {'currency': 'USD',
+        'holdings': [], 'total_current_value': 100, 'cash_usd': 50}}})
+    before = path.read_bytes()
 
-    def corrupt_then_lock(path, callback):
-        from pathlib import Path
-        _write(Path(path), initial)
-        return mutate_json(path, callback)
+    def bad_cash(*args):
+        raise SystemExit(2)
 
-    monkeypatch.setattr(aggregates, 'mutate_json', corrupt_then_lock)
-    monkeypatch.setattr(reconcile.cash, 'main', lambda *_: pytest.fail('must stop after refusal'))
+    monkeypatch.setattr(reconcile.cash, 'main', bad_cash)
     assert reconcile.main(['--path', str(path)]) == 2
-    assert path.read_text() == json.dumps(initial)
+    assert path.read_bytes() == before
 
 
 @pytest.mark.parametrize('value', ['nan', '-inf', '1e999'])
@@ -253,3 +270,17 @@ def test_cash_text_without_baseline_is_blocked_at_the_publication_gate(tmp_path,
     assert reconcile.main(['--path', str(path)]) == 2
     assert 'NUMERIC_INVALID' in capsys.readouterr().out
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize('holding', [
+    {'shares': 10, 'cost_basis': 1, 'current_value': 'NaN'},
+    {'shares': 1e200, 'cost_basis': 1, 'current_price': 1e200},
+])
+def test_aggregates_refuses_unrepresentable_carry_or_derived_value(tmp_path, holding, capsys):
+    path = tmp_path / 'portfolio.json'
+    _write(path, {'portfolios': {'us_stocks': {'holdings': [holding]}}})
+    before = path.read_bytes()
+    for flags in ([], ['--dry-run']):
+        assert aggregates.main(['--path', str(path), *flags]) == 2
+        assert path.read_bytes() == before
+        assert 'NUMERIC_INVALID' in capsys.readouterr().err

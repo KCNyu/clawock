@@ -330,3 +330,31 @@ def test_old_shares_without_a_prior_close_still_clear_the_day_change():
     aggregates.recompute(data)
     assert leg['today_total_change'] == 0.0
     assert not total_findings()
+
+
+@pytest.mark.parametrize('prior_close', [0, -1, None])
+def test_old_shares_need_a_positive_prior_close(prior_close, tmp_path):
+    from clawock.portfolio import aggregates, integrity
+
+    session = '2026-12-04'
+    holding = {'ticker': 'X', 'shares': 10, 'cost_basis': 8, 'current_price': 10,
+               'prev_close': prior_close, 'day_session_date': session,
+               'today_change': 100, 'today_change_pct': 0}
+    leg = {'currency': 'USD', 'holdings': [holding], 'today_total_change': 100}
+    book = {'portfolios': {'us_stocks': leg}}
+    assert day_pnl(holding, session, market='us') == (None, None)
+    findings = integrity.check(tmp_path / 'book.json', document=book)['findings']
+    assert any(f['code'] == 'TODAY_LEG' and f['level'] == 'ERROR' for f in findings)
+    aggregates.recompute(book)
+    assert holding['today_change'] is holding['today_change_pct'] is None
+    assert leg['today_total_change'] is None
+
+
+def test_invalid_and_closed_quote_session_stamps():
+    from clawock.portfolio.math import holding_session, session_day_total
+
+    invalid = holding_session({'day_session_date': '2026-02-30'}, None, 'us')
+    closed = holding_session({'day_session_date': '2026-12-06'}, None, 'us')
+    assert invalid is None
+    assert closed == '2026-12-04'
+    assert session_day_total([(invalid, 10), (closed, 3)]) == (3, closed, 1)

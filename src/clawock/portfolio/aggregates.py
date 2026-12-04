@@ -29,6 +29,7 @@ validation cannot drift.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -163,16 +164,7 @@ def _recompute_active_holding_leaves(holdings, *, region, last_updated,
             diffs.setdefault('holdings.current_value', []).append((h.get('ticker'), h.get('current_value'), cv))
         if not dry_run:
             h['current_value'] = cv
-        # Retained HK closes and US placeholders cannot price old shares.
-        pc = (None if h.get('quote_incomplete_prev_close')
-              else number(h.get('prev_close')))
-        amount, base, old_shares = day_pnl_basis(h, session, market=region)
-        # A quote without a prior close cannot value shares that predate
-        # this session. It can still measure a row whose remaining shares
-        # were all bought today: the fill is the whole basis (#3451).
-        # Otherwise `today_total_change` excludes the row, so clear any
-        # stale pair rather than publish a number the prices cannot
-        # support (TODAY_TOTAL, #3437).
+        amount, base, _ = day_pnl_basis(h, session, market=region)
         # With a fill and no quote session, the prior close alone cannot
         # tell whether those shares belong to the old lot or this session.
         unplaced_fill = session is None and any(
@@ -181,7 +173,7 @@ def _recompute_active_holding_leaves(holdings, *, region, last_updated,
             and number(t.get('price')) is not None
             for t in ledger_rows(h.get('trades')))
         measurable = (not h.get('quote_stale_asof') and not unplaced_fill
-                      and (pc is not None or (old_shares == 0 and base > 0)))
+                      and base is not None and base > 0)
         if not measurable:
             day_changes.append((session, None))
             for field in ('today_change', 'today_change_pct'):
@@ -252,7 +244,8 @@ class NonfiniteBookError(ValueError):
 def recompute(data, dry_run=False, percent_rounding=None, price_rounding=None):
     """Mutate `data` in place. Return per-region dict of {field: (old, new)} diffs."""
     invalid = next(nonfinite_paths(
-        data, numeric_text_keys={'shares', 'price', 'current_price', 'prev_close', 'cost_basis'},
+        data, numeric_text_keys={'shares', 'price', 'current_price', 'current_value',
+                                 'prev_close', 'cost_basis'},
     ), None)
     if invalid is not None:
         path, value = invalid
@@ -283,6 +276,11 @@ def recompute(data, dry_run=False, percent_rounding=None, price_rounding=None):
         _recompute_region_totals(pf, sums, pct_nd=pct_nd, dry_run=dry_run, diffs=diffs)
 
         if diffs:
+            for field, diff in diffs.items():
+                values = (row[-1] for row in diff) if field.startswith('holdings.') else (diff[1],)
+                if any(isinstance(value, float) and not math.isfinite(value) for value in values):
+                    raise NonfiniteBookError(
+                        f'NUMERIC_INVALID portfolios.{region}.{field}: derived non-finite number')
             changes[region] = diffs
     return changes
 

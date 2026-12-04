@@ -46,9 +46,19 @@ def run_case(module, case, monkeypatch, path, capsys):
             'stdout': out.replace(str(path), '<portfolio>'), 'stderr': err, 'error': error}
 
 
+def expected_with_refresh_stamp(case):
+    expected = copy.deepcopy(case['expected'])
+    if expected['returned'] is not None and case['quotes']:
+        keys = ('returned',) if case.get('dry_run') else ('returned', 'written')
+        for key in keys:
+            book = expected[key]
+            book['portfolios']['hk_stocks']['last_updated'] = book['last_updated']
+    return expected
+
+
 @pytest.mark.parametrize('case', CASES, ids=lambda case: case['name'])
 def test_writer_replays_pre_extraction_results(case, monkeypatch, tmp_path, capsys):
-    assert run_case(hk, case, monkeypatch, tmp_path / 'portfolio.json', capsys) == case['expected']
+    assert run_case(hk, case, monkeypatch, tmp_path / 'portfolio.json', capsys) == expected_with_refresh_stamp(case)
 
 
 def test_numeric_string_shares_refresh_without_rewriting_ledger(monkeypatch, tmp_path, capsys):
@@ -56,7 +66,7 @@ def test_numeric_string_shares_refresh_without_rewriting_ledger(monkeypatch, tmp
     for h in case['portfolio']['portfolios']['hk_stocks']['holdings']:
         h['shares'] = str(h['shares'])
     actual = run_case(hk, case, monkeypatch, tmp_path / 'portfolio.json', capsys)
-    expected = copy.deepcopy(case['expected'])
+    expected = expected_with_refresh_stamp(case)
     for key in ('returned', 'written'):
         for h in expected[key]['portfolios']['hk_stocks']['holdings']:
             h['shares'] = str(h['shares'])

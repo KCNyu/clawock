@@ -1375,8 +1375,8 @@ def _ticker_facts(holding, context, ticker, shares, market=None) -> dict:
         today_change = None
     elif holding.get("quote_incomplete_prev_close"):
         session = holding_session(holding, context.get("date"), market=market)
-        _, base, old_shares = day_pnl_basis(holding, session, market=market)
-        if old_shares > 0 or base <= 0:
+        _, base, _ = day_pnl_basis(holding, session, market=market)
+        if base is None or base <= 0:
             today_change = None
     return {
         "shares": shares,

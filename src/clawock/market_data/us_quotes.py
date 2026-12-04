@@ -994,6 +994,8 @@ def _resolve_prev_close(q, holding, prev_closes, *, ticker, today_et_date, expec
     c = q['c']
     existing_pc = to_finite_number(holding.get('prev_close')) or 0
     existing_pc_date = holding.get('prev_close_date', '')
+    api_dp = to_finite_number(q.get('dp'))
+    implied_pc_factor = 1 + api_dp / 100 if api_dp is not None and abs(api_dp) > 0.01 else 0
     # Resolve prev_close with date-stamping:
     # 1st: Polygon historical (date-stamped, immune to after-hours confusion)
     # 2nd: API's pc field if it differs from c (real PreviousClose returned)
@@ -1039,13 +1041,12 @@ def _resolve_prev_close(q, holding, prev_closes, *, ticker, today_et_date, expec
             # ② prior-session close: prefer the existing dated prev_close (an
             # independent capture from a run before today's bar finalized — robust
             # even if Nasdaq's %change is also stale), then Nasdaq dp, then no-op.
-            api_dp = q.get('dp', 0)
             if (existing_pc > 0 and quote_session_comparable(holding)
                     and existing_pc_date == expected_prev_session):
                 pc, pc_date = existing_pc, existing_pc_date
                 prev_close_ok = True
-            elif api_dp and abs(api_dp) > 0.01:
-                pc = round(c / (1 + api_dp / 100), 4)
+            elif implied_pc_factor > 0:
+                pc = round(c / implied_pc_factor, 4)
                 pc_date = expected_prev_session
                 prev_close_ok = True
             # Otherwise keep a finite placeholder and leave the return unknown.
@@ -1060,12 +1061,11 @@ def _resolve_prev_close(q, holding, prev_closes, *, ticker, today_et_date, expec
         # off the TODAY_LEG gate for exactly the rows this bug had touched.
         prev_session = expected_prev_session
         api_pc = to_finite_number(q.get('pc'))
-        api_dp = q.get('dp', 0)
         if api_pc is not None and api_pc > 0 and api_pc != c:
             pc, pc_date = api_pc, prev_session
             prev_close_ok = True
-        elif api_dp and abs(api_dp) > 0.01:
-            pc = round(c / (1 + api_dp / 100), 4)
+        elif implied_pc_factor > 0:
+            pc = round(c / implied_pc_factor, 4)
             pc_date = prev_session
             prev_close_ok = True
         elif (existing_pc > 0 and quote_session_comparable(holding)
@@ -1263,8 +1263,8 @@ def _us_apply_quote(holding, q, prev_closes, *, now_et, today_et_date, expected_
         holding['quote_incomplete'] = True
     else:
         holding.pop('quote_incomplete', None)
-    amount, base, old_shares = day_pnl_basis(holding, today_et_date, current=c, market='us')
-    measurable = not stale_asof and (prev_close_ok or (old_shares == 0 and base > 0))
+    amount, base, _ = day_pnl_basis(holding, today_et_date, current=c, market='us')
+    measurable = not stale_asof and base is not None and base > 0
     holding['today_change'] = round(amount, 2) if measurable else None
     holding['today_change_pct'] = (round(amount / base * 100, 4) if base else 0) if measurable else None
     holding.pop('today_change_abs', None)
@@ -1331,6 +1331,8 @@ def _us_finalize_region(data, us, *, now_et, et_str, hkt_str, all_active, ticker
     us[f'{session}_fetch_status']    = status
     us[f'last_{session}_attempted']  = et_str
 
+    if updated:
+        us['last_updated'] = hkt_str
     data['last_updated'] = hkt_str
 
     print(f"{'─'*62}")

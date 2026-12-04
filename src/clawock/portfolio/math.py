@@ -10,7 +10,7 @@ import re
 
 # The ledger's float-or-None reading is the shared one (#2625).
 from clawock.safe_io import to_number as number  # noqa: F401  re-exported
-from clawock.safe_io import to_strict_finite_number
+from clawock.safe_io import to_finite_number, to_strict_finite_number
 from clawock.safe_io import carried_value  # noqa: F401  re-exported (#2967)
 
 
@@ -199,8 +199,14 @@ def holding_session(h, snapshot_date, market=None):
     """
     market = {'us_stocks': 'us', 'hk_stocks': 'hk'}.get(market, market)
     own = h.get('day_session_date')
-    if isinstance(own, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', own):
-        return own
+    if own is not None:
+        if not isinstance(own, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', own):
+            return None
+        try:
+            date.fromisoformat(own)
+        except ValueError:
+            return None
+        return session_date(market, own)
     text = h.get('data_source')
     m = _ASOF_RE.search(text) if isinstance(text, str) else None
     if not m:
@@ -330,17 +336,18 @@ def trade_session_date(market, trade):
     return session_date(market, local.date().isoformat())
 
 
-def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=None, market=None) -> tuple[float, float, float]:
+def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=None, market=None) -> tuple[float | None, float | None, float]:
     """`day_pnl` plus the number of remaining shares that predate this session.
 
     A quote with no prior close cannot value the old shares, but when every
     remaining share was bought in this session the fill price is the whole
-    basis and the day's move is still measurable (#3451). Callers use the
-    third value to tell that case from a row whose old shares have no basis.
+    basis and the day's move is still measurable (#3451). An unavailable basis
+    yields an unknown amount and reference capital.
     """
     shares = number(holding.get('shares')) or 0
     current = number(holding.get('current_price') if current is None else current) or 0
-    prev = number(holding.get('prev_close')) or 0
+    prev = (None if holding.get('quote_incomplete_prev_close')
+            else to_finite_number(holding.get('prev_close')))
     trades = [t for t in ledger_rows(holding.get('trades'))
               if session and trade_session_date(market, t) == session
               and t.get('action') in ('buy', 'sell')
@@ -370,11 +377,14 @@ def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=No
         new_base += used * price
         new_shares += used
         remaining -= used
-    base = (shares - new_shares) * prev + new_base
-    return shares * current - base, base, old
+    old_shares = shares - new_shares
+    if old_shares > 0 and (prev is None or prev <= 0):
+        return None, None, old_shares
+    base = old_shares * (prev or 0) + new_base
+    return shares * current - base, base, old_shares
 
 
-def day_pnl(holding: Mapping[str, Any], session: str | None, *, current=None, market=None) -> tuple[float, float]:
+def day_pnl(holding: Mapping[str, Any], session: str | None, *, current=None, market=None) -> tuple[float | None, float | None]:
     """Day P&L of the remaining position and its matching reference capital.
 
     Old shares start at prior close; shares bought in this quote session start
