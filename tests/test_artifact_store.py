@@ -70,7 +70,7 @@ def test_a_ready_host_audit_shares_only_a_substantive_publication(
     import json
 
     from clawock.publish.offhost_inputs import REQUIRED, collect, verify
-    from ops.publish import audit_batch
+    from clawock.publish import audit_batch
 
     store = GitBranchStore(repo, "data-plane")
     start = store.publish(GENERATION)

@@ -14,13 +14,13 @@ CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(CHECKOUT))
 sys.path.insert(0, str(CHECKOUT / "src"))
 from clawock.publish import GitBranchStore  # noqa: E402
+from clawock.publish.audit_batch import AUDIT_PATH, publish_audit  # noqa: E402
 from clawock.publish.offhost_inputs import MANIFEST, PREFIX, collect, digest, entries, verify  # noqa: E402
 from clawock.paths import data_root  # noqa: E402
 from clawock.portfolio.integrity import require_publishable_book  # noqa: E402
 from clawock.scorecard_provenance import DATA_PLANE_REF  # noqa: E402
 from clawock.publish.store import write_generation  # noqa: E402
 from clawock.workspace import workspace_root  # noqa: E402
-from audit_batch import AUDIT_PATH, during_shared_tick, publish_audit  # noqa: E402
 from publish_data_branch import BOT_EMAIL, BOT_NAME, DATA_BRANCH, credential_findings  # noqa: E402
 
 
@@ -66,7 +66,6 @@ def main():
                             remember_source=args.remote == "origin" and args.branch == DATA_BRANCH)
             print(f"data-plane: installed {count} verified off-host inputs")
         else:
-            join_dashboard = args.join_dashboard and during_shared_tick()
             audit = {
                 "version": 1,
                 "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -96,7 +95,7 @@ def main():
             receipt = publish_audit(
                 store, data_root(args.workspace),
                 {**published, AUDIT_PATH: json.dumps(audit, sort_keys=True) + "\n"},
-                join_dashboard=join_dashboard and audit["ok"])
+                join_dashboard=args.join_dashboard and audit["ok"])
             if not audit["ok"]:
                 print("data-plane: portfolio audit failed; held the previous report inputs", file=sys.stderr)
                 return 2

@@ -1,5 +1,4 @@
-"""Hand an already validated 09:20 host audit to a ready dashboard publish."""
-from datetime import datetime, timedelta, timezone
+"""Hand an already validated host audit to a ready dashboard publish."""
 import hashlib
 import json
 from time import sleep, time
@@ -9,12 +8,6 @@ from clawock.safe_io import file_lock, safe_write_text
 
 AUDIT_PATH = "assets/data/validation.json"
 JOIN_WINDOW_SECONDS = 45
-HKT = timezone(timedelta(hours=8))
-
-
-def during_shared_tick():
-    now = datetime.now(HKT)
-    return now.weekday() < 5 and (now.hour, now.minute) == (9, 20)
 
 
 def pending_path(store, root):

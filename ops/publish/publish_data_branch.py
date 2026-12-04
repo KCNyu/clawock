@@ -52,7 +52,6 @@ from clawock.publish.outputs import (  # noqa: E402
 DATA_BRANCH = "data-plane"
 
 from cron_receipts import HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES  # noqa: E402
-from audit_batch import pending_audit  # noqa: E402
 
 BROWSER_PAYLOADS = ("assets/data/dashboard.json", "assets/data/overview.json")
 DECISION_MAP = "assets/data/decision_map.json"
@@ -468,6 +467,8 @@ def main() -> int:
         return additions
 
     def join_audit(previous):
+        from clawock.publish.audit_batch import pending_audit
+
         extra = pending_audit(store, data_root(root), previous)
         if extra:
             try:
