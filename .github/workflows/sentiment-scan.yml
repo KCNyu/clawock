@@ -1,6 +1,6 @@
 name: Sentiment Scan
 
-# 21:30 UTC Sun–Thu = 05:30 HKT Mon–Fri, ~2.5h before the 08:00 HKT (00:00 UTC) brief.
+# 21:30 UTC Sun–Thu = 05:30 HKT Mon–Fri, ~2.5h before the 08:03 HKT (00:03 UTC) brief.
 # Scheduled this early to absorb GH Actions' typical 1–2h scheduled-cron delay — a job
 # nominally 30 min before the brief used to land AFTER the punctual openclaw brief.
 # Per-ticker sentiment from FREE public sources:

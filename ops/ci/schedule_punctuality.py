@@ -3,7 +3,7 @@
 
 `assets/data/schedule-drift.json` has been measuring GitHub's delivery lateness
 twice a week since #781. Nothing read it. Five workflow headers meanwhile carry
-a punctuality budget in prose — "~2.25h before the 08:00 HKT brief", "buffer for
+a punctuality budget in prose — "~2.25h before the 08:03 HKT brief", "buffer for
 GH Actions' 1-2h scheduled-cron delay" — and those sentences were the only thing
 holding the design together.
 
@@ -90,7 +90,7 @@ def deadline_instant(scheduled, deadline_hkt):
     The deadline is a time of day. It belongs to the scheduled run's own HKT day
     when it falls later that day, and to the next one otherwise — which is what
     makes an evening scan (20:50 HKT) measure against the brief it actually
-    feeds, tomorrow's 08:00, rather than against one that was already over.
+    feeds, tomorrow's 08:03, rather than against one that was already over.
     """
     hour, minute = (int(part) for part in deadline_hkt.split(":"))
     local = scheduled.astimezone(HKT)

@@ -22,7 +22,7 @@
       ]
     },
     "简报": {
-      "who": "每天 08:00 HKT 投到 Telegram / 微信的那份 markdown，以及它的卡片",
+      "who": "交易日 08:03 HKT 启动的盘前简报及 Telegram / 微信投递卡片",
       "patterns": [
         "memory/*-pre-open.md",
         "memory/.tmp/brief-*",

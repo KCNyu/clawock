@@ -205,7 +205,7 @@ function readPortfolioWithPositions(
       for (const tr of rawTrades) {
         if (tr === null || typeof tr !== 'object') continue
         const trObj = tr as Record<string, unknown>
-        const shares = num(trObj['shares'] ?? 0)
+        const shares = num(trObj['shares'])
         if (shares === null) continue // one malformed fill cannot invalidate the whole strict wire result
         const trade: Trade = {
           ticker: String(holding['ticker'] ?? holding['stock_name'] ?? holding['name'] ?? '?'),

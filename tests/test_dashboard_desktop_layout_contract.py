@@ -77,14 +77,14 @@ def test_webkit_reflect_uses_desktop_only_ordinary_flow_fallback():
     assert "column-span: none" in block
 
 
-def test_desktop_numeric_and_overview_height_rules_are_scoped_to_desktop():
+def test_desktop_row_heights_and_responsive_profit_amounts():
     honesty = CSS.index(
         ".overview-command > .hero-honesty-card { align-self: start; }"
     )
-    nowrap = CSS.index(".profit-extremes-card .ext-row .v {", honesty)
+    nowrap = CSS.index(".profit-extremes-card .ext-row .v {")
     block = enclosing_desktop_block(honesty)
     assert ".overview-command > .hero-honesty-card { align-self: start; }" in block
-    assert ".profit-extremes-card .ext-row .v {" in block
+    assert ".profit-extremes-card .ext-row .v {" not in block
     rule = CSS[nowrap:CSS.index("}", nowrap)]
     assert "white-space: nowrap" in rule
     assert "overflow-wrap: normal" in rule

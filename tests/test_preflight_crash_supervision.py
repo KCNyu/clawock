@@ -1,6 +1,7 @@
 """Public preflights record unhandled collector exits outside the worker."""
 from datetime import datetime, timezone
 import signal
+import subprocess
 import sys
 
 import pytest
@@ -56,3 +57,26 @@ def test_supervisor_preserves_worker_terminal_and_shipped_slots(tmp_path, monkey
     deadline.supervise_preflight('clawock.harness.report_preflight', [], workspace=tmp_path,
                                  job='test', slot=slot, started=now, shipped=True)
     assert outcomes.load_ledger()['records'][0]['stages']['preflight']['reason'] == 'known warning'
+
+
+@pytest.mark.parametrize('entry,args', [
+    (intraday_preflight, ['--market', 'hk']),
+    (report_preflight, ['--market', 'hk', '--phase', 'open']),
+])
+@pytest.mark.parametrize('shipped', [False, True])
+def test_public_preflight_has_a_process_group_deadline(entry, args, shipped, tmp_path, monkeypatch):
+    monkeypatch.setattr(entry, 'WS', tmp_path)
+    monkeypatch.setattr(entry, 'slot_shipped', lambda *a, **kw: shipped)
+    calls = []
+    monkeypatch.setattr(outcomes, 'record_stage', lambda *a, **kw: calls.append((a, kw)))
+
+    def worker(command, *, timeout, **kwargs):
+        assert timeout == 600
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(deadline, 'run_bounded', worker)
+    assert entry.main(args) == 124
+    assert len(calls) == (0 if shipped else 1)
+    if calls:
+        assert calls[0][0][1:] == ('preflight', 'failed')
+        assert calls[0][1]['reason'] == 'preflight_timeout'

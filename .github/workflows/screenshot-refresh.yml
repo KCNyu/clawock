@@ -12,7 +12,7 @@ name: README Refresh (screenshots + metrics)
 # the publish deploy key (safe_push.sh), which bypasses the PR rule — pure
 # refreshes need no review loop.
 #
-# Sundays 22:00 UTC (= 06:00 Mon HKT, before Monday's 08:00 brief).
+# Sundays 22:00 UTC (= 06:00 Mon HKT, before Monday's 08:03 brief).
 on:
   schedule:
     - cron: '0 22 * * 0'

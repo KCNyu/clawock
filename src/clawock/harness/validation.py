@@ -28,10 +28,15 @@ from clawock.prose_validation import (
 def _extract_md_tables(text):
     """Yield lists of consecutive lines that look like markdown table rows."""
     cur = []
-    for ln in text.splitlines():
-        s = ln.strip()
-        if s.startswith('|') and s.endswith('|'):
-            cur.append(ln)
+    previous_end = 0
+    for offset, line in section_prose_lines(text):
+        if cur and text[previous_end:offset].strip():
+            yield cur
+            cur = []
+        previous_end = offset + len(line)
+        stripped = line.strip()
+        if stripped.startswith('|') and stripped.endswith('|'):
+            cur.append(line)
         elif cur:
             yield cur
             cur = []
@@ -118,7 +123,7 @@ def section_marker_end(text, marker):
     「本报告不含 ▎情绪面、▎技术面…」 used to satisfy every required section
     at once (#2049). Same rule as the brief's section-marker lines.
     """
-    pattern = re.compile(rf'^[ \t\u3000]{{0,3}}(?:#{{1,6}}[ \t\u3000]+|\*\*)?{re.escape(marker)}')
+    pattern = re.compile(rf'^[ \u3000]{{0,3}}(?:#{{1,6}}[ \t\u3000]+|\*\*)?{re.escape(marker)}')
     for offset, line in section_prose_lines(text):
         if match := pattern.match(line):
             return offset + match.end()

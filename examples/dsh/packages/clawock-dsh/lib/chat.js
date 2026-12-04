@@ -1,5 +1,5 @@
 import { n as taskQueueConfig, t as createBalanceReader } from "./desk.js";
-import { _usedLevel } from "./levels.js";
+import { _usedLevel, balanceAmount } from "./levels.js";
 import { createTaskQueueService } from "./taskqueue.js";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -1488,6 +1488,13 @@ function byAgentRank(items) {
 		rank: sourceRank({ agent: item.agent })
 	})).sort((a, b) => a.rank - b.rank || a.at - b.at).map(({ item }) => item);
 }
+function invalidMoneyBalance(snapshot) {
+	return snapshot.unit !== "pct" && (snapshot.isAvailable && balanceAmount(snapshot.totalBalance) === null || [
+		snapshot.totalBalance,
+		snapshot.grantedBalance,
+		snapshot.toppedUpBalance
+	].some((amount) => amount !== "" && balanceAmount(amount) === null));
+}
 /**
 * Display projection of ONE provider's answer (test seam, like _displayEntry):
 * the chip and panel render only these fields, so the view never keeps
@@ -1537,18 +1544,18 @@ function _rowDisplay(result, t, now = Date.now()) {
 	const snapshot = result.snapshot;
 	const isPct = snapshot.unit === "pct";
 	const symbol = isPct ? "" : snapshot.currency === "USD" ? "$" : snapshot.currency === "CNY" ? "¥" : "";
-	const pctWins = isPct && Array.isArray(snapshot.windows) ? snapshot.windows.filter((w) => w.percent !== null) : [];
-	const parsed = Number.parseFloat(snapshot.totalBalance);
-	const value = isFinite(parsed) ? isPct ? String(Math.round(parsed)) + "%" : (parsed < 0 ? "−" : "") + symbol + Math.abs(parsed).toLocaleString(void 0, { maximumFractionDigits: 2 }) : pctWins.length > 0 ? String(Math.round(pctWins[0].percent)) + "%" : snapshot.totalBalance === "" ? "—" : symbol + snapshot.totalBalance;
+	const pctWins = isPct && Array.isArray(snapshot.windows) ? snapshot.windows.filter((w) => Number.isFinite(w.percent)) : [];
+	const parsed = balanceAmount(snapshot.totalBalance) ?? NaN;
+	const value = isFinite(parsed) ? isPct ? String(Math.round(parsed)) + "%" : (parsed < 0 ? "−" : "") + symbol + Math.abs(parsed).toLocaleString(void 0, { maximumFractionDigits: 2 }) : pctWins.length > 0 ? String(Math.round(pctWins[0].percent)) + "%" : "—";
 	const second = pctWins.length > 1 ? pctWins[1] : null;
 	const wins = windowsOf(t, result, now);
 	const firstReset = wins.length > 0 ? wins[0].reset : "";
 	const reset = pctWins.length > 0 && firstReset !== "" ? firstReset : null;
 	const secondWin = wins.length > 1 ? wins[1] : null;
 	const sub = secondWin !== null && second !== null ? "· " + secondWin.label + " " + Math.round(second.percent) + "%" + (secondWin.reset !== "" ? " ↻" + secondWin.reset : "") : null;
-	const tone = result.status === "stale" ? "stale" : result.low || !snapshot.isAvailable ? "low" : "ok";
+	const tone = result.status === "stale" ? "stale" : invalidMoneyBalance(snapshot) ? "none" : result.low || !snapshot.isAvailable ? "low" : "ok";
 	const quotaTail = wins.length === 0 ? [] : snapshot.note.split(" · ").slice(snapshot.windows.length).filter((note) => note !== "");
-	const quotaLine = wins.length === 0 ? snapshot.note !== "" ? snapshot.note : t("balance.windowsUsed") : [...wins.filter((w) => w.percent !== null).map((w) => w.reset === "" ? t("balance.windowNote", {
+	const quotaLine = wins.length === 0 ? snapshot.note !== "" ? snapshot.note : t("balance.windowsUsed") : [...wins.filter((w) => Number.isFinite(w.percent)).map((w) => w.reset === "" ? t("balance.windowNote", {
 		label: w.label,
 		percent: Math.round(w.percent)
 	}) : t("balance.windowNoteReset", {
@@ -1558,12 +1565,13 @@ function _rowDisplay(result, t, now = Date.now()) {
 	})), ...quotaTail].join(" · ");
 	const parts = [
 		snapshot.unit === "pct" ? quotaLine : t("balance.apiBalance"),
-		!isPct && snapshot.grantedBalance !== "" ? t("balance.granted") + symbol + snapshot.grantedBalance : null,
-		!isPct && snapshot.toppedUpBalance !== "" ? t("balance.toppedUp") + symbol + snapshot.toppedUpBalance : null,
+		!isPct && balanceAmount(snapshot.grantedBalance) !== null ? t("balance.granted") + symbol + snapshot.grantedBalance : null,
+		!isPct && balanceAmount(snapshot.toppedUpBalance) !== null ? t("balance.toppedUp") + symbol + snapshot.toppedUpBalance : null,
 		snapshot.isAvailable || isPct ? null : t("balance.insufficient"),
-		result.status === "stale" ? staleNote(result, t, now) : null
+		result.status === "stale" ? staleNote(result, t, now) : null,
+		invalidMoneyBalance(snapshot) ? t("balance.fetchFailed") : null
 	].filter((part) => part !== null);
-	const winViews = wins.filter((w) => w.percent !== null).map((w) => ({
+	const winViews = wins.filter((w) => Number.isFinite(w.percent)).map((w) => ({
 		label: w.label,
 		percent: Math.round(w.percent),
 		reset: w.reset
@@ -1615,6 +1623,7 @@ function _balanceNote(result, t, now = Date.now()) {
 	if (!result.configured) return result.message ?? t("balance.unconfiguredKey");
 	if (result.snapshot === null) return result.message ?? t("balance.fetchFailed");
 	if (result.status === "stale") return staleNote(result, t, now);
+	if (invalidMoneyBalance(result.snapshot)) return t("balance.fetchFailed");
 	if (!result.snapshot.isAvailable) return result.snapshot.unit === "pct" ? null : t("balance.insufficient");
 	if (result.low) {
 		if (result.snapshot.unit === "pct") return (result.snapshot.windows ?? []).length > 0 ? null : t("balance.windowAt", { percent: 100 - result.threshold });

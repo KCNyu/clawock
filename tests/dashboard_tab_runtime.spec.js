@@ -537,6 +537,9 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   const hkTotal = page.locator("#ext-region-hk .ext-row")
     .filter({ hasText: "＝真实总资产" }).locator(".v");
   assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
+  await page.setViewportSize({ width: 768, height: 900 });
+  assert.equal(await hkTotal.evaluate((node) => getComputedStyle(node).whiteSpace), "nowrap");
+  await page.setViewportSize({ width: 1280, height: 900 });
   const hk = await read("hk");
   assert.deepEqual(hk.ends, ["−HK$50,304", "−HK$13,821"],
     "a high that is still a loss must be drawn as itself, not dropped or zeroed");

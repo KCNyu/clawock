@@ -2566,6 +2566,14 @@
   .ext-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; }
   .ext-row .k { font-size: var(--fs-xs); color: var(--text-dim); }
   .ext-row .v { font-size: var(--fs-lg); font-weight: 700; font-family: var(--mono); }
+  .profit-extremes-card .ext-row .v {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+  }
   .ext-row .v.neg { color: var(--negative); }
   .ext-row .v small { font-size: var(--fs-micro); color: var(--text-faint); font-weight: 500; margin-left: 5px; font-family: inherit; }
   .ext-region .ext-dd {
@@ -2906,14 +2914,6 @@
     .panel.active[data-panel="hero"] { column-count: auto; }
     .panel.active[data-panel="hero"] > .overview-command { column-span: all; }
     .overview-command > .hero-honesty-card { align-self: start; }
-    .profit-extremes-card .ext-row .v {
-      min-width: 0;
-      max-width: 100%;
-      overflow: hidden;
-      white-space: nowrap;
-      overflow-wrap: normal;
-      text-overflow: ellipsis;
-    }
     .desktop-wide .holdings-table th,
     .desktop-wide .holdings-table td {
       height: 36px;

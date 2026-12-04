@@ -149,9 +149,8 @@ export interface BalanceInfoEntry {
  */
 export declare function pickCnyBalanceInfo(infos: readonly BalanceInfoEntry[] | undefined): BalanceInfoEntry | undefined;
 /**
- * Tolerant parse: a missing field degrades to '' (the availability flag to
- * "not denied") rather than throwing,
- * so a shape drift upstream reads as an empty box, never as a crashed tab.
+ * Parse absent amounts as blank and reject supplied malformed amounts.
+ * The balance service reports a failed refresh and retains its last good reading.
  */
 export declare function parseBalancePayload(body: unknown, asOf: string): BalanceSnapshot;
 /** Epoch seconds, epoch milliseconds or an RFC3339 string → epoch ms; null when unreadable. */

@@ -16,3 +16,5 @@ export type UsedLevel = 'ok' | 'mid' | 'low';
  * 档位只决定颜色,绝不增删信息(kcn 反馈 #908:变红不许吃掉任何字段)。
  */
 export declare function _usedLevel(percent: number | null, threshold: number): UsedLevel;
+/** Read a decimal wire amount while preserving its original display precision. */
+export declare function balanceAmount(value: unknown): number | null;
