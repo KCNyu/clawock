@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "ops" / "publish"))
 
 from clawock.publish import GitBranchStore, brief_archive  # noqa: E402
 from publish_data_branch import DATA_BRANCH, DATA_PLANE_FILES, DASHBOARD_INPUTS  # noqa: E402
-from cron_receipts import BUILD, HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES, VARIABLE, decode  # noqa: E402
+from cron_receipts import BUILD, HEARTBEATS, OUTCOMES, VARIABLE, decode, snapshot_paths  # noqa: E402
 from clawock.publish.sidecars import GHA_DATA_FILES, published_sidecar
 from clawock.publish.store import write_generation  # noqa: E402
 
@@ -167,7 +167,7 @@ def main() -> int:
             written += materialize_split_members(destination, excused)
         if receipts:
             written += write_generation({str(destination / name): text for name, text in receipts.items()})
-            for name in set(LEGACY_RECEIPTS) - receipts.keys():
+            for name in set(snapshot_paths()) - receipts.keys():
                 (destination / name).unlink(missing_ok=True)
         if args.sync_scan_sidecars:
             published = set(written)

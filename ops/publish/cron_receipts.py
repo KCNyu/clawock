@@ -13,6 +13,10 @@ import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+_CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_CHECKOUT))
+sys.path.insert(0, str(_CHECKOUT / "src"))
+
 VARIABLE = "CLAWOCK_CRON_RECEIPTS"
 HEARTBEATS = "assets/data/cron-heartbeats.json"
 OUTCOMES = "assets/data/workflow-outcomes.json"
@@ -24,8 +28,16 @@ MAX_DECODED = 2 * 1024 * 1024
 MAX_AGE = timedelta(minutes=45)
 
 
+def snapshot_paths():
+    from clawock.automation import dreaming_health
+
+    return (*LEGACY_RECEIPTS, dreaming_health.RECEIPT)
+
+
 def _check_files(files):
-    if not isinstance(files, dict) or set(files) - set(LEGACY_RECEIPTS):
+    from clawock.automation import dreaming_health
+
+    if not isinstance(files, dict) or set(files) - set(snapshot_paths()):
         raise ValueError("unexpected health snapshot members")
     for name, rows in ((HEARTBEATS, "events"), (OUTCOMES, "records")):
         doc = json.loads(files[name])
@@ -34,6 +46,8 @@ def _check_files(files):
             raise ValueError("invalid receipt ledger schema")
     if BUILD in files and not isinstance(json.loads(files[BUILD]), dict):
         raise ValueError("invalid build receipt")
+    if dreaming_health.RECEIPT in files:
+        dreaming_health.validate(json.loads(files[dreaming_health.RECEIPT]))
 
 
 def encode(files, *, now):
@@ -66,10 +80,8 @@ def decode(encoded, *, now):
 
 
 def main():
-    _CHECKOUT = Path(__file__).resolve().parents[2]
-    sys.path.insert(0, str(_CHECKOUT))
-    sys.path.insert(0, str(_CHECKOUT / "src"))
     from publish_data_branch import REPOSITORY, ROOT, credential_findings
+    from clawock.automation import dreaming_health
     from clawock.paths import sidecar_dir
     from clawock.workspace import without_host_paths_in_json
 
@@ -85,6 +97,10 @@ def main():
         if status.is_file():
             files[BUILD] = json.dumps(without_host_paths_in_json(
                 json.loads(status.read_text(encoding="utf-8"))), ensure_ascii=False, indent=2)
+        review = _CHECKOUT / dreaming_health.RECEIPT
+        if review.is_file():
+            files[dreaming_health.RECEIPT] = json.dumps(
+                dreaming_health.validate(json.loads(review.read_text())), sort_keys=True)
         if credential_findings(files):
             raise ValueError("credential scan refused the health snapshot")
         value = encode(files, now=datetime.now(timezone.utc))

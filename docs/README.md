@@ -76,6 +76,8 @@ belongs here.
 - [`release.md`](operations/release.md) — publishing to PyPI/npm, and running the
   latest code on the host without a release.
 - [`sqlite-maintenance.md`](operations/sqlite-maintenance.md) — offline checkpoint/VACUUM for the OpenClaw memory index and state store, rollback and the quarterly cron job.
+- [`dreaming-maintenance.md`](operations/dreaming-maintenance.md) — private memory review,
+  cron health evidence, and content-addressed snapshot retention.
 - [`models.md`](operations/models.md) — `config/models.toml`: every model, its parameters and which scenario uses it; OpenClaw, cron, dsh and the MiniMax client follow it.
 - [`research-cadence.md`](operations/research-cadence.md) — which research
   question runs daily, which runs on an event, and why.

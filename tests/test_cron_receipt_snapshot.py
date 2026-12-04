@@ -43,3 +43,23 @@ def test_stale_or_malformed_snapshot_is_refused(snapshot):
     del snapshot[HEARTBEATS]
     with pytest.raises(KeyError):
         encode(snapshot, now=NOW)
+
+
+def test_dreaming_health_crosses_snapshot_as_counts_only(snapshot):
+    from clawock.automation import dreaming_health
+
+    now = datetime(2026, 12, 5, 18, tzinfo=timezone.utc)
+    day = now.date()
+    row = dict.fromkeys(dreaming_health.COUNTS, 0)
+    row.update(status="failed", failed_stages=1, approved=1, rejected=3, ranking_pending=2)
+    receipts = {"2026-12-05": row}
+    snapshot[dreaming_health.RECEIPT] = json.dumps(receipts)
+    assert decode(encode(snapshot, now=now), now=now) == snapshot
+    result = dreaming_health.judge(receipts, day=day, now=now)
+    assert result["state"] == "failed"
+    assert result["failed_runs_7d"] == 1
+    assert result["approval_rate_7d"] == 0.25
+    assert dreaming_health.judge({}, day=day, now=now)["state"] == "failed"
+    assert dreaming_health.judge({}, day=day, now=now.replace(hour=5))["state"] == "idle"
+    with pytest.raises(ValueError):
+        dreaming_health.validate({"2026-12-05": {**row, "private_candidate": "never exported"}})
