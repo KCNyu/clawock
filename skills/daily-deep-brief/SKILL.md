@@ -170,7 +170,7 @@ clawock brief postflight
 > pass/warn 时 **`brief_postflight` 自己**会用 fresh-token 短连接把渲染出的
 > `brief-card-{date}.txt` 及当天风险待复查队列组成卡片，投到 kcn 微信（cron 已设 `delivery=none`），
 > 并同步 Telegram，把两路结果记到 `memory/.tmp/brief-sent-{date}.json`。
-> `brief_watchdog`（08:36）在 Telegram marker 缺失/失败时补投 Telegram；微信只在回执明确记录发送失败时补发一次，其余情况不重发。
+> `brief_watchdog`（08:46 HKT）在 Telegram marker 缺失/失败时补投 Telegram；微信只在回执明确记录发送失败时补发一次，其余情况不重发。
 >
 > **为什么这样改（2026-06-08）**：旧的 `delivery=announce` 在长 turn 末尾用 turn 起点抓的 token 投递，brief turn 恒 >160s（173–975s）→ token 必过期 → 静默丢、`delivered=true` 是假信号（见 memory: openclaw-wechat-longturn-token-expiry）。短命 message send 每次抓新 token，且独立于 turn 时长，kcn 实测可靠（同 intraday 架构）。
 >

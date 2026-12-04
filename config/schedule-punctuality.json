@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "deadline_tz": "Asia/Hong_Kong",
-  "note": "Which scheduled workflows bet on GitHub delivering them on time, and by when. Five workflow headers already asserted a punctuality budget in prose ('~2.25h before the 08:00 HKT brief', 'buffer for GH Actions' 1-2h scheduled-cron delay'); nothing ever checked those assertions against assets/data/schedule-drift.json, so when measured drift stepped from ~72min to ~271min on 2026-08-27 every one of them silently became wrong. ops/ci/schedule_punctuality.py is the consumer. Every workflow with a `schedule:` must appear here - tests/test_schedule_punctuality.py enumerates them - so a new deadline cannot be acquired silently.",
+  "note": "Which scheduled workflows bet on GitHub delivering them on time, and by when. Five workflow headers already asserted a punctuality budget in prose ('~2.25h before the 08:03 HKT brief', 'buffer for GH Actions' 1-2h scheduled-cron delay'); nothing ever checked those assertions against assets/data/schedule-drift.json, so when measured drift stepped from ~72min to ~271min on 2026-08-27 every one of them silently became wrong. ops/ci/schedule_punctuality.py is the consumer. Every workflow with a `schedule:` must appear here - tests/test_schedule_punctuality.py enumerates them - so a new deadline cannot be acquired silently.",
   "enforcement": {
     "enforced": "a sustained breach reddens the daily cron-health run",
     "accepted": "the deadline is real and currently unmet; the reason records why that is tolerated instead of pretending otherwise"
@@ -13,22 +13,22 @@
       "why": "Its own `HOUR >= 10 HKT` gate: a pre-open brief generated after HK open is stale noise, so the deadline is real and the gate is right. #780 answered GitHub's then-measured 89-159min drift by firing three times (08:25/08:47/09:09 HKT) so the earliest in-window attempt would win. Measured over 67 scheduled days, an attempt arrived in window on 5, and on 0 of the 10 days since 2026-08-26 - the mitigation expired when the drift regime changed. Accepted, not enforced, because there is no fix on our side: the window opens at 00:25 UTC (earlier races the still-generating primary brief) and GitHub is now delivering 219-588min late, so no schedule can be made to land inside it. The real trigger is the host: brief_watchdog --check-missing dispatches this workflow at 09:05 HKT via `gh workflow run` (dispatch latency is seconds, not hours). What the scheduled legs still cover is the host-down case, and in that case they cannot arrive in time - that gap is the accepted cost."
     },
     "macro-scan.yml": {
-      "deadline_hkt": "08:00",
+      "deadline_hkt": "08:03",
       "enforcement": "accepted",
       "why": "Feeds the 08:03 HKT pre-open brief, so the deadline is real: a scan that lands later costs the brief a day of macro (brief_preflight still adopts the previous day's snapshot, labelled with its age, up to 36h). The 21:45/21:55 UTC slots were sized for a 1-2h schedule delay; from 2026-09-29 GitHub delivered both attempts 3-10 hours late and in the same wave, so every brief that week printed the previous session's VIX/HSI/DXY/10Y. Accepted, not enforced, because no schedule can fix it: the scan has to start after the US close (21:00 UTC in winter) and the brief is at 00:03 UTC. The real trigger is the host: ops/host/dispatch_preopen_scans.sh runs `gh workflow run` at 07:20 HKT (dispatch latency is seconds). The scheduled legs remain for the host-down case, where they cannot arrive in time - that gap is the accepted cost. Both fallback legs remain for failure/cancellation recovery, but skip before fetching when latest master already contains a valid artifact since the first daily fire. Dispatch still refreshes explicitly. This accepts host-down lateness, not redundant post-host sampling; hold_unchanged_sidecar retains its content-change semantics."
     },
     "sentiment-scan.yml": {
-      "deadline_hkt": "08:00",
+      "deadline_hkt": "08:03",
       "enforcement": "accepted",
       "why": "Same bet and same answer as macro-scan: the 21:30/21:55 UTC slots arrive hours after the 08:03 HKT brief under GitHub's current schedule delay, so ops/host/dispatch_preopen_scans.sh dispatches it from the host at 07:20 HKT. Accepted for the scheduled legs, which now only cover a host outage. Both fallback legs remain for failure/cancellation recovery, but skip before fetching when latest master already contains a valid artifact since the first daily fire. Dispatch still refreshes explicitly. This accepts host-down lateness, not redundant post-host sampling; hold_unchanged_sidecar retains its content-change semantics."
     },
     "influencer-scan.yml": {
-      "deadline_hkt": "08:00",
+      "deadline_hkt": "08:03",
       "enforcement": "accepted",
       "why": "The morning scan feeds the 08:03 HKT brief. The 2026-11-23 scheduled run finished at 09:56 HKT, after the brief. The host now dispatches the morning scan via ops/host/dispatch_preopen_scans.sh starting at 07:20 HKT. The scheduled morning run covers host outages and the evening run keeps its separate coverage."
     },
     "weekly-health.yml": {
-      "deadline_hkt": "08:00",
+      "deadline_hkt": "08:03",
       "enforcement": "accepted",
       "why": "A drift check that lands after the week's first brief and open has already missed what it exists to catch, so the deadline is real. At 23:00 UTC its 60-minute budget was consumed by GitHub's schedule drift: 11 of the last 20 runs were late and the last five arrived 97-141 minutes after the cron time (08:37-09:20 HKT), so `enforced` reddened cron-health every day from 2026-09-29 with nothing to act on. The cron moved to 20:17 UTC on 2026-10-02 (223-minute budget). Accepted while the measured window still holds the old schedule's late arrivals - it runs once a week, so that is five weeks; set it back to enforced once those have aged out and it reads ok."
     },

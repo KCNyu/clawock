@@ -1,6 +1,6 @@
 name: Macro Scan
 
-# 21:45 UTC Sun–Thu = 05:45 HKT Mon–Fri, ~2.25h before the 08:00 HKT (00:00 UTC) brief.
+# 21:45 UTC Sun–Thu = 05:45 HKT Mon–Fri, ~2.25h before the 08:03 HKT (00:03 UTC) brief.
 # WHY this early (not 15 min before): GH Action scheduled crons routinely fire 1–2h
 # LATE, so a job nominally "just before the brief" used to actually run AFTER it
 # (2026-05-30: macro nominally 07:45 HKT ran 09:30 HKT → brief got yesterday's macro).
