@@ -4,8 +4,6 @@ import json
 from pathlib import Path
 import re
 
-from clawock.publish import offhost_inputs
-
 INDEX = "assets/data/brief-archive.json"
 PLAN_PATH = re.compile(r"memory/\d{4}-\d{2}-\d{2}-plan\.json")
 BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}\.md)")
@@ -126,6 +124,8 @@ def inspect_slot(read, day):
 
     expected_plan = plan_entries(index).get(plan)
     if expected_plan is None:
+        from clawock.publish import offhost_inputs
+
         # Older generations published plans only through the periodic host audit.
         manifest = read(offhost_inputs.MANIFEST)
         if manifest is None:
