@@ -43,7 +43,7 @@ before numpy is available.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date as calendar_date
 import math
 
 from clawock.bar_conflicts import leveraged_move_explained as leveraged_move_explained
@@ -82,7 +82,7 @@ def valid_bar_date(value):
     if not isinstance(value, str) or len(value) != 10:
         return False
     try:
-        return date.fromisoformat(value).isoformat() == value
+        return calendar_date.fromisoformat(value).isoformat() == value
     except ValueError:
         return False
 
