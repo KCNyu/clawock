@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 from clawock.paths import portfolio_path as book_path
 from clawock.portfolio import aggregates, cash, integrity, realized
+from clawock.safe_io import file_lock, safe_write_json
 from clawock.workspace import workspace_root
 
 
@@ -22,13 +23,13 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     workspace = workspace_root()
-    portfolio = args.path or book_path(workspace)
+    portfolio = (args.path or book_path(workspace)).resolve()
     derivation_policy = workspace / "config" / "portfolio-derivations.json"
 
     # Validate calculation inputs before any of the three writers touches the book.
     # Quoted fill numbers also crash the realized arithmetic (#2186).
-    snapshot = portfolio.read_bytes() if args.dry_run else None
-    initial = integrity.check(portfolio, document=json.loads(snapshot) if snapshot is not None else None)
+    snapshot = portfolio.read_bytes()
+    initial = integrity.check(portfolio, config_path=derivation_policy, document=json.loads(snapshot))
     malformed = [f for f in initial['findings']
                  if f['code'] in {'NUMERIC_INVALID', 'TRADE_NUMERIC_INVALID', 'CASH_INPUT_INVALID'}]
     if malformed:
@@ -37,22 +38,28 @@ def main(argv=None) -> int:
         print("\n账本计算输入无效，先修正再重算 → ❌ 未重算")
         return 2
 
-    if snapshot is not None:
-        with TemporaryDirectory(prefix="clawock-reconcile-") as directory:
-            projected = Path(directory) / portfolio.name
-            projected.write_bytes(snapshot)
-            status = _recompute(projected, derivation_policy)
-            if status:
-                return status
-            document = json.loads(projected.read_text())
-            print("▸ verify money conservation on the projected book (dry run)")
-            return integrity.print_report(integrity.check(portfolio, document=document))
+    with TemporaryDirectory(prefix="clawock-reconcile-") as directory:
+        projected = Path(directory) / portfolio.name
+        projected.write_bytes(snapshot)
+        status = _recompute(projected, derivation_policy)
+        if status:
+            return status
+        document = json.loads(projected.read_bytes())
 
-    status = _recompute(portfolio, derivation_policy)
-    if status:
-        return status
+    report = integrity.check(portfolio, config_path=derivation_policy, document=document)
+    if args.dry_run:
+        print("▸ verify money conservation on the projected book (dry run)")
+        return integrity.print_report(report)
+
+    with file_lock(str(portfolio)):
+        if portfolio.read_bytes() != snapshot:
+            print("🔴 账本在对账期间已更新，请重新运行 clawock reconcile")
+            return 2
+        if report['ok']:
+            safe_write_json(str(portfolio), document, strict=True)
+        safe_write_json(str(integrity.out_path()), report)
     print("▸ verify money conservation")
-    return integrity.main([str(portfolio)])
+    return integrity.print_report(report)
 
 
 def _recompute(portfolio, derivation_policy):
@@ -61,7 +68,10 @@ def _recompute(portfolio, derivation_policy):
     if status:
         return status
     print("▸ recompute cash")
-    status = cash.main(["--path", str(portfolio), "--config", str(derivation_policy)])
+    try:
+        status = cash.main(["--path", str(portfolio), "--config", str(derivation_policy)])
+    except SystemExit as exc:
+        return exc.code or 2
     if status:
         return status
     print("▸ recompute realized P&L")

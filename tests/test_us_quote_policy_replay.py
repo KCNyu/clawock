@@ -84,9 +84,19 @@ def run_case(case, monkeypatch, path, capsys):
             'per_ticker_calls': calls}
 
 
+def expected_with_refresh_stamp(case):
+    expected = copy.deepcopy(case['expected'])
+    if expected['returned'] is not None:
+        keys = ('returned',) if case.get('dry_run') else ('returned', 'written')
+        for key in keys:
+            book = expected[key]
+            book['portfolios']['us_stocks']['last_updated'] = book['last_updated']
+    return expected
+
+
 @pytest.mark.parametrize('case', CASES, ids=lambda case: case['name'])
 def test_writer_replays_pre_extraction_documents(case, monkeypatch, tmp_path, capsys):
-    assert run_case(case, monkeypatch, tmp_path / 'portfolio.json', capsys) == case['expected']
+    assert run_case(case, monkeypatch, tmp_path / 'portfolio.json', capsys) == expected_with_refresh_stamp(case)
 
 
 @pytest.mark.parametrize('legacy_stale_row', [False, True])
@@ -167,7 +177,7 @@ def test_numeric_string_shares_refresh_without_rewriting_ledger(monkeypatch, tmp
     for h in case['portfolio']['portfolios']['us_stocks']['holdings']:
         h['shares'] = str(h['shares'])
     actual = run_case(case, monkeypatch, tmp_path / 'portfolio.json', capsys)
-    expected = copy.deepcopy(case['expected'])
+    expected = expected_with_refresh_stamp(case)
     for key in ('returned', 'written'):
         for h in expected[key]['portfolios']['us_stocks']['holdings']:
             h['shares'] = str(h['shares'])
@@ -225,3 +235,12 @@ def test_eastmoney_missing_optional_values_do_not_discard_other_rows(monkeypatch
     assert quotes['TEST']['pc_ok'] is False
     assert quotes['TEST']['volume'] is None
     assert quotes['NEXT']['volume'] == 101
+
+
+@pytest.mark.parametrize('polygon', [{}, {'X': (10, '2026-12-04')}])
+@pytest.mark.parametrize('move', [-100, -101])
+def test_impossible_provider_move_has_no_inferred_prior_close(polygon, move):
+    q = {'c': 10, 'dp': move}
+    assert quotes._resolve_prev_close(
+        q, {}, polygon, ticker='X', today_et_date='2026-12-04',
+        expected_prev_session='2026-12-03')[-1] is False

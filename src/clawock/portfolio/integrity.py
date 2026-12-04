@@ -831,19 +831,18 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
                 f'{t} 无法确定报价 session；检查 day_session_date、data_source 和 last_updated；'
                 'STALE_PRICE 与跨 session 校验缺少依据', region, t)
         if sess_date and cur is not None and sh:
-            want_tc, basis, old_shares = day_pnl_basis(h, sess_date, market=market)
-            prior_unavailable = h.get('quote_incomplete_prev_close')
+            want_tc, basis, _ = day_pnl_basis(h, sess_date, market=market)
             if h.get('quote_stale_asof'):
                 if tchg is not None or h.get('today_change_pct') is not None:
                     add('TODAY_LEG', 'ERROR',
                         f'{t} 报价不属本场，无法计量当日盈亏；运行 clawock reconcile',
                         region, t)
-            elif prior_unavailable and (old_shares > 0 or basis <= 0):
+            elif basis is None or basis <= 0:
                 if tchg is not None or h.get('today_change_pct') is not None:
                     add('TODAY_LEG', 'ERROR',
                         f'{t} 缺可信前收，无法计量旧仓当日盈亏；运行 clawock reconcile',
                         region, t)
-            elif (tchg is not None and (prev is not None or old_shares == 0)
+            elif (tchg is not None
                   and abs(tchg - want_tc) > max(PCT_TOL, abs(want_tc) * 0.02) + 1e-9):
                 add('TODAY_LEG', 'ERROR',
                     f'{t} today_change={tchg:.2f} ≠ 按批当日盈亏={want_tc:.2f}'

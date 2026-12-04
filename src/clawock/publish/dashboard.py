@@ -904,9 +904,9 @@ def trim_holding(h, currency):
     position_change = None if active and h.get('quote_stale_asof') else today('today_change')
     if active and h.get('quote_incomplete_prev_close'):
         session = h.get('day_session_date')
-        _, base, old_shares = day_pnl_basis(
+        _, base, _ = day_pnl_basis(
             h, session, market='hk' if currency == 'HKD' else 'us')
-        if old_shares > 0 or base <= 0:
+        if base is None or base <= 0:
             position_change = None
         quote_status['prev_close_available'] = False
     if range_gap:

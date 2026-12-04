@@ -471,8 +471,8 @@ def _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns):
         h['quote_incomplete_prev_close'] = True
 
     quote_day = _hk_quote_session(now_hkt).isoformat()
-    amount, base, old_shares = day_pnl_basis(h, quote_day, current=c, market='hk')
-    if not prev_close_ok and (old_shares > 0 or base <= 0):
+    amount, base, _ = day_pnl_basis(h, quote_day, current=c, market='hk')
+    if base is None or base <= 0:
         h['today_change'] = None
         h['today_change_pct'] = None
     else:
@@ -651,6 +651,8 @@ def update_hk_portfolio(dry_run: bool = False) -> Dict:
         _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns)
         updated.append(code)
 
+    if updated:
+        us['last_updated'] = hkt_str
     _hk_finalize_region(data, hk_key, region_before_fetch, active, hkt_str,
                         range_warns, missing, dry_run)
     return data
