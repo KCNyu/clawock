@@ -403,6 +403,37 @@ def _kind_of(row, bars_of=None) -> str | None:
 BAR_COVERAGE_SESSIONS = 30
 
 
+def _bar_documents(bars_dir, unavailable):
+    """Yield usable canonical documents and name any input we cannot assess."""
+    root = pathlib.Path(bars_dir) if bars_dir is not None else (
+        workspace_root() / 'memory' / 'bars')
+    try:
+        files = sorted(path for path in root.iterdir() if path.suffix == '.json')
+    except FileNotFoundError:
+        return
+    except OSError:
+        unavailable.append({'file': root.name, 'status': 'unreadable'})
+        return
+    for path in files:
+        try:
+            doc = json.loads(path.read_text(encoding='utf-8'))
+        except OSError:
+            unavailable.append({'file': path.name, 'ticker': path.stem, 'status': 'unreadable'})
+            continue
+        except ValueError:
+            doc = None
+        if isinstance(doc, dict) and doc.get('retired') is True:
+            continue
+        bars = doc.get('bars') if isinstance(doc, dict) else None
+        if not isinstance(bars, dict) or not bars:
+            issue = {'file': path.name, 'ticker': path.stem, 'status': 'invalid'}
+            if isinstance(doc, dict):
+                issue['market'] = str(doc.get('leg', '')).lower()
+            unavailable.append(issue)
+            continue
+        yield path, doc
+
+
 def summarize_bar_gaps(bars_dir=None, *, sessions=BAR_COVERAGE_SESSIONS,
                        refused=None) -> list:
     """Sessions a leg traded that one of its tickers has no canonical bar for.
@@ -421,24 +452,11 @@ def summarize_bar_gaps(bars_dir=None, *, sessions=BAR_COVERAGE_SESSIONS,
     `refused` maps (ticker, date) to the OHLC a structural refusal logged, so
     the finding can say the bar was fetched and refused rather than absent.
     """
-    root = pathlib.Path(bars_dir) if bars_dir is not None else (
-        workspace_root() / 'memory' / 'bars')
     legs = {}
-    try:
-        files = sorted(root.glob('*.json'))
-    except OSError:
-        return []
-    for path in files:
-        try:
-            doc = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            continue
-        bars = doc.get('bars') if isinstance(doc, dict) else None
-        if not isinstance(bars, dict) or not bars or doc.get('retired'):
-            continue
-        legs.setdefault(str(doc.get('leg') or ''), {})[
-            str(doc.get('ticker') or path.stem)] = set(bars)
     gaps = []
+    for path, doc in _bar_documents(bars_dir, gaps):
+        legs.setdefault(str(doc.get('leg') or ''), {})[
+            str(doc.get('ticker') or path.stem)] = set(doc['bars'])
     for leg, tickers in sorted(legs.items()):
         recent = sorted(set().union(*tickers.values()))[-sessions:]
         for ticker, held in sorted(tickers.items()):
@@ -457,24 +475,15 @@ def summarize_bar_staleness(bars_dir=None, *, markets=(), now=None):
     Retired symbols do not make a stopped active
     leg look current. An absent/empty store is unknown, never zero missing bars.
     """
-    root = pathlib.Path(bars_dir) if bars_dir is not None else (
-        workspace_root() / 'memory' / 'bars')
     requested = set(markets)
     held = {market: set() for market in requested}
-    for path in sorted(root.glob('*.json')):
-        try:
-            doc = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(doc, dict) or doc.get('retired'):
-            continue
+    rows = []
+    for _, doc in _bar_documents(bars_dir, rows):
         market = str(doc.get('leg', '')).lower()
         if market not in ('hk', 'us') or (requested and market not in requested):
             continue
         dates = held.setdefault(market, set())
-        bars = doc.get('bars')
-        if not isinstance(bars, dict):
-            continue
+        bars = doc['bars']
         for day in bars:
             try:
                 parsed = date.fromisoformat(day)
@@ -484,7 +493,6 @@ def summarize_bar_staleness(bars_dir=None, *, markets=(), now=None):
                 dates.add(parsed)
     from clawock.scheduling import latest_brief_bar_refresh
     refresh_at = latest_brief_bar_refresh(now)
-    rows = []
     for market, dates in sorted(held.items()):
         last = latest_completed_session(market, at=refresh_at)
         completed = [day for day in dates if last and day <= last]
@@ -533,20 +541,26 @@ def _book_gate_config(config_path, portfolios):
     return markets, currencies, cash
 
 
-def _refused_bars(log_path=None) -> dict:
+def _refused_bars(log_path=None, *, issues=None) -> dict:
     """(ticker, date) -> fetched OHLC for every structural refusal on the log."""
     path = pathlib.Path(log_path) if log_path is not None else (
         workspace_root() / 'memory' / 'bar-conflicts.jsonl')
     out = {}
     try:
         lines = path.read_text(encoding='utf-8').splitlines()
-    except OSError:
+    except FileNotFoundError:
         return out
-    for line in lines:
+    except (OSError, UnicodeError):
+        if issues is not None:
+            issues.append(f'{path.name}: unreadable')
+        return out
+    for lineno, line in enumerate(lines, 1):
         try:
             row = json.loads(line)
         except ValueError:
-            continue
+            row = None
+        if not isinstance(row, dict) and issues is not None:
+            issues.append(f'{path.name}:{lineno}: invalid entry')
         if isinstance(row, dict) and row.get('kind') == 'impossible_bar':
             out[(str(row.get('ticker')), str(row.get('date')))] = row.get('fetched')
     return out
@@ -1143,9 +1157,7 @@ def _check_region_book(region, port, *, market, currency, cash_field, last_updat
                 # A logged deposit/withdrawal after the last snapshot legitimately
                 # moves cash — subtract it so a *confirmed* move doesn't read as a
                 # fat-finger. An unlogged digit typo still trips the ratio gate.
-                # `cash_adjustments` is hand-entered: a null or non-string date
-                # reads as undated (same as math.derive_cash), not raise — a raise
-                # here takes every other gate down with it (#2171, #2179).
+                # The reconciliation gate below reports undatable inputs.
                 adj_since = sum(
                     _num(a.get('amount')) or 0
                     for a in port.get('cash_adjustments', []) or []
@@ -1213,6 +1225,11 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     prev_close_coverage = {'checked': 0, 'missing': []}
     bar_staleness = summarize_bar_staleness(markets=set(region_market.values()))
     for row in bar_staleness:
+        if 'file' in row:
+            add('BAR_STALENESS', 'WARN',
+                f"canonical bars: {row['file']} ({row['status']}); freshness unavailable",
+                ticker=row.get('ticker'))
+            continue
         add('BAR_STALENESS', 'WARN',
             f"canonical bar store behind scheduled refresh: {row['market'].upper()} newest bar "
             f"{row['newest_bar']} vs expected closed session {row['last_completed_session']}; "
@@ -1271,8 +1288,16 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
         warns = [f for f in findings if f['level'] == 'WARN']
     # A session with no canonical bar: named per ticker and date, because the
     # ledger cannot settle through it and the count above does not say where.
-    bar_gaps = summarize_bar_gaps(refused=_refused_bars())
+    refusal_issues = []
+    bar_gaps = summarize_bar_gaps(refused=_refused_bars(issues=refusal_issues))
+    for issue in refusal_issues:
+        add('BAR_COVERAGE', 'WARN', f'canonical bar refusal evidence: {issue}')
     for gap in bar_gaps:
+        if 'file' in gap:
+            add('BAR_COVERAGE', 'WARN',
+                f"canonical bars: {gap['file']} ({gap['status']}); coverage unavailable",
+                ticker=gap.get('ticker'))
+            continue
         fetched = gap['refused']
         if isinstance(fetched, dict):
             ohlc = '/'.join(f"{key[0].upper()}{fetched.get(key)}"
