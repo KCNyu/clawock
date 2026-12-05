@@ -1141,6 +1141,8 @@ function assertGauge(state, gauge) {
     assert.ok(gauge.scrollWidth <= gauge.width,
       state.name + ": the cost cell shows the whole amount (scrollWidth " + gauge.scrollWidth + " > " + gauge.width + ")");
     assert.match(gauge.title, /≈ \$100\.86 · USD 计价/, state.name + ": the title carries the exact USD estimate");
+    assert.match(gauge.title, /\+6 未估价/, state.name + ": the card total discloses the unpriced tasks");
+    assert.match(gauge.layerText, /\+6 未估价/, state.name + ": the chart discloses the unpriced tasks");
     assert.doesNotMatch(gauge.layerText, /多币种|mixed currencies/, state.name + ": no mixed-currency fallback");
     const dsh = gauge.rows.find((row) => row.includes("dsh")) ?? "";
     const codex = gauge.rows.find((row) => row.includes("Codex")) ?? "";

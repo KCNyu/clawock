@@ -347,8 +347,8 @@ and a completion bar; it opens a chart layer (token bars and per-agent completio
 is read lazily through the `taskStats` Remote method when the panel opens, not on the queue's
 poll. The command prints a five-column table (Agent / done-ended / partial / unfinished /
 token · API 估价), with `plain` as the bar fallback. Its title carries the total and live
-count; there is no trailing description. An unpriced cell reads `—`, the header says
-`API 估价`, and the chip's chart layer keeps one short `API 估价非订阅额度` line; the CLI
+count. An unpriced cell reads `—`. Mixed rows and totals show the priced subtotal
+with the number of unpriced tasks. The header says `API 估价`, and the chip's chart layer keeps one short `API 估价非订阅额度` line; the CLI
 `summary` still reports `tokens_unknown` and `cost_unpriced` for a caller that needs the
 counts. A failed read is said as a failure, not drawn as zeroes.
 

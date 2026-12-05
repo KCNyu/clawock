@@ -2471,6 +2471,7 @@ body[data-ds-dark-theme] .wb-icon {
 .wb-ov-done-bar { display: flex; height: var(--wb-space-2); overflow: hidden; border-radius: var(--wb-space-1); background: var(--wb-line-1); }
 .wb-ov-done-fill { display: block; height: 100%; background: var(--wb-accent); }
 .wb-ov-open-fill { display: block; height: 100%; background: var(--wb-warn); }
+.wb-ov-cost-note { margin: var(--wb-space-2) 0; text-align: right; color: var(--wb-text-2); font-size: var(--wb-font-small); }
 .wb-ov-done-labels { display: flex; justify-content: space-between; margin-top: var(--wb-space-2); color: var(--wb-text-2); font-size: var(--wb-font-small); line-height: var(--wb-line-small); font-variant-numeric: tabular-nums; }
 .wb-ov-body { display: block; padding: var(--wb-space-1) var(--wb-page-pad) 0; }
 .wb-ov-body .tq-patrol-kpis { margin-left: 0; margin-right: 0; }

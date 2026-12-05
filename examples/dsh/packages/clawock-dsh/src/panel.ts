@@ -1418,14 +1418,24 @@ function statsTokensText(tokens: number, unknown: number): string {
  * not missing data); `—` is reserved for a task whose model has no price row.
  */
 function statsCostText(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costFree'>, t: Translate): string {
-  if (agent.costUsdEstimate > 0) return usdText(agent.costUsdEstimate)
+  if (agent.costUsdEstimate > 0) {
+    const amount = usdText(agent.costUsdEstimate)
+    return agent.costUnpriced > 0
+      ? amount + ' · ' + t('stats.costUnpricedCount', { n: agent.costUnpriced })
+      : amount
+  }
   if (agent.costUnpriced > 0) return '—'
   if (agent.costFree > 0) return t('stats.free')
   return usdText(0)
 }
 
 function statsCostTitle(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costFree'>, t: Translate): string {
-  if (agent.costUsdEstimate > 0) return t('stats.costUsdNote', { cost: usdText(agent.costUsdEstimate) })
+  if (agent.costUsdEstimate > 0) {
+    const note = t('stats.costUsdNote', { cost: usdText(agent.costUsdEstimate) })
+    return agent.costUnpriced > 0
+      ? note + ' · ' + t('stats.costUnpricedCount', { n: agent.costUnpriced })
+      : note
+  }
   if (agent.costUnpriced > 0) return t('queue.d.costUnpriced')
   if (agent.costFree > 0) return t('queue.d.costFree')
   return t('stats.costZero', { cost: usdText(0) })
@@ -1670,11 +1680,11 @@ export function statsView(stats: TaskStats | null | undefined, t: Translate): St
     window,
     t('stats.tasks', { n: totals.tasks }),
     t('stats.tokens', { tokens: totals.tokensText }),
-    t('stats.costEstimate', { cost: totals.costCellText }),
+    t('stats.costEstimate', { cost: totals.costText }),
   ].join(' · ')
   return {
     title, cardTitle, window, headline,
-    summaryLine: [t('stats.tasks', { n: totals.tasks }), t('stats.tokens', { tokens: totals.tokensText }), t('stats.costEstimate', { cost: totals.costCellText })].join(' · '),
+    summaryLine: [t('stats.tasks', { n: totals.tasks }), t('stats.tokens', { tokens: totals.tokensText }), t('stats.costEstimate', { cost: totals.costText })].join(' · '),
     agents, totals, maxTokens, series: statsSeries(stats, agents), empty: '',
     footnote: t('stats.note.cost'),
   }

@@ -637,6 +637,7 @@ const dictionaries = {
 		"stats.tokens": "token {tokens}",
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "免费",
+		"stats.costUnpricedCount": "+{n} 未估价",
 		"stats.costUsdNote": "≈ {cost} · USD 计价（API 目录价估算，不是实际扣费）",
 		"stats.costZero": "{cost} · 已知零花费：任务有 token/花费记录且 COST_USD=0.00（不是缺数据）",
 		"stats.metric.tasks": "任务",
@@ -1307,6 +1308,7 @@ const dictionaries = {
 		"stats.tokens": "{tokens} tokens",
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "free",
+		"stats.costUnpricedCount": "+{n} unpriced",
 		"stats.costUsdNote": "≈ {cost} · priced in USD (API list-price estimate, not billed)",
 		"stats.costZero": "{cost} · known zero: the task has a token/cost record with COST_USD=0.00 (not missing data)",
 		"stats.metric.tasks": "Tasks",
@@ -2679,13 +2681,19 @@ function statsTokensText(tokens, unknown) {
 * not missing data); `—` is reserved for a task whose model has no price row.
 */
 function statsCostText(agent, t) {
-	if (agent.costUsdEstimate > 0) return usdText(agent.costUsdEstimate);
+	if (agent.costUsdEstimate > 0) {
+		const amount = usdText(agent.costUsdEstimate);
+		return agent.costUnpriced > 0 ? amount + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : amount;
+	}
 	if (agent.costUnpriced > 0) return "—";
 	if (agent.costFree > 0) return t("stats.free");
 	return usdText(0);
 }
 function statsCostTitle(agent, t) {
-	if (agent.costUsdEstimate > 0) return t("stats.costUsdNote", { cost: usdText(agent.costUsdEstimate) });
+	if (agent.costUsdEstimate > 0) {
+		const note = t("stats.costUsdNote", { cost: usdText(agent.costUsdEstimate) });
+		return agent.costUnpriced > 0 ? note + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : note;
+	}
 	if (agent.costUnpriced > 0) return t("queue.d.costUnpriced");
 	if (agent.costFree > 0) return t("queue.d.costFree");
 	return t("stats.costZero", { cost: usdText(0) });
@@ -2893,12 +2901,12 @@ function statsView(stats, t) {
 			window,
 			t("stats.tasks", { n: totals.tasks }),
 			t("stats.tokens", { tokens: totals.tokensText }),
-			t("stats.costEstimate", { cost: totals.costCellText })
+			t("stats.costEstimate", { cost: totals.costText })
 		].join(" · "),
 		summaryLine: [
 			t("stats.tasks", { n: totals.tasks }),
 			t("stats.tokens", { tokens: totals.tokensText }),
-			t("stats.costEstimate", { cost: totals.costCellText })
+			t("stats.costEstimate", { cost: totals.costText })
 		].join(" · "),
 		agents,
 		totals,
@@ -2922,7 +2930,7 @@ function progressView(progress, t, now) {
 	const openAreas = progress.areas.filter((a) => (a.open ?? 0) > 0).length;
 	const openLenses = progress.lenses.filter((l) => (l.open ?? 0) > 0).length;
 	const unread = progress.issuesAt === "" || [...progress.areas, ...progress.lenses].some((x) => x.open === null);
-	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -1e400;
+	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -Infinity;
 	const maxRuns = Math.max(0, ...progress.lenses.map((l) => l.rounds ?? 0));
 	const conclusion = openAreas > 0 ? t("queue.coverage.openAreas", { n: openAreas }) : openLenses > 0 ? t("queue.coverage.openLenses", { n: openLenses }) : unread ? t("queue.coverage.openUnknown") : t("queue.coverage.openNone");
 	return {
