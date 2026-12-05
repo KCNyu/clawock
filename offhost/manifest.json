@@ -4,7 +4,7 @@
     "assets/data/catalysts.json": "e589dbc1d840ecb92ee0e27c9b2d917ada0834317ed54126d90455aca918077a",
     "assets/data/cross_sectional_factor.json": "ed5d4d5a4075d24d1621df0a10f5db88a4e4896934680007ef45a2f34c8bc7d7",
     "assets/data/cross_sectional_factor_history.jsonl": "78c3505c612f6e0a4d8d49f8a546262bb63e7d1e575eea218227744ddbb18420",
-    "assets/data/decision_map.json": "6f10e3d5f3bda7babc2a4ae190cdc1c265dac8206129ab79715ad56322b944b3",
+    "assets/data/decision_map.json": "49ee63ceede1a1a5326605b30c0f14f5a1a7488a3a9c9e733d87ca220189a59b",
     "assets/data/em_news.json": "3b96356ee152e3327319fee39f38a19b88557519bee4aa3493206e42692ea0cc",
     "assets/data/influencer_feed.json": "c3c90d35621b64e7b5fc0c82484ef32954dcaedf528dc48e7ec6f2dd99fd7b3d",
     "assets/data/lev_regime.json": "33255c68353096be0a14af6a54c458b986f68df94325d8ebaae5b0efb8e31ac8",
@@ -12,7 +12,7 @@
     "assets/data/news_evidence_graph.json": "7958e2a182eb2b6c0428b408d5cf91097df7663f9fe84dff38c12ec1e2fb678b",
     "assets/data/peer_residual.json": "b16d67b4434dbb460510a1e3a0fa6bdf65a9fa955f18fd0e0fb3cdd78aa8d7b6",
     "assets/data/quant_signals.json": "1b4cdbe9ea8b7d3cbd68668334184c4195009dd9d585bb4fa57e1f509e0c4a4f",
-    "assets/data/risk.json": "64c63533aa6e6bd3b520763e61932eff21147aea0d034846709cd134f9e2232c",
+    "assets/data/risk.json": "2042b6befda419d5aebd157d783ff4ec2f4181515e36b075083a4f761ec0e168",
     "assets/data/sentiment.json": "f490c5cfdb4bc8d1ab3f11d68ea2c1b3a64f350f073a3216ce49434eb30c0ebb",
     "assets/data/t0_setups.json": "66d743d448f0129254b7d02d674dfb030d879939a41f29d732458bc2997a0629",
     "assets/data/t0_setups_history.jsonl": "d4b72eb44a576fe300c3e7db4ed875c9b2b6f0fc814cb4b3847f19952b9e8012",
@@ -182,7 +182,7 @@
     "memory/bars/TCOM.json": "abad3246a18ec043130baca8d4fa53008c475e7ab11e3f8e6b40796076009e54",
     "memory/bars/TQQQ.json": "ecc708b5ee14a81446fd3c10c77f1cdf9d2fbbd09a81c13860db41c4939d96b5",
     "memory/decisions.jsonl": "9d8bc13fd594c1e113f77437bbb2139a18ab5f9de05477161c70fe307d44bced",
-    "memory/fx-rates.jsonl": "004a0cac2b69d98b19604897fdeeb3e09893f6c7268ce7d59be26d4e8d1eee67",
+    "memory/fx-rates.jsonl": "0fb9d5485998e87d9cb5ec87131f6463013c52de360cfc088a32b0f44df67fa2",
     "memory/peer-map.json": "34aadd1ebe357b010c180f9ba407c92f9d9cf7a043107fa7275e0fbaa540e122",
     "memory/risk_breaches.json": "a7423f9c40f66c8253f917235a6be8c14ca9583e126d2cc0e266439b51054de1",
     "memory/scheduled_catalysts.json": "d62ad6113e528e8c10311e0810831e9e2b01922b81a38ba639a6b9760c898e1d",
@@ -334,7 +334,7 @@
     "memory/snapshots/_archive/2026-06-03.json": "ff674b5dae361992ef3e2d3dc5f9dff9588176696ee18294d52f72e0cd566305",
     "memory/snapshots/_archive/2026-06-04.json": "c94f5b00e9ae443479e13ce19c4dcd28f2ccf667ae746222dd2f5e0a245871eb",
     "memory/snapshots/_archive/2026-06-05.json": "9a77647d6f98eb5493fabd724d74a637908eccf49d477bd717fd05a079695763",
-    "portfolio.json": "d42d57c764741261c8b5b83034c40c3d67e98ee8bcd2a2ef032f07266ffa5ddb"
+    "portfolio.json": "d4d782d5655d64948a54f9e02107a1c7015fd88a9608457aef9c79d4db810ac9"
   },
   "version": 1
 }
