@@ -825,23 +825,28 @@
     return panel.querySelector(":scope > .panel-load-error");
   }
 
-  function _showPanelLoadError(panel, t, sidecar = false) {
-    if (!panel || _panelErrorBox(panel)) return;
+  function _showPanelLoadError(panel, t, kind = "page") {
+    if (!panel) return;
+    const messages = {
+      page: "这一页的数据没能载入 —— 下面显示的是上一次载入的内容。",
+      retained: "部分数据刷新失败，仍显示上一次载入的内容。",
+      missing: "部分数据未能载入，请重试。",
+    };
+    const existing = _panelErrorBox(panel);
+    if (existing) {
+      existing.querySelector("span").textContent = messages[kind];
+      return;
+    }
     const box = document.createElement("div");
     box.className = "panel-load-error";
     box.setAttribute("role", "status");
     const text = document.createElement("span");
-    text.textContent = sidecar
-      ? "部分数据刷新失败，仍显示上一次载入的内容。"
-      : "这一页的数据没能载入 —— 下面显示的是上一次载入的内容。";
+    text.textContent = messages[kind];
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "panel-load-retry";
     retry.textContent = "重试";
-    retry.addEventListener("click", () => {
-      if (!sidecar) _clearPanelLoadError(panel);
-      activateTabData(t, true);
-    });
+    retry.addEventListener("click", () => activateTabData(t, true));
     box.append(text, retry);
     panel.prepend(box);
     panel.setAttribute("data-load-error", "true");
@@ -855,12 +860,13 @@
   }
 
   function _syncPanelSidecarError(t, panel) {
-    const retained = _sidecarsForTab(t).some(k => {
-      const state = _sidecarState(k);
-      return state.ready && state.failed;
-    });
-    if (retained) _showPanelLoadError(panel, t, true);
-    else _clearPanelLoadError(panel);
+    const failures = _sidecarsForTab(t).map(_sidecarState).filter(state => state.failed);
+    if (failures.length) {
+      const kind = failures.some(state => !state.ready) ? "missing" : "retained";
+      _showPanelLoadError(panel, t, kind);
+    } else {
+      _clearPanelLoadError(panel);
+    }
   }
 
   // `force` is for the case where this tab already painted once at the current

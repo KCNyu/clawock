@@ -1728,7 +1728,7 @@ def book_stamp_date(stamp):
 
 
 def load_snapshots(live_book=None):
-    """Returns recent-N snapshot summaries (NOT full holdings). Capped at MAX_SNAPSHOTS_EMBEDDED.
+    """Return chronological summaries of all dated snapshot files.
 
     `live_book` is the portfolio.json document the caller's totals came from.
     The snapshot of that book's own day (`book_stamp_date`) is read from it
@@ -1759,8 +1759,6 @@ def load_snapshots(live_book=None):
         p for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
         if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
     )
-    # Keep only the most recent N — chronological order so dashboard line chart still ascends
-    paths = paths[-MAX_SNAPSHOTS_EMBEDDED:]
     # A book refreshed after a session (typically a Saturday US close, or a
     # holiday) carries a top-level stamp newer than the newest snapshot file,
     # while its holdings still belong to that newest session. The stamp-only
@@ -4844,10 +4842,10 @@ def _restore_previous_cards(out, previous, presence, portfolio, us_rows, hk_rows
     return _preserved
 
 
-def _risk_cards(out, portfolio, snapshots, fx_rate):
+def _risk_cards(out, portfolio, snapshot_history, fx_rate):
     """Drawdown, deep risk, the leverage dial, the re-entry radar and the guardrail card."""
     # v2.1: broker-style analytics
-    out['drawdown'] = compute_drawdown(snapshots, fx_rate)
+    out['drawdown'] = compute_drawdown(snapshot_history, fx_rate)
     # Tier 2: pull pre-computed risk metrics (from `clawock portfolio-risk`)
     risk_path = sidecar_dir(WS_ROOT) / 'risk.json'
     if risk_path.exists():
@@ -4922,7 +4920,7 @@ def _check_behavioral_review(out):
         out['behavioral_review'] = {**review, 'points': points}
 
 
-def _project_decision_cards(out, portfolio, snapshots, plans, fx_rate, shadow_previous):
+def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, shadow_previous):
     # Decision system v2 is the only live scoring path. No CSV/signal-row
     # compatibility keys are emitted: frontend, README and harness share this.
     _decisions, _source_ref = scorecard_provenance.dashboard_source(WS_ROOT)
@@ -4967,7 +4965,7 @@ def _project_decision_cards(out, portfolio, snapshots, plans, fx_rate, shadow_pr
     out['debate_metrics'] = compute_debate_metrics()
     out['magnitude_metrics'] = compute_magnitude_metrics()
     out['weight_confidence'] = compute_weight_confidence(portfolio)
-    _risk_cards(out, portfolio, snapshots, fx_rate)
+    _risk_cards(out, portfolio, snapshot_history, fx_rate)
     # Timeline scenarios consume the risk inputs from this same generation.
     out['plan_timeline'] = compute_plan_timeline(plans, limit=15, context=out)
     return _audit, _shadow
@@ -5203,7 +5201,8 @@ def build_projection(previous_source=None, shadow_previous=None):
     if fx_cache['warning']:
         print(f"  warn: {fx_cache['warning']}", file=sys.stderr)
 
-    snapshots = load_snapshots(live_book=portfolio)
+    snapshot_history = load_snapshots(live_book=portfolio)
+    snapshots = snapshot_history[-MAX_SNAPSHOTS_EMBEDDED:]
     plans = load_plans()
 
     out = {
@@ -5263,7 +5262,7 @@ def build_projection(previous_source=None, shadow_previous=None):
     preservation = _project_sidecar_cards(
         out, portfolio, previous_source, brief_ctx, us_rows, hk_rows, us_h, hk_h, fx_rate)
     _audit, _shadow = _project_decision_cards(
-        out, portfolio, snapshots, plans, fx_rate, shadow_previous)
+        out, portfolio, snapshot_history, plans, fx_rate, shadow_previous)
     _check_behavioral_review(out)
     _embed_scan_cards(out)
     out['today_ranges'] = compute_today_ranges(portfolio, top_n=8)
