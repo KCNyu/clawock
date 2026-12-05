@@ -5938,7 +5938,9 @@ const clawock_dsh_clawockStudio_traces_result$schema = object({
 				literal("win"),
 				literal("loss"),
 				literal("flat")
-			])
+			]),
+			"portfolioReadable": boolean().optional(),
+			"ledgerReadable": boolean().optional()
 		})]),
 		"decision": union([literal(null), object({
 			"planDate": union([literal(null), string()]),
