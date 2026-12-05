@@ -223,7 +223,6 @@ def test_trade_cashflow_uses_strict_after_date_and_known_actions_only(pi):
                 {"date": "2026-07-02", "action": "buy", "shares": 2, "price": 10},
                 {"date": "2026-07-03", "action": "sell", "shares": 1, "price": 25},
                 {"date": "2026-07-04", "action": "split", "shares": 100, "price": 1},
-                {"date": "", "action": "sell", "shares": 100, "price": 1},
             ]
         }
     ]
@@ -851,9 +850,9 @@ def test_null_dated_cash_adjustment_does_not_take_the_other_gates_down(run_check
     _port(data)["cash_adjustments"] = [row]
     _assert_only(
         run_check(data, previous_cash=(1000.0, "2026-07-01")),
-        "CASH_RECON",
+        "CASH_INPUT_INVALID",
         "ERROR",
-        "≠ 派生值 100.00",
+        "cash_adjustments[0].date",
     )
 
 
@@ -898,7 +897,7 @@ def test_undated_trade_does_not_take_the_gate_down(run_check, date):
     # was never written and the previous green one stayed published.
     data = _portfolio_data(holdings=[_holding(trades=[
         {"date": date, "action": "buy", "shares": 10.0, "price": 90.0}])])
-    _assert_clean(run_check(data))
+    _assert_only(run_check(data), "CASH_INPUT_INVALID", "ERROR", "trades[0].date")
 
 
 def test_cash_reconstruction_exact_tolerance_passes_and_just_over_fails(run_check):
@@ -1073,3 +1072,27 @@ def test_invalid_dated_movement_fails_cash_reconciliation(pi, run_check, field):
     report = run_check(data)
     assert not report['ok']
     assert any(f['code'] == 'CASH_INPUT_INVALID' and field in f['msg'] for f in report['findings'])
+
+
+@pytest.mark.parametrize('bad_date', [None, '', '2026-2-01', '2026-02-30', 20260201, '2026-W06-1'])
+@pytest.mark.parametrize('source', ['trades', 'cash_adjustments'])
+def test_undatable_movement_blocks_cash_derivation(pi, run_check, source, bad_date):
+    data = _portfolio_data(cash=100.0)
+    book = _port(data)
+    book.update(cash_reconciled=100, cash_reconciled_date='2026-10-01')
+    if source == 'trades':
+        book['holdings'][0]['trades'] = [
+            {'date': bad_date, 'action': 'sell', 'shares': 100, 'price': 11}]
+    else:
+        book['cash_adjustments'] = [{'date': bad_date, 'amount': 1100}]
+
+    with pytest.raises(pi.CashInputError, match=source):
+        pi.derive_cash(book)
+    codes = {item['code'] for item in run_check(data)['findings']}
+    assert 'CASH_INPUT_INVALID' in codes
+    assert 'CASH_RECON' not in codes
+
+
+def test_noncanonical_reconciled_date_rejected(pi):
+    with pytest.raises(pi.CashInputError, match='cash_reconciled_date'):
+        pi.derive_cash({'cash_reconciled': 100, 'cash_reconciled_date': '2026-2-01'})

@@ -171,3 +171,39 @@ def test_auxiliary_defaults_use_module_workspace_from_foreign_cwd(tmp_path, monk
     assert len(integrity.summarize_bar_gaps()) == 2
     assert integrity._refused_bars()[('B', '2026-10-09')] == {'close': -1}
     assert integrity.summarize_bar_conflicts(now=now)['total'] == 1
+
+
+def test_unusable_bar_files_warn_even_when_same_leg_has_current_bars(tmp_path, monkeypatch):
+    from clawock.scheduling import latest_brief_bar_refresh
+    from clawock.sessions import latest_completed_session
+
+    bars = tmp_path / 'memory' / 'bars'
+    day = latest_completed_session('us', at=latest_brief_bar_refresh()).isoformat()
+    write(bars / 'HEALTHY.json', {'leg': 'US', 'bars': {day: {'close': 10}}})
+    (bars / 'CORRUPT.json').write_bytes(b'\xff')
+    write(bars / 'INVALID.json', {'leg': 'US', 'bars': []})
+    write(bars / 'RETIRED.json', {'leg': 'US', 'bars': {}, 'retired': True})
+    (bars / 'UNREADABLE.json').symlink_to(bars / 'disappeared')
+
+    staleness = integrity.summarize_bar_staleness(bars, markets=['us'])
+    assert {row['ticker']: row['status'] for row in staleness} == {
+        'CORRUPT': 'invalid', 'INVALID': 'invalid', 'UNREADABLE': 'unreadable'}
+
+    rep = report(tmp_path, monkeypatch, json.loads(CONFIG.read_text()), {})
+    for code in ('BAR_COVERAGE', 'BAR_STALENESS'):
+        warnings = [f for f in rep['findings'] if f['code'] == code and f['ticker']]
+        assert {f['ticker'] for f in warnings} == {'CORRUPT', 'INVALID', 'UNREADABLE'}
+        assert all(f['level'] == 'WARN' for f in warnings)
+
+
+def test_bar_store_scan_and_refusal_log_errors_are_visible(tmp_path):
+    store = tmp_path / 'bars'
+    store.write_text('not a directory')
+    assert integrity.summarize_bar_gaps(store) == [{'file': 'bars', 'status': 'unreadable'}]
+    assert integrity.summarize_bar_staleness(store) == [{'file': 'bars', 'status': 'unreadable'}]
+
+    log = tmp_path / 'bar-conflicts.jsonl'
+    log.write_bytes(b'\xff')
+    issues = []
+    assert integrity._refused_bars(log, issues=issues) == {}
+    assert issues == ['bar-conflicts.jsonl: unreadable']

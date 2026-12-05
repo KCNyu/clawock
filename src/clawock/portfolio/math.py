@@ -133,28 +133,40 @@ def ledger_rows(rows: Any) -> list[Mapping[str, Any]]:
 
 
 class CashInputError(ValueError):
-    """A dated cash movement cannot be valued from its recorded fields."""
+    """A cash movement cannot be placed or valued from its recorded fields."""
+
+
+def _cash_date(value: Any, field: str) -> date:
+    if isinstance(value, str):
+        try:
+            parsed = date.fromisoformat(value)
+            if parsed.isoformat() == value:
+                return parsed
+        except ValueError:
+            pass
+    raise CashInputError(f"{field}: expected YYYY-MM-DD, got {value!r}")
 
 
 def trade_cashflow_after(
     holdings: Iterable[Mapping[str, Any]], after_date: str,
 ) -> tuple[float, int]:
     """Cash flow from trades strictly after an ISO reconciliation date."""
+    baseline = _cash_date(after_date, "cash_reconciled_date")
     flow = 0.0
     count = 0
     for holding in ledger_rows(holdings):
-        for trade in ledger_rows(holding.get("trades")):
-            trade_date = ledger_date(trade.get("date"))
-            if not trade_date or trade_date <= after_date:
-                continue
+        for index, trade in enumerate(ledger_rows(holding.get("trades"))):
             action = trade.get("action")
             if action not in ("buy", "sell"):
+                continue
+            ticker = holding.get("ticker") or holding.get("code") or "?"
+            trade_date = _cash_date(trade.get("date"), f"{ticker} trades[{index}].date")
+            if trade_date <= baseline:
                 continue
             quantity = number(trade.get("shares"))
             price = number(trade.get("price"))
             if (quantity is None or price is None
                     or not math.isfinite(quantity) or not math.isfinite(price)):
-                ticker = holding.get("ticker") or holding.get("code") or "?"
                 raise CashInputError(f"{ticker} {trade_date} {action}: shares or price is missing/invalid")
             flow += quantity * price if action == "sell" else -quantity * price
             count += 1
@@ -167,13 +179,14 @@ def derive_cash(book: Mapping[str, Any]) -> tuple[float, float, str, int] | None
     if baseline is not None and not math.isfinite(baseline):
         raise CashInputError("cash_reconciled: expected a finite baseline")
     baseline_date = book.get("cash_reconciled_date")
-    if baseline is None or not isinstance(baseline_date, str) or not baseline_date:
+    if baseline is None or baseline_date is None:
         return None
+    reconciled = _cash_date(baseline_date, "cash_reconciled_date")
     flow, count = trade_cashflow_after(book.get("holdings", []), baseline_date)
     adjustments = 0.0
     for index, adjustment in enumerate(ledger_rows(book.get("cash_adjustments"))):
-        adjustment_date = ledger_date(adjustment.get("date"))
-        if adjustment_date and adjustment_date > baseline_date:
+        adjustment_date = _cash_date(adjustment.get("date"), f"cash_adjustments[{index}].date")
+        if adjustment_date > reconciled:
             amount = number(adjustment.get("amount"))
             if amount is None or not math.isfinite(amount):
                 raise CashInputError(f"cash_adjustments[{index}] {adjustment_date}: amount is missing/invalid")
