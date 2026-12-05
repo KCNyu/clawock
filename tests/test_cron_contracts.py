@@ -1419,3 +1419,15 @@ def test_dashboard_publisher_has_one_managed_crontab_row():
     new = f"{change['to']['expr']} {command}\n"
     assert sync_us_cron_dst.publisher_change(contract, new, at) == (None, None)
     assert sync_us_cron_dst.publisher_change(contract, new + new, at)[1]
+
+
+def test_brief_fallback_annotation_matches_the_primary_slot_and_first_attempt():
+    from clawock import scheduling
+
+    workflow = (ROOT / '.github/workflows/brief-fallback.yml').read_text(encoding='utf-8')
+    first = re.search(r"^\s*- cron: '(\d+) (\d+) ", workflow, re.MULTILINE)
+    assert first is not None
+    minute, hour = map(int, first.groups())
+    annotation = next(line for line in workflow.splitlines() if '工作日首档兜底' in line)
+    assert f"首档兜底 {(hour + 8) % 24:02d}:{minute:02d} HKT" in annotation
+    assert f"主 cron {scheduling.BRIEF_SLOT_HKT} HKT 启动" in annotation
