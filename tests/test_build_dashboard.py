@@ -2633,3 +2633,30 @@ def test_behavioral_review_drops_claims_contradicting_the_projected_metrics():
     }
     dashboard._check_behavioral_review(output)
     assert output["behavioral_review"]["points"] == points[1:]
+
+
+def test_drawdown_looks_past_the_embedded_snapshot_window(monkeypatch, tmp_path):
+    monkeypatch.setattr(dashboard, 'WS_ROOT', tmp_path)
+    monkeypatch.setattr(dashboard, 'MAX_SNAPSHOTS_EMBEDDED', 2)
+    snapshots = tmp_path / 'memory' / 'snapshots'
+    archive = snapshots / '_archive'
+    archive.mkdir(parents=True)
+    for day, amount in enumerate((120, 70, 50), start=1):
+        portfolio = _portfolio(hk={'total_current_value': amount, 'total_cost': 90, 'holdings': []})
+        directory = archive if day == 1 else snapshots
+        (directory / f'2026-11-0{day}.json').write_text(json.dumps(portfolio))
+    # An old duplicate must not override the hot copy or count the day twice.
+    (archive / '2026-11-02.json').write_text(json.dumps(_portfolio(hk={'total_current_value': 999})))
+    (tmp_path / 'portfolio.json').write_text(json.dumps(portfolio))
+    cache = tmp_path / '.cache'
+    cache.mkdir()
+    (cache / 'fx_rate.json').write_text(json.dumps({'rate': 7.8, 'source': 'fixture', 'fetched_at': '2026-11-03T10:00:00+00:00'}))
+
+    data = json.loads(dashboard.build_projection()['dashboard'])
+    date_column = data[dashboard.SNAPSHOTS_PACKED_COLUMNS_KEY].index('date')
+    assert [row[date_column] for row in data['snapshots']] == ['2026-11-02', '2026-11-03']
+    assert data['snapshots_total'] == 3
+    assert data['drawdown']['hk']['peak'] == {'date': '2026-11-01', 'value': 120}
+    profit = data['drawdown']['profit']['combined']
+    assert profit['peak'] == {'date': '2026-11-01', 'value': 30}
+    assert profit['trough'] == {'date': '2026-11-03', 'value': -40}

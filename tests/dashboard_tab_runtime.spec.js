@@ -3424,7 +3424,7 @@ async function testFailedSidecarRefreshKeepsTheLastGoodValue(browser, base) {
   const page = await context.newPage();
   await stubLiveOrigin(page);
   let requests = 0;
-  let failRefresh = false;
+  let failRefresh = true;
   await page.route("**/decision_audit.json*", route => {
     requests += 1;
     if (!failRefresh) {
@@ -3442,6 +3442,14 @@ async function testFailedSidecarRefreshKeepsTheLastGoodValue(browser, base) {
   await waitForData(page);
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
+  const panel = page.locator('.panel[data-panel="reflect"]');
+  const error = panel.locator(".panel-load-error");
+  await error.waitFor({ state: "visible" });
+  assert.match(await error.textContent(), /未能载入/);
+  assert.ok(await page.evaluate(() => DATA?.decision_audit == null));
+  failRefresh = false;
+  await error.getByRole("button", { name: "重试" }).click();
+  await error.waitFor({ state: "detached" });
   await page.waitForFunction(() => DATA?.decision_audit?.sentinel === "last-good-sidecar");
 
   // Refresh marks loaded sidecars stale. The live request and its same-origin
@@ -3451,8 +3459,6 @@ async function testFailedSidecarRefreshKeepsTheLastGoodValue(browser, base) {
   await page.click("#refresh-btn");
   for (let i = 0; i < 50 && requests < beforeRefresh + 2; i += 1) await page.waitForTimeout(50);
   assert(requests >= beforeRefresh + 2, "the failed sidecar revalidation did not exercise both origins");
-  const panel = page.locator('.panel[data-panel="reflect"]');
-  const error = panel.locator(".panel-load-error");
   await error.waitFor({ state: "visible" });
   assert.match(await error.textContent(), /上一次载入/);
   const retained = await page.evaluate(() => DATA?.decision_audit?.sentinel || null);
