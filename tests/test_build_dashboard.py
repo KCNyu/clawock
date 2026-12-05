@@ -2639,10 +2639,14 @@ def test_drawdown_looks_past_the_embedded_snapshot_window(monkeypatch, tmp_path)
     monkeypatch.setattr(dashboard, 'WS_ROOT', tmp_path)
     monkeypatch.setattr(dashboard, 'MAX_SNAPSHOTS_EMBEDDED', 2)
     snapshots = tmp_path / 'memory' / 'snapshots'
-    snapshots.mkdir(parents=True)
+    archive = snapshots / '_archive'
+    archive.mkdir(parents=True)
     for day, amount in enumerate((120, 70, 50), start=1):
         portfolio = _portfolio(hk={'total_current_value': amount, 'total_cost': 90, 'holdings': []})
-        (snapshots / f'2026-11-0{day}.json').write_text(json.dumps(portfolio))
+        directory = archive if day == 1 else snapshots
+        (directory / f'2026-11-0{day}.json').write_text(json.dumps(portfolio))
+    # An old duplicate must not override the hot copy or count the day twice.
+    (archive / '2026-11-02.json').write_text(json.dumps(_portfolio(hk={'total_current_value': 999})))
     (tmp_path / 'portfolio.json').write_text(json.dumps(portfolio))
     cache = tmp_path / '.cache'
     cache.mkdir()

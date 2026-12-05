@@ -63,6 +63,16 @@ def test_fingerprint_moves_on_every_input_class(tmp_path):
     assert dashboard_input_fingerprint(ws) != before, 'a .tmp sidecar must move it'
 
 
+def test_fingerprint_moves_when_an_archived_snapshot_is_revised(tmp_path):
+    archive = _desk(tmp_path) / 'memory' / 'snapshots' / '_archive'
+    archive.mkdir()
+    snapshot = archive / '2026-05-29.json'
+    snapshot.write_text('{}')
+    before = dashboard_input_fingerprint(tmp_path)
+    snapshot.write_text('{"portfolios": {}}')
+    assert dashboard_input_fingerprint(tmp_path) != before
+
+
 def test_fingerprint_moves_when_a_tracked_file_goes_missing(tmp_path):
     ws = _desk(tmp_path)
     before = dashboard_input_fingerprint(ws)
@@ -82,11 +92,7 @@ def test_fingerprint_cache_round_trips(tmp_path):
 
 
 def test_snapshot_filter_and_the_1040_roller_cannot_drift_apart():
-    """#1040: 滚动窗口把冷快照挪进 _archive/ 的前提是「dashboard 本来就不读它」。
-
-    这个前提靠两条定义完全一致来保证——所以直接断言同一个对象，而不是两份
-    各自维护、迟早漂移的正则字符串。
-    """
+    """Use the same dated-file rule when rolling or reading snapshots."""
     from clawock import history_store
     from clawock.publish.dashboard import SNAPSHOT_FNAME_RE
 

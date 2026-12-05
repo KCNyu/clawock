@@ -1727,8 +1727,20 @@ def book_stamp_date(stamp):
     return '-'.join(match.groups()) if match else None
 
 
+def _dated_snapshot_paths():
+    """Merge the rolled archive and recent files, preferring a hot duplicate."""
+    root = snapshots_dir(WS_ROOT)
+    by_name = {
+        path.name: path
+        for directory in (root / history_store.ARCHIVE_DIR_NAME, root)
+        for path in directory.glob('*.json')
+        if SNAPSHOT_FNAME_RE.fullmatch(path.name) and path.is_file()
+    }
+    return [by_name[name] for name in sorted(by_name)]
+
+
 def load_snapshots(live_book=None):
-    """Return chronological summaries of all dated snapshot files.
+    """Return chronological summaries of the hot and archived dated snapshots.
 
     `live_book` is the portfolio.json document the caller's totals came from.
     The snapshot of that book's own day (`book_stamp_date`) is read from it
@@ -1755,10 +1767,7 @@ def load_snapshots(live_book=None):
         ledger = _canonical_ledger()
         legs = _ledger_legs()
         live_file = None
-    paths = sorted(
-        p for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
-        if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
-    )
+    paths = _dated_snapshot_paths()
     # A book refreshed after a session (typically a Saturday US close, or a
     # holiday) carries a top-level stamp newer than the newest snapshot file,
     # while its holdings still belong to that newest session. The stamp-only
@@ -2033,10 +2042,7 @@ def compute_magnitude_metrics(rows=None):
 
 
 def total_snapshots_count():
-    return sum(
-        1 for p in glob.glob(str(snapshots_dir(WS_ROOT) / '*.json'))
-        if SNAPSHOT_FNAME_RE.match(os.path.basename(p))
-    )
+    return len(_dated_snapshot_paths())
 
 
 # ── Dashboard v2 NEW field computers ─────────────────────────────────────
@@ -4497,7 +4503,10 @@ FINGERPRINT_FILES = (
     if name != 'portfolio.json'
     and name not in _FINGERPRINT_BUILD_OUTPUT_NAMES
 ))
-FINGERPRINT_DIRS = ('memory/bars', 'memory/snapshots', 'memory/weekly', 'memory/.tmp')
+FINGERPRINT_DIRS = (
+    'memory/bars', 'memory/snapshots', f'memory/snapshots/{history_store.ARCHIVE_DIR_NAME}',
+    'memory/weekly', 'memory/.tmp',
+)
 FINGERPRINT_CACHE = '.cache/dashboard-input.json'
 # Names under FINGERPRINT_DIRS that THIS build writes, so they describe the
 # build rather than feed it. `record_preservation` appends a line to
