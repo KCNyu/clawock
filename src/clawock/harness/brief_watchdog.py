@@ -121,8 +121,13 @@ def inspect_brief_artifacts(today):
     """
     brief_path, plan_path = (WS / name for name in _required_brief_artifacts(today))
     issues = []
-    if not brief_path.is_file():
+    try:
+        if not brief_path.read_text(encoding='utf-8').strip():
+            issues.append('brief_invalid')
+    except FileNotFoundError:
         issues.append('brief_missing')
+    except (OSError, UnicodeError):
+        issues.append('brief_invalid')
     if not plan_path.is_file():
         issues.append('plan_missing')
         return issues
@@ -472,12 +477,20 @@ def _decide_local_recovery(today, dry_run, state):
         # Keep the off-host writer out until the selected local run ends (#508).
         dispatched, out = False, 'local run queued or active; off-host fallback skipped'
     else:
+        # Claim this slot before the request. A restart can look up the
+        # workflow by timestamp even if the dispatch receipt was lost.
+        state.update(fallback_dispatch_attempted=True,
+                     fallback_dispatch_unconfirmed=True,
+                     dispatch_attempted_at=datetime.now(HKT).isoformat(),
+                     dispatch_out=None)
+        if not dry_run:
+            write_missing_state(today, state)
         dispatched, out = dispatch_brief_fallback(dry_run)
+        state['fallback_dispatch_unconfirmed'] = False
     state.update({
         'rerun_inflight': rerun_inflight or rerun_queued,
         'fallback_dispatch_attempted': True,
         'fallback_dispatch_succeeded': bool(dispatched),
-        'dispatch_attempted_at': datetime.now(HKT).isoformat(),
         'dispatch_out': out,
     })
     # A Telegram timeout must never erase the fact that the fallback was fired.
@@ -491,6 +504,7 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
     """The 09:05 alert body: issues, what recovery did, and how to check."""
     labels = {
         'brief_missing': f'brief 缺失：memory/{today}-pre-open.md 不存在',
+        'brief_invalid': f'brief 无效：memory/{today}-pre-open.md 为空或无法读取',
         'plan_missing': f'plan 缺失：memory/{today}-plan.json 不存在',
         'plan_invalid': f'plan 无效：memory/{today}-plan.json 无法解析或没有非空动作数组',
         'brief_artifacts_unverified': '简报与计划未通过同代产物校验',
@@ -516,6 +530,9 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
             f"⚠️ 恢复状态无法读取（{state['state_error']}）——不自动重派；\n"
             '请先核对 gh run list --workflow=brief-fallback.yml 与 '
             f'memory/{today}-pre-open.md 是否已生成，确认失败后再手动派发。\n')
+    elif state.get('fallback_dispatch_unconfirmed'):
+        recovery_note = (
+            '⚠️ 离机兜底派发回执未记录，09:50 将核对运行结果。\n')
     elif dispatched:
         recovery_note = (
             '🔄 已 dispatch off-host 兜底 (brief-fallback.yml)，正在等待运行结果，稍后另发一条。\n')
@@ -707,7 +724,7 @@ def check_local_recovery(today, dry_run=False):
     # treating "no local rerun" as "nothing to do" (2026-11-03: the dispatched
     # run failed 18.5 minutes after dispatch and no pass ever read it, #3401).
     fallback_pending = (
-        state.get('fallback_dispatch_succeeded')
+        (state.get('fallback_dispatch_succeeded') or state.get('fallback_dispatch_unconfirmed'))
         and (state.get('fallback_outcome') or 'unknown') in ('pending', 'unknown')
     )
     # An unreadable state file is not "nothing to do": the 09:05 pass could not
