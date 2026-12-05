@@ -49,7 +49,7 @@ def test_an_old_status_without_the_field_still_reads_as_before(tmp_path):
     assert common.dashboard_publication_state(tmp_path) == "rebuild_failed"
 
 
-def test_live_postflight_refreshes_snapshot_without_rebuilding_or_publishing_panel(tmp_path, monkeypatch):
+def test_quiet_live_postflight_refreshes_snapshot_without_publishing_panel(tmp_path, monkeypatch):
     snapshots = []
     monkeypatch.setenv("CLAWOCK_DATA_PLANE_ONLY", "1")
     monkeypatch.setattr(common, "refresh_today_snapshot", snapshots.append)
@@ -59,7 +59,27 @@ def test_live_postflight_refreshes_snapshot_without_rebuilding_or_publishing_pan
 
     monkeypatch.setattr(common, "sync_gha_data_files", unexpected)
     monkeypatch.setattr(common, "_publish_generation", unexpected)
-    ok, detail = common.rebuild_dashboard(tmp_path)
+    ok, detail = common.rebuild_dashboard(tmp_path, defer=True)
     assert ok
     assert "deferred" in detail
     assert snapshots == [tmp_path]
+
+
+def test_only_a_recent_successful_immediate_publish_covers_recovery(tmp_path):
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 4, 16, 30, tzinfo=timezone.utc)
+    status = tmp_path / common.DASHBOARD_BUILD_STATUS
+    status.parent.mkdir()
+    def write(trigger, ok, minute):
+        status.write_text(json.dumps({
+            'publication_trigger': trigger, 'publish_ok': ok,
+            'checked_at': now.replace(minute=minute).isoformat(),
+        }))
+
+    for trigger, ok, minute in [('scheduled', True, 28), ('immediate', False, 28),
+                                 ('immediate', True, 0), ('immediate', True, 31)]:
+        write(trigger, ok, minute)
+        assert not common.recently_published_immediate_dashboard(tmp_path, now=now)
+    write('immediate', True, 28)
+    assert common.recently_published_immediate_dashboard(tmp_path, now=now)

@@ -86,6 +86,7 @@ from clawock.harness import risk_notices
 from clawock import prose_claims
 from clawock import sessions as trading_calendar
 from clawock.automation import delivery_receipts
+from ._harness_common import dashboard_ready_for_backstop
 from ._watchdog_common import (
     marker_is_fresh,
     deterministic_fallback, telegram_with_receipt,
@@ -145,6 +146,14 @@ def deliver_fallback(raw_block, tag, reason, args, watchdog_now, flag,
     `watchdog_failed` either way — the failure is not being hidden, only kept
     from contradicting a confirmed delivery.
     """
+    if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
+        if not args.dry_run:
+            cron_heartbeat.record(
+                args.market, 'watchdog_failed', at=watchdog_now,
+                job_name=expected_job, slot=expected_slot,
+                watchdog_state='dashboard_publication_failed',
+            )
+        return False
     body = deterministic_fallback(raw_block, tag, reason)
     target = telegram_target()
     receipt_path = delivery_receipts.telegram_path(
@@ -560,6 +569,8 @@ def main():
                        deterministic_fallback(raw_block, tag, '报告文本不在回执与会话里'))
         body_source = ('receipt' if receipt_body else
                        'transcript' if transcript_body else 'deterministic_fallback')
+        if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
+            return 2
         wechat_ok = wechat_backstop(
             'intraday', tag, wechat_body.strip(), marker,
             delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'intraday',
@@ -699,6 +710,8 @@ def main():
     else:
         tg_banner = f'📲 补投（{reason}，Telegram 兜底一份）\n\n'
     target = telegram_target()
+    if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
+        return 2
     tg_ok, tg_out = telegram_with_receipt(
         telegram_receipt, lambda: send_telegram(target, tg_banner + report.strip(), args.dry_run),
         sender='watchdog', dry_run=args.dry_run)

@@ -2,8 +2,8 @@
 # publish_generation.sh — put the generation currently in the workspace on the
 # data branch, and ask for the site to be rebuilt.
 #
-# The scheduled publisher writes dashboard generations. In data-plane-only
-# mode the postflights use this entry point for independent brief archives.
+# The dashboard writer calls this entry point for immediate and scheduled
+# generations. Daily briefs can join their archive to the same push.
 #
 # Identity selection lives here rather than in each caller: a Python caller
 # cannot source a shell file, and restating the deploy-key logic is exactly the
@@ -29,4 +29,4 @@ if [ "${1:-}" = "--archive-only" ]; then
 else
   publisher=publish_data_branch.py
 fi
-python3 "$WS_ROOT/ops/publish/$publisher" --deploy --remote "${PUBLISH_REMOTE:-origin}" "$@"
+"${CLAWOCK_PUBLISH_PYTHON:-python3}" "$WS_ROOT/ops/publish/$publisher" --deploy --remote "${PUBLISH_REMOTE:-origin}" "$@"

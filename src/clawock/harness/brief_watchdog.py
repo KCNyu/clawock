@@ -77,6 +77,7 @@ from clawock.scheduling import BRIEF_SLOT_HKT
 
 from .brief_card import build_brief_card
 from . import brief_versions, risk_notices
+from ._harness_common import dashboard_ready_for_backstop
 from ._watchdog_common import (
     WS, HKT, log, send_telegram, telegram_target,
     send_wechat, resolve_wechat_target, wechat_backstop,
@@ -920,6 +921,13 @@ def _recover_channels(today, marker_path, dry_run):
             kwargs['version'] = card_version
         return build_brief_card(day, **kwargs)
 
+    flag = brief_telegram_flag(marker_path, today)
+    needs_wechat = marker and marker.get('sent_ok') is False
+    needs_telegram = not ((marker and marker.get('tg_ok')) or flag.exists())
+    if ((needs_wechat or needs_telegram)
+            and not dashboard_ready_for_backstop(WS, dry_run=dry_run)):
+        return 2
+
     # WeChat is judged on its own (2026-09-17): Telegram having the card says
     # nothing about WeChat. The receipt path includes today's date, so its age
     # cannot turn a confirmed delivery into a missing delivery (#2121).
@@ -945,7 +953,6 @@ def _recover_channels(today, marker_path, dry_run):
         return 0
 
     # Postflight cosend failed or never ran ⇒ mirror the card to Telegram.
-    flag = brief_telegram_flag(marker_path, today)
     if flag.exists():
         log({'tag': tag, 'action': 'skip', 'reason': 'already mirrored (dedupe flag present)'})
         return 0

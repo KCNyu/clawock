@@ -63,6 +63,7 @@ from clawock.automation import delivery_receipts, workflow_outcomes
 from clawock.sessions import hkt_today
 from clawock.harness import risk_notices
 from clawock.harness.report import fallback_block
+from ._harness_common import dashboard_ready_for_backstop
 from ._watchdog_common import (
     deterministic_fallback, telegram_with_receipt,
     WS, HKT, log, find_job_id, today_runs,
@@ -285,6 +286,8 @@ def main():
         flag.parent, 'report', market=args.market, phase=args.phase, date=today)
 
     def send_recovery(target, body):
+        if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
+            return False, 'dashboard publication failed'
         return telegram_with_receipt(
             telegram_receipt, lambda: send_telegram(target, body, args.dry_run),
             sender='watchdog', dry_run=args.dry_run)
@@ -406,6 +409,8 @@ def main():
         # mode the transcript never holds the report.
         wechat_body, body_source = _backstop_body(
             marker, session_id, raw_block_first, ctx, tag)
+        if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
+            return 2
         wechat_ok = wechat_backstop(
             'report', tag, wechat_body.strip(), marker,
             delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'report',

@@ -272,7 +272,9 @@ def maybe_commit(status, commit_msg):
     rebuild_ok, _ = rebuild_dashboard()
     publication_state = dashboard_publication_state(WS)
     if data_plane_only():
-        return rebuild_ok, 'data-plane publication deferred to the scheduled slot'
+        if rebuild_ok:
+            return True, 'data-plane only (dashboard=published)'
+        return False, f'data-plane publication failed (dashboard={publication_state})'
     suffix = {
         'warn': ' (validation warnings)',
         'fail': ' (data only; prose rejected)',
@@ -329,8 +331,6 @@ def classify_data_plane(commit_ok, commit_msg):
         return 'committed_local'
     if not commit_ok:
         return 'failed'
-    if commit_msg == 'data-plane publication deferred to the scheduled slot':
-        return 'deferred'
     if 'dashboard=publish_failed' in commit_msg:
         return 'publish_failed'
     if 'dashboard=rebuild_failed' in commit_msg:
@@ -538,13 +538,16 @@ def main(argv=None):
     blocked = already_delivered(report_marker)
     _, telegram_done = delivered_channels(report_marker)
 
+    publication = maybe_commit(product, ctx['commit_msg']) if data_plane_only() else None
+    publication_blocked = publication is not None and not publication[0]
+
     # One exception to the idempotency lock: the slot's only delivery so far was a
     # fail-closed data block, and this run has a report that actually validates.
     # claim_upgrade() makes it exactly one. Everything else — a second failure, a
     # retry of an already-good send — stays blocked. "Delivered so far" is either
     # channel here: the validated report supersedes the data block on both.
     upgrading = False
-    if ((blocked or telegram_done) and delivery_state == 'delivered'
+    if (not publication_blocked and (blocked or telegram_done) and delivery_state == 'delivered'
             and _marker_state(report_marker) == 'failed'):
         if claim_upgrade(args.market, args.phase, today):
             print(f'upgrade: {args.market}-{args.phase} superseding the fail-closed '
@@ -581,6 +584,8 @@ def main(argv=None):
         print(f'idempotency: {args.market}-{args.phase} already delivered today — skip re-send',
               file=sys.stderr)
         wechat_sent = True
+    elif publication_blocked:
+        wechat_sent, send_out = False, publication[1]
     elif upgrading:
         # The upgrade is the one re-send this slot is allowed, and `claim_upgrade`
         # is already an O_EXCL one-shot — so it needs no send claim on top. Asking
@@ -651,7 +656,7 @@ def main(argv=None):
             **({'report_upgrade_llm': (llm_status, llm_details)} if upgrade_delivered else {}),
         )
 
-    commit_ok, commit_msg = maybe_commit(product, ctx['commit_msg'])
+    commit_ok, commit_msg = publication if publication is not None else maybe_commit(product, ctx['commit_msg'])
     data_plane_status = classify_data_plane(commit_ok, commit_msg)
 
     delivered = 'data-block only (prose rejected)' if status == 'fail' else 'full report'
