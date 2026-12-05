@@ -109,7 +109,8 @@ def _validate(registration, evidence, registration_sha256):
         errors.append('conditions: nontext fingerprints differ')
     require(not allowed_skills['C'], 'C.skills', 'zero skills required')
     minimal_sources = allowed_sources['C']
-    require(bool(minimal_sources), 'C.instruction_sources', 'minimal root must be specified')
+    require(len(minimal_sources) == 1, 'C.instruction_sources',
+            'exactly one minimal root source required')
     runs = data.get('runs')
     require(isinstance(runs, list), 'runs', 'expected list')
     expected = {(c, task, rep) for c in CONDITIONS for task in tasks

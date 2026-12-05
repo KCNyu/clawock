@@ -58,6 +58,7 @@ def test_complete_independent_blinded_evidence_compares_preregistered_margin(inp
     lambda r, e: e['runs'][3]['audit'].update(skills=['unregistered-helper']),
     lambda r, e: e['runs'][3]['audit'].update(instruction_sources=['host-instructions.md']),
     lambda r, e: r['conditions']['C'].update(skills=['builtin-skill']),
+    lambda r, e: r['conditions']['C'].update(instruction_sources=['AGENTS.md', 'extra.md']),
     lambda r, e: e['conditions']['B'].update(nontext_sha256='b' * 64),
     lambda r, e: e['judge'].update(model='synthetic-author'),
     lambda r, e: e['judge'].update(blinded=False),
