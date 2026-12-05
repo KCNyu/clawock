@@ -153,42 +153,27 @@ def readability_issues(readability):
 
 
 def _section_markers(text):
-    """Return real section markers, not incidental aliases in prose.
-
-    A heading or `▎` line is a marker as a whole. A bold marker is only its bold
-    text: since 2026-09-11 every prose row in the report is laid out as
-    `  **理由**　<the reasoning>` (`brief_render.entries`), and counting that
-    whole line let the reasoning itself satisfy a required section — the
-    09-11 rationale for 07226 contains "Judge 段明确要求…", which is an alias
-    for 今日动作. The label is the name; the sentence after it is prose.
-    """
+    """Read heading labels and standalone bold labels outside fenced code."""
     markers = []
     for _, line in section_prose_lines(text):
-        if (re.match(r'^[ \u3000]{0,3}#{1,6}\s+\S', line)
-                or re.match(r'^[ \u3000]{0,3}▎\s*\S', line)):
-            markers.append(line.strip())
+        heading = re.match(r'^[ \u3000]{0,3}(?:#{1,6}\s+|▎\s*)(\S.*)$', line)
+        if heading:
+            label = re.sub(r'\s+#+\s*$', '', heading.group(1)).strip()
+            markers.extend(label.split(' · '))
             continue
-        bold = re.match(r'^[ \u3000]{0,3}\*\*(\S.*?)\*\*', line)
+        bold = re.fullmatch(r'^[ \u3000]{0,3}\*\*(\S.*?)\*\*[ \t\u3000]*', line)
         if bold:
             markers.append(bold.group(1).strip())
     return markers
 
 
-def _names_section(markers, name):
-    """A real section line carries `name` — not a sentence that mentions it
-    (「本报告不含大盘速读…」 used to satisfy the gate, #2261)."""
-    return any(name in marker for marker in markers)
-
-
 def _marker_has_alias(marker, alias):
-    """Match ASCII labels as words and CJK labels as literal phrases."""
-    if alias.isascii():
-        return re.search(
-            rf'(?<![A-Za-z0-9]){re.escape(alias)}(?![A-Za-z0-9])',
-            marker,
-            re.IGNORECASE,
-        ) is not None
-    return alias in marker
+    """Accept a standalone label or a title with an explicit separator."""
+    if marker.casefold() == alias.casefold():
+        return True
+    # Legacy headings use em-dash subtitles. The canonical report title uses
+    # a full-width vertical bar before the date.
+    return re.match(rf'^{re.escape(alias)}\s*[—｜|]\s*\S', marker, re.IGNORECASE) is not None
 
 
 def validate_generation_references(plan, context=None):
@@ -950,14 +935,16 @@ def validate_markdown(path, context=None):
         # Only enforce when macro is known-fresh. age None = unknown/stale (preflight
         # now omits stale sidecars, but if one reaches here, don't demand the section
         # off unprovable-fresh data — that would fail a correctly-omitted section).
-        if (age is not None and age <= STALE_H) and m.get('vix') and not _names_section(markers, '大盘速读'):
+        if (age is not None and age <= STALE_H and m.get('vix')
+                and not any(_marker_has_alias(marker, '大盘速读') for marker in markers)):
             issues.append('pre-open.md 缺 ▎大盘速读 段（context.macro 有 fresh 数据 '
                           f'age={age}h 但 LLM 没写）')
     if context and context.get('sentiment'):
         s = context['sentiment']
         age = s.get('age_hours')
         tickers = s.get('tickers') or []
-        if (age is not None and age <= STALE_H) and tickers and not _names_section(markers, '社交舆情'):
+        if (age is not None and age <= STALE_H and tickers
+                and not any(_marker_has_alias(marker, '社交舆情') for marker in markers)):
             issues.append(f'pre-open.md 缺「社交舆情」段（context.sentiment '
                           f'{len(tickers)} 个 ticker 有信号 age={age}h 但 LLM 没写）')
 
