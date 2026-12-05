@@ -1226,8 +1226,9 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
         return False, 'ledger booking blocked: plan.json decisions were not booked (see stderr)'
     record_risk_stances(today)
     record_strategy_lab()
-    archive_ok, archive_detail = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    publication = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
     if data_plane_only():
+        archive_ok, archive_detail = publication
         return archive_ok, archive_detail
 
     msg_suffix = ' (validation warnings)' if status == 'warn' else ''
