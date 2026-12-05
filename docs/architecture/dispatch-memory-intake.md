@@ -24,7 +24,7 @@ that the system already had.
    anything since it went live. Dreaming was producing candidates, not memory.
 3. **Dispatched coding work was not a source at all.** Dreaming reads OpenClaw session
    transcripts. The 11-11 (41 issues), 11-12 (20 issues) and 11-13 (19 issues) dsh
-   rounds lived only in `/root/logs/agent-dispatch/<id>/`, and the workers were told
+   rounds lived only in `~/logs/agent-dispatch/<id>/`, and the workers were told
    to write code, not notes. Those results could never become memory.
 
 The prompt text also exposed a review bug: `internal_metadata` rejected the word
@@ -129,7 +129,7 @@ Both intakes run the same fixed rules before a write. They reject:
 | `html` | `<div class="brief-card">` | brief shells are not knowledge |
 | `dated_fact` | `2026-11-13`, `今天`, `收在` | a date is not a reusable rule |
 | `price_or_position` | `12.34`, `40 股`, `减仓` | prices and position actions are transient |
-| `internal_metadata` | `/root/...`, task/session ids, `DONE` | private operational details |
+| `internal_metadata` | host-local paths, task/session ids, `DONE` | private operational details |
 | `front_matter` | `layout:`, `title:` | leaked page front matter |
 | `command_like` | `` `clawock …` `` | a command is not a conclusion |
 

@@ -719,3 +719,20 @@ def test_raw_migration_pointer_cannot_bypass_the_pages_allowlist(tmp_path, publi
 
     assert prepare_pages_artifact.preserve_moved_markdown(output, source, contract) == []
     assert not (output / "docs/old.md").exists()
+
+
+def test_published_docs_omit_host_absolute_paths_and_credential_files(tmp_path):
+    site = tmp_path / "_site"
+    output = tmp_path / "_pages"
+    _stage_publishable_site(site)
+    # Repository-owned docs are staged into Jekyll's source unchanged.
+    shutil.copytree(ROOT / "docs", site / "docs", dirs_exist_ok=True)
+
+    prepare_pages_artifact.prepare(site, output)
+
+    forbidden = re.compile(r"/root/|/home/[^\s/<>`]+/|\.credentials\.yaml|notify\.env|_authToken")
+    docs = list((output / "docs").rglob("*.md"))
+    assert docs
+    offenders = [path.relative_to(output).as_posix() for path in docs
+                 if forbidden.search(path.read_text(encoding="utf-8"))]
+    assert not offenders

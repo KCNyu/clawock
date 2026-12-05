@@ -10,7 +10,7 @@ workspace data are inputs to that distribution, never packages of their own.
 live here.** 本机不需要为每个修复发一次 release：合并即上线，发版只面向外部用户。
 
 The desk installs the distribution **editable**
-(`ops/host/install_clawock_launcher.sh`), so `/root/.openclaw/workspace` is the
+(`ops/host/install_clawock_launcher.sh`), so `~/.openclaw/workspace` is the
 implementation rather than a copy of it, and a fast-forward changes behaviour
 with no reinstall (`tests/test_clawock_launcher.py` holds that property). One
 command applies a merge to the whole host:
@@ -27,22 +27,22 @@ What it decides, and why the four exceptions exist:
 | anything under `src/clawock/` | nothing beyond the fast-forward | the install is editable |
 | `pyproject.toml` | `ops/host/install_clawock_launcher.sh` | pip recorded the dependency set and the `[project.scripts]` entry points at install time; a new console script does not exist until it is re-run |
 | `examples/dsh/packages/clawock-dsh/**` | `ops/host/install_dsh_plugin.sh --restart` | pnpm installed a packed copy, not a link (#709) — no npm publish involved |
-| `ops/host/agent-dispatch/**`, `ops/host/install_agent_dispatch.sh` | `ops/host/install_agent_dispatch.sh` (then `--check`) | the runner executes from a copy in `/root/tools/agent-dispatch/`; each file is replaced by rename, so running tasks are not disturbed and nothing is restarted |
-| `ops/host/task_queue_ops.py`, `ops/host/model_prices.json`, `ops/host/install_task_queue_ops.sh` | `ops/host/install_task_queue_ops.sh` — run and verified by `refresh_live.sh` | the runner and the desk's queue actions call the installed copy in `/root/tools/agent-dispatch/`, which the editable install never reaches; content comparison also repairs drift when the checkout is already current; no service restart |
+| `ops/host/agent-dispatch/**`, `ops/host/install_agent_dispatch.sh` | `ops/host/install_agent_dispatch.sh` (then `--check`) | the runner executes from a copy in `~/tools/agent-dispatch/`; each file is replaced by rename, so running tasks are not disturbed and nothing is restarted |
+| `ops/host/task_queue_ops.py`, `ops/host/model_prices.json`, `ops/host/install_task_queue_ops.sh` | `ops/host/install_task_queue_ops.sh` — run and verified by `refresh_live.sh` | the runner and the desk's queue actions call the installed copy in `~/tools/agent-dispatch/`, which the editable install never reaches; content comparison also repairs drift when the checkout is already current; no service restart |
 
 Do not read `clawock --version` as the answer to "what is running here". On an
 editable install that number is the one pip recorded, and it says so itself once
 the checkout moves past it:
 
 ```
-clawock 0.1.5 (editable install of /root/.openclaw/workspace, which now declares
+clawock 0.1.5 (editable install of ~/.openclaw/workspace, which now declares
 0.1.8 — the code that runs is the checkout's; re-run
 ops/host/install_clawock_launcher.sh to refresh this metadata)
 ```
 
 That drift is cosmetic and expected; it was still read as a missing feature once
 ([#745](https://github.com/KCNyu/clawock/issues/745)), which is why the string
-now names the checkout. `git -C /root/.openclaw/workspace log --oneline -1` is
+now names the checkout. `git -C ~/.openclaw/workspace log --oneline -1` is
 the real answer for the Python half, and for the plugin half it is the served
 bundle: since dsh 0.1.2 a client bundle has no per-plugin URL, so read
 `clawock-dsh`'s entry out of the `/plugins/events` module graph and compare
@@ -112,8 +112,7 @@ successful publish from that exact repository/workflow. That first publish is
 what validates it; a release that authenticates with a token instead leaves the
 configuration pending and it can expire. The workflow therefore grants
 `id-token: write`, sets no token, and has a step that refuses to run if
-`NODE_AUTH_TOKEN` is present. That step also strips the empty
-`//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}` line which
+`NODE_AUTH_TOKEN` is present. That step also strips the empty registry token entry which
 `actions/setup-node`'s `registry-url` writes: with no token, npm treats that
 line as configured credentials and skips the OIDC exchange (the registry then
 answers 404, which looks like a missing publisher). npm's trusted publishing

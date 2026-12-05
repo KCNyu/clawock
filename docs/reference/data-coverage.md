@@ -148,7 +148,7 @@ DeepSeek Search 与 Tavily 是**并列**的两个 web 搜索源（kcn 2026-10-18
 | provider | 接入 | 限额 | 节流在哪里 |
 |---|---|---|---|
 | DeepSeek Search/Fetch | `market_data/deepseek_search.py`，`POST https://api.deepseek.com/v1/tools/search`、`/v1/tools/fetch`，Bearer 同 DeepSeek chat key | 无 credits 预算；**账号级 QPS：Search 5、Fetch 5**（与 key 无关，与模型并发独立；Fetch 另有按目标域名的 QPS）；¥5 / 1000 次**成功**请求（Search 结果为空、Fetch 无正文不计费） | 本机所有进程共用一把文件锁限速（`~/.cache/clawock/deepseek-search/<endpoint>.json`，每秒 ≤5 次起跑）；408/429/5xx 在调用方 deadline 内最多重试 3 次，400/401/402/403/404/413 不重试（官方规则） |
-| Tavily | `skills/tavily-search/scripts/search.mjs` / `extract.mjs` | 免费档 **1000 credits/月**全局共享，按 bucket 切：brief 300 / report 280 / intraday 120 / research 100 / extract 80 / default 60 | 脚本自己的 credit 账本（`/root/.openclaw/tavily-credit-ledger.json`，预留式扣费，超额 exit 0 返回 unavailable）+ 各调用方的调用策略 |
+| Tavily | `skills/tavily-search/scripts/search.mjs` / `extract.mjs` | 免费档 **1000 credits/月**全局共享，按 bucket 切：brief 300 / report 280 / intraday 120 / research 100 / extract 80 / default 60 | 脚本自己的 credit 账本（`~/.openclaw/tavily-credit-ledger.json`，预留式扣费，超额 exit 0 返回 unavailable）+ 各调用方的调用策略 |
 
 **各入口的调用策略（按 provider 分别定）**
 
@@ -160,8 +160,7 @@ DeepSeek Search 与 Tavily 是**并列**的两个 web 搜索源（kcn 2026-10-18
 | 人工对话 / 开收盘报告 / swarm review | 随时可用 | 开收盘或真事件，`--bucket report` / `research` |
 | 盘中 cron 模型自己补查 | `--providers deepseek` | 禁止 |
 
-**取 key**：`DEEPSEEK_API_KEY` 环境变量（OpenClaw 配置的 `env` 段导出给 cron 与会话）→ `/root/.dsh/.credentials.yaml` 的 `refs.DEEPSEEK_API_KEY`
-（`CLAWOCK_DSH_CREDENTIALS` 可改路径）。两处同值；key 不进日志与卡片。
+**取 key**：`DEEPSEEK_API_KEY` 环境变量（OpenClaw 配置的 `env` 段导出给 cron 与会话）→ DSH 凭据存储（可用 `CLAWOCK_DSH_CREDENTIALS` 指定）。key 不进日志与卡片。
 Tavily 用 `TAVILY_API_KEY`（OpenClaw `env`）。
 
 **结果怎么读**：DeepSeek 的 `date` 只有日精度时落在北京时间 00:00（UTC 16:00），归一化为 `filed_date`，卡片写「今日发布、时刻未知」而不是盘中实时；

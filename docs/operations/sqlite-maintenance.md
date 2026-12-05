@@ -40,15 +40,15 @@ python3 ops/host/sqlite_maintenance.py --apply --full
 3. 扫描 `/proc/*/fd`，主库还有别的进程打开就**中止并重启 gateway**（不硬跑）；
    状态库若仍被 watchdog 持有，最多等 10 秒，然后只跳过状态库、主库照做；
 4. 用 SQLite backup API 做一致性备份到
-   `/root/backups/openclaw-sqlite/<UTC-stamp>/`，同时写 `manifest.json`（含 SHA-256）；
+   `~/backups/openclaw-sqlite/<UTC-stamp>/`，同时写 `manifest.json`（含 SHA-256）；
 5. `wal_checkpoint(TRUNCATE)`；主库 `auto_vacuum=INCREMENTAL` + `VACUUM`，
    第二次起走 `PRAGMA incremental_vacuum`；状态库只 checkpoint；
 6. `quick_check` +（主库 VACUUM 后）`integrity_check`；
-7. 写 JSON 报告到 `/root/logs/sqlite-maintenance/<UTC-stamp>.json`；
+7. 写 JSON 报告到 `~/logs/sqlite-maintenance/<UTC-stamp>.json`；
 8. 起 gateway，等 `/health` 返回 `{"ok":true}`。任何数据库步骤失败都会用备份恢复
    两个库、清掉 `-wal`/`-shm`、再起 gateway，然后以非零退出。
 
-脚本用 `/root/.openclaw/state/sqlite-maintenance.lock` 串行化，重叠执行直接 exit 3。
+脚本用 `~/.openclaw/state/sqlite-maintenance.lock` 串行化，重叠执行直接 exit 3。
 `--check` 不取锁、不写库，可以在 gateway 正常服务时跑。
 
 ### 回滚
@@ -56,12 +56,12 @@ python3 ops/host/sqlite_maintenance.py --apply --full
 自动回滚已经覆盖 `--apply` 内的数据库错误。需要人工恢复时：
 
 ```bash
-export XDG_RUNTIME_DIR=/run/user/0
-export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
 systemctl --user stop openclaw-gateway.service
-rm -f /root/.openclaw/agents/main/agent/openclaw-agent.sqlite-{wal,shm}
-cp -p /root/backups/openclaw-sqlite/<stamp>/openclaw-agent.sqlite \
-      /root/.openclaw/agents/main/agent/openclaw-agent.sqlite
+rm -f ~/.openclaw/agents/main/agent/openclaw-agent.sqlite-{wal,shm}
+cp -p ~/backups/openclaw-sqlite/<stamp>/openclaw-agent.sqlite \
+      ~/.openclaw/agents/main/agent/openclaw-agent.sqlite
 systemctl --user start openclaw-gateway.service
 curl -sS http://127.0.0.1:18789/health
 ```
@@ -90,8 +90,8 @@ for every installation. Use the saved receipts and measurements for that host.
   脚本停 gateway 会把自己一起停掉。合同里的命令先用
   `/usr/bin/systemd-run --user --collect --unit=openclaw-sqlite-maint` 起一个
   transient unit（独立 cgroup），再由它停/起 gateway；unit 的 stdout/stderr
-  追加到 `/root/.openclaw/workspace/logs/sqlite-maintenance.log`，结构化报告仍在
-  `/root/logs/sqlite-maintenance/`；
+  追加到 `~/.openclaw/workspace/logs/sqlite-maintenance.log`，结构化报告仍在
+  `~/logs/sqlite-maintenance/`；
 - 04:17 在 03:00 dreaming、03:20 commit 之后，08:03 简报之前；美股 watchdog
   已收档，通常没有别的进程持有状态库。若某个 watchdog 仍在跑，脚本会跳过状态库、
   主库照做，不会 fail 整个季度任务；
