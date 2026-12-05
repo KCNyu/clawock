@@ -257,3 +257,17 @@ def test_the_three_numeric_readings_differ_only_where_they_say(capsys):
         safe_io.to_number, safe_io.to_finite_number, safe_io.to_strict_finite_number))
     assert wide != wide and finite is None and strict is None
     assert safe_io.to_finite_number(float("inf")) is None
+
+
+def test_embedded_legacy_risk_values_are_labeled_with_their_own_generation():
+    risk = {'generated_at': '2026-12-04T01:05:46+00:00',
+            'us': {'current_value_usd': 2967.86},
+            'hk': {'current_value_hkd': 50164.80}}
+    projected = trim_deep_risk(risk)
+    assert projected == {
+        'generated_at': risk['generated_at'],
+        'us': {'value_usd_at_risk_build': 2967.86},
+        'hk': {'value_hkd_at_risk_build': 50164.80},
+    }
+    assert risk['us'] == {'current_value_usd': 2967.86}
+    assert trim_deep_risk(projected) == projected

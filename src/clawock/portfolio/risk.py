@@ -722,9 +722,9 @@ def compute_bucket(holdings: list, bench_series, label: str, sleep_between: floa
     }
     # naming detail: US uses USD field name
     if label == 'us':
-        bucket_out['current_value_usd'] = bucket_out.pop('current_value')
+        bucket_out['value_usd_at_risk_build'] = bucket_out.pop('current_value')
     else:
-        bucket_out['current_value_hkd'] = bucket_out.pop('current_value')
+        bucket_out['value_hkd_at_risk_build'] = bucket_out.pop('current_value')
 
     meta = {
         'fetched': list(fetched.keys()),
@@ -1263,7 +1263,7 @@ def load_risk_config(path: Path | str) -> dict[str, str]:
 # Stale-block revival (#1036)
 # ----------------------------------------------------------------------------
 
-def _revive_stale_block(out_block, holdings, prev_block, value_key, value,
+def _revive_stale_block(out_block, holdings, prev_block, currency, value,
                         prev_generated_at=None):
     """If this run produced no stats but we still hold positions, reuse the
     last good stats and mark stale; always refresh the live position value.
@@ -1281,7 +1281,9 @@ def _revive_stale_block(out_block, holdings, prev_block, value_key, value,
     revived = dict(prev_block)
     revived['stale'] = True
     revived['stale_since'] = prev_block.get('stale_since') or prev_generated_at
-    revived[value_key] = round(value, 2)  # live value, never stale
+    # Retained blocks may come from a producer that used the old field name.
+    revived.pop(f'current_value_{currency}', None)
+    revived[f'value_{currency}_at_risk_build'] = round(value, 2)
     return revived, True
 
 
@@ -1353,10 +1355,10 @@ def main(argv=None):
     us_value = sum(h['current_value'] for h in us_holdings)
     hk_value = sum(h['current_value'] for h in hk_holdings)
     us_out, us_stale = _revive_stale_block(us_out, us_holdings, prev.get('us'),
-                                           'current_value_usd', us_value,
+                                           'usd', us_value,
                                            prev.get('generated_at'))
     hk_out, hk_stale = _revive_stale_block(hk_out, hk_holdings, prev.get('hk'),
-                                           'current_value_hkd', hk_value,
+                                           'hkd', hk_value,
                                            prev.get('generated_at'))
     if us_stale:
         print('  WARN: US risk fetch empty — kept previous β/vol block (stale), '
@@ -1387,6 +1389,7 @@ def main(argv=None):
     out = {
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'as_of': datetime.now(timezone.utc).strftime('%Y-%m-%d'),
+        'valuation_book_last_updated': portfolio.get('last_updated'),
         'us': us_out,
         'hk': hk_out,
         'combined': combined_out,
@@ -1439,13 +1442,13 @@ def main(argv=None):
               f'vol={fmt(us_out.get("vol_30d_annualized"), pct=True)}  '
               f'DD={fmt(us_out.get("max_dd_30d"), pct=True)}  '
               f'Sharpe={fmt(us_out.get("sharpe_30d"))}  '
-              f'value=${us_out.get("current_value_usd")}')
+              f'value=${us_out.get("value_usd_at_risk_build")}')
     if hk_out:
         print(f'HK  : β={fmt(hk_out.get("beta_hsi"))}  '
               f'vol={fmt(hk_out.get("vol_30d_annualized"), pct=True)}  '
               f'DD={fmt(hk_out.get("max_dd_30d"), pct=True)}  '
               f'Sharpe={fmt(hk_out.get("sharpe_30d"))}  '
-              f'value=HK${hk_out.get("current_value_hkd")}')
+              f'value=HK${hk_out.get("value_hkd_at_risk_build")}')
     if combined_out:
         print(f'COMB: vol={fmt(combined_out.get("vol_30d_annualized"), pct=True)}  '
               f'DD={fmt(combined_out.get("max_dd_30d"), pct=True)}  '

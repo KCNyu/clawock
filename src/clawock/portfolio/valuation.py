@@ -1,16 +1,16 @@
 """Explain carried book values without changing valuation or asserting freshness."""
-from clawock.safe_io import carried_value, to_number, to_finite_number
+from clawock.safe_io import carried_value, holding_cost_value, to_number, to_finite_number
 
 LABELS = {"quote": "报价估值", "cost": "成本结转", "unavailable": "无法估值"}
 
 
 def basis(holding):
-    value = to_number(holding.get("current_value"))
-    shares = to_finite_number(holding.get("shares"))
-    cost = to_finite_number(holding.get("cost_basis"))
-    kind = ("unavailable" if value is not None and to_finite_number(value) is None
-            else "quote" if value is not None else "cost"
-            if shares is not None and cost is not None else "unavailable")
+    if to_finite_number(holding.get("current_value")) is not None:
+        kind = "quote"
+    elif holding_cost_value(holding) is not None:
+        kind = "cost"
+    else:
+        kind = "unavailable"
     return {"kind": kind, "label": LABELS[kind],
             "source": holding.get("data_source") if kind == "quote" else None,
             "session": holding.get("day_session_date") if kind == "quote" else None}

@@ -332,11 +332,19 @@ def carried_value(holding):
     market_data, decision, instruments) reads one rule without an import edge
     into `portfolio`.
     """
-    value = to_number(holding.get("current_value"))
+    value = to_finite_number(holding.get("current_value"))
     if value is not None:
         return value
-    shares, cost = to_number(holding.get("shares")), to_number(holding.get("cost_basis"))
-    return shares * cost if shares is not None and cost is not None else 0
+    return holding_cost_value(holding) or 0
+
+
+def holding_cost_value(holding):
+    """Return the finite carried cost, or None if it cannot be computed."""
+    shares = to_finite_number(holding.get("shares"))
+    cost = to_finite_number(holding.get("cost_basis"))
+    if shares is None or cost is None:
+        return None
+    return to_finite_number(shares * cost)
 
 
 def to_finite_number(value):
