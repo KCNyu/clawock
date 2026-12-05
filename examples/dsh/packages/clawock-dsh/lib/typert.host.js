@@ -225,6 +225,7 @@ const clawock_dsh_clawockStudio_get_result$schema = z.object({
 const clawock_dsh_clawockStudio_ledger_result$schema = z.object({
   'entries': z.array(z.union([z.literal(null), z.string(), z.number(), z.literal(false), z.literal(true), z.array(z.lazy(() => JsonValueRemoteCodec$schema3)), z.record(z.string(), z.lazy(() => JsonValueRemoteCodec$schema3))])),
   'path': z.string(),
+  'ledgerReadable': z.boolean().optional(),
 })
 const clawock_dsh_clawockStudio_list_result$schema = z.object({
   'runs': z.array(z.object({
@@ -291,6 +292,8 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'verdictKind': z.union([z.literal("up"), z.literal("down"), z.literal("soldEarly"), z.literal("soldRight"), z.literal("flat")]),
   'verdict': z.string(),
   'tone': z.union([z.literal("win"), z.literal("loss"), z.literal("flat")]),
+  'portfolioReadable': z.boolean().optional(),
+  'ledgerReadable': z.boolean().optional(),
 })]),
   'decision': z.union([z.literal(null), z.object({
   'planDate': z.union([z.literal(null), z.string()]),
@@ -328,6 +331,9 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'rate': z.union([z.literal(null), z.number()]),
   'rateSource': z.union([z.literal(null), z.string()]),
   'lastUpdated': z.union([z.literal(null), z.string()]),
+  'portfolioReadable': z.boolean().optional(),
+  'ledgerReadable': z.boolean().optional(),
+  'ledgerReadable': z.boolean().optional(),
   'portfolioReadable': z.boolean().optional(),
 })
 

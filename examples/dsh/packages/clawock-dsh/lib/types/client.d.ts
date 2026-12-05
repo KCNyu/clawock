@@ -78,6 +78,7 @@ export interface TraceSnapshot {
     rate: number | null;
     /** Who gave the rate and for which day (host-built label); null when unknown. */
     rateSource: string | null;
+    ledgerReadable?: boolean;
 }
 /** What the registration's `inject` factory hands the view. */
 export interface DecisionMindInjected {
