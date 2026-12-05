@@ -41,17 +41,6 @@ def test_publish_gate_releases_only_a_non_failing_brief(tmp_path, monkeypatch):
         assert brief_postflight.write_publish_gate(ok_status, '2026-07-16')['publish_ok'] is True
 
 
-def test_postflight_writes_the_gate_before_it_can_raise():
-    # The gate must be emitted straight after status is categorised, not after the
-    # delivery/commit work that can throw — otherwise a crash leaves no file and the
-    # workflow (fail-closed) simply never publishes, which is the safe direction.
-    import inspect
-    src = inspect.getsource(brief_postflight.main)
-    gate_at = src.find('write_publish_gate(')
-    commit_at = src.find('maybe_commit(')
-    assert 0 <= gate_at < commit_at, 'publish gate is written after maybe_commit (or not at all)'
-
-
 def test_fallback_checks_the_verified_archive_before_regenerating():
     check_run = _workflow_step_run("Check if openclaw already ran today's brief")
     fetch_at = check_run.index('store._fetched_commit')

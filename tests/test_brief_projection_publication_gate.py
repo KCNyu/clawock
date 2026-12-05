@@ -241,6 +241,11 @@ def test_live_brief_only_sends_after_publication(tmp_path, monkeypatch, capsys, 
 
     def publish():
         assert not events
+        # The off-host committer can observe the gate and projection before
+        # publication forks or fails. Only successful publication permits send.
+        gate = json.loads((tmp_path / 'logs' / 'brief_postflight_status.json').read_text())
+        assert gate['publish_ok'] is True
+        assert (tmp_path / 'assets' / 'data' / 'brief_projection.json').is_file()
         events.append('publish')
         return published, 'dashboard and archive publication'
 
