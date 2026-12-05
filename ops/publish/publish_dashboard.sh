@@ -13,49 +13,96 @@
 # into git config (see feedback-commit-identity-kcnyu).
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WS="${CLAWOCK_WORKSPACE:-$REPO}"
 LOCK="/tmp/dashboard_publish.lock"
 # A materialized copy of the published generation for build recovery.
 PREVIOUS_DIR="$WS/.data-plane.cache"
 cd "$REPO"
 
-minute=$(TZ=Asia/Hong_Kong date +%H:%M)
 health_failed=0
-case "$minute" in
-  *:00|*:20|*:40)
-    if ! (
-      set -e
-      /root/.local/bin/clawock-cron-heartbeat --publish &&
-      /root/.local/bin/clawock-workflow-outcomes --publish &&
-      python3 ops/publish/cron_receipts.py
-    ); then
-      health_failed=1
-    fi
-    if ! python3 ops/host/report_due_method_trials.py; then
-      echo "publish_dashboard: expired method trial report failed; will retry next tick" >&2
-    fi
-    ;;
-esac
+publication_trigger=scheduled
+python_bin=${CLAWOCK_PUBLISH_PYTHON:-python3}
+export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
+cli=(/root/.local/bin/clawock)
+outcomes=(/root/.local/bin/clawock-workflow-outcomes)
+lock_args=(-n)
+fetch_timeout=()
+build_timeout=()
+map_timeout=()
+publish_args=(--join-audit)
+if [ "${1:-}" = --immediate ]; then
+  shift
+  publication_trigger=immediate
+  publish_args=("$@")
+  read -r lock_wait fetch_budget build_budget map_budget < <("$python_bin" -c '
+from clawock import run_budgets as limits
+print(limits.DASHBOARD_LOCK_WAIT_SECONDS, limits.DASHBOARD_FETCH_TIMEOUT_SECONDS,
+      limits.DASHBOARD_BUILD_TIMEOUT_SECONDS, limits.DECISION_MAP_TIMEOUT_SECONDS)
+')
+  lock_args=(-w "$lock_wait" -E 75)
+  fetch_timeout=(timeout "$fetch_budget")
+  build_timeout=(timeout "$build_budget")
+  map_timeout=(timeout "$map_budget")
+  if [ -n "${CLAWOCK_PUBLISH_PYTHON:-}" ]; then
+    cli=("$python_bin" -m clawock)
+    outcomes=("$python_bin" -m clawock.automation.workflow_outcomes)
+  fi
+else
+  if [ "$#" -ne 0 ]; then
+    echo "usage: publish_dashboard.sh [--immediate [--brief PATH]]" >&2
+    exit 2
+  fi
+  minute=$(TZ=Asia/Hong_Kong date +%H:%M)
+  case "$minute" in
+    *:00|*:20|*:40)
+      if ! (
+        /root/.local/bin/clawock-cron-heartbeat --publish &&
+        "${outcomes[@]}" --publish &&
+        "$python_bin" ops/publish/cron_receipts.py
+      ); then
+        health_failed=1
+      fi
+      if ! "$python_bin" ops/host/report_due_method_trials.py; then
+        echo "publish_dashboard: expired method trial report failed; will retry next tick" >&2
+      fi
+      ;;
+  esac
 
-# HK morning and afternoon, and the US before and after Hong Kong midnight.
-# Each window has its own half-hour phase. The 23:55 slot includes the 23:50 NAV.
-case "$minute" in
-  10:10|10:40|11:10|11:40|14:08|14:38|15:08|15:38|23:25|23:55|0[0-2]:08|0[0-2]:38) ;;
-  *) exit "$health_failed" ;;
-esac
-
-# Take the lock on fd 9 for the whole critical section. -n yields if a build
-# is already in flight.
-exec 9>"$LOCK"
-if ! flock -n 9; then
-  echo "publish_dashboard: another build holds the lock — skipping this tick"
-  exit 0
+  # HK morning and afternoon, and the US before and after Hong Kong midnight.
+  # Each window has its own half-hour phase. Slots recover updates without a message.
+  case "$minute" in
+    10:10|10:40|11:10|11:40|14:08|14:38|15:08|15:38|23:25|23:55|0[0-2]:08|0[0-2]:38) ;;
+    *) exit "$health_failed" ;;
+  esac
 fi
 
-# Fetch first so we build on top of the latest sidecars other writers pushed.
-git fetch -q origin master data-plane || true
-git merge -q --ff-only origin/master 2>/dev/null || true
+# Hold the same lock for recovery, build and push. A scheduled tick may yield.
+exec 9>"$LOCK"
+lock_status=0
+flock "${lock_args[@]}" 9 || lock_status=$?
+if [ "$lock_status" != 0 ]; then
+  echo "publish_dashboard: another build holds the lock" >&2
+  if [ "${lock_args[0]}" = -n ]; then
+    exit "$health_failed"
+  fi
+  exit "$lock_status"
+fi
+
+if [ "$publication_trigger" = scheduled ]; then
+  if "$python_bin" -c '
+import sys
+from pathlib import Path
+from clawock.harness._harness_common import recently_published_immediate_dashboard
+
+sys.exit(0 if recently_published_immediate_dashboard(Path(sys.argv[1])) else 1)
+' "$WS"; then
+    echo "publish_dashboard: recent immediate publication covers this recovery tick"
+    exit "$health_failed"
+  fi
+  git fetch -q origin master data-plane || true
+  git merge -q --ff-only origin/master 2>/dev/null || true
+fi
 
 # Failure here leaves the build without a fresh recovery source. The store
 # still fetches and compares its own parent before deciding whether to publish.
@@ -63,7 +110,7 @@ sync_scan_sidecars=()
 if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
   sync_scan_sidecars=(--sync-scan-sidecars "$WS")
 fi
-if ! python3 ops/pages/fetch_data_plane.py --into "$PREVIOUS_DIR" "${sync_scan_sidecars[@]}"; then
+if ! "${fetch_timeout[@]}" "$python_bin" ops/pages/fetch_data_plane.py --into "$PREVIOUS_DIR" "${sync_scan_sidecars[@]}"; then
   echo "⚠ publish_dashboard: could not read the published generation — this tick" >&2
   echo "  builds workspace-only and may republish without a real change" >&2
 fi
@@ -77,29 +124,30 @@ publish_status=none
 
 # Capture the newest workflow evidence for the generation being built.
 {
-  /root/.local/bin/clawock-workflow-outcomes --publish &&
-  /root/.local/bin/clawock dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged
+  "${outcomes[@]}" --publish &&
+  "${build_timeout[@]}" "${cli[@]}" dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged
 } >"$output" 2>&1 || build_status=$?
 
 if [ "$build_status" = 0 ]; then
   # Decision-map diagnostics are best effort. The dashboard generation owns
   # the commit and its matching monetary inputs.
-  if ! /root/.local/bin/clawock decision-map >>"$output" 2>&1; then
+  if ! "${map_timeout[@]}" "${cli[@]}" decision-map >>"$output" 2>&1; then
     echo "warn: decision-map refresh failed" >>"$output"
   fi
   publish_status=0
-  bash ops/publish/publish_generation.sh --join-audit >>"$output" 2>&1 || publish_status=$?
+  bash ops/publish/publish_generation.sh "${publish_args[@]}" >>"$output" 2>&1 || publish_status=$?
 fi
 
-PYTHONPATH="$REPO/src" python3 -c '
+"$python_bin" -c '
 import sys
 from pathlib import Path
 from clawock.harness._harness_common import _record_dashboard_build
 
-build, publish, output, workspace = sys.argv[1:]
+build, publish, output, workspace, trigger = sys.argv[1:]
 _record_dashboard_build(build == "0", None if publish == "none" else publish == "0",
-                        Path(output).read_text(errors="replace"), Path(workspace))
-' "$build_status" "$publish_status" "$output" "$WS" || health_failed=1
+                        Path(output).read_text(errors="replace"), Path(workspace),
+                        publication_trigger=trigger)
+' "$build_status" "$publish_status" "$output" "$WS" "$publication_trigger" || health_failed=1
 cat "$output"
 rm -f "$output"
 if [ "$build_status" != 0 ] || [ "$publish_status" != 0 ] || [ "$health_failed" != 0 ]; then

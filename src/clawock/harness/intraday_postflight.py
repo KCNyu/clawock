@@ -758,11 +758,11 @@ def publish_data_plane(market, *, timings=None):
     try:
         with _timed(timings, 'dashboard_build'):
             ok, _ = rebuild_dashboard()
-        if data_plane_only() and ok:
-            return 'deferred', False, None
         publication_state = dashboard_publication_state(WS)
         if data_plane_only():
-            return publication_state, False, None
+            if ok:
+                return 'published', True, None
+            return ('publish_failed' if publication_state == 'published' else publication_state), False, None
         # No dashboard outputs here: #314 untracked them, and `git add` on a
         # gitignored path fails rather than skipping, which would abort the
         # snapshot commit too. The book is written atomically (`mutate_json`),
@@ -809,8 +809,13 @@ def finish_no_change(ctx, args, *, shipped=False, allow_soft_review=False):
             ctx, allow_soft_review=allow_soft_review):
         return input_error(args.market, 'no_change context 不匹配或健康闸未通过')
     timings = {}
-    data_plane_status, dashboard_published, push_detail = publish_data_plane(
-        args.market, timings=timings)
+    if data_plane_only():
+        ok, detail = rebuild_dashboard(defer=True)
+        data_plane_status, dashboard_published, push_detail = (
+            ('deferred', False, None) if ok else ('publish_failed', False, detail))
+    else:
+        data_plane_status, dashboard_published, push_detail = publish_data_plane(
+            args.market, timings=timings)
     if data_plane_status not in {'published', 'current', 'deferred'}:
         detail = f' ({push_detail})' if push_detail else ''
         return input_error(args.market, f'no_change dashboard 发布失败: {data_plane_status}{detail}')
@@ -1065,10 +1070,19 @@ def main(argv=None):
         marker, within_ms=20 * 60 * 1000, slot=this_slot)
     # Re-read at send time: a concurrent attempt may have finished since.
     retry_of_shipped = already_delivered(marker, within_ms=20 * 60 * 1000, slot=this_slot)
+    raw_block = (ctx.get('raw_wechat_block', '') or '').strip()
+    data_plane_ready = ctx.get('status') == 'ok' and bool(raw_block)
+    publication = None
+    if data_plane_only():
+        publication = (publish_data_plane(args.market, timings=timings) if data_plane_ready
+                       else ('unavailable', False, None))
+    publication_blocked = publication is not None and publication[0] not in {'published', 'current'}
     if retry_of_shipped:
         print('idempotency: intraday already delivered this slot — skip re-send', file=sys.stderr)
         wechat_sent = True
         tg_ok = telegram_done
+    elif publication_blocked:
+        wechat_sent, send_out = False, publication[2] or publication[0]
     else:
         # Fail-closed, not silent (#135). A rejected report used to send nothing
         # at all, leaving a market slot indistinguishable from a dead cron until
@@ -1076,7 +1090,6 @@ def main(argv=None):
         # the harness-owned data block instead — every number in it is
         # trustworthy by construction — and drop the prose that failed. Same
         # shape as report_postflight's fail-closed body selection.
-        raw_block = (ctx.get('raw_wechat_block', '') or '').strip()
         block_first = raw_block.splitlines()
         block_first = block_first[0] if block_first else ''
         body = raw_block if status == 'fail' else text
@@ -1181,10 +1194,10 @@ def main(argv=None):
         except OSError as exc:
             print(f'warn: intraday delivered-state write failed: {exc}', file=sys.stderr)
 
-    raw_block = (ctx.get('raw_wechat_block', '') or '').strip()
-    data_plane_ready = ctx.get('status') == 'ok' and bool(raw_block)
     heartbeat = ctx.get('heartbeat') or {}
-    if data_plane_ready:
+    if publication is not None:
+        data_plane_status, dashboard_published, push_detail = publication
+    elif data_plane_ready:
         data_plane_status, dashboard_published, push_detail = publish_data_plane(
             args.market, timings=timings)
     else:

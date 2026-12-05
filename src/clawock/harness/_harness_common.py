@@ -192,7 +192,7 @@ def sync_gha_data_files(ws=None):
 
 
 def _record_dashboard_build(build_ok, publish_ok, output, ws=None, timings=None,
-                            lock_busy=False):
+                            lock_busy=False, publication_trigger=None):
     """Persist build *and* publication outcomes to the dashboard status file.
 
     Why: report_postflight / brief_postflight call rebuild_dashboard() and discard
@@ -231,6 +231,7 @@ def _record_dashboard_build(build_ok, publish_ok, output, ws=None, timings=None,
             # The build never ran: the publisher still held the lock when the
             # wait ran out. Not a build failure, and named apart from one.
             'lock_busy': bool(lock_busy),
+            'publication_trigger': publication_trigger,
             'warn_count': warn_count,
             'repair_count': repair_count,
             # Git hooks and remote rules print the useful cause *before* their
@@ -290,11 +291,11 @@ def _offhost_subprocess_diagnostics(stage, result):
         print(result.stdout + result.stderr, file=sys.stderr)
 
 
-def rebuild_dashboard(ws=None, *, brief_path=None):
+def rebuild_dashboard(ws=None, *, brief_path=None, defer=False):
     """Refresh local snapshots and publish according to the runtime layout.
 
-    Data-plane-only postflights leave the dashboard to the scheduled writer.
-    A validated daily brief publishes its archive at postflight time.
+    The live publisher locks the complete build and push. A validated daily
+    brief joins its archive to that generation. Quiet work may defer to cron.
 
     Refreshes today's snapshot AND syncs GH Action-managed data files first, so
     the equity curve reflects latest portfolio state and the embedded sentiment/
@@ -313,9 +314,9 @@ def rebuild_dashboard(ws=None, *, brief_path=None):
     _t0 = time.monotonic()
     refresh_today_snapshot(ws)
     if data_plane_only():
-        if brief_path:
-            return _publish_generation(ws, '--archive-only', '--brief', brief_path)
-        return True, 'dashboard publication deferred to the scheduled slot'
+        if defer:
+            return True, 'dashboard publication deferred to the scheduled slot'
+        return _publish_dashboard_now(ws, brief_path=brief_path)
     sync_gha_data_files(ws)
     timings['prepare_inputs'] = round(time.monotonic() - _t0, 3)
     try:
@@ -422,6 +423,53 @@ def rebuild_dashboard(ws=None, *, brief_path=None):
     except Exception as e:
         _record_dashboard_build(False, None, str(e), ws, timings)
         return False, str(e)
+
+
+def _publish_dashboard_now(ws, *, brief_path=None):
+    command = ['bash', str(ws / 'ops' / 'publish' / 'publish_dashboard.sh'), '--immediate']
+    if brief_path:
+        command.extend(('--brief', brief_path))
+    timeout = (DASHBOARD_LOCK_WAIT_SECONDS + DASHBOARD_FETCH_TIMEOUT_SECONDS
+               + DASHBOARD_BUILD_TIMEOUT_SECONDS + DECISION_MAP_TIMEOUT_SECONDS
+               + publish_store.PUBLISH_BUDGET_SECONDS + GHA_SYNC_TIMEOUT_SECONDS)
+    try:
+        result = subprocess.run(
+            command, cwd=ws, capture_output=True, text=True, timeout=timeout,
+            env={**os.environ, 'CLAWOCK_WORKSPACE': str(ws),
+                 'CLAWOCK_PUBLISH_PYTHON': sys.executable},
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        _record_dashboard_build(False, None, str(exc), ws)
+        return False, str(exc)
+    _offhost_subprocess_diagnostics('publish_dashboard', result)
+    detail = (result.stdout + result.stderr).strip()[-2000:]
+    if result.returncode == DASHBOARD_LOCK_BUSY_EXIT:
+        _record_dashboard_build(False, None, detail, ws, lock_busy=True)
+    return result.returncode == 0, detail
+
+
+def recently_published_immediate_dashboard(ws, *, now=None):
+    """Skip recovery when a successful message or NAV published this half-hour."""
+    from datetime import timezone
+
+    try:
+        receipt = json.loads((ws / DASHBOARD_BUILD_STATUS).read_text())
+        if receipt.get('publication_trigger') != 'immediate' or receipt.get('publish_ok') is not True:
+            return False
+        age = (now or datetime.now(timezone.utc)) - datetime.fromisoformat(receipt['checked_at'])
+    except (OSError, AttributeError, KeyError, TypeError, ValueError):
+        return False
+    return timedelta(0) <= age < timedelta(minutes=30)
+
+
+def dashboard_ready_for_backstop(ws, *, dry_run):
+    """A content backstop also needs a visible data-plane generation."""
+    if dry_run or not data_plane_only():
+        return True
+    ok, detail = rebuild_dashboard(ws)
+    if not ok:
+        print(f'warn: dashboard publication blocked backstop delivery: {detail}', file=sys.stderr)
+    return ok
 
 
 def _publish_generation(ws, *options):

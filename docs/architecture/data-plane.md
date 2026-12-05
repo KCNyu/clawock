@@ -50,9 +50,16 @@ Treat that as an operational trade, not product architecture:
   branch's Overview once, and paints both.
 ## Publication rules
 
-In the live data-plane-only layout, the host builds and publishes at two
-half-hour marks per hour in the four historical master windows. All times
-are Hong Kong time.
+In the live data-plane-only layout, brief, report and intraday delivery wait
+for a verified dashboard generation on data-plane before sending. The same
+gate applies to content sent by a watchdog. Publication failure leaves the
+content unsent and visible to recovery. A successful publish requests a Pages
+build when needed. The 23:50 gold NAV refresh publishes as soon as the updated
+book is ready.
+
+The scheduled writer provides recovery in the four historical master windows
+when no immediate publication has succeeded in the preceding 30 minutes.
+All times are Hong Kong time.
 
 | Window | Publication minutes |
 | --- | --- |
@@ -61,10 +68,8 @@ are Hong Kong time.
 | US 23:00–23:59 | :25 and :55 |
 | US 00:00–02:59 | :08 and :38 |
 
-Postflight refreshes update the local book. The next dashboard slot picks up
-the latest complete inputs, including quote, region amount, FX and NAV updates
-between windows. The 23:55 slot follows the 23:50 NAV refresh. Report delivery,
-brief archives, scans and the audited off-host book keep their own boundaries.
+Quiet intraday slots refresh the local snapshot for scheduled pickup. Scan
+workflows and the audited off-host book keep their independent boundaries.
 
 Preview the host crontab change with
 `python3 ops/host/sync_us_cron_dst.py --dashboard-publish-only --json`.
@@ -155,7 +160,8 @@ the current branch tip. A competing update retries against the new tip.
 Pages and the off-host brief deduplication check require the verified archive.
 Dashboard-only recovery fetches only Dashboard members. In the live
 data-plane-only layout a daily brief archives its Markdown, validated plan,
-available versions and archive index in one fast-forward update.
+available versions and archive index alongside its dashboard generation in
+one fast-forward update before delivery.
 The weekly workflow overlays its single validated review. Both use
 `publish_generation.sh` for publishing identity and Pages dispatch.
 
@@ -179,11 +185,11 @@ failures, degradations, delivery results and slot transitions reach
 the health reader without the former two-hour buffer. The existing 25-minute
 heartbeat grace still governs the slot judges.
 
-Intraday and report postflights record their delivery and validation verdicts
-and identify dashboard publication as deferred. The scheduled writer records the
-actual build and push result. On a competing branch update, the publisher
-carries the newer ledger's pair of browser summaries without substituting its
-monetary content.
+The immediate and scheduled writers record their actual build and push
+results. Intraday and report postflights record delivery and validation
+after the publication verdict. On a competing branch update, the publisher
+carries the newer ledger's pair of browser summaries while preserving the
+monetary content assembled for publication.
 
 During rollout, seed the Actions variable from the current host projections
 with `ops/publish/cron_receipts.py` using the live runtime as the workspace.

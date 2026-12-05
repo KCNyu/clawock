@@ -383,6 +383,23 @@ def test_happy_path_assembles_commits_and_records_delivered(pf, run_main, sent, 
     assert positions == sorted(positions)
 
 
+
+@pytest.mark.parametrize('published', [True, False])
+def test_live_report_publishes_before_sending(pf, run_main, sent, monkeypatch, published):
+    monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
+    monkeypatch.setattr(pf, 'dashboard_publication_state', lambda _: 'published')
+
+    def rebuild():
+        assert not sent.get('messages')
+        return published, 'dashboard publication attempt'
+
+    monkeypatch.setattr(pf, 'rebuild_dashboard', rebuild)
+    rc, result = run_main(PROSE, context_id='abc123def456', real_commit=True)
+
+    assert rc == (0 if published else 2)
+    assert result['commit_ok'] is published
+    assert bool(sent.get('messages')) is published
+
 @pytest.mark.parametrize('wechat_ok', [True, False])
 def test_delivered_report_keeps_local_commit_and_original_push_error(
     pf, run_main, sent, monkeypatch, tmp_path, wechat_ok,

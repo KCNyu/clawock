@@ -854,7 +854,8 @@ def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
     assert json.loads((tmp_path / sidecar.name).read_text())['status_banner'] == '本档判断'
 
 
-def test_live_postflight_records_deferred_panel_after_delivery(pf, sent, run_main, monkeypatch):
+@pytest.mark.parametrize('published', [True, False])
+def test_live_postflight_waits_for_dashboard_before_delivery(pf, sent, run_main, monkeypatch, published):
     calls = []
     monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
     monkeypatch.setattr(pf.cron_heartbeat, 'unpushed_commits', lambda **_: 0)
@@ -864,14 +865,17 @@ def test_live_postflight_records_deferred_panel_after_delivery(pf, sent, run_mai
                             (state, kw['data_plane_status'], kw['dashboard_published'])))
 
     def refresh():
-        assert sent['messages'], 'delivery must already have happened'
+        assert not sent['messages']
         assert not calls
-        return True, 'dashboard publication deferred to the scheduled slot'
+        return published, 'dashboard publication attempt'
 
     monkeypatch.setattr(pf, 'rebuild_dashboard', refresh)
+    monkeypatch.setattr(pf, 'dashboard_publication_state', lambda _: 'published')
     ctx = _ctx(heartbeat={'job': '美股盘中盯盘', 'slot': '2026-07-28T00:30:00+08:00'})
     rc, out = run_main(PROSE, context_id='abc123def456', ctx=ctx, use_live_publish=True)
-    assert calls == [('completed', 'deferred', False)]
-    assert rc == 0
-    assert out['data_plane_status'] == 'deferred'
-    assert out['dashboard_published'] is False
+    state = 'published' if published else 'publish_failed'
+    assert calls == [('completed' if published else 'publish_failed', state, published)]
+    assert rc == (0 if published else 2)
+    assert out['data_plane_status'] == state
+    assert out['dashboard_published'] is published
+    assert bool(sent['messages']) is published

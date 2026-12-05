@@ -1217,7 +1217,7 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
     if dry_run:
         return False, 'skipped (dry-run)'
 
-    # Delivery precedes maybe_commit. Refuse to publish if today's non-empty v2
+    # Refuse to publish if today's non-empty v2
     # plan cannot be addressed in the ledger: returning success here would make
     # those decisions permanently disappear because no later job backfills old
     # plan files. A retry after the model fixes the authored semantic error skips
@@ -2117,6 +2117,7 @@ def main(argv=None):
     # already_delivered (2026-07-11 retry-storm dup fix). A prior run that landed
     # only Telegram still needs WeChat (2026-09-17), but counts for revision notices.
     revision = None
+    publication = None
     after_delivery = False
     if status in ('pass', 'warn'):
         with brief_delivery_lock(brief_marker, args.dry_run):
@@ -2236,9 +2237,16 @@ def main(argv=None):
                     wechat_sent, send_out = False, f'send-claim-declined: {claim_reason}'
                     claim_declined = True
                 else:
-                    (wechat_sent, send_out, tg_ok), _ = send_under_claim(
-                        None if args.dry_run else claim_path, send, write_receipt,
-                        receipt_label='brief-sent marker')
+                    if data_plane_only() and not args.dry_run:
+                        publication = maybe_commit(
+                            publication_status, today, after_delivery=after_delivery)
+                    if publication is not None and not publication[0]:
+                        claim_path.unlink(missing_ok=True)
+                        wechat_sent, send_out = False, publication[1]
+                    else:
+                        (wechat_sent, send_out, tg_ok), _ = send_under_claim(
+                            None if args.dry_run else claim_path, send, write_receipt,
+                            receipt_label='brief-sent marker')
         if (not args.dry_run and not wechat_done
                 and (wechat_sent or (tg_ok and not telegram_done))):
             risk_notices.record(WS, risk_view, message)
@@ -2246,17 +2254,10 @@ def main(argv=None):
             print(f'warn: WeChat send failed (watchdog will retry): {str(send_out)[:200]}',
                   file=sys.stderr)
 
-    # ── Commit AFTER delivery (report/intraday order, #765) ───────────────────
-    # maybe_commit runs log_decisions + rebuild_dashboard + git push — seconds of
-    # local work the reader never sees. Delivering first means the card lands a
-    # full dashboard-rebuild earlier and brief_watchdog's 08:30 pass finds the
-    # sent-marker already written instead of racing a still-running postflight
-    # (the TG double-card window). The card itself is order-independent: it reads
-    # the LLM's brief-card file, or plan fields (book/decisions) that
-    # log_decisions never rewrites.
-    commit_ok, commit_msg = maybe_commit(
-        publication_status, today, dry_run=args.dry_run, after_delivery=after_delivery
-    )
+    if publication is None:
+        publication = maybe_commit(
+            publication_status, today, dry_run=args.dry_run, after_delivery=after_delivery)
+    commit_ok, commit_msg = publication
     settled = classify_commit_outcome(commit_ok, commit_msg)
     if settled is not None:
         data_plane_status = settled

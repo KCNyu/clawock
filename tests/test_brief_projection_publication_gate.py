@@ -39,7 +39,7 @@ def _filled_judgment(generation_id="generation-fixture", tickers=()):
 
 
 def _run_postflight(tmp_path, monkeypatch, capsys, *, projection_error=None, price_refresh_failed=False,
-                    shipped=False, rejected=False, deliver=False, malformed_narrative=False):
+                    shipped=False, rejected=False, deliver=False, malformed_narrative=False, live_publish=None):
     today = '2026-09-14'
     monkeypatch.setattr(postflight.trading_calendar, 'hkt_today',
                         lambda: date.fromisoformat(today))
@@ -102,8 +102,13 @@ def _run_postflight(tmp_path, monkeypatch, capsys, *, projection_error=None, pri
         monkeypatch.setattr(postflight, 'categorize', lambda _issues: 'fail')
     monkeypatch.setattr(postflight, 'already_delivered', lambda _path: not deliver)
 
+    if live_publish is not None:
+        monkeypatch.setattr(postflight, 'data_plane_only', lambda: True)
+
     def maybe_commit(status, _today, dry_run=False, **_kw):
         commits.append((status, dry_run))
+        if live_publish is not None:
+            return live_publish()
         return ((True, 'committed + pushed') if status != 'fail'
                 else (False, 'skipped (status=fail)'))
 
@@ -228,6 +233,29 @@ def test_postflight_delivers_the_rendered_brief_card(tmp_path, monkeypatch, caps
     assert len(rendered) == 1
     assert sent == [rendered[0]]
 
+
+
+@pytest.mark.parametrize('published', [True, False])
+def test_live_brief_only_sends_after_publication(tmp_path, monkeypatch, capsys, published):
+    events = []
+
+    def publish():
+        assert not events
+        events.append('publish')
+        return published, 'dashboard and archive publication'
+
+    def send(*args, **kwargs):
+        assert events == ['publish']
+        events.append('send')
+        return True, 'sent', True
+
+    monkeypatch.setattr(postflight, 'run_usage_footer', lambda **_: '')
+    monkeypatch.setattr(postflight, 'send_per_policy', send)
+    code, result, *_ = _run_postflight(
+        tmp_path, monkeypatch, capsys, deliver=True, live_publish=publish)
+    assert events == (['publish', 'send'] if published else ['publish'])
+    assert code == (0 if published else 2)
+    assert result['wechat_sent'] is published
 
 @pytest.mark.parametrize('failure', ['price_refresh_failed', 'preflight_timeout'])
 def test_failed_price_refresh_blocks_publication_before_normalization_or_delivery(

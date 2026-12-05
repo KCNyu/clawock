@@ -22,9 +22,8 @@ cd "$WS" || exit 1
 # a bare `clawock` here is a nightly "command not found", the same reason
 # publish_dashboard.sh spells the launcher out.
 /root/.local/bin/clawock-gold-fetch    || { echo "$(date -Is) gold fetch 失败"; exit 1; }
-# The 23:55 dashboard slot reads the refreshed local book.
 if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
-  exit 0
+  exec bash "$WS/ops/publish/publish_dashboard.sh" --immediate
 fi
 
 # 重建本机副本,但不再入库:清单内产物已随 #314 迁到 data-plane 分支,
