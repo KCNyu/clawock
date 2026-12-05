@@ -335,12 +335,16 @@ def carried_value(holding):
     value = to_finite_number(holding.get("current_value"))
     if value is not None:
         return value
+    return holding_cost_value(holding) or 0
+
+
+def holding_cost_value(holding):
+    """Return the finite carried cost, or None if it cannot be computed."""
     shares = to_finite_number(holding.get("shares"))
     cost = to_finite_number(holding.get("cost_basis"))
     if shares is None or cost is None:
-        return 0
-    basis_value = shares * cost
-    return basis_value if math.isfinite(basis_value) else 0
+        return None
+    return to_finite_number(shares * cost)
 
 
 def to_finite_number(value):

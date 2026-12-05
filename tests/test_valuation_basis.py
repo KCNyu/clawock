@@ -38,7 +38,16 @@ def test_no_denominator_and_numeric_strings():
 
 
 
-def test_nonfinite_mark_is_not_mislabeled_as_cost_carry():
-    row = {"ticker": "BAD", "shares": 1, "cost_basis": 100, "current_value": float("nan")}
-    assert valuation.basis(row)["kind"] == "unavailable"
-    assert valuation.summary([row])["cost_carried_pct"] is None
+def test_nonfinite_mark_discloses_its_actual_carried_basis():
+    row = {"ticker": "BAD", "shares": 1, "cost_basis": 100,
+           "current_value": float("nan"), "data_source": "old quote"}
+    assert valuation.basis(row)["kind"] == "cost"
+    assert valuation.basis(row)["source"] is None
+    assert valuation.summary([row])["cost_carried_pct"] == 100
+    trimmed = dashboard.trim_holding(row, "USD")
+    assert trimmed["current_value"] == 100
+    assert trimmed["valuation_basis"]["kind"] == "cost"
+
+    bad_basis = {**row, "shares": 2, "cost_basis": float("inf")}
+    assert valuation.basis(bad_basis)["kind"] == "unavailable"
+    assert valuation.summary([bad_basis])["cost_carried_pct"] is None
