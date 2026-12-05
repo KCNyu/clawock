@@ -37,6 +37,7 @@ export interface RunDetailResult {
 export interface LedgerResult {
   entries: JsonValue[]
   path: string
+  ledgerReadable: boolean
 }
 
 export interface Holding {
@@ -176,6 +177,8 @@ export interface TracesResult {
   lastUpdated: string | null
   /** Absent when the host still uses lastUpdated as its read sentinel. */
   portfolioReadable?: boolean
+  /** Absent on hosts that predate decision-ledger health reporting. */
+  ledgerReadable?: boolean
 }
 
 /**

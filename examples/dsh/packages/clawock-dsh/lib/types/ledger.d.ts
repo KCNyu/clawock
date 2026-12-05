@@ -12,7 +12,7 @@ import type { LedgerResult, PlansResult, PortfolioResult, T1VerdictKind, TracesR
  * line. Malformed lines are skipped, never fatal: the desk's own writer
  * round-trips the file and this view must survive any of its states.
  * @param workspace - desk workspace root.
- * @returns `{ entries, path }`; entries are in file order (oldest first).
+ * @returns Entries in file order and whether an empty result can be trusted.
  */
 export declare function readLedger(workspace: string): LedgerResult;
 /**
@@ -129,7 +129,7 @@ export declare function readBarCloses(workspace: string, tickers: Iterable<strin
  * view the plugin shows — one list, one spine (real fills), decisions as
  * the "why" layer, no parallel tabs.
  * @param workspace - desk workspace root.
- * @returns `{ trades, rate, rateSource, lastUpdated, portfolioReadable }` — `trades` is the
+ * @returns `{ trades, rate, rateSource, lastUpdated, portfolioReadable, ledgerReadable }` — `trades` is the
  *          enriched fill list; `rate` is the USD/HKD FX rate when the desk
  *          published one in memory/fx-rates.jsonl (readFxRate) (else null).
  */

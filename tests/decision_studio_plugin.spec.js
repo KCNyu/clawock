@@ -122,15 +122,46 @@ test("ledger: reads decisions.jsonl, skips malformed lines, keeps desk entries",
   }
 });
 
-test("ledger: unreadable decisions preserve portfolio traces and the ledger path", async () => {
+test("ledger: unreadable decisions differ from an empty or partially readable ledger (#4044)", async () => {
   const ledger = await import(pathToFileURL(path.join(PLUGIN, "lib", "ledger.js")).href);
+  const { TYPERT } = await import(pathToFileURL(path.join(PLUGIN, "lib", "typert.host.js")).href);
+  const { TYPERT_REMOTE } = await import(pathToFileURL(path.join(PLUGIN, "lib", "typert.remote-client.js")).href);
   const root = makeDesk();
   const ledgerPath = path.join(root, "memory", "decisions.jsonl");
+  const roundTrip = (method, result) => {
+    const host = TYPERT.invocations.find(i => i.id === `clawock-dsh#clawockStudio/${method}`);
+    const remote = TYPERT_REMOTE.descriptors.find(d => d.method === method);
+    return remote.result.create().parse(host.result.create().parse(result));
+  };
+  const traceResult = () => roundTrip("traces", {
+    workspaceKey: "test", signature: "test", ...ledger.readTraces(root),
+  });
   try {
+    fs.appendFileSync(ledgerPath, JSON.stringify({
+      ticker: "00100", plan_date: "2026-08-04", action: "add_on_breakout",
+    }) + "\n");
+    const mixed = traceResult();
+    assert.equal(mixed.ledgerReadable, true);
+    assert(mixed.trades.some(t => t.decision !== null), "parseable rows still pair");
+
+    fs.unlinkSync(ledgerPath);
+    const missing = traceResult();
+    assert.equal(missing.ledgerReadable, false);
+    assert(missing.trades.length > 0, "unreadable decisions do not hide fills");
+
+    fs.writeFileSync(ledgerPath, "broken\nnull\n[]");
+    assert.equal(traceResult().ledgerReadable, false);
+    assert.deepEqual(roundTrip("ledger", ledger.readLedger(root)),
+      { entries: [], path: ledgerPath, ledgerReadable: false });
+
+    fs.writeFileSync(ledgerPath, "  \n");
+    const empty = traceResult();
+    assert.equal(empty.ledgerReadable, true);
+    assert(empty.trades.every(t => t.decision === null));
+
     fs.unlinkSync(ledgerPath);
     fs.mkdirSync(ledgerPath);
-    assert.deepEqual(ledger.readLedger(root), { entries: [], path: ledgerPath });
-    assert.ok(ledger.readTraces(root).trades.length > 0);
+    assert.equal(traceResult().ledgerReadable, false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -693,7 +724,7 @@ test("client: trace keys stay stable when a filter removes earlier same-day rows
     "duplicate same-day fills still need distinct stable keys");
 });
 
-test("client: a fill with no price renders a dash, not the word null (#1590)", async () => {
+async function assertFillDetails(ledgerReadable) {
   // ledger.ts `num()` turns a missing, empty or non-numeric trade price into
   // null, and the row and its detail concatenated it raw: "10 @null",
   // "买入 10 股 @ $null".
@@ -704,7 +735,7 @@ test("client: a fill with no price renders a dash, not the word null (#1590)", a
     throw new Error(`unexpected require: ${s}`);
   });
   const remoteFace = {
-    traces: async () => ({ ok: true, value: { workspaceKey: "ws1", signature: "sig-null-price", trades: [
+    traces: async () => ({ ok: true, value: { workspaceKey: "ws1", signature: "sig-null-price", ledgerReadable, trades: [
       { ticker: "SPCH", market: "US", currency: "USD", date: "2026-08-15", action: "buy",
         shares: 10, price: null, realizedPnl: null, note: null, t1: null, holdPnl: null,
         side: "add", decision: null },
@@ -751,7 +782,18 @@ test("client: a fill with no price renders a dash, not the word null (#1590)", a
   const expanded = text(render());
   assert.match(expanded, /买入 10 股 @ —/, `the detail must show a dash for the missing price: ${expanded}`);
   assert.doesNotMatch(expanded, /null/, `no rendered text may say null: ${expanded}`);
-});
+  if (ledgerReadable === false) {
+    assert.match(expanded, /决策账本无法读取或解析/);
+    assert.doesNotMatch(expanded, /无当日计划|没有该标的的计划记录|没有留下记录/);
+  } else {
+    assert.match(expanded, /没有该标的的计划记录.*没有留下记录/);
+  }
+}
+
+for (const ledgerReadable of [undefined, true, false]) {
+  test(`client: fill details render missing price and decision ledger readable=${ledgerReadable}`,
+    () => assertFillDetails(ledgerReadable));
+}
 
 test("client: renders the single decision-trace view from the mounted remote", async () => {
   const loaded = await loadClient();

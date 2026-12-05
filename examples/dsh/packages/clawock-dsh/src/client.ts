@@ -146,6 +146,7 @@ export interface TraceSnapshot {
   rate: number | null
   /** Who gave the rate and for which day (host-built label); null when unknown. */
   rateSource: string | null
+  ledgerReadable?: boolean
 }
 
 /** What the registration's `inject` factory hands the view. */
@@ -329,7 +330,7 @@ function positionStatus(trace: DisplayEntry, t: Translate): string {
   return '—'
 }
 
-function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactElement {
+function TraceDetail(props: { trace: DisplayEntry; t: Translate; ledgerReadable: boolean }): React.ReactElement {
   const t = props.t
   const trace = props.trace
   const decision = trace.decision
@@ -344,11 +345,11 @@ function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactE
       h('div', { className: cx('n') }, t('trace.t1Close')),
       h('div', { className: cx('v') }, _fmtPct(trace.t1.delta, 1) + ' · ' + verdictOf(t, trace.t1)))
     return h('div', { className: cx('dbody') },
-      h('div', { className: cx('trhead') }, t('trace.titleNoPlan')),
+      h('div', { className: cx('trhead') }, t(props.ledgerReadable ? 'trace.titleNoPlan' : 'trace.titleLedgerUnavailable')),
       h('div', { className: cx('trace') },
         h('div', { className: cx('tnode', 'dec') },
           h('div', { className: cx('n') }, t('trace.planThen')),
-          h('div', { className: cx('v'), style: { color: 'var(--cap)' } }, t('trace.noPlanRecord'))),
+          h('div', { className: cx('v'), style: { color: 'var(--cap)' } }, t(props.ledgerReadable ? 'trace.noPlanRecord' : 'trace.ledgerUnavailable'))),
         h('div', { className: cx('tnode', 'follow') },
           h('div', { className: cx('tw') }, trace.date ?? ''),
           h('div', { className: cx('n') }, t(trace.reconstructed ? 'trace.reconstructedFill' : 'trace.realFill')),
@@ -356,7 +357,7 @@ function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactE
         t1miss),
       trace.note === null ? null : h('div', { className: cx('tnote') }, esc(trace.note)),
       // "成交是真的" is exactly what an opening lot is not; its note says what it is.
-      trace.reconstructed ? null : h('div', { className: cx('tmiss') }, t('trace.unpaired')))
+      trace.reconstructed || !props.ledgerReadable ? null : h('div', { className: cx('tmiss') }, t('trace.unpaired')))
   }
   const [alignKey, alignTone] = ALIGN[decision.alignment ?? ''] ?? ['', '']
   const alignLabel = alignKey === '' ? '' : t(alignKey)
@@ -422,6 +423,7 @@ function TraceDetail(props: { trace: DisplayEntry; t: Translate }): React.ReactE
 
 interface TraceCellProps {
   trace: DisplayEntry
+  ledgerReadable: boolean
   open: boolean
   onToggle: () => void
   onKeyDown: (event: React.KeyboardEvent) => void
@@ -494,7 +496,7 @@ function TraceCell(props: TraceCellProps): React.ReactElement {
       h('span', { className: cx('date') }, (trace.date ?? '').slice(5)),
       h('span', { className: cx('chev') }, '▾')),
     h('div', { className: cx('detail') },
-      h('div', { className: cx('dinner') }, props.open ? h(TraceDetail, { trace, t }) : null)))
+      h('div', { className: cx('dinner') }, props.open ? h(TraceDetail, { trace, t, ledgerReadable: props.ledgerReadable }) : null)))
 }
 
 /** Stable row identities are derived before filtering, so switching filters
@@ -520,6 +522,7 @@ function SkeletonRow(): React.ReactElement {
 }
 
 interface DataState {
+  ledgerReadable?: boolean
   trades: EnrichedTrade[]
   rate: number | null
   rateSource: string | null
@@ -3786,14 +3789,14 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
     const cached = props.cachedTraces()
     return cached === null
       ? { trades: [], rate: null, rateSource: null, loading: true, error: null, stale: false }
-      : { trades: cached.trades, rate: cached.rate, rateSource: cached.rateSource, loading: false, error: null, stale: false }
+      : { ...cached, loading: false, error: null, stale: false }
   })
 
   useEffect(() => {
     let alive = true
     props.fetchTraces().then((fetched) => {
       if (!alive || !fetched.changed) return // 同一份数据,跳过重渲染
-      setData({ trades: fetched.snapshot.trades, rate: fetched.snapshot.rate, rateSource: fetched.snapshot.rateSource, loading: false, error: null, stale: false })
+      setData({ ...fetched.snapshot, loading: false, error: null, stale: false })
     }, (error: unknown) => {
       if (!alive) return
       if (props.cachedTraces() !== null) setData((current) => ({ ...current, stale: true }))
@@ -3839,6 +3842,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
         h(SkeletonRow, { key: 'sk3' })))
   }
 
+  const ledgerReadable = data.ledgerReadable !== false
   const traces = data.trades.map(_displayEntry)
   const placeholders = traces.filter((trace) => trace.reconstructed).length
   const fillCount = traces.length - placeholders
@@ -3930,6 +3934,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
           key,
           trace,
           t,
+          ledgerReadable,
           open: open === key,
           onToggle: () => { actions.toggleOpen(key) },
           onKeyDown: (event: React.KeyboardEvent) => {
@@ -3970,7 +3975,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
         h('span', { className: cx('down') }, soldEarly), ' / ', h('span', { className: cx('up') }, soldRight), ' / ', h('span', null, soldFlat))),
     h('div', { className: cx('sg') },
       h('span', { className: cx('sl') }, t('trace.matched') + (reversed === 0 ? '' : t('trace.reversed', { reversed }))),
-      h('span', { className: cx('sv') }, matched + '/' + traces.length)))
+      h('span', { className: cx('sv') }, ledgerReadable ? matched + '/' + traces.length : '—')))
 
   // The filter row is the only part of the header that stays on screen while
   // the list scrolls; the stat card above it scrolls away with the content.
@@ -3982,7 +3987,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
       // machine-readable "which one is on" (#834).
       'aria-pressed': filter === value,
       onClick: () => { actions.setFilter(value) },
-    }, t(FILTER_LABEL[value] as string))))
+    }, t(value === 'miss' && !ledgerReadable ? 'filter.unverified' : FILTER_LABEL[value] as string))))
 
   // The header rides the host's content column (`--dsh-chat-content-width`),
   // so the sticky bar lines up with the rows instead of running full-bleed
@@ -3991,7 +3996,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
     h('div', { className: cx('top') },
       h('div', { className: cx('tin') },
         h('div', { className: cx('tt') }, t('trace.title'),
-          h('span', { className: cx('ts') }, t('trace.subtitle') + (data.stale ? t('trace.staleSuffix') : '')),
+          h('span', { className: cx('ts') }, t(ledgerReadable ? 'trace.subtitle' : 'trace.ledgerUnavailable') + (data.stale ? t('trace.staleSuffix') : '')),
           h('span', { className: cx('rate') },
             t('trace.fillCount', { count: fillCount })
               + (placeholders === 0 ? '' : ' · ' + t('trace.placeholderCount', { count: placeholders }))
@@ -4090,6 +4095,7 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
         rate: result.rate,
         // An older host half omits nothing here, but tolerate one that does.
         rateSource: result.rateSource ?? null,
+        ledgerReadable: result.ledgerReadable,
       }
       // The host answers a signature hit in µs from its own cache; an
       // unchanged signature means the rendered snapshot is still current,
@@ -4099,6 +4105,7 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
         || cached.workspaceKey !== snapshot.workspaceKey
         || cached.signature !== snapshot.signature
         || cached.rateSource !== snapshot.rateSource
+        || cached.ledgerReadable !== snapshot.ledgerReadable
       cached = snapshot
       return { snapshot, changed }
     },

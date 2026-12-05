@@ -91,7 +91,7 @@ await patchTypertAlignment()
 await patchTypertSide()
 await patchTypertReconstructed()
 await patchTypertPositionOpen()
-await patchTypertPortfolioReadable()
+await patchTypertTraceReadability()
 await patchTypertBalance()
 await patchTypertTaskQueue()
 await patchTypertQueueAction()
@@ -750,15 +750,18 @@ async function patchTypertPositionOpen() {
 
 
 /** Accept older trace payloads while keeping file readability on the wire. */
-async function patchTypertPortfolioReadable() {
-  const marker = `  'portfolioReadable': z.boolean().optional(),`
+async function patchTypertTraceReadability() {
+  const markers = ['portfolioReadable', 'ledgerReadable'].map(key => `  '${key}': z.boolean().optional(),`)
   const anchor = `  'rateSource': z.union([z.literal(null), z.string()]),
   'lastUpdated': z.union([z.literal(null), z.string()]),`
   for (const rel of ['lib/typert.host.js', 'lib/typert.remote-client.js']) {
     const file = join(pkg, rel)
     const source = await readFile(file, 'utf8')
-    if (source.includes(marker)) continue
     if (!source.includes(anchor)) throw new Error(`trace readability anchor missing in ${rel}`)
-    await writeFile(file, source.replace(anchor, `${anchor}\n${marker}`))
+    const ledgerSchema = /(const clawock_dsh_clawockStudio_ledger_result\$schema = z\.object\(\{[\s\S]*?\n  'path': z\.string\(\),)\n\}\)/
+    if (!ledgerSchema.test(source)) throw new Error(`ledger readability anchor missing in ${rel}`)
+    const updated = source.replace(anchor, `${anchor}\n${markers.join('\n')}`)
+      .replace(ledgerSchema, `$1\n${markers[1]}\n})`)
+    await writeFile(file, updated)
   }
 }

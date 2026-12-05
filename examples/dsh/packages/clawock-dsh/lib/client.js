@@ -5845,7 +5845,8 @@ const clawock_dsh_clawockStudio_ledger_result$schema = object({
 		array(lazy(() => JsonValueRemoteCodec$schema3)),
 		record(string(), lazy(() => JsonValueRemoteCodec$schema3))
 	])),
-	"path": string()
+	"path": string(),
+	"ledgerReadable": boolean().optional()
 });
 const clawock_dsh_clawockStudio_list_result$schema = object({ "runs": array(object({
 	"runId": string(),
@@ -5975,6 +5976,9 @@ const clawock_dsh_clawockStudio_traces_result$schema = object({
 	"rate": union([literal(null), number()]),
 	"rateSource": union([literal(null), string()]),
 	"lastUpdated": union([literal(null), string()]),
+	"portfolioReadable": boolean().optional(),
+	"ledgerReadable": boolean().optional(),
+	"ledgerReadable": boolean().optional(),
 	"portfolioReadable": boolean().optional()
 });
 const TYPERT_REMOTE = {
@@ -7311,6 +7315,7 @@ const dictionaries = {
 		"emo.mixed": "混合",
 		"filter.all": "全部",
 		"filter.miss": "无当日计划",
+		"filter.unverified": "计划未核验",
 		"filter.sold": "卖出复盘",
 		"filter.dec": "有当日计划",
 		"t1.up": "涨",
@@ -7335,6 +7340,8 @@ const dictionaries = {
 		"trace.unreadable": "读不到工作区的 portfolio.json(CLAWOCK_WORKSPACE 未指向 clawock 工作区,或账本无法解析),不是没有成交",
 		"trace.titleWithPlan": "决策轨迹 · {date}",
 		"trace.titleNoPlan": "决策轨迹 · 无当日计划",
+		"trace.titleLedgerUnavailable": "决策轨迹 · 计划未核验",
+		"trace.ledgerUnavailable": "决策账本无法读取或解析",
 		"trace.planThen": "当时的计划",
 		"trace.noPlanRecord": "这一天没有该标的的计划记录",
 		"trace.realFill": "真实成交",
@@ -7982,6 +7989,7 @@ const dictionaries = {
 		"emo.mixed": "Mixed",
 		"filter.all": "All",
 		"filter.miss": "No plan that day",
+		"filter.unverified": "Plan unverified",
 		"filter.sold": "Sell reviews",
 		"filter.dec": "Had a plan",
 		"t1.up": "up",
@@ -8006,6 +8014,8 @@ const dictionaries = {
 		"trace.unreadable": "Could not read the workspace's portfolio.json (CLAWOCK_WORKSPACE does not point at a clawock workspace, or the ledger does not parse) — this is not an empty ledger",
 		"trace.titleWithPlan": "Decision trace · {date}",
 		"trace.titleNoPlan": "Decision trace · no plan that day",
+		"trace.titleLedgerUnavailable": "Decision trace · plan unverified",
+		"trace.ledgerUnavailable": "Decision ledger could not be read or parsed",
 		"trace.planThen": "The plan at the time",
 		"trace.noPlanRecord": "No plan recorded for this ticker that day",
 		"trace.realFill": "Real fill",
@@ -10861,10 +10871,10 @@ function TraceDetail(props) {
 	const fillText = act(trace.action) + " " + trace.shares + t("trace.sharesAt") + fmtPrice(trace.price, sym);
 	if (decision === null) {
 		const t1miss = trace.t1 === null ? null : h("div", { className: cx("tnode", t1NodeClass(trace.t1.tone)) }, h("div", { className: cx("tw") }, trace.t1.date), h("div", { className: cx("n") }, t("trace.t1Close")), h("div", { className: cx("v") }, _fmtPct(trace.t1.delta, 1) + " · " + verdictOf(t, trace.t1)));
-		return h("div", { className: cx("dbody") }, h("div", { className: cx("trhead") }, t("trace.titleNoPlan")), h("div", { className: cx("trace") }, h("div", { className: cx("tnode", "dec") }, h("div", { className: cx("n") }, t("trace.planThen")), h("div", {
+		return h("div", { className: cx("dbody") }, h("div", { className: cx("trhead") }, t(props.ledgerReadable ? "trace.titleNoPlan" : "trace.titleLedgerUnavailable")), h("div", { className: cx("trace") }, h("div", { className: cx("tnode", "dec") }, h("div", { className: cx("n") }, t("trace.planThen")), h("div", {
 			className: cx("v"),
 			style: { color: "var(--cap)" }
-		}, t("trace.noPlanRecord"))), h("div", { className: cx("tnode", "follow") }, h("div", { className: cx("tw") }, trace.date ?? ""), h("div", { className: cx("n") }, t(trace.reconstructed ? "trace.reconstructedFill" : "trace.realFill")), h("div", { className: cx("v") }, fillText)), t1miss), trace.note === null ? null : h("div", { className: cx("tnote") }, esc(trace.note)), trace.reconstructed ? null : h("div", { className: cx("tmiss") }, t("trace.unpaired")));
+		}, t(props.ledgerReadable ? "trace.noPlanRecord" : "trace.ledgerUnavailable"))), h("div", { className: cx("tnode", "follow") }, h("div", { className: cx("tw") }, trace.date ?? ""), h("div", { className: cx("n") }, t(trace.reconstructed ? "trace.reconstructedFill" : "trace.realFill")), h("div", { className: cx("v") }, fillText)), t1miss), trace.note === null ? null : h("div", { className: cx("tnote") }, esc(trace.note)), trace.reconstructed || !props.ledgerReadable ? null : h("div", { className: cx("tmiss") }, t("trace.unpaired")));
 	}
 	const [alignKey, alignTone] = ALIGN[decision.alignment ?? ""] ?? ["", ""];
 	const alignLabel = alignKey === "" ? "" : t(alignKey);
@@ -10933,7 +10943,8 @@ function TraceCell(props) {
 		onKeyDown: props.onKeyDown
 	}, h("div", { className: cx("main") }, h("span", { className: cx("dotm") }), h("span", { className: cx("tk") }, trace.ticker, h("span", { className: cx("mkt", trace.market === "HK" && "hk") }, trace.market === "HK" ? t("trace.market.hk") : t("trace.market.us"))), h(Chip, null, ACT[trace.action] === void 0 ? trace.action : t(ACT[trace.action])), h("span", { className: cx("qty") }, trace.shares + " @" + fmtPrice(trace.price)), h("span", { className: cx("sp") }), pnl), h("div", { className: cx("sub") }, t1tag, alignTag, h("span", { className: cx("date") }, (trace.date ?? "").slice(5)), h("span", { className: cx("chev") }, "▾")), h("div", { className: cx("detail") }, h("div", { className: cx("dinner") }, props.open ? h(TraceDetail, {
 		trace,
-		t
+		t,
+		ledgerReadable: props.ledgerReadable
 	}) : null)));
 }
 /** Stable row identities are derived before filtering, so switching filters
@@ -14811,9 +14822,7 @@ function DecisionMind(props) {
 			error: null,
 			stale: false
 		} : {
-			trades: cached.trades,
-			rate: cached.rate,
-			rateSource: cached.rateSource,
+			...cached,
 			loading: false,
 			error: null,
 			stale: false
@@ -14824,9 +14833,7 @@ function DecisionMind(props) {
 		props.fetchTraces().then((fetched) => {
 			if (!alive || !fetched.changed) return;
 			setData({
-				trades: fetched.snapshot.trades,
-				rate: fetched.snapshot.rate,
-				rateSource: fetched.snapshot.rateSource,
+				...fetched.snapshot,
 				loading: false,
 				error: null,
 				stale: false
@@ -14876,6 +14883,7 @@ function DecisionMind(props) {
 		className: cx("dmt"),
 		ref: rootRef
 	}, h("div", { className: cx("top") }, h("div", { className: cx("tin") }, h("div", { className: cx("tt") }, t("trace.title"), h("span", { className: cx("ts") }, t("trace.subtitle"))))), h("div", { className: cx("list") }, h(SkeletonRow, { key: "sk1" }), h(SkeletonRow, { key: "sk2" }), h(SkeletonRow, { key: "sk3" })));
+	const ledgerReadable = data.ledgerReadable !== false;
 	const traces = data.trades.map(_displayEntry);
 	const placeholders = traces.filter((trace) => trace.reconstructed).length;
 	const fillCount = traces.length - placeholders;
@@ -14931,6 +14939,7 @@ function DecisionMind(props) {
 				key,
 				trace,
 				t,
+				ledgerReadable,
 				open: open === key,
 				onToggle: () => {
 					actions.toggleOpen(key);
@@ -14969,7 +14978,7 @@ function DecisionMind(props) {
 	const stats = h("div", { className: cx("stats") }, h("div", { className: cx("sg") }, h("span", { className: cx("sl") }, totalLabel), h("span", { className: cx("sv", "focus", totalUsd >= 0 ? "up" : "down") }, _fmtMoney(totalUsd, "USD"))), h("div", { className: cx("sg") }, h("span", { className: cx("sl") }, t("trace.t1Tally", {
 		rated: sellsRated,
 		sells: sells.length
-	}) + (sideless === 0 ? "" : t("trace.t1Sideless", { sideless }))), h("span", { className: cx("sv") }, h("span", { className: cx("down") }, soldEarly), " / ", h("span", { className: cx("up") }, soldRight), " / ", h("span", null, soldFlat))), h("div", { className: cx("sg") }, h("span", { className: cx("sl") }, t("trace.matched") + (reversed === 0 ? "" : t("trace.reversed", { reversed }))), h("span", { className: cx("sv") }, matched + "/" + traces.length)));
+	}) + (sideless === 0 ? "" : t("trace.t1Sideless", { sideless }))), h("span", { className: cx("sv") }, h("span", { className: cx("down") }, soldEarly), " / ", h("span", { className: cx("up") }, soldRight), " / ", h("span", null, soldFlat))), h("div", { className: cx("sg") }, h("span", { className: cx("sl") }, t("trace.matched") + (reversed === 0 ? "" : t("trace.reversed", { reversed }))), h("span", { className: cx("sv") }, ledgerReadable ? matched + "/" + traces.length : "—")));
 	const filters = h("div", { className: cx("filters") }, [
 		"all",
 		"miss",
@@ -14982,11 +14991,11 @@ function DecisionMind(props) {
 		onClick: () => {
 			actions.setFilter(value);
 		}
-	}, t(FILTER_LABEL[value]))));
+	}, t(value === "miss" && !ledgerReadable ? "filter.unverified" : FILTER_LABEL[value]))));
 	return h("div", {
 		className: cx("dmt"),
 		ref: rootRef
-	}, h("div", { className: cx("top") }, h("div", { className: cx("tin") }, h("div", { className: cx("tt") }, t("trace.title"), h("span", { className: cx("ts") }, t("trace.subtitle") + (data.stale ? t("trace.staleSuffix") : "")), h("span", { className: cx("rate") }, t("trace.fillCount", { count: fillCount }) + (placeholders === 0 ? "" : " · " + t("trace.placeholderCount", { count: placeholders })) + (rate === null ? "" : " · @" + rate + (data.rateSource ? " · " + data.rateSource : "")))), stats)), h("div", { className: cx("bar") }, h("div", { className: cx("bin") }, filters)), h("div", { className: cx("list") }, body));
+	}, h("div", { className: cx("top") }, h("div", { className: cx("tin") }, h("div", { className: cx("tt") }, t("trace.title"), h("span", { className: cx("ts") }, t(ledgerReadable ? "trace.subtitle" : "trace.ledgerUnavailable") + (data.stale ? t("trace.staleSuffix") : "")), h("span", { className: cx("rate") }, t("trace.fillCount", { count: fillCount }) + (placeholders === 0 ? "" : " · " + t("trace.placeholderCount", { count: placeholders })) + (rate === null ? "" : " · @" + rate + (data.rateSource ? " · " + data.rateSource : "")))), stats)), h("div", { className: cx("bar") }, h("div", { className: cx("bin") }, filters)), h("div", { className: cx("list") }, body));
 }
 /**
 * `layout` is listed even though the plugin only *probes* it, and that is not
@@ -15031,9 +15040,10 @@ async function apply(ctx) {
 				signature: result.signature,
 				trades: result.trades,
 				rate: result.rate,
-				rateSource: result.rateSource ?? null
+				rateSource: result.rateSource ?? null,
+				ledgerReadable: result.ledgerReadable
 			};
-			const changed = cached === null || cached.workspaceKey !== snapshot.workspaceKey || cached.signature !== snapshot.signature || cached.rateSource !== snapshot.rateSource;
+			const changed = cached === null || cached.workspaceKey !== snapshot.workspaceKey || cached.signature !== snapshot.signature || cached.rateSource !== snapshot.rateSource || cached.ledgerReadable !== snapshot.ledgerReadable;
 			cached = snapshot;
 			return {
 				snapshot,
