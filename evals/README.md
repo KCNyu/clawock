@@ -22,3 +22,18 @@ need a separate track with recorded outputs and human calibration.
 
 The baseline on the post-split commit had 22 regression and 4 capability
 cases, including 6 citation cases, with pass@3 and pass^3 equal to 1.0.
+
+## Recorded instruction ablations
+
+`python3 evals/check_ablation.py --registration REGISTRATION.json --evidence EVIDENCE.json`
+checks recorded A/B/C experiments without calling a model. Versioned input examples
+are in `tests/fixtures/ablation/`; these are synthetic contract fixtures, not measured
+model results. CI runs the example and the negative cases in
+`tests/test_ablation_evidence.py`.
+
+Freeze the registration bytes before starting any run; receipts bind their SHA-256.
+The recorder must derive corpus scopes, nontext fingerprints and context audits from
+actual inputs/transcripts, including built-in skill catalogs. File-open counts alone
+do not establish model-visible context. The checker validates receipt consistency,
+not the truth of the recorder or the quality of the rubric. A successful comparison
+is evidence about the registered tasks and corpus, not authorization to delete files.

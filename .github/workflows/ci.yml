@@ -746,6 +746,11 @@ jobs:
       - name: Replay brief harness regressions and capabilities
         shell: bash
         run: python3 evals/run.py --trials 3 | tee "$GITHUB_STEP_SUMMARY"
+      - name: Check synthetic ablation evidence contract
+        run: >-
+          python3 evals/check_ablation.py
+          --registration tests/fixtures/ablation/registration.json
+          --evidence tests/fixtures/ablation/evidence.json
 
   validate:
     # Required context: neither failed/skipped dependencies nor a missing shard
