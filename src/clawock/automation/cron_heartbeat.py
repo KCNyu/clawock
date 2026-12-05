@@ -266,6 +266,8 @@ def record(market: str, state: str, *, at: datetime | None = None,
                 and state in {"completed", "watchdog_backstop", "no_change"}
                 and details.get("data_plane_status") not in {"published", "current"}):
             state = "publish_failed"
+            if details.get("data_plane_status") == "deferred":
+                details.pop("data_plane_status")
         current.update({"state": state, "updated_at": now.isoformat()})
         for key, value in details.items():
             if value is not None:
