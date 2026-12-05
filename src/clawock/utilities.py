@@ -84,7 +84,8 @@ PACKAGED_UTILITIES = {
     "web-search": "clawock.evidence.web_search",
 }
 
-# Its own exit-code convention: a partial peer fetch must not read as success.
+# Exit immediately so outstanding provider threads cannot hold stdout open.
+# fetch-peers reports partial ticker failures in JSON and exits zero.
 HARD_EXIT_UTILITIES = frozenset({"fetch-peers"})
 
 # These scan `argv` for flags by hand instead of using argparse, so `--help` is
