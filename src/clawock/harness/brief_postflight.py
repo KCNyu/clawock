@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1739,6 +1740,539 @@ def _brief_numeric_issues(judgment_path, plan, context, *, overlay=None):
                                    numeric_context, scoped_prose=scoped_prose))
 
 
+def _reject_failed_preflight(today, context, job_name, slot, *, shipped, dry_run, preview_only):
+    """Keep a failed preflight generation out of publication and delivery."""
+    if context and context.get('status') in {'price_refresh_failed', 'portfolio_integrity_failed', 'preflight_timeout'}:
+        failure_reason = context['status']
+        # What is on disk now is a failed generation, whoever shipped today:
+        # the off-host committer must not publish it either way.
+        if not preview_only:
+            write_publish_gate('fail', today, reason=failure_reason)
+        if shipped:
+            print(f'idempotency: brief already delivered today — {failure_reason} on this '
+                  f'attempt is not filed over the delivered slot', file=sys.stderr)
+            print(json.dumps({'status': 'already_delivered', 'date': today,
+                              'issues': context.get('issues', []),
+                              'publication_ready': False, 'wechat_sent': True,
+                              'reason': failure_reason}, ensure_ascii=False))
+            return 0
+        workflow_outcomes.record_stage(
+            job_name, 'postflight', 'failed', slot=slot, dry_run=dry_run,
+            reason=failure_reason,
+        )
+        print(json.dumps({'status': 'fail', 'date': today,
+                          'issues': context.get('issues', []),
+                          'publication_ready': False,
+                          'reason': failure_reason}, ensure_ascii=False))
+        return 2
+    return None
+
+
+@dataclass
+class _BriefDraft:
+    issues: list
+    decision_packet: dict | None
+    structured: bool
+    judgment_path: Path
+    resolved_judgment: dict | None
+    renderer: prose_claims.ClaimRenderer | None
+    authored_plan_path: Path | _InMemoryPlanPath
+    normalized_plan: dict | None
+    normalization_issues: list
+
+
+def _read_brief_draft(today, plan_path, ctx_path, context, context_issue, *, dry_run):
+    """Load the generation bundle and validate the authored plan and judgment."""
+    issues = []
+    if context_issue:
+        issues.append(context_issue)
+    manifest_path = ctx_path.with_suffix('') / 'manifest.json'
+    decision_packet = None
+    if context is not None:
+        issues += brief_context.validate_run_bundle(ctx_path, manifest_path)
+        try:
+            decision_packet = brief_decision_packet.read_packet(manifest_path)
+        except Exception as exc:
+            issues.append(f'decision packet 不可用: {exc}')
+    structured = prose_claims.enabled(context)
+    judgment_path = WS / 'memory' / '.tmp' / f'brief-judgment-{today}.json'
+    resolved_judgment = None
+    renderer = None
+    authored_plan_path = plan_path
+    if structured:
+        try:
+            draft = json.loads(brief_prose.plan_draft_path(WS, today).read_text(encoding='utf-8'))
+            overlay = json.loads(judgment_path.read_text(encoding='utf-8'))
+            ctx = with_compute_receipts(context, WS)
+            renderer = prose_claims.ClaimRenderer(
+                ctx, packet=decision_packet, receipts=ctx.get('compute_receipts', ()))
+            if decision_packet:
+                draft = brief_decision_packet.bind_full_position_cuts(draft, decision_packet)
+            authored_plan_path = _InMemoryPlanPath(plan_path, brief_prose.render_plan(draft, renderer))
+            resolved_judgment = brief_prose.render_judgment(overlay, renderer)
+            issues.extend(renderer.issues)
+            if overlay.get('context_generation_id') != context['generation_id']:
+                issues.append(f'{prose_claims.ISSUE} judgment context_generation_id 缺失或跨代')
+            if decision_packet:
+                findings = brief_decision_packet.validate_judgment_overlay(
+                    decision_packet, resolved_judgment)
+                if findings:
+                    issues.append(f'judgment 未通过校验：{"；".join(findings[:2])}')
+        except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+            issues.append(f'{prose_claims.ISSUE} 简报草稿不可用：{exc}')
+
+    normalization_issues, normalized_plan = normalize_plan_json(
+        authored_plan_path,
+        decision_packet=decision_packet,
+        write=not dry_run and not structured,
+        return_plan=True,
+        context=context,
+    )
+    issues += normalization_issues
+    if structured and resolved_judgment is not None:
+        issues.extend(_brief_numeric_issues(
+            judgment_path, normalized_plan, context, overlay=resolved_judgment))
+        issues.extend(check_pipeline_self_reference(
+            resolved_judgment.get('portfolio_assessment') or '', label='微信卡核心结论'))
+        issues.extend(check_identifier_leak(_judgment_text(resolved_judgment), label='简报判断正文'))
+        issues.extend(_peer_divergence_issues(judgment_path, context, overlay=resolved_judgment))
+    elif not structured:
+        issues.extend(_judgment_gap_issues(judgment_path, decision_packet))
+        issues.extend(_card_self_reference_issues(judgment_path))
+        issues.extend(_judgment_identifier_issues(judgment_path))
+        issues.extend(_peer_divergence_issues(judgment_path, context or {}))
+        issues.extend(_brief_numeric_issues(judgment_path, normalized_plan, context))
+    issues.extend(_plan_self_reference_issues(normalized_plan))
+    peer_overlay = resolved_judgment if structured else None
+    if peer_overlay is None:
+        try:
+            peer_overlay = json.loads(judgment_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            peer_overlay = {}
+    if isinstance(peer_overlay, dict):
+        for row in peer_overlay.get('ticker_judgments') or []:
+            if isinstance(row, dict):
+                issues.extend(peer_style_issues(row.get('peer_read')))
+    return _BriefDraft(issues, decision_packet, structured, judgment_path, resolved_judgment,
+                       renderer, authored_plan_path, normalized_plan, normalization_issues)
+
+
+def _render_and_validate_brief(today, md_path, plan_path, context, draft, *, dry_run, preview_only):
+    """Render the brief and run checks against the canonical report or its dry-run preview."""
+    issues = draft.issues
+    # Both the rendered report and the Pages projection must be current before
+    # the off-host committer can publish (#520). Clear any previous verdict first.
+    if not preview_only:
+        write_publish_gate('fail', today, reason='pending_render_and_pages_projection')
+
+    # The report is rendered here, from the judgment and the normalized plan —
+    # the model no longer writes markdown at all (see clawock.harness.
+    # brief_render for why). Rendering after normalization is deliberate: the
+    # published tables then show the same decisions the ledger records.
+    rendered_markdown = None
+    renderer = draft.renderer
+    render_issue_start = len(renderer.issues) if renderer is not None else 0
+    try:
+        if draft.structured and (
+            not draft.resolved_judgment or draft.authored_plan_path is plan_path
+            or any(issue.startswith(prose_claims.ISSUE) for issue in issues)
+        ):
+            render_issues = [issue for issue in issues if issue.startswith(prose_claims.ISSUE)]
+        else:
+            render_input = ({'context': context, 'judgment': draft.resolved_judgment, 'claims': renderer}
+                            if draft.structured else {})
+            render_issues, rendered_markdown = brief_render.render_from_workspace(
+                WS, today, plan=draft.normalized_plan,
+                page_url=brief_url(today),
+                write=not dry_run, **render_input)
+    except Exception as exc:
+        render_issues = [f'{type(exc).__name__}: {exc}']
+    if renderer is not None:
+        issues.extend(renderer.advisories)
+        issues.extend(renderer.issues[render_issue_start:])
+    render_failed = rendered_markdown is None
+    if render_failed:
+        issues.append(f"简报渲染失败: {'；'.join(render_issues) or '未生成正文'}")
+    else:
+        for issue in render_issues:
+            print(f'warn: {issue}', file=sys.stderr)
+        # One of them is counted rather than only printed. The sector sweep is
+        # written by the model, and it stopped after 2026-08-27: eight sessions
+        # with no `sector-scan-*.json`, the report's 板块全景 quietly degrading
+        # to the read alone, and the only trace anywhere a grey 「12天前 · 待
+        # brief 刷新」 on one dashboard card. A cron log nobody reads twice
+        # cannot answer "since when, and how often" (#1146).
+        if brief_render.SECTOR_SCAN_MISSING in render_issues and not preview_only:
+            workflow_outcomes.note_degradation(
+                None, 'sector_scan_missing', brief_render.SECTOR_SCAN_MISSING)
+
+    with ExitStack() as preview:
+        markdown_to_check = None if render_failed else md_path
+        if not render_failed and dry_run:
+            # The provenance guard also reads a file. Give every check
+            # the same preview without touching the canonical report.
+            directory = preview.enter_context(TemporaryDirectory(prefix='clawock-brief-'))
+            markdown_to_check = Path(directory) / md_path.name
+            markdown_to_check.write_text(rendered_markdown, encoding='utf-8')
+        elif not render_failed:
+            _ensure_jekyll_front_matter(md_path, today)
+
+        readability = assess_brief_readability(markdown_to_check)
+        if markdown_to_check is not None:
+            issues += validate_markdown(markdown_to_check, context=context)
+            issues += validate_shared_memory_sources(markdown_to_check, today)
+            issues += readability_issues(readability)
+    validation_path = (
+        _InMemoryPlanPath(plan_path, draft.normalized_plan)
+        if (dry_run or draft.structured) and draft.normalized_plan is not None
+        else plan_path
+    )
+    issues += validate_plan_json(
+        validation_path, context=context, decision_packet=draft.decision_packet,
+        normalized=not draft.normalization_issues,
+    )
+
+    status = 'fail' if render_failed else categorize(issues)
+    return status, readability, render_failed
+
+
+def _materialize_brief_artifacts(today, md_path, plan_path, context, draft, status, *, dry_run):
+    """Persist structured artifacts and capture the immutable delivery version."""
+    issues = draft.issues
+    if draft.structured and status in ('pass', 'warn') and not dry_run:
+        safe_write_json(str(plan_path), draft.normalized_plan)
+        sidecars = draft.judgment_path.parent
+        renderer = draft.renderer
+        insights_issue_start = len(renderer.issues)
+        insights_advisory_start = len(renderer.advisories)
+        try:
+            insights = brief_sidecars.insights(sidecars / f'brief-insights-draft-{today}.json',
+                                               context, renderer)
+            if insights is not None:
+                safe_write_json(str(sidecars / f'insights-{today}.json'), insights)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            issues.append(Advisory(f'简报复盘不可用：{exc}'))
+        issues.extend(Advisory(f'简报复盘侧卡正文省略：{issue}')
+                      for issue in renderer.issues[insights_issue_start:])
+        issues.extend(renderer.advisories[insights_advisory_start:])
+        status = categorize(issues)
+    # Keep what is about to be delivered as an immutable version. This runs
+    # before the card is composed (it needs the id) and before the revision
+    # notice (which compares the delivered version with this one). It fails
+    # open: a broken version store must not cost the day's brief.
+    brief_version = None
+    brief_version_error = None
+    if status in ('pass', 'warn') and not dry_run:
+        try:
+            page_text = _without_revision_notice(md_path.read_text(encoding='utf-8'))
+            brief_version = brief_versions.capture(
+                WS, today, page_text,
+                generation_id=(context or {}).get('generation_id'),
+                at=datetime.now(workflow_outcomes.HKT))
+        except Exception as exc:  # noqa: BLE001 — delivery outranks traceability
+            brief_version_error = f'{type(exc).__name__}: {exc}'
+            print(f'warn: brief version not recorded: {brief_version_error}',
+                  file=sys.stderr)
+    return status, brief_version, brief_version_error
+
+
+@dataclass
+class _BriefProjection:
+    path: Path
+    status: str
+    issues: list
+    ready: bool
+    publication_status: str
+
+
+def _write_brief_projection(today, context, draft, status, product, render_failed, *, dry_run):
+    """Compile the Pages projection and write the off-host publication gate."""
+    # Pages consumes a versioned projection, not the model's raw files.  Missing
+    # or invalid prose is isolated: deterministic technical/risk rows still
+    # publish with judgment_status=missing/invalid, and a projection exception
+    # never blocks the report/plan commit.
+    projection_path = sidecar_dir(WS) / 'brief_projection.json'
+    projection_status = 'skipped'
+    projection_issues = []
+    if status in ('pass', 'warn') and draft.decision_packet and not dry_run:
+        try:
+            projection, projection_issues = (
+                brief_decision_packet.write_pages_projection(
+                    draft.decision_packet, draft.judgment_path, projection_path, plan=draft.normalized_plan,
+                    **({'resolved_overlay': draft.resolved_judgment} if draft.structured else {}),
+                )
+            )
+            projection_status = projection.get('judgment_status') or 'written'
+        except Exception as exc:
+            projection_status = 'failed'
+            projection_issues = [str(exc)]
+            print(f'warn: brief Pages projection failed: {exc}', file=sys.stderr)
+
+    projection_ready = (
+        dry_run
+        or status == 'fail'
+        or projection_status in {'valid', 'missing', 'invalid'}
+    )
+    publication_status = product if projection_ready else 'fail'
+    if draft.structured and publication_status != 'fail' and not dry_run:
+        try:
+            brief_versions.record_artifacts(WS, today, context['generation_id'])
+        except OSError as exc:
+            print(f'warn: 简报产物回执未落盘：{exc}', file=sys.stderr)
+    # This is the only release of the off-host committer.  Judgment validity is
+    # deliberately not required: missing/invalid prose still writes a complete
+    # deterministic projection.  A writer exception or absent decision packet is
+    # different — no current generation was produced.
+    publication_reason = None if projection_ready else 'pages_projection_failed'
+    if render_failed:
+        publication_reason = 'brief_render_failed'
+    write_publish_gate(
+        publication_status,
+        today,
+        reason=publication_reason,
+    )
+    return _BriefProjection(projection_path, projection_status, projection_issues,
+                            projection_ready, publication_status)
+
+
+def _write_brief_delivery_receipt(
+    sent, *, dry_run, today, brief_marker, md_path, brief_version, message, card_footer,
+    telegram_done, prior_receipt, receipt_delivered,
+):
+    """Persist the send result while preserving any previously delivered version."""
+    # Dry-run transport returns success without sending. Keep its result
+    # out of the receipt so it cannot suppress a real backstop (#1742).
+    first_line = message.strip().splitlines()[0] if message.strip() else ''
+    if dry_run:
+        print('dry-run: skipping brief-sent marker write', file=sys.stderr)
+        return False
+    wechat_ok, out, telegram_ok = sent
+    telegram_sent = telegram_ok and not telegram_done
+    delivered = bool(wechat_ok or telegram_sent)
+    # Preserve the prior card's identity on a channel retry. The
+    # watchdog flag proves Telegram delivered but identifies no
+    # archived version; only a new send can bind this version.
+    previous_sha = prior_receipt.get('report_sha256') if receipt_delivered else None
+    version_fields = {}
+    if previous_sha:
+        version_fields = {
+            key: prior_receipt[key]
+            for key in ('brief_version', 'brief_version_path',
+                        'brief_version_sha256')
+            if prior_receipt.get(key)
+        }
+    elif delivered and brief_version:
+        version_fields = {
+            'brief_version': brief_version.get('id'),
+            'brief_version_path': brief_version.get('path'),
+            'brief_version_sha256': brief_version.get('sha256'),
+        }
+    brief_marker.parent.mkdir(parents=True, exist_ok=True)
+    safe_write_text(str(brief_marker), json.dumps(
+        delivery_receipts.build_receipt(
+            ts=(prior_receipt.get('ts') if previous_sha
+                else int(datetime.now().timestamp() * 1000)),
+            sent_ok=wechat_ok, tg_ok=telegram_ok, out=out,
+            first_line=first_line,
+            # Reused verbatim by brief_watchdog's backstop card.
+            **({'usage_footer': card_footer} if card_footer else {}),
+            # What the card's link showed when it went out (#3105).
+            report_sha256=previous_sha or (report_sha256(md_path) if delivered else None),
+            **version_fields,
+            # The exact bytes a failed WeChat send tried to deliver
+            # (#3443), same field the report/intraday receipts keep.
+            **delivery_receipts.failed_wechat_body(wechat_ok, message)),
+        ensure_ascii=False))
+    if delivered and brief_version and not previous_sha:
+        try:
+            brief_versions.record_delivery(
+                WS, today, brief_version['id'],
+                channels={'wechat': wechat_ok, 'telegram': telegram_sent},
+                receipt_name=brief_marker.name)
+        except Exception as exc:  # noqa: BLE001 — the send already landed
+            print(f'warn: delivered brief version not bound: '
+                  f'{type(exc).__name__}: {exc}', file=sys.stderr)
+    return True
+
+
+@dataclass
+class _BriefDelivery:
+    wechat_sent: bool | None
+    telegram_sent: bool | None
+    send_out: str | None
+    claim_declined: bool
+    revision: dict | None
+    publication: tuple[bool, str]
+
+
+def _deliver_brief(today, job_name, md_path, status, publication_status, decision_packet,
+                   brief_version, *, dry_run):
+    """Release the brief and bind channel evidence under the slot's send claim."""
+    # ── WeChat delivery (decoupled from the cron's announce) ──────────────────
+    # The cron now runs delivery=none. The announce used to fire at the END of a
+    # long agent turn with a token captured at turn START → expired mid-turn
+    # (#61174) → silent drop while delivered=true (see memory:
+    # openclaw-wechat-longturn-token-expiry; brief turns run 173–975s, ALWAYS
+    # >160s). We instead send HERE in a short-lived `openclaw message send` that
+    # grabs a FRESH token — the SOLE send, so no double, no long-turn drop. Mirrors
+    # intraday_postflight. The real result goes to a marker so brief_watchdog only
+    # re-sends on a CONFIRMED miss. Card = LLM's brief-card-{date}.txt, else a
+    # deterministic compact card from plan.json (build_brief_card).
+    wechat_sent = None
+    tg_ok = None
+    send_out = None
+    # Set when claim_send refuses this process the send right: it then holds no
+    # delivery evidence and must not file a primary_delivery verdict over the
+    # concurrent holder's (#1006).
+    claim_declined = False
+    brief_marker = delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'brief', date=today)
+    # Idempotency: brief marker is per-date, fires once/day. If it already shows a
+    # WeChat delivery this run is an openclaw auto-retry of a turn that errored only
+    # in post-turn summary-gen — the card already went out. Skip re-send. See
+    # already_delivered (2026-07-11 retry-storm dup fix). A prior run that landed
+    # only Telegram still needs WeChat (2026-09-17), but counts for revision notices.
+    revision = None
+    publication = None
+    after_delivery = False
+    if status in ('pass', 'warn'):
+        with brief_delivery_lock(brief_marker, dry_run):
+            after_delivery = any(brief_delivered_channels(brief_marker, today))
+            # A rerender can change the page behind an already delivered card
+            # even when neither channel sends this run (#3105).
+            if after_delivery and not dry_run and any(delivered_channels(brief_marker)):
+                try:
+                    revision = note_revision_after_delivery(
+                        md_path, brief_marker, today, job_name=job_name,
+                        version=brief_version)
+                except Exception as exc:
+                    workflow_outcomes.note_degradation(
+                        None, 'content_revised_after_delivery',
+                        f'{today} 修订核对失败: {type(exc).__name__}: {exc}',
+                        group=f'{job_name}/check_failed')
+    if status in ('pass', 'warn') and already_delivered(brief_marker):
+        print('idempotency: brief already delivered today — skip re-send', file=sys.stderr)
+        wechat_sent = True
+        _, tg_ok = brief_delivered_channels(brief_marker, today)
+    elif status in ('pass', 'warn'):
+        # Same two-line footer as direct chat. The watchdog reads it back from
+        # the receipt and reuses it on a backstop send.
+        card_footer = run_usage_footer(job=job_name)
+        risk_view = risk_notices.review(WS)
+        message = build_brief_card(today, decision_packet=decision_packet,
+                                   footer=card_footer, version=brief_version, risk_view=risk_view)
+        # Take the send right before sending, not after (#508). The marker below
+        # is written only once both channels have returned, so two postflights
+        # racing on the same day would both read "not delivered yet" and both
+        # send the card. A dry run sends nothing, so it takes no claim.
+        claim_path = delivery_receipts.claim_path(brief_marker.parent, 'brief', date=today)
+        # WeChat, then Telegram (cold-proof — WeChat can't confirm real delivery), per
+        # the delivery policy. The Telegram result is recorded: it's the backstop
+        # brief_watchdog mirrors to (WeChat is re-sent only on a recorded failure,
+        # once), so it needs to know if TG got this card.
+        def send():
+            return send_per_policy(
+                'brief', message, tag='brief', dry_run=dry_run,
+                wechat=send_wechat, telegram=cosend_telegram,
+                resolve=resolve_wechat_target, telegram_done=telegram_done)
+
+        def write_receipt(sent):
+            return _write_brief_delivery_receipt(
+                sent, dry_run=dry_run, today=today, brief_marker=brief_marker, md_path=md_path,
+                brief_version=brief_version, message=message, card_footer=card_footer,
+                telegram_done=telegram_done, prior_receipt=prior_receipt,
+                receipt_delivered=receipt_delivered)
+
+        with brief_delivery_lock(brief_marker, dry_run):
+            # Re-read delivery evidence inside the lock, before taking the
+            # postflight claim. A watchdog may have sent while we validated.
+            wechat_done, telegram_done = brief_delivered_channels(brief_marker, today)
+            after_delivery = wechat_done or telegram_done
+            prior_receipt = delivery_receipts.read_receipt(brief_marker) or {}
+            receipt_delivered = any(delivered_channels(brief_marker))
+            if wechat_done and not dry_run:
+                wechat_sent, send_out, tg_ok = True, 'already delivered', telegram_done
+            else:
+                if dry_run:
+                    claim_won, claim_reason = True, 'dry-run'
+                else:
+                    claim_won, claim_reason = claim_send(claim_path)
+                if not claim_won:
+                    print(f'concurrency: brief send is already claimed ({claim_reason}) — not '
+                          f'sending a second card; the watchdog owns today if the first one '
+                          f'did not land', file=sys.stderr)
+                    log({'tag': 'brief', 'action': 'send-claim-declined', 'reason': claim_reason})
+                    wechat_sent, send_out = False, f'send-claim-declined: {claim_reason}'
+                    claim_declined = True
+                else:
+                    if data_plane_only() and not dry_run:
+                        publication = maybe_commit(
+                            publication_status, today, after_delivery=after_delivery)
+                    if publication is not None and not publication[0]:
+                        claim_path.unlink(missing_ok=True)
+                        wechat_sent, send_out = False, publication[1]
+                    else:
+                        (wechat_sent, send_out, tg_ok), _ = send_under_claim(
+                            None if dry_run else claim_path, send, write_receipt,
+                            receipt_label='brief-sent marker')
+        if (not dry_run and not wechat_done
+                and (wechat_sent or (tg_ok and not telegram_done))):
+            risk_notices.record(WS, risk_view, message)
+        if not claim_declined and not wechat_sent:
+            print(f'warn: WeChat send failed (watchdog will retry): {str(send_out)[:200]}',
+                  file=sys.stderr)
+
+    if publication is None:
+        publication = maybe_commit(
+            publication_status, today, dry_run=dry_run, after_delivery=after_delivery)
+    commit_ok, commit_msg = publication
+    return _BriefDelivery(wechat_sent, tg_ok, send_out, claim_declined, revision, publication)
+
+
+def _record_delivery_outcome(result, delivery, projection, product, job_name, slot, *,
+                             shipped, dry_run, escalating_count, advisory_count):
+    """Record only outcomes owned by this attempt."""
+    status = result['status']
+    data_plane_status = result['data_plane_status']
+    if not shipped:
+        workflow_outcomes.record_stage(
+            job_name,
+            'postflight',
+            ('success'
+             if (product == 'pass' and projection.ready
+                 and data_plane_status in {'published', 'skipped'})
+             else ('warning'
+                   if (product == 'warn' and projection.ready
+                       and data_plane_status in {'published', 'skipped'})
+                   else 'failed')),
+            slot=slot,
+            dry_run=dry_run,
+            issue_count=len(result['issues']),
+            escalating_count=escalating_count,
+            advisory_count=advisory_count,
+            commit_ok=result['commit_ok'],
+            readability=result['readability'],
+            # Same field the report leg records: without it the schedule board
+            # cannot say the dashboard publish is what degraded this slot (#2283).
+            data_plane_status=data_plane_status,
+            unpushed_commits=cron_heartbeat.unpushed_commits(refresh=True),
+            unpushed_oldest_h=cron_heartbeat.unpushed_oldest_hours(),
+        )
+    # A declined claim process never sent, so it must not file the primary
+    # verdict — the concurrent holder owns it, and a false `failed` written
+    # after the holder's `success` would stand (reconciliation only fills
+    # unknown stages) even though kcn got the card (#1006).
+    if not shipped and not delivery.claim_declined:
+        workflow_outcomes.record_primary_delivery(
+            job_name,
+            slot=slot,
+            dry_run=dry_run,
+            wechat_ok=delivery.wechat_sent,
+            telegram_ok=delivery.telegram_sent,
+            failed_status='not_required' if status == 'fail' else 'failed',
+            wechat_detail=delivery.send_out,
+        )
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser()
@@ -1788,210 +2322,24 @@ def main(argv=None):
     # macro/sentiment) while the ledger still recorded success.
     ctx_path = WS / 'memory' / '.tmp' / f'brief-context-{today}.json'
     context, context_issue = load_preflight_context(ctx_path)
-    if context and context.get('status') in {'price_refresh_failed', 'portfolio_integrity_failed', 'preflight_timeout'}:
-        failure_reason = context['status']
-        # What is on disk now is a failed generation, whoever shipped today:
-        # the off-host committer must not publish it either way.
-        if not args.preview_only:
-            write_publish_gate('fail', today, reason=failure_reason)
-        if shipped:
-            print(f'idempotency: brief already delivered today — {failure_reason} on this '
-                  f'attempt is not filed over the delivered slot', file=sys.stderr)
-            print(json.dumps({'status': 'already_delivered', 'date': today,
-                              'issues': context.get('issues', []),
-                              'publication_ready': False, 'wechat_sent': True,
-                              'reason': failure_reason}, ensure_ascii=False))
-            return 0
-        workflow_outcomes.record_stage(
-            job_name, 'postflight', 'failed', slot=slot, dry_run=args.dry_run,
-            reason=failure_reason,
-        )
-        print(json.dumps({'status': 'fail', 'date': today,
-                          'issues': context.get('issues', []),
-                          'publication_ready': False,
-                          'reason': failure_reason}, ensure_ascii=False))
-        return 2
+    failed_preflight = _reject_failed_preflight(
+        today, context, job_name, slot, shipped=shipped,
+        dry_run=args.dry_run, preview_only=args.preview_only)
+    if failed_preflight is not None:
+        return failed_preflight
 
-    issues = []
-    if context_issue:
-        issues.append(context_issue)
-    manifest_path = ctx_path.with_suffix('') / 'manifest.json'
-    decision_packet = None
-    if context is not None:
-        issues += brief_context.validate_run_bundle(ctx_path, manifest_path)
-        try:
-            decision_packet = brief_decision_packet.read_packet(manifest_path)
-        except Exception as exc:
-            issues.append(f'decision packet 不可用: {exc}')
-    structured = prose_claims.enabled(context)
-    judgment_path = WS / 'memory' / '.tmp' / f'brief-judgment-{today}.json'
-    resolved_judgment = None
-    renderer = None
-    authored_plan_path = plan_path
-    if structured:
-        try:
-            draft = json.loads(brief_prose.plan_draft_path(WS, today).read_text(encoding='utf-8'))
-            overlay = json.loads(judgment_path.read_text(encoding='utf-8'))
-            ctx = with_compute_receipts(context, WS)
-            renderer = prose_claims.ClaimRenderer(
-                ctx, packet=decision_packet, receipts=ctx.get('compute_receipts', ()))
-            if decision_packet:
-                draft = brief_decision_packet.bind_full_position_cuts(draft, decision_packet)
-            authored_plan_path = _InMemoryPlanPath(plan_path, brief_prose.render_plan(draft, renderer))
-            resolved_judgment = brief_prose.render_judgment(overlay, renderer)
-            issues.extend(renderer.issues)
-            if overlay.get('context_generation_id') != context['generation_id']:
-                issues.append(f'{prose_claims.ISSUE} judgment context_generation_id 缺失或跨代')
-            if decision_packet:
-                findings = brief_decision_packet.validate_judgment_overlay(
-                    decision_packet, resolved_judgment)
-                if findings:
-                    issues.append(f'judgment 未通过校验：{"；".join(findings[:2])}')
-        except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
-            issues.append(f'{prose_claims.ISSUE} 简报草稿不可用：{exc}')
-
-    normalization_issues, normalized_plan = normalize_plan_json(
-        authored_plan_path,
-        decision_packet=decision_packet,
-        write=not args.dry_run and not structured,
-        return_plan=True,
-        context=context,
-    )
-    issues += normalization_issues
-    if structured and resolved_judgment is not None:
-        issues.extend(_brief_numeric_issues(
-            judgment_path, normalized_plan, context, overlay=resolved_judgment))
-        issues.extend(check_pipeline_self_reference(
-            resolved_judgment.get('portfolio_assessment') or '', label='微信卡核心结论'))
-        issues.extend(check_identifier_leak(_judgment_text(resolved_judgment), label='简报判断正文'))
-        issues.extend(_peer_divergence_issues(judgment_path, context, overlay=resolved_judgment))
-    elif not structured:
-        issues.extend(_judgment_gap_issues(judgment_path, decision_packet))
-        issues.extend(_card_self_reference_issues(judgment_path))
-        issues.extend(_judgment_identifier_issues(judgment_path))
-        issues.extend(_peer_divergence_issues(judgment_path, context or {}))
-        issues.extend(_brief_numeric_issues(judgment_path, normalized_plan, context))
-    issues.extend(_plan_self_reference_issues(normalized_plan))
-    peer_overlay = resolved_judgment if structured else None
-    if peer_overlay is None:
-        try:
-            peer_overlay = json.loads(judgment_path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            peer_overlay = {}
-    if isinstance(peer_overlay, dict):
-        for row in peer_overlay.get('ticker_judgments') or []:
-            if isinstance(row, dict):
-                issues.extend(peer_style_issues(row.get('peer_read')))
-
-    # Both the rendered report and the Pages projection must be current before
-    # the off-host committer can publish (#520). Clear any previous verdict first.
-    if not args.preview_only:
-        write_publish_gate('fail', today, reason='pending_render_and_pages_projection')
-
-    # The report is rendered here, from the judgment and the normalized plan —
-    # the model no longer writes markdown at all (see clawock.harness.
-    # brief_render for why). Rendering after normalization is deliberate: the
-    # published tables then show the same decisions the ledger records.
-    rendered_markdown = None
-    render_issue_start = len(renderer.issues) if renderer is not None else 0
-    try:
-        if structured and (not resolved_judgment or authored_plan_path is plan_path
-                           or any(issue.startswith(prose_claims.ISSUE) for issue in issues)):
-            render_issues = [issue for issue in issues if issue.startswith(prose_claims.ISSUE)]
-        else:
-            render_input = ({'context': context, 'judgment': resolved_judgment, 'claims': renderer}
-                            if structured else {})
-            render_issues, rendered_markdown = brief_render.render_from_workspace(
-                WS, today, plan=normalized_plan,
-                page_url=brief_url(today),
-                write=not args.dry_run, **render_input)
-    except Exception as exc:
-        render_issues = [f'{type(exc).__name__}: {exc}']
-    if renderer is not None:
-        issues.extend(renderer.advisories)
-        issues.extend(renderer.issues[render_issue_start:])
-    render_failed = rendered_markdown is None
-    if render_failed:
-        issues.append(f"简报渲染失败: {'；'.join(render_issues) or '未生成正文'}")
-    else:
-        for issue in render_issues:
-            print(f'warn: {issue}', file=sys.stderr)
-        # One of them is counted rather than only printed. The sector sweep is
-        # written by the model, and it stopped after 2026-08-27: eight sessions
-        # with no `sector-scan-*.json`, the report's 板块全景 quietly degrading
-        # to the read alone, and the only trace anywhere a grey 「12天前 · 待
-        # brief 刷新」 on one dashboard card. A cron log nobody reads twice
-        # cannot answer "since when, and how often" (#1146).
-        if brief_render.SECTOR_SCAN_MISSING in render_issues and not args.preview_only:
-            workflow_outcomes.note_degradation(
-                None, 'sector_scan_missing', brief_render.SECTOR_SCAN_MISSING)
-
-    with ExitStack() as preview:
-        markdown_to_check = None if render_failed else md_path
-        if not render_failed and args.dry_run:
-            # The provenance guard also reads a file. Give every check
-            # the same preview without touching the canonical report.
-            directory = preview.enter_context(TemporaryDirectory(prefix='clawock-brief-'))
-            markdown_to_check = Path(directory) / md_path.name
-            markdown_to_check.write_text(rendered_markdown, encoding='utf-8')
-        elif not render_failed:
-            _ensure_jekyll_front_matter(md_path, today)
-
-        readability = assess_brief_readability(markdown_to_check)
-        if markdown_to_check is not None:
-            issues += validate_markdown(markdown_to_check, context=context)
-            issues += validate_shared_memory_sources(markdown_to_check, today)
-            issues += readability_issues(readability)
-    validation_path = (
-        _InMemoryPlanPath(plan_path, normalized_plan)
-        if (args.dry_run or structured) and normalized_plan is not None
-        else plan_path
-    )
-    issues += validate_plan_json(
-        validation_path, context=context, decision_packet=decision_packet,
-        normalized=not normalization_issues,
-    )
-
-    status = 'fail' if render_failed else categorize(issues)
+    draft = _read_brief_draft(today, plan_path, ctx_path, context, context_issue, dry_run=args.dry_run)
+    issues = draft.issues
+    status, readability, render_failed = _render_and_validate_brief(
+        today, md_path, plan_path, context, draft, dry_run=args.dry_run, preview_only=args.preview_only)
     if args.preview_only:
         emit({'status': status, 'issues': issues, 'date': today,
               'context_id': (context or {}).get('generation_id')})
         return 2 if status == 'fail' else 0
-    if structured and status in ('pass', 'warn') and not args.dry_run:
-        safe_write_json(str(plan_path), normalized_plan)
-        sidecars = judgment_path.parent
-        insights_issue_start = len(renderer.issues)
-        insights_advisory_start = len(renderer.advisories)
-        try:
-            insights = brief_sidecars.insights(sidecars / f'brief-insights-draft-{today}.json',
-                                               context, renderer)
-            if insights is not None:
-                safe_write_json(str(sidecars / f'insights-{today}.json'), insights)
-        except (OSError, ValueError, TypeError, KeyError) as exc:
-            issues.append(Advisory(f'简报复盘不可用：{exc}'))
-        issues.extend(Advisory(f'简报复盘侧卡正文省略：{issue}')
-                      for issue in renderer.issues[insights_issue_start:])
-        issues.extend(renderer.advisories[insights_advisory_start:])
-        status = categorize(issues)
-    # Keep what is about to be delivered as an immutable version. This runs
-    # before the card is composed (it needs the id) and before the revision
-    # notice (which compares the delivered version with this one). It fails
-    # open: a broken version store must not cost the day's brief.
-    brief_version = None
-    brief_version_error = None
-    if status in ('pass', 'warn') and not args.dry_run:
-        try:
-            page_text = _without_revision_notice(md_path.read_text(encoding='utf-8'))
-            brief_version = brief_versions.capture(
-                WS, today, page_text,
-                generation_id=(context or {}).get('generation_id'),
-                at=datetime.now(workflow_outcomes.HKT))
-        except Exception as exc:  # noqa: BLE001 — delivery outranks traceability
-            brief_version_error = f'{type(exc).__name__}: {exc}'
-            print(f'warn: brief version not recorded: {brief_version_error}',
-                  file=sys.stderr)
+    status, brief_version, brief_version_error = _materialize_brief_artifacts(
+        today, md_path, plan_path, context, draft, status, dry_run=args.dry_run)
     if not args.dry_run:
-        record_proposals(normalized_plan, decision_packet, context, status)
+        record_proposals(draft.normalized_plan, draft.decision_packet, context, status)
     # A present context means the preflight ran and filed its own stage —
     # status (warning included), issue_count, generation id, step_timings.
     # Rewriting it here replaced all of that with {success, context_present}
@@ -2029,50 +2377,8 @@ def main(argv=None):
             advisory_count=len(advisories),
             readability=readability,
         )
-    # Pages consumes a versioned projection, not the model's raw files.  Missing
-    # or invalid prose is isolated: deterministic technical/risk rows still
-    # publish with judgment_status=missing/invalid, and a projection exception
-    # never blocks the report/plan commit.
-    projection_path = sidecar_dir(WS) / 'brief_projection.json'
-    projection_status = 'skipped'
-    projection_issues = []
-    if status in ('pass', 'warn') and decision_packet and not args.dry_run:
-        try:
-            projection, projection_issues = (
-                brief_decision_packet.write_pages_projection(
-                    decision_packet, judgment_path, projection_path, plan=normalized_plan,
-                    **({'resolved_overlay': resolved_judgment} if structured else {}),
-                )
-            )
-            projection_status = projection.get('judgment_status') or 'written'
-        except Exception as exc:
-            projection_status = 'failed'
-            projection_issues = [str(exc)]
-            print(f'warn: brief Pages projection failed: {exc}', file=sys.stderr)
-
-    projection_ready = (
-        args.dry_run
-        or status == 'fail'
-        or projection_status in {'valid', 'missing', 'invalid'}
-    )
-    publication_status = product if projection_ready else 'fail'
-    if structured and publication_status != 'fail' and not args.dry_run:
-        try:
-            brief_versions.record_artifacts(WS, today, context['generation_id'])
-        except OSError as exc:
-            print(f'warn: 简报产物回执未落盘：{exc}', file=sys.stderr)
-    # This is the only release of the off-host committer.  Judgment validity is
-    # deliberately not required: missing/invalid prose still writes a complete
-    # deterministic projection.  A writer exception or absent decision packet is
-    # different — no current generation was produced.
-    publication_reason = None if projection_ready else 'pages_projection_failed'
-    if render_failed:
-        publication_reason = 'brief_render_failed'
-    write_publish_gate(
-        publication_status,
-        today,
-        reason=publication_reason,
-    )
+    projection = _write_brief_projection(
+        today, context, draft, status, product, render_failed, dry_run=args.dry_run)
 
     wechat_prefix = ''
     if status == 'fail':
@@ -2080,175 +2386,14 @@ def main(argv=None):
                          + '\n'.join('- ' + i for i in escalating[:5])
                          + '\n\n')
 
-    # ── WeChat delivery (decoupled from the cron's announce) ──────────────────
-    # The cron now runs delivery=none. The announce used to fire at the END of a
-    # long agent turn with a token captured at turn START → expired mid-turn
-    # (#61174) → silent drop while delivered=true (see memory:
-    # openclaw-wechat-longturn-token-expiry; brief turns run 173–975s, ALWAYS
-    # >160s). We instead send HERE in a short-lived `openclaw message send` that
-    # grabs a FRESH token — the SOLE send, so no double, no long-turn drop. Mirrors
-    # intraday_postflight. The real result goes to a marker so brief_watchdog only
-    # re-sends on a CONFIRMED miss. Card = LLM's brief-card-{date}.txt, else a
-    # deterministic compact card from plan.json (build_brief_card).
-    wechat_sent = None
-    tg_ok = None
-    send_out = None
-    # Set when claim_send refuses this process the send right: it then holds no
-    # delivery evidence and must not file a primary_delivery verdict over the
-    # concurrent holder's (#1006).
-    claim_declined = False
-    brief_marker = delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'brief', date=today)
-    # Idempotency: brief marker is per-date, fires once/day. If it already shows a
-    # WeChat delivery this run is an openclaw auto-retry of a turn that errored only
-    # in post-turn summary-gen — the card already went out. Skip re-send. See
-    # already_delivered (2026-07-11 retry-storm dup fix). A prior run that landed
-    # only Telegram still needs WeChat (2026-09-17), but counts for revision notices.
-    revision = None
-    publication = None
-    after_delivery = False
-    if status in ('pass', 'warn'):
-        with brief_delivery_lock(brief_marker, args.dry_run):
-            after_delivery = any(brief_delivered_channels(brief_marker, today))
-            # A rerender can change the page behind an already delivered card
-            # even when neither channel sends this run (#3105).
-            if after_delivery and not args.dry_run and any(delivered_channels(brief_marker)):
-                try:
-                    revision = note_revision_after_delivery(
-                        md_path, brief_marker, today, job_name=job_name,
-                        version=brief_version)
-                except Exception as exc:
-                    workflow_outcomes.note_degradation(
-                        None, 'content_revised_after_delivery',
-                        f'{today} 修订核对失败: {type(exc).__name__}: {exc}',
-                        group=f'{job_name}/check_failed')
-    if status in ('pass', 'warn') and already_delivered(brief_marker):
-        print('idempotency: brief already delivered today — skip re-send', file=sys.stderr)
-        wechat_sent = True
-        _, tg_ok = brief_delivered_channels(brief_marker, today)
-    elif status in ('pass', 'warn'):
-        # Same two-line footer as direct chat. The watchdog reads it back from
-        # the receipt and reuses it on a backstop send.
-        card_footer = run_usage_footer(job=job_name)
-        risk_view = risk_notices.review(WS)
-        message = build_brief_card(today, decision_packet=decision_packet,
-                                   footer=card_footer, version=brief_version, risk_view=risk_view)
-        first_line = message.strip().splitlines()[0] if message.strip() else ''
-        # Take the send right before sending, not after (#508). The marker below
-        # is written only once both channels have returned, so two postflights
-        # racing on the same day would both read "not delivered yet" and both
-        # send the card. A dry run sends nothing, so it takes no claim.
-        claim_path = delivery_receipts.claim_path(brief_marker.parent, 'brief', date=today)
-        # WeChat, then Telegram (cold-proof — WeChat can't confirm real delivery), per
-        # the delivery policy. The Telegram result is recorded: it's the backstop
-        # brief_watchdog mirrors to (WeChat is re-sent only on a recorded failure,
-        # once), so it needs to know if TG got this card.
-        def send():
-            return send_per_policy(
-                'brief', message, tag='brief', dry_run=args.dry_run,
-                wechat=send_wechat, telegram=cosend_telegram,
-                resolve=resolve_wechat_target, telegram_done=telegram_done)
-
-        # Dry-run transport returns success without sending. Keep its result
-        # out of the receipt so it cannot suppress a real backstop (#1742).
-        def write_receipt(sent):
-            if args.dry_run:
-                print('dry-run: skipping brief-sent marker write', file=sys.stderr)
-                return False
-            wechat_ok, out, telegram_ok = sent
-            telegram_sent = telegram_ok and not telegram_done
-            delivered = bool(wechat_ok or telegram_sent)
-            # Preserve the prior card's identity on a channel retry. The
-            # watchdog flag proves Telegram delivered but identifies no
-            # archived version; only a new send can bind this version.
-            previous_sha = prior_receipt.get('report_sha256') if receipt_delivered else None
-            version_fields = {}
-            if previous_sha:
-                version_fields = {
-                    key: prior_receipt[key]
-                    for key in ('brief_version', 'brief_version_path',
-                                'brief_version_sha256')
-                    if prior_receipt.get(key)
-                }
-            elif delivered and brief_version:
-                version_fields = {
-                    'brief_version': brief_version.get('id'),
-                    'brief_version_path': brief_version.get('path'),
-                    'brief_version_sha256': brief_version.get('sha256'),
-                }
-            brief_marker.parent.mkdir(parents=True, exist_ok=True)
-            safe_write_text(str(brief_marker), json.dumps(
-                delivery_receipts.build_receipt(
-                    ts=(prior_receipt.get('ts') if previous_sha
-                        else int(datetime.now().timestamp() * 1000)),
-                    sent_ok=wechat_ok, tg_ok=telegram_ok, out=out,
-                    first_line=first_line,
-                    # Reused verbatim by brief_watchdog's backstop card.
-                    **({'usage_footer': card_footer} if card_footer else {}),
-                    # What the card's link showed when it went out (#3105).
-                    report_sha256=previous_sha or (report_sha256(md_path) if delivered else None),
-                    **version_fields,
-                    # The exact bytes a failed WeChat send tried to deliver
-                    # (#3443), same field the report/intraday receipts keep.
-                    **delivery_receipts.failed_wechat_body(wechat_ok, message)),
-                ensure_ascii=False))
-            if delivered and brief_version and not previous_sha:
-                try:
-                    brief_versions.record_delivery(
-                        WS, today, brief_version['id'],
-                        channels={'wechat': wechat_ok, 'telegram': telegram_sent},
-                        receipt_name=brief_marker.name)
-                except Exception as exc:  # noqa: BLE001 — the send already landed
-                    print(f'warn: delivered brief version not bound: '
-                          f'{type(exc).__name__}: {exc}', file=sys.stderr)
-            return True
-
-        with brief_delivery_lock(brief_marker, args.dry_run):
-            # Re-read delivery evidence inside the lock, before taking the
-            # postflight claim. A watchdog may have sent while we validated.
-            wechat_done, telegram_done = brief_delivered_channels(brief_marker, today)
-            after_delivery = wechat_done or telegram_done
-            prior_receipt = delivery_receipts.read_receipt(brief_marker) or {}
-            receipt_delivered = any(delivered_channels(brief_marker))
-            if wechat_done and not args.dry_run:
-                wechat_sent, send_out, tg_ok = True, 'already delivered', telegram_done
-            else:
-                if args.dry_run:
-                    claim_won, claim_reason = True, 'dry-run'
-                else:
-                    claim_won, claim_reason = claim_send(claim_path)
-                if not claim_won:
-                    print(f'concurrency: brief send is already claimed ({claim_reason}) — not '
-                          f'sending a second card; the watchdog owns today if the first one '
-                          f'did not land', file=sys.stderr)
-                    log({'tag': 'brief', 'action': 'send-claim-declined', 'reason': claim_reason})
-                    wechat_sent, send_out = False, f'send-claim-declined: {claim_reason}'
-                    claim_declined = True
-                else:
-                    if data_plane_only() and not args.dry_run:
-                        publication = maybe_commit(
-                            publication_status, today, after_delivery=after_delivery)
-                    if publication is not None and not publication[0]:
-                        claim_path.unlink(missing_ok=True)
-                        wechat_sent, send_out = False, publication[1]
-                    else:
-                        (wechat_sent, send_out, tg_ok), _ = send_under_claim(
-                            None if args.dry_run else claim_path, send, write_receipt,
-                            receipt_label='brief-sent marker')
-        if (not args.dry_run and not wechat_done
-                and (wechat_sent or (tg_ok and not telegram_done))):
-            risk_notices.record(WS, risk_view, message)
-        if not claim_declined and not wechat_sent:
-            print(f'warn: WeChat send failed (watchdog will retry): {str(send_out)[:200]}',
-                  file=sys.stderr)
-
-    if publication is None:
-        publication = maybe_commit(
-            publication_status, today, dry_run=args.dry_run, after_delivery=after_delivery)
-    commit_ok, commit_msg = publication
+    delivery = _deliver_brief(
+        today, job_name, md_path, status, projection.publication_status, draft.decision_packet,
+        brief_version, dry_run=args.dry_run)
+    commit_ok, commit_msg = delivery.publication
     settled = classify_commit_outcome(commit_ok, commit_msg)
     if settled is not None:
         data_plane_status = settled
-    elif (status in ('pass', 'warn') and projection_ready
+    elif (status in ('pass', 'warn') and projection.ready
             and not args.dry_run):
         data_plane_status = 'published' if data_plane_only() else dashboard_publication_state(WS)
     else:
@@ -2259,69 +2404,34 @@ def main(argv=None):
         'date':          today,
         'issues':        issues,
         'wechat_prefix': wechat_prefix,
-        'wechat_sent':   wechat_sent,
-        'telegram_sent': tg_ok,
-        'content_revised_after_delivery': revision,
+        'wechat_sent':   delivery.wechat_sent,
+        'telegram_sent': delivery.telegram_sent,
+        'content_revised_after_delivery': delivery.revision,
         'brief_version': (brief_version or {}).get('id'),
         'brief_version_path': (brief_version or {}).get('path'),
         'brief_version_error': brief_version_error,
         'commit_ok':     commit_ok,
         'commit_msg':    commit_msg,
         'data_plane_status': data_plane_status,
-        'projection_status': projection_status,
-        'projection_issues': projection_issues,
-        'publication_ready': publication_status != 'fail',
+        'projection_status': projection.status,
+        'projection_issues': projection.issues,
+        'publication_ready': projection.publication_status != 'fail',
         'readability': readability,
         'files_checked': {
             'pre_open_md':  str(md_path),
             'card': str(brief_render.artifact_paths(WS, today)['card']),
             'plan_json':    str(plan_path),
-            'judgment_json': str(judgment_path),
-            'pages_projection': str(projection_path),
+            'judgment_json': str(draft.judgment_path),
+            'pages_projection': str(projection.path),
             'brief_versions': str(brief_versions.index_path(WS, today)),
         },
     }
-    if not shipped:
-        workflow_outcomes.record_stage(
-            job_name,
-            'postflight',
-            ('success'
-             if (product == 'pass' and projection_ready
-                 and data_plane_status in {'published', 'skipped'})
-             else ('warning'
-                   if (product == 'warn' and projection_ready
-                       and data_plane_status in {'published', 'skipped'})
-                   else 'failed')),
-            slot=slot,
-            dry_run=args.dry_run,
-            issue_count=len(issues),
-            escalating_count=len(escalating),
-            advisory_count=len(advisories),
-            commit_ok=commit_ok,
-            readability=readability,
-            # Same field the report leg records: without it the schedule board
-            # cannot say the dashboard publish is what degraded this slot (#2283).
-            data_plane_status=data_plane_status,
-            unpushed_commits=cron_heartbeat.unpushed_commits(refresh=True),
-            unpushed_oldest_h=cron_heartbeat.unpushed_oldest_hours(),
-        )
-    # A declined claim process never sent, so it must not file the primary
-    # verdict — the concurrent holder owns it, and a false `failed` written
-    # after the holder's `success` would stand (reconciliation only fills
-    # unknown stages) even though kcn got the card (#1006).
-    if not shipped and not claim_declined:
-        workflow_outcomes.record_primary_delivery(
-            job_name,
-            slot=slot,
-            dry_run=args.dry_run,
-            wechat_ok=wechat_sent,
-            telegram_ok=tg_ok,
-            failed_status='not_required' if status == 'fail' else 'failed',
-            wechat_detail=send_out,
-        )
+    _record_delivery_outcome(
+        result, delivery, projection, product, job_name, slot, shipped=shipped,
+        dry_run=args.dry_run, escalating_count=len(escalating), advisory_count=len(advisories))
     emit(result)
     if (not args.dry_run and status in ('pass', 'warn')
-            and (not projection_ready or data_plane_status != 'published')):
+            and (not projection.ready or data_plane_status != 'published')):
         return 2
     return postflight_exit_code(product)
 
