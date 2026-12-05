@@ -3452,8 +3452,7 @@ def main() -> int:
     group.add_argument("--judgment-template", action="store_true")
     parser.add_argument(
         "--section",
-        choices=("facts", "technical", "quant", "sentiment", "evidence", "risk",
-                 "constraints"),
+        choices=QUERYABLE_SECTIONS,
     )
     args = parser.parse_args()
     packet = read_packet(args.manifest)
