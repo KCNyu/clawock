@@ -1,8 +1,7 @@
 name: Brief Fallback (off-host LLM)
 
-# 08:25 HKT = 00:25 UTC 工作日, 晚 openclaw 25 分钟兜底
-# 窗口从 5min 拉宽到 25min (2026-05-30): 主 cron 08:00 启动但 LLM 生成常要几分钟,
-# 5min 太窄会在主 brief 落地前误判"没出"→重复生成→push 撞主 cron commit 的 rebase 冲突
+# 工作日首档兜底 08:25 HKT（00:25 UTC）；主 cron 08:03 HKT 启动。
+# 给主简报留出生成时间，避免在正文和计划发布前重复生成。
 # 已发布完整的简报与计划时跳过；正文单独存在时等待宿主确认接管。
 # 否则用远端 MiniMax（唯一 provider，2026-09-13 起不再有 opencode 回退）直跑 brief
 #
