@@ -231,9 +231,12 @@ def run_main(pf, sent, monkeypatch, tmp_path):
     read_report_text() still went green while main() ignored its error)."""
     monkeypatch.setattr(pf.trading_calendar, 'intraday_closed_reason', lambda *_a, **_k: None)
     monkeypatch.setattr(pf.cron_heartbeat, 'record', lambda *a, **k: None)
+    publish_data_plane = pf.publish_data_plane
     monkeypatch.setattr(pf, 'publish_data_plane', lambda market, **_: ('published', True, None))
 
-    def run(prose, *, context_id, ctx=None):
+    def run(prose, *, context_id, ctx=None, use_live_publish=False):
+        if use_live_publish:
+            monkeypatch.setattr(pf, 'publish_data_plane', publish_data_plane)
         (tmp_path / 'intraday-context-us-latest.json').write_text(
             json.dumps(ctx or _ctx(), ensure_ascii=False))
         body = tmp_path / 'intraday-prose-us.md'
@@ -851,27 +854,24 @@ def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
     assert json.loads((tmp_path / sidecar.name).read_text())['status_banner'] == '本档判断'
 
 
-@pytest.mark.parametrize('published', [True, False])
-def test_data_plane_completion_is_passed_after_delivery_but_local_verdict_waits(
-    pf, sent, run_main, monkeypatch, published,
-):
+def test_live_postflight_records_deferred_panel_after_delivery(pf, sent, run_main, monkeypatch):
     calls = []
     monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
     monkeypatch.setattr(pf.cron_heartbeat, 'unpushed_commits', lambda **_: 0)
     monkeypatch.setattr(pf.cron_heartbeat, 'unpushed_oldest_hours', lambda: None)
     monkeypatch.setattr(pf.cron_heartbeat, 'record',
-                        lambda market, state, **kw: calls.append(('local', state)))
+                        lambda market, state, **kw: calls.append(
+                            (state, kw['data_plane_status'], kw['dashboard_published'])))
 
-    def publish(market, *, timings, completion):
+    def refresh():
         assert sent['messages'], 'delivery must already have happened'
-        assert calls == [], 'no local completed receipt before the push'
-        assert completion['wechat_sent'] is True
-        assert completion['data_plane_status'] == 'published'
-        calls.append(('push', published))
-        return ('published' if published else 'publish_failed', published, None)
+        assert not calls
+        return True, 'dashboard publication deferred to the scheduled slot'
 
-    monkeypatch.setattr(pf, 'publish_data_plane', publish)
+    monkeypatch.setattr(pf, 'rebuild_dashboard', refresh)
     ctx = _ctx(heartbeat={'job': '美股盘中盯盘', 'slot': '2026-07-28T00:30:00+08:00'})
-    rc, out = run_main(PROSE, context_id='abc123def456', ctx=ctx)
-    assert calls == [('push', published), ('local', 'completed' if published else 'publish_failed')]
-    assert rc == (0 if published else 2)
+    rc, out = run_main(PROSE, context_id='abc123def456', ctx=ctx, use_live_publish=True)
+    assert calls == [('completed', 'deferred', False)]
+    assert rc == 0
+    assert out['data_plane_status'] == 'deferred'
+    assert out['dashboard_published'] is False

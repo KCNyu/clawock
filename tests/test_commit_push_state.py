@@ -38,7 +38,7 @@ MODULES = {
 #: Everything the panel and the ledger know how to read. `None` is
 #: brief_postflight's "settles nothing, ask the dashboard build status file".
 KNOWN_STATES = {
-    None, "published", "current", "skipped",
+    None, "published", "current", "deferred", "skipped",
     "committed_local", "failed", "publish_failed", "rebuild_failed",
     "unavailable",
 }
