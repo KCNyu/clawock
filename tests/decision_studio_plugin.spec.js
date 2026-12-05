@@ -3636,16 +3636,16 @@ test("dispatch stats: a table for /dispatch-stats, a bar fallback, and the wire'
   assert.ok(reply.startsWith("# 派发统计 · 近 7 天 · 91 项（进行中 1）"), "the title carries the window, total and live count");
   assert.match(reply, /\| Agent \| 完成\/已结束 \| 部分 \| 未完成 \| token · API 估价 \|/);
   assert.match(reply, /\|---\|---\|---\|---\|---\|/);
-  assert.match(reply, /\| Claude Code \| 42\/55 \| 9 \| 4 \| 625\.2M · \$261\.64 \|/);
-  assert.match(reply, /\| Codex \| 23\/35 \| 5 \| 7 \| 161\.5M · \$236\.16 \|/);
-  assert.match(reply, /\| 合计 \| 65\/90 \| 14 \| 11 \| 786\.7M · \$497\.80 \|/);
+  assert.match(reply, /\| Claude Code \| 42\/55 \| 9 \| 4 \| 625\.2M · \$261\.64 · \+1 未估价 \|/);
+  assert.match(reply, /\| Codex \| 23\/35 \| 5 \| 7 \| 161\.5M · \$236\.16 · \+8 未估价 \|/);
+  assert.match(reply, /\| 合计 \| 65\/90 \| 14 \| 11 \| 786\.7M · \$497\.80 · \+9 未估价 \|/);
   assert.doesNotMatch(reply, /opencode/i, "an agent with no task is not a zero row");
   assert.doesNotMatch(reply, /token 未知|已结束任务冻结值|巡检不计/, "no trailing descriptive tail");
   // The bar fallback: no table, one token-share bar per agent, still one caveat line.
   const plain = chat.dispatchStatsText(stats, t, true);
   assert.match(plain, /^# 派发统计 · 近 7 天 · 91 项（进行中 1）/m);
-  assert.match(plain, /token 786\.7M · API \$497\.80/);
-  assert.match(plain, /Claude Code {2}▓{10} {2}625\.2M · \$261\.64/);
+  assert.match(plain, /token 786\.7M · API \$497\.80 · \+9 未估价/);
+  assert.match(plain, /Claude Code {2}▓{10} {2}625\.2M · \$261\.64 · \+1 未估价/);
   assert.match(plain, /已结束 55 · 完成 42 · 部分 9 · 未完成 4/);
   assert.doesNotMatch(plain, /\| Agent \|/);
   assert.doesNotMatch(plain, /token 未知|API 估价非订阅额度/, "the plain fallback has no trailing prose either");
@@ -4494,6 +4494,11 @@ test("workbench client: every API cost estimate is USD, and the total is the sum
   assert.ok(Math.abs(liveSum - 119.67) / 119.67 < 0.005);
   assert.ok(Math.abs(120 - liveSum) / liveSum < 0.005, "the rounded cell is within 0.5% of the row sum");
   // One provider is still USD; there is no CNY estimate to switch to.
+  const partial = api.statsView({ ...base, agents: [agent("dsh", 14.07, { tasks: 3, costUnpriced: 2 })] },
+    translatorFor(api, "en"));
+  assert.equal(partial.agents[0].costText, "$14.07 · +2 unpriced");
+  assert.equal(partial.totals.costText, "$14.07 · +2 unpriced");
+  assert.match(partial.totals.costTitle, /\+2 unpriced/);
   const dshOnly = api.statsView({ ...base, agents: [agent("dsh", 14.07)] }, t);
   assert.equal(dshOnly.totals.costText, "$14.07");
   assert.equal(dshOnly.totals.costCellText, "$14.1");

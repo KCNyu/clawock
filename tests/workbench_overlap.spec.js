@@ -668,6 +668,7 @@ function gaugeInPage(mode) {
         el.getAttribute('data-tq-stats-token'),
         el.querySelector('[class*="_tq-stats-numbers"]')?.getAttribute('title') ?? null,
       ])),
+      costNote: document.querySelector('[class*="_wb-ov-cost-note"]')?.innerText ?? '',
       layerText: layer?.innerText ?? '' };
   }
   if (mode === "sidebar") {
@@ -1141,6 +1142,9 @@ function assertGauge(state, gauge) {
     assert.ok(gauge.scrollWidth <= gauge.width,
       state.name + ": the cost cell shows the whole amount (scrollWidth " + gauge.scrollWidth + " > " + gauge.width + ")");
     assert.match(gauge.title, /≈ \$100\.86 · USD 计价/, state.name + ": the title carries the exact USD estimate");
+    assert.equal(gauge.costNote, "+6 未估价", state.name + ": the card visibly discloses the unpriced tasks");
+    assert.match(gauge.title, /\+6 未估价/, state.name + ": the exact estimate also carries the count");
+    assert.match(gauge.layerText, /\+6 未估价/, state.name + ": the chart discloses the unpriced tasks");
     assert.doesNotMatch(gauge.layerText, /多币种|mixed currencies/, state.name + ": no mixed-currency fallback");
     const dsh = gauge.rows.find((row) => row.includes("dsh")) ?? "";
     const codex = gauge.rows.find((row) => row.includes("Codex")) ?? "";

@@ -3460,6 +3460,9 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
           className: cx('wb-ov-metric-value'),
           title: at === 2 && totals?.costTitle ? totals.costTitle : undefined,
         }, value)))),
+    totals && totals.costUnpriced > 0
+      ? h('div', { className: cx('wb-ov-cost-note') }, t('stats.costUnpricedCount', { n: totals.costUnpriced }))
+      : null,
     h('div', { className: cx('wb-ov-done'), 'data-wb-overview-done': String(doneN) },
       h('div', { className: cx('wb-ov-done-bar') },
         h('span', { className: cx('wb-ov-done-fill'), style: { width: (settledN > 0 ? doneN / settledN * 100 : 0) + '%' } }),
