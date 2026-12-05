@@ -160,6 +160,7 @@ function interactivePayload(payload) {
   snapshot[signal] = 1.25;
   const fixture = {
     ...payload,
+    degradation: { ...payload.degradation, level: "full" },
     codes: {},
     decisions: {
       decision_id: indices.map(index => `test-${index}`),
