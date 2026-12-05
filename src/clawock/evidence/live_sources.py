@@ -56,7 +56,10 @@ def parse_time(value):
     if value in (None, ''):
         return None
     if isinstance(value, (int, float)):
-        return datetime.fromtimestamp(value, timezone.utc)
+        try:
+            return datetime.fromtimestamp(value, timezone.utc)
+        except (ValueError, OverflowError, OSError):
+            return None
     text = str(value).replace('Z', '+00:00')
     try:
         parsed = datetime.fromisoformat(text)

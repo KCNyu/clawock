@@ -36,6 +36,12 @@ def _book():
     # A row whose quote dropped keeps the value it carries.
     ({'ticker': 'X', 'shares': 2, 'cost_basis': 50.0, 'current_value': 90.0}, 90.0),
     ({'ticker': 'X', 'shares': 2}, 0),
+    ({**UNQUOTED, 'current_value': float('nan')}, 100.0),
+    ({**UNQUOTED, 'current_value': 'Infinity'}, 100.0),
+    ({**UNQUOTED, 'current_value': 0}, 0),
+    ({**UNQUOTED, 'shares': 'NaN'}, 0),
+    ({**UNQUOTED, 'cost_basis': float('-inf')}, 0),
+    ({**UNQUOTED, 'shares': 1e308}, 0),
 ])
 def test_the_rule(row, value):
     assert carried_value(row) == value
@@ -45,8 +51,11 @@ def test_the_public_row_carries_what_its_leg_counts():
     assert dashboard.trim_holding(dict(UNQUOTED), 'USD')['current_value'] == 100.0
 
 
-def test_look_through_exposure_counts_the_row():
-    assert instruments.compute_lookthrough_exposure(_book())['us']['capital_value'] == 160.0
+@pytest.mark.parametrize('mark', [None, float('nan'), float('inf')])
+def test_look_through_exposure_counts_the_row(mark):
+    book = _book()
+    book['portfolios']['us_stocks']['holdings'][0]['current_value'] = mark
+    assert instruments.compute_lookthrough_exposure(book)['us']['capital_value'] == 160.0
 
 
 def test_the_decision_packets_invested_total_counts_the_row():

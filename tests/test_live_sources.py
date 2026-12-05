@@ -212,3 +212,11 @@ def test_brief_and_report_live_sources_stay_equal():
     """
     from clawock.harness import brief_preflight, report_preflight
     assert brief_preflight.BRIEF_LIVE_SOURCES == report_preflight.REPORT_LIVE_SOURCES
+
+
+def test_parse_time_treats_invalid_epochs_as_unknown():
+    for value in (float('nan'), float('inf'), float('-inf'), 1e30, -1e30, 10**1000):
+        assert live.parse_time(value) is None
+    assert live.parse_time(0) == datetime(1970, 1, 1, tzinfo=timezone.utc)
+    assert live.parse_time('2026-09-28T11:33:00+08:00') == NOW
+    assert live.parse_time('invalid') is None

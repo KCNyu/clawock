@@ -447,6 +447,16 @@ def trim_deep_risk(risk):
     """
     if not isinstance(risk, dict):
         return risk
+    # Old risk sidecars are still valid measurements of their own generation.
+    # Name the valuation accordingly even when it predates this dashboard.
+    risk = dict(risk)
+    for market, currency in (('us', 'usd'), ('hk', 'hkd')):
+        block = risk.get(market)
+        old_key = f'current_value_{currency}'
+        if isinstance(block, dict) and old_key in block:
+            block = dict(block)
+            block.setdefault(f'value_{currency}_at_risk_build', block.pop(old_key))
+            risk[market] = block
     correlation = risk.get('correlation')
     if not isinstance(correlation, dict):
         return risk
