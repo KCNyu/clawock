@@ -160,3 +160,49 @@ def test_the_slot_key_is_the_one_the_watchdog_already_dedupes_on():
 
     slot = "2026-09-21T10:03:00+08:00"
     assert receipts.slot_key(slot) == datetime.fromisoformat(slot).strftime("%Y%m%d-%H%M")
+
+
+def test_unconfirmed_cosend_leaves_slot_open_for_watchdog(tmp_path, monkeypatch):
+    from clawock.providers.delivery import DeliveryResult
+
+    path = tmp_path / 'telegram.json'
+    events = []
+    monkeypatch.setattr(common, 'log', events.append)
+    monkeypatch.setattr(common, 'telegram_result', lambda *_a, **_kw: DeliveryResult(
+        'unknown', 'telegram', 'target', detail='timed out'))
+    _, _, tg_ok = common.send_per_policy(
+        'report', 'report', tag='hk-open', telegram_receipt=path,
+        resolve=lambda: ('wechat', 'target', None), wechat=lambda *_a, **_kw: (True, 'sent'))
+    assert tg_ok is False
+    assert not receipts.telegram_confirmed(path)
+    assert events[-1]['status'] == 'unknown'
+
+    statuses = iter(('unknown', 'confirmed'))
+    monkeypatch.setattr(common, '_telegram_result', lambda *_a: DeliveryResult(
+        next(statuses), 'telegram', 'target'))
+
+    def send():
+        return common.send_telegram('target', 'report', False)
+
+
+    assert common.telegram_with_receipt(path, send, sender='watchdog')[0] is False
+    assert not receipts.telegram_confirmed(path)
+    assert common.telegram_with_receipt(path, send, sender='watchdog')[0] is True
+    assert receipts.telegram_confirmed(path)
+    assert common.telegram_with_receipt(path, send, sender='watchdog')[0] is True
+
+
+def test_brief_alert_retries_unconfirmed_telegram(tmp_path, monkeypatch):
+    from clawock.harness import brief_watchdog
+    from clawock.providers.delivery import DeliveryResult
+
+    statuses = iter(('unknown', 'confirmed'))
+    monkeypatch.setattr(common, '_telegram_result', lambda *_a: DeliveryResult(
+        next(statuses), 'telegram', 'target'))
+    monkeypatch.setattr(brief_watchdog, 'WS', tmp_path)
+    state = {}
+
+    assert brief_watchdog._send_brief_alert_with_retry(
+        '2026-12-05', 'target', 'missing brief', state, dry_run=False)[0] is True
+    assert state['notification_attempts'] == 2
+    assert state['notification_succeeded'] is True

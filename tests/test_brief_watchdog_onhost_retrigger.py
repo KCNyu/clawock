@@ -204,16 +204,21 @@ def test_ok_but_empty_finished_turn_is_retried(tmp_path, monkeypatch, pass_name)
     assert any(e.get('run_evidence') == 'ended-with-nothing' for e in spy['logs'])
 
 
-@pytest.mark.parametrize('artifact', ['brief', 'plan'])
-def test_ok_with_artifacts_is_not_an_empty_attempt(tmp_path, monkeypatch, artifact):
+@pytest.mark.parametrize('has_brief', [False, True])
+def test_0846_uses_complete_artifact_evidence(tmp_path, monkeypatch, has_brief):
     spy = {}
     _watch(monkeypatch, tmp_path, _job(lastStatus='ok', lastRunAtMs=_at('08:07')), spy)
-    path = tmp_path / 'memory' / (f'{TODAY}-pre-open.md' if artifact == 'brief' else f'{TODAY}-plan.json')
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('{}')
-    watchdog.retrigger_or_wait(TODAY, False)
-    assert not spy.get('reruns')
+    memory = tmp_path / 'memory'
+    memory.mkdir()
+    (memory / f'{TODAY}-plan.json').write_text('{"decisions":[{"action":"hold"}]}')
+    if has_brief:
+        (memory / f'{TODAY}-pre-open.md').write_text('# Brief')
 
+    watchdog.retrigger_or_wait(TODAY, False)
+
+    assert spy.get('reruns', []) == ([] if has_brief else [JOB_ID])
+    assert spy['logs'][-1]['run_evidence'] == (
+        'last run ok' if has_brief else 'ended-with-incomplete-artifacts')
 
 
 def test_ok_with_only_preflight_context_is_retried(tmp_path, monkeypatch):

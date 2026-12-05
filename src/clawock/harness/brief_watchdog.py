@@ -113,7 +113,7 @@ def _required_brief_artifacts(today):
 
 
 def inspect_brief_artifacts(today):
-    """Return concrete 09:05 artifact failures; an empty list means usable.
+    """Return concrete artifact failures; an empty list means usable.
 
     Current plans are v2 and store action records under ``decisions``.  The
     legacy ``actions`` spelling is accepted here only so the miss detector can
@@ -232,7 +232,7 @@ def _safe_brief_cron_job_state():
         return None
 
 
-def _brief_retry_evidence(job, today, *, incomplete=False):
+def _brief_retry_evidence(job, today):
     """Keep unknown/in-flight distinct from an ended, empty successful turn."""
     failed = cron_run_ended_in_failure(job, today)
     if failed is True:
@@ -247,7 +247,7 @@ def _brief_retry_evidence(job, today, *, incomplete=False):
         for name in _required_brief_artifacts(today):
             try:
                 (WS / name).stat()
-                if incomplete:
+                if inspect_brief_artifacts(today):
                     return True, 'ended-with-incomplete-artifacts'
                 return False, 'last run ok'
             except FileNotFoundError:
@@ -278,8 +278,8 @@ def retrigger_or_wait(today, dry_run):
     up to the configured 40-minute turn ceiling; the 09:05 detector leaves a
     retry still in flight alone, and the 09:50 pass observes its result.
 
-    Deliberately narrow: only a run that has already ended in failure or left no artifacts *today*
-    triggers this. A running job, a job that has not run today, and an
+    Deliberately narrow: only a run that has already ended in failure or left incomplete
+    artifacts *today* triggers this. A running job, a job that has not run today, and an
     unreadable schedule all keep the old silence, because none of them is
     evidence that the attempt is over.
     """
@@ -433,9 +433,7 @@ def _decide_local_recovery(today, dry_run, state):
                 state.get('dispatch_out')
                 or '(prior dispatch attempt; outcome unavailable)')
 
-    # Second on-host chance before the off-host fallback (#550). #606 gates it
-    # on an ended run today (#606). The 09:05 inspection has already shown
-    # that a successful scheduler status can still leave unusable artifacts.
+    # Give an ended run with unusable artifacts a second on-host chance (#550, #606).
     job = _safe_brief_cron_job_state()
     if not job:
         state.update(run_evidence='cron state unreadable',
@@ -445,7 +443,7 @@ def _decide_local_recovery(today, dry_run, state):
             write_missing_state(today, state)
         return False, rerun_inflight, False, state['dispatch_out']
 
-    failed, evidence = _brief_retry_evidence(job, today, incomplete=bool(state.get('issues')))
+    failed, evidence = _brief_retry_evidence(job, today)
     state['cron_state_unreadable'] = False
     state['run_evidence'] = evidence
     job_state = (job or {}).get('state') or {}
