@@ -155,19 +155,24 @@ def default_index(slug: str, root: Path | None = None) -> str:
     return MAIN_INDEX
 
 
+def _collect_aliases(root: Path, topic: Path, fields: dict, aliases: dict[str, str]) -> None:
+    for old in topic_list(fields, "aliases"):
+        if old in aliases and aliases[old] != topic.stem:
+            raise ValueError(f"alias has multiple owners: {old}")
+        if topic_in_store(root, old).is_file():
+            raise ValueError(f"alias shadows topic: {old}")
+        aliases[old] = topic.stem
+
+
 def redirects(root: Path) -> dict[str, str]:
-    """old slug -> current slug, from indexes/redirects.tsv (renames and merges)."""
+    """Map old slugs to current slugs, including legacy redirect files."""
     path = root / REDIRECTS
     if structured(root):
         aliases = {}
         for topic in topic_files(root):
-            fields, _, _ = split_frontmatter(topic.read_text(encoding="utf-8")) or ({}, {}, "")
-            for old in topic_list(fields, "aliases"):
-                if old in aliases and aliases[old] != topic.stem:
-                    raise ValueError(f"alias has multiple owners: {old}")
-                if topic_in_store(root, old).is_file():
-                    raise ValueError(f"alias shadows topic: {old}")
-                aliases[old] = topic.stem
+            parsed = split_frontmatter(topic.read_text(encoding="utf-8"))
+            if parsed:
+                _collect_aliases(root, topic, parsed[0], aliases)
         return aliases
     if not path.is_file():
         return {}
@@ -705,7 +710,8 @@ def cmd_inject(args: argparse.Namespace) -> int:
 
 def cmd_search(args: argparse.Namespace) -> int:
     root = memory_root()
-    moved = redirects(root)
+    is_structured = structured(root)
+    moved = {} if is_structured else redirects(root)
     docs = []
     recall_rows = build_stats(events()) if "build_stats" in globals() else {}
     recent = recall_rows.get("topics", {})
@@ -716,21 +722,24 @@ def cmd_search(args: argparse.Namespace) -> int:
         updated = meta.get("updated", "")
         if not updated:
             return False
-        key = Path(rel).stem if structured(root) else rel.removesuffix(".md")
+        key = Path(rel).stem if is_structured else rel.removesuffix(".md")
         recalled = (recent.get(key) or {}).get("last_recalled") or ""
         return max(updated[:10], recalled[:10]) <= cutoff.isoformat() and (recalled or coverage >= 30)
 
     history = {}
-    for path in (topic_files(root) if structured(root) else sorted(root.rglob("*.md"))):
+    for path in (topic_files(root) if is_structured else sorted(root.rglob("*.md"))):
         rel = str(path.relative_to(root))
         text = path.read_text(encoding="utf-8")
         try:
             parsed = split_frontmatter(text)
         except ValueError:
+            if is_structured:
+                raise
             parsed = None
         description = parsed[0].get("description", "") if parsed else ""
         meta = parsed[1] if parsed else {}
-        if parsed and structured(root):
+        if parsed and is_structured:
+            _collect_aliases(root, path, parsed[0], moved)
             state = lifecycle(parsed[0], meta)
             requested = args.lifecycle or ("superseded" if args.status == "superseded" else "active")
             if state != requested:

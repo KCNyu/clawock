@@ -18,6 +18,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 from pathlib import Path
 
 STATE_DIR = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
@@ -36,15 +37,16 @@ def log_path() -> Path:
     return Path(override).expanduser() if override else state_dir() / LOG_NAME
 
 
+SLUG_CHARS = re.compile(r"[\w./-]+")
+
+
 def _clean_topics(topics) -> list[str]:
-    seen: list[str] = []
+    seen: dict[str, None] = {}
     for topic in topics or ():
         slug = str(topic).strip().removesuffix(".md")
-        if not slug or ".." in slug or not all(ch.isalnum() or ch in "-_./" for ch in slug):
-            continue
-        if slug not in seen:
-            seen.append(slug)
-    return seen
+        if ".." not in slug and SLUG_CHARS.fullmatch(slug):
+            seen[slug] = None
+    return list(seen)
 
 
 def record(source: str, topics, *, when: dt.datetime | None = None) -> bool:
