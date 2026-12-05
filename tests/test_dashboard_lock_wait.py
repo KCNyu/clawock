@@ -47,3 +47,19 @@ def test_an_old_status_without_the_field_still_reads_as_before(tmp_path):
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"ok": False, "build_ok": False}))
     assert common.dashboard_publication_state(tmp_path) == "rebuild_failed"
+
+
+def test_live_postflight_refreshes_snapshot_without_rebuilding_or_publishing_panel(tmp_path, monkeypatch):
+    snapshots = []
+    monkeypatch.setenv("CLAWOCK_DATA_PLANE_ONLY", "1")
+    monkeypatch.setattr(common, "refresh_today_snapshot", snapshots.append)
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("postflight attempted a dashboard build or push")
+
+    monkeypatch.setattr(common, "sync_gha_data_files", unexpected)
+    monkeypatch.setattr(common, "_publish_generation", unexpected)
+    ok, detail = common.rebuild_dashboard(tmp_path)
+    assert ok
+    assert "deferred" in detail
+    assert snapshots == [tmp_path]

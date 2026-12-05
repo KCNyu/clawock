@@ -1228,7 +1228,8 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
     record_strategy_lab()
     publication = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
     if data_plane_only():
-        return bool(publication[0]), f'data-plane only (dashboard={dashboard_publication_state(WS)})'
+        archive_ok, archive_detail = publication
+        return archive_ok, archive_detail
 
     msg_suffix = ' (validation warnings)' if status == 'warn' else ''
     # risk.json / lev_regime.json / benchmark.json are rebuilt fresh by this
@@ -2261,7 +2262,7 @@ def main(argv=None):
         data_plane_status = settled
     elif (status in ('pass', 'warn') and projection_ready
             and not args.dry_run):
-        data_plane_status = dashboard_publication_state(WS)
+        data_plane_status = 'published' if data_plane_only() else dashboard_publication_state(WS)
     else:
         data_plane_status = 'skipped'
 

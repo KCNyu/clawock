@@ -26,7 +26,7 @@ from clawock.portfolio.integrity import require_publishable_book
 from clawock.portfolio.math import quote_price_is_current
 from clawock.publish import store as publish_store
 from clawock.publish.sidecars import GHA_DATA_FILES
-from clawock.workspace import without_host_paths, workspace_root
+from clawock.workspace import data_plane_only, without_host_paths, workspace_root
 
 WS = workspace_root()
 
@@ -290,8 +290,11 @@ def _offhost_subprocess_diagnostics(stage, result):
         print(result.stdout + result.stderr, file=sys.stderr)
 
 
-def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
-    """Run the installed dashboard builder to refresh its manifest-listed public outputs.
+def rebuild_dashboard(ws=None, *, brief_path=None):
+    """Refresh local snapshots and publish according to the runtime layout.
+
+    Data-plane-only postflights leave the dashboard to the scheduled writer.
+    A validated daily brief publishes its archive at postflight time.
 
     Refreshes today's snapshot AND syncs GH Action-managed data files first, so
     the equity curve reflects latest portfolio state and the embedded sentiment/
@@ -309,6 +312,10 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
     timings = {}
     _t0 = time.monotonic()
     refresh_today_snapshot(ws)
+    if data_plane_only():
+        if brief_path:
+            return _publish_generation(ws, '--archive-only', '--brief', brief_path)
+        return True, 'dashboard publication deferred to the scheduled slot'
     sync_gha_data_files(ws)
     timings['prepare_inputs'] = round(time.monotonic() - _t0, 3)
     try:
@@ -345,9 +352,6 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
         from clawock.automation import workflow_outcomes
         _t0 = time.monotonic()
         workflow_outcomes.publish()
-        if publication_completion is not None:
-            from clawock.automation import cron_heartbeat
-            cron_heartbeat.publish()
         timings['workflow_outcomes'] = round(time.monotonic() - _t0, 3)
 
         _t0 = time.monotonic()
@@ -406,8 +410,6 @@ def rebuild_dashboard(ws=None, *, brief_path=None, publication_completion=None):
             options = []
             if brief_path:
                 options.extend(('--brief', brief_path))
-            if publication_completion is not None:
-                options.extend(('--completion-json', json.dumps(publication_completion)))
             publish_ok, publish_detail = _publish_generation(ws, *options)
             timings['publish_generation'] = round(time.monotonic() - _t0, 3)
             full += publish_detail

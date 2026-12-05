@@ -6,11 +6,8 @@ cd "$repo"
 # shellcheck source=ops/publish/publish_identity.sh
 . "$repo/ops/publish/publish_identity.sh"
 
-options=()
-case "$(TZ=Asia/Hong_Kong date '+%u %H:%M')" in
-  [1-5]' 09:20') options+=(--join-dashboard) ;;
-esac
-if python3 "$repo/ops/publish/offhost_inputs.py" publish --repo "$repo" --remote "${PUBLISH_REMOTE:-origin}" "${options[@]}"; then
+# The 09:20 audit retains its own boundary, outside the dashboard windows.
+if python3 "$repo/ops/publish/offhost_inputs.py" publish --repo "$repo" --remote "${PUBLISH_REMOTE:-origin}"; then
   exit 0
 fi
 

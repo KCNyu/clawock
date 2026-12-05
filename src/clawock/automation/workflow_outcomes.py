@@ -457,7 +457,7 @@ def _derive_final(record):
                 and not (
                     _advisory_only(stages["postflight"])
                     and stages["postflight"].get("data_plane_status")
-                    in {None, "published", "current", "skipped"}
+                    in {None, "published", "current", "deferred", "skipped"}
                 )
             )
             or preflight in {"warning", "failed"}
@@ -466,7 +466,7 @@ def _derive_final(record):
         )
         status = ProductStatus.DEGRADED if degraded else ProductStatus.SUCCESS
         reasons = []
-        if stages['postflight'].get('data_plane_status') not in {None, 'published', 'current', 'skipped'}:
+        if stages['postflight'].get('data_plane_status') not in {None, 'published', 'current', 'deferred', 'skipped'}:
             reasons.append('数据面 push 丢了')
         if llm == 'failed':
             reasons.append('模型链失败后兜底出货')
@@ -756,7 +756,7 @@ def record_from_heartbeat(event, *, recorder=None):
         # makes postflight `warning`, not `success`.
         postflight = event.get("postflight_status")
         data_plane = event.get("data_plane_status")
-        data_plane_ok = data_plane in {None, "published", "current"}
+        data_plane_ok = data_plane in {None, "published", "current", "deferred"}
         llm_status = {
             "pass": "success",
             "warn": "warning",
@@ -801,7 +801,7 @@ def record_from_heartbeat(event, *, recorder=None):
         # so an absent send is `not_required`, never a failed delivery — and
         # without this branch the slot sat at `pending` until receipt
         # reconciliation filed the quiet marker as a failed send.
-        data_plane_ok = event.get("data_plane_status") in {None, "published", "current"}
+        data_plane_ok = event.get("data_plane_status") in {None, "published", "current", "deferred"}
         record(job, "llm",
                      "success" if event.get("reasoning_invoked") else "not_required",
                      slot=slot, **details)

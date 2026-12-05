@@ -588,10 +588,8 @@ def check_scheduled_publisher(now=None, path=None):
     `dashboard: scheduled publish <ts>` commits — the de-facto liveness signal
     for the crontab entry that produces them (kcn, 2026-08-06: "以前 schedule
     publisher 是不是用来监控…现在也看不到"). Nothing replaced it: the publisher
-    writes no heartbeat, appears in no ledger, and does not even write
-    logs/dashboard_build_status.json (that file has three postflight writers and
-    the publisher is none of them). A dead publisher's only symptom was a site
-    quietly frozen on an old generation.
+    records its build and push result in the separate health snapshot.
+    The published stamp can remain unchanged across successful no-op slots.
 
     So ask the published generation itself how old it is. This costs nothing:
     the workflow already materialises the data branch before running this check,
@@ -813,7 +811,7 @@ def _judge_published_evidence(name, tz, day, slots, outcomes):
         postflight = stages.get('postflight') or {}
         if (postflight.get('status') in {'success', 'warning'}
                 and not postflight.get('dry_run')
-                and postflight.get('data_plane_status') in {'published', 'current'}):
+                and postflight.get('data_plane_status') in {'published', 'current', 'deferred'}):
             published.add(slot)
     recovered = backstop_covered_slots(name, slots, tz, outcomes, today=day) - published
     missing = set(slots) - published - recovered

@@ -10,6 +10,14 @@
     },
     "command": "/usr/bin/python3 /root/.openclaw/workspace/ops/host/sync_us_cron_dst.py --apply >> /root/.openclaw/workspace/logs/dst-sync.log 2>&1"
   },
+  "dashboard_publish": {
+    "schedule": {
+      "kind": "cron",
+      "expr": "0,8,10,20,25,38,40,55 * * * *",
+      "tz": "Asia/Hong_Kong"
+    },
+    "command": "/usr/bin/env CLAWOCK_WORKSPACE=/root/.local/share/clawock/runtime CLAWOCK_DATA_PLANE_ONLY=1 /bin/bash /root/.openclaw/workspace/ops/publish/publish_dashboard.sh >> /root/.openclaw/workspace/logs/publish_dashboard.log 2>&1"
+  },
   "payload_profiles": {
     "report": {
       "timeout_seconds": 1740,

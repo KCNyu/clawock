@@ -22,6 +22,11 @@ cd "$WS" || exit 1
 # a bare `clawock` here is a nightly "command not found", the same reason
 # publish_dashboard.sh spells the launcher out.
 /root/.local/bin/clawock-gold-fetch    || { echo "$(date -Is) gold fetch 失败"; exit 1; }
+# The 23:55 dashboard slot reads the refreshed local book.
+if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
+  exit 0
+fi
+
 # 重建本机副本,但不再入库:清单内产物已随 #314 迁到 data-plane 分支,
 # 由定时 publisher 发布(最多落后 20 分钟)。这里再 `git add` 它们会因为
 # .gitignore 直接失败,而不是静默跳过。
@@ -29,10 +34,6 @@ cd "$WS" || exit 1
 # 与 publisher 同一语义。有新净值时照常全量构建。
 /root/.local/bin/clawock dashboard-build --skip-if-unchanged \
   || { echo "$(date -Is) gold dashboard-build 失败"; exit 1; }
-
-if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
-  exec bash "$WS/ops/publish/publish_generation.sh"
-fi
 
 # 自动任务 → 用 bot 身份提交,但走 `git -c`(单次注入)而非 `git config`(持久),
 # 否则会污染交互 Claude-Code 会话的提交身份(kcn 要那些 = KCNyu)。

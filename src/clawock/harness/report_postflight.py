@@ -272,7 +272,7 @@ def maybe_commit(status, commit_msg):
     rebuild_ok, _ = rebuild_dashboard()
     publication_state = dashboard_publication_state(WS)
     if data_plane_only():
-        return rebuild_ok, f'data-plane only (dashboard={publication_state})'
+        return rebuild_ok, 'data-plane publication deferred to the scheduled slot'
     suffix = {
         'warn': ' (validation warnings)',
         'fail': ' (data only; prose rejected)',
@@ -320,7 +320,7 @@ def classify_data_plane(commit_ok, commit_msg):
     # into `failed` threw away the one distinction the reader acts on: the commit
     # exists locally and the next push carries it, versus nothing was committed at
     # all and the data is gone until the next run rebuilds it. Both already grade
-    # the same (neither is in {'published', 'current'}, so the stage is `warning`
+    # the same (neither is in {'published', 'current', 'deferred'}, so the stage is `warning`
     # and main() returns 2); only the label differs, and the label is the whole
     # point of this function. intraday_postflight.publish_data_plane reports the
     # same physical state as 'committed_local' too — one vocabulary across the
@@ -329,6 +329,8 @@ def classify_data_plane(commit_ok, commit_msg):
         return 'committed_local'
     if not commit_ok:
         return 'failed'
+    if commit_msg == 'data-plane publication deferred to the scheduled slot':
+        return 'deferred'
     if 'dashboard=publish_failed' in commit_msg:
         return 'publish_failed'
     if 'dashboard=rebuild_failed' in commit_msg:
@@ -686,7 +688,7 @@ def main(argv=None):
             job_name,
             'postflight',
             'success'
-            if product == 'pass' and data_plane_status in {'published', 'current'}
+            if product == 'pass' and data_plane_status in {'published', 'current', 'deferred'}
             else 'warning',
             slot=slot,
             finish_report_upgrade=upgrade_delivered,
@@ -701,7 +703,7 @@ def main(argv=None):
             advisory_count=len(advisories),
         )
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    if data_plane_status not in {'published', 'current'}:
+    if data_plane_status not in {'published', 'current', 'deferred'}:
         return 2
     return postflight_exit_code(product)
 
