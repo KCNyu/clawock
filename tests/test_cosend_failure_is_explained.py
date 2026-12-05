@@ -74,15 +74,6 @@ def test_a_successful_cosend_stays_a_one_line_record(monkeypatch):
 
 
 def test_a_cosend_that_only_stopped_waiting_is_not_recorded_as_delivered(monkeypatch):
-    """2026-09-08 10:34: the co-send gave up at the CLI's 10s ceiling and the
-    gateway delivered the same card 6 seconds later (messageId 1318, 16 499ms).
-
-    `sent_ok` answers a different question — "does anything else need to be
-    done about this slot" — and `unknown` correctly answers no, because a
-    backstop through the same gateway would be the duplicate kcn actually got.
-    But it must not be the only thing written down, or the log says the slot was
-    delivered when what happened is that nobody ever found out.
-    """
     written = _capture(monkeypatch)
     monkeypatch.setattr(
         common, 'telegram_result',
@@ -90,6 +81,7 @@ def test_a_cosend_that_only_stopped_waiting_is_not_recorded_as_delivered(monkeyp
 
     ok, _ = common.cosend_telegram('body', 'intraday-hk')
 
-    assert ok is True, 'unknown must not trigger a mirror through the same pipe'
+    assert ok is False
     assert written[0]['status'] == 'unknown'
-    assert written[0]['sent_ok'] is True
+    assert written[0]['sent_ok'] is False
+    assert written[0]['detail'] == 'gateway timeout after 10000ms'

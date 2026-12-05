@@ -370,7 +370,11 @@ def send_telegram(target, message, dry_run):
     idle-session silent-drop (the #81096/#81316 wontfix), so when the intraday
     watchdog judges a WeChat push probably dropped it mirrors here instead."""
     result = _telegram_result(target, message, dry_run)
-    return result.status != 'failed', result.detail
+    return _telegram_confirmed(result, dry_run), result.detail
+
+
+def _telegram_confirmed(result, dry_run):
+    return result.reached_target or (dry_run and result.status == 'accepted')
 
 
 def telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
@@ -381,15 +385,7 @@ def telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
 
 
 def _telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
-    """The full four-state result of a Telegram send, for callers that log it.
-
-    `send_telegram` collapses this to a boolean because every existing caller
-    branches on one. But `confirmed` (the gateway named a message id) and
-    `unknown` (we stopped waiting for it, or the exit lost a race with it) are
-    both `True` there, and a log that writes them the same way cannot answer
-    "did this slot actually go out" afterwards — which is the question the
-    2026-09-08 10:34 slot could not be asked.
-    """
+    """Return the transport result before applying Telegram confirmation policy."""
     if notifier:
         return notifier.send(Recipient('telegram', str(target or '')), message,
                              event_id=event_id, dry_run=dry_run)
@@ -1072,15 +1068,12 @@ def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None
         notifier = notifier or Notifier(tag=tag, log=log)
         result = telegram_result(telegram_target(), message, dry_run,
                                  notifier=notifier, event_id=event_id)
-        ok, out, status = result.status != 'failed', result.detail, result.status
+        ok = _telegram_confirmed(result, dry_run)
+        out, status = result.detail, result.status
         message_id = result.receipt
     except Exception as e:
         ok, out = False, str(e)[:300]
     entry = {'tag': tag, 'action': 'telegram-cosend', 'sent_ok': bool(ok),
-             # `sent_ok` answers "should anything else be done about this slot".
-             # It cannot also answer "did it arrive": a co-send that timed out
-             # waiting for the gateway is `unknown` and reads as True there.
-             # Write the status down so the two are separable in the log.
              'status': status,
              'message_id': message_id,
              'dry_run': bool(dry_run)}
