@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T21:55:06Z",
+  "generated_at": "2026-12-05T12:33:03Z",
   "repo": "KCNyu/clawock",
   "note": "views/clones are per-day series merged across runs. referrers/paths are 14-day aggregates captured as dated snapshots and must not be summed or differenced as daily values.",
   "views": [
@@ -582,6 +582,26 @@
       "timestamp": "2026-11-30T00:00:00Z",
       "count": 17,
       "uniques": 16
+    },
+    {
+      "timestamp": "2026-12-01T00:00:00Z",
+      "count": 14,
+      "uniques": 14
+    },
+    {
+      "timestamp": "2026-12-02T00:00:00Z",
+      "count": 55,
+      "uniques": 41
+    },
+    {
+      "timestamp": "2026-12-03T00:00:00Z",
+      "count": 37,
+      "uniques": 32
+    },
+    {
+      "timestamp": "2026-12-04T00:00:00Z",
+      "count": 6,
+      "uniques": 4
     }
   ],
   "clones": [
@@ -1164,6 +1184,26 @@
       "timestamp": "2026-11-30T00:00:00Z",
       "count": 1176,
       "uniques": 185
+    },
+    {
+      "timestamp": "2026-12-01T00:00:00Z",
+      "count": 628,
+      "uniques": 192
+    },
+    {
+      "timestamp": "2026-12-02T00:00:00Z",
+      "count": 1557,
+      "uniques": 181
+    },
+    {
+      "timestamp": "2026-12-03T00:00:00Z",
+      "count": 1416,
+      "uniques": 306
+    },
+    {
+      "timestamp": "2026-12-04T00:00:00Z",
+      "count": 1716,
+      "uniques": 199
     }
   ],
   "referrers_snapshots": [
@@ -2156,6 +2196,27 @@
           "referrer": "skill.miyucaicai.cn",
           "count": 1,
           "uniques": 1
+        },
+        {
+          "referrer": "vuink.com",
+          "count": 1,
+          "uniques": 1
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-12-05T12:33:03Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 26,
+          "uniques": 21
+        },
+        {
+          "referrer": "Google",
+          "count": 7,
+          "uniques": 7
         },
         {
           "referrer": "vuink.com",
@@ -4277,6 +4338,72 @@
           "uniques": 1
         }
       ]
+    },
+    {
+      "captured_at": "2026-12-05T12:33:03Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 50,
+          "uniques": 43
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "title": "/blob/master/skills/hk-stock-analysis/SKILL.md",
+          "count": 7,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 5,
+          "uniques": 5
+        },
+        {
+          "path": "/KCNyu/clawock/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "title": "/commit/0e5355ee894e9e82d057f163a0d961147922cce2",
+          "count": 5,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/architecture/intraday-research-workflow.md",
+          "title": "/blob/master/docs/architecture/intraday-research-workflow.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl",
+          "title": "/blob/data-plane/offhost/memory/decisions.jsonl",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/CONTRIBUTING.md",
+          "title": "/blob/master/CONTRIBUTING.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/docs/how-the-desk-works.md",
+          "title": "/blob/master/docs/how-the-desk-works.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/blob/HEAD/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/HEAD/skills/portfolio-risk-review/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
     }
   ],
   "authority_snapshots": [
@@ -4482,6 +4609,13 @@
       "forks": 0,
       "watchers": 0,
       "open_issues": 26
+    },
+    {
+      "captured_at": "2026-12-05T12:33:03Z",
+      "stargazers": 27,
+      "forks": 0,
+      "watchers": 0,
+      "open_issues": 11
     }
   ],
   "package_downloads": [
@@ -4863,6 +4997,19 @@
         "downloads": 1067,
         "start": "2026-11-01",
         "end": "2026-11-30"
+      }
+    },
+    {
+      "captured_at": "2026-12-05T12:33:03Z",
+      "pypi": {
+        "last_day": 11,
+        "last_month": 398,
+        "last_week": 128
+      },
+      "npm": {
+        "downloads": 1039,
+        "start": "2026-11-05",
+        "end": "2026-12-04"
       }
     }
   ]
