@@ -50,6 +50,29 @@ Treat that as an operational trade, not product architecture:
   branch's Overview once, and paints both.
 ## Publication rules
 
+In the live data-plane-only layout, the host builds and publishes at two
+half-hour marks per hour in the four historical master windows. All times
+are Hong Kong time.
+
+| Window | Publication minutes |
+| --- | --- |
+| HK 10:00–11:59 | :10 and :40 |
+| HK 14:00–15:59 | :08 and :38 |
+| US 23:00–23:59 | :25 and :55 |
+| US 00:00–02:59 | :08 and :38 |
+
+Postflight refreshes update the local book. The next dashboard slot picks up
+the latest complete inputs, including quote, region amount, FX and NAV updates
+between windows. The 23:55 slot follows the 23:50 NAV refresh. Report delivery,
+brief archives, scans and the audited off-host book keep their own boundaries.
+
+Preview the host crontab change with
+`python3 ops/host/sync_us_cron_dst.py --dashboard-publish-only --json`.
+Save `crontab -l` to a private backup before applying, run the same command
+with `--apply`, and diff the result against the backup. Roll back a failed
+rollout by restoring the saved crontab and reverting the code through the
+normal live release workflow.
+
 The dashboard publisher compares its complete write set with the freshly
 fetched branch parent. A tick whose only differences are bookkeeping leaves
 the parent in place. The next substantive publish carries the captured write
@@ -63,9 +86,8 @@ from that build.
   the next build's source ref even if the ledger bytes stayed the same.
 - The dashboard's 36-hour outcome rollup and the schedule grid ride each
   content publish. Per-slot evidence and build receipts reach Cron Health
-  Check through the independent snapshot described below. The browser's
-  portfolio-integrity findings and freshness verdicts still count. Moving a
-  freshness deadline without changing its verdict is clock bookkeeping.
+  Check through the independent snapshot described below. Build-health changes
+  and workflow exceptions ride the next substantive publication too.
 - Quote, holdings, risk, reconciliation inputs, and changes to the set of
   published files still count. A missing branch or a branch missing
   substantive updates is repaired on the next successful publish. The
@@ -81,14 +103,10 @@ from that build.
   the existing threshold of three trading-session hours without a substantive
   update. Use the host's publisher log to verify that quiet ticks ran.
 - A decision-map rebuild that changes only `generated_at` rides the next
-  substantive publication. Changes to the map itself publish immediately.
-- The weekday 09:20 HKT report-input audit can share the concurrent scheduled
-  dashboard commit when its validated write set is ready. A dashboard with
-  publishable changes reads the ready audit without waiting. The audit holds
-  its offer for at most 45 seconds, then uses the usual independent publisher
-  to verify or deliver the same write set. A failed audit publishes its
-  failure immediately. Scan workflows and the other audit slots publish on
-  their own schedules.
+  substantive publication. A change to the map can trigger a commit at a slot.
+- The 09:20 weekday audit publishes its validation result and all verified
+  off-host inputs as a single independent update. The 07:10 and Saturday
+  audits and the scan workflows also keep their schedules.
 
 ## Long-term target
 
@@ -135,8 +153,9 @@ Each update preserves the other publisher's paths and fast-forwards from
 the current branch tip. A competing update retries against the new tip.
 
 Pages and the off-host brief deduplication check require the verified archive.
-Dashboard-only recovery fetches only Dashboard members. An accepted daily brief
-writes the archive and Dashboard generation in one fast-forward publication.
+Dashboard-only recovery fetches only Dashboard members. In the live
+data-plane-only layout a daily brief archives its Markdown, validated plan,
+available versions and archive index in one fast-forward update.
 The weekly workflow overlays its single validated review. Both use
 `publish_generation.sh` for publishing identity and Pages dispatch.
 
@@ -155,15 +174,16 @@ have been verified. The master history and all brief URLs remain available.
 | Browser | The existing `workflow_outcomes` and `cron_schedule` fields in Dashboard and Overview. | The fields ride each substantive panel publish. The browser has no heartbeat reader. |
 
 The Actions variable is a non-Git channel for complete, scanned health receipts.
-It advances on the 20-minute publisher schedule, including quiet dashboard
-ticks, so failures, degradations, delivery results and slot transitions reach
+It advances every 20 minutes, including outside the dashboard windows, so
+failures, degradations, delivery results and slot transitions reach
 the health reader without the former two-hour buffer. The existing 25-minute
 heartbeat grace still governs the slot judges.
 
-Intraday postflight projects validation and delivery evidence into the outgoing
-panel. Local completion continues to record the actual publication verdict after
-the call returns. On a competing branch update, the publisher carries the newer
-ledger's pair of browser summaries without substituting its monetary content.
+Intraday and report postflights record their delivery and validation verdicts
+and identify dashboard publication as deferred. The scheduled writer records the
+actual build and push result. On a competing branch update, the publisher
+carries the newer ledger's pair of browser summaries without substituting its
+monetary content.
 
 During rollout, seed the Actions variable from the current host projections
 with `ops/publish/cron_receipts.py` using the live runtime as the workspace.

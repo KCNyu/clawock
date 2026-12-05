@@ -38,7 +38,7 @@ from clawock.workspace import data_plane_only, workspace_root  # noqa: E402
 ROOT = workspace_root(_CHECKOUT)
 
 from clawock.publish import GitBranchStore, GitHubDispatchDeployer, brief_archive  # noqa: E402
-from clawock.publish.sidecars import HOST_PUBLIC, published_brief_version  # noqa: E402
+from clawock.publish.sidecars import HOST_PUBLIC  # noqa: E402
 from clawock.publish.outputs import (  # noqa: E402
     first_paint_value,
     load_contract,
@@ -167,47 +167,10 @@ def _dashboard_content(path, value, contract):
     # shorter `age` spelling only on clock-derived freshness readings.
     if "workflow_outcomes" in contract["outputs"][path].get("status_fields", ()):
         fx = projected.get("fx", {})
-        health = projected.get("build_status", {})
-        rows = health.get("files", []) if isinstance(health, dict) else []
+        projected.pop("build_status", None)
         if isinstance(fx, dict):
             fx.pop("age", None)
-        if isinstance(rows, list):
-            for row in rows:
-                if isinstance(row, dict):
-                    # The due/deadline clocks explain the freshness verdict.
-                    # A new deadline by itself does not change that verdict.
-                    for key in ("age", "latest_due_at", "deadline_at"):
-                        row.pop(key, None)
     return projected
-
-
-def _publication_content(path, value, contract):
-    """Keep exceptional automation changes visible between Pages generations."""
-    content = _dashboard_content(path, value, contract)
-    status_fields = contract["outputs"].get(path, {}).get("status_fields", ())
-    if "workflow_outcomes" in status_fields:
-        workflow = value.get("workflow_outcomes")
-        content["workflow_outcomes"] = None
-        if isinstance(workflow, dict):
-            content["workflow_outcomes"] = {
-                "due_no_record": workflow.get("due_no_record"),
-                "no_record_slots": workflow.get("no_record_slots", []),
-                "degradations": [
-                    {key: row[key] for key in ("kind", "group", "count", "detail") if key in row}
-                    for row in workflow.get("degradations", [])
-                ],
-            }
-    if "cron_schedule" in status_fields:
-        schedule = value.get("cron_schedule")
-        content["cron_schedule"] = None
-        if isinstance(schedule, dict):
-            exceptions = [
-                (job["job"], slot["at"], slot["state"], slot.get("note"))
-                for job in schedule.get("jobs", []) for slot in job.get("slots", [])
-                if slot.get("state") in {"missed", "failed", "degraded", "recovered", "unconfirmed"}
-            ]
-            content["cron_schedule"] = {"date": schedule.get("date"), "exceptions": exceptions}
-    return content
 
 
 def _repairs_browser_size(path, before, after):
@@ -234,8 +197,8 @@ def publication_equivalent(root):
             old, new = json.loads(before), json.loads(after)
             if not isinstance(old, dict) or not isinstance(new, dict):
                 return False
-            return (json.dumps(_publication_content(path, old, contract), sort_keys=True, allow_nan=False)
-                    == json.dumps(_publication_content(path, new, contract), sort_keys=True, allow_nan=False))
+            return (json.dumps(_dashboard_content(path, old, contract), sort_keys=True, allow_nan=False)
+                    == json.dumps(_dashboard_content(path, new, contract), sort_keys=True, allow_nan=False))
         except (AttributeError, KeyError, TypeError, ValueError):
             return False
 
@@ -417,14 +380,8 @@ def main() -> int:
     if args.brief:
         try:
             briefs = brief_archive.read_brief(root, args.brief, include_plan=data_plane_only())
-            if data_plane_only() and Path(args.brief).name.endswith("-pre-open.md"):
-                day = Path(args.brief).name.removesuffix("-pre-open.md")
-                for version in sorted((root / "memory/brief-versions" / day).glob("*")):
-                    name = version.relative_to(root).as_posix()
-                    if (published_brief_version(name) and version.is_file()
-                            and version.resolve().is_relative_to(root.resolve())
-                            and not version.is_symlink()):
-                        files[name] = version.read_text(encoding="utf-8")
+            if data_plane_only():
+                files.update(brief_archive.read_versions(root, args.brief))
         except (OSError, ValueError) as exc:
             print(f"✗ data-plane: cannot read validated brief: {exc}", file=sys.stderr)
             note_failure(PUBLISH_FAILED, "the validated brief could not be read")

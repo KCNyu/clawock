@@ -245,7 +245,7 @@ def test_clock_and_display_status_do_not_commit_but_real_changes_do(workspace, t
     assert len(log.read_text().splitlines()) == 2
 
 
-def test_actionable_status_publishes_without_pages_deploy(workspace, tmp_path):
+def test_actionable_status_rides_the_next_real_publication(workspace, tmp_path):
     bin_dir, log, _ = _fake_gh(tmp_path)
     path = "assets/data/dashboard.json"
     _edit(workspace, path, workflow_outcomes={"due_no_record": 0},
@@ -257,18 +257,26 @@ def test_actionable_status_publishes_without_pages_deploy(workspace, tmp_path):
         {"slot": "2026-12-04T08:03:00+08:00", "job": "fixture"}]})
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
     missed = _git(workspace, "ls-remote", "origin", "refs/heads/data-plane")
-    assert missed != before
+    assert missed == before
 
     _edit(workspace, path, workflow_outcomes={"due_no_record": None, "degradations": [
         {"kind": "delivery_ledger_unreadable", "detail": "fixture", "count": 1}]},
         cron_schedule={"date": "2026-12-05", "jobs": []})
     assert _publish(workspace, bin_dir, "--deploy").returncode == 0
-    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane") != missed
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane") == missed
     assert len(log.read_text().splitlines()) == 1
 
+    _edit(workspace, path, custom_content="substantive")
+    assert _publish(workspace, bin_dir, "--deploy").returncode == 0
+    assert _git(workspace, "ls-remote", "origin", "refs/heads/data-plane") != missed
+    assert len(log.read_text().splitlines()) == 2
+    published = json.loads(_git(workspace, "show", f"origin/data-plane:{path}"))
+    assert published["cron_schedule"]["date"] == "2026-12-05"
+    assert published["workflow_outcomes"]["degradations"][0]["kind"] == "delivery_ledger_unreadable"
 
-@pytest.mark.parametrize("kind", ["day", "degradation", "exception"])
-def test_independent_diagnostic_changes_publish(kind):
+
+@pytest.mark.parametrize("kind", ["day", "degradation", "exception", "build_status"])
+def test_independent_diagnostic_changes_are_equivalent(kind):
     publisher = _publisher()
     path = "assets/data/dashboard.json"
     before = {"workflow_outcomes": {"due_no_record": 0},
@@ -279,9 +287,11 @@ def test_independent_diagnostic_changes_publish(kind):
         after["cron_schedule"]["date"] = "2026-12-05"
     elif kind == "degradation":
         after["workflow_outcomes"]["degradations"] = [{"kind": "fixture", "count": 1}]
-    else:
+    elif kind == "exception":
         after["cron_schedule"]["jobs"][0]["slots"][0]["state"] = "failed"
-    assert publisher.publication_equivalent(ROOT)(path, json.dumps(before), json.dumps(after)) is False
+    else:
+        after["build_status"] = {"healthy": False, "files": [{"stale": True}]}
+    assert publisher.publication_equivalent(ROOT)(path, json.dumps(before), json.dumps(after))
 
 
 def test_repairs_missing_and_lagging_remote_without_local_changes(workspace, tmp_path):

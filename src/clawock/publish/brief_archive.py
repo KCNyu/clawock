@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 
+from clawock.publish.sidecars import published_brief_version
+
 INDEX = "assets/data/brief-archive.json"
 PLAN_PATH = re.compile(r"memory/\d{4}-\d{2}-\d{2}-plan\.json")
 BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}\.md)")
@@ -166,6 +168,19 @@ def read_brief(root: Path, path: str, *, include_plan=False) -> dict[str, str]:
             raise ValueError("published brief requires a non-empty validated plan")
         files[plan] = body
     return files
+
+
+def read_versions(root: Path, brief: str) -> dict[str, str]:
+    if not brief.endswith("-pre-open.md"):
+        return {}
+    day = Path(brief).name.removesuffix("-pre-open.md")
+    directory = root / "memory/brief-versions" / day
+    versions = {}
+    for version in sorted(directory.glob("*")):
+        name = version.relative_to(root).as_posix()
+        if published_brief_version(name) and version.is_file():
+            versions[name] = _read_member(root, name)
+    return versions
 
 
 def generation_index(store, previous: str | None, briefs: dict[str, str]) -> dict[str, str]:

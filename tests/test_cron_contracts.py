@@ -206,11 +206,8 @@ def _crontab_from_contract(data, at):
         trigger = cron_contract.host_trigger(job)
         if trigger:
             rows.append(f"{cron_contract.effective_schedule(job, at)['expr']} {trigger['command']}")
-    sync = data['dst_sync']
-    rows.append(
-        f"{cron_contract.effective_schedule(sync, at)['expr']} "
-        + sync['command']
-    )
+    for spec in (data['dst_sync'], data['dashboard_publish']):
+        rows.append(f"{cron_contract.effective_schedule(spec, at)['expr']} {spec['command']}")
     return '\n'.join(rows) + '\n'
 
 
@@ -1408,3 +1405,17 @@ def test_payload_document_guards_follow_the_rule_owner():
             text = document.read_text(encoding='utf-8')
             assert all(rule in text for rule in rules), path
     assert data['payload_profiles']['brief']['required_documents']
+
+
+def test_dashboard_publisher_has_one_managed_crontab_row():
+    contract = cron_contract.load_contract()
+    spec = contract["dashboard_publish"]
+    command = spec["command"]
+    at = cron_contract.parse_at("2026-12-05T10:00:00+08:00")
+    old = f"0,20,40 * * * * {command}\n"
+    change, error = sync_us_cron_dst.publisher_change(contract, old, at)
+    assert error is None
+    assert change["to"] == {"expr": spec["schedule"]["expr"], "command": command}
+    new = f"{change['to']['expr']} {command}\n"
+    assert sync_us_cron_dst.publisher_change(contract, new, at) == (None, None)
+    assert sync_us_cron_dst.publisher_change(contract, new + new, at)[1]

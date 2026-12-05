@@ -609,3 +609,30 @@ def test_daily_brief_archive_keeps_its_plan_beyond_a_dashboard_refresh(tmp_path)
     assert brief_archive.inspect_slot(generation.get, day) == (['plan_invalid'], '')
     revised = brief_archive.update_index(index, {report: '# Unpaired revision\n'})
     assert plan not in brief_archive.plan_entries(revised)
+
+
+def test_live_daily_archive_publishes_the_plan_and_versions_without_a_panel(repo, monkeypatch):
+    from clawock.publish import brief_archive
+
+    day = "2026-12-04"
+    brief = f"memory/{day}-pre-open.md"
+    plan = f"memory/{day}-plan.json"
+    version = f"memory/brief-versions/{day}/v1-12345678.md"
+    files = {brief: "# Validated brief\n", plan: '{"actions":[{"action":"hold"}]}\n',
+             version: "# Saved revision\n"}
+    for name, body in files.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+    panel = "assets/data/dashboard.json"
+    store = GitBranchStore(repo, "data-plane")
+    first = store.publish({panel: "{}\n"})
+    monkeypatch.setenv("CLAWOCK_DATA_PLANE_ONLY", "1")
+    subprocess.run([sys.executable, str(ROOT / "ops/publish/publish_brief_archive.py"),
+                    "--root", str(repo), "--brief", brief], check=True, capture_output=True)
+    _git(repo, "fetch", "origin", "data-plane")
+    latest = _git(repo, "rev-parse", "origin/data-plane").strip()
+    assert _git(repo, "rev-parse", f"{latest}^").strip() == first.receipt
+    assert store.read(latest, panel) == store.read(first.receipt, panel)
+    assert store.read(latest, version) == files[version]
+    assert brief_archive.inspect_slot(lambda path: store.read(latest, path), day) == ([], "")

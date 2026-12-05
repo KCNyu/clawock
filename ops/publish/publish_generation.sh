@@ -2,14 +2,8 @@
 # publish_generation.sh — put the generation currently in the workspace on the
 # data branch, and ask for the site to be rebuilt.
 #
-# THE single entry point for that, because there are two kinds of caller and they
-# must not drift: the scheduled publisher (`publish_dashboard.sh`, every 20
-# minutes) and the harness postflights, which rebuild after a report and used to
-# publish by committing (#328). Before #326 the commit itself matched
-# `pages.yml`'s `paths:` and triggered the deploy; with the outputs untracked
-# that path is gone, and a postflight's generation would otherwise sit in the
-# worktree until the next scheduled tick — up to 20 minutes on every intraday
-# slot, which is the opposite of what intraday monitoring is for.
+# The scheduled publisher writes dashboard generations. In data-plane-only
+# mode the postflights use this entry point for independent brief archives.
 #
 # Identity selection lives here rather than in each caller: a Python caller
 # cannot source a shell file, and restating the deploy-key logic is exactly the

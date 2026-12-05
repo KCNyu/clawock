@@ -78,6 +78,11 @@ def _crontab_change(name: str, spec: dict, rows: list[dict], at: datetime,
 
 
 
+def publisher_change(contract, crontab_text, at):
+    return _crontab_change("dashboard publisher", contract["dashboard_publish"],
+                           parse_crontab_lines(crontab_text), at, kind="dashboard-publish")
+
+
 def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
                     at: datetime) -> tuple[list[dict], list[dict], list[str]]:
     live_by_name = {j.get("name"): j for j in live_jobs}
@@ -124,6 +129,12 @@ def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
         errors.append(error)
     elif change:
         watchdog_changes.append(change)
+    if "dashboard_publish" in contract:
+        change, error = publisher_change(contract, crontab_text, at)
+        if error:
+            errors.append(error)
+        elif change:
+            watchdog_changes.append(change)
     return openclaw_changes, watchdog_changes, errors
 
 
@@ -166,13 +177,20 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="apply derived schedules")
     parser.add_argument("--at", help="ISO timestamp override (tests/audits)")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--dashboard-publish-only", action="store_true",
+                        help="check or reconcile only the dashboard publisher row")
     args = parser.parse_args()
 
     at = parse_at(args.at)
     contract = load_contract()
-    live_jobs = load_live_jobs()
     crontab = subprocess.check_output(["crontab", "-l"], text=True)
-    oc_changes, wd_changes, errors = desired_changes(contract, live_jobs, crontab, at)
+    if args.dashboard_publish_only:
+        change, error = publisher_change(contract, crontab, at)
+        oc_changes = []
+        wd_changes = [change] if change else []
+        errors = [error] if error else []
+    else:
+        oc_changes, wd_changes, errors = desired_changes(contract, load_live_jobs(), crontab, at)
     applied = False
     if args.apply and not errors:
         errors.extend(apply_openclaw(oc_changes))

@@ -211,7 +211,7 @@ def effective_state(event: dict) -> str | None:
     """
     state = event.get("state")
     if (state in {"completed", "watchdog_backstop", "no_change"}
-            and event.get("data_plane_status") not in {None, "published", "current"}):
+            and event.get("data_plane_status") not in {None, "published", "current", "deferred"}):
         return "publish_failed"
     return state
 

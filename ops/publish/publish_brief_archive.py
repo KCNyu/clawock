@@ -13,15 +13,17 @@ sys.path.insert(0, str(_CHECKOUT / "src"))
 
 from publish_data_branch import BOT_EMAIL, BOT_NAME, DATA_BRANCH, REPOSITORY, ROOT, credential_findings  # noqa: E402
 from clawock.publish import GitBranchStore, GitHubDispatchDeployer, brief_archive  # noqa: E402
+from clawock.workspace import data_plane_only  # noqa: E402
 
 
-def pub_briefs(store: GitBranchStore, files: dict[str, str]):
-    findings = credential_findings(files)
+def pub_briefs(store: GitBranchStore, files: dict[str, str], *, versions=None):
+    payload = {**files, **(versions or {})}
+    findings = credential_findings(payload)
     if findings:
         raise ValueError("credential scan refused the public brief archive update")
 
     return store.publish(
-        files, label="data: brief archive", overlay=True,
+        payload, label="data: brief archive", overlay=True,
         expand=lambda previous: brief_archive.generation_index(store, previous, files),
     )
 
@@ -46,11 +48,14 @@ def main() -> int:
     args = parser.parse_args()
     store = GitBranchStore(args.root, args.branch, remote=args.remote,
                            author_name=BOT_NAME, author_email=BOT_EMAIL)
+    versions = {}
     if args.seed_ref:
         briefs = tracked_briefs(store, args.seed_ref)
     else:
-        briefs = brief_archive.read_brief(args.root, args.brief)
-    result = pub_briefs(store, briefs)
+        briefs = brief_archive.read_brief(args.root, args.brief, include_plan=data_plane_only())
+        if data_plane_only():
+            versions = brief_archive.read_versions(args.root, args.brief)
+    result = pub_briefs(store, briefs, versions=versions)
     print(f"brief archive: {len(briefs)} inputs, receipt {result.receipt}, changed={result.changed}")
     if args.deploy:
         # Retry the deploy request even when the previous attempt already pushed.

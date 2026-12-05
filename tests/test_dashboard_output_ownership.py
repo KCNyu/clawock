@@ -513,3 +513,23 @@ def test_a_file_written_weekly_does_not_gate_the_whole_generation(tmp_path):
         assert f"{name} not written yet" in output, (
             f"the publisher did not report the absent optional member {name}:\n"
             + output)
+
+
+def test_live_publisher_runs_full_builder_only_at_the_desk_slots():
+    shell = (ROOT / "ops/publish/publish_dashboard.sh").read_text()
+    # Evaluate the production Bash case selection without invoking the workers.
+    start = shell.index('case "$minute" in', shell.index("# Each window"))
+    end = shell.index("esac", start)
+    selection = shell[start:end + len("esac")].replace('exit "$health_failed"', 'continue')
+    spec = json.loads((ROOT / "config/cron-schedules.json").read_text())["dashboard_publish"]
+    cron_minutes = spec["schedule"]["expr"].split()[0].split(",")
+    times = [f"{hour:02d}:{int(minute):02d}" for hour in range(24) for minute in cron_minutes]
+    selected = subprocess.check_output(
+        ["bash", "-c", f'for minute; do {selection}\nprintf "%s\\n" "$minute"\ndone',
+         "test", *times], text=True).splitlines()
+    assert selected == [
+        "00:08", "00:38", "01:08", "01:38", "02:08", "02:38",
+        "10:10", "10:40", "11:10", "11:40", "14:08", "14:38",
+        "15:08", "15:38", "23:25", "23:55",
+    ]
+    assert {"0", "20", "40"} <= set(cron_minutes)
