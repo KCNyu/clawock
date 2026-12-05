@@ -26,8 +26,7 @@ from clawock.portfolio.math import ledger_date, ledger_rows, session_date, trade
 def _ledger_sells(holdings):
     """Chronological realized entries, each tagged with its resulting share balance.
 
-    Returns {ticker: [ {date, shares, price, realized_pnl, post_bal, seq}, ... ]}.
-    `seq` preserves array order so same-date trades replay deterministically.
+    The original array order breaks ties so same-date trades replay deterministically.
     """
     by_ticker = {}
     for h in holdings or []:
@@ -74,27 +73,9 @@ def realized_as_of(holdings, snap_date, snap_shares, *, market=None):
                   for a market whose session cannot cross a date boundary in the
                   operator's timezone.
     """
-    by_ticker = _ledger_sells(holdings)
-    reflected = []
-    for ticker, sells in by_ticker.items():
-        held = snap_shares.get(ticker, 0) or 0
-        for s in sells:
-            when = trade_session_date(market, s)
-            # A negative post-sell balance means this holding's trade list is
-            # missing a buy (RKLB records a 5-share sell with no buy beside it),
-            # so the level is offset by a constant nobody can recover. Shares
-            # cannot be negative, so the drawn-down test is read at zero rather
-            # than against an impossible balance — which would otherwise drop a
-            # real, fully-closed sell from the session that contains it.
-            drawn_down = max(s['post_bal'], 0)
-            same_day = (held >= s['post_bal'] if s['action'] == 'buy'
-                        else held <= drawn_down if s['action'] == 'sell'
-                        else True)
-            if when < snap_date or (when == snap_date and same_day):
-                reflected.append(s)
-
-    reflected.sort(key=lambda x: (x['date'], x['ticker']))
-    total = round(sum(s['realized_pnl'] for s in reflected), 2)
+    history = SnapshotRealized(holdings, market=market)
+    reflected = list(history._reflected(snap_date, snap_shares))
+    total = _realized_total(reflected)
     parts = [
         f"{s['ticker']} {s['shares']}股@"
         f"{format(s['price'], 'g') if s['price'] is not None else '?'}"
@@ -102,6 +83,40 @@ def realized_as_of(holdings, snap_date, snap_shares, *, market=None):
         for s in reflected
     ]
     return total, ' + '.join(parts)
+
+
+def _realized_total(entries):
+    return round(sum(entry['realized_pnl'] for entry in entries), 2)
+
+
+class SnapshotRealized:
+    """Prepare the canonical realized entries once for a series of snapshots."""
+
+    def __init__(self, holdings, *, market=None):
+        entries = (entry for sells in _ledger_sells(holdings).values() for entry in sells)
+        self.entries = [
+            (trade_session_date(market, entry), entry)
+            for entry in sorted(entries, key=lambda entry: (entry['date'], entry['ticker']))
+        ]
+
+    def _reflected(self, snap_date, snap_shares):
+        for when, entry in self.entries:
+            if when < snap_date or (when == snap_date and self._same_day(entry, snap_shares)):
+                yield entry
+
+    @staticmethod
+    def _same_day(entry, snap_shares):
+        held = snap_shares.get(entry['ticker'], 0) or 0
+        if entry['action'] == 'buy':
+            return held >= entry['post_bal']
+        if entry['action'] == 'sell':
+            # A partial trade ledger can omit a buy. Read the sell's threshold
+            # at zero so a fully closed holding can still reflect it.
+            return held <= max(entry['post_bal'], 0)
+        return True
+
+    def total(self, snap_date, snap_shares):
+        return _realized_total(self._reflected(snap_date, snap_shares))
 
 
 def snapshot_shares(region_pf):

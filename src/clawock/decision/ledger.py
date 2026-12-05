@@ -25,7 +25,9 @@ import re
 import statistics
 import tempfile
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
+from itertools import repeat
 from pathlib import Path
 
 from clawock.paths import bars_dir, sidecar_dir
@@ -997,6 +999,19 @@ _BAR_CACHE: dict[tuple[Path, str], dict] = {}
 _SESSION_CACHE: dict[tuple[Path, str], list[str]] = {}
 
 
+_BAR_ROOT: ContextVar[Path | None] = ContextVar("decision_bar_root", default=None)
+
+
+@contextlib.contextmanager
+def pin_bar_source():
+    """Resolve the workspace once for a projection; keep each batch's reads fresh."""
+    token = _BAR_ROOT.set(_BAR_ROOT.get() or bars_dir())
+    try:
+        yield
+    finally:
+        _BAR_ROOT.reset(token)
+
+
 def _read_bar_file(path: Path) -> dict:
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
@@ -1017,7 +1032,7 @@ def _read_bar_file(path: Path) -> dict:
 
 def load_ticker_bars(ticker: str) -> dict:
     """Session bars for one ticker. An absent file is empty; a bad read raises."""
-    root = bars_dir()
+    root = _BAR_ROOT.get() or bars_dir()
     key = (root, ticker)
     if key not in _BAR_CACHE:
         from clawock.market_data.integrity import flag_implausible_moves
@@ -1047,7 +1062,7 @@ def ticker_retired(ticker: str) -> bool:
     instrument_inactive and quietly left the denominator, which is the same
     silent-shrinkage failure `leg_sessions` above refuses to commit.
     """
-    return bool(_read_bar_file(bars_dir() / f"{ticker}.json").get("retired", False))
+    return bool(_read_bar_file((_BAR_ROOT.get() or bars_dir()) / f"{ticker}.json").get("retired", False))
 
 
 def leg_sessions(leg: str) -> list[str]:
@@ -1059,7 +1074,7 @@ def leg_sessions(leg: str) -> list[str]:
     holiday would file 10 live decisions as "market_closed" and quietly drop them
     from the denominator. `trading_calendar` is the authority on open/closed.
     """
-    root = bars_dir()
+    root = _BAR_ROOT.get() or bars_dir()
     key = (root, leg)
     if key not in _SESSION_CACHE:
         days: set[str] = set()
@@ -1452,7 +1467,7 @@ def settle_decisions(decisions: list[dict], now_date: str | None = None) -> int:
     today = now_date or datetime.now(HKT).date().isoformat()
     changed = 0
     updates = []
-    root = bars_dir()
+    root = _BAR_ROOT.get() or bars_dir()
     tickers = set()
     legs = set()
     for d in decisions:
@@ -1966,17 +1981,19 @@ def _cluster_ci(rows: list[dict], value_fn, samples: int = 1000) -> list[float] 
         v = value_fn(r)
         if v is not None:
             groups[r.get("plan_date")].append(float(v))
-    dates = sorted(groups)
-    if len(dates) < 3:
+    clusters = [groups[day] for day in sorted(groups)]
+    if len(clusters) < 3:
         return None
     rnd = random.Random(seeds.seed('decision_episode_bootstrap'))
+    choose = rnd.choice
     stats = []
     for _ in range(samples):
         vals = []
-        for _ in dates:
-            vals.extend(groups[rnd.choice(dates)])
-        if vals:
-            stats.append(sum(vals) / len(vals))
+        # The same order and randbelow bounds preserve the seeded draws and
+        # the order of additions, including the published rounding.
+        for cluster in map(choose, repeat(clusters, len(clusters))):
+            vals.extend(cluster)
+        stats.append(sum(vals) / len(vals))
     stats.sort()
     return [round(stats[int(0.025 * (len(stats) - 1))], 4),
             round(stats[int(0.975 * (len(stats) - 1))], 4)]

@@ -1765,7 +1765,7 @@ def load_snapshots(live_book=None):
     point-in-time realized reflected in each snapshot's own holdings and prefer
     it, so the equity curve / drawdown can never be poisoned by a stale aggregate
     even if a future writer regresses. Read-only on the snapshot files."""
-    from clawock.portfolio.snapshots import realized_as_of, snapshot_shares
+    from clawock.portfolio.snapshots import SnapshotRealized, snapshot_shares
     if live_book:
         legs = resolve_legs(live_book)
         books_now = live_book.get('portfolios', {})
@@ -1777,6 +1777,8 @@ def load_snapshots(live_book=None):
         ledger = _canonical_ledger()
         legs = _ledger_legs()
         live_file = None
+    realized_history = {leg.key: SnapshotRealized(ledger.get(leg.bucket, []), market=leg.key)
+                        for leg in legs} if ledger else {}
     paths = _dated_snapshot_paths()
     # A book refreshed after a session (typically a Saturday US close, or a
     # holiday) carries a top-level stamp newer than the newest snapshot file,
@@ -1815,14 +1817,12 @@ def load_snapshots(live_book=None):
         reals = {k: (b.get('realized_pnl', 0) or 0) for k, b in books.items()}
         # Prefer point-in-time realized derived from the canonical ledger; only
         # override when it diverges from the stored value (stale/lagging snapshot).
-        if SNAPSHOT_FNAME_RE.match(fname) and ledger:
+        if realized_history:
             for leg in legs:
                 region_pf = books[leg.key]
                 if not region_pf:
                     continue
-                true_real, _ = realized_as_of(
-                    ledger.get(leg.bucket, []), date, snapshot_shares(region_pf),
-                    market=leg.key)
+                true_real = realized_history[leg.key].total(date, snapshot_shares(region_pf))
                 if abs(true_real - (reals[leg.key] or 0)) > 0.005:
                     reals[leg.key] = true_real
         row = {'date': date, 'file': fname}
@@ -4939,6 +4939,7 @@ def _check_behavioral_review(out):
         out['behavioral_review'] = {**review, 'points': points}
 
 
+@decision_v2.pin_bar_source()
 def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, shadow_previous):
     # Decision system v2 is the only live scoring path. No CSV/signal-row
     # compatibility keys are emitted: frontend, README and harness share this.

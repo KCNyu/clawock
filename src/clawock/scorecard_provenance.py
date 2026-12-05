@@ -271,10 +271,18 @@ def public_ledger_ref(workspace):
 
 def public_ledger_fingerprint(workspace):
     """Changes to other data-plane members must never retrigger a scorecard build."""
-    ref = public_ledger_ref(workspace)
-    path = OFFHOST_LEDGER_PATH if _has_ledger(workspace, ref, OFFHOST_LEDGER_PATH) else LEDGER_PATH
-    return subprocess.run(['git', 'rev-parse', '--verify', f'{ref}:{path}'], cwd=workspace,
-                          capture_output=True, text=True, timeout=15, check=True).stdout.strip()
+    def blob_id(ref, path):
+        return subprocess.run(
+            ['git', 'rev-parse', '--verify', '--end-of-options', f'{ref}^{{commit}}:{path}'],
+            cwd=workspace, capture_output=True, text=True, timeout=15, check=True,
+        ).stdout.strip()
+
+    try:
+        return blob_id(DATA_PLANE_REF, OFFHOST_LEDGER_PATH)
+    except subprocess.CalledProcessError:
+        legacy = committed_ref(workspace, LEGACY_BOOK_REF)
+        path = OFFHOST_LEDGER_PATH if _has_ledger(workspace, legacy, OFFHOST_LEDGER_PATH) else LEDGER_PATH
+        return blob_id(legacy, path)
 
 
 def committed_source(workspace, ref='HEAD'):
