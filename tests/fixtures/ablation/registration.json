@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "registered_at": "2026-01-01T00:00:00Z",
+  "replicates": 3,
+  "tasks": [
+    "section-interface"
+  ],
+  "automated_max": 8,
+  "judge_max": 2,
+  "retain_margin": 2,
+  "conditions": {
+    "A": {
+      "required_scopes": [
+        "repo",
+        "host"
+      ],
+      "skills": [
+        "domain-helper"
+      ],
+      "instruction_sources": [
+        "AGENTS.md",
+        "domain.md"
+      ]
+    },
+    "B": {
+      "required_scopes": [
+        "domain"
+      ],
+      "skills": [
+        "domain-helper"
+      ],
+      "instruction_sources": [
+        "AGENTS.md",
+        "domain.md"
+      ]
+    },
+    "C": {
+      "required_scopes": [
+        "root"
+      ],
+      "instruction_sources": [
+        "AGENTS.md"
+      ],
+      "skills": []
+    }
+  }
+}

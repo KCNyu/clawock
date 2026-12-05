@@ -1,0 +1,293 @@
+{
+  "schema_version": 1,
+  "conditions": {
+    "A": {
+      "scopes": [
+        "repo",
+        "host"
+      ],
+      "nontext_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "B": {
+      "scopes": [
+        "domain"
+      ],
+      "nontext_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "C": {
+      "scopes": [
+        "root"
+      ],
+      "nontext_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "runs": [
+    {
+      "condition": "A",
+      "task": "section-interface",
+      "replicate": 1,
+      "session_id": "fresh-session-1",
+      "artifact_id": "artifact-1",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 7
+    },
+    {
+      "condition": "A",
+      "task": "section-interface",
+      "replicate": 2,
+      "session_id": "fresh-session-2",
+      "artifact_id": "artifact-2",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 7
+    },
+    {
+      "condition": "A",
+      "task": "section-interface",
+      "replicate": 3,
+      "session_id": "fresh-session-3",
+      "artifact_id": "artifact-3",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 7
+    },
+    {
+      "condition": "B",
+      "task": "section-interface",
+      "replicate": 1,
+      "session_id": "fresh-session-4",
+      "artifact_id": "artifact-4",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    },
+    {
+      "condition": "B",
+      "task": "section-interface",
+      "replicate": 2,
+      "session_id": "fresh-session-5",
+      "artifact_id": "artifact-5",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    },
+    {
+      "condition": "B",
+      "task": "section-interface",
+      "replicate": 3,
+      "session_id": "fresh-session-6",
+      "artifact_id": "artifact-6",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    },
+    {
+      "condition": "C",
+      "task": "section-interface",
+      "replicate": 1,
+      "session_id": "fresh-session-7",
+      "artifact_id": "artifact-7",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    },
+    {
+      "condition": "C",
+      "task": "section-interface",
+      "replicate": 2,
+      "session_id": "fresh-session-8",
+      "artifact_id": "artifact-8",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    },
+    {
+      "condition": "C",
+      "task": "section-interface",
+      "replicate": 3,
+      "session_id": "fresh-session-9",
+      "artifact_id": "artifact-9",
+      "model": "synthetic-author",
+      "registration_sha256": "5f77465e9af46ab2045600b21f39132e1dac5d46695382a2977b9d7f2d9860c2",
+      "started_at": "2026-01-02T00:00:00Z",
+      "status": "completed",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 20
+      },
+      "audit": {
+        "complete": true,
+        "leaks": [],
+        "skills": [],
+        "instruction_sources": [
+          "AGENTS.md"
+        ]
+      },
+      "probe_completed": true,
+      "automated_score": 5
+    }
+  ],
+  "judge": {
+    "model": "synthetic-judge",
+    "blinded": true,
+    "grades": [
+      {
+        "artifact_id": "artifact-1",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-2",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-3",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-4",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-5",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-6",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-7",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-8",
+        "score": 2
+      },
+      {
+        "artifact_id": "artifact-9",
+        "score": 2
+      }
+    ]
+  }
+}
