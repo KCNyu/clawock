@@ -1516,6 +1516,26 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     const caps = await page.evaluate(() => [...document.querySelectorAll(".hero-rail .rc-cap, .hero-today .rc-cap")]
       .filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent));
     assert.deepEqual(caps, [], "a hero rail caption is truncated at 390px");
+    const verification = await page.evaluate(() => {
+      const caption = [...document.querySelectorAll(".hero-rail .rc-cap")]
+        .find(node => node.textContent.includes("主动 call"));
+      caption.textContent = "主动 call · n=1282 · 123 未能核验 · 456 待核验";
+      const parent = caption.closest(".hero-rail-s");
+      const meter = parent.querySelector(".rc-meter");
+      const captionBox = caption.getBoundingClientRect();
+      const parentBox = parent.getBoundingClientRect();
+      return {
+        text: caption.textContent,
+        wraps: getComputedStyle(caption).whiteSpace === "normal",
+        parentOverflow: getComputedStyle(parent).overflowX,
+        fits: parent.scrollWidth <= parent.clientWidth + 1
+          && captionBox.bottom <= parentBox.bottom + 1
+          && meter.getBoundingClientRect().bottom <= captionBox.top,
+      };
+    });
+    assert.match(verification.text, /123 未能核验 · 456 待核验$/);
+    assert.deepEqual([verification.wraps, verification.parentOverflow, verification.fits],
+      [true, "visible", true], "the parent must leave both verification counts and the meter visible");
     await context.close();
   }
 

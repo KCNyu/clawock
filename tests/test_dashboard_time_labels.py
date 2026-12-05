@@ -77,7 +77,7 @@ def test_latest_brief_card_uses_the_projection_generated_at():
     import subprocess
     block = _body((ROOT / "site/assets/js/dashboard.ui.js").read_text(encoding="utf-8"),
                   "briefCardStamp")
-    js = """
+    js = r"""
 const assert = require('node:assert/strict');
 """ + block + """
 assert.equal(briefCardStamp('2026-11-13T08:05:21.894196+08:00'), '08:05');
@@ -122,5 +122,127 @@ assert.deepEqual(macroScanNotes({vix: {}}, {}, now), ['宏观扫描时间未知'
 assert.equal(macroDateNote(Date.parse('2026-11-26T22:00:00Z') / 1000), '2026-11-26');
 assert.equal(macroDateNote('2026-11-27T23:59:59+00:00'), '2026-11-27');
 assert.equal(macroDateNote('invalid'), '日期未知');
+"""
+    subprocess.run(["node", "-e", js], check=True)
+
+
+def test_regime_badge_dates_the_directional_reason_only():
+    import subprocess
+
+    macro = _body(RENDER.read_text(encoding="utf-8"), "renderMacro")
+    js = r"""
+const assert = require('node:assert/strict');
+const badge = { style: {} };
+const nodes = { 'macro-row': {}, 'regime-badge': badge };
+const document = { getElementById: id => nodes[id] };
+const DATA = { regime: { label: 'risk_on', reasons: ['VIX 13 calm', 'SPX+IXIC 同向上行'],
+                       as_of: '2026-12-03' } };
+const safe = (obj, key) => obj[key];
+const escapeHtml = String;
+const renderSentimentDrill = () => {};
+const renderRiskBanner = () => {};
+""" + macro + r"""
+renderMacro();
+assert.match(badge.innerHTML, /VIX 13 calm · SPX\+IXIC 同向上行 · 12-03 收盘/);
+delete DATA.regime.as_of;
+renderMacro();
+assert.match(badge.innerHTML, /SPX\+IXIC 同向上行 · 指数场次未核实/);
+"""
+    subprocess.run(["node", "-e", js], check=True)
+
+
+def test_holdings_keep_brief_verdict_dated_beside_fresher_quant():
+    import subprocess
+
+    source = RENDER.read_text(encoding="utf-8")
+    render = _body(source, "renderBook")
+    detail = _body(source, "bookDetail")
+    js = r"""
+const assert = require('node:assert/strict');
+const tbody = { dataset: { wired: '1' }, querySelectorAll: () => [], contains: () => false };
+const document = { getElementById: id => id === 'book-tbody' ? tbody : null,
+                   querySelectorAll: () => [], querySelector: () => null };
+const DATA = { brief_projection: { as_of: '2026-12-03' } };
+const safe = (obj, ...keys) => keys.reduce((val, key) => val?.[key], obj);
+const escapeHtml = String;
+const fmtMoney = String, fmtPct = String, numText = String, sparklineSVG = () => '';
+const pnlClass = () => '', DASH = '—', bookSort = null;
+const flatHoldings = () => [{ ticker: 'CRCL', region: 'us', day_session_date: '2026-12-04' }];
+const bookEvidence = () => ({ CRCL: {
+  q: { as_of: '2026-12-04', rsi14: 28.3 },
+  proj: { status: { label: '趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
+} });
+const renderBookHeat = () => {};
+""" + detail + render + r"""
+renderBook();
+assert.match(tbody.innerHTML, /趋势off·观望<\/span><div class="cell-sub">简报 2026-12-03 · 早于最新场次/);
+assert.match(tbody.innerHTML, /RSI 14.*28\.3/);
+DATA.brief_projection.as_of = '2026-12-04';
+renderBook();
+assert.match(tbody.innerHTML, /简报 2026-12-04/);
+assert.doesNotMatch(tbody.innerHTML, /早于最新场次/);
+"""
+    subprocess.run(["node", "-e", js], check=True)
+
+
+def test_hero_add_chip_distinguishes_pending_cold_start_and_waiting():
+    import subprocess
+
+    highlights = _body(HERO.read_text(encoding="utf-8"), "renderTodayHighlights")
+    js = r"""
+const assert = require('node:assert/strict');
+const el = { style: {} };
+const document = { getElementById: id => id === 'today-highlights' ? el : null };
+const safe = (obj, key) => obj[key];
+const escapeHtml = String;
+const decisionDeltaSummary = () => ({});
+const computeWatchRows = () => ({ rows: [] });
+const moversHeadLabel = () => '';
+const DATA = { add_side: { cold_start: true, counts: {}, why_no_candidate: '样本不足' } };
+""" + highlights + """
+renderTodayHighlights();
+assert.match(el.innerHTML, /冷启动.*样本不足/);
+assert.doesNotMatch(el.innerHTML, /等 0/);
+DATA.add_side.pending = true;
+renderTodayHighlights();
+assert.match(el.innerHTML, /待生成/);
+delete DATA.add_side.pending;
+DATA.add_side.counts.wait = 7;
+DATA.add_side.cold_start = false;
+renderTodayHighlights();
+assert.match(el.innerHTML, /等 7/);
+"""
+    subprocess.run(["node", "-e", js], check=True)
+
+
+def test_drawer_distinguishes_aggregate_only_from_truncated_decisions():
+    import subprocess
+
+    drawer = ROOT / "site/assets/js/dashboard.decimap.js"
+    render = _body(drawer.read_text(encoding="utf-8"), "openBucket")
+    js = r"""
+const assert = require('node:assert/strict');
+const esc = String, signed = String, pct = String;
+let html;
+const showDrawer = entry => { html = entry; };
+const state = { horizon: 't5', data: {
+  signal_order: ['quant.rsi'], decisions: {}, info_source_cards: [],
+  source_kind_cards: [{ signal: 'quant', by_action: { watch: { count: 2 } } }],
+  degradation: { level: 'cards_and_matrix_only' },
+} };
+const cell = (key, index) => state.data.decisions[key][index];
+""" + render + """
+openBucket('quant', 'watch');
+assert.match(html, /2 条决策.*未保留逐笔记录/);
+assert.doesNotMatch(html, /较早的决策|dm-hits/);
+Object.assign(state.data, {
+  degradation: { level: 'recent_decisions_only' },
+  decisions: { decision_id: ['d'], action: ['watch'], plan_date: ['2026-12-04'],
+               ticker: ['CRCL'], t5: [null] },
+  decision_snapshots: [[28.3]],
+});
+openBucket('quant', 'watch');
+assert.match(html, /较早的决策.*dm-hits.*CRCL/);
+assert.doesNotMatch(html, /未保留逐笔记录/);
 """
     subprocess.run(["node", "-e", js], check=True)

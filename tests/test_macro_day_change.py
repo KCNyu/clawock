@@ -22,3 +22,16 @@ def test_the_brief_never_prints_an_unknown_change_as_flat():
     assert 'HSI **' in section and '2026-09-30 收盘，当日涨跌未知' in section
     assert '0.00%' not in section
     assert '+0.04%' in section
+
+
+def test_regime_index_reason_carries_only_a_shared_close():
+    index = {'as_of': '2026-12-03', 'change_pct': 1.2}
+    snapshot = {'spx': index, 'nasdaq': dict(index), 'vix': {'price': 13}}
+    result = macro.classify_regime(snapshot)
+    assert result == {'label': 'risk_on', 'score': 2,
+                      'reasons': ['VIX 13 calm', 'SPX+IXIC 同向上行'], 'as_of': '2026-12-03'}
+    snapshot['nasdaq']['as_of'] = '2026-12-04'
+    assert 'as_of' not in macro.classify_regime(snapshot)
+    snapshot['nasdaq'] = {**index, 'change_pct': -1.2}
+    assert macro.classify_regime(snapshot) == {
+        'label': 'neutral', 'score': 1, 'reasons': ['VIX 13 calm']}
