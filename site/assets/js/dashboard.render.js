@@ -892,6 +892,12 @@
       freshness.hidden = !notes.length;
     }
 
+    // A session-dated macro cell says which close it quotes. Without this the
+    // band's 11-09 closes sat unlabelled beside the snapshot card's 11-10
+    // quote, and the two opposite moves read as the same moment (#3344).
+    const closeNote = (asOf) => typeof asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asOf)
+      ? ` · ${asOf.slice(5)} 收盘` : '';
+
     // Regime badge — same risk_on/neutral/risk_off the brief acts on.
     const rgEl = document.getElementById('regime-badge');
     if (rgEl) {
@@ -902,11 +908,13 @@
         const guard = rg.label === 'risk_on'  ? '默认 HOLD · 择时 cut/trim 需证伪硬催化'
                     : rg.label === 'risk_off' ? '防御优先 · 优先减杠杆'
                     : '按 frame 常规判断';
+        const reasons = (rg.reasons || []).map(reason => reason.startsWith('SPX+IXIC ')
+          ? reason + (closeNote(rg.as_of) || ' · 指数场次未核实') : reason);
         rgEl.className = 'regime-badge ' + rg.label;
         rgEl.style.display = 'flex';
         rgEl.innerHTML = `<span class="rg-dot"></span>`
           + `<span class="rg-label">${escapeHtml(({risk_on: 'Risk on', risk_off: 'Risk off', neutral: 'Neutral'})[rg.label] || rg.label.replace('_',' '))}</span>`
-          + `<span class="rg-reasons">${escapeHtml((rg.reasons || []).join(' · '))} → ${escapeHtml(guard)}</span>`;
+          + `<span class="rg-reasons">${escapeHtml(reasons.join(' · '))} → ${escapeHtml(guard)}</span>`;
       } else {
         rgEl.style.display = 'none';
       }
@@ -915,12 +923,6 @@
     const fmt = (v, suffix='') => v == null || isNaN(v) ? DASH : (fixed(Number(v), 2) + suffix);
     // Trend tag: 'up'/'down'/'' so .sub can be color-coded
     const trend = (chg) => chg == null ? '' : (chg > 0 ? 'up' : (chg < 0 ? 'down' : ''));
-    // A session-dated macro cell says which close it quotes. Without this the
-    // band's 11-09 closes sat unlabelled beside the snapshot card's 11-10
-    // quote, and the two opposite moves read as the same moment (#3344).
-    const closeNote = (asOf) => typeof asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asOf)
-      ? ` · ${asOf.slice(5)} 收盘` : '';
-
     // Volatility / rates / dollar (existing)
     if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
     if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '10Y Yield', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
@@ -1375,6 +1377,9 @@
     (rg.breaches || []).forEach(b => { if (b.ticker && !rgAction[b.ticker]) rgAction[b.ticker] = { txt: "减仓", kind: "trim" }; });
     (rg.hard_stop_watch || []).forEach(s => { if (s.ticker) rgAction[s.ticker] = { txt: "止损", kind: "stop" }; });
 
+    const projectionDate = safe(DATA, "brief_projection", "as_of");
+    const isSessionDate = day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day);
+    const datedVerdict = isSessionDate(projectionDate);
     let usedProjection = false;
     const rows = holds.map(h => {
       const e = ev[h.ticker] || {};
@@ -1421,6 +1426,12 @@
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
     tbody.innerHTML = rows.map(({ h, e, q, v }) => {
+      const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
+      const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
+        day => isSessionDate(day) && day > projectionDate);
+      const verdictSource = e.proj?.status
+        ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新场次" : ""}</div>`
+        : "";
       const ccy = h.region === "hk" ? "HKD" : "USD";
       const isOpen = openTickers.has(String(h.ticker || ""));
       const open = isOpen ? "1" : "0";
@@ -1432,7 +1443,7 @@
         <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span></td>
           <td class="name-cell col-p2" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</td>
-          <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span></td>
+          <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
@@ -1443,7 +1454,7 @@
             ${prevCloseMissing
               ? `<div class="cell-sub" title="${escapeHtml(quoteSource)}">标的涨跌未知（缺可信前收）</div>`
               : `<div class="cell-sub ${pnlClass(h.today_change_pct)}">标的涨跌 ${fmtPct(h.today_change_pct)}</div>`}
-            <div class="cell-sub">${escapeHtml(h.day_session_date || safe(DATA, "delta", h.region, "session_date") || "日期未核实")}</div>
+            <div class="cell-sub">${escapeHtml(holdingSession || "日期未核实")}</div>
           </td>
           <td class="num cell-stack">
             <div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>

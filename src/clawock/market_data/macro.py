@@ -57,8 +57,10 @@ def classify_regime(macro_snapshot):
         elif vix > 25:
             score -= 1
             reasons.append(f'VIX {vix:.0f} stress')
-    spx_change = (macro_snapshot.get('spx') or {}).get('change_pct')
-    nasdaq_change = (macro_snapshot.get('nasdaq') or {}).get('change_pct')
+    spx = macro_snapshot.get('spx') or {}
+    nasdaq = macro_snapshot.get('nasdaq') or {}
+    spx_change, nasdaq_change = spx.get('change_pct'), nasdaq.get('change_pct')
+    index_as_of = None
     if isinstance(spx_change, (int, float)) and isinstance(
         nasdaq_change, (int, float)
     ):
@@ -68,10 +70,17 @@ def classify_regime(macro_snapshot):
         elif spx_change < 0 and nasdaq_change < 0:
             score -= 1
             reasons.append('SPX+IXIC 同向下行')
+        as_of = spx.get('as_of')
+        if (spx_change * nasdaq_change > 0 and as_of == nasdaq.get('as_of')
+                and isinstance(as_of, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', as_of)):
+            index_as_of = as_of
     if not reasons:
         return None
     label = 'risk_on' if score >= 2 else ('risk_off' if score <= -2 else 'neutral')
-    return {'label': label, 'score': score, 'reasons': reasons}
+    result = {'label': label, 'score': score, 'reasons': reasons}
+    if index_as_of:
+        result['as_of'] = index_as_of
+    return result
 
 
 def _quote(symbol, price, prev, change_pct, source, as_of):

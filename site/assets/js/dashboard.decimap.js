@@ -490,6 +490,16 @@
       .filter(function (row) { return row.signal === name; })[0];
     var bucket = ((card || {}).by_action || {})[action] || {};
 
+    var html = '<h3>' + esc(name) + ' · ' + esc(action) + '</h3>'
+      + '<p class="dm-sub">' + (bucket.count || 0) + ' 条决策 · '
+      + (bucket['n_' + horizon] || 0) + ' 条在 ' + esc(horizon) + ' 上已结算 · 中位 '
+      + signed(bucket['median_' + horizon + '_pct'], 2)
+      + '% · 胜率 ' + pct(bucket['win_rate_' + horizon]) + '</p>';
+    if ((d.degradation || {}).level === 'cards_and_matrix_only') {
+      showDrawer(html + '<p class="dm-sub">当前降级档位未保留逐笔记录，上面的计数来自全量聚合。</p>');
+      return;
+    }
+
     var items = [], snapshots = d.decision_snapshots || [];
     (d.decisions.decision_id || []).forEach(function (id, index) {
       if (cell('action', index) !== action) return;
@@ -504,11 +514,6 @@
       return String(cell('plan_date', b)).localeCompare(String(cell('plan_date', a)));
     });
 
-    var html = '<h3>' + esc(name) + ' · ' + esc(action) + '</h3>'
-      + '<p class="dm-sub">' + (bucket.count || 0) + ' 条决策 · '
-      + (bucket['n_' + horizon] || 0) + ' 条在 ' + esc(horizon) + ' 上已结算 · 中位 '
-      + signed(bucket['median_' + horizon + '_pct'], 2)
-      + '% · 胜率 ' + pct(bucket['win_rate_' + horizon]) + '</p>';
     if (items.length < (bucket.count || 0)) {
       html += '<p class="dm-sub">下面只列得出 ' + items.length + ' 条：'
         + '较早的决策在当前降级档位下没有保留信号快照行，它们仍然计入上面的桶。</p>';

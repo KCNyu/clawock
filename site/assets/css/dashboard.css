@@ -3304,12 +3304,14 @@
   /* 窄屏两列时「主动 call · n=82 · 3 未能核验」放不下一行，nowrap+ellipsis
      会把「3 未能核验」整段吃掉 —— 那不是排版取舍，是把一个数字删了
      （和 #909 脚注、#890 副行同一族缺陷）。窄屏改成允许折行。 */
-  @media (max-width: 767px) {
-    .rc-cap { white-space: normal; overflow: visible; text-overflow: clip; }
-  }
   .hero-rail-s {
     margin-top: 5px; color: var(--text-tertiary); font: 500 var(--fs-micro)/1.35 var(--font);
     font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  @media (max-width: 767px) {
+    .rc-cap, .hero-rail-s:has(.rc-cap) {
+      white-space: normal; overflow: visible; text-overflow: clip;
+    }
   }
 
   /* 数据健康：页脚那条 29px tooltip 提升为首屏一块。健康时只有一行判词 +
