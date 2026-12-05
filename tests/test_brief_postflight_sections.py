@@ -226,3 +226,19 @@ def test_plan_checks_explicit_own_stop_but_allows_underlying_and_money(tmp_path)
     assert 'decision[0]' in issues[0] and '19.3 倍' in issues[0]
     assert 'decision[3]' in issues[1] and 'condition.description' in issues[1]
     assert brief_postflight.categorize(issues) == 'fail'
+
+
+def test_legacy_headings_and_standalone_bold_labels_are_recognized(tmp_path):
+    path = tmp_path / 'pre-open.md'
+    path.write_text(
+        CHINESE_LOCALIZED_BRIEF.replace('## 第一层', '## Tier 1 — 4 Analyst')
+        .replace('### 裁决', '**Judge**')
+        .replace('## 信心', '▎信心'),
+        encoding='utf-8',
+    )
+    assert _missing_section_issues(brief_postflight.validate_markdown(path)) == []
+
+
+def test_labels_embedded_in_prose_are_not_section_titles():
+    assert not brief_postflight._marker_has_alias('附录关于同行扫描的参考资料', '同行扫描')
+    assert brief_postflight._section_markers('**正文标签**　正文内容') == []
