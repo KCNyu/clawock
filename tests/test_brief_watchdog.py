@@ -165,6 +165,18 @@ def _wire_0905_with_artifacts(monkeypatch, tmp_path):
     return messages, events
 
 
+@pytest.mark.parametrize("contents", [b"", b" \n", b"\xff"])
+def test_0905_rejects_unusable_body_with_valid_plan(tmp_path, monkeypatch, contents):
+    messages, _ = _wire_0905_with_artifacts(monkeypatch, tmp_path)
+    (tmp_path / "memory" / f"{TODAY}-pre-open.md").write_bytes(contents)
+    monkeypatch.setattr(watchdog, "_safe_brief_cron_job_state", lambda: None)
+
+    assert watchdog.inspect_brief_artifacts(TODAY) == ["brief_invalid"]
+    assert watchdog.main() == 0
+    assert len(messages) == 1
+    assert "brief 无效" in messages[0]
+
+
 def test_0905_a_landed_brief_nobody_sent_is_mirrored_not_called_ok(tmp_path, monkeypatch):
     """#1899: postflight wrote pre-open.md and plan.json, then died before
     sending. 09:05 is the day's last brief check; it used to log `ok` on the

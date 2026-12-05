@@ -121,7 +121,7 @@ def inspect_slot(read, day):
     body = read(report) if expected else None
     if body is None:
         return ['brief_missing'], ''
-    if fingerprint(body) != expected:
+    if not body.strip() or fingerprint(body) != expected:
         return ['brief_invalid'], ''
 
     expected_plan = plan_entries(index).get(plan)

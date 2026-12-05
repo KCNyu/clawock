@@ -605,6 +605,9 @@ def test_daily_brief_archive_keeps_its_plan_beyond_a_dashboard_refresh(tmp_path)
     # An ordinary overlay publisher updates only its dashboard paths.
     generation = {brief_archive.INDEX: index, **artifacts, 'assets/data/dashboard.json': '{}'}
     assert brief_archive.inspect_slot(generation.get, day) == ([], '')
+    empty = {**artifacts, report: ' \n'}
+    empty_generation = {brief_archive.INDEX: brief_archive.update_index(None, empty), **empty}
+    assert brief_archive.inspect_slot(empty_generation.get, day) == (['brief_invalid'], '')
     generation[plan] = '{}'
     assert brief_archive.inspect_slot(generation.get, day) == (['plan_invalid'], '')
     revised = brief_archive.update_index(index, {report: '# Unpaired revision\n'})

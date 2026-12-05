@@ -307,3 +307,33 @@ def test_0950_rechecks_scheduler_after_unreadable_0905(recovery, monkeypatch, re
     assert bool(dispatches) is readable
     assert len(messages) == 1
     assert ('未确认' in messages[0]) is not readable
+
+
+def test_0905_interrupted_dispatch_is_observed_at_0950_without_redispatch(recovery, monkeypatch):
+    _, _, messages, _, _ = recovery
+    state = watchdog.load_missing_state(TODAY)
+    state.update(rerun_inflight=False, fallback_dispatch_attempted=False)
+    watchdog.write_missing_state(TODAY, state)
+    monkeypatch.setattr(watchdog, '_brief_retry_evidence', lambda *a, **k: (False, 'ended'))
+
+    def crash_after_dispatch(_dry):
+        claim = watchdog.load_missing_state(TODAY)
+        assert claim['fallback_dispatch_attempted']
+        assert claim['fallback_dispatch_unconfirmed']
+        raise SystemExit('worker interrupted before the receipt')
+
+    monkeypatch.setattr(watchdog, 'dispatch_brief_fallback', crash_after_dispatch)
+    with pytest.raises(SystemExit):
+        watchdog._decide_local_recovery(TODAY, False, state)
+
+    claimed = watchdog.load_missing_state(TODAY)
+    assert watchdog._decide_local_recovery(TODAY, False, claimed)[:3] == (False, False, False)
+
+    def lookup(since, *args, **kwargs):
+        assert since == claimed['dispatch_attempted_at']
+        return 'success', 'confirmed workflow receipt'
+
+    monkeypatch.setattr(watchdog, 'await_brief_fallback_outcome', lookup)
+    assert watchdog.check_local_recovery(TODAY) == 0
+    assert watchdog.load_missing_state(TODAY)['fallback_outcome'] == 'success'
+    assert 'confirmed workflow receipt' in messages[-1]
