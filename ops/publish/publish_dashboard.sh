@@ -104,9 +104,8 @@ sys.exit(0 if recently_published_immediate_dashboard(Path(sys.argv[1])) else 1)
     echo "publish_dashboard: recent immediate publication covers this recovery tick"
     exit "$health_failed"
   fi
-  if "${fetch_timeout[@]}" git fetch -q origin master data-plane; then
-    "${build_timeout[@]}" git merge -q --ff-only origin/master 2>/dev/null || true
-  fi
+  "${fetch_timeout[@]}" git fetch -q origin master data-plane || true
+  "${build_timeout[@]}" git merge -q --ff-only origin/master 2>/dev/null || true
 fi
 
 # Failure here leaves the build without a fresh recovery source. The store

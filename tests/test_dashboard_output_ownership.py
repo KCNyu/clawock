@@ -341,7 +341,8 @@ def test_an_unreachable_data_plane_does_not_stop_the_publish():
 
 
 @pytest.mark.parametrize("args", [[], ["--immediate"]], ids=["scheduled", "immediate"])
-def test_build_timeout_is_recorded_and_releases_the_publish_lock(tmp_path, args):
+@pytest.mark.parametrize("stage", ["fetch_data_plane.py", "dashboard-build", "decision-map"])
+def test_worker_timeout_is_recorded_and_releases_the_publish_lock(tmp_path, args, stage):
     """Run the shell orchestration against fake workers and a real short timeout."""
     path = tmp_path / "ops/publish"
     path.mkdir(parents=True)
@@ -354,7 +355,7 @@ case "$1:$2" in
   -c:*_record_dashboard_build*) printf '%s %s %s\n' "$3" "$4" "$7" >record ;;
 esac
 case " $* " in
-  *" dashboard-build "*) sleep 10 ;;
+  *"$HANG_STAGE"*) sleep 10 ;;
 esac
 """)
     worker.chmod(0o755)
@@ -365,16 +366,30 @@ esac
     publisher = path / "publish_dashboard.sh"
     publisher.write_text(shell)
     environment = tmp_path / "bash_env"
-    environment.write_text("date() { echo 10:10; }\ngit() { :; }\n")
+    environment.write_text("date() { echo 10:10; }\n")
+    git = tmp_path / "git"
+    git.write_text("#!/usr/bin/env bash\nexit 0\n")
+    git.chmod(0o755)
+    (path / "publish_generation.sh").write_text("exit 0\n")
     env = {
         **os.environ, "BASH_ENV": str(environment), "CLAWOCK_PUBLISH_PYTHON": str(worker),
-        "CLAWOCK_WORKSPACE": str(tmp_path),
+        "CLAWOCK_WORKSPACE": str(tmp_path), "HANG_STAGE": stage,
+        "PATH": f"{tmp_path}:{os.environ['PATH']}",
     }
     proc = subprocess.run(["bash", str(publisher), *args], env=env,
                           capture_output=True, text=True, timeout=5)
     trigger = "immediate" if args else "scheduled"
-    assert proc.returncode == 1, proc.stderr
-    assert (tmp_path / "record").read_text().strip() == f"124 none {trigger}"
+    record = (tmp_path / "record").read_text().strip()
+    if stage == "dashboard-build":
+        assert proc.returncode == 1, proc.stderr
+        assert record == f"124 none {trigger}"
+    else:
+        assert proc.returncode == 0, proc.stderr
+        assert record == f"0 0 {trigger}"
+        if stage == "fetch_data_plane.py":
+            assert "could not read the published generation" in proc.stderr
+        else:
+            assert "decision-map refresh failed" in proc.stdout
     assert subprocess.run(["flock", "-n", str(lock), "true"], timeout=2).returncode == 0
 
 
