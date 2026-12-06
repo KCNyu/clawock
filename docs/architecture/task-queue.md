@@ -976,7 +976,7 @@ OpenCode patrol remains in its existing queue and must never route to `agy`.
 Antigravity model choices and effort overrides are discovered dynamically from
 `agy models` via `agy-stream.py` across three families (`gemini-4`, `orchestrator`,
 `claude-5.5`) with a TTL disk cache shared by dispatch, runner, and queue ops.
-Default effort selection stays Gemini-only (`neon -> carbon -> hydrogen`), while
+Default effort (`high`) selection stays Gemini-only (`neon -> carbon -> hydrogen`), while
 `--task-type` (`light|docs|check`, `code|issue`, `review|arch`) routes across
 families with independent per-group quota tracking (`Gemini` 5h/weekly vs `3P`
 5h/weekly) and downgrade protection. See the [runner guide](../../ops/host/agent-dispatch/README.md)

@@ -14,6 +14,7 @@ import time
 SESSION_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 MODEL_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 EFFORTS = ("low", "medium", "high", "xhigh")
+DEFAULT_EFFORT = "high"
 FAMILY_PRIORITY = ("neon", "carbon", "hydrogen")
 MODELS_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_TTL_SEC", "300"))
 MODELS_FAIL_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_FAIL_TTL_SEC", "30"))
@@ -392,7 +393,7 @@ def model_policy(model, effort, fallback):
     if effort and effort not in EFFORTS:
         raise ValueError("--effort for agy takes low, medium, high, xhigh or max")
     if not model:
-        target_effort = effort or "low"
+        target_effort = effort or DEFAULT_EFFORT
         if target_effort not in defaults:
             raise ValueError(f"no default agy model available for effort {target_effort}")
         model = defaults[target_effort]

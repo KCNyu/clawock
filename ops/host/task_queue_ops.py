@@ -935,7 +935,8 @@ def task_choices(meta: dict, result: dict) -> dict:
         mod = _load_agy_stream()
         available = _agy_available_models()
         defaults = mod.default_effort_map(available) if mod is not None and available else {}
-        models = list(dict.fromkeys([*defaults.values(), *available, *own]))
+        default_model = defaults.get(getattr(mod, "DEFAULT_EFFORT", "high"), "") if mod is not None else ""
+        models = list(dict.fromkeys([default_model, *defaults.values(), *available, *own]))
         efforts = {}
         for m in models:
             if not m:

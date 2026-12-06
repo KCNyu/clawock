@@ -38,9 +38,9 @@ to the next family that provides it):
 
 | Effort | Selection rule |
 | --- | --- |
-| low (default) | Highest-priority available `*-low` (e.g. `gemini-4-neon-low`) |
+| low | Highest-priority available `*-low` (e.g. `gemini-4-neon-low`) |
 | medium | Highest-priority available `*-medium` (e.g. `gemini-4-neon-medium`) |
-| high | Highest-priority available `*-high` (e.g. `gemini-4-neon-high`) |
+| high (default) | Highest-priority available `*-high` (e.g. `gemini-4-neon-high`) |
 | xhigh or max | Highest-priority available `*-xhigh` (e.g. `gemini-4-neon-xhigh`) |
 
 Work-type routing (`dispatch.sh agy --task-type <kind>`, or `agy-stream.py route <kind>`)
