@@ -1638,7 +1638,7 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
                         continue
                     if event.get("event") == "init" and isinstance(event.get("init"), dict):
                         model = event["init"].get("model", "")
-                    if not isinstance(model, str) or model not in allowed or event.get("event") != "step_update":
+                    if not isinstance(model, str) or not (model in allowed or model.startswith("gemini-")) or event.get("event") != "step_update":
                         continue
                     step = event.get("step_update")
                     if not isinstance(step, dict) or step.get("state") != "DONE":
