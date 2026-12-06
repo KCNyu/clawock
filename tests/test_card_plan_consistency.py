@@ -269,6 +269,24 @@ def test_the_prose_is_held_to_the_plan_the_ledger_and_the_strategy():
     assert _issues('07226 硬止损 2.156 未破，纪律未触发。', HK_PLAN, risk_debts=debts)
 
 
+def test_hold_gate_binds_the_condition_to_each_reduce_directive():
+    for text in (
+            '07226 建议减仓一半，之后再说。',
+            '07226 应当止损，假设明天反弹再买回。',
+            '07226 建议清仓，如果不执行就继续持有观察。',
+            '07226 已跌破 2.156 建议立即清仓。',
+            '07226 若跌破 2.156 再执行止损，建议现在先减仓。',
+            '07226 建议减仓一半之后再等触发。',
+            '07226 假设明天反弹之后再谈，建议现在减仓。',
+            '07226 如果有疑问之后再谈建议现在减仓。',
+    ):
+        assert _issues(text, HK_PLAN), text
+    for text in ('07226 收盘失守 2.156 再执行止损换仓。',
+                 '07226 若跌破 2.156 就建议止损。',
+                 '07226 反弹到 2.156 就执行减仓。'):
+        assert _issues(text, HK_PLAN) == [], text
+
+
 def test_a_consistency_finding_blocks_the_report_and_is_revised_once_intraday():
     from clawock.decision import risk
     from clawock.harness import intraday_postflight as post
