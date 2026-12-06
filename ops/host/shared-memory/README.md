@@ -128,7 +128,8 @@ state, and when the history's configured worktree is not that store.
 ## Self-check
 
 `memctl doctor` checks the static wiring (each agent's instruction file and skill link, the
-store links, Codex's native memories off, the Claude hook), every context in `wiring.json`
+store links, Codex's native memories off, any configured shared recall hook's trust record,
+the Claude hook), every context in `wiring.json`
 (which index a Claude session there gets; for a separate-memory context, that the shared index
 is not injected and the store is not inside it), the store's own `memory.py doctor`, history,
 backups, timers and audit flags. The store check fails while an active topic lacks one of the
@@ -237,7 +238,38 @@ an empty block. The wiring file gates recall to shared coding contexts, includin
 dispatch path. The runner adds the owner-only fragment to the outbound brief, recording use
 as `inject-worker`. The task queue's displayed brief and the intake's extracted user words
 exclude the fragment. Workers use it as private background and independently verify any facts
-that appear in public work. Interactive Codex, OpenCode and dsh use on-demand `memory.py search`.
+that appear in public work. All coding agents can use `memory.py search` to find full topics.
+
+### Codex automatic recall
+
+Codex CLI 0.172.0 accepts a user `UserPromptSubmit` command hook. It matches the prompt
+against the same verified engineering descriptions and uses the same 2 KiB / three-topic
+budget as dispatch. It reads the live store at request time. The hook skips dispatched
+workers, prompts already carrying the dispatch block, and separate-memory working
+directories. Set `SHARED_MEMORY_INJECT=0` to opt out for a session. Codex writes topics
+through `memory.py` as usual.
+
+For an opted-in host, back up `~/.codex/config.toml`, keep `memories = false` in the
+existing `[features]` table, and register the installed hook. Use the absolute path for
+your installation. Review and approve the exact hook in Codex's `/hooks` UI.
+
+```toml
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "/absolute/path/to/shared-memory/scripts/memctl hook codex-prompt"
+timeout = 5
+```
+
+Codex's native memories feature uses fixed, versioned roots under `CODEX_HOME`.
+Version 1 reads `memory_summary.md` into the prompt. Its writable workspace also owns
+a `MEMORY.md`, a Git baseline, rollout artifacts and extension notes. A shared topic
+symlink is skipped by native retrieval, and consolidation removes symlinks. The native
+feature stays off so that the shared toolkit owns Codex recall and write attribution.
+To roll back automatic recall, restore the backed-up config and start a new Codex
+session. The existing `memories/shared` symlink can stay in place.
+
+[Codex 0.172.0 memory pipeline](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/memories/README.md)
 
 ## Publish projection (`MEMORY.md`)
 
