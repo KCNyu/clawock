@@ -124,6 +124,9 @@ def test_run_agent_agy_model_validation(tmp_path):
         encoding="utf-8",
     )
     fake_agy.chmod(0o755)
+    fake_openclaw = fake_bin / "openclaw"
+    fake_openclaw.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    fake_openclaw.chmod(0o755)
 
     lock_dir = tmp_path / "lock"
     tasks_dir = tmp_path / "tasks"
@@ -179,8 +182,8 @@ def test_run_agent_agy_model_validation(tmp_path):
         return proc.returncode, result, run_log
 
     for model in ("gemini-4-neon-medium", "gemini-4-carbon-low", "gemini-4-hydrogen-low"):
-        rc, result, _ = run_case(f"ok-{model}", model)
-        assert rc == 0, (model, result)
+        rc, result, run_log = run_case(f"ok-{model}", model)
+        assert rc == 0, (model, result, run_log)
         assert result["STATE"] == "ok"
         assert result["MODEL_USED"] == model
 
