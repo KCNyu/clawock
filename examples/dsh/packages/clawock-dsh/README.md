@@ -443,8 +443,8 @@ fixed.
 - The runner is a host tool, **not part of this npm package**. It hard-codes `/root` paths
   and is installed as a separate step from a clawock checkout. Create
   `/root/tools/agent-dispatch/` with a `limits.env` (`MAX_RUNNING_CLAUDE`, `MAX_RUNNING_CODEX`,
-  `MAX_RUNNING_OPENCODE`, `MAX_RUNNING_DSH`, `PATROL_MIN_AVAILABLE_KB`, `PATROL_MAX_MEMORY_FULL_AVG60`,
-  `QUEUE_FAIR_WAIT_SEC`) and, if you want notifications, a `notify.env`. Then run
+  `MAX_RUNNING_OPENCODE`, `MAX_RUNNING_DSH`, `MAX_RUNNING_AGY`, `PATROL_MIN_AVAILABLE_KB`,
+  `PATROL_MAX_MEMORY_FULL_AVG60`, `QUEUE_FAIR_WAIT_SEC`) and, if you want notifications, a `notify.env`. Then run
   `ops/host/install_task_queue_ops.sh` and `ops/host/install_agent_dispatch.sh`. Both keep a
   `.before-update` copy, verify with `cmp`, and take `--check` and `--rollback`.
 
@@ -527,8 +527,8 @@ clawock#2057 起改为 60 秒;取消通知仍是 30 秒(unit 停止预算只剩�
 - 工作台只在 `~/logs/agent-dispatch` 存在时出现;没有派发器的主机只看到 provider 行。
 - runner 是宿主工具,**不在这个 npm 包里**。它写死了 `/root` 路径,要从 clawock 仓库单独装一步:
   先建 `/root/tools/agent-dispatch/`,放一份 `limits.env`(`MAX_RUNNING_CLAUDE`、`MAX_RUNNING_CODEX`、
-  `MAX_RUNNING_OPENCODE`、`MAX_RUNNING_DSH`、`PATROL_MIN_AVAILABLE_KB`、`PATROL_MAX_MEMORY_FULL_AVG60`、
-  `QUEUE_FAIR_WAIT_SEC`),要通知的话再放一份 `notify.env`;然后跑
+  `MAX_RUNNING_OPENCODE`、`MAX_RUNNING_DSH`、`MAX_RUNNING_AGY`、`PATROL_MIN_AVAILABLE_KB`、
+  `PATROL_MAX_MEMORY_FULL_AVG60`、`QUEUE_FAIR_WAIT_SEC`),要通知的话再放一份 `notify.env`;然后跑
   `ops/host/install_task_queue_ops.sh` 与 `ops/host/install_agent_dispatch.sh`。两者都留
   `.before-update`、用 `cmp` 校验,并支持 `--check` / `--rollback`。
 

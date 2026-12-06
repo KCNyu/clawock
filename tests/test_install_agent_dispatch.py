@@ -105,3 +105,22 @@ def test_the_tracked_free_pool_passes_its_own_dispatch_check_and_dropped_models_
         except ValueError:
             continue
         raise AssertionError(f"{bad} was accepted")
+
+
+def test_clawock_dsh_readme_lists_every_required_limits_key(tmp_path):
+    import re
+
+    match = re.search(r"(?m)^LIMIT_KEYS=\(([^)]+)\)", INSTALL.read_text())
+    assert match is not None
+    required = match.group(1).split()
+    readme = (ROOT / "examples/dsh/packages/clawock-dsh/README.md").read_text()
+    blocks = re.findall(r"`limits\.env`\s*\(([^)]+)\)", readme)
+    assert len(blocks) == 2
+    for block in blocks:
+        listed = re.findall(r"`([A-Z0-9_]+)`", block)
+        assert set(listed) == set(required)
+    dest = tmp_path / "agent-dispatch"
+    dest.mkdir()
+    (dest / "limits.env").write_text("".join(f"{k}=1\n" for k in re.findall(r"`([A-Z0-9_]+)`", blocks[0])))
+    r = run(dest)
+    assert r.returncode == 0, r.stderr
