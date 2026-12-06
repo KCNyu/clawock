@@ -4,7 +4,7 @@
 # survives the caller's process, gateway restarts and dsh restarts.
 #
 #   dispatch.sh claude|codex|opencode|dsh|agy --name <slug> [options] < prompt.md
-#   dispatch.sh append <id> [--queue] < more.md   # add instructions to a task, same session
+#   dispatch.sh append <id> [--queue|--now] < more.md  # add instructions (default --queue: no interrupt)
 #   dispatch.sh status [--all] [<id>]  # recent tasks (--all includes patrol-* rounds), or one task
 #   dispatch.sh why <id> [--json]    # one page: dispatch, mandate, runs, appends, waits, notices, result
 #   dispatch.sh result <id> [--run N] # terminal envelope and selected model report
@@ -24,9 +24,11 @@
 #                                    # resume a claude session dispatch did not start (a `claude --bg`
 #                                    # session, a terminal one that died) as a task; stops the bg copy
 #
-# append: while the task runs, its current step is stopped within seconds and the same session
-# resumes with the new instructions (--queue: deliver when the current attempt ends instead).
-# Before the task starts they join the prompt; after it ended, a new task resumes its session.
+# append: by default (--queue) delivers when the current attempt ends without interrupting it.
+# Pass --now only for urgent corrections when the worker is actively producing wrong output
+# (stops the current step within seconds and restarts the CLI/session).
+# Policy: scope additions -> append (default --queue); scope replacement or queued-not-started
+# tasks -> cancel + dispatch a new task; ended tasks -> append continues the session as a new task.
 # Exit 3 queued nothing: task_finishing (wrapping up, ~1-2 min) or legacy_runner (may be hours)
 # - wait until the task ended, then append again; task_starting - retry in a few seconds.
 #
@@ -243,12 +245,15 @@ case "$cmd" in
     id="${1:-}"; shift || true
     d="$BASE/$id"
     if ! [[ "$id" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [ ! -r "$d/meta.env" ]; then
-      echo "usage: dispatch.sh append <id> [--queue] [--prompt-file f] < more.md (no task '$id')" >&2; exit 2
+      echo "usage: dispatch.sh append <id> [--queue|--now] [--prompt-file f] < more.md (no task '$id')" >&2; exit 2
     fi
-    mode=now PROMPT_FILE="" require_active=""
+    # Default to non-interrupting --queue so scope additions never discard an active attempt
+    # or trigger a costly CLI/model-discovery restart. Reserve --now for urgent corrections.
+    mode=queue PROMPT_FILE="" require_active=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --queue) mode=queue; shift ;;
+        --now) mode=now; shift ;;
         --require-active) require_active=1; shift ;;
         --prompt-file) PROMPT_FILE=$2; shift 2 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
@@ -782,7 +787,7 @@ echo "  deadline: $DEADLINE"
 [ -z "$ORIGIN_SESSION" ] || echo "  wake:     this session gets a turn when it ends (off: --origin-session none)"
 echo "  log:      $DIR/run.log"
 echo "  status:   /root/tools/agent-dispatch/dispatch.sh status $ID"
-echo "  append:   /root/tools/agent-dispatch/dispatch.sh append $ID < more.md   (change the task without cancelling it)"
+echo "  append:   /root/tools/agent-dispatch/dispatch.sh append $ID < more.md   (default --queue; pass --now only to interrupt wrong output)"
 # A prompt only (kcn left admission to the agent 2026-10-16; decision: inform, never refuse,
 # downgrade or re-route): the account's windows as the dispatcher sees them now. quota.mjs caches
 # for 90s, so back-to-back dispatches do not poll the usage endpoint; bounded, and never fatal.

@@ -95,6 +95,20 @@ if [ "$MEMORY_OK" = 1 ] && ! python3 "$DREAMING_CODE_DIR/review_dreaming.py" --w
   MEMORY_OK=0
 fi
 
+# Historical memory consolidation: judge fresh duplicate/retirement candidates with
+# MEMORY_LLM_MODEL, execute bounded private merges/archives via memory.py (receipt-first),
+# and trigger vector index rebuild under the shared store lock. Kept inside this script's
+# single failure boundary so DREAMS.md and MEMORY.md stay isolated.
+if [ -r "$MEMORY_KIT/scripts/consolidate.py" ]; then
+  if ! timeout 600 env MEMCTL_AGENT="${CONSOLIDATE_AGENT:-memory-consolidate}" \
+      python3 "$MEMORY_KIT/scripts/consolidate.py" \
+      --store "$STORE" --workspace "$WS" --refresh-candidates \
+      --reindex-cmd "bash $DREAMING_CODE_DIR/rebuild_memory_index.sh"; then
+    echo "$(date -Is) dreaming-review: historical consolidation or index rebuild failed"
+    failures=$((failures + 1))
+  fi
+fi
+
 printf 'dreaming-review: local check results MEMORY_OK=%s DREAMS_OK=%s\n' "$MEMORY_OK" "$DREAMS_OK"
 failures=$((failures + 2 - MEMORY_OK - DREAMS_OK))
 if [ "$failures" -gt 0 ]; then

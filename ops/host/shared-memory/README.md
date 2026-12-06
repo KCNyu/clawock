@@ -13,8 +13,10 @@ an empty store and grows the user's own.
 | `scripts/recall.py` | private recall counter (`recall.jsonl`, `recall-stats.json`) shared by `memory.py` and the OpenClaw supplement |
 | `scripts/intake.py` | private dispatch/task queue, one-shot model distillation, deterministic screen and de-dupe; writes through `memory.py` |
 | `scripts/llm_json.py` | one-shot `openclaw infer model run` call and strict JSON extraction for the memory jobs (default `minimax/MiniMax-M3.1-Flash`, adaptive thinking) |
-| `scripts/retire.py` | nightly nomination report: stale, unused, superseded and duplicate topics; never edits the store |
-| `scripts/replay.py` | nightly consolidation candidates (duplicates, contradictions, unused high-salience) under `memory/.replay/`; never edits the store |
+| `scripts/retire.py` | nightly nomination report: stale, unused, superseded and duplicate topics (with `store_digest` freshness marker); never edits the store |
+| `scripts/replay.py` | nightly consolidation candidates (two-stage embedding + lexical duplicates, contradictions, unused high-salience) under `memory/.replay/`; never edits the store |
+| `scripts/similarity.py` | shared calibrated lexical + embedding similarity helpers for `replay.py`, `intake.py` and `consolidate.py` |
+| `scripts/consolidate.py` | historical memory reviewer and executor (`MEMORY_LLM_MODEL` assertion-equivalence check -> receipt-before-mutation -> `memory.py merge/archive/update` -> index rebuild) |
 | `hooks/claude-hook.sh` | Claude Code `PostToolUse` / `SessionStart` hook |
 | `wiring.json` | where each agent looks, and which working directories share the store |
 | `systemd/` | four timers: a 10-minute snapshot, a daily bundle + deep self-check, the 03:47 retirement nomination report, and the 04:02 replay candidate report |

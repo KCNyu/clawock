@@ -40,6 +40,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import candidate_pool  # noqa: E402
 import llm_json  # noqa: E402
+import similarity  # noqa: E402
 from candidate_policy import reasons, scrub  # noqa: E402
 from publish import MANIFEST_REL  # noqa: E402
 
@@ -48,7 +49,7 @@ DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/share
 DEFAULT_REPO = Path(os.environ.get("OPENCLAW_WORKSPACE") or (Path.home() / ".openclaw" / "workspace")).expanduser()
 MEMORY_PY = SCRIPTS / "memory.py"
 PUBLISH_PY = SCRIPTS / "publish.py"
-from memory import current_body, lifecycle, split_frontmatter, structured, topic_files  # noqa: E402
+from memory import current_body, lifecycle, parse_tags, redirects, split_frontmatter, structured, topic_files, topic_path  # noqa: E402
 MAX_ATTEMPTS = 3
 MAX_PUBLIC_PER_DAY = 3
 MAX_ITEM_CHARS = 12000
@@ -327,25 +328,14 @@ def store_topics(store: Path) -> list[dict]:
         fields, meta, _ = split_frontmatter(text) or ({}, {}, "")
         if lifecycle(fields, meta) != "active":
             continue
+        description = fields.get("description", "")
+        tags = meta.get("tags", "")
+        salience = meta.get("salience", "normal") or "normal"
+        publish = meta.get("publish", "private") or "private"
+        scope = meta.get("scope", "") or fields.get("scope", "")
         match = re.match(r"^---\n([\s\S]*?)\n---\n?", text)
-        head = match.group(1) if match else ""
-        description = ""
-        tags = ""
-        salience = "normal"
-        publish = "private"
-        for line in head.splitlines():
-            key, _, value = line.partition(":")
-            value = value.strip().strip("'\"")
-            if key.strip() == "description":
-                description = value
-            elif key.strip() == "tags":
-                tags = value
-            elif key.strip() == "salience":
-                salience = value
-            elif key.strip() == "publish":
-                publish = value
         topics.append({"slug": path.stem, "description": description, "tags": tags,
-                       "salience": salience, "publish": publish,
+                       "salience": salience, "publish": publish, "scope": scope,
                        "body": current_body(text[match.end():] if match else text)})
     order = {"high": 0, "normal": 1, "low": 2}
     topics.sort(key=lambda topic: (order.get(topic["salience"], 1), topic["slug"]))
@@ -353,30 +343,19 @@ def store_topics(store: Path) -> list[dict]:
 
 
 def tokens(text: str) -> set[str]:
-    latin = set(re.findall(r"[a-z0-9]{3,}", text.lower()))
-    han = re.findall(r"[\u4e00-\u9fff]+", text)
-    grams = set()
-    for run in han:
-        for size in (2, 3):
-            grams.update(run[index:index + size] for index in range(max(0, len(run) - size + 1)))
-    return latin | grams
+    return similarity.tokens(text)
 
 
-def covered_by(conclusion: str, topics: list[dict], suggested: str | None) -> str | None:
-    if suggested and any(topic["slug"] == suggested for topic in topics):
-        return suggested
-    wanted = tokens(conclusion)
-    if not wanted:
-        return None
-    best = (0.0, None)
-    for topic in topics:
-        have = tokens(topic["description"] + " " + topic["tags"])
-        if not have:
-            continue
-        score = len(wanted & have) / len(wanted)
-        if score > best[0]:
-            best = (score, topic["slug"])
-    return best[1] if best[0] >= 0.65 else None
+def covered_by(conclusion: str, topics: list[dict], suggested: str | None,
+               *, slug: str = "", summary: str = "", scope: str | None = None,
+               aliases: dict[str, str] | None = None) -> str | None:
+    hit = similarity.match_existing_topic(
+        slug, summary, conclusion, topics,
+        suggested=suggested, scope=scope, aliases=aliases,
+    )
+    if hit and hit["classification"] == "exact_duplicate":
+        return hit["slug"]
+    return None
 
 
 # --- model decision -------------------------------------------------------
@@ -417,7 +396,8 @@ def curator_prompt(item: dict, topics: list[dict]) -> str:
  "bindings": []}}"""
 
 
-def validate_decision(decision, topics: list[dict], *, pooled: bool = False) -> dict:
+def validate_decision(decision, topics: list[dict], *, pooled: bool = False,
+                      aliases: dict[str, str] | None = None) -> dict:
     if not isinstance(decision, dict):
         raise IntakeError("decision is not an object")
     store = decision.get("store")
@@ -459,21 +439,27 @@ def validate_decision(decision, topics: list[dict], *, pooled: bool = False) -> 
         slug = KIND_PREFIX[kind] + slug
     suggested = decision.get("existing_topic")
     suggested = str(suggested).strip() if isinstance(suggested, str) and suggested.strip() else None
-    covered = covered_by(conclusion, topics, suggested)
-    if covered:
-        return {"store": False, "reason": "already covered", "existing_topic": covered}
     # A single capture can propose public only for an explicit user rule, with high
     # confidence; the caller still caps and projects it.
     if not 0 <= confidence <= 1 or isinstance(decision.get("confidence"), bool):
         raise IntakeError("decision.confidence must be between zero and one")
     if publish == "public" and (kind not in ("preference", "rule") or confidence < 0.8):
         publish = "private"
+    match = similarity.match_existing_topic(
+        slug, summary, conclusion, topics,
+        suggested=suggested, scope=scope, aliases=aliases,
+    )
+    if match and match["classification"] == "exact_duplicate":
+        return {"store": False, "reason": "already covered", "existing_topic": match["slug"],
+                "match": match}
+    update_target = match["slug"] if (match and match["classification"] == "near_duplicate") else None
     return {"store": True, "kind": kind, "summary": summary, "conclusion": conclusion,
             "slug": slug, "scope": scope, "salience": salience, "publish": publish,
             "tags": [str(tag)[:32] for tag in (decision.get("tags") or []) if re.fullmatch(r"[a-z0-9-]{1,32}", str(tag))][:6],
             "confidence": confidence, "reason": str(decision.get("reason") or "")[:300],
             "bindings": decision.get("bindings") or [],
-            "existing_topic": None}
+            "existing_topic": update_target,
+            "match": match}
 
 
 # --- write ----------------------------------------------------------------
@@ -503,6 +489,51 @@ def next_order(store: Path) -> int | None:
     return max(topic["order"] for topic in topics) + 1
 
 
+def _update_existing_topic_locked(store: Path, target_slug: str, decision: dict) -> dict:
+    """Merge new facts into an existing private topic instead of creating a near-duplicate."""
+    path = topic_path(store, target_slug)
+    if not path.is_file():
+        raise IntakeError(f"existing topic disappeared before update: {target_slug}")
+    before_bytes = path.read_bytes()
+    before_sha = digest(before_bytes.decode("utf-8", errors="replace"))
+    parsed = split_frontmatter(before_bytes.decode("utf-8", errors="replace"))
+    if not parsed:
+        raise IntakeError(f"existing topic has no frontmatter: {target_slug}")
+    fields, meta, existing_body = parsed
+    existing_publish = (meta.get("publish") or fields.get("publish") or "private").lower()
+    if existing_publish == "public":
+        return {"needs_review": True, "slug": target_slug, "publish": "public",
+                "reason": "near-duplicate of public topic requires manual review/attestation"}
+    base = current_body(existing_body).strip()
+    marker = f"<!-- memory-intake:{digest(decision['conclusion'])[:16]} -->"
+    if marker in base or similarity.normalized_body(decision["conclusion"]) in similarity.normalized_body(base):
+        return {"duplicate": True, "slug": target_slug, "publish": existing_publish}
+    today = date.today().isoformat()
+    addition = f"- ({today}) {decision['conclusion']}\n\n{marker}"
+    merged_body = f"{base}\n\n{addition}\n"
+    existing_tags = parse_tags(meta.get("tags"))
+    merged_tags = parse_tags([*existing_tags, *(decision.get("tags") or [])])[:16]
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md", delete=False) as stream:
+        stream.write(merged_body)
+        body_file = stream.name
+    try:
+        command = [sys.executable, str(MEMORY_PY), "update", target_slug,
+                   "--body-file", body_file]
+        for tag in merged_tags:
+            command += ["--tag", tag]
+        salience_rank = {"high": 2, "normal": 1, "low": 0}
+        if salience_rank.get(decision.get("salience", "normal"), 1) > salience_rank.get(meta.get("salience", "normal"), 1):
+            command += ["--salience", decision["salience"]]
+        run(command, env=memory_env(store), what="memory update")
+    finally:
+        Path(body_file).unlink(missing_ok=True)
+    after_sha = digest(path.read_text(encoding="utf-8", errors="replace"))
+    return {"store": True, "updated_existing": True, "slug": target_slug,
+            "publish": existing_publish, "marker": marker,
+            "status": meta.get("status", "hypothesis"),
+            "before_sha256": before_sha, "after_sha256": after_sha}
+
+
 def write_topic(store: Path, repo: Path, decision: dict, *, pooled: bool = False,
                 source_sha: str = "", review_sha: str = "", reviewer: str = "", grade: str = "C") -> dict:
     # Serialize with promote_dreaming.py: order allocation, the store write and the
@@ -516,7 +547,10 @@ def write_topic(store: Path, repo: Path, decision: dict, *, pooled: bool = False
         lock_handle.close()
         raise IntakeError("promotion lock is held; the item stays queued for the next run") from exc
     try:
+        target_slug = decision.get("existing_topic")
         if not pooled:
+            if target_slug:
+                return _update_existing_topic_locked(store, target_slug, decision)
             return _write_topic_locked(store, repo, decision)
         with candidate_pool.open_candidate(store, decision["conclusion"]) as row:
             candidate_pool.record_source(row, source="distillation", grade=grade, source_sha256=source_sha,
@@ -525,6 +559,11 @@ def write_topic(store: Path, repo: Path, decision: dict, *, pooled: bool = False
             prior = row.get("result") or {}
             if prior.get("outlet") in {"public", "private"}:
                 return {"duplicate": True, "slug": prior.get("topic")}
+            if target_slug:
+                written = _update_existing_topic_locked(store, target_slug, decision)
+                if not written.get("needs_review") and not written.get("duplicate"):
+                    row["result"] = {"outlet": written["publish"], "topic": written["slug"], "op": "update"}
+                return written
             written = _write_topic_locked(store, repo, decision)
             row["result"] = {"outlet": written["publish"], "topic": written["slug"]}
             return written
@@ -605,7 +644,8 @@ def public_writes_today() -> int:
 # --- process --------------------------------------------------------------
 
 def process(item: dict, *, dry_run: bool, llm_response: str | None,
-            repo: Path, store: Path) -> dict:
+            repo: Path, store: Path, topics_cache: list[dict] | None = None,
+            aliases_cache: dict[str, str] | None = None) -> dict:
     base = {"id": item["id"], "task_id": item["task_id"], "stage": item["stage"],
             "worker_agent": item.get("worker_agent", ""),
             "at": datetime.now().astimezone().isoformat(timespec="seconds")}
@@ -616,14 +656,15 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
     if (item["stage"] == "chat" and item.get("owner_dm_verified") is not True
             and not is_owner_chat(item["result"].get("session", ""), *owner_chat_routes())):
         return {**base, "action": "skipped", "reason": "outside configured owner DMs"}
-    topics = store_topics(store)
+    topics = topics_cache if topics_cache is not None else store_topics(store)
+    aliases = aliases_cache if aliases_cache is not None else (redirects(store) if store.is_dir() else {})
     prompt = curator_prompt(item, topics)
     if llm_response is not None:
         text = Path(llm_response).read_text(encoding="utf-8")
     else:
         text = llm_json.run_model(prompt)
     pooled = (repo / candidate_pool.MARKER).is_file()
-    decision = validate_decision(llm_json.extract_json(text), topics, pooled=pooled)
+    decision = validate_decision(llm_json.extract_json(text), topics, pooled=pooled, aliases=aliases)
     source_sha = candidate_pool.sha256(json.dumps(item, ensure_ascii=False, sort_keys=True).encode())
     reviewer = "fixture" if llm_response is not None else f"llm:{llm_json.model()}"
     grade = "C" if item["stage"] == "outcome" else "B"
@@ -634,8 +675,20 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
             row["result"] = {"outlet": "archive"}
     if not decision["store"]:
         return {**base, "action": "skipped", "reason": decision["reason"],
-                "existing_topic": decision.get("existing_topic")}
-    if decision["slug"] and any(topic["slug"] == decision["slug"] for topic in topics):
+                "existing_topic": decision.get("existing_topic"),
+                "match": decision.get("match")}
+    target_existing = decision.get("existing_topic")
+    if target_existing:
+        existing_row = next((t for t in topics if t["slug"] == target_existing), None)
+        if existing_row and existing_row.get("publish") == "public":
+            return {**base, "action": "needs_review",
+                    "reason": "near-duplicate of public topic requires manual review/attestation",
+                    "existing_topic": target_existing, "match": decision.get("match")}
+        if dry_run:
+            return {**base, "action": "would_update", "existing_topic": target_existing,
+                    "match": decision.get("match"),
+                    **{key: decision[key] for key in ("slug", "summary", "conclusion", "scope", "salience", "publish")}}
+    elif decision["slug"] and any(topic["slug"] == decision["slug"] for topic in topics):
         return {**base, "action": "skipped", "reason": "slug exists",
                 "existing_topic": decision["slug"]}
     if pooled:
@@ -660,10 +713,14 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
                 ("slug", "summary", "conclusion", "scope", "salience", "publish")}}
     written = write_topic(store, repo, decision, pooled=pooled, source_sha=source_sha,
                           review_sha=digest(text), reviewer=reviewer, grade=grade)
+    if written.get("needs_review"):
+        return {**base, "action": "needs_review", "reason": written.get("reason", "needs review"),
+                "existing_topic": written.get("slug"), "match": decision.get("match")}
     if written.get("duplicate"):
         return {**base, "action": "skipped", "reason": "duplicate candidate",
                 "existing_topic": written.get("slug")}
-    entry = {**base, "action": "written", **written, "summary": decision["summary"],
+    action = "updated" if written.get("updated_existing") else "written"
+    entry = {**base, "action": action, **written, "summary": decision["summary"],
              "source_kind": "distillation",
              "candidate_sha256": digest(decision["conclusion"]),
              "response_sha256": digest(text),
@@ -671,6 +728,8 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
              "conclusion": decision["conclusion"], "scope": decision["scope"],
              "salience": decision["salience"], "confidence": decision["confidence"],
              "reason": decision["reason"], "user_words_sha256": item["prompt_sha256"]}
+    if decision.get("match"):
+        entry["match"] = decision["match"]
     record(entry)
     return entry
 
@@ -685,7 +744,11 @@ def queue_items(task: str | None) -> list[Path]:
 
 def run_queue(args) -> dict:
     item_paths = queue_items(args.task)
-    summary = {"seen": len(item_paths), "written": 0, "skipped": 0, "failed": 0, "results": []}
+    summary = {"seen": len(item_paths), "written": 0, "updated": 0, "skipped": 0, "failed": 0, "results": []}
+    store_resolved = args.store.resolve()
+    repo_resolved = args.repo.resolve()
+    topics_cache: list[dict] | None = None
+    aliases_cache: dict[str, str] | None = None
     for path in item_paths[:args.limit]:
         handle = lock()
         try:
@@ -699,9 +762,13 @@ def run_queue(args) -> dict:
                 if not args.dry_run:
                     path.unlink()
                 continue
+            if topics_cache is None:
+                topics_cache = store_topics(store_resolved)
+                aliases_cache = redirects(store_resolved) if store_resolved.is_dir() else {}
             try:
                 result = process(item, dry_run=args.dry_run, llm_response=args.llm_response,
-                                 repo=args.repo.resolve(), store=args.store.resolve())
+                                 repo=repo_resolved, store=store_resolved,
+                                 topics_cache=topics_cache, aliases_cache=aliases_cache)
             except (IntakeError, llm_json.LLMError, OSError, ValueError) as exc:
                 if not args.dry_run:
                     item["attempts"] = int(item.get("attempts", 0)) + 1
@@ -718,6 +785,10 @@ def run_queue(args) -> dict:
             summary["results"].append(result)
             if result.get("action") == "written":
                 summary["written"] += 1
+                topics_cache = None
+            elif result.get("action") == "updated":
+                summary["updated"] += 1
+                topics_cache = None
             else:
                 summary["skipped"] += 1
             if not args.dry_run:

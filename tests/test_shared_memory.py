@@ -929,7 +929,7 @@ def test_dispatched_task_with_only_the_task_id_still_verifies_clean(kit):
            kit.body("dispatched body"), "--scope", "engineering", script=MEMORY_PY, env=env)
     # A local run can infer its agent from the test runner's process ancestry.
     # The receipt must keep verify clean even when there is no detectable agent.
-    assert re.search(r"  agent: (?:claude|codex|dsh|opencode|unattributed)\n",
+    assert re.search(r"  agent: (?:agy|claude|codex|dsh|opencode|unattributed)\n",
                      (kit.store / "feedback-dispatch-only-id.md").read_text())
     assert kit.ok("verify").returncode == 0
 
