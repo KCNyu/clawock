@@ -25,7 +25,7 @@ class LedgerBars:
         return self._docs[ticker]
 
     def tickers(self) -> list[str]:
-        stored = sorted(path.stem for path in bar_store.BARS_DIR.glob('*.json'))
+        stored = sorted(path.stem for path in bar_store.bar_directory().glob('*.json'))
         return [ticker for ticker in stored
                 if self._only is None or ticker in self._only]
 

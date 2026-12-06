@@ -200,3 +200,30 @@ def test_an_interrupted_write_does_not_show_readers_every_cold_row_twice(tmp_pat
 
     monkeypatch.setattr(history_store, 'safe_write_text', real)
     assert history_store.load_series(path) == rows
+
+
+@pytest.mark.parametrize('fail_at', [2, 3])
+def test_interrupted_rollover_keeps_new_hot_and_cold_rows(tmp_path, monkeypatch, fail_at):
+    path = _write(tmp_path, _rows(400))
+    incoming = history_store.load_series(path) + [
+        {'as_of': TODAY.isoformat(), 'payload': 'new hot'},
+        {'as_of': '2025-01-01', 'payload': 'new cold'},
+    ]
+    real = history_store.safe_write_text
+    calls = []
+
+    def fail_during_rollover(target, text):
+        calls.append(target)
+        if len(calls) == fail_at:
+            raise OSError('rollover interrupted')
+        real(target, text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(history_store, 'safe_write_text', fail_during_rollover)
+        with pytest.raises(OSError, match='rollover interrupted'):
+            history_store.write_series(path, incoming, today=TODAY)
+    expected = sorted(incoming, key=lambda row: row['as_of'])
+    assert history_store.load_series(path) == expected
+    history_store.write_series(path, expected, today=TODAY)
+    assert history_store.load_series(path) == expected
+    assert all(row['payload'] != 'new cold' for row in history_store._read_jsonl(path))

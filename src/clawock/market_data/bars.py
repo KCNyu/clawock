@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from functools import wraps
 import sys
 from datetime import date, datetime, timedelta
@@ -60,8 +61,7 @@ from clawock.safe_io import jsonl_line, safe_write_text, temp_dir_lock
 from clawock.sessions import ET, HKT
 from clawock.workspace import workspace_root
 
-WS = workspace_root()
-BARS_DIR = bars_dir(WS)
+BARS_DIR: Path | None = None
 # Decisions start 2026-05-17, so settlement alone would only need a margin before
 # that. The floor is earlier because the Decision Mind trace view settles *fills*,
 # and the fill log in portfolio.json goes back to 2025-12-23 — with the old
@@ -78,8 +78,12 @@ SCHEMA_VERSION = 1
 MANIFEST: dict[str, dict] = canonical_bar_manifest()
 
 
+def bar_directory() -> Path:
+    return BARS_DIR if BARS_DIR is not None else bars_dir()
+
+
 def bars_path(ticker: str) -> Path:
-    return BARS_DIR / f"{ticker}.json"
+    return bar_directory() / f"{ticker}.json"
 
 
 def load_bars(ticker: str) -> dict:
@@ -101,10 +105,11 @@ def _require_valid_sessions(ticker, rows):
 
 def write_bars(ticker: str, doc: dict) -> None:
     _require_valid_sessions(ticker, doc["bars"])
-    BARS_DIR.mkdir(parents=True, exist_ok=True)
+    path = bars_path(ticker)
+    path.parent.mkdir(parents=True, exist_ok=True)
     doc["bars"] = dict(sorted(doc["bars"].items()))
     # The entire settlement history must survive an interrupted update.
-    safe_write_text(str(bars_path(ticker)), json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
+    safe_write_text(str(path), json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
 
 
 def _serialize_bar_update(update):
@@ -201,7 +206,11 @@ def sane(b: dict) -> bool:
 #: refusal, because the exit code and the stdout line the fetcher already
 #: prints live in a cron log nobody reads twice: a source that disagrees once
 #: a quarter and one that disagrees every week look identical there (#1146).
-CONFLICT_LOG = WS / "memory" / "bar-conflicts.jsonl"
+CONFLICT_LOG: Path | None = None
+
+
+def conflict_log_path() -> Path:
+    return CONFLICT_LOG or workspace_root() / "memory" / "bar-conflicts.jsonl"
 
 #: The vocabulary, tolerances and classifier live one level up: the health
 #: report reads this log back, and `portfolio` importing `market_data` for the
@@ -217,7 +226,7 @@ from clawock.bar_conflicts import (  # noqa: E402,F401
 )
 
 
-def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = None) -> int:
+def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = None, *, durable=False) -> int:
     """Append refusals to the conflict log. Returns how many rows were written.
 
     Append-only and never read back by the fetcher: the point is that the rate
@@ -226,7 +235,7 @@ def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = Non
     """
     if not conflicts:
         return 0
-    target = Path(path or CONFLICT_LOG)
+    target = Path(path or conflict_log_path())
     target.parent.mkdir(parents=True, exist_ok=True)
     seen_at = datetime.now(HKT).isoformat(timespec="seconds")
     with target.open("a", encoding="utf-8") as fh:
@@ -239,6 +248,9 @@ def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = Non
             # NaN token here makes the whole log unreadable to the summariser
             # that is the only reason it is written.
             fh.write(jsonl_line(row, label=f"{target.name}:{ticker}"))
+        if durable:
+            fh.flush()
+            os.fsync(fh.fileno())
     return len(conflicts)
 
 
@@ -401,13 +413,14 @@ def grade_stored(ticker: str) -> int:
                and not graded[day].get('implausible_move')]
     if flagged or cleared:
         doc['bars'] = graded
-        write_bars(ticker, doc)
+        # Keep the flags retryable until their audit evidence has landed.
         record_conflicts(ticker, [{'date': day, 'kind': 'implausible_move',
                                   'detail': graded[day]['implausible_move']}
                                  for day in flagged] + [
             {'date': day, 'kind': 'implausible_move_cleared',
              'detail': f"{stored[day]['implausible_move']} matches the underlying at the fund's multiple"}
-            for day in cleared])
+            for day in cleared], durable=True)
+        write_bars(ticker, doc)
     return len(flagged)
 
 
@@ -486,10 +499,10 @@ def main(argv=None) -> int:
                 if conflicts else "")
         print(f"  {t:6} +{added:3} bars, {revised} revised, {len(load_bars(t)['bars'])} total{flag}")
 
-    print(f"\n{total_add} bars added, {total_rev} revised → {BARS_DIR}")
+    print(f"\n{total_add} bars added, {total_rev} revised → {bar_directory()}")
     if all_conflicts:
         print(f"\n{'⚠' if actionable_conflicts else 'ℹ'} {len(all_conflicts)} conflicts — stored bars disagree with the provider.")
-        print(f"  Classified and appended to {CONFLICT_LOG}; `clawock integrity` counts them.")
+        print(f"  Classified and appended to {conflict_log_path()}; `clawock integrity` counts them.")
         print("  Nothing was overwritten. Review material revisions before --repair;")
         print("  rounding and small wick differences remain recorded and refused.")
         for c in all_conflicts[:20]:

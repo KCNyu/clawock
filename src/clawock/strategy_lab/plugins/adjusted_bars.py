@@ -68,7 +68,7 @@ class AdjustedBars:
         if self._loaded is not None:
             return self._loaded
         self._loaded = {}
-        for path in sorted(bar_store.BARS_DIR.glob('*.json')):
+        for path in sorted(bar_store.bar_directory().glob('*.json')):
             ticker = path.stem
             if self._only is not None and ticker not in self._only:
                 continue
