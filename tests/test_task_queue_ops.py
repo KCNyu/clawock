@@ -998,8 +998,12 @@ def test_harness_tax_checks_worker_window_and_matches_wake_by_run_id(q, tmp_path
 
 
 def test_harness_tax_keeps_missing_worker_trajectory_unknown(q, tmp_path):
-    q.task("no-trace", session="missing", active=False)
-    env = {"CLAWOCK_OPENCLAW_HOME": str(tmp_path / "absent")}
+    d = q.task("no-trace", session="missing", active=False,
+               result="STATE=ok\nFINISHED_EPOCH=1790470801.123\n")
+    with (d / "meta.env").open("a") as meta:
+        meta.write("CREATED=2026-09-27\\ 00:00:00\n")
+    env = {"CLAWOCK_OPENCLAW_HOME": str(tmp_path / "absent"),
+           "CLAUDE_CONFIG_DIR": str(tmp_path / "absent-claude"), "TZ": "UTC"}
     code, out = q.run("harness-tax", "no-trace", extra_env=env)
     assert code == 0
     assert out["taskUsage"] == {"input": None, "cacheRead": None, "output": None}
