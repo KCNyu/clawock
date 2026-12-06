@@ -63,6 +63,7 @@ import functools
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shlex
@@ -1717,10 +1718,44 @@ def prices() -> dict:
         return {}
 
 
+def _bare_model(model: str) -> str:
+    return re.sub(r"\[.*\]$", "", (model or "").rsplit("/", 1)[-1])
+
+
 def price_of(model: str) -> dict | None:
     table = prices().get("models") or {}
-    bare = re.sub(r"\[.*\]$", "", model.rsplit("/", 1)[-1])
-    return table.get(bare) or table.get(re.sub(r"-\d{8}$", "", bare))
+    bare = _bare_model(model)
+    if not bare:
+        return None
+    for candidate in (
+        bare,
+        re.sub(r"-\d{8}$", "", bare),
+        re.sub(r"-(?:low|medium|high|xhigh)$", "", bare),
+    ):
+        if candidate in table:
+            return table[candidate]
+    return None
+
+
+def unpriced_reason(model: str) -> str:
+    table = prices().get("unpriced_models") or {}
+    bare = _bare_model(model)
+    if not bare:
+        return "missing model"
+    for candidate in (
+        bare,
+        re.sub(r"-\d{8}$", "", bare),
+        re.sub(r"-(?:low|medium|high|xhigh)$", "", bare),
+    ):
+        if candidate in table:
+            return f"{candidate}: {table[candidate]}"
+    return f"{bare}: no published API price"
+
+
+def _is_opencode_free_model(model: str, pool: set[str]) -> bool:
+    if not model:
+        return False
+    return model in pool or model.endswith("-free") or f"opencode/{model}" in pool
 
 
 def estimate_usd(per_model: dict[str, dict[str, int]]) -> str:
@@ -1737,6 +1772,47 @@ def estimate_usd(per_model: dict[str, dict[str, int]]) -> str:
         total += (b["in"] * p["in"] + b["cache_w5m"] * p["in"] * mult.get("write_5m", 1.25)
                   + b["cache_w1h"] * p["in"] * mult.get("write_1h", 2.0) + b["cache_r"] * read + b["out"] * p["out"]) / 1e6
     return f"{total:.2f}"
+
+
+def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str]) -> tuple[str, str]:
+    """Classify a terminal task's cost from its frozen result.env without rereading session files.
+
+    Returns ("free", "free"), ("usd", amount_str), or ("unpriced", reason).
+    """
+    cost = result.get("COST_USD", "")
+    if cost == "free":
+        return "free", "free"
+    if cost:
+        try:
+            val = float(cost)
+            if math.isfinite(val) and val >= 0:
+                return "usd", cost
+        except ValueError:
+            pass
+    model = result.get("MODEL_USED") or meta.get("MODEL", "")
+    if agent == "opencode" and _is_opencode_free_model(model, pool):
+        return "free", "free"
+    split_keys = ("TOKENS_IN", "TOKENS_CACHE_W", "TOKENS_CACHE_R", "TOKENS_OUT")
+    if all(result.get(k, "").isdigit() for k in split_keys):
+        if model:
+            est = estimate_usd({model: {
+                "in": int(result["TOKENS_IN"]),
+                "cache_w5m": int(result["TOKENS_CACHE_W"]),
+                "cache_w1h": 0,
+                "cache_r": int(result["TOKENS_CACHE_R"]),
+                "out": int(result["TOKENS_OUT"]),
+            }})
+            if est:
+                return "usd", est
+            return "unpriced", unpriced_reason(model)
+        return "unpriced", "missing model"
+    if result.get("TOKENS_TOTAL", "").isdigit():
+        if model and price_of(model) is None:
+            return "unpriced", unpriced_reason(model)
+        return "unpriced", "missing token split"
+    if result.get("ATTEMPTS") == "0" or result.get("RUN_NO") == "0":
+        return "unpriced", "no run (0 attempts)"
+    return "unpriced", "no usage record"
 
 
 def task_usage(d: Path) -> dict:
@@ -1781,10 +1857,15 @@ def task_usage(d: Path) -> dict:
         if found is not None:
             per_model, reported = found
             pool = set(pool_models())
+            fallback_model = result.get("MODEL_USED") or meta.get("MODEL", "")
             if reported > 0:
                 cost, cost_kind = f"{reported:.2f}", "reported"
-            elif per_model and all(m in pool or m.endswith("-free") for m in per_model):
+            elif per_model and all(_is_opencode_free_model(m, pool) for m in per_model):
                 cost, cost_kind = "free", "free"
+            elif not per_model and _is_opencode_free_model(fallback_model, pool):
+                cost, cost_kind = "free", "free"
+            else:
+                cost, cost_kind = "", "unpriced"
     elif agent == "agy":
         per_model = agy_usage(d)
     elif agent == "dsh":
@@ -1795,12 +1876,21 @@ def task_usage(d: Path) -> dict:
     for v in per_model.values():
         for k in b:
             b[k] += v[k]
+    reason = base["reason"]
     if agent != "opencode":
         cost = estimate_usd(per_model)
         cost_kind = "estimate" if cost else "unpriced"
+        if cost_kind == "unpriced":
+            missing = [unpriced_reason(m) for m, mb in sorted(per_model.items()) if any(mb.values()) and price_of(m) is None]
+            reason = "; ".join(missing) or unpriced_reason(result.get("MODEL_USED") or meta.get("MODEL", ""))
+    elif cost_kind == "unpriced":
+        fallback_model = result.get("MODEL_USED") or meta.get("MODEL", "")
+        models_used = sorted(per_model) or ([fallback_model] if fallback_model else [])
+        reason = "; ".join(unpriced_reason(m) for m in models_used) or "opencode model not in free pool"
     tokens = {"in": b["in"], "cache_w": b["cache_w5m"] + b["cache_w1h"], "cache_r": b["cache_r"], "out": b["out"]}
     tokens["total"] = sum(tokens.values())
-    return {**base, "tokens": tokens, "cost_usd": cost, "cost_kind": cost_kind, "models": sorted(per_model)}
+    return {**base, "tokens": tokens, "cost_usd": cost, "cost_kind": cost_kind, "models": sorted(per_model),
+            "reason": reason}
 
 
 def cmd_usage(args) -> dict:
@@ -1961,8 +2051,9 @@ def cmd_summary(args) -> dict:
     if args.since and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.since):
         raise OpsError(2, "--since takes YYYY-MM-DD")
     out = {a: {"tasks": 0, "states": {}, "outcomes": {}, "tokens_total": 0, "tokens_unknown": 0,
-               "cost_usd_estimate": 0.0, "cost_unpriced": 0, "cost_free": 0, "live": 0,
-               "needs_person": 0} for a in agents}
+               "cost_usd_estimate": 0.0, "cost_unpriced": 0, "cost_unpriced_reasons": {},
+               "cost_free": 0, "live": 0, "needs_person": 0} for a in agents}
+    pool = set(pool_models())
     # Per-day buckets for the stats chart, built in the same pass and from the same frozen
     # result.env numbers as the aggregates. Only a bounded --since window is bucketed; the
     # all-time summary leaves this empty instead of carrying years of days. A day with no task
@@ -1973,7 +2064,8 @@ def cmd_summary(args) -> dict:
         if d.name.startswith("patrol-") and not args.all:
             continue
         meta, result = read_env(meta_file), read_env(d / "result.env")
-        g = out.get(meta.get("AGENT", ""))
+        agent = meta.get("AGENT", "")
+        g = out.get(agent)
         if g is None or (args.since and meta.get("CREATED", "")[:10] < args.since):
             continue
         state = result.get("STATE") or "pending"
@@ -1982,7 +2074,7 @@ def cmd_summary(args) -> dict:
         date = meta.get("CREATED", "")[:10]
         day = None
         if daily is not None and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-            day = daily.setdefault(date, {a: {"tasks": 0, "tokens": 0, "unknown": 0} for a in agents})[meta["AGENT"]]
+            day = daily.setdefault(date, {a: {"tasks": 0, "tokens": 0, "unknown": 0} for a in agents})[agent]
             day["tasks"] += 1
         if state not in TERMINAL:
             g["live"] += 1   # its numbers are still moving: counted as a task, not in the totals
@@ -1994,7 +2086,7 @@ def cmd_summary(args) -> dict:
         attention = result.get("ATTENTION", "")
         if attention == "person" or (not attention and state in {"blocked", "failed", "timeout", "quota", "partial", "unverified"}):
             g["needs_person"] += 1
-        total, cost = result.get("TOKENS_TOTAL", ""), result.get("COST_USD", "")
+        total = result.get("TOKENS_TOTAL", "")
         if total.isdigit():
             g["tokens_total"] += int(total)
             if day is not None:
@@ -2003,19 +2095,35 @@ def cmd_summary(args) -> dict:
             g["tokens_unknown"] += 1   # empty is unknown, never 0
             if day is not None:
                 day["unknown"] += 1
-        if cost == "free":
+        cost_kind, cost_val = _frozen_cost_from_result(agent, meta, result, pool)
+        if cost_kind == "free":
             g["cost_free"] += 1
+        elif cost_kind == "usd":
+            g["cost_usd_estimate"] += float(cost_val)
         else:
-            try:
-                g["cost_usd_estimate"] += float(cost)
-            except ValueError:
-                g["cost_unpriced"] += 1
+            g["cost_unpriced"] += 1
+            reasons = g["cost_unpriced_reasons"]
+            reasons[cost_val] = reasons.get(cost_val, 0) + 1
+    total_unpriced_reasons: dict[str, int] = {}
     for g in out.values():
         g["cost_usd_estimate"] = round(g["cost_usd_estimate"], 2)
+        for r, n in g["cost_unpriced_reasons"].items():
+            total_unpriced_reasons[r] = total_unpriced_reasons.get(r, 0) + n
+    totals = {
+        "tasks": sum(g["tasks"] for g in out.values()),
+        "live": sum(g["live"] for g in out.values()),
+        "tokens_total": sum(g["tokens_total"] for g in out.values()),
+        "tokens_unknown": sum(g["tokens_unknown"] for g in out.values()),
+        "cost_usd_estimate": round(sum(g["cost_usd_estimate"] for g in out.values()), 2),
+        "cost_unpriced": sum(g["cost_unpriced"] for g in out.values()),
+        "cost_unpriced_reasons": total_unpriced_reasons,
+        "cost_free": sum(g["cost_free"] for g in out.values()),
+    }
     return {"ok": True, "since": args.since or None, "patrol_included": bool(args.all), "agents": out,
-            "daily": daily or {},
+            "totals": totals, "daily": daily or {},
             "cost_kind": "estimate", "note": "tokens and COST_USD as frozen at each task's end; COST_USD "
-            "is an API list-price estimate, not subscription quota; live tasks are not in the totals"}
+            "is an API-equivalent list-price estimate, not a bill or subscription quota "
+            "(claude/codex/agy run on subscriptions); live tasks are not in the totals"}
 
 
 # ---- brief: the task's instructions, read-only --------------------------------------------
@@ -2320,13 +2428,35 @@ def human(action: str, out: dict) -> str:
         lines.append(f"equalCostMultiplierWithOneSubagent={out['equalCostMultiplierWithOneSubagent']}")
         return "\n".join(lines)
     if action == "summary":
+        def fmt_cost(g: dict) -> str:
+            reasons = ", ".join(f"{r}={n}" for r, n in sorted((g.get("cost_unpriced_reasons") or {}).items()))
+            unpriced_part = f"+{g['cost_unpriced']} unpriced ({reasons})" if reasons else f"+{g['cost_unpriced']} unpriced"
+            if g["cost_usd_estimate"] > 0:
+                parts = [f"API est ${g['cost_usd_estimate']:.2f}"]
+                if g["cost_unpriced"]:
+                    parts.append(unpriced_part)
+                if g["cost_free"]:
+                    parts.append(f"{g['cost_free']} free")
+                return " · ".join(parts)
+            if g["cost_free"] > 0 and not g["cost_unpriced"]:
+                return f"free ({g['cost_free']} free)"
+            if g["cost_unpriced"] > 0:
+                parts = [f"unpriced ({g['cost_unpriced']}: {reasons})" if reasons else f"unpriced ({g['cost_unpriced']})"]
+                if g["cost_free"]:
+                    parts.append(f"{g['cost_free']} free")
+                return " · ".join(parts)
+            return "API est $0.00"
+
         lines = [f"since {out['since'] or 'the first task'}{' (patrol included)' if out['patrol_included'] else ''}; {out['note']}"]
         for agent, g in out["agents"].items():
             states = " ".join(f"{k}={v}" for k, v in sorted(g["states"].items()))
             outcomes = " ".join(f"{k}={v}" for k, v in sorted(g["outcomes"].items()))
             lines.append(f"{agent}: {g['tasks']} tasks ({states or '-'}); outcomes {outcomes or '-'}; "
-                         f"tokens {g['tokens_total']:,} (+{g['tokens_unknown']} unknown); "
-                         f"est ${g['cost_usd_estimate']:.2f} (+{g['cost_unpriced']} unpriced, {g['cost_free']} free)")
+                         f"tokens {g['tokens_total']:,} (+{g['tokens_unknown']} unknown); {fmt_cost(g)}")
+        tot = out.get("totals")
+        if tot:
+            lines.append(f"total: {tot['tasks']} tasks (live={tot['live']}); "
+                         f"tokens {tot['tokens_total']:,} (+{tot['tokens_unknown']} unknown); {fmt_cost(tot)}")
         return "\n".join(lines)
     if action == "brief":
         def cut(item_bytes: int, shown: str, path: str) -> str:

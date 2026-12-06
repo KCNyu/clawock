@@ -1082,6 +1082,115 @@ def test_agy_usage_excludes_orchestrator_and_does_not_recount_prior_turns(q):
     ]
     (task / "attempt3.jsonl").write_text("\n".join(map(json.dumps, bogus_events)))
     code, out = q.run("usage", "agy-resume")
-    assert code == 0 and out["cost_kind"] == "unpriced"
+    # gemini-4-hydrogen: 2200*1.5 + 8872*0.075 + 43*7.5 per million = $0.0042879 -> "0.00"
+    assert code == 0 and out["cost_kind"] == "estimate" and out["cost_usd"] == "0.00"
     assert out["models"] == ["gemini-4-hydrogen-medium"]
     assert out["tokens"] == {"in": 2200, "cache_w": 0, "cache_r": 8872, "out": 43, "total": 11115}
+
+
+def test_agy_and_claude_55_models_are_priced_from_official_tables(q):
+    prices = json.loads((ROOT / "ops/host/model_prices.json").read_text())
+    assert prices["sources"]["google"]["url"].startswith("https://cloud.google.com/")
+    assert prices["sources"]["google"]["as_of"]
+    assert prices["sources"]["anthropic"]["url"].startswith("https://platform.claude.com/")
+    assert prices["sources"]["anthropic"]["as_of"]
+    for model in ("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "claude-opus-5-5", "claude-sonnet-5-5"):
+        assert {"in", "out", "cache_read"} <= set(prices["models"][model]), model
+    assert "gemini-pro-orchestrator-neon" in prices["unpriced_models"]
+
+    for tid, model, expected in (
+        ("agy-neon", "gemini-4-neon-medium", f"{3.0 + 0.3 + 1.5:.2f}"),
+        ("agy-carbon", "gemini-4-carbon-high", f"{4.0 + 0.4 + 2.0:.2f}"),
+        ("agy-3p", "claude-sonnet-5-5-high", f"{2.0 + 0.2 + 1.0:.2f}"),
+    ):
+        task = q.task(tid, agent="agy", session=f"conv-{tid}")
+        usage = {"input_tokens": 1_000_000, "output_tokens": 100_000, "cache_read_tokens": 2_000_000}
+        events = [
+            {"event": "init", "init": {"model": model}},
+            {"event": "step_update", "step_update": {"state": "DONE", "step_index": 1, "usage": usage}},
+        ]
+        (task / "attempt1.jsonl").write_text("\n".join(map(json.dumps, events)))
+        code, out = q.run("usage", tid)
+        assert code == 0, out
+        assert (out["cost_usd"], out["cost_kind"]) == (expected, "estimate"), (tid, out)
+
+
+def test_summary_prices_agy_marks_opencode_free_explains_unpriced_and_reconciles_totals(q):
+    # 1. Historical agy task with frozen token split but empty COST_USD -> priced via model_prices.json
+    d_agy = q.task(
+        "s-agy-priced", agent="agy", active=False,
+        result=(
+            "STATE=ok\nOUTCOME=DONE\nMODEL_USED=gemini-4-neon-medium\n"
+            "TOKENS_IN=1000000\nTOKENS_CACHE_W=0\nTOKENS_CACHE_R=2000000\nTOKENS_OUT=100000\n"
+            "TOKENS_TOTAL=3100000\nCOST_USD=''\n"
+        ),
+    )
+    (d_agy / "meta.env").write_text("ID=s-agy-priced\nAGENT=agy\nCREATED=2026-12-06\\ 10:00:00\nMODEL=gemini-4-neon-medium\n")
+
+    # 2. agy orchestrator task with tokens -> explicit unpriced reason from model_prices.json
+    d_orch = q.task(
+        "s-agy-orch", agent="agy", active=False,
+        result=(
+            "STATE=ok\nOUTCOME=DONE\nMODEL_USED=gemini-pro-orchestrator-neon\n"
+            "TOKENS_IN=100\nTOKENS_CACHE_W=0\nTOKENS_CACHE_R=0\nTOKENS_OUT=50\n"
+            "TOKENS_TOTAL=150\nCOST_USD=''\n"
+        ),
+    )
+    (d_orch / "meta.env").write_text("ID=s-agy-orch\nAGENT=agy\nCREATED=2026-12-06\\ 10:05:00\nMODEL=gemini-pro-orchestrator-neon\n")
+
+    # 3. Unknown model task with tokens -> unpriced with explicit unknown-model reason
+    d_unk = q.task(
+        "s-codex-unk", agent="codex", active=False,
+        result=(
+            "STATE=ok\nOUTCOME=DONE\nMODEL_USED=gpt-99-mystery\n"
+            "TOKENS_IN=500\nTOKENS_CACHE_W=0\nTOKENS_CACHE_R=0\nTOKENS_OUT=100\n"
+            "TOKENS_TOTAL=600\nCOST_USD=''\n"
+        ),
+    )
+    (d_unk / "meta.env").write_text("ID=s-codex-unk\nAGENT=codex\nCREATED=2026-12-06\\ 10:10:00\nMODEL=gpt-99-mystery\n")
+
+    # 4. Cancelled 0-attempt codex task -> unpriced with no-run reason
+    d_norun = q.task(
+        "s-codex-norun", agent="codex", active=False,
+        result="STATE=cancelled\nATTEMPTS=0\nRUN_NO=0\nMODEL_USED=gpt-6.2-sol\nTOKENS_TOTAL=''\nCOST_USD=''\n",
+    )
+    (d_norun / "meta.env").write_text("ID=s-codex-norun\nAGENT=codex\nCREATED=2026-12-06\\ 10:15:00\nMODEL=gpt-6.2-sol\n")
+
+    # 5. OpenCode free-pool failed 0-token task with empty COST_USD -> free, not unpriced
+    d_oc = q.task(
+        "s-oc-free", agent="opencode", active=False,
+        result="STATE=failed\nMODEL_USED=opencode/nemotron-3.5-super-vl-free\nTOKENS_TOTAL=0\nCOST_USD=''\n",
+    )
+    (d_oc / "meta.env").write_text("ID=s-oc-free\nAGENT=opencode\nCREATED=2026-12-06\\ 10:20:00\nMODEL=opencode/big-pickle\n")
+
+    code, out = q.run("summary")
+    assert code == 0, out
+    agy = out["agents"]["agy"]
+    codex = out["agents"]["codex"]
+    oc = out["agents"]["opencode"]
+    tot = out["totals"]
+
+    assert agy["cost_usd_estimate"] == 4.8
+    assert agy["cost_unpriced"] == 1
+    assert any("gemini-pro-orchestrator-neon" in k and "routing/orchestrator" in k for k in agy["cost_unpriced_reasons"])
+    assert codex["cost_unpriced"] == 2
+    assert codex["cost_unpriced_reasons"]["gpt-99-mystery: no published API price"] == 1
+    assert codex["cost_unpriced_reasons"]["no run (0 attempts)"] == 1
+    assert (oc["cost_free"], oc["cost_unpriced"]) == (1, 0)
+
+    # Totals reconcile exactly with per-agent sums
+    assert tot["tasks"] == sum(g["tasks"] for g in out["agents"].values())
+    assert tot["tokens_total"] == sum(g["tokens_total"] for g in out["agents"].values())
+    assert tot["tokens_unknown"] == sum(g["tokens_unknown"] for g in out["agents"].values())
+    assert tot["cost_usd_estimate"] == round(sum(g["cost_usd_estimate"] for g in out["agents"].values()), 2)
+    assert tot["cost_unpriced"] == sum(g["cost_unpriced"] for g in out["agents"].values())
+    assert tot["cost_free"] == sum(g["cost_free"] for g in out["agents"].values())
+
+    # Human rendering shows API est, free, unpriced reasons, and total line
+    r = subprocess.run([sys.executable, str(OPS), "summary"], env=q.env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    assert "API-equivalent list-price estimate" in r.stdout
+    assert "agy:" in r.stdout and "API est $4.80" in r.stdout and "gemini-pro-orchestrator-neon" in r.stdout
+    assert "opencode:" in r.stdout and "free (1 free)" in r.stdout
+    assert "gpt-99-mystery: no published API price=1" in r.stdout
+    assert "total:" in r.stdout and "API est $4.80" in r.stdout
