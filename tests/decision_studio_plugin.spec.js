@@ -2880,15 +2880,19 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
   const agy = path.join(tmp, "agy");
   const cached = path.join(tmp, "quota-agy.json");
   const reset = "2026-12-13T07:50:30Z";
-  const fixture = (status) => ({
+  const reset5h = "2026-12-06T13:39:16Z";
+  const fixture = (status, with5h = false) => ({
     status,
     command: { data: { groups: [
       { buckets: [{ id: "other-window", remaining_fraction: 0.04, reset_time: reset }] },
-      { buckets: [{ id: "gemini-weekly", remaining_fraction: 0.9200152158737183, reset_time: reset }] },
+      { buckets: [
+        { id: "gemini-weekly", remaining_fraction: 0.9200152158737183, reset_time: reset },
+        ...(with5h ? [{ id: "gemini-5h", remaining_fraction: 0.75, reset_time: reset5h }] : []),
+      ] },
     ] } },
   });
-  const replyWith = (status) => fs.writeFileSync(agy,
-    "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(fixture(status)) + "\nJSON\n",
+  const replyWith = (status, with5h = false) => fs.writeFileSync(agy,
+    "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(fixture(status, with5h)) + "\nJSON\n",
     { mode: 0o755 });
   const read = (...args) => execFileSync(process.execPath, [quota, "agy", ...args], { encoding: "utf8" }).trim();
   const config = {
@@ -2956,6 +2960,16 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
     assert.equal(timedOut.status, "stale");
     assert.equal(timedOut.snapshot.asOf, prior.snapshot.asOf);
     assert.equal(timedOut.snapshot.windows[0].resetAtMs, Date.parse(reset));
+
+    replyWith("SUCCESS", true);
+    assert.match(read("--refresh"), /^额度：Gemini 订阅 · 5h 已用 25%（.*21:39 重置） · 周 已用 8%（.*15:50 重置）$/);
+    const twoBuckets = await list("refresh");
+    assert.match(twoBuckets, /\*\*5h\*\* .*已用 25% ↻.*21:39/);
+    assert.match(twoBuckets, /\*\*周\*\* .*已用 8% ↻.*15:50/);
+    const jsonTwo = JSON.parse(read("--json"));
+    assert.equal(jsonTwo.snapshot.windows.length, 2);
+    assert.equal(jsonTwo.snapshot.windows[0].durationMins, 300);
+    assert.equal(jsonTwo.snapshot.windows[1].durationMins, 10080);
   } finally {
     for (const key of ["PATH", "TZ", "AGENT_DISPATCH_QUOTA_SCRIPT", "AGENT_DISPATCH_BALANCE_LIB",
       "AGENT_DISPATCH_QUOTA_CACHE_DIR", "CLAWOCK_DSH_STATE_DIR", "DEEPSEEK_API_KEY", "MINIMAX_API_KEY"]) {

@@ -1,6 +1,6 @@
 {
-  "low": "gemini-4-hydrogen-low",
-  "medium": "gemini-4-hydrogen-medium",
-  "high": "gemini-4-hydrogen-high",
-  "xhigh": "gemini-4-hydrogen-xhigh"
+  "low": "gemini-4-neon-low",
+  "medium": "gemini-4-neon-medium",
+  "high": "gemini-4-neon-high",
+  "xhigh": "gemini-4-neon-xhigh"
 }
