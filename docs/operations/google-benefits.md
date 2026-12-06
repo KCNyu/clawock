@@ -43,7 +43,7 @@
 
 ## 需人工领取：$10/月 Google Cloud Credits（AI Studio / GDP）
 
-1. 使用 `shengyu.li.evgeny@gmail.com` 登录 [Google AI Studio](https://aistudio.google.com/)（或在 [Google Developer Program](https://developers.google.com/program) 查看 Pro 权益页）。
+1. 使用已开通 Google AI Pro 的订阅账号登录 [Google AI Studio](https://aistudio.google.com/)（或在 [Google Developer Program](https://developers.google.com/program) 查看 Pro 权益页）。
 2. 在 AI Studio 侧栏 / Billing 页面点击领取 Google AI Pro 每月 $10 GenAI / Cloud Credits。
 3. 按页面提示确认绑定预付 Cloud Billing（首次需约 $5 预付激活，月度 $10 credits 优先抵扣且每笔有效期 12 个月，不会先扣预付余额）。
 4. 领取完成后，可按需选择是否为独立项目开启带预算上限（如 $8/月告警）的 Gemini API 付费层；未领取前本机所有脚本均强制锁定未结算的 `gen-lang-client-0590440989` 免费层。

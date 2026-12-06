@@ -9,8 +9,9 @@ Hard guardrails:
   1. Never used for `clawock-patrol` (patrol stays on the opencode free pool).
   2. Never sends private/sensitive files (free-tier terms permit Google product
      improvement and human review; keep input strictly public).
-  3. Verifies `billingEnabled == false` before reading a key from gcloud so this
-     tool can never incur paid API charges.
+  3. Verifies `billingEnabled == false` (fail-closed) before resolving any API
+     key (including `GEMINI_API_KEY`) so this tool can never incur paid API
+     charges.
 """
 from __future__ import annotations
 
@@ -67,44 +68,60 @@ def sanitize_public_text(text: str) -> str:
 
 
 def verify_project_unbilled(project: str = DEFAULT_PROJECT) -> bool:
-    """Return True only when gcloud confirms `billingEnabled` is explicitly false."""
-    proc = subprocess.run(
-        [_gcloud_bin(), "billing", "projects", "describe", project, "--format=value(billingEnabled)"],
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    """Return True only when gcloud confirms `billingEnabled` is explicitly false (fail-closed)."""
+    if not isinstance(project, str) or not project.strip():
+        raise RuntimeError("cannot verify billing state: project name is empty")
+    try:
+        proc = subprocess.run(
+            [_gcloud_bin(), "billing", "projects", "describe", project, "--format=value(billingEnabled)"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"cannot verify billing state for {project}: {exc}") from exc
     if proc.returncode != 0:
-        raise RuntimeError(f"cannot verify billing state for {project}: {proc.stderr.strip()}")
+        detail = (proc.stderr or "").strip() or f"exit {proc.returncode}"
+        raise RuntimeError(f"cannot verify billing state for {project}: {detail}")
     val = (proc.stdout or "").strip().lower()
-    if val not in ("false", ""):
+    if val == "false":
+        return True
+    if val == "true":
         raise RuntimeError(f"refusing paid project {project}: billingEnabled={val!r}")
-    return True
+    raise RuntimeError(
+        f"cannot verify billing state for {project}: expected explicit 'false', got {val!r}"
+    )
 
 
 def resolve_api_key(project: str = DEFAULT_PROJECT) -> str:
+    verify_project_unbilled(project)
     env_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if env_key:
         return env_key
-    verify_project_unbilled(project)
     gcloud = _gcloud_bin()
-    list_proc = subprocess.run(
-        [gcloud, "services", "api-keys", "list", f"--project={project}", "--format=value(name)"],
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    try:
+        list_proc = subprocess.run(
+            [gcloud, "services", "api-keys", "list", f"--project={project}", "--format=value(name)"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"failed to list API keys on {project}: {exc}") from exc
     if list_proc.returncode != 0:
         raise RuntimeError(f"failed to list API keys on {project}: {list_proc.stderr.strip()}")
     key_names = [line.strip() for line in (list_proc.stdout or "").splitlines() if line.strip()]
     if not key_names:
         raise RuntimeError(f"no Gemini API key found on {project}")
-    key_proc = subprocess.run(
-        [gcloud, "services", "api-keys", "get-key-string", key_names[0], f"--project={project}", "--format=value(keyString)"],
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    try:
+        key_proc = subprocess.run(
+            [gcloud, "services", "api-keys", "get-key-string", key_names[0], f"--project={project}", "--format=value(keyString)"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"failed to read Gemini API key string on {project}: {exc}") from exc
     if key_proc.returncode != 0 or not key_proc.stdout.strip():
         raise RuntimeError(f"failed to read Gemini API key string on {project}")
     return key_proc.stdout.strip()

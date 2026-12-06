@@ -168,20 +168,76 @@ def test_model_policy_dynamic_and_families(monkeypatch, capsys):
             agy.model_policy("", "", bad)
 
 
-def test_agy_default_effort_docs_match_code():
-    root = Path(__file__).resolve().parents[1]
+def _assert_agy_default_effort_docs(root: Path):
+    import re
+
+    runner = root / "ops/host/agent-dispatch"
     assert agy.DEFAULT_EFFORT == "high"
-    readme = (RUNNER / "README.md").read_text(encoding="utf-8")
+    readme = (runner / "README.md").read_text(encoding="utf-8")
     assert "| high (default) |" in readme
     assert "| low (default) |" not in readme
-    dispatch_sh = (RUNNER / "dispatch.sh").read_text(encoding="utf-8")
+    dispatch_sh = (runner / "dispatch.sh").read_text(encoding="utf-8")
     assert "default effort high" in dispatch_sh
     assert "high for agy" in dispatch_sh
+    assert "Dispatched-Agent: $AGENT" in dispatch_sh
+    assert "Dispatched-Task: $ID" in dispatch_sh
     commands_doc = (root / "docs/reference/commands.md").read_text(encoding="utf-8")
     assert "default effort is `high`" in commands_doc
     assert "Hydrogen low" not in commands_doc
     queue_doc = (root / "docs/architecture/task-queue.md").read_text(encoding="utf-8")
     assert "Default effort (`high`)" in queue_doc
+
+    # Host-local instance file (in CONTEXT_FILES denylist, absent in clean CI checkouts):
+    # verify it whenever present on disk so live docs cannot drift from DEFAULT_EFFORT.
+    desk_interactive = root / "docs/reference/desk-interactive.md"
+    if desk_interactive.is_file():
+        desk_text = desk_interactive.read_text(encoding="utf-8")
+        assert "Hydrogen low" not in desk_text
+        assert "Neon" in desk_text and "high" in desk_text
+
+    # Scan all Markdown docs in the workspace for stale Hydrogen-low default claims.
+    stale_re = re.compile(r"defaults?\s+to[^\n.]*Hydrogen\s+low|Hydrogen\s+low", re.IGNORECASE)
+    doc_paths = list(root.glob("README*.md"))
+    for sub in ("docs", "ops", "examples"):
+        base = root / sub
+        if base.is_dir():
+            doc_paths.extend(sorted(base.rglob("*.md")))
+    for path in doc_paths:
+        text = path.read_text(encoding="utf-8")
+        assert not stale_re.search(text), f"stale agy default in {path.relative_to(root)}"
+
+
+def test_agy_default_effort_docs_match_code():
+    root = Path(__file__).resolve().parents[1]
+    _assert_agy_default_effort_docs(root)
+
+
+def test_agy_default_effort_doc_contract_catches_stale_desk_interactive(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    for rel in (
+        "ops/host/agent-dispatch/README.md",
+        "ops/host/agent-dispatch/dispatch.sh",
+        "docs/reference/commands.md",
+        "docs/architecture/task-queue.md",
+    ):
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text((root / rel).read_text(encoding="utf-8"), encoding="utf-8")
+
+    desk = tmp_path / "docs/reference/desk-interactive.md"
+    desk.parent.mkdir(parents=True, exist_ok=True)
+    desk.write_text(
+        "For Antigravity use `dispatch.sh agy`. It defaults to Gemini 4 Hydrogen low.\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError):
+        _assert_agy_default_effort_docs(tmp_path)
+
+    desk.write_text(
+        "For Antigravity use `dispatch.sh agy`. It discovers available models dynamically (defaulting to Gemini 4 Neon high).\n",
+        encoding="utf-8",
+    )
+    _assert_agy_default_effort_docs(tmp_path)
 
 
 def test_model_policy_carbon_priority_and_no_silent_hydrogen_fallback(monkeypatch, tmp_path, capsys):
@@ -319,6 +375,7 @@ def test_run_agent_agy_model_validation_and_orchestrator_effort(tmp_path):
         rc, result, run_log = run_case(f"ok-{model}", model)
         assert rc == 0, (model, result, run_log)
         assert result["STATE"] == "ok"
+        assert result["AGENT"] == "agy"
         assert result["MODEL_USED"] == model
         assert result["EFFORT_USED"] == expected_effort
 
@@ -466,9 +523,17 @@ def test_route_model_by_task_type_and_quota_protection():
             "3p": {"five_hour": {"remaining": 1.0, "reset": None}, "weekly": {"remaining": 1.0, "reset": None}},
         }
     }
-    assert agy.route_model("light", available, healthy)["model"] == "gemini-4-neon-low"
-    assert agy.route_model("code", available, healthy)["model"] == "gemini-4-neon-high"
-    assert agy.route_model("review", available, healthy)["model"] == "claude-opus-5-5-high"
+    r_light = agy.route_model("light", available, healthy)
+    assert r_light["model"] == "gemini-4-neon-low"
+    assert r_light["fallback"] == "gemini-4-neon-medium"
+
+    r_code_ok = agy.route_model("code", available, healthy)
+    assert r_code_ok["model"] == "gemini-4-neon-high"
+    assert r_code_ok["fallback"] == "gemini-4-neon-low"
+
+    r_review = agy.route_model("review", available, healthy)
+    assert r_review["model"] == "claude-opus-5-5-high"
+    assert r_review["fallback"] == "claude-sonnet-5-5-medium"
 
     # Gemini tight + 3P healthy -> code/issue routes to claude-sonnet-5-5-high instead of burning Gemini.
     gemini_tight = {
@@ -480,6 +545,27 @@ def test_route_model_by_task_type_and_quota_protection():
     r_code = agy.route_model("issue", available, gemini_tight)
     assert r_code["model"] == "claude-sonnet-5-5-high"
     assert r_code["quota_group"] == "3p"
+    assert r_code["fallback"] == "claude-sonnet-5-5-medium"
+
+    # High-only catalog: 3P fallback must NEVER upgrade Sonnet high -> Opus high.
+    high_only = ["gemini-4-neon-high", "claude-opus-5-5-high", "claude-sonnet-5-5-high"]
+    r_high_issue = agy.route_model("issue", high_only, gemini_tight)
+    assert r_high_issue["model"] == "claude-sonnet-5-5-high"
+    assert r_high_issue["fallback"] == ""
+
+    # High-only catalog: Opus high may still downgrade to Sonnet high (lower tier, same effort).
+    r_high_review = agy.route_model("review", high_only, healthy)
+    assert r_high_review["model"] == "claude-opus-5-5-high"
+    assert r_high_review["fallback"] == "claude-sonnet-5-5-high"
+
+    # Lowest 3P tier/effort must not upgrade to medium or Opus; Opus-only downgrades by effort.
+    assert agy._same_group_fallback("claude-sonnet-5-5-low", "low", available, agy.default_effort_map(available)) == ""
+    assert agy._same_group_fallback(
+        "claude-opus-5-5-high",
+        "high",
+        ["claude-opus-5-5-high", "claude-opus-5-5-medium", "claude-opus-5-5-low"],
+        {},
+    ) == "claude-opus-5-5-medium"
 
     # Both tight -> code/issue downgrades to Gemini medium.
     both_tight = {
@@ -488,7 +574,9 @@ def test_route_model_by_task_type_and_quota_protection():
             "3p": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.2, "reset": tw}},
         }
     }
-    assert agy.route_model("code", available, both_tight)["model"] == "gemini-4-neon-medium"
+    r_both = agy.route_model("code", available, both_tight)
+    assert r_both["model"] == "gemini-4-neon-medium"
+    assert r_both["fallback"] == "gemini-4-neon-low"
 
     # 3P tight + Gemini healthy -> review/arch routes to orchestrator.
     tp_tight = {
@@ -497,7 +585,9 @@ def test_route_model_by_task_type_and_quota_protection():
             "3p": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
         }
     }
-    assert agy.route_model("arch", available, tp_tight)["model"] == "gemini-pro-orchestrator-neon"
+    r_arch = agy.route_model("arch", available, tp_tight)
+    assert r_arch["model"] == "gemini-pro-orchestrator-neon"
+    assert r_arch["fallback"] == "gemini-4-neon-low"
 
     # Hard constraint: patrol is rejected.
     with pytest.raises(ValueError, match="opencode"):
