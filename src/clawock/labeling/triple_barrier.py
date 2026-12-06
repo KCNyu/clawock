@@ -112,9 +112,23 @@ def chandelier_stop(bars, index, *, lookback=22, atr_window=14, multiple=3.0):
     return max(highs) - multiple * statistics.fmean(ranges)
 
 
+def precompute_chandelier_stops(bars, *, lookback=22, atr_window=14, multiple=3.0):
+    """Precompute `chandelier_stop(bars, index, ...)` for every bar index once.
+
+    Exact numeric match to calling `chandelier_stop(bars, index)` at each step,
+    avoiding O(H * M) redundant recomputations across overlapping horizons and
+    signals.
+    """
+    return [
+        chandelier_stop(bars, index, lookback=lookback, atr_window=atr_window,
+                        multiple=multiple)
+        for index in range(len(bars))
+    ]
+
+
 def apply_barriers(bars, entry_index, *, horizon, profit_multiple=2.0,
                    stop_multiple=1.0, volatility=None, side=1,
-                   use_chandelier=False):
+                   use_chandelier=False, chandelier_stops=None):
     """Walk forward from `entry_index` and return the first barrier touched.
 
     Barriers are set in units of the name's own daily volatility unless
@@ -143,7 +157,9 @@ def apply_barriers(bars, entry_index, *, horizon, profit_multiple=2.0,
         bar = bars[index]
         lower = lower_fixed
         if use_chandelier:
-            trailing = chandelier_stop(bars, index - 1)
+            trailing = (chandelier_stops[index - 1]
+                        if chandelier_stops is not None
+                        else chandelier_stop(bars, index - 1))
             if trailing is not None:
                 lower = max(lower_fixed, trailing) if side > 0 else lower_fixed
         touched_up = bar['high'] >= upper if side > 0 else bar['low'] <= upper

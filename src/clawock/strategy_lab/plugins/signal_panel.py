@@ -92,6 +92,7 @@ from __future__ import annotations
 import sys
 
 import argparse
+from bisect import bisect_right
 import hashlib
 import json
 
@@ -307,6 +308,27 @@ def _leg_of(ticker: str, manifest) -> str | None:
     return str(entry.get('leg') or '').upper() or None
 
 
+def _forward_returns_from_series(bars: dict, all_days: list[str], as_of: str,
+                                 horizons=HORIZONS) -> dict:
+    idx = bisect_right(all_days, as_of)
+    if idx >= len(all_days):
+        return {}
+    entry = _number((bars.get(all_days[idx]) or {}).get('close'))
+    if not entry:
+        return {}
+    out = {}
+    n_days = len(all_days)
+    for horizon in horizons:
+        exit_idx = idx + horizon
+        if exit_idx >= n_days:
+            continue
+        exit_price = _number((bars.get(all_days[exit_idx]) or {}).get('close'))
+        if exit_price is None:
+            continue
+        out[f't{horizon}'] = round(100 * (exit_price / entry - 1), 6)
+    return out
+
+
 def forward_returns(ticker: str, leg: str, as_of: str,
                     horizons=HORIZONS) -> dict:
     """Close-to-close returns from the first session strictly after `as_of`.
@@ -317,23 +339,8 @@ def forward_returns(ticker: str, leg: str, as_of: str,
     bars = load_ticker_bars(ticker)
     if not bars:
         return {}
-    sessions = [day for day in leg_sessions(leg) if day in bars and day > as_of]
-    if not sessions:
-        return {}
-    entry_day = sessions[0]
-    entry = _number((bars.get(entry_day) or {}).get('close'))
-    if not entry:
-        return {}
-    out = {}
-    for horizon in horizons:
-        if len(sessions) <= horizon:
-            continue
-        exit_day = sessions[horizon]
-        exit_price = _number((bars.get(exit_day) or {}).get('close'))
-        if exit_price is None:
-            continue
-        out[f't{horizon}'] = round(100 * (exit_price / entry - 1), 6)
-    return out
+    all_days = [day for day in leg_sessions(leg) if day in bars]
+    return _forward_returns_from_series(bars, all_days, as_of, horizons=horizons)
 
 
 #: Barriers in units of the name's own daily volatility. Two up, one down is
@@ -346,7 +353,7 @@ BARRIER_STOP_MULTIPLE = 1.0
 _barrier_cache: dict = {}
 
 
-def _bar_series(ticker: str, leg: str):
+def _bar_series(ticker: str, leg: str, *, bars=None, leg_days=None):
     """The name's bars as an ordered list, keyed by leg session, cached.
 
     `triple_barrier` walks forward bar by bar and needs highs and lows; the
@@ -356,8 +363,9 @@ def _bar_series(ticker: str, leg: str):
     """
     key = (ticker, leg)
     if key not in _barrier_cache:
-        bars = load_ticker_bars(ticker) or {}
-        days = [day for day in leg_sessions(leg) if day in bars]
+        bars = (load_ticker_bars(ticker) or {}) if bars is None else (bars or {})
+        leg_days = leg_sessions(leg) if leg_days is None else leg_days
+        days = [day for day in leg_days if day in bars]
         series = []
         for day in days:
             bar = bars.get(day) or {}
@@ -371,14 +379,20 @@ def _bar_series(ticker: str, leg: str):
                            'low': low if low is not None else close})
         volatility = triple_barrier.daily_volatility(
             [bar['close'] for bar in series])
-        _barrier_cache[key] = (series, {bar['date']: index
-                                        for index, bar in enumerate(series)},
-                               volatility)
+        dates = [bar['date'] for bar in series]
+        stops = triple_barrier.precompute_chandelier_stops(series)
+        _barrier_cache[key] = (
+            series,
+            {bar['date']: index for index, bar in enumerate(series)},
+            volatility,
+            dates,
+            stops,
+        )
     return _barrier_cache[key]
 
 
 def path_aware_returns(ticker: str, leg: str, as_of: str,
-                       horizons=HORIZONS) -> dict:
+                       horizons=HORIZONS, *, _bars=None, _leg_days=None) -> dict:
     """The same forward windows, ended by whichever barrier is touched first.
 
     `forward_returns` above scores every signal against the close `h` sessions
@@ -391,15 +405,12 @@ def path_aware_returns(ticker: str, leg: str, as_of: str,
     every step so it trails — and intraday touches count, because a stop checked
     only at the close is not the stop being run.
     """
-    series, index_of, volatility = _bar_series(ticker, leg)
+    series, _index_of, volatility, dates, stops = _bar_series(
+        ticker, leg, bars=_bars, leg_days=_leg_days)
     if not series:
         return {}
-    entry_index = None
-    for index, bar in enumerate(series):
-        if bar['date'] > as_of:
-            entry_index = index
-            break
-    if entry_index is None or entry_index >= len(volatility):
+    entry_index = bisect_right(dates, as_of)
+    if entry_index >= len(series) or entry_index >= len(volatility):
         return {}
     unit = volatility[entry_index]
     if not unit:
@@ -412,7 +423,7 @@ def path_aware_returns(ticker: str, leg: str, as_of: str,
             series, entry_index, horizon=horizon,
             profit_multiple=BARRIER_PROFIT_MULTIPLE,
             stop_multiple=BARRIER_STOP_MULTIPLE, volatility=unit,
-            use_chandelier=True)
+            use_chandelier=True, chandelier_stops=stops)
         if result:
             out[f'p{horizon}'] = round(100 * result['return'], 6)
             out[f'b{horizon}'] = result['barrier']
@@ -424,6 +435,10 @@ def build_panel(data_dir: Path | None = None, manifest=None) -> list[dict]:
     data_dir = Path(data_dir or DATA)
     manifest = manifest if manifest is not None else canonical_bar_manifest()
     legs = {}
+    bars_by_ticker: dict[str, dict] = {}
+    sessions_by_leg: dict[str, list[str]] = {}
+    ticker_days_cache: dict[tuple[str, str], list[str]] = {}
+    forward_cache: dict[tuple[str, str, str], dict] = {}
     deduped = {}
     for filename, extractor in SOURCES:
         path = data_dir / filename
@@ -441,10 +456,30 @@ def build_panel(data_dir: Path | None = None, manifest=None) -> list[dict]:
                 leg = legs[ticker]
                 if not leg:
                     continue  # no canonical bars: unscorable, counted in coverage
-                forward = forward_returns(ticker, leg, as_of)
+                fkey = (ticker, leg, as_of)
+                forward = forward_cache.get(fkey)
+                if forward is None:
+                    if ticker not in bars_by_ticker:
+                        bars_by_ticker[ticker] = load_ticker_bars(ticker) or {}
+                    bars = bars_by_ticker[ticker]
+                    if not bars:
+                        forward = {}
+                    else:
+                        if leg not in sessions_by_leg:
+                            sessions_by_leg[leg] = leg_sessions(leg)
+                        leg_days = sessions_by_leg[leg]
+                        td_key = (ticker, leg)
+                        all_days = ticker_days_cache.get(td_key)
+                        if all_days is None:
+                            all_days = [day for day in leg_days if day in bars]
+                            ticker_days_cache[td_key] = all_days
+                        forward = _forward_returns_from_series(bars, all_days, as_of)
+                        if forward:
+                            forward.update(path_aware_returns(
+                                ticker, leg, as_of, _bars=bars, _leg_days=leg_days))
+                    forward_cache[fkey] = forward
                 if not forward:
                     continue
-                forward.update(path_aware_returns(ticker, leg, as_of))
                 # One observation per (session, ticker, signal). The T+0 setup
                 # history writes ~14 intraday snapshots a day, so without this a
                 # ticker enters that session's cross-section fourteen times and

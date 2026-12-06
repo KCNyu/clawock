@@ -1034,29 +1034,51 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
     (the intraday card bolds rows for WeChat only; Telegram keeps the plain
     table). Defaults to `message`.
     """
+    from concurrent.futures import ThreadPoolExecutor
     from clawock.automation.delivery_receipts import CHANNELS
     policy = CHANNELS[kind]
     wechat = wechat or send_postflight_wechat
     telegram = telegram or cosend_telegram
     resolve = resolve or resolve_wechat_target
     wechat_ok, wechat_out, telegram_ok = False, 'wechat is not in the delivery policy', False
-    if 'wechat' in policy:
+
+    def _run_wechat():
         try:
             channel, to, account = resolve(market) if market else resolve()
-            wechat_ok, wechat_out = wechat(channel, to, account, message, dry_run=dry_run)
+            return wechat(channel, to, account, message, dry_run=dry_run)
         except Exception as e:  # noqa: BLE001 — a failed channel must not stop the other
-            wechat_ok, wechat_out = False, str(e)[:300]
-    if 'telegram' in policy and telegram_done:
-        telegram_ok = True
-    elif 'telegram' in policy:
+            return False, str(e)[:300]
+
+    def _run_telegram():
         # Same call shape the postflights always used: `dry_run` only when set.
         plain = message if telegram_message is None else telegram_message
         def send_telegram_leg():
             return telegram(plain, tag, dry_run=True) if dry_run else telegram(plain, tag)
 
-        telegram_ok, _ = telegram_with_receipt(
+        ok, _ = telegram_with_receipt(
             telegram_receipt, send_telegram_leg, sender='postflight',
             dry_run=dry_run, upgrade=upgrade)
+        return ok
+
+    need_wechat = 'wechat' in policy
+    need_telegram = 'telegram' in policy and not telegram_done
+    if 'telegram' in policy and telegram_done:
+        telegram_ok = True
+
+    if need_wechat and need_telegram:
+        # WeChat and Telegram are independent transports (~15-20s each through the
+        # gateway CLI). Sending them concurrently halves postflight delivery wall
+        # time while preserving per-channel error isolation and receipts.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_wechat = pool.submit(_run_wechat)
+            f_telegram = pool.submit(_run_telegram)
+            wechat_ok, wechat_out = f_wechat.result()
+            telegram_ok = f_telegram.result()
+    else:
+        if need_wechat:
+            wechat_ok, wechat_out = _run_wechat()
+        if need_telegram:
+            telegram_ok = _run_telegram()
     return wechat_ok, wechat_out, telegram_ok
 
 

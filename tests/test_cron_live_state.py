@@ -121,19 +121,45 @@ def test_runtime_binary_override_reaches_read_and_write_commands(monkeypatch):
     assert seen[0][0] == edit[0] == "/opt/openclaw/bin/openclaw"
 
 
-def test_auto_falls_back_to_live_sqlite_before_fossil(tmp_path, monkeypatch):
+def test_auto_prefers_live_sqlite_without_spawning_cli(tmp_path, monkeypatch):
     db = tmp_path / "state" / "openclaw.sqlite"
     db.parent.mkdir()
     _make_state_db(db)
     monkeypatch.setenv("CLAWOCK_OPENCLAW_HOME", str(tmp_path))
-    monkeypatch.setattr(provider, "cron_cli_json", lambda _args: None)
+    monkeypatch.setattr(
+        provider,
+        "cron_cli_json",
+        lambda _args: (_ for _ in ()).throw(AssertionError("CLI must not run when SQLite is readable")),
+    )
 
     jobs = provider.read_jobs()
+    runs = provider.read_runs("job-1")
 
     assert jobs.source == "sqlite"
     assert [job["name"] for job in jobs.entries] == ["live job"]
     assert jobs.entries[0]["payload"]["model"] == "provider/current"
     assert jobs.entries[0]["state"] == {"lastRunStatus": "ok", "nextRunAtMs": 2000}
+    assert runs.source == "sqlite"
+    assert [entry["ts"] for entry in runs.entries] == [100, 200]
+
+
+def test_auto_falls_back_to_cli_when_sqlite_is_absent(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAWOCK_OPENCLAW_HOME", str(tmp_path))
+    monkeypatch.setattr(
+        provider,
+        "cron_cli_json",
+        lambda args: {"jobs": [{"id": "cli-1", "name": "from cli"}]}
+        if args[0] == "list"
+        else {"entries": [{"ts": 200, "action": "finished"}, {"ts": 100, "action": "finished"}]},
+    )
+
+    jobs = provider.read_jobs()
+    runs = provider.read_runs("cli-1")
+
+    assert jobs.source == "cli"
+    assert [job["name"] for job in jobs.entries] == ["from cli"]
+    assert runs.source == "cli"
+    assert [entry["ts"] for entry in runs.entries] == [100, 200]
 
 
 def test_explicit_sqlite_run_history_is_oldest_first(tmp_path, monkeypatch):

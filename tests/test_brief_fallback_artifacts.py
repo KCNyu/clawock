@@ -207,9 +207,14 @@ def test_one_rejected_reply_gets_one_repair_turn_naming_what_failed(workspace, m
     bf.main([])
 
     assert len(prompts) == 2
-    repair = prompts[1]['user']
-    assert prompts[0]['user'] in repair and json.dumps(bad, ensure_ascii=False) in repair
-    reason = repair.split('它没有通过写盘前的校验')[1]
+    assert prompts[0]['cache_control'] is True
+    assert prompts[1]['cache_control'] is True
+    msgs = prompts[1]['messages']
+    assert [m['role'] for m in msgs] == ['system', 'user', 'assistant', 'user']
+    assert msgs[0]['content'] == bf.SINGLE_TURN_ADAPTER
+    assert msgs[1]['content'] == prompts[0]['user']
+    assert msgs[2]['content'] == json.dumps(bad, ensure_ascii=False)
+    reason = msgs[3]['content']
     ticker = bad['plan']['decisions'][0]['ticker']
     assert f'decision[0] is {ticker} add_only_on_trigger: packet open_actions=' in reason
     assert 'technical.setups' in reason

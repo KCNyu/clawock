@@ -1655,7 +1655,7 @@ NODE_ORDER = [
     # completion order.
     # Order follows actual wave-append sequence (#941 + J-P1-1): news-evidence
     # joined WAVE3 so it never races cross-factor's rewrite of its input file.
-    'analyze_us', 'analyze_hk', 'fx_rate', '_node_filings',
+    'analyze_us', 'analyze_hk', '_node_filings', 'fx_rate',
     'peer_scan_node', 'daily_bars_node', 'portfolio_risk_node',
     'regime_node', 'quant_node', 'quant_review_node',
     'cross_factor_node', 'evidence_node', 'peer_residual_node',
@@ -1676,16 +1676,30 @@ def _timed(fn):
     return payload, node_issues, time.monotonic() - started
 
 
-def _run_wave(nodes, *, max_workers=2):
+def _wave_max_workers() -> int:
+    """Default 2 for the 2C/2GB host (#916); larger CI runners may raise via env."""
+    raw = os.environ.get('CLAWOCK_BRIEF_PREFLIGHT_WORKERS', '').strip()
+    if raw:
+        try:
+            return max(1, min(6, int(raw)))
+        except ValueError:
+            pass
+    return 2
+
+
+def _run_wave(nodes, *, max_workers=None):
     """Run one DAG wave of subprocess nodes concurrently.
 
     nodes maps a NODE_ORDER name to a zero-arg callable returning
     (payload, issues); returns {name: (payload, issues, wall_s)}. Process
     isolation is unchanged — still one clawock subprocess per node; only the
-    scheduling is concurrent, capped at max_workers=2 for the 2C/2GB box (#916).
+    scheduling is concurrent, capped at max_workers=2 by default for the
+    2C/2GB host (#916) and overrideable on larger runners via
+    CLAWOCK_BRIEF_PREFLIGHT_WORKERS.
     """
+    workers = _wave_max_workers() if max_workers is None else max_workers
     results = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         pending = {pool.submit(_timed, fn): name for name, fn in nodes.items()}
         for future in concurrent.futures.as_completed(pending):
             results[pending[future]] = future.result()
@@ -1928,22 +1942,18 @@ def _collect(argv=None):
     print(f'   Look-through: HK factor HHI={lookthrough["hk"]["factor_hhi"]:.3f}; '
           f'US factor HHI={lookthrough["us"]["factor_hhi"]:.3f}')
 
-    # [6] SEC EDGAR — strictly serial loop inside collect_us_fundamentals: the
-    # SEC rate limiter is an in-process global, so parallel spawns would clone
-    # N copies of it (#916 §1.4).
-    us_fund = _run_serial('_node_filings', lambda: _node_filings(portfolio))
-
     # [7] Retrospective — only the plan lookup happens here. The scoring moved
     # below the settle step (#964): the verdicts are the ledger's now, and the
     # ledger is not settled against today's bars until [10].
     prior_plan = find_prior_plan(today)
 
-    # [8]-[13] DAG waves (#916 §1.2/§1.3): serial prefix done, now three
-    # concurrent waves separated by barriers, each capped at max_workers=2.
+    # [6]+[8]-[13] DAG waves (#916 §1.2/§1.3): serial prefix done, now three
+    # concurrent waves separated by barriers (default max_workers=2 on host).
     # Wave membership carries every true dependency edge:
-    #   WAVE1 — inputs are self-sufficient (fx, peers, bars, risk,
-    #           quant, em-news, catalysts, peer-residual); write targets are
-    #           pairwise disjoint.
+    #   WAVE1 — inputs are self-sufficient (filings [single batch process so the
+    #           SEC rate limiter stays strictly serial], fx, peers, bars, risk,
+    #           quant, em-news, catalysts, live-sources, stock-discovery,
+    #           peer-residual); write targets are pairwise disjoint.
     #   barrier
     #   WAVE2 — quant-review/cross-factor/t0 read quant's outputs from WAVE1;
     #           regime reads QQQ/SPY closes from the bar store daily-bars
@@ -1958,6 +1968,7 @@ def _collect(argv=None):
     #           file, so this ordering is a byte-determinism constraint, not a
     #           data dependency (#916 §1.2).
     w1 = _join(_run_wave({
+        '_node_filings': lambda: _node_filings(portfolio),
         'fx_rate': fx_rate,
         'peer_scan_node': lambda: peer_scan_node(portfolio),
         'daily_bars_node': daily_bars_node,
@@ -1969,6 +1980,7 @@ def _collect(argv=None):
         'stock_discovery_node': stock_discovery_node,
         'peer_residual_node': lambda: peer_residual_node(portfolio),
     }))
+    us_fund = w1['_node_filings']
     fx = w1['fx_rate']
     peer_scan = w1['peer_scan_node']
     risk = w1['portfolio_risk_node']

@@ -6,7 +6,7 @@
 
 {{include:_exec-contract.md}}
 
-1. **Preflight**：执行 `clawock report-pipeline brief prepare --json`。exec timeout 630 秒，后台 session 只 poll。返回 `market_closed` 就结束；失败处理见 SKILL Step 1。
+1. **Preflight**：执行 `clawock report-pipeline brief prepare --json`。exec 参数为 `timeout: 630`、`yieldMs: 120000`，仅在返回 `Command still running` 时用 `process` poll 同一 session。返回 `market_closed` 就结束；失败处理见 SKILL Step 1。
 2. **读取输入**：按 `skills/daily-deep-brief/references/packet.md` 先取本代摘要与 judgment 模板，然后至多两轮并行查询（只补决策或风险硬闸缺口）。省去可选扫描和子会话。达到上限就写出缺口，以已有同代证据完成草稿；证据不足的动作按硬闸处理。引用风险分散比率时，先核 `/ctx/risk_metrics/correlation/diversification_ratio`。
 3. **分析**：读 `skills/daily-deep-brief/references/swarm.md` 与 `skills/daily-deep-brief/references/style.md`，按各自规则分析和写判断。
 4. **写产物**：读 `skills/daily-deep-brief/references/plan-schema.md`，写本代 plan、judgment 和 insights。首次生成用 `write` 写入 `context.author_paths`。三份产物在同一条回复内并行 `write` 完成，写完不回读、不逐段核对，直接进 Step 5；修订只按 submit 回执的 `issues` 做。

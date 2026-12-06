@@ -199,45 +199,65 @@ def prepare_context(raw_context, cap=CONTEXT_CAP):
             }
 
     def serialize_with_manifest():
-        candidate = deepcopy(payload)
+        candidate = dict(payload)
         candidate['_section_manifest'] = manifest
         return candidate, _compact(candidate)
 
     candidate, serialized = serialize_with_manifest()
     if len(serialized) > cap:
+        # Compute serialized size without repeated full deepcopy + serialization
+        # on every trimmed section; only serialize once the tracked byte delta
+        # brings the payload under `cap` (or the candidate list is exhausted).
+        # Manifest growth per trimmed section is small, so re-check serialized
+        # length whenever the estimate drops to/below cap.
+        section_bytes = {name: manifest[name]['bytes'] for name in payload}
+        estimated = len(serialized)
         for name in TRIMMABLE_SECTIONS:
             if name not in payload:
                 continue
-            before = len(_compact(payload[name]))
-            payload[name] = {
+            before = section_bytes[name]
+            placeholder = {
                 '_trimmed': True,
                 'reason': 'context_cap',
                 'original_bytes': before,
             }
+            after = len(_compact(placeholder))
+            payload[name] = placeholder
             manifest[name].update({
                 'status': 'trimmed',
                 'bytes_before': before,
-                'bytes': len(_compact(payload[name])),
+                'bytes': after,
             })
+            estimated -= (before - after)
+            if estimated <= cap:
+                candidate, serialized = serialize_with_manifest()
+                estimated = len(serialized)
+                if estimated <= cap:
+                    break
+        else:
             candidate, serialized = serialize_with_manifest()
-            if len(serialized) <= cap:
-                break
 
     # If optional structured sections still make the payload too large, omit the
     # largest non-required sections as whole JSON values.  Required state remains
     # byte-for-byte equal to the parsed input.
     if len(serialized) > cap:
         optional = [
-            (len(_compact(value)), name)
-            for name, value in payload.items()
+            (manifest[name]['bytes'], name)
+            for name in payload
             if name not in REQUIRED_SECTIONS and name not in PROTECTED_FIELDS
         ]
+        estimated = len(serialized)
         for before, name in sorted(optional, reverse=True):
             payload.pop(name, None)
             manifest[name].update({'status': 'omitted', 'bytes_before': before, 'bytes': 0})
+            estimated -= before
+            if estimated <= cap:
+                candidate, serialized = serialize_with_manifest()
+                estimated = len(serialized)
+                if estimated <= cap:
+                    break
+        else:
             candidate, serialized = serialize_with_manifest()
-            if len(serialized) <= cap:
-                break
 
     if len(serialized) > cap:
         errors.append(
@@ -435,8 +455,34 @@ def checked_reply(out, today, packet, *, context=None):
     return (draft_plan, draft_judgment, findings) if structured else (plan, judgment, findings)
 
 
+CACHE_PREFIX_DELIMITER = '\n\nDecision packet '
+
+
+def repair_instruction(reason):
+    """Delta instruction for a multi-turn repair, keeping the initial prompt prefix cached."""
+    return (
+        f"你上一次的回复没有通过写盘前的校验：\n{reason}\n\n"
+        "只改被指出的地方，其余内容原样保留，重新输出完整的 "
+        '{"plan": {...}, "judgment": {...}} 这一个 JSON 对象。'
+        "被点名的 decision：上面列出了该票 packet 的 open_actions、closed_actions、technical.setups 与 swap_mandate。"
+        "错误末尾方括号里是代码：FACT_ 是引用或数字不实，FEAS_/AUTH_ 是做不了或没有授权，按原因改；"
+        "按 SKILL.md 的风控「换仓的买腿怎么写」及 Step 4 B 的两类 add 规则修正买腿；"
+        "不要编 setup、事件或回执，也不要为了过校验而放弃你的判断。"
+    )
+
+
+def repair_messages(system, user, out, reason):
+    """Multi-turn message list preserving the exact Turn 1 system+user prefix for KV/prompt caching."""
+    return [
+        {'role': 'system', 'content': system},
+        {'role': 'user', 'content': user},
+        {'role': 'assistant', 'content': out},
+        {'role': 'user', 'content': repair_instruction(reason)},
+    ]
+
+
 def repair_prompt(user, out, reason):
-    """The first prompt, the rejected reply and why — for the one repair turn."""
+    """Legacy single-turn concatenated repair prompt (retained for direct callers/tests)."""
     return (
         f"{user}\n\n"
         f"你上一次的回复：\n{out}\n\n"
@@ -575,7 +621,8 @@ def main(argv=None):
                           ("preflight_context", context)):
         record(generation_id, section, len(text.encode("utf-8")))
     out = chat(system=system, user=user, max_tokens=BRIEF_MAX_TOKENS,
-               temperature=0.6, timeout=BRIEF_LLM_TIMEOUT_SECONDS, stats_out=stats)
+               temperature=0.6, timeout=BRIEF_LLM_TIMEOUT_SECONDS, stats_out=stats,
+               cache_control=True, cache_prefix_delimiter=CACHE_PREFIX_DELIMITER)
     report_chain(stats)
 
     # VALIDATE BEFORE WRITING ANYTHING (2026-07-16). This used to write pre-open.md
@@ -590,6 +637,8 @@ def main(argv=None):
     # equivalent: the first real run of this contract (rehearsal 2026-10-09)
     # lost a whole brief to one `add` decision missing its setup fields. They
     # spend what is left of the job's LLM budget, never a second full one.
+    # Multi-turn messages preserve the exact Turn 1 system + user prefix so
+    # provider prompt caching hits on the ~600KB input instead of re-prefilling it.
     budget = float(os.environ.get(DEADLINE_ENV) or BRIEF_LLM_TIMEOUT_SECONDS)
     for turn in range(MAX_REPAIR_TURNS + 1):
         try:
@@ -605,10 +654,11 @@ def main(argv=None):
                     f'model reply rejected with {left:.0f}s left, no repair turn: {rejected}')
             print(f'  repair turn {turn + 1} ({left:.0f}s left of {budget:.0f}s)')
             stats = {}
-            out = chat(system=system, user=repair_prompt(user, out, rejected),
+            out = chat(messages=repair_messages(system, user, out, rejected),
                        max_tokens=BRIEF_MAX_TOKENS, temperature=0.2,
                        timeout=BRIEF_LLM_TIMEOUT_SECONDS, deadline_seconds=left,
-                       stats_out=stats)
+                       stats_out=stats, cache_control=True,
+                       cache_prefix_delimiter=CACHE_PREFIX_DELIMITER)
             report_chain(stats)
     for issue in advisories:
         print(f'  warn: judgment: {issue}')

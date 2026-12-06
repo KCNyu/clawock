@@ -40,6 +40,7 @@ touched: this is a view.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 import json
 import statistics
 import sys
@@ -167,7 +168,8 @@ def _subject(decision) -> tuple[str, str]:
     return str(ticker or ''), str(day)[:10]
 
 
-def at_snapshot(decision, snapshots, sessions_by_leg) -> dict:
+def at_snapshot(decision, snapshots, sessions_by_leg, *,
+                _sorted_dates=None, _session_index_by_leg=None) -> dict:
     """The signals as of this decision's plan date, with the age that was used.
 
     One-sided and bounded: a snapshot is eligible only when its `as_of` is
@@ -182,13 +184,24 @@ def at_snapshot(decision, snapshots, sessions_by_leg) -> dict:
     leg = str(decision.get('leg') or (decision.get('subject') or {}).get('market')
               or '').lower()
     sessions = sessions_by_leg.get(leg) or []
-    eligible = sorted(as_of for as_of in snapshots if as_of < plan_date)
+    session_idx = (_session_index_by_leg.get(leg)
+                   if _session_index_by_leg is not None else None)
+    plan_pos = session_idx.get(plan_date) if session_idx is not None else None
+    if _sorted_dates is not None:
+        cutoff = bisect_left(_sorted_dates, plan_date)
+        eligible = _sorted_dates[:cutoff]
+    else:
+        eligible = sorted(as_of for as_of in snapshots if as_of < plan_date)
     values, ages = {}, {}
     for as_of in reversed(eligible):
         row = (snapshots.get(as_of) or {}).get(ticker)
         if not row:
             continue
-        age = _age_in_sessions(sessions, as_of, plan_date) if sessions else None
+        if session_idx is not None:
+            as_of_pos = session_idx.get(as_of)
+            age = (plan_pos - as_of_pos) if (plan_pos is not None and as_of_pos is not None) else None
+        else:
+            age = _age_in_sessions(sessions, as_of, plan_date) if sessions else None
         if age is None:
             # Off-calendar (a weekend plan date, or a leg with no manifest):
             # fall back to calendar days, which over-counts and therefore only
@@ -301,6 +314,11 @@ def build(ledger_rows=None, data_dir: Path | None = None,
     # Bars declare their leg upper-case; `leg_sessions('us')` matched nothing,
     # so every join fell back to calendar days under a `sessions` name (#2206).
     sessions_by_leg = {leg: leg_sessions(leg.upper()) for leg in ('us', 'hk')}
+    sorted_snapshot_dates = sorted(snapshots)
+    session_index_by_leg = {
+        leg: {day: idx for idx, day in enumerate(days)}
+        for leg, days in sessions_by_leg.items()
+    }
 
     lookup, timelines = {}, defaultdict(list)
     per_signal = defaultdict(lambda: defaultdict(list))
@@ -317,7 +335,11 @@ def build(ledger_rows=None, data_dir: Path | None = None,
         decision_id = str(decision.get('decision_id') or '')
         if not decision_id:
             continue
-        joined = at_snapshot(decision, snapshots, sessions_by_leg)
+        joined = at_snapshot(
+            decision, snapshots, sessions_by_leg,
+            _sorted_dates=sorted_snapshot_dates,
+            _session_index_by_leg=session_index_by_leg,
+        )
         outcomes = forward_outcomes(decision)
         action = str(decision.get('action') or 'unknown')
         # Age per *source*, not per signal. All of a source's signals come out

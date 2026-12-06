@@ -140,15 +140,69 @@ def _extract_json(t):
 
 
 def _split_system(messages):
-    """Lift any system-role messages to a top-level system string (Anthropic puts
-    system outside the messages array). Returns (system_str, non_system_messages)."""
+    """Lift any system-role messages to a top-level system string or block list
+    (Anthropic puts system outside the messages array). Returns (system, non_system_messages)."""
     sys_parts, rest = [], []
+    has_blocks = False
     for m in messages:
         if m.get('role') == 'system':
-            sys_parts.append(m.get('content', ''))
+            content = m.get('content', '')
+            if isinstance(content, list):
+                has_blocks = True
+                sys_parts.extend(content)
+            elif content:
+                sys_parts.append(content)
         else:
             rest.append({'role': m['role'], 'content': m['content']})
+    if has_blocks:
+        blocks = [
+            p if isinstance(p, dict) else {'type': 'text', 'text': p}
+            for p in sys_parts if p
+        ]
+        return blocks, rest
     return '\n\n'.join(p for p in sys_parts if p), rest
+
+
+def _apply_prompt_cache(messages, *, prefix_delimiter: str | None = None):
+    """Attach Anthropic ephemeral cache_control breakpoints without mutating caller messages.
+
+    Places breakpoints on:
+      1. The system prompt (static across calls).
+      2. When `prefix_delimiter` splits the first user turn into a static prefix
+         (e.g. SKILL.md) and a dynamic body (e.g. today's packet/context), both
+         the static prefix (reusable across runs) and the end of the first user
+         turn (reusable across multi-turn repair).
+    """
+    ephemeral = {'type': 'ephemeral'}
+    out = []
+    marked_first_user = False
+    for m in messages:
+        role = m.get('role')
+        content = m.get('content', '')
+        if role == 'system' and isinstance(content, str) and content:
+            out.append({
+                'role': 'system',
+                'content': [{'type': 'text', 'text': content, 'cache_control': dict(ephemeral)}],
+            })
+        elif role == 'user' and not marked_first_user and isinstance(content, str) and content:
+            marked_first_user = True
+            idx = content.find(prefix_delimiter) if prefix_delimiter else -1
+            if idx > 0:
+                out.append({
+                    'role': 'user',
+                    'content': [
+                        {'type': 'text', 'text': content[:idx], 'cache_control': dict(ephemeral)},
+                        {'type': 'text', 'text': content[idx:], 'cache_control': dict(ephemeral)},
+                    ],
+                })
+            else:
+                out.append({
+                    'role': 'user',
+                    'content': [{'type': 'text', 'text': content, 'cache_control': dict(ephemeral)}],
+                })
+        else:
+            out.append({'role': role, 'content': content})
+    return out
 
 
 def _remaining(deadline):
@@ -194,12 +248,34 @@ class _HTTPErr(Exception):
     """Non-200/429 answer; str() is exactly the historical last_err text."""
 
 
+class _NonRetryableHTTPErr(_HTTPErr):
+    """Client/auth/schema 4xx that retrying cannot fix — fail fast."""
+
+
+_NON_RETRYABLE_STATUSES = frozenset({400, 401, 403, 404, 422})
+
+
+def _retry_after_seconds(response, default: float) -> float:
+    """Honor numeric HTTP Retry-After header when present, clamped to [1, 60]."""
+    headers = getattr(response, 'headers', None)
+    if headers and hasattr(headers, 'get'):
+        raw = headers.get('Retry-After') or headers.get('retry-after')
+        if raw is not None:
+            try:
+                return max(1.0, min(60.0, float(str(raw).strip())))
+            except ValueError:
+                pass
+    return default
+
+
 def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
     """Retry skeleton (C-F5).
 
     once(attempt, per_attempt) returns the assistant content string on a 200,
-    raises _RateLimited on 429 (linear wait, no extra generic backoff), and
-    may raise anything else — that becomes this attempt's recorded error.
+    raises _RateLimited on 429 (Retry-After or linear wait, no extra generic
+    backoff), raises _NonRetryableHTTPErr on fatal 4xx (fail fast, no wasted
+    retries), and may raise anything else — that becomes this attempt's
+    recorded error.
 
     attempts_sink: optional list; receives the number of attempts actually
     run when the call settles either way (C-F3a stats).
@@ -225,6 +301,10 @@ def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
             print(f'  {label}: 429 rate limit, sleeping {rl.wait}s', file=sys.stderr)
             _backoff(rl.wait, deadline, label)
             continue
+        except _NonRetryableHTTPErr as he:
+            last_err = str(he)
+            print(f'  {label}: {last_err} (non-retryable)', file=sys.stderr)
+            break
         except _HTTPErr as he:
             last_err = str(he)
             print(f'  {label}: {last_err}', file=sys.stderr)
@@ -234,7 +314,7 @@ def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
         _backoff(2 * attempt, deadline, label)
     if attempts_sink is not None:
         attempts_sink.append(attempts_run)
-    raise RuntimeError(f'{label} failed after {MAX_RETRIES} attempts: {last_err}')
+    raise RuntimeError(f'{label} failed after {attempts_run or MAX_RETRIES} attempts: {last_err}')
 
 
 def _call_provider(label, base_url, api_key, model, messages, max_tokens,
@@ -292,7 +372,9 @@ def _call_provider(label, base_url, api_key, model, messages, max_tokens,
         r = _SESSION.post(f'{base_url}/v1/messages',
                           json=body, headers=headers, timeout=per_attempt)
         if r.status_code == 429:
-            raise _RateLimited(5 * attempt)
+            raise _RateLimited(_retry_after_seconds(r, 5 * attempt))
+        if r.status_code in _NON_RETRYABLE_STATUSES:
+            raise _NonRetryableHTTPErr(f'HTTP {r.status_code}: {r.text[:300]}')
         if r.status_code != 200:
             raise _HTTPErr(f'HTTP {r.status_code}: {r.text[:300]}')
         data = r.json()
@@ -329,7 +411,8 @@ def chat(system: str = '', user: str = '', messages: list = None,
          max_tokens: int = 32000, temperature: float = 0.7,
          thinking_disabled: bool = False, json_response: bool = False,
          timeout: int = None, deadline_seconds: float = None,
-         stats_out: dict = None, thinking_effort: str = None) -> str:
+         stats_out: dict = None, thinking_effort: str = None,
+         cache_control: bool = False, cache_prefix_delimiter: str = None) -> str:
     """Call MiniMax M3. Returns the assistant content string, or raises
     RuntimeError('all LLM providers failed: …') when it fails — the prefix is
     what callers (influencer.llm_filter) match to stop retrying a dead chain.
@@ -361,6 +444,8 @@ def chat(system: str = '', user: str = '', messages: list = None,
             messages.append({'role': 'system', 'content': system})
         if user:
             messages.append({'role': 'user', 'content': user})
+    if cache_control:
+        messages = _apply_prompt_cache(messages, prefix_delimiter=cache_prefix_delimiter)
 
     thinking = {'type': 'disabled'} if thinking_disabled else {'type': 'enabled'}
     if thinking_effort and not thinking_disabled:
