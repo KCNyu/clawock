@@ -340,6 +340,44 @@ def test_an_unreachable_data_plane_does_not_stop_the_publish():
         "abort the whole publish under `set -e`")
 
 
+@pytest.mark.parametrize("args", [[], ["--immediate"]], ids=["scheduled", "immediate"])
+def test_build_timeout_is_recorded_and_releases_the_publish_lock(tmp_path, args):
+    """Run the shell orchestration against fake workers and a real short timeout."""
+    path = tmp_path / "ops/publish"
+    path.mkdir(parents=True)
+    lock = tmp_path / "publish.lock"
+    worker = tmp_path / "worker"
+    worker.write_text("""#!/usr/bin/env bash
+case "$1:$2" in
+  -c:*DASHBOARD_LOCK_WAIT_SECONDS*) echo '1 0.2 0.2 0.2' ;;
+  -c:*recently_published*) exit 1 ;;
+  -c:*_record_dashboard_build*) printf '%s %s %s\n' "$3" "$4" "$7" >record ;;
+esac
+case " $* " in
+  *" dashboard-build "*) sleep 10 ;;
+esac
+""")
+    worker.chmod(0o755)
+    shell = (ROOT / "ops/publish/publish_dashboard.sh").read_text()
+    shell = shell.replace('LOCK="/tmp/dashboard_publish.lock"', f'LOCK="{lock}"')
+    shell = shell.replace('/root/.local/bin/clawock-workflow-outcomes', str(worker))
+    shell = shell.replace('/root/.local/bin/clawock', str(worker))
+    publisher = path / "publish_dashboard.sh"
+    publisher.write_text(shell)
+    environment = tmp_path / "bash_env"
+    environment.write_text("date() { echo 10:10; }\ngit() { :; }\n")
+    env = {
+        **os.environ, "BASH_ENV": str(environment), "CLAWOCK_PUBLISH_PYTHON": str(worker),
+        "CLAWOCK_WORKSPACE": str(tmp_path),
+    }
+    proc = subprocess.run(["bash", str(publisher), *args], env=env,
+                          capture_output=True, text=True, timeout=5)
+    trigger = "immediate" if args else "scheduled"
+    assert proc.returncode == 1, proc.stderr
+    assert (tmp_path / "record").read_text().strip() == f"124 none {trigger}"
+    assert subprocess.run(["flock", "-n", str(lock), "true"], timeout=2).returncode == 0
+
+
 def test_a_failed_write_set_publishes_nothing(tmp_path):
     """#262 slice 3 step 3: the manifest-listed outputs are one generation, so a failure
     part-way must leave the old generation intact rather than mix them.

@@ -27,23 +27,11 @@ export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 cli=(/root/.local/bin/clawock)
 outcomes=(/root/.local/bin/clawock-workflow-outcomes)
 lock_args=(-n)
-fetch_timeout=()
-build_timeout=()
-map_timeout=()
 publish_args=(--join-audit)
 if [ "${1:-}" = --immediate ]; then
   shift
   publication_trigger=immediate
   publish_args=("$@")
-  read -r lock_wait fetch_budget build_budget map_budget < <("$python_bin" -c '
-from clawock import run_budgets as limits
-print(limits.DASHBOARD_LOCK_WAIT_SECONDS, limits.DASHBOARD_FETCH_TIMEOUT_SECONDS,
-      limits.DASHBOARD_BUILD_TIMEOUT_SECONDS, limits.DECISION_MAP_TIMEOUT_SECONDS)
-')
-  lock_args=(-w "$lock_wait" -E 75)
-  fetch_timeout=(timeout "$fetch_budget")
-  build_timeout=(timeout "$build_budget")
-  map_timeout=(timeout "$map_budget")
   if [ -n "${CLAWOCK_PUBLISH_PYTHON:-}" ]; then
     cli=("$python_bin" -m clawock)
     outcomes=("$python_bin" -m clawock.automation.workflow_outcomes)
@@ -77,6 +65,22 @@ else
   esac
 fi
 
+read -r lock_wait fetch_budget build_budget map_budget < <("$python_bin" -c '
+from clawock import run_budgets as limits
+print(limits.DASHBOARD_LOCK_WAIT_SECONDS, limits.DASHBOARD_FETCH_TIMEOUT_SECONDS,
+      limits.DASHBOARD_BUILD_TIMEOUT_SECONDS, limits.DECISION_MAP_TIMEOUT_SECONDS)
+')
+deadline=(timeout)
+if [ "$publication_trigger" = immediate ]; then
+  lock_args=(-w "$lock_wait" -E 75)
+else
+  # Release the scheduled recovery lock even if a worker ignores TERM.
+  deadline=(timeout --kill-after=5s)
+fi
+fetch_timeout=("${deadline[@]}" "$fetch_budget")
+build_timeout=("${deadline[@]}" "$build_budget")
+map_timeout=("${deadline[@]}" "$map_budget")
+
 # Hold the same lock for recovery, build and push. A scheduled tick may yield.
 exec 9>"$LOCK"
 lock_status=0
@@ -100,8 +104,9 @@ sys.exit(0 if recently_published_immediate_dashboard(Path(sys.argv[1])) else 1)
     echo "publish_dashboard: recent immediate publication covers this recovery tick"
     exit "$health_failed"
   fi
-  git fetch -q origin master data-plane || true
-  git merge -q --ff-only origin/master 2>/dev/null || true
+  if "${fetch_timeout[@]}" git fetch -q origin master data-plane; then
+    "${build_timeout[@]}" git merge -q --ff-only origin/master 2>/dev/null || true
+  fi
 fi
 
 # Failure here leaves the build without a fresh recovery source. The store
