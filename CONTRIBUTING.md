@@ -41,7 +41,12 @@ shared maintainer account. Squash-merge only once the required checks pass.
 Never push code directly to master or bypass branch protections. Use an
 `<agent>/<task>` branch (for example `agy/<task>`, `codex/<task>`, or
 `claude/<task>`) matching the real executing agent, and include
-`Dispatched-Agent: <agent>` in the PR body when opened from a dispatched task. Deploy
+`Dispatched-Agent: <agent>` and `Dispatched-Task: <task-id>` in the PR body when
+opened from a dispatched task. For a dispatched batch with multiple PRs, include
+**verification incomplete** in each PR body from creation until the whole batch
+has completed its verification and recorded its issue outcomes. Leave the mark
+in place if quota exhaustion or a partial result cuts the batch short. A PR's
+individual CI and deployment evidence can still be recorded alongside it. Deploy
 merged changes to the live checkout through
 [`ops/host/refresh_live.sh`](docs/operations/release.md), which stays on master.
 Use the checked-in Git hooks and keep personal credentials and local state
