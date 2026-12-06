@@ -622,8 +622,11 @@ def holdings_section(context):
         # names a change and the session it belongs to, never a price (#2579).
         sessions = {str(row.get("day_session_date") or "") for row in held}
         session = sessions.pop() if len(sessions) == 1 else ""
-        change = (f"收盘涨跌({session[5:]})"
-                  if re.fullmatch(r"\d{4}-\d{2}-\d{2}", session) else "收盘涨跌%")
+        auction_count = sum(row.get("quote_phase") == "opening_auction" for row in held)
+        label = ("竞价涨跌" if auction_count == len(held)
+                 else "场次涨跌" if auction_count else "收盘涨跌")
+        change = (f"{label}({session[5:]})"
+                  if re.fullmatch(r"\d{4}-\d{2}-\d{2}", session) else f"{label}%")
         out += ["", f"**{leg.upper()} leg**（{currency}；报价源 {', '.join(sources) or MISSING}）", "",
                 table(["代码", "股", "成本", "现价", change, "浮%", f"浮$ {currency}"], rows)]
     return "\n".join(out)

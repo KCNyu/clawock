@@ -5,7 +5,12 @@ it is the previous close. #2531 said so on the sector table; the peer scan and t
 holdings table print the same number (`peer_scan` copies `today_change_pct`) and
 kept calling it 今日.
 """
+from datetime import datetime
+
+import pytest
+
 from clawock.harness import brief_render
+from clawock.market_data import hk_analysis
 
 
 def test_the_same_number_carries_the_same_session_label_in_every_table():
@@ -40,3 +45,29 @@ def test_the_holdings_column_names_a_change_and_its_session_not_a_price():
     assert "| 收盘涨跌(10-02) |" in hk and "-2.96%" in hk
     # Rows from two sessions cannot share one date; the header still says percent.
     assert "| 收盘涨跌% |" in us
+
+
+@pytest.mark.parametrize('hour, minute, session, previous, label, price, prev_close', [
+    (8, 59, '2026-12-03', '2026-12-02', '收盘涨跌(12-03)', 132.60, 111.30),
+    (9, 0, '2026-12-04', '2026-12-03', '竞价涨跌(12-04)', 152.40, 132.60),
+    (9, 16, '2026-12-04', '2026-12-03', '竞价涨跌(12-04)', 152.40, 132.60),
+    (9, 30, '2026-12-04', '2026-12-03', '收盘涨跌(12-04)', 152.40, 132.60),
+])
+def test_hk_auction_quote_uses_its_own_session_in_the_holdings_table(
+        hour, minute, session, previous, label, price, prev_close):
+    now = datetime(2026, 12, 4, hour, minute, tzinfo=hk_analysis.trading_calendar.HKT)
+    holding = {'ticker': '00100', 'shares': 160, 'cost_basis': 459.51,
+               'day_session_date': '2026-12-03', 'day_high': 137.30}
+    quote = {'c': price, 'pc': prev_close, 'dp': hk_analysis._pct(price, prev_close), 'o': price}
+    hk_analysis._hk_apply_quote(
+        holding, quote, now, hk_analysis._hk_prev_close_session(now).isoformat(), [])
+    assert holding['day_session_date'] == session
+    assert holding['prev_close_date'] == previous
+    assert holding['day_open'] == price
+    if session == '2026-12-04':
+        assert 'day_high' not in holding
+        assert holding['today_change'] == 3168.0
+    context = {'portfolio': {'portfolios': {'hk_stocks': {'holdings': [holding]}}}}
+    rendered = brief_render.holdings_section(context)
+    assert f'| {price:.2f} | {quote["dp"]:+.2f}% |' in rendered
+    assert f'| {label} |' in rendered

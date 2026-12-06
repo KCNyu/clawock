@@ -404,10 +404,10 @@ def signal(holding: Dict) -> str:
 # ── portfolio update ──────────────────────────────────────────────────────────
 
 def _hk_quote_session(now):
-    """Quote session at the HK clock, including pre-open and holidays."""
+    """HK quotes join the new session when the opening auction begins at 09:00."""
     day = now.date() if isinstance(now, datetime) else now
-    before_open = isinstance(now, datetime) and (now.hour, now.minute) < (9, 30)
-    if before_open or not trading_calendar.is_trading_day('hk', day):
+    before_auction = isinstance(now, datetime) and now.hour < 9
+    if before_auction or not trading_calendar.is_trading_day('hk', day):
         return trading_calendar.previous_trading_day('hk', day)
     return day
 
@@ -488,6 +488,10 @@ def _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns):
     h['stock_name'] = q.get('name', h.get('stock_name', code))
     same_session = h.get('day_session_date') == quote_day
     h['day_session_date'] = quote_day
+    if now_hkt.date().isoformat() == quote_day and (9, 0) <= (now_hkt.hour, now_hkt.minute) < (9, 30):
+        h['quote_phase'] = 'opening_auction'
+    else:
+        h.pop('quote_phase', None)
     source = q.get('_src', 'Tencent')
     divergence = q.get('_divergence')
     if divergence:
