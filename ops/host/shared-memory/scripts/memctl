@@ -29,6 +29,9 @@ Usage:
                                                append receipts for reviewed current snapshots
   memctl reattribute [--agent A] [--reason R] [<topic>...]
                                                append a correction for unattributed ledger entries
+  memctl resolve-deletion <ledger-hash> --reason R
+                                               acknowledge a deletion after proving it recoverable
+  memctl inject-worker <cwd> <brief-file>        print bounded summaries for a coding dispatch
   memctl doctor [--deep] [--json] [--write-status] [--quiet]
                                                wiring + store + history self-check
   memctl bundle [--keep N]                     write a git bundle backup of the history
@@ -58,6 +61,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 if sys_path_here not in sys.path:
@@ -84,7 +88,8 @@ EXCLUDES = (".*", "__pycache__/", "*.pyc", "*.tmp", "*.bak*")
 AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
 # Operations that legitimately change store files without a memory.py receipt: an import,
 # a structural move/restore, the format normalizer, and a Claude hook-captured native edit.
-UNRECEIPTED_OK = {"init", "baseline", "archive", "restore", "forget", "normalize", "claude-edit", "reattribute", "attest"}
+UNRECEIPTED_OK = {"init", "baseline", "archive", "restore", "forget", "normalize", "claude-edit",
+                 "reattribute", "attest", "resolve-deletion"}
 
 # Credentials never belong in memory. Each pattern is checked on lines a change adds; the
 # OpenClaw corpus plugin redacts with the same list (tests hold the two together).
@@ -573,6 +578,56 @@ def cmd_passthrough(argv: list[str]) -> int:
     sys.stdout.write(proc.stdout)
     sys.stderr.write(proc.stderr)
     return proc.returncode
+
+
+def cmd_inject_worker(args: list[str]) -> int:
+    if len(args) != 2:
+        die("usage: memctl inject-worker <cwd> <brief-file>")
+    cwd, brief = args
+    wiring = load_wiring()
+    if (isolated_context(Path(cwd), wiring)
+            or not any(ctx.get("shared", True) and _within(Path(cwd), ctx["cwd"])
+                       for ctx in contexts(wiring).values())):
+        return 0
+    return cmd_passthrough(["inject", "--audience", "worker", "--brief-file", brief, "--max-bytes", "2048"])
+
+
+def cmd_resolve_deletion(args: list[str]) -> int:
+    reason = (_opt(args, "--reason") or "").strip()
+    if len(args) != 1 or not re.fullmatch(r"[0-9a-f]{16}", args[0]) or not reason:
+        die("usage: memctl resolve-deletion <ledger-hash> --reason R")
+    guard_state_isolation()
+    if not history_ready():
+        die("history not initialised; run `memctl init`")
+    with StateLock():
+        try:
+            entries = [json.loads(line) for line in _ledger_lines()]
+        except ValueError:
+            die("ledger contains a non-JSON line; repair it before resolving deletions")
+        target = next((entry for entry in entries if entry.get("hash") == args[0]), None)
+        if not target or not target.get("md_deleted") or _entry_hash(target) != args[0]:
+            die("no matching ledger entry with Markdown deletions")
+        if any(entry.get("op") == "resolve-deletion" and entry.get("resolves") == args[0]
+               for entry in entries):
+            die("this deletion already has a resolution")
+        head = git("rev-parse", "HEAD").strip()
+        last = entries[-1].get("commit", "")
+        if not last or git("rev-parse", f"{last}^{{commit}}", check=False).strip() != head:
+            die("history HEAD differs from the last recorded commit")
+        commit = target.get("commit", "")
+        if not commit or not git_ok("merge-base", "--is-ancestor", commit, "HEAD"):
+            die("deletion commit is missing from current history")
+        parent = git("rev-parse", f"{commit}^", check=False).strip()
+        paths = target["md_deleted"]
+        missing = [path for path in paths if not parent or _commit_bytes(parent, path) is None]
+        if missing:
+            die("missing pre-deletion blobs: " + ", ".join(missing))
+        entry = ledger_append({"ts": now(), **detect_agent(), "op": "resolve-deletion",
+                               "reason": redact(reason), "resolves": args[0], "recoverable_at": parent,
+                               "recoverable_files": len(paths), "files": [], "via": "memctl", "commit": head,
+                               "tree": git("rev-parse", f"{head}^{{tree}}").strip()})
+    print(json.dumps(entry, ensure_ascii=False))
+    return 0
 
 
 def cmd_log(args: list[str]) -> int:
@@ -1416,19 +1471,36 @@ def _skill_list_paths(raw: str) -> list[str] | None:
             if isinstance(row, dict) and isinstance(row.get("path"), str)]
 
 
-def _opencode_skills(cwd: Path, env: dict | None) -> tuple[list[str], str]:
-    """The skills OpenCode's v2 API registers for `cwd` (v1's `debug skill` is gone)."""
-    # Through a file: OpenCode exits before a pipe drains, cutting the JSON short.
-    tmp = STATE / f"opencode-skill-{os.getpid()}.json"
+def _opencode_skill_paths(cwd: Path, env: dict | None) -> list[str] | None:
+    # A real file avoids a truncated JSON response when OpenCode exits before its pipe drains.
+    # Keep the response private: skill.list contains all the registered skill bodies.
+    with tempfile.TemporaryFile(dir=STATE) as response:
+        try:
+            result = subprocess.run(["opencode", "api", "skill.list", "--param", f"directory={cwd}"],
+                                    stdout=response, stderr=subprocess.DEVNULL,
+                                    timeout=10, cwd=cwd, env=env)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        response.seek(0)
+        return _skill_list_paths(response.read().decode("utf-8", errors="replace")) if result.returncode == 0 else None
+
+
+def _opencode_skill_check(cwd: Path, env: dict | None, skill_md: Path) -> tuple[str, str]:
     STATE.mkdir(parents=True, exist_ok=True)
-    rc, out = _run(["sh", "-c", f'opencode api skill.list > "{tmp}" 2>/dev/null'],
-                   timeout=90, cwd=cwd, env=env)
-    raw = tmp.read_text(encoding="utf-8", errors="replace") if tmp.is_file() else ""
-    tmp.unlink(missing_ok=True)
-    paths = _skill_list_paths(raw)
-    if paths is None:
-        return [], (out.strip()[-200:] or raw.strip()[-200:] or "empty response")
-    return paths, ""
+    populated = False
+    for delay in (0, 0.3, 0.8):
+        if delay:
+            time.sleep(delay)
+        paths = _opencode_skill_paths(cwd, env) or []
+        found = [path for path in paths if _same(Path(path), skill_md)]
+        if found:
+            return "OK", str(found)
+        # The cold API can return success with no filesystem skills (including
+        # a built-ins-only response). The separate static check still checks the link.
+        populated |= any(not path.startswith("/builtin/") for path in paths)
+    if populated:
+        return "FAIL", "filesystem skills listed, shared-memory absent"
+    return "SKIP", "no filesystem skill list after retries; static wiring checked separately"
 
 
 def doctor_checks(deep: bool) -> list[dict]:
@@ -1559,20 +1631,23 @@ def doctor_checks(deep: bool) -> list[dict]:
         add(f"timer.{unit.split('.')[0]}", out.strip() == "active", f"{unit}: {out.strip()}", level="WARN")
     add("audit.secret_held", not held, ("kept out of history, redact the credential in: " + ", ".join(held))
         if held else "no store file holds a credential-looking string", level="WARN")
-    flagged = []
+    flagged, resolved = [], set()
     if LEDGER.is_file():
         cutoff = time.time() - 7 * 86400
-        for line in LEDGER.read_text(encoding="utf-8").splitlines()[-2000:]:
+        for line in reversed(_ledger_lines()):
             try:
                 e = json.loads(line)
                 ts = dt.datetime.fromisoformat(e["ts"]).timestamp()
             except (ValueError, KeyError):
                 continue
-            if ts >= cutoff and (e.get("secret_blocked") or e.get("md_deleted")):
+            if e.get("op") == "resolve-deletion" and e.get("resolves") and _entry_hash(e) == e.get("hash"):
+                resolved.add(e["resolves"])
+            deleted = e.get("md_deleted") if e.get("hash") not in resolved else None
+            if ts >= cutoff and (e.get("secret_blocked") or deleted):
                 flagged.append(f"{e['ts']} {e.get('agent')}: "
                                + ("secret held back " + ",".join(e.get("secret_blocked", [])) if e.get("secret_blocked") else "")
-                               + (" md deleted " + ",".join(e.get("md_deleted", [])) if e.get("md_deleted") else ""))
-    add("audit.flags", not flagged, "; ".join(flagged[-3:]) or "no secret/deletion flags in 7 days", level="WARN")
+                               + (f" md deleted [{e.get('hash', 'legacy')}] " + ",".join(deleted) if deleted else ""))
+    add("audit.flags", not flagged, "; ".join(reversed(flagged[:3])) or "no open secret/deletion flags in 7 days", level="WARN")
 
     # 5. discovery by the real entry points, without calling a model (slower, --deep): every
     #    shared context × every agent, in the interactive environment and in the bare
@@ -1593,10 +1668,8 @@ def doctor_checks(deep: bool) -> list[dict]:
                     add(f"{tag}.codex.skill", rc == 0 and "shared-memory" in out,
                         f"Codex prompt in {cwd} lists the shared-memory skill")
                 if "opencode" in agents:
-                    paths, err = _opencode_skills(cwd, env)
-                    found = [loc for loc in paths if _same(Path(loc), skill_md)]
-                    add(f"{tag}.opencode.skill", bool(found),
-                        f"`opencode api skill.list` in {cwd}: {found or err or 'not listed'}")
+                    status, detail = _opencode_skill_check(cwd, env, skill_md)
+                    add(f"{tag}.opencode.skill", status == "OK", f"`opencode api skill.list` in {cwd}: {detail}", status)
                     rc, out = _run(["opencode", "debug", "paths"], timeout=60, cwd=cwd, env=env)
                     cfg_dir = re.search(r"^config\s+(\S+)", out, re.M)
                     loaded = xp(cfg_dir.group(1)) / "AGENTS.md" if cfg_dir else None
@@ -1712,6 +1785,7 @@ def main(argv: list[str]) -> int:
         return cmd_passthrough(argv)
     table = {"init": cmd_init, "snapshot": cmd_snapshot, "log": cmd_log, "show": cmd_show,
              "restore": cmd_restore, "reattribute": cmd_reattribute, "attest": cmd_attest,
+             "resolve-deletion": cmd_resolve_deletion, "inject-worker": cmd_inject_worker,
              "bundle": cmd_bundle, "verify": cmd_verify,
              "index-view": cmd_index_view, "doctor": cmd_doctor, "hook": cmd_hook}
     if cmd not in table:

@@ -1,5 +1,5 @@
 {
-  "_comment": "Where each coding agent looks for the shared guidance, skill and memory, and which working directories share it. Paths are ~-relative; an installation with another layout points SHARED_MEMORY_WIRING at its own copy. Read by `memctl doctor` and the Claude SessionStart hook.",
+  "_comment": "Where each coding agent looks for the shared guidance, skill and memory, and which working directories share it. Paths are ~-relative; an installation with another layout points SHARED_MEMORY_WIRING at its own copy. Read by doctor, inject-worker and the Claude SessionStart hook.",
   "guidance": "~/.agents/AGENTS.md",
   "guidance_routes": ["memory.py search", "shared-memory/SKILL.md"],
   "entry": {"file": "~/.agents/ENTRY.md", "links": ["~/AGENTS.md", "~/CLAUDE.md"]},

@@ -395,12 +395,14 @@ def test_outcome_capture_includes_appended_instructions_and_the_report(tmp_path)
     task = tmp_path / "tasks/verify-issues-7"
     prompt(task, "把 issues 都处理一下。")
     (task / "attempt1.prompt").write_text(
-        "【追加指令 11-13 21:23】\n\n「不要信任 issue 本身的描述」\n", encoding="utf-8")
+        "【追加指令 11-13 21:23】\n\n「不要信任 issue 本身的描述」\n"
+        "\n---\n【共享记忆摘要（仅 worker 上下文）】\n【要求】worker 私有摘要\n", encoding="utf-8")
     (task / "result.env").write_text("STATE=ok\nOUTCOME=DONE\nNEEDS=none\n", encoding="utf-8")
     (task / "runner-summary.txt").write_text("修了 16 条，关了 2 条，证据在 PR 里。", encoding="utf-8")
     capture(env, task, "outcome")
     item = queue_item(tmp_path, "verify-issues-7-outcome.json")
     assert "把 issues 都处理一下" in item["user_words"]
     assert "不要信任 issue 本身的描述" in item["user_words"]
+    assert "worker 私有摘要" not in item["user_words"]
     assert item["result"]["OUTCOME"] == "DONE"
     assert "修了 16 条" in item["result"]["report"]

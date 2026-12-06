@@ -61,6 +61,7 @@ export AGENT_DISPATCH_TASK_ID="$ID"
 # to `unattributed`, so a legitimate write looked like a bypass to `memctl verify`.
 export AGENT_DISPATCH_AGENT="${AGENT:-}"
 export MEMCTL_AGENT="${AGENT:-}"
+if [ "$MEMCTL_AGENT" = claude ]; then export MEMCTL_AGENT=claude-code; fi
 export CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1    # a headless run ends when the model stops
 # No `claude --bg`, `claude agents` or on-demand daemon from inside a task, whatever its agent.
 # claude 2.1.303 has no daemon service: the first client starts it in its own cgroup, and every
@@ -1104,6 +1105,9 @@ $block"
   if [ -n "$block" ]; then prompt="${prompt:+$prompt
 
 }$block"; fi
+  if { [ "$NEXT_KIND" = task ] || [ -z "$resumable" ]; } && [ -s "$DIR/worker-memory.md" ]; then
+    prompt+=$(cat "$DIR/worker-memory.md")
+  fi
   [ -n "$prompt" ] || prompt=$CONTINUE_PROMPT
   # Serialize the final launch decision with the cancellation marker. The cancel
   # writer releases this lock before signalling; children close it before exec.
@@ -1242,7 +1246,7 @@ PY
     # then status/thinking/text/tool events, a final message last); exit 0 only when the turn
     # completed, and a failed turn names its error code on stderr and in the turn_end event.
     # Permissions come from the headless profile's patch (defaultPreset: danger-full-access).
-    printf '%s' "$prompt" >"$alog.prompt"
+    (umask 077; printf '%s' "$prompt" >"$alog.prompt")
     dsh_overlay "$alog.yml"
     local args=(--profile headless --patch "$alog.yml" --json)
     [ -n "$resumable" ] && args+=(--session-id "$SESSION")

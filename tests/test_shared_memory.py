@@ -501,6 +501,57 @@ def test_skill_list_paths_reads_the_opencode_v2_response():
     assert memctl._skill_list_paths(json.dumps({"data": {}})) is None
 
 
+@pytest.mark.parametrize(("responses", "expected"), [
+    ([[], ["/builtin/opencode.md"], ["skill"]], "OK"),
+    ([None, ["/builtin/opencode.md"], []], "SKIP"),
+    ([["other"], ["other"], ["other"]], "FAIL"),
+])
+def test_opencode_retries_cold_discovery_without_hiding_missing_skill(tmp_path, monkeypatch, responses, expected):
+    memctl = load_memctl()
+    skill = tmp_path / "skill"
+    skill.touch()
+    monkeypatch.setattr(memctl, "STATE", tmp_path)
+    monkeypatch.setattr(memctl.time, "sleep", lambda _: None)
+    results = iter(responses)
+    monkeypatch.setattr(memctl, "_opencode_skill_paths", lambda *_: next(results))
+    monkeypatch.setattr(memctl, "_same", lambda path, target: tmp_path / path == target)
+    assert memctl._opencode_skill_check(tmp_path, None, skill)[0] == expected
+
+
+def test_worker_brief_ranks_summaries_and_respects_isolated_cwd(kit):
+    for slug, desc, status in [("feedback-recall", "runtime recall 共享记忆", "verified"),
+                               ("feedback-hypothesis", "runtime recall 共享记忆", "hypothesis"),
+                               ("feedback-unrelated", "screen calibration", "verified")]:
+        (kit.store / f"{slug}.md").write_text(
+            TOPIC.format(slug=slug, desc=desc, body="private body marker").replace("status: verified", f"status: {status}"))
+    brief = kit.tmp / "brief.md"
+    brief.write_text("runtime recall 共享记忆", encoding="utf-8")
+    result = kit.ok("inject-worker", str(kit.home), str(brief)).stdout
+    assert "`feedback-recall` — runtime recall 共享记忆" in result
+    assert len(result.encode("utf-8")) <= 2048
+    assert all(term not in result for term in ("hypothesis", "unrelated", "private body marker"))
+    assert kit.ok("inject-worker", str(kit.workspace), str(brief)).stdout == ""
+    brief.write_text("qxzv758390")
+    assert kit.ok("inject-worker", str(kit.home), str(brief)).stdout == ""
+
+
+def test_deletion_resolution_keeps_history_and_closes_only_the_deletion_flag(kit):
+    path = kit.store / "feedback-alpha.md"
+    original = path.read_text()
+    path.unlink()
+    kit.ok("snapshot", "--op", "normalize", "--reason", "archive migration")
+    deletion = kit.ledger()[-1]
+    doctor = lambda: json.loads(kit.run("doctor", "--json").stdout)
+    assert "audit.flags" in doctor()["warn"]
+    record = json.loads(kit.ok("resolve-deletion", deletion["hash"], "--reason", "verified recovery").stdout)
+    assert record["resolves"] == deletion["hash"] and record["recoverable_files"] == 1
+    assert kit.git("show", f"{record['recoverable_at']}:feedback-alpha.md") == original
+    assert kit.ledger()[-2] == deletion and not path.exists()
+    assert "audit.flags" not in doctor()["warn"]
+    assert json.loads(kit.ok("verify", "--json").stdout)["bypasses"] == []
+    assert kit.run("resolve-deletion", deletion["hash"], "--reason", "duplicate").returncode == 2
+
+
 # --- working-directory contexts ------------------------------------------------
 
 def hook_start(kit, cwd, **extra):

@@ -115,6 +115,12 @@ exact digest. The command appends to the hash-chained ledger without changing
 the topic or creating a history commit. `memctl log <topic>` shows the reason,
 sequence and digest. Later edits require their own receipts.
 
+For a reviewed deletion, use `memctl resolve-deletion <ledger-hash> --reason "review evidence"`.
+The hash appears next to the deletion in `doctor`. The command verifies that every deleted
+Markdown blob can be read from the deletion commit's parent in current history and appends a
+resolution with that recovery commit. The original deletion and any credential flag stay in the
+ledger. `doctor` suppresses only the resolved deletion warning.
+
 A copied store must be paired with a copied state directory: `memctl` refuses to write when
 `SHARED_MEMORY_DIR` is not the default and `SHARED_MEMORY_STATE` is unset or still the live
 state, and when the history's configured worktree is not that store.
@@ -134,6 +140,9 @@ a dispatched task starts with: `codex debug prompt-input`, `opencode api skill.l
 `debug paths`, dsh's own `discoverBaselineInstructionFiles` and default skill roots, and for
 each configured dsh profile (`headless`, `web`) that `dsh --profile P --dump-config` mounts
 instruction loading and filesystem skills without moving their roots.
+OpenCode is retried when its API has not listed the shared skill. A populated filesystem list
+that still omits the configured skill fails. An empty, built-ins-only or unavailable API after
+the retries is `SKIP`; the static skill link and instruction-path checks still run.
 
 ## Vector staging view (`memctl index-view`)
 
@@ -220,6 +229,15 @@ The view has a byte budget (default 12 KB); a topic that would cross it is skipp
 stderr, never truncated silently. `memory.py search --scope SCOPE` applies the same facet to
 recall. The live OpenClaw paths still read their existing files; switching them to this view is
 P3 in `docs/architecture/agent-memory-unified.md`.
+
+For dispatches, `memctl inject-worker <cwd> <brief-file>` uses the same active, verified
+engineering policy and ranks topic names and descriptions against the first 8 KiB of the brief.
+It sends up to three descriptions and caps the complete UTF-8 block at 2 KiB. No match yields
+an empty block. The wiring file gates recall to shared coding contexts, including the patrol
+dispatch path. The runner adds the owner-only fragment to the outbound brief, recording use
+as `inject-worker`. The task queue's displayed brief and the intake's extracted user words
+exclude the fragment. Workers use it as private background and independently verify any facts
+that appear in public work. Interactive Codex, OpenCode and dsh use on-demand `memory.py search`.
 
 ## Publish projection (`MEMORY.md`)
 

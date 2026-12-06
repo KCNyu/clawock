@@ -590,6 +590,15 @@ PYCONTEXT
 fi
 if [ -n "$PROMPT_FILE" ]; then cp "$PROMPT_FILE" "$DIR/prompt.md"; else cat >"$DIR/prompt.md"; fi
 [ -s "$DIR/prompt.md" ] || { echo "empty prompt" >&2; rm -rf "$DIR"; exit 2; }
+# Keep memory out of the queue's brief, context manifest and intake. The runner
+# appends it to the model prompt, including for patrol and resumed dispatches.
+MEMORY_RECALL="${MEMORY_RECALL_SCRIPT:-$HOME/.agents/skills/shared-memory/scripts/memctl}"
+if [ -r "$MEMORY_RECALL" ]; then
+  if ! (umask 077; timeout 5 python3 "$MEMORY_RECALL" inject-worker "$CWD" "$DIR/prompt.md" \
+         >"$DIR/worker-memory.md" 2>/dev/null) || [ ! -s "$DIR/worker-memory.md" ]; then
+    rm -f "$DIR/worker-memory.md"
+  fi
+fi
 for t in "${TEMPLATES[@]}"; do cat "$TEMPLATE_DIR/$t.md" >>"$DIR/prompt.md"; done
 if [ "${#CONTEXT_SOURCES[@]}" -gt 0 ]; then
   cat >>"$DIR/prompt.md" <<'EOF'
@@ -611,6 +620,7 @@ cat >>"$DIR/prompt.md" <<'EOF'
 【派发约定】这是无人值守的独立任务：不要向人提问或等确认；不要开后台任务再等待通知。
 - 你本身就是被派发的任务：活自己干完，包括长时间的等待。不要用 dispatch.sh / agent-dispatch 技能再派任务，那份技能说明是写给发起派发的一方的。
 - 缺信息先自己查。查不到就按风险最低的合理理解继续；只有缺口会影响正确性、安全或不可逆操作时，才停下报 BLOCKED。
+- coding 任务开始时按需检索共享记忆：`python3 ~/.agents/skills/shared-memory/scripts/memory.py search '<关键词>' --limit 3 --lines 2`。用原始来源核实，再按 shared-memory skill 记录已验证的长期经验；私有记忆只作本机背景。OpenClaw 独立记忆工作区沿用自己的记忆。
 - 改动只限于任务本身，不要顺手重构或清理。合并、发布、推 tag、删除这类不可逆操作，先确认符合任务要求和仓库规则再做。
 - 默认授权（机器可读：任务目录的 `mandate.json`）允许你为了让改动真正生效而重启网关：可以执行 `ops/host/refresh_live.sh` 和 `ops/host/restart_gateway.sh`，不必回来问。若本次任务的 mandate 写了 `gateway.restart: deny`（派发方用了 `--no-restart`），这些入口会拒绝并把越权记进 `mandate-violations.jsonl`，不要绕过。brief 与 mandate 冲突时按更严格的一条执行，并在报告里指出冲突；派发方要禁止重启应加 `--no-restart`，不要只写在 brief 里。做过重启就在报告里写一行 `RESTART: <命令/时间/结果>`。
 - 结束前对照任务要求核对真实状态（文件、git、PR、CI），没达到就接着做，不要交第一稿。
