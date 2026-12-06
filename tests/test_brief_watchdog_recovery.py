@@ -27,7 +27,7 @@ def recovery(tmp_path, monkeypatch):
     watchdog.write_missing_state(TODAY, state)
     (tmp_path / 'memory/.tmp' / f'watchdog-brief-missing-{TODAY}.done').write_text('alerted')
     job = {'state': {'lastRunAtMs': start + 1000, 'lastStatus': 'error'}}
-    monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: job)
+    monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: watchdog.BriefCronRead(job, 'sqlite' if job else 'empty'))
     monkeypatch.setattr(watchdog, 'telegram_target', lambda: 'target')
     messages, dispatches = [], []
     monkeypatch.setattr(watchdog, 'send_telegram',
@@ -87,7 +87,7 @@ def test_corrupt_state_is_not_silence_at_the_0950_check(tmp_path, monkeypatch):
     path.parent.mkdir(parents=True)
     path.write_text('{bad json')
     messages, dispatches = [], []
-    monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: None)
+    monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: watchdog.BriefCronRead(None, 'empty'))
     monkeypatch.setattr(watchdog, 'telegram_target', lambda: 'target')
     monkeypatch.setattr(watchdog, 'send_telegram',
                         lambda _, msg, dry: (messages.append(msg) or True, 'sent'))
@@ -302,7 +302,7 @@ def test_0950_rechecks_scheduler_after_unreadable_0905(recovery, monkeypatch, re
                  local_rerun_after_ms=None, cron_state_unreadable=True)
     watchdog.write_missing_state(TODAY, state)
     if not readable:
-        monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: None)
+        monkeypatch.setattr(watchdog, '_safe_brief_cron_job_state', lambda: watchdog.BriefCronRead(None, 'empty'))
     watchdog.check_local_recovery(TODAY)
     assert bool(dispatches) is readable
     assert len(messages) == 1

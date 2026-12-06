@@ -143,7 +143,8 @@ def _alert_text(monkeypatch, tmp_path, job, budget=None):
     ws = tmp_path / f"ws{_RUNS[0]}"
     ws.mkdir()
     monkeypatch.setattr(watchdog, "WS", ws)
-    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: job)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(ws))
+    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: watchdog.BriefCronRead(job, 'sqlite' if job else 'empty'))
     if budget is not None:
         monkeypatch.setattr(watchdog, "cron_retry_budget", lambda _job: budget)
     monkeypatch.setattr(watchdog, "dispatch_brief_fallback", lambda _dry: (True, "ok"))
@@ -254,6 +255,7 @@ def test_a_broken_budget_lookup_never_costs_the_alert(monkeypatch, tmp_path):
     monkeypatch.setattr(watchdog, "brief_cron_job_state", explode)
     sent = []
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(watchdog, "dispatch_brief_fallback", lambda _dry: (True, "ok"))
     monkeypatch.setattr(watchdog, "send_telegram",
                         lambda _to, message, _dry: (sent.append(message), (True, "ok"))[1])
@@ -275,7 +277,8 @@ def test_the_0830_rerun_records_the_budget_it_is_running_against(
     logged = []
     job = _job(lastStatus="error", lastRunAtMs=None, consecutiveErrors=12)
     monkeypatch.setattr(watchdog, "WS", tmp_path)
-    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: job)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: watchdog.BriefCronRead(job, 'sqlite' if job else 'empty'))
     monkeypatch.setattr(watchdog, "cron_run_ended_in_failure", lambda _job, _today: True)
     monkeypatch.setattr(watchdog, "cron_retry_budget",
                         lambda _job: provider.CronRetryBudget(12, 5, True))
@@ -305,7 +308,8 @@ def test_the_0830_rerun_does_not_claim_a_verdict_it_did_not_read(
         ws = tmp_path / f"ws-{expected}"
         ws.mkdir()
         monkeypatch.setattr(watchdog, "WS", ws)
-        monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: _job())
+        monkeypatch.setenv("CLAWOCK_WORKSPACE", str(ws))
+        monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: watchdog.BriefCronRead(_job(), 'sqlite'))
         monkeypatch.setattr(watchdog, "cron_run_ended_in_failure", lambda _job, _today: True)
         monkeypatch.setattr(watchdog, "cron_retry_budget", lambda _job: budget)
         monkeypatch.setattr(watchdog, "rerun_cron_job", lambda _id, _dry: (True, "queued"))

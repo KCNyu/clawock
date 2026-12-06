@@ -83,7 +83,8 @@ from ._watchdog_common import (
     send_wechat, resolve_wechat_target, wechat_backstop,
     dispatch_brief_fallback, await_brief_fallback_outcome,
     BRIEF_FALLBACK_POLL_INTERVAL_S,
-    brief_cron_job_state, cron_run_ended_in_failure,
+    BriefCronRead, brief_cron_job_state, cron_run_ended_in_failure,
+    cron_evidence_unreadable, note_missing_job,
     rerun_cron_job, cron_retry_budget,
     CRON_MAX_ALLOWED_ATTEMPTS,
     wechat_gap_reason, brief_delivered_channels, brief_delivery_lock, brief_telegram_flag,
@@ -229,7 +230,7 @@ def _safe_brief_cron_job_state():
         return brief_cron_job_state()
     except Exception as exc:
         log({'tag': 'brief', 'action': 'cron-state-unreadable', 'error': str(exc)})
-        return None
+        return BriefCronRead(None, 'empty')
 
 
 def _brief_retry_evidence(job, today):
@@ -284,7 +285,7 @@ def retrigger_or_wait(today, dry_run):
     evidence that the attempt is over.
     """
     tag = 'brief'
-    job = _safe_brief_cron_job_state()
+    job = _safe_brief_cron_job_state().job
     failed, evidence = _brief_retry_evidence(job, today)
     if evidence == 'thinking-only output limit':
         log({'tag': tag, 'action': 'skip', 'reason': evidence})
@@ -374,7 +375,7 @@ def retry_budget_note():
     gateway cannot push that past brief-fallback.yml's 10:00 HKT cutoff.
     """
     try:
-        job = _safe_brief_cron_job_state()
+        job = _safe_brief_cron_job_state().job
         if not isinstance(job, dict):
             return ''
         budget = cron_retry_budget(job)
@@ -434,17 +435,28 @@ def _decide_local_recovery(today, dry_run, state):
                 or '(prior dispatch attempt; outcome unavailable)')
 
     # Give an ended run with unusable artifacts a second on-host chance (#550, #606).
-    job = _safe_brief_cron_job_state()
+    read = _safe_brief_cron_job_state()
+    job = read.job
+    state['cron_state_source'] = read.source
+    state['cron_state_unreadable'] = read.source in {'empty', 'fossil'}
+    state['cron_contract_unavailable'] = read.source == 'contract'
+    state['cron_job_missing'] = not job and not (
+        state['cron_state_unreadable'] or state['cron_contract_unavailable'])
     if not job:
-        state.update(run_evidence='cron state unreadable',
-                     cron_state_unreadable=True,
-                     dispatch_out='cron state unreadable; off-host fallback deferred')
+        if state['cron_state_unreadable']:
+            cron_evidence_unreadable(read.source, tag='brief', dry_run=dry_run)
+            reason = 'cron state unreadable'
+        elif state['cron_contract_unavailable']:
+            reason = 'brief job unavailable in cron contract'
+        else:
+            note_missing_job(', '.join(read.names), read.source, tag='brief', dry_run=dry_run)
+            reason = 'brief job not found in scheduler'
+        state.update(run_evidence=reason, dispatch_out=f'{reason}; off-host fallback deferred')
         if not dry_run:
             write_missing_state(today, state)
         return False, rerun_inflight, False, state['dispatch_out']
 
     failed, evidence = _brief_retry_evidence(job, today)
-    state['cron_state_unreadable'] = False
     state['run_evidence'] = evidence
     job_state = (job or {}).get('state') or {}
     now = datetime.now(HKT)
@@ -512,6 +524,10 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
         recovery_note = (
             '⚠️ 无法读取调度状态，未启动离机兜底（防双写）。'
             '09:50 将重新检查本地任务是否已结束。\n')
+    elif state.get('cron_job_missing'):
+        recovery_note = '⚠️ 已读取调度器，但未找到简报任务。09:50 将重新核对，暂缓离机兜底。\n'
+    elif state.get('cron_contract_unavailable'):
+        recovery_note = '⚠️ 排程契约无法确定简报任务。09:50 将重新核对，暂缓离机兜底。\n'
     elif rerun_inflight:
         recovery_note = (
             '🔄 本地重跑尚未确认结束，off-host 兜底已跳过（防双写）。'
@@ -734,20 +750,22 @@ def check_local_recovery(today, dry_run=False):
         and state.get('fallback_outcome') == 'failure'
         and not state.get('fallback_escalated_at')
     )
+    scheduler_recheck = any(state.get(key) for key in (
+        'cron_state_unreadable', 'cron_job_missing', 'cron_contract_unavailable'))
     if ((not state.get('rerun_inflight') and not _rerun_count(today)
          and not fallback_pending and not failure_unnotified and not corrupt_state
-         and not state.get('cron_state_unreadable'))
+         and not scheduler_recheck)
             or state.get('local_recovery_notified')):
         return 0
     issues = inspect_brief_artifacts(today)
-    job = _safe_brief_cron_job_state()
+    job = _safe_brief_cron_job_state().job
     selected_ended = _selected_rerun_ended(job, today, state)
-    if state.get('cron_state_unreadable') and not state.get('rerun_inflight'):
+    if scheduler_recheck and not state.get('rerun_inflight'):
         selected_ended = cron_run_ended_in_failure(job, today) is not None
     now = datetime.now(HKT)
     selected_after_ms = state.get('local_rerun_after_ms')
     selected_expired = (
-        selected_after_ms is not None or state.get('cron_state_unreadable')
+        selected_after_ms is not None or scheduler_recheck
     ) and _expired_running_marker(job, now, selected_after_ms=selected_after_ms)
     message = f'⚠️ 本地简报重跑结果未确认 — {today}\n仍在运行、尚未开始或状态不可读；未启动第二个写者。'
     outcome = 'unconfirmed'

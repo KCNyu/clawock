@@ -27,9 +27,10 @@ def _job(**state):
 def _watch(monkeypatch, tmp_path, job=None):
     spy = {}
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(watchdog, "log", lambda event: spy.setdefault("logs", []).append(event))
     monkeypatch.setattr(watchdog, "brief_cron_job_state",
-                        lambda: job)
+                        lambda: watchdog.BriefCronRead(job, 'sqlite' if job else 'empty'))
     if job is not None:
         monkeypatch.setattr(
             watchdog, "rerun_cron_job",
@@ -147,6 +148,7 @@ def test_previous_rerun_still_running_suppresses_offhost(monkeypatch, tmp_path):
 @pytest.mark.parametrize('body', ['', '-1', 'broken'])
 def test_corrupt_rerun_counter_cannot_queue_again(tmp_path, monkeypatch, body):
     monkeypatch.setattr(watchdog, 'WS', tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     flag = watchdog.rerun_flag_path(TODAY)
     flag.parent.mkdir(parents=True)
     assert watchdog._rerun_count(TODAY) == 0

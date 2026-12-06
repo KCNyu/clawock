@@ -29,7 +29,7 @@ class _Budget:
 
 
 def test_a_healthy_budget_says_nothing(monkeypatch):
-    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: {'id': 'x'})
+    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: brief_watchdog.BriefCronRead({'id': 'x'}, 'sqlite'))
     monkeypatch.setattr(brief_watchdog, 'cron_retry_budget',
                         lambda job: _Budget(False))
     assert brief_watchdog.retry_budget_note() == ''
@@ -41,14 +41,14 @@ def test_an_unknown_budget_says_nothing(monkeypatch):
     Distinct from healthy, and deliberately reported the same way: unknown is
     not evidence, and this line only exists to name a proven cause.
     """
-    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: {'id': 'x'})
+    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: brief_watchdog.BriefCronRead({'id': 'x'}, 'sqlite'))
     monkeypatch.setattr(brief_watchdog, 'cron_retry_budget',
                         lambda job: _Budget(None))
     assert brief_watchdog.retry_budget_note() == ''
 
 
 def test_no_such_job_says_nothing(monkeypatch):
-    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: None)
+    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: brief_watchdog.BriefCronRead(None, 'empty'))
     assert brief_watchdog.retry_budget_note() == ''
 
 
@@ -71,7 +71,7 @@ def test_a_gateway_that_will_not_answer_says_nothing_and_does_not_raise(
 def test_an_exhausted_budget_is_the_one_case_that_speaks(monkeypatch):
     """Otherwise the rule above would be indistinguishable from a dead function."""
     budget = _Budget(True)
-    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: {'id': 'x'})
+    monkeypatch.setattr(brief_watchdog, 'brief_cron_job_state', lambda: brief_watchdog.BriefCronRead({'id': 'x'}, 'sqlite'))
     monkeypatch.setattr(brief_watchdog, 'cron_retry_budget', lambda job: budget)
 
     note = brief_watchdog.retry_budget_note()
