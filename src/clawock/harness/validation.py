@@ -842,7 +842,11 @@ _NEGATED_REDUCE = re.compile(
     rf'(?:{_REDUCE})(?:\s*建议)?', re.IGNORECASE)
 # A plan that holds a name usually names the line that would change that
 # (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
-_CONDITIONAL = r'若|如果|假如|一旦|假设|失守|跌破|破位|才|之后|以后|届时|再谈'
+_CONDITIONAL_REDUCE_PREFIX = re.compile(
+    r'(?:(?:若|如果|假如|一旦|假设).+?'
+    r'|(?:失守|跌破|破位|反弹到|回升到|涨到|跌到)\s*\d+(?:\.\d+)?)'
+    r'\s*(?:则|就|才|再|后)\s*(?:(?:建议|应当|应该|执行|考虑|先|分批)\s*)*$')
+_CONDITIONAL_CLAUSE = re.compile(r'若|如果|假如|一旦|假设')
 _DENIED_STOP = re.compile(
     r'(?:纪律|硬止损|止损|风控)[^。；，,\n]{0,6}(?:不触发|未触发|没触发|没有触发|不成立|已解除|未破|没破)'
     r'|(?:未|没|没有|不)(?:触发|破)[^。；，,\n]{0,4}(?:纪律|硬止损|止损)')
@@ -913,18 +917,32 @@ def _sentences(text):
     return [s for s in re.split(r'[。；\n]', text or '') if s.strip()]
 
 
-def is_reduce_directive(sentence):
+def is_reduce_directive(sentence, *, allow_conditional=False):
     """Does some clause of `sentence` tell the reader to cut, trim or stop out?
 
     A clause that only names the old order (「旧计划仍挂 cut」) or refuses it
     (「不重复减仓建议」) is not one; each clause is read on its own so a factual
     first half cannot exempt a directive second half.
     """
-    for clause in re.split(r'[，,；;。\n]', sentence):
+    previous_condition = False
+    for clause in re.split(r'([，,；;。\n])', sentence):
+        if clause in ('，', ','):
+            continue
+        if clause in ('；', ';', '。', '\n'):
+            previous_condition = False
+            continue
         actionable = _NEGATED_REDUCE.sub(' ', clause)
-        if (re.search(_REDUCE, actionable, re.IGNORECASE)
-                and re.search(_DIRECTIVE, _PLAN_PENDING.sub(' ', actionable))):
-            return True
+        reduction = re.search(_REDUCE, actionable, re.IGNORECASE)
+        if reduction and re.search(_DIRECTIVE, _PLAN_PENDING.sub(' ', actionable)):
+            if not allow_conditional or not (
+                previous_condition or _CONDITIONAL_REDUCE_PREFIX.search(actionable[:reduction.start()])
+            ):
+                return True
+        # A comma can connect an explicit condition to the very next clause
+        # (「若跌破前低，建议减半」). An action never supplies this condition.
+        previous_condition = bool(allow_conditional and _CONDITIONAL_CLAUSE.search(actionable)
+                                  and not reduction and not re.search(_DIRECTIVE, actionable)
+                                  and not re.search(r'再谈|再说|再聊', actionable))
     return False
 
 
@@ -954,8 +972,7 @@ def check_plan_consistency(text, ctx, *, strategy_reduce=True):
     found = {}
     for sentence in _sentences(text):
         for ticker in held:
-            if (mentions_ticker(sentence, ticker) and is_reduce_directive(sentence)
-                    and not re.search(_CONDITIONAL, sentence)):
+            if mentions_ticker(sentence, ticker) and is_reduce_directive(sentence, allow_conditional=True):
                 found.setdefault(ticker, f'{ticker} 今日计划持有，正文却给了砍仓/减仓/止损指令')
         for ticker, (rule, days) in owed.items():
             if mentions_ticker(sentence, ticker) and (
