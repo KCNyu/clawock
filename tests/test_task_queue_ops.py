@@ -1020,9 +1020,9 @@ def test_agy_has_its_own_queue_and_hydrogen_model_choices(q):
     assert q.order("agy") == ["agy-queued"]
     code, choices = q.run("choices", "agy-queued")
     assert code == 0 and choices["allowed"]
-    assert choices["models"] == [f"gemini-4-hydrogen-{level}" for level in ("low", "medium", "high", "xhigh")]
+    assert choices["models"] == [f"gemini-4-neon-{level}" for level in ("low", "medium", "high", "xhigh")]
     code, change = q.run("model", "agy-queued", "keep", "max")
-    assert code == 0 and change["model_next"] == "gemini-4-hydrogen-xhigh"
+    assert code == 0 and change["model_next"] == "gemini-4-neon-xhigh"
     assert change["effort_next"] == "xhigh"
     code, _ = q.run("model", "agy-queued", "deepseek-official/deepseek-flash")
     assert code == 2

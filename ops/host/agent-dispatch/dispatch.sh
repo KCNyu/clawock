@@ -45,7 +45,7 @@
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
 #                          / agy: Gemini 4 Hydrogen low (or the full ID selected by --effort)
 #   --fallback-models a,b  opencode or agy: after a failed attempt continue the same session on the next
-#                          model (wraps around). agy accepts only full Gemini 4 Hydrogen IDs.
+#                          model (wraps around). agy accepts available Gemini model IDs from `agy models`.
 #                          For opencode: opencode-fallback-models, which also supplies
 #                          the primary; set explicitly to override the whole pool.
 #   --effort <e>           default: high for claude, medium for codex, none for opencode (it becomes

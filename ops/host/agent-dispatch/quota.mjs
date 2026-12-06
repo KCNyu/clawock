@@ -158,21 +158,35 @@ async function probe() {
   return { line: '额度：' + parts.join(' · ') + (result.snapshot.isAvailable ? '' : ' · ' + unavailable(windows)), ok: true }
 }
 
-// The stream helper owns vendor JSON parsing and the 12 s CLI timeout. Only
-// the normalized weekly reading crosses this boundary.
+// The stream helper owns vendor JSON parsing and the 12 s CLI timeout. Normalized
+// weekly (and optional 5h) readings cross this boundary.
 async function agyProbe(balance) {
   try {
     const { stdout } = await promisify(execFile)('python3', [AGY_STREAM, 'quota', '--json'], { timeout: 14_000 })
-    const { remaining, reset } = JSON.parse(stdout)
-    const percent = (1 - remaining) * 100
-    const window = balance.quotaWindow({ usedPercent: percent, durationMins: 7 * 24 * 60, resetsAt: reset, fallbackLabel: '周' })
-    const snapshot = balance.quotaSnapshot([window], new Date().toISOString())
-    const used = Math.round(percent)
-    const low = balance._usedLevel(used, AGY_LOW_PCT) === 'low'
-    const warning = low ? ' ⚠' : ''
-    return { line: `额度：已用 ${used}% · Gemini 订阅${warning}（${window.resetAt} 重置）`, ok: true, snapshot, low }
+    const data = JSON.parse(stdout)
+    const weekly = data.weekly ?? (typeof data.remaining === 'number' && data.reset
+      ? { remaining: data.remaining, reset: data.reset }
+      : null)
+    if (!weekly) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
+    const fiveHour = data.five_hour ?? null
+    const windows = [
+      fiveHour ? balance.quotaWindow({ usedPercent: (1 - fiveHour.remaining) * 100, durationMins: 300, resetsAt: fiveHour.reset, fallbackLabel: '5h' }) : null,
+      balance.quotaWindow({ usedPercent: (1 - weekly.remaining) * 100, durationMins: 7 * 24 * 60, resetsAt: weekly.reset, fallbackLabel: '周' }),
+    ].filter(Boolean)
+    if (windows.length === 0) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
+    const snapshot = balance.quotaSnapshot(windows, new Date().toISOString())
+    const maxUsed = Math.max(...windows.map((w) => Math.round(w.percent)))
+    const low = balance._usedLevel(maxUsed, AGY_LOW_PCT) === 'low'
+    const line = windows.length === 1
+      ? `额度：已用 ${Math.round(windows[0].percent)}% · Gemini 订阅${low ? ' ⚠' : ''}（${windows[0].resetAt} 重置）`
+      : '额度：Gemini 订阅 · ' + windows.map((w) => {
+          const used = Math.round(w.percent)
+          const warning = balance._usedLevel(used, AGY_LOW_PCT) === 'low' ? ' ⚠' : ''
+          return `${w.label} 已用 ${used}%${warning}（${w.resetAt} 重置）`
+        }).join(' · ')
+    return { line, ok: true, snapshot, low }
   } catch {
-    return { line: '额度：读取失败（未取得 Gemini 周额度）', ok: false }
+    return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
   }
 }
 
@@ -239,7 +253,7 @@ if (cached !== null) {
   print(cached, true)
 } else {
   const result = await probe().catch((cause) => ({
-    line: agent === 'agy' ? '额度：读取失败（未取得 Gemini 周额度）'
+    line: agent === 'agy' ? '额度：读取失败（未取得 Gemini 额度）'
       : `额度：读取失败（${cause instanceof Error ? cause.message : String(cause)}）`,
     ok: false,
   }))
