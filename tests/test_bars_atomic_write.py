@@ -95,6 +95,34 @@ def test_grade_stored_is_idempotent_and_never_rewrites_prices(tmp_path, monkeypa
     assert len((tmp_path / 'conflicts.jsonl').read_text().splitlines()) == 1
 
 
+def test_grade_stored_can_retry_after_conflict_log_failure(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    doc = {'ticker': 'TEST', 'bars': {
+        '2026-09-10': {'open': 10, 'high': 11, 'low': 9, 'close': 10},
+        '2026-09-11': {'open': 16, 'high': 18, 'low': 15, 'close': 17}}}
+    bars.write_bars('TEST', doc)
+    log = bars.conflict_log_path()
+    log.mkdir()
+    with pytest.raises(IsADirectoryError):
+        bars.grade_stored('TEST')
+    assert bars.load_bars('TEST') == doc
+    log.rmdir()
+    assert bars.grade_stored('TEST') == 1
+    assert len(log.read_text().splitlines()) == 1
+
+
+def test_bar_paths_follow_workspace_after_import(tmp_path, monkeypatch):
+    first, second = tmp_path / "first", tmp_path / "second"
+    for workspace, close in [(first, 10), (second, 20)]:
+        monkeypatch.setenv("CLAWOCK_WORKSPACE", str(workspace))
+        bars.write_bars("TEST", {"bars": {"2026-09-10": {"close": close}}})
+        assert bars.bars_path("TEST") == workspace / "memory/bars/TEST.json"
+        bars.record_conflicts("TEST", [{"date": "2026-09-10", "kind": "test"}])
+        assert bars.conflict_log_path().is_file()
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(first))
+    assert bars.load_bars("TEST")["bars"]["2026-09-10"]["close"] == 10
+
+
 def test_ledger_grades_legacy_unflagged_bars_without_mutating_the_store(tmp_path, monkeypatch):
     from clawock.decision import ledger
     monkeypatch.setattr(ledger, "bars_dir", lambda: tmp_path)

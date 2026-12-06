@@ -104,12 +104,10 @@ def load_series(path) -> list:
     reading only the working file is exactly the truncation this module exists
     to avoid.
     """
-    rows = _read_jsonl(archive_path(path)) + _read_jsonl(path)
-    # `write_series` writes the archive before the working file, so a crash
-    # between the two leaves the cold rows in BOTH halves. Without this, every
-    # later reader sees the cold segment twice and every rewrite keeps it twice
-    # (#3412). Byte-identical rows carry no extra information; only exact
-    # duplicates are removed, and the sort keeps the surviving order stable.
+    hot = _read_jsonl(path)
+    rows = _read_jsonl(archive_path(path)) + hot
+    # An interrupted rollover can leave cold rows in both halves (#3412).
+    # Byte-identical rows carry no extra information.
     seen = set()
     unique = []
     for row in sorted(rows, key=_day):
@@ -150,15 +148,25 @@ def write_series(path, rows, *, keep_days=HOT_WINDOW_DAYS, today=None) -> list:
     """
     rows = sorted(rows, key=_day)
     cold, hot = split_window(rows, keep_days=keep_days, today=today)
+    hot_text = _dump(hot) if hot else ''
     if cold:
         archive = archive_path(path)
-        archive.parent.mkdir(parents=True, exist_ok=True)
-        # Rewriting the archive from `cold` (rather than appending) keeps it
-        # identical to "the series minus the hot window" even if a backfill
-        # rewrites old rows; the file is stable day to day because the same
-        # rows keep producing the same bytes.
-        safe_write_text(str(archive), _dump(cold))
-    safe_write_text(str(path), _dump(hot) if hot else '')
+        cold_text = _dump(cold)
+        try:
+            previous = archive.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            previous = ''
+        if cold_text != previous:
+            # Keep cold rows that aren't yet archived in the first hot write.
+            # Once it lands, an interruption cannot lose new hot or cold rows.
+            known = set(previous.splitlines(keepends=True))
+            unarchived = ''.join(line for line in cold_text.splitlines(keepends=True)
+                                 if line not in known)
+            safe_write_text(str(path), unarchived + hot_text)
+            safe_write_text(str(archive), cold_text)
+            if not unarchived:
+                return rows
+    safe_write_text(str(path), hot_text)
     return rows
 
 
