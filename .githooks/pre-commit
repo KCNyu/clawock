@@ -145,7 +145,7 @@ fi
 # ──────────────────────────────────────────────────────────────────────────
 SECRETS_HIT=$(git diff --cached -U0 -- ':!*.md' ':!.gitignore' \
   | grep -E '^\+' \
-  | grep -iE 'sk-[a-zA-Z0-9]{20,}|tp-[a-zA-Z0-9]{20,}|FINNHUB_API_KEY\s*=\s*[a-zA-Z0-9]+|POLYGON_API_KEY\s*=\s*[a-zA-Z0-9]+' \
+  | grep -iE '(sk|tp|tvly)-[a-zA-Z0-9_-]{20,}|FINNHUB_API_KEY\s*=\s*[a-zA-Z0-9]+|POLYGON_API_KEY\s*=\s*[a-zA-Z0-9]+' \
   || true)
 if [ -n "$SECRETS_HIT" ]; then
   echo "  ✗ POSSIBLE SECRET in staged diff:" >&2

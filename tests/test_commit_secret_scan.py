@@ -32,6 +32,32 @@ KEY16 = "Q3" * 8
 FH = "FINNHUB" + "_API_KEY"
 
 
+@pytest.mark.parametrize("prefix,body", [
+    ("sk-proj-", "ab09-_" * 8 + "-"),
+    ("sk-", KEY40),
+    ("tp-", KEY40),
+    ("tvly-", KEY40),
+])
+def test_provider_tokens_reach_the_scanner_and_pre_commit(tmp_path, prefix, body):
+    token = prefix + body
+    findings = scan.scan_diff(_patch("probe.txt", f'probe: "{token}"'))
+    assert [(hit.kind, hit.value) for hit in findings] == [
+        ("provider-prefixed token", token.split("-", 1)[1]),
+    ]
+
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "probe.txt").write_text(f"probe: {token}\n")
+    subprocess.run(["git", "add", "probe.txt"], cwd=tmp_path, check=True)
+    identity = "45508369+KCNyu@users.noreply.github.com"
+    hook = subprocess.run(
+        ["git", "-c", f"user.email={identity}", "-c", "user.name=KCNyu",
+         "-c", f"core.hooksPath={ROOT / '.githooks'}", "commit", "-qm", "test"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert hook.returncode == 1
+    assert "POSSIBLE SECRET" in hook.stderr
+
+
 def test_reviewed_client_analytics_id_does_not_disable_other_findings():
     for path in ("site/index.html", "site/_layouts/default.html"):
         beacon = next(line for line in (ROOT / path).read_text().splitlines()

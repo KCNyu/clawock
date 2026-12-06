@@ -69,7 +69,7 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         r"\*\*([A-Za-z][A-Za-z .]{2,24})\*\*\s*[:：]\s*`?([A-Za-z0-9]{16,})`?(?=\s|$|['\",}\]])")),
     # Provider prefixes the pre-commit hook already treats as secrets.
     ("provider-prefixed token", re.compile(
-        r"\b((?:sk|tp|tvly)-)([A-Za-z0-9]{20,})\b")),
+        r"\b((?:sk|tp|tvly)-)([A-Za-z0-9_-]{20,})")),
 ]
 
 _URL_PASSWORD = "URL with a password"
