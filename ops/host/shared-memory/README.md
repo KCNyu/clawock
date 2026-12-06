@@ -233,8 +233,9 @@ P3 in `docs/architecture/agent-memory-unified.md`.
 
 For dispatches, `memctl inject-worker <cwd> <brief-file>` uses the same active, verified
 engineering policy and ranks topic names and descriptions against the first 8 KiB of the brief.
-It sends up to three descriptions and caps the complete UTF-8 block at 2 KiB. No match yields
-an empty block. The wiring file gates recall to shared coding contexts, including the patrol
+It requires at least two matching query words in the same topic, counting a word and
+its substring once. It sends the highest-ranked description that fits the complete
+2 KiB UTF-8 budget. Weak matches yield an empty block. The wiring file gates recall to shared coding contexts, including the patrol
 dispatch path. The runner adds the owner-only fragment to the outbound brief, recording use
 as `inject-worker`. The task queue's displayed brief and the intake's extracted user words
 exclude the fragment. Workers use it as private background and independently verify any facts
@@ -243,7 +244,7 @@ that appear in public work. All coding agents can use `memory.py search` to find
 ### Codex automatic recall
 
 Codex CLI 0.172.0 accepts a user `UserPromptSubmit` command hook. It matches the prompt
-against the same verified engineering descriptions and uses the same 2 KiB / three-topic
+against the same verified engineering descriptions and uses the same 2 KiB / one-topic
 budget as dispatch. It reads the live store at request time. The hook skips dispatched
 workers, prompts already carrying the dispatch block, and separate-memory working
 directories. Set `SHARED_MEMORY_INJECT=0` to opt out for a session. Codex writes topics

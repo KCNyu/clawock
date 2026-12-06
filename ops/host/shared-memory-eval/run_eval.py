@@ -41,6 +41,8 @@ def search(memory_py: str, query: str) -> list[str]:
 
 
 def score(row: dict, hits: list[str], top: int) -> dict:
+    # The answers are filenames. Structured stores return relative paths under topics/.
+    hits = [Path(hit).name for hit in hits]
     if row["expect"] == ["-"]:
         return {**row, "pass": not hits, "rank": None, "n": len(hits), "top": hits[:top]}
     rank = next((i for i, hit in enumerate(hits, 1) if hit in row["expect"]), None)

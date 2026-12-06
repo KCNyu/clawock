@@ -533,6 +533,10 @@ def test_worker_brief_ranks_summaries_and_respects_isolated_cwd(kit):
     assert kit.ok("inject-worker", str(kit.workspace), str(brief)).stdout == ""
     brief.write_text("qxzv758390")
     assert kit.ok("inject-worker", str(kit.home), str(brief)).stdout == ""
+    brief.write_text("calibration unrelated-task")
+    assert kit.ok("inject-worker", str(kit.home), str(brief)).stdout == ""
+    brief.write_text("calibration calibrate calibrat")
+    assert kit.ok("inject-worker", str(kit.home), str(brief)).stdout == ""
 
 
 def test_codex_prompt_hook_reuses_bounded_dispatch_recall(kit):
@@ -554,7 +558,7 @@ def test_codex_prompt_hook_reuses_bounded_dispatch_recall(kit):
     context = result["additionalContext"]
     assert result["hookEventName"] == "UserPromptSubmit"
     assert context == dispatch.replace("【共享记忆摘要（仅 worker 上下文）】", "【共享记忆摘要】").strip()
-    assert 1 <= context.count("\n- ") <= 3
+    assert context.count("\n- ") == 1
     assert len(context.encode()) <= 2048
     assert "private body marker" not in context
     assert recall_log.read_bytes() == before
@@ -566,6 +570,7 @@ def test_codex_prompt_hook_reuses_bounded_dispatch_recall(kit):
     assert hook(env={"SHARED_MEMORY_INJECT": "0"}) == ""
     assert hook(prompt="alpha rule" + dispatch) == ""
     assert hook(prompt="qxzv758390") == ""
+    assert hook(prompt="alpha") == ""
     assert hook(hook_event_name="SessionStart") == ""
 
 

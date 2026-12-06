@@ -650,8 +650,15 @@ def worker_summaries(selected: list[dict], brief: Path, max_bytes: int) -> int:
     words, _ = query_words(query, frequency)
     weights = {word: math.log1p(len(subjects) / count) for word in words
                if len("".join(word)) >= 2 and (count := frequency(word[0]))}
-    scores = [sum(weight for word, weight in weights.items() if all(piece in subject for piece in word))
-              for subject in subjects]
+    scores = []
+    for subject in subjects:
+        matches = [word for word in weights if all(piece in subject for piece in word)]
+        # A single lexical hit is too weak for unsolicited context. A word and
+        # its substring also describe the same evidence.
+        independent = [word for word in matches if not any(
+            word != other and "".join(word) in "".join(other) for other in matches
+        )]
+        scores.append(sum(weights[word] for word in independent) if len(independent) >= 2 else 0)
     ranked = sorted(zip(scores, selected), key=lambda pair: pair[0], reverse=True)
     header = ("\n\n---\n【共享记忆摘要（仅 worker 上下文）】\n"
               "以下是待核实的背景。核实后再用，主题名和原文只留在本机任务上下文。"
@@ -670,7 +677,6 @@ def worker_summaries(selected: list[dict], brief: Path, max_bytes: int) -> int:
             blocks.append(block)
             rendered.append(item["name"])
             used += size
-        if len(rendered) == 3:
             break
     if rendered:
         sys.stdout.write("".join(blocks))
@@ -1579,7 +1585,7 @@ def build_parser() -> argparse.ArgumentParser:
     inject = sub.add_parser("inject", help="print the scoped view a direct chat, worker or investment cron receives")
     inject.add_argument("--audience", choices=tuple(INJECT_AUDIENCES), required=True)
     inject.add_argument("--max-bytes", type=int, default=12_000, help="UTF-8 byte limit for successful stdout; skipped topics are listed on stderr")
-    inject.add_argument("--brief-file", type=Path, help="match up to three worker summaries against a task brief")
+    inject.add_argument("--brief-file", type=Path, help="match a worker summary against a task brief")
     inject.set_defaults(func=cmd_inject)
 
     search = sub.add_parser("search", help="rank topics by the query words they contain, rarer words weighing more (archives included, ranked lower)")
