@@ -40,7 +40,7 @@ export declare const MINUS = "\u2212";
  * panel. An exhausted window gets no caption at all (kcn 反馈: 文案只会重复):
  * the reading itself says 100% and `reset` carries when it frees up.
  */
-export declare function _rowDisplay(result: BalanceResult | null, t: Translate, now?: number): {
+export declare function _rowDisplay(result: BalanceResult | null, t: Translate, now?: number, relativeAge?: boolean): {
     tone: BalanceTone;
     value: string;
     sub: string | null;
@@ -58,7 +58,7 @@ export declare function _rowDisplay(result: BalanceResult | null, t: Translate, 
  * is silence too (kcn 反馈): its 100% bar and reset stamp in the per-window
  * rows are the message; a caption would only replace them.
  */
-export declare function _balanceNote(result: BalanceResult | null, t: Translate, now?: number): string | null;
+export declare function _balanceNote(result: BalanceResult | null, t: Translate, now?: number, relativeAge?: boolean): string | null;
 /** One provider row as the chip, the foot button and the panel render it. */
 export type BalanceRow = BalancesResult['providers'][number] & {
     view: ReturnType<typeof _rowDisplay>;

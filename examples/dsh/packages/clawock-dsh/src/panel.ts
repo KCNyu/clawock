@@ -50,7 +50,7 @@ function invalidMoneyBalance(snapshot: BalanceSnapshot): boolean {
  * panel. An exhausted window gets no caption at all (kcn 反馈: 文案只会重复):
  * the reading itself says 100% and `reset` carries when it frees up.
  */
-export function _rowDisplay(result: BalanceResult | null, t: Translate, now: number = Date.now()): { tone: BalanceTone; value: string; sub: string | null; reset: string | null; level: UsedLevel | null; windows: QuotaWindowView[]; windowsText: string; resets: string[]; title: string } {
+export function _rowDisplay(result: BalanceResult | null, t: Translate, now: number = Date.now(), relativeAge = false): { tone: BalanceTone; value: string; sub: string | null; reset: string | null; level: UsedLevel | null; windows: QuotaWindowView[]; windowsText: string; resets: string[]; title: string } {
   if (result === null) return { tone: 'none', value: '—', sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: t('balance.loading') }
   if (!result.configured) return { tone: 'none', value: t('balance.unconfigured'), sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message ?? t('balance.unconfiguredKey') }
   if (result.snapshot === null) return { tone: 'none', value: '—', sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message ?? t('balance.fetchFailed') }
@@ -111,7 +111,7 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
     // 用尽不再说话(kcn 反馈):配额行的进度条(100%)+重置时间自己会讲,
     // 一句「已用尽」只会把那两样顶掉。金额行没有条可讲,保留原句。
     snapshot.isAvailable || isPct ? null : t('balance.insufficient'),
-    result.status === 'stale' ? staleNote(result, t, now) : null,
+    result.status === 'stale' ? staleNote(result, t, now, relativeAge) : null,
     invalidMoneyBalance(snapshot) ? t('balance.fetchFailed') : null,
   ].filter((part): part is string => part !== null)
   // 用量档位取「最紧的那个窗口」:头条只读第一个窗口时,Codex 的 5h 48%
@@ -143,9 +143,13 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
  * window's own reset clock (#3119). One sentence for the folded row, its hover
  * title and the open panel, so the three cannot disagree.
  */
-function staleNote(result: BalanceResult, t: Translate, now: number): string {
+function staleNote(result: BalanceResult, t: Translate, now: number, relativeAge: boolean): string {
   const asOf = result.snapshot?.asOf ? Date.parse(result.snapshot.asOf) : NaN
   if (Number.isFinite(asOf)) {
+    if (relativeAge) {
+      const minutes = Math.max(1, Math.round((now - asOf) / 60_000))
+      return t('balance.staleMinutes', { minutes })
+    }
     const time = resetStampOf(t, { resetAt: '', resetAtMs: asOf }, now)
     return result.message !== null
       ? t('panel.staleAt', { message: result.message, time })
@@ -163,11 +167,11 @@ function staleNote(result: BalanceResult, t: Translate, now: number): string {
  * is silence too (kcn 反馈): its 100% bar and reset stamp in the per-window
  * rows are the message; a caption would only replace them.
  */
-export function _balanceNote(result: BalanceResult | null, t: Translate, now: number = Date.now()): string | null {
+export function _balanceNote(result: BalanceResult | null, t: Translate, now: number = Date.now(), relativeAge = false): string | null {
   if (result === null) return null
   if (!result.configured) return result.message ?? t('balance.unconfiguredKey')
   if (result.snapshot === null) return result.message ?? t('balance.fetchFailed')
-  if (result.status === 'stale') return staleNote(result, t, now)
+  if (result.status === 'stale') return staleNote(result, t, now, relativeAge)
   if (invalidMoneyBalance(result.snapshot)) return t('balance.fetchFailed')
   if (!result.snapshot.isAvailable) {
     return result.snapshot.unit === 'pct' ? null : t('balance.insufficient')
@@ -800,18 +804,19 @@ export type PanelSource = {
  */
 export function _panelSources(providers: BalancesResult['providers'], queue: TaskQueueResult | null): PanelSource[] {
   const dispatcher = queue !== null && queue.available
+  const agents = dispatcher ? new Set([...(queue.slotLimits ?? []).map((l) => l.agent), ...queue.active.map((t) => t.agent)]) : new Set<string>()
   const byId = new Map(providers.map((row) => [row.provider, row] as const))
   const out: PanelSource[] = []
   const placed = new Set<string>()
   for (const join of PROVIDER_JOIN) {
     const provider = join.provider === null ? null : byId.get(join.provider) ?? null
     if (join.agent === null ? provider === null : provider === null && !dispatcher) continue
+    if (join.agent === 'agy' && provider === null && !agents.has(join.agent)) continue
     const key = join.provider ?? join.agent!
     out.push({ key, label: provider?.label ?? _agentLabel(join.agent ?? key), join, provider, agent: dispatcher ? join.agent : null })
     placed.add(key)
   }
   if (dispatcher) {
-    const agents = [...new Set([...(queue!.slotLimits ?? []).map((l) => l.agent), ...queue!.active.map((t) => t.agent)])]
     for (const agent of agents) {
       if (agent === '' || placed.has(agent) || PROVIDER_JOIN.some((j) => j.agent === agent)) continue
       out.push({ key: agent, label: _agentLabel(agent), join: null, provider: null, agent })
@@ -1265,8 +1270,8 @@ export function providerRowsView(sources: readonly PanelSource[], rows: Readonly
 export function balanceRows(result: BalancesResult | null, t: Translate, now: number): BalanceRow[] {
   return (result?.providers ?? []).map((provider) => ({
     ...provider,
-    view: _rowDisplay(provider.result, t, now),
-    note: _balanceNote(provider.result, t, now),
+    view: _rowDisplay(provider.result, t, now, provider.provider === 'agy'),
+    note: _balanceNote(provider.result, t, now, provider.provider === 'agy'),
   }))
 }
 

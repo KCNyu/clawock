@@ -46,6 +46,7 @@ export const PROVIDER_JOIN: readonly ProviderJoin[] = [
   { provider: 'deepseek', agent: 'dsh', kind: 'money', tier: 'paid', plan: 'panel.plan.deepseek' },
   // The key is read from ~/.openclaw/openclaw.json (models.providers.minimax) when no seam has one.
   { provider: 'minimax', agent: null, kind: 'windows', tier: 'paid', plan: 'panel.plan.minimax' },
+  { provider: 'agy', agent: 'agy', kind: 'windows', tier: 'paid', plan: 'panel.plan.gemini' },
   { provider: null, agent: 'opencode', kind: 'pool', tier: 'free', plan: 'panel.plan.freePool' },
 ]
 

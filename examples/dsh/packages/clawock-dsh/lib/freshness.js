@@ -1,5 +1,5 @@
-import { join } from "node:path";
 import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 // src/freshness.ts
 /**

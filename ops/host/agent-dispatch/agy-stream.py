@@ -97,7 +97,7 @@ def main():
     policy = subs.add_parser("models")
     for name in ("model", "effort", "fallback"):
         policy.add_argument(name)
-    subs.add_parser("quota")
+    subs.add_parser("quota").add_argument("--json", action="store_true")
     subs.add_parser("quota-reset")
     args = parser.parse_args()
     if args.cmd == "models":
@@ -110,7 +110,10 @@ def main():
         if usage:
             remaining, reset = usage
             if args.cmd == "quota":
-                print(f"额度：Gemini 周额度剩余 {remaining:.0%}，{reset.astimezone():%m-%d %H:%M %Z} 重置")
+                if args.json:
+                    print(json.dumps({"remaining": remaining, "reset": reset.isoformat()}))
+                else:
+                    print(f"额度：Gemini 周额度剩余 {remaining:.0%}，{reset.astimezone():%m-%d %H:%M %Z} 重置")
             elif remaining == 0:
                 print(int(reset.timestamp()))
     elif args.cmd == "session":
