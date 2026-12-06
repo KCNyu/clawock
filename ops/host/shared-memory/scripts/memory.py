@@ -632,6 +632,52 @@ def word_credit(haystack: str, word: tuple[str, ...], fallback: tuple[str, ...])
     return max((len(piece) for piece in fallback if piece in haystack), default=0) / sum(map(len, word))
 
 
+def worker_summaries(selected: list[dict], brief: Path, max_bytes: int) -> int:
+    with brief.open("rb") as handle:
+        query = handle.read(8192).decode("utf-8", errors="ignore")
+    query = query.split("\n---\n【派发约定】", 1)[0]
+    # Match summaries and slugs, without letting a passing mention in a long note
+    # outrank a topic whose subject is the task. Split hyphenated slugs both ways.
+    subjects = [f"{item['name']} {item['name'].replace('-', ' ')} {item['description']}".lower()
+                for item in selected]
+    frequencies = {}
+
+    def frequency(piece: str) -> int:
+        if piece not in frequencies:
+            frequencies[piece] = sum(piece in subject for subject in subjects)
+        return frequencies[piece]
+
+    words, _ = query_words(query, frequency)
+    weights = {word: math.log1p(len(subjects) / count) for word in words
+               if len("".join(word)) >= 2 and (count := frequency(word[0]))}
+    scores = [sum(weight for word, weight in weights.items() if all(piece in subject for piece in word))
+              for subject in subjects]
+    ranked = sorted(zip(scores, selected), key=lambda pair: pair[0], reverse=True)
+    header = ("\n\n---\n【共享记忆摘要（仅 worker 上下文）】\n"
+              "以下是待核实的背景。核实后再用，主题名和原文只留在本机任务上下文。"
+              "对外报告、PR、issue 和其他公开产物只写从公开来源独立核实的事实。\n")
+    blocks, rendered = [header], []
+    used = len(header.encode("utf-8"))
+    for score, item in ranked:
+        if not score:
+            break
+        summary = one_line(item["description"])
+        if not summary:
+            continue
+        block = f"- `{item['name']}` — {summary}\n"
+        size = len(block.encode("utf-8"))
+        if used + size <= max_bytes:
+            blocks.append(block)
+            rendered.append(item["name"])
+            used += size
+        if len(rendered) == 3:
+            break
+    if rendered:
+        sys.stdout.write("".join(blocks))
+        _recall("inject-worker", rendered)
+    return 0
+
+
 def cmd_inject(args: argparse.Namespace) -> int:
     """Print the scoped view one audience receives.
 
@@ -673,6 +719,10 @@ def cmd_inject(args: argparse.Namespace) -> int:
     order = {"high": 0, "normal": 1, "low": 2}
     selected.sort(key=lambda item: item["updated"], reverse=True)
     selected.sort(key=lambda item: order.get(item["salience"], 1))
+    if args.brief_file is not None:
+        if args.audience != "worker":
+            raise SystemExit("--brief-file requires --audience worker")
+        return worker_summaries(selected, args.brief_file, args.max_bytes)
     filters = [f"scope={','.join(policy['scopes'])}"]
     filters += [f"{key}={value}" for key, value in policy.items() if key != "scopes"]
     header = f"# Shared memory injection: {args.audience} ({'; '.join(filters)})"
@@ -1529,6 +1579,7 @@ def build_parser() -> argparse.ArgumentParser:
     inject = sub.add_parser("inject", help="print the scoped view a direct chat, worker or investment cron receives")
     inject.add_argument("--audience", choices=tuple(INJECT_AUDIENCES), required=True)
     inject.add_argument("--max-bytes", type=int, default=12_000, help="UTF-8 byte limit for successful stdout; skipped topics are listed on stderr")
+    inject.add_argument("--brief-file", type=Path, help="match up to three worker summaries against a task brief")
     inject.set_defaults(func=cmd_inject)
 
     search = sub.add_parser("search", help="rank topics by the query words they contain, rarer words weighing more (archives included, ranked lower)")

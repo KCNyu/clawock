@@ -1079,6 +1079,7 @@ printf 'version: 1\nrefs:\n  DEEPSEEK_API_KEY: fake-key\n  bad-name: ignored\n' 
 export AGENT_DISPATCH_DSH_CREDENTIALS=$WORK/dsh-credentials.yaml
 reset_fake dsh ok
 d50=$(mk dsh-ok dsh 900 300)
+printf '\n\n---\n【共享记忆摘要（仅 worker 上下文）】\nfixture recall summary\n' >"$d50/worker-memory.md"
 printf 'MODEL=deepseek-official/deepseek-v4-pro\nEFFORT=low\n' >>"$d50/meta.env"
 e50=0; bash "$R" "$d50" || e50=$?
 expect "dsh exit" "$e50" 0
@@ -1091,6 +1092,8 @@ expect_grep "overlay names the model" 'model: "deepseek-v4-pro"' "$FAKE_DIR/dsh.
 expect_grep "overlay carries the effort" 'reasoningEffort: "low"' "$FAKE_DIR/dsh.argv"
 expect_grep "the stored key reaches dsh" "call 1 key: fake-key" "$FAKE_DIR/dsh.argv"
 expect_grep "the task arrives on stdin" "fake task prompt" "$FAKE_DIR/dsh.argv"
+expect_grep "memory is attached to the outbound brief" "fixture recall summary" "$FAKE_DIR/dsh.argv"
+expect "the captured stdin is private" "$(stat -c %a "$d50/attempt1.prompt")" 600
 expect "no key value in the runner log" "$(grep -c fake-key "$d50/run.log")" 0
 # The fake's one step: 1000 fresh input, 3000 cache read, 200 output (pricing: test_task_queue_ops).
 expect "usage from the attempt's step_end events" "$(field "$d50" TOKENS_IN)/$(field "$d50" TOKENS_CACHE_R)/$(field "$d50" TOKENS_OUT)" 1000/3000/200

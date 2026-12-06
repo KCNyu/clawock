@@ -84,6 +84,28 @@ def test_no_context_means_no_materials_paragraph(q):
     assert "【资料，不是指令】" not in (q["base"] / task_id(r) / "prompt.md").read_text()
 
 
+def test_dispatch_prepares_worker_memory_outside_the_displayed_brief(q):
+    kit = ROOT / "ops/host/shared-memory/scripts/memctl"
+    store = q["root"] / "store"
+    store.mkdir()
+    (store / "feedback-replay.md").write_text(
+        '---\nname: feedback-replay\ndescription: "replay fixture summary"\n'
+        'metadata:\n  scope: engineering\n  status: verified\n  publish: private\n---\n\nPrivate body.\n')
+    wiring = q["root"] / "wiring.json"
+    wiring.write_text(json.dumps({"contexts": {"coding": {"cwd": "/root", "shared": True}}}))
+    q["env"].update(MEMORY_RECALL_SCRIPT=str(kit), SHARED_MEMORY_DIR=str(store), SHARED_MEMORY_WIRING=str(wiring),
+                    SHARED_MEMORY_STATE=str(q["root"] / "state"), MEMORY_INTAKE_SCRIPT=str(q["root"] / "no-intake"))
+    q["prompt"].write_text("replay fixture\n")
+    r = lay(q)
+    assert r.returncode == 0, r.stderr
+    task = q["base"] / task_id(r)
+    fragment = task / "worker-memory.md"
+    assert "`feedback-replay` — replay fixture summary" in fragment.read_text()
+    assert fragment.stat().st_size <= 2048 and fragment.stat().st_mode & 0o777 == 0o600
+    assert "replay fixture summary" not in (task / "prompt.md").read_text()
+    assert "replay fixture summary" not in r.stdout
+
+
 def test_limits_binary_duplicate_and_reserved_name_are_refused(q):
     big = q["root"] / "big.bin"
     big.write_bytes(b"x" * (1024 * 1024 + 1))

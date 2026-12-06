@@ -104,6 +104,8 @@ def lock():
 
 def user_sections(text: str) -> list[str]:
     """The owner's own words, not the dispatcher's context or the appended contract."""
+    # A DSH attempt file contains the worker-only suffix that went over stdin.
+    text = text.split("\n---\n【共享记忆摘要（仅 worker 上下文）】\n", 1)[0]
     sections = []
     matches = list(SECTION_RE.finditer(text))
     for index, match in enumerate(matches):
