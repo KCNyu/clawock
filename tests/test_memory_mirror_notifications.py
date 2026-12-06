@@ -81,3 +81,50 @@ def test_legacy_cursor_seeds_telegram_without_replaying_commit(mirror):
     notify(lambda *_: pytest.fail("legacy commit should skip summary"))
     assert not calls
     assert (state / "notified-telegram").read_text() == "new\n"
+
+
+def test_timeout_then_recovery_retries_transport_and_advances_cursor(mirror):
+    state, notify, calls, events, transport = mirror
+    cursor = state / "notified-telegram"
+    cursor.write_text("old\n")
+    summary = lambda old, new: ([], ["MEMORY.md changed"])
+
+    transport["response"] = (1, "gateway timeout after 10ms")
+    with pytest.raises(RuntimeError, match=r"mirror notice pending on Telegram \(timeout\)"):
+        notify(summary)
+    assert cursor.read_text() == "old\n"
+    assert len(calls) == 1
+
+    transport["response"] = (0, '{"messageId": "999"}')
+    notify(summary)
+    assert cursor.read_text() == "new\n"
+    assert len(calls) == 2
+
+    # Confirmed receipt still deduplicates if the cursor is lost after delivery.
+    cursor.unlink()
+    notify(summary)
+    assert len(calls) == 2
+    assert cursor.read_text() == "new\n"
+    assert [(e["status"], e["deduplicated"]) for e in events] == [
+        ("unknown", False),
+        ("confirmed", False),
+        ("confirmed", True),
+    ]
+
+
+def test_stale_unknown_receipt_does_not_pin_commit(mirror):
+    state, notify, calls, _, transport = mirror
+    cursor = state / "notified-telegram"
+    cursor.write_text("old\n")
+    summary = lambda old, new: ([], ["MEMORY.md changed"])
+
+    with notifications._receipt_lock(
+        state / "notification-receipts", "private-mirror:new",
+        notifications.Recipient("telegram", "test-chat"),
+    ) as path:
+        notifications._save(path, {"status": "unknown", "failure_reason": "interrupted"})
+
+    transport["response"] = (0, '{"messageId": "1001"}')
+    notify(summary)
+    assert len(calls) == 1
+    assert cursor.read_text() == "new\n"

@@ -24,7 +24,7 @@ def notify_commit(state, commit, *, change_summary, commit_url, target, log):
         notifier = Notifier(tag="private-memory-mirror", log=log,
                             state=state / "notification-receipts")
         result = notifier.send(Recipient("telegram", target or ""), message,
-                               event_id=f"private-mirror:{commit}")
+                               event_id=f"private-mirror:{commit}", retry_unknown=True)
         if not result.reached_target:
             reason = result.failure_reason or result.status
             raise RuntimeError(f"mirror notice pending on Telegram ({reason})")

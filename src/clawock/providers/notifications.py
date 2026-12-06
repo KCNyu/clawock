@@ -78,7 +78,7 @@ class Notifier:
             print(f"notify: could not write delivery log: {exc}", file=sys.stderr)
 
     def send(self, recipient, message, *, event_id=None, dry_run=False,
-             prepare=None, on_result=None):
+             prepare=None, on_result=None, retry_unknown=False):
         """Retry definitive failures. A send timeout leaves delivery uncertain."""
         channel, target = recipient.channel, recipient.target
         if dry_run or delivery_disabled():
@@ -91,11 +91,14 @@ class Notifier:
                 if path is not None and path.exists():
                     result = DeliveryResult(channel=channel, target=target,
                                             **json.loads(path.read_text()))
-                    self._record(recipient, event, result, start, attempt=0, deduplicated=True)
-                    return result
+                    if not (retry_unknown and result.status == "unknown"):
+                        self._record(recipient, event, result, start, attempt=0, deduplicated=True)
+                        return result
                 if prepare is not None:
                     message = prepare(message)
                 result = self._send(recipient, message, event, path)
+                if retry_unknown and result.status == "unknown" and path is not None:
+                    path.unlink(missing_ok=True)
                 if on_result is not None:
                     on_result(message, result)
                 return result
