@@ -1506,9 +1506,9 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       fi
     done
   fi
-  if [ "$AGENT" = agy ] && [[ ! "$CUR_MODEL" =~ ^gemini-4-hydrogen-(low|medium|high|xhigh)$ ]]; then
+  if [ "$AGENT" = agy ] && ! python3 "$HELPER_DIR/agy-stream.py" validate-model "$CUR_MODEL"; then
     release_slot
-    STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要完整的 Gemini 4 Hydrogen 模型 ID。"
+    STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要可用的 Gemini 模型 ID。"
     break
   fi
   LAST_MODEL=$CUR_MODEL
