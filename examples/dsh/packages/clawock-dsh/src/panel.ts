@@ -382,7 +382,7 @@ export function _queueHeadline(result: TaskQueueResult, t: Translate, now: numbe
 }
 
 /** Executor names as their makers write them. */
-export const AGENT_LABELS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' }
+export const AGENT_LABELS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity' }
 
 export const _agentLabel = (agent: string): string => AGENT_LABELS[agent] ?? agent
 

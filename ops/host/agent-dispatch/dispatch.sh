@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Dispatch a headless Claude Code / Codex / opencode / dsh task as an independent systemd unit.
+# Dispatch a headless Claude Code / Codex / opencode / dsh / agy task as an independent systemd unit.
 # The caller (OpenClaw chat turn, dsh, a terminal) returns immediately; the task
 # survives the caller's process, gateway restarts and dsh restarts.
 #
-#   dispatch.sh claude|codex|opencode|dsh --name <slug> [options] < prompt.md
+#   dispatch.sh claude|codex|opencode|dsh|agy --name <slug> [options] < prompt.md
 #   dispatch.sh append <id> [--queue] < more.md   # add instructions to a task, same session
 #   dispatch.sh status [--all] [<id>]  # recent tasks (--all includes patrol-* rounds), or one task
 #   dispatch.sh why <id> [--json]    # one page: dispatch, mandate, runs, appends, waits, notices, result
@@ -35,7 +35,7 @@
 #   --prompt-file <f>      read the prompt from a file instead of stdin
 #   --template <name>      append templates/<name>.md before the contract (repeatable; e.g. review)
 #   --quota-resumes <n>   automatic resumes after quota waits (default 6; 0 disables; also bounded by attempts/deadline)
-#   --resume <session>     continue an existing claude/codex/opencode/dsh session (to finish interrupted work;
+#   --resume <session>     continue an existing claude/codex/opencode/dsh/agy session (to finish interrupted work;
 #                          a re-review is a new task quoting the earlier findings, not a resume)
 #   --cwd <dir>            only with --resume, for a session recorded under another project dir;
 #                          new tasks always run in /root (AGENTS/CLAUDE.md + shared memory load from there)
@@ -43,12 +43,15 @@
 #                          / opencode: the pool file's first model (see --fallback-models)
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
-#   --fallback-models a,b  opencode only: after a failed attempt continue the same session on the next
-#                          model (wraps around). Default: opencode-fallback-models, which also supplies
+#                          / agy: Gemini 4 Hydrogen low (or the full ID selected by --effort)
+#   --fallback-models a,b  opencode or agy: after a failed attempt continue the same session on the next
+#                          model (wraps around). agy accepts only full Gemini 4 Hydrogen IDs.
+#                          For opencode: opencode-fallback-models, which also supplies
 #                          the primary; set explicitly to override the whole pool.
 #   --effort <e>           default: high for claude, medium for codex, none for opencode (it becomes
 #                          the v2 model reference's #variant), max for dsh (off|low|high|max, the
-#                          headless profile's own default)
+#                          headless profile's own default). agy: low|medium|high|xhigh|max
+#                          (max selects xhigh). An explicit agy model also selects its effort.
 #   --timeout <sec>        per attempt (default 21600 = 6h)
 #   --deadline <datetime>  absolute end for the whole task, Asia/Shanghai (default: now + 24h, max 72h)
 #   --notify <channels>    comma list of weixin|telegram for the completion message
@@ -132,6 +135,7 @@ case "$cmd" in
         case "$AGENT" in
           claude) echo "open:     cd $CWD && claude --resume $SESSION" ;;
           opencode) echo "open:     cd $CWD && opencode -s $SESSION" ;;
+          agy) echo "open:     cd $CWD && agy --conversation $SESSION" ;;
           dsh) echo "open:     cd $CWD && dsh --profile headless --session-id $SESSION \"<message>\"" ;;
           *) echo "open:     cd $CWD && codex resume $SESSION" ;;
         esac
@@ -338,8 +342,8 @@ case "$cmd" in
     [ "$ACTION" = stop-then-resume ] && ADOPT_STOP=$BG_ID
     AGENT=claude
     set -- --name "${ADOPT_NAME:-adopt-${SESSION:0:8}}" --resume "$SESSION" --cwd "$CWD" --prompt-file "$ADOPT_TMP" ${rest[@]+"${rest[@]}"} ;;
-  claude|codex|opencode|dsh) AGENT=$cmd ;;
-  *) sed -n '2,68p' "$0" >&2; exit 2 ;;
+  claude|codex|opencode|dsh|agy) AGENT=$cmd ;;
+  *) sed -n '2,/^set -euo pipefail/{ /^set -euo pipefail/!p; }' "$0" >&2; exit 2 ;;
 esac
 if [ -n "${AGENT_DISPATCH_TASK_ID:-}" ]; then
   echo "refused: this is already dispatched task $AGENT_DISPATCH_TASK_ID; do the work here instead of dispatching another task" >&2
@@ -440,7 +444,7 @@ fi
 # explicitly (v2 appends it to the model as #variant). The immutable pool supplies reviewed seed
 # priorities; fresh evidence controls admission. 2026-09-19: the old hardcoded default
 # opencode/union-alpha was retired upstream and failed every attempt.
-if [ -n "$FALLBACK_MODELS" ] && [ "$AGENT" != opencode ]; then echo "--fallback-models is for opencode" >&2; exit 2; fi
+if [ -n "$FALLBACK_MODELS" ] && [[ "$AGENT" != opencode && "$AGENT" != agy ]]; then echo "--fallback-models is for opencode or agy" >&2; exit 2; fi
 case "$AGENT" in
   claude) MODEL=${MODEL:-claude-opus-5-5} EFFORT=${EFFORT:-high} ;;
   codex) MODEL=${MODEL:-gpt-6.2-sol} EFFORT=${EFFORT:-medium} ;;
@@ -449,6 +453,12 @@ case "$AGENT" in
   dsh) MODEL=${MODEL:-deepseek-official/deepseek-flash} EFFORT=${EFFORT:-max}
     [[ "$MODEL" =~ ^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$ ]] || { echo "--model for dsh is <provider>/<model>, e.g. deepseek-official/deepseek-v4-pro" >&2; exit 2; }
     [[ "$EFFORT" =~ ^(off|low|high|max)$ ]] || { echo "--effort for dsh takes off, low, high or max" >&2; exit 2; } ;;
+  agy)
+    agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" models "$MODEL" "$EFFORT" "$FALLBACK_MODELS") || exit 2
+    read -r MODEL EFFORT FALLBACK_MODELS <<<"$agy_selection"
+    if [ -n "$RESUME" ] && [[ ! "$RESUME" =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then
+      echo "--resume for agy takes a conversation UUID" >&2; exit 2
+    fi ;;
   opencode)
     # The reviewed immutable file is a seed order. Fresh free candidates become
     # executable automatically; explicit selections cannot bypass the same gates.
@@ -752,7 +762,11 @@ echo "  append:   /root/tools/agent-dispatch/dispatch.sh append $ID < more.md   
 # A prompt only (kcn left admission to the agent 2026-10-16; decision: inform, never refuse,
 # downgrade or re-route): the account's windows as the dispatcher sees them now. quota.mjs caches
 # for 90s, so back-to-back dispatches do not poll the usage endpoint; bounded, and never fatal.
-case "$AGENT" in claude|codex)
+case "$AGENT" in
+agy)
+  quota=$(timeout 8 python3 "$HELPER_DIR/agy-stream.py" quota) || true
+  echo "  quota:    ${quota:-额度：未读到} (informational; does not hold the task)" ;;
+claude|codex)
   # shellcheck disable=SC2086  # a command line, split like run-agent.sh's QUOTA_CMD
   quota=$(timeout 8 ${AGENT_DISPATCH_QUOTA_CMD:-node /root/tools/agent-dispatch/quota.mjs} "$AGENT" 2>/dev/null | head -1) || true
   echo "  quota:    ${quota:-额度：未读到（超时或读取脚本失败）} (informational; does not hold the task)" ;;

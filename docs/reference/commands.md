@@ -282,3 +282,15 @@ bash ops/host/check_crons.sh --json          # JSON 输出（喂给后续 pipeli
 
 Private analyst and credit-spread commands, public Treasury coverage and their
 redistribution limits are described once in [data coverage](data-coverage.md).
+
+
+## Host dispatch
+
+`dispatch.sh agy --name task-name --effort high < prompt.md` runs Google
+Antigravity in the host's dispatch queue. The default is Gemini 4 Hydrogen low.
+Efforts `low`, `medium`, `high`, `xhigh` and `max` select full Hydrogen IDs,
+with `max` selecting `xhigh`. Use `dispatch.sh status <id>`,
+`dispatch.sh result <id>`, or `/dispatch-list` to inspect a task.
+`dispatch.sh append <id> < more.md` adds work to the same conversation.
+See the [dispatch runner guide](../../ops/host/agent-dispatch/README.md) for
+model overrides, session recovery, quota and logs.

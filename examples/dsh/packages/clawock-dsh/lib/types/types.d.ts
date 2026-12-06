@@ -263,7 +263,7 @@ export interface DispatchTask {
     /** Task id, `<name>-<yyyymmdd>-<hhmmss>`. */
     id: string;
     name: string;
-    /** 'claude' | 'codex' | 'opencode' | 'dsh'. */
+    /** 'claude' | 'codex' | 'opencode' | 'dsh' | 'agy'. */
     agent: string;
     /** The model the latest attempt used, else the requested one. */
     model: string;
@@ -441,7 +441,7 @@ export interface PatrolStatus {
 }
 /** How many run slots one agent has (limits.env `MAX_RUNNING_<AGENT>`). */
 export interface AgentSlotLimit {
-    /** 'claude' | 'codex' | 'opencode' | 'dsh', lower case. */
+    /** 'claude' | 'codex' | 'opencode' | 'dsh' | 'agy', lower case. */
     agent: string;
     max: number;
 }

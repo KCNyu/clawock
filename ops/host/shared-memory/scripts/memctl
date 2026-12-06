@@ -89,7 +89,7 @@ WORKER_MARKER = "【共享记忆摘要（仅 worker 上下文）】"
 CODEX_MARKER = "【共享记忆摘要】"
 PASSTHROUGH = ("read", "search", "index", "inject", "add", "update", "archive", "forget", "normalize", "regenerate-index")
 EXCLUDES = (".*", "__pycache__/", "*.pyc", "*.tmp", "*.bak*")
-AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
+AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "agy", "rick")
 # Operations that legitimately change store files without a memory.py receipt: an import,
 # a structural move/restore, the format normalizer, and a Claude hook-captured native edit.
 UNRECEIPTED_OK = {"init", "baseline", "archive", "restore", "forget", "normalize", "claude-edit",
@@ -170,6 +170,9 @@ def agent_of(cmd: str) -> str | None:
         return None
     exe = Path(words[0]).name
     script = Path(words[1]).name if len(words) > 1 and exe in ("node", "bun", "python3", "python") else ""
+    # agy is a symlink to the native Antigravity binary. Match the executable only.
+    if exe in ("agy", "antigravity"):
+        return "agy"
     for agent, marks in (("codex", ("codex",)), ("opencode", ("opencode", ".opencode")), ("dsh", ("dsh",)),
                          ("claude-code", ("claude",))):
         if exe in marks or script in marks or any(f"/bin/{m} " in cmd + " " for m in marks):
@@ -1559,6 +1562,10 @@ def doctor_checks(deep: bool) -> list[dict]:
         if agent.get("instructions"):
             link = xp(agent["instructions"])
             add(f"wiring.{name}.instructions", _same(link, guidance), f"{link} -> {os.path.realpath(link)}")
+        if agent.get("entry"):
+            link = xp(agent["entry"])
+            add(f"wiring.{name}.entry", _same(link, xp(wiring["entry"]["file"])),
+                f"{link} -> {os.path.realpath(link)}")
         if agent.get("skill"):
             link = xp(agent["skill"])
             add(f"wiring.{name}.skill", _same(link / "SKILL.md", skill_md), f"{link} -> {os.path.realpath(link)}")
@@ -1710,6 +1717,17 @@ def doctor_checks(deep: bool) -> list[dict]:
             cwd = ctx["cwd"]
             for env_name, env in envs.items():
                 tag = f"discovery.{name}.{env_name}"
+                if "agy" in agents:
+                    rc, out = _run(["agy", "--help"], timeout=10, cwd=cwd, env=env)
+                    add(f"{tag}.agy.cli", rc == 0 and all(
+                        flag in out for flag in ("--print", "--conversation", "--output-format")
+                    ), f"agy print and conversation flags are available in {cwd}")
+                    entry_path = cwd / "AGENTS.md"
+                    entry_text = entry_path.read_text(encoding="utf-8") if entry_path.is_file() else ""
+                    add(f"{tag}.agy.instructions", _same(entry_path, xp(agents["agy"]["entry"]))
+                        and str(guidance) in entry_text, f"{entry_path} routes to {guidance}")
+                    skill_path = cwd / ".agents/skills/shared-memory/SKILL.md"
+                    add(f"{tag}.agy.skill", _same(skill_path, skill_md), str(skill_path))
                 if "codex" in agents:
                     rc, out = _run(["codex", "debug", "prompt-input", "noop"], timeout=90, cwd=cwd, env=env)
                     add(f"{tag}.codex.instructions", rc == 0 and marker in out,

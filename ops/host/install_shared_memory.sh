@@ -61,7 +61,7 @@ LAST="$DEST_DIR/.install-shared-memory.last"
 
 render_unit() {  # <unit> -> stdout; the daily deep check needs every agent CLI on PATH
   local path="" bin dir
-  for bin in node codex dsh opencode claude git; do
+  for bin in node codex dsh opencode claude agy git; do
     bin=$(command -v "$bin" 2>/dev/null) || continue
     case ":$path:" in *":$(dirname "$bin"):"*) ;; *) path="${path:+$path:}$(dirname "$bin")" ;; esac
   done

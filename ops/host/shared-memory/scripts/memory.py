@@ -60,7 +60,7 @@ PUBLISH = ("public", "private")
 SCOPES = ("investment", "engineering", "persona", "memory")
 SCOPE_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 AGENT_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
-AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
+AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "agy", "rick")
 REQUIRED_METADATA = ("scope", "salience", "status", "publish", "agent")
 # The audience split is the injection contract; `inject` below is its one implementation.
 INJECT_AUDIENCES = {
@@ -290,6 +290,9 @@ def agent_of(cmd: str) -> str | None:
         return None
     exe = Path(words[0]).name
     script = Path(words[1]).name if len(words) > 1 and exe in ("node", "bun", "python3", "python") else ""
+    # agy is a symlink to the native Antigravity binary. Match the executable only.
+    if exe in ("agy", "antigravity"):
+        return "agy"
     for agent, marks in (("codex", ("codex",)), ("opencode", ("opencode", ".opencode")), ("dsh", ("dsh",)),
                          ("claude-code", ("claude",))):
         if exe in marks or script in marks or any(f"/bin/{m} " in cmd + " " for m in marks):
