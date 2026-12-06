@@ -539,7 +539,7 @@ the integration goes the other way:
   terminal session whose CLI died while it waited for the reset (2026-10-20 00:04, SSH dropped
   and took `765798b5` with it; nothing ran at 02:10). `claude-session.py resolve` finds the
   session id, the directory it was started in (the transcript's project, not its last `cd`:
-  `765798b5` had moved to `~/wt-card`, but resumes from `/root`) and the limit it stopped on,
+  `765798b5` had moved to `~/wt-card`, but resumes from its starting directory) and the limit it stopped on,
   and asks `claude agents --json` whether anything has it open. A working background session,
   any live interactive or headless process (a terminal, a dispatched task's `claude -p`), or no
   answer at all is refused. Otherwise the task is dispatched as `claude --resume <id> --cwd <dir>`

@@ -211,8 +211,9 @@
         const progress = row.progress;
         const pctDone = progress && progress.need > 0 && progress.have != null
           ? Math.min(100, Math.round(progress.have / progress.need * 100)) : (row.active ? 100 : 0);
+        const formatProgress = progress?.counter === "price_coverage" ? value => fixed(value, 2) : numText;
         const detail = row.active ? "已激活"
-          : progress ? `${progress.counter} ${numText(progress.have)}/${numText(progress.need)}`
+          : progress ? `${progress.counter} ${formatProgress(progress.have)}/${formatProgress(progress.need)}`
           : (row.blockers || []).join("、") || "预热中";
         const bar = progress || row.active
           ? `<span class="add-family-bar"><i style="width:${pctDone}%"></i></span>` : "";
