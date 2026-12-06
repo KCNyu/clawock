@@ -1405,35 +1405,6 @@
   .card h3 .card-head-note { margin-left: 6px; letter-spacing: 0; font-weight: 500; font-size: var(--fs-xs); color: var(--text-secondary); }
   .daily-pnl-window { font-size: var(--fs-xs); }
 
-  /* =========================================================
-     Mobile information-entropy fold — diagnostic cards (Concentration /
-     Leveraged ETF / Risk Metrics) collapse to a one-line peek so Hero answers
-     "怎么样了" in ~2 screens instead of 5. Nothing is removed: tap to expand,
-     state persists per card. Desktop (3-col, space to spare) always expanded.
-     ========================================================= */
-  .card.fold-m > h3 .peek {
-    display: none; text-transform: none; letter-spacing: 0;
-    font-family: var(--mono); font-weight: 600; font-size: var(--fs-xs);
-    color: var(--text); margin-left: 8px; vertical-align: middle;
-  }
-  @media (max-width: 1023px) {
-    .card.fold-m > h3 {
-      margin-bottom: 0; cursor: pointer; position: relative; padding-right: 18px;
-      -webkit-tap-highlight-color: transparent; user-select: none;
-      /* keep the one-line header tappable at thumb size */
-      min-height: 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0;
-    }
-    .card.fold-m > h3::after {
-      content: "›"; position: absolute; right: 2px; top: 50%;
-      transform: translateY(-50%) rotate(90deg); transition: transform var(--duration-fast) var(--ease-out);
-      color: var(--text-faint); font-size: var(--fs-lg); font-weight: 400;
-    }
-    .card.fold-m.open > h3 { margin-bottom: var(--space-3); }
-    .card.fold-m.open > h3::after { transform: translateY(-50%) rotate(-90deg); }
-    .card.fold-m:not(.open) > :not(h3) { display: none; }
-    .card.fold-m:not(.open) > h3 .peek { display: inline; }
-  }
-
   /* Market snapshot source captions are attribution noise on a phone — the
      stale ⚠ marker already covers the failure case. Desktop keeps them. */
   @media (max-width: 480px) {

@@ -1275,17 +1275,6 @@
     }
   }
 
-  // Fold/unfold on header tap; remember per-card choice across visits.
-  document.querySelectorAll(".card.fold-m").forEach(card => {
-    const id = "fold:" + (card.dataset.foldId || "");
-    try { if (localStorage.getItem(id) === "open") card.classList.add("open"); } catch (e) {}
-    const h = card.querySelector(":scope > h3");
-    if (h) h.addEventListener("click", () => {
-      const open = card.classList.toggle("open");
-      try { localStorage.setItem(id, open ? "open" : "closed"); } catch (e) {}
-    });
-  });
-
   // =========================================================
   // Wire up resize (theme changes are handled by the cache/dispose listener above)
   // =========================================================
