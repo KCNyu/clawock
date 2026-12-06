@@ -48,7 +48,6 @@ def build_record(args) -> dict:
     subject = {"ticker": args.subject, "market": args.market, "currency": args.currency}
     decided_at = _now_iso()
     source = getattr(args, "source", "conversation")
-    decision_id = "dec-" + decision_v2._stable_id(source, args.subject, decided_at, size=12)
     mind = {
         "bull": {"summary": args.bull, "evidence": args.bull_evidence},
         "bear": {"summary": args.bear, "evidence": args.bear_evidence},
@@ -57,7 +56,6 @@ def build_record(args) -> dict:
     }
     record = {
         "schema_version": MIND_SCHEMA_VERSION,
-        "decision_id": decision_id,
         "subject": subject,
         "decided_at": decided_at,
         "source": source,
@@ -83,6 +81,8 @@ def build_record(args) -> dict:
             "outcome": {"grade": "pending"},
         },
     }
+    identity = json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    record["decision_id"] = "dec-" + decision_v2._stable_id("mind", identity, size=12)
     return record
 
 
@@ -118,6 +118,9 @@ def main(argv=None) -> int:
 
     with decision_v2.ledger_lock(args.ledger):
         rows = decision_v2.load_decisions(args.ledger)
+        if any(row.get("decision_id") == record["decision_id"] for row in rows):
+            print(f"record rejected: decision ID {record['decision_id']} already exists", file=sys.stderr)
+            return 1
         rows.append(record)
         decision_v2.write_decisions(rows, args.ledger)
     print(json.dumps(record, ensure_ascii=False, indent=2))
