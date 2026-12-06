@@ -27,11 +27,6 @@ What is here
   *Honey, I Shrunk the Sample Covariance Matrix*, 2004). The right target for
   equities: it keeps each name's own variance and pulls only the correlations
   toward their common mean.
-* `oas` — Oracle Approximating Shrinkage toward a scaled identity (Chen, Wiesel,
-  Eldar & Hero 2010). Stronger shrinkage in very short samples, and the honest
-  choice when even the average correlation is unstable.
-* `ewma_covariance` — exponential weighting, for when the question is "what is
-  the correlation *now*" rather than "over the window".
 * `spectrum_report` — where the sample eigenvalues sit relative to the
   Marchenko–Pastur edge, i.e. how many of them are distinguishable from noise at
   this `T/n`. This is the number that says whether shrinkage is a refinement or
@@ -131,65 +126,6 @@ def ledoit_wolf(returns) -> dict:
         'method': 'Ledoit & Wolf (2004), constant-correlation target',
         'n_sessions': sessions,
         'n_names': names,
-    }
-
-
-def oas(returns) -> dict:
-    """Oracle Approximating Shrinkage toward a scaled identity.
-
-    Chen, Wiesel, Eldar & Hero (2010). A stronger, simpler target than constant
-    correlation: it assumes nothing about the average correlation, which is what
-    makes it the right choice when the sample is short enough that even that
-    average is unstable. The cost is that it shrinks the structure the book
-    actually has, so it is offered beside `ledoit_wolf` rather than instead.
-    """
-    matrix = _validate(returns)
-    sessions, names = matrix.shape
-    centred = matrix - matrix.mean(axis=0)
-    sample = centred.T @ centred / sessions
-    mean_variance = float(np.trace(sample)) / names
-    target = mean_variance * np.eye(names)
-
-    trace_squared = float(np.trace(sample @ sample))
-    squared_trace = float(np.trace(sample)) ** 2
-    numerator = (1 - 2.0 / names) * trace_squared + squared_trace
-    denominator = (sessions + 1 - 2.0 / names) * (
-        trace_squared - squared_trace / names)
-    intensity = 1.0 if denominator <= 0 else max(0.0, min(1.0, numerator / denominator))
-    return {
-        'covariance': intensity * target + (1 - intensity) * sample,
-        'sample_covariance': sample,
-        'target': target,
-        'shrinkage': round(intensity, 6),
-        'method': 'Chen et al. (2010) oracle approximating shrinkage, identity target',
-        'n_sessions': sessions,
-        'n_names': names,
-    }
-
-
-def ewma_covariance(returns, decay: float = 0.94) -> dict:
-    """Exponentially weighted covariance (RiskMetrics).
-
-    Answers "what is the covariance now" rather than "over the window". The
-    effective sample size is `(1 + decay) / (1 - decay)`, and it is returned,
-    because an EWMA at 0.94 on sixty sessions is roughly thirty-two effective
-    observations — fewer than the window suggests, which matters for every
-    conditioning question in this module.
-    """
-    matrix = _validate(returns)
-    sessions, names = matrix.shape
-    centred = matrix - matrix.mean(axis=0)
-    weights = decay ** np.arange(sessions - 1, -1, -1)
-    weights = weights / weights.sum()
-    weighted = centred * weights[:, None]
-    covariance = centred.T @ weighted
-    return {
-        'covariance': covariance,
-        'decay': decay,
-        'effective_sessions': round((1 + decay) / (1 - decay), 2),
-        'n_sessions': sessions,
-        'n_names': names,
-        'method': 'RiskMetrics exponentially weighted covariance',
     }
 
 
