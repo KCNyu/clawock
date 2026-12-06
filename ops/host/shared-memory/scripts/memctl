@@ -427,7 +427,8 @@ def file_sha256(path: Path) -> str:
 
 
 def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra: dict | None = None,
-           wrote: dict[str, str] | None = None) -> dict | None:
+           wrote: dict[str, str] | None = None,
+           expected_changes: dict[str, str] | None = None) -> dict | None:
     """Commit pending changes (minus files holding new secrets). Caller holds StateLock.
 
     `wrote` is memory.py's receipt for the files it just wrote (relative path -> sha256).
@@ -436,6 +437,8 @@ def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra
     trusting the agent field.
     """
     changes = pending_changes(settle)
+    if expected_changes is not None and {path: code for code, path in changes} != expected_changes:
+        die("store changed during forget; refusing to snapshot unexpected changes")
     held_before = _load_held()
     if not changes:
         if held_before and not settle:
@@ -443,6 +446,8 @@ def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra
         return None
     paths = [p for _, p in changes]
     blocked = {p: hits for p, text in added_text(paths).items() if (hits := secret_hits(text))}
+    if expected_changes is not None and blocked:
+        die("forget index edit failed the credential scan")
     commit_paths = [p for p in paths if p not in blocked]
     # Report a held file once per content version, not on every snapshot.
     held_now = {p: git("hash-object", "--", p).strip() for p in blocked}
@@ -458,6 +463,10 @@ def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra
     if commit_paths:
         git("add", "-A", "--", *commit_paths)
         staged = git("diff", "--cached", "--name-status", "-M").strip()
+        if expected_changes is not None and dict(
+                (path, code) for code, path in (line.split("\t") for line in staged.splitlines())
+        ) != expected_changes:
+            die("unexpected staged changes during forget")
         if staged:
             agent = who.get("agent", "unattributed")
             trailers = "\n".join(f"{k}: {v}" for k, v in sorted(who.items()))
@@ -482,7 +491,7 @@ def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra
                     entry["unreceipted"] = unreceipted
     if "commit" not in entry and not newly_held:
         return None
-    ledger_append(entry)
+    entry = ledger_append(entry)
     if newly_held:
         print(f"memctl: NOT committed (looks like a credential): {', '.join(newly_held)}", file=sys.stderr)
     return entry
@@ -603,6 +612,40 @@ def worker_recall_args(brief: str) -> list[str]:
     return ["inject", "--audience", "worker", "--brief-file", brief, "--max-bytes", "2048"]
 
 
+def _deletion_ledger() -> tuple[list[dict], str]:
+    try:
+        entries = [json.loads(line) for line in _ledger_lines()]
+    except ValueError:
+        die("ledger contains a non-JSON line; repair it before resolving deletions")
+    head = git("rev-parse", "HEAD").strip()
+    last = entries[-1].get("commit", "") if entries else ""
+    if not last or git("rev-parse", f"{last}^{{commit}}", check=False).strip() != head:
+        die("history HEAD differs from the last recorded commit")
+    return entries, head
+
+
+def _resolve_deletion(digest: str, reason: str) -> dict:
+    """Append a recovery receipt while the caller holds StateLock."""
+    entries, head = _deletion_ledger()
+    target = next((entry for entry in entries if entry.get("hash") == digest), None)
+    if not target or not target.get("md_deleted") or _entry_hash(target) != digest:
+        die("no matching ledger entry with Markdown deletions")
+    if any(entry.get("op") == "resolve-deletion" and entry.get("resolves") == digest for entry in entries):
+        die("this deletion already has a resolution")
+    commit_id = target.get("commit", "")
+    if not commit_id or not git_ok("merge-base", "--is-ancestor", commit_id, "HEAD"):
+        die("deletion commit is missing from current history")
+    parent = git("rev-parse", f"{commit_id}^", check=False).strip()
+    paths = target["md_deleted"]
+    missing = [path for path in paths if not parent or _commit_bytes(parent, path) is None]
+    if missing:
+        die("missing pre-deletion blobs: " + ", ".join(missing))
+    return ledger_append({"ts": now(), **detect_agent(), "op": "resolve-deletion",
+                          "reason": redact(reason), "resolves": digest, "recoverable_at": parent,
+                          "recoverable_files": len(paths), "files": [], "via": "memctl", "commit": head,
+                          "tree": git("rev-parse", f"{head}^{{tree}}").strip()})
+
+
 def cmd_resolve_deletion(args: list[str]) -> int:
     reason = (_opt(args, "--reason") or "").strip()
     if len(args) != 1 or not re.fullmatch(r"[0-9a-f]{16}", args[0]) or not reason:
@@ -611,33 +654,60 @@ def cmd_resolve_deletion(args: list[str]) -> int:
     if not history_ready():
         die("history not initialised; run `memctl init`")
     with StateLock():
-        try:
-            entries = [json.loads(line) for line in _ledger_lines()]
-        except ValueError:
-            die("ledger contains a non-JSON line; repair it before resolving deletions")
-        target = next((entry for entry in entries if entry.get("hash") == args[0]), None)
-        if not target or not target.get("md_deleted") or _entry_hash(target) != args[0]:
-            die("no matching ledger entry with Markdown deletions")
-        if any(entry.get("op") == "resolve-deletion" and entry.get("resolves") == args[0]
-               for entry in entries):
-            die("this deletion already has a resolution")
-        head = git("rev-parse", "HEAD").strip()
-        last = entries[-1].get("commit", "")
-        if not last or git("rev-parse", f"{last}^{{commit}}", check=False).strip() != head:
-            die("history HEAD differs from the last recorded commit")
-        commit = target.get("commit", "")
-        if not commit or not git_ok("merge-base", "--is-ancestor", commit, "HEAD"):
-            die("deletion commit is missing from current history")
-        parent = git("rev-parse", f"{commit}^", check=False).strip()
-        paths = target["md_deleted"]
-        missing = [path for path in paths if not parent or _commit_bytes(parent, path) is None]
-        if missing:
-            die("missing pre-deletion blobs: " + ", ".join(missing))
-        entry = ledger_append({"ts": now(), **detect_agent(), "op": "resolve-deletion",
-                               "reason": redact(reason), "resolves": args[0], "recoverable_at": parent,
-                               "recoverable_files": len(paths), "files": [], "via": "memctl", "commit": head,
-                               "tree": git("rev-parse", f"{head}^{{tree}}").strip()})
+        entry = _resolve_deletion(args[0], reason)
     print(json.dumps(entry, ensure_ascii=False))
+    return 0
+
+
+def cmd_forget_topic(args: list[str]) -> int:
+    from memory import atomic_write, forget_plan, locked
+
+    reason = (_opt(args, "--reason") or "").strip()
+    confirmed = _opt(args, "--confirm", flag=True)
+    if len(args) != 1 or not reason:
+        die("usage: memory.py forget <topic> --confirm --reason R")
+    guard_state_isolation()
+    if not history_ready():
+        die("history not initialised; run `memctl init`")
+    root = store_root()
+    with locked(root), StateLock():
+        path, edits, refs = forget_plan(root, args[0])
+        if refs:
+            print(f"refusing to forget {path.stem}: still referenced", file=sys.stderr)
+            for ref in refs:
+                print(f"  {ref}", file=sys.stderr)
+            return 1
+        if not confirmed:
+            die(f"refusing to forget {path.stem} without --confirm")
+        _, restore_at = _deletion_ledger()
+        if pending_changes():
+            die("store has pending changes; snapshot or resolve them before forgetting")
+        relative = path.relative_to(root).as_posix()
+        originals = {file: file.read_bytes().decode("utf-8") for file in (path, *edits)}
+        changes = {relative: "D", **{file.relative_to(root).as_posix(): "M" for file in edits}}
+        who = {**detect_agent(), "via": "memory.py"}
+        message = f"forget {path.stem}: {reason}"
+        entry = None
+        try:
+            path.unlink()
+            for file, content in edits.items():
+                atomic_write(file, content)
+            wrote = {file.relative_to(root).as_posix(): file_sha256(file) for file in edits}
+            entry = commit("forget", message, who, wrote=wrote, expected_changes=changes)
+            receipt = _resolve_deletion(entry["hash"], message)
+        except (Exception, SystemExit, KeyboardInterrupt):
+            for file, original in originals.items():
+                atomic_write(file, original)
+            if git("rev-parse", "HEAD").strip() == restore_at:
+                git("restore", "--staged", "--", *changes)
+            elif entry is not None:
+                commit("restore", f"rollback failed {message}", who, extra={"from": restore_at})
+                # Resolve the recorded deletion even if issuing its original receipt failed.
+                _resolve_deletion(entry["hash"], f"rolled back {message}")
+            raise
+    print(f"history: {entry['commit']}")
+    print(f"receipt: {receipt['hash']} (resolves {entry['hash']})")
+    print(f"restore: {sys.executable} {Path(__file__).resolve()} restore {relative} --at {restore_at}")
     return 0
 
 
@@ -1869,7 +1939,8 @@ def main(argv: list[str]) -> int:
         return cmd_passthrough(argv)
     table = {"init": cmd_init, "snapshot": cmd_snapshot, "log": cmd_log, "show": cmd_show,
              "restore": cmd_restore, "reattribute": cmd_reattribute, "attest": cmd_attest,
-             "resolve-deletion": cmd_resolve_deletion, "inject-worker": cmd_inject_worker,
+             "resolve-deletion": cmd_resolve_deletion, "forget-topic": cmd_forget_topic,
+             "inject-worker": cmd_inject_worker,
              "bundle": cmd_bundle, "verify": cmd_verify,
              "index-view": cmd_index_view, "doctor": cmd_doctor, "hook": cmd_hook}
     if cmd not in table:

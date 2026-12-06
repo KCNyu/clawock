@@ -334,10 +334,15 @@ of coverage), `superseded_by`, and exact duplicate bodies. A topic is never a ca
 when it is `verified`, `publish: public`, `scope: persona|memory`, linked/cited by
 another topic or an index, or missing a write-time field.
 
-`memory.py forget <slug> --confirm` is manual only. It refuses a referenced topic,
-takes a snapshot first, removes the file and its single index route, records `op=forget`,
-and prints `memctl restore <slug> --at <commit>`. `archive` remains the recommended
-action for reviewed stale content.
+`memory.py forget <slug-or-topic-path> --confirm` removes a private topic, including
+superseded and historical topics, from a clean, initialized store. Structured archives
+that predate visibility metadata use the store's private default. The command refuses
+file links, grouped index hooks and redirects that would lose their destination. It
+removes single index hooks and aliases owned by the deleted topic. A survivor's alias
+for the retired slug continues to resolve. The ledger records the deletion and its
+resolution receipt. Use the printed `memctl restore <path> --at <commit>` command to
+recover the topic. Restore any changed index from the same commit as needed.
+`archive` remains the recommended action for reviewed stale content.
 
 ## Replay candidates (`memory/.replay/`)
 

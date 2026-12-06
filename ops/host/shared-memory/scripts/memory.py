@@ -1719,105 +1719,94 @@ def cmd_merge(args: argparse.Namespace) -> int:
     return 0
 
 
-def _forget_references(root: Path, slug: str) -> list[str]:
-    """References that make forgetting unsafe: links from other topics, grouped index
-    hooks, redirects and literal routes. The topic's own single-route hook is not one."""
-    refs: list[str] = []
-    route = f"{slug}.md"
-    for path in sorted(root.glob("*.md")):
-        if path.name == MAIN_INDEX or path.stem == slug:
+def _forget_references(root: Path, path: Path, owned_aliases: list[str]) -> list[str]:
+    """Find links and redirects that would lose their destination."""
+    slug = path.stem
+    names = {slug, *owned_aliases}
+    surviving_aliases = set()
+    references = []
+    refs = []
+    for other in topic_files(root, legacy_archive=True):
+        if other == path:
             continue
-        text = path.read_text(encoding="utf-8")
-        if f"[[{slug}]]" in text:
-            refs.append(f"{path.name}: [[{slug}]]")
-        elif f"`{route}`" in text:
-            refs.append(f"{path.name}: `{route}`")
-    for name in index_files(root):
-        for line in (root / name).read_text(encoding="utf-8").splitlines():
-            routes = index_refs(line)
-            if route in routes and len(routes) > 1:
-                refs.append(f"{name}: grouped hook {line.strip()[:100]}")
-    for name in ("routes.tsv", "redirects.tsv"):
-        path = root / "indexes" / name
-        if not path.is_file():
-            continue
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip() and not line.startswith("#") and slug in line:
-                refs.append(f"indexes/{name}: {line.strip()[:100]}")
+        text = other.read_text(encoding="utf-8")
+        if structured(root):
+            fields, meta, _ = split_frontmatter(text) or ({}, {}, text)
+            surviving_aliases.update(topic_list(fields, "aliases"))
+            for key in ("superseded_by", "redirect_to"):
+                target = (fields.get(key) or meta.get(key) or "").removesuffix(".md")
+                if target in names:
+                    refs.append(f"{other.relative_to(root)}: {key} -> {target}")
+        references.append((other, text))
+    # A consolidation may already have assigned the retired slug to a survivor.
+    # A wiki link can still resolve through that alias, while a file link cannot.
+    wiki = names - surviving_aliases
+    wiki_pattern = "|".join(re.escape(name) for name in sorted(wiki))
+    filenames = "|".join(re.escape(name) + r"\.md" for name in sorted(names))
+    file_pattern = rf"(?:(?:\.{{1,2}}/|topics/[a-z]+/|archive/)*)(?:{filenames})"
+    for other, text in references:
+        if ((wiki_pattern and re.search(rf"\[\[(?:{wiki_pattern})(?:\.md)?(?:[|#][^\]\n]*)?\]\]", text))
+                or re.search(rf"`{file_pattern}`|\]\({file_pattern}(?:#[^)]*)?\)", text)):
+            refs.append(f"{other.relative_to(root)}: link to {slug}")
+    for name in (ROUTES, REDIRECTS):
+        table = root / name
+        if table.is_file():
+            for line in table.read_text(encoding="utf-8").splitlines():
+                if line.strip() and not line.startswith("#") and any(
+                        field.strip().removesuffix(".md") in names for field in line.split("\t")):
+                    refs.append(f"{name}: {line.strip()[:100]}")
     return refs
 
 
-def _memctl_path() -> Path:
-    return Path(os.environ.get("SHARED_MEMORY_MEMCTL") or Path(__file__).with_name("memctl"))
-
-
-def _history_head() -> str | None:
-    state = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
-    git_dir = state / "history.git"
-    if not (git_dir / "HEAD").is_file():
-        return None
-    proc = subprocess.run(["git", f"--git-dir={git_dir}", "rev-parse", "HEAD"],
-                          text=True, capture_output=True)
-    return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else None
+def forget_plan(root: Path, topic: str) -> tuple[Path, dict[Path, str], list[str]]:
+    """Resolve a real private topic and prepare its singleton index edits, under the store lock."""
+    path = topic_path(root, topic)
+    name = topic.removesuffix(".md")
+    rel = path.relative_to(root).as_posix()
+    allowed = (path.parent.parent == root / "topics" and path.parent.name in TOPIC_TYPES
+               if structured(root) else path.parent == root)
+    if (not allowed or not path.is_file() or path.is_symlink() or path.resolve() != root.resolve() / rel
+            or path.name == MAIN_INDEX or name not in (path.stem, rel.removesuffix(".md"))):
+        raise SystemExit(f"only an existing topic can be forgotten (use its exact slug or path): {topic}")
+    fields, meta, _ = split_frontmatter(path.read_text(encoding="utf-8")) or ({}, {}, "")
+    visibility = {value for value in (fields.get("publish"), meta.get("publish")) if value is not None}
+    state = lifecycle(fields, meta)
+    # Structured archives from before writer metadata was required are private by default.
+    if visibility != {"private"} and not (not visibility and structured(root)
+                                          and state in {"superseded", "historical"}):
+        raise SystemExit(f"only a private topic can be forgotten: {rel}")
+    if fields.get("status", "active") not in {"active", "superseded", "historical"}:
+        raise SystemExit(f"unknown topic lifecycle: {rel}")
+    refs = _forget_references(root, path, topic_list(fields, "aliases"))
+    edits = {}
+    for index in index_files(root):
+        index_path = root / index
+        original = index_path.read_bytes().decode("utf-8")
+        kept = []
+        for line in original.splitlines(keepends=True):
+            routes = index_refs(line)
+            if rel not in routes and path.name not in routes:
+                kept.append(line)
+            elif len(routes) > 1:
+                refs.append(f"{index}: grouped hook {line.strip()[:100]}")
+        updated = "".join(kept)
+        if updated != original:
+            if index_path.resolve() != root.resolve() / index:
+                raise SystemExit(f"refusing to edit a linked index: {index}")
+            edits[index_path] = updated
+    return path, edits, refs
 
 
 def cmd_forget(args: argparse.Namespace) -> int:
-    """Remove one topic after a human confirmation; history keeps the body and a restore hint."""
+    """Send an explicitly confirmed deletion through the history owner."""
     root = memory_root()
-    path = topic_path(root, args.slug)
-    if path.parent != root or not path.is_file():
-        raise SystemExit(f"only an active top-level topic can be forgotten: {path.name}")
-    slug = path.stem
-    refs = _forget_references(root, slug)
-    if refs:
-        print(f"refusing to forget {slug}: still referenced", file=sys.stderr)
-        for ref in refs:
-            print(f"  {ref}", file=sys.stderr)
-        return 1
-    if not args.confirm:
-        print(f"refusing to forget {slug} without --confirm", file=sys.stderr)
-        print(f"would remove {path} and its single index route; `memctl restore {slug}` can bring it back",
-              file=sys.stderr)
-        return 2
-    memctl = _memctl_path()
+    memctl = Path(os.environ.get("SHARED_MEMORY_MEMCTL") or Path(__file__).with_name("memctl"))
     if not memctl.is_file():
-        raise SystemExit(f"memctl not found next to memory.py ({memctl}); refusing without a snapshot")
-    env = {**os.environ, "SHARED_MEMORY_DIR": str(root)}
-    before = subprocess.run([sys.executable, str(memctl), "snapshot", "--reason", f"pre-forget {slug}"],
-                            env=env, text=True, capture_output=True)
-    if before.returncode:
-        raise SystemExit(f"pre-forget snapshot failed: {before.stderr.strip()[:300]}")
-    restore_at = _history_head()
-    if not restore_at:
-        raise SystemExit("history is not initialized; refusing to forget without a restore point")
-    route = f"{slug}.md"
-    for name in index_files(root):
-        for line in (root / name).read_text(encoding="utf-8").splitlines():
-            routes = index_refs(line)
-            if route in routes and len(routes) > 1:
-                raise SystemExit(f"cannot forget {slug}: grouped index hook in {name}; edit it first")
-    path.unlink()
-    for name in index_files(root):
-        index_path = root / name
-        lines = index_path.read_text(encoding="utf-8").splitlines()
-        kept = [line for line in lines if index_refs(line) != [route]]
-        if len(kept) != len(lines):
-            atomic_write(index_path, "\n".join(kept).rstrip() + "\n")
-    after = subprocess.run([sys.executable, str(memctl), "snapshot", "--op", "forget",
-                            "--reason", f"forget {slug}: {args.reason}"],
-                           env=env, text=True, capture_output=True)
-    if after.returncode:
-        print(f"warning: topic removed but the forget snapshot failed: {after.stderr.strip()[:300]}",
-              file=sys.stderr)
-        print(f"history: unknown (pre-forget HEAD {restore_at})", file=sys.stderr)
-    else:
-        try:
-            entry = json.loads(after.stdout.strip() or "{}")
-        except ValueError:
-            entry = {}
-        print(f"history: {entry.get('commit') or _history_head() or 'unknown'}")
-    print(f"restore: {sys.executable} {memctl} restore {slug} --at {restore_at}")
-    return 0
+        raise SystemExit(f"memctl not found next to memory.py ({memctl}); refusing without history")
+    argv = [sys.executable, str(memctl), "forget-topic", args.slug, "--reason", args.reason]
+    if args.confirm:
+        argv.append("--confirm")
+    return subprocess.run(argv, env={**os.environ, "SHARED_MEMORY_DIR": str(root)}).returncode
 
 
 def cmd_archive(args: argparse.Namespace) -> int:
