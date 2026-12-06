@@ -166,7 +166,8 @@ def trade_cashflow_after(
             quantity = number(trade.get("shares"))
             price = number(trade.get("price"))
             if (quantity is None or price is None
-                    or not math.isfinite(quantity) or not math.isfinite(price)):
+                    or not math.isfinite(quantity) or not math.isfinite(price)
+                    or quantity < 0 or price < 0):
                 raise CashInputError(f"{ticker} {trade_date} {action}: shares or price is missing/invalid")
             flow += quantity * price if action == "sell" else -quantity * price
             count += 1
@@ -364,16 +365,16 @@ def day_pnl_basis(holding: Mapping[str, Any], session: str | None, *, current=No
     trades = [t for t in ledger_rows(holding.get('trades'))
               if session and trade_session_date(market, t) == session
               and t.get('action') in ('buy', 'sell')
-              and (number(t.get('shares')) or 0) > 0
-              and number(t.get('price')) is not None]
-    bought = sum(number(t.get('shares')) for t in trades if t.get('action') == 'buy')
-    sold = sum(number(t.get('shares')) for t in trades if t.get('action') == 'sell')
+              and (to_finite_number(t.get('shares')) or 0) > 0
+              and to_finite_number(t.get('price')) is not None]
+    bought = sum(to_finite_number(t.get('shares')) for t in trades if t.get('action') == 'buy')
+    sold = sum(to_finite_number(t.get('shares')) for t in trades if t.get('action') == 'sell')
     old = max(0, shares - bought + sold)
     lots = []
     for trade in trades:
-        quantity = number(trade.get('shares'))
+        quantity = to_finite_number(trade.get('shares'))
         if trade.get('action') == 'buy':
-            lots.append([quantity, number(trade.get('price'))])
+            lots.append([quantity, to_finite_number(trade.get('price'))])
         else:
             from_old = min(old, quantity)
             old -= from_old

@@ -18,5 +18,8 @@ def clean_bars(bars):
                   for key in ('open', 'close', 'high', 'low')}
         if any(value is None for value in prices.values()):
             continue
+        if not (prices['low'] <= prices['open'] <= prices['high']
+                and prices['low'] <= prices['close'] <= prices['high']):
+            continue
         out.append({**bar, **prices})
     return out

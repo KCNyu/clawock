@@ -73,9 +73,13 @@ def _pct_explained(stored, cp, ref, price_step, ref_step, pct_nd):
     (half a unit, plus float noise).
     """
     lo_ref, hi_ref = ref - ref_step, ref + ref_step
+    if hi_ref <= 0:
+        return False
     low = (cp - price_step - hi_ref) / hi_ref * 100
-    high = (cp + price_step - lo_ref) / lo_ref * 100
     slack = 0.5 * 10 ** -pct_nd + 1e-9
+    if lo_ref <= 0:
+        return stored >= low - slack
+    high = (cp + price_step - lo_ref) / lo_ref * 100
     return low - slack <= stored <= high + slack
 
 
