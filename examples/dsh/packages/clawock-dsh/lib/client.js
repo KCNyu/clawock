@@ -6938,6 +6938,13 @@ const PROVIDER_JOIN = [
 		plan: "panel.plan.minimax"
 	},
 	{
+		provider: "agy",
+		agent: "agy",
+		kind: "windows",
+		tier: "paid",
+		plan: "panel.plan.gemini"
+	},
+	{
 		provider: null,
 		agent: "opencode",
 		kind: "pool",
@@ -7767,6 +7774,8 @@ const dictionaries = {
 		"panel.plan.anthropic": "Anthropic 订阅",
 		"panel.plan.chatgpt": "ChatGPT 订阅",
 		"panel.plan.freePool": "无 provider · 免费池",
+		"panel.plan.gemini": "Gemini 订阅",
+		"balance.staleMinutes": "刷新失败，显示 {minutes} 分钟前的读数",
 		"panel.plan.deepseek": "本机 API 账户",
 		"panel.plan.minimax": "Token Plan · 源：OpenClaw 配置",
 		"panel.pool": "池 {current} → 下一个 {next}",
@@ -8441,6 +8450,8 @@ const dictionaries = {
 		"panel.plan.anthropic": "Anthropic subscription",
 		"panel.plan.chatgpt": "ChatGPT subscription",
 		"panel.plan.freePool": "No provider · free pool",
+		"panel.plan.gemini": "Gemini subscription",
+		"balance.staleMinutes": "Refresh failed; showing the reading from {minutes} min ago",
 		"panel.plan.deepseek": "This host's API account",
 		"panel.plan.minimax": "Token Plan · key from the OpenClaw config",
 		"panel.pool": "pool {current} → next {next}",
@@ -8735,7 +8746,7 @@ function invalidMoneyBalance(snapshot) {
 * panel. An exhausted window gets no caption at all (kcn 反馈: 文案只会重复):
 * the reading itself says 100% and `reset` carries when it frees up.
 */
-function _rowDisplay(result, t, now = Date.now()) {
+function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 	if (result === null) return {
 		tone: "none",
 		value: "—",
@@ -8796,7 +8807,7 @@ function _rowDisplay(result, t, now = Date.now()) {
 		!isPct && balanceAmount(snapshot.grantedBalance) !== null ? t("balance.granted") + symbol + snapshot.grantedBalance : null,
 		!isPct && balanceAmount(snapshot.toppedUpBalance) !== null ? t("balance.toppedUp") + symbol + snapshot.toppedUpBalance : null,
 		snapshot.isAvailable || isPct ? null : t("balance.insufficient"),
-		result.status === "stale" ? staleNote(result, t, now) : null,
+		result.status === "stale" ? staleNote(result, t, now, relativeAge) : null,
 		invalidMoneyBalance(snapshot) ? t("balance.fetchFailed") : null
 	].filter((part) => part !== null);
 	const winViews = wins.filter((w) => Number.isFinite(w.percent)).map((w) => ({
@@ -8825,9 +8836,10 @@ function _rowDisplay(result, t, now = Date.now()) {
 * window's own reset clock (#3119). One sentence for the folded row, its hover
 * title and the open panel, so the three cannot disagree.
 */
-function staleNote(result, t, now) {
+function staleNote(result, t, now, relativeAge) {
 	const asOf = result.snapshot?.asOf ? Date.parse(result.snapshot.asOf) : NaN;
 	if (Number.isFinite(asOf)) {
+		if (relativeAge) return t("balance.staleMinutes", { minutes: Math.max(1, Math.round((now - asOf) / 6e4)) });
 		const time = resetStampOf(t, {
 			resetAt: "",
 			resetAtMs: asOf
@@ -8846,11 +8858,11 @@ function staleNote(result, t, now) {
 * is silence too (kcn 反馈): its 100% bar and reset stamp in the per-window
 * rows are the message; a caption would only replace them.
 */
-function _balanceNote(result, t, now = Date.now()) {
+function _balanceNote(result, t, now = Date.now(), relativeAge = false) {
 	if (result === null) return null;
 	if (!result.configured) return result.message ?? t("balance.unconfiguredKey");
 	if (result.snapshot === null) return result.message ?? t("balance.fetchFailed");
-	if (result.status === "stale") return staleNote(result, t, now);
+	if (result.status === "stale") return staleNote(result, t, now, relativeAge);
 	if (invalidMoneyBalance(result.snapshot)) return t("balance.fetchFailed");
 	if (!result.snapshot.isAvailable) return result.snapshot.unit === "pct" ? null : t("balance.insufficient");
 	if (result.low) {
@@ -9510,12 +9522,14 @@ const reorderable = (task) => task.waiting === "lock" && !task.patrol && !task.p
 */
 function _panelSources(providers, queue) {
 	const dispatcher = queue !== null && queue.available;
+	const agents = dispatcher ? /* @__PURE__ */ new Set([...(queue.slotLimits ?? []).map((l) => l.agent), ...queue.active.map((t) => t.agent)]) : /* @__PURE__ */ new Set();
 	const byId = new Map(providers.map((row) => [row.provider, row]));
 	const out = [];
 	const placed = /* @__PURE__ */ new Set();
 	for (const join of PROVIDER_JOIN) {
 		const provider = join.provider === null ? null : byId.get(join.provider) ?? null;
 		if (join.agent === null ? provider === null : provider === null && !dispatcher) continue;
+		if (join.agent === "agy" && provider === null && !agents.has(join.agent)) continue;
 		const key = join.provider ?? join.agent;
 		out.push({
 			key,
@@ -9526,19 +9540,16 @@ function _panelSources(providers, queue) {
 		});
 		placed.add(key);
 	}
-	if (dispatcher) {
-		const agents = [.../* @__PURE__ */ new Set([...(queue.slotLimits ?? []).map((l) => l.agent), ...queue.active.map((t) => t.agent)])];
-		for (const agent of agents) {
-			if (agent === "" || placed.has(agent) || PROVIDER_JOIN.some((j) => j.agent === agent)) continue;
-			out.push({
-				key: agent,
-				label: _agentLabel(agent),
-				join: null,
-				provider: null,
-				agent
-			});
-			placed.add(agent);
-		}
+	if (dispatcher) for (const agent of agents) {
+		if (agent === "" || placed.has(agent) || PROVIDER_JOIN.some((j) => j.agent === agent)) continue;
+		out.push({
+			key: agent,
+			label: _agentLabel(agent),
+			join: null,
+			provider: null,
+			agent
+		});
+		placed.add(agent);
 	}
 	for (const provider of providers) {
 		if (placed.has(provider.provider)) continue;
@@ -10000,8 +10011,8 @@ function providerRowsView(sources, rows, result, t, now) {
 function balanceRows(result, t, now) {
 	return (result?.providers ?? []).map((provider) => ({
 		...provider,
-		view: _rowDisplay(provider.result, t, now),
-		note: _balanceNote(provider.result, t, now)
+		view: _rowDisplay(provider.result, t, now, provider.provider === "agy"),
+		note: _balanceNote(provider.result, t, now, provider.provider === "agy")
 	}));
 }
 /** The provider windows of an agent (a quota wait names the reset it waits for). */

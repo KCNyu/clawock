@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node quota.mjs claude|codex|dsh — one line of the agent's allowance for the finish / quota-wait
+// node quota.mjs claude|codex|dsh|agy — one line of the agent's allowance for the finish / quota-wait
 // notifications. Quota windows print the USED share, the same direction as the panel and the
 // CLI's own `已用尽` line: subscription quota for claude/codex, the DeepSeek money balance for
 // dsh. Reuses the clawock-dsh balance chip's readers (Claude OAuth usage endpoint, `codex
@@ -13,8 +13,10 @@
 // quota line went unreadable for a whole stretch on 2026-09-23. Cache the rendered line on disk
 // (SHORT_TTL) and only refresh when it is older; a stale line beats no line, and the probe must
 // never be the reason a task's quota cannot be read.
+import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 
 const LIB = process.env.AGENT_DISPATCH_BALANCE_LIB
   ?? '/root/.dsh/profiles/web/node_modules/clawock-dsh/lib/balance.js'
@@ -24,6 +26,10 @@ const CACHE_DIR = process.env.AGENT_DISPATCH_QUOTA_CACHE_DIR ?? '/root/.cache/ag
 // Read the same seam here, with the same precedence: an already-set variable first, then the file.
 const DSH_CREDENTIALS = process.env.AGENT_DISPATCH_DSH_CREDENTIALS ?? '/root/.dsh/.credentials.yaml'
 const agent = process.argv[2]
+const json = agent === 'agy' && process.argv.includes('--json')
+const force = agent === 'agy' && process.argv.includes('--refresh')
+const AGY_LOW_PCT = 20
+const AGY_STREAM = fileURLToPath(new URL('./agy-stream.py', import.meta.url))
 // Long enough to absorb the runner's immediate second probe and repeated status checks, short
 // enough that a notification during a quota wait still quotes a current window.
 const TTL_MS = Number(process.env.AGENT_DISPATCH_QUOTA_TTL_MS ?? 90_000)
@@ -44,39 +50,46 @@ function loadCache() {
 }
 
 function readCache(raw) {
-  if (raw === null) return null
+  if (raw === null || force) return null
   const ttl = raw.ok === false ? ERROR_TTL_MS : TTL_MS
-  return Date.now() - raw.at < ttl ? raw.line : null
+  return Date.now() - raw.at < ttl ? raw : null
 }
 
-// `good` carries the last successful line across failures. Written via rename: two runners
-// probing at once must never leave (or read) a half-written file.
-function writeCache(line, ok, good) {
+// `good` carries the last successful reading across failures. Written via rename so a
+// concurrent reader never sees a half-written file.
+function writeCache(entry) {
   try {
     mkdirSync(CACHE_DIR, { recursive: true })
     const tmp = `${cacheFile()}.${process.pid}.tmp`
-    writeFileSync(tmp, JSON.stringify({ line, at: Date.now(), ok, good }))
+    writeFileSync(tmp, JSON.stringify(entry))
     renameSync(tmp, cacheFile())
   } catch { /* a read-only cache dir must not break the probe */ }
 }
 
 function lastGood(raw) {
-  if (raw?.ok === true) return { line: raw.line, at: raw.at }
+  if (raw?.ok === true) {
+    const { line, at, snapshot, low } = raw
+    return { line, at, snapshot, low }
+  }
   const good = raw?.good
   return typeof good?.line === 'string' && typeof good?.at === 'number' ? good : null
 }
 
-function settle(line, ok, raw) {
-  if (ok) {
-    writeCache(line, true, null)
-    return line
-  }
-  const good = lastGood(raw)
-  const shown = good !== null && Date.now() - good.at < LAST_GOOD_MS
-    ? `${good.line}（${Math.max(1, Math.round((Date.now() - good.at) / 60_000))} 分钟前的读数；刚才没读到，额度读不到不代表任务异常）`
-    : line
-  writeCache(shown, false, good)
-  return shown
+function usableGood(good) {
+  return good !== null && Date.now() - good.at < LAST_GOOD_MS
+}
+
+function settle({ line, ok, snapshot, low }, raw) {
+  const good = ok ? null : lastGood(raw)
+  const entry = { line, at: Date.now(), ok, good, snapshot, low }
+  if (agent !== 'agy' && usableGood(good)) entry.line = staleLine(good)
+  writeCache(entry)
+  return entry
+}
+
+function staleLine(good) {
+  const minutes = Math.max(1, Math.round((Date.now() - good.at) / 60_000))
+  return `${good.line}（${minutes} 分钟前的读数；刚才没读到，额度读不到不代表任务异常）`
 }
 
 // The dsh credentials seam's `refs:` block is a flat NAME: value mapping at the top level; the
@@ -112,6 +125,7 @@ async function probe() {
   if (!existsSync(LIB)) return { line: `额度：读取失败（找不到余额芯片模块 ${LIB}）`, ok: false }
   const balance = await import(pathToFileURL(LIB).href)
   let service
+  if (agent === 'agy') return agyProbe(balance)
   if (agent === 'claude') {
     const home = process.env.CLAUDE_CONFIG_DIR ?? '/root/.claude'
     service = balance.createClaudeService({ credentials }, { credentialsPath: `${home}/.credentials.json` })
@@ -142,6 +156,24 @@ async function probe() {
       + (w.resetAt ? `（${w.resetAt} 重置）` : '')
   })
   return { line: '额度：' + parts.join(' · ') + (result.snapshot.isAvailable ? '' : ' · ' + unavailable(windows)), ok: true }
+}
+
+// The stream helper owns vendor JSON parsing and the 12 s CLI timeout. Only
+// the normalized weekly reading crosses this boundary.
+async function agyProbe(balance) {
+  try {
+    const { stdout } = await promisify(execFile)('python3', [AGY_STREAM, 'quota', '--json'], { timeout: 14_000 })
+    const { remaining, reset } = JSON.parse(stdout)
+    const percent = (1 - remaining) * 100
+    const window = balance.quotaWindow({ usedPercent: percent, durationMins: 7 * 24 * 60, resetsAt: reset, fallbackLabel: '周' })
+    const snapshot = balance.quotaSnapshot([window], new Date().toISOString())
+    const used = Math.round(percent)
+    const low = balance._usedLevel(used, AGY_LOW_PCT) === 'low'
+    const warning = low ? ' ⚠' : ''
+    return { line: `额度：已用 ${used}% · Gemini 订阅${warning}（${window.resetAt} 重置）`, ok: true, snapshot, low }
+  } catch {
+    return { line: '额度：读取失败（未取得 Gemini 周额度）', ok: false }
+  }
 }
 
 // DeepSeek is money, not quota: its snapshot has unit 'money' and no windows, so the window path
@@ -180,14 +212,36 @@ function unavailable(windows) {
   return `${spent.map((w) => w.label).join('、')}额度已用尽` + (last.resetAt ? `，${last.resetAt} 恢复` : '') + '（登录正常，不用重新登录）'
 }
 
+// Both panel hosts consume the same cached snapshot and its original timestamp.
+function print(entry, cached) {
+  const good = entry.ok ? null : lastGood(entry)
+  const fallback = usableGood(good) ? good : null
+  if (json) {
+    const snapshot = (entry.ok ? entry.snapshot : fallback?.snapshot) ?? null
+    const low = (entry.ok ? entry.low : fallback?.low) ?? false
+    console.log(JSON.stringify({
+      configured: true,
+      snapshot,
+      status: entry.ok ? (cached ? 'cached' : 'fresh') : snapshot === null ? 'failed' : 'stale',
+      low,
+      message: entry.ok ? null : entry.line,
+      threshold: AGY_LOW_PCT,
+      refreshMs: TTL_MS,
+    }))
+  } else {
+    console.log(agent === 'agy' && fallback !== null ? staleLine(fallback) : entry.line)
+  }
+}
+
 const raw = loadCache()
 const cached = readCache(raw)
 if (cached !== null) {
-  console.log(cached)
+  print(cached, true)
 } else {
-  probe()
-    .then(({ line, ok }) => { if (line) console.log(settle(line, ok, raw)) })
-    .catch((cause) => {
-      console.log(settle(`额度：读取失败（${cause instanceof Error ? cause.message : String(cause)}）`, false, raw))
-    })
+  const result = await probe().catch((cause) => ({
+    line: agent === 'agy' ? '额度：读取失败（未取得 Gemini 周额度）'
+      : `额度：读取失败（${cause instanceof Error ? cause.message : String(cause)}）`,
+    ok: false,
+  }))
+  if (result.line) print(settle(result, agent === 'agy' ? loadCache() : raw), false)
 }

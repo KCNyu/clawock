@@ -1,6 +1,9 @@
 import { createBalanceService, createClaudeService, createCodexService, createMinimaxService } from "./balance.js";
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 // src/desk.ts
 /**
 * What feeds the task chip's provider panel, assembled once for every host that
@@ -9,6 +12,31 @@ import { join } from "node:path";
 * OpenClaw `/dispatch-list` command (chat.ts) reads the same services in
 * its own process. Neither host builds its own list of providers or paths.
 */
+const agyQuotaPath = () => process.env.AGENT_DISPATCH_QUOTA_SCRIPT ?? join(homedir(), "tools", "agent-dispatch", "quota.mjs");
+function createAgyService() {
+	return { async get(force) {
+		try {
+			const args = [
+				agyQuotaPath(),
+				"agy",
+				"--json"
+			];
+			if (force) args.push("--refresh");
+			const { stdout } = await promisify(execFile)(process.execPath, args, { timeout: 16e3 });
+			return JSON.parse(stdout);
+		} catch {
+			return {
+				configured: true,
+				snapshot: null,
+				status: "failed",
+				low: false,
+				message: "读取 Gemini 周额度失败",
+				threshold: 20,
+				refreshMs: 9e4
+			};
+		}
+	} };
+}
 /**
 * The providers the balance chip lists, in display order. Adding one is one
 * row here plus its service in balance.ts — the gateway method below iterates
@@ -56,6 +84,11 @@ const BALANCE_PROVIDERS = [
 			refreshMs: config.codexRefreshMs,
 			lastGoodPath
 		})
+	},
+	{
+		id: "agy",
+		label: "Antigravity",
+		create: createAgyService
 	}
 ];
 /**
@@ -67,11 +100,12 @@ const BALANCE_PROVIDERS = [
 const balanceStateDir = () => process.env.CLAWOCK_DSH_STATE_DIR || join(homedir(), ".cache", "clawock-dsh");
 function createBalanceReader(credentials, config) {
 	const dir = balanceStateDir();
-	const services = BALANCE_PROVIDERS.map((provider) => provider.create({ credentials }, config, join(dir, `balance-${provider.id}.json`)));
+	const providers = BALANCE_PROVIDERS.filter((provider) => provider.id !== "agy" || existsSync(agyQuotaPath()));
+	const services = providers.map((provider) => provider.create({ credentials }, config, join(dir, `balance-${provider.id}.json`)));
 	return { async get(force) {
 		const results = await Promise.all(services.map((service) => service.get(force)));
 		return {
-			providers: BALANCE_PROVIDERS.map((provider, i) => ({
+			providers: providers.map((provider, i) => ({
 				provider: provider.id,
 				label: provider.label,
 				result: results[i]

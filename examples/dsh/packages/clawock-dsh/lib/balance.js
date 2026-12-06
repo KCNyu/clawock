@@ -1,8 +1,8 @@
 import { _usedLevel, balanceAmount } from "./levels.js";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { spawn } from "node:child_process";
 // src/balance.ts
 const DEFAULT_BALANCE_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_BALANCE_THRESHOLD = 20;

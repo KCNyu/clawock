@@ -27,6 +27,7 @@ const PLUGIN = path.join(__dirname, "..", "examples", "dsh", "packages", "clawoc
 // process can fall back on it. Tests must neither read this machine's readings nor leave theirs.
 process.env.CLAWOCK_DSH_STATE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-state-"));
 process.on("exit", () => fs.rmSync(process.env.CLAWOCK_DSH_STATE_DIR, { recursive: true, force: true }));
+process.env.AGENT_DISPATCH_QUOTA_SCRIPT = path.join(process.env.CLAWOCK_DSH_STATE_DIR, "no-quota.mjs");
 
 // No `document` global here on purpose: the bundle must load with no DOM at
 // all (#729 — nothing may touch `document` at module scope). The CSS-contract
@@ -2863,6 +2864,104 @@ test("quota line: an exhausted window says quota, names when it is back, and rul
     // A login problem stays a login problem, in the reader's own words.
     assert.equal(line({ status: "failed", message: "Claude 登录无效或已过期", snapshot: null }), "额度：读取失败（Claude 登录无效或已过期）");
   } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Antigravity quota: CLI, shared panel reader and stale weekly reading", async () => {
+  const { execFileSync } = require("node:child_process");
+  const quota = path.join(__dirname, "..", "ops", "host", "agent-dispatch", "quota.mjs");
+  const balanceLib = path.join(PLUGIN, "lib", "balance.js");
+  const { ClawockStudioGateway } = await import(pathToFileURL(path.join(PLUGIN, "lib", "index.js")).href);
+  const chat = await import(pathToFileURL(path.join(PLUGIN, "lib", "chat.js")).href);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-agy-quota-"));
+  const originalEnv = { ...process.env };
+  const python = execFileSync("which", ["python3"], { encoding: "utf8" }).trim();
+  const agy = path.join(tmp, "agy");
+  const cached = path.join(tmp, "quota-agy.json");
+  const reset = "2026-12-13T07:50:30Z";
+  const fixture = (status) => ({
+    status,
+    command: { data: { groups: [
+      { buckets: [{ id: "other-window", remaining_fraction: 0.04, reset_time: reset }] },
+      { buckets: [{ id: "gemini-weekly", remaining_fraction: 0.9200152158737183, reset_time: reset }] },
+    ] } },
+  });
+  const replyWith = (status) => fs.writeFileSync(agy,
+    "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(fixture(status)) + "\nJSON\n",
+    { mode: 0o755 });
+  const read = (...args) => execFileSync(process.execPath, [quota, "agy", ...args], { encoding: "utf8" }).trim();
+  const config = {
+    claudeCredentialsPath: path.join(tmp, "no-claude"),
+    minimaxOpenclawConfigPath: path.join(tmp, "no-minimax"),
+    minimaxKeyRef: "AGY_FIXTURE_NO_KEY",
+    codexCommand: path.join(tmp, "no-codex"),
+    dispatchLogDir: tmp,
+    dispatchLimitsPath: path.join(tmp, "limits.env"),
+    patrolStateDir: path.join(tmp, "no-patrol"),
+    taskQueueOpsPath: path.join(tmp, "no-ops"),
+  };
+  try {
+    fs.symlinkSync(python, path.join(tmp, "python3"));
+    fs.symlinkSync("/bin/cat", path.join(tmp, "cat"));
+    fs.writeFileSync(path.join(tmp, "systemctl"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    fs.writeFileSync(config.dispatchLimitsPath, "MAX_RUNNING_AGY=1\n");
+    Object.assign(process.env, {
+      PATH: tmp,
+      TZ: "Asia/Shanghai",
+      AGENT_DISPATCH_QUOTA_SCRIPT: quota,
+      AGENT_DISPATCH_BALANCE_LIB: balanceLib,
+      AGENT_DISPATCH_QUOTA_CACHE_DIR: tmp,
+      CLAWOCK_DSH_STATE_DIR: tmp,
+    });
+    delete process.env.DEEPSEEK_API_KEY;
+    delete process.env.MINIMAX_API_KEY;
+    replyWith("SUCCESS");
+    assert.match(read(), /^额度：已用 8% · Gemini 订阅（.*15:50 重置）$/);
+    const gateway = new ClawockStudioGateway({
+      credentials: { resolve: async () => undefined },
+      reflect: { provide() {} },
+    }, config);
+    const balance = (await gateway.balance(false)).providers.find((row) => row.provider === "agy").result;
+    assert.equal(balance.status, "cached");
+    assert.equal(balance.snapshot.windows[0].resetAtMs, Date.parse(reset));
+    assert.equal(balance.snapshot.windows[0].durationMins, 10080);
+
+    let command;
+    chat.default({ pluginConfig: config, registerCommand: (registered) => {
+      if (registered.name === "dispatch-list") command = registered;
+    } });
+    const list = async (args = "") => (await command.handler({ args })).text;
+    const fresh = await list();
+    assert.match(fresh, /\*\*Antigravity\*\* 已用 8% · Gemini 订阅 · 槽 0\/1/);
+    assert.match(fresh, /\*\*周\*\* .*已用 8% ↻.*15:50/);
+
+    const prior = JSON.parse(fs.readFileSync(cached, "utf8"));
+    prior.at = Date.now() - 3 * 60_000;
+    prior.snapshot.asOf = new Date(prior.at).toISOString();
+    fs.writeFileSync(cached, JSON.stringify(prior));
+    fs.unlinkSync(agy);
+    const missing = read();
+    assert.match(missing, /已用 8%.*3 分钟前的读数/);
+    assert.equal(read(), missing, "the error TTL keeps the stale label on cached reads");
+
+    replyWith("ERROR");
+    const stale = await list("refresh");
+    assert.match(stale, /Antigravity.*已用 8%.*Gemini 订阅/);
+    assert.match(stale, /显示 3 分钟前的读数/);
+    assert.equal(JSON.parse(read("--json")).snapshot.asOf, prior.snapshot.asOf);
+
+    fs.writeFileSync(agy, "#!/bin/sh\nexec /bin/sleep 30\n", { mode: 0o755 });
+    const timedOut = JSON.parse(read("--json", "--refresh"));
+    assert.equal(timedOut.status, "stale");
+    assert.equal(timedOut.snapshot.asOf, prior.snapshot.asOf);
+    assert.equal(timedOut.snapshot.windows[0].resetAtMs, Date.parse(reset));
+  } finally {
+    for (const key of ["PATH", "TZ", "AGENT_DISPATCH_QUOTA_SCRIPT", "AGENT_DISPATCH_BALANCE_LIB",
+      "AGENT_DISPATCH_QUOTA_CACHE_DIR", "CLAWOCK_DSH_STATE_DIR", "DEEPSEEK_API_KEY", "MINIMAX_API_KEY"]) {
+      if (originalEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = originalEnv[key];
+    }
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
