@@ -61,7 +61,7 @@ def test_market_clients_agree_on_duplicate_credentials(tmp_path, monkeypatch):
         'SEC_USER_AGENT="Second fixture"\n',
         encoding="utf-8",
     )
-    monkeypatch.setattr(calendar, "API_KEYS_FILE", path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(filings, "API_KEYS_PATH", path)
     monkeypatch.setattr(peer_discovery, "API_KEYS_PATH", path)
     monkeypatch.setenv("SEC_USER_AGENT", "Environment fixture")

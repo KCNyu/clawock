@@ -35,13 +35,6 @@ from clawock.safe_io import safe_write_json
 from clawock.sessions import HKT, hkt_today
 from clawock.workspace import workspace_root
 
-WS_ROOT = workspace_root()
-OUT_FILE = sidecar_dir(WS_ROOT) / 'catalysts.json'
-API_KEYS_FILE = WS_ROOT / '.api_keys'
-# Dated company events no vendor supplies (Stock Connect effective dates, lockup
-# expiries, mainnet launches). Hand-maintained; see the file's own _meta.
-SCHEDULED_FILE = WS_ROOT / 'memory' / 'scheduled_catalysts.json'
-
 UA = 'clawock-catalysts/0.1'
 HEADERS = {'User-Agent': UA}
 TIMEOUT = 10
@@ -51,9 +44,6 @@ TIMEOUT = 10
 # positions and, worse, dropped every leveraged ETF without substituting the
 # company whose earnings actually gaps it. Holding MSFU with MSFT's report date
 # missing is the failure this exists to prevent.
-PORTFOLIO_FILE = book_path(WS_ROOT)
-
-
 def earnings_issuer(ticker):
     """The company whose earnings moves this holding, or None if there is none.
 
@@ -67,7 +57,7 @@ def us_earnings_tickers(portfolio=None):
     """US names to query, looked through to the issuer that actually reports."""
     if portfolio is None:
         try:
-            portfolio = json.loads(PORTFOLIO_FILE.read_text())
+            portfolio = json.loads(book_path().read_text())
         except (OSError, ValueError):
             return []
     out = []
@@ -143,7 +133,7 @@ PCE_2026 = [
 def read_finnhub_key():
     """Parse .api_keys to find FINNHUB_API_KEY."""
     try:
-        return load_api_keys(API_KEYS_FILE).get('FINNHUB_API_KEY')
+        return load_api_keys(workspace_root() / '.api_keys').get('FINNHUB_API_KEY')
     except (OSError, UnicodeError) as e:
         print(f'  warn: read .api_keys failed: {e}', file=sys.stderr)
     return None
@@ -323,7 +313,7 @@ def _highest_impact(catalysts, today_iso):
     return None
 
 
-def scheduled_in_window(window_start, window_end, path=SCHEDULED_FILE):
+def scheduled_in_window(window_start, window_end, path=None):
     """Hand-maintained company events, filtered to the window.
 
     An entry whose date is unknown is kept regardless of the window and carries
@@ -337,6 +327,8 @@ def scheduled_in_window(window_start, window_end, path=SCHEDULED_FILE):
     drop every scheduled event with nothing anywhere saying so. The error rides
     out in `catalysts.json.error`, which preflight already surfaces.
     """
+    if path is None:
+        path = workspace_root() / 'memory' / 'scheduled_catalysts.json'
     try:
         with open(path, encoding='utf-8') as fh:
             entries = (json.load(fh) or {}).get('events') or []
@@ -458,6 +450,7 @@ def main(argv=None):
     ap.add_argument('--json', action='store_true',
                     help='print final JSON to stdout (still writes assets/data/catalysts.json)')
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
+    output = sidecar_dir() / 'catalysts.json'
 
     try:
         out = build_catalysts(args.days)
@@ -479,13 +472,13 @@ def main(argv=None):
     # refresh assets/data/catalysts.json (build_dashboard embeds it). The old early
     # return on --json meant nothing in the daily pipeline ever rewrote the file →
     # the dashboard Catalysts card froze at whenever someone last ran it bare.
-    safe_write_json(str(OUT_FILE), out)
+    safe_write_json(str(output), out)
 
     if args.json:
         print(json.dumps(out, ensure_ascii=False, indent=2))
     else:
         print_summary(out)
-        print(f'\nwrote {OUT_FILE} ({OUT_FILE.stat().st_size:,} bytes)')
+        print(f'\nwrote {output} ({output.stat().st_size:,} bytes)')
     return 0
 
 

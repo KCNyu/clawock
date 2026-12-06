@@ -110,8 +110,6 @@ from clawock.bar_conflicts import BENIGN_KINDS, classify_conflict
 from clawock.workspace import workspace_root
 from clawock.sessions import hkt_today, is_trading_day, latest_completed_session
 
-WS = workspace_root()
-PORTFOLIO = book_path(WS)
 def out_path() -> Path:
     """Resolved per call so `CLAWOCK_WORKSPACE` reaches it (#816); frozen at
     import, a test writing a report landed it in the real checkout."""
@@ -246,7 +244,7 @@ def _prev_snapshot_cash(region, field):
     big jump vs. the last published snapshot). The date lets CASH_SANITY subtract any
     deposits/withdrawals logged *after* that snapshot so a confirmed cash move isn't
     misread as a typo."""
-    snaps = sorted((snapshots_dir(WS)).glob('*.json'))
+    snaps = sorted(snapshots_dir().glob('*.json'))
     today = hkt_today().isoformat()
     for f in reversed(snaps):
         if f.stem >= today:          # skip a snapshot already written for today
@@ -1204,7 +1202,7 @@ def _check_region_book(region, port, *, market, currency, cash_field, last_updat
                     f'{stated - derived:+.2f}）；改/补 trades 后须跑 clawock cash', region)
 
 
-def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
+def check(portfolio_path=None, *, config_path=None, document=None):
     """Conservation findings for one book.
 
     `document` is a book the caller has already read; it is checked instead of
@@ -1212,6 +1210,8 @@ def check(portfolio_path=PORTFOLIO, *, config_path=None, document=None):
     its totals from one read and judges a second read can publish a verdict
     about a different book (#3007).
     """
+    if portfolio_path is None and document is None:
+        portfolio_path = book_path()
     data = (copy.deepcopy(document) if document is not None
             else json.loads(Path(portfolio_path).read_text()))
     P = data.get('portfolios', {})
@@ -1368,7 +1368,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(
         prog='clawock integrity', description=__doc__.strip().splitlines()[0])
-    parser.add_argument('portfolio', nargs='?', type=Path, default=PORTFOLIO,
+    parser.add_argument('portfolio', nargs='?', type=Path,
                         help='ledger to check (default: this workspace)')
     path = parser.parse_args(argv).portfolio
     report = check(path)
