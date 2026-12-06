@@ -91,7 +91,7 @@ VALUE_RE = re.compile(r"^[A-Za-z0-9._/:@-]{1,120}$")
 REDACT = [(re.compile(r"(token|api[_-]?key|secret|password)=[^\s&\"]+", re.I), r"\1=<redacted>"),
           (re.compile(r"(?<![A-Za-z0-9])(sk|ghp|gho|github_pat|xox[bp])[-_][A-Za-z0-9_-]{12,}"), "<redacted>")]
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
-AGENTS = ("claude", "codex", "opencode", "dsh")
+AGENTS = ("claude", "codex", "opencode", "dsh", "agy")
 # dsh headless takes reasoningEffort from the patch overlay the runner writes per attempt. The two
 # routes are what DeepSeek's API serves (GET /models, 2026-10-17); other dsh routes this host has
 # dispatched join them through models_seen.
@@ -440,6 +440,8 @@ def resume_hint(meta: dict, session: str) -> str:
         return f"cd {cwd} && claude --resume {session}"
     if agent == "opencode":
         return f"cd {cwd} && opencode -s {session}"
+    if agent == "agy":
+        return f"cd {cwd} && agy --conversation {session}"
     return f"cd {cwd} && codex resume {session}"
 
 
@@ -868,6 +870,16 @@ def pool_models() -> list[str]:
     return [w for line in lines for w in line.split("#", 1)[0].split()]
 
 
+def agy_models() -> dict[str, str]:
+    path = TOOLS_DIR / "agy-models.json"
+    if not path.is_file():
+        path = Path(__file__).resolve().parent / "agent-dispatch" / path.name
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
 def task_choices(meta: dict, result: dict) -> dict:
     """What `model` accepts for this task. Every list comes from the agent's own source of truth:
     claude --help (efforts, aliases), codex's models_cache.json (models and their efforts), the
@@ -889,6 +901,12 @@ def task_choices(meta: dict, result: dict) -> dict:
         models = list(dict.fromkeys([*own, dispatch_default("dsh"), *models_seen("dsh"), *DSH_ROUTES]))
         efforts = {m: DSH_EFFORTS for m in models if m}
         flag = "reasoningEffort"
+    elif agent == "agy":
+        policy = agy_models()
+        models = list(policy.values())
+        efforts = {model: [effort, "max"] if effort == "xhigh" else [effort]
+                   for effort, model in policy.items()}
+        flag = "--effort (encoded in the model ID)"
     else:
         models = list(dict.fromkeys([*own, *pool_models()]))
         # v2 carries a variant inside the model reference (`provider/model#variant`); the pool
@@ -943,6 +961,12 @@ def cmd_model(args) -> dict:
             if args.model not in choices["models"]:
                 raise OpsError(2, f"{args.model!r} is not a {choices['agent']} model this host knows: {', '.join(choices['models'])}")
             ov["MODEL"] = "" if args.model == meta.get("MODEL") else args.model
+        if meta.get("AGENT") == "agy" and args.model == "keep" and args.effort not in ("default", "keep", None):
+            level = "xhigh" if args.effort == "max" else args.effort
+            model = agy_models().get(level)
+            if not model:
+                raise OpsError(2, f"unknown agy effort: {args.effort!r}")
+            ov["MODEL"] = "" if model == meta.get("MODEL") else model
         model_next = ov.get("MODEL") or meta.get("MODEL", "")
         if args.effort == "default":
             ov["EFFORT"] = ""
@@ -952,6 +976,9 @@ def cmd_model(args) -> dict:
                 raise OpsError(2, f"{args.effort!r} is not an effort {model_next} accepts ({choices['effort_flag']}: "
                                   f"{', '.join(allowed) or 'none — this model takes no effort setting'})")
             ov["EFFORT"] = "" if args.effort == meta.get("EFFORT") else args.effort
+        if meta.get("AGENT") == "agy":
+            # Store the intrinsic effort together with a changed model for queue and chip reads.
+            ov["EFFORT"] = choices["efforts"][model_next][0] if ov.get("MODEL") else ""
         effort_next = ov.get("EFFORT") or meta.get("EFFORT", "")
         if ov == before:
             return {"ok": True, "id": args.id, "changed": False, "model_next": model_next, "effort_next": effort_next,
@@ -1592,6 +1619,45 @@ def dsh_usage(d: Path, fallback_model: str) -> dict[str, dict[str, int]] | None:
     return out or None
 
 
+def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
+    # The terminal result aggregates the entire conversation, including earlier tasks.
+    # Each completed step in these attempt files describes just this turn's model call.
+    out: dict[str, dict[str, int]] = {}
+    allowed = set(agy_models().values())
+    for path in d.glob("attempt*.jsonl"):
+        model = ""
+        seen = set()
+        try:
+            with path.open(encoding="utf-8", errors="replace") as stream:
+                for line in stream:
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(event, dict):
+                        continue
+                    if event.get("event") == "init" and isinstance(event.get("init"), dict):
+                        model = event["init"].get("model", "")
+                    if not isinstance(model, str) or model not in allowed or event.get("event") != "step_update":
+                        continue
+                    step = event.get("step_update")
+                    if not isinstance(step, dict) or step.get("state") != "DONE":
+                        continue
+                    index, usage = step.get("step_index"), step.get("usage")
+                    if type(index) is not int or index in seen or not isinstance(usage, dict):
+                        continue
+                    counts = [usage.get(key) for key in ("input_tokens", "output_tokens", "cache_read_tokens")]
+                    if any(type(value) is not int or value < 0 for value in counts):
+                        continue
+                    seen.add(index)
+                    bucket = out.setdefault(model, _bucket())
+                    for key, value in zip(("in", "out", "cache_r"), counts):
+                        bucket[key] += value
+        except OSError:
+            continue
+    return out or None
+
+
 @functools.lru_cache(maxsize=1)
 def prices() -> dict:
     try:
@@ -1668,6 +1734,8 @@ def task_usage(d: Path) -> dict:
                 cost, cost_kind = f"{reported:.2f}", "reported"
             elif per_model and all(m in pool or m.endswith("-free") for m in per_model):
                 cost, cost_kind = "free", "free"
+    elif agent == "agy":
+        per_model = agy_usage(d)
     elif agent == "dsh":
         per_model = dsh_usage(d, result.get("MODEL_USED") or meta.get("MODEL", ""))
     if per_model is None:
@@ -2133,7 +2201,7 @@ def parser() -> argparse.ArgumentParser:
     wh.set_defaults(fn=cmd_why)
     sm = sub.add_parser("summary", help="per-agent totals over frozen task results")
     sm.add_argument("--since", help="tasks created on or after YYYY-MM-DD")
-    sm.add_argument("--agent", help="comma list of claude,codex,opencode (default: all)")
+    sm.add_argument("--agent", help="comma list of claude,codex,opencode,dsh,agy (default: all)")
     sm.add_argument("--all", action="store_true", help="include patrol-* rounds")
     sm.set_defaults(fn=cmd_summary)
     lg = sub.add_parser("log")

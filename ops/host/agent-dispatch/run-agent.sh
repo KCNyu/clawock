@@ -102,6 +102,7 @@ QUOTA_CMD="${AGENT_DISPATCH_QUOTA_CMD:-node /root/tools/agent-dispatch/quota.mjs
 WAKE_CMD="${AGENT_DISPATCH_WAKE_CMD:-/root/tools/agent-dispatch/wake-session.py}"
 CODEX_HOME_DIR="${CODEX_HOME:-/root/.codex}"
 CLAUDE_HOME_DIR="${CLAUDE_CONFIG_DIR:-/root/.claude}"
+AGY_CONVERSATIONS="${AGENT_DISPATCH_AGY_CONVERSATIONS:-$HOME/.gemini/antigravity-cli/conversations}"
 # dsh's headless profile disables the interactive credential store and reads provider keys from
 # the environment (dsh 0.2.1 release notes; a missing key fails the turn with MISSING_CREDENTIAL),
 # so an attempt exports the keys the web profile stored here. AGENT_DISPATCH_DSH_CREDENTIALS: test seam.
@@ -142,6 +143,8 @@ INBOX="$DIR/inbox"
 # STALL_FIRST_SEC / STALL_IDLE_SEC / STALL_TOOL_SEC override every agent (test seam; 0 disables).
 case "$AGENT" in
   opencode) STALL_FIRST=210 STALL_IDLE=900 STALL_TOOL=900 ;;
+  # agy 1.5.25 emitted init within 2s on the recorded cold probe; allow slow authentication.
+  agy) STALL_FIRST=120 STALL_IDLE=900 STALL_TOOL=1800 ;;
   codex) STALL_FIRST=1800 STALL_IDLE=1800 STALL_TOOL=3600 ;;
   *) STALL_FIRST=1800 STALL_IDLE=1800 STALL_TOOL=1800 ;;
 esac
@@ -210,8 +213,10 @@ write_result() {
     printf 'RUN_NO=%q\nSTOP_REASON=%q\nFINISHED_EPOCH=%q\n' "$RUN_NO" "$STOP_REASON" "$FINISHED_EPOCH"
     printf 'FAILURE_REASON=%q\n' "$FAILURE_REASON"
     printf 'POOL_RESET_AT=%q\n' "$POOL_RESET_AT"
+    local result_effort=""
+    if [ "$AGENT" = agy ]; then result_effort=${LAST_MODEL##*-}; fi
     printf 'EFFORT_USED=%q\nQUEUED_AT=%q\nWAKE_AT=%q\nNOTIFIED=%q\nNOTIFY_FAILED=%q\nNOTIFY_AT=%q\nRUNNER_API=%q\n' \
-      "$EFFORT" "$QUEUED_AT" "$WAKE_AT" "$NOTIFIED" "$NOTIFY_FAILED" "$NOTIFY_AT" "$RUNNER_API"
+      "${result_effort:-$EFFORT}" "$QUEUED_AT" "$WAKE_AT" "$NOTIFIED" "$NOTIFY_FAILED" "$NOTIFY_AT" "$RUNNER_API"
     printf 'DEADLINE_EPOCH=%q\nMAX_ATTEMPTS=%q\nQUOTA_RESUMES=%q\nLATER_USED=%q\n' "$DEADLINE_EPOCH" "$MAX_ATTEMPTS" "$QUOTA_RESUMES" "$LATER_USED"
     printf 'INITIAL_MAX_ATTEMPTS=%q\nINITIAL_QUOTA_RESUMES=%q\n' "$META_MAX_ATTEMPTS" "$META_QUOTA_RESUMES"
     printf 'TOKENS_IN=%q\nTOKENS_CACHE_W=%q\nTOKENS_CACHE_R=%q\nTOKENS_OUT=%q\nTOKENS_TOTAL=%q\nCOST_USD=%q\n' \
@@ -274,8 +279,11 @@ parse_receipt() {
 # claude wrote one; resuming an id without it fails with "No conversation found".
 session_exists() {
   [ -n "$SESSION" ] || return 1
-  [ "$AGENT" = claude ] || return 0
-  compgen -G "$CLAUDE_HOME_DIR/projects/*/$SESSION.jsonl" >/dev/null
+  case "$AGENT" in
+    claude) compgen -G "$CLAUDE_HOME_DIR/projects/*/$SESSION.jsonl" >/dev/null ;;
+    agy) [ -s "$AGY_CONVERSATIONS/$SESSION.db" ] ;;
+    *) return 0 ;;
+  esac
 }
 
 # ---- inbox: `dispatch.sh append` writes inbox/<stamp>-now.md or -queue.md atomically ----
@@ -524,8 +532,12 @@ wake_origin() {  # <event: end|quota> <notice>
 # account. Also logged as a `quota |` line. Bounded below the on_signal budget: 20s attempt
 # The stop handler uses the bounded urgent notification policy.
 quota_line() {
-  case "$AGENT" in claude|codex|dsh) ;; *) return 0 ;; esac
-  local line; line=$(timeout 18 $QUOTA_CMD "$AGENT" 2>/dev/null | head -1)
+  local line
+  case "$AGENT" in
+    agy) line=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota 2>/dev/null) ;;
+    claude|codex|dsh) line=$(timeout 18 $QUOTA_CMD "$AGENT" 2>/dev/null | head -1) ;;
+    *) return 0 ;;
+  esac
   [ -n "$line" ] || line="额度：未读到（超时或读取脚本失败）"
   echo "quota | $line" >&2
   printf '\n%s' "$line"
@@ -605,6 +617,9 @@ finish() {
   elif [ "$AGENT" = opencode ] && [ -n "$SESSION" ]; then
     open_hint="
 查看会话：在 $CWD 下 opencode -s $SESSION"
+  elif [ "$AGENT" = agy ] && [ -n "$SESSION" ]; then
+    open_hint="
+查看会话：在 $CWD 下 agy --conversation $SESSION"
   elif [ "$AGENT" = dsh ] && [ -n "$SESSION" ]; then
     open_hint="
 继续会话：在 $CWD 下 dsh --profile headless --session-id $SESSION \"<消息>\""
@@ -925,6 +940,7 @@ learn_session() {  # <attempt output>
     # event names its sessionID twice), hence head -1.
     codex) SESSION=$(grep -m1 -o '"type":"thread.started","thread_id":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*"thread_id":"//; s/"$//') ;;
     opencode) SESSION=$(grep -m1 -o '"sessionID":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*:"//; s/"$//') ;;
+    agy) SESSION=$(python3 "$HELPER_DIR/agy-stream.py" session "$1" 2>/dev/null) ;;
     dsh) SESSION=$(grep -m1 -o '"type":"session","sessionId":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*"sessionId":"//; s/"$//') ;;
   esac
 }
@@ -942,7 +958,7 @@ learn_session() {  # <attempt output>
 # 10-minute tool caps.
 progress_mark() {  # <attempt output>: changes whenever the attempt wrote something
   # opencode's stderr is its log (--print-logs): startup warnings and retries, not progress.
-  if [ "$AGENT" = opencode ]; then stat -c '%s' "$1" 2>/dev/null; else stat -c '%s' "$1" "${1%.*}.err" 2>/dev/null; fi
+  if [[ "$AGENT" = opencode || "$AGENT" = agy ]]; then stat -c '%s' "$1" 2>/dev/null; else stat -c '%s' "$1" "${1%.*}.err" 2>/dev/null; fi
   if [ "$AGENT" = claude ] && [ -n "$SESSION" ]; then
     find "$CLAUDE_HOME_DIR"/projects/*/"$SESSION".jsonl "$CLAUDE_HOME_DIR"/projects/*/"$SESSION" \
       -type f -printf '%s %p\n' 2>/dev/null | sort
@@ -995,6 +1011,7 @@ wait_attempt() {  # <attempt output>; sets ARC, INTERRUPTED, STALLED and RATE_LI
   INTERRUPTED="" STALLED="" STALL_QUIET=0 RATE_LIMITED=""
   local i mark last_mark act last_act="" over started quiet limit why wrote="" next_check=0 last_output last_alive
   started=$(now); last_output=$started; last_alive=$started; last_mark=$(progress_mark "$1")
+  if [ "$AGENT" = agy ] && [ -s "$1" ]; then wrote=1; fi
   while kill -0 "$CHILD" 2>/dev/null; do
     if [ -z "$SESSION" ]; then
       learn_session "$1"
@@ -1077,7 +1094,7 @@ PY
 run_attempt() {  # <cap>; sets ARC, AKIND (ok|quota|rate_limited|error), ATEXT, INTERRUPTED, SESSION when learned
   local cap=$1 alog prompt block="" resumable=""
   [ -n "$USAGE_START_EPOCH" ] || USAGE_START_EPOCH=$(date +%s.%N)
-  NO_RESPONSE=0
+  NO_RESPONSE=0 AGY_RESET=""
   RUN_NO=$((RUN_NO + 1)); alog="$DIR/attempt$RUN_NO" RUN_STARTED_EPOCH=""
   { session_exists || [ -n "${RESUME:-}" ]; } && resumable=1
   if block=$(take_inbox); then
@@ -1240,6 +1257,30 @@ PY
 }$AERR"
       [ -z "$ATEXT" ] && ATEXT=$(tail -n 5 "$alog.err" 2>/dev/null)
       [ -n "$ATEXT" ] || ATEXT="opencode exited without response text"
+    fi
+  elif [ "$AGENT" = agy ]; then
+    # Effort is encoded in the full model ID. agy rejects a separate --effort with that ID.
+    local -a args=(--output-format stream-json --model "$CUR_MODEL" --dangerously-skip-permissions
+      --log-file "$alog.agy.log")
+    [ -z "$resumable" ] || args+=(--conversation "$SESSION")
+    (umask 077; printf '%s\n' "$prompt" >"$alog.prompt")
+    (
+      cd "$CWD" && umask 077 && exec timeout -k 60 "$cap" agy "${args[@]}" --print "$prompt" </dev/null
+    ) >"$alog.jsonl" 2>"$alog.err" 6>&- 5>&- &
+    CHILD=$!; flock -u 5; exec 5>&-; wait_attempt "$alog.jsonl"
+    ASESSION="" AKIND=error ATEXT="agy result parser failed"
+    eval "$(python3 "$HELPER_DIR/agy-stream.py" result "$alog.jsonl")"
+    if [ -n "$ASESSION" ] && { [ -z "$SESSION" ] || [ "$SESSION" = "$ASESSION" ]; }; then
+      SESSION=$ASESSION
+    elif [ -n "$ASESSION" ]; then
+      AKIND=error ATEXT="agy returned a different conversation ID on resume"
+    fi
+    if [ "$ARC" -ne 0 ] && [ "$AKIND" = ok ]; then AKIND=error; fi
+    if [ "$ARC" -eq 0 ] && [ "$AKIND" != ok ]; then ARC=1; fi
+    if [[ "$AKIND" = quota || "$AKIND" = rate_limited ]]; then
+      # The four model variants share one weekly bucket. Never rotate on confirmed exhaustion.
+      AGY_RESET=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota-reset 2>/dev/null)
+      if [[ "$AGY_RESET" =~ ^[0-9]+$ ]]; then AKIND=quota; else AGY_RESET=""; fi
     fi
   elif [ "$AGENT" = dsh ]; then
     # `dsh --profile headless`: one task in (stdin), NDJSON events out (--json: session first,
@@ -1465,6 +1506,11 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       fi
     done
   fi
+  if [ "$AGENT" = agy ] && [[ ! "$CUR_MODEL" =~ ^gemini-4-hydrogen-(low|medium|high|xhigh)$ ]]; then
+    release_slot
+    STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要完整的 Gemini 4 Hydrogen 模型 ID。"
+    break
+  fi
   LAST_MODEL=$CUR_MODEL
   write_result
   echo "---- $(ts) attempt $ATTEMPTS/$MAX_ATTEMPTS ($kind) cap=${cap}s session=${SESSION:--} model=$CUR_MODEL${EFFORT:+/$EFFORT}"
@@ -1535,7 +1581,9 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
 
   wake=""
   if [ "$AKIND" = quota ]; then
-    if [ "$AGENT" = codex ] && [ -n "$SESSION" ] && reset=$(codex_reset_epoch "$SESSION"); then
+    if [ "$AGENT" = agy ] && [ -n "$AGY_RESET" ]; then
+      wake=$((AGY_RESET + ${QUOTA_WAKE_PAD_SEC:-60})); echo "---- quota resets $(date -d "@$AGY_RESET" '+%F %T') (from agy usage)"
+    elif [ "$AGENT" = codex ] && [ -n "$SESSION" ] && reset=$(codex_reset_epoch "$SESSION"); then
       wake=$((reset + ${QUOTA_WAKE_PAD_SEC:-60})); echo "---- quota resets $(date -d "@$reset" '+%F %T') (from rollout)"
     elif reset=$(next_reset_epoch "$ATEXT"); then
       # Minute precision: "12:54 AM" can mean 00:54:59.

@@ -96,3 +96,12 @@ class ResultTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_read_agy_terminal_report(tmp_path):
+    (tmp_path / "attempt1.jsonl").write_text(
+        '{"event":"init","conversation_id":"id"}\n'
+        '{"event":"step_update","step_update":{"text_delta":"partial"}}\n'
+        '{"event":"result","result":{"status":"SUCCESS","response":"NEEDS: none\\nSTATUS: DONE"}}\n'
+    )
+    assert module.read_result(tmp_path) == "NEEDS: none\nSTATUS: DONE"

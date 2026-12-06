@@ -182,9 +182,12 @@ def capture(task_dir: Path, stage: str) -> Path:
     if not user_words.strip():
         raise IntakeError("no user words found in this task")
     result = task_result(task_dir) if stage == "outcome" else {}
+    meta = task_dir / "meta.env"
+    worker = re.search(r"^AGENT=([a-z][a-z0-9-]*)$", meta.read_text() if meta.is_file() else "", re.M)
     item = {
         "schema": 1,
         "task_id": task_dir.name,
+        "worker_agent": worker[1] if worker else "",
         "stage": stage,
         "created": datetime.now().astimezone().isoformat(timespec="seconds"),
         "prompt_sha256": digest(prompt),
@@ -388,6 +391,7 @@ def curator_prompt(item: dict, topics: list[dict]) -> str:
         for topic in public_topics[:80])
     payload = {
         "stage": item["stage"],
+        "worker_agent": item.get("worker_agent", ""),
         "task": item["task_id"].rsplit("-", 2)[0],
         "user_words": item["user_words"],
         "result": item["result"],
@@ -603,6 +607,7 @@ def public_writes_today() -> int:
 def process(item: dict, *, dry_run: bool, llm_response: str | None,
             repo: Path, store: Path) -> dict:
     base = {"id": item["id"], "task_id": item["task_id"], "stage": item["stage"],
+            "worker_agent": item.get("worker_agent", ""),
             "at": datetime.now().astimezone().isoformat(timespec="seconds")}
     if str(item.get("task_id", "")).startswith("patrol-"):
         return {**base, "action": "skipped", "reason": "patrol brief is supervisor-generated"}

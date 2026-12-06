@@ -1819,7 +1819,8 @@ function opsProblem(result, t) {
 const AGENT_LABELS = {
 	claude: "Claude Code",
 	codex: "Codex",
-	opencode: "OpenCode"
+	opencode: "OpenCode",
+	agy: "Antigravity"
 };
 const _agentLabel = (agent) => AGENT_LABELS[agent] ?? agent;
 /**

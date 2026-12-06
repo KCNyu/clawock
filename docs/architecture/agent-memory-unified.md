@@ -86,7 +86,7 @@ separate private queue (`intake.py`), not through a second store; see
 | `status` | `verified`, `hypothesis`, `stale` | a rule without a check stays `hypothesis` |
 | `tags` | comma-separated, lowercase, ≤16 | exact facets |
 | `publish` | `public`, `private` | **default `private`**; only `public` reaches the repo |
-| `agent` | `claude-code`, `codex`, `opencode`, `dsh`, `rick`, `unattributed` (any lowercase identifier is accepted) | who wrote it |
+| `agent` | `claude-code`, `codex`, `opencode`, `dsh`, `agy`, `rick`, `unattributed` (any lowercase identifier is accepted) | who wrote it |
 | `updated` | `YYYY-MM-DD` | existing |
 
 `memory.py add|update` writes all five required fields on every call: `scope` has no default (the

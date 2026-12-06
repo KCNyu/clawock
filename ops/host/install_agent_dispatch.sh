@@ -36,6 +36,9 @@ FILES=(
   free-pool-policy.json
   wake-session.py
   claude-session.py
+  agy-stream.py
+  agy-models.json
+  README.md
   mandate.py
   receipt.py
   opencode-fallback-models
@@ -56,7 +59,7 @@ FILES=(
   tests/bin/systemd-run
 )
 # The runner sources limits.env and cannot start without these; the host owns their values.
-LIMIT_KEYS=(MAX_RUNNING_CLAUDE MAX_RUNNING_CODEX MAX_RUNNING_OPENCODE MAX_RUNNING_DSH
+LIMIT_KEYS=(MAX_RUNNING_CLAUDE MAX_RUNNING_CODEX MAX_RUNNING_OPENCODE MAX_RUNNING_DSH MAX_RUNNING_AGY
             PATROL_MIN_AVAILABLE_KB PATROL_MAX_MEMORY_FULL_AVG60 QUEUE_FAIR_WAIT_SEC)
 # What the last install changed, one "<saved|new>\t<file>" line each: --rollback undoes exactly
 # that, not every .before-update lying around from older hand edits.

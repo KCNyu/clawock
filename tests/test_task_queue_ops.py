@@ -1009,3 +1009,34 @@ def test_harness_tax_keeps_missing_worker_trajectory_unknown(q, tmp_path):
     assert out["taskUsage"] == {"input": None, "cacheRead": None, "output": None}
     assert out["workerTrajectory"]["fixedPrefixBytes"] is None
     assert out["wakeTrajectory"]["runs"] == 0
+
+
+def test_agy_has_its_own_queue_and_hydrogen_model_choices(q):
+    q.waiter("patrol-open", agent="opencode", priority=100)
+    task = q.waiter("agy-queued", agent="agy")
+    with (task / "meta.env").open("a") as meta:
+        meta.write("MODEL=gemini-4-hydrogen-low\nEFFORT=low\n")
+    assert q.order("opencode") == ["patrol-open"]
+    assert q.order("agy") == ["agy-queued"]
+    code, choices = q.run("choices", "agy-queued")
+    assert code == 0 and choices["allowed"]
+    assert choices["models"] == [f"gemini-4-hydrogen-{level}" for level in ("low", "medium", "high", "xhigh")]
+    code, change = q.run("model", "agy-queued", "keep", "max")
+    assert code == 0 and change["model_next"] == "gemini-4-hydrogen-xhigh"
+    assert change["effort_next"] == "xhigh"
+    code, _ = q.run("model", "agy-queued", "deepseek-official/deepseek-flash")
+    assert code == 2
+
+
+def test_agy_usage_does_not_recount_prior_conversation_turns(q):
+    task = q.task("agy-resume", agent="agy", session="test-conversation")
+    usage = {"input_tokens": 2200, "output_tokens": 43, "cache_read_tokens": 8872, "thinking_tokens": 17}
+    events = [
+        {"event": "init", "init": {"model": "gemini-4-hydrogen-medium"}},
+        {"event": "step_update", "step_update": {"state": "DONE", "step_index": 6, "usage": usage}},
+        {"event": "result", "result": {"usage": {**usage, "input_tokens": 23684}}},
+    ]
+    (task / "attempt1.jsonl").write_text("\n".join(map(json.dumps, events)))
+    code, out = q.run("usage", "agy-resume")
+    assert code == 0 and out["cost_kind"] == "unpriced"
+    assert out["tokens"] == {"in": 2200, "cache_w": 0, "cache_r": 8872, "out": 43, "total": 11115}

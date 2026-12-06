@@ -35,7 +35,14 @@ def read_result(directory: Path, run: int | None = None) -> str:
                 event = json.loads(line)
             except ValueError:
                 continue
-            if event.get("type") == "item.completed":
+            if not isinstance(event, dict):
+                continue
+            if event.get("event") == "result":
+                result = event.get("result")
+                if isinstance(result, dict):
+                    completed = result.get("status") == "SUCCESS"
+                    last = result.get("response")
+            elif event.get("type") == "item.completed":
                 item = event.get("item", {})
                 if item.get("type") == "agent_message":
                     last = item.get("text", "")
@@ -53,7 +60,7 @@ def read_result(directory: Path, run: int | None = None) -> str:
                 last = event.get("text", "")
             elif event.get("type") == "status" and event.get("phase") == "turn_end":
                 completed = (event.get("reason") or {}).get("kind") == "completed"
-        if completed and last and last.strip():
+        if completed and isinstance(last, str) and last.strip():
             return last
     raise ValueError("The latest attempt has no report; inspect status for running/error state.")
 
