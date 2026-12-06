@@ -639,6 +639,7 @@ expect "the default mandate allows restart and live refresh" \
 expect_grep "the prompt carries the restart authorization" "默认授权" "$d40a/prompt.md"
 expect_grep "the prompt asks for the NEEDS line" "NEEDS: none" "$d40a/prompt.md"
 expect_grep "the prompt says the end notice is still sent" "派发底座仍会发通知" "$d40a/prompt.md"
+expect_grep "the prompt records real agent provenance for PRs" "Dispatched-Agent: codex" "$d40a/prompt.md"
 if [ -n "$d40a" ] && [[ "$id40a" == mandate-gen-* ]]; then rm -rf "${d40a:?}"; fi
 
 echo; echo "=== [55] dispatch.sh adopt: a claude session dispatch did not start becomes a resume task"

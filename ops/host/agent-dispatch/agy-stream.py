@@ -14,8 +14,10 @@ import time
 SESSION_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 MODEL_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 EFFORTS = ("low", "medium", "high", "xhigh")
+EFFORT_RANK = {effort: idx for idx, effort in enumerate(EFFORTS)}
 DEFAULT_EFFORT = "high"
 FAMILY_PRIORITY = ("neon", "carbon", "hydrogen")
+THIRD_PARTY_TIER_RANK = {"haiku": 1, "sonnet": 2, "opus": 3}
 MODELS_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_TTL_SEC", "300"))
 MODELS_FAIL_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_FAIL_TTL_SEC", "30"))
 MODELS_CACHE_SCHEMA = 2
@@ -364,19 +366,55 @@ def default_effort_map(available):
     return defaults
 
 
+def _third_party_tier(model_id):
+    parts = set(model_id.lower().split("-"))
+    for name, rank in THIRD_PARTY_TIER_RANK.items():
+        if name in parts:
+            return rank
+    return None
+
+
 def _same_group_fallback(model, inferred_effort, available, defaults):
-    """Pick a default fallback within the same quota group (never mixing 3p and Gemini)."""
+    """Pick a default fallback within the same quota group (never mixing 3p and Gemini).
+
+    For 3P models, fallback is strictly same-tier or lower-tier (and same-effort or lower-effort),
+    so a downgrade never escalates to a more expensive tier (e.g. Sonnet -> Opus) or higher effort.
+    """
     if is_third_party(model):
-        # Prefer downgrading within Claude 5.5 (Sonnet medium/low) before anything else.
-        candidates = [
+        src_tier = _third_party_tier(model)
+        src_effort = EFFORT_RANK.get(inferred_effort)
+        if src_tier is None:
+            return ""
+
+        def _is_same_or_lower_3p(cand):
+            if cand == model or not is_third_party(cand):
+                return False
+            cand_tier = _third_party_tier(cand)
+            if cand_tier is None or cand_tier > src_tier:
+                return False
+            cand_effort = EFFORT_RANK.get(model_effort(cand))
+            if src_effort is not None and cand_effort is not None and cand_effort > src_effort:
+                return False
+            return True
+
+        # Prefer downgrading within Claude 5.5 (Sonnet medium/low, or Sonnet high from Opus high)
+        # before any other same-or-lower 3P model.
+        preferred = [
             "claude-sonnet-5-5-medium" if inferred_effort != "medium" else "claude-sonnet-5-5-low",
             "claude-sonnet-5-5-low",
             "claude-sonnet-5-5-medium",
+            "claude-sonnet-5-5-high",
         ]
-        for cand in candidates:
-            if cand in available and cand != model:
+        for cand in preferred:
+            if cand in available and _is_same_or_lower_3p(cand):
                 return cand
-        return next((m for m in available if is_third_party(m) and m != model), "")
+        eligible = [m for m in available if _is_same_or_lower_3p(m)]
+        if not eligible:
+            return ""
+        return max(
+            eligible,
+            key=lambda m: (_third_party_tier(m) or 0, EFFORT_RANK.get(model_effort(m), -1)),
+        )
     fb = defaults.get("medium") if inferred_effort == "low" else defaults.get("low")
     if not fb:
         fb = next((m for m in defaults.values() if m != model), "")

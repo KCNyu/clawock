@@ -38,8 +38,10 @@ changes. Add a regression check when the existing tests miss your change.
 Authors review their own diff and required checks. Request a cross-agent or
 external review when the maintainer asks for one. Do not post a review from a
 shared maintainer account. Squash-merge only once the required checks pass.
-Never push code directly to master or bypass branch protections. Use a
-`codex/<task>` or `claude/<task>` branch for an assigned agent change. Deploy
+Never push code directly to master or bypass branch protections. Use an
+`<agent>/<task>` branch (for example `agy/<task>`, `codex/<task>`, or
+`claude/<task>`) matching the real executing agent, and include
+`Dispatched-Agent: <agent>` in the PR body when opened from a dispatched task. Deploy
 merged changes to the live checkout through
 [`ops/host/refresh_live.sh`](docs/operations/release.md), which stays on master.
 Use the checked-in Git hooks and keep personal credentials and local state

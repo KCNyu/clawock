@@ -4,6 +4,7 @@ The runner asks it who takes an agent lock next, and the dsh task chip runs ever
 it, so its order rule and its write contract (ids, idempotency, audit, exit codes) are pinned here.
 No systemd: a fake systemctl reports unit states from a file and records what it was asked.
 """
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 OPS = ROOT / "ops/host/task_queue_ops.py"
 INSTALL = ROOT / "ops/host/install_task_queue_ops.sh"
+
+
+def _load_ops():
+    spec = importlib.util.spec_from_file_location("task_queue_ops_under_test", OPS)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def dead_pid():
@@ -1017,7 +1025,14 @@ def test_harness_tax_checks_worker_window_and_matches_wake_by_run_id(q, tmp_path
         "prefixSamples": 1, "fixedPrefixBytes": len('通知'.encode()) + len(b'[{"name":"read"}]'),
         "runs": 1, "batchedEvents": 2,
     }
-    assert out["equalCostMultiplierWithOneSubagent"] == 2
+    ops = _load_ops()
+    expected_mult = ops.equal_cost_subagent_multiplier(ops.EQUAL_COST_SUBAGENT_COUNT)
+    assert expected_mult == ops.PRIMARY_AGENT_COST_WEIGHT + ops.EQUAL_COST_SUBAGENT_COUNT
+    assert out["equalCostMultiplierWithOneSubagent"] == expected_mult
+    assert ops.equal_cost_subagent_multiplier(0) == ops.PRIMARY_AGENT_COST_WEIGHT
+    assert ops.equal_cost_subagent_multiplier(2) == ops.PRIMARY_AGENT_COST_WEIGHT + 2
+    with pytest.raises(ValueError):
+        ops.equal_cost_subagent_multiplier(-1)
     assert "固定" not in json.dumps(out, ensure_ascii=False)
     assert not q.calls.exists()
 
@@ -1208,3 +1223,53 @@ def test_summary_prices_agy_marks_opencode_free_explains_unpriced_and_reconciles
     assert "gpt-99-mystery: no published API price=1" in r.stdout
     assert "no-run 1 (no run (0 attempts)=1)" in r.stdout
     assert "total:" in r.stdout and "API est $4.80" in r.stdout and "+2 unpriced" in r.stdout and "no-run 2" in r.stdout
+
+
+def test_frozen_cost_treats_opencode_zero_usd_free_pool_as_free(q):
+    ops = _load_ops()
+    pool = {"opencode/big-pickle"}
+
+    # Repro: opencode free-pool task with frozen COST_USD=0.00 must classify as free (matching task_usage).
+    res_free = {
+        "COST_USD": "0.00",
+        "MODEL_USED": "opencode/big-pickle",
+        "TOKENS_IN": "100",
+        "TOKENS_CACHE_W": "0",
+        "TOKENS_CACHE_R": "0",
+        "TOKENS_OUT": "10",
+    }
+    assert ops._frozen_cost_from_result("opencode", {}, res_free, pool) == ("free", "free")
+
+    # opencode with COST_USD=0.00 and a non-free model must NOT be treated as usd (matches task_usage -> unpriced).
+    res_nonfree_zero = {**res_free, "MODEL_USED": "opencode/unknown-paid-model"}
+    kind, detail = ops._frozen_cost_from_result("opencode", {}, res_nonfree_zero, pool)
+    assert kind == "unpriced" and "unknown-paid-model" in detail
+
+    # Positive reported USD on opencode remains usd.
+    res_paid = {**res_free, "COST_USD": "0.25"}
+    assert ops._frozen_cost_from_result("opencode", {}, res_paid, pool) == ("usd", "0.25")
+
+    # Non-opencode agents keep small rounded API-equivalent estimates of 0.00 as usd.
+    res_agy_small = {**res_free, "MODEL_USED": "gemini-4-hydrogen-medium"}
+    assert ops._frozen_cost_from_result("agy", {}, res_agy_small, pool) == ("usd", "0.00")
+
+    # End-to-end summary check: opencode free-pool task with COST_USD=0.00 counts in cost_free, not cost_usd_estimate.
+    d_oc = q.task(
+        "s-oc-zero-usd",
+        agent="opencode",
+        active=False,
+        result=(
+            "STATE=ok\nOUTCOME=DONE\nMODEL_USED=opencode/nemotron-3.5-super-vl-free\n"
+            "TOKENS_IN=100\nTOKENS_CACHE_W=0\nTOKENS_CACHE_R=0\nTOKENS_OUT=10\n"
+            "TOKENS_TOTAL=110\nCOST_USD=0.00\n"
+        ),
+    )
+    (d_oc / "meta.env").write_text(
+        "ID=s-oc-zero-usd\nAGENT=opencode\nCREATED=2026-12-06\\ 10:30:00\nMODEL=opencode/nemotron-3.5-super-vl-free\n"
+    )
+    code, out = q.run("summary")
+    assert code == 0, out
+    oc = out["agents"]["opencode"]
+    assert oc["cost_free"] == 1
+    assert oc["cost_usd_estimate"] == 0.0
+    assert oc["cost_unpriced"] == 0

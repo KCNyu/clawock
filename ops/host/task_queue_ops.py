@@ -1782,14 +1782,18 @@ def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str
     cost = result.get("COST_USD", "")
     if cost == "free":
         return "free", "free"
+    model = result.get("MODEL_USED") or meta.get("MODEL", "")
     if cost:
         try:
             val = float(cost)
             if math.isfinite(val) and val >= 0:
-                return "usd", cost
+                if agent == "opencode" and val == 0:
+                    if _is_opencode_free_model(model, pool):
+                        return "free", "free"
+                else:
+                    return "usd", cost
         except ValueError:
             pass
-    model = result.get("MODEL_USED") or meta.get("MODEL", "")
     if agent == "opencode" and _is_opencode_free_model(model, pool):
         return "free", "free"
     no_attempt = result.get("ATTEMPTS") == "0" or result.get("RUN_NO") == "0"
@@ -1990,6 +1994,18 @@ def wake_run_batches(d: Path) -> dict[str, int]:
         return {}
 
 
+# Equal-cost subagent baseline: 1 primary agent + N equal-cost subagents.
+PRIMARY_AGENT_COST_WEIGHT = 1
+EQUAL_COST_SUBAGENT_COUNT = 1
+
+
+def equal_cost_subagent_multiplier(subagent_count: int = EQUAL_COST_SUBAGENT_COUNT) -> int:
+    """Return total cost multiplier for one primary agent plus `subagent_count` equal-cost subagents."""
+    if isinstance(subagent_count, bool) or not isinstance(subagent_count, int) or subagent_count < 0:
+        raise ValueError("subagent_count must be a non-negative integer")
+    return PRIMARY_AGENT_COST_WEIGHT + subagent_count
+
+
 def cmd_harness_tax(args) -> dict:
     d = task_dir(args.id)
     meta, result = read_env(d / "meta.env"), read_env(d / "result.env")
@@ -2031,7 +2047,7 @@ def cmd_harness_tax(args) -> dict:
             "workerTrajectory": trajectory_tax(worker),
             "wakeTrajectory": {**wake_tax, "runs": len(wake_ids),
                                "batchedEvents": sum(batches[run] for run in wake_ids)},
-            "equalCostMultiplierWithOneSubagent": 2}
+            "equalCostMultiplierWithOneSubagent": equal_cost_subagent_multiplier(EQUAL_COST_SUBAGENT_COUNT)}
 
 
 def usage_env(out: dict) -> str:

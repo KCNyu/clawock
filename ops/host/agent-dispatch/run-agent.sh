@@ -203,7 +203,7 @@ write_result() {
     running) stage="working" attention="" ;;
   esac
   {
-    printf 'QUOTA_RESUMES_USED=%q\nSTALLS=%q\n' "$QUOTA_RESUMES_USED" "$STALLS"
+    printf 'AGENT=%q\nQUOTA_RESUMES_USED=%q\nSTALLS=%q\n' "$AGENT" "$QUOTA_RESUMES_USED" "$STALLS"
     printf 'STATE=%q\nRC=%q\nOUTCOME=%q\nSESSION=%q\nATTEMPTS=%q\nAPPENDS=%q\nWAITING=%q\nSLOT=%q\nMODEL_USED=%q\nSTARTED=%q\nUPDATED=%q\n' \
       "$STATE" "$RC" "$OUTCOME" "$SESSION" "$ATTEMPTS" "$APPENDS" "$WAITING" "$SLOT" "$LAST_MODEL" "$STARTED" "$(ts)"
     printf 'NEEDS=%q\nNEED_SUMMARY=%q\nSTAGE=%q\nATTENTION=%q\nNOTICE=%q\nRESTART=%q\nMANDATE_POLICY_VERSION=%q\n' \

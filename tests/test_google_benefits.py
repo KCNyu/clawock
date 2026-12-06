@@ -42,6 +42,12 @@ def test_gemini_free_batch_refuses_patrol_and_private_inputs(tmp_path):
 
 
 def test_gemini_free_batch_billing_guardrail(monkeypatch):
+    def fake_unbilled(cmd, **_kw):
+        return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_unbilled)
+    assert gemini_batch.verify_project_unbilled("gen-lang-client-0590440989") is True
+
     def fake_paid(cmd, **_kw):
         return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
 
@@ -49,11 +55,82 @@ def test_gemini_free_batch_billing_guardrail(monkeypatch):
     with pytest.raises(RuntimeError, match="refusing paid project"):
         gemini_batch.verify_project_unbilled("clawock")
 
+    for bad_stdout in ("", "   \n", "unknown\n", "Falsey\n"):
+        monkeypatch.setattr(
+            gemini_batch.subprocess,
+            "run",
+            lambda cmd, _out=bad_stdout, **_kw: gemini_batch.subprocess.CompletedProcess(
+                cmd, 0, stdout=_out, stderr=""
+            ),
+        )
+        with pytest.raises(RuntimeError, match="expected explicit 'false'"):
+            gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
+
+    def fake_nonzero(cmd, **_kw):
+        return gemini_batch.subprocess.CompletedProcess(cmd, 1, stdout="", stderr="permission denied")
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_nonzero)
+    with pytest.raises(RuntimeError, match="cannot verify billing state.*permission denied"):
+        gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
+
+    def fake_timeout(cmd, **_kw):
+        raise gemini_batch.subprocess.TimeoutExpired(cmd, timeout=15)
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_timeout)
+    with pytest.raises(RuntimeError, match="cannot verify billing state"):
+        gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
+
+    def fake_missing_bin(cmd, **_kw):
+        raise FileNotFoundError("gcloud not found")
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_missing_bin)
+    with pytest.raises(RuntimeError, match="cannot verify billing state"):
+        gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
+
+
+def test_resolve_api_key_env_shortcut_still_enforces_billing_guardrail(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-env-key-placeholder")
+
+    calls = []
+
+    def fake_empty(cmd, **_kw):
+        calls.append(cmd)
+        return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_empty)
+    with pytest.raises(RuntimeError, match="expected explicit 'false'"):
+        gemini_batch.resolve_api_key("some-project")
+    assert len(calls) == 1 and "billing" in calls[0]
+
+    calls.clear()
+
+    def fake_paid(cmd, **_kw):
+        calls.append(cmd)
+        return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="true\n", stderr="")
+
+    monkeypatch.setattr(gemini_batch.subprocess, "run", fake_paid)
+    with pytest.raises(RuntimeError, match="refusing paid project"):
+        gemini_batch.resolve_api_key("paid-project")
+    assert len(calls) == 1 and "billing" in calls[0]
+
+    calls.clear()
+
     def fake_unbilled(cmd, **_kw):
+        calls.append(cmd)
         return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
 
     monkeypatch.setattr(gemini_batch.subprocess, "run", fake_unbilled)
-    assert gemini_batch.verify_project_unbilled("gen-lang-client-0590440989") is True
+    assert gemini_batch.resolve_api_key("gen-lang-client-0590440989") == "test-env-key-placeholder"
+    assert len(calls) == 1 and "billing" in calls[0]
+
+
+def test_google_benefits_doc_contains_no_personal_email():
+    import re
+
+    doc = (ROOT / "docs/operations/google-benefits.md").read_text(encoding="utf-8")
+    assert "@gmail.com" not in doc.lower()
+    emails = re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", doc)
+    assert emails == []
 
 
 def test_gemini_free_batch_dry_run_classify(tmp_path, capsys):

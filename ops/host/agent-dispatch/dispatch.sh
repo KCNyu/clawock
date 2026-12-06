@@ -641,7 +641,8 @@ fi
 # (fix-merge-1512-continue, 2026-09-14), and the runner then cannot tell done from not done.
 # The middle lines borrow the follow-through / scope / verification blocks of the Codex
 # plugin's prompting guide, kept short because most dispatched work is not a review.
-cat >>"$DIR/prompt.md" <<'EOF'
+{
+cat <<'EOF'
 
 ---
 【派发约定】这是无人值守的独立任务：不要向人提问或等确认；不要开后台任务再等待通知。
@@ -655,11 +656,17 @@ cat >>"$DIR/prompt.md" <<'EOF'
 - 测试只跑和改动相关的定向测试，整套测试交给 CI；任务明确要求本地全量时才跑全量。
 - 等 CI 或长命令时，一次调用阻塞等到结束，不要每隔几十秒查一次（每查一次都要重发整个上下文）。等 CI 用 `gh pr checks <PR> --watch --fail-fast >/dev/null 2>&1; gh pr checks <PR>`，别让 `--watch` 的刷新输出进上下文；把这次调用的超时设到工具允许的上限（Claude 的 Bash timeout 600000，Codex 的 yield_time_ms 设大），到点还没完就原样再等一次。
 - 不要 resume 或写入其他任务的会话（`claude --resume`、`codex exec resume` 别的会话 id）；要验证 resume 行为就自己开一次性会话。
+EOF
+cat <<EOF
+- 归属留痕：本任务真实执行 agent 为 \`$AGENT\`（任务 \`$ID\`）；新建分支优先使用 \`$AGENT/<task>\` 前缀，不要沿用其他 agent 的分支前缀；创建 PR 时在正文明确记录 \`Dispatched-Agent: $AGENT\` 与 \`Dispatched-Task: $ID\`。
+EOF
+cat <<'EOF'
 结束时用中文写简短报告：做了什么，改了哪些文件或 commit，验证了什么，还有什么没做或有什么风险。报告最后两行固定为：
 `NEEDS: none`（无事可做）或 `NEEDS: <一句具体、可执行的人的动作>`（要人决定/审核/授权/处理）
 `STATUS: DONE|PARTIAL|BLOCKED`
 任务结束时派发底座仍会发通知，非取消任务还会唤醒派发会话（两者都以 `--notify none` 除外）；`NEEDS`/`STATUS` 只说明状态，无事时不要编一个动作。
 EOF
+} >>"$DIR/prompt.md"
 # Which session dispatched this, and how deep in a chain of wake turns (kcn 2026-10-12: the task
 # reports back where it was dispatched). Prints ORIGIN_SESSION= and WAKE_DEPTH=; empty when this
 # is not a chat turn, or the helper is missing: the task then only sends its messages.
