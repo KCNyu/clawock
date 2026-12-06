@@ -61,6 +61,7 @@ import argparse
 import fcntl
 import functools
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -870,14 +871,43 @@ def pool_models() -> list[str]:
     return [w for line in lines for w in line.split("#", 1)[0].split()]
 
 
-def agy_models() -> dict[str, str]:
-    path = TOOLS_DIR / "agy-models.json"
+@functools.lru_cache(maxsize=1)
+def _load_agy_stream():
+    path = TOOLS_DIR / "agy-stream.py"
     if not path.is_file():
-        path = Path(__file__).resolve().parent / "agent-dispatch" / path.name
+        path = Path(__file__).resolve().parent / "agent-dispatch" / "agy-stream.py"
+    spec = importlib.util.spec_from_file_location("_clawock_agy_stream", path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _agy_available_models() -> list[str]:
+    mod = _load_agy_stream()
+    if mod is None:
+        return []
     try:
-        return json.loads(path.read_text())
-    except (OSError, ValueError):
-        return {}
+        return mod.available_models()
+    except Exception:
+        return []
+
+
+def _agy_is_orchestrator(model: str) -> bool:
+    mod = _load_agy_stream()
+    if mod is not None:
+        return bool(mod.is_orchestrator(model))
+    return model == "gemini-pro-orchestrator" or model.startswith("gemini-pro-orchestrator-")
+
+
+def _agy_model_effort(model: str) -> str:
+    mod = _load_agy_stream()
+    if mod is not None:
+        return str(mod.model_effort(model))
+    if _agy_is_orchestrator(model):
+        return ""
+    return next((e for e in ("low", "medium", "high", "xhigh") if model.endswith(f"-{e}")), "")
 
 
 def task_choices(meta: dict, result: dict) -> dict:
@@ -902,10 +932,16 @@ def task_choices(meta: dict, result: dict) -> dict:
         efforts = {m: DSH_EFFORTS for m in models if m}
         flag = "reasoningEffort"
     elif agent == "agy":
-        policy = agy_models()
-        models = list(policy.values())
-        efforts = {model: [effort, "max"] if effort == "xhigh" else [effort]
-                   for effort, model in policy.items()}
+        mod = _load_agy_stream()
+        available = _agy_available_models()
+        defaults = mod.default_effort_map(available) if mod is not None and available else {}
+        models = list(dict.fromkeys([*defaults.values(), *available, *own]))
+        efforts = {}
+        for m in models:
+            if not m:
+                continue
+            eff = _agy_model_effort(m)
+            efforts[m] = [eff, "max"] if eff == "xhigh" else ([eff] if eff else [])
         flag = "--effort (encoded in the model ID)"
     else:
         models = list(dict.fromkeys([*own, *pool_models()]))
@@ -962,10 +998,13 @@ def cmd_model(args) -> dict:
                 raise OpsError(2, f"{args.model!r} is not a {choices['agent']} model this host knows: {', '.join(choices['models'])}")
             ov["MODEL"] = "" if args.model == meta.get("MODEL") else args.model
         if meta.get("AGENT") == "agy" and args.model == "keep" and args.effort not in ("default", "keep", None):
-            level = "xhigh" if args.effort == "max" else args.effort
-            model = agy_models().get(level)
-            if not model:
-                raise OpsError(2, f"unknown agy effort: {args.effort!r}")
+            mod = _load_agy_stream()
+            if mod is None:
+                raise OpsError(2, "agy-stream.py is unavailable")
+            try:
+                model, _eff, _fb = mod.model_policy("", args.effort, "")
+            except ValueError as exc:
+                raise OpsError(2, str(exc)) from exc
             ov["MODEL"] = "" if model == meta.get("MODEL") else model
         model_next = ov.get("MODEL") or meta.get("MODEL", "")
         if args.effort == "default":
@@ -978,7 +1017,8 @@ def cmd_model(args) -> dict:
             ov["EFFORT"] = "" if args.effort == meta.get("EFFORT") else args.effort
         if meta.get("AGENT") == "agy":
             # Store the intrinsic effort together with a changed model for queue and chip reads.
-            ov["EFFORT"] = choices["efforts"][model_next][0] if ov.get("MODEL") else ""
+            model_efforts = choices["efforts"].get(model_next, [])
+            ov["EFFORT"] = (model_efforts[0] if model_efforts else "default") if ov.get("MODEL") else ""
         effort_next = ov.get("EFFORT") or meta.get("EFFORT", "")
         if ov == before:
             return {"ok": True, "id": args.id, "changed": False, "model_next": model_next, "effort_next": effort_next,
@@ -1622,8 +1662,10 @@ def dsh_usage(d: Path, fallback_model: str) -> dict[str, dict[str, int]] | None:
 def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
     # The terminal result aggregates the entire conversation, including earlier tasks.
     # Each completed step in these attempt files describes just this turn's model call.
+    # Exclude orchestrator models from default model usage so they do not pollute model lists.
     out: dict[str, dict[str, int]] = {}
-    allowed = set(agy_models().values())
+    available = set(_agy_available_models())
+    known_family = re.compile(r"^gemini-4-(?:neon|carbon|hydrogen)-(?:low|medium|high|xhigh)$")
     for path in d.glob("attempt*.jsonl"):
         model = ""
         seen = set()
@@ -1638,7 +1680,13 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
                         continue
                     if event.get("event") == "init" and isinstance(event.get("init"), dict):
                         model = event["init"].get("model", "")
-                    if not isinstance(model, str) or not (model in allowed or model.startswith("gemini-")) or event.get("event") != "step_update":
+                    if (
+                        not isinstance(model, str)
+                        or not model.startswith("gemini-")
+                        or _agy_is_orchestrator(model)
+                        or (model not in available and not known_family.fullmatch(model))
+                        or event.get("event") != "step_update"
+                    ):
                         continue
                     step = event.get("step_update")
                     if not isinstance(step, dict) or step.get("state") != "DONE":

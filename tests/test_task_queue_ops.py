@@ -80,8 +80,33 @@ cat <<'EOF'
 EOF
 """)
     (bindir / "claude").chmod(0o755)
+    (bindir / "agy").write_text("""#!/bin/sh
+if [ "$1" = models ]; then
+cat <<'EOF'
+gemini-4-neon-high             Gemini 4 Neon (High)
+gemini-4-neon-xhigh            Gemini 4 Neon (XHigh)
+gemini-4-neon-medium           Gemini 4 Neon (Medium)
+gemini-4-neon-low              Gemini 4 Neon (Low)
+gemini-4-carbon-medium         Gemini 4 Carbon (Medium)
+gemini-4-carbon-high           Gemini 4 Carbon (High)
+gemini-4-carbon-low            Gemini 4 Carbon (Low)
+gemini-4-hydrogen-high         Gemini 4 Hydrogen (High)
+gemini-4-hydrogen-xhigh        Gemini 4 Hydrogen (XHigh)
+gemini-4-hydrogen-medium       Gemini 4 Hydrogen (Medium)
+gemini-4-hydrogen-low          Gemini 4 Hydrogen (Low)
+gemini-pro-orchestrator-neon   Orchestrator (Neon)
+gemini-pro-orchestrator        Orchestrator (Carbon)
+gemini-pro-orchestrator-argon  Orchestrator (Argon)
+claude-opus-5-5-low            Claude Opus 5.5 (Low)
+EOF
+exit 0
+fi
+exit 1
+""")
+    (bindir / "agy").chmod(0o755)
     env = dict(os.environ, AGENT_DISPATCH_TASKS_DIR=str(tasks), AGENT_DISPATCH_LOCKDIR=str(locks),
                AGENT_DISPATCH_DIR=str(tools), AGENT_DISPATCH_SYSTEMCTL=str(systemctl), CODEX_HOME=str(codex_home),
+               AGENT_DISPATCH_AGY_MODELS_CACHE=str(tmp_path / "agy-models-cache.json"),
                PATH=f"{bindir}:{os.environ['PATH']}")
     env.pop("AGENT_DISPATCH_FAIR_WAIT_SEC", None)
 
@@ -1011,7 +1036,7 @@ def test_harness_tax_keeps_missing_worker_trajectory_unknown(q, tmp_path):
     assert out["wakeTrajectory"]["runs"] == 0
 
 
-def test_agy_has_its_own_queue_and_hydrogen_model_choices(q):
+def test_agy_has_its_own_queue_and_dynamic_model_choices(q):
     q.waiter("patrol-open", agent="opencode", priority=100)
     task = q.waiter("agy-queued", agent="agy")
     with (task / "meta.env").open("a") as meta:
@@ -1020,15 +1045,23 @@ def test_agy_has_its_own_queue_and_hydrogen_model_choices(q):
     assert q.order("agy") == ["agy-queued"]
     code, choices = q.run("choices", "agy-queued")
     assert code == 0 and choices["allowed"]
-    assert choices["models"] == [f"gemini-4-neon-{level}" for level in ("low", "medium", "high", "xhigh")]
+    assert choices["models"][:4] == [f"gemini-4-neon-{level}" for level in ("low", "medium", "high", "xhigh")]
+    assert "gemini-4-carbon-high" in choices["models"]
+    assert "gemini-pro-orchestrator-neon" in choices["models"]
+    assert choices["efforts"]["gemini-pro-orchestrator-neon"] == []
     code, change = q.run("model", "agy-queued", "keep", "max")
     assert code == 0 and change["model_next"] == "gemini-4-neon-xhigh"
     assert change["effort_next"] == "xhigh"
+    code, orch = q.run("model", "agy-queued", "gemini-pro-orchestrator-neon", "keep")
+    assert code == 0 and orch["model_next"] == "gemini-pro-orchestrator-neon"
+    assert orch["effort_next"] == "default"
+    code, _ = q.run("model", "agy-queued", "gemini-pro-orchestrator-neon", "medium")
+    assert code == 2
     code, _ = q.run("model", "agy-queued", "deepseek-official/deepseek-flash")
     assert code == 2
 
 
-def test_agy_usage_does_not_recount_prior_conversation_turns(q):
+def test_agy_usage_excludes_orchestrator_and_does_not_recount_prior_turns(q):
     task = q.task("agy-resume", agent="agy", session="test-conversation")
     usage = {"input_tokens": 2200, "output_tokens": 43, "cache_read_tokens": 8872, "thinking_tokens": 17}
     events = [
@@ -1037,6 +1070,17 @@ def test_agy_usage_does_not_recount_prior_conversation_turns(q):
         {"event": "result", "result": {"usage": {**usage, "input_tokens": 23684}}},
     ]
     (task / "attempt1.jsonl").write_text("\n".join(map(json.dumps, events)))
+    orch_events = [
+        {"event": "init", "init": {"model": "gemini-pro-orchestrator-neon"}},
+        {"event": "step_update", "step_update": {"state": "DONE", "step_index": 1, "usage": usage}},
+    ]
+    (task / "attempt2.jsonl").write_text("\n".join(map(json.dumps, orch_events)))
+    bogus_events = [
+        {"event": "init", "init": {"model": "gemini-4-argon-medium"}},
+        {"event": "step_update", "step_update": {"state": "DONE", "step_index": 1, "usage": usage}},
+    ]
+    (task / "attempt3.jsonl").write_text("\n".join(map(json.dumps, bogus_events)))
     code, out = q.run("usage", "agy-resume")
     assert code == 0 and out["cost_kind"] == "unpriced"
+    assert out["models"] == ["gemini-4-hydrogen-medium"]
     assert out["tokens"] == {"in": 2200, "cache_w": 0, "cache_r": 8872, "out": 43, "total": 11115}

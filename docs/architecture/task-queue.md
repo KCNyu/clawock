@@ -973,6 +973,7 @@ for the existing later drain path. These observations do not add retries or repl
 
 `agy` has its own queue, priority, quota wait and `MAX_RUNNING_AGY` slot.
 OpenCode patrol remains in its existing queue. Antigravity model choices and
-effort overrides use the four full Gemini 4 Hydrogen IDs from
-`agy-models.json`. See the [runner guide](../../ops/host/agent-dispatch/README.md)
+effort overrides are discovered dynamically from `agy models` via `agy-stream.py`
+(with a TTL disk cache shared by dispatch, runner, and queue ops; family priority
+`neon -> carbon -> hydrogen`). See the [runner guide](../../ops/host/agent-dispatch/README.md)
 for the CLI contract and operation.

@@ -37,7 +37,6 @@ FILES=(
   wake-session.py
   claude-session.py
   agy-stream.py
-  agy-models.json
   README.md
   mandate.py
   receipt.py
