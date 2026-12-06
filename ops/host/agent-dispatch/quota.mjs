@@ -172,7 +172,6 @@ async function agyProbe(balance) {
       five_hour: data.five_hour ?? null,
     }
     const weekly = geminiGroup?.weekly ?? null
-    if (!weekly) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
     const fiveHour = geminiGroup?.five_hour ?? null
     const tpGroup = groups?.['3p'] ?? null
     const tpWeekly = tpGroup?.weekly ?? null
@@ -200,13 +199,13 @@ async function agyProbe(balance) {
       buildWindow(tpWeekly, 7 * 24 * 60, '周', '3P'),
     ].filter(Boolean) : []
     const windows = [...geminiWindows, ...tpWindows]
-    if (windows.length === 0) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
+    if (windows.length === 0) return { line: '额度：读取失败（未取得 Antigravity 额度）', ok: false }
 
     // Never conflate 3P exhaustion with Gemini availability: each group is independent.
     const groupAvailable = (ws) => ws.length > 0 && ws.every((w) => (w.percent ?? 0) < 100)
     const isAvailable = groupAvailable(geminiWindows) || (tpWindows.length > 0 && groupAvailable(tpWindows))
     const snapshot = balance.quotaSnapshot(windows, new Date().toISOString(), { isAvailable })
-    const geminiMaxUsed = Math.max(...geminiWindows.map((w) => Math.round(w.percent)))
+    const geminiMaxUsed = Math.max(0, ...geminiWindows.map((w) => Math.round(w.percent)))
     const tpMaxUsed = tpWindows.length > 0 ? Math.max(...tpWindows.map((w) => Math.round(w.percent))) : 0
     const geminiLow = balance._usedLevel(geminiMaxUsed, AGY_LOW_PCT) === 'low'
     const tpLow = tpWindows.length > 0 && balance._usedLevel(tpMaxUsed, AGY_LOW_PCT) === 'low'
@@ -222,17 +221,19 @@ async function agyProbe(balance) {
 
     let line
     if (!hasThirdParty) {
-      line = geminiWindows.length === 1
+      line = weekly && geminiWindows.length === 1
         ? `额度：已用 ${Math.round(geminiWindows[0].percent)}% · Gemini 订阅${geminiLow ? ' ⚠' : ''}（${geminiWindows[0].resetAt} 重置）`
         : '额度：Gemini 订阅 · ' + geminiWindows.map((w) => fmtWindow(w, '')).join(' · ')
     } else {
-      const gemText = 'Gemini ' + geminiWindows.map((w) => fmtWindow(w, 'Gemini')).join(' · ')
       const tpText = '3P(Claude) ' + tpWindows.map((w) => fmtWindow(w, '3P')).join(' · ')
-      line = `额度：${gemText} | ${tpText}`
+      const gemText = geminiWindows.length
+        ? 'Gemini ' + geminiWindows.map((w) => fmtWindow(w, 'Gemini')).join(' · ') + ' | '
+        : ''
+      line = `额度：${gemText}${tpText}`
     }
     return { line, ok: true, snapshot, low }
   } catch {
-    return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
+    return { line: '额度：读取失败（未取得 Antigravity 额度）', ok: false }
   }
 }
 

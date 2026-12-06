@@ -450,6 +450,49 @@ def test_agy_quota_two_buckets_and_single_bucket_degradation(monkeypatch):
         assert degraded["five_hour"] is None
 
 
+@pytest.mark.parametrize("broken", [
+    ["gemini-weekly"], ["gemini-5h"], ["3p-weekly"], ["3p-5h"],
+    ["gemini-weekly", "gemini-5h"],
+    ["gemini-weekly", "gemini-5h", "3p-weekly", "3p-5h"],
+])
+def test_bad_agy_quota_buckets_only_remove_their_own_readings(monkeypatch, capsys, broken):
+    reset = "2026-12-06T13:41:56+00:00"
+    expected = {
+        "gemini": {"weekly": "gemini-weekly", "five_hour": "gemini-5h"},
+        "3p": {"weekly": "3p-weekly", "five_hour": "3p-5h"},
+    }
+    groups = [
+        {"buckets": [None] + [
+            {"id": key, "remaining_fraction": 0, "reset_time": "invalid" if key in broken else reset}
+            for key in keys.values()
+        ]}
+        for keys in expected.values()
+    ]
+    payload = {"status": "SUCCESS", "command": {"data": {"groups": groups}}}
+    monkeypatch.setattr(agy.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(
+        cmd, 0, stdout=json.dumps(payload)))
+    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "quota", "--json"])
+    agy.main()
+    output = capsys.readouterr().out
+    if len(broken) == 4:
+        assert agy.agy_quota() is None
+        assert not output
+        return
+
+    json_reading = json.loads(output)
+    reading = agy.agy_quota()
+    for group, keys in expected.items():
+        valid = {window for window, key in keys.items() if key not in broken}
+        assert set(json_reading["groups"].get(group, {})) == valid
+        assert agy.group_is_tight(reading, group) is bool(valid)
+        full_remaining = {"groups": {group: {window: {"remaining": 1} for window in valid}}}
+        assert agy.group_is_healthy(full_remaining, group) is (len(valid) == 2)
+        monkeypatch.setattr(sys, "argv", ["agy-stream.py", "quota-reset", "--group", group])
+        agy.main()
+        assert capsys.readouterr().out.strip() == (
+            str(int(agy.datetime.fromisoformat(reset).timestamp())) if valid else "")
+
+
 def test_quota_reset_epoch_semantics():
     t5 = agy.datetime.fromisoformat("2026-12-06T15:00:00+00:00")
     tw = agy.datetime.fromisoformat("2026-12-13T08:00:00+00:00")
@@ -553,6 +596,14 @@ def test_route_model_by_task_type_and_quota_protection():
     assert r_high_issue["model"] == "claude-sonnet-5-5-high"
     assert r_high_issue["fallback"] == ""
 
+    # A quota-driven downgrade must not reuse its primary or fall back to high.
+    for reduced_catalog in (
+        ["gemini-4-neon-medium"], ["gemini-4-neon-medium", "gemini-4-neon-high"]
+    ):
+        choice = agy.route_model("code", reduced_catalog, gemini_tight)
+        assert choice["model"] == "gemini-4-neon-medium"
+        assert choice["fallback"] == ""
+
     # High-only catalog: Opus high may still downgrade to Sonnet high (lower tier, same effort).
     r_high_review = agy.route_model("review", high_only, healthy)
     assert r_high_review["model"] == "claude-opus-5-5-high"
@@ -566,6 +617,11 @@ def test_route_model_by_task_type_and_quota_protection():
         ["claude-opus-5-5-high", "claude-opus-5-5-medium", "claude-opus-5-5-low"],
         {},
     ) == "claude-opus-5-5-medium"
+
+    # The lowest route remains lowest under quota pressure.
+    tight_light = agy.route_model("light", available, gemini_tight)
+    assert tight_light["model"] == "gemini-4-neon-low"
+    assert tight_light["fallback"] == ""
 
     # Both tight -> code/issue downgrades to Gemini medium.
     both_tight = {

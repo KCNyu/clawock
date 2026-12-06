@@ -120,7 +120,12 @@ def agy_quota():
         tp_weekly = None
         tp_5h = None
         for group in result["command"]["data"]["groups"]:
-            for bucket in group["buckets"]:
+            buckets = group.get("buckets") if isinstance(group, dict) else None
+            if not isinstance(buckets, list):
+                continue
+            for bucket in buckets:
+                if not isinstance(bucket, dict):
+                    continue
                 bid = bucket.get("id")
                 if bid == "gemini-weekly" and gemini_weekly is None:
                     gemini_weekly = _parse_bucket(bucket)
@@ -130,7 +135,7 @@ def agy_quota():
                     tp_weekly = _parse_bucket(bucket)
                 elif bid == "3p-5h" and tp_5h is None:
                     tp_5h = _parse_bucket(bucket)
-        if gemini_weekly is None:
+        if all(bucket is None for bucket in (gemini_weekly, gemini_5h, tp_weekly, tp_5h)):
             return None
         groups = {"gemini": {"weekly": gemini_weekly, "five_hour": gemini_5h}}
         if tp_weekly is not None or tp_5h is not None:
@@ -163,13 +168,8 @@ def group_is_tight(usage, group="gemini"):
 
 def group_is_healthy(usage, group="gemini"):
     five_hour, weekly = _group_buckets(usage, group)
-    if five_hour is None and weekly is None:
-        return False
-    if five_hour is not None and five_hour["remaining"] < QUOTA_HEALTHY_REMAINING:
-        return False
-    if weekly is not None and weekly["remaining"] < QUOTA_HEALTHY_REMAINING:
-        return False
-    return True
+    return all(bucket is not None and bucket["remaining"] >= QUOTA_HEALTHY_REMAINING
+               for bucket in (five_hour, weekly))
 
 
 def quota_warnings(usage):
@@ -415,10 +415,14 @@ def _same_group_fallback(model, inferred_effort, available, defaults):
             eligible,
             key=lambda m: (_third_party_tier(m) or 0, EFFORT_RANK.get(model_effort(m), -1)),
         )
-    fb = defaults.get("medium") if inferred_effort == "low" else defaults.get("low")
-    if not fb:
-        fb = next((m for m in defaults.values() if m != model), "")
-    return fb
+    # A light route may have a medium alternative. Higher-effort Gemini
+    # routes can only fall back down. Orchestrators have no effort rank.
+    rank = EFFORT_RANK.get(inferred_effort, len(EFFORTS))
+    efforts = ("medium",) if inferred_effort == "low" else (
+        effort for effort in EFFORTS if EFFORT_RANK[effort] < rank
+    )
+    return next((defaults[effort] for effort in efforts
+                 if effort in defaults and defaults[effort] != model), "")
 
 
 def model_policy(model, effort, fallback):
@@ -454,7 +458,10 @@ def model_policy(model, effort, fallback):
     else:
         fb = _same_group_fallback(model, inferred_effort, available, defaults)
         pool = [fb] if fb else []
-    return model, inferred_effort, ",".join(dict.fromkeys(name for name in pool if name != model))
+    distinct_pool = ",".join(dict.fromkeys(name for name in pool if name != model))
+    if fallback and not distinct_pool:
+        raise ValueError("--fallback-models must include a model distinct from the primary")
+    return model, inferred_effort, distinct_pool
 
 
 def _first_available(candidates, available):
@@ -527,13 +534,15 @@ def route_model(task_type, available, usage=None):
     group = model_quota_group(primary)
     inferred_effort = model_effort(primary) or "default"
     fb = _same_group_fallback(primary, inferred_effort, available, defaults)
+    if gemini_tight and group == "gemini" and inferred_effort == "low":
+        fb = ""
     return {
         "task_type": kind,
         "model": primary,
         "family": model_family(primary),
         "quota_group": group,
         "effort": inferred_effort,
-        "fallback": fb if fb and fb != primary else "",
+        "fallback": fb,
         "downgraded": (group == "gemini" and gemini_tight) or (group == "3p" and tp_tight) or (kind in ("code", "issue") and gemini_tight) or (kind in ("review", "arch") and tp_tight),
         "reason": reason,
     }
@@ -655,10 +664,10 @@ def main():
                             entry["five_hour"] = _bucket_json(gval["five_hour"])
                         if entry:
                             groups_payload[gkey] = entry
+                    weekly_payload = _bucket_json(weekly)
                     payload = {
-                        "remaining": weekly["remaining"],
-                        "reset": weekly["reset"].isoformat() if weekly["reset"] is not None else None,
-                        "weekly": _bucket_json(weekly),
+                        **(weekly_payload or {"remaining": None, "reset": None}),
+                        "weekly": weekly_payload,
                         "groups": groups_payload,
                         "warnings": quota_warnings(usage),
                     }
