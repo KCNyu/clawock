@@ -490,3 +490,52 @@ def test_store_narrative_rebuilds_from_baseline_and_exact_receipt(tmp_path):
     receipt.write_text(json.dumps(changed))
     with pytest.raises(ValueError, match="invalid reviewed narrative"):
         dreams.store_projection(workspace, store, check=True)
+
+
+def test_store_narrative_same_day_entries_are_distinct_and_regeneration_is_idempotent(tmp_path):
+    """One run stamps its light/REM/deep narratives with the same heading.
+
+    Entries sharing a heading are different reviewed sources: they all render.
+    Re-staging, re-running or rebuilding from the store never adds an entry, and
+    only an identical body (a re-dream of the same text) collapses to one entry.
+    """
+    store = tmp_path / "store"
+    store.mkdir()
+    workspace = tmp_path / "workspace"
+    private = workspace / "memory/.dreams"
+    private.mkdir(parents=True)
+    diary = workspace / "DREAMS.md"
+    stamp = "*December 4, 2026 at 3:00 AM GMT+8*"
+
+    def view(*blocks):
+        return f"# Dream Diary\n\n{dreams.DIARY_START}\n\n" + "\n\n---\n\n".join(blocks) + f"\n\n{dreams.DIARY_END}\n"
+
+    diary.write_text(view("*November 28, 2026 at 3:00 AM GMT+8*\n\nOriginal reviewed diary."))
+    dreams.review(workspace, store=store)
+    dreams.store_projection(workspace, store, check=False)
+    bodies = ["Separate the local strength from the damaged side.",
+              "Treat the boundary as a commitment rather than a hope."]
+    raw = view(*[f"{stamp}\n\n{body}" for body in bodies], f"*December 5, 2026 at 3:00 AM GMT+8*\n\n{bodies[0]}")
+    (private / "narrative-candidates.md").write_text(raw)
+    dreams.store_projection(workspace, store, check=False)
+    dreams.store_projection(workspace, store, check=False)  # same stage: no second intake
+    entries = dreams.parse(raw)["entries"]
+    quarantined = [json.loads(line)["sha256"]
+                   for line in (private / "dreams-quarantine.jsonl").read_text().splitlines()]
+    # The pool is content-addressed: the repeated body is not staged a second time.
+    assert quarantined == [entry["sha256"] for entry in entries[:2]]
+    for sha in quarantined:
+        dreams.approve_store(workspace, store, sha, "reviewer", "Checked the source")
+
+    rendered = diary.read_text()
+    headings = [m.group(1) for m in dreams.ENTRY.finditer(rendered)]
+    assert headings.count(stamp.strip("*")) == 2
+    assert all(body in rendered for body in bodies)
+    assert rendered.count(bodies[0]) == 1  # same body under a later stamp: one entry
+    assert "December 5, 2026" not in rendered
+
+    for _ in range(2):
+        dreams.store_projection(workspace, store, check=False)
+        dreams.store_projection(workspace, store, check=True)
+        assert diary.read_text() == rendered
+        assert len(dreams.parse(rendered)["entries"]) == 3  # legacy + two same-day
