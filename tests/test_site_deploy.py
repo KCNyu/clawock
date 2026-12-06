@@ -513,6 +513,22 @@ def test_parent_completion_survives_a_concurrent_older_snapshot():
     assert publisher.carry_newer_status(_Stored(before), "parent", after) == {}
 
 
+@pytest.mark.parametrize(("day", "generated", "carry"), [
+    ("2026-12-03", "2026-12-05T00:00:00Z", True),
+    ("2026-12-04", "2026-12-04T00:22:00Z", True),
+    ("2026-12-04", "2026-12-04T08:30:00+08:00", False),
+    ("2026-12-05", "2026-12-05T00:10:00Z", False),
+    ("2026-12-05", "2026-12-05T00:10:00", True),
+    ("2026-12-99", "2026-12-05T00:10:00Z", True),
+])
+def test_dashboard_keeps_newer_brief_projection(day, generated, carry):
+    publisher = _publisher()
+    path = publisher.BRIEF_PROJECTION
+    parent = {path: json.dumps({"as_of": "2026-12-04", "generated_at": "2026-12-04T08:23:00+08:00"})}
+    candidate = {path: json.dumps({"as_of": day, "generated_at": generated})}
+    assert publisher.carry_newer_projection(_Stored(parent), "parent", candidate) == (parent if carry else {})
+
+
 @pytest.mark.parametrize('name', ['dashboard', 'overview'])
 def test_a_restored_wire_budget_is_a_publish_and_deploy_even_with_equal_json(name):
     publisher = _publisher()
