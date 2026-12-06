@@ -120,7 +120,7 @@ def refresh_today_snapshot(ws=None):
     in sync with the live portfolio. Non-fatal on error.
 
     Date selection (HKT-aware):
-      - Mon-Fri:      write today (HK + US markets active)
+      - Mon-Fri:      write today when either market trades
       - Sat 00-06:    write Fri (US close at ~04:00/05:00 HKT belongs to Fri)
       - Sun / Sat 07+: skip (no market activity, would create stale snapshot)
 
@@ -133,22 +133,15 @@ def refresh_today_snapshot(ws=None):
     write moved the fingerprint on every weekday postflight, which would have
     made `--skip-if-unchanged` on that path a gate that could never fire.
     """
-    from datetime import datetime, timedelta
     ws = ws or WS
     try:
         pf = book_path(ws)
         if not pf.exists():
             return False, 'portfolio.json missing'
-        now = datetime.now()
-        wd = now.weekday()  # Mon=0 .. Sun=6
-        if wd <= 4:
-            target = now
-        elif wd == 5 and now.hour < 7:
-            target = now - timedelta(days=1)
-        else:
-            return False, f'skipped (weekend: {now.strftime("%a %H:%M")})'
-        date = target.strftime('%Y-%m-%d')
-        snap = snapshots_dir(ws) / f'{date}.json'
+        snapshot_date = snapshot_date_for_now()
+        if snapshot_date is None:
+            return False, 'skipped (markets closed)'
+        snap = snapshots_dir(ws) / f'{snapshot_date}.json'
         current = pf.read_bytes()
         try:
             unchanged = snap.read_bytes() == current
@@ -162,17 +155,15 @@ def refresh_today_snapshot(ws=None):
 
 
 def snapshot_date_for_now():
-    """Returns the date string refresh_today_snapshot would write, or None if
-    it would skip. Used by callers (like report_postflight) that need to know
-    the snapshot filename for git add. Mirrors refresh_today_snapshot's date logic.
-    """
-    from datetime import datetime, timedelta
-    now = datetime.now()
-    wd = now.weekday()
-    if wd <= 4:
-        return now.strftime('%Y-%m-%d')
-    if wd == 5 and now.hour < 7:
-        return (now - timedelta(days=1)).strftime('%Y-%m-%d')
+    """Return the HKT snapshot date for both the writer and its git pathspec."""
+    from datetime import datetime
+
+    now = datetime.now(trading_calendar.HKT)
+    day = now.date()
+    if now.weekday() == 5 and now.hour < 7:
+        day -= timedelta(days=1)
+    if any(trading_calendar.is_trading_day(market, day) for market in ('hk', 'us')):
+        return day.isoformat()
     return None
 
 
