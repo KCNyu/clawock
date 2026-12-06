@@ -447,7 +447,7 @@ def commit(op: str, reason: str, who: dict[str, str], settle: float = 0.0, extra
     paths = [p for _, p in changes]
     blocked = {p: hits for p, text in added_text(paths).items() if (hits := secret_hits(text))}
     if expected_changes is not None and blocked:
-        die("forget index edit failed the credential scan")
+        die("forget edit failed the credential scan")
     commit_paths = [p for p in paths if p not in blocked]
     # Report a held file once per content version, not on every snapshot.
     held_now = {p: git("hash-object", "--", p).strip() for p in blocked}
@@ -707,7 +707,8 @@ def cmd_forget_topic(args: list[str]) -> int:
             raise
     print(f"history: {entry['commit']}")
     print(f"receipt: {receipt['hash']} (resolves {entry['hash']})")
-    print(f"restore: {sys.executable} {Path(__file__).resolve()} restore {relative} --at {restore_at}")
+    for affected in changes:
+        print(f"restore: {sys.executable} {Path(__file__).resolve()} restore {affected} --at {restore_at}")
     return 0
 
 

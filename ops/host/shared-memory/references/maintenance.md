@@ -120,7 +120,7 @@ python3 $M archive --drop-hooks <slug>...   # move to archive/, drop index lines
 ```
 
   Archiving never deletes. `archive/` is search-only and needs no index route. Label archived handoffs non-operative.
-- When the user asks to forget a topic, run `python3 $M forget <slug-or-topic-path> --confirm --reason "..."` against a clean, initialized store. The command accepts private active, superseded and historical topics. It refuses dangling links and grouped index hooks, removes single index hooks and topic-owned aliases, and keeps aliases held by a survivor. The ledger records both the deletion and its resolution receipt. The printed `memctl restore` command recovers the topic from the pre-deletion commit. Use that commit to recover affected indexes as needed. Use `archive` for ordinary retirement of stale content.
+- When the user asks to forget a topic, run `python3 $M forget <slug-or-topic-path> --confirm --reason "..."` against a clean, initialized store. The command accepts private active, superseded and historical topics. It refuses dangling links and grouped index hooks, removes single index hooks and keeps recall routes on an active private successor when available. The ledger records both the deletion and its resolution receipt. The printed `memctl restore` commands recover the topic and affected files from the pre-deletion commit. Use `archive` for ordinary retirement of stale content.
 
 ## Validate
 

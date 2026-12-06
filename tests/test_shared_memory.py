@@ -1124,14 +1124,20 @@ def test_forget_structured_topic_and_resolve_deletion(kit, lifecycle, publish):
     assert kit.run("forget", "retired-alpha", "--confirm", script=MEMORY_PY).returncode != 0
     proc = kit.ok("forget", relative if lifecycle == "historical" else target.stem,
                   "--confirm", script=MEMORY_PY)
-    assert not target.exists() and beta.read_text() == text
+    assert not target.exists()
     assert relative not in index.read_text()
-    assert "not found" in kit.run("read", "retired-alpha", script=MEMORY_PY).stderr
     if lifecycle == "superseded":
-        assert "kept body" in kit.ok("read", target.stem, script=MEMORY_PY).stdout
+        assert beta.read_text() == text.replace('["feedback-alpha"]', '["feedback-alpha", "retired-alpha"]')
+        for name in (target.stem, "retired-alpha", "archive/retired-alpha.md"):
+            assert "kept body" in kit.ok("read", name, script=MEMORY_PY).stdout
+    else:
+        assert beta.read_text() == text
+        assert "not found" in kit.run("read", "retired-alpha", script=MEMORY_PY).stderr
     deletion, receipt = kit.ledger()[-2:]
     assert deletion["op"] == "forget" and deletion["md_deleted"] == [relative]
-    assert deletion["wrote"] == {"MEMORY.md": hashlib.sha256(index.read_bytes()).hexdigest()}
+    changed = [index, beta] if lifecycle == "superseded" else [index]
+    assert deletion["wrote"] == {path.relative_to(kit.store).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                                 for path in changed}
     assert receipt["op"] == "resolve-deletion" and receipt["resolves"] == deletion["hash"]
     assert receipt["hash"] in proc.stdout
     assert "audit.flags" not in json.loads(kit.run("doctor", "--json").stdout)["warn"]
@@ -1140,9 +1146,25 @@ def test_forget_structured_topic_and_resolve_deletion(kit, lifecycle, publish):
     # The exact path restores the deleted file even with a survivor owning its slug as an alias.
     assert f"restore {relative} --at {receipt['recoverable_at']}" in proc.stdout
     kit.ok("restore", relative, "--at", receipt["recoverable_at"])
-    kit.ok("restore", "MEMORY.md", "--at", receipt["recoverable_at"])
+    for edited in changed:
+        kit.ok("restore", edited.relative_to(kit.store).as_posix(), "--at", receipt["recoverable_at"])
     assert target.read_bytes() == before and relative in index.read_text()
     kit.ok("verify")
+
+
+def test_forget_and_restore_keep_legacy_dotted_paths(kit):
+    target, index = structured_forget_fixture(kit, "historical", publish=None)
+    dotted = target.with_name("feedback-alpha-8.1.md")
+    dotted.write_text(target.read_text().replace(target.stem, dotted.stem))
+    target.unlink()
+    index.write_text(index.read_text().replace(target.name, dotted.name))
+    kit.ok("snapshot", "--op", "normalize")
+    before = dotted.read_bytes()
+    path = dotted.relative_to(kit.store).as_posix()
+    kit.ok("forget", path, "--confirm", script=MEMORY_PY)
+    assert not dotted.exists()
+    kit.ok("restore", dotted.stem, "--at", kit.ledger()[-1]["recoverable_at"])
+    assert dotted.read_bytes() == before
 
 
 @pytest.mark.parametrize("lifecycle", ["superseded", "historical", "active"])

@@ -53,7 +53,8 @@ DEFAULT_ROOT_PATH = Path.home() / ".shared-memory"
 DEFAULT_STATE = Path.home() / ".local/state/shared-memory"
 WRITE_RECEIPTS: dict[str, str] = {}
 NEW_SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-ROUTE_RE = r"(?:(?:archive|indexes|topics/[a-z]+)/)?[a-zA-Z0-9][a-zA-Z0-9_.-]*\.md"
+TOPIC_BASENAME_RE = r"[a-zA-Z0-9][a-zA-Z0-9_.-]*"
+ROUTE_RE = rf"(?:(?:archive|indexes|topics/[a-z]+)/)?{TOPIC_BASENAME_RE}\.md"
 TYPES = ("user", "feedback", "project", "reference", "incident", "decision", "lessons")
 SALIENCE = ("high", "normal", "low")
 STATUSES = ("verified", "hypothesis", "stale", "superseded")
@@ -249,9 +250,9 @@ def remember_write(path: Path) -> None:
 
 def topic_path(root: Path, topic: str) -> Path:
     name = topic.removesuffix(".md")
-    if structured(root) and name != "MEMORY":
+    if structured(root) and name != "MEMORY" and ".." not in name:
         name = name.removeprefix("archive/")
-        if "/" not in name and NEW_SLUG_RE.fullmatch(name):
+        if re.fullmatch(TOPIC_BASENAME_RE, name):
             direct = topic_in_store(root, name)
             if direct.is_file() and not direct.is_symlink() and direct.resolve().is_relative_to(root.resolve()):
                 return direct
@@ -260,7 +261,7 @@ def topic_path(root: Path, topic: str) -> Path:
             if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
                 raise SystemExit("topic must stay inside the shared memory directory")
             return path
-        if re.fullmatch(r"topics/(?:feedback|project|incident|decision|reference|lessons)/[a-z0-9-]+", name):
+        if re.fullmatch(rf"topics/(?:{'|'.join(TOPIC_TYPES)})/{TOPIC_BASENAME_RE}", name):
             path = root / f"{name}.md"
             if not path.is_symlink() and path.resolve().is_relative_to(root.resolve()):
                 return path
@@ -1719,11 +1720,12 @@ def cmd_merge(args: argparse.Namespace) -> int:
     return 0
 
 
-def _forget_references(root: Path, path: Path, owned_aliases: list[str]) -> list[str]:
+def _forget_references(root: Path, path: Path, owned_aliases: list[str],
+                       transferred: set[str]) -> list[str]:
     """Find links and redirects that would lose their destination."""
     slug = path.stem
     names = {slug, *owned_aliases}
-    surviving_aliases = set()
+    surviving_aliases = transferred.copy()
     references = []
     refs = []
     for other in topic_files(root, legacy_archive=True):
@@ -1744,9 +1746,16 @@ def _forget_references(root: Path, path: Path, owned_aliases: list[str]) -> list
     wiki_pattern = "|".join(re.escape(name) for name in sorted(wiki))
     filenames = "|".join(re.escape(name) + r"\.md" for name in sorted(names))
     file_pattern = rf"(?:(?:\.{{1,2}}/|topics/[a-z]+/|archive/)*)(?:{filenames})"
+    code_pattern = rf"(?:\.{{1,2}}/|topics/[a-z]+/)*(?:{filenames})"
+    # Structured read accepts legacy archive/foo.md as an alias, even though archive/ is gone.
+    archive_refs = "|".join(re.escape(name) + r"\.md" for name in sorted(wiki if structured(root) else names))
+    code_refs = rf"`{code_pattern}`"
+    if archive_refs:
+        code_refs += rf"|`archive/(?:{archive_refs})`"
+    links = re.compile(rf"{code_refs}|\]\({file_pattern}(?:#[^)]*)?\)")
+    wiki_links = re.compile(rf"\[\[(?:{wiki_pattern})(?:\.md)?(?:[|#][^\]\n]*)?\]\]") if wiki else None
     for other, text in references:
-        if ((wiki_pattern and re.search(rf"\[\[(?:{wiki_pattern})(?:\.md)?(?:[|#][^\]\n]*)?\]\]", text))
-                or re.search(rf"`{file_pattern}`|\]\({file_pattern}(?:#[^)]*)?\)", text)):
+        if (wiki_links and wiki_links.search(text)) or links.search(text):
             refs.append(f"{other.relative_to(root)}: link to {slug}")
     for name in (ROUTES, REDIRECTS):
         table = root / name
@@ -1756,6 +1765,35 @@ def _forget_references(root: Path, path: Path, owned_aliases: list[str]) -> list
                         field.strip().removesuffix(".md") in names for field in line.split("\t")):
                     refs.append(f"{name}: {line.strip()[:100]}")
     return refs
+
+
+def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases: list[str]) -> dict[Path, str]:
+    """Keep superseded recall routes on their active private successor."""
+    if not NEW_SLUG_RE.fullmatch(successor):
+        return {}
+    replacement = topic_in_store(root, successor)
+    if (replacement == path or not replacement.is_file() or replacement.is_symlink()
+            or replacement.resolve() != root.resolve() / replacement.relative_to(root)):
+        return {}
+    original = replacement.read_bytes().decode("utf-8")
+    fields, meta, _ = split_frontmatter(original) or ({}, {}, "")
+    visibility = {value for value in (fields.get("publish"), meta.get("publish")) if value is not None}
+    if visibility != {"private"} or lifecycle(fields, meta) != "active":
+        return {}
+    aliases = topic_list(fields, "aliases")
+    candidates = [name for name in (path.stem, *owned_aliases) if name != successor and name not in aliases]
+    if not candidates:
+        return {}
+    routes = redirects(root)
+    retained = [name for name in candidates if routes.get(name) in (path.stem, successor)]
+    if not retained:
+        return {}
+    header, body = original[4:].split("\n---\n", 1)
+    alias_line = "aliases: " + json.dumps(list(dict.fromkeys([*aliases, *retained])), ensure_ascii=False)
+    header, replaced = re.subn(r"(?m)^aliases:.*$", lambda _: alias_line, header)
+    if not replaced:
+        header += "\n" + alias_line
+    return {replacement: "---\n" + header + "\n---\n" + body}
 
 
 def forget_plan(root: Path, topic: str) -> tuple[Path, dict[Path, str], list[str]]:
@@ -1777,8 +1815,13 @@ def forget_plan(root: Path, topic: str) -> tuple[Path, dict[Path, str], list[str
         raise SystemExit(f"only a private topic can be forgotten: {rel}")
     if fields.get("status", "active") not in {"active", "superseded", "historical"}:
         raise SystemExit(f"unknown topic lifecycle: {rel}")
-    refs = _forget_references(root, path, topic_list(fields, "aliases"))
-    edits = {}
+    owned_aliases = topic_list(fields, "aliases")
+    successor = (fields.get("superseded_by") or meta.get("superseded_by") or "").removesuffix(".md")
+    edits = (_forget_successor_edit(root, path, successor, owned_aliases)
+             if structured(root) and state == "superseded" else {})
+    transferred = {alias for content in edits.values()
+                   for alias in topic_list(split_frontmatter(content)[0], "aliases")}
+    refs = _forget_references(root, path, owned_aliases, transferred)
     for index in index_files(root):
         index_path = root / index
         original = index_path.read_bytes().decode("utf-8")
