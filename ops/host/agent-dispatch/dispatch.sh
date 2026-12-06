@@ -43,7 +43,8 @@
 #                          / opencode: the pool file's first model (see --fallback-models)
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
-#                          / agy: Gemini 4 Hydrogen low (or the full ID selected by --effort)
+#                          / agy: dynamically discovered from `agy models` (priority: neon -> carbon -> hydrogen;
+#                          default effort low; orchestrator IDs take no --effort)
 #   --fallback-models a,b  opencode or agy: after a failed attempt continue the same session on the next
 #                          model (wraps around). agy accepts available Gemini model IDs from `agy models`.
 #                          For opencode: opencode-fallback-models, which also supplies

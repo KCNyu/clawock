@@ -17,33 +17,111 @@ SPEC.loader.exec_module(agy)
 SID = "b1a3e889-11d7-4e1a-a855-b68224738615"
 
 
+# Live snapshot from `agy models` (20 lines: 14 Gemini + 6 Claude).
 AGY_MODELS_OUTPUT = "\n".join([
-    "gemini-4-neon-high\tGemini 4 Neon (High)",
-    "gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)",
-    "gemini-4-neon-medium\tGemini 4 Neon (Medium)",
-    "gemini-4-neon-low\tGemini 4 Neon (Low)",
-    "gemini-4-carbon-medium\tGemini 4 Carbon (Medium)",
-    "gemini-4-carbon-high\tGemini 4 Carbon (High)",
-    "gemini-4-carbon-low\tGemini 4 Carbon (Low)",
-    "gemini-4-hydrogen-high\tGemini 4 Hydrogen (High)",
-    "gemini-4-hydrogen-xhigh\tGemini 4 Hydrogen (XHigh)",
-    "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)",
-    "gemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)",
-    "gemini-pro-orchestrator-neon\tOrchestrator (Neon)",
-    "gemini-pro-orchestrator\tOrchestrator (Carbon)",
-    "gemini-pro-orchestrator-argon\tOrchestrator (Argon)",
-    "claude-opus-5-5-low\tClaude Opus 5.5 (Low)",
+    "gemini-4-neon-high             Gemini 4 Neon (High)",
+    "gemini-4-neon-xhigh            Gemini 4 Neon (XHigh)",
+    "gemini-4-neon-medium           Gemini 4 Neon (Medium)",
+    "gemini-4-neon-low              Gemini 4 Neon (Low)",
+    "gemini-4-carbon-medium         Gemini 4 Carbon (Medium)",
+    "gemini-4-carbon-high           Gemini 4 Carbon (High)",
+    "gemini-4-carbon-low            Gemini 4 Carbon (Low)",
+    "gemini-4-hydrogen-high         Gemini 4 Hydrogen (High)",
+    "gemini-4-hydrogen-xhigh        Gemini 4 Hydrogen (XHigh)",
+    "gemini-4-hydrogen-medium       Gemini 4 Hydrogen (Medium)",
+    "gemini-4-hydrogen-low          Gemini 4 Hydrogen (Low)",
+    "gemini-pro-orchestrator-neon   Orchestrator (Neon)",
+    "gemini-pro-orchestrator        Orchestrator (Carbon)",
+    "gemini-pro-orchestrator-argon  Orchestrator (Argon)",
+    "claude-opus-5-5-low            Claude Opus 5.5 (Low)",
+    "claude-opus-5-5-medium         Claude Opus 5.5 (Medium)",
+    "claude-opus-5-5-high           Claude Opus 5.5 (High)",
+    "claude-sonnet-5-5-low          Claude Sonnet 5.5 (Low)",
+    "claude-sonnet-5-5-medium       Claude Sonnet 5.5 (Medium)",
+    "claude-sonnet-5-5-high         Claude Sonnet 5.5 (High)",
 ])
 
 
-def _mock_models(monkeypatch, stdout=AGY_MODELS_OUTPUT, returncode=0):
+@pytest.fixture(autouse=True)
+def _isolated_models_cache(monkeypatch, tmp_path):
+    monkeypatch.setenv("AGENT_DISPATCH_AGY_MODELS_CACHE", str(tmp_path / "agy-models-cache.json"))
+
+
+def _mock_models(monkeypatch, stdout=AGY_MODELS_OUTPUT, returncode=0, stderr="", calls=None):
     def fake_run(cmd, **_kwargs):
         assert cmd == ["agy", "models"]
-        if returncode != 0:
-            raise agy.subprocess.CalledProcessError(returncode, cmd)
-        return agy.subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
+        if calls is not None:
+            calls.append(cmd)
+        return agy.subprocess.CompletedProcess(cmd, returncode, stdout=stdout, stderr=stderr)
 
     monkeypatch.setattr(agy.subprocess, "run", fake_run)
+
+
+def test_parse_models_output_and_non_gemini_ignored():
+    models, err = agy._parse_models_output(AGY_MODELS_OUTPUT)
+    assert err == ""
+    assert len(models) == 14
+    assert all(m.startswith("gemini-") for m in models)
+    assert not any("claude" in m for m in models)
+
+    tab_output = "gemini-4-neon-low\tGemini 4 Neon (Low)\nclaude-opus-5-5-low\tClaude\n"
+    assert agy._parse_models_output(tab_output) == (["gemini-4-neon-low"], "")
+
+    assert agy._parse_models_output("") == ([], "agy models returned empty output")
+    assert agy._parse_models_output("claude-opus-5-5-low  Claude\n") == ([], "agy models returned no Gemini models")
+    assert agy._parse_models_output('{"models": []}\n') == ([], "unexpected agy models output format")
+
+
+def test_available_models_disk_cache_and_short_failure_cache(monkeypatch, tmp_path, capsys):
+    cache_path = tmp_path / "cache.json"
+    monkeypatch.setenv("AGENT_DISPATCH_AGY_MODELS_CACHE", str(cache_path))
+
+    calls = []
+    _mock_models(monkeypatch, calls=calls)
+    first = agy.available_models()
+    second = agy.available_models()
+    assert first == second
+    assert len(calls) == 1
+    assert cache_path.is_file()
+
+    # Expire cache and simulate failure -> visible warning, ModelDiscoveryError, and short fail cache.
+    cache_path.unlink()
+    fail_calls = []
+    _mock_models(monkeypatch, returncode=1, stderr="auth expired", calls=fail_calls)
+    with pytest.raises(agy.ModelDiscoveryError, match="exited 1"):
+        agy.available_models()
+    assert "refusing silent fallback to Hydrogen" in capsys.readouterr().err
+    assert len(fail_calls) == 1
+
+    # Second call hits short failure cache without re-invoking `agy models`.
+    with pytest.raises(agy.ModelDiscoveryError, match="exited 1"):
+        agy.available_models()
+    assert "cached" in capsys.readouterr().err
+    assert len(fail_calls) == 1
+
+
+def test_family_rank_and_default_effort_map_invariants():
+    available, err = agy._parse_models_output(AGY_MODELS_OUTPUT)
+    assert err == ""
+
+    # Orchestrator models are explicitly excluded from family priority even with `-neon`.
+    assert agy.is_orchestrator("gemini-pro-orchestrator")
+    assert agy.is_orchestrator("gemini-pro-orchestrator-neon")
+    assert agy._family_rank("gemini-pro-orchestrator-neon") == len(agy.FAMILY_PRIORITY)
+    assert agy.model_effort("gemini-pro-orchestrator-neon") == ""
+
+    for subset in (
+        available,
+        [m for m in available if "4-neon" not in m],
+        [m for m in available if "4-neon" not in m and "4-carbon" not in m],
+    ):
+        defaults = agy.default_effort_map(subset)
+        for effort, chosen in defaults.items():
+            assert chosen in subset
+            assert not agy.is_orchestrator(chosen)
+            assert agy.model_effort(chosen) == effort
+            matching = [m for m in subset if not agy.is_orchestrator(m) and agy.model_effort(m) == effort]
+            assert agy._family_rank(chosen) == min(agy._family_rank(m) for m in matching)
 
 
 def test_model_policy_dynamic_and_families(monkeypatch):
@@ -54,8 +132,9 @@ def test_model_policy_dynamic_and_families(monkeypatch):
     assert agy.model_policy("gemini-4-carbon-high", "", "") == ("gemini-4-carbon-high", "high", "gemini-4-neon-low")
     assert agy.model_policy("gemini-4-hydrogen-low", "", "") == ("gemini-4-hydrogen-low", "low", "gemini-4-neon-medium")
     assert agy.model_policy("gemini-pro-orchestrator-neon", "", "") == ("gemini-pro-orchestrator-neon", "default", "gemini-4-neon-low")
-    assert agy.model_policy("gemini-pro-orchestrator", "medium", "") == ("gemini-pro-orchestrator", "medium", "gemini-4-neon-low")
 
+    with pytest.raises(ValueError, match="not supported"):
+        agy.model_policy("gemini-pro-orchestrator", "medium", "")
     with pytest.raises(ValueError, match="same agy reasoning level"):
         agy.model_policy("gemini-4-neon-low", "medium", "")
     for bad in ("deepseek-official/deepseek-flash", "claude-opus-5-5-low", "gemini-4-unknown-low"):
@@ -65,18 +144,21 @@ def test_model_policy_dynamic_and_families(monkeypatch):
             agy.model_policy("", "", bad)
 
 
-def test_model_policy_carbon_priority_and_cli_fallback(monkeypatch, capsys):
+def test_model_policy_carbon_priority_and_no_silent_hydrogen_fallback(monkeypatch, tmp_path, capsys):
     no_neon = "\n".join(line for line in AGY_MODELS_OUTPUT.splitlines() if "4-neon" not in line)
     _mock_models(monkeypatch, stdout=no_neon)
     assert agy.model_policy("", "medium", "") == ("gemini-4-carbon-medium", "medium", "gemini-4-carbon-low")
+    # Carbon has no xhigh, so xhigh falls through to Hydrogen while fallback uses Carbon low.
     assert agy.model_policy("", "xhigh", "") == ("gemini-4-hydrogen-xhigh", "xhigh", "gemini-4-carbon-low")
 
-    _mock_models(monkeypatch, returncode=1)
-    assert agy.model_policy("", "", "") == ("gemini-4-hydrogen-low", "low", "gemini-4-hydrogen-medium")
-    assert "falling back to Hydrogen" in capsys.readouterr().err
+    monkeypatch.setenv("AGENT_DISPATCH_AGY_MODELS_CACHE", str(tmp_path / "fail-cache.json"))
+    _mock_models(monkeypatch, returncode=1, stderr="network down")
+    with pytest.raises(ValueError, match="model discovery failed"):
+        agy.model_policy("", "", "")
+    assert "refusing silent fallback to Hydrogen" in capsys.readouterr().err
 
 
-def test_validate_model_cli_and_fallback(monkeypatch, capsys):
+def test_validate_model_cli_and_discovery_failure(monkeypatch, tmp_path, capsys):
     _mock_models(monkeypatch)
     for model in (
         "gemini-4-neon-medium",
@@ -93,26 +175,27 @@ def test_validate_model_cli_and_fallback(monkeypatch, capsys):
             agy.main()
         assert exc.value.code == 2
 
-    _mock_models(monkeypatch, returncode=1)
-    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", "gemini-4-hydrogen-low"])
-    agy.main()
-    assert "falling back to Hydrogen" in capsys.readouterr().err
+    monkeypatch.setenv("AGENT_DISPATCH_AGY_MODELS_CACHE", str(tmp_path / "fail-validate-cache.json"))
+    _mock_models(monkeypatch, returncode=1, stderr="offline")
+    for model in ("gemini-4-neon-medium", "gemini-4-hydrogen-low"):
+        monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", model])
+        with pytest.raises(SystemExit) as exc:
+            agy.main()
+        assert exc.value.code == 2
+        err = capsys.readouterr().err
+        assert "discovery" in err
 
-    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", "gemini-4-neon-medium"])
-    with pytest.raises(SystemExit) as exc:
-        agy.main()
-    assert exc.value.code == 2
-    assert "falling back to Hydrogen" in capsys.readouterr().err
 
-
-def test_run_agent_agy_model_validation(tmp_path):
+def test_run_agent_agy_model_validation_and_orchestrator_effort(tmp_path):
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
+    models_calls_file = tmp_path / "models.calls"
     fake_agy = fake_bin / "agy"
     fake_agy.write_text(
         "#!/usr/bin/env bash\n"
         "if [ \"${1:-}\" = models ]; then\n"
-        "  if [ \"${FAKE_AGY_MODELS_FAIL:-0}\" = 1 ]; then exit 1; fi\n"
+        f"  echo call >> \"{models_calls_file}\"\n"
+        "  if [ \"${FAKE_AGY_MODELS_FAIL:-0}\" = 1 ]; then echo 'auth failed' >&2; exit 1; fi\n"
         "  cat <<'EOF'\n"
         f"{AGY_MODELS_OUTPUT}\n"
         "EOF\n"
@@ -134,8 +217,9 @@ def test_run_agent_agy_model_validation(tmp_path):
     tasks_dir.mkdir()
     notify_conf = tmp_path / "notify.env"
     notify_conf.write_text("NOTIFY_CHANNEL=test\nNOTIFY_TARGET=test\n", encoding="utf-8")
+    shared_cache = tmp_path / "shared-agy-models.json"
 
-    def run_case(name, model, models_fail=False):
+    def run_case(name, model, models_fail=False, cache_file=shared_cache):
         tdir = tasks_dir / name
         tdir.mkdir()
         (tdir / "prompt.md").write_text("hi\n", encoding="utf-8")
@@ -162,6 +246,8 @@ def test_run_agent_agy_model_validation(tmp_path):
                 "AGENT_DISPATCH_TASKS_DIR": str(tasks_dir),
                 "AGENT_DISPATCH_NOTIFY_CONF": str(notify_conf),
                 "AGENT_DISPATCH_OPS": str(RUNNER.parent / "task_queue_ops.py"),
+                "AGENT_DISPATCH_DIR": str(RUNNER),
+                "AGENT_DISPATCH_AGY_MODELS_CACHE": str(cache_file),
                 "MIN_RUN_SEC": "30",
                 "FAKE_AGY_MODELS_FAIL": "1" if models_fail else "0",
             }
@@ -181,30 +267,41 @@ def test_run_agent_agy_model_validation(tmp_path):
         run_log = (tdir / "run.log").read_text(encoding="utf-8", errors="replace")
         return proc.returncode, result, run_log
 
-    for model in ("gemini-4-neon-medium", "gemini-4-carbon-low", "gemini-4-hydrogen-low"):
+    for model, expected_effort in (
+        ("gemini-4-neon-medium", "medium"),
+        ("gemini-4-carbon-low", "low"),
+        ("gemini-4-hydrogen-low", "low"),
+        ("gemini-pro-orchestrator-neon", "default"),
+        ("gemini-pro-orchestrator", "default"),
+    ):
         rc, result, run_log = run_case(f"ok-{model}", model)
         assert rc == 0, (model, result, run_log)
         assert result["STATE"] == "ok"
         assert result["MODEL_USED"] == model
+        assert result["EFFORT_USED"] == expected_effort
+
+    # All 5 runs shared the TTL disk cache -> `agy models` was invoked only once.
+    assert len(models_calls_file.read_text(encoding="utf-8").splitlines()) == 1
 
     rc, result, _ = run_case("bad-argon", "gemini-4-argon-low")
     assert rc != 0
     assert result["STATE"] == "blocked"
     assert result["FAILURE_REASON"] == "invalid_agy_model"
 
-    rc, result, run_log = run_case("fallback-hydrogen", "gemini-4-hydrogen-low", models_fail=True)
-    assert rc == 0
-    assert result["STATE"] == "ok"
-    assert "falling back to Hydrogen" in run_log
-
-    rc, result, run_log = run_case("fallback-reject-neon", "gemini-4-neon-medium", models_fail=True)
+    # Without cache, discovery failure blocks Neon explicitly with a visible warning (no silent Hydrogen fallback).
+    rc, result, run_log = run_case(
+        "fail-neon-no-cache",
+        "gemini-4-neon-medium",
+        models_fail=True,
+        cache_file=tmp_path / "fail-only-cache.json",
+    )
     assert rc != 0
     assert result["STATE"] == "blocked"
     assert result["FAILURE_REASON"] == "invalid_agy_model"
-    assert "falling back to Hydrogen" in run_log
+    assert "refusing silent fallback to Hydrogen" in run_log
 
 
-def test_agy_quota_two_buckets_and_5h_fallback(monkeypatch):
+def test_agy_quota_two_buckets_and_single_bucket_degradation(monkeypatch):
     payload = {
         "status": "SUCCESS",
         "command": {
@@ -229,12 +326,40 @@ def test_agy_quota_two_buckets_and_5h_fallback(monkeypatch):
     assert both["weekly"]["remaining"] == 0.9
     assert both["five_hour"]["remaining"] == 0.75
 
+    # Missing 5h bucket degrades gracefully.
     payload["command"]["data"]["groups"][0]["buckets"] = [
         {"id": "gemini-weekly", "remaining_fraction": 0.85, "reset_time": "2026-12-13T08:39:16Z"}
     ]
     weekly_only = agy.agy_quota()
     assert weekly_only["weekly"]["remaining"] == 0.85
     assert weekly_only["five_hour"] is None
+
+    # Malformed 5h bucket (bad reset_time or non-numeric fraction) must NOT drop weekly.
+    for bad_5h in (
+        {"id": "gemini-5h", "remaining_fraction": 0.5, "reset_time": "not-a-timestamp"},
+        {"id": "gemini-5h", "remaining_fraction": "oops", "reset_time": "2026-12-06T13:39:16Z"},
+        {"id": "gemini-5h", "remaining_fraction": 1.5, "reset_time": "2026-12-06T13:39:16Z"},
+        {"id": "gemini-5h"},
+    ):
+        payload["command"]["data"]["groups"][0]["buckets"] = [
+            {"id": "gemini-weekly", "remaining_fraction": 0.8, "reset_time": "2026-12-13T08:39:16Z"},
+            bad_5h,
+        ]
+        degraded = agy.agy_quota()
+        assert degraded is not None
+        assert degraded["weekly"]["remaining"] == 0.8
+        assert degraded["five_hour"] is None
+
+
+def test_quota_reset_epoch_semantics():
+    t5 = agy.datetime.fromisoformat("2026-12-06T15:00:00+00:00")
+    tw = agy.datetime.fromisoformat("2026-12-13T08:00:00+00:00")
+
+    assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.5, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}}) is None
+    assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.0, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}}) == int(t5.timestamp())
+    assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.5, "reset": t5}, "weekly": {"remaining": 0.0, "reset": tw}}) == int(tw.timestamp())
+    # Both buckets exhausted: wake at max(reset) so both buckets are non-empty on retry.
+    assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.0, "reset": t5}, "weekly": {"remaining": 0.0, "reset": tw}}) == int(tw.timestamp())
 
 
 def test_final_event_and_early_session(tmp_path):

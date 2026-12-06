@@ -214,7 +214,15 @@ write_result() {
     printf 'FAILURE_REASON=%q\n' "$FAILURE_REASON"
     printf 'POOL_RESET_AT=%q\n' "$POOL_RESET_AT"
     local result_effort=""
-    if [ "$AGENT" = agy ]; then result_effort=${LAST_MODEL##*-}; fi
+    if [ "$AGENT" = agy ] && [ -n "$LAST_MODEL" ]; then
+      case "$LAST_MODEL" in
+        *-low) result_effort=low ;;
+        *-medium) result_effort=medium ;;
+        *-high) result_effort=high ;;
+        *-xhigh) result_effort=xhigh ;;
+        *) result_effort=default ;;
+      esac
+    fi
     printf 'EFFORT_USED=%q\nQUEUED_AT=%q\nWAKE_AT=%q\nNOTIFIED=%q\nNOTIFY_FAILED=%q\nNOTIFY_AT=%q\nRUNNER_API=%q\n' \
       "${result_effort:-$EFFORT}" "$QUEUED_AT" "$WAKE_AT" "$NOTIFIED" "$NOTIFY_FAILED" "$NOTIFY_AT" "$RUNNER_API"
     printf 'DEADLINE_EPOCH=%q\nMAX_ATTEMPTS=%q\nQUOTA_RESUMES=%q\nLATER_USED=%q\n' "$DEADLINE_EPOCH" "$MAX_ATTEMPTS" "$QUOTA_RESUMES" "$LATER_USED"
@@ -1278,7 +1286,9 @@ PY
     if [ "$ARC" -ne 0 ] && [ "$AKIND" = ok ]; then AKIND=error; fi
     if [ "$ARC" -eq 0 ] && [ "$AKIND" != ok ]; then ARC=1; fi
     if [[ "$AKIND" = quota || "$AKIND" = rate_limited ]]; then
-      # The four model variants share one weekly bucket. Never rotate on confirmed exhaustion.
+      # All Gemini models share the same 5h and weekly quota buckets; never rotate on confirmed
+      # exhaustion. quota-reset returns max(reset) of exhausted buckets so the next attempt wakes
+      # only when every exhausted bucket has replenished.
       AGY_RESET=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota-reset 2>/dev/null)
       if [[ "$AGY_RESET" =~ ^[0-9]+$ ]]; then AKIND=quota; else AGY_RESET=""; fi
     fi
@@ -1506,10 +1516,13 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       fi
     done
   fi
-  if [ "$AGENT" = agy ] && ! python3 "$HELPER_DIR/agy-stream.py" validate-model "$CUR_MODEL"; then
-    release_slot
-    STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要可用的 Gemini 模型 ID。"
-    break
+  if [ "$AGENT" = agy ] && [ "$CUR_MODEL" != "${VALIDATED_AGY_MODEL:-}" ]; then
+    if ! python3 "$HELPER_DIR/agy-stream.py" validate-model "$CUR_MODEL"; then
+      release_slot
+      STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要可用的 Gemini 模型 ID。"
+      break
+    fi
+    VALIDATED_AGY_MODEL=$CUR_MODEL
   fi
   LAST_MODEL=$CUR_MODEL
   write_result
