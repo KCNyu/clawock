@@ -257,6 +257,11 @@ def _holdings(context, leg):
     return book, held
 
 
+def _opening_auction_tickers(context):
+    return {row["ticker"] for row in _holdings(context, "hk")[1]
+            if row.get("quote_phase") == "opening_auction" and row.get("ticker")}
+
+
 def _judgments(judgment):
     return {
         str(row.get("ticker")): row
@@ -914,7 +919,7 @@ def bind_sector_self(sector_scan, context, *, rank_updates=None):
     return changed
 
 
-def sector_section(sector_scan, judgment):
+def sector_section(sector_scan, judgment, *, auction_tickers=()):
     """板块全景 — the sweep the model runs with web search, laid out here.
 
     The scan lands in `memory/.tmp/sector-scan-{date}.json` because the
@@ -927,26 +932,32 @@ def sector_section(sector_scan, judgment):
     if not sectors:
         return "\n".join(["### 板块全景", "", read])
     rows = []
+    includes_auction = False
     for sector in sectors:
         movers = "、".join(
             f"{text(m.get('ticker'))} {text(m.get('name'))} {pct(m.get('pct'))}"
             for m in (sector.get("top_movers") or [])[:3])
         for own in (sector.get("self") or []):
+            auction = own.get("ticker") in auction_tickers
+            includes_auction |= auction
+            change = pct(own.get("pct"))
             rows.append([
                 text(sector.get("theme")),
                 text(own.get("ticker")),
-                pct(own.get("pct")),
+                f"{change}（竞价）" if auction else change,
                 text(own.get("rank_text")),
                 movers or MISSING,
                 text(own.get("attribution")),
             ])
+    change_label = "场次涨跌" if includes_auction else "上一场收盘"
     out = ["### 板块全景", "",
-           table(["板块", "持仓", "上一场收盘", "位置", "板块 Top", "归因"], rows), "", read]
+           table(["板块", "持仓", change_label, "位置", "板块 Top", "归因"], rows), "", read]
     return "\n".join(out)
 
 
 def peer_section(context, judgment):
     judgments = _judgments(judgment)
+    auction_tickers = _opening_auction_tickers(context)
     rows = []
     for ticker, row in sorted((context.get("peer_scan") or {}).items()):
         comparison = row.get("panorama") or row
@@ -962,8 +973,9 @@ def peer_section(context, judgment):
             gap = row["self_pct_1d"] - best["pct_1d"]
         strongest = (f"{text(best.get('ticker'))} {text(best.get('name'))} "
                      f"{pct(best.get('pct_1d'))}") if best else MISSING
+        change_label = "竞价涨跌" if ticker in auction_tickers else "上一场收盘"
         rows.append({
-            "title": (f"**{ticker}** · 上一场收盘 {pct(row.get('self_pct_1d'))} · "
+            "title": (f"**{ticker}** · {change_label} {pct(row.get('self_pct_1d'))} · "
                       f"差距 {f'{gap:+.2f}pp' if gap is not None else MISSING}"),
             "meta": [text(row.get("theme")), f"最强同行 {strongest}"],
             "fields": [("判断", text((judgments.get(ticker) or {}).get("peer_read")))],
@@ -1307,7 +1319,7 @@ def render_brief(context, judgment, plan, *, date=None, sector_scan=None):
     appendix = [
         retrospective_section(context),
         peer_section(context, judgment),
-        sector_section(sector_scan, judgment),
+        sector_section(sector_scan, judgment, auction_tickers=_opening_auction_tickers(context)),
         macro_section(context, judgment),
         sentiment_section(context, judgment),
         influencer_section(context),
