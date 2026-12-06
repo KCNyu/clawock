@@ -190,18 +190,6 @@ def fetch_tencent(sym: str, beg: str, end: str) -> list[dict]:
     return _rows_to_bars(node.get("day") or [])
 
 
-def sane(b: dict) -> bool:
-    """low <= open,close <= high, and nothing free.
-
-    Detection now lives in `bar_checks` so this store and the live-quote paths
-    share one definition. The policy stays here and is unchanged: a bar that
-    cannot be true of any session is refused. What changed is that a *degenerate*
-    bar (o==h==l==c) is no longer indistinguishable from a healthy one — see
-    `merge`, which stores it with a flag instead of pretending it had a range.
-    """
-    return bar_checks.is_structurally_sane(b)
-
-
 #: Where a refused conflict is remembered. Append-only, one JSON object per
 #: refusal, because the exit code and the stdout line the fetcher already
 #: prints live in a cron log nobody reads twice: a source that disagrees once

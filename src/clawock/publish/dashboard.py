@@ -1537,40 +1537,6 @@ def _drop_decorative_empties(value):
     return value
 
 
-
-def _without_empty_values(value):
-    """Drop keys whose value carries nothing, recursively.
-
-    13% of this block was keys with no information: `thesis: null`,
-    `invalidation: []`, `bull`/`bear`/`emotion`/`emotionNote`/`realizedPnl`
-    null on most rows. 4,888 bytes measured on 2026-09-08, against 9,450 bytes
-    of headroom under the 200KB cap — so half the remaining room was being spent
-    saying nothing.
-
-    SAFE BECAUSE THE READERS WERE CHECKED, not because it looks harmless.
-    `dashboard.render.js` reads every one of these through truthiness
-    (`d.rationale || d.bull || ""`, `d.emotionNote ? … : ""`, `e.bear || e.news`)
-    or `??` — and `undefined` behaves exactly as `null` under both. There is no
-    `=== null` and no `in` test against a trace field; `test_traces_readers_do_
-    not_depend_on_the_key_existing` keeps it that way.
-
-    SCOPED TO THIS BLOCK ON PURPOSE. A blanket strip over the whole payload
-    would be wrong: in a chart series `null` means "gap in the data" and
-    removing it shifts every point after it. This block has no series.
-    """
-    if isinstance(value, dict):
-        cleaned = {}
-        for key, item in value.items():
-            item = _without_empty_values(item)
-            if item is None or item == '' or item == [] or item == {}:
-                continue
-            cleaned[key] = item
-        return cleaned
-    if isinstance(value, list):
-        return [_without_empty_values(item) for item in value]
-    return value
-
-
 def _as_number(value):
     """`value` as a finite number, else None. Bools are not numbers here."""
     if isinstance(value, bool) or value is None:
@@ -1901,11 +1867,6 @@ def total_plans_count():
 
 
 _DEBATE_PASSIVE = {'hold_and_watch', 'watch', ''}
-
-
-_ACTIVE_BUCKETS = {'cut', 'trim_on_rebound', 'add_only_on_trigger', 'add_on_breakout'}
-
-
 
 
 def compute_debate_metrics(recent=20):
