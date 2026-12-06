@@ -3102,7 +3102,7 @@ def shared_memory():
     for i, x in enumerate(xs):
         d.wire(f'M{x + tw - 40:g} {y:g}V{b_bottom + 2:g}', pulses=(i * .5,), kind='data', carry='notes')
     d.wire(f'M{xs[1] + tw + 6:g} {b_bottom:g}V{y - 2:g}', pulses=(.3,), kind='feedback')
-    d.section(y - 12, '03 · ONE COPY ON DISK')
+    d.section(y - 12, '03 · THE STORE')
     top = _panel(d, M, y, full, ch, 'violet', 'notes', 'Shared by the coding agents', 'ONE STORE',
                  tint=True)
     lw = 380

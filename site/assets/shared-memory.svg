@@ -111,7 +111,7 @@
   <use class="pulse" href="#pk-data-notes" xlink:href="#pk-data-notes"><animateMotion dur="2.2s" begin="-2.00s" repeatCount="indefinite" keyPoints="0.222;0.667" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#w6" xlink:href="#w6"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.14;.86;1" dur="2.2s" begin="-2.00s" repeatCount="indefinite"/></use>
   <path id="w7" data-kind="feedback" d="M413.2 549V603" fill="none" stroke="#aaa3cf" stroke-width="1.5" stroke-dasharray="9 3 1.5 3" marker-end="url(#arr-feedback)"/>
   <use class="pulse" href="#pk-feedback" xlink:href="#pk-feedback"><animateMotion dur="2.2s" begin="-0.30s" repeatCount="indefinite" keyPoints="0.222;0.667" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#w7" xlink:href="#w7"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.14;.86;1" dur="2.2s" begin="-0.30s" repeatCount="indefinite"/></use>
-  <text x="24" y="593" class="kick"><tspan fill="#8794a1">03 · ONE COPY ON DISK</tspan></text>
+  <text x="24" y="593" class="kick"><tspan fill="#8794a1">03 · THE STORE</tspan></text>
   <path d="M34 922H982L990 938H26Z" fill="url(#lift)"/>
   <rect x="24" y="605" width="968" height="318" rx="14" fill="url(#glass-violet)" stroke="url(#rim)" stroke-width="1.2"/>
   <rect class="sheen" x="25" y="606" width="966" height="64" rx="13" fill="url(#sheen)"/>
