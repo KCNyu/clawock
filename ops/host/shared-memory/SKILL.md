@@ -16,7 +16,8 @@ The store belongs to coding sessions started in the home directory and to tasks 
 - If the relevant fact is already in the conversation or injected memory, use it. No index read/search is required for a self-contained task or a simple dispatch/append.
 - Claude Code injects `MEMORY.md` (the first 200 lines) natively in the home-directory project and through the SessionStart hook elsewhere; topic bodies are read on demand. Do not reread that index.
 - Dispatched coding tasks can receive up to three matching descriptions of verified engineering topics. Treat the block as private context. Verify current facts at the source and keep topic names and text out of public work.
-- Other agents read `~/.shared-memory/MEMORY.md` only when historical context is needed and not already supplied. Follow one relevant topic, not every linked lesson/index. A known topic can be read directly.
+- If enabled on this host, Codex's prompt hook adds up to three relevant verified engineering summaries from this store. It skips dispatched workers and separate-memory contexts.
+- Read `~/.shared-memory/MEMORY.md` only when historical context is needed and not already supplied. Follow one relevant topic, not every linked lesson/index. A known topic can be read directly.
 - Search when the route is unknown or before repeating a past investigation:
 
 ```bash

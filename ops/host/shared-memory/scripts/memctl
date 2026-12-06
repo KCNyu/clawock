@@ -38,7 +38,7 @@ Usage:
   memctl verify [--since DAYS] [--json]        report store changes with no matching memctl write
   memctl index-view [--output DIR] [--limit N] [--check] [--json] [--print-config]
                                                build the real-file vector staging view (never symlinks)
-  memctl hook claude-post | claude-start       Claude Code hook handlers (stdin JSON)
+  memctl hook claude-post | claude-start | codex-prompt  agent hook handlers (stdin JSON)
 
 Environment: SHARED_MEMORY_DIR (store, default ~/.shared-memory), SHARED_MEMORY_STATE
 (history/ledger, default ~/.local/state/shared-memory), SHARED_MEMORY_WIRING (wiring file,
@@ -63,6 +63,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 
 if sys_path_here not in sys.path:
     sys.path.insert(0, sys_path_here)
@@ -83,6 +84,9 @@ HELD = STATE / "held.json"  # files kept out of history because they look like t
 DEFAULT_VECTOR_VIEW = "~/.openclaw/state/shared-memory-vector"
 MEMORY_PY = Path(os.environ.get("SHARED_MEMORY_PY") or SKILL_DIR / "scripts" / "memory.py")
 HOOK_SCRIPT = SKILL_DIR / "hooks" / "claude-hook.sh"
+CODEX_RECALL_COMMAND = f"{shlex.quote(str(SKILL_DIR / 'scripts' / 'memctl'))} hook codex-prompt"
+WORKER_MARKER = "【共享记忆摘要（仅 worker 上下文）】"
+CODEX_MARKER = "【共享记忆摘要】"
 PASSTHROUGH = ("read", "search", "index", "inject", "add", "update", "archive", "forget", "normalize", "regenerate-index")
 EXCLUDES = (".*", "__pycache__/", "*.pyc", "*.tmp", "*.bak*")
 AGENT_NAMES = ("claude-code", "codex", "opencode", "dsh", "rick")
@@ -568,9 +572,12 @@ def topic_file(topic: str) -> Path:
     return store_root() / f"{name}.md"
 
 
-def memory_py(argv: list[str]) -> subprocess.CompletedProcess:
+def memory_py(argv: list[str], *, prompt: str | None = None) -> subprocess.CompletedProcess:
     env = {**os.environ, "SHARED_MEMORY_DIR": str(STORE)}
-    return subprocess.run([sys.executable, str(MEMORY_PY), *argv], env=env, text=True, capture_output=True)
+    if prompt is not None:
+        env["SHARED_MEMORY_RECALL"] = "0"
+    return subprocess.run([sys.executable, str(MEMORY_PY), *argv], env=env, text=True,
+                          input=prompt, capture_output=True)
 
 
 def cmd_passthrough(argv: list[str]) -> int:
@@ -584,12 +591,13 @@ def cmd_inject_worker(args: list[str]) -> int:
     if len(args) != 2:
         die("usage: memctl inject-worker <cwd> <brief-file>")
     cwd, brief = args
-    wiring = load_wiring()
-    if (isolated_context(Path(cwd), wiring)
-            or not any(ctx.get("shared", True) and _within(Path(cwd), ctx["cwd"])
-                       for ctx in contexts(wiring).values())):
+    if not shares_worker_memory(Path(cwd), load_wiring()):
         return 0
-    return cmd_passthrough(["inject", "--audience", "worker", "--brief-file", brief, "--max-bytes", "2048"])
+    return cmd_passthrough(worker_recall_args(brief))
+
+
+def worker_recall_args(brief: str) -> list[str]:
+    return ["inject", "--audience", "worker", "--brief-file", brief, "--max-bytes", "2048"]
 
 
 def cmd_resolve_deletion(args: list[str]) -> int:
@@ -1258,6 +1266,12 @@ def isolated_context(cwd: Path, wiring: dict) -> str | None:
     return None
 
 
+def shares_worker_memory(cwd: Path, wiring: dict) -> bool:
+    return (not isolated_context(cwd, wiring)
+            and any(ctx.get("shared", True) and _within(cwd, ctx["cwd"])
+                    for ctx in contexts(wiring).values()))
+
+
 def _within(path: Path, root: Path) -> bool:
     try:
         return path.resolve() == root.resolve() or path.resolve().is_relative_to(root.resolve())
@@ -1503,6 +1517,31 @@ def _opencode_skill_check(cwd: Path, env: dict | None, skill_md: Path) -> tuple[
     return "SKIP", "no filesystem skill list after retries; static wiring checked separately"
 
 
+def codex_recall_config(path: Path, cfg: dict, features: dict) -> tuple[bool, str]:
+    try:
+        hooks = cfg.get("hooks", {})
+        own = [(f"{path}:user_prompt_submit:{group_num}:{handler_num}", handler)
+               for group_num, group in enumerate(hooks.get("UserPromptSubmit", []))
+               for handler_num, handler in enumerate(group.get("hooks", []))
+               if handler.get("command") == CODEX_RECALL_COMMAND]
+        state = hooks.get("state", {})
+    except (AttributeError, TypeError):
+        return False, "invalid Codex hooks config"
+    if not own:
+        return True, "shared recall hook is off (opt-in)"
+    if len(own) != 1:
+        return False, "expected a single shared recall hook"
+    key, handler = own[0]
+    trust_record = state.get(key, {}) if isinstance(state, dict) else {}
+    trusted = trust_record.get("trusted_hash", "") if isinstance(trust_record, dict) else ""
+    ready = (isinstance(features, dict) and features.get("hooks", True) is True
+             and handler.get("type") == "command" and not handler.get("async", False)
+             and isinstance(trusted, str) and bool(re.fullmatch(r"sha256:[0-9a-f]{64}", trusted))
+             and trust_record.get("enabled", True) is True
+             and os.access(SKILL_DIR / "scripts" / "memctl", os.X_OK))
+    return ready, "shared UserPromptSubmit hook has a trust record" if ready else "shared hook needs approval or repair"
+
+
 def doctor_checks(deep: bool) -> list[dict]:
     checks: list[dict] = []
     wiring = load_wiring()
@@ -1539,16 +1578,26 @@ def doctor_checks(deep: bool) -> list[dict]:
     add("wiring.dsh.home", os.environ.get("DSH_HOME") in (None, "", str(HOME / ".dsh")),
         f"DSH_HOME={os.environ.get('DSH_HOME', '(unset)')} in this environment", level="WARN")
 
-    # Codex's native memories would write its own files next to the shared link.
-    codex_cfg = HOME / ".codex/config.toml"
-    cfg = codex_cfg.read_text(encoding="utf-8") if codex_cfg.is_file() else ""
-    feat = re.search(r"^\[features\][^\[]*", cfg, re.M)
-    enabled = bool(feat and re.search(r"^\s*memories\s*=\s*true", feat.group(0), re.M)) or \
-        bool(re.search(r"^\s*features\.memories\s*=\s*true", cfg, re.M))
-    add("codex.memories.config", not enabled, "config.toml does not enable features.memories")
-    extra = sorted(p.name for p in (HOME / ".codex/memories").iterdir() if p.name != "shared") \
-        if (HOME / ".codex/memories").is_dir() else []
-    add("codex.memories.dir", not extra, "~/.codex/memories holds only `shared`" + (f"; also: {extra}" if extra else ""))
+    # Native writer and bounded shared recall are independent.
+    codex_home = HOME / ".codex"
+    codex_cfg = codex_home / "config.toml"
+    try:
+        cfg = tomllib.loads(codex_cfg.read_text(encoding="utf-8")) if codex_cfg.is_file() else {}
+        features = cfg.get("features", {})
+        disabled = isinstance(features, dict) and all(
+            features.get(key, False) is False for key in ("memories", "memory_tool")
+        )
+    except (OSError, ValueError):
+        cfg, features, disabled = {}, {}, False
+    add("codex.memories.config", disabled, "native memory read/write feature is off")
+    extra = sorted(f"{root.name}/{p.name}"
+                   for root in (codex_home / "memories", codex_home / "memories_v2")
+                   if root.is_dir() for p in root.iterdir()
+                   if (root.name, p.name) != ("memories", "shared"))
+    add("codex.memories.dir", not extra, "no native memory artifacts" + (f"; found: {extra}" if extra else ""))
+    if "codex" in agents:
+        ready, detail = codex_recall_config(codex_cfg, cfg, features)
+        add("codex.shared_recall", ready, detail)
 
     # Claude Code hooks that capture native writes and surface doctor failures.
     try:
@@ -1760,15 +1809,32 @@ def hook_claude_start(data: dict) -> None:
         print(out)
 
 
+def hook_codex_prompt(data: dict) -> None:
+    if (os.environ.get("AGENT_DISPATCH_TASK_ID") or os.environ.get("SHARED_MEMORY_INJECT") == "0"
+            or data.get("hook_event_name") != "UserPromptSubmit"):
+        return
+    cwd, prompt = data.get("cwd"), data.get("prompt")
+    if not isinstance(cwd, str) or not Path(cwd).is_absolute() or not isinstance(prompt, str):
+        return
+    if not prompt.strip() or WORKER_MARKER in prompt or not shares_worker_memory(Path(cwd), load_wiring()):
+        return
+    proc = memory_py(worker_recall_args("/dev/stdin"), prompt=prompt[:8192])
+    if proc.returncode == 0 and proc.stdout:
+        context = proc.stdout.replace(WORKER_MARKER, CODEX_MARKER, 1).strip()
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                                  "additionalContext": context}}, ensure_ascii=False))
+
+
 def cmd_hook(args: list[str]) -> int:
     if not args:
-        die("usage: memctl hook claude-post|claude-start")
+        die("usage: memctl hook claude-post|claude-start|codex-prompt")
     try:
         data = json.loads(sys.stdin.read() or "{}")
     except ValueError:
         data = {}
     try:
-        {"claude-post": hook_claude_post, "claude-start": hook_claude_start}[args[0]](data)
+        {"claude-post": hook_claude_post, "claude-start": hook_claude_start,
+         "codex-prompt": hook_codex_prompt}[args[0]](data)
     except SystemExit:
         pass  # hooks must never break the agent turn
     except Exception as exc:  # noqa: BLE001

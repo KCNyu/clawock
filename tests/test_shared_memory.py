@@ -535,6 +535,54 @@ def test_worker_brief_ranks_summaries_and_respects_isolated_cwd(kit):
     assert kit.ok("inject-worker", str(kit.home), str(brief)).stdout == ""
 
 
+def test_codex_prompt_hook_reuses_bounded_dispatch_recall(kit):
+    for idx in range(6):
+        slug = f"feedback-alpha-{idx}"
+        (kit.store / f"{slug}.md").write_text(
+            TOPIC.format(slug=slug, desc=f"alpha rule {idx} " + "注" * 180, body="private body marker"))
+    brief = kit.tmp / "brief.md"
+    brief.write_text("alpha rule")
+    dispatch = kit.ok("inject-worker", str(kit.home), str(brief)).stdout
+    recall_log = kit.state / "recall.jsonl"
+    before = recall_log.read_bytes()
+
+    def hook(*, env=None, **data):
+        event = {"cwd": str(kit.home), "prompt": "alpha rule", "hook_event_name": "UserPromptSubmit", **data}
+        return kit.ok("hook", "codex-prompt", stdin=json.dumps(event), env={**kit.env, **(env or {})}).stdout
+
+    result = json.loads(hook())["hookSpecificOutput"]
+    context = result["additionalContext"]
+    assert result["hookEventName"] == "UserPromptSubmit"
+    assert context == dispatch.replace("【共享记忆摘要（仅 worker 上下文）】", "【共享记忆摘要】").strip()
+    assert 1 <= context.count("\n- ") <= 3
+    assert len(context.encode()) <= 2048
+    assert "private body marker" not in context
+    assert recall_log.read_bytes() == before
+
+    assert hook(cwd=str(kit.workspace)) == ""
+    assert hook(cwd=str(kit.tmp)) == ""
+    assert hook(cwd=".") == ""
+    assert hook(env={"AGENT_DISPATCH_TASK_ID": "test-task"}) == ""
+    assert hook(env={"SHARED_MEMORY_INJECT": "0"}) == ""
+    assert hook(prompt="alpha rule" + dispatch) == ""
+    assert hook(prompt="qxzv758390") == ""
+    assert hook(hook_event_name="SessionStart") == ""
+
+
+def test_codex_recall_config_checks_hook_approval(tmp_path):
+    memctl = load_memctl()
+    cfg_path = tmp_path / "config.toml"
+    handler = {"type": "command", "command": memctl.CODEX_RECALL_COMMAND}
+    hooks = {"UserPromptSubmit": [{"hooks": [handler]}]}
+    assert memctl.codex_recall_config(cfg_path, {}, {})[0]
+    assert not memctl.codex_recall_config(cfg_path, {"hooks": hooks}, {})[0]
+    hooks["state"] = {f"{cfg_path}:user_prompt_submit:0:0": {"trusted_hash": "sha256:" + "a" * 64}}
+    assert memctl.codex_recall_config(cfg_path, {"hooks": hooks}, {})[0]
+    assert not memctl.codex_recall_config(cfg_path, {"hooks": hooks}, {"hooks": False})[0]
+    hooks["UserPromptSubmit"][0]["hooks"].append(handler)
+    assert not memctl.codex_recall_config(cfg_path, {"hooks": hooks}, {})[0]
+
+
 def test_deletion_resolution_keeps_history_and_closes_only_the_deletion_flag(kit):
     path = kit.store / "feedback-alpha.md"
     original = path.read_text()
