@@ -24,6 +24,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -421,14 +422,21 @@ def _brief_job_names():
     try:
         from clawock.scheduling import load_contract
 
-        return {job.get('name') for job in load_contract().get('jobs', [])
-                if job.get('mode') == BRIEF_CONTRACT_MODE}
+        return {job['name'] for job in load_contract().get('jobs', [])
+                if job.get('mode') == BRIEF_CONTRACT_MODE and job.get('name')}
     except Exception as e:
         log({'tag': 'brief', 'action': 'contract-unreadable',
              'error': f'{type(e).__name__}: {e}',
              'effect': 'brief watchdog cannot identify its cron job — '
                        're-run and retry-budget limbs are inert this slot'})
         return set()
+
+
+@dataclass(frozen=True)
+class BriefCronRead:
+    job: dict | None
+    source: str
+    names: tuple[str, ...] = ()
 
 
 def brief_cron_job_state():
@@ -441,13 +449,13 @@ def brief_cron_job_state():
     is wanted for (`consecutiveErrors`), and it answers whether or not the
     gateway is alive.
     """
-    names = _brief_job_names()
+    names = tuple(sorted(_brief_job_names()))
     if not names:
-        return None
-    for job in _openclaw.read_jobs('sqlite').entries:
-        if isinstance(job, dict) and job.get('name') in names:
-            return job
-    return None
+        return BriefCronRead(None, 'contract')
+    read = _openclaw.read_jobs('sqlite')
+    job = next((entry for entry in read.entries
+                if isinstance(entry, dict) and entry.get('name') in names), None)
+    return BriefCronRead(job, read.source, names)
 
 
 def cron_run_ended_in_failure(job, today, now=None):

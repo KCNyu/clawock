@@ -46,8 +46,9 @@ def _job(**state):
 
 def _watch(monkeypatch, tmp_path, job, spy):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(watchdog, "log", lambda event: spy.setdefault("logs", []).append(event))
-    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: job)
+    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: watchdog.BriefCronRead(job, 'sqlite' if job else 'empty'))
     monkeypatch.setattr(
         watchdog, "rerun_cron_job",
         lambda job_id, dry_run=False: (spy.setdefault("reruns", []).append(job_id), (True, "queued"))[1])
@@ -106,9 +107,10 @@ def test_yesterdays_failure_does_not_re_run_todays_job(tmp_path, monkeypatch):
 def test_dry_run_queues_nothing_and_writes_no_flag(tmp_path, monkeypatch):
     spy = {}
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(watchdog, "log", lambda event: spy.setdefault("logs", []).append(event))
     monkeypatch.setattr(watchdog, "brief_cron_job_state",
-                        lambda: _job(lastStatus="error", lastRunAtMs=_at("08:01")))
+                        lambda: watchdog.BriefCronRead(_job(lastStatus="error", lastRunAtMs=_at("08:01")), 'sqlite'))
 
     assert watchdog.retrigger_or_wait(TODAY, dry_run=True) == 0
     assert not watchdog.rerun_flag_path(TODAY).exists()
@@ -139,14 +141,14 @@ def test_the_brief_job_is_found_through_the_contract_not_a_typed_name(monkeypatc
         [{"id": "other", "name": "港股收盘报告"},
          {"id": JOB_ID, "name": brief[0]["name"]}], source))
 
-    assert common.brief_cron_job_state()["id"] == JOB_ID
+    assert common.brief_cron_job_state().job["id"] == JOB_ID
 
 
 def test_no_live_job_matches_the_contract_name(monkeypatch):
     monkeypatch.setattr(common._openclaw, "read_jobs", lambda source: CronRead(
         [{"id": "other", "name": "港股收盘报告"}], source))
 
-    assert common.brief_cron_job_state() is None
+    assert common.brief_cron_job_state().job is None
 
 
 def test_an_unreadable_state_never_falls_back_to_the_gateway(tmp_path, monkeypatch):
@@ -280,3 +282,40 @@ def test_lost_enqueue_reply_keeps_local_attempt_and_blocks_second_writer(tmp_pat
     assert watchdog.check_local_recovery(TODAY, False) == 0
     assert spy['reruns'] == [JOB_ID]
     assert watchdog.load_missing_state(TODAY)['local_recovery_outcome'] == 'unconfirmed'
+
+
+@pytest.mark.parametrize("source,flag,kind", [
+    ("empty", "cron_state_unreadable", "scheduler_unreadable"),
+    ("sqlite", "cron_job_missing", "job_not_found"),
+    ("contract", "cron_contract_unavailable", None),
+])
+def test_0905_reports_the_scheduler_evidence_without_starting_a_writer(
+        tmp_path, monkeypatch, source, flag, kind):
+    from clawock.automation import workflow_outcomes
+
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    monkeypatch.setattr(watchdog, "WS", tmp_path)
+    names = set() if source == "contract" else {"brief job"}
+    monkeypatch.setattr(common, "_brief_job_names", lambda: names)
+
+    def read_jobs(mode):
+        assert mode == "sqlite"
+        assert source != "contract"
+        return CronRead([], source)
+
+    monkeypatch.setattr(common._openclaw, "read_jobs", read_jobs)
+    monkeypatch.setattr(watchdog, "dispatch_brief_fallback",
+                        lambda *_: pytest.fail("no evidence that the writer is finished"))
+    seen = []
+    monkeypatch.setattr(workflow_outcomes, "note_degradation",
+                        lambda _ledger, event, detail, *, group: seen.append((event, detail, group)))
+    state = watchdog.load_missing_state(TODAY)
+    assert watchdog._decide_local_recovery(TODAY, False, state)[:3] == (False, False, False)
+    state = watchdog.load_missing_state(TODAY)
+    assert state["cron_state_source"] == source
+    assert state[flag] is True
+    assert state["cron_state_unreadable"] is (source == "empty")
+    assert state["fallback_dispatch_attempted"] is False
+    assert [event for event, _, _ in seen] == ([kind] if kind else [])
+    for _, detail, group in seen:
+        assert source in detail and group == "brief"

@@ -12,7 +12,7 @@ from clawock.harness import brief_watchdog as watchdog  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def stub_scheduler(monkeypatch):
-    monkeypatch.setattr(watchdog, 'brief_cron_job_state', lambda: {'state': {}})
+    monkeypatch.setattr(watchdog, 'brief_cron_job_state', lambda: watchdog.BriefCronRead({'state': {}}, 'sqlite'))
 
 
 def test_missing_brief_alert_does_not_count_as_product_recovery(monkeypatch):
@@ -40,7 +40,7 @@ def _no_live_scheduler(monkeypatch):
     its own suite; here the scheduler is simply absent, which is the case that
     must leave every assertion below unchanged.
     """
-    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: None)
+    monkeypatch.setattr(watchdog, "brief_cron_job_state", lambda: watchdog.BriefCronRead(None, 'empty'))
 
 
 def _stub_outcome(monkeypatch, outcome="success", detail="https://example/run/1"):
@@ -72,6 +72,7 @@ def _write_plan(ws, decisions):
 
 def test_validation_failed_mirror_is_labelled(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
     gate = tmp_path / "logs" / "brief_postflight_status.json"
     gate.parent.mkdir(parents=True)
@@ -98,6 +99,7 @@ def test_validation_failed_mirror_is_labelled(tmp_path, monkeypatch):
 
 def test_holder_died_mid_send_names_unconfirmed_wechat(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
     claim = watchdog.delivery_receipts.claim_path(
         tmp_path / "memory" / ".tmp", "brief", date=TODAY)
@@ -123,6 +125,7 @@ def test_holder_died_mid_send_names_unconfirmed_wechat(tmp_path, monkeypatch):
 
 def test_0905_detects_brief_present_plan_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
 
     assert watchdog.inspect_brief_artifacts(TODAY) == ["plan_missing"]
@@ -130,6 +133,7 @@ def test_0905_detects_brief_present_plan_missing(tmp_path, monkeypatch):
 
 def test_0905_detects_empty_plan_as_invalid(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
     _write_plan(tmp_path, [])
 
@@ -138,6 +142,7 @@ def test_0905_detects_empty_plan_as_invalid(tmp_path, monkeypatch):
 
 def test_0905_accepts_brief_and_nonempty_v2_plan(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
     _write_plan(tmp_path, [{"action": "hold_and_watch"}])
 
@@ -146,6 +151,7 @@ def test_0905_accepts_brief_and_nonempty_v2_plan(tmp_path, monkeypatch):
 
 def _wire_0905_with_artifacts(monkeypatch, tmp_path):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
     _write_plan(tmp_path, [{"action": "hold_and_watch"}])
     messages, events = [], []
@@ -169,7 +175,7 @@ def _wire_0905_with_artifacts(monkeypatch, tmp_path):
 def test_0905_rejects_unusable_body_with_valid_plan(tmp_path, monkeypatch, contents):
     messages, _ = _wire_0905_with_artifacts(monkeypatch, tmp_path)
     (tmp_path / "memory" / f"{TODAY}-pre-open.md").write_bytes(contents)
-    monkeypatch.setattr(watchdog, "_safe_brief_cron_job_state", lambda: None)
+    monkeypatch.setattr(watchdog, "_safe_brief_cron_job_state", lambda: watchdog.BriefCronRead(None, 'empty'))
 
     assert watchdog.inspect_brief_artifacts(TODAY) == ["brief_invalid"]
     assert watchdog.main() == 0
@@ -289,6 +295,7 @@ def test_0836_old_receipt_never_duplicates_telegram_and_still_checks_wechat(
 
 def test_missing_alert_dispatches_only_once_after_success(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     calls = {"dispatch": 0, "send": 0}
 
     def dispatch(_dry_run):
@@ -315,6 +322,7 @@ def test_dispatch_state_is_persisted_before_notification_and_timeout_is_retried(
     tmp_path, monkeypatch
 ):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     calls = {"dispatch": 0, "send": 0}
 
     def dispatch(_dry_run):
@@ -345,6 +353,7 @@ def test_dispatch_state_is_persisted_before_notification_and_timeout_is_retried(
 
 def test_failed_notification_can_retry_later_without_redispatch(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     calls = {"dispatch": 0, "send": 0}
 
     def dispatch(_dry_run):
@@ -379,6 +388,7 @@ def test_failed_notification_can_retry_later_without_redispatch(tmp_path, monkey
 
 def test_dry_run_does_not_poison_recovery_state_or_dedupe(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(
         watchdog, "dispatch_brief_fallback", lambda _dry_run: (True, "dry dispatch")
     )
@@ -399,6 +409,7 @@ def test_corrupt_state_suppresses_duplicate_dispatch_but_still_notifies(
     tmp_path, monkeypatch
 ):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     path = watchdog.missing_state_path(TODAY)
     path.parent.mkdir(parents=True)
     path.write_text("{bad json")
@@ -434,6 +445,7 @@ def test_corrupt_state_suppresses_duplicate_dispatch_but_still_notifies(
 
 def _run_alert_capturing_messages(monkeypatch, tmp_path, outcome, detail, remote=([], "")):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     messages = []
     monkeypatch.setattr(
         watchdog, "dispatch_brief_fallback", lambda _dry_run: (True, "queued")
@@ -459,6 +471,7 @@ def test_the_dispatched_run_url_is_handed_to_the_outcome_poll(tmp_path, monkeypa
     path to the timestamp heuristic that #512 is about.
     """
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     run_url = "https://github.com/KCNyu/clawock/actions/runs/31656565034\n"
     seen = {}
     monkeypatch.setattr(
@@ -536,6 +549,7 @@ def _wire_main(monkeypatch, tmp_path, argv, hk_closed, us_closed):
     """Run main() against a tmp workspace with a stubbed calendar and no I/O."""
     events, calls = [], {"dispatch": 0, "send": 0}
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(watchdog.trading_calendar, "closed_reason",
                         lambda market, *a, **kw: {"hk": hk_closed,
                                                   "us": us_closed}[market])
@@ -613,6 +627,7 @@ def test_an_unreadable_origin_is_unverified_not_success(tmp_path, monkeypatch):
 def _wire_brief_backstop(tmp_path, monkeypatch, **receipt_fields):
     from clawock.harness import _watchdog_common
     monkeypatch.setattr(watchdog, "WS", tmp_path)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     # wechat_backstop logs through its own module, not the watchdog's re-export.
     monkeypatch.setattr(_watchdog_common, "log", lambda _event: None)
     _write_brief(tmp_path)
