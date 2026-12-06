@@ -292,8 +292,6 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'verdictKind': z.union([z.literal("up"), z.literal("down"), z.literal("soldEarly"), z.literal("soldRight"), z.literal("flat")]),
   'verdict': z.string(),
   'tone': z.union([z.literal("win"), z.literal("loss"), z.literal("flat")]),
-  'portfolioReadable': z.boolean().optional(),
-  'ledgerReadable': z.boolean().optional(),
 })]),
   'decision': z.union([z.literal(null), z.object({
   'planDate': z.union([z.literal(null), z.string()]),
@@ -333,8 +331,6 @@ const clawock_dsh_clawockStudio_traces_result$schema = z.object({
   'lastUpdated': z.union([z.literal(null), z.string()]),
   'portfolioReadable': z.boolean().optional(),
   'ledgerReadable': z.boolean().optional(),
-  'ledgerReadable': z.boolean().optional(),
-  'portfolioReadable': z.boolean().optional(),
 })
 
 export const TYPERT = {
