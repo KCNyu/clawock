@@ -211,6 +211,23 @@ def test_brief_prepare_only_accepts_a_ready_generation(
         assert not result.get('context', {}).get('author_paths')
 
 
+def test_brief_offers_one_revision_per_generation(tmp_path, monkeypatch, capsys):
+    day = '2026-12-04'
+    monkeypatch.setattr(pipeline.sessions, 'hkt_today', lambda: date.fromisoformat(day))
+    context = tmp_path / 'memory' / '.tmp' / f'brief-context-{day}.json'
+    args = ('brief', 'submit', '--date', day, '--workspace', str(tmp_path))
+    monkeypatch.setattr(pipeline, '_run', lambda *_: (
+        2, {'status': 'fail', 'issues': ['judgment portfolio_assessment: needs references']}))
+
+    for generation in ('a' * 16, 'b' * 16):
+        (context.with_suffix('') / generation).mkdir(parents=True)
+        context.write_text(json.dumps({'generation_id': generation}))
+        for expected in [(0, 'revise'), (2, 'fail'), (2, 'fail')]:
+            code, receipt = invoke(capsys, *args, '--context-id', generation)
+            assert (code, receipt['status']) == expected
+            assert receipt['issues'][0]['path'] == '/judgment/portfolio_assessment'
+
+
 def test_prose_patch_tolerates_whitespace_drift_in_old(tmp_path):
     prose = tmp_path / 'report.md'
     prose.write_text('第一句是 [[/ctx/a/b]]，中间。\n第二句 4.26% 收。\n')

@@ -333,6 +333,16 @@ def _enrich_prose_issues(issues, prose, ctx):
     return enriched
 
 
+def _claim_brief_revision(context_path, generation):
+    if not re.fullmatch(r'[0-9a-f]{16}', generation):
+        return False
+    try:
+        (context_path.with_suffix('') / generation / 'revise').touch(exist_ok=False)
+    except OSError:
+        return False
+    return True
+
+
 def _submit(args, root, flags, response):
     if not args.context_id:
         raise ValueError('submit requires --context-id')
@@ -340,7 +350,7 @@ def _submit(args, root, flags, response):
     tmp = root / 'memory' / '.tmp'
     packet_ctx = None
     if args.workflow == 'brief':
-        _, ctx = _brief_context(root, response['date'])
+        context_path, ctx = _brief_context(root, response['date'])
         if ctx.get('generation_id') != args.context_id:
             response.update(status='input_error', issues=[
                 issue('generation_mismatch', 'error', '当前简报属于另一代', '/context_id')])
@@ -387,7 +397,9 @@ def _submit(args, root, flags, response):
         return code or 2
     response['issues'].extend(findings(receipt.get('projection_issues', ()), status, args.workflow))
     if status == 'fail' and args.workflow == 'brief' and not args.patch_file:
-        if any(finding['path'].startswith(('/judgment', '/plan')) for finding in response['issues']):
+        editable = any(finding['path'].startswith(('/judgment', '/plan'))
+                       for finding in response['issues'])
+        if editable and _claim_brief_revision(context_path, args.context_id):
             response.update(status='revise', validation_status='fail')
             return 0
     if status == 'revise':
