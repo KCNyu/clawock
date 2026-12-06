@@ -18,7 +18,7 @@ and the display total `MAX_RUNNING` should include it.
 dispatch.sh agy --name task-name --effort high --timeout 1800 --key task-key < prompt.md
 dispatch.sh status task-id
 dispatch.sh result task-id
-dispatch.sh append task-id --queue < more.md
+dispatch.sh append task-id < more.md            # default --queue (no interrupt); --now only for urgent corrections
 dispatch.sh agy --name continuation --resume conversation-uuid < more.md
 ```
 

@@ -30,7 +30,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import recall  # noqa: E402
 from memory import index_refs, split_frontmatter, current_body, lifecycle, topic_files  # noqa: E402
-from replay import now_from  # noqa: E402
+from replay import now_from, store_digest  # noqa: E402
 
 STALE_DAYS = int(os.environ.get("SHARED_MEMORY_STALE_DAYS", "90"))
 USAGE_DAYS = int(os.environ.get("SHARED_MEMORY_USAGE_DAYS", "30"))
@@ -258,6 +258,7 @@ def candidate_report(store: Path, *, now: dt.datetime, usage_enabled: bool = USA
     return {
         "generated_at": now.isoformat(timespec="seconds"),
         "store": str(store),
+        "store_digest": store_digest(topics),
         "rules": {
             "stale_days": stale_days,
             "usage_days": usage_days,

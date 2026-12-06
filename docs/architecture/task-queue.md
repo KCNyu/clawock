@@ -39,8 +39,8 @@ task_queue_ops.py [--json] [--source ui|cli|runner] <action> ...
                      the model/effort of the task's next attempt
   choices <id>       what `model` accepts for this task, and whether it may change now
   retry <id>         continue an ended (failed/cancelled/timed-out) task's session as a new task
-  append <id> [--queue] [--text T]
-                     add an instruction (stdin) to a live task, same session (dispatch.sh append)
+  append <id> [--queue|--now] [--text T]
+                     add an instruction (stdin) to a live task, same session (default --queue; --now interrupts)
   questions [--all] [--json]
                      open ask objects and their answer command (dispatch.sh questions)
   answer <id> <n>|--text T|--resolve [--by S] [--force]
@@ -160,10 +160,14 @@ session.
 
 `retry` runs `dispatch.sh append <id>` with a fixed "continue from the real state" text on
 an ended task that recorded a session and did not finish `ok/DONE`; without a session it
-answers `3` (dispatch it again). `append` delivers to a live task only (the chip's
-"wrap up" button sends a fixed wrap-up instruction with `--queue`); ended tasks go through
-`retry`. The ops append path passes `--require-active`, so a task ending between
-its state check and dispatch cannot accidentally start a new task.
+answers `3` (dispatch it again). `append` delivers to a live task only and defaults to
+`--queue` (deliver at attempt end without interrupting the active step; pass `--now` only
+when the worker is actively producing wrong output and must be interrupted immediately).
+Scope replacements and queued-not-started tasks should use `cancel` + a new task; ended
+tasks use `dispatch.sh append` (or `retry`) to resume the session. The chip's "wrap up"
+button sends a fixed wrap-up instruction with `--queue`. The ops append path passes
+`--require-active`, so a task ending between its state check and dispatch cannot
+accidentally start a new task.
 
 Append acceptance and the runner's final inbox check share `inbox.lock`. `inbox-state`
 moves from `accepting` to `finishing` to `terminal`. Any other phase refuses append with

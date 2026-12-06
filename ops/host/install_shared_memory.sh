@@ -29,6 +29,7 @@ FILES=(
   references/maintenance.md
   scripts/candidate_policy.py
   scripts/candidate_pool.py
+  scripts/consolidate.py
   scripts/recall.py
   scripts/intake.py
   scripts/llm_json.py
@@ -38,6 +39,7 @@ FILES=(
   scripts/publish.py
   scripts/replay.py
   scripts/retire.py
+  scripts/similarity.py
   hooks/claude-hook.sh
   agents/openai.yaml
 )

@@ -155,11 +155,23 @@ def default_index(slug: str, root: Path | None = None) -> str:
     return MAIN_INDEX
 
 
+def _is_active_topic_file(path: Path) -> bool:
+    if not path.is_file() or path.is_symlink():
+        return False
+    try:
+        parsed = split_frontmatter(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    if not parsed:
+        return True
+    return lifecycle(parsed[0], parsed[1]) == "active"
+
+
 def _collect_aliases(root: Path, topic: Path, fields: dict, aliases: dict[str, str]) -> None:
     for old in topic_list(fields, "aliases"):
         if old in aliases and aliases[old] != topic.stem:
             raise ValueError(f"alias has multiple owners: {old}")
-        if topic_in_store(root, old).is_file():
+        if _is_active_topic_file(topic_in_store(root, old)):
             raise ValueError(f"alias shadows topic: {old}")
         aliases[old] = topic.stem
 
@@ -168,11 +180,25 @@ def redirects(root: Path) -> dict[str, str]:
     """Map old slugs to current slugs, including legacy redirect files."""
     path = root / REDIRECTS
     if structured(root):
-        aliases = {}
+        aliases: dict[str, str] = {}
+        fallback: dict[str, str] = {}
         for topic in topic_files(root):
             parsed = split_frontmatter(topic.read_text(encoding="utf-8"))
-            if parsed:
-                _collect_aliases(root, topic, parsed[0], aliases)
+            if not parsed:
+                continue
+            fields, meta, _ = parsed
+            _collect_aliases(root, topic, fields, aliases)
+            state = lifecycle(fields, meta)
+            if state == "superseded":
+                target = (fields.get("superseded_by") or meta.get("superseded_by") or "").removesuffix(".md")
+                if target and target != topic.stem:
+                    fallback[topic.stem] = target
+            elif state == "historical":
+                target = (fields.get("redirect_to") or "").removesuffix(".md")
+                if target and target != topic.stem:
+                    fallback[topic.stem] = target
+        for old, target in fallback.items():
+            aliases.setdefault(old, target)
         return aliases
     if not path.is_file():
         return {}
@@ -542,16 +568,75 @@ def _recall(source: str, paths) -> None:
         return
 
 
+def _resolve_structured_read(root: Path, topic: str, *, raw: bool = False) -> tuple[Path, str | None]:
+    """Resolve a structured-store slug for reading, following supersede/archive redirects."""
+    name = topic.removesuffix(".md").removeprefix("archive/")
+    path = topic_path(root, topic)
+    if raw or "/" in name or not NEW_SLUG_RE.fullmatch(name) or name == "MEMORY":
+        return path, None
+    alias_map = redirects(root)
+    if not path.is_file():
+        return path, None
+    # If topic_path already resolved an alias (no direct file at `name`), report redirect.
+    if path.stem != name:
+        return path, f"# redirected: {name} -> {path.stem}"
+    try:
+        parsed = split_frontmatter(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return path, None
+    if not parsed:
+        return path, None
+    fields, meta, _ = parsed
+    state = lifecycle(fields, meta)
+    if state == "active":
+        return path, None
+    seen = {name}
+    target = (fields.get("superseded_by") or meta.get("superseded_by")
+              if state == "superseded" else fields.get("redirect_to") or "").removesuffix(".md")
+    if not target:
+        target = alias_map.get(name, "")
+    while target and target not in seen:
+        seen.add(target)
+        cand = topic_in_store(root, target)
+        if not cand.is_file() or cand.is_symlink():
+            break
+        try:
+            cparsed = split_frontmatter(cand.read_text(encoding="utf-8"))
+        except ValueError:
+            return cand, f"# redirected: {name} -> {target}"
+        if not cparsed or lifecycle(cparsed[0], cparsed[1]) == "active":
+            return cand, f"# redirected: {name} -> {target}"
+        cfields, cmeta, _ = cparsed
+        cstate = lifecycle(cfields, cmeta)
+        nxt = (cfields.get("superseded_by") or cmeta.get("superseded_by")
+               if cstate == "superseded" else cfields.get("redirect_to") or "").removesuffix(".md")
+        if not nxt:
+            nxt = alias_map.get(target, "")
+        if not nxt or nxt in seen:
+            return cand, f"# redirected: {name} -> {target}"
+        target = nxt
+    if state == "historical":
+        return path, f"# archived: {path.relative_to(root)}"
+    if state == "superseded":
+        return path, f"# superseded: {path.relative_to(root)}"
+    return path, None
+
+
 def cmd_read(args: argparse.Namespace) -> int:
     root = memory_root()
-    path = topic_path(root, args.topic)
-    moved = redirects(root).get(path.stem) if not structured(root) else None
-    if not path.is_file() and path.parent == root and moved and (root / f"{moved}.md").is_file():
-        print(f"# renamed: {path.stem} -> {moved}", file=sys.stderr)
-        path = root / f"{moved}.md"
-    if not path.is_file() and path.parent == root and (root / "archive" / path.name).is_file():
-        path = root / "archive" / path.name
-        print(f"# archived: archive/{path.name}", file=sys.stderr)
+    if structured(root):
+        path, note = _resolve_structured_read(root, args.topic, raw=getattr(args, "raw", False))
+        if note:
+            print(note, file=sys.stderr)
+    else:
+        path = topic_path(root, args.topic)
+        moved = redirects(root).get(path.stem)
+        if not path.is_file() and path.parent == root and moved and (root / f"{moved}.md").is_file():
+            print(f"# renamed: {path.stem} -> {moved}", file=sys.stderr)
+            path = root / f"{moved}.md"
+        if not path.is_file() and path.parent == root and (root / "archive" / path.name).is_file():
+            path = root / "archive" / path.name
+            print(f"# archived: archive/{path.name}", file=sys.stderr)
     if not path.is_file():
         raise SystemExit(f"memory topic not found: {path.name}")
     print(path.read_text(encoding="utf-8"), end="")
@@ -1017,28 +1102,68 @@ def cmd_add(args: argparse.Namespace) -> int:
                        publish=getattr(args, "publish", None), scope=getattr(args, "scope", None))
 
 
+def _normalize_aliases(values: list[str] | None, own_slug: str) -> list[str]:
+    if not values:
+        return []
+    out: list[str] = []
+    for raw in values:
+        slug = str(raw).strip().removesuffix(".md")
+        if not slug:
+            continue
+        if not NEW_SLUG_RE.fullmatch(slug):
+            raise SystemExit(f"invalid alias slug: {slug!r}")
+        if slug == own_slug:
+            raise SystemExit(f"topic cannot alias itself: {slug}")
+        if slug not in out:
+            out.append(slug)
+    return out
+
+
+def _record_legacy_redirects(root: Path, pairs: list[tuple[str, str]]) -> None:
+    if not pairs:
+        return
+    path = root / REDIRECTS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    existing_lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else ["# old\tnew"]
+    current = redirects(root)
+    added = False
+    for old, new in pairs:
+        if old in current and current[old] != new:
+            raise SystemExit(f"redirect already exists for {old} -> {current[old]}")
+        if current.get(old) == new:
+            continue
+        existing_lines.append(f"{old}\t{new}")
+        current[old] = new
+        added = True
+    if added:
+        atomic_write(path, "\n".join(existing_lines).rstrip() + "\n")
+        remember_write(path)
+
+
 def cmd_update(args: argparse.Namespace) -> int:
     root = memory_root()
+    aliases = getattr(args, "alias", None)
     if (args.summary is None and args.body_file is None and args.type is None
             and getattr(args, "scope", None) is None and getattr(args, "salience", None) is None
             and getattr(args, "status", None) is None and getattr(args, "publish", None) is None
-            and not getattr(args, "tag", None)):
+            and not getattr(args, "tag", None) and not aliases):
         raise SystemExit("nothing to update: pass --summary, --body-file, --type, --scope, "
-                         "--salience, --status, --publish and/or --tag")
+                         "--salience, --status, --publish, --tag and/or --alias")
     if args.summary is not None and not one_line(args.summary):
         raise SystemExit("summary cannot be empty")
     return write_topic(root, topic_path(root, args.slug), args.summary, _read_body(args.body_file),
                        args.type, default_index(path_slug(args.slug), root), create=False, replace=True,
                        salience=getattr(args, "salience", None), status=getattr(args, "status", None),
                        tags=cli_tags(getattr(args, "tag", None)), publish=getattr(args, "publish", None),
-                       scope=getattr(args, "scope", None))
+                       scope=getattr(args, "scope", None), aliases=aliases)
 
 
 def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str | None,
                 target: str, *, create: bool, replace: bool,
                 salience: str | None = None, status: str | None = None,
                 tags: list[str] | None = None, publish: str | None = None,
-                scope: str | None = None, agent: str | None = None) -> int:
+                scope: str | None = None, agent: str | None = None,
+                aliases: list[str] | None = None) -> int:
     if target not in index_files(root):
         raise SystemExit(f"unknown index: {target}")
     guard_write_isolation()
@@ -1071,6 +1196,22 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
                 body_meta[key] = body_fields[key]
         meta = {**old_meta, **body_meta}
         fields = {**old_fields, **body_fields}
+        new_aliases = _normalize_aliases(aliases, path.stem)
+        if new_aliases:
+            if structured(root):
+                current_aliases = redirects(root)
+                merged_aliases = list(dict.fromkeys(topic_list(fields, "aliases") + new_aliases))
+                for alias in new_aliases:
+                    owner = current_aliases.get(alias)
+                    if owner and owner != path.stem:
+                        raise SystemExit(f"alias already belongs to {owner}: {alias}")
+                    if _is_active_topic_file(topic_in_store(root, alias)):
+                        raise SystemExit(f"alias shadows active topic: {alias}")
+                fields["aliases"] = json.dumps(merged_aliases, ensure_ascii=False)
+            else:
+                for alias in new_aliases:
+                    if (root / f"{alias}.md").is_file():
+                        raise SystemExit(f"alias shadows active topic: {alias}")
         if structured(root):
             expected = path.parent.name
             if expected not in TOPIC_TYPES or kind and kind != expected:
@@ -1169,7 +1310,265 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
         for name, lines in writes.items():
             atomic_write(root / name, "\n".join(lines).rstrip() + "\n")
             remember_write(root / name)
+        if new_aliases:
+            _record_legacy_redirects(root, [(alias, path.stem) for alias in new_aliases])
     print(path)
+    return 0
+
+
+def _merge_bodies(into_body: str, absorb_slug: str, absorb_body: str, absorb_sha: str) -> str:
+    """Append non-duplicate paragraphs from absorbed body into survivor body with provenance."""
+    base = current_body(into_body).strip()
+    incoming = current_body(absorb_body).strip()
+    incoming_no_h1 = re.sub(r"\A#\s+[^\n]*\n+", "", incoming).strip()
+    marker = f"<!-- merged-from:{absorb_slug} sha256:{absorb_sha[:16]} -->"
+    if not incoming_no_h1 or incoming_no_h1 in base:
+        return base if marker in base else f"{base}\n\n{marker}"
+    existing_norm = {re.sub(r"\s+", " ", p).strip().lower() for p in base.split("\n\n") if p.strip()}
+    extras = [
+        p.strip() for p in incoming_no_h1.split("\n\n")
+        if p.strip() and not p.strip().startswith("<!-- ")
+        and re.sub(r"\s+", " ", p).strip().lower() not in existing_norm
+    ]
+    if not extras:
+        return base if marker in base else f"{base}\n\n{marker}"
+    addition = "\n\n".join(extras)
+    return f"{base}\n\n### 合并补充（来自 `{absorb_slug}`）\n\n{addition}\n\n{marker}"
+
+
+def cmd_merge(args: argparse.Namespace) -> int:
+    """Merge an absorbed topic into a surviving topic with alias, supersede link and receipt."""
+    root = memory_root()
+    if not args.dry_run:
+        guard_write_isolation()
+    if args.summary is not None and not one_line(args.summary):
+        raise SystemExit("summary cannot be empty")
+    override_body = _read_body(args.body_file) if args.body_file else None
+    extra_tags = cli_tags(getattr(args, "tag", None)) or []
+    reason = args.reason or f"Merged into {args.into}"
+
+    with locked(root):
+        into_path = topic_path(root, args.into)
+        absorb_path = topic_path(root, args.absorb)
+        if not into_path.is_file():
+            raise SystemExit(f"surviving topic not found: {args.into}")
+        if not absorb_path.is_file():
+            raise SystemExit(f"absorbed topic not found: {args.absorb}")
+        if into_path.resolve() == absorb_path.resolve():
+            raise SystemExit("--into and --absorb must be distinct topics")
+
+        into_raw = into_path.read_bytes()
+        absorb_raw = absorb_path.read_bytes()
+        into_before_sha = hashlib.sha256(into_raw).hexdigest()
+        absorb_before_sha = hashlib.sha256(absorb_raw).hexdigest()
+
+        into_parsed = split_frontmatter(into_raw.decode("utf-8"))
+        absorb_parsed = split_frontmatter(absorb_raw.decode("utf-8"))
+        if not into_parsed or not absorb_parsed:
+            raise SystemExit("both topics must have valid frontmatter")
+        into_fields, into_meta, into_body = into_parsed
+        absorb_fields, absorb_meta, absorb_body = absorb_parsed
+
+        if lifecycle(into_fields, into_meta) != "active":
+            raise SystemExit(f"surviving topic is not active: {into_path.stem}")
+        if lifecycle(absorb_fields, absorb_meta) != "active":
+            raise SystemExit(f"absorbed topic is not active: {absorb_path.stem}")
+
+        into_scope = into_meta.get("scope") or into_fields.get("scope") or ""
+        absorb_scope = absorb_meta.get("scope") or absorb_fields.get("scope") or ""
+        if not into_scope or into_scope != absorb_scope:
+            raise SystemExit(f"refusing cross-scope merge: {into_scope!r} vs {absorb_scope!r}")
+
+        into_pub = into_meta.get("publish") or into_fields.get("publish") or "private"
+        absorb_pub = absorb_meta.get("publish") or absorb_fields.get("publish") or "private"
+        if into_pub != absorb_pub:
+            raise SystemExit(f"refusing cross-publish merge: {into_pub!r} vs {absorb_pub!r}")
+        if into_pub == "public" and not args.allow_public:
+            raise SystemExit("refusing public merge without explicit --allow-public after review/attestation")
+
+        into_status = into_meta.get("status") or into_fields.get("status") or "hypothesis"
+        promoted = False
+        if into_status != "verified":
+            if args.promote_verified:
+                into_status = "verified"
+                promoted = True
+            else:
+                raise SystemExit(
+                    f"surviving topic {into_path.stem} has status={into_status!r}; "
+                    "superseding requires a verified replacement (pass --promote-verified after review)"
+                )
+
+        body_fields, body_meta, custom_body = override_body or ({}, {}, None)
+        merged_summary = one_line(args.summary if args.summary is not None else into_fields.get("description", ""))
+        merged_body = (
+            custom_body if custom_body is not None
+            else _merge_bodies(into_body, absorb_path.stem, absorb_body, absorb_before_sha)
+        )
+        if structured(root) and HISTORY_MARKER in into_body and HISTORY_MARKER not in merged_body:
+            merged_body = current_body(merged_body) + "\n\n" + HISTORY_MARKER + into_body.split(HISTORY_MARKER, 1)[1]
+
+        merged_tags = parse_tags([
+            *parse_tags(into_meta.get("tags")),
+            *parse_tags(absorb_meta.get("tags")),
+            *extra_tags,
+        ])[:MAX_TAGS]
+
+        today = dt.date.today().isoformat()
+        writer = detect_agent()
+        new_into_meta = {**into_meta, **body_meta}
+        new_into_meta.update(
+            type=into_meta.get("type") or (into_path.parent.name if structured(root) else infer_type(into_path.stem)),
+            updated=today,
+            scope=into_scope,
+            salience=into_meta.get("salience") or "normal",
+            status=into_status,
+            publish=into_pub,
+            agent=writer,
+        )
+        if merged_tags:
+            new_into_meta["tags"] = ", ".join(merged_tags)
+        salience_rank = {"high": 2, "normal": 1, "low": 0}
+        if salience_rank.get(absorb_meta.get("salience", "normal"), 1) > salience_rank.get(new_into_meta["salience"], 1):
+            new_into_meta["salience"] = absorb_meta["salience"]
+
+        new_into_fields = {**into_fields, **body_fields}
+        carried_aliases = [
+            a for a in dict.fromkeys(
+                topic_list(new_into_fields, "aliases")
+                + [absorb_path.stem]
+                + topic_list(absorb_fields, "aliases")
+                + _normalize_aliases(getattr(args, "alias", None), into_path.stem)
+            )
+            if a != into_path.stem
+        ]
+        carried_merged = [
+            m for m in dict.fromkeys(
+                topic_list(new_into_fields, "merged_from")
+                + [absorb_path.stem]
+                + topic_list(absorb_fields, "merged_from")
+            )
+            if m != into_path.stem
+        ]
+        if structured(root):
+            current_aliases = redirects(root)
+            for alias in carried_aliases:
+                owner = current_aliases.get(alias)
+                if owner and owner not in (into_path.stem, absorb_path.stem):
+                    raise SystemExit(f"alias already belongs to {owner}: {alias}")
+                if alias != absorb_path.stem and _is_active_topic_file(topic_in_store(root, alias)):
+                    raise SystemExit(f"alias shadows active topic: {alias}")
+            new_into_fields["aliases"] = json.dumps(carried_aliases, ensure_ascii=False)
+            new_into_fields["merged_from"] = json.dumps(carried_merged, ensure_ascii=False)
+
+        ordered_into_meta = {
+            key: new_into_meta[key]
+            for key in ("type", "updated", "scope", "salience", "status", "tags", "publish", "agent")
+            if new_into_meta.get(key)
+        }
+        ordered_into_meta.update((k, v) for k, v in new_into_meta.items() if k not in ordered_into_meta)
+        into_rendered = render_topic(
+            into_path.stem, merged_summary, ordered_into_meta, merged_body,
+            new_into_fields if structured(root) else None,
+        )
+        into_after_sha = hashlib.sha256(into_rendered.encode("utf-8")).hexdigest()
+
+        new_absorb_meta = dict(absorb_meta)
+        new_absorb_meta.update(
+            updated=today,
+            status="superseded",
+            superseded_by=into_path.stem,
+            replacement_sha256=into_after_sha,
+            agent=writer,
+        )
+        new_absorb_fields = dict(absorb_fields)
+        new_absorb_fields.pop("aliases", None)
+        new_absorb_fields.update(
+            status="superseded",
+            superseded_by=into_path.stem,
+            archived_at=today,
+            reason=reason,
+        )
+        ordered_absorb_meta = {
+            key: new_absorb_meta[key]
+            for key in ("type", "updated", "scope", "salience", "status", "tags", "publish", "agent",
+                        "superseded_by", "replacement_sha256")
+            if new_absorb_meta.get(key)
+        }
+        ordered_absorb_meta.update((k, v) for k, v in new_absorb_meta.items() if k not in ordered_absorb_meta)
+        absorb_rendered = render_topic(
+            absorb_path.stem,
+            one_line(absorb_fields.get("description", "") or absorb_path.stem),
+            ordered_absorb_meta,
+            absorb_body,
+            new_absorb_fields if structured(root) else None,
+        )
+        absorb_after_sha = hashlib.sha256(absorb_rendered.encode("utf-8")).hexdigest()
+
+        receipt = {
+            "op": "merge",
+            "dry_run": bool(args.dry_run),
+            "into": into_path.stem,
+            "absorb": absorb_path.stem,
+            "scope": into_scope,
+            "publish": into_pub,
+            "promoted_verified": promoted,
+            "aliases": carried_aliases,
+            "reason": reason,
+            "agent": writer,
+            "before_sha256": {
+                into_path.stem: into_before_sha,
+                absorb_path.stem: absorb_before_sha,
+            },
+            "after_sha256": {
+                into_path.stem: into_after_sha,
+                absorb_path.stem: absorb_after_sha,
+            },
+            "backup_paths": {},
+        }
+
+        if not args.dry_run:
+            if args.backup_dir:
+                bdir = Path(args.backup_dir).expanduser()
+                bdir.mkdir(parents=True, exist_ok=True, mode=0o700)
+                for slug_name, raw_bytes in ((into_path.stem, into_raw), (absorb_path.stem, absorb_raw)):
+                    bpath = bdir / f"{slug_name}.{hashlib.sha256(raw_bytes).hexdigest()[:12]}.bak.md"
+                    bpath.write_bytes(raw_bytes)
+                    os.chmod(bpath, 0o600)
+                    receipt["backup_paths"][slug_name] = str(bpath)
+
+            atomic_write(into_path, into_rendered)
+            remember_write(into_path)
+            atomic_write(absorb_path, absorb_rendered)
+            remember_write(absorb_path)
+            if structured(root):
+                index = root / MAIN_INDEX
+                generated = generate_index(root)
+                if not index.exists() or index.read_text(encoding="utf-8") != generated:
+                    atomic_write(index, generated)
+                    remember_write(index)
+            else:
+                _record_legacy_redirects(root, [(a, into_path.stem) for a in carried_aliases])
+                # Move superseded file to archive/ in legacy store so active index stays clean.
+                (root / "archive").mkdir(exist_ok=True)
+                archived_dst = root / "archive" / absorb_path.name
+                if not archived_dst.exists():
+                    os.replace(absorb_path, archived_dst)
+                    WRITE_RECEIPTS.pop(str(absorb_path.relative_to(root)), None)
+                    remember_write(archived_dst)
+                    route = absorb_path.name
+                    for idx_name in index_files(root):
+                        idx_path = root / idx_name
+                        lines = idx_path.read_text(encoding="utf-8").splitlines()
+                        kept = [line for line in lines if index_refs(line) != [route]]
+                        if kept != lines:
+                            atomic_write(idx_path, "\n".join(kept).rstrip() + "\n")
+                            remember_write(idx_path)
+
+    if args.json:
+        print(json.dumps(receipt, ensure_ascii=False, indent=2))
+    else:
+        verb = "WOULD merge" if args.dry_run else "merged"
+        print(f"{verb} {absorb_path.stem} -> {into_path.stem} (aliases={','.join(carried_aliases)})")
     return 0
 
 
@@ -1275,28 +1674,79 @@ def cmd_forget(args: argparse.Namespace) -> int:
 
 
 def cmd_archive(args: argparse.Namespace) -> int:
-    """Move active topics into archive/ (never delete) and repoint index routes."""
+    """Move active topics into archive/ (never delete), mark historical, and optionally redirect."""
     root = memory_root()
     if not args.dry_run:
         guard_write_isolation()
+    redirect_slug = (getattr(args, "redirect", None) or "").strip().removesuffix(".md") or None
     with locked(root):
         if structured(root):
             paths = [topic_path(root, slug) for slug in args.slugs]
             if len(set(paths)) != len(paths) or any(not path.is_file() or path == root / MAIN_INDEX for path in paths):
                 raise SystemExit("all archive arguments must be distinct existing topics")
+            redirect_path: Path | None = None
+            if redirect_slug:
+                redirect_path = topic_path(root, redirect_slug)
+                if not redirect_path.is_file() or redirect_path in paths:
+                    raise SystemExit(f"redirect target must be a distinct active topic: {redirect_slug}")
+                rparsed = split_frontmatter(redirect_path.read_text(encoding="utf-8"))
+                if not rparsed or lifecycle(rparsed[0], rparsed[1]) != "active":
+                    raise SystemExit(f"redirect target is not active: {redirect_slug}")
+                redirect_slug = redirect_path.stem
+            archived_aliases: list[str] = []
             for path in paths:
                 text = path.read_text(encoding="utf-8")
-                fields, meta, _ = split_frontmatter(text) or ({}, {}, "")
+                parsed = split_frontmatter(text)
+                if not parsed:
+                    raise SystemExit(f"cannot archive topic without frontmatter: {path.name}")
+                fields, meta, body = parsed
                 if lifecycle(fields, meta) != "active":
                     continue
-                print(f"{path.relative_to(root)} -> historical")
+                suffix = f" (redirect -> {redirect_slug})" if redirect_slug else ""
+                print(f"{path.relative_to(root)} -> historical{suffix}")
                 if not args.dry_run:
-                    end = text.index("\n---\n", 4)
-                    fields = (f"\nstatus: historical\narchived_at: {dt.date.today().isoformat()}"
-                              f"\nreason: {_quote(getattr(args, 'reason', None) or 'Archived by operator')}")
-                    atomic_write(path, text[:end] + fields + text[end:])
+                    carried = topic_list(fields, "aliases")
+                    new_fields = dict(fields)
+                    new_fields.pop("aliases", None)
+                    new_fields["status"] = "historical"
+                    new_fields["archived_at"] = dt.date.today().isoformat()
+                    new_fields["reason"] = getattr(args, "reason", None) or "Archived by operator"
+                    if redirect_slug:
+                        new_fields["redirect_to"] = redirect_slug
+                        archived_aliases.extend([path.stem, *carried])
+                    rendered = render_topic(
+                        path.stem,
+                        one_line(fields.get("description", "") or path.stem),
+                        meta,
+                        body,
+                        new_fields,
+                    )
+                    atomic_write(path, rendered)
+                    remember_write(path)
+            if not args.dry_run and redirect_path is not None and archived_aliases:
+                rfields, rmeta, rbody = split_frontmatter(redirect_path.read_text(encoding="utf-8")) or ({}, {}, "")
+                merged_aliases = [
+                    a for a in dict.fromkeys(topic_list(rfields, "aliases") + archived_aliases)
+                    if a != redirect_path.stem
+                ]
+                new_rfields = dict(rfields)
+                new_rfields["aliases"] = json.dumps(merged_aliases, ensure_ascii=False)
+                new_rmeta = dict(rmeta)
+                new_rmeta["updated"] = dt.date.today().isoformat()
+                new_rmeta["agent"] = detect_agent()
+                rendered_target = render_topic(
+                    redirect_path.stem,
+                    one_line(rfields.get("description", "") or redirect_path.stem),
+                    new_rmeta,
+                    rbody,
+                    new_rfields,
+                )
+                atomic_write(redirect_path, rendered_target)
+                remember_write(redirect_path)
             if not args.dry_run:
-                atomic_write(root / MAIN_INDEX, generate_index(root))
+                index = root / MAIN_INDEX
+                atomic_write(index, generate_index(root))
+                remember_write(index)
             return 0
         plan = []
         for slug in args.slugs:
@@ -1309,6 +1759,10 @@ def cmd_archive(args: argparse.Namespace) -> int:
             if dst.exists():
                 raise SystemExit(f"archive target already exists: archive/{src.name}")
             plan.append((src, dst))
+        if redirect_slug:
+            rtarget = root / f"{redirect_slug}.md"
+            if not rtarget.is_file() or any(src == rtarget for src, _ in plan):
+                raise SystemExit(f"redirect target must be a distinct active topic: {redirect_slug}")
         names = {src.name for src, _ in plan}
         writes: dict[str, list[str]] = {}
         for index_name in index_files(root):
@@ -1331,15 +1785,21 @@ def cmd_archive(args: argparse.Namespace) -> int:
                            if p.name not in names and name in p.read_text(encoding="utf-8")]
                     for name in names}
         for src, dst in plan:
+            suffix = f"; redirect -> {redirect_slug}" if redirect_slug else ""
             print(f"{'WOULD archive' if args.dry_run else 'archive'} {src.name} -> archive/{src.name}"
-                  f" ({len(mentions[src.name])} topic bodies mention it; `read` falls back to archive/)")
+                  f" ({len(mentions[src.name])} topic bodies mention it; `read` falls back to archive/{suffix})")
         if args.dry_run:
             return 0
         (root / "archive").mkdir(exist_ok=True)
         for src, dst in plan:
             os.replace(src, dst)
+            remember_write(dst)
         for index_name, lines in writes.items():
-            atomic_write(root / index_name, "\n".join(lines).rstrip() + "\n")
+            idx_path = root / index_name
+            atomic_write(idx_path, "\n".join(lines).rstrip() + "\n")
+            remember_write(idx_path)
+        if redirect_slug:
+            _record_legacy_redirects(root, [(src.stem, redirect_slug) for src, _ in plan])
     return 0
 
 
@@ -1451,6 +1911,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             successor = fields.get("superseded_by")
             if fields.get("status") == "superseded" and (successor == path.stem or successor not in slugs):
                 errors.append(f"invalid successor: {path.name}")
+            redirect_to = fields.get("redirect_to")
+            if redirect_to and (redirect_to == path.stem or redirect_to not in slugs):
+                errors.append(f"invalid redirect_to: {path.name}")
             if lifecycle(fields, meta) == "active" and missing_metadata(fields, meta):
                 errors.append(f"missing writer metadata: {path.name}")
         if (root / MAIN_INDEX).read_text(encoding="utf-8") != generate_index(root):
@@ -1583,6 +2046,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     read = sub.add_parser("read", help="read one topic")
     read.add_argument("topic")
+    read.add_argument("--raw", action="store_true", help="read a superseded/archived stub directly without following redirects")
     read.set_defaults(func=cmd_read)
 
     inject = sub.add_parser("inject", help="print the scoped view a direct chat, worker or investment cron receives")
@@ -1619,7 +2083,7 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--replace", action="store_true")
     add.set_defaults(func=cmd_add)
 
-    update = sub.add_parser("update", help="change an existing topic's summary, body and/or type, keeping the rest")
+    update = sub.add_parser("update", help="change an existing topic's summary, body, metadata and/or aliases")
     update.add_argument("slug")
     update.add_argument("--summary")
     update.add_argument("--body-file", help="Markdown file or - for stdin")
@@ -1629,7 +2093,23 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--status", choices=STATUSES)
     update.add_argument("--publish", choices=PUBLISH)
     update.add_argument("--tag", action="append", metavar="TAG", help="replace the topic's tags (repeatable)")
+    update.add_argument("--alias", action="append", metavar="SLUG", help="add old slug alias(es) redirecting to this topic (repeatable)")
     update.set_defaults(func=cmd_update)
+
+    merge = sub.add_parser("merge", help="merge a duplicate/near-duplicate topic into a surviving topic with alias, supersede link and receipt")
+    merge.add_argument("--into", required=True, metavar="SLUG", help="surviving canonical topic slug")
+    merge.add_argument("--absorb", required=True, metavar="SLUG", help="absorbed topic slug to mark superseded")
+    merge.add_argument("--summary", help="optional replacement summary for the surviving topic")
+    merge.add_argument("--body-file", help="optional merged Markdown body file (or - for stdin)")
+    merge.add_argument("--tag", action="append", metavar="TAG", help="extra tags to union into the survivor (repeatable)")
+    merge.add_argument("--alias", action="append", metavar="SLUG", help="extra aliases to attach to the survivor (repeatable)")
+    merge.add_argument("--promote-verified", action="store_true", help="promote a hypothesis survivor to verified during merge")
+    merge.add_argument("--allow-public", action="store_true", help="allow merging publish=public topics after review/attestation")
+    merge.add_argument("--reason", help="record why the absorbed topic was merged")
+    merge.add_argument("--backup-dir", help="directory to store pre-merge backup copies")
+    merge.add_argument("--dry-run", action="store_true")
+    merge.add_argument("--json", action="store_true")
+    merge.set_defaults(func=cmd_merge)
 
     forget = sub.add_parser("forget", help="remove one topic after an explicit confirmation (history keeps it)")
     forget.add_argument("slug")
@@ -1637,10 +2117,11 @@ def build_parser() -> argparse.ArgumentParser:
     forget.add_argument("--reason", default="requested by the operator")
     forget.set_defaults(func=cmd_forget)
 
-    archive = sub.add_parser("archive", help="move topics into archive/ (no deletion) and repoint index routes")
+    archive = sub.add_parser("archive", help="move topics into archive/ (no deletion), mark historical, and optionally redirect")
     archive.add_argument("slugs", nargs="+")
     archive.add_argument("--drop-hooks", action="store_true", help="remove index lines that only route archived topics")
     archive.add_argument("--reason", help="record why a topic becomes historical")
+    archive.add_argument("--redirect", metavar="SLUG", help="redirect archived slug(s) to an active replacement topic")
     archive.add_argument("--dry-run", action="store_true")
     archive.set_defaults(func=cmd_archive)
 
@@ -1661,8 +2142,13 @@ def wrote(args: argparse.Namespace) -> list[str] | None:
     """Topics a successful command changed, or None when it changed nothing."""
     if args.command in ("add", "update"):
         return [args.slug]
+    if args.command == "merge" and not args.dry_run:
+        return [args.into, args.absorb]
     if args.command == "archive" and not args.dry_run:
-        return list(args.slugs)
+        targets = list(args.slugs)
+        if getattr(args, "redirect", None):
+            targets.append(args.redirect)
+        return targets
     if args.command == "normalize" and args.apply:
         return []
     return None

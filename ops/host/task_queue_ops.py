@@ -875,7 +875,11 @@ def pool_models() -> list[str]:
 @functools.lru_cache(maxsize=1)
 def _load_agy_stream():
     path = TOOLS_DIR / "agy-stream.py"
-    if not path.is_file():
+    try:
+        exists = path.is_file()
+    except OSError:
+        exists = False
+    if not exists:
         path = Path(__file__).resolve().parent / "agent-dispatch" / "agy-stream.py"
     spec = importlib.util.spec_from_file_location("_clawock_agy_stream", path)
     if spec is None or spec.loader is None:
@@ -1080,12 +1084,14 @@ def cmd_append(args) -> dict:
         live = unit_active(args.id)
         if not live:
             raise OpsError(3, f"task {args.id} has already ended; use retry (or dispatch.sh append) to continue its session")
-        r = dispatch(["append", args.id, "--require-active", *(["--queue"] if args.queue else [])], text)
-        audit(d, args.source, "append", f"mode={'queue' if args.queue else 'now'} chars={len(text)} rc={r.returncode}")
+        mode = "now" if getattr(args, "now", False) else "queue"
+        mode_flag = "--now" if mode == "now" else "--queue"
+        r = dispatch(["append", args.id, "--require-active", mode_flag], text)
+        audit(d, args.source, "append", f"mode={mode} chars={len(text)} rc={r.returncode}")
         if r.returncode != 0:
             raise OpsError(3 if r.returncode == 3 else 5, (r.stderr or r.stdout).strip()[-400:] or f"dispatch.sh append exited {r.returncode}")
         receipt = next((json.loads(line[9:]) for line in r.stdout.splitlines() if line.startswith("receipt: ")), {})
-        return {"ok": True, "id": args.id, "mode": "queue" if args.queue else "now", "message": r.stdout.strip(),
+        return {"ok": True, "id": args.id, "mode": mode, "message": r.stdout.strip(),
                 **receipt}
 
 
@@ -1661,18 +1667,56 @@ def dsh_usage(d: Path, fallback_model: str) -> dict[str, dict[str, int]] | None:
     return out or None
 
 
+def _agy_cached_models() -> set[str]:
+    """Read cached agy models without spawning `agy models` (never block usage accounting)."""
+    mod = _load_agy_stream()
+    if mod is None:
+        return set()
+    try:
+        cached = mod._read_models_cache(time.time())
+    except Exception:
+        return set()
+    if cached and cached.get("ok") and isinstance(cached.get("models"), list):
+        return {m for m in cached["models"] if isinstance(m, str)}
+    return set()
+
+
 def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
-    # The terminal result aggregates the entire conversation, including earlier tasks.
-    # Each completed step in these attempt files describes just this turn's model call.
-    # Exclude orchestrator models from default model usage so they do not pollute model lists.
+    """Sum agy token usage from attempt*.jsonl (step_update DONE + interrupted result.usage delta).
+
+    Never spawns `agy models` so bounded `update_usage` calls on cancel/interrupt cannot time out.
+    Excludes orchestrator models from default model usage so they do not pollute model lists.
+    """
     out: dict[str, dict[str, int]] = {}
-    available = set(_agy_available_models())
+    available = _agy_cached_models()
+    meta = read_env(d / "meta.env")
+    result_env = read_env(d / "result.env")
+    fallback_model = (result_env.get("MODEL_USED") or meta.get("MODEL") or "").strip()
+    resumed_task = bool((meta.get("RESUME") or "").strip())
     known_family = re.compile(
-        r"^(?:gemini-4-(?:neon|carbon|hydrogen)-(?:low|medium|high|xhigh)|claude-(?:opus|sonnet)-5-5-(?:low|medium|high))$"
+        r"^(?:gemini-4-(?:neon|carbon|hydrogen)-[a-z0-9-]+|claude-(?:opus|sonnet)-5-5-[a-z0-9-]+)$"
     )
-    for path in d.glob("attempt*.jsonl"):
-        model = ""
-        seen = set()
+
+    def valid_model(model: str) -> bool:
+        return (
+            isinstance(model, str)
+            and bool(model)
+            and (model.startswith("gemini-") or model.startswith("claude-"))
+            and not _agy_is_orchestrator(model)
+            and (model in available or bool(known_family.fullmatch(model)))
+        )
+
+    def attempt_num(p: Path) -> int:
+        m = re.fullmatch(r"attempt(\d+)\.jsonl", p.name)
+        return int(m[1]) if m else 0
+
+    prev_result_usage: dict[str, dict[str, int]] = {}
+    for path in sorted(d.glob("attempt*.jsonl"), key=attempt_num):
+        model = fallback_model
+        conv_id = ""
+        seen: set[int] = set()
+        step_totals = {"in": 0, "out": 0, "cache_r": 0}
+        result_usage: dict[str, int] | None = None
         try:
             with path.open(encoding="utf-8", errors="replace") as stream:
                 for line in stream:
@@ -1682,31 +1726,65 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
                         continue
                     if not isinstance(event, dict):
                         continue
-                    if event.get("event") == "init" and isinstance(event.get("init"), dict):
-                        model = event["init"].get("model", "")
-                    if (
-                        not isinstance(model, str)
-                        or not (model.startswith("gemini-") or model.startswith("claude-"))
-                        or _agy_is_orchestrator(model)
-                        or (model not in available and not known_family.fullmatch(model))
-                        or event.get("event") != "step_update"
-                    ):
-                        continue
-                    step = event.get("step_update")
-                    if not isinstance(step, dict) or step.get("state") != "DONE":
-                        continue
-                    index, usage = step.get("step_index"), step.get("usage")
-                    if type(index) is not int or index in seen or not isinstance(usage, dict):
-                        continue
-                    counts = [usage.get(key) for key in ("input_tokens", "output_tokens", "cache_read_tokens")]
-                    if any(type(value) is not int or value < 0 for value in counts):
-                        continue
-                    seen.add(index)
-                    bucket = out.setdefault(model, _bucket())
-                    for key, value in zip(("in", "out", "cache_r"), counts):
-                        bucket[key] += value
+                    if event.get("event") == "init":
+                        if isinstance(event.get("conversation_id"), str) and event["conversation_id"]:
+                            conv_id = event["conversation_id"]
+                        init_obj = event.get("init")
+                        if isinstance(init_obj, dict) and isinstance(init_obj.get("model"), str) and init_obj["model"]:
+                            model = init_obj["model"]
+                    elif event.get("event") == "step_update":
+                        step = event.get("step_update")
+                        if not isinstance(step, dict):
+                            continue
+                        if not conv_id and isinstance(step.get("conversation_id"), str):
+                            conv_id = step["conversation_id"]
+                        if step.get("state") != "DONE":
+                            continue
+                        index, usage = step.get("step_index"), step.get("usage")
+                        if type(index) is not int or index in seen or not isinstance(usage, dict):
+                            continue
+                        in_t = usage.get("input_tokens")
+                        out_t = usage.get("output_tokens")
+                        cr_t = usage.get("cache_read_tokens", 0)
+                        if any(type(v) is not int or v < 0 for v in (in_t, out_t, cr_t)):
+                            continue
+                        seen.add(index)
+                        step_totals["in"] += in_t
+                        step_totals["out"] += out_t
+                        step_totals["cache_r"] += cr_t
+                    elif event.get("event") == "result":
+                        res = event.get("result")
+                        if not isinstance(res, dict):
+                            continue
+                        if not conv_id and isinstance(res.get("conversation_id"), str):
+                            conv_id = res["conversation_id"]
+                        usage = res.get("usage")
+                        if isinstance(usage, dict):
+                            in_t = usage.get("input_tokens")
+                            out_t = usage.get("output_tokens")
+                            cr_t = usage.get("cache_read_tokens", 0)
+                            if all(type(v) is int and v >= 0 for v in (in_t, out_t, cr_t)):
+                                result_usage = {"in": in_t, "out": out_t, "cache_r": cr_t}
         except OSError:
             continue
+
+        if not valid_model(model):
+            continue
+
+        added = dict(step_totals)
+        if result_usage is not None:
+            conv_key = conv_id or "__default__"
+            if not any(step_totals.values()):
+                if conv_key in prev_result_usage:
+                    added = {k: max(0, result_usage[k] - prev_result_usage[conv_key][k]) for k in ("in", "out", "cache_r")}
+                elif not resumed_task:
+                    added = dict(result_usage)
+            prev_result_usage[conv_key] = result_usage
+
+        if any(added.values()):
+            bucket = out.setdefault(model, _bucket())
+            for k in ("in", "out", "cache_r"):
+                bucket[k] += added[k]
     return out or None
 
 
@@ -2371,7 +2449,8 @@ def parser() -> argparse.ArgumentParser:
         a.set_defaults(fn=fn)
     ap = sub.add_parser("append")
     ap.add_argument("id")
-    ap.add_argument("--queue", action="store_true", help="deliver when the current attempt ends")
+    ap.add_argument("--queue", action="store_true", help="deliver when the current attempt ends (default)")
+    ap.add_argument("--now", action="store_true", help="interrupt the active attempt immediately (urgent corrections only)")
     ap.add_argument("--text", help="the instruction (default: stdin)")
     ap.set_defaults(fn=cmd_append)
     dl = sub.add_parser("deadline")

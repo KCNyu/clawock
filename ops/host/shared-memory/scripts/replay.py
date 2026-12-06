@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import recall  # noqa: E402
+import similarity  # noqa: E402
 from memory import split_frontmatter, current_body, lifecycle, topic_files  # noqa: E402
 
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
@@ -82,23 +83,26 @@ def load_topics(store: Path) -> dict[str, dict]:
     return topics
 
 
+def store_digest(topics: dict[str, dict]) -> str:
+    """Stable digest of active topic slugs and file contents for candidate freshness checks."""
+    h = hashlib.sha256()
+    for slug in sorted(topics):
+        h.update(slug.encode("utf-8"))
+        h.update(b"\0")
+        h.update(hashlib.sha256(topics[slug]["text"].encode("utf-8")).digest())
+    return h.hexdigest()[:24]
+
+
 def normalized_body(body: str) -> str:
-    text = re.sub(r"\A\s*#\s+[^\n]*\n+", "", body)
-    return re.sub(r"\s+", " ", text.lower()).strip()
+    return similarity.normalized_body(body)
 
 
 def tokens(text: str) -> set[str]:
-    lower = text.lower()
-    out = set(re.findall(r"[a-z0-9][a-z0-9_+.-]{2,}", lower))
-    for run in re.findall(f"[{HAN}]+", lower):
-        out.update(run[i:i + 2] for i in range(len(run) - 1))
-    return out
+    return similarity.tokens(text)
 
 
 def jaccard(a: set[str], b: set[str]) -> float:
-    if not a or not b:
-        return 0.0
-    return len(a & b) / len(a | b)
+    return similarity.jaccard(a, b)
 
 
 def polarity(text: str) -> tuple[bool, bool]:
@@ -214,6 +218,8 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
     duplicates: list[dict] = []
     bodies = {slug: normalized_body(topic["body"]) for slug, topic in topics.items()}
     tokens_by = {slug: tokens(body) for slug, body in bodies.items()}
+    combined_tokens_by = {slug: similarity.topic_combined_tokens(topic) for slug, topic in topics.items()}
+    embeddings = similarity.load_topic_embeddings()
     exact: dict[str, list[str]] = {}
     for slug, body in bodies.items():
         if len(body) >= MIN_BODY_CHARS:
@@ -227,25 +233,45 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
             "slugs": group,
             "reason": f"identical normalized body ({len(bodies[group[0]])} chars)",
             "similarity": 1.0,
+            "signal": "exact_body",
             "manual_only": any(guarded(topics[slug]) for slug in group),
         })
     seen = {frozenset(item["slugs"]) for item in duplicates}
     slugs = sorted(topics)
+    near_dups: list[dict] = []
     for i, left in enumerate(slugs):
         for right in slugs[i + 1:]:
             pair = frozenset((left, right))
             if pair in seen or not bodies[left] or not bodies[right]:
                 continue
-            score = jaccard(tokens_by[left], tokens_by[right])
-            if score >= NEAR_DUPLICATE:
-                duplicates.append({
+            sig = similarity.pair_candidate_signal(
+                topics[left], topics[right],
+                embeddings=embeddings,
+                left_tokens=combined_tokens_by[left],
+                right_tokens=combined_tokens_by[right],
+                left_body_norm=bodies[left],
+                right_body_norm=bodies[right],
+            )
+            if sig is not None:
+                near_dups.append({
                     "kind": "duplicate-merge",
                     "slugs": [left, right],
-                    "reason": f"near-identical body (Jaccard {score:.2f})",
-                    "similarity": round(score, 3),
+                    "reason": sig["reason"],
+                    "similarity": sig["similarity"],
+                    "signal": sig["signal"],
+                    "cosine": sig.get("cosine"),
+                    "lexical_jaccard": sig.get("lexical_jaccard"),
+                    "body_jaccard": sig.get("body_jaccard"),
+                    "publish": topics[left]["meta"].get("publish") or "private",
                     "manual_only": guarded(topics[left]) + guarded(topics[right]) != [],
                 })
                 seen.add(pair)
+    # Surface actionable private duplicates ahead of public/manual-only pairs so
+    # public dreaming lessons never crowd private duplicates out of the nightly cap.
+    near_dups.sort(
+        key=lambda row: (row.get("publish") == "public", -row["similarity"], -(row.get("lexical_jaccard") or 0.0))
+    )
+    duplicates.extend(near_dups)
 
     contradictions: list[dict] = []
     for i, left in enumerate(slugs):
@@ -310,6 +336,8 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
     return {
         "generated_at": now.isoformat(timespec="seconds"),
         "store": str(store),
+        "store_digest": store_digest(topics),
+        "embeddings_loaded": len(embeddings),
         "window_days": days,
         "sources": collected["sources"],
         "counts": counts,
@@ -318,7 +346,7 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
         "candidates": all_candidates,
         "notes": [
             "Review queue only; nothing here is promoted or written to the store.",
-            "duplicate-merge and contradiction rows need a human decision; manual_only marks public/verified/persona/memory topics.",
+            "duplicate-merge and contradiction rows need review; manual_only marks public/verified/persona/memory topics.",
         ],
     }
 
