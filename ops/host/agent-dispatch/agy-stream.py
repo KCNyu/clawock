@@ -168,6 +168,8 @@ def main():
     policy = subs.add_parser("models")
     for name in ("model", "effort", "fallback"):
         policy.add_argument(name)
+    check = subs.add_parser("validate-model")
+    check.add_argument("model")
     subs.add_parser("quota").add_argument("--json", action="store_true")
     subs.add_parser("quota-reset")
     args = parser.parse_args()
@@ -176,6 +178,9 @@ def main():
             print(*model_policy(args.model, args.effort, args.fallback))
         except ValueError as exc:
             parser.error(str(exc))
+    elif args.cmd == "validate-model":
+        if not args.model or args.model not in available_models():
+            parser.error("agy model must be an available Gemini model ID")
     elif args.cmd in ("quota", "quota-reset"):
         usage = agy_quota()
         if usage:

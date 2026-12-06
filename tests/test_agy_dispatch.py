@@ -1,7 +1,11 @@
 """Fixtures captured from Antigravity CLI 1.5 print-mode events."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
+import time
 
 import pytest
 
@@ -70,6 +74,134 @@ def test_model_policy_carbon_priority_and_cli_fallback(monkeypatch, capsys):
     _mock_models(monkeypatch, returncode=1)
     assert agy.model_policy("", "", "") == ("gemini-4-hydrogen-low", "low", "gemini-4-hydrogen-medium")
     assert "falling back to Hydrogen" in capsys.readouterr().err
+
+
+def test_validate_model_cli_and_fallback(monkeypatch, capsys):
+    _mock_models(monkeypatch)
+    for model in (
+        "gemini-4-neon-medium",
+        "gemini-4-carbon-low",
+        "gemini-4-hydrogen-low",
+        "gemini-pro-orchestrator-neon",
+    ):
+        monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", model])
+        agy.main()
+
+    for bad in ("gemini-4-argon-low", "claude-opus-5-5-low", ""):
+        monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", bad])
+        with pytest.raises(SystemExit) as exc:
+            agy.main()
+        assert exc.value.code == 2
+
+    _mock_models(monkeypatch, returncode=1)
+    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", "gemini-4-hydrogen-low"])
+    agy.main()
+    assert "falling back to Hydrogen" in capsys.readouterr().err
+
+    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", "gemini-4-neon-medium"])
+    with pytest.raises(SystemExit) as exc:
+        agy.main()
+    assert exc.value.code == 2
+    assert "falling back to Hydrogen" in capsys.readouterr().err
+
+
+def test_run_agent_agy_model_validation(tmp_path):
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_agy = fake_bin / "agy"
+    fake_agy.write_text(
+        "#!/usr/bin/env bash\n"
+        "if [ \"${1:-}\" = models ]; then\n"
+        "  if [ \"${FAKE_AGY_MODELS_FAIL:-0}\" = 1 ]; then exit 1; fi\n"
+        "  cat <<'EOF'\n"
+        f"{AGY_MODELS_OUTPUT}\n"
+        "EOF\n"
+        "  exit 0\n"
+        "fi\n"
+        "if [ \"${1:-}\" = usage ]; then exit 1; fi\n"
+        "echo '{\"event\":\"init\",\"conversation_id\":\"" + SID + "\"}'\n"
+        "echo '{\"event\":\"result\",\"result\":{\"conversation_id\":\"" + SID + "\",\"status\":\"SUCCESS\",\"response\":\"NEEDS: none\\nSTATUS: DONE\"}}'\n",
+        encoding="utf-8",
+    )
+    fake_agy.chmod(0o755)
+    fake_openclaw = fake_bin / "openclaw"
+    fake_openclaw.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    fake_openclaw.chmod(0o755)
+
+    lock_dir = tmp_path / "lock"
+    tasks_dir = tmp_path / "tasks"
+    lock_dir.mkdir()
+    tasks_dir.mkdir()
+    notify_conf = tmp_path / "notify.env"
+    notify_conf.write_text("NOTIFY_CHANNEL=test\nNOTIFY_TARGET=test\n", encoding="utf-8")
+
+    def run_case(name, model, models_fail=False):
+        tdir = tasks_dir / name
+        tdir.mkdir()
+        (tdir / "prompt.md").write_text("hi\n", encoding="utf-8")
+        (tdir / "meta.env").write_text(
+            f"ID={name}\n"
+            "AGENT=agy\n"
+            f"NAME={name}\n"
+            f"CWD={tmp_path}\n"
+            "RESUME=''\n"
+            f"MODEL={model}\n"
+            "EFFORT=low\n"
+            "TIMEOUT=30\n"
+            "DEADLINE='test'\n"
+            f"DEADLINE_EPOCH={int(time.time()) + 900}\n"
+            "NOTIFY=none\n"
+            "CREATED=now\n",
+            encoding="utf-8",
+        )
+        env = os.environ.copy()
+        env.update(
+            {
+                "AGENT_DISPATCH_PATH_PREFIX": str(fake_bin),
+                "AGENT_DISPATCH_LOCKDIR": str(lock_dir),
+                "AGENT_DISPATCH_TASKS_DIR": str(tasks_dir),
+                "AGENT_DISPATCH_NOTIFY_CONF": str(notify_conf),
+                "AGENT_DISPATCH_OPS": str(RUNNER.parent / "task_queue_ops.py"),
+                "MIN_RUN_SEC": "30",
+                "FAKE_AGY_MODELS_FAIL": "1" if models_fail else "0",
+            }
+        )
+        proc = subprocess.run(
+            ["bash", str(RUNNER / "run-agent.sh"), str(tdir)],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        result = {}
+        for line in (tdir / "result.env").read_text(encoding="utf-8").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                result[k] = v.strip("'")
+        run_log = (tdir / "run.log").read_text(encoding="utf-8", errors="replace")
+        return proc.returncode, result, run_log
+
+    for model in ("gemini-4-neon-medium", "gemini-4-carbon-low", "gemini-4-hydrogen-low"):
+        rc, result, run_log = run_case(f"ok-{model}", model)
+        assert rc == 0, (model, result, run_log)
+        assert result["STATE"] == "ok"
+        assert result["MODEL_USED"] == model
+
+    rc, result, _ = run_case("bad-argon", "gemini-4-argon-low")
+    assert rc != 0
+    assert result["STATE"] == "blocked"
+    assert result["FAILURE_REASON"] == "invalid_agy_model"
+
+    rc, result, run_log = run_case("fallback-hydrogen", "gemini-4-hydrogen-low", models_fail=True)
+    assert rc == 0
+    assert result["STATE"] == "ok"
+    assert "falling back to Hydrogen" in run_log
+
+    rc, result, run_log = run_case("fallback-reject-neon", "gemini-4-neon-medium", models_fail=True)
+    assert rc != 0
+    assert result["STATE"] == "blocked"
+    assert result["FAILURE_REASON"] == "invalid_agy_model"
+    assert "falling back to Hydrogen" in run_log
 
 
 def test_agy_quota_two_buckets_and_5h_fallback(monkeypatch):
