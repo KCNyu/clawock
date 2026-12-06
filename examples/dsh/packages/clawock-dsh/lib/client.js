@@ -5646,6 +5646,7 @@ const clawock_dsh_clawockStudio_taskStats_result$schema = object({
 		"tokensUnknown": number(),
 		"costUsdEstimate": number(),
 		"costUnpriced": number(),
+		"costNoRun": number().optional(),
 		"costFree": number()
 	})),
 	"daily": record(string(), record(string(), object({
@@ -7915,6 +7916,7 @@ const dictionaries = {
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "免费",
 		"stats.costUnpricedCount": "+{n} 未估价",
+		"stats.costNoRunCount": "未起跑 {n}",
 		"stats.costUsdNote": "≈ {cost} · USD 计价（API 目录价估算，不是实际扣费）",
 		"stats.costZero": "{cost} · 已知零花费：任务有 token/花费记录且 COST_USD=0.00（不是缺数据）",
 		"stats.metric.tasks": "任务",
@@ -8591,6 +8593,7 @@ const dictionaries = {
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "free",
 		"stats.costUnpricedCount": "+{n} unpriced",
+		"stats.costNoRunCount": "{n} no-run",
 		"stats.costUsdNote": "≈ {cost} · priced in USD (API list-price estimate, not billed)",
 		"stats.costZero": "{cost} · known zero: the task has a token/cost record with COST_USD=0.00 (not missing data)",
 		"stats.metric.tasks": "Tasks",
@@ -10087,22 +10090,34 @@ function statsTokensText(tokens, unknown) {
 * A known zero is printed as `$0` (a cancelled task with COST_USD=0.00 is
 * not missing data); `—` is reserved for a task whose model has no price row.
 */
+function statsCostSuffix(agent, t) {
+	const parts = [];
+	if (agent.costUnpriced > 0) parts.push(t("stats.costUnpricedCount", { n: agent.costUnpriced }));
+	if ((agent.costNoRun ?? 0) > 0) parts.push(t("stats.costNoRunCount", { n: agent.costNoRun ?? 0 }));
+	return parts;
+}
 function statsCostText(agent, t) {
+	const noRun = agent.costNoRun ?? 0;
 	if (agent.costUsdEstimate > 0) {
 		const amount = usdText(agent.costUsdEstimate);
-		return agent.costUnpriced > 0 ? amount + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : amount;
+		const suffix = statsCostSuffix(agent, t);
+		return suffix.length > 0 ? amount + " · " + suffix.join(" · ") : amount;
 	}
-	if (agent.costUnpriced > 0) return "—";
-	if (agent.costFree > 0) return t("stats.free");
+	if (agent.costUnpriced > 0) return noRun > 0 ? "— · " + t("stats.costNoRunCount", { n: noRun }) : "—";
+	if (agent.costFree > 0) return noRun > 0 ? t("stats.free") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("stats.free");
+	if (noRun > 0) return usdText(0) + " · " + t("stats.costNoRunCount", { n: noRun });
 	return usdText(0);
 }
 function statsCostTitle(agent, t) {
+	const noRun = agent.costNoRun ?? 0;
 	if (agent.costUsdEstimate > 0) {
 		const note = t("stats.costUsdNote", { cost: usdText(agent.costUsdEstimate) });
-		return agent.costUnpriced > 0 ? note + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : note;
+		const suffix = statsCostSuffix(agent, t);
+		return suffix.length > 0 ? note + " · " + suffix.join(" · ") : note;
 	}
-	if (agent.costUnpriced > 0) return t("queue.d.costUnpriced");
-	if (agent.costFree > 0) return t("queue.d.costFree");
+	if (agent.costUnpriced > 0) return noRun > 0 ? t("queue.d.costUnpriced") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("queue.d.costUnpriced");
+	if (agent.costFree > 0) return noRun > 0 ? t("queue.d.costFree") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("queue.d.costFree");
+	if (noRun > 0) return t("stats.costZero", { cost: usdText(0) }) + " · " + t("stats.costNoRunCount", { n: noRun });
 	return t("stats.costZero", { cost: usdText(0) });
 }
 const ratio = (part, whole) => whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
@@ -10216,6 +10231,7 @@ function statsView(stats, t) {
 		tokensUnknown: 0,
 		costUsdEstimate: 0,
 		costUnpriced: 0,
+		costNoRun: 0,
 		costFree: 0,
 		costCellText: "—",
 		costTitle: ""
@@ -10290,6 +10306,7 @@ function statsView(stats, t) {
 		totals.tokensUnknown += raw.tokensUnknown;
 		totals.costUsdEstimate += raw.costUsdEstimate;
 		totals.costUnpriced += raw.costUnpriced;
+		totals.costNoRun += raw.costNoRun ?? 0;
 		totals.costFree += raw.costFree;
 	}
 	totals.tokensText = statsTokensText(totals.tokens, totals.tokensUnknown);
@@ -14405,7 +14422,7 @@ function WorkbenchPage(props) {
 	}, h("span", { className: cx("wb-ov-metric-label") }, label), h("span", {
 		className: cx("wb-ov-metric-value"),
 		title: at === 2 && totals?.costTitle ? totals.costTitle : void 0
-	}, value)))), totals && totals.costUnpriced > 0 ? h("div", { className: cx("wb-ov-cost-note") }, t("stats.costUnpricedCount", { n: totals.costUnpriced })) : null, h("div", {
+	}, value)))), totals && (totals.costUnpriced > 0 || totals.costNoRun > 0) ? h("div", { className: cx("wb-ov-cost-note") }, [...totals.costUnpriced > 0 ? [t("stats.costUnpricedCount", { n: totals.costUnpriced })] : [], ...totals.costNoRun > 0 ? [t("stats.costNoRunCount", { n: totals.costNoRun })] : []].join(" · ")) : null, h("div", {
 		className: cx("wb-ov-done"),
 		"data-wb-overview-done": String(doneN)
 	}, h("div", { className: cx("wb-ov-done-bar") }, h("span", {

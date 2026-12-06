@@ -1149,14 +1149,21 @@ def test_summary_prices_agy_marks_opencode_free_explains_unpriced_and_reconciles
     )
     (d_unk / "meta.env").write_text("ID=s-codex-unk\nAGENT=codex\nCREATED=2026-12-06\\ 10:10:00\nMODEL=gpt-99-mystery\n")
 
-    # 4. Cancelled 0-attempt codex task -> unpriced with no-run reason
+    # 4. Cancelled 0-attempt codex task -> no_run, never unpriced
     d_norun = q.task(
         "s-codex-norun", agent="codex", active=False,
         result="STATE=cancelled\nATTEMPTS=0\nRUN_NO=0\nMODEL_USED=gpt-6.2-sol\nTOKENS_TOTAL=''\nCOST_USD=''\n",
     )
     (d_norun / "meta.env").write_text("ID=s-codex-norun\nAGENT=codex\nCREATED=2026-12-06\\ 10:15:00\nMODEL=gpt-6.2-sol\n")
 
-    # 5. OpenCode free-pool failed 0-token task with empty COST_USD -> free, not unpriced
+    # 4b. Blocked task with no token usage -> no_run, never unpriced
+    d_blocked_nou = q.task(
+        "s-agy-blocked-nou", agent="agy", active=False,
+        result="STATE=blocked\nATTEMPTS=1\nRUN_NO=1\nMODEL_USED=gemini-4-neon-medium\nTOKENS_TOTAL=0\nCOST_USD=''\n",
+    )
+    (d_blocked_nou / "meta.env").write_text("ID=s-agy-blocked-nou\nAGENT=agy\nCREATED=2026-12-06\\ 10:16:00\nMODEL=gemini-4-neon-medium\n")
+
+    # 5. OpenCode free-pool failed 0-token task with empty COST_USD -> free, not unpriced or no_run
     d_oc = q.task(
         "s-oc-free", agent="opencode", active=False,
         result="STATE=failed\nMODEL_USED=opencode/nemotron-3.5-super-vl-free\nTOKENS_TOTAL=0\nCOST_USD=''\n",
@@ -1173,10 +1180,13 @@ def test_summary_prices_agy_marks_opencode_free_explains_unpriced_and_reconciles
     assert agy["cost_usd_estimate"] == 4.8
     assert agy["cost_unpriced"] == 1
     assert any("gemini-pro-orchestrator-neon" in k and "routing/orchestrator" in k for k in agy["cost_unpriced_reasons"])
-    assert codex["cost_unpriced"] == 2
-    assert codex["cost_unpriced_reasons"]["gpt-99-mystery: no published API price"] == 1
-    assert codex["cost_unpriced_reasons"]["no run (0 attempts)"] == 1
-    assert (oc["cost_free"], oc["cost_unpriced"]) == (1, 0)
+    assert agy["cost_no_run"] == 1
+    assert agy["cost_no_run_reasons"] == {"no token usage": 1}
+    assert codex["cost_unpriced"] == 1
+    assert codex["cost_unpriced_reasons"] == {"gpt-99-mystery: no published API price": 1}
+    assert codex["cost_no_run"] == 1
+    assert codex["cost_no_run_reasons"] == {"no run (0 attempts)": 1}
+    assert (oc["cost_free"], oc["cost_unpriced"], oc["cost_no_run"]) == (1, 0, 0)
 
     # Totals reconcile exactly with per-agent sums
     assert tot["tasks"] == sum(g["tasks"] for g in out["agents"].values())
@@ -1184,13 +1194,17 @@ def test_summary_prices_agy_marks_opencode_free_explains_unpriced_and_reconciles
     assert tot["tokens_unknown"] == sum(g["tokens_unknown"] for g in out["agents"].values())
     assert tot["cost_usd_estimate"] == round(sum(g["cost_usd_estimate"] for g in out["agents"].values()), 2)
     assert tot["cost_unpriced"] == sum(g["cost_unpriced"] for g in out["agents"].values())
+    assert tot["cost_no_run"] == sum(g["cost_no_run"] for g in out["agents"].values())
+    assert tot["cost_no_run_reasons"] == {"no run (0 attempts)": 1, "no token usage": 1}
     assert tot["cost_free"] == sum(g["cost_free"] for g in out["agents"].values())
 
-    # Human rendering shows API est, free, unpriced reasons, and total line
+    # Human rendering shows API est, free, unpriced reasons, no-run separately, and total line
     r = subprocess.run([sys.executable, str(OPS), "summary"], env=q.env, capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     assert "API-equivalent list-price estimate" in r.stdout
     assert "agy:" in r.stdout and "API est $4.80" in r.stdout and "gemini-pro-orchestrator-neon" in r.stdout
+    assert "no-run 1 (no token usage=1)" in r.stdout
     assert "opencode:" in r.stdout and "free (1 free)" in r.stdout
     assert "gpt-99-mystery: no published API price=1" in r.stdout
-    assert "total:" in r.stdout and "API est $4.80" in r.stdout
+    assert "no-run 1 (no run (0 attempts)=1)" in r.stdout
+    assert "total:" in r.stdout and "API est $4.80" in r.stdout and "+2 unpriced" in r.stdout and "no-run 2" in r.stdout

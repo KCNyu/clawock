@@ -521,7 +521,7 @@ type OpsSummary = {
   agents?: Record<string, {
     tasks?: unknown; states?: unknown; outcomes?: unknown; live?: unknown
     tokens_total?: unknown; tokens_unknown?: unknown; cost_usd_estimate?: unknown
-    cost_unpriced?: unknown; cost_free?: unknown
+    cost_unpriced?: unknown; cost_no_run?: unknown; cost_free?: unknown
   }>
   /** Present only for a bounded --since window; old entries omit it. */
   daily?: unknown
@@ -590,14 +590,15 @@ export async function readStats(config: Required<TaskQueueConfig>, deps: TaskQue
     const tokensUnknown = integerOf(row?.tokens_unknown)
     const costUsdEstimate = amountOf(row?.cost_usd_estimate)
     const costUnpriced = integerOf(row?.cost_unpriced)
+    const costNoRun = row?.cost_no_run === undefined ? 0 : integerOf(row.cost_no_run)
     const costFree = integerOf(row?.cost_free)
-    if ([tasks, live, tokensTotal, tokensUnknown, costUsdEstimate, costUnpriced, costFree].some((n) => n === null) || states === null || outcomes === null) {
+    if ([tasks, live, tokensTotal, tokensUnknown, costUsdEstimate, costUnpriced, costNoRun, costFree].some((n) => n === null) || states === null || outcomes === null) {
       return { ...base, error: `ops summary returned an unreadable ${agent} row` }
     }
     agents.push({
       agent, tasks: tasks!, live: live!, states, outcomes,
       tokensTotal: tokensTotal!, tokensUnknown: tokensUnknown!,
-      costUsdEstimate: costUsdEstimate!, costUnpriced: costUnpriced!, costFree: costFree!,
+      costUsdEstimate: costUsdEstimate!, costUnpriced: costUnpriced!, costNoRun: costNoRun!, costFree: costFree!,
     })
   }
   let daily: Record<string, Record<string, DailyStat>> | undefined

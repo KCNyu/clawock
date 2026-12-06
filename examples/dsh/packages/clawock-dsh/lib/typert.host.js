@@ -74,6 +74,7 @@ const clawock_dsh_clawockStudio_taskStats_result$schema = z.object({
   'tokensUnknown': z.number(),
   'costUsdEstimate': z.number(),
   'costUnpriced': z.number(),
+  'costNoRun': z.number().optional(),
   'costFree': z.number(),
 })),
   'daily': z.record(z.string(), z.record(z.string(), z.object({

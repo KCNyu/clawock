@@ -440,6 +440,7 @@ const clawock_dsh_clawockStudio_taskStats_result$schema = z.object({
   'tokensUnknown': z.number(),
   'costUsdEstimate': z.number(),
   'costUnpriced': z.number(),
+  'costNoRun': z.number().optional(),
   'costFree': z.number(),
 })),
   'daily': z.record(z.string(), z.record(z.string(), z.object({
@@ -476,10 +477,21 @@ ${param(0, 'days')}${param(1, 'since')}${param(2, 'patrol')}      ],
       sourceLocation: {"file":"packages/clawock-dsh/src/index.ts","line":166,"column":3},
     },
 `
+  const schemasHead = 'const clawock_dsh_clawockStudio_taskStats_parameter_0$schema = '
   for (const rel of files) {
     const file = join(pkg, rel)
     let source = await readFile(file, 'utf8')
-    if (source.includes(invocationMarker)) continue
+    if (source.includes(invocationMarker)) {
+      const start = source.indexOf(schemasHead)
+      const resStart = start >= 0 ? source.indexOf('const clawock_dsh_clawockStudio_taskStats_result$schema = ', start) : -1
+      const nextConst = resStart >= 0 ? source.indexOf('\nconst ', resStart) : -1
+      const end = nextConst >= 0 ? nextConst + 1 : -1
+      if (start < 0 || end < start) throw new Error(`patchTypertTaskStats: schema block not found in ${rel}`)
+      if (source.slice(start, end) === schemas) continue
+      await writeFile(file, source.slice(0, start) + schemas + source.slice(end))
+      console.log(`patched ${rel}: refreshed clawockStudio.taskStats schemas`)
+      continue
+    }
     if (!source.includes(schemaAnchor) || !source.includes(invocationAnchor)) {
       throw new Error(`patchTypertTaskStats: anchor missing in ${rel} — generator output changed?`)
     }

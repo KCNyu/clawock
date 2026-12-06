@@ -1422,27 +1422,44 @@ function statsTokensText(tokens: number, unknown: number): string {
  * A known zero is printed as `$0` (a cancelled task with COST_USD=0.00 is
  * not missing data); `—` is reserved for a task whose model has no price row.
  */
-function statsCostText(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costFree'>, t: Translate): string {
+function statsCostSuffix(agent: Pick<AgentStats, 'costUnpriced' | 'costNoRun'>, t: Translate): string[] {
+  const parts: string[] = []
+  if (agent.costUnpriced > 0) parts.push(t('stats.costUnpricedCount', { n: agent.costUnpriced }))
+  if ((agent.costNoRun ?? 0) > 0) parts.push(t('stats.costNoRunCount', { n: agent.costNoRun ?? 0 }))
+  return parts
+}
+
+function statsCostText(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costNoRun' | 'costFree'>, t: Translate): string {
+  const noRun = agent.costNoRun ?? 0
   if (agent.costUsdEstimate > 0) {
     const amount = usdText(agent.costUsdEstimate)
-    return agent.costUnpriced > 0
-      ? amount + ' · ' + t('stats.costUnpricedCount', { n: agent.costUnpriced })
-      : amount
+    const suffix = statsCostSuffix(agent, t)
+    return suffix.length > 0 ? amount + ' · ' + suffix.join(' · ') : amount
   }
-  if (agent.costUnpriced > 0) return '—'
-  if (agent.costFree > 0) return t('stats.free')
+  if (agent.costUnpriced > 0) {
+    return noRun > 0 ? '— · ' + t('stats.costNoRunCount', { n: noRun }) : '—'
+  }
+  if (agent.costFree > 0) {
+    return noRun > 0 ? t('stats.free') + ' · ' + t('stats.costNoRunCount', { n: noRun }) : t('stats.free')
+  }
+  if (noRun > 0) return usdText(0) + ' · ' + t('stats.costNoRunCount', { n: noRun })
   return usdText(0)
 }
 
-function statsCostTitle(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costFree'>, t: Translate): string {
+function statsCostTitle(agent: Pick<AgentStats, 'costUsdEstimate' | 'costUnpriced' | 'costNoRun' | 'costFree'>, t: Translate): string {
+  const noRun = agent.costNoRun ?? 0
   if (agent.costUsdEstimate > 0) {
     const note = t('stats.costUsdNote', { cost: usdText(agent.costUsdEstimate) })
-    return agent.costUnpriced > 0
-      ? note + ' · ' + t('stats.costUnpricedCount', { n: agent.costUnpriced })
-      : note
+    const suffix = statsCostSuffix(agent, t)
+    return suffix.length > 0 ? note + ' · ' + suffix.join(' · ') : note
   }
-  if (agent.costUnpriced > 0) return t('queue.d.costUnpriced')
-  if (agent.costFree > 0) return t('queue.d.costFree')
+  if (agent.costUnpriced > 0) {
+    return noRun > 0 ? t('queue.d.costUnpriced') + ' · ' + t('stats.costNoRunCount', { n: noRun }) : t('queue.d.costUnpriced')
+  }
+  if (agent.costFree > 0) {
+    return noRun > 0 ? t('queue.d.costFree') + ' · ' + t('stats.costNoRunCount', { n: noRun }) : t('queue.d.costFree')
+  }
+  if (noRun > 0) return t('stats.costZero', { cost: usdText(0) }) + ' · ' + t('stats.costNoRunCount', { n: noRun })
   return t('stats.costZero', { cost: usdText(0) })
 }
 
@@ -1480,6 +1497,7 @@ export type StatsTotalsView = Omit<StatsAgentView, 'agent' | 'label' | 'share'> 
   tokensUnknown: number
   costUsdEstimate: number
   costUnpriced: number
+  costNoRun: number
   costFree: number
   /** The compact USD total for the 72px phone metric cell; `costText` stays exact for text. */
   costCellText: string
@@ -1624,7 +1642,7 @@ export function statsView(stats: TaskStats | null | undefined, t: Translate): St
     tokens: 0, tokensUnknown: 0, tokensText: '0', costText: '—', costTitle: '', share: 0, doneShare: 0, partialShare: 0, unfinishedShare: 0, liveShare: 0,
   }
   const zeroTotals: StatsTotalsView = {
-    ...zeroAgent, tokensUnknown: 0, costUsdEstimate: 0, costUnpriced: 0, costFree: 0,
+    ...zeroAgent, tokensUnknown: 0, costUsdEstimate: 0, costUnpriced: 0, costNoRun: 0, costFree: 0,
     costCellText: '—', costTitle: '',
   }
   if (!stats.available) {
@@ -1671,6 +1689,7 @@ export function statsView(stats: TaskStats | null | undefined, t: Translate): St
     totals.tokensUnknown += raw.tokensUnknown
     totals.costUsdEstimate += raw.costUsdEstimate
     totals.costUnpriced += raw.costUnpriced
+    totals.costNoRun += raw.costNoRun ?? 0
     totals.costFree += raw.costFree
   }
   totals.tokensText = statsTokensText(totals.tokens, totals.tokensUnknown)

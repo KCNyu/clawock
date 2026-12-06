@@ -692,6 +692,7 @@ async function readStats(config, deps, options = {}) {
 		const tokensUnknown = integerOf(row?.tokens_unknown);
 		const costUsdEstimate = amountOf(row?.cost_usd_estimate);
 		const costUnpriced = integerOf(row?.cost_unpriced);
+		const costNoRun = row?.cost_no_run === void 0 ? 0 : integerOf(row.cost_no_run);
 		const costFree = integerOf(row?.cost_free);
 		if ([
 			tasks,
@@ -700,6 +701,7 @@ async function readStats(config, deps, options = {}) {
 			tokensUnknown,
 			costUsdEstimate,
 			costUnpriced,
+			costNoRun,
 			costFree
 		].some((n) => n === null) || states === null || outcomes === null) return {
 			...base,
@@ -715,6 +717,7 @@ async function readStats(config, deps, options = {}) {
 			tokensUnknown,
 			costUsdEstimate,
 			costUnpriced,
+			costNoRun,
 			costFree
 		});
 	}
