@@ -44,7 +44,7 @@
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
 #                          / agy: dynamically discovered from `agy models` across gemini-4,
-#                          orchestrator, and claude-5.5 (default effort maps to Gemini
+#                          orchestrator, and claude-5.5 (default effort high maps to Gemini
 #                          neon -> carbon -> hydrogen; orchestrator IDs take no --effort)
 #   --task-type <kind>     agy only: route by work type with quota-aware downgrade protection:
 #                          light|docs|check -> neon-low/medium; code|issue -> neon-high or
@@ -56,8 +56,8 @@
 #                          the primary; set explicitly to override the whole pool.
 #   --effort <e>           default: high for claude, medium for codex, none for opencode (it becomes
 #                          the v2 model reference's #variant), max for dsh (off|low|high|max, the
-#                          headless profile's own default). agy: low|medium|high|xhigh|max
-#                          (max selects xhigh). An explicit agy model also selects its effort.
+#                          headless profile's own default), high for agy (low|medium|high|xhigh|max;
+#                          max selects xhigh). An explicit agy model also selects its effort.
 #   --timeout <sec>        per attempt (default 21600 = 6h)
 #   --deadline <datetime>  absolute end for the whole task, Asia/Shanghai (default: now + 24h, max 72h)
 #   --notify <channels>    comma list of weixin|telegram for the completion message

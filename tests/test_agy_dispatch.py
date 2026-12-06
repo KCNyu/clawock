@@ -136,10 +136,17 @@ def test_family_rank_and_default_effort_map_invariants():
             assert agy._family_rank(chosen) == min(agy._family_rank(m) for m in matching)
 
 
-def test_model_policy_dynamic_and_families(monkeypatch):
+def test_model_policy_dynamic_and_families(monkeypatch, capsys):
     _mock_models(monkeypatch)
-    assert agy.model_policy("", "", "") == ("gemini-4-neon-low", "low", "gemini-4-neon-medium")
+    assert agy.model_policy("", "", "") == ("gemini-4-neon-high", "high", "gemini-4-neon-low")
+    assert agy.model_policy("", "low", "") == ("gemini-4-neon-low", "low", "gemini-4-neon-medium")
+    assert agy.model_policy("", "medium", "") == ("gemini-4-neon-medium", "medium", "gemini-4-neon-low")
+    assert agy.model_policy("", "high", "") == ("gemini-4-neon-high", "high", "gemini-4-neon-low")
+    assert agy.model_policy("", "xhigh", "") == ("gemini-4-neon-xhigh", "xhigh", "gemini-4-neon-low")
     assert agy.model_policy("", "max", "") == ("gemini-4-neon-xhigh", "xhigh", "gemini-4-neon-low")
+    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "models", "", "", ""])
+    agy.main()
+    assert capsys.readouterr().out.strip() == "gemini-4-neon-high high gemini-4-neon-low"
     assert agy.model_policy("gemini-4-neon-medium", "", "") == ("gemini-4-neon-medium", "medium", "gemini-4-neon-low")
     assert agy.model_policy("gemini-4-carbon-high", "", "") == ("gemini-4-carbon-high", "high", "gemini-4-neon-low")
     assert agy.model_policy("gemini-4-hydrogen-low", "", "") == ("gemini-4-hydrogen-low", "low", "gemini-4-neon-medium")
@@ -159,6 +166,22 @@ def test_model_policy_dynamic_and_families(monkeypatch):
             agy.model_policy(bad, "", "")
         with pytest.raises(ValueError, match="available agy model IDs"):
             agy.model_policy("", "", bad)
+
+
+def test_agy_default_effort_docs_match_code():
+    root = Path(__file__).resolve().parents[1]
+    assert agy.DEFAULT_EFFORT == "high"
+    readme = (RUNNER / "README.md").read_text(encoding="utf-8")
+    assert "| high (default) |" in readme
+    assert "| low (default) |" not in readme
+    dispatch_sh = (RUNNER / "dispatch.sh").read_text(encoding="utf-8")
+    assert "default effort high" in dispatch_sh
+    assert "high for agy" in dispatch_sh
+    commands_doc = (root / "docs/reference/commands.md").read_text(encoding="utf-8")
+    assert "default effort is `high`" in commands_doc
+    assert "Hydrogen low" not in commands_doc
+    queue_doc = (root / "docs/architecture/task-queue.md").read_text(encoding="utf-8")
+    assert "Default effort (`high`)" in queue_doc
 
 
 def test_model_policy_carbon_priority_and_no_silent_hydrogen_fallback(monkeypatch, tmp_path, capsys):

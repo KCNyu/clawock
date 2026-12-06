@@ -1045,7 +1045,8 @@ def test_agy_has_its_own_queue_and_dynamic_model_choices(q):
     assert q.order("agy") == ["agy-queued"]
     code, choices = q.run("choices", "agy-queued")
     assert code == 0 and choices["allowed"]
-    assert choices["models"][:4] == [f"gemini-4-neon-{level}" for level in ("low", "medium", "high", "xhigh")]
+    assert choices["models"][0] == "gemini-4-neon-high"
+    assert choices["models"][:4] == [f"gemini-4-neon-{level}" for level in ("high", "low", "medium", "xhigh")]
     assert "gemini-4-carbon-high" in choices["models"]
     assert "gemini-pro-orchestrator-neon" in choices["models"]
     assert choices["efforts"]["gemini-pro-orchestrator-neon"] == []
