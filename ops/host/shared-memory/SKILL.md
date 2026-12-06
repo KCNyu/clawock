@@ -1,6 +1,6 @@
 ---
 name: shared-memory
-description: Recall durable preferences and prior decisions when current context is insufficient, or maintain the Markdown memory shared by this machine's coding agents. Uses Claude Code's existing auto-memory store; ordinary tasks do not require a memory lookup.
+description: Recall durable preferences and prior decisions, or maintain the Markdown memory shared by this machine's coding agents. Check relevant shared memory before work involving deployment, operations, memory, recurring fixes, or past decisions, using context already supplied when it covers the task.
 ---
 
 # Shared memory
@@ -13,10 +13,10 @@ The store belongs to coding sessions started in the home directory and to tasks 
 
 ## Recall only missing context
 
-- If the relevant fact is already in the conversation or injected memory, use it. No index read/search is required for a self-contained task or a simple dispatch/append.
+- Before starting deployment, operations, memory work, recurring fixes, or work that depends on past decisions, read the relevant topic or search for it. Use facts already supplied in the conversation or injected memory. If you are unsure whether past context matters, run a focused search.
 - Claude Code injects `MEMORY.md` (the first 200 lines) natively in the home-directory project and through the SessionStart hook elsewhere; topic bodies are read on demand. Do not reread that index.
-- Dispatched coding tasks can receive up to three matching descriptions of verified engineering topics. Treat the block as private context. Verify current facts at the source and keep topic names and text out of public work.
-- If enabled on this host, Codex's prompt hook adds up to three relevant verified engineering summaries from this store. It skips dispatched workers and separate-memory contexts.
+- Dispatched coding tasks can receive one matching description of a verified engineering topic. Treat the block as private context. Verify current facts at the source and keep topic names and text out of public work.
+- If enabled on this host, Codex's prompt hook uses the same automatic recall as dispatch. It skips dispatched workers and separate-memory contexts.
 - Read `~/.shared-memory/MEMORY.md` only when historical context is needed and not already supplied. Follow one relevant topic, not every linked lesson/index. A known topic can be read directly.
 - Search when the route is unknown or before repeating a past investigation:
 
