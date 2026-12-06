@@ -146,7 +146,7 @@ def test_run_agent_agy_model_validation(tmp_path):
             "EFFORT=low\n"
             "TIMEOUT=30\n"
             "DEADLINE='test'\n"
-            f"DEADLINE_EPOCH={int(time.time()) + 120}\n"
+            f"DEADLINE_EPOCH={int(time.time()) + 900}\n"
             "NOTIFY=none\n"
             "CREATED=now\n",
             encoding="utf-8",
@@ -158,6 +158,8 @@ def test_run_agent_agy_model_validation(tmp_path):
                 "AGENT_DISPATCH_LOCKDIR": str(lock_dir),
                 "AGENT_DISPATCH_TASKS_DIR": str(tasks_dir),
                 "AGENT_DISPATCH_NOTIFY_CONF": str(notify_conf),
+                "AGENT_DISPATCH_OPS": str(RUNNER.parent / "task_queue_ops.py"),
+                "MIN_RUN_SEC": "30",
                 "FAKE_AGY_MODELS_FAIL": "1" if models_fail else "0",
             }
         )
