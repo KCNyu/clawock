@@ -43,10 +43,15 @@
 #                          / opencode: the pool file's first model (see --fallback-models)
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
-#                          / agy: dynamically discovered from `agy models` (priority: neon -> carbon -> hydrogen;
-#                          default effort low; orchestrator IDs take no --effort)
+#                          / agy: dynamically discovered from `agy models` across gemini-4,
+#                          orchestrator, and claude-5.5 (default effort maps to Gemini
+#                          neon -> carbon -> hydrogen; orchestrator IDs take no --effort)
+#   --task-type <kind>     agy only: route by work type with quota-aware downgrade protection:
+#                          light|docs|check -> neon-low/medium; code|issue -> neon-high or
+#                          claude-sonnet-5-5-high; review|arch -> claude-opus-5-5-high or
+#                          orchestrator. patrol is rejected (patrol stays on opencode free pool).
 #   --fallback-models a,b  opencode or agy: after a failed attempt continue the same session on the next
-#                          model (wraps around). agy accepts available Gemini model IDs from `agy models`.
+#                          model (wraps around). agy accepts available model IDs from `agy models`.
 #                          For opencode: opencode-fallback-models, which also supplies
 #                          the primary; set explicitly to override the whole pool.
 #   --effort <e>           default: high for claude, medium for codex, none for opencode (it becomes
@@ -352,7 +357,7 @@ if [ -n "${AGENT_DISPATCH_TASK_ID:-}" ]; then
 fi
 
 FREE_POOL_REPORT="" POOL_SELECTION=""
-FALLBACK_MODELS="" NAME="" PROMPT_FILE="" CWD=/root RESUME="" MODEL="" EFFORT="" TIMEOUT=21600 NOTIFY=weixin,telegram DEADLINE=""
+FALLBACK_MODELS="" NAME="" PROMPT_FILE="" CWD=/root RESUME="" MODEL="" EFFORT="" TASK_TYPE="" TIMEOUT=21600 NOTIFY=weixin,telegram DEADLINE=""
 RESTART_ALLOWED=1   # kcn 2026-11-01: making a task's change effective may restart the gateway;
                     # the default contract records it and --no-restart is the explicit denial
 KEY="" KEY_FORCE=0 KEY_FILE=""  # optional idempotency key for automated callers (see docs § Idempotency key)
@@ -371,6 +376,7 @@ while [ $# -gt 0 ]; do
     --resume) RESUME=$2; shift 2 ;;
     --quota-resumes) QUOTA_RESUMES=$2; shift 2 ;;
     --model) MODEL=$2; shift 2 ;;
+    --task-type) TASK_TYPE=$2; shift 2 ;;
     --fallback-models) FALLBACK_MODELS=$2; shift 2 ;;
     --effort) EFFORT=$2; shift 2 ;;
     --timeout) TIMEOUT=$2; shift 2 ;;
@@ -446,6 +452,7 @@ fi
 # priorities; fresh evidence controls admission. 2026-09-19: the old hardcoded default
 # opencode/union-alpha was retired upstream and failed every attempt.
 if [ -n "$FALLBACK_MODELS" ] && [[ "$AGENT" != opencode && "$AGENT" != agy ]]; then echo "--fallback-models is for opencode or agy" >&2; exit 2; fi
+if [ -n "$TASK_TYPE" ] && [ "$AGENT" != agy ]; then echo "--task-type is for agy" >&2; exit 2; fi
 case "$AGENT" in
   claude) MODEL=${MODEL:-claude-opus-5-5} EFFORT=${EFFORT:-high} ;;
   codex) MODEL=${MODEL:-gpt-6.2-sol} EFFORT=${EFFORT:-medium} ;;
@@ -455,6 +462,15 @@ case "$AGENT" in
     [[ "$MODEL" =~ ^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$ ]] || { echo "--model for dsh is <provider>/<model>, e.g. deepseek-official/deepseek-v4-pro" >&2; exit 2; }
     [[ "$EFFORT" =~ ^(off|low|high|max)$ ]] || { echo "--effort for dsh takes off, low, high or max" >&2; exit 2; } ;;
   agy)
+    if [ -n "$TASK_TYPE" ]; then
+      if [ -n "$MODEL" ] || [ -n "$EFFORT" ]; then
+        echo "--task-type for agy cannot be combined with explicit --model or --effort" >&2; exit 2
+      fi
+      agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" route "$TASK_TYPE") || exit 2
+      read -r MODEL EFFORT routed_fallback <<<"$agy_selection"
+      [ "$EFFORT" = default ] && EFFORT=""
+      [ -n "$FALLBACK_MODELS" ] || FALLBACK_MODELS=$routed_fallback
+    fi
     agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" models "$MODEL" "$EFFORT" "$FALLBACK_MODELS") || exit 2
     read -r MODEL EFFORT FALLBACK_MODELS <<<"$agy_selection"
     if [ -n "$RESUME" ] && [[ ! "$RESUME" =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then

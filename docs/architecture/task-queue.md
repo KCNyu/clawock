@@ -972,8 +972,13 @@ for the existing later drain path. These observations do not add retries or repl
 ## Antigravity worker
 
 `agy` has its own queue, priority, quota wait and `MAX_RUNNING_AGY` slot.
-OpenCode patrol remains in its existing queue. Antigravity model choices and
-effort overrides are discovered dynamically from `agy models` via `agy-stream.py`
-(with a TTL disk cache shared by dispatch, runner, and queue ops; family priority
-`neon -> carbon -> hydrogen`). See the [runner guide](../../ops/host/agent-dispatch/README.md)
-for the CLI contract and operation.
+OpenCode patrol remains in its existing queue and must never route to `agy`.
+Antigravity model choices and effort overrides are discovered dynamically from
+`agy models` via `agy-stream.py` across three families (`gemini-4`, `orchestrator`,
+`claude-5.5`) with a TTL disk cache shared by dispatch, runner, and queue ops.
+Default effort selection stays Gemini-only (`neon -> carbon -> hydrogen`), while
+`--task-type` (`light|docs|check`, `code|issue`, `review|arch`) routes across
+families with independent per-group quota tracking (`Gemini` 5h/weekly vs `3P`
+5h/weekly) and downgrade protection. See the [runner guide](../../ops/host/agent-dispatch/README.md)
+and [Google benefits guide](../operations/google-benefits.md) for the CLI contract
+and quota policy.

@@ -57,18 +57,26 @@ def _mock_models(monkeypatch, stdout=AGY_MODELS_OUTPUT, returncode=0, stderr="",
     monkeypatch.setattr(agy.subprocess, "run", fake_run)
 
 
-def test_parse_models_output_and_non_gemini_ignored():
+def test_parse_models_output_and_families():
     models, err = agy._parse_models_output(AGY_MODELS_OUTPUT)
     assert err == ""
-    assert len(models) == 14
-    assert all(m.startswith("gemini-") for m in models)
-    assert not any("claude" in m for m in models)
+    assert len(models) == 20
+    summary = agy.catalog_summary(models)
+    assert len(summary["families"]["gemini-4"]) == 11
+    assert len(summary["families"]["orchestrator"]) == 3
+    assert len(summary["families"]["claude-5.5"]) == 6
+    assert len(summary["quota_groups"]["gemini"]) == 14
+    assert len(summary["quota_groups"]["3p"]) == 6
+    assert agy.model_quota_group("gemini-4-neon-high") == "gemini"
+    assert agy.model_quota_group("gemini-pro-orchestrator-neon") == "gemini"
+    assert agy.model_quota_group("claude-opus-5-5-high") == "3p"
+    assert agy.model_quota_group("claude-sonnet-5-5-medium") == "3p"
 
     tab_output = "gemini-4-neon-low\tGemini 4 Neon (Low)\nclaude-opus-5-5-low\tClaude\n"
-    assert agy._parse_models_output(tab_output) == (["gemini-4-neon-low"], "")
+    assert agy._parse_models_output(tab_output) == (["gemini-4-neon-low", "claude-opus-5-5-low"], "")
 
     assert agy._parse_models_output("") == ([], "agy models returned empty output")
-    assert agy._parse_models_output("claude-opus-5-5-low  Claude\n") == ([], "agy models returned no Gemini models")
+    assert agy._parse_models_output("deepseek-v4-pro  DeepSeek\n") == ([], "agy models returned no supported models")
     assert agy._parse_models_output('{"models": []}\n') == ([], "unexpected agy models output format")
 
 
@@ -119,8 +127,12 @@ def test_family_rank_and_default_effort_map_invariants():
         for effort, chosen in defaults.items():
             assert chosen in subset
             assert not agy.is_orchestrator(chosen)
+            assert not agy.is_third_party(chosen)
             assert agy.model_effort(chosen) == effort
-            matching = [m for m in subset if not agy.is_orchestrator(m) and agy.model_effort(m) == effort]
+            matching = [
+                m for m in subset
+                if not agy.is_orchestrator(m) and not agy.is_third_party(m) and agy.model_effort(m) == effort
+            ]
             assert agy._family_rank(chosen) == min(agy._family_rank(m) for m in matching)
 
 
@@ -132,15 +144,20 @@ def test_model_policy_dynamic_and_families(monkeypatch):
     assert agy.model_policy("gemini-4-carbon-high", "", "") == ("gemini-4-carbon-high", "high", "gemini-4-neon-low")
     assert agy.model_policy("gemini-4-hydrogen-low", "", "") == ("gemini-4-hydrogen-low", "low", "gemini-4-neon-medium")
     assert agy.model_policy("gemini-pro-orchestrator-neon", "", "") == ("gemini-pro-orchestrator-neon", "default", "gemini-4-neon-low")
+    # 3P Claude 5.5 models keep effort matching and same-group fallbacks (never mixed into Gemini defaults).
+    assert agy.model_policy("claude-sonnet-5-5-medium", "", "") == ("claude-sonnet-5-5-medium", "medium", "claude-sonnet-5-5-low")
+    assert agy.model_policy("claude-opus-5-5-high", "high", "") == ("claude-opus-5-5-high", "high", "claude-sonnet-5-5-medium")
 
     with pytest.raises(ValueError, match="not supported"):
         agy.model_policy("gemini-pro-orchestrator", "medium", "")
     with pytest.raises(ValueError, match="same agy reasoning level"):
         agy.model_policy("gemini-4-neon-low", "medium", "")
-    for bad in ("deepseek-official/deepseek-flash", "claude-opus-5-5-low", "gemini-4-unknown-low"):
-        with pytest.raises(ValueError, match="available Gemini model ID"):
+    with pytest.raises(ValueError, match="same agy reasoning level"):
+        agy.model_policy("claude-sonnet-5-5-medium", "high", "")
+    for bad in ("deepseek-official/deepseek-flash", "gemini-4-unknown-low"):
+        with pytest.raises(ValueError, match="available agy model ID"):
             agy.model_policy(bad, "", "")
-        with pytest.raises(ValueError, match="available Gemini model IDs"):
+        with pytest.raises(ValueError, match="available agy model IDs"):
             agy.model_policy("", "", bad)
 
 
@@ -165,11 +182,13 @@ def test_validate_model_cli_and_discovery_failure(monkeypatch, tmp_path, capsys)
         "gemini-4-carbon-low",
         "gemini-4-hydrogen-low",
         "gemini-pro-orchestrator-neon",
+        "claude-sonnet-5-5-medium",
+        "claude-opus-5-5-high",
     ):
         monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", model])
         agy.main()
 
-    for bad in ("gemini-4-argon-low", "claude-opus-5-5-low", ""):
+    for bad in ("gemini-4-argon-low", "deepseek-official/deepseek-flash", ""):
         monkeypatch.setattr(sys, "argv", ["agy-stream.py", "validate-model", bad])
         with pytest.raises(SystemExit) as exc:
             agy.main()
@@ -360,6 +379,106 @@ def test_quota_reset_epoch_semantics():
     assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.5, "reset": t5}, "weekly": {"remaining": 0.0, "reset": tw}}) == int(tw.timestamp())
     # Both buckets exhausted: wake at max(reset) so both buckets are non-empty on retry.
     assert agy.quota_reset_epoch({"five_hour": {"remaining": 0.0, "reset": t5}, "weekly": {"remaining": 0.0, "reset": tw}}) == int(tw.timestamp())
+
+
+def test_dual_group_quota_isolation_and_epoch_zero(monkeypatch):
+    payload = {
+        "status": "SUCCESS",
+        "command": {
+            "data": {
+                "groups": [
+                    {
+                        "name": "Gemini Models",
+                        "buckets": [
+                            {"id": "gemini-weekly", "remaining_fraction": 0.92, "reset_time": "2026-12-13T08:41:56Z"},
+                            {"id": "gemini-5h", "remaining_fraction": 0.79, "reset_time": "2026-12-06T13:41:56Z"},
+                        ],
+                    },
+                    {
+                        "name": "Claude and GPT models",
+                        "buckets": [
+                            {"id": "3p-weekly", "remaining_fraction": 1.0, "reset_time": "1970-01-01T00:00:00Z"},
+                            {"id": "3p-5h", "remaining_fraction": 1.0, "reset_time": "1970-01-01T00:00:00Z"},
+                        ],
+                    },
+                ]
+            }
+        },
+    }
+    monkeypatch.setattr(
+        agy.subprocess,
+        "run",
+        lambda cmd, **_kw: agy.subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr=""),
+    )
+    usage = agy.agy_quota()
+    assert usage["groups"]["gemini"]["weekly"]["remaining"] == 0.92
+    assert usage["groups"]["3p"]["weekly"]["remaining"] == 1.0
+    assert usage["groups"]["3p"]["weekly"]["reset"] is None
+    assert usage["groups"]["3p"]["five_hour"]["reset"] is None
+    line = agy.format_quota_line(usage)
+    assert "Gemini" in line and "3P(Claude)" in line and "未消耗" in line
+
+    # Exhausting 3p must NOT trigger a Gemini reset, and exhausting Gemini must NOT trigger a 3p reset.
+    t5 = agy.datetime.fromisoformat("2026-12-06T15:00:00+00:00")
+    tw = agy.datetime.fromisoformat("2026-12-13T08:00:00+00:00")
+    isolated = {
+        "groups": {
+            "gemini": {"five_hour": {"remaining": 0.8, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
+            "3p": {"five_hour": {"remaining": 0.0, "reset": t5}, "weekly": {"remaining": 0.95, "reset": tw}},
+        }
+    }
+    assert agy.quota_reset_epoch(isolated, group="gemini") is None
+    assert agy.quota_reset_epoch(isolated, group="3p") == int(t5.timestamp())
+
+
+def test_route_model_by_task_type_and_quota_protection():
+    available, err = agy._parse_models_output(AGY_MODELS_OUTPUT)
+    assert err == ""
+    t5 = agy.datetime.fromisoformat("2026-12-06T15:00:00+00:00")
+    tw = agy.datetime.fromisoformat("2026-12-13T08:00:00+00:00")
+
+    healthy = {
+        "groups": {
+            "gemini": {"five_hour": {"remaining": 0.8, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
+            "3p": {"five_hour": {"remaining": 1.0, "reset": None}, "weekly": {"remaining": 1.0, "reset": None}},
+        }
+    }
+    assert agy.route_model("light", available, healthy)["model"] == "gemini-4-neon-low"
+    assert agy.route_model("code", available, healthy)["model"] == "gemini-4-neon-high"
+    assert agy.route_model("review", available, healthy)["model"] == "claude-opus-5-5-high"
+
+    # Gemini tight + 3P healthy -> code/issue routes to claude-sonnet-5-5-high instead of burning Gemini.
+    gemini_tight = {
+        "groups": {
+            "gemini": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
+            "3p": {"five_hour": {"remaining": 0.9, "reset": t5}, "weekly": {"remaining": 0.95, "reset": tw}},
+        }
+    }
+    r_code = agy.route_model("issue", available, gemini_tight)
+    assert r_code["model"] == "claude-sonnet-5-5-high"
+    assert r_code["quota_group"] == "3p"
+
+    # Both tight -> code/issue downgrades to Gemini medium.
+    both_tight = {
+        "groups": {
+            "gemini": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.15, "reset": tw}},
+            "3p": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.2, "reset": tw}},
+        }
+    }
+    assert agy.route_model("code", available, both_tight)["model"] == "gemini-4-neon-medium"
+
+    # 3P tight + Gemini healthy -> review/arch routes to orchestrator.
+    tp_tight = {
+        "groups": {
+            "gemini": {"five_hour": {"remaining": 0.8, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
+            "3p": {"five_hour": {"remaining": 0.2, "reset": t5}, "weekly": {"remaining": 0.9, "reset": tw}},
+        }
+    }
+    assert agy.route_model("arch", available, tp_tight)["model"] == "gemini-pro-orchestrator-neon"
+
+    # Hard constraint: patrol is rejected.
+    with pytest.raises(ValueError, match="opencode"):
+        agy.route_model("patrol", available, healthy)
 
 
 def test_final_event_and_early_session(tmp_path):
