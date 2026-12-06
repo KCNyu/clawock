@@ -112,6 +112,7 @@ def _parse(ts: str) -> dt.datetime | None:
 def build_stats(rows, *, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(dt.timezone.utc).astimezone()
     topics: dict[str, dict] = {}
+    last_dt_by_topic: dict[str, dt.datetime] = {}
     sources: dict[str, dict] = {}
     first = last = None
     for row in rows:
@@ -126,12 +127,18 @@ def build_stats(rows, *, now: dt.datetime | None = None) -> dict:
         bucket = sources.setdefault(source, {"events": 0, "topics": 0, "_topics": set()})
         bucket["events"] += 1
         for slug in row["topics"]:
-            item = topics.setdefault(slug, {"count": 0, "last_recalled": None, "sources": {}})
+            item = topics.get(slug)
+            if item is None:
+                item = {"count": 0, "last_recalled": None, "sources": {}}
+                topics[slug] = item
+                last_dt_by_topic[slug] = stamp
+            elif stamp > last_dt_by_topic[slug]:
+                last_dt_by_topic[slug] = stamp
             item["count"] += 1
             item["sources"][source] = item["sources"].get(source, 0) + 1
-            if item["last_recalled"] is None or stamp > _parse(item["last_recalled"]):
-                item["last_recalled"] = stamp.isoformat(timespec="seconds")
             bucket["_topics"].add(slug)
+    for slug, stamp in last_dt_by_topic.items():
+        topics[slug]["last_recalled"] = stamp.isoformat(timespec="seconds")
     for bucket in sources.values():
         bucket["topics"] = len(bucket.pop("_topics"))
     coverage_days = 0.0

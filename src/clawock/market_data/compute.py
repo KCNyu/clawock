@@ -560,6 +560,7 @@ def receipts_since(workspace, since) -> list[dict]:
     turn becomes a source the prose may quote. Unparseable `since` selects the
     last 24 hours, which errs toward recognising a real receipt.
     """
+    import os  # noqa: PLC0415
     import time  # noqa: PLC0415
     from datetime import datetime  # noqa: PLC0415
 
@@ -571,12 +572,27 @@ def receipts_since(workspace, since) -> list[dict]:
     directory = receipts_dir(workspace)
     if not directory.is_dir():
         return out
-    for path in sorted(directory.glob("cr-*.json")):
+    candidates = []
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                name = entry.name
+                if not (name.startswith("cr-") and name.endswith(".json")):
+                    continue
+                try:
+                    # One second of slack: file times are coarser than the timestamp.
+                    if entry.stat().st_mtime + 1 < floor:
+                        continue
+                except OSError:
+                    continue
+                candidates.append((name, entry.path))
+    except OSError:
+        return out
+    candidates.sort(key=lambda item: item[0])
+    for _name, filepath in candidates:
         try:
-            # One second of slack: file times are coarser than the timestamp.
-            if path.stat().st_mtime + 1 < floor:
-                continue
-            receipt = json.loads(path.read_text(encoding="utf-8"))
+            with open(filepath, encoding="utf-8") as fh:
+                receipt = json.load(fh)
         except (OSError, ValueError):
             continue
         if isinstance(receipt, dict) and receipt.get("kind") == "compute":

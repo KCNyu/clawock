@@ -27,6 +27,7 @@ import tempfile
 from collections import Counter, defaultdict
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from itertools import repeat
 from pathlib import Path
 
@@ -1974,6 +1975,17 @@ def episode_representatives(decisions: list[dict], horizon: str = "t1") -> list[
     return reps
 
 
+@lru_cache(maxsize=64)
+def _cluster_draw_indices(n_clusters: int, samples: int, seed_value: int):
+    import numpy as np
+    rnd = random.Random(seed_value)
+    return np.fromiter(
+        map(rnd._randbelow, repeat(n_clusters, samples * n_clusters)),
+        dtype=np.intp,
+        count=samples * n_clusters,
+    ).reshape(samples, n_clusters)
+
+
 def _cluster_ci(rows: list[dict], value_fn, samples: int = 1000) -> list[float] | None:
     """Deterministic date-cluster bootstrap CI; repeated same-day calls move together."""
     groups = defaultdict(list)
@@ -1982,21 +1994,19 @@ def _cluster_ci(rows: list[dict], value_fn, samples: int = 1000) -> list[float] 
         if v is not None:
             groups[r.get("plan_date")].append(float(v))
     clusters = [groups[day] for day in sorted(groups)]
-    if len(clusters) < 3:
+    n_clusters = len(clusters)
+    if n_clusters < 3:
         return None
-    rnd = random.Random(seeds.seed('decision_episode_bootstrap'))
-    choose = rnd.choice
-    stats = []
-    for _ in range(samples):
-        vals = []
-        # The same order and randbelow bounds preserve the seeded draws and
-        # the order of additions, including the published rounding.
-        for cluster in map(choose, repeat(clusters, len(clusters))):
-            vals.extend(cluster)
-        stats.append(sum(vals) / len(vals))
-    stats.sort()
-    return [round(stats[int(0.025 * (len(stats) - 1))], 4),
-            round(stats[int(0.975 * (len(stats) - 1))], 4)]
+    import numpy as np
+    # Preserve the exact seeded _randbelow draw sequence while computing all
+    # bootstrap cluster sums and lengths in vectorized float64 arithmetic.
+    sums = np.fromiter((sum(c) for c in clusters), dtype=np.float64, count=n_clusters)
+    lens = np.fromiter((len(c) for c in clusters), dtype=np.float64, count=n_clusters)
+    idx = _cluster_draw_indices(n_clusters, samples, seeds.seed('decision_episode_bootstrap'))
+    means = sums[idx].sum(axis=1) / lens[idx].sum(axis=1)
+    means.sort()
+    return [round(float(means[int(0.025 * (samples - 1))]), 4),
+            round(float(means[int(0.975 * (samples - 1))]), 4)]
 
 
 def _default_usdhkd() -> float | None:
@@ -2287,9 +2297,20 @@ def _calibration_keys(row: dict) -> list[tuple[str, tuple[str, ...]]]:
     ]
 
 
+@lru_cache(maxsize=512)
+def _exact_beta_ci95(alpha: float, beta: float) -> tuple[float, float]:
+    from scipy.special import betaincinv
+    lo = float(betaincinv(alpha, beta, 0.025))
+    hi = float(betaincinv(alpha, beta, 0.975))
+    return (round(lo, 4), round(hi, 4))
+
+
 def _beta_interval(alpha: float, beta: float, seed: str,
                    samples: int = 2000) -> list[float]:
-    """Deterministic posterior interval without a scipy runtime dependency."""
+    """Exact deterministic Beta(alpha, beta) 95% equal-tailed posterior interval."""
+    if alpha > 0 and beta > 0 and math.isfinite(alpha) and math.isfinite(beta):
+        lo, hi = _exact_beta_ci95(float(alpha), float(beta))
+        return [lo, hi]
     digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
     rnd = random.Random(int(digest[:16], 16))
     draws = sorted(rnd.betavariate(alpha, beta) for _ in range(samples))
