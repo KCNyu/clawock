@@ -9,15 +9,13 @@ Hard guardrails:
   1. Never used for `clawock-patrol` (patrol stays on the opencode free pool).
   2. Never sends private/sensitive files (free-tier terms permit Google product
      improvement and human review; keep input strictly public).
-  3. Verifies `billingEnabled == false` (fail-closed) before resolving any API
-     key (including `GEMINI_API_KEY`) so this tool can never incur paid API
-     charges.
+  3. Requires explicit `billingEnabled == false` and reads the API key from
+     that project through gcloud.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -95,9 +93,6 @@ def verify_project_unbilled(project: str = DEFAULT_PROJECT) -> bool:
 
 def resolve_api_key(project: str = DEFAULT_PROJECT) -> str:
     verify_project_unbilled(project)
-    env_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if env_key:
-        return env_key
     gcloud = _gcloud_bin()
     try:
         list_proc = subprocess.run(
@@ -260,4 +255,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except RuntimeError as exc:
+        print(f"gemini_free_batch: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None

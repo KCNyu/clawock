@@ -21,6 +21,8 @@
 | **Google Search Console / Maps / Discovery Engine**（`clawock`） | 已有存量使用 | 已有 Maps API（Places/Static Maps/Routes/Maps Tools）与 Search Console，维持现有免费余量内使用 | **维持现状**（不新增付费调用） |
 | **Google One 2TB/5TB 存储 / NotebookLM / Workspace Gemini** | 无适配 API | 无官方自动化 API 可安全接入 clawock ops 链路 | **不接** |
 
+Gemini 免费批处理先用 `gcloud` 核实目标项目的 `billingEnabled=false`，再从同一项目读取 API key。仅配置环境变量 `GEMINI_API_KEY` 无法运行真实请求。用 `--dry-run` 可离线验证输入。
+
 ## `agy` Pro 权益与防浪费路由策略
 
 ### 1. 模型目录与独立配额组
