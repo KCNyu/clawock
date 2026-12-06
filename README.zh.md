@@ -21,7 +21,7 @@
 
 <a href="https://kcnyu.github.io/clawock/#drill"><picture><source media="(max-width: 700px)" srcset="site/assets/books-narrow.svg"><img src="site/assets/books.svg" width="820" alt="美股账本与港股账本并排:各自的回报率、该回报率所除的本金口径,以及各自币种下的逐日盈亏曲线;下方是混合口径的合并回报率"></picture></a>
 
-| **<!-- CW_M:days -->190<!-- /CW_M:days -->** | **<!-- CW_M:rows -->1270<!-- /CW_M:rows -->** | **<!-- CW_M:settled -->217<!-- /CW_M:settled -->** | **48** | **5** | **0** |
+| **<!-- CW_M:days -->190<!-- /CW_M:days -->** | **<!-- CW_M:rows -->1270<!-- /CW_M:rows -->** | **<!-- CW_M:settled -->217<!-- /CW_M:settled -->** | **48** | **6** | **0** |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | 天,真实港美股账户实盘 | 条决策,账本全部公开 | 个案例由代码结算 | 8 层抓取与计算模块 | 种 Agent harness,同一份契约 | 条分数由模型给自己打 |
 
@@ -33,7 +33,7 @@
 
 clawock 帮你的 AI Agent 分析港股或美股持仓、写出买卖计划：买、卖还是继续等，多空两边的理由，以及哪些价位会改变建议。**下单的是你。** 之后，程序按行情核对每条判断，把结果留给 Agent 下次参考。
 
-<p align="center"><img src="site/assets/rsi-loop.svg" width="1016" alt="clawock 全景：八个信息层经兜底路径进入；Python 对账并认证出一份上下文；Claude Code、Codex、OpenClaw、DeepSeek Harness 或你自己的 CLI 在同一份证据上写多空两方；代码复核集中度并执行配置中的风控边界、记下越线之后的处置并执行证据要求；计划送到你手里，下单由你；代码把每条判断结算为赢、输或无法打分；记录沿两个回路返回，一个经历史与只用更早日期的校准进入下一次判断，一个经有边界的提案与具名审查进入证据规则；在作者的主机上，巡检轮次、提报闸、后台 agent 与必需 CI 维护实盘自身的代码，在 DeepSeek Harness 里看得见"></p>
+<p align="center"><img src="site/assets/rsi-loop.svg" width="1016" alt="clawock 全景：八个信息层经兜底路径进入；Python 对账并认证出一份上下文；Claude Code、Codex、OpenClaw、DeepSeek Harness、Antigravity 或你自己的 CLI 在同一份证据上写多空两方；代码复核集中度并执行配置中的风控边界、记下越线之后的处置并执行证据要求；计划送到你手里，下单由你；代码把每条判断结算为赢、输或无法打分；记录沿两个回路返回，一个经历史与只用更早日期的校准进入下一次判断，一个经有边界的提案与具名审查进入证据规则；在作者的主机上，OpenCode 巡检轮次、提报闸、后台 agent（Claude Code、Codex、OpenCode、Antigravity）与必需 CI 维护实盘自身的代码，在 DeepSeek Harness 里看得见"></p>
 
 **这个循环，就是这里说的 RSI（Recursive Self-Improvement，递归自我改进）。** 保存下来的证据和结果，让 Agent 在下次判断前有据可查。作者的每日任务另外接好了数据源、排程和积累的决策历史；新安装需要接入自己的，或者先跑[单次示例](#五分钟跑起来)。
 
@@ -64,7 +64,7 @@ clawock 帮你的 AI Agent 分析港股或美股持仓、写出买卖计划：�
 - **其他插件运行时也能增删改插件。** 移除会暂停依赖它的插件，恢复后自动重启；改设置会让该插件按新配置重启。这沿用了 [dsh](examples/dsh/README.md) 的插件设计。
 - **可以编写自己的插件：** 在配置文件里登记已安装的 Python 模块即可。
 
-<p align="center"><img src="site/assets/plugin-system.svg" width="1016" alt="整套插件系统，分七部分。01：无论哪个 Agent 在跑这张台子（Claude Code、Codex、OpenClaw、dsh 或任意 CLI），执行的都是 brief、report、intraday 和 strategy-lab 这几条命令。02：一个文件 strategy-plugins.json 列出全部的行：十三个现网行、七个研究行，每行是一个 id、一个模块和它的设置。03：宿主把每一行挂进一个插座；二十行全部按名字画出，研究行 bars 被从插座里拔了出来，另有一个空插座留给你自己的行。04：拔出 bars 会撤销它唯一的一次注册，声明过需要 bars 的 optimizer 行进入等待，其余五行从未停过；插回去，optimizer 自己重新启动。05：改一个设置，把 daily-bars 行的 adjustment 从 qfq 改成 raw，这一行停下并在新设置下重新启动。06：dsh 所基于的五个原语与它们在这里的名字并排：文件里的一行、fiber、provide 与 inject、effect、update。07：没有插座的东西：结算、账本和风控上限。"></p>
+<p align="center"><img src="site/assets/plugin-system.svg" width="1016" alt="整套插件系统，分七部分。01：无论哪个 Agent 在跑这张台子（Claude Code、Codex、OpenClaw、dsh、Antigravity 或任意 CLI），执行的都是 brief、report、intraday 和 strategy-lab 这几条命令。02：一个文件 strategy-plugins.json 列出全部的行：十三个现网行、十个研究行，每行是一个 id、一个模块和它的设置。03：宿主把每一行挂进一个插座；二十三行全部按名字画出，研究行 bars 被从插座里拔了出来，另有一个空插座留给你自己的行。04：拔出 bars 会撤销它唯一的一次注册，声明过需要 bars 的 optimizer 行进入等待，其余八行从未停过；插回去，optimizer 自己重新启动。05：改一个设置，把 daily-bars 行的 adjustment 从 qfq 改成 raw，这一行停下并在新设置下重新启动。06：dsh 所基于的五个原语与它们在这里的名字并排：文件里的一行、fiber、provide 与 inject、effect、update。07：没有插座的东西：结算、账本和风控上限。"></p>
 
 > [!WARNING]
 > 插件以你的权限运行，不在沙箱内。只安装你信任的模块。
@@ -78,7 +78,7 @@ clawock strategy-lab sources    # 输入、单位、观察期和缺数据时的�
 
 ## 任何 harness，同一套会积累的决策契约
 
-clawock 从来就不在聊天窗口里。它是一个 skill（`investment-decision`）、一个命令行工具，加上工作区里的几个文件；只要 Agent 能读文件、写文件、跑命令，就能用：**Claude Code / Codex / OpenClaw / DeepSeek Harness / 你自己的脚本**。下个月从 Claude Code 换成 Codex，保留同一个工作区，历史就跟着走。
+clawock 从来就不在聊天窗口里。它是一个 skill（`investment-decision`）、一个命令行工具，加上工作区里的几个文件；只要 Agent 能读文件、写文件、跑命令，就能用：**Claude Code / Codex / OpenClaw / DeepSeek Harness / Antigravity / 你自己的脚本**。下个月从 Claude Code 换成 Codex，保留同一个工作区，历史就跟着走。
 
 模型、对话、记忆、研究工具、你的凭证和权限都还归你的 Agent；clawock 从不启动模型。它只做四件事：把输入固定下来，检查输出，过后给结果打分，把记录留住：
 
@@ -204,16 +204,16 @@ clawock strategy-lab verify          # 拿台账对照实验室的边界
 
 ## Harness 界面与后台工作
 
-**配置好 dsh 和主机 runner 后，你可以交代任务，之后回来收结果。** 在 dsh 网页端说明仓库改动，后台 Agent（Claude Code、Codex 或 OpenCode）接手，你关掉页面它也继续干，面板上能看到做到了哪一步。队列借了 DeepSeek Harness 的 [super-agent 原型](https://github.com/deepseek-ai/dsh-superagent-prototype) 里的 person stage 做法：离了人就干不下去的任务会记下这个阶段，可以带着 2–5 个选项停下来问你；被卡住的任务则报告卡在哪里。`dispatch.sh questions` 列出还没答的问题，`dispatch.sh answer <id> <n>` 接着原会话继续，沿用同一份 mandate。这个阶段是 `result.env` 里的字段，不是靠读报告文字猜的：`STAGE`（该你接手时是 `person/review`，卡住时是 `person/blocked`）、`ATTENTION` 和报告里的 `NEEDS` 行都记着。在等 CI 或部署时，它可以指定一个续跑时间，中间释放 agent 锁。`clawock-dsh` 是一个 npm 包，分四块，每往下一块对主机的要求多一点：
+**配置好 dsh 和主机 runner 后，你可以交代任务，之后回来收结果。** 在 dsh 网页端说明仓库改动，后台 Agent（Claude Code、Codex、OpenCode 或 Antigravity）接手，你关掉页面它也继续干，面板上能看到做到了哪一步。队列借了 DeepSeek Harness 的 [super-agent 原型](https://github.com/deepseek-ai/dsh-superagent-prototype) 里的 person stage 做法：离了人就干不下去的任务会记下这个阶段，可以带着 2–5 个选项停下来问你；被卡住的任务则报告卡在哪里。`dispatch.sh questions` 列出还没答的问题，`dispatch.sh answer <id> <n>` 接着原会话继续，沿用同一份 mandate。这个阶段是 `result.env` 里的字段，不是靠读报告文字猜的：`STAGE`（该你接手时是 `person/review`，卡住时是 `person/blocked`）、`ATTENTION` 和报告里的 `NEEDS` 行都记着。在等 CI 或部署时，它可以指定一个续跑时间，中间释放 agent 锁。`clawock-dsh` 是一个 npm 包，分四块，每往下一块对主机的要求多一点：
 
 | 部分 | 你看到什么 | 需要什么 |
 | :--- | :--- | :--- |
 | 投资 skill 与 **Decision Mind** | Agent 按决策步骤走；标签页把每笔真实成交从计划追到盈亏 | dsh |
-| **provider 面板** | 侧栏里的 Claude、Codex 额度窗口，DeepSeek、MiniMax 余额，OpenCode 免费池 | dsh |
+| **provider 面板** | 侧栏里的 Claude、Codex 与 Antigravity（Gemini + 3P 双额度组）额度窗口，DeepSeek、MiniMax 余额，OpenCode 免费池 | dsh |
 | **派发队列** | 各 agent 按真实顺序的队列、任务详情与控制、巡检、近 7 天统计卡、ops 版本页脚 | 主机上装有 clawock 的 **agent-dispatch** runner |
 | **聊天命令** | 微信或 Telegram 里的 `/dispatch-list` 与 `/dispatch-stats`，只读 | 把这个包作为 OpenClaw 插件加载 |
 
-<p align="center"><img src="site/assets/harnesses.svg" width="1016" alt="你的 dsh 后台团队:在聊天中委派仓库任务,agent-dispatch 为 Claude Code、Codex 或 OpenCode 启动独立 systemd 任务;person stage 小图显示任务离了人就停下来带选项提问,你回答后接着原会话;真实插件截图显示额度和队列,可以调整排队任务与预算;agent 按任务要求完成 PR、必需 CI、squash-merge 和本机刷新;runner 尽力经微信和 Telegram 回传报告,送达回执与任务结果分开显示"></p>
+<p align="center"><img src="site/assets/harnesses.svg" width="1016" alt="你的 dsh 后台团队:在聊天中委派仓库任务,agent-dispatch 为 Claude Code、Codex、OpenCode（巡检仍留在 OpenCode）或 Antigravity（Gemini 与 3P 双额度组）启动独立 systemd 任务;person stage 小图显示任务离了人就停下来带选项提问,你回答后接着原会话;真实插件截图显示额度和队列,可以调整排队任务与预算;agent 按任务要求完成 PR、必需 CI、squash-merge 和本机刷新;runner 尽力经微信和 Telegram 回传报告,送达回执与任务结果分开显示"></p>
 
 - **看清正在发生什么。** 订阅用量与重置时刻、provider 余额、各 agent 的真实队列、模型、用时和按 API 标价估算的费用，都在同一块面板。
 - **任务在跑，也能改方向。** 调整排队顺序，在允许时改下一次尝试的模型，调整截止时间与重试预算，取消或重试。
@@ -276,7 +276,7 @@ cp -r ~/.dsh/profiles/web/node_modules/clawock-dsh/skills/investment-decision ~/
 
 ## 五分钟跑起来
 
-选择你正在用的 Agent，点 logo 打开对应接入示例。这是同一工作流的五种可选用法，安装包不会同时装上五个 Agent。
+选择你正在用的 Agent，点 logo 打开对应接入示例。这是同一工作流的六种可选用法，安装包不会同时装上六个 Agent。
 
 <div align="center">
 <table>
@@ -285,6 +285,7 @@ cp -r ~/.dsh/profiles/web/node_modules/clawock-dsh/skills/investment-decision ~/
 <td align="center" valign="top" width="120"><a href="examples/codex/AGENTS.md"><img src="site/assets/harness/codex.svg" width="56" height="56" alt="Codex"><br><b>Codex</b></a></td>
 <td align="center" valign="top" width="120"><a href="examples/openclaw/SKILL.md"><img src="site/assets/harness/openclaw.svg" width="56" height="56" alt="OpenClaw"><br><b>OpenClaw</b></a></td>
 <td align="center" valign="top" width="120"><a href="examples/dsh/README.md"><img src="site/assets/harness/deepseek-harness.svg" width="56" height="56" alt="DeepSeek Harness"><br><b>DeepSeek Harness</b></a></td>
+<td align="center" valign="top" width="120"><a href="examples/antigravity/AGENTS.md"><img src="site/assets/harness/antigravity.svg" width="56" height="56" alt="Antigravity"><br><b>Antigravity</b></a></td>
 <td align="center" valign="top" width="120"><a href="examples/cli/run.sh"><img src="site/assets/harness/any-cli.svg" width="56" height="56" alt="Any CLI"><br><b>自己的 / 纯 CLI</b></a></td>
 </tr>
 </table>
@@ -331,7 +332,7 @@ clawock run publish --request .clawock/work/request.json --artifact decision.jso
 - [**实时仪表盘**](https://kcnyu.github.io/clawock/) —— 持仓、风控与代码结算的战绩。
 - [**每日简报**](https://kcnyu.github.io/clawock/briefs.html) —— 已发布的早读。
 - [**决策地图**](https://kcnyu.github.io/clawock/#reflect) —— 每条决策旁边并列当时的信号快照（[阅读说明](docs/decision-map.md)）。
-- [**各 harness 示例**](examples/README.md) —— 同一条决策，五种 harness，外加 npm 上的 dsh 插件。
+- [**各 harness 示例**](examples/README.md) —— 同一条决策，六种 harness，外加 npm 上的 dsh 插件。
 - [**投研台怎么运转**](docs/how-the-desk-works.zh.md) —— 信息层、每种运行读什么、决策闸、打分规则与 12 条代码规矩。
 - [**盘中研究工作流**](docs/architecture/intraday-research-workflow.md) —— 盘中卡分开显示历史研究和供人工确认的条件下单建议，从不提交订单。
 - [**影响者雷达**](docs/how-the-desk-works.md#influencer-radar) —— 八个公开来源每个交易日扫两次并关联到持仓；落空也照实记空。

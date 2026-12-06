@@ -227,17 +227,17 @@ def test_every_diagram_sets_type_on_the_one_shared_scale():
 
 
 def test_the_overview_carries_every_step_and_every_harness_logo():
-    """The first figure is the whole loop: all nine panels, all five harnesses."""
+    """The first figure is the whole loop: all nine panels, all six harnesses."""
     text = (ROOT / 'site/assets/rsi-loop.svg').read_text(encoding='utf-8')
     root = ET.fromstring(text)
     labels = [''.join(el.itertext()) for el in root.iter(f'{SVG}text')]
     steps = [label for label in labels if re.match(r'0\d · ', label)]
     assert [step[:2] for step in steps] == [f'0{n}' for n in range(1, 10)], steps
-    for harness in ('Claude Code', 'Codex', 'OpenClaw', 'DeepSeek Harness', 'Your own CLI'):
+    for harness in ('Claude Code', 'Codex', 'OpenClaw', 'DeepSeek Harness', 'Antigravity', 'Your own CLI'):
         assert harness in labels, harness
     # The harness rail and the clawock mark, then the background team that
-    # maintains the desk: Claude Code, Codex and the dsh panel that watches them.
-    assert len(root.findall(f'{SVG}svg')) == 9, 'six marks above, three in the maintenance loop'
+    # maintains the desk: Claude Code, Codex, Antigravity and the dsh panel that watches them.
+    assert len(root.findall(f'{SVG}svg')) == 11, 'seven marks above, four in the maintenance loop'
     assert 'Currencies never sum directly' not in labels, 'a rule nobody needs drawn'
     assert float(root.attrib['height']) > 1.5 * float(root.attrib['width'])
 

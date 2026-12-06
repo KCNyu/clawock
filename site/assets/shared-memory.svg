@@ -93,8 +93,11 @@
   <text x="690.8" y="468" class="code"><tspan fill="#5b6875">AGENTS.md</tspan></text>
   <text x="622.8" y="505" class="m"><tspan fill="#5b6875">searches on demand</tspan></text>
   <rect x="798.4" y="421" width="177.6" height="100" rx="9" fill="#eaeef2" stroke="#5d7487" stroke-opacity=".18"/>
-  <rect x="812.9" y="435.5" width="33" height="33" rx="7.82" fill="#ffffff" stroke="#d8dde3"/>
-  <text x="829.4" y="456" class="code" text-anchor="middle" style="font-size:10.2px;font-weight:700"><tspan fill="#8794a1">[</tspan><tspan fill="#151a21">]</tspan></text>
+  <svg x="812.4" y="435" width="34" height="34" viewBox="0 0 96 96"><!-- Stylized Antigravity mark drawn for clawock (MIT). Used to name the harness a README example runs on. -->
+
+<rect x="1" y="1" width="94" height="94" rx="22" fill="#ffffff" stroke="#d8dde3" stroke-width="2"/>
+<path fill="#4285F4" d="M48 20 C44 20 41 23 39 28 L23 68 C21.5 71.5 24 75 27.8 75 L34.5 75 C37 75 39 73.4 40 71 L48 50 L56 71 C57 73.4 59 75 61.5 75 L68.2 75 C72 75 74.5 71.5 73 68 L57 28 C55 23 52 20 48 20 Z"/>
+<circle cx="48" cy="64" r="6" fill="#1A73E8"/></svg>
   <text x="858.4" y="449" class="b"><tspan fill="#151a21">Antigravity</tspan></text>
   <g class="hero-icon" data-icon="link" transform="translate(858.4 455) scale(0.666667)" fill="none" stroke="#5d7487" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="11" height="6" rx="3"/><rect x="11" y="9" width="11" height="6" rx="3"/></g>
   <text x="880.4" y="468" class="code"><tspan fill="#5b6875">AGENTS.md</tspan></text>
