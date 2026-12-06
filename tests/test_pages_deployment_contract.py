@@ -730,7 +730,7 @@ def test_published_docs_omit_host_absolute_paths_and_credential_files(tmp_path):
 
     prepare_pages_artifact.prepare(site, output)
 
-    forbidden = re.compile(r"/root/|/home/[^\s/<>`]+/|\.credentials\.yaml|notify\.env|_authToken")
+    forbidden = re.compile(r"/root(?:/|(?=[\s<>`]|$))|/home/[^\s/<>`]+/|\.credentials\.yaml|notify\.env|_authToken")
     docs = list((output / "docs").rglob("*.md"))
     assert docs
     offenders = [path.relative_to(output).as_posix() for path in docs
