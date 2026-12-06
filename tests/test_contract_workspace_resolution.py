@@ -113,7 +113,7 @@ def test_dst_sync_runs_from_crons_own_cwd(tmp_path, monkeypatch, no_workspace_en
 
 _PROBE_MODULES = (
     ('clawock.market_data.us_quotes', 'WS_ROOT'),
-    ('clawock.portfolio.cash', 'WS'),
+    ('clawock.portfolio.cash', 'workspace_root'),
     ('clawock.harness._harness_common', 'WS'),
     ('clawock.publish.dashboard', 'WS_ROOT'),
 )
@@ -122,15 +122,15 @@ _PROBE_MODULES = (
 def _probe_module_workspace(cwd, env):
     """Import each module in a fresh interpreter and print what it resolved.
 
-    A subprocess because these are module-level constants: once this suite has
-    imported them from the repository root, re-importing gives the cached value
-    and the test would pass against the bug.
+    A subprocess also checks modules that still resolve their workspace at
+    import time, before another test can cache the result.
     """
     program = (
         f'import sys; sys.path.insert(0, {str(ROOT / "src")!r})\n'
         'import importlib\n'
         f'for name, attr in {_PROBE_MODULES!r}:\n'
-        '    print(name, getattr(importlib.import_module(name), attr))\n'
+        '    value = getattr(importlib.import_module(name), attr)\n'
+        '    print(name, value() if callable(value) else value)\n'
     )
     done = subprocess.run([sys.executable, '-c', program], capture_output=True,
                           text=True, timeout=120, cwd=str(cwd), env=env)

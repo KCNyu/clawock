@@ -176,11 +176,12 @@ def test_the_allowlist_matches_the_live_book_exactly():
     """The list is a statement about real data, so it is checked against real
     data: every entry must still reproduce, and nothing outside it may be
     incomplete. This is the test that fails the day a tenth one appears."""
-    from clawock.portfolio.integrity import PORTFOLIO
+    from clawock.paths import portfolio_path
 
-    if not PORTFOLIO.exists():
+    ledger = portfolio_path()
+    if not ledger.exists():
         pytest.skip('no live book in this checkout')
-    data = json.loads(PORTFOLIO.read_text())
+    data = json.loads(ledger.read_text())
     findings = check_share_ledgers(data.get('portfolios', {}))
     assert [f for f in findings if f['code'] == 'SHARE_LEDGER_VACUOUS'] == []
     assert [f['msg'] for f in findings if f['code'].startswith('SHARE_LEDGER')] == []
@@ -224,11 +225,12 @@ def test_the_check_actually_replays_the_real_book():
 
     Delete this test and the gate reports clean for the rest of time.
     """
-    from clawock.portfolio.integrity import PORTFOLIO
+    from clawock.paths import portfolio_path
 
-    if not PORTFOLIO.exists():
+    ledger = portfolio_path()
+    if not ledger.exists():
         pytest.skip('no live book in this checkout')
-    portfolios = json.loads(PORTFOLIO.read_text()).get('portfolios', {})
+    portfolios = json.loads(ledger.read_text()).get('portfolios', {})
     scanned = [h for port in portfolios.values()
                for h in (port.get('holdings') or []) if h.get('trades')]
 
@@ -257,11 +259,12 @@ def test_every_reconstructed_lot_is_re_derivable_from_the_rest_of_the_ledger():
     the holding's cost_basis — and require the stored price back. A hand-edited
     price, or a later trade that contradicts it, fails this.
     """
-    from clawock.portfolio.integrity import PORTFOLIO
+    from clawock.paths import portfolio_path
 
-    if not PORTFOLIO.exists():
+    ledger = portfolio_path()
+    if not ledger.exists():
         pytest.skip('no live book in this checkout')
-    portfolios = json.loads(PORTFOLIO.read_text()).get('portfolios', {})
+    portfolios = json.loads(ledger.read_text()).get('portfolios', {})
 
     checked = 0
     for port in portfolios.values():
@@ -300,11 +303,12 @@ def test_reconstructed_lots_precede_every_recorded_trade_in_the_whole_book():
     book to a date is entitled to assume a pre-ledger position was already held,
     so the lots belong before every recorded trade there is.
     """
-    from clawock.portfolio.integrity import PORTFOLIO
+    from clawock.paths import portfolio_path
 
-    if not PORTFOLIO.exists():
+    ledger = portfolio_path()
+    if not ledger.exists():
         pytest.skip('no live book in this checkout')
-    portfolios = json.loads(PORTFOLIO.read_text()).get('portfolios', {})
+    portfolios = json.loads(ledger.read_text()).get('portfolios', {})
     trades = [t for port in portfolios.values()
               for h in (port.get('holdings') or [])
               for t in (h.get('trades') or [])]
@@ -323,11 +327,12 @@ def test_a_lot_pinned_only_by_cost_basis_is_not_marked_corroborated():
     checking cost_basis against it would be circular. The flag that keeps
     COST_BASIS honest has to actually be set on that holding and not on the
     others."""
-    from clawock.portfolio.integrity import PORTFOLIO
+    from clawock.paths import portfolio_path
 
-    if not PORTFOLIO.exists():
+    ledger = portfolio_path()
+    if not ledger.exists():
         pytest.skip('no live book in this checkout')
-    portfolios = json.loads(PORTFOLIO.read_text()).get('portfolios', {})
+    portfolios = json.loads(ledger.read_text()).get('portfolios', {})
     flags = {}
     for port in portfolios.values():
         for holding in port.get('holdings') or []:
