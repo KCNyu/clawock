@@ -54,6 +54,23 @@ Cut a release when the outside world needs the change — a PyPI/npm user, a
 documented install line, a version a skill contract names — and batch fixes into
 it. The rest of this page is that path.
 
+### Private memory mirror
+
+The mirror sends nonempty commit summaries to the desk's configured Telegram
+target. It uses the same OpenClaw transport as patrol filing and keeps the
+`Notifier` readiness checks, retries for definite failures and per-event
+receipts (`private-mirror:<commit>`). An unconfirmed send leaves the
+`notified-telegram` cursor pending. When that cursor is missing, the mirror seeds
+it from the old `notified` cursor to avoid replaying already announced commits.
+Market briefings, intraday alerts and other workflows keep their delivery policies.
+
+Confirm a test message with a Telegram message ID before cutting over. After
+refreshing the live checkout, point the host's mirror script at
+`clawock.automation.memory_mirror.notify_commit`. Call it with the existing
+sync lock held and pass the mirror state directory, summary callback, commit
+URL, profile Telegram target and notification logger. Retain the prior host
+script for rollback and keep both cursors and the receipt directory in place.
+
 ## CI before merge
 
 The `CI` workflow classifies the changed paths before installing dependencies.
