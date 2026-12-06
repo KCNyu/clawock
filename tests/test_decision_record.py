@@ -109,6 +109,22 @@ def test_main_uses_workspace_ledger_by_default(tmp_path, monkeypatch):
     assert rows[0]["source"] == "codex"
 
 
+def test_distinct_same_second_verdicts_and_exact_repeat(tmp_path, monkeypatch, capsys):
+    from clawock.decision import record
+
+    monkeypatch.setattr(record, "_now_iso", lambda: "2026-12-06T08:00:00+08:00")
+    ledger = tmp_path / "decisions.jsonl"
+    argv = ["--ledger", str(ledger), "--subject", "00100", "--action", "watch",
+            "--confidence", "0.65", "--bull", "支持理由", "--bear", "反方理由",
+            "--invalidation", "跌破支撑"]
+    assert main(argv + ["--thesis", "第一份"]) == 0
+    assert main(argv + ["--thesis", "第二份"]) == 0
+    assert main(argv + ["--thesis", "第二份"]) == 1
+    rows = decision_v2.load_decisions(ledger)
+    assert len(rows) == len({row["decision_id"] for row in rows}) == 2
+    assert "already exists" in capsys.readouterr().err
+
+
 def test_validate_decision_accepts_mind_records_and_rejects_weak_ones():
     from clawock.decision.ledger import validate_decision
     # A well-formed conversation record passes the desk's row validator.
