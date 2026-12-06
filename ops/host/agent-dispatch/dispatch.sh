@@ -468,11 +468,15 @@ case "$AGENT" in
       fi
       agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" route "$TASK_TYPE") || exit 2
       read -r MODEL EFFORT routed_fallback <<<"$agy_selection"
-      [ "$EFFORT" = default ] && EFFORT=""
-      [ -n "$FALLBACK_MODELS" ] || FALLBACK_MODELS=$routed_fallback
     fi
-    agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" models "$MODEL" "$EFFORT" "$FALLBACK_MODELS") || exit 2
-    read -r MODEL EFFORT FALLBACK_MODELS <<<"$agy_selection"
+    if [ -z "$TASK_TYPE" ] || [ -n "$FALLBACK_MODELS" ]; then
+      [ "$EFFORT" = default ] && [ -n "$TASK_TYPE" ] && EFFORT=""
+      agy_selection=$(python3 "$HELPER_DIR/agy-stream.py" models "$MODEL" "$EFFORT" "$FALLBACK_MODELS") || exit 2
+      read -r MODEL EFFORT FALLBACK_MODELS <<<"$agy_selection"
+    else
+      FALLBACK_MODELS=$routed_fallback
+      [ -n "$FALLBACK_MODELS" ] || echo "agy --task-type $TASK_TYPE: no eligible fallback for $MODEL" >&2
+    fi
     if [ -n "$RESUME" ] && [[ ! "$RESUME" =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then
       echo "--resume for agy takes a conversation UUID" >&2; exit 2
     fi ;;

@@ -41,6 +41,8 @@
 | `review` / `arch`（架构设计/代码评审） | `claude-opus-5-5-high` | `3p` | 3P 5h 剩余 ≤ 25% 或周剩余 ≤ 20% 时：若 Gemini 双窗 ≥ 50% 则切 `gemini-pro-orchestrator-neon`，否则降档至 `claude-sonnet-5-5-medium` |
 | `patrol` / `clawock-patrol` | **拒绝接入** | — | 硬约束：继续独占 `opencode` 免费池 |
 
+路由只在两个窗口都可读且都达到健康阈值时认定该配额组健康。任何一个可读窗口达到偏紧阈值都可触发降档。目录没有符合条件的备用模型时，`--task-type` 会提示并仅使用主模型。可用 `--fallback-models` 明确指定不同的备用模型。
+
 ## 需人工领取：$10/月 Google Cloud Credits（AI Studio / GDP）
 
 1. 使用已开通 Google AI Pro 的订阅账号登录 [Google AI Studio](https://aistudio.google.com/)（或在 [Google Developer Program](https://developers.google.com/program) 查看 Pro 权益页）。

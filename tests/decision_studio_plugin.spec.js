@@ -2985,9 +2985,10 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
         ] },
       ] } },
     };
-    fs.writeFileSync(agy,
+    const writeDualFixture = () => fs.writeFileSync(agy,
       "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(dualFixture) + "\nJSON\n",
       { mode: 0o755 });
+    writeDualFixture();
     const dualLine = read("--refresh");
     assert.match(dualLine, /^额度：Gemini 5h 已用 25%.*周 已用 8%.*\| 3P\(Claude\) 5h 已用 0%（未消耗） · 周 已用 0%（未消耗）$/);
     const dualJson = JSON.parse(read("--json"));
@@ -2997,6 +2998,17 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
     const dualList = await list("refresh");
     assert.match(dualList, /\*\*Gemini 5h\*\* .*已用 25%/);
     assert.match(dualList, /\*\*3P 5h\*\* .*已用 0%/);
+
+    const gemini = dualFixture.command.data.groups[0];
+    gemini.buckets[0].reset_time = "invalid";
+    writeDualFixture();
+    const partial = JSON.parse(read("--json", "--refresh"));
+    assert.equal(partial.status, "fresh");
+    assert.deepEqual(partial.snapshot.windows.map((w) => w.label), ["Gemini 5h", "3P 5h", "3P 周"]);
+
+    gemini.buckets[1].reset_time = "invalid";
+    writeDualFixture();
+    assert.match(read("--refresh"), /^额度：3P\(Claude\) 5h 已用 0%.*周 已用 0%/);
   } finally {
     for (const key of ["PATH", "TZ", "AGENT_DISPATCH_QUOTA_SCRIPT", "AGENT_DISPATCH_BALANCE_LIB",
       "AGENT_DISPATCH_QUOTA_CACHE_DIR", "CLAWOCK_DSH_STATE_DIR", "DEEPSEEK_API_KEY", "MINIMAX_API_KEY"]) {
