@@ -48,6 +48,7 @@ task_queue_ops.py [--json] [--source ui|cli|runner] <action> ...
   log <id> [--lines N]   the end of run.log, redacted
   result <id>        the latest final report (read-result.py)
   usage <id>         tokens used and their API-price estimate (text: the result.env lines)
+  harness-tax <id>   compare worker token counts and estimate fixed trajectory prefix bytes
   brief <id>         prompt.md, the appends (inbox/, inbox/delivered/) and the context/
                      manifest (materials, not instructions), capped at 64 KB
   summary [--since YYYY-MM-DD] [--agent a,b] [--all]
@@ -325,6 +326,30 @@ The runner (api 3) runs `usage` after every attempt and at the end, and keeps th
 `result.env` (`TOKENS_IN`, `TOKENS_CACHE_W`, `TOKENS_CACHE_R`, `TOKENS_OUT`, `TOKENS_TOTAL`,
 `COST_USD`; empty when nothing was found). A live task's figures are therefore as of its last
 finished attempt.
+
+### harness-tax
+
+`task_queue_ops.py [--json] harness-tax <id>` reads the same worker token counts
+as `usage`. Input is uncached tokens, cacheRead is cache-read tokens, and output
+is generated tokens. It also reports v1 OpenClaw trajectory counters for the
+exact worker session within its task window, when available. Most dispatch
+workers have their own native session store, so this trajectory can be absent.
+
+A recorded wake run contributes its own counters, matched by the gateway run
+ID from the task's wake log and the origin session key. A wake run can batch
+several tasks' events. Its numbers cover the entire wake turn, with the batch
+size reported alongside them. Additive worker and wake attribution would
+require a per-task split for shared turns.
+
+The byte estimate uses the common UTF-8 prefix of the recorded system prompts
+plus the serialized tool catalog when it is identical across snapshots. A
+single complete snapshot estimates its whole system prompt and tool catalog.
+The estimate excludes conversation history and provider serialization. The
+sample count covers complete snapshots. Usage totals cover
+`model.completed` reports with usage, with the report and event counts shown.
+Unknown values are `?` in text and `null` in JSON. The multiplier of 2 describes
+the arithmetic scenario of adding one subagent with the same cost as the
+parent.
 
 ### summary — totals over the frozen results
 

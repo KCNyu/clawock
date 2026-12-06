@@ -154,5 +154,30 @@
     "dimension": "instructions",
     "node": "tests/test_brief_fallback_workspace.py::test_single_turn_fallback_inlines_the_same_skill_references",
     "fixture_commit": "a63ca1e76b615ceb126c0cb8af52a73a4456ff9a"
+  },
+  {
+    "track": "regression",
+    "dimension": "trajectory",
+    "provenance": {
+      "modelCompleted": {
+        "traceId_sha256": "aab89b67024f9c8d33f3ae2cb63bb8896fea92c271349f9bb86073943ea703c3",
+        "sessionKey_sha256": "f188cde1b0d3c8dbe2825610761813a68f9f9c1d8765442a96b8d215eaeea3cd",
+        "seq": 5,
+        "line": 5
+      },
+      "failure": {
+        "traceId_sha256": "aab89b67024f9c8d33f3ae2cb63bb8896fea92c271349f9bb86073943ea703c3",
+        "sessionKey_sha256": "f188cde1b0d3c8dbe2825610761813a68f9f9c1d8765442a96b8d215eaeea3cd",
+        "seq": 7,
+        "line": 7
+      },
+      "recovery": {
+        "traceId_sha256": "aab89b67024f9c8d33f3ae2cb63bb8896fea92c271349f9bb86073943ea703c3",
+        "sessionKey_sha256": "f188cde1b0d3c8dbe2825610761813a68f9f9c1d8765442a96b8d215eaeea3cd",
+        "seq": 7,
+        "line": 14
+      }
+    },
+    "node": "tests/test_llm_chain_budget.py::test_a_spent_call_without_visible_text_retries_and_returns_the_next_reply"
   }
 ]

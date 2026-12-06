@@ -930,3 +930,82 @@ def test_history_dispatch_wrapper_and_text(q):
         else:
             assert 'past-work' in r.stdout and 'ok/DONE' in r.stdout
     assert not q.calls.exists()
+
+
+def test_harness_tax_checks_worker_window_and_matches_wake_by_run_id(q, tmp_path):
+    d = q.task("tax", agent="dsh", session="worker", active=False,
+               result="STATE=ok\nFINISHED_EPOCH=1790470801.123\n")
+    (d / "meta.env").write_text(
+        "ID=tax\nAGENT=dsh\nCREATED=2026-09-27\\ 00:00:00\nORIGIN_SESSION=agent:main:example\n"
+    )
+    (d / "run.log").write_text(
+        "wake: turn ok in agent:main:example (rc=0 status=ok run=wake-1 1s, 2 event(s) in this turn)\n"
+    )
+    (d / "attempt1.jsonl").write_text(json.dumps({
+        "type": "status", "phase": "step_end",
+        "usage": {"inputTokens": 10, "cacheReadTokens": 20, "outputTokens": 3},
+    }) + "\n")
+
+    home = tmp_path / "openclaw"
+    sessions = home / "agents" / "main" / "sessions"
+    sessions.mkdir(parents=True)
+    env = {"CLAWOCK_OPENCLAW_HOME": str(home), "TZ": "UTC"}
+
+    def event(kind, data, session="worker", run="worker-1", seconds="00"):
+        return json.dumps({
+            "type": kind, "data": data, "sessionId": session, "runId": run,
+            "sessionKey": "agent:main:example", "ts": f"2026-09-27T01:00:{seconds}Z",
+            "schemaVersion": 1, "traceSchema": "openclaw-trajectory",
+        })
+
+    def completion(usage, **kwargs):
+        return event("model.completed", {"usage": usage}, **kwargs)
+
+    def context(prompt, **kwargs):
+        return event("context.compiled", {"systemPrompt": prompt, "tools": [{"name": "read"}]}, **kwargs)
+
+    worker = sessions / "worker.trajectory.jsonl"
+    worker.write_text("\n".join([
+        context("固定甲"), context("固定乙"),
+        completion({"input": 10, "cacheRead": 20, "output": 3}),
+        completion({"input": 99, "cacheRead": 99, "output": 99}, seconds="02"),
+    ]))
+    (sessions / "origin.trajectory.jsonl").write_text("\n".join([
+        completion({"input": 999, "cacheRead": 999, "output": 999}, session="origin", run="unrelated"),
+        context("通知", session="origin", run="wake-1", seconds="10"),
+        completion({"input": 5, "output": 2}, session="origin", run="wake-1", seconds="11"),
+    ]))
+
+    code, out = q.run("harness-tax", "tax", extra_env=env)
+    assert code == 0, out
+    code, usage = q.run("usage", "tax", extra_env=env)
+    assert code == 0
+    expected = {"input": usage["tokens"]["in"], "cacheRead": usage["tokens"]["cache_r"],
+                "output": usage["tokens"]["out"]}
+    assert out["taskUsage"] == expected
+    assert out["workerTrajectory"] == {
+        **expected, "completedCalls": 1, "usageReports": 1, "prefixSamples": 2,
+        "fixedPrefixBytes": len('固定'.encode()) + len(b'[{"name":"read"}]'),
+    }
+    assert out["wakeTrajectory"] == {
+        "input": 5, "cacheRead": None, "output": 2, "completedCalls": 1, "usageReports": 1,
+        "prefixSamples": 1, "fixedPrefixBytes": len('通知'.encode()) + len(b'[{"name":"read"}]'),
+        "runs": 1, "batchedEvents": 2,
+    }
+    assert out["equalCostMultiplierWithOneSubagent"] == 2
+    assert "固定" not in json.dumps(out, ensure_ascii=False)
+    assert not q.calls.exists()
+
+
+def test_harness_tax_keeps_missing_worker_trajectory_unknown(q, tmp_path):
+    d = q.task("no-trace", session="missing", active=False,
+               result="STATE=ok\nFINISHED_EPOCH=1790470801.123\n")
+    with (d / "meta.env").open("a") as meta:
+        meta.write("CREATED=2026-09-27\\ 00:00:00\n")
+    env = {"CLAWOCK_OPENCLAW_HOME": str(tmp_path / "absent"),
+           "CLAUDE_CONFIG_DIR": str(tmp_path / "absent-claude"), "TZ": "UTC"}
+    code, out = q.run("harness-tax", "no-trace", extra_env=env)
+    assert code == 0
+    assert out["taskUsage"] == {"input": None, "cacheRead": None, "output": None}
+    assert out["workerTrajectory"]["fixedPrefixBytes"] is None
+    assert out["wakeTrajectory"]["runs"] == 0

@@ -356,3 +356,43 @@ def test_an_effort_minimax_does_not_take_fails_before_the_request(monkeypatch, e
     with pytest.raises(ValueError, match="thinking_effort"):
         llm.chat(user="hi", thinking_effort=effort)
     assert sent == []
+
+
+@pytest.mark.parametrize("cache,expected", [
+    ({"cache_read_input_tokens": 32, "cache_creation_input_tokens": 0},
+     " / cache_read_input_tokens=32 / cache_creation_input_tokens=0"),
+    ({"cache_creation_input_tokens": 12},
+     " / cache_read_input_tokens=? / cache_creation_input_tokens=12"),
+    ({}, ""),
+])
+def test_the_provider_logs_cache_usage_when_reported(keys, monkeypatch, capsys, cache, expected):
+    reply = _Reply()
+    monkeypatch.setattr(reply, "json", lambda: {
+        **_Reply().json(), "usage": {"input_tokens": 2, "output_tokens": 1, **cache},
+    })
+    monkeypatch.setattr(llm._SESSION, "post", lambda *args, **kwargs: reply)
+
+    assert llm.chat(user="hi") == "{}"
+    assert f"2 in / 1 out{expected} (stop=end_turn)" in capsys.readouterr().err
+
+
+def test_a_spent_call_without_visible_text_retries_and_returns_the_next_reply(keys, monkeypatch):
+    # The sampled turn recorded usage with zero visible reply blocks and then
+    # recovered. Only that observed shape is replayed here.
+    replies = iter([
+        {"content": [], "usage": {"input_tokens": 10, "output_tokens": 2}},
+        _Reply().json(),
+    ])
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(url)
+        reply = _Reply()
+        reply.json = lambda: next(replies)
+        return reply
+
+    monkeypatch.setattr(llm._SESSION, "post", post)
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+
+    assert llm.chat(user="Produce one JSON object.") == "{}"
+    assert len(calls) == 2
