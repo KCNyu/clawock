@@ -1657,14 +1657,14 @@
   "market_context": {},
   "gold_dca": {
     "fund_code": "000217",
-    "units_held": 4854.55,
     "fund_name": "华安黄金ETF联接C",
-    "reconciled_date": "2026-06-09",
-    "principal_invested": 17299.0,
-    "daily_amount": 200,
-    "currency": "CNY",
     "principal_note": "对账基线(自动累加模式)。2026-06-09 kcn 对账:现值 15470 + 盈亏 -1829 → 本金 17299,份额 = 15470/净值3.1867 = 4854.55。此后每个 A 股交易日自动 +200@当日净值。补投对账:把 principal_invested/units_held 改成新真实数字、reconciled_date 改成对账当天即可,自动累加归零重算。",
+    "daily_amount": 200,
+    "reconciled_date": "2026-06-09",
+    "currency": "CNY",
+    "principal_invested": 17299.0,
     "start_date": "2026-01-22",
+    "units_held": 4854.55,
     "nav": 2.6281,
     "nav_date": "2026-12-04",
     "nav_change_pct": -0.33,
@@ -2288,7 +2288,7 @@
         2.6281
       ]
     ],
-    "last_updated": "2026-12-05T15:50:27.921293Z",
+    "last_updated": "2026-12-06T15:51:50.604002Z",
     "domestic_gold": {
       "symbol": "Au99.99",
       "price_cny_g": 782.49,
@@ -2299,7 +2299,7 @@
       "change_pct": -0.45,
       "weighted_avg_cny_g": 790.02,
       "source": "sge_quotation_daily_new",
-      "fetched_at": "2026-12-05T15:50:24.940370Z",
+      "fetched_at": "2026-12-06T15:51:02.051592Z",
       "breakeven_cny_g": 955.92,
       "breakeven_upside_pct": 22.16,
       "quote_status": "fresh"
@@ -2810,7 +2810,7 @@
           }
         ],
         "as_of": "2026-12-05",
-        "stale": false
+        "stale": true
       },
       "hist_source": {
         "name": "sina_global_futures_xau",
@@ -4040,8 +4040,8 @@
           6.6706
         ]
       ],
-      "hist_advisory": null,
-      "last_updated": "2026-12-05T15:50:27.922382Z"
+      "hist_advisory": "伦敦金历史主源抓取失败，沿用上次 152 个现货参考点",
+      "last_updated": "2026-12-06T15:51:50.604493Z"
     }
   }
 }
