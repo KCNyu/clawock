@@ -37,10 +37,7 @@ import requests
 from clawock.paths import sidecar_dir
 from clawock.market_data.us_quotes import load_api_keys
 from clawock.safe_io import safe_write_json, to_strict_finite_number
-from clawock.workspace import workspace_root
 
-WS_ROOT = workspace_root()
-OUT_FILE = sidecar_dir(WS_ROOT) / 'benchmark.json'
 TIMEOUT = 12
 DEFAULT_DAYS = 60
 # One retry, because the failure this fetcher actually suffers is transient and
@@ -261,6 +258,7 @@ def main(argv=None) -> int:
     parser.add_argument('--dry-run', action='store_true', help='Print, do not write file')
     args = parser.parse_args(argv)
 
+    output = sidecar_dir() / 'benchmark.json'
     keys = load_api_keys()
     series: Dict[str, List[Dict]] = {}
 
@@ -270,9 +268,9 @@ def main(argv=None) -> int:
     # entirely, leaving the equity-curve benchmark line blank). Merge instead of
     # overwrite: empty fetch → retain prior series.
     prev_series: Dict[str, List[Dict]] = {}
-    if OUT_FILE.exists():
+    if output.exists():
         try:
-            prev_series = (json.loads(OUT_FILE.read_text()).get('series') or {})
+            prev_series = (json.loads(output.read_text()).get('series') or {})
         except Exception as e:
             print(f'  warn: could not read prior benchmark.json: {e}', file=sys.stderr)
 
@@ -307,9 +305,9 @@ def main(argv=None) -> int:
         print(json.dumps(out, indent=2)[:800])
         return 0
 
-    OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    safe_write_json(str(OUT_FILE), out)
-    print(f'  ✅ Wrote {OUT_FILE} ({sum(len(s) for s in series.values())} total bars)')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    safe_write_json(str(output), out)
+    print(f'  ✅ Wrote {output} ({sum(len(s) for s in series.values())} total bars)')
     return 0
 
 

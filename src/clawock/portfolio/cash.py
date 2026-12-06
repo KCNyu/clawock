@@ -18,13 +18,10 @@ from clawock.portfolio.math import CashInputError, derive_cash
 from clawock.safe_io import mutate_json
 from clawock.workspace import workspace_root
 
-WS = workspace_root()
-PORTFOLIO = book_path(WS)
-POLICY = WS / 'config' / 'portfolio-derivations.json'
-
-
-def load_policy(path=POLICY):
+def load_policy(path=None):
     """Load optional book-to-cash-field bindings owned by the workspace."""
+    if path is None:
+        path = workspace_root() / 'config' / 'portfolio-derivations.json'
     try:
         payload = json.loads(Path(path).read_text())
     except (OSError, json.JSONDecodeError):
@@ -49,7 +46,9 @@ def cash_field(book_name, book, configured=None):
     return None
 
 
-def recompute(dry_run=False, *, portfolio_path=PORTFOLIO, cash_fields=None):
+def recompute(dry_run=False, *, portfolio_path=None, cash_fields=None):
+    if portfolio_path is None:
+        portfolio_path = book_path()
     changes = []
 
     def _mut(data):
@@ -82,8 +81,8 @@ def recompute(dry_run=False, *, portfolio_path=PORTFOLIO, cash_fields=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='clawock cash')
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--path', type=Path, default=PORTFOLIO)
-    parser.add_argument('--config', type=Path, default=POLICY)
+    parser.add_argument('--path', type=Path)
+    parser.add_argument('--config', type=Path)
     args = parser.parse_args(argv)
     dry = args.dry_run
     try:

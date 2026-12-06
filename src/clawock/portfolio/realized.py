@@ -23,11 +23,6 @@ from clawock.portfolio.integrity import nonfinite_paths
 from clawock.portfolio.math import ledger_date, ledger_rows
 from clawock.safe_io import mutate_json, to_strict_finite_number
 
-# The CLI operates on the configured workspace. Library callers pass an
-# in-memory ledger and remain independent of filesystem layout.
-PORTFOLIO_PATH = portfolio_path()
-
-
 def _aggregate(holdings: List[Dict]) -> Tuple[float, str, List[Dict]]:
     """Sum every numeric realized_pnl entry + build chronological note."""
     sells: List[Dict] = []
@@ -91,7 +86,7 @@ def recompute(data: Dict) -> Dict[str, Dict]:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='clawock realized')
     ap.add_argument('--dry-run', action='store_true', help='print summary, do not write')
-    ap.add_argument('--path', type=Path, default=PORTFOLIO_PATH)
+    ap.add_argument('--path', type=Path, default=portfolio_path())
     args = ap.parse_args(argv)
 
     before = {}
