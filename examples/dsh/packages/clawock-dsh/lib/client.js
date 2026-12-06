@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 const { defineStore } = require("@deepseek-ai/dsh-client-store");
 const React = require("react");
-// node_modules/zod/v4/core/util.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/util.js
 function getEnumValues(entries) {
 	const numericValues = Object.values(entries).filter((v) => typeof v === "number");
 	return Object.entries(entries).filter(([k, _]) => numericValues.indexOf(+k) === -1).map(([_, v]) => v);
@@ -558,7 +558,7 @@ function constantCatch(value) {
 	fn[CONSTANT_CATCH] = true;
 	return fn;
 }
-// node_modules/zod/v4/core/core.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/core.js
 var _a$1;
 const _zodDesc = {
 	value: void 0,
@@ -664,7 +664,7 @@ function config(newConfig) {
 	if (newConfig) Object.assign(globalConfig, newConfig);
 	return globalConfig;
 }
-// node_modules/zod/v4/core/errors.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/errors.js
 function _getMessage() {
 	const internals = this._zod;
 	internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -778,7 +778,7 @@ function formatError(error, mapper = (issue) => issue.message) {
 	processError(error);
 	return fieldErrors;
 }
-// node_modules/zod/v4/core/parse.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
 	return {
 		callee: params?.callee ?? callee,
@@ -980,7 +980,7 @@ const _safeEncodeAsync = (_Err) => async (schema, value, _ctx) => {
 const _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 	return _safeParseAsync(_Err)(schema, value, _ctx);
 };
-// node_modules/zod/v4/core/regexes.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/regexes.js
 /**
 * @deprecated CUID v1 is deprecated by its authors due to information leakage
 * (timestamps embedded in the id). Use {@link cuid2} instead.
@@ -1051,7 +1051,7 @@ const number$1 = /^-?\d+(?:\.\d+)?$/;
 const boolean$1 = /^(?:true|false)$/i;
 const lowercase = /^[^A-Z]*$/;
 const uppercase = /^[^a-z]*$/;
-// node_modules/zod/v4/core/checks.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/checks.js
 const $ZodCheck = /*@__PURE__*/ $constructor("$ZodCheck", (inst, def) => {
 	var _a;
 	inst._zod ?? (inst._zod = {});
@@ -1346,7 +1346,7 @@ const $ZodCheckOverwrite = /*@__PURE__*/ $constructor("$ZodCheckOverwrite", (ins
 		payload.value = def.tx(payload.value);
 	};
 });
-// node_modules/zod/v4/core/doc.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/doc.js
 var Doc = class {
 	constructor(args = [], closed = {}) {
 		this.content = [];
@@ -1379,13 +1379,13 @@ var Doc = class {
 		return new F(...Object.keys(this.closed), `return function (${this.args.join(", ")}) {\n${content.join("\n")}\n};`)(...Object.values(this.closed));
 	}
 };
-// node_modules/zod/v4/core/versions.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/versions.js
 const version = {
 	major: 4,
 	minor: 6,
 	patch: 7
 };
-// node_modules/zod/v4/core/schemas.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/schemas.js
 const $ZodType = /*@__PURE__*/ $constructor("$ZodType", (inst, def) => {
 	var _a;
 	inst ?? (inst = {});
@@ -2790,7 +2790,7 @@ function handleRefineResult(result, payload, input, inst) {
 		payload.issues.push(issue(_iss));
 	}
 }
-// node_modules/zod/v4/core/memoizer.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
 	constructor() {
 		super(`Cannot parse a reference cycle that closes through a transform`);
@@ -3042,7 +3042,7 @@ function isBackEdge(ctx, value) {
 	const backEdges = ctx[STATE]?.backEdges;
 	return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
-// node_modules/zod/v4/locales/en.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/locales/en.js
 const error = () => {
 	const Sizable = {
 		string: {
@@ -3149,7 +3149,7 @@ const error = () => {
 function en_default() {
 	return { localeError: error() };
 }
-// node_modules/zod/v4/core/registries.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/registries.js
 var _a;
 var $ZodRegistry = class {
 	constructor() {
@@ -3195,7 +3195,7 @@ function registry() {
 }
 (_a = globalThis).__zod_globalRegistry ?? (_a.__zod_globalRegistry = registry());
 const globalRegistry = globalThis.__zod_globalRegistry;
-// node_modules/zod/v4/core/api.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
 	if (def.checks) def.checks = [...def.checks];
 	return def;
@@ -3703,7 +3703,7 @@ function _check(fn, params) {
 	ch._zod.check = fn;
 	return ch;
 }
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
 	for (const source of sources) for (const key of Reflect.ownKeys(source)) if (Object.prototype.propertyIsEnumerable.call(source, key)) assignProp(target, key, source[key]);
 	return target;
@@ -4146,7 +4146,7 @@ const createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params)
 	extractDefs(ctx, schema);
 	return finalize(ctx, schema);
 };
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/core/json-schema-processors.js
 const narrowMin = (agg, key, value) => {
 	if (agg[key] === void 0 || value > agg[key]) agg[key] = value;
 };
@@ -4599,7 +4599,7 @@ const lazyProcessor = (schema, ctx, _json, params) => {
 	const seen = ctx.seen.get(schema);
 	seen.ref = innerType;
 };
-// node_modules/zod/v4/classic/errors.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/classic/errors.js
 const _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
 	Object.defineProperty(proto, key, {
@@ -4648,7 +4648,7 @@ const initializer = (inst, issues) => {
 	});
 };
 const ZodRealError = /*@__PURE__*/ $constructor("ZodError", initializer, void 0, { Parent: Error });
-// node_modules/zod/v4/classic/parse.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/classic/parse.js
 const parse = /* @__PURE__ */ _parse(ZodRealError);
 const parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 const safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -4661,7 +4661,7 @@ const safeEncode = /* @__PURE__ */ _safeEncode(ZodRealError);
 const safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
 const safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 const safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../../../../.openclaw/workspace/examples/dsh/packages/clawock-dsh/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
 	if (!globalConfig.localeError) config(en_default());
 }
@@ -5646,6 +5646,7 @@ const clawock_dsh_clawockStudio_taskStats_result$schema = object({
 		"tokensUnknown": number(),
 		"costUsdEstimate": number(),
 		"costUnpriced": number(),
+		"costNoRun": number().optional(),
 		"costFree": number()
 	})),
 	"daily": record(string(), record(string(), object({
@@ -7915,6 +7916,7 @@ const dictionaries = {
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "免费",
 		"stats.costUnpricedCount": "+{n} 未估价",
+		"stats.costNoRunCount": "未起跑 {n}",
 		"stats.costUsdNote": "≈ {cost} · USD 计价（API 目录价估算，不是实际扣费）",
 		"stats.costZero": "{cost} · 已知零花费：任务有 token/花费记录且 COST_USD=0.00（不是缺数据）",
 		"stats.metric.tasks": "任务",
@@ -8591,6 +8593,7 @@ const dictionaries = {
 		"stats.costEstimate": "API {cost}",
 		"stats.free": "free",
 		"stats.costUnpricedCount": "+{n} unpriced",
+		"stats.costNoRunCount": "{n} no-run",
 		"stats.costUsdNote": "≈ {cost} · priced in USD (API list-price estimate, not billed)",
 		"stats.costZero": "{cost} · known zero: the task has a token/cost record with COST_USD=0.00 (not missing data)",
 		"stats.metric.tasks": "Tasks",
@@ -10087,22 +10090,34 @@ function statsTokensText(tokens, unknown) {
 * A known zero is printed as `$0` (a cancelled task with COST_USD=0.00 is
 * not missing data); `—` is reserved for a task whose model has no price row.
 */
+function statsCostSuffix(agent, t) {
+	const parts = [];
+	if (agent.costUnpriced > 0) parts.push(t("stats.costUnpricedCount", { n: agent.costUnpriced }));
+	if ((agent.costNoRun ?? 0) > 0) parts.push(t("stats.costNoRunCount", { n: agent.costNoRun ?? 0 }));
+	return parts;
+}
 function statsCostText(agent, t) {
+	const noRun = agent.costNoRun ?? 0;
 	if (agent.costUsdEstimate > 0) {
 		const amount = usdText(agent.costUsdEstimate);
-		return agent.costUnpriced > 0 ? amount + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : amount;
+		const suffix = statsCostSuffix(agent, t);
+		return suffix.length > 0 ? amount + " · " + suffix.join(" · ") : amount;
 	}
-	if (agent.costUnpriced > 0) return "—";
-	if (agent.costFree > 0) return t("stats.free");
+	if (agent.costUnpriced > 0) return noRun > 0 ? "— · " + t("stats.costNoRunCount", { n: noRun }) : "—";
+	if (agent.costFree > 0) return noRun > 0 ? t("stats.free") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("stats.free");
+	if (noRun > 0) return usdText(0) + " · " + t("stats.costNoRunCount", { n: noRun });
 	return usdText(0);
 }
 function statsCostTitle(agent, t) {
+	const noRun = agent.costNoRun ?? 0;
 	if (agent.costUsdEstimate > 0) {
 		const note = t("stats.costUsdNote", { cost: usdText(agent.costUsdEstimate) });
-		return agent.costUnpriced > 0 ? note + " · " + t("stats.costUnpricedCount", { n: agent.costUnpriced }) : note;
+		const suffix = statsCostSuffix(agent, t);
+		return suffix.length > 0 ? note + " · " + suffix.join(" · ") : note;
 	}
-	if (agent.costUnpriced > 0) return t("queue.d.costUnpriced");
-	if (agent.costFree > 0) return t("queue.d.costFree");
+	if (agent.costUnpriced > 0) return noRun > 0 ? t("queue.d.costUnpriced") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("queue.d.costUnpriced");
+	if (agent.costFree > 0) return noRun > 0 ? t("queue.d.costFree") + " · " + t("stats.costNoRunCount", { n: noRun }) : t("queue.d.costFree");
+	if (noRun > 0) return t("stats.costZero", { cost: usdText(0) }) + " · " + t("stats.costNoRunCount", { n: noRun });
 	return t("stats.costZero", { cost: usdText(0) });
 }
 const ratio = (part, whole) => whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
@@ -10216,6 +10231,7 @@ function statsView(stats, t) {
 		tokensUnknown: 0,
 		costUsdEstimate: 0,
 		costUnpriced: 0,
+		costNoRun: 0,
 		costFree: 0,
 		costCellText: "—",
 		costTitle: ""
@@ -10290,6 +10306,7 @@ function statsView(stats, t) {
 		totals.tokensUnknown += raw.tokensUnknown;
 		totals.costUsdEstimate += raw.costUsdEstimate;
 		totals.costUnpriced += raw.costUnpriced;
+		totals.costNoRun += raw.costNoRun ?? 0;
 		totals.costFree += raw.costFree;
 	}
 	totals.tokensText = statsTokensText(totals.tokens, totals.tokensUnknown);
@@ -10337,7 +10354,7 @@ function progressView(progress, t, now) {
 	const openAreas = progress.areas.filter((a) => (a.open ?? 0) > 0).length;
 	const openLenses = progress.lenses.filter((l) => (l.open ?? 0) > 0).length;
 	const unread = progress.issuesAt === "" || [...progress.areas, ...progress.lenses].some((x) => x.open === null);
-	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -1e400;
+	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -Infinity;
 	const maxRuns = Math.max(0, ...progress.lenses.map((l) => l.rounds ?? 0));
 	const conclusion = openAreas > 0 ? t("queue.coverage.openAreas", { n: openAreas }) : openLenses > 0 ? t("queue.coverage.openLenses", { n: openLenses }) : unread ? t("queue.coverage.openUnknown") : t("queue.coverage.openNone");
 	return {
@@ -14405,7 +14422,7 @@ function WorkbenchPage(props) {
 	}, h("span", { className: cx("wb-ov-metric-label") }, label), h("span", {
 		className: cx("wb-ov-metric-value"),
 		title: at === 2 && totals?.costTitle ? totals.costTitle : void 0
-	}, value)))), totals && totals.costUnpriced > 0 ? h("div", { className: cx("wb-ov-cost-note") }, t("stats.costUnpricedCount", { n: totals.costUnpriced })) : null, h("div", {
+	}, value)))), totals && (totals.costUnpriced > 0 || totals.costNoRun > 0) ? h("div", { className: cx("wb-ov-cost-note") }, [...totals.costUnpriced > 0 ? [t("stats.costUnpricedCount", { n: totals.costUnpriced })] : [], ...totals.costNoRun > 0 ? [t("stats.costNoRunCount", { n: totals.costNoRun })] : []].join(" · ")) : null, h("div", {
 		className: cx("wb-ov-done"),
 		"data-wb-overview-done": String(doneN)
 	}, h("div", { className: cx("wb-ov-done-bar") }, h("span", {

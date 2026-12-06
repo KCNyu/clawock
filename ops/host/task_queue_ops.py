@@ -1777,7 +1777,7 @@ def estimate_usd(per_model: dict[str, dict[str, int]]) -> str:
 def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str]) -> tuple[str, str]:
     """Classify a terminal task's cost from its frozen result.env without rereading session files.
 
-    Returns ("free", "free"), ("usd", amount_str), or ("unpriced", reason).
+    Returns ("free", "free"), ("usd", amount_str), ("no_run", reason), or ("unpriced", reason).
     """
     cost = result.get("COST_USD", "")
     if cost == "free":
@@ -1792,8 +1792,11 @@ def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str
     model = result.get("MODEL_USED") or meta.get("MODEL", "")
     if agent == "opencode" and _is_opencode_free_model(model, pool):
         return "free", "free"
+    no_attempt = result.get("ATTEMPTS") == "0" or result.get("RUN_NO") == "0"
     split_keys = ("TOKENS_IN", "TOKENS_CACHE_W", "TOKENS_CACHE_R", "TOKENS_OUT")
     if all(result.get(k, "").isdigit() for k in split_keys):
+        if sum(int(result[k]) for k in split_keys) == 0:
+            return "no_run", "no run (0 attempts)" if no_attempt else "no token usage"
         if model:
             est = estimate_usd({model: {
                 "in": int(result["TOKENS_IN"]),
@@ -1807,12 +1810,14 @@ def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str
             return "unpriced", unpriced_reason(model)
         return "unpriced", "missing model"
     if result.get("TOKENS_TOTAL", "").isdigit():
+        if int(result["TOKENS_TOTAL"]) == 0:
+            return "no_run", "no run (0 attempts)" if no_attempt else "no token usage"
         if model and price_of(model) is None:
             return "unpriced", unpriced_reason(model)
         return "unpriced", "missing token split"
-    if result.get("ATTEMPTS") == "0" or result.get("RUN_NO") == "0":
-        return "unpriced", "no run (0 attempts)"
-    return "unpriced", "no usage record"
+    if no_attempt:
+        return "no_run", "no run (0 attempts)"
+    return "no_run", "no usage record"
 
 
 def task_usage(d: Path) -> dict:
@@ -2052,6 +2057,7 @@ def cmd_summary(args) -> dict:
         raise OpsError(2, "--since takes YYYY-MM-DD")
     out = {a: {"tasks": 0, "states": {}, "outcomes": {}, "tokens_total": 0, "tokens_unknown": 0,
                "cost_usd_estimate": 0.0, "cost_unpriced": 0, "cost_unpriced_reasons": {},
+               "cost_no_run": 0, "cost_no_run_reasons": {},
                "cost_free": 0, "live": 0, "needs_person": 0} for a in agents}
     pool = set(pool_models())
     # Per-day buckets for the stats chart, built in the same pass and from the same frozen
@@ -2100,15 +2106,22 @@ def cmd_summary(args) -> dict:
             g["cost_free"] += 1
         elif cost_kind == "usd":
             g["cost_usd_estimate"] += float(cost_val)
+        elif cost_kind == "no_run":
+            g["cost_no_run"] += 1
+            reasons = g["cost_no_run_reasons"]
+            reasons[cost_val] = reasons.get(cost_val, 0) + 1
         else:
             g["cost_unpriced"] += 1
             reasons = g["cost_unpriced_reasons"]
             reasons[cost_val] = reasons.get(cost_val, 0) + 1
     total_unpriced_reasons: dict[str, int] = {}
+    total_no_run_reasons: dict[str, int] = {}
     for g in out.values():
         g["cost_usd_estimate"] = round(g["cost_usd_estimate"], 2)
         for r, n in g["cost_unpriced_reasons"].items():
             total_unpriced_reasons[r] = total_unpriced_reasons.get(r, 0) + n
+        for r, n in g["cost_no_run_reasons"].items():
+            total_no_run_reasons[r] = total_no_run_reasons.get(r, 0) + n
     totals = {
         "tasks": sum(g["tasks"] for g in out.values()),
         "live": sum(g["live"] for g in out.values()),
@@ -2117,6 +2130,8 @@ def cmd_summary(args) -> dict:
         "cost_usd_estimate": round(sum(g["cost_usd_estimate"] for g in out.values()), 2),
         "cost_unpriced": sum(g["cost_unpriced"] for g in out.values()),
         "cost_unpriced_reasons": total_unpriced_reasons,
+        "cost_no_run": sum(g["cost_no_run"] for g in out.values()),
+        "cost_no_run_reasons": total_no_run_reasons,
         "cost_free": sum(g["cost_free"] for g in out.values()),
     }
     return {"ok": True, "since": args.since or None, "patrol_included": bool(args.all), "agents": out,
@@ -2429,22 +2444,36 @@ def human(action: str, out: dict) -> str:
         return "\n".join(lines)
     if action == "summary":
         def fmt_cost(g: dict) -> str:
-            reasons = ", ".join(f"{r}={n}" for r, n in sorted((g.get("cost_unpriced_reasons") or {}).items()))
-            unpriced_part = f"+{g['cost_unpriced']} unpriced ({reasons})" if reasons else f"+{g['cost_unpriced']} unpriced"
+            unpriced = g.get("cost_unpriced", 0)
+            no_run = g.get("cost_no_run", 0)
+            free = g.get("cost_free", 0)
+            u_reasons = ", ".join(f"{r}={n}" for r, n in sorted((g.get("cost_unpriced_reasons") or {}).items()))
+            nr_reasons = ", ".join(f"{r}={n}" for r, n in sorted((g.get("cost_no_run_reasons") or {}).items()))
+            unpriced_part = f"+{unpriced} unpriced ({u_reasons})" if u_reasons else f"+{unpriced} unpriced"
+            no_run_part = f"no-run {no_run} ({nr_reasons})" if nr_reasons else f"no-run {no_run}"
             if g["cost_usd_estimate"] > 0:
                 parts = [f"API est ${g['cost_usd_estimate']:.2f}"]
-                if g["cost_unpriced"]:
+                if unpriced:
                     parts.append(unpriced_part)
-                if g["cost_free"]:
-                    parts.append(f"{g['cost_free']} free")
+                if no_run:
+                    parts.append(no_run_part)
+                if free:
+                    parts.append(f"{free} free")
                 return " · ".join(parts)
-            if g["cost_free"] > 0 and not g["cost_unpriced"]:
-                return f"free ({g['cost_free']} free)"
-            if g["cost_unpriced"] > 0:
-                parts = [f"unpriced ({g['cost_unpriced']}: {reasons})" if reasons else f"unpriced ({g['cost_unpriced']})"]
-                if g["cost_free"]:
-                    parts.append(f"{g['cost_free']} free")
+            if free > 0 and not unpriced:
+                parts = [f"free ({free} free)"]
+                if no_run:
+                    parts.append(no_run_part)
                 return " · ".join(parts)
+            if unpriced > 0:
+                parts = [f"unpriced ({unpriced}: {u_reasons})" if u_reasons else f"unpriced ({unpriced})"]
+                if no_run:
+                    parts.append(no_run_part)
+                if free:
+                    parts.append(f"{free} free")
+                return " · ".join(parts)
+            if no_run > 0:
+                return f"API est $0.00 · {no_run_part}"
             return "API est $0.00"
 
         lines = [f"since {out['since'] or 'the first task'}{' (patrol included)' if out['patrol_included'] else ''}; {out['note']}"]

@@ -495,8 +495,10 @@ export interface AgentStats {
   tokensUnknown: number
   /** Sum of COST_USD over terminal tasks: an API list-price estimate in USD, not quota spent. */
   costUsdEstimate: number
-  /** Terminal tasks whose COST_USD was empty or whose model has no price. */
+  /** Terminal tasks with token usage whose model has no published API price (or missing split). */
   costUnpriced: number
+  /** Terminal tasks that never started a model call or consumed no tokens (0 attempts / no usage). */
+  costNoRun?: number
   /** Terminal tasks whose COST_USD said `free`. */
   costFree: number
 }

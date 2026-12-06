@@ -620,6 +620,7 @@ export type StatsTotalsView = Omit<StatsAgentView, 'agent' | 'label' | 'share'> 
     tokensUnknown: number;
     costUsdEstimate: number;
     costUnpriced: number;
+    costNoRun: number;
     costFree: number;
     /** The compact USD total for the 72px phone metric cell; `costText` stays exact for text. */
     costCellText: string;

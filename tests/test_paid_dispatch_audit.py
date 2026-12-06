@@ -294,7 +294,7 @@ def test_summary_counts_frozen_results_only_and_keeps_unknown_apart(tmp_path, mo
     # the live task counts as a task but its moving numbers stay out; the old one is before --since
     assert (claude['tasks'], claude['live'], claude['tokens_total'], claude['cost_usd_estimate']) == (2, 1, 100, 1.5)
     assert claude['states'] == {'ok': 1, 'running': 1}
-    assert (codex['tokens_total'], codex['tokens_unknown'], codex['cost_unpriced'], codex['outcomes']) == (0, 1, 1, {'BLOCKED': 1})
+    assert (codex['tokens_total'], codex['tokens_unknown'], codex['cost_unpriced'], codex['cost_no_run'], codex['outcomes']) == (0, 1, 0, 1, {'BLOCKED': 1})
     assert opencode['tasks'] == 0 and out['cost_kind'] == 'estimate'
     out = ops.cmd_summary(argparse.Namespace(since='', agent='opencode', all=True))
     assert list(out['agents']) == ['opencode'] and out['agents']['opencode']['cost_free'] == 1

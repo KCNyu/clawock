@@ -4725,6 +4725,15 @@ test("workbench client: every API cost estimate is USD, and the total is the sum
   const free = api.statsView({ ...base, agents: [{ ...agent("dsh", 0), costFree: 1 }] }, t);
   assert.equal(free.agents[0].costText, "免费");
   assert.match(free.agents[0].costTitle, /免费池/);
+  // No-run tasks (0 attempts / no tokens) are shown as 未起跑 N, never mixed into +N 未估价.
+  const noRun = api.statsView({ ...base, agents: [agent("codex", 100.5, { tasks: 6, costNoRun: 5 }), agent("agy", 15.93, { tasks: 4, costNoRun: 3 })] }, t);
+  assert.equal(noRun.agents[0].costText, "$100.50 · 未起跑 5");
+  assert.equal(noRun.totals.costNoRun, 8);
+  assert.equal(noRun.totals.costUnpriced, 0);
+  assert.equal(noRun.totals.costText, "$116.43 · 未起跑 8");
+  assert.doesNotMatch(noRun.totals.costText, /未估价/);
+  const noRunEn = api.statsView({ ...base, agents: [agent("codex", 100.5, { tasks: 6, costNoRun: 5, costUnpriced: 1 })] }, translatorFor(api, "en"));
+  assert.equal(noRunEn.totals.costText, "$100.50 · +1 unpriced · 5 no-run");
   disposeReactEffects();
 });
 
