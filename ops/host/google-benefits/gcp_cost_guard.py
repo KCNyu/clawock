@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 DEFAULT_PROJECT = "clawock"
 DEFAULT_LOCATION = "asia-east1"
@@ -37,14 +38,14 @@ def _bq_bin() -> str:
     return str(candidate) if candidate.is_file() else "bq"
 
 
-def build_billing_sql(table: str = DEFAULT_TABLE, days: int = 30, now: datetime | None = None) -> str:
+def build_cost_sql(table: str = DEFAULT_TABLE, days: int = 30, now: datetime | None = None) -> str:
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     start_day = (now_utc - timedelta(days=days)).strftime("%Y-%m-%d")
     end_day = (now_utc + timedelta(days=1)).strftime("%Y-%m-%d")
     return (
         "SELECT service.description AS service, sku.description AS sku, currency, "
         "ROUND(SUM(cost), 4) AS gross_cost, "
-        "ROUND(SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)), 4) AS credits, "
+        "ROUND(SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)), 4) AS discounts, "
         "ROUND(SUM(cost) + SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)), 4) AS net_cost "
         f"FROM `{table}` "
         f"WHERE _PARTITIONTIME >= TIMESTAMP('{start_day}') AND _PARTITIONTIME < TIMESTAMP('{end_day}') "
@@ -52,7 +53,7 @@ def build_billing_sql(table: str = DEFAULT_TABLE, days: int = 30, now: datetime 
     )
 
 
-def run_billing_query(
+def run_cost_query(
     *,
     project: str = DEFAULT_PROJECT,
     location: str = DEFAULT_LOCATION,
@@ -60,7 +61,7 @@ def run_billing_query(
     days: int = 30,
     dry_run: bool = True,
 ) -> dict:
-    sql = build_billing_sql(table=table, days=days)
+    sql = build_cost_sql(table=table, days=days)
     cmd = [
         _bq_bin(),
         f"--project_id={project}",
@@ -134,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "billing-summary":
-        result = run_billing_query(
+        payload = run_cost_query(
             project=args.project,
             location=args.location,
             table=args.table,
@@ -142,8 +143,8 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=not args.execute,
         )
     else:
-        result = estimate_gcs_backup(args.paths)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+        payload = estimate_gcs_backup(args.paths)
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     return 0
 
 

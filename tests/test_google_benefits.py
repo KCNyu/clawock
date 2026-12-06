@@ -79,7 +79,7 @@ def test_gemini_free_batch_dry_run_classify(tmp_path, capsys):
 
 def test_gcp_cost_guard_sql_and_gcs_backup_dry_run(tmp_path):
     now = datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc)
-    sql = gcp_guard.build_billing_sql(days=30, now=now)
+    sql = gcp_guard.build_cost_sql(days=30, now=now)
     assert "_PARTITIONTIME >= TIMESTAMP('2026-11-06')" in sql
     assert "_PARTITIONTIME < TIMESTAMP('2026-12-07')" in sql
     assert gcp_guard.DEFAULT_TABLE in sql
