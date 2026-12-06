@@ -53,7 +53,7 @@ def test_the_holdings_column_names_a_change_and_its_session_not_a_price():
     (9, 16, '2026-12-04', '2026-12-03', '竞价涨跌(12-04)', 152.40, 132.60),
     (9, 30, '2026-12-04', '2026-12-03', '收盘涨跌(12-04)', 152.40, 132.60),
 ])
-def test_hk_auction_quote_uses_its_own_session_in_the_holdings_table(
+def test_hk_auction_quote_uses_its_own_session_across_brief_tables(
         hour, minute, session, previous, label, price, prev_close):
     now = datetime(2026, 12, 4, hour, minute, tzinfo=hk_analysis.trading_calendar.HKT)
     holding = {'ticker': '00100', 'shares': 160, 'cost_basis': 459.51,
@@ -71,3 +71,16 @@ def test_hk_auction_quote_uses_its_own_session_in_the_holdings_table(
     rendered = brief_render.holdings_section(context)
     assert f'| {price:.2f} | {quote["dp"]:+.2f}% |' in rendered
     assert f'| {label} |' in rendered
+
+    context['peer_scan'] = {'00100': {'self_pct_1d': quote['dp']}}
+    sectors = {'sectors': [{'theme': 'tech', 'self': [{'ticker': '00100', 'pct': quote['dp']}]}]}
+    peers = brief_render.peer_section(context, {})
+    if hour == 9 and minute < 30:
+        assert f'**00100** · 竞价涨跌 {quote["dp"]:+.2f}%' in peers
+        auction_tickers = brief_render._opening_auction_tickers(context)
+        board = brief_render.sector_section(sectors, {}, auction_tickers=auction_tickers)
+        assert '| 场次涨跌 |' in board
+        assert f'| {quote["dp"]:+.2f}%（竞价） |' in board
+    else:
+        assert '**00100** · 上一场收盘' in peers
+        assert '| 上一场收盘 |' in brief_render.sector_section(sectors, {})
