@@ -215,14 +215,13 @@ def test_moving_average_cost_is_stable_by_date_and_sells_at_running_average(pi):
     ) == (None, 0.0)
 
 
-def test_trade_cashflow_uses_strict_after_date_and_known_actions_only(pi):
+def test_trade_cashflow_uses_strict_after_date(pi):
     holdings = [
         {
             "trades": [
                 {"date": "2026-07-01", "action": "buy", "shares": 9, "price": 9},
                 {"date": "2026-07-02", "action": "buy", "shares": 2, "price": 10},
                 {"date": "2026-07-03", "action": "sell", "shares": 1, "price": 25},
-                {"date": "2026-07-04", "action": "split", "shares": 100, "price": 1},
             ]
         }
     ]
@@ -764,22 +763,33 @@ def test_stale_price_gate_fires_only_when_prev_close_date_is_prior_session(run_c
     assert not any(f["code"] == "STALE_PRICE" for f in report_broken["findings"])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "genuine bug (high confidence): an active holding with no parseable timestamp "
-        "silently bypasses STALENESS although the documented gate requires freshness"
-    ),
-)
-def test_staleness_rejects_missing_timestamp_on_active_holding(run_check):
+@pytest.mark.parametrize("source", [None, "synthetic quote 2026-07-17"])
+def test_staleness_checks_quote_session_independently_of_fetch_stamp(run_check, source):
     data = _portfolio_data()
-    del _port(data)["holdings"][0]["data_source"]
-    _assert_only(
-        run_check(data, last_session="2026-07-17"),
-        "STALENESS",
-        "WARN",
-        "missing",
-    )
+    row = _port(data)["holdings"][0]
+    row["day_session_date"] = "2026-07-16"
+    row["prev_close_date"] = "2026-07-15"
+    row["data_source"] = source
+    report = run_check(data, last_session="2026-07-17")
+    stale = [f for f in report["findings"] if f["code"] == "STALENESS"]
+    assert len(stale) == 1 and "报价场次 2026-07-16" in stale[0]["msg"]
+
+
+@pytest.mark.parametrize("action", [None, "Buy", "transfer"])
+def test_unknown_trade_cannot_pass_integrity_or_cash_derivation(run_check, action):
+    from clawock.portfolio.math import CashInputError, trade_cashflow_after
+
+    row = _holding()
+    trade = {"date": "2026-07-16", "shares": 2, "price": 100}
+    if action is not None:
+        trade["action"] = action
+    row["trades"].append(trade)
+    report = run_check(_portfolio_data(holdings=[row]))
+    assert not report["ok"]
+    finding, = [f for f in report["findings"] if f["code"] == "TRADE_ACTION_INVALID"]
+    assert finding["ticker"] == "ACME" and finding["level"] == "ERROR"
+    with pytest.raises(CashInputError, match=r"ACME trades\[1\].action"):
+        trade_cashflow_after([row], "2026-07-15")
 
 
 def test_true_principal_allows_exact_one_unit_headroom_and_warns_just_over(run_check):

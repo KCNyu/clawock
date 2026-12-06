@@ -207,3 +207,24 @@ def test_bar_store_scan_and_refusal_log_errors_are_visible(tmp_path):
     issues = []
     assert integrity._refused_bars(log, issues=issues) == {}
     assert issues == ['bar-conflicts.jsonl: unreadable']
+
+
+@pytest.mark.parametrize('contents', [b'\xff', b'42\n'])
+def test_unusable_conflict_log_still_produces_integrity_report(tmp_path, monkeypatch, contents):
+    log = tmp_path / 'memory' / 'bar-conflicts.jsonl'
+    log.parent.mkdir()
+    log.write_bytes(contents)
+    rep = report(tmp_path, monkeypatch, json.loads(CONFIG.read_text()), {})
+    assert rep['bar_conflicts']['total'] == 0
+    assert any(f['code'] == 'BAR_COVERAGE' and log.name in f['msg'] for f in rep['findings'])
+
+
+@pytest.mark.parametrize('retired', [1, 'true'])
+def test_invalid_retirement_cannot_mask_a_stale_leg(tmp_path, retired):
+    write(tmp_path / 'ACTIVE.json', {'leg': 'US', 'bars': {'2026-10-08': {'close': 10}}})
+    write(tmp_path / 'INVALID.json', {'leg': 'US', 'retired': retired,
+          'bars': {'2026-10-09': {'close': 10}}})
+    now = datetime(2026, 10, 12, 1, tzinfo=timezone.utc)
+    rows = integrity.summarize_bar_staleness(tmp_path, markets=['us'], now=now)
+    assert {row['status'] for row in rows} == {'invalid', 'behind'}
+    assert integrity.summarize_bar_gaps(tmp_path)[0]['ticker'] == 'INVALID'
