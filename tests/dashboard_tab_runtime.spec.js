@@ -554,6 +554,41 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await context.close();
 }
 
+async function testDrawdownUsesPublishedHistory(browser, base) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await stubLiveOrigin(page, {
+    patch: (name, payload) => name === "dashboard.json" ? {
+      ...payload,
+      fx: { ...payload.fx, usdhkd: 8 },
+      drawdown: {
+        ...payload.drawdown,
+        combined: { peak: { value: 80000 }, max_dd_pct: -40, max_dd_abs: 32000 },
+        profit: {
+          ...payload.drawdown?.profit,
+          combined: {
+            peak: { value: 16000, date: "2026-01-01" },
+            trough: { value: -8000, date: "2026-02-01" },
+            current: { value: 4000, date: "2026-03-01" },
+          },
+        },
+      },
+    } : null,
+  });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  await clickTab(page, "reflect");
+  await waitForTab(page, "reflect");
+  assert.equal(await page.locator("#kpi-maxdd").textContent(), "−40.0%");
+  assert.equal(await page.locator("#kpi-maxdd-sub").textContent(), "−$4,000 · 峰值 $10,000");
+
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
+  assert.equal((await page.locator("#ext-region-combined")
+    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 最低 → 最高");
+  await context.close();
+}
+
 async function testMissingFxDoesNotFabricateCombinedValues(browser, base) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -4950,6 +4985,7 @@ async function main() {
     await run("testAStaleFxRateSaysSoOnTheHero", () => testAStaleFxRateSaysSoOnTheHero(browser, base));
     await run("testTheHeroCurveReadsOutTheDayUnderThePointer", () =>
       testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base));
+    await run("testDrawdownUsesPublishedHistory", () => testDrawdownUsesPublishedHistory(browser, base));
     await run("testMissingFxDoesNotFabricateCombinedValues", () => testMissingFxDoesNotFabricateCombinedValues(browser, base));
     await run("testPeerDivergenceNamesEachQuoteSession", () => testPeerDivergenceNamesEachQuoteSession(browser, base));
     await run("testTheProfitRulerPrintsThePositionItDraws", () => testTheProfitRulerPrintsThePositionItDraws(browser, base));

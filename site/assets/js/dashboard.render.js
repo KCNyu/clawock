@@ -399,20 +399,6 @@
     ],
   };
   // 首屏缩略走势：主数（总盈亏 = 已实现 + 浮动）自己的历史。
-  // Consecutive snapshots that carry the same market session on both legs (a US
-  // session straddling HK midnight, a weekend or pre-open copy of Friday) are ONE
-  // session: keep the last, most settled row. Same rule as the charts' combined view.
-  function collapseSameSession(series) {
-    return series.filter((s, i) => {
-      const next = series[i + 1];
-      if (!next) return true;
-      if (s.us_asof && s.hk_asof && next.us_asof && next.hk_asof) {
-        return !(s.us_asof === next.us_asof && s.hk_asof === next.hk_asof);
-      }
-      return true;
-    });
-  }
-
   function renderDelta() {
     const tbody = document.getElementById("delta-tbody");
     const d = safe(DATA, "delta");
@@ -2532,20 +2518,9 @@
     const realizedUsd   = safe(rv, "combined_usd", "realized");
     const unrealizedUsd = safe(rv, "combined_usd", "unrealized");
 
-    // Compute USD-eq daily series from snapshots (deduped by market session, sorted
-    // ascending): the charts on this page collapse a session two snapshots carry, and a
-    // KPI that counted file dates tallied that session's move twice (#2576).
     const snaps = (safe(DATA, "snapshots") || [])
       .filter(s => s.us_total_value != null || s.hk_total_value != null);
-    const byDate = new Map();
-    snaps.forEach(s => byDate.set(s.date, s));
-    const series = collapseSameSession(
-      Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date)));
-
     const dailyPnl = sessionDailyPnl(snaps, "combined", fx);
-    // equity basis (持仓市值 + 已实现现金) so sells don't punch a fake cliff into the curve
-    const bookUsd = series.map(s => fx == null
-      ? null : (s.us_equity ?? 0) + ((s.hk_equity ?? 0) / fx));
     // Current holdings cost (USD-eq) for 浮动率 — from totals API (more authoritative
     // than digging through snapshots which may lag).
     const usCostNow = safe(DATA, "totals", "us", "cost_usd") ?? 0;
@@ -2580,24 +2555,11 @@
       if (worst == null || d.pnl < worst.pnl) worst = d;
     });
 
-    // All-time drawdown from running peak (USD-eq book series).
-    // Also capture concrete $ amounts: all-time peak equity + the peak→trough $ drop
-    // that produced the worst drawdown.
-    let peak = -Infinity;
-    let maxDd = 0;
-    let peakAllTime = -Infinity;   // highest equity ever (USD-eq)
-    let peakAtWorst = null, troughAtWorst = null;  // bracket the deepest DD
-    bookUsd.forEach(v => {
-      if (v == null) return;
-      if (v > peak) peak = v;
-      if (v > peakAllTime) peakAllTime = v;
-      if (peak > 0) {
-        const dd = (v - peak) / peak * 100;
-        if (dd < maxDd) { maxDd = dd; peakAtWorst = peak; troughAtWorst = v; }
-      }
-    });
-    const maxDdAbsUsd = (peakAtWorst != null && troughAtWorst != null)
-      ? (peakAtWorst - troughAtWorst) : null;
+    // The published drawdown uses the full equity history, in HKD.
+    const drawdown = fx == null ? null : safe(DATA, "drawdown", "combined");
+    const maxDd = safe(drawdown, "max_dd_pct");
+    const peak = safe(drawdown, "peak", "value");
+    const drop = safe(drawdown, "max_dd_abs");
 
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     const setClass = (id, c) => {
@@ -2649,15 +2611,16 @@
     setVal("kpi-worstday-date", worst ? worst.date : "no data");
     setClass("kpi-worstday", pnlClass(worst ? worst.pnl : null));
 
-    const hasBookUsd = bookUsd.some(v => v != null);
-    setVal("kpi-maxdd", maxDd < 0 ? fmtPct(maxDd, 1) : (hasBookUsd ? "0.0%" : DASH));
+    setVal("kpi-maxdd", maxDd === 0 ? "0.0%" : fmtPct(maxDd, 1));
     setClass("kpi-maxdd", maxDd < 0 ? "neg" : "neutral");
-    // sub: concrete $ — peak→trough drop + all-time peak equity
-    if (maxDd < 0 && maxDdAbsUsd != null) {
-      setVal("kpi-maxdd-sub", `−${fmtMoney(maxDdAbsUsd, "USD")} · 峰值 ${fmtMoney(peakAllTime, "USD")}`);
-    } else if (isFinite(peakAllTime)) {
-      setVal("kpi-maxdd-sub", `峰值 ${fmtMoney(peakAllTime, "USD")}`);
+    let drawdownNote = "自峰值";
+    if (Number.isFinite(peak)) {
+      drawdownNote = `峰值 ${fmtMoney(peak / fx, "USD")}`;
+      if (maxDd < 0 && Number.isFinite(drop)) {
+        drawdownNote = `${fmtMoney(-drop / fx, "USD")} · ${drawdownNote}`;
+      }
     }
+    setVal("kpi-maxdd-sub", drawdownNote);
 
     // ── 分市场拆解卡：US / HK 各一张（净本金口径 + 已落袋/浮动构成）──
     const mktCards = document.getElementById("mkt-cards");
@@ -3502,13 +3465,6 @@
       { key: "hk", name: "港股 (HKD)", data: dd.hk },
     ];
     const dstr = d => d ? d.slice(5) : "";  // MM-DD
-    // window hint: span of the embedded snapshot series
-    const snaps = safe(DATA, "snapshots") || [];
-    const hintEl = document.getElementById("extremes-window");
-    if (hintEl && snaps.length) {
-      hintEl.textContent = ` · ${dstr(snaps[0].date)} → ${dstr(snaps[snaps.length-1].date)}`;
-    }
-
     const money = (v, cur) => {
       if (v == null || !isFinite(v)) return DASH;
       const sym = cur === "USD" ? "$" : "HK$";
