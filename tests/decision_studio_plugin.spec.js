@@ -1493,6 +1493,9 @@ test("readTraces: a close outside the T+1 window is not a T+1 verdict (#710)", a
     assert.equal(ledger.dayGap("2026-08-31", "2026-09-01"), 1);
     assert.equal(ledger.dayGap("2026-07-28", "2026-08-01"), 4);
     assert.equal(ledger.dayGap("2026-12-31", "2027-01-01"), 1);
+    assert.equal(ledger.dayGap("2026-12-31", "2026-13-01"), null);
+    assert.equal(ledger.dayGap("2026-02-28", "2026-02-29"), null);
+    assert.equal(ledger.dayGap("2028-02-28", "2028-02-29"), 1);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -1533,6 +1536,16 @@ test("readBarCloses: T+1 marks against the canonical bar store, never snapshots 
     }));
     assert.equal(ledger.readTraces(root).trades[0].t1.delta, 10.31, "a high/low revision must not move the T+1 mark");
 
+    const portfolioPath = path.join(root, "portfolio.json");
+    const book = JSON.parse(fs.readFileSync(portfolioPath, "utf8"));
+    book.portfolios.us_stocks.holdings[0].trades[0].date = "2026-12-31";
+    fs.writeFileSync(portfolioPath, JSON.stringify(book));
+    fs.writeFileSync(path.join(root, "memory", "bars", "NVDA.json"), JSON.stringify({
+      bars: { "2026-12-32": { close: 990 }, "2026-13-01": { close: 900 }, "2027-01-04": { close: 220 } },
+    }));
+    assert.deepEqual(ledger.readBarCloses(root, ["NVDA"]), { NVDA: { "2027-01-04": 220 } });
+    assert.equal(ledger.readTraces(root).trades[0].t1.date, "2027-01-04");
+
     // No bar file for the ticker = no verdict. It must not fall back to the
     // snapshot that is sitting right there.
     fs.rmSync(path.join(root, "memory", "bars", "NVDA.json"));
@@ -1544,6 +1557,21 @@ test("readBarCloses: T+1 marks against the canonical bar store, never snapshots 
     assert.deepEqual(Object.keys(escaped), [], "a traversal-shaped ticker reads nothing");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("trace readability occurs once at the root of each Typert codec", () => {
+  for (const file of ["typert.host.js", "typert.remote-client.js"]) {
+    const source = fs.readFileSync(path.join(PLUGIN, "lib", file), "utf8");
+    const marker = "const clawock_dsh_clawockStudio_traces_result$schema = z.object({";
+    const first = source.indexOf(marker);
+    const last = source.indexOf("\n})\n", first);
+    assert.ok(first >= 0 && last > first);
+    const trace = source.slice(first, last);
+    for (const field of ["portfolioReadable", "ledgerReadable"]) {
+      assert.equal(trace.split("'" + field + "':").length - 1, 1);
+      assert.ok(trace.indexOf("'" + field + "':") > trace.lastIndexOf("'lastUpdated':"));
+    }
   }
 });
 

@@ -286,25 +286,14 @@ const TICKER_PATTERN = /^[A-Za-z0-9.\-]{1,15}$/
 /** Bar keys are exchange session dates. */
 const SESSION_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-/**
- * Ordering key for ISO dates (no Date TZ pitfalls). Monotonic, so it is safe
- * for `<`/`>` comparison and sorting — but the *difference* between two of
- * these is NOT a day count (2026-08-31 → 2026-09-01 differs by 2, not 1).
- * Use `dayGap` whenever a real distance is needed.
- */
-function dayNum(iso: string | null): number | null {
-  if (typeof iso !== 'string') return null
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
-  if (!m) return null
-  return Number(m[1]) * 400 + Number(m[2]) * 32 + Number(m[3])
-}
-
-/** UTC midnight epoch for an ISO date, for real calendar-day arithmetic. */
+/** UTC midnight for the date prefix of an ISO date or timestamp. */
 function utcDay(iso: string | null): number | null {
   if (typeof iso !== 'string') return null
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
-  if (!m) return null
-  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  const session = iso.slice(0, 10)
+  if (!SESSION_DATE_PATTERN.test(session) || session.startsWith('0000')) return null
+  const utc = new Date(session + 'T00:00:00Z')
+  const stamp = utc.getTime()
+  return Number.isFinite(stamp) && utc.toISOString().slice(0, 10) === session ? stamp : null
 }
 
 /** Signed calendar-day distance `to - from`; null when either side is unparseable. */
@@ -444,7 +433,7 @@ export function readBarCloses(workspace: string, tickers: Iterable<string>): Rec
     if (bars === null || typeof bars !== 'object' || Array.isArray(bars)) continue
     const closes: Record<string, number> = {}
     for (const [date, bar] of Object.entries(bars as Record<string, unknown>)) {
-      if (!SESSION_DATE_PATTERN.test(date)) continue
+      if (date.length !== 10 || utcDay(date) === null) continue
       if (bar === null || typeof bar !== 'object' || Array.isArray(bar)) continue
       const close = (bar as { close?: unknown })['close']
       if (typeof close === 'number' && isFinite(close)) closes[date] = close
@@ -474,9 +463,9 @@ function futureClose(
 ): { date: string; price: number } | null {
   const days = byTicker[ticker]
   if (!days) return null
-  const base = dayNum(date)
+  const base = utcDay(date)
   if (base === null) return null
-  const later = Object.keys(days).filter((d) => (dayNum(d) ?? 0) > base).sort()
+  const later = Object.keys(days).filter((d) => (utcDay(d) ?? -Infinity) > base).sort()
   const hit = later[n - 1]
   if (hit === undefined) return null
   const gap = dayGap(date, hit)

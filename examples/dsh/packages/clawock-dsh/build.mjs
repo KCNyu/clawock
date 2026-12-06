@@ -761,9 +761,11 @@ async function patchTypertTraceReadability() {
     let updated = source
     for (const [method, keys] of Object.entries(fields)) {
       const start = `const clawock_dsh_clawockStudio_${method}_result$schema = z.object({\n`
-      const bodyStart = updated.indexOf(start) + start.length
-      const bodyEnd = updated.indexOf('\n})', bodyStart)
-      if (!updated.includes(start) || bodyEnd < 0) {
+      const startIndex = updated.indexOf(start)
+      const bodyStart = startIndex + start.length
+      // The generator ends nested objects with additional closing tokens.
+      const bodyEnd = updated.indexOf('\n})\n', bodyStart)
+      if (startIndex < 0 || bodyEnd < 0) {
         throw new Error(`${method} readability schema missing in ${rel}`)
       }
       const lines = updated.slice(bodyStart, bodyEnd).split('\n')
