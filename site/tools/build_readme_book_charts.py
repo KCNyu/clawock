@@ -32,10 +32,10 @@ pane prints `÷ <basis>` under its return. With the amounts gone, the payload's
 own combined return in the footer is what stops a reader averaging the two; it
 carries its basis in the same `÷` form.
 
-Every figure is read from `dashboard.json` on the data plane, so the card
-cannot be `--check`ed against a checkout that does not have the payload.
-`ops/growth/refresh_readme_metrics.py` calls `render_all()` in the weekly README
-refresh.
+The README Refresh workflow runs this builder with
+`--data-plane data-plane/assets/data`, the same dashboard directory used by
+the metrics step. Run it from a product checkout so the shared diagram builder
+and `config/information-layers.json` are available.
 
 Where each figure comes from:
   headline % and its basis           `net_principal_return[leg]` (amounts: desc only)
