@@ -25,7 +25,7 @@ import importlib.util
 import json
 import subprocess
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -55,6 +55,7 @@ from cron_receipts import HEARTBEATS, LEGACY_RECEIPTS, OUTCOMES  # noqa: E402
 
 BROWSER_PAYLOADS = ("assets/data/dashboard.json", "assets/data/overview.json")
 DECISION_MAP = "assets/data/decision_map.json"
+BRIEF_PROJECTION = "assets/data/brief_projection.json"
 
 # Files the browser DOES fetch, and the only members of this generation written
 # on a different cadence from the rest: the validation ledger (rebuilt daily by
@@ -238,6 +239,29 @@ def carry_newer_status(store, previous, files):
         return {}
 
 
+def _projection_stamp(text):
+    try:
+        projection = json.loads(text)
+        generated = datetime.fromisoformat(projection["generated_at"])
+        if generated.utcoffset() is not None:
+            return date.fromisoformat(projection["as_of"]), generated
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def carry_newer_projection(store, previous, files):
+    """Protect the brief producer's sidecar from a delayed dashboard tick."""
+    if previous is None or BRIEF_PROJECTION not in files:
+        return {}
+    published = store.read(previous, BRIEF_PROJECTION)
+    parent_stamp = _projection_stamp(published)
+    candidate_stamp = _projection_stamp(files[BRIEF_PROJECTION])
+    if parent_stamp and (candidate_stamp is None or candidate_stamp < parent_stamp):
+        return {BRIEF_PROJECTION: published}
+    return {}
+
+
 def deploy_relevant(store, previous: str | None, files: dict[str, str],
                     root: Path) -> bool:
     """Whether this generation differs from `previous` beyond automation status.
@@ -419,6 +443,10 @@ def main() -> int:
     )
     def expand(previous):
         additions = carry_newer_status(store, previous, files)
+        projection = carry_newer_projection(store, previous, files)
+        if projection:
+            print(f"· data-plane: keeping the newer published {BRIEF_PROJECTION}")
+            additions.update(projection)
         if briefs:
             additions.update(brief_archive.generation_index(store, previous, briefs))
         return additions
@@ -478,7 +506,9 @@ def main() -> int:
     if not args.deploy:
         return 0
     needs_deploy = bool(briefs) or (result.changed and
-                                    deploy_relevant(store, result.previous, files, root))
+                                    deploy_relevant(store, result.previous, {
+                                        **files, **carry_newer_projection(store, result.previous, files),
+                                    }, root))
     if result.changed and not needs_deploy:
         print(f"· data-plane: {result.receipt[:12]} differs from "
               f"{(result.previous or '')[:12]} only in automation status — "
