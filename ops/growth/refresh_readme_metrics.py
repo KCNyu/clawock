@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Refresh the metrics placeholders in the READMEs from the live ledger.
+"""Refresh README metrics from the published ledger and dashboard.
 
-Reads memory/decisions.jsonl, assets/data/shadow_portfolio.json and
-assets/data/dashboard.json, recomputes every published figure, rewrites the
-<!-- CW_M:key -->...<!-- /CW_M:key --> placeholders in README.zh.md (and
-README.md once it carries them), redraws the two-book P&L card
-(site/assets/books.svg, books-narrow.svg) from the same dashboard payload, and
-writes assets/data/readme_metrics.json for audit. Idempotent: leaves the files
-untouched when nothing changed.
+Reads offhost/memory/decisions.jsonl and assets/data/dashboard.json from the
+data-plane checkout. Updates the contents of the CW_M placeholders in both
+READMEs and writes assets/data/readme_metrics.json for publication. Leaves the
+files untouched when nothing changed.
 
 Invoked by .github/workflows/screenshot-refresh.yml (README Refresh) on a
 weekly schedule (Sundays 22:00 UTC); the numbers in the READMEs are therefore
@@ -28,19 +25,7 @@ sys.path.insert(0, str(_ROOT))
 sys.path.insert(0, str(_ROOT / "src"))
 from clawock.decision import ledger  # noqa: E402
 
-_CHARTS = _ROOT / "site" / "tools" / "build_readme_book_charts.py"
-
-
-def _book_charts():
-    """Load site/tools/build_readme_book_charts.py; site/ is not a package."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("build_readme_book_charts", _CHARTS)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-PLACEHOLDER = re.compile(r"<!-- CW_M:(\w+) -->.*?<!-- /CW_M:\1 -->", re.S)
+PLACEHOLDER = re.compile(rb"(<!-- CW_M:(\w+) -->).*?(<!-- /CW_M:\2 -->)", re.S)
 
 
 def _ci(pct: float, n: int) -> str:
@@ -55,16 +40,8 @@ def _ci(pct: float, n: int) -> str:
 def _earliest_stamp(rows) -> str:
     """The oldest decision timestamp in the ledger, across both row shapes.
 
-    `memory/decisions.jsonl` holds two kinds of row. Plan-authored rows carry
-    `created_at`. Decision Mind's conversation rows (`schema_version: 0`,
-    `source: "conversation"`) carry `decided_at` and no `created_at` — so the
-    original `min(r["created_at"] for r in rows)` raised `KeyError` the first
-    night one of those landed (2026-08-16), and the nightly README refresh has
-    failed on every run since. Every other reader in the tree already reaches
-    for this field through `.get`; this was the one bare subscript.
-
-    Rows with neither stamp are skipped rather than fatal: a new row shape
-    should degrade this metric, not take down the workflow.
+    Plan-authored rows carry `created_at`, while Decision Mind conversation
+    rows carry `decided_at`. Rows with neither stamp are skipped.
     """
     stamps = [s for s in ((r.get("created_at") or r.get("decided_at") or "") for r in rows) if s]
     if not stamps:
@@ -84,13 +61,22 @@ def _refresh() -> int:
     parser.add_argument(
         "--data-plane",
         default=str(_ROOT / "assets" / "data"),
-        help="directory holding data-plane artifacts (dashboard.json, shadow_portfolio.json); "
-        "defaults to the checkout's assets/data",
+        help="directory holding the published dashboard.json (default: checkout's assets/data)",
+    )
+    parser.add_argument(
+        "--ledger",
+        type=Path,
+        required=True,
+        help="path to the published offhost/memory/decisions.jsonl in the data-plane checkout",
     )
     args = parser.parse_args()
     dp = Path(args.data_plane)
 
-    rows = ledger.load_decisions()
+    if not args.ledger.exists():
+        raise FileNotFoundError(f"published decision ledger missing: {args.ledger}")
+    rows = ledger.load_decisions(args.ledger)
+    if not rows:
+        raise RuntimeError(f"published decision ledger is empty: {args.ledger}")
     episodes = ledger.episode_representatives(rows, "t1")
     settled = [e for e in episodes if (e.get("evaluation") or {}).get("outcome") in ("win", "loss")]
 
@@ -159,23 +145,21 @@ def _refresh() -> int:
         path = _ROOT / readme
         if not path.exists():
             continue
-        text = path.read_text()
-        if "CW_M:" not in text:
+        text = path.read_bytes()
+        if b"CW_M:" not in text:
             continue
-        def _sub(m: re.Match) -> str:
-            key = m.group(1)
-            return f"<!-- CW_M:{key} -->{values[key]}<!-- /CW_M:{key} -->"
+
+        def _sub(m: re.Match[bytes]) -> bytes:
+            value = values[m.group(2).decode("ascii")]
+            return m.group(1) + value.encode("utf-8") + m.group(3)
+
         updated = PLACEHOLDER.sub(_sub, text)
         if updated != text:
-            path.write_text(updated)
+            path.write_bytes(updated)
             changed = True
             print(f"{readme}: metrics refreshed")
         else:
             print(f"{readme}: unchanged")
-
-    for name in _book_charts().write_all(dashboard):
-        changed = True
-        print(f"site/assets/{name}: redrawn")
 
     audit = _ROOT / "assets/data/readme_metrics.json"
     audit.parent.mkdir(parents=True, exist_ok=True)

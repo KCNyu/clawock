@@ -41,8 +41,8 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The published figures (return, shadow portfolio) live on the data-plane
-      # branch; the ledger (decisions.jsonl) and the READMEs live on master.
+      # Use the published dashboard and decision ledger from one data-plane
+      # checkout. The READMEs live on master.
       - uses: actions/checkout@v7
         with:
           ref: data-plane
@@ -119,16 +119,18 @@ jobs:
           echo "DSH_SHOT_REFRESHED=1" >> "$GITHUB_ENV"
 
       - name: Recompute README metrics
-        # Reuses the packaged ledger directly from src/ — no install needed.
-        # Rewrites the <!-- CW_M:* --> placeholders, redraws the two-book
-        # P&L card (site/assets/books.svg and books-narrow.svg) from the same dashboard
-        # payload, and writes assets/data/readme_metrics.json for audit. Exit contract:
+        # Rewrites the <!-- CW_M:* --> placeholders and writes
+        # assets/data/readme_metrics.json for publication. Exit contract:
         #   0 = changed, 1 = nothing changed (normal on a quiet week; the
         #   commit step below makes the final call), 2 = real error.
         # Only exit 1 is tolerated — anything else fails the step loudly.
         run: |
           python ops/growth/refresh_readme_metrics.py --data-plane data-plane/assets/data \
+            --ledger data-plane/offhost/memory/decisions.jsonl \
             || [ $? -eq 1 ]
+
+      - name: Redraw two-book P&L card
+        run: python site/tools/build_readme_book_charts.py --data-plane data-plane/assets/data
 
       - name: Compose the commit target
         run: |
@@ -139,7 +141,7 @@ jobs:
           fi
           # README metrics placeholders (refreshed above).
           paths="$paths README.zh.md README.md"
-          # Two-book P&L card, drawn by the metrics step from the same payload.
+          # Two-book P&L card, drawn from the same dashboard payload.
           paths="$paths site/assets/books.svg site/assets/books-narrow.svg"
           # The DSH shot only changes when the step above actually ran.
           if [ "$DSH_SHOT_REFRESHED" = "1" ]; then
