@@ -14,7 +14,6 @@ from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import CLOCK_SKEW_HOURS, carried_value, json_safe, payload_age_hours
 from clawock.portfolio.valuation import basis as valuation_basis, summary as valuation_summary
 import argparse
-import copy
 import glob
 import hashlib
 import subprocess
@@ -1314,9 +1313,10 @@ def _bar_close_index(workspace=None, tickers=None):
     return index
 
 
-def _trace_decision_index(ws):
+def _trace_decision_index(ws, decisions=None):
     # Decision ledger by ticker+date (last row wins on same-key collisions).
-    decisions = decision_v2.load_decisions(ws / 'memory' / 'decisions.jsonl')
+    if decisions is None:
+        decisions = decision_v2.load_decisions(ws / 'memory' / 'decisions.jsonl')
     dec_by_key = {}
     for e in decisions:
         tk = e.get('ticker') or (e.get('subject') or {}).get('ticker')
@@ -1430,7 +1430,7 @@ def _trace_decision_payload(best, fill_action):
     }
 
 
-def build_decision_traces(limit=40, workspace=None, *, portfolio=None):
+def build_decision_traces(limit=40, workspace=None, *, portfolio=None, decisions=None):
     """The decision-trace view data: every real fill as a trace node with its
     soft-paired decision (±3 calendar days, same ticker) and T+1 close verdict.
 
@@ -1447,7 +1447,7 @@ def build_decision_traces(limit=40, workspace=None, *, portfolio=None):
     ws = workspace or WS_ROOT
     # Prices first (needed for T+1 verdicts). Canonical bars, never snapshots.
     prices = _bar_close_index(ws)
-    dec_by_key = _trace_decision_index(ws)
+    dec_by_key = _trace_decision_index(ws, decisions=decisions)
     # Portfolio doc (single read, used for holdings/trades/positions).
     pf_doc = (portfolio if portfolio is not None
               else load_json(str(book_path(ws))) or {})
@@ -3115,7 +3115,7 @@ def extract_peer_divergence(brief_ctx, us_h=None, hk_h=None):
         return []
 
 
-def compute_weight_confidence(portfolio, window_days=30):
+def compute_weight_confidence(portfolio, window_days=30, *, decisions=None):
     """Per-ticker current_weight × avg_confidence (last N days), to spot
     'high weight + low confidence' red flags at a glance.
     Output: list[{ticker, region, weight_pct, avg_confidence, n_actions, quadrant}]
@@ -3126,7 +3126,8 @@ def compute_weight_confidence(portfolio, window_days=30):
       comfort        = weight < 0.20 AND conf ≥ 0.65
     """
     try:
-        rows = decision_v2.episode_representatives(decision_v2.load_decisions(), 't1')
+        loaded = decisions if decisions is not None else decision_v2.load_decisions()
+        rows = decision_v2.episode_representatives(loaded, 't1')
         today = hkt_today()
         # Aggregate avg confidence per ticker over window
         conf_acc = {}  # ticker -> [sum, count]
@@ -4944,7 +4945,14 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
     # Decision system v2 is the only live scoring path. No CSV/signal-row
     # compatibility keys are emitted: frontend, README and harness share this.
     _decisions, _source_ref = scorecard_provenance.dashboard_source(WS_ROOT)
-    _source_decisions = copy.deepcopy(_decisions)
+    # settle_decisions only mutates `evaluation`; record_settlement_view hashes
+    # only non-evaluation fields, so a shallow stripped projection preserves
+    # identical digests without deep-copying the full decision ledger.
+    _source_decisions = [
+        {k: v for k, v in row.items() if k != 'evaluation'}
+        if isinstance(row, dict) else row
+        for row in _decisions
+    ]
     _settlement_day = hkt_today().isoformat()
     decision_v2.settle_decisions(_decisions, now_date=_settlement_day)
     # Reflect reads timing_diagnostic plus its episode backtest from this sidecar.
@@ -4977,14 +4985,15 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
     # *contract* from its own TypeScript implementation — the two are not shared
     # code, so the parity fixture in tests/test_decision_traces.py is what keeps
     # them honest (#739). Pure read of portfolio.json + ledger + bars.
-    _traces = build_decision_traces(limit=40, portfolio=portfolio)
+    _disk_decisions = decision_v2.load_decisions(WS_ROOT / 'memory' / 'decisions.jsonl')
+    _traces = build_decision_traces(limit=40, portfolio=portfolio, decisions=_disk_decisions)
     out['decision_traces'] = _traces
     # The card's own totals. Never let it sum its 40-row window and print that
     # as the ledger total (#737).
     out['decision_trace_scope'] = build_decision_trace_scope(_traces, limit=40, portfolio=portfolio)
     out['debate_metrics'] = compute_debate_metrics()
-    out['magnitude_metrics'] = compute_magnitude_metrics()
-    out['weight_confidence'] = compute_weight_confidence(portfolio)
+    out['magnitude_metrics'] = compute_magnitude_metrics(rows=_disk_decisions)
+    out['weight_confidence'] = compute_weight_confidence(portfolio, decisions=_disk_decisions)
     _risk_cards(out, portfolio, snapshot_history, fx_rate)
     # Timeline scenarios consume the risk inputs from this same generation.
     out['plan_timeline'] = compute_plan_timeline(plans, limit=15, context=out)

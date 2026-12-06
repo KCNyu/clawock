@@ -17,8 +17,10 @@ Calibration notes (measured on the 381-topic live store + 9 agy feedback topics)
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import operator
 import os
 from pathlib import Path
 import re
@@ -104,6 +106,14 @@ def coverage(wanted: set[str], have: set[str]) -> float:
     return len(wanted & have) / len(wanted)
 
 
+try:
+    import numpy as _np
+except Exception:  # pragma: no cover - stdlib fallback when numpy absent
+    _np = None
+
+_EMBEDDING_CACHE: dict[tuple, dict[str, list[float]]] = {}
+
+
 def _l2_normalize(vec: list[float]) -> list[float]:
     norm = math.sqrt(sum(v * v for v in vec))
     return [v / norm for v in vec] if norm > 0 else vec
@@ -112,7 +122,90 @@ def _l2_normalize(vec: list[float]) -> list[float]:
 def cosine(a: list[float], b: list[float]) -> float:
     if not a or not b or len(a) != len(b):
         return 0.0
-    return sum(x * y for x, y in zip(a, b))
+    if _np is not None and isinstance(a, _np.ndarray) and isinstance(b, _np.ndarray):
+        return float(_np.dot(a, b))
+    return sum(map(operator.mul, a, b))
+
+
+def _embedding_disk_cache_path(resolved: Path) -> Path | None:
+    if os.environ.get("SHARED_MEMORY_NO_CACHE", "").lower() in ("1", "true", "yes"):
+        return None
+    base = os.environ.get("XDG_CACHE_HOME")
+    cache_dir = Path(base).expanduser() / "clawock-shared-memory" if base else Path.home() / ".cache" / "clawock-shared-memory"
+    digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:16]
+    return cache_dir / f"embeddings-v1-{digest}.npz"
+
+
+def _load_disk_embeddings(cache_path: Path, sig: tuple) -> dict[str, list[float]] | None:
+    if _np is None or not cache_path.is_file():
+        return None
+    try:
+        with _np.load(cache_path, allow_pickle=False) as data:
+            if data["sig"].tolist() != [str(x) for x in sig]:
+                return None
+            slugs = data["slugs"].tolist()
+            mat = data["vectors"]
+            if len(slugs) != len(mat):
+                return None
+            return {slug: mat[i].tolist() for i, slug in enumerate(slugs)}
+    except Exception:
+        return None
+
+
+def _save_disk_embeddings(cache_path: Path, sig: tuple, out: dict[str, list[float]]) -> None:
+    if _np is None or not out:
+        return
+    try:
+        dims = {len(v) for v in out.values()}
+        if len(dims) != 1:
+            return
+        cache_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        slugs = list(out.keys())
+        mat = _np.asarray([out[s] for s in slugs], dtype=_np.float64)
+        tmp = cache_path.with_name(f".{cache_path.stem}.{os.getpid()}.tmp.npz")
+        _np.savez(tmp, sig=_np.asarray([str(x) for x in sig]), slugs=_np.asarray(slugs), vectors=mat)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, cache_path)
+    except Exception:
+        pass
+
+
+def _db_signature(resolved: Path) -> tuple | None:
+    try:
+        st = resolved.stat()
+    except OSError:
+        return None
+    wal = Path(f"{resolved}-wal")
+    try:
+        wst = wal.stat()
+        wal_sig = (wst.st_mtime_ns, wst.st_size)
+    except OSError:
+        wal_sig = (0, 0)
+    return (str(resolved), st.st_mtime_ns, st.st_size, wal_sig)
+
+
+def _parse_embedding_vector(raw_emb):
+    if _np is not None and isinstance(raw_emb, str):
+        s = raw_emb.strip()
+        if len(s) >= 2 and s[0] == "[" and s[-1] == "]":
+            inner = s[1:-1].strip()
+            if not inner:
+                return None
+            # Fast C-level parse for valid JSON numeric arrays; fall back to
+            # json.loads if non-numeric tokens or malformed commas appear.
+            if inner.count(",") + 1 >= 4 and '"' not in inner and "null" not in inner and "true" not in inner and "false" not in inner:
+                arr = _np.fromstring(inner, sep=",", dtype=_np.float64)
+                if arr.size == inner.count(",") + 1 and bool(_np.all(_np.isfinite(arr))):
+                    return arr
+    try:
+        vec = json.loads(raw_emb) if isinstance(raw_emb, str) else list(raw_emb)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(vec, list) and vec and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in vec):
+        if _np is not None:
+            return _np.asarray(vec, dtype=_np.float64)
+        return [float(x) for x in vec]
+    return None
 
 
 def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]:
@@ -131,9 +224,21 @@ def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]
             db_path = _discover_embedding_db()
     if db_path is None or not db_path.is_file():
         return {}
-    by_slug: dict[str, list[list[float]]] = {}
+    resolved = db_path.resolve()
+    sig = _db_signature(resolved)
+    if sig is not None and sig in _EMBEDDING_CACHE:
+        return dict(_EMBEDDING_CACHE[sig])
+    disk_path = _embedding_disk_cache_path(resolved) if sig is not None else None
+    if sig is not None and disk_path is not None:
+        disk_hit = _load_disk_embeddings(disk_path, sig)
+        if disk_hit is not None:
+            if len(_EMBEDDING_CACHE) >= 8:
+                _EMBEDDING_CACHE.clear()
+            _EMBEDDING_CACHE[sig] = dict(disk_hit)
+            return disk_hit
+    by_slug: dict[str, list] = {}
     try:
-        conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=2.0)
+        conn = sqlite3.connect(f"{resolved.as_uri()}?mode=ro", uri=True, timeout=2.0)
         try:
             rows = conn.execute(
                 "SELECT path, embedding FROM memory_index_chunks "
@@ -146,21 +251,33 @@ def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]
     for raw_path, raw_emb in rows:
         if not raw_path or not raw_emb:
             continue
-        slug = Path(str(raw_path)).stem
-        try:
-            vec = json.loads(raw_emb) if isinstance(raw_emb, str) else list(raw_emb)
-        except (ValueError, TypeError):
-            continue
-        if isinstance(vec, list) and vec and all(isinstance(x, (int, float)) for x in vec):
-            by_slug.setdefault(slug, []).append([float(x) for x in vec])
+        pstr = str(raw_path)
+        slash = pstr.rfind("/")
+        name = pstr[slash + 1:] if slash >= 0 else pstr
+        dot = name.rfind(".")
+        slug = name[:dot] if dot > 0 else name
+        vec = _parse_embedding_vector(raw_emb)
+        if vec is not None:
+            by_slug.setdefault(slug, []).append(vec)
     out: dict[str, list[float]] = {}
     for slug, vecs in by_slug.items():
         dim = len(vecs[0])
         same_dim = [v for v in vecs if len(v) == dim]
         if not same_dim:
             continue
-        mean = [sum(col) / len(same_dim) for col in zip(*same_dim)]
-        out[slug] = _l2_normalize(mean)
+        if _np is not None:
+            mean_arr = same_dim[0] if len(same_dim) == 1 else _np.mean(same_dim, axis=0)
+            norm = float(_np.linalg.norm(mean_arr))
+            out[slug] = (mean_arr / norm).tolist() if norm > 0 else mean_arr.tolist()
+        else:
+            mean = [sum(col) / len(same_dim) for col in zip(*same_dim)]
+            out[slug] = _l2_normalize(mean)
+    if sig is not None:
+        if len(_EMBEDDING_CACHE) >= 8:
+            _EMBEDDING_CACHE.clear()
+        _EMBEDDING_CACHE[sig] = dict(out)
+        if disk_path is not None:
+            _save_disk_embeddings(disk_path, sig, out)
     return out
 
 

@@ -41,10 +41,11 @@ import tempfile
 # importable when an older install has not copied recall.py yet: counting is best-effort.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from recall import build_stats, events, record as record_recall  # noqa: E402
+    from recall import build_stats, events, log_path as recall_log_path, record as record_recall  # noqa: E402
 except ImportError:  # pragma: no cover - only a partially installed skill
     def record_recall(source: str, topics) -> bool:
         return False
+    recall_log_path = None
 
 
 DEFAULT_ROOT = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
@@ -852,12 +853,165 @@ def cmd_inject(args: argparse.Namespace) -> int:
     return 0
 
 
+_SEARCH_MEM_CACHE: dict[str, dict] = {}
+
+
+def _search_cache_path(root: Path) -> Path | None:
+    if os.environ.get("SHARED_MEMORY_NO_CACHE", "").lower() in ("1", "true", "yes"):
+        return None
+    base = os.environ.get("XDG_CACHE_HOME")
+    cache_dir = Path(base).expanduser() / "clawock-shared-memory" if base else Path.home() / ".cache" / "clawock-shared-memory"
+    digest = hashlib.sha256(str(root.resolve()).encode("utf-8")).hexdigest()[:16]
+    return cache_dir / f"search-v1-{digest}.json"
+
+
+def _file_sig(path: Path | None) -> list:
+    if path is None:
+        return ["", 0, 0]
+    try:
+        st = path.stat()
+        return [str(path), st.st_mtime_ns, st.st_size]
+    except OSError:
+        return [str(path), 0, 0]
+
+
+def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str, int, int]]:
+    """Fast scandir listing matching topic_files(root) or root.rglob('*.md')."""
+    entries: list[tuple[str, str, int, int]] = []
+    if is_structured:
+        topics_root = root / "topics"
+        for kind in TOPIC_TYPES:
+            kind_dir = topics_root / kind
+            try:
+                with os.scandir(kind_dir) as it:
+                    for e in it:
+                        if not e.name.endswith(".md") or e.is_symlink():
+                            continue
+                        try:
+                            st = e.stat(follow_symlinks=False)
+                        except OSError:
+                            continue
+                        rel = f"topics/{kind}/{e.name}"
+                        entries.append((rel, e.path, st.st_mtime_ns, st.st_size))
+            except OSError:
+                continue
+        entries.sort(key=lambda item: item[0])
+        return entries
+
+    root_str = str(root)
+    stack = [root_str]
+    while stack:
+        cur = stack.pop()
+        try:
+            with os.scandir(cur) as it:
+                for e in it:
+                    try:
+                        if e.is_dir(follow_symlinks=False):
+                            stack.append(e.path)
+                        elif e.name.endswith(".md"):
+                            st = e.stat()
+                            rel = os.path.relpath(e.path, root_str)
+                            entries.append((rel, e.path, st.st_mtime_ns, st.st_size))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    entries.sort(key=lambda item: item[0])
+    return entries
+
+
+def _attach_haystacks(records: list[dict]) -> None:
+    for rec in records:
+        if "haystack" not in rec:
+            rec["haystack"] = f"{rec['text'].lower()}\0{rec['rel'].lower()}"
+
+
+def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], dict[str, str], dict]:
+    entries = _scan_search_entries(root, is_structured)
+    manifest = [[rel, mtime_ns, size] for rel, _fp, mtime_ns, size in entries]
+    recall_sig = _file_sig(recall_log_path() if callable(recall_log_path) else None)
+    redir_sig = [0, 0] if is_structured else _file_sig(root / REDIRECTS)
+    cache_key = str(root.resolve())
+
+    mem_hit = _SEARCH_MEM_CACHE.get(cache_key)
+    if (mem_hit is not None
+            and mem_hit["structured"] == is_structured
+            and mem_hit["manifest"] == manifest
+            and mem_hit["recall_sig"] == recall_sig
+            and mem_hit["redir_sig"] == redir_sig):
+        return mem_hit["records"], mem_hit["moved"], mem_hit["recall_rows"]
+
+    cache_path = _search_cache_path(root)
+    if cache_path is not None:
+        try:
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            if (isinstance(raw, dict)
+                    and raw.get("v") == 1
+                    and raw.get("structured") == is_structured
+                    and raw.get("manifest") == manifest
+                    and raw.get("recall_sig") == recall_sig
+                    and raw.get("redir_sig") == redir_sig):
+                _attach_haystacks(raw["records"])
+                _SEARCH_MEM_CACHE[cache_key] = raw
+                return raw["records"], raw["moved"], raw["recall_rows"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    moved = {} if is_structured else redirects(root)
+    recall_rows = build_stats(events()) if "build_stats" in globals() else {}
+    records: list[dict] = []
+    for rel, filepath, _mtime_ns, _size in entries:
+        with open(filepath, encoding="utf-8") as fh:
+            text = fh.read()
+        try:
+            parsed = split_frontmatter(text)
+        except ValueError:
+            if is_structured:
+                raise
+            parsed = None
+        description = parsed[0].get("description", "") if parsed else ""
+        meta = parsed[1] if parsed else {}
+        state = None
+        if parsed and is_structured:
+            _collect_aliases(root, Path(filepath), parsed[0], moved)
+            state = lifecycle(parsed[0], meta)
+        records.append({
+            "rel": rel,
+            "text": text,
+            "description": description,
+            "meta": meta,
+            "state": state,
+        })
+
+    payload = {
+        "v": 1,
+        "structured": is_structured,
+        "manifest": manifest,
+        "recall_sig": recall_sig,
+        "redir_sig": redir_sig,
+        "moved": moved,
+        "recall_rows": recall_rows,
+        "records": records,
+    }
+    if cache_path is not None:
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp = cache_path.with_name(f".{cache_path.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, cache_path)
+        except OSError:
+            pass
+    _attach_haystacks(records)
+    _SEARCH_MEM_CACHE[cache_key] = payload
+    return records, moved, recall_rows
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     root = memory_root()
     is_structured = structured(root)
-    moved = {} if is_structured else redirects(root)
+    records, moved, recall_rows = _load_search_corpus(root, is_structured)
     docs = []
-    recall_rows = build_stats(events()) if "build_stats" in globals() else {}
     recent = recall_rows.get("topics", {})
     cutoff = dt.datetime.now().astimezone().date() - dt.timedelta(days=30)
     coverage = recall_rows.get("coverage", {}).get("days", 0)
@@ -871,21 +1025,14 @@ def cmd_search(args: argparse.Namespace) -> int:
         return max(updated[:10], recalled[:10]) <= cutoff.isoformat() and (recalled or coverage >= 30)
 
     history = {}
-    for path in (topic_files(root) if is_structured else sorted(root.rglob("*.md"))):
-        rel = str(path.relative_to(root))
-        text = path.read_text(encoding="utf-8")
-        try:
-            parsed = split_frontmatter(text)
-        except ValueError:
-            if is_structured:
-                raise
-            parsed = None
-        description = parsed[0].get("description", "") if parsed else ""
-        meta = parsed[1] if parsed else {}
-        if parsed and is_structured:
-            _collect_aliases(root, path, parsed[0], moved)
-            state = lifecycle(parsed[0], meta)
-            requested = args.lifecycle or ("superseded" if args.status == "superseded" else "active")
+    requested = args.lifecycle or ("superseded" if args.status == "superseded" else "active")
+    for rec in records:
+        rel = rec["rel"]
+        text = rec["text"]
+        description = rec["description"]
+        meta = rec["meta"]
+        state = rec["state"]
+        if state is not None and is_structured:
             if state != requested:
                 continue
             if state != "active":
@@ -895,7 +1042,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         if (meta.get("status") == "superseded"
                 and args.status != "superseded" and args.lifecycle != "superseded"):
             continue
-        docs.append((rel, text, description, f"{text.lower()}\0{rel.lower()}", meta))
+        docs.append((rel, text, description, rec.get("haystack") or f"{text.lower()}\0{rel.lower()}", meta))
 
     try:
         tag_filter = parse_tags(args.tag) if args.tag else []
