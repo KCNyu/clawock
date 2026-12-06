@@ -156,10 +156,10 @@ def trade_cashflow_after(
     count = 0
     for holding in ledger_rows(holdings):
         for index, trade in enumerate(ledger_rows(holding.get("trades"))):
+            ticker = holding.get("ticker") or holding.get("code") or "?"
             action = trade.get("action")
             if action not in ("buy", "sell"):
-                continue
-            ticker = holding.get("ticker") or holding.get("code") or "?"
+                raise CashInputError(f"{ticker} trades[{index}].action: expected buy or sell, got {action!r}")
             trade_date = _cash_date(trade.get("date"), f"{ticker} trades[{index}].date")
             if trade_date <= baseline:
                 continue

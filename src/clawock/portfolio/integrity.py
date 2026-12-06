@@ -44,7 +44,7 @@ cost_basis/prev_close/trades[])复原，且都有一道闸守着。计算链：
                  → 杠杆 ETF 反号坏 tick（07226 vs 03033）
   FX_TAG         us 区 currency==USD、hk 区 currency==HKD                 ERROR
                  → HKD+USD 不能直接相加（`clawock fx` 铁律）
-  STALENESS      data_source / last_updated 不早于上一交易日              WARN
+  STALENESS      data_source / 报价场次不早于上一交易日                   WARN
                  → 休市日写 stale 价当新 session（cac6222）
   STALE_PRICE    current_price ≠ 上一交易日 prev_close（四位小数）         WARN
                  → 上面每一条闸校的都是「内部算术自洽」或「时间戳标签」，
@@ -422,10 +422,11 @@ def _bar_documents(bars_dir, unavailable):
             continue
         except ValueError:
             doc = None
-        if isinstance(doc, dict) and doc.get('retired') is True:
+        retired = doc.get('retired', False) if isinstance(doc, dict) else False
+        if retired is True:
             continue
         bars = doc.get('bars') if isinstance(doc, dict) else None
-        if not isinstance(bars, dict) or not bars:
+        if retired is not False or not isinstance(bars, dict) or not bars:
             issue = {'file': path.name, 'ticker': path.stem, 'status': 'invalid'}
             if isinstance(doc, dict):
                 issue['market'] = str(doc.get('leg', '')).lower()
@@ -616,7 +617,10 @@ def summarize_bar_conflicts(log_path=None, *, now=None,
         'last_seen_at': None,
         'log': path.name,
     }
-    if not path.exists():
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except (OSError, UnicodeError):
+        # check() surfaces unreadable evidence via _refused_bars.
         return summary
     # `seen_at` is stamped in HKT (bars.record_conflicts) and compared by its
     # date prefix, so the window is cut on the HKT calendar too. The host's
@@ -632,13 +636,15 @@ def summarize_bar_conflicts(log_path=None, *, now=None,
         return cache[ticker]
 
     seen = set()
-    for line in path.read_text(encoding='utf-8').splitlines():
+    for line in lines:
         line = line.strip()
         if not line:
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
             continue
         seen_at = str(row.get('seen_at') or '')
         if seen_at[:10] < cutoff:
@@ -761,6 +767,10 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
         for trade in h.get('trades') or []:
             if not isinstance(trade, dict):
                 continue
+            action = trade.get('action')
+            if action not in ('buy', 'sell'):
+                add('TRADE_ACTION_INVALID', 'ERROR',
+                    f'{t} 成交 {trade.get("date")} action={action!r}；应为 buy 或 sell', region, t)
             for fld in TRADE_NUMERIC_LEAVES:
                 raw = trade.get(fld)
                 if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
@@ -903,14 +913,17 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
         if sh and sess_date:
             asofs.add(sess_date)
 
-        # STALENESS（逐只 data_source）
+        # A fresh fetch timestamp can still carry an older quote session.
         if market:
             last = _last_session(market)
             ref = hkt_today() if market == 'hk' else None
             iso = _extract_iso(h.get('data_source'), ref=ref)
-            if last and iso and iso < last:
+            dates = {'data_source 日期': iso, '报价场次': sess_date if cur is not None else None}
+            stale = ', '.join(f'{source} {stamp}' for source, stamp in dates.items()
+                              if last and stamp and stamp < last)
+            if stale:
                 add('STALENESS', 'WARN',
-                    f'{t} data_source 日期 {iso} 早于上一交易日 {last}；可能 stale 价当新 session',
+                    f'{t} {stale} 早于上一交易日 {last}；可能 stale 价当新 session',
                     region, t)
 
         # STALE_PRICE：现价与上一交易日前收四位小数完全相等
