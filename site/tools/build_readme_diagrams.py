@@ -3022,10 +3022,11 @@ def proposal_review():
 
 #: How each coding agent reaches the notes (ops/host/shared-memory/wiring.json lists the
 #: entry files `memctl doctor` checks). The memory itself never ships; only the tools do.
-AGENTS = (('claude-code', 'Claude Code', 'CLAUDE.md', 'loads the index at start'),
+AGENTS = (('claude-code', 'Claude Code', 'CLAUDE.md', 'loads index'),
           ('codex', 'Codex', 'AGENTS.md', 'searches on demand'),
           ('deepseek-harness', 'dsh', 'AGENTS.md', 'searches on demand'),
-          (None, 'OpenCode', 'AGENTS.md', 'searches on demand'))
+          (None, 'OpenCode', 'AGENTS.md', 'searches on demand'),
+          (None, 'Antigravity', 'AGENTS.md', 'searches on demand'))
 #: The shared instructions' own headings, and the index's file-name prefixes.
 GUIDANCE = ('# Shared coding-agent guidance', '## Where things live', '## Memory',
             '## Working on this host', '## Delegation')
@@ -3036,15 +3037,15 @@ TOPICS = (('feedback-', 'what the user asked for'), ('lessons-', 'what several i
 
 
 def shared_memory():
-    """site/assets/shared-memory.svg — four coding agents, one memory; the assistant only reads it."""
+    """site/assets/shared-memory.svg — one store for coding agents; the assistant only reads it."""
     d = D('One memory store for coding agents and the assistant',
           'The shared-memory tools in ops/host/shared-memory, in four numbered parts. One: where work '
           'starts decides which memory it uses. Sessions you open and tasks the agent-dispatch queue '
           'starts, interactive or headless, start in the home folder and use the shared memory; the '
           'OpenClaw assistant starts in its own workspace and uses a locally generated memory '
-          'view. Two: Claude Code, Codex, dsh and OpenCode each read their own '
+          'view. Two: Claude Code, Codex, dsh, OpenCode and Antigravity each read their own '
           'instruction file, CLAUDE.md or AGENTS.md, and every one of those files is a link to the same '
-          'shared instructions; Claude Code loads the memory index when it starts, the other three '
+          'shared instructions; Claude Code loads the memory index when it starts, the others '
           'search it when a task needs it. Three: there is one copy on disk, the shared instructions '
           'and a memory index of topic notes named by kind, read and written through memory.py; every '
           'write becomes a commit in a history kept outside the notes, with the agent that made it. '
@@ -3053,7 +3054,7 @@ def shared_memory():
           'dispatch included; configured assistant sessions can search the store with read-only '
           'tools. The package ships the tools and starts with an empty store.')
     y = d.header('OPS/HOST/SHARED-MEMORY · SHARED AGENT MEMORY',
-                 ['Four coding agents share one memory store.'],
+                 ['Coding agents share one memory store.'],
                  ['Links to one copy, a history of every change, a daily check. You get the tools, not the notes.'],
                  [('where work starts', 'blue'), ('the agents', 'slate'), ('the one copy', 'violet'),
                   ('checked', 'green'), ('kept apart', 'warm')])
@@ -3072,14 +3073,14 @@ def shared_memory():
           ['Reads its locally generated MEMORY.md.', 'Opens store topics on demand (part 04).'],
           'workspace note')
 
-    # --- 02: four agents, four entry files, one target --------------------------------
+    # --- 02: one target for the agent entry files --------------------------------
     a_bottom = y + ah
     y = a_bottom + 48
     bh = 178
     d.down(M + aw - 90, a_bottom, y, pulses=(0, .9), kind='task', carry='clipboard')
     d.section(y - 12, '02 · EACH AGENT’S OWN FILE IS A LINK')
-    top = _panel(d, M, y, full, bh, 'slate', 'link', 'Four entry files, one target', 'LINKED · NOT COPIED')
-    xs, tw = columns(4, gap=12, x0=M + 16, w=full - 32)
+    top = _panel(d, M, y, full, bh, 'slate', 'link', 'Agent entry files share one target', 'LINKED · NOT COPIED')
+    xs, tw = columns(len(AGENTS), gap=12, x0=M + 16, w=full - 32)
     th = 100
     for x, (logo, name, entry, load) in zip(xs, AGENTS):
         _tile(d, x, top - 12, tw, th, 'slate')
@@ -3101,8 +3102,8 @@ def shared_memory():
     for i, x in enumerate(xs):
         d.wire(f'M{x + tw - 40:g} {y:g}V{b_bottom + 2:g}', pulses=(i * .5,), kind='data', carry='notes')
     d.wire(f'M{xs[1] + tw + 6:g} {b_bottom:g}V{y - 2:g}', pulses=(.3,), kind='feedback')
-    d.section(y - 12, '03 · ONE COPY ON DISK')
-    top = _panel(d, M, y, full, ch, 'violet', 'notes', 'Read by all four, written once', 'ONE STORE',
+    d.section(y - 12, '03 · THE STORE')
+    top = _panel(d, M, y, full, ch, 'violet', 'notes', 'Shared by the coding agents', 'ONE STORE',
                  tint=True)
     lw = 380
     rx, rw = M + 16 + lw + 16, full - 48 - lw

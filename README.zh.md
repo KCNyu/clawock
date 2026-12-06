@@ -239,11 +239,11 @@ clawock strategy-lab verify          # 拿台账对照实验室的边界
 > [!NOTE]
 > 作者的主机用同一条队列维护自己的代码：巡检轮次核查已发布的产物，提报闸先检查每条发现的证据再开 issue，后台 Agent 带着修复走完 PR 和必需的 CI。安装 Python 包或 dsh 插件不会自动配置这些巡检。
 
-**四个 coding agent，一份记忆，每次改动都有历史**
+**coding agent 共用一份记忆，每次改动都有历史**
 
-<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,读取本机生成的记忆视图;Claude Code、Codex、dsh 和 OpenCode 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件;已配置的助手会话可用只读工具搜索记忆库;安装包提供的是工具,不包含任何人的笔记"></p>
+<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,读取本机生成的记忆视图;Claude Code、Codex、dsh、OpenCode 和 Antigravity 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件;已配置的助手会话可用只读工具搜索记忆库;安装包提供的是工具,不包含任何人的笔记"></p>
 
-下午让 Claude Code 记下的规则，半夜队列启动的 Codex 任务也知道，中间没有任何复制：每个 agent 的指令文件都链接到同一份共享文件，每个任务都从同一个家目录启动。`ops/host/install_shared_memory.sh` 安装 skill、`memory.py` 和 `memctl`；每次写入都是一次写明 agent 和任务的提交。还剩两点限制：只有 Claude Code 启动时会载入索引，另外三个在任务需要时才搜索；Codex 自带的记忆功能保持关闭。你得到的是机制，不是任何人的笔记：新安装从空的记忆库开始。[共享记忆怎么运转](ops/host/shared-memory/README.md)。
+下午让 Claude Code 记下的规则，半夜队列启动的 Codex 任务也知道，中间没有任何复制：每个 agent 的指令文件都链接到同一份共享文件，每个任务都从同一个家目录启动。`ops/host/install_shared_memory.sh` 安装 skill、`memory.py` 和 `memctl`；每次写入都是一次写明 agent 和任务的提交。还剩两点限制：只有 Claude Code 启动时会载入索引，其他 agent 在任务需要时才搜索；Codex 自带的记忆功能保持关闭。你得到的是机制，不是任何人的笔记：新安装从空的记忆库开始。[共享记忆怎么运转](ops/host/shared-memory/README.md)。
 
 **Decision Mind** 把一笔真实成交顺着**计划 → 执行 → T+1 → 盈亏**展开：计划怎么说、你怎么做、一个交易日后价格在哪、最后是赚是亏。没有计划或还没判定的成交会明说；新工作区没有成交可展示。问一句「0700.HK 能不能加点仓？」，投资 skill 会带着 Agent 走一遍上面那几步。
 

@@ -47,7 +47,7 @@ beyond the scoped view, and there is no vector store: recall is "open the one re
 
 | Started in | Who | Memory |
 |---|---|---|
-| the home directory (`contexts.coding`) | the four coding agents, interactive or dispatched | this shared store |
+| the home directory (`contexts.coding`) | the coding agents registered in `wiring.json`, interactive or dispatched | this shared store |
 | an OpenClaw workspace (`contexts.openclaw`) | the OpenClaw assistant | a local `MEMORY.md` view generated from eligible store topics |
 
 Claude Code's auto-memory is project-scoped. A session in an OpenClaw workspace resolves to its
