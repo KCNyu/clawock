@@ -750,9 +750,11 @@ def harnesses():
     """site/assets/harnesses.svg — dsh user story, from delegation to a delivered result."""
     d = D('The clawock-dsh plugin — delegate, watch, steer, answer, ship, hear back',
           'On a host configured with agent-dispatch, a user can ask in dsh chat to delegate '
-          'repository work to Claude Code, Codex or OpenCode. The runner starts a background '
-          'systemd task that outlives the conversation. The plugin shows provider allowances, '
-          'each agent queue, running tasks, recent results and notification receipts. Its '
+          'repository work to Claude Code, Codex, OpenCode or Antigravity (agy). The runner starts '
+          'a background systemd task that outlives the conversation; OpenCode patrol remains in its '
+          'own queue. The plugin shows provider allowances (including Antigravity dual Gemini and '
+          '3P quota groups), each agent queue, running tasks, recent results and notification '
+          'receipts. Its '
           'controls reorder waiting work, change the next attempt model where allowed, adjust '
           'budgets, retry an ended unfinished session or cancel a task through the audited ops '
           'entry. A person stage inside the runner card shows the task stopping when it cannot '
@@ -809,19 +811,23 @@ def harnesses():
            pulses=(0,), arrow=True, kind='task', packet=False)
     top = y + h
     y = top + 56
-    xs, cw = columns(3)
+    xs, cw = columns(4, gap=8)
     h = 122
-    for i, (x, (logo, name)) in enumerate(zip(xs, (
-            ('claude-code', 'Claude Code'), ('codex', 'Codex'), (None, 'OpenCode')))):
+    for i, (x, (logo, name, sub)) in enumerate(zip(xs, (
+            ('claude-code', 'Claude Code', 'task unit'),
+            ('codex', 'Codex', 'task unit'),
+            (None, 'OpenCode', 'patrol unit'),
+            ('antigravity', 'Antigravity', 'dual quota')))):
         d.curve(W / 2, top, x + cw / 2, y, pulses=(i * .6,), kind='task')
         d.card(x, y, cw, h, 'slate')
         if logo:
             d.logo(logo, x + cw / 2 - 20, y + 14, size=40)
         else:
             d.wordmark_tile(x + cw / 2 - 20, y + 14, 40, '[', ']')
-        d.text(x + cw / 2, y + 80, name, 'h', anchor='middle')
-        d.text(x + cw / 2, y + 104, 'own task unit', 'm', anchor='middle', fill=MUT)
-        fits('own task unit', 'm', cw - 12, 'worker')
+        d.text(x + cw / 2, y + 80, name, 'b', anchor='middle')
+        fits(name, 'b', cw - 12, 'worker name')
+        d.text(x + cw / 2, y + 104, sub, 'm', anchor='middle', fill=MUT)
+        fits(sub, 'm', cw - 12, 'worker')
     top = y + h
     y = top + 72
     for i, x in enumerate(xs):
@@ -845,7 +851,7 @@ def harnesses():
     d.screenshot('dsh-dispatch-queue.png', M + 12, y + 48, shot_w)
     tx, room = M + 254, CW - 270
     facts = [
-        ('clock', 'Allowances', ['5h + weekly use', 'and reset times.'], 'warm'),
+        ('clock', 'Allowances', ['5h + weekly use;', 'dual agy groups.'], 'warm'),
         ('terminal', 'Real queue order', ['Running, queued,', 'or waiting for quota.'], 'blue'),
         ('branch', 'Steer the task', ['Move waiting work;', 'change the next model', 'where allowed.'], 'violet'),
         ('gate', 'Set its budgets', ['Deadline, retries', 'and quota resumes.'], 'warm'),
@@ -1430,11 +1436,12 @@ def rsi_loop():
     d.section(y - 12, 'ANY HARNESS', x=ax2)
     top = _panel(d, ax2, y, aw2, ah, 'slate', 'terminal', 'Your agent', 'LLM')
     agents = [('claude-code', 'Claude Code'), ('codex', 'Codex'), ('openclaw', 'OpenClaw'),
-              ('deepseek-harness', 'DeepSeek Harness'), ('any-cli', 'Your own CLI')]
+              ('deepseek-harness', 'DeepSeek Harness'), ('antigravity', 'Antigravity'),
+              ('any-cli', 'Your own CLI')]
     for i, (logo, name) in enumerate(agents):
-        yy = top - 6 + i * 40
-        d.logo(logo, ax2 + 20, yy, 32)
-        d.text(ax2 + 64, yy + 21, name, 'b')
+        yy = top - 8 + i * 34
+        d.logo(logo, ax2 + 20, yy, 28)
+        d.text(ax2 + 60, yy + 19, name, 'b')
     d.text(ax2 + 20, y + ah - 18, 'keeps its model · memory · tools', 'm', fill=MUT)
     fits('keeps its model · memory · tools', 'm', aw2 - 36, 'agent note')
 
@@ -1654,7 +1661,7 @@ def rsi_loop():
     th, band = 78, 52
     y1, y2 = top - 4, top - 4 + th + 22 + band + 22
     stations = [
-        (xs[0], y1, 'scan', 'Patrol round', 'audits what the desk published'),
+        (xs[0], y1, 'scan', 'Patrol round', 'opencode · audits published desk'),
         (xs[1], y1, 'gate', 'Filing gate', 'proven first, or it is not filed'),
         (xs[2], y1, None, 'Background agent', 'own worktree · own task unit'),
         (xs[2], y2, 'ci', 'PR + required CI', 'every gate passes before merge'),
@@ -1668,12 +1675,13 @@ def rsi_loop():
             d.icon(icon, x + 12, yy + 12, 'blue', size=20)
         d.text(x + (42 if icon else 14), yy + 28, name, 'b')
         d.text(x + 14, yy + 58, body, 'm', fill=MUT)
-        fits(name, 'b', cw - (56 if icon else 120), 'system station')
+        fits(name, 'b', cw - (56 if icon else 132), 'system station')
         fits(body, 'm', cw - 24, 'system station body')
-    lx = xs[2] + cw - 12 - 3 * 30
-    d.logo('claude-code', lx, y1 + 9, 26)
-    d.logo('codex', lx + 30, y1 + 9, 26)
-    d.wordmark_tile(lx + 60, y1 + 9, 26, '[', ']')
+    lx = xs[2] + cw - 12 - 105
+    d.logo('claude-code', lx, y1 + 10, 24)
+    d.logo('codex', lx + 27, y1 + 10, 24)
+    d.wordmark_tile(lx + 54, y1 + 10, 24, '[', ']')
+    d.logo('antigravity', lx + 81, y1 + 10, 24)
     for a, b in ((0, 1), (1, 2)):
         d.wire(f'M{xs[a] + cw:g} {y1 + th / 2:g}H{xs[b] - 2:g}', pulses=(a * .5,), dur=1.6, kind=('alert', 'task')[a])
         d.wire(f'M{xs[b]:g} {y2 + th / 2:g}H{xs[a] + cw + 2:g}', pulses=(a * .5 + 1.5,), dur=1.6, kind=('feedback', 'gate')[a])
@@ -1713,9 +1721,9 @@ def product_architecture():
     y += 14
     h = 124
     d.card(M, y, CW, h, 'slate')
-    for i, name in enumerate(('openclaw', 'claude-code', 'codex', 'deepseek-harness', 'any-cli')):
+    for i, name in enumerate(('openclaw', 'claude-code', 'codex', 'deepseek-harness', 'antigravity', 'any-cli')):
         d.logo(name, M + 20 + i * 42, y + 16)
-    d.lines(M + 20, y + 78, CW - 36, ['OpenClaw · Claude Code · Codex · DeepSeek Harness',
+    d.lines(M + 20, y + 78, CW - 36, ['OpenClaw · Claude Code · Codex · dsh · Antigravity',
                                       [('or your own CLI — each owns model, memory, tools', MUT)]], lh=21, where='runtime')
     top = y + h
     y = top + 54
@@ -2248,7 +2256,7 @@ def plugin_system():
     live, lab = HOST_ROWS['live'], HOST_ROWS['plugins']
     d = D('The plugin system: twenty-three rows in one file, on a host you can pull a row out of while it runs',
           'A layered picture of the plugin system, in seven numbered parts. One: whatever agent runs '
-          'the desk, Claude Code, Codex, OpenClaw, dsh or any command line, calls the brief, report, '
+          'the desk, Claude Code, Codex, OpenClaw, dsh, Antigravity or any command line, calls the brief, report, '
           'intraday and strategy-lab commands. Two: one file, strategy-plugins.json, lists every row: '
           'thirteen live rows and ten research rows, each an id, a module and its settings. Three: '
           'the host mounts every row into a socket; the picture shows all twenty-three by name, with the '
@@ -2280,14 +2288,14 @@ def plugin_system():
     ax2, aw2 = M + aw + gap, full - aw - gap
     d.section(y - 12, '01 · YOUR AGENT RUNS A COMMAND')
     top = _panel(d, M, y, aw, ah, 'slate', 'terminal', 'Your agent asks', 'ANY HARNESS')
-    for i, logo in enumerate(('claude-code', 'codex', 'openclaw', 'deepseek-harness', 'any-cli')):
-        d.logo(logo, M + 20 + i * 52, top - 8, 40)
+    for i, logo in enumerate(('claude-code', 'codex', 'openclaw', 'deepseek-harness', 'antigravity', 'any-cli')):
+        d.logo(logo, M + 22 + i * 58, top - 8, 40)
     wy = _window(d, M + 16, top + 48, aw - 32, 132, 'your terminal')
     for i, command in enumerate(('brief preflight', 'report preflight', 'intraday preflight',
                                  'strategy-lab list')):
         _code(d, M + 30, wy + 22 + i * 23, f'$ clawock {command}', aw - 60, 'command', fill=INK)
     _said(d, M + 20, y + ah - 42, aw - 36,
-          ['Claude Code, Codex, OpenClaw, dsh, any CLI.', 'Each command reads a row by its name.'],
+          ['Claude, Codex, OpenClaw, dsh, agy, any CLI.', 'Each command reads a row by its name.'],
           'callers note')
 
     d.section(y - 12, '02 · ONE FILE SAYS WHAT IS MOUNTED', x=ax2)
@@ -3026,7 +3034,7 @@ AGENTS = (('claude-code', 'Claude Code', 'CLAUDE.md', 'loads index'),
           ('codex', 'Codex', 'AGENTS.md', 'searches on demand'),
           ('deepseek-harness', 'dsh', 'AGENTS.md', 'searches on demand'),
           (None, 'OpenCode', 'AGENTS.md', 'searches on demand'),
-          (None, 'Antigravity', 'AGENTS.md', 'searches on demand'))
+          ('antigravity', 'Antigravity', 'AGENTS.md', 'searches on demand'))
 #: The shared instructions' own headings, and the index's file-name prefixes.
 GUIDANCE = ('# Shared coding-agent guidance', '## Where things live', '## Memory',
             '## Working on this host', '## Delegation')

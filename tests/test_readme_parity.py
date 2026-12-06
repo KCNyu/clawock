@@ -250,11 +250,12 @@ def test_hero_is_unchanged_apart_from_weekly_metrics():
     # the jump bar drops its Evidence entry (Reflect holds it now);
     # the pull-quote under the social card is gone and the metrics footnote
     # keeps only its refresh cadence (copy trim, 2026-10-25);
-    # the public ledger link follows the ledger to data-plane. The layout
-    # and other wording stay pinned.
+    # the public ledger link follows the ledger to data-plane;
+    # Antigravity (agy) becomes the sixth first-class harness in the contract table.
+    # The layout and other wording stay pinned.
     for md, expected in (
-        (EN, "186dedf6e0559b7d1a37696999d7034e3ea5b2e96f1c4f28f99ec1ac839a7fba"),
-        (ZH, "397b04a3455bde0f680c13a4e2e801c810123fffaf6066744ba28fa661c0ead3"),
+        (EN, "0ae9d2b23929055059449f754705b4f4ada5fcab143d161616294de8528c2da9"),
+        (ZH, "7bc22774d5eae471bf59e7b5d9f9ac77adf2b10ca44d379b162e9eba61c7fa18"),
     ):
         hero = md.split("</div>", 1)[0]
         hero = re.sub(r'(<!-- CW_M:\w+ -->).*?(<!-- /CW_M:\w+ -->)', r'\1\2', hero)
@@ -278,7 +279,7 @@ def test_rsi_artifacts_and_portability_precede_installation():
         for artifact in ('request.json', 'decision.json', 'plan.json', 'decisions.jsonl',
                          'outcome.json', 'evaluation.json'):
             assert artifact in story, artifact
-        for harness in ('Claude Code', 'Codex', 'OpenClaw', 'DeepSeek Harness'):
+        for harness in ('Claude Code', 'Codex', 'OpenClaw', 'DeepSeek Harness', 'Antigravity'):
             assert harness in story, harness
         for diagram in ('rsi-loop', 'information-flow', 'feedback-learning'):
             assert f'{diagram}.svg' in story, diagram
