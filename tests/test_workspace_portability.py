@@ -129,8 +129,7 @@ def test_the_default_workspace_is_unchanged_when_the_override_is_unset(monkeypat
     assert workspace.workspace_root(ROOT) == Path("/tmp").resolve()
 
 
-@pytest.mark.book
-def test_the_money_cli_targets_the_checkout_it_is_in(monkeypatch):
+def test_the_money_cli_targets_the_checkout_it_is_in():
     """The realized command from a worktree once rewrote the live ledger.
 
     Its `--path` default was `/root/.openclaw/workspace/portfolio.json`, so the
@@ -140,16 +139,17 @@ def test_the_money_cli_targets_the_checkout_it_is_in(monkeypatch):
     probe = (
         "import sys; sys.path[:0] = [%r, %r];"
         "from clawock.portfolio import realized as rr, snapshots as sr;"
-        "print(rr.PORTFOLIO_PATH);"
+        "rr.mutate_json = lambda path, mutate: print(path);"
+        "rr.main([]);"
         "print(hasattr(sr, 'PORTFOLIO_PATH'))"
     ) % (str(ROOT / "src"), str(ROOT / "ops" / "host"))
-    env = {k: v for k, v in os.environ.items() if k != workspace.ENV_VAR}
+    env = {k: v for k, v in os.environ.items() if k not in {workspace.ENV_VAR, "CLAWOCK_DATA_DIR"}}
 
     done = subprocess.run([sys.executable, "-c", probe], cwd=str(ROOT), env=env,
                           capture_output=True, text=True, timeout=60)
 
     assert done.returncode == 0, done.stderr
-    ledger, dead_constant = done.stdout.split()
+    ledger, _, dead_constant = done.stdout.splitlines()
     assert Path(ledger) == ROOT / "portfolio.json"
     assert dead_constant == "False", (
         "the snapshots module's unused PORTFOLIO_PATH named production and had no "
