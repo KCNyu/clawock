@@ -300,8 +300,15 @@ def _call_provider(label, base_url, api_key, model, messages, max_tokens,
         text = ''.join(b.get('text', '') for b in blocks
                        if b.get('type') == 'text')
         usage = data.get('usage', {}) or {}
+        cache_fields = ("cache_read_input_tokens", "cache_creation_input_tokens")
+        cache_usage = ""
+        if any(usage.get(field) is not None for field in cache_fields):
+            cache_usage = "".join(
+                f' / {field}={usage[field] if usage.get(field) is not None else "?"}'
+                for field in cache_fields
+            )
         print(f'  {label}: {usage.get("input_tokens","?")} in / '
-              f'{usage.get("output_tokens","?")} out '
+              f'{usage.get("output_tokens","?")} out{cache_usage} '
               f'(stop={data.get("stop_reason","?")})', file=sys.stderr)
         if not text:
             # A thinking block is the model's reasoning, not its answer — a

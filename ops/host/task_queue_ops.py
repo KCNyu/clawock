@@ -24,6 +24,7 @@ Two consumers, one rule each place:
       log <id> [--lines N]          the end of the task's run.log, redacted
       result <id>                   the latest final report (read-result.py)
       usage <id>                    tokens the task used and their API-price estimate (KEY=VALUE for the runner)
+      harness-tax <id>              worker usage and trajectory prefix estimates (read-only)
       brief <id>                    the task's brief (prompt.md) and its appends, capped (read-only); a cut says so
       deadline <id> <+Nh|+Nm|YYYY-MM-DD HH:MM|reset>
                                     move the whole task's deadline (runner api 3)
@@ -1687,6 +1688,138 @@ def cmd_usage(args) -> dict:
     return {"ok": True, "id": args.id, **task_usage(task_dir(args.id))}
 
 
+def trajectory_events(paths, identifiers, *, session_id="", session_key="", since=0, until=None):
+    """Read only v1 events from an exact worker session or recorded wake run."""
+    for path in paths:
+        try:
+            with path.open(encoding="utf-8", errors="replace") as stream:
+                for line in stream:
+                    if not any(value in line for value in identifiers):
+                        continue
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    if (not isinstance(event, dict) or event.get("traceSchema") != "openclaw-trajectory"
+                            or event.get("schemaVersion") != 1
+                            or event.get("type") not in ("model.completed", "context.compiled")):
+                        continue
+                    if session_id:
+                        if event.get("sessionId") != session_id:
+                            continue
+                    elif event.get("sessionKey") != session_key or event.get("runId") not in identifiers:
+                        continue
+                    stamp = event.get("ts")
+                    at = iso_epoch(stamp) if isinstance(stamp, str) else None
+                    if at is None or at < since or (until is not None and at > until):
+                        continue
+                    if isinstance(event.get("data"), dict):
+                        yield event
+        except OSError:
+            continue
+
+
+def trajectory_tax(events):
+    fields = ("input", "cacheRead", "output")
+    usage = dict.fromkeys(fields, 0)
+    calls = reports = samples = 0
+    system_prefix = tool_catalog = None
+    for event in events:
+        data = event["data"]
+        if event["type"] == "model.completed":
+            calls += 1
+            values = data.get("usage")
+            if isinstance(values, dict):
+                reports += 1
+                for field in fields:
+                    value = values.get(field)
+                    if type(value) is not int or value < 0:
+                        usage[field] = None
+                    elif usage[field] is not None:
+                        usage[field] += value
+        else:
+            system, tools = data.get("systemPrompt"), data.get("tools")
+            if isinstance(system, str) and isinstance(tools, list):
+                system = system.encode("utf-8", errors="replace")
+                tools = json.dumps(tools, sort_keys=True, ensure_ascii=False,
+                                   separators=(",", ":")).encode("utf-8", errors="replace")
+                system_prefix = system if not samples else os.path.commonprefix((system_prefix, system))
+                if not samples:
+                    tool_catalog = tools
+                elif tool_catalog != tools:
+                    tool_catalog = b""
+                samples += 1
+    return {
+        **(usage if reports else dict.fromkeys(fields)),
+        "completedCalls": calls,
+        "usageReports": reports,
+        "prefixSamples": samples,
+        "fixedPrefixBytes": len(system_prefix.decode("utf-8", errors="ignore").encode("utf-8"))
+                            + len(tool_catalog) if samples else None,
+    }
+
+
+def wake_run_batches(d: Path) -> dict[str, int]:
+    """The wake runner logs the gateway run ID and number of queued events in its turn."""
+    try:
+        with (d / "run.log").open(encoding="utf-8", errors="replace") as stream:
+            return {
+                match[1]: int(match[2])
+                for line in stream
+                if (match := re.fullmatch(
+                    r"wake: turn (?:ok|FAILED) in .+ \(rc=\d+ status=\S+ "
+                    r"run=([\w-]+) \d+s, (\d+) event\(s\) in this turn\)\n?",
+                    line,
+                )) and match[1] != "-"
+            }
+    except OSError:
+        return {}
+
+
+def cmd_harness_tax(args) -> dict:
+    d = task_dir(args.id)
+    meta, result = read_env(d / "meta.env"), read_env(d / "result.env")
+    task = task_usage(d)
+    tokens = task["tokens"] or {}
+    session_id = task["session"]
+    since = stamp_epoch(meta.get("CREATED", "")) or 0
+    if meta.get("AGENT") in ("claude", "codex"):
+        since = float(result.get("USAGE_START_EPOCH") or 0) or since
+    try:
+        until = float(result["FINISHED_EPOCH"])
+    except (KeyError, ValueError):
+        until = None
+    home = Path(os.environ.get("CLAWOCK_OPENCLAW_HOME") or os.environ.get("OPENCLAW_HOME")
+                or Path.home() / ".openclaw").expanduser()
+    paths = tuple(home.glob("agents/*/sessions/*.trajectory.jsonl"))
+    # The origin session belongs to OpenClaw. Use only the worker ID here, and
+    # require a bounded interval for ended tasks that may since have resumed.
+    worker = ()
+    if (session_id and since and result.get("ATTEMPTS") != "0"
+            and (until is not None or result.get("STATE") == "running")):
+        matching = (path for path in paths if path.name == f"{session_id}.trajectory.jsonl")
+        worker = trajectory_events(matching, (session_id,), session_id=session_id, since=since, until=until)
+
+    origin = meta.get("ORIGIN_SESSION")
+    batches = wake_run_batches(d) if origin else {}
+    wake = trajectory_events(paths, tuple(batches), session_key=origin) if batches else ()
+    wake_ids = set()
+
+    def counted_wake_events():
+        for event in wake:
+            wake_ids.add(event["runId"])
+            yield event
+
+    wake_tax = trajectory_tax(counted_wake_events())
+    return {"ok": True, "id": args.id,
+            "taskUsage": {"input": tokens.get("in"), "cacheRead": tokens.get("cache_r"),
+                          "output": tokens.get("out")},
+            "workerTrajectory": trajectory_tax(worker),
+            "wakeTrajectory": {**wake_tax, "runs": len(wake_ids),
+                               "batchedEvents": sum(batches[run] for run in wake_ids)},
+            "equalCostMultiplierWithOneSubagent": 2}
+
+
 def usage_env(out: dict) -> str:
     """KEY=VALUE lines the runner copies into result.env; empty values when nothing was found."""
     t = out.get("tokens") or {}
@@ -1974,7 +2107,7 @@ def parser() -> argparse.ArgumentParser:
     m.add_argument("effort", nargs="?", default="keep")
     m.set_defaults(fn=cmd_model)
     for name, fn in (("choices", cmd_choices), ("retry", cmd_retry), ("result", cmd_result), ("usage", cmd_usage),
-                     ("brief", cmd_brief)):
+                     ("brief", cmd_brief), ("harness-tax", cmd_harness_tax)):
         a = sub.add_parser(name)
         a.add_argument("id")
         a.set_defaults(fn=fn)
@@ -2060,6 +2193,13 @@ def human(action: str, out: dict) -> str:
         return out["report"]
     if action == "usage":
         return usage_env(out)
+    if action == "harness-tax":
+        lines = []
+        for group in ("taskUsage", "workerTrajectory", "wakeTrajectory"):
+            lines.extend(f"{group}.{key}={value if value is not None else '?'}"
+                         for key, value in out[group].items())
+        lines.append(f"equalCostMultiplierWithOneSubagent={out['equalCostMultiplierWithOneSubagent']}")
+        return "\n".join(lines)
     if action == "summary":
         lines = [f"since {out['since'] or 'the first task'}{' (patrol included)' if out['patrol_included'] else ''}; {out['note']}"]
         for agent, g in out["agents"].items():

@@ -37,3 +37,27 @@ actual inputs/transcripts, including built-in skill catalogs. File-open counts a
 do not establish model-visible context. The checker validates receipt consistency,
 not the truth of the recorder or the quality of the rubric. A successful comparison
 is evidence about the registered tasks and corpus, not authorization to delete files.
+
+## Trajectory-derived regressions
+
+Run `python3 evals/sample_trajectory.py --limit 10` locally to find failed
+OpenClaw turns followed by a successful turn in the same session. Use
+`--session-id UUID` to inspect one trajectory. A later success is a candidate
+for inspection. Check the private source to confirm it was a retry and select
+the observed behavior worth replaying.
+
+The sampler writes a mode-0600 receipt under
+`~/.local/state/clawock/trajectory-regression/`. It stores scrubbed trace and
+session identifiers and event positions, leaving prompts, responses and tool
+payloads in OpenClaw's local files. Event `seq` can restart on retry, so the
+receipt also records the one-based JSONL line number. Keep the receipt and
+its fingerprint salt local. For `cases.json`, use only the receipt's
+`registry` stub and add the deterministic fixture's pytest node. Recreate the
+relevant shape with neutral fixture data and run
+`python3 evals/run.py --track regression`.
+
+The first trajectory case replays a reported usage event with no visible reply,
+followed by a successful retry. The existing Anthropic client already retries
+an empty reply, so the replay is green on the original implementation. The
+fixture exercises the same failure shape through Clawock's client. The recorded
+retry occurred in OpenClaw.
