@@ -1286,10 +1286,9 @@ PY
     if [ "$ARC" -ne 0 ] && [ "$AKIND" = ok ]; then AKIND=error; fi
     if [ "$ARC" -eq 0 ] && [ "$AKIND" != ok ]; then ARC=1; fi
     if [[ "$AKIND" = quota || "$AKIND" = rate_limited ]]; then
-      # All Gemini models share the same 5h and weekly quota buckets; never rotate on confirmed
-      # exhaustion. quota-reset returns max(reset) of exhausted buckets so the next attempt wakes
-      # only when every exhausted bucket has replenished.
-      AGY_RESET=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota-reset 2>/dev/null)
+      # Gemini (gemini-4/orchestrator) and 3P (claude-5.5) have independent 5h and weekly quota
+      # groups; pass --model so quota-reset checks only the active model's own group.
+      AGY_RESET=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota-reset --model "$CUR_MODEL" 2>/dev/null)
       if [[ "$AGY_RESET" =~ ^[0-9]+$ ]]; then AKIND=quota; else AGY_RESET=""; fi
     fi
   elif [ "$AGENT" = dsh ]; then
@@ -1519,7 +1518,7 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   if [ "$AGENT" = agy ] && [ "$CUR_MODEL" != "${VALIDATED_AGY_MODEL:-}" ]; then
     if ! python3 "$HELPER_DIR/agy-stream.py" validate-model "$CUR_MODEL"; then
       release_slot
-      STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要可用的 Gemini 模型 ID。"
+      STATE=blocked FAILURE_REASON=invalid_agy_model FINAL_TEXT="agy 需要可用的模型 ID（gemini-4 / orchestrator / claude-5.5）。"
       break
     fi
     VALIDATED_AGY_MODEL=$CUR_MODEL

@@ -84,6 +84,8 @@ belongs here.
 
 - [`agent-discovery.md`](operations/agent-discovery.md) — public machine documentation,
   documented engine discovery paths and a bounded citation measurement protocol.
+- [`google-benefits.md`](operations/google-benefits.md) — Google AI Pro / Antigravity (`agy`) /
+  GCP benefits inventory, work-type routing and quota protection, zero-cost tools, and manual claim steps.
 
 ## Reference
 

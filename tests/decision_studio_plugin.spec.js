@@ -2970,6 +2970,33 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
     assert.equal(jsonTwo.snapshot.windows.length, 2);
     assert.equal(jsonTwo.snapshot.windows[0].durationMins, 300);
     assert.equal(jsonTwo.snapshot.windows[1].durationMins, 10080);
+
+    // Dual-group (Gemini + 3P/Claude) with unused 1970 reset_time: 4 windows, independent availability.
+    const dualFixture = {
+      status: "SUCCESS",
+      command: { data: { groups: [
+        { name: "Gemini Models", buckets: [
+          { id: "gemini-weekly", remaining_fraction: 0.92, reset_time: reset },
+          { id: "gemini-5h", remaining_fraction: 0.75, reset_time: reset5h },
+        ] },
+        { name: "Claude and GPT models", buckets: [
+          { id: "3p-weekly", remaining_fraction: 1.0, reset_time: "1970-01-01T00:00:00Z" },
+          { id: "3p-5h", remaining_fraction: 1.0, reset_time: "1970-01-01T00:00:00Z" },
+        ] },
+      ] } },
+    };
+    fs.writeFileSync(agy,
+      "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(dualFixture) + "\nJSON\n",
+      { mode: 0o755 });
+    const dualLine = read("--refresh");
+    assert.match(dualLine, /^额度：Gemini 5h 已用 25%.*周 已用 8%.*\| 3P\(Claude\) 5h 已用 0%（未消耗） · 周 已用 0%（未消耗）$/);
+    const dualJson = JSON.parse(read("--json"));
+    assert.equal(dualJson.snapshot.windows.length, 4);
+    assert.deepEqual(dualJson.snapshot.windows.map((w) => w.label), ["Gemini 5h", "Gemini 周", "3P 5h", "3P 周"]);
+    assert.equal(dualJson.snapshot.windows[2].resetAtMs, null);
+    const dualList = await list("refresh");
+    assert.match(dualList, /\*\*Gemini 5h\*\* .*已用 25%/);
+    assert.match(dualList, /\*\*3P 5h\*\* .*已用 0%/);
   } finally {
     for (const key of ["PATH", "TZ", "AGENT_DISPATCH_QUOTA_SCRIPT", "AGENT_DISPATCH_BALANCE_LIB",
       "AGENT_DISPATCH_QUOTA_CACHE_DIR", "CLAWOCK_DSH_STATE_DIR", "DEEPSEEK_API_KEY", "MINIMAX_API_KEY"]) {

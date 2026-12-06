@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Read agy print-mode events, dynamic model policy, and Gemini quota buckets."""
+"""Read agy print-mode events, dynamic model families, routing, and dual-group quota buckets."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -17,6 +17,15 @@ EFFORTS = ("low", "medium", "high", "xhigh")
 FAMILY_PRIORITY = ("neon", "carbon", "hydrogen")
 MODELS_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_TTL_SEC", "300"))
 MODELS_FAIL_CACHE_TTL_SEC = float(os.environ.get("AGENT_DISPATCH_AGY_MODELS_FAIL_TTL_SEC", "30"))
+MODELS_CACHE_SCHEMA = 2
+
+# Per-group quota protection thresholds (remaining fraction).
+# 5h <= 25% (used >= 75%) or weekly <= 20% (used >= 80%) triggers a downgrade / cross-group hint.
+QUOTA_WARN_5H_REMAINING = 0.25
+QUOTA_WARN_WEEKLY_REMAINING = 0.20
+QUOTA_HEALTHY_REMAINING = 0.50
+
+EPOCH_ZERO = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 class ModelDiscoveryError(RuntimeError):
@@ -38,15 +47,62 @@ def session_id(value):
     return value if isinstance(value, str) and SESSION_ID.fullmatch(value) else ""
 
 
+def is_orchestrator(model_id):
+    return model_id == "gemini-pro-orchestrator" or model_id.startswith("gemini-pro-orchestrator-")
+
+
+def is_third_party(model_id):
+    return model_id.startswith("claude-") or model_id.startswith("gpt-")
+
+
+def is_supported_model(model_id):
+    return model_id.startswith("gemini-") or is_third_party(model_id)
+
+
+def model_family(model_id):
+    if is_orchestrator(model_id):
+        return "orchestrator"
+    if model_id.startswith("claude-"):
+        return "claude-5.5" if "-5-5-" in model_id or model_id.endswith("-5-5") else "claude"
+    if model_id.startswith("gpt-"):
+        return "gpt"
+    if model_id.startswith("gemini-4-"):
+        return "gemini-4"
+    if model_id.startswith("gemini-"):
+        return "gemini"
+    return "other"
+
+
+def model_quota_group(model_id):
+    """Return the independent agy quota group ('3p' or 'gemini') for a model ID."""
+    return "3p" if is_third_party(model_id) else "gemini"
+
+
+def model_effort(model_id):
+    if is_orchestrator(model_id):
+        return ""
+    return next((e for e in EFFORTS if model_id.endswith(f"-{e}")), "")
+
+
 def _parse_bucket(bucket):
     try:
         fraction = float(bucket["remaining_fraction"])
         reset = datetime.fromisoformat(bucket["reset_time"].replace("Z", "+00:00"))
     except (ValueError, TypeError, KeyError, AttributeError):
         return None
-    if 0 <= fraction <= 1 and reset.tzinfo is not None:
-        return {"remaining": fraction, "reset": reset}
-    return None
+    if not (0 <= fraction <= 1) or reset.tzinfo is None:
+        return None
+    # agy reports 1970-01-01T00:00:00Z when a quota bucket has not been consumed yet.
+    return {"remaining": fraction, "reset": None if reset <= EPOCH_ZERO else reset}
+
+
+def _bucket_json(bucket):
+    if bucket is None:
+        return None
+    return {
+        "remaining": bucket["remaining"],
+        "reset": bucket["reset"].isoformat() if bucket["reset"] is not None else None,
+    }
 
 
 def agy_quota():
@@ -56,20 +112,78 @@ def agy_quota():
         result = json.loads(proc.stdout)
         if result["status"] != "SUCCESS":
             return None
-        weekly = None
-        five_hour = None
+        gemini_weekly = None
+        gemini_5h = None
+        tp_weekly = None
+        tp_5h = None
         for group in result["command"]["data"]["groups"]:
             for bucket in group["buckets"]:
                 bid = bucket.get("id")
-                if bid == "gemini-weekly" and weekly is None:
-                    weekly = _parse_bucket(bucket)
-                elif bid == "gemini-5h" and five_hour is None:
-                    five_hour = _parse_bucket(bucket)
-        if weekly is None:
+                if bid == "gemini-weekly" and gemini_weekly is None:
+                    gemini_weekly = _parse_bucket(bucket)
+                elif bid == "gemini-5h" and gemini_5h is None:
+                    gemini_5h = _parse_bucket(bucket)
+                elif bid == "3p-weekly" and tp_weekly is None:
+                    tp_weekly = _parse_bucket(bucket)
+                elif bid == "3p-5h" and tp_5h is None:
+                    tp_5h = _parse_bucket(bucket)
+        if gemini_weekly is None:
             return None
-        return {"weekly": weekly, "five_hour": five_hour}
+        groups = {"gemini": {"weekly": gemini_weekly, "five_hour": gemini_5h}}
+        if tp_weekly is not None or tp_5h is not None:
+            groups["3p"] = {"weekly": tp_weekly, "five_hour": tp_5h}
+        return {"weekly": gemini_weekly, "five_hour": gemini_5h, "groups": groups}
     except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
         return None
+
+
+def _group_buckets(usage, group="gemini"):
+    if not usage:
+        return None, None
+    groups = usage.get("groups")
+    if isinstance(groups, dict) and group in groups:
+        g = groups[group] or {}
+        return g.get("five_hour"), g.get("weekly")
+    if group == "gemini":
+        return usage.get("five_hour"), usage.get("weekly")
+    return None, None
+
+
+def group_is_tight(usage, group="gemini"):
+    five_hour, weekly = _group_buckets(usage, group)
+    if five_hour is not None and five_hour["remaining"] <= QUOTA_WARN_5H_REMAINING:
+        return True
+    if weekly is not None and weekly["remaining"] <= QUOTA_WARN_WEEKLY_REMAINING:
+        return True
+    return False
+
+
+def group_is_healthy(usage, group="gemini"):
+    five_hour, weekly = _group_buckets(usage, group)
+    if five_hour is None and weekly is None:
+        return False
+    if five_hour is not None and five_hour["remaining"] < QUOTA_HEALTHY_REMAINING:
+        return False
+    if weekly is not None and weekly["remaining"] < QUOTA_HEALTHY_REMAINING:
+        return False
+    return True
+
+
+def quota_warnings(usage):
+    """Return human-readable downgrade reminders per quota group when near thresholds."""
+    if not usage:
+        return []
+    warnings = []
+    for group_key, label in (("gemini", "Gemini"), ("3p", "3P(Claude)")):
+        five_hour, weekly = _group_buckets(usage, group_key)
+        reasons = []
+        if five_hour is not None and five_hour["remaining"] <= QUOTA_WARN_5H_REMAINING:
+            reasons.append(f"5h 剩余 {five_hour['remaining']:.0%}")
+        if weekly is not None and weekly["remaining"] <= QUOTA_WARN_WEEKLY_REMAINING:
+            reasons.append(f"周剩余 {weekly['remaining']:.0%}")
+        if reasons:
+            warnings.append(f"{label} 偏紧（{'、'.join(reasons)}，建议降档或错峰）")
+    return warnings
 
 
 def parse_result(path):
@@ -109,6 +223,8 @@ def _read_models_cache(now):
         return None
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("schema") != MODELS_CACHE_SCHEMA:
+            return None
         ts = float(payload["ts"])
         ok = bool(payload["ok"])
     except (OSError, ValueError, TypeError, KeyError):
@@ -141,8 +257,8 @@ def _write_models_cache(entry):
 
 
 def _parse_models_output(stdout):
-    """Parse `agy models` stdout robustly across tab/space separators and detect format drift."""
-    gemini_models = []
+    """Parse `agy models` stdout across supported families (gemini-4, orchestrator, claude-5.5)."""
+    models = []
     any_valid_id = False
     non_empty_lines = 0
     for raw in stdout.splitlines():
@@ -155,19 +271,19 @@ def _parse_models_output(stdout):
             continue
         if "-" in token:
             any_valid_id = True
-        if token.startswith("gemini-") and token not in gemini_models:
-            gemini_models.append(token)
-    if gemini_models:
-        return gemini_models, ""
+        if is_supported_model(token) and token not in models:
+            models.append(token)
+    if models:
+        return models, ""
     if non_empty_lines == 0:
         return [], "agy models returned empty output"
     if any_valid_id:
-        return [], "agy models returned no Gemini models"
+        return [], "agy models returned no supported models"
     return [], "unexpected agy models output format"
 
 
 def available_models(use_cache=True):
-    """Return available Gemini model IDs from `agy models` (with TTL + short failure disk cache).
+    """Return available agy model IDs from `agy models` (with TTL + short failure disk cache).
 
     Raises ModelDiscoveryError (and prints a visible warning to stderr) instead of silently
     falling back to an older family such as Hydrogen.
@@ -192,30 +308,36 @@ def available_models(use_cache=True):
             models, parse_err = _parse_models_output(proc.stdout or "")
             if models:
                 if use_cache:
-                    _write_models_cache({"ts": now, "ok": True, "models": models})
+                    _write_models_cache({"schema": MODELS_CACHE_SCHEMA, "ts": now, "ok": True, "models": models})
                 return models
             err = parse_err
     except (OSError, subprocess.SubprocessError) as exc:
         err = f"agy models failed: {exc}"
 
     if use_cache:
-        _write_models_cache({"ts": now, "ok": False, "error": err})
+        _write_models_cache({"schema": MODELS_CACHE_SCHEMA, "ts": now, "ok": False, "error": err})
     print(f"warning: agy models discovery failed; refusing silent fallback to Hydrogen ({err})", file=sys.stderr)
     raise ModelDiscoveryError(err)
 
 
-def is_orchestrator(model_id):
-    return model_id == "gemini-pro-orchestrator" or model_id.startswith("gemini-pro-orchestrator-")
-
-
-def model_effort(model_id):
-    if is_orchestrator(model_id):
-        return ""
-    return next((e for e in EFFORTS if model_id.endswith(f"-{e}")), "")
+def catalog_summary(available):
+    """Group available models by family and quota group."""
+    families = {"gemini-4": [], "orchestrator": [], "claude-5.5": []}
+    for model_id in available:
+        fam = model_family(model_id)
+        families.setdefault(fam, []).append(model_id)
+    return {
+        "families": {k: v for k, v in families.items() if v},
+        "quota_groups": {
+            "gemini": [m for m in available if model_quota_group(m) == "gemini"],
+            "3p": [m for m in available if model_quota_group(m) == "3p"],
+        },
+        "defaults": default_effort_map(available),
+    }
 
 
 def _family_rank(model_id):
-    if is_orchestrator(model_id):
+    if is_orchestrator(model_id) or is_third_party(model_id):
         return len(FAMILY_PRIORITY)
     parts = set(model_id.split("-"))
     for idx, family in enumerate(FAMILY_PRIORITY):
@@ -227,15 +349,37 @@ def _family_rank(model_id):
 def default_effort_map(available):
     """Map each effort to the highest-priority non-orchestrator Gemini model.
 
-    Orchestrator models have no effort suffix and are excluded. Families missing an effort
-    (e.g. Carbon has no xhigh) naturally fall through to the highest-priority family that offers it.
+    Default effort selection stays Gemini-only (neon -> carbon -> hydrogen). Orchestrator
+    and 3P (Claude) models are selected explicitly via `--model` or task-type routing.
     """
     defaults = {}
     for effort in EFFORTS:
-        candidates = [m for m in available if not is_orchestrator(m) and model_effort(m) == effort]
+        candidates = [
+            m for m in available
+            if not is_orchestrator(m) and not is_third_party(m) and model_effort(m) == effort
+        ]
         if candidates:
             defaults[effort] = min(candidates, key=_family_rank)
     return defaults
+
+
+def _same_group_fallback(model, inferred_effort, available, defaults):
+    """Pick a default fallback within the same quota group (never mixing 3p and Gemini)."""
+    if is_third_party(model):
+        # Prefer downgrading within Claude 5.5 (Sonnet medium/low) before anything else.
+        candidates = [
+            "claude-sonnet-5-5-medium" if inferred_effort != "medium" else "claude-sonnet-5-5-low",
+            "claude-sonnet-5-5-low",
+            "claude-sonnet-5-5-medium",
+        ]
+        for cand in candidates:
+            if cand in available and cand != model:
+                return cand
+        return next((m for m in available if is_third_party(m) and m != model), "")
+    fb = defaults.get("medium") if inferred_effort == "low" else defaults.get("low")
+    if not fb:
+        fb = next((m for m in defaults.values() if m != model), "")
+    return fb
 
 
 def model_policy(model, effort, fallback):
@@ -253,7 +397,7 @@ def model_policy(model, effort, fallback):
             raise ValueError(f"no default agy model available for effort {target_effort}")
         model = defaults[target_effort]
     elif model not in available:
-        raise ValueError("--model for agy must be an available Gemini model ID")
+        raise ValueError("--model for agy must be an available agy model ID")
 
     inferred_effort = model_effort(model)
     if inferred_effort:
@@ -267,36 +411,136 @@ def model_policy(model, effort, fallback):
     if fallback:
         pool = fallback.split(",")
         if any(name not in available for name in pool):
-            raise ValueError("--fallback-models for agy takes available Gemini model IDs")
+            raise ValueError("--fallback-models for agy takes available agy model IDs")
     else:
-        fb = defaults.get("medium") if inferred_effort == "low" else defaults.get("low")
-        if not fb:
-            fb = next((m for m in defaults.values() if m != model), "")
+        fb = _same_group_fallback(model, inferred_effort, available, defaults)
         pool = [fb] if fb else []
     return model, inferred_effort, ",".join(dict.fromkeys(name for name in pool if name != model))
 
 
-def quota_reset_epoch(usage):
-    """Return the wake epoch when all currently exhausted Gemini quota buckets have reset.
+def _first_available(candidates, available):
+    return next((m for m in candidates if m in available), "")
 
-    Runtime never rotates models on confirmed quota exhaustion because every Gemini model shares
-    both the 5h and weekly quota buckets, and BOTH buckets must be non-empty for the next attempt
-    to succeed. Therefore:
-    - Only 5h exhausted -> wake at 5h reset.
-    - Only weekly exhausted -> wake at weekly reset.
-    - Both exhausted -> wake at max(5h reset, weekly reset), because waking at 5h reset while
-      weekly is still 0 would immediately fail again.
+
+def route_model(task_type, available, usage=None):
+    """Recommend an agy model by task type with per-group quota downgrade protection.
+
+    Task types (clawock-patrol is explicitly excluded and stays on the opencode free pool):
+      - light / docs / check: non-patrol light check or documentation -> neon-low / neon-medium
+      - code / issue: issue fix or coding -> neon-high (or claude-sonnet-5-5-high when Gemini tight)
+      - review / arch: architecture or code review -> claude-opus-5-5-high (or orchestrator when 3p tight)
     """
-    if not usage:
-        return None
+    kind = (task_type or "").strip().lower()
+    if kind in ("patrol", "clawock-patrol"):
+        raise ValueError("patrol tasks must stay on the opencode free pool and must not route to agy")
+    defaults = default_effort_map(available)
+    gemini_tight = group_is_tight(usage, "gemini")
+    tp_tight = group_is_tight(usage, "3p")
+    gemini_healthy = group_is_healthy(usage, "gemini")
+    tp_healthy = group_is_healthy(usage, "3p")
+
+    if kind in ("light", "docs", "check"):
+        primary = _first_available(
+            [defaults.get("low", ""), defaults.get("medium", "")], available
+        )
+        reason = "default light/docs route (Gemini low)"
+        if gemini_tight:
+            reason = "Gemini quota tight; staying on lowest Gemini tier"
+    elif kind in ("code", "issue"):
+        if gemini_tight and tp_healthy and "claude-sonnet-5-5-high" in available:
+            primary = "claude-sonnet-5-5-high"
+            reason = "Gemini quota tight while 3P healthy; routed to claude-sonnet-5-5-high"
+        elif gemini_tight:
+            primary = _first_available(
+                [defaults.get("medium", ""), defaults.get("low", "")], available
+            )
+            reason = "Gemini quota tight; downgraded code/issue route to medium/low"
+        else:
+            primary = _first_available(
+                [defaults.get("high", ""), "claude-sonnet-5-5-high", defaults.get("medium", "")],
+                available,
+            )
+            reason = "default code/issue route (Gemini high)"
+    elif kind in ("review", "arch"):
+        if tp_tight and gemini_healthy:
+            primary = _first_available(
+                ["gemini-pro-orchestrator-neon", "gemini-pro-orchestrator", defaults.get("high", "")],
+                available,
+            )
+            reason = "3P quota tight while Gemini healthy; routed to orchestrator"
+        elif tp_tight:
+            primary = _first_available(
+                ["claude-sonnet-5-5-medium", defaults.get("medium", ""), defaults.get("low", "")],
+                available,
+            )
+            reason = "3P quota tight; downgraded review/arch route"
+        else:
+            primary = _first_available(
+                ["claude-opus-5-5-high", "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator", defaults.get("high", "")],
+                available,
+            )
+            reason = "default review/arch route (Claude Opus 5.5 high / orchestrator)"
+    else:
+        raise ValueError("task_type must be one of: light, docs, check, code, issue, review, arch")
+
+    if not primary:
+        raise ValueError(f"no available agy model for task_type {kind}")
+    group = model_quota_group(primary)
+    inferred_effort = model_effort(primary) or "default"
+    fb = _same_group_fallback(primary, inferred_effort, available, defaults)
+    return {
+        "task_type": kind,
+        "model": primary,
+        "family": model_family(primary),
+        "quota_group": group,
+        "effort": inferred_effort,
+        "fallback": fb if fb and fb != primary else "",
+        "downgraded": (group == "gemini" and gemini_tight) or (group == "3p" and tp_tight) or (kind in ("code", "issue") and gemini_tight) or (kind in ("review", "arch") and tp_tight),
+        "reason": reason,
+    }
+
+
+def quota_reset_epoch(usage, group="gemini"):
+    """Return the wake epoch when all currently exhausted buckets in `group` have reset.
+
+    Gemini (`gemini-4`, `orchestrator`) and 3P (`claude-5.5`) have independent quota groups:
+    - Exhausting `gemini` never checks `3p` resets, and exhausting `3p` never checks `gemini`.
+    - Within a group, all models share both the 5h and weekly buckets, so both must be non-empty:
+      return max(reset) across all exhausted buckets in that group that have a known reset time.
+    """
+    five_hour, weekly = _group_buckets(usage, group)
     exhausted = [
         b["reset"]
-        for b in (usage.get("five_hour"), usage.get("weekly"))
-        if b is not None and b["remaining"] == 0
+        for b in (five_hour, weekly)
+        if b is not None and b["remaining"] == 0 and b["reset"] is not None
     ]
     if not exhausted:
         return None
     return int(max(exhausted).timestamp())
+
+
+def _format_bucket_text(label, bucket):
+    if bucket["reset"] is None:
+        return f"{label} 剩余 {bucket['remaining']:.0%}（未消耗）"
+    return f"{label} 剩余 {bucket['remaining']:.0%}，{bucket['reset'].astimezone():%m-%d %H:%M %Z} 重置"
+
+
+def format_quota_line(usage):
+    parts = []
+    for group_key, title in (("gemini", "Gemini"), ("3p", "3P(Claude)")):
+        five_hour, weekly = _group_buckets(usage, group_key)
+        segs = []
+        if five_hour is not None:
+            segs.append(_format_bucket_text("5h", five_hour))
+        if weekly is not None:
+            segs.append(_format_bucket_text("周额度", weekly))
+        if segs:
+            parts.append(f"{title} {' · '.join(segs)}")
+    line = "额度：" + " | ".join(parts)
+    warns = quota_warnings(usage)
+    if warns:
+        line += " · ⚠ " + "；".join(warns)
+    return line
 
 
 def main():
@@ -310,8 +554,16 @@ def main():
         policy.add_argument(name)
     check = subs.add_parser("validate-model")
     check.add_argument("model")
+    cat = subs.add_parser("catalog")
+    cat.add_argument("--json", action="store_true")
+    route = subs.add_parser("route")
+    route.add_argument("task_type")
+    route.add_argument("--json", action="store_true")
+    route.add_argument("--no-quota", action="store_true")
     subs.add_parser("quota").add_argument("--json", action="store_true")
-    subs.add_parser("quota-reset")
+    qreset = subs.add_parser("quota-reset")
+    qreset.add_argument("--model", default="")
+    qreset.add_argument("--group", choices=("gemini", "3p"), default="")
     args = parser.parse_args()
     if args.cmd == "models":
         try:
@@ -320,37 +572,65 @@ def main():
             parser.error(str(exc))
     elif args.cmd == "validate-model":
         if not args.model:
-            parser.error("agy model must be an available Gemini model ID")
+            parser.error("agy model must be an available agy model ID")
         try:
             available = available_models()
         except ModelDiscoveryError as exc:
             parser.error(f"agy model discovery failed: {exc}")
         if args.model not in available:
-            parser.error("agy model must be an available Gemini model ID")
+            parser.error("agy model must be an available agy model ID")
+    elif args.cmd == "catalog":
+        try:
+            summary = catalog_summary(available_models())
+        except ModelDiscoveryError as exc:
+            parser.error(f"agy model discovery failed: {exc}")
+        if args.json:
+            print(json.dumps(summary, ensure_ascii=False))
+        else:
+            for fam, items in summary["families"].items():
+                print(f"{fam}: {', '.join(items)}")
+    elif args.cmd == "route":
+        try:
+            available = available_models()
+            usage = None if args.no_quota else agy_quota()
+            choice = route_model(args.task_type, available, usage)
+        except (ModelDiscoveryError, ValueError) as exc:
+            parser.error(str(exc))
+        if args.json:
+            print(json.dumps(choice, ensure_ascii=False))
+        else:
+            print(choice["model"], choice["effort"], choice["fallback"])
     elif args.cmd in ("quota", "quota-reset"):
         usage = agy_quota()
         if usage:
-            weekly = usage["weekly"]
-            five_hour = usage["five_hour"]
             if args.cmd == "quota":
                 if args.json:
+                    weekly = usage["weekly"]
+                    five_hour = usage["five_hour"]
+                    groups_payload = {}
+                    for gkey, gval in usage.get("groups", {}).items():
+                        entry = {}
+                        if gval.get("weekly") is not None:
+                            entry["weekly"] = _bucket_json(gval["weekly"])
+                        if gval.get("five_hour") is not None:
+                            entry["five_hour"] = _bucket_json(gval["five_hour"])
+                        if entry:
+                            groups_payload[gkey] = entry
                     payload = {
                         "remaining": weekly["remaining"],
-                        "reset": weekly["reset"].isoformat(),
-                        "weekly": {"remaining": weekly["remaining"], "reset": weekly["reset"].isoformat()},
+                        "reset": weekly["reset"].isoformat() if weekly["reset"] is not None else None,
+                        "weekly": _bucket_json(weekly),
+                        "groups": groups_payload,
+                        "warnings": quota_warnings(usage),
                     }
                     if five_hour is not None:
-                        payload["five_hour"] = {"remaining": five_hour["remaining"], "reset": five_hour["reset"].isoformat()}
-                    print(json.dumps(payload))
+                        payload["five_hour"] = _bucket_json(five_hour)
+                    print(json.dumps(payload, ensure_ascii=False))
                 else:
-                    weekly_text = f"周额度剩余 {weekly['remaining']:.0%}，{weekly['reset'].astimezone():%m-%d %H:%M %Z} 重置"
-                    if five_hour is not None:
-                        five_text = f"5h 剩余 {five_hour['remaining']:.0%}，{five_hour['reset'].astimezone():%m-%d %H:%M %Z} 重置"
-                        print(f"额度：Gemini {five_text} · {weekly_text}")
-                    else:
-                        print(f"额度：Gemini {weekly_text}")
+                    print(format_quota_line(usage))
             else:
-                reset_epoch = quota_reset_epoch(usage)
+                group = args.group or (model_quota_group(args.model) if args.model else "gemini")
+                reset_epoch = quota_reset_epoch(usage, group=group)
                 if reset_epoch is not None:
                     print(reset_epoch)
     elif args.cmd == "session":

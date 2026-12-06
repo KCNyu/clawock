@@ -159,31 +159,77 @@ async function probe() {
 }
 
 // The stream helper owns vendor JSON parsing and the 12 s CLI timeout. Normalized
-// weekly (and optional 5h) readings cross this boundary.
+// per-group (Gemini and optional 3P/Claude) weekly and 5h readings cross this boundary.
 async function agyProbe(balance) {
   try {
     const { stdout } = await promisify(execFile)('python3', [AGY_STREAM, 'quota', '--json'], { timeout: 14_000 })
     const data = JSON.parse(stdout)
-    const weekly = data.weekly ?? (typeof data.remaining === 'number' && data.reset
-      ? { remaining: data.remaining, reset: data.reset }
-      : null)
+    const groups = data.groups && typeof data.groups === 'object' ? data.groups : null
+    const geminiGroup = groups?.gemini ?? {
+      weekly: data.weekly ?? (typeof data.remaining === 'number'
+        ? { remaining: data.remaining, reset: data.reset ?? null }
+        : null),
+      five_hour: data.five_hour ?? null,
+    }
+    const weekly = geminiGroup?.weekly ?? null
     if (!weekly) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
-    const fiveHour = data.five_hour ?? null
-    const windows = [
-      fiveHour ? balance.quotaWindow({ usedPercent: (1 - fiveHour.remaining) * 100, durationMins: 300, resetsAt: fiveHour.reset, fallbackLabel: '5h' }) : null,
-      balance.quotaWindow({ usedPercent: (1 - weekly.remaining) * 100, durationMins: 7 * 24 * 60, resetsAt: weekly.reset, fallbackLabel: '周' }),
+    const fiveHour = geminiGroup?.five_hour ?? null
+    const tpGroup = groups?.['3p'] ?? null
+    const tpWeekly = tpGroup?.weekly ?? null
+    const tpFiveHour = tpGroup?.five_hour ?? null
+    const hasThirdParty = Boolean(tpWeekly || tpFiveHour)
+
+    const buildWindow = (bucket, durationMins, fallbackLabel, groupPrefix) => {
+      if (!bucket || typeof bucket.remaining !== 'number') return null
+      // When both Gemini and 3P groups are present, pass durationMins: null so /dispatch-list
+      // and the sidebar keep the explicit group-prefixed label (e.g. "Gemini 5h", "3P 5h").
+      return balance.quotaWindow({
+        usedPercent: (1 - bucket.remaining) * 100,
+        durationMins: groupPrefix ? null : durationMins,
+        resetsAt: bucket.reset ?? null,
+        fallbackLabel: groupPrefix ? `${groupPrefix} ${fallbackLabel}` : fallbackLabel,
+      })
+    }
+
+    const geminiWindows = [
+      buildWindow(fiveHour, 300, '5h', hasThirdParty ? 'Gemini' : ''),
+      buildWindow(weekly, 7 * 24 * 60, '周', hasThirdParty ? 'Gemini' : ''),
     ].filter(Boolean)
+    const tpWindows = hasThirdParty ? [
+      buildWindow(tpFiveHour, 300, '5h', '3P'),
+      buildWindow(tpWeekly, 7 * 24 * 60, '周', '3P'),
+    ].filter(Boolean) : []
+    const windows = [...geminiWindows, ...tpWindows]
     if (windows.length === 0) return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }
-    const snapshot = balance.quotaSnapshot(windows, new Date().toISOString())
-    const maxUsed = Math.max(...windows.map((w) => Math.round(w.percent)))
-    const low = balance._usedLevel(maxUsed, AGY_LOW_PCT) === 'low'
-    const line = windows.length === 1
-      ? `额度：已用 ${Math.round(windows[0].percent)}% · Gemini 订阅${low ? ' ⚠' : ''}（${windows[0].resetAt} 重置）`
-      : '额度：Gemini 订阅 · ' + windows.map((w) => {
-          const used = Math.round(w.percent)
-          const warning = balance._usedLevel(used, AGY_LOW_PCT) === 'low' ? ' ⚠' : ''
-          return `${w.label} 已用 ${used}%${warning}（${w.resetAt} 重置）`
-        }).join(' · ')
+
+    // Never conflate 3P exhaustion with Gemini availability: each group is independent.
+    const groupAvailable = (ws) => ws.length > 0 && ws.every((w) => (w.percent ?? 0) < 100)
+    const isAvailable = groupAvailable(geminiWindows) || (tpWindows.length > 0 && groupAvailable(tpWindows))
+    const snapshot = balance.quotaSnapshot(windows, new Date().toISOString(), { isAvailable })
+    const geminiMaxUsed = Math.max(...geminiWindows.map((w) => Math.round(w.percent)))
+    const tpMaxUsed = tpWindows.length > 0 ? Math.max(...tpWindows.map((w) => Math.round(w.percent))) : 0
+    const geminiLow = balance._usedLevel(geminiMaxUsed, AGY_LOW_PCT) === 'low'
+    const tpLow = tpWindows.length > 0 && balance._usedLevel(tpMaxUsed, AGY_LOW_PCT) === 'low'
+    const low = geminiLow || tpLow
+
+    const fmtWindow = (w, stripPrefix) => {
+      const used = Math.round(w.percent)
+      const warning = balance._usedLevel(used, AGY_LOW_PCT) === 'low' ? ' ⚠' : ''
+      const label = stripPrefix ? w.label.replace(new RegExp(`^${stripPrefix}\\s+`), '') : w.label
+      const resetPart = w.resetAt ? `（${w.resetAt} 重置）` : '（未消耗）'
+      return `${label} 已用 ${used}%${warning}${resetPart}`
+    }
+
+    let line
+    if (!hasThirdParty) {
+      line = geminiWindows.length === 1
+        ? `额度：已用 ${Math.round(geminiWindows[0].percent)}% · Gemini 订阅${geminiLow ? ' ⚠' : ''}（${geminiWindows[0].resetAt} 重置）`
+        : '额度：Gemini 订阅 · ' + geminiWindows.map((w) => fmtWindow(w, '')).join(' · ')
+    } else {
+      const gemText = 'Gemini ' + geminiWindows.map((w) => fmtWindow(w, 'Gemini')).join(' · ')
+      const tpText = '3P(Claude) ' + tpWindows.map((w) => fmtWindow(w, '3P')).join(' · ')
+      line = `额度：${gemText} | ${tpText}`
+    }
     return { line, ok: true, snapshot, low }
   } catch {
     return { line: '额度：读取失败（未取得 Gemini 额度）', ok: false }

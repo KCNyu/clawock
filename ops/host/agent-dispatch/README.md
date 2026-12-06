@@ -22,13 +22,19 @@ dispatch.sh append task-id --queue < more.md
 dispatch.sh agy --name continuation --resume conversation-uuid < more.md
 ```
 
-Model discovery is dynamic from `agy models` (cached on disk with a TTL shared by
-`dispatch.sh`, `run-agent.sh`, and `task_queue_ops.py`; failures are short-cached and
-fail explicitly with a warning instead of silently falling back to an older family).
+Model discovery is dynamic from `agy models` across three families (cached on disk with
+a TTL shared by `dispatch.sh`, `run-agent.sh`, and `task_queue_ops.py`; failures are
+short-cached and fail explicitly with a warning instead of silently falling back to an
+older family):
 
-Default effort selection picks the highest-priority available non-orchestrator Gemini
-family (`neon` → `carbon` → `hydrogen`; when a family omits an effort such as Carbon
-without `xhigh`, that effort falls through to the next family that provides it):
+- **`gemini-4`** (`gemini-4-neon-*`, `gemini-4-carbon-*`, `gemini-4-hydrogen-*`) — shares the `Gemini Models` quota group (`gemini-5h` + `gemini-weekly`).
+- **`orchestrator`** (`gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `gemini-pro-orchestrator-argon`) — shares the `Gemini Models` quota group, takes no `--effort`.
+- **`claude-5.5`** (`claude-opus-5-5-{low,medium,high}`, `claude-sonnet-5-5-{low,medium,high}`) — uses the independent `Claude and GPT models` (`3p`) quota group (`3p-5h` + `3p-weekly`).
+
+Default effort selection (`--effort` without `--model`) stays Gemini-only and picks the
+highest-priority available non-orchestrator Gemini family (`neon` → `carbon` → `hydrogen`;
+when a family omits an effort such as Carbon without `xhigh`, that effort falls through
+to the next family that provides it):
 
 | Effort | Selection rule |
 | --- | --- |
@@ -37,21 +43,35 @@ without `xhigh`, that effort falls through to the next family that provides it):
 | high | Highest-priority available `*-high` (e.g. `gemini-4-neon-high`) |
 | xhigh or max | Highest-priority available `*-xhigh` (e.g. `gemini-4-neon-xhigh`) |
 
-`--model` accepts any available Gemini model ID reported by `agy models`, including
-orchestrator IDs (`gemini-pro-orchestrator*`), which take no `--effort`. For models
-with an effort suffix, an explicit `--effort` must agree with the ID. Ordinary retries
-can rotate to the default `medium` model (from `low`) or `low` (from other variants).
-Use `--fallback-models` to supply an explicit list of available Gemini IDs.
+Work-type routing (`dispatch.sh agy --task-type <kind>`, or `agy-stream.py route <kind>`)
+selects a family and applies per-group quota downgrade protection (5h remaining ≤ 25% or
+weekly remaining ≤ 20%). `clawock-patrol` is explicitly rejected and stays on `opencode`:
+
+| `--task-type` | Default model | Quota group | Tight-quota fallback / downgrade |
+| --- | --- | --- | --- |
+| `light` / `docs` / `check` | `gemini-4-neon-low` (or `medium`) | `gemini` | Stay on lowest Gemini tier |
+| `code` / `issue` | `gemini-4-neon-high` | `gemini` | Switch to `claude-sonnet-5-5-high` if 3P ≥ 50%, else downgrade to `medium`/`low` |
+| `review` / `arch` | `claude-opus-5-5-high` | `3p` | Switch to `gemini-pro-orchestrator-neon` if Gemini ≥ 50%, else downgrade to `claude-sonnet-5-5-medium` |
+
+`--model` accepts any available model ID reported by `agy models` across all three
+families. For models with an effort suffix (`gemini-4`, `claude-5.5`), an explicit
+`--effort` must agree with the ID; `orchestrator` IDs reject `--effort`. Ordinary retries
+stay within the same quota group (`gemini` rotates to default `medium`/`low`; `3p`
+downgrades to `claude-sonnet-5-5-medium`/`low`). Use `--fallback-models` to supply an
+explicit list of available `agy` model IDs.
 
 Example `agy models` and `agy usage --json` lines:
 ```text
 gemini-4-neon-medium           Gemini 4 Neon (Medium)
-{"id":"gemini-5h","remaining_fraction":0.75,"reset_time":"..."} / {"id":"gemini-weekly","remaining_fraction":0.9,"reset_time":"..."}
+claude-sonnet-5-5-medium       Claude Sonnet 5.5 (Medium)
+{"id":"gemini-5h",...} / {"id":"gemini-weekly",...} | {"id":"3p-5h",...} / {"id":"3p-weekly",...}
 ```
 
-All Gemini models share the `gemini-5h` and `gemini-weekly` quota buckets. Never
-rotate models on confirmed exhaustion; `quota-reset` wakes at `max(reset)` of all
-exhausted buckets so every depleted bucket has replenished. Confirmed exhaustion
+Gemini (`gemini-4`, `orchestrator`) and 3P (`claude-5.5`) have **independent** 5h and
+weekly quota groups; 3P usage is never counted against Gemini limits. When a 3P bucket is
+unused (`1970-01-01T00:00:00Z`), it is displayed as unconsumed (`未消耗`) rather than an
+epoch timestamp. On confirmed exhaustion, `quota-reset --model <id>` wakes at
+`max(reset)` of exhausted buckets in that model's own quota group. Confirmed exhaustion
 follows the existing deadline and quota-resume budget, and the runner records when a
 reset cannot be determined.
 

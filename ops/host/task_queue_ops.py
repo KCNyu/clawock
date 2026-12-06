@@ -1665,7 +1665,9 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
     # Exclude orchestrator models from default model usage so they do not pollute model lists.
     out: dict[str, dict[str, int]] = {}
     available = set(_agy_available_models())
-    known_family = re.compile(r"^gemini-4-(?:neon|carbon|hydrogen)-(?:low|medium|high|xhigh)$")
+    known_family = re.compile(
+        r"^(?:gemini-4-(?:neon|carbon|hydrogen)-(?:low|medium|high|xhigh)|claude-(?:opus|sonnet)-5-5-(?:low|medium|high))$"
+    )
     for path in d.glob("attempt*.jsonl"):
         model = ""
         seen = set()
@@ -1682,7 +1684,7 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
                         model = event["init"].get("model", "")
                     if (
                         not isinstance(model, str)
-                        or not model.startswith("gemini-")
+                        or not (model.startswith("gemini-") or model.startswith("claude-"))
                         or _agy_is_orchestrator(model)
                         or (model not in available and not known_family.fullmatch(model))
                         or event.get("event") != "step_update"
