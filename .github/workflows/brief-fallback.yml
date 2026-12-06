@@ -193,6 +193,7 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         env:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          CLAWOCK_BRIEF_PREFLIGHT_WORKERS: '4'
         run: |
           set +e
           clawock brief preflight 2>&1 | tail -50

@@ -261,6 +261,7 @@ def pytest_configure(config):
     drifting apart again.
     """
     os.environ.setdefault("CLAWOCK_OPENCLAW_BIN", _NO_OPENCLAW_BINARY)
+    os.environ.setdefault("CLAWOCK_OPENCLAW_HOME", "/nonexistent/clawock-tests-have-no-openclaw-home")
 
 
 def pytest_sessionstart(session):

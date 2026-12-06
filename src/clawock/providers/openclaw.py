@@ -645,12 +645,20 @@ LIST_ALL_JOBS = ["list", "--all", "--json"]
 def read_jobs(source: str = "auto", *, paths: OpenClawPaths | None = None) -> CronRead:
     """Cron jobs from auto|cli|sqlite|fossil.
 
-    Auto prefers the public CLI, then the same live SQLite state read-only. The
-    pre-6.1 JSON is retained only for watchdog compatibility and is explicitly
-    marked stale; contract/operator tools must reject it.
+    Auto reads the live read-only SQLite state DB first (~2 ms, gateway-
+    independent), then falls back to the public CLI (~3-20 s RPC) when the
+    local DB is absent or unreadable. The pre-6.1 JSON is retained only for
+    watchdog compatibility and is explicitly marked stale; contract/operator
+    tools must reject it (and `read_jobs_strict` still queries the CLI).
     """
     if source not in SOURCES:
         raise ValueError(f"unsupported cron source: {source}")
+    if source in {"auto", "sqlite"}:
+        jobs = _sqlite_jobs(paths)
+        if jobs is not None:
+            return CronRead(jobs, "sqlite")
+        if source == "sqlite":
+            return CronRead([], "empty")
     if source in {"auto", "cli"}:
         # `--all`: without it the CLI omits disabled jobs, and a host-triggered job
         # is disabled in OpenClaw on purpose (clawock.automation.cron_trigger). On
@@ -662,12 +670,6 @@ def read_jobs(source: str = "auto", *, paths: OpenClawPaths | None = None) -> Cr
             return CronRead(data["jobs"], "cli")
         if source == "cli":
             return CronRead([], "empty")
-    if source in {"auto", "sqlite"}:
-        jobs = _sqlite_jobs(paths)
-        if jobs is not None:
-            return CronRead(jobs, "sqlite")
-        if source == "sqlite":
-            return CronRead([], "empty")
     if source in {"auto", "fossil"}:
         jobs = _fossil_jobs(paths)
         if jobs is not None:
@@ -678,9 +680,15 @@ def read_jobs(source: str = "auto", *, paths: OpenClawPaths | None = None) -> Cr
 def read_runs(job_id: str, source: str = "auto", *,
               paths: OpenClawPaths | None = None) -> CronRead:
     """Finished-run records for a job, OLDEST→NEWEST (so callers' [-1] = newest).
-    Auto uses CLI → read-only SQLite → migrated JSONL fossil."""
+    Auto uses read-only SQLite → CLI → migrated JSONL fossil."""
     if source not in SOURCES:
         raise ValueError(f"unsupported cron source: {source}")
+    if source in {"auto", "sqlite"}:
+        entries = _sqlite_runs(job_id, paths)
+        if entries is not None:
+            return CronRead(entries, "sqlite")
+        if source == "sqlite":
+            return CronRead([], "empty")
     if source in {"auto", "cli"}:
         data = (cron_cli_json(["runs", "--id", job_id], binary=paths.binary)
                 if paths else cron_cli_json(["runs", "--id", job_id]))
@@ -689,12 +697,6 @@ def read_runs(job_id: str, source: str = "auto", *,
             # CLI returns newest-first; reverse to match the old append-order contract.
             return CronRead(list(reversed(finished)), "cli")
         if source == "cli":
-            return CronRead([], "empty")
-    if source in {"auto", "sqlite"}:
-        entries = _sqlite_runs(job_id, paths)
-        if entries is not None:
-            return CronRead(entries, "sqlite")
-        if source == "sqlite":
             return CronRead([], "empty")
     if source in {"auto", "fossil"}:
         entries = _fossil_runs(job_id, paths)

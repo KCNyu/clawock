@@ -396,3 +396,75 @@ def test_a_spent_call_without_visible_text_retries_and_returns_the_next_reply(ke
 
     assert llm.chat(user="Produce one JSON object.") == "{}"
     assert len(calls) == 2
+
+
+def test_rate_limit_429_honors_retry_after_header(monkeypatch):
+    sleeps = []
+    calls = []
+
+    class R:
+        def __init__(self, code, headers=None):
+            self.status_code = code
+            self.headers = headers or {}
+            self.text = "rate limited"
+
+        def json(self):
+            return {"content": [{"type": "text", "text": "ok"}]}
+
+    responses = iter([R(429, {"Retry-After": "12"}), R(200)])
+
+    class S:
+        def post(self, url, **kw):
+            calls.append(url)
+            return next(responses)
+
+    monkeypatch.setattr(llm, "_SESSION", S())
+    monkeypatch.setattr(llm.time, "sleep", lambda s: sleeps.append(s))
+
+    out = llm._call_provider(
+        label="primary", base_url="https://p.example", api_key="k",
+        model="m", messages=[{"role": "user", "content": "hi"}],
+        max_tokens=8, timeout=30, temperature=0.5,
+        json_response=False, thinking=None)
+    assert out == "ok"
+    assert len(calls) == 2
+    assert sleeps == [12.0]
+
+
+def test_non_retryable_4xx_fails_fast_without_wasted_retries(monkeypatch):
+    sleeps = []
+    session, calls = _fake_session([400])
+    monkeypatch.setattr(llm, "_SESSION", session)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: sleeps.append(s))
+
+    with pytest.raises(RuntimeError, match="failed after 1 attempts: HTTP 400"):
+        llm._call_provider(
+            label="minimax", base_url="https://p.example", api_key="k",
+            model="m", messages=[{"role": "user", "content": "hi"}],
+            max_tokens=8, timeout=30, temperature=0.5,
+            json_response=False, thinking=None)
+    assert len(calls) == 1
+    assert sleeps == []
+
+
+def test_prompt_cache_control_sets_breakpoints_on_system_and_prefix(keys, monkeypatch):
+    sent = []
+    monkeypatch.setattr(llm._SESSION, "post",
+                        lambda url, json=None, **kw: sent.append(json) or _Reply())
+    llm.chat(
+        system="adapter",
+        user="STATIC_SKILL\n\nDecision packet DYNAMIC_BODY",
+        cache_control=True,
+        cache_prefix_delimiter="\n\nDecision packet ",
+    )
+    body = sent[0]
+    assert body["system"] == [
+        {"type": "text", "text": "adapter", "cache_control": {"type": "ephemeral"}}
+    ]
+    assert body["messages"] == [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "STATIC_SKILL", "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": "\n\nDecision packet DYNAMIC_BODY", "cache_control": {"type": "ephemeral"}},
+        ],
+    }]

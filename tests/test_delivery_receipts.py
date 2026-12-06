@@ -78,7 +78,33 @@ def test_the_policy_table_decides_which_channels_are_called(monkeypatch):
     monkeypatch.setitem(receipts.CHANNELS, "intraday", ("wechat", "telegram"))
     assert common.send_per_policy("intraday", "m", tag="t", market="hk", wechat=wechat,
                                   telegram=telegram, resolve=resolve) == (True, "ok", True)
-    assert calls == ["wechat", "telegram"]
+    assert set(calls) == {"wechat", "telegram"} and len(calls) == 2
+
+
+def test_send_per_policy_runs_wechat_and_telegram_concurrently(monkeypatch):
+    import threading
+    import time
+    from clawock.automation import delivery_receipts as receipts
+
+    barrier = threading.Barrier(2, timeout=2.0)
+
+    def wechat(channel, to, account, message, dry_run=False):
+        barrier.wait()
+        return True, "ok"
+
+    def telegram(message, tag):
+        barrier.wait()
+        return True, "ok"
+
+    def resolve(market=None):
+        return "openclaw-weixin", "kcn", None
+
+    monkeypatch.setitem(receipts.CHANNELS, "intraday", ("wechat", "telegram"))
+    t0 = time.monotonic()
+    res = common.send_per_policy("intraday", "m", tag="t", market="hk",
+                                 wechat=wechat, telegram=telegram, resolve=resolve)
+    assert res == (True, "ok", True)
+    assert time.monotonic() - t0 < 2.0
 
 
 def test_a_failed_wechat_never_stops_telegram():

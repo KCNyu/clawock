@@ -378,6 +378,13 @@ def _collect(argv=None):
         return 0
 
     started_at = datetime.now(trading_calendar.HKT)
+    # Start live news/disclosures before the quote refresh (matching intraday):
+    # they depend only on the holdings list, not refreshed prices, so their
+    # network waits overlap with run_analyze() instead of running serially.
+    live_pool = ThreadPoolExecutor(max_workers=1)
+    live_lane = live_pool.submit(live_information, args.market)
+    live_pool.shutdown(wait=False)
+
     rc, stdout, stderr = run_analyze(args.market)
 
     if rc != 0:
@@ -396,17 +403,18 @@ def _collect(argv=None):
         announce_context_path(out_path)
         return 1
 
-    # Live news/disclosures wait alongside the peer scan and the mover probe.
-    live_pool = ThreadPoolExecutor(max_workers=1)
-    live_lane = live_pool.submit(live_information, args.market)
-    live_pool.shutdown(wait=False)
-
     policies, policy_error = holding_policies(args.market)
     source_counts, source_detail = _harness_common.parse_signal_lines(stdout)
     signals, _ = intraday_policy.actionable_signals(source_counts, source_detail, policies)
     anomalies = parse_anomalies(stdout)
+    movers = [a['ticker'] for a in anomalies]
     indices = parse_hk_indices(stdout) if args.market == 'hk' else None
-    peers = collect_peers(args.market)
+
+    # Peer scan and mover news are independent network probes; run them
+    # concurrently alongside local context preparation (matching intraday).
+    lanes = ThreadPoolExecutor(max_workers=2)
+    peer_lane = lanes.submit(collect_peers, args.market)
+    mover_news_lane = lanes.submit(mover_news.probe, movers, market=args.market)
 
     title = TITLE_TEMPLATES[(args.market, args.phase)].format(date=today)
     # Which rows this run actually refreshed. The analyzer keeps the previous
@@ -420,16 +428,14 @@ def _collect(argv=None):
     market_cn = '港股' if args.market == 'hk' else '美股'
     commit_msg = f'portfolio: {market_cn}{COMMIT_PHASE_CN[args.phase]}价格更新'
 
-    mover_thesis = research_surface.movers_thesis_context(
-        [a['ticker'] for a in anomalies]
-    )
+    mover_thesis = research_surface.movers_thesis_context(movers)
 
-    # What was actually published behind those moves. Mover-scoped, bounded
-    # by a wall-clock budget, and fails soft — a news endpoint must never
-    # slow or red a reporting cron.
-    mover_news_ctx = mover_news.probe(
-        [a['ticker'] for a in anomalies], market=args.market,
-    )
+    # Join independent peer/mover lanes started above.
+    try:
+        peers = peer_lane.result()
+        mover_news_ctx = mover_news_lane.result()
+    finally:
+        lanes.shutdown(wait=False)
 
     # What the 08:00 brief already decided for this leg and has not filled yet.
     # Without it the prose re-derives the day from prices and can contradict the
