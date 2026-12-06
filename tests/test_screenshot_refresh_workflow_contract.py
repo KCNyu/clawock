@@ -1,5 +1,9 @@
 """Publication contract for the generated dashboard screenshots workflow."""
+import json
+import sys
 from pathlib import Path
+
+import pytest
 
 from workflow_contract_helpers import assert_validator_step, step_block, step_run, steps, staged_paths
 
@@ -32,8 +36,8 @@ def test_screenshots_are_validated_and_exactly_staged_before_publish():
     # The staged set is a contract: the two PNGs always, the GIF only on manual
     # dispatch, the DSH shot only when a DSH origin was provided (same
     # conditional pattern as the GIF, evaluated in the compose step), and
-    # exactly the README metrics files and the two-book card the metrics
-    # step draws from the same payload. No other path may creep in (this was
+    # exactly the README metrics files and the two-book card drawn from the
+    # same published dashboard. No other path may creep in (this was
     # relaxed to any(...) once and had to be pinned back). The step moved to
     # the clawock-commit composite in #806, so the list is now read from the
     # env var the workflow computes rather than from `git add` lines — same
@@ -67,6 +71,13 @@ def test_metrics_step_tolerates_only_the_no_change_exit_code():
     """
     metrics_run = _step_run('Recompute README metrics')
     assert '|| [ $? -eq 1 ]' in metrics_run, metrics_run
+    assert '--ledger data-plane/offhost/memory/decisions.jsonl' in metrics_run
+    assert '--data-plane data-plane/assets/data' in metrics_run
+
+    charts = 'Redraw two-book P&L card'
+    names = [name for _, name in _steps()]
+    assert names.index('Recompute README metrics') < names.index(charts) < names.index('Commit if changed')
+    assert 'site/tools/build_readme_book_charts.py --data-plane data-plane/assets/data' in _step_run(charts)
 
 
 def test_gif_is_validated_only_on_manual_dispatch_before_publish():
@@ -123,6 +134,78 @@ def test_earliest_stamp_accepts_decision_mind_conversation_rows():
 
 def test_earliest_stamp_is_explicit_when_no_row_has_a_stamp():
     """An empty result must raise, not return '' for datetime.fromisoformat."""
-    import pytest
     with pytest.raises(ValueError):
         _refresh_module()._earliest_stamp([{'decision_id': 'x'}])
+
+
+@pytest.fixture
+def metrics_refresh(tmp_path, monkeypatch):
+    refresh = _refresh_module()
+    published = tmp_path / 'data-plane'
+    decisions = published / 'offhost/memory/decisions.jsonl'
+    decisions.parent.mkdir(parents=True)
+    data = published / 'assets/data'
+    data.mkdir(parents=True)
+    (data / 'dashboard.json').write_text(json.dumps({
+        'net_principal_return': {'combined_usd': {'return_pct': -7.5}},
+    }), encoding='utf-8')
+    monkeypatch.setattr(refresh, '_ROOT', tmp_path)
+    monkeypatch.setattr(sys, 'argv', [
+        'refresh_readme_metrics.py', '--data-plane', str(data), '--ledger', str(decisions),
+    ])
+
+    def unexpected_workspace_lookup():
+        pytest.fail('README metrics must not resolve the runtime ledger path')
+
+    monkeypatch.setattr(refresh.ledger, 'ledger_path', unexpected_workspace_lookup)
+    return refresh, decisions
+
+
+@pytest.mark.parametrize(('content', 'message'), [
+    (None, 'published decision ledger missing'),
+    ('', 'published decision ledger is empty'),
+    (' \n', 'published decision ledger is empty'),
+])
+def test_metrics_reject_missing_or_empty_published_ledger(metrics_refresh, tmp_path, capsys, content, message):
+    refresh, decisions = metrics_refresh
+    if content is not None:
+        decisions.write_text(content, encoding='utf-8')
+    readme = tmp_path / 'README.md'
+    original = b'<!-- CW_M:rows -->1270<!-- /CW_M:rows -->\r\n'
+    readme.write_bytes(original)
+
+    assert refresh.main() == 2
+    error = capsys.readouterr().err
+    assert f'{message}: {decisions}' in error
+    assert 'ValueError' not in error
+    assert readme.read_bytes() == original
+    assert not (tmp_path / 'assets/data/readme_metrics.json').exists()
+
+
+def test_metrics_refresh_only_writes_placeholder_contents_and_audit(metrics_refresh, tmp_path):
+    refresh, decisions = metrics_refresh
+    decisions.write_text(
+        '{"created_at": "2026-05-17T08:00:00+08:00"}\n'
+        '\n{"decided_at": "2026-08-16T14:30:50+08:00"}\n',
+        encoding='utf-8',
+    )
+    prefix = '决策 48\r\n\r\n<!-- CW_M:rows -->'.encode()
+    middle = b'<!-- /CW_M:rows --> and <!-- CW_M:return_pct -->'
+    suffix = b'<!-- /CW_M:return_pct -->\r\n1270'
+    readmes = [tmp_path / 'README.md', tmp_path / 'README.zh.md']
+    for readme in readmes:
+        readme.write_bytes(prefix + b'1270' + middle + b'old\r\nvalue' + suffix)
+    original_files = {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()}
+
+    assert refresh.main() == 0
+    for readme in readmes:
+        assert readme.read_bytes() == prefix + b'2' + middle + '−7.50%'.encode() + suffix
+    audit = tmp_path / 'assets/data/readme_metrics.json'
+    assert json.loads(audit.read_bytes())['rows'] == 2
+    current_files = {path: path.read_bytes() for path in tmp_path.rglob('*') if path.is_file()}
+    assert set(current_files) == original_files.keys() | {audit}
+    for path in original_files.keys() - set(readmes):
+        assert current_files[path] == original_files[path]
+
+    assert refresh.main() == 1
+    assert audit.read_bytes() == current_files[audit]
