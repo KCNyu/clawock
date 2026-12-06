@@ -88,7 +88,7 @@ def test_gemini_free_batch_billing_guardrail(monkeypatch):
         gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
 
 
-def test_resolve_api_key_env_shortcut_still_enforces_billing_guardrail(monkeypatch):
+def test_resolve_api_key_uses_only_keys_from_verified_project(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-env-key-placeholder")
 
     calls = []
@@ -115,13 +115,30 @@ def test_resolve_api_key_env_shortcut_still_enforces_billing_guardrail(monkeypat
 
     calls.clear()
 
+    key_names = ""
+    project = "verified-project"
+
     def fake_unbilled(cmd, **_kw):
         calls.append(cmd)
-        return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
+        if cmd[1] == "billing":
+            assert cmd[4] == project
+            output = "false\n"
+        else:
+            assert f"--project={project}" in cmd
+            if cmd[3] == "list":
+                output = key_names
+            else:
+                assert cmd[3:5] == ["get-key-string", "project-key-id"]
+                output = "test-project-key-placeholder\n"
+        return gemini_batch.subprocess.CompletedProcess(cmd, 0, stdout=output, stderr="")
 
     monkeypatch.setattr(gemini_batch.subprocess, "run", fake_unbilled)
-    assert gemini_batch.resolve_api_key("gen-lang-client-0590440989") == "test-env-key-placeholder"
-    assert len(calls) == 1 and "billing" in calls[0]
+    with pytest.raises(RuntimeError, match="no Gemini API key found"):
+        gemini_batch.resolve_api_key(project)
+
+    key_names = "project-key-id\n"
+    assert gemini_batch.resolve_api_key(project) == "test-project-key-placeholder"
+    assert [cmd[3] for cmd in calls] == ["describe", "list", "describe", "list", "get-key-string"]
 
 
 def test_google_benefits_doc_contains_no_personal_email():
