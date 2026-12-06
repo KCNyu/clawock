@@ -346,6 +346,23 @@ def _season_schedule(item: dict, season: str | None) -> dict:
 # one implementation on purpose: the health check asks "did these slots happen"
 # and the dashboard panel asks "what should have happened today". Two expanders
 # would let those answers drift apart while both looked right.
+def expand_cron_field(field, lo, hi):
+    """Expand lists, ranges and steps within the bounds of one cron field."""
+    values = set()
+    for token in field.split(','):
+        value, slash, raw_step = token.strip().partition('/')
+        step = int(raw_step) if slash else 1
+        if value == '*':
+            first, last = lo, hi
+        elif '-' in value:
+            first, last = map(int, value.split('-', 1))
+        else:
+            first = int(value)
+            last = hi if slash else first
+        values.update(range(first, last + 1, step))
+    return sorted(values)
+
+
 def parse_cron_slots(expr, tz_name, target_date_utc):
     """Given cron expr like `*/30 10-11,14-15 * * 1-5` + tz, return list of
     HH:MM strings that should fire on `target_date_utc` (UTC datetime).
@@ -359,33 +376,11 @@ def parse_cron_slots(expr, tz_name, target_date_utc):
         return []
     m_field, h_field, dom_field, mo_field, dow_field = parts[:5]
 
-    # Minute: */N or list
-    def parse_field(field, lo, hi):
-        vals = set()
-        for tok in field.split(','):
-            tok = tok.strip()
-            if tok == '*':
-                vals.update(range(lo, hi+1))
-            elif tok.startswith('*/'):
-                step = int(tok[2:])
-                vals.update(range(lo, hi+1, step))
-            elif '-' in tok:
-                a, b = tok.split('-')
-                # may have /step
-                step = 1
-                if '/' in b:
-                    b, step = b.split('/')
-                    step = int(step)
-                vals.update(range(int(a), int(b)+1, step))
-            else:
-                vals.add(int(tok))
-        return sorted(vals)
-
-    mins = parse_field(m_field, 0, 59)
-    hours = parse_field(h_field, 0, 23)
-    days = set(parse_field(dom_field, 1, 31))
-    months = set(parse_field(mo_field, 1, 12))
-    dows = set(parse_field(dow_field, 0, 7))
+    mins = expand_cron_field(m_field, 0, 59)
+    hours = expand_cron_field(h_field, 0, 23)
+    days = set(expand_cron_field(dom_field, 1, 31))
+    months = set(expand_cron_field(mo_field, 1, 12))
+    dows = set(expand_cron_field(dow_field, 0, 7))
     # 0 and 7 both = Sunday in cron
     if 7 in dows:
         dows.discard(7); dows.add(0)
@@ -399,9 +394,13 @@ def parse_cron_slots(expr, tz_name, target_date_utc):
     # cron DOW: 0=Sun, 1=Mon, ..., 6=Sat
     py_weekday = target_local.weekday()  # 0=Mon
     cron_dow = (py_weekday + 1) % 7      # convert: Mon→1 ... Sun→0
-    if cron_dow not in dows:
-        return []
-    if target_local.day not in days or target_local.month not in months:
+    on_dom = target_local.day in days
+    on_dow = cron_dow in dows
+    if dom_field == '*' or dow_field == '*':
+        matches_day = on_dom and on_dow
+    else:
+        matches_day = on_dom or on_dow
+    if not matches_day or target_local.month not in months:
         return []
 
     return [f"{h:02d}:{m:02d}" for h in hours for m in mins]

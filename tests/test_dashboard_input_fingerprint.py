@@ -1,6 +1,8 @@
 """The input fingerprint gate for `dashboard-build --skip-if-unchanged` (#846)."""
 from pathlib import Path
 
+import pytest
+
 from clawock.publish.dashboard import (
     FINGERPRINT_CACHE,
     _read_fingerprint_cache,
@@ -233,6 +235,33 @@ def test_an_unchanged_portfolio_does_not_move_the_snapshot(tmp_path, monkeypatch
     assert ok
     assert snap.read_text() == '{"holdings": [1]}', 'a real change must still land'
     assert dashboard_input_fingerprint(ws) != fingerprint
+
+
+@pytest.mark.parametrize(("day", "hour", "expected"), [
+    (24, 16, "2026-12-24"),
+    (25, 16, None),
+    (26, 5, None),
+    (5, 5, "2026-12-04"),
+    (5, 7, None),
+    (28, 16, "2026-12-28"),
+])
+def test_snapshot_writer_and_pathspec_share_market_calendar(tmp_path, monkeypatch, day, hour, expected):
+    from datetime import datetime
+
+    from clawock.harness import _harness_common as harness
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, day, hour, tzinfo=tz)
+
+    monkeypatch.setattr('datetime.datetime', Clock)
+    ws = _desk(tmp_path)
+    assert harness.snapshot_date_for_now() == expected
+    result, _ = harness.refresh_today_snapshot(ws)
+    expected_paths = [f'{expected}.json'] if expected else []
+    assert result == bool(expected_paths)
+    assert [path.name for path in (ws / 'memory/snapshots').glob('*.json')] == expected_paths
 
 
 def test_snapshot_readers_keep_the_old_bytes_until_the_replace(tmp_path, monkeypatch):

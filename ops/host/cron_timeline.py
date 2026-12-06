@@ -30,6 +30,7 @@ _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
 from clawock.workspace import workspace_root  # noqa: E402
+from clawock.scheduling import expand_cron_field  # noqa: E402
 from clawock.providers import openclaw  # noqa: E402
 
 WS = workspace_root(_CHECKOUT)
@@ -42,22 +43,7 @@ DOW_SHORT = ['日', '一', '二', '三', '四', '五', '六']  # 0=Sun .. 6=Sat
 
 def _expand(field, lo, hi):
     """Expand a cron field into a sorted set of ints, or None for '*'."""
-    if field == '*':
-        return None
-    vals = set()
-    for part in field.split(','):
-        step = 1
-        if '/' in part:
-            part, s = part.split('/')
-            step = int(s)
-        if part == '*':
-            a, b = lo, hi
-        elif '-' in part:
-            a, b = (int(x) for x in part.split('-'))
-        else:
-            a = b = int(part)
-        vals.update(range(a, b + 1, step))
-    return sorted(vals)
+    return None if field == '*' else expand_cron_field(field, lo, hi)
 
 
 def parse_cron(expr):

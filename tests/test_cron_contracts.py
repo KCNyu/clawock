@@ -142,6 +142,17 @@ def test_parse_cron_slots_honours_day_of_month_and_month():
     assert slots(2026, 10, 1) == ['04:17']
 
 
+def test_cron_slots_match_either_restricted_day_and_expand_single_value_step():
+    expr = '2/15 9 1 9 1'
+    september = {
+        day: cron_health.parse_cron_slots(expr, 'UTC', datetime(2026, 9, day, tzinfo=timezone.utc))
+        for day in range(1, 31)
+    }
+    assert [day for day, slots in september.items() if slots] == [1, 7, 14, 21, 28]
+    assert september[1] == ['09:02', '09:17', '09:32', '09:47']
+    assert cron_health.parse_cron_slots(expr, 'UTC', datetime(2026, 6, 1, tzinfo=timezone.utc)) == []
+
+
 def test_payload_semantic_contract_detects_deprecated_or_missing_rules():
     data = contract()
     expected = next(j for j in data['jobs'] if j['name'] == '美股开盘报告')
