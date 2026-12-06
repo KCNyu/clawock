@@ -102,6 +102,110 @@ def _clear_inactive_derived_leaves(holdings, *, dry_run, diffs):
                 h[field] = cleared
 
 
+def _recompute_unquoted_row(h, *, sh, cb, pct_nd, dry_run, diffs):
+    # No quote yet: nothing to derive, but the row is still in the
+    # book. Dropping it from the totals made this command write a
+    # total_cost its own COST_TOTAL gate then refused (#2628). Its
+    # value is the one it carries, or its cost before a first quote
+    # (#2967), as TCV_SUM reads it.
+    value = carried_value(h)
+    cost = sh * cb if cb is not None else None
+    pnl = _r(value - cost) if cost is not None else None
+    pct = round((value - cost) / cost * 100, pct_nd) if cost else (
+        0 if cost == 0 else None)
+    for field, expected in (('pnl_abs', pnl), ('pnl_percent', pct)):
+        if number(h.get(field)) != expected:
+            diffs.setdefault(f'holdings.{field}', []).append(
+                (h.get('ticker'), h.get(field), expected))
+            if not dry_run:
+                h[field] = expected
+    # Without a quote neither daily leaf is measurable. The region
+    # excludes this row too; retaining yesterday's pair breaks TODAY_TOTAL.
+    for field in ('today_change', 'today_change_pct'):
+        if h.get(field) is not None:
+            diffs.setdefault(f'holdings.{field}', []).append(
+                (h.get('ticker'), h.get(field), None))
+            if not dry_run:
+                h[field] = None
+    return value, cost
+
+
+def _recompute_quoted_row(h, *, region, sh, cp, cb, session, pct_nd,
+                          price_step, dry_run, diffs):
+    if cp <= 0:
+        raise InvalidPriceError(
+            f"CURRENT_INVALID {region}/{h.get('ticker')}: current_price must be positive")
+    cv = _r(sh * cp)
+    if cb is not None:
+        pnl = _r(sh * (cp - cb))
+        if number(h.get('pnl_abs')) != pnl:
+            diffs.setdefault('holdings.pnl_abs', []).append((h.get('ticker'), h.get('pnl_abs'), pnl))
+        if not dry_run:
+            h['pnl_abs'] = pnl
+        # Same leaves, same row: a cost correction that moved pnl_abs
+        # and left the fetcher's old percentage beside it showed
+        # +30 USD next to -20% until the next price fetch (#1552).
+        # Zero cost falls back to 0, as hk_analysis does.
+        pct = round((cp - cb) / cb * 100, pct_nd) if cb else 0
+        if number(h.get('pnl_percent')) != pct:
+            diffs.setdefault('holdings.pnl_percent', []).append((h.get('ticker'), h.get('pnl_percent'), pct))
+        if not dry_run:
+            h['pnl_percent'] = pct
+    if number(h.get('current_value')) != cv:
+        diffs.setdefault('holdings.current_value', []).append((h.get('ticker'), h.get('current_value'), cv))
+    if not dry_run:
+        h['current_value'] = cv
+    amount, base, _ = day_pnl_basis(h, session, market=region)
+    # With a fill and no quote session, the prior close alone cannot
+    # tell whether those shares belong to the old lot or this session.
+    unplaced_fill = session is None and any(
+        t.get('action') in {'buy', 'sell'}
+        and (number(t.get('shares')) or 0) > 0
+        and number(t.get('price')) is not None
+        for t in ledger_rows(h.get('trades')))
+    measurable = (not h.get('quote_stale_asof') and not unplaced_fill
+                  and base is not None and base > 0)
+    if not measurable:
+        tc = None
+        for field in ('today_change', 'today_change_pct'):
+            if h.get(field) is not None:
+                diffs.setdefault(f'holdings.{field}', []).append(
+                    (h.get('ticker'), h.get(field), None))
+                if not dry_run:
+                    h[field] = None
+    else:
+        ref = base / sh if sh else 0
+        fresh_lot = bool(session and any(t.get('action') == 'buy' and trade_session_date(region, t) == session
+                                        for t in ledger_rows(h.get('trades'))))
+        tc = _r(amount)
+        if number(h.get('today_change')) != tc:
+            diffs.setdefault('holdings.today_change', []).append((h.get('ticker'), h.get('today_change'), tc))
+        if not dry_run:
+            h['today_change'] = tc
+        # The other half of the pair, from the same `ref`: rebuilding
+        # only the amount left "+1000 / +5%" on one row until the next
+        # fetch, and a second pass called it consistent (#1780, the
+        # today-leg twin of #1552). The fetchers take the percentage from
+        # the unrounded quote (us_quotes) or the vendor's own change
+        # (hk_analysis), so a stored value the stored prices cannot tell
+        # apart from ours is kept rather than rewritten by a reconcile
+        # that changed nothing.
+        tc_pct = round((cp - ref) / ref * 100, pct_nd) if ref else 0
+        stored_pct = number(h.get('today_change_pct'))
+        # prev_close is a stored (rounded) price; a fresh lot's cost is
+        # the ledger's own number.
+        ref_step = 0 if fresh_lot else price_step
+        explained = stored_pct is not None and (
+            _pct_explained(stored_pct, cp, ref, price_step, ref_step, pct_nd)
+            if ref and ref - ref_step > 0 else stored_pct == tc_pct)
+        if not explained:
+            diffs.setdefault('holdings.today_change_pct', []).append(
+                (h.get('ticker'), h.get('today_change_pct'), tc_pct))
+            if not dry_run:
+                h['today_change_pct'] = tc_pct
+    return cv, sh * cb if cb is not None else None, tc
+
+
 def _recompute_active_holding_leaves(holdings, *, region, last_updated,
                                      pct_nd, price_step, dry_run, diffs):
     current_values, costs, day_changes = [], [], []
@@ -113,109 +217,17 @@ def _recompute_active_holding_leaves(holdings, *, region, last_updated,
         if sh is None:
             continue  # missing a required leaf → can't derive; leave untouched
         if cp is None:
-            # No quote yet: nothing to derive, but the row is still in the
-            # book. Dropping it from the totals made this command write a
-            # total_cost its own COST_TOTAL gate then refused (#2628). Its
-            # value is the one it carries, or its cost before a first quote
-            # (#2967), as TCV_SUM reads it.
-            if cb is not None:
-                costs.append(sh * cb)
-            value = carried_value(h)
-            current_values.append(value)
-            cost = sh * cb if cb is not None else None
-            pnl = _r(value - cost) if cost is not None else None
-            pct = round((value - cost) / cost * 100, pct_nd) if cost else (
-                0 if cost == 0 else None)
-            for field, expected in (('pnl_abs', pnl), ('pnl_percent', pct)):
-                if number(h.get(field)) != expected:
-                    diffs.setdefault(f'holdings.{field}', []).append(
-                        (h.get('ticker'), h.get(field), expected))
-                    if not dry_run:
-                        h[field] = expected
-            day_changes.append((session, None))
-            # Without a quote neither daily leaf is measurable. The region
-            # excludes this row too; retaining yesterday's pair breaks TODAY_TOTAL.
-            for field in ('today_change', 'today_change_pct'):
-                if h.get(field) is not None:
-                    diffs.setdefault(f'holdings.{field}', []).append(
-                        (h.get('ticker'), h.get(field), None))
-                    if not dry_run:
-                        h[field] = None
-            continue
-        if cp <= 0:
-            raise InvalidPriceError(
-                f"CURRENT_INVALID {region}/{h.get('ticker')}: current_price must be positive")
-        cv = _r(sh * cp)
-        current_values.append(cv)
-        if cb is not None:
-            costs.append(sh * cb)
-            pnl = _r(sh * (cp - cb))
-            if number(h.get('pnl_abs')) != pnl:
-                diffs.setdefault('holdings.pnl_abs', []).append((h.get('ticker'), h.get('pnl_abs'), pnl))
-            if not dry_run:
-                h['pnl_abs'] = pnl
-            # Same leaves, same row: a cost correction that moved pnl_abs
-            # and left the fetcher's old percentage beside it showed
-            # +30 USD next to -20% until the next price fetch (#1552).
-            # Zero cost falls back to 0, as hk_analysis does.
-            pct = round((cp - cb) / cb * 100, pct_nd) if cb else 0
-            if number(h.get('pnl_percent')) != pct:
-                diffs.setdefault('holdings.pnl_percent', []).append((h.get('ticker'), h.get('pnl_percent'), pct))
-            if not dry_run:
-                h['pnl_percent'] = pct
-        if number(h.get('current_value')) != cv:
-            diffs.setdefault('holdings.current_value', []).append((h.get('ticker'), h.get('current_value'), cv))
-        if not dry_run:
-            h['current_value'] = cv
-        amount, base, _ = day_pnl_basis(h, session, market=region)
-        # With a fill and no quote session, the prior close alone cannot
-        # tell whether those shares belong to the old lot or this session.
-        unplaced_fill = session is None and any(
-            t.get('action') in {'buy', 'sell'}
-            and (number(t.get('shares')) or 0) > 0
-            and number(t.get('price')) is not None
-            for t in ledger_rows(h.get('trades')))
-        measurable = (not h.get('quote_stale_asof') and not unplaced_fill
-                      and base is not None and base > 0)
-        if not measurable:
-            day_changes.append((session, None))
-            for field in ('today_change', 'today_change_pct'):
-                if h.get(field) is not None:
-                    diffs.setdefault(f'holdings.{field}', []).append(
-                        (h.get('ticker'), h.get(field), None))
-                    if not dry_run:
-                        h[field] = None
+            value, cost = _recompute_unquoted_row(
+                h, sh=sh, cb=cb, pct_nd=pct_nd, dry_run=dry_run, diffs=diffs)
+            change = None
         else:
-            ref = base / sh if sh else 0
-            fresh_lot = bool(session and any(t.get('action') == 'buy' and trade_session_date(region, t) == session
-                                            for t in ledger_rows(h.get('trades'))))
-            tc = _r(amount)
-            day_changes.append((session, tc))
-            if number(h.get('today_change')) != tc:
-                diffs.setdefault('holdings.today_change', []).append((h.get('ticker'), h.get('today_change'), tc))
-            if not dry_run:
-                h['today_change'] = tc
-            # The other half of the pair, from the same `ref`: rebuilding
-            # only the amount left "+1000 / +5%" on one row until the next
-            # fetch, and a second pass called it consistent (#1780, the
-            # today-leg twin of #1552). The fetchers take the percentage from
-            # the unrounded quote (us_quotes) or the vendor's own change
-            # (hk_analysis), so a stored value the stored prices cannot tell
-            # apart from ours is kept rather than rewritten by a reconcile
-            # that changed nothing.
-            tc_pct = round((cp - ref) / ref * 100, pct_nd) if ref else 0
-            stored_pct = number(h.get('today_change_pct'))
-            # prev_close is a stored (rounded) price; a fresh lot's cost is
-            # the ledger's own number.
-            ref_step = 0 if fresh_lot else price_step
-            explained = stored_pct is not None and (
-                _pct_explained(stored_pct, cp, ref, price_step, ref_step, pct_nd)
-                if ref and ref - ref_step > 0 else stored_pct == tc_pct)
-            if not explained:
-                diffs.setdefault('holdings.today_change_pct', []).append(
-                    (h.get('ticker'), h.get('today_change_pct'), tc_pct))
-                if not dry_run:
-                    h['today_change_pct'] = tc_pct
+            value, cost, change = _recompute_quoted_row(
+                h, region=region, sh=sh, cp=cp, cb=cb, session=session, pct_nd=pct_nd,
+                price_step=price_step, dry_run=dry_run, diffs=diffs)
+        current_values.append(value)
+        if cost is not None:
+            costs.append(cost)
+        day_changes.append((session, change))
     today_total, _, _ = session_day_total(day_changes)
     return sum(current_values), sum(costs), today_total
 
