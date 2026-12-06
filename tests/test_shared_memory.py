@@ -1088,6 +1088,132 @@ def test_forget_refuses_a_referenced_topic(kit):
     assert (kit.store / "feedback-alpha.md").is_file()
 
 
+def structured_forget_fixture(kit, lifecycle="superseded", publish="private"):
+    directory = kit.store / "topics/feedback"
+    directory.mkdir(parents=True)
+    target = directory / "feedback-alpha.md"
+    text = (kit.store / target.name).read_text()
+    visibility = f"  publish: {publish}\n" if publish is not None else ""
+    text = text.replace("  publish: private\n", visibility)
+    successor = 'superseded_by: feedback-beta\n' if lifecycle == "superseded" else ""
+    target.write_text(text.replace("\n---\n", f'\nstatus: {lifecycle}\n{successor}'
+                                   'aliases: ["retired-alpha"]\n---\n', 1))
+    (kit.store / target.name).unlink()
+    (kit.store / "indexes/MEMORY-host.md").write_text("# Host\n")
+    index = kit.store / "MEMORY.md"
+    index.write_text("# Index\n\n- `topics/feedback/feedback-alpha.md` — alpha\n")
+    return target, index
+
+
+@pytest.mark.parametrize(("lifecycle", "publish"), [
+    ("superseded", "private"), ("historical", "private"), ("active", "private"), ("superseded", None),
+])
+def test_forget_structured_topic_and_resolve_deletion(kit, lifecycle, publish):
+    target, index = structured_forget_fixture(kit, lifecycle, publish=publish)
+    relative = target.relative_to(kit.store).as_posix()
+    beta = target.with_name("feedback-beta.md")
+    text = TOPIC.format(slug=beta.stem, desc="beta", body="kept body")
+    if lifecycle == "superseded":
+        text = text.replace("\n---\n", '\naliases: ["feedback-alpha"]\n---\n', 1)
+        text += "\nSee [[feedback-alpha]].\n"
+    beta.write_text(text)
+    kit.ok("snapshot", "--op", "normalize")
+    before = target.read_bytes()
+
+    # An alias must never select a different file for deletion.
+    assert kit.run("forget", "retired-alpha", "--confirm", script=MEMORY_PY).returncode != 0
+    proc = kit.ok("forget", relative if lifecycle == "historical" else target.stem,
+                  "--confirm", script=MEMORY_PY)
+    assert not target.exists()
+    assert relative not in index.read_text()
+    if lifecycle == "superseded":
+        assert beta.read_text() == text.replace('["feedback-alpha"]', '["feedback-alpha", "retired-alpha"]')
+        for name in (target.stem, "retired-alpha", "archive/retired-alpha.md"):
+            assert "kept body" in kit.ok("read", name, script=MEMORY_PY).stdout
+    else:
+        assert beta.read_text() == text
+        assert "not found" in kit.run("read", "retired-alpha", script=MEMORY_PY).stderr
+    deletion, receipt = kit.ledger()[-2:]
+    assert deletion["op"] == "forget" and deletion["md_deleted"] == [relative]
+    changed = [index, beta] if lifecycle == "superseded" else [index]
+    assert deletion["wrote"] == {path.relative_to(kit.store).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                                 for path in changed}
+    assert receipt["op"] == "resolve-deletion" and receipt["resolves"] == deletion["hash"]
+    assert receipt["hash"] in proc.stdout
+    assert "audit.flags" not in json.loads(kit.run("doctor", "--json").stdout)["warn"]
+    assert json.loads(kit.ok("verify", "--json").stdout)["bypasses"] == []
+
+    # The exact path restores the deleted file even with a survivor owning its slug as an alias.
+    assert f"restore {relative} --at {receipt['recoverable_at']}" in proc.stdout
+    kit.ok("restore", relative, "--at", receipt["recoverable_at"])
+    for edited in changed:
+        kit.ok("restore", edited.relative_to(kit.store).as_posix(), "--at", receipt["recoverable_at"])
+    assert target.read_bytes() == before and relative in index.read_text()
+    kit.ok("verify")
+
+
+def test_forget_and_restore_keep_legacy_dotted_paths(kit):
+    target, index = structured_forget_fixture(kit, "historical", publish=None)
+    dotted = target.with_name("feedback-alpha-8.1.md")
+    dotted.write_text(target.read_text().replace(target.stem, dotted.stem))
+    target.unlink()
+    index.write_text(index.read_text().replace(target.name, dotted.name))
+    kit.ok("snapshot", "--op", "normalize")
+    before = dotted.read_bytes()
+    path = dotted.relative_to(kit.store).as_posix()
+    kit.ok("forget", path, "--confirm", script=MEMORY_PY)
+    assert not dotted.exists()
+    kit.ok("restore", dotted.stem, "--at", kit.ledger()[-1]["recoverable_at"])
+    assert dotted.read_bytes() == before
+
+
+@pytest.mark.parametrize("lifecycle", ["superseded", "historical", "active"])
+def test_forget_rejects_public_structured_topics(kit, lifecycle):
+    target, _ = structured_forget_fixture(kit, lifecycle, publish="public")
+    kit.ok("snapshot", "--op", "normalize")
+    before = kit.ledger()
+    proc = kit.run("forget", target.stem, "--confirm", script=MEMORY_PY)
+    assert "only a private topic" in proc.stderr and proc.returncode != 0
+    assert target.exists() and kit.ledger() == before
+
+
+def test_forget_blocks_dangling_structured_links_and_grouped_index_hooks(kit):
+    target, index = structured_forget_fixture(kit, "historical")
+    beta = target.with_name("feedback-beta.md")
+    beta.write_text(TOPIC.format(slug=beta.stem, desc="beta",
+                                body="See [alpha](feedback-alpha.md) and [[retired-alpha]]."))
+    index.write_text("- `topics/feedback/{feedback-alpha,feedback-beta}.md` — both\n")
+    kit.ok("snapshot", "--op", "normalize")
+    proc = kit.run("forget", target.stem, "--confirm", script=MEMORY_PY)
+    assert proc.returncode == 1
+    assert "topics/feedback/feedback-beta.md: link" in proc.stderr
+    assert "MEMORY.md: grouped hook" in proc.stderr
+    assert target.exists()
+
+
+def test_forget_rolls_back_topics_and_routes_when_recording_fails(kit, monkeypatch):
+    target, index = structured_forget_fixture(kit, "historical")
+    kit.ok("snapshot", "--op", "normalize")
+    before = target.read_bytes(), index.read_bytes()
+    for key, value in kit.env.items():
+        if key in {"HOME", "MEMCTL_AGENT"} or key.startswith("SHARED_MEMORY_"):
+            monkeypatch.setenv(key, value)
+    memctl = load_memctl()
+    resolve = memctl._resolve_deletion
+
+    def fail_once(*args):
+        monkeypatch.setattr(memctl, "_resolve_deletion", resolve)
+        raise OSError("injected receipt failure")
+
+    monkeypatch.setattr(memctl, "_resolve_deletion", fail_once)
+    with pytest.raises(OSError, match="injected receipt failure"):
+        memctl.cmd_forget_topic([target.stem, "--confirm", "--reason", "test"])
+    assert (target.read_bytes(), index.read_bytes()) == before
+    assert [entry["op"] for entry in kit.ledger()[-3:]] == ["forget", "restore", "resolve-deletion"]
+    assert "audit.flags" not in json.loads(kit.run("doctor", "--json").stdout)["warn"]
+    kit.ok("verify")
+
+
 def test_doctor_reports_a_schema_valid_direct_write_as_a_failure(kit):
     path = kit.store / 'feedback-alpha.md'
     path.write_text(path.read_text() + '\nBypassed the write owner.\n')
