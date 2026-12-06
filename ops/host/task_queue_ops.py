@@ -875,7 +875,11 @@ def pool_models() -> list[str]:
 @functools.lru_cache(maxsize=1)
 def _load_agy_stream():
     path = TOOLS_DIR / "agy-stream.py"
-    if not path.is_file():
+    try:
+        exists = path.is_file()
+    except OSError:
+        exists = False
+    if not exists:
         path = Path(__file__).resolve().parent / "agent-dispatch" / "agy-stream.py"
     spec = importlib.util.spec_from_file_location("_clawock_agy_stream", path)
     if spec is None or spec.loader is None:

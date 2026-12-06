@@ -24,8 +24,6 @@ import sqlite3
 import subprocess
 import sys
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "ops/host/shared-memory/scripts"
 MEMORY_PY = SCRIPTS / "memory.py"

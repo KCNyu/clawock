@@ -29,7 +29,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import shlex
 import subprocess
 import sys
@@ -43,13 +42,14 @@ import llm_json  # noqa: E402
 import memory as mem  # noqa: E402
 import replay as replay_mod  # noqa: E402
 import retire as retire_mod  # noqa: E402
-import similarity  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
-DEFAULT_WORKSPACE = Path(
-    os.environ.get("CLAWOCK_WORKSPACE") or os.environ.get("OPENCLAW_WORKSPACE") or (Path.home() / ".openclaw/workspace")
-).expanduser()
+DEFAULT_WORKSPACE = (
+    Path(os.environ["CLAWOCK_WORKSPACE"]).expanduser()
+    if os.environ.get("CLAWOCK_WORKSPACE")
+    else (Path(os.environ["OPENCLAW_WORKSPACE"]).expanduser() if os.environ.get("OPENCLAW_WORKSPACE") else None)
+)
 DEFAULT_LIMIT = int(os.environ.get("SHARED_MEMORY_CONSOLIDATE_LIMIT", "5"))
 DEFAULT_MAX_AGE_MINUTES = 120
 DEFAULT_MIN_CONFIDENCE = 0.75
@@ -1071,6 +1071,8 @@ def main() -> int:
     parser.add_argument("--now", help="ISO timestamp for reproducible runs")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
+    if args.workspace is None:
+        parser.error("--workspace (or CLAWOCK_WORKSPACE) is required")
     if args.limit < 0:
         parser.error("--limit must be non-negative")
     try:

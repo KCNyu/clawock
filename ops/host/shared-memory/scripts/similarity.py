@@ -40,7 +40,32 @@ INTAKE_NEAR_COVERAGE = 0.24
 INTAKE_SHORT_COVERAGE = 0.45
 INTAKE_SHORT_JACCARD = 0.09
 
-DEFAULT_EMBEDDING_DB = Path.home() / ".openclaw/agents/main/agent/openclaw-agent.sqlite"
+# Optional override for the vector embedding SQLite database; when unset, discovered
+# from the skill's `wiring.json` context root without hardcoding a runtime path here.
+WIRING_PATH = Path(__file__).resolve().parent.parent / "wiring.json"
+
+
+def _discover_embedding_db() -> Path | None:
+    wiring_file = Path(os.environ.get("SHARED_MEMORY_WIRING") or WIRING_PATH).expanduser()
+    if not wiring_file.is_file():
+        return None
+    try:
+        wiring = json.loads(wiring_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    contexts = wiring.get("contexts") if isinstance(wiring, dict) else None
+    if not isinstance(contexts, dict):
+        return None
+    for row in contexts.values():
+        if not isinstance(row, dict) or not isinstance(row.get("cwd"), str):
+            continue
+        runtime_root = Path(row["cwd"]).expanduser().parent
+        agent_dir = runtime_root / "agents" / "main" / "agent"
+        if agent_dir.is_dir():
+            for candidate in sorted(agent_dir.glob("*.sqlite")):
+                if candidate.is_file():
+                    return candidate
+    return None
 
 
 def normalized_body(body: str) -> str:
@@ -91,7 +116,7 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 
 def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]:
-    """Read L2-normalized per-topic embeddings from OpenClaw's vector sqlite (read-only).
+    """Read L2-normalized per-topic embeddings from the vector index sqlite (read-only).
 
     Returns `{}` when the database is unavailable or disabled, so lexical fallback and
     hermetic unit tests never fail.
@@ -103,8 +128,8 @@ def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]
                 return {}
             db_path = Path(env_val).expanduser()
         else:
-            db_path = DEFAULT_EMBEDDING_DB
-    if not db_path.is_file():
+            db_path = _discover_embedding_db()
+    if db_path is None or not db_path.is_file():
         return {}
     by_slug: dict[str, list[list[float]]] = {}
     try:
