@@ -164,7 +164,7 @@ def _calendar(args) -> int:
     from clawock.sessions import main as calendar_main
 
     forwarded = [args.market]
-    if args.date:
+    if args.date is not None:
         forwarded += ["--date", args.date]
     if args.session != "full":
         forwarded += ["--session", args.session]
@@ -652,8 +652,7 @@ def build_parser() -> argparse.ArgumentParser:
     calendar.add_argument("--quiet", action="store_true")
     calendar.add_argument(
         "--status", action="store_true",
-        help="report on stdout and always exit 0, for callers that read a "
-             "non-zero exit as a failed command")
+        help="report OPEN or CLOSED on stdout and exit 0 on valid input")
     calendar.set_defaults(func=_calendar)
 
     profile = sub.add_parser(

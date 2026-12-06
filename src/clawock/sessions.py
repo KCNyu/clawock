@@ -36,7 +36,7 @@ CLI:
                                             -> CLOSED on HK half-days too
   clawock calendar us --date 2026-06-19
                                             -> check a specific date
-  clawock calendar us --status              -> prints OPEN/CLOSED, always exit 0
+  clawock calendar us --status              -> prints OPEN/CLOSED and exits 0 on valid input
 
 Exit code: 0 = market open (trading day), 1 = closed. So bash guards read as:
   clawock calendar us || exit 0              # bail on closed
@@ -433,13 +433,12 @@ def phase_session(market: str, phase: str | None) -> str:
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description="HK/US trading-calendar guard")
     p.add_argument("market", choices=["hk", "us"])
-    p.add_argument("--date", help="YYYY-MM-DD (default: today in market TZ)")
+    p.add_argument("--date", type=date.fromisoformat, help="YYYY-MM-DD (default: today in market TZ)")
     p.add_argument("--session", choices=["full", "morning", "afternoon"],
                    default="full")
     p.add_argument("--quiet", action="store_true", help="suppress OPEN/CLOSED print")
     p.add_argument("--status", action="store_true",
-                   help="report on stdout and always exit 0 (for callers that "
-                        "read a non-zero exit as a failed command)")
+                   help="report OPEN or CLOSED on stdout and exit 0 on valid input")
     a = p.parse_args(argv)
 
     if a.status and a.quiet:
@@ -447,7 +446,7 @@ def main(argv: list[str]) -> int:
         # call that always exits 0 and prints nothing, which says nothing.
         p.error("--status prints the answer; it cannot be combined with --quiet")
 
-    d = date.fromisoformat(a.date) if a.date else _today_in_market(a.market)
+    d = a.date or _today_in_market(a.market)
     if d.year > LATEST_YEAR:
         # Fail open: don't silently skip a real trading day past the table.
         if not a.quiet:

@@ -53,6 +53,19 @@ def test_calendar_implementation_and_cli_ship_in_the_product():
     assert result.stdout.strip() == "CLOSED (US 2026-06-19)"
 
 
+@pytest.mark.parametrize("bad_date", ["bogus", "2026-02-30", ""])
+def test_status_rejects_invalid_dates_as_usage_errors(bad_date, capsys):
+    from clawock.cli import main
+
+    with pytest.raises(SystemExit) as error:
+        main(["calendar", "hk", "--status", "--date", bad_date])
+    assert error.value.code == 2
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "argument --date" in captured.err
+    assert "Traceback" not in captured.err
+
+
 def test_status_reports_closed_on_stdout_without_failing_the_command():
     """`--status` keeps the verdict on stdout and off the exit code.
 
