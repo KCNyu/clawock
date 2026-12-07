@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-05T04:07:11.335178+00:00",
-  "as_of": "2026-12-05",
-  "valuation_book_last_updated": "2026/12/05 05:03 HKT",
+  "generated_at": "2026-12-07T00:46:59.478729+00:00",
+  "as_of": "2026-12-07",
+  "valuation_book_last_updated": "2026/12/07 08:46 HKT",
   "us": {
     "beta_spx": 3.1737,
     "n_returns": 30,
@@ -752,7 +752,7 @@
       "pair": "USDHKD",
       "rate": 7.8338,
       "source": "Frankfurter",
-      "fetched_at": "2026-12-05T04:07:11.294622+00:00",
+      "fetched_at": "2026-12-07T00:03:21.902398+00:00",
       "fallback_used": false,
       "warning": null,
       "hkd_to_usd": 0.12765197

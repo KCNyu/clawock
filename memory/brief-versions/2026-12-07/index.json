@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-07",
+  "current": "v1-ae717c66",
+  "current_sha256": "ae717c6612642d3185955cab599b2801de30e949a71643f23f97ffb7d8d80b68",
+  "updated_at": "2026-12-07T09:02:57+08:00",
+  "versions": [
+    {
+      "id": "v1-ae717c66",
+      "seq": 1,
+      "sha256": "ae717c6612642d3185955cab599b2801de30e949a71643f23f97ffb7d8d80b68",
+      "bytes": 41395,
+      "file": "v1-ae717c66.md",
+      "path": "memory/brief-versions/2026-12-07/v1-ae717c66.md",
+      "created_at": "2026-12-07T09:02:57+08:00",
+      "generation_id": "1ba32f5fc28bcc97",
+      "parent": null
+    }
+  ]
+}
