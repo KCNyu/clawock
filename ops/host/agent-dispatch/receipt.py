@@ -38,7 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dispatch_json import read_env, read_json_object  # noqa: E402
+from dispatch_json import read_json_object, read_env  # noqa: E402
 
 SCHEMA = 1
 BLOCK_RE = re.compile(r"```agent-dispatch[ \t]*\r?\n(.*?)\r?\n```", re.S)

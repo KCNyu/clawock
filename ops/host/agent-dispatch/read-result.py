@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dispatch_json import read_env, read_json_object  # noqa: E402
+from dispatch_json import read_json_object, read_env  # noqa: E402
 
 
 def read_result(directory: Path, run: int | None = None) -> str:
