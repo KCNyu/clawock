@@ -689,6 +689,7 @@ def cmd_forget_topic(args: list[str]) -> int:
         who = {**detect_agent(), "via": "memory.py"}
         message = f"forget {path.stem}: {reason}"
         entry = None
+        wrote: dict[str, str] = {}
         try:
             path.unlink()
             for file, content in edits.items():
@@ -699,12 +700,52 @@ def cmd_forget_topic(args: list[str]) -> int:
         except (Exception, SystemExit, KeyboardInterrupt):
             for file, original in originals.items():
                 atomic_write(file, original)
-            if git("rev-parse", "HEAD").strip() == restore_at:
+            head_now = git("rev-parse", "HEAD").strip()
+            if head_now == restore_at:
                 git("restore", "--staged", "--", *changes)
-            elif entry is not None:
-                commit("restore", f"rollback failed {message}", who, extra={"from": restore_at})
-                # Resolve the recorded deletion even if issuing its original receipt failed.
-                _resolve_deletion(entry["hash"], f"rolled back {message}")
+            else:
+                try:
+                    if entry is None:
+                        last_entry = None
+                        for raw in reversed(_ledger_lines()):
+                            try:
+                                last_entry = json.loads(raw)
+                                break
+                            except ValueError:
+                                continue
+                        last_commit = (last_entry or {}).get("commit", "")
+                        if last_commit and git("rev-parse", f"{last_commit}^{{commit}}", check=False).strip() == head_now:
+                            entry = last_entry
+                        else:
+                            committed_files = [
+                                line for line in git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").splitlines()
+                                if line.strip()
+                            ] or sorted(changes)
+                            pending = {
+                                "ts": now(),
+                                "op": "forget",
+                                "reason": redact(message)[:300],
+                                **who,
+                                "md_deleted": [relative],
+                                "commit": git("rev-parse", "--short=12", "HEAD").strip(),
+                                "tree": git("rev-parse", "HEAD^{tree}").strip(),
+                                "files": committed_files,
+                            }
+                            if wrote:
+                                pending["wrote"] = wrote
+                            entry = ledger_append(pending)
+                    commit("restore", f"rollback failed {message}", who, extra={"from": restore_at})
+                    # Resolve the recorded deletion even if issuing its original receipt failed.
+                    _resolve_deletion(entry["hash"], f"rolled back {message}")
+                except (Exception, SystemExit) as rb_exc:
+                    last_line = _ledger_lines()[-1:] or ["<empty>"]
+                    status_out = git("status", "--porcelain", check=False).strip()
+                    print(
+                        f"memctl: rollback incomplete ({rb_exc}); "
+                        f"HEAD={head_now} restore_at={restore_at} "
+                        f"ledger_last={last_line[0]} status={status_out!r}",
+                        file=sys.stderr,
+                    )
             raise
     print(f"history: {entry['commit']}")
     print(f"receipt: {receipt['hash']} (resolves {entry['hash']})")

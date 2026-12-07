@@ -1317,6 +1317,17 @@ def test_forget_blocks_dangling_structured_links_and_grouped_index_hooks(kit):
     assert target.exists()
 
 
+def test_forget_blocks_dangling_wiki_links_in_index(kit):
+    target, index = structured_forget_fixture(kit, "historical")
+    index.write_text("# Index\n\n- [[feedback-alpha]] — alpha rule\n")
+    kit.ok("snapshot", "--op", "normalize")
+    before = kit.ledger()
+    proc = kit.run("forget", target.stem, "--confirm", script=MEMORY_PY)
+    assert proc.returncode == 1
+    assert "MEMORY.md: link to feedback-alpha" in proc.stderr
+    assert target.exists() and kit.ledger() == before
+
+
 def test_forget_rolls_back_topics_and_routes_when_recording_fails(kit, monkeypatch):
     target, index = structured_forget_fixture(kit, "historical")
     kit.ok("snapshot", "--op", "normalize")
@@ -1337,6 +1348,36 @@ def test_forget_rolls_back_topics_and_routes_when_recording_fails(kit, monkeypat
     assert (target.read_bytes(), index.read_bytes()) == before
     assert [entry["op"] for entry in kit.ledger()[-3:]] == ["forget", "restore", "resolve-deletion"]
     assert "audit.flags" not in json.loads(kit.run("doctor", "--json").stdout)["warn"]
+    kit.ok("verify")
+
+
+def test_forget_rolls_back_consistently_when_ledger_append_fails_after_git_commit(kit, monkeypatch):
+    target, index = structured_forget_fixture(kit, "historical")
+    kit.ok("snapshot", "--op", "normalize")
+    before = target.read_bytes(), index.read_bytes()
+    for key, value in kit.env.items():
+        if key in {"HOME", "MEMCTL_AGENT"} or key.startswith("SHARED_MEMORY_"):
+            monkeypatch.setenv(key, value)
+    memctl = load_memctl()
+    orig_append = memctl.ledger_append
+    calls = {"n": 0}
+
+    def fail_first_append(entry):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("injected ledger_append failure")
+        return orig_append(entry)
+
+    monkeypatch.setattr(memctl, "ledger_append", fail_first_append)
+    with pytest.raises(OSError, match="injected ledger_append failure"):
+        memctl.cmd_forget_topic([target.stem, "--confirm", "--reason", "test"])
+    assert (target.read_bytes(), index.read_bytes()) == before
+    assert [entry["op"] for entry in kit.ledger()[-3:]] == ["forget", "restore", "resolve-deletion"]
+    # Store, history HEAD, and ledger stay aligned so subsequent forget/verify succeed.
+    memctl._deletion_ledger()
+    kit.ok("verify")
+    kit.ok("forget", target.stem, "--confirm", "--reason", "retry after rollback", script=MEMORY_PY)
+    assert not target.exists()
     kit.ok("verify")
 
 
