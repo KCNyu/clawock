@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T23:25:31.341530+00:00",
+  "generated_at": "2026-12-07T02:51:03.478740+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -15,47 +15,21 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "failed",
+    "serenity": "success_empty",
     "duan": "success_empty",
-    "honghao": "success",
+    "honghao": "failed",
     "burry": "success",
     "pelosi": "success"
   },
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 21,
+    "total": 18,
     "held_hits": 0,
-    "new_ideas": 14,
-    "sector_hits": 2
+    "new_ideas": 11,
+    "sector_hits": 5
   },
   "items": [
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Musk个人财富单日缩水370亿美元，特斯拉与SpaceX股价同步下跌，反映市场对相关资产短期表现偏悲观。"
-    },
     {
       "author": "Burry",
       "text": "Michael Burry calls Bitcoin 'rat poison' and flags quantum fears and a 28% discount to its five-year average",
@@ -64,11 +38,11 @@
       "origin": "gnews-rss",
       "source": "PrimeXBT",
       "tickers": [
-        "BTC-USD"
+        "BTC"
       ],
       "held": [],
       "new_ideas": [
-        "BTC-USD"
+        "BTC"
       ],
       "sectors": [
         "加密货币",
@@ -78,63 +52,8 @@
         "CRCL"
       ],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry将比特币称为“老鼠毒药”，质疑其相对五年均值的估值并警告量子计算风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Does Elon Musk Have the Votes for a Tesla-SpaceX Merger?",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 01:25:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 80,
-      "summary_cn": "据媒体报道，市场正在讨论Musk是否具备推动特斯拉与SpaceX合并的足够支持，潜在资本整合成为关键股价变量。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Google Wants More SpaceX Compute. Here's What He Didn't Say.",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 19:06:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "GOOGL"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GOOGL"
-      ],
-      "sectors": [
-        "人工智能",
-        "云计算",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "据媒体报道，Musk表示Google希望获得更多SpaceX算力，凸显大型科技公司对SpaceX计算业务的潜在需求。"
+      "relevance": 74,
+      "summary_cn": "据报道，Burry称比特币是“毒鼠药”并警告估值及量子计算风险，同时指出其较五年均值存在约28%的折价。"
     },
     {
       "author": "Burry",
@@ -151,9 +70,9 @@
         "ORCL"
       ],
       "sectors": [
-        "人工智能",
+        "企业软件",
         "云计算",
-        "信用衍生品"
+        "信用风险"
       ],
       "sector_holdings": [
         "00100",
@@ -162,8 +81,36 @@
         "07226"
       ],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry因信用风险及“WorldCom先例”而找不到愿意买入的Oracle估值，对甲骨文持审慎看空态度。"
+      "relevance": 68,
+      "summary_cn": "据报道，Burry认为Oracle难以找到有吸引力的买入价格，并援引WorldCom历史警示其信用风险。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
+      "published": "2026-12-05T10:30:00+00:00",
+      "origin": "gnews-rss",
+      "source": "FinanceBuzz",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI芯片",
+        "半导体"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 68,
+      "summary_cn": "据报道，Burry减持英伟达持仓，同时买入另外五只股票；英伟达相关动作显示其调整AI芯片敞口。"
     },
     {
       "author": "Burry",
@@ -183,8 +130,7 @@
       ],
       "sectors": [
         "消费电子",
-        "人工智能",
-        "电商",
+        "AI",
         "社交媒体"
       ],
       "sector_holdings": [
@@ -194,37 +140,8 @@
         "07226"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据媒体报道，相关报道聚焦苹果与Meta的竞争及AI购物布局，并提及Michael Burry的看空押注，但未明确指出其具体苹果空头头寸。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
-      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
-      "published": "2026-12-05T10:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "FinanceBuzz",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "人工智能"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "sell",
-      "relevance": 67,
-      "summary_cn": "据媒体报道，Michael Burry兑现了英伟达持仓或获利了结，同时买入五只未在标题中点名的股票，构成对英伟达的机构减仓信号。"
+      "relevance": 63,
+      "summary_cn": "据报道，Burry对苹果采取看空押注，同时苹果正面对来自Meta的竞争并推进AI购物布局。"
     },
     {
       "author": "Musk",
@@ -243,12 +160,39 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "机器人出租车"
+        "Robotaxi"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 66,
-      "summary_cn": "据媒体报道，Musk警告Cybercab自动驾驶出租车仍存在风险，并对“出租车司机职业”的被替代前景表达担忧。"
+      "relevance": 60,
+      "summary_cn": "据媒体报道，马斯克警告Cybercab出租车业务面临风险，并对相关商业模式表达谨慎态度。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，马斯克财富单日缩水约370亿美元，伴随特斯拉与SpaceX相关资产价格下滑。"
     },
     {
       "author": "Musk",
@@ -267,41 +211,12 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "机器人出租车"
+        "Robotaxi"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 63,
-      "summary_cn": "据媒体报道，Musk表示特斯拉机器人出租车目前尚无人员受伤，为自动驾驶商业化进展提供有限正面信息。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s robot army would be his most ambitious plan yet. And maybe his biggest mistake",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 11:00:16 GMT",
-      "origin": "gnews-rss",
-      "source": "CNN",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "人工智能",
-        "机器人",
-        "自动驾驶"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据媒体报道，Musk计划打造大规模“机器人军团”，但评论认为该雄心项目也可能成为其最严重的战略失误。"
+      "stance": "neutral",
+      "relevance": 57,
+      "summary_cn": "据媒体报道，马斯克表示特斯拉Robotaxi目前尚无人员受伤，属于项目运营进展而非投资建议。"
     },
     {
       "author": "Cathie Wood",
@@ -324,7 +239,7 @@
       "sector_holdings": [],
       "stance": "sell",
       "relevance": 52,
-      "summary_cn": "ARK Invest在ARKK中卖出27,642股Shopify，但仓位仅占ETF的0.07%，属于规模较小的常规减仓。"
+      "summary_cn": "ARK Invest于12月4日卖出27,642股Shopify，单只ETF占比0.07%，属于规模较小的常规减仓。"
     },
     {
       "author": "Cathie Wood",
@@ -344,16 +259,17 @@
       "sectors": [
         "电商",
         "云计算",
-        "人工智能"
+        "AI基础设施"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "sell",
       "relevance": 52,
-      "summary_cn": "ARK Invest在ARKK中卖出15,382股Amazon，但仓位仅占ETF的0.07%，属于规模较小的常规减仓。"
+      "summary_cn": "ARK Invest于12月4日卖出15,382股亚马逊，单只ETF占比0.07%，属于规模较小的常规减仓。"
     },
     {
       "author": "Cathie Wood",
@@ -373,16 +289,17 @@
       "sectors": [
         "云计算",
         "网络安全",
-        "人工智能基础设施"
+        "AI基础设施"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "sell",
       "relevance": 52,
-      "summary_cn": "ARK Invest在ARKK中卖出10,177股Cloudflare，但仓位仅占ETF的0.07%，属于规模较小的常规减仓。"
+      "summary_cn": "ARK Invest于12月4日卖出10,177股Cloudflare，单只ETF占比0.07%，属于规模较小的常规减仓。"
     },
     {
       "author": "Cathie Wood",
@@ -400,9 +317,8 @@
         "PLTR"
       ],
       "sectors": [
-        "人工智能",
-        "数据分析",
-        "政府软件"
+        "AI软件",
+        "数据分析"
       ],
       "sector_holdings": [
         "00100",
@@ -411,8 +327,37 @@
         "07226"
       ],
       "stance": "sell",
-      "relevance": 45,
-      "summary_cn": "ARK Invest在ARKK中卖出5,900股Palantir，但仓位仅占ETF的0.02%，属于低额常规再平衡。"
+      "relevance": 47,
+      "summary_cn": "ARK Invest于12月4日卖出5,900股Palantir，单只ETF占比仅0.02%，属于常规再平衡式减仓。"
+    },
+    {
+      "author": "Trump",
+      "text": "U.S. INTEREST RATES ARE FAR TOO HIGH! THE FEDERAL RESERVE IS AT FAULT! WE ARE PAYING HIGHER RATES THAN COUNTRIES THAT, WITHOUT OUR TRADE SUPPORT, WOULD BE BANKRUPT. THERE IS NO REAL INFLATION, THERE IS DEFLATION. THE HOUSING MARKET IS “DEAD” BECAUSE OF THE FED, WITH OTHER INDUSTRIES TO FOLLOW. WE DON’T NEED A LITTLE RATE CUT, WE NEED A GIANT ONE, SO THAT THE MONEY MADE CAN BE USED TO PAY DOWN DEBT, NOT MORE AND MORE INTEREST ACCUMULATION. THE FED MUST ACT QUICKLY. TIME IS OF THE ESSENCE! President DONALD J. TRUMP",
+      "url": "https://www.trumpstruth.org/statuses/43848",
+      "published": "2026-12-06T15:15:03+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "利率",
+        "美联储",
+        "房地产市场",
+        "宏观经济",
+        "科技股",
+        "加密货币"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "CRCL"
+      ],
+      "stance": "endorse",
+      "relevance": 85,
+      "summary_cn": "特朗普严厉批评美联储利率过高并主张大幅降息，认为高利率令房地产市场及其他行业承压。"
     },
     {
       "author": "Musk",
@@ -425,35 +370,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
+        "AI",
         "数据中心",
-        "半导体",
-        "电力",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 74,
-      "summary_cn": "据媒体报道，Musk正推动在得州建设价值240亿美元的数据中心，AI算力基础设施和配套能源需求继续扩张。"
-    },
-    {
-      "author": "洪灏",
-      "text": "港股未到最悲觀時刻",
-      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQLWY1QnJSQU1XZ1NpMWVTTUVIaXpNTS1GRXpzT3I1ZXM0WEhfcUk1N2pwZkJLTnkzMWo1UjdmSk5CLS04Z3NXaWJ2NFdtbmhVZ1FOd1NNTkZuSkRObEV1bUFsTjZ3THNoNlMtSnl4UnFjOEZ2RHA4SjJ4QUZUc1NjLS1ZZ05zd1QtY09rLWpBaGZtT1k3bkVjcW92bko2b2tmSlVrbEVDak41VEFxWTFiZUhsRkNNbUpEcFNZbXNXZ0pyQnFScnRSUmI5d3RuM0pW?oc=5",
-      "published": "2026-12-06T17:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "中国资产",
-        "科技股"
+        "算力基础设施"
       ],
       "sector_holdings": [
         "00100",
@@ -463,70 +382,54 @@
       ],
       "stance": "endorse",
       "relevance": 65,
-      "summary_cn": "据报道，洪灏认为港股尚未到达最悲观时刻，暗示当前估值已反映较多悲观预期并释放边际看多信号。"
-    },
-    {
-      "author": "Trump",
-      "text": "U.S. INTEREST RATES ARE FAR TOO HIGH! THE FEDERAL RESERVE IS AT FAULT! WE ARE PAYING HIGHER RATES THAN COUNTRIES THAT, WITHOUT OUR TRADE SUPPORT, WOULD BE BANKRUPT. THERE IS NO REAL INFLATION, THERE IS DEFLATION. THE HOUSING MARKET IS “DEAD” BECAUSE OF THE FED, WITH OTHER INDUSTRIES TO FOLLOW. WE DON’T NEED A LITTLE RATE CUT, WE NEED A GIANT ONE, SO THAT THE MONEY MADE CAN BE USED TO PAY DOWN DEBT, NOT MORE AND MORE INTEREST ACCUMULATION. THE FED MUST ACT QUICKLY. TIME IS OF THE ESSENCE! President DONALD J. TRUMP",
-      "url": "https://www.trumpstruth.org/statuses/43848",
-      "published": "2026-12-06T15:15:03+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "房地产",
-        "银行",
-        "美债"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 88,
-      "summary_cn": "特朗普抨击美联储利率过高并主张立即大幅降息，称住房市场已经“死亡”，其他行业也可能受到拖累。"
-    },
-    {
-      "author": "Trump",
-      "text": "Iran’s Top Security Official Warns of Dire Economic Crisis: https://www.nytimes.com/2026/10/04/world/middleeast/iran-economy-rial.html",
-      "url": "https://www.trumpstruth.org/statuses/43862",
-      "published": "2026-12-06T21:27:28+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "伊朗经济",
-        "能源",
-        "大宗商品",
-        "地缘政治",
-        "通胀"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据《纽约时报》报道，伊朗高级安全官员警告正面临严重经济危机，可能加剧能源与大宗商品市场的地缘风险溢价。"
+      "summary_cn": "据媒体报道，马斯克正在推进一座耗资240亿美元的得州数据中心项目，显示其继续加码AI算力基础设施。"
     },
     {
       "author": "Musk",
-      "text": "Gates-Musk feud erupts over DOGE cuts to USAID, media funding",
+      "text": "The Sale of Boca Chica State Park to Elon Musk’s SpaceX Is Back on the Agenda",
       "url": "",
-      "published": "Sun, 06 Dec 2026 16:48:00 GMT",
+      "published": "Thu, 03 Dec 2026 21:18:00 GMT",
       "origin": "gnews-rss",
-      "source": "Fox Business",
+      "source": "Texas Monthly",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "政府支出",
-        "美国外交",
-        "媒体",
-        "USAID"
+        "航天",
+        "商业航天",
+        "土地开发"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据媒体报道，SpaceX收购博卡奇卡州立公园的交易重新进入议程，若推进将有利于其基础设施与发射场布局。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Just Delivered Some Very Good News for SpaceX Stock. But There's a Catch.",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 07:50:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据媒体报道，Musk与Gates因DOGE削减USAID及媒体资金而再起争执，焦点落在政府开支与公共机构改革。"
+      "relevance": 60,
+      "summary_cn": "据媒体报道，马斯克释放了对SpaceX有利的消息，但同时指出其中仍存在限制条件，整体信号偏中性。"
     },
     {
       "author": "Pelosi",
@@ -541,61 +444,60 @@
       "sectors": [
         "电力",
         "公用事业",
-        "人工智能数据中心"
+        "AI数据中心"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "相关报道聚焦直接向AI数据中心售电的发电企业及其商业风险，凸显AI电力需求增长与项目现金流风险并存。"
+      "relevance": 52,
+      "summary_cn": "据报道，一家电力生产商向AI数据中心直接售电，但商业模式存在潜在限制，AI电力需求仍是相关交易线索。"
     },
     {
       "author": "Trump",
-      "text": "I am pleased to announce that Michael Waltz, our distinguished United States Ambassador to the United Nations, will become White House Press Secretary, one of the most prestigious positions, anywhere in the World. At the United Nations, Mike and his team have done more in one year, and helped us drive more Reforms, than any other Administration in the 81 years the UN has existed. He has cut BILLIONS of Dollars from the UN’s Budget, achieved incredible Success across the World Stage, and always put AMERICA FIRST! Mike has been outstanding at every level, and I have no doubt that he will be a tr",
-      "url": "https://www.trumpstruth.org/statuses/43825",
-      "published": "2026-12-05T04:16:43+00:00",
+      "text": "Iran’s Top Security Official Warns of Dire Economic Crisis: https://www.nytimes.com/2026/10/04/world/middleeast/iran-economy-rial.html",
+      "url": "https://www.trumpstruth.org/statuses/43862",
+      "published": "2026-12-06T21:27:28+00:00",
       "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "联合国",
-        "美国政府支出",
-        "国际关系"
+        "宏观经济",
+        "能源",
+        "地缘政治"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 53,
-      "summary_cn": "特朗普宣布Michael Waltz将出任白宫新闻发言人，并宣称其任内削减了数十亿美元联合国预算，凸显美国对国际组织支出的压缩。"
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "特朗普转发有关伊朗高级安全官员警告经济危机的报道，凸显伊朗经济与能源市场风险。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Nancy Pelosi Says Trump Celebrates an Economy Where Americans Spend Months Looking for Work as US Loses 6",
+      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNRktSeFRvZHVjU1Nhci1KcFN4WkZiMmdlV3BxRG9iSFN6SHJuWVJhTlF0WnV4cUVXMzZ4c1RnM1BUbFNtX0hRVXZnM1AxTWpVMUpveXhRMUdaZGYyMWNielZ3YVZIdDl5bm1vdWlnd05PYm1faWlabUMwOF9hMUNEaXNlUnRtV3c?oc=5",
+      "published": "2026-12-05T06:21:28+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "宏观经济",
+        "就业",
+        "美国经济"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "据报道，Pelosi批评特朗普执政下美国就业低迷及民众求职周期延长，反映其对美国经济前景的负面评价。"
     }
   ],
   "held_hits": [],
   "new_ideas": [
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Musk个人财富单日缩水370亿美元，特斯拉与SpaceX股价同步下跌，反映市场对相关资产短期表现偏悲观。"
-    },
     {
       "author": "Burry",
       "text": "Michael Burry calls Bitcoin 'rat poison' and flags quantum fears and a 28% discount to its five-year average",
@@ -604,11 +506,11 @@
       "origin": "gnews-rss",
       "source": "PrimeXBT",
       "tickers": [
-        "BTC-USD"
+        "BTC"
       ],
       "held": [],
       "new_ideas": [
-        "BTC-USD"
+        "BTC"
       ],
       "sectors": [
         "加密货币",
@@ -618,63 +520,8 @@
         "CRCL"
       ],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry将比特币称为“老鼠毒药”，质疑其相对五年均值的估值并警告量子计算风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "Does Elon Musk Have the Votes for a Tesla-SpaceX Merger?",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 01:25:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 80,
-      "summary_cn": "据媒体报道，市场正在讨论Musk是否具备推动特斯拉与SpaceX合并的足够支持，潜在资本整合成为关键股价变量。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Google Wants More SpaceX Compute. Here's What He Didn't Say.",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 19:06:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "GOOGL"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GOOGL"
-      ],
-      "sectors": [
-        "人工智能",
-        "云计算",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "据媒体报道，Musk表示Google希望获得更多SpaceX算力，凸显大型科技公司对SpaceX计算业务的潜在需求。"
+      "relevance": 74,
+      "summary_cn": "据报道，Burry称比特币是“毒鼠药”并警告估值及量子计算风险，同时指出其较五年均值存在约28%的折价。"
     },
     {
       "author": "Burry",
@@ -691,9 +538,9 @@
         "ORCL"
       ],
       "sectors": [
-        "人工智能",
+        "企业软件",
         "云计算",
-        "信用衍生品"
+        "信用风险"
       ],
       "sector_holdings": [
         "00100",
@@ -702,8 +549,36 @@
         "07226"
       ],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry因信用风险及“WorldCom先例”而找不到愿意买入的Oracle估值，对甲骨文持审慎看空态度。"
+      "relevance": 68,
+      "summary_cn": "据报道，Burry认为Oracle难以找到有吸引力的买入价格，并援引WorldCom历史警示其信用风险。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
+      "published": "2026-12-05T10:30:00+00:00",
+      "origin": "gnews-rss",
+      "source": "FinanceBuzz",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI芯片",
+        "半导体"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 68,
+      "summary_cn": "据报道，Burry减持英伟达持仓，同时买入另外五只股票；英伟达相关动作显示其调整AI芯片敞口。"
     },
     {
       "author": "Burry",
@@ -723,8 +598,7 @@
       ],
       "sectors": [
         "消费电子",
-        "人工智能",
-        "电商",
+        "AI",
         "社交媒体"
       ],
       "sector_holdings": [
@@ -734,37 +608,8 @@
         "07226"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据媒体报道，相关报道聚焦苹果与Meta的竞争及AI购物布局，并提及Michael Burry的看空押注，但未明确指出其具体苹果空头头寸。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
-      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
-      "published": "2026-12-05T10:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "FinanceBuzz",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "人工智能"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "sell",
-      "relevance": 67,
-      "summary_cn": "据媒体报道，Michael Burry兑现了英伟达持仓或获利了结，同时买入五只未在标题中点名的股票，构成对英伟达的机构减仓信号。"
+      "relevance": 63,
+      "summary_cn": "据报道，Burry对苹果采取看空押注，同时苹果正面对来自Meta的竞争并推进AI购物布局。"
     },
     {
       "author": "Musk",
@@ -783,12 +628,39 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "机器人出租车"
+        "Robotaxi"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 66,
-      "summary_cn": "据媒体报道，Musk警告Cybercab自动驾驶出租车仍存在风险，并对“出租车司机职业”的被替代前景表达担忧。"
+      "relevance": 60,
+      "summary_cn": "据媒体报道，马斯克警告Cybercab出租车业务面临风险，并对相关商业模式表达谨慎态度。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，马斯克财富单日缩水约370亿美元，伴随特斯拉与SpaceX相关资产价格下滑。"
     },
     {
       "author": "Musk",
@@ -807,31 +679,55 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "机器人出租车"
+        "Robotaxi"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 63,
-      "summary_cn": "据媒体报道，Musk表示特斯拉机器人出租车目前尚无人员受伤，为自动驾驶商业化进展提供有限正面信息。"
+      "stance": "neutral",
+      "relevance": 57,
+      "summary_cn": "据媒体报道，马斯克表示特斯拉Robotaxi目前尚无人员受伤，属于项目运营进展而非投资建议。"
     },
     {
-      "author": "Musk",
-      "text": "Elon Musk’s robot army would be his most ambitious plan yet. And maybe his biggest mistake",
-      "url": "",
-      "published": "Sun, 06 Dec 2026 11:00:16 GMT",
-      "origin": "gnews-rss",
-      "source": "CNN",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Shopify Inc.(SHOP) 卖出 ARKK 27,642 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0673,
       "tickers": [
-        "TSLA"
+        "SHOP"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "SHOP"
       ],
       "sectors": [
-        "人工智能",
-        "机器人",
-        "自动驾驶"
+        "电商"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 52,
+      "summary_cn": "ARK Invest于12月4日卖出27,642股Shopify，单只ETF占比0.07%，属于规模较小的常规减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Amazon.com Inc(AMZN) 卖出 ARKK 15,382 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0673,
+      "tickers": [
+        "AMZN"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AMZN"
+      ],
+      "sectors": [
+        "电商",
+        "云计算",
+        "AI基础设施"
       ],
       "sector_holdings": [
         "00100",
@@ -839,12 +735,71 @@
         "03033",
         "07226"
       ],
-      "stance": "attack",
-      "relevance": 62,
-      "summary_cn": "据媒体报道，Musk计划打造大规模“机器人军团”，但评论认为该雄心项目也可能成为其最严重的战略失误。"
+      "stance": "sell",
+      "relevance": 52,
+      "summary_cn": "ARK Invest于12月4日卖出15,382股亚马逊，单只ETF占比0.07%，属于规模较小的常规减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Cloudflare, Inc.(NET) 卖出 ARKK 10,177 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0669,
+      "tickers": [
+        "NET"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NET"
+      ],
+      "sectors": [
+        "云计算",
+        "网络安全",
+        "AI基础设施"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "sell",
+      "relevance": 52,
+      "summary_cn": "ARK Invest于12月4日卖出10,177股Cloudflare，单只ETF占比0.07%，属于规模较小的常规减仓。"
     }
   ],
   "sector_hits": [
+    {
+      "author": "Trump",
+      "text": "U.S. INTEREST RATES ARE FAR TOO HIGH! THE FEDERAL RESERVE IS AT FAULT! WE ARE PAYING HIGHER RATES THAN COUNTRIES THAT, WITHOUT OUR TRADE SUPPORT, WOULD BE BANKRUPT. THERE IS NO REAL INFLATION, THERE IS DEFLATION. THE HOUSING MARKET IS “DEAD” BECAUSE OF THE FED, WITH OTHER INDUSTRIES TO FOLLOW. WE DON’T NEED A LITTLE RATE CUT, WE NEED A GIANT ONE, SO THAT THE MONEY MADE CAN BE USED TO PAY DOWN DEBT, NOT MORE AND MORE INTEREST ACCUMULATION. THE FED MUST ACT QUICKLY. TIME IS OF THE ESSENCE! President DONALD J. TRUMP",
+      "url": "https://www.trumpstruth.org/statuses/43848",
+      "published": "2026-12-06T15:15:03+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "利率",
+        "美联储",
+        "房地产市场",
+        "宏观经济",
+        "科技股",
+        "加密货币"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709",
+        "CRCL"
+      ],
+      "stance": "endorse",
+      "relevance": 85,
+      "summary_cn": "特朗普严厉批评美联储利率过高并主张大幅降息，认为高利率令房地产市场及其他行业承压。"
+    },
     {
       "author": "Musk",
       "text": "How Elon Musk is pushing through a $24B data center in Texas",
@@ -856,35 +811,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
+        "AI",
         "数据中心",
-        "半导体",
-        "电力",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 74,
-      "summary_cn": "据媒体报道，Musk正推动在得州建设价值240亿美元的数据中心，AI算力基础设施和配套能源需求继续扩张。"
-    },
-    {
-      "author": "洪灏",
-      "text": "港股未到最悲觀時刻",
-      "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQLWY1QnJSQU1XZ1NpMWVTTUVIaXpNTS1GRXpzT3I1ZXM0WEhfcUk1N2pwZkJLTnkzMWo1UjdmSk5CLS04Z3NXaWJ2NFdtbmhVZ1FOd1NNTkZuSkRObEV1bUFsTjZ3THNoNlMtSnl4UnFjOEZ2RHA4SjJ4QUZUc1NjLS1ZZ05zd1QtY09rLWpBaGZtT1k3bkVjcW92bko2b2tmSlVrbEVDak41VEFxWTFiZUhsRkNNbUpEcFNZbXNXZ0pyQnFScnRSUmI5d3RuM0pW?oc=5",
-      "published": "2026-12-06T17:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "中国资产",
-        "科技股"
+        "算力基础设施"
       ],
       "sector_holdings": [
         "00100",
@@ -894,7 +823,79 @@
       ],
       "stance": "endorse",
       "relevance": 65,
-      "summary_cn": "据报道，洪灏认为港股尚未到达最悲观时刻，暗示当前估值已反映较多悲观预期并释放边际看多信号。"
+      "summary_cn": "据媒体报道，马斯克正在推进一座耗资240亿美元的得州数据中心项目，显示其继续加码AI算力基础设施。"
+    },
+    {
+      "author": "Musk",
+      "text": "The Sale of Boca Chica State Park to Elon Musk’s SpaceX Is Back on the Agenda",
+      "url": "",
+      "published": "Thu, 03 Dec 2026 21:18:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Texas Monthly",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天",
+        "土地开发"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据媒体报道，SpaceX收购博卡奇卡州立公园的交易重新进入议程，若推进将有利于其基础设施与发射场布局。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Just Delivered Some Very Good News for SpaceX Stock. But There's a Catch.",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 07:50:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "据媒体报道，马斯克释放了对SpaceX有利的消息，但同时指出其中仍存在限制条件，整体信号偏中性。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "This Power Producer Sells Electricity Straight to AI Data Centers. Here’s the Catch.",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQUE5xUWF2ZWRmY3BFVElaYUVGeHN1SHppZWZzM3paM0FrRmNjRURYemxGcUk1SGRNZFd4WHdBcGN3dmhZekZPei1UZlllZFNGRUNQQnJGeWJtckh4WDlwQ2dtVU1FS0lLMG9BSUhSLVNKczBlQkpsRnRNM3Y2d2J1MEVTYkNYd3N0ekRtOFdrd1JrcVQzbTlORmFZME8xNUU?oc=5",
+      "published": "2026-12-05T13:35:02+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "电力",
+        "公用事业",
+        "AI数据中心"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 52,
+      "summary_cn": "据报道，一家电力生产商向AI数据中心直接售电，但商业模式存在潜在限制，AI电力需求仍是相关交易线索。"
     }
   ]
 }
