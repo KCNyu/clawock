@@ -2156,6 +2156,26 @@ def _shared_text(rows, path):
     return values.pop() if len(values) == 1 and None not in values else None
 
 
+def _summary_live_cites(rows: list, limit: int = 2) -> list[str]:
+    out: list[str] = []
+    for item in rows or []:
+        if not isinstance(item, dict):
+            continue
+        cite = item.get("cite")
+        if cite:
+            out.append(cite)
+        elif item.get("deduped") and item.get("inherited_from"):
+            parent = str(item["inherited_from"])
+            canonical = str(item.get("canonical_ticker") or "")
+            ref = (f"同 {parent} 消息（见 {canonical}）"
+                   if canonical and canonical != parent else f"同 {parent} 消息")
+            if ref not in out:
+                out.append(ref)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _summary_row(row: dict, notes: dict, setup_shared: dict | None = None) -> dict:
     constraints = row.get("constraints") or {}
     execution = {key: value for key, value in (row.get("execution") or {}).items()
@@ -2191,8 +2211,7 @@ def _summary_row(row: dict, notes: dict, setup_shared: dict | None = None) -> di
         # `compile_packet` and not to this projection reaches nobody.
         "history": row.get("history"),
         # Two live cites per name (full rows: `--section information`).
-        "live": [item.get("cite") for item in
-                 ((row.get("information") or {}).get("live") or [])[:2]],
+        "live": _summary_live_cites((row.get("information") or {}).get("live") or [], limit=2),
         "risk_count": len(row.get("risk") or []),
         # Closed actions by code; the reason is in the row
         # (`--section constraints`).

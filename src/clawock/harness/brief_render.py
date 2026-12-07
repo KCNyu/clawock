@@ -1057,17 +1057,32 @@ def _news_headline(item):
 
 
 def _brief_live_citation(context, ticker, renderer):
-    for market, payload in (context.get("live_information") or {}).items():
+    live_info = context.get("live_information") or {}
+    for market, payload in live_info.items():
         rows = (payload.get("summary") or {}).get(ticker) or []
-        eligible = [i for i, row in enumerate(rows) if row.get("cite")
-                    and news_headline_is_usable(row)]
+        eligible = [i for i, row in enumerate(rows) if isinstance(row, dict)
+                    and row.get("cite") and news_headline_is_usable(row)]
         if eligible:
             # Use this holding's actual context record. Live collection already
             # orders fresh/primary stories, preserving precision in cite.
             key = ticker.replace("~", "~0").replace("/", "~1")
             pointer = f"/ctx/live_information/{market}/summary/{key}/{eligible[0]}"
             return renderer.render(f"[[{pointer}|cite]]", "逐票实时资讯")
-    return "没有可用新闻" if (context.get("live_information") or {}) else None
+        for i, row in enumerate(rows):
+            if not (isinstance(row, dict) and row.get("deduped") and row.get("inherited_from")):
+                continue
+            canon_market = row.get("canonical_market") or market
+            canon_ticker = row.get("canonical_ticker")
+            canon_idx = row.get("canonical_index")
+            canon_rows = ((live_info.get(canon_market) or {}).get("summary") or {}).get(canon_ticker) or []
+            if (type(canon_idx) is int and 0 <= canon_idx < len(canon_rows)
+                    and isinstance(canon_rows[canon_idx], dict)
+                    and canon_rows[canon_idx].get("cite")
+                    and news_headline_is_usable(canon_rows[canon_idx])):
+                key = ticker.replace("~", "~0").replace("/", "~1")
+                pointer = f"/ctx/live_information/{market}/summary/{key}/{i}"
+                return renderer.render(f"[[{pointer}|cite]]", "逐票实时资讯")
+    return "没有可用新闻" if live_info else None
 
 
 def sentiment_section(context, judgment):
