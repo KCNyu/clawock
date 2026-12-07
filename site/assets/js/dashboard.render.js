@@ -1405,7 +1405,7 @@
     }
 
     const shares = n => n == null || isNaN(n) ? DASH : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
-    const price = (n, ccy) => n == null || isNaN(n) || n === 0 ? DASH : fmtMoney(n, ccy);
+    const price = (n, ccy) => n === 0 ? DASH : fmtMoney(n, ccy);
     const openTickers = new Set([...tbody.querySelectorAll('tr.book-row[data-open="1"]')]
       .map(row => row.dataset.ticker));
     // The rows are rebuilt on every refresh of the visible tab, and a focused
@@ -2047,7 +2047,6 @@
     document.getElementById('quant-asof').textContent = (qs.as_of || '') +
       (quantLegs.length ? ' · 数据 ' + quantLegs.map(k => `${k} ${quantData[k]}`).join(' · ') : '');
     const num = t0Num;
-    const cls = v => v == null ? '' : (v < 0 ? 'style="color:var(--negative)"' : 'style="color:var(--positive)"');
     document.getElementById('quant-tbody').innerHTML = names.map(k => {
       const r = rows[k];
       const state = r.status && r.status !== 'fresh'
@@ -2057,8 +2056,8 @@
         `<td style="text-align:left;font-size:var(--fs-xs)">${escapeHtml(String(r.tag || ''))}${state}</td>` +
         `<td class="num">${num(r.rsi14)}</td>` +
         `<td class="num">${num(r.zscore20)}</td>` +
-        `<td class="num" ${cls(r.dist_ma200_pct)}>${num(r.dist_ma200_pct, '%')}</td>` +
-        `<td class="num" ${cls(r.stop_distance_pct)}>${num(r.stop_distance_pct, '%')}</td>` +
+        `<td class="num" ${t0Tone(r.dist_ma200_pct)}>${num(r.dist_ma200_pct, '%')}</td>` +
+        `<td class="num" ${t0Tone(r.stop_distance_pct)}>${num(r.stop_distance_pct, '%')}</td>` +
         `<td class="num">${num(r.vol_target_weight)}</td></tr>`;
     }).join('');
     const rev = safe(DATA, "quant_signal_review");
@@ -2074,9 +2073,16 @@
   // raw float (16.3661% beside the holdings table's +16.37%, #2285). `signed`
   // prints the + a daily change carries everywhere else on the page.
   function t0Num(v, suf = '', signed = false) {
-    if (v == null || !Number.isFinite(Number(v))) return v == null ? '—' : `${v}${suf}`;
-    const n = +Number(v).toFixed(2);
+    const value = finiteNumber(v);
+    if (value == null) return DASH;
+    const n = +value.toFixed(2);
     return `${signed && n > 0 ? '+' : ''}${numText(n)}${suf}`;
+  }
+
+  function t0Tone(v) {
+    const n = finiteNumber(v);
+    if (n == null) return '';
+    return n < 0 ? 'style="color:var(--negative)"' : 'style="color:var(--positive)"';
   }
 
   // Which session the T+0 rows belong to, per market. One 「收盘牌面」 for the
@@ -2107,7 +2113,6 @@
       : (t0.as_of || '');
     document.getElementById('t0-asof').textContent = t0Stamp + t0SessionLabel(t0);
     const num = t0Num;
-    const cls = v => v == null ? '' : (v < 0 ? 'style="color:var(--negative)"' : 'style="color:var(--positive)"');
     // 🔴 追高排前面（最该看的牌面）。档位在牌面上画成圆点，不印 emoji（#869）。
     const order = { '🔴': 0, '🟡': 1, '⚪': 2 };
     const gradeTone = { '🔴': 'bad', '🟡': 'warn', '⚪': 'idle' };
@@ -2121,8 +2126,8 @@
         `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(r.grade_label || '')}` +
         `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(String(r.grade_reason || ''))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
-        `<td class="num" ${cls(r.today_change_pct)}>${num(r.today_change_pct, '%', true)}</td>` +
-        `<td class="num" ${cls(r.gap_pct)}>${num(r.gap_pct, '%', true)}</td>` +
+        `<td class="num" ${t0Tone(r.today_change_pct)}>${num(r.today_change_pct, '%', true)}</td>` +
+        `<td class="num" ${t0Tone(r.gap_pct)}>${num(r.gap_pct, '%', true)}</td>` +
         `<td class="num">${num(r.range_used_atr, '×')}</td></tr>`;
     }).join('');
     // 数据背书：牌面命中率（T+1 对账，n<20 标样本不足）
@@ -2341,12 +2346,17 @@
     card.style.display = "";
     document.getElementById("timing-zones").innerHTML = ["HKD", "USD"].map(ccy => {
       const z = byCcy[ccy] || {};
+      const events = Number.isInteger(z.n_events) && z.n_events >= 0 ? z.n_events : null;
+      const blocks = Number.isInteger(z.n_blocks) && z.n_blocks >= 0 ? z.n_blocks : null;
       const ci = z.paired_ci95_bps;
+      let ciText = DASH;
+      if (blocks != null && blocks < 3) ciText += "（blocks<3）";
+      else if (blocks != null && Array.isArray(ci)) ciText = `[${numText(ci[0])}, ${numText(ci[1])}] bps`;
       const dist = z.distribution_bps;
       return `<div class="timing-zone">
-        <div class="muted">${ccy} · 严格配对 ${z.n_events || 0} 次 / ${z.n_blocks || 0} blocks</div>
+        <div class="muted">${ccy} · 严格配对 ${events ?? DASH} 次 / ${blocks ?? DASH} blocks</div>
         <div class="median">${z.median_bps == null ? DASH : `${z.median_bps >= 0 ? "+" : ""}${numText(z.median_bps)} bps`}</div>
-        <div class="muted">paired CI ${ci ? `[${numText(ci[0])}, ${numText(ci[1])}] bps` : "—（blocks<3）"}</div>
+        <div class="muted">paired CI ${ciText}</div>
         <div class="muted">${dist ? `分布 p10 ${numText(dist.p10)} · p25 ${numText(dist.p25)} · p50 ${numText(dist.median)} · p75 ${numText(dist.p75)} · p90 ${numText(dist.p90)}` : "暂无可唯一匹配的真实成交"}</div>
       </div>`;
     }).join("");
