@@ -2597,12 +2597,13 @@ function allowanceDetail(row, t, now) {
 		kind: "windows",
 		windows: wins.map((w) => {
 			const fill = w.percent === null ? null : Math.max(0, Math.min(100, Math.round(w.percent)));
+			const state = row.view.tone === "stale" ? "stale" : fill === null ? "unknown" : _usedLevel(fill, row.result.threshold);
 			return {
 				label: w.label,
 				percent: w.percent,
 				fill,
 				reset: w.reset,
-				state: row.view.tone === "stale" ? "stale" : _usedLevel(fill, row.result.threshold)
+				state
 			};
 		})
 	};

@@ -1300,7 +1300,7 @@ export function agentWindows(rows: ReadonlyMap<string, BalanceRow>, agent: strin
  * (unconfigured / fetch-failed) speak through the note alone.
  */
 export type AllowanceDetail =
-  | { kind: 'windows'; windows: Array<{ label: string; percent: number | null; fill: number | null; reset: string; state: UsedLevel | 'stale' }> }
+  | { kind: 'windows'; windows: Array<{ label: string; percent: number | null; fill: number | null; reset: string; state: UsedLevel | 'stale' | 'unknown' }> }
   | { kind: 'text'; text: string }
   | null
 
@@ -1314,7 +1314,9 @@ export function allowanceDetail(row: BalanceRow, t: Translate, now: number): All
       kind: 'windows',
       windows: wins.map((w) => {
         const fill = w.percent === null ? null : Math.max(0, Math.min(100, Math.round(w.percent)))
-        return { label: w.label, percent: w.percent, fill, reset: w.reset, state: row.view.tone === 'stale' ? 'stale' : _usedLevel(fill, row.result.threshold) }
+        const state = row.view.tone === 'stale' ? 'stale'
+          : fill === null ? 'unknown' : _usedLevel(fill, row.result.threshold)
+        return { label: w.label, percent: w.percent, fill, reset: w.reset, state }
       }),
     }
   }

@@ -643,9 +643,9 @@ function renderAllowance(detail: AllowanceDetail, t: Translate): React.ReactElem
         h('span', { className: cx('bp-win-pct') }, w.percent === null ? '—' : t('balance.usedValue', { percent: Math.round(w.percent) + '%' })),
         h('span', { className: cx('bp-win-reset') }, w.reset === '' ? '' : '↻ ' + w.reset)),
       h('div', { className: cx('bp-win-bar') },
-        h('div', {
+        w.fill === null ? null : h('div', {
           className: cx('bp-win-fill'),
-          style: w.fill === null ? { width: '0%' } : { width: w.fill + '%' },
+          style: { width: w.fill + '%' },
           'data-balance-state': w.state,
         })))))
 }

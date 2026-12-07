@@ -10033,12 +10033,13 @@ function allowanceDetail(row, t, now) {
 		kind: "windows",
 		windows: wins.map((w) => {
 			const fill = w.percent === null ? null : Math.max(0, Math.min(100, Math.round(w.percent)));
+			const state = row.view.tone === "stale" ? "stale" : fill === null ? "unknown" : _usedLevel(fill, row.result.threshold);
 			return {
 				label: w.label,
 				percent: w.percent,
 				fill,
 				reset: w.reset,
-				state: row.view.tone === "stale" ? "stale" : _usedLevel(fill, row.result.threshold)
+				state
 			};
 		})
 	};
@@ -11070,9 +11071,9 @@ function renderAllowance(detail, t) {
 	return h("div", { className: cx("bp-wins") }, detail.windows.map((w) => h("div", {
 		className: cx("bp-win"),
 		key: w.label
-	}, h("div", { className: cx("bp-win-line") }, h("span", { className: cx("bp-win-label") }, w.label), h("span", { className: cx("bp-win-pct") }, w.percent === null ? "—" : t("balance.usedValue", { percent: Math.round(w.percent) + "%" })), h("span", { className: cx("bp-win-reset") }, w.reset === "" ? "" : "↻ " + w.reset)), h("div", { className: cx("bp-win-bar") }, h("div", {
+	}, h("div", { className: cx("bp-win-line") }, h("span", { className: cx("bp-win-label") }, w.label), h("span", { className: cx("bp-win-pct") }, w.percent === null ? "—" : t("balance.usedValue", { percent: Math.round(w.percent) + "%" })), h("span", { className: cx("bp-win-reset") }, w.reset === "" ? "" : "↻ " + w.reset)), h("div", { className: cx("bp-win-bar") }, w.fill === null ? null : h("div", {
 		className: cx("bp-win-fill"),
-		style: w.fill === null ? { width: "0%" } : { width: w.fill + "%" },
+		style: { width: w.fill + "%" },
 		"data-balance-state": w.state
 	})))));
 }
