@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-07T09:04:40+08:00",
+  "as_of": "2026-12-07T09:36:15+08:00",
   "label": "模拟·非实盘",
   "estimand": "跟随全部已触发主动建议的政策模拟净值，相对同起点、同日收盘计价的买入持有基线；累计差为模拟 timing alpha（毛，不含成本）。net_cumulative_diff 是同一条回放扣掉 cost_assumptions 里账户情景佣金、适用税费与半点差后的同一个量；未覆盖币种净值不可用。",
   "curves": {
@@ -9187,8 +9187,7 @@
           "kind": "paired_swap",
           "simulated": true,
           "execution_statuses": [
-            "not_followed",
-            "unknown"
+            "not_followed"
           ],
           "status": "skipped",
           "legs": [
@@ -9202,7 +9201,7 @@
               "fill_type": "ohlc_assumption",
               "fill_model": "daily_ohlc_gap_aware_v1",
               "driven_by": "risk_rule",
-              "execution_status": "unknown"
+              "execution_status": "not_followed"
             },
             {
               "ticker": "RKLB",
@@ -9224,7 +9223,7 @@
           "kind": "decision_group",
           "simulated": true,
           "execution_statuses": [
-            "unknown"
+            "not_followed"
           ],
           "status": "skipped",
           "legs": [
@@ -9238,7 +9237,7 @@
               "fill_type": "ohlc_assumption",
               "fill_model": "daily_ohlc_gap_aware_v1",
               "driven_by": "risk_rule",
-              "execution_status": "unknown"
+              "execution_status": "not_followed"
             }
           ],
           "mark": {
@@ -11519,8 +11518,7 @@
           "sell": 43065.2
         },
         "by_execution_status": {
-          "not_followed": 32380.79,
-          "unknown": -858.0
+          "not_followed": 31522.79
         },
         "by_ticker": [
           {
@@ -15368,7 +15366,7 @@
           "kind": "decision_group",
           "simulated": true,
           "execution_statuses": [
-            "unknown"
+            "not_followed"
           ],
           "status": "filled",
           "legs": [
@@ -15383,7 +15381,7 @@
               "fill_type": "ohlc_assumption",
               "fill_model": "daily_ohlc_gap_aware_v1",
               "driven_by": "risk_rule",
-              "execution_status": "unknown"
+              "execution_status": "not_followed"
             }
           ],
           "mark": {
