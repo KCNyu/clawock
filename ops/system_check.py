@@ -2418,7 +2418,7 @@ def main():
 
     # Print report
     print('═' * 64)
-    print(f'  clawock system check  · {r.ok_count()} ok · {r.warn_count()} warn · {r.critical_count()} critical')
+    print(f'  python3 ops/system_check.py  · {r.ok_count()} ok · {r.warn_count()} warn · {r.critical_count()} critical')
     print('═' * 64)
     for name, severity, msg in r.checks:
         line = f'  {severity:14s}  {name:25s}'
