@@ -325,9 +325,13 @@ def persist_history(data):
     HIST.parent.mkdir(parents=True, exist_ok=True)
     with _history_lock(HIST):
         try:
-            existing = HIST.read_text().splitlines() if HIST.exists() else []
-        except Exception:
+            existing = HIST.read_text(encoding='utf-8').splitlines()
+        except FileNotFoundError:
             existing = []
+        except (OSError, UnicodeError) as exc:
+            print(f'error: failed to read {HIST}; preserving existing history: {exc}',
+                  file=sys.stderr)
+            raise
         existing.append(line)
         if len(existing) > HIST_MAX_LINES:
             existing = existing[-HIST_MAX_LINES:]

@@ -91,3 +91,37 @@ def test_history_append_waits_for_the_cross_process_lock(tmp_path):
     rows = [json.loads(line) for line in history.read_text().splitlines()]
     assert rows[0] == {"old": True}
     assert "CHILD" in rows[1]["rows"]
+
+
+def test_persist_history_preserves_file_on_read_or_decode_failure(tmp_path, monkeypatch, capsys):
+    """#4199: read/decode failure must fail loudly and leave existing history
+    bytes untouched rather than resetting existing=[] and overwriting."""
+    history = tmp_path / "t0_setups_history.jsonl"
+    first = json.dumps({"as_of": "2026-12-06", "rows": {}}, ensure_ascii=False).encode("utf-8") + b"\n"
+    second = json.dumps({"as_of": "2026-12-07", "rows": {}}, ensure_ascii=False).encode("utf-8") + b"\n"
+    history.write_bytes(first + b"\xff\n" + second)
+    before = history.read_bytes()
+    monkeypatch.setattr(setups, "HIST", history)
+
+    with pytest.raises(UnicodeDecodeError):
+        setups.persist_history(_snapshot("X"))
+    assert history.read_bytes() == before
+    assert "preserving existing history" in capsys.readouterr().err
+
+    # Permission/IO read error also preserves untouched bytes.
+    valid = tmp_path / "valid_history.jsonl"
+    valid.write_bytes(first)
+    valid_before = valid.read_bytes()
+    monkeypatch.setattr(setups, "HIST", valid)
+    orig_read_text = Path.read_text
+
+    def failing_read(self, *args, **kwargs):
+        if self == valid:
+            raise PermissionError("simulated read denial")
+        return orig_read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", failing_read)
+    with pytest.raises(PermissionError, match="simulated read denial"):
+        setups.persist_history(_snapshot("Y"))
+    assert valid.read_bytes() == valid_before
+

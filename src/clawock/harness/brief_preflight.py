@@ -303,7 +303,7 @@ def fetch_fx_rate():
             payload = json.loads(out)
         except json.JSONDecodeError:
             payload = None
-        if isinstance(payload, dict) and payload.get('rate') is not None:
+        if isinstance(payload, dict) and fx_provider.valid_rate(payload.get('rate')) is not None:
             if payload.get('source') != fx_provider.PEG_FALLBACK_SOURCE:
                 return payload
             out = f"{fx_provider.PEG_FALLBACK_SOURCE}: {payload.get('warning', 'no observed rate')}"
