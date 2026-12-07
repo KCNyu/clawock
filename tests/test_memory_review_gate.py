@@ -1,6 +1,7 @@
 """Review gate, persistence, real-data audit, and the installed-bundle boundary."""
 from datetime import date
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -539,3 +540,200 @@ def test_store_narrative_same_day_entries_are_distinct_and_regeneration_is_idemp
         dreams.store_projection(workspace, store, check=True)
         assert diary.read_text() == rendered
         assert len(dreams.parse(rendered)["entries"]) == 3  # legacy + two same-day
+
+
+def test_store_narrative_stage_and_ordinal_labels_preserve_legacy_and_hashes(tmp_path):
+    """Same-day entries get stage or ordinal suffixes while legacy entries and hashes stay stable."""
+    store = tmp_path / "store"
+    store.mkdir()
+    workspace = tmp_path / "workspace"
+    private = workspace / "memory/.dreams"
+    private.mkdir(parents=True)
+    diary = workspace / "DREAMS.md"
+
+    def view(*blocks):
+        return f"# Dream Diary\n\n{dreams.DIARY_START}\n\n" + "\n\n---\n\n".join(blocks) + f"\n\n{dreams.DIARY_END}\n"
+
+    legacy_entries = [
+        "*August 4, 2026 at 3:00 AM GMT+8*\n\nHistorical morning reflection.",
+        "*August 4, 2026 at 3:00 AM GMT+8*\n\nHistorical evening reflection.",
+    ]
+    baseline = view(*legacy_entries)
+    diary.write_text(baseline)
+    dreams.review(workspace, store=store)
+    dreams.store_projection(workspace, store, check=False)
+
+    legacy_review = {
+        "version": 1,
+        "baseline_sha256": hashlib.sha256(baseline.encode()).hexdigest(),
+        "entries": [
+            {
+                "ordinal": i,
+                "date": "August 4, 2026 at 3:00 AM GMT+8",
+                "sha256": hashlib.sha256(block.encode()).hexdigest(),
+                "decision": "keep",
+                "narrative": block.splitlines()[-1],
+            }
+            for i, block in enumerate(legacy_entries, 1)
+        ],
+    }
+    (store / ".narrative/legacy-review.json").write_text(json.dumps(legacy_review))
+
+    dec6 = "December 6, 2026 at 3:00 AM GMT+8"
+    dec7 = "December 7, 2026 at 3:00 AM GMT+8"
+    dec8 = "December 8, 2026 at 3:00 AM GMT+8"
+    dec9 = "December 9, 2026 at 3:00 AM GMT+8"
+
+    # Pre-existing unstaged single-day receipt without stage/ordinal metadata.
+    single_text = f"*{dec6}*\n\nSingle unstaged historical store entry."
+    single_key = dreams.digest(single_text)
+    (store / ".narrative" / f"{single_key}.json").write_text(json.dumps({
+        "status": "approved",
+        "reviewer": "reviewer",
+        "rationale": "existing receipt",
+        "content_sha256": hashlib.sha256(single_text.encode()).hexdigest(),
+        "text": single_text,
+    }))
+
+    # Three same-day unstaged entries (ordinal fallback 1/3..3/3), three staged entries
+    # (light/rem/deep, supplied out of order), and three same-day same-stage deep entries.
+    dec7_bodies = [
+        "First unstaged reflection on evidence.",
+        "Second unstaged reflection on patience.",
+        "Third unstaged reflection on discipline.",
+    ]
+    dec8_staged = [
+        ("deep", "Deep synthesis on structure."),
+        ("light", "Light observation on cadence."),
+        ("rem", "Quiet connection across sessions."),
+    ]
+    dec9_deep = [
+        "First deep note on boundaries.",
+        "Second deep note on clarity.",
+        "Third deep note on restraint.",
+    ]
+    raw = view(
+        *[f"*{dec7}*\n\n{body}" for body in dec7_bodies],
+        *[f"*{dec8}*\n<!-- openclaw:dreaming:stage:{stage} -->\n\n{body}" for stage, body in dec8_staged],
+        *[f"*{dec9} · deep*\n\n{body}" for body in dec9_deep],
+    )
+    (private / "narrative-candidates.md").write_text(raw)
+    dreams.store_projection(workspace, store, check=False)
+
+    quarantined = [json.loads(line) for line in (private / "dreams-quarantine.jsonl").read_text().splitlines()]
+    assert len(quarantined) == 9
+    for row in quarantined:
+        dreams.approve_store(workspace, store, row["sha256"], "reviewer", "checked")
+
+    rendered = diary.read_text()
+    heading_lines = [line for line in rendered.splitlines() if line.startswith("### *")]
+
+    # Legacy same-day entries and single unstaged store entry remain unchanged (no suffix).
+    assert heading_lines[:3] == [
+        "### *August 4, 2026 at 3:00 AM GMT+8*",
+        "### *August 4, 2026 at 3:00 AM GMT+8*",
+        f"### *{dec6}*",
+    ]
+    # Dec 7 unstaged multi-entry falls back to 1/3, 2/3, 3/3 in appearance order.
+    assert heading_lines[3:6] == [
+        f"### *{dec7} · 1/3*",
+        f"### *{dec7} · 2/3*",
+        f"### *{dec7} · 3/3*",
+    ]
+    # Dec 8 staged entries render in light -> rem -> deep order.
+    assert heading_lines[6:9] == [
+        f"### *{dec8} · light*",
+        f"### *{dec8} · rem*",
+        f"### *{dec8} · deep*",
+    ]
+    # Dec 9 same-day same-stage entries disambiguate with deep 1/3..3/3.
+    assert heading_lines[9:12] == [
+        f"### *{dec9} · deep 1/3*",
+        f"### *{dec9} · deep 2/3*",
+        f"### *{dec9} · deep 3/3*",
+    ]
+
+    # Bodies remain byte-for-byte intact and canonical hashes stay stable across display suffixes.
+    for body in [*dec7_bodies, *(b for _, b in dec8_staged), *dec9_deep]:
+        assert body in rendered
+    parsed = dreams.parse(rendered)["entries"]
+    assert len(parsed) == 12
+    dec7_parsed = [e for e in parsed if e["date"] == dec7]
+    assert [e["body"].splitlines()[0] for e in dec7_parsed] == dec7_bodies
+    assert [e["ordinal"] for e in dec7_parsed] == [1, 2, 3]
+    for e, body in zip(dec7_parsed, dec7_bodies):
+        canonical_plain = f"*{dec7}*\n\n{body}"
+        assert e["text"].startswith(canonical_plain)
+
+    # Two consecutive rebuilds are byte-identical and pass --check.
+    first_bytes = diary.read_bytes()
+    for _ in range(2):
+        dreams.store_projection(workspace, store, check=False)
+        dreams.store_projection(workspace, store, check=True)
+        assert diary.read_bytes() == first_bytes
+
+
+def test_canonical_hash_stability_for_labeled_headings_and_invalid_store_metadata(tmp_path):
+    """Display suffixes do not alter canonical digest or legacy receipt checks; bad metadata fails closed."""
+    date_text = "December 7, 2026 at 3:00 AM GMT+8"
+    body = "Keep display labels outside canonical hashes."
+    plain = f"*{date_text}*\n\n{body}"
+    variants = [
+        plain,
+        f"### *{date_text}*\n\n{body}",
+        f"### *{date_text} · light*\n\n{body}",
+        f"### *{date_text} · deep 2/3*\n\n{body}",
+        f"### *{date_text} · 1/3*\n\n{body}",
+        f"*{date_text}*\n<!-- openclaw:dreaming:stage:rem -->\n\n{body}",
+    ]
+    expected_sha = dreams.digest(plain)
+    expected_exact = hashlib.sha256(plain.encode()).hexdigest()
+    for variant in variants:
+        entry = dreams.parse(f"{dreams.DIARY_START}\n{variant}\n{dreams.DIARY_END}")["entries"][0]
+        assert entry["date"] == date_text
+        assert entry["body"] == body
+        assert entry["text"] == plain
+        assert entry["sha256"] == expected_sha
+        assert dreams.receipt_matches(entry, {"status": "approved", "content_sha256": expected_exact})
+
+    # Legacy review ledger continues passing when a heading gains a display suffix,
+    # and still rejects a modified body.
+    ws = tmp_path / "legacy"
+    ws.mkdir()
+    dreams_path = ws / "DREAMS.md"
+    dreams_path.write_text(f"# Dream Diary\n\n{dreams.DIARY_START}\n\n{plain}\n\n{dreams.DIARY_END}\n")
+    dreams.review(ws)
+    dreams_path.write_text(f"# Dream Diary\n\n{dreams.DIARY_START}\n\n### *{date_text} · 1/3*\n\n{body}\n\n{dreams.DIARY_END}\n")
+    dreams.review(ws, check_only=True)
+    assert not (ws / "memory/.dreams/dreams-quarantine.jsonl").exists()
+
+    dreams_path.write_text(
+        f"# Dream Diary\n\n{dreams.DIARY_START}\n\n### *{date_text} · 1/3*\n\n{body} altered\n\n{dreams.DIARY_END}\n"
+    )
+    with pytest.raises(ValueError, match="unreviewed DREAMS entry"):
+        dreams.review(ws, check_only=True)
+
+    # Store validation rejects invalid stage or ordinal values.
+    store = tmp_path / "store"
+    (store / ".narrative").mkdir(parents=True)
+    baseline = f"# Dream Diary\n\n{dreams.DIARY_START}\n\n{dreams.DIARY_END}\n"
+    (store / ".narrative/legacy").write_text(baseline)
+    bad_ws = tmp_path / "bad_ws"
+    (bad_ws / "memory/.dreams").mkdir(parents=True)
+    (bad_ws / "DREAMS.md").write_text(baseline)
+    receipt = {
+        "status": "approved",
+        "reviewer": "reviewer",
+        "rationale": "checked",
+        "content_sha256": expected_exact,
+        "text": plain,
+        "stage": "nap",
+    }
+    (store / ".narrative" / f"{expected_sha}.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="invalid reviewed narrative"):
+        dreams.store_projection(bad_ws, store, check=True)
+    receipt["stage"] = "deep"
+    receipt["ordinal"] = 0
+    (store / ".narrative" / f"{expected_sha}.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="invalid reviewed narrative"):
+        dreams.store_projection(bad_ws, store, check=True)

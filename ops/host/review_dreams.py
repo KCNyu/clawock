@@ -27,9 +27,107 @@ import provenance  # noqa: E402  (private topic bodies may not reach a public fi
 DEFAULT_STORE = Path(os.environ.get('SHARED_MEMORY_DIR', '~/.shared-memory')).expanduser()
 DIARY_START = '<!-- openclaw:dreaming:diary:start -->'
 DIARY_END = '<!-- openclaw:dreaming:diary:end -->'
+STAGES = ("light", "rem", "deep")
+STAGE_RANK = {stage: idx for idx, stage in enumerate(STAGES)}
 ENTRY = re.compile(
-    r'^(?:### )?\*([A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M GMT[+-]\d+)\*\s*$', re.M)
+    r'^(?:### )?\*'
+    r'(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M GMT[+-]\d+)'
+    r'(?:\s+·\s+(?P<label>(?:light|rem|deep)(?:\s+[1-9]\d*/[1-9]\d*)?|[1-9]\d*/[1-9]\d*))?'
+    r'\*\s*$',
+    re.M,
+)
+STAGE_COMMENT = re.compile(r'^<!--\s*openclaw:dreaming:stage:(light|rem|deep)\s*-->$', re.I)
 LEDGER_VERSION = 1
+
+
+def normalize_stage(value) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"invalid narrative stage: {value!r}")
+    stage = value.strip().lower()
+    if stage not in STAGE_RANK:
+        raise ValueError(f"invalid narrative stage: {value!r}")
+    return stage
+
+
+def normalize_ordinal(value) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"invalid narrative ordinal: {value!r}")
+    return value
+
+
+def stage_rank(stage: str | None) -> int:
+    return STAGE_RANK.get(stage, len(STAGES))
+
+
+def _parse_label(label: str | None) -> tuple[str | None, int | None]:
+    if not label:
+        return None, None
+    parts = label.split()
+    stage = parts[0].lower() if parts[0].lower() in STAGE_RANK else None
+    frac = parts[1] if stage and len(parts) > 1 else (parts[0] if not stage else None)
+    ordinal = int(frac.split('/', 1)[0]) if frac and '/' in frac else None
+    return stage, ordinal
+
+
+def _entry_when(date_text: str) -> datetime:
+    return datetime.strptime(date_text.split(" GMT", 1)[0], "%B %d, %Y at %I:%M %p")
+
+
+def _split_entry_block(raw: str) -> tuple[str, str, str | None, int | None, str]:
+    """Return (date, canonical_text, stage, ordinal, body) for one diary block."""
+    stripped = raw.removeprefix('### ')
+    first, sep, tail = stripped.partition('\n')
+    match = ENTRY.fullmatch(first)
+    if not match:
+        raise ValueError("diary entry does not start with a dated heading")
+    date_text = match.group('date')
+    stage, ordinal = _parse_label(match.group('label'))
+    if sep:
+        second, sep2, after_second = tail.partition('\n')
+        comment_match = STAGE_COMMENT.fullmatch(second.strip())
+        if comment_match:
+            if stage is None:
+                stage = comment_match.group(1).lower()
+            tail = after_second if sep2 else ''
+            sep = '\n' if tail else ''
+    canonical = f"*{date_text}*{sep}{tail}"
+    body = tail.strip()
+    return date_text, canonical, stage, ordinal, body
+
+
+def canonical_text(text: str) -> str:
+    """Normalize away optional heading prefix/display suffix and stage comment."""
+    stripped = text.removeprefix('### ')
+    first, _, _ = stripped.partition('\n')
+    if not ENTRY.fullmatch(first):
+        return stripped
+    _, canonical, _, _, _ = _split_entry_block(stripped)
+    return canonical
+
+
+def annotate_ordinals(entries: list[dict]) -> list[dict]:
+    """Attach 1-based per-(day, stage) appearance ordinal when multiple entries collide."""
+    totals: dict[tuple[str, str | None], int] = {}
+    buckets: list[tuple[str, str | None]] = []
+    for entry in entries:
+        day = _entry_when(entry['date']).date().isoformat()
+        stage = normalize_stage(entry.get('stage'))
+        bucket = (day, stage)
+        buckets.append(bucket)
+        totals[bucket] = totals.get(bucket, 0) + 1
+    seen: dict[tuple[str, str | None], int] = {}
+    annotated = []
+    for entry, bucket in zip(entries, buckets):
+        seen[bucket] = seen.get(bucket, 0) + 1
+        item = dict(entry)
+        if item.get('ordinal') is None and totals[bucket] > 1:
+            item['ordinal'] = seen[bucket]
+        annotated.append(item)
+    return annotated
 
 
 def digest(text: str) -> str:
@@ -58,10 +156,15 @@ def parse(text: str):
     entries = []
     for i, match in enumerate(matches):
         stop = matches[i + 1].start() if i + 1 < len(matches) else len(region)
-        body = _strip_block(region[match.start():stop]).removeprefix('### ')
-        content = '\n'.join(body.splitlines()[1:]).strip()
-        entries.append({'date': match.group(1), 'text': body, 'body': content,
-                        'sha256': digest(body)})
+        raw_block = _strip_block(region[match.start():stop])
+        date_text, canonical, stage, ordinal, content = _split_entry_block(raw_block)
+        item = {'date': date_text, 'text': canonical, 'body': content,
+                'sha256': digest(canonical)}
+        if stage is not None:
+            item['stage'] = stage
+        if ordinal is not None:
+            item['ordinal'] = ordinal
+        entries.append(item)
     return {'entries': entries, 'region': region, 'region_start': region_start,
             'region_end': region_end, 'matches': matches}
 
@@ -87,11 +190,13 @@ def load_json(path: Path, default):
 
 
 def receipt_matches(entry, known):
-    """Retain prior approvals and bind new approvals to exact entry bytes."""
+    """Retain prior approvals and bind new approvals to exact canonical entry bytes."""
     if not known or known.get('status') not in ('grandfathered', 'approved'):
         return False
     expected = known.get('content_sha256')
-    return expected is None or expected == hashlib.sha256(entry['text'].encode()).hexdigest()
+    if expected is None:
+        return True
+    return expected == hashlib.sha256(canonical_text(entry['text']).encode()).hexdigest()
 
 
 def append_quarantine(path: Path, rows) -> int:
@@ -216,7 +321,7 @@ def approve(workspace: Path, target: str, reviewer: str, rationale: str,
     if not rows:
         raise ValueError(f'no quarantined DREAMS entry {target}')
     row = rows[-1]
-    text_to_approve = row['text']
+    text_to_approve = canonical_text(row['text'])
     if digest(text_to_approve) != target:
         raise ValueError('quarantined entry no longer matches its hash')
     body = '\n'.join(text_to_approve.splitlines()[1:]).strip()
@@ -245,14 +350,82 @@ def approve(workspace: Path, target: str, reviewer: str, rationale: str,
     return 0
 
 
-def _render_store_diary(text: str) -> str:
+def _format_heading(date_text: str, label: str | None) -> str:
+    if label:
+        return f"### *{date_text} · {label}*"
+    return f"### *{date_text}*"
+
+
+def _prepare_approved_items(approved: list[dict]) -> list[dict]:
+    """Deduplicate identical approved bodies, sort deterministically, and compute display labels."""
+    by_body: dict[str, dict] = {}
+    for entry in approved:
+        candidate = parse(f"{DIARY_START}\n{entry['text']}\n{DIARY_END}")["entries"]
+        if len(candidate) != 1:
+            raise ValueError("reviewed narrative must contain one dated entry")
+        candidate = candidate[0]
+        entry_stage = normalize_stage(entry.get("stage")) or candidate.get("stage")
+        entry_ordinal = normalize_ordinal(entry.get("ordinal"))
+        if entry_ordinal is None:
+            entry_ordinal = candidate.get("ordinal")
+        key = digest(candidate["body"])
+        when = _entry_when(candidate["date"])
+        item = by_body.setdefault(key, {"sources": [], "when": datetime.min})
+        if when >= item["when"]:
+            stage = entry_stage if entry_stage is not None else item.get("stage")
+            ordinal = entry_ordinal if entry_ordinal is not None else item.get("ordinal")
+            item.update(
+                when=when,
+                day=when.date().isoformat(),
+                date=candidate["date"],
+                paragraphs=[candidate["body"]],
+                text=candidate["text"],
+                sha256=candidate["sha256"],
+                stage=stage,
+                ordinal=ordinal,
+            )
+        item["sources"].append({"kind": "narrative", "ref": candidate["sha256"],
+                                "sha256": entry["content_sha256"]})
+    ordered = sorted(
+        by_body.values(),
+        key=lambda row: (
+            row["when"],
+            stage_rank(row.get("stage")),
+            row["ordinal"] if row.get("ordinal") is not None else float("inf"),
+            row["sha256"],
+        ),
+    )
+    buckets: dict[tuple[str, str | None], list[dict]] = {}
+    for item in ordered:
+        buckets.setdefault((item["day"], item.get("stage")), []).append(item)
+    for (_, stage), group in buckets.items():
+        total = len(group)
+        for idx, item in enumerate(group, 1):
+            if stage is not None:
+                item["label"] = f"{stage} {idx}/{total}" if total > 1 else stage
+            elif total > 1:
+                item["label"] = f"{idx}/{total}"
+            else:
+                item["label"] = None
+            item["heading"] = _format_heading(item["date"], item["label"])
+    return ordered
+
+
+def _render_store_diary(text: str, approved: list[dict] | None = None) -> str:
     if text.startswith("# Dream Diary\n"):
         text = text.replace("# Dream Diary\n", "# DREAMS.md\n\n## Dream Diary\n", 1)
     parsed = parse(text)
     if not parsed:
         return text
     region = ENTRY.sub(lambda match: "### " + match[0].removeprefix("### "), parsed["region"])
-    return text[:parsed["region_start"]] + region + text[parsed["region_end"]:]
+    rendered = text[:parsed["region_start"]] + region + text[parsed["region_end"]:]
+    if not approved:
+        return rendered
+    for item in _prepare_approved_items(approved):
+        _, sep, tail = item["text"].partition('\n')
+        block = f"{item['heading']}{sep}{tail}"
+        rendered = rendered.replace(DIARY_END, f'\n---\n\n{block}\n\n{DIARY_END}', 1)
+    return rendered
 
 
 def _desk_diary(review: dict, baseline: str, approved: list[dict]) -> str:
@@ -272,29 +445,17 @@ def _desk_diary(review: dict, baseline: str, approved: list[dict]) -> str:
             item["paragraphs"].append(row["narrative"])
             item["sources"].append(source)
         elif row["decision"] in {"keep", "historical"}:
-            result[expected] = {"date": row["date"], "paragraphs": [row["narrative"]], "sources": [source]}
+            result[expected] = {"date": row["date"], "heading": _format_heading(row["date"], None),
+                                "paragraphs": [row["narrative"]], "sources": [source]}
         else:
             raise ValueError(f"invalid legacy review decision at entry {expected}")
-    by_body = {}
-    for entry in approved:
-        candidate = parse(f"{DIARY_START}\n{entry['text']}\n{DIARY_END}")["entries"]
-        if len(candidate) != 1:
-            raise ValueError("reviewed narrative must contain one dated entry")
-        candidate = candidate[0]
-        key = digest(candidate["body"])
-        when = datetime.strptime(candidate["date"].split(" GMT", 1)[0], "%B %d, %Y at %I:%M %p")
-        item = by_body.setdefault(key, {"sources": [], "when": datetime.min})
-        if when >= item["when"]:
-            item.update(when=when, date=candidate["date"], paragraphs=[candidate["body"]])
-        item["sources"].append({"kind": "narrative", "ref": candidate["sha256"],
-                                "sha256": entry["content_sha256"]})
     blocks = ["## Dream Diary", DIARY_START]
-    for item in [*result.values(), *sorted(by_body.values(), key=lambda row: row["when"])]:
+    for item in [*result.values(), *_prepare_approved_items(approved)]:
         body = "\n\n".join(item["paragraphs"])
         body = re.sub(r"^(?:#{1,2}|#{4,6}) +", "### ", body, flags=re.M)
         sources = "\n".join("<!-- memory-source " + json.dumps(source, ensure_ascii=False) + " -->"
                             for source in item["sources"])
-        blocks.append(f"### *{item['date']}*\n\n{body}\n\n{sources}")
+        blocks.append(f"{item['heading']}\n\n{body}\n\n{sources}")
     blocks.append(DIARY_END)
     if summary := review.get("sweep_narrative"):
         source = {"kind": "narrative-sweep", "ref": "legacy:deep-sleep", "sha256": review["baseline_sha256"]}
@@ -334,13 +495,19 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
                 or not entry.get("content_sha256") or not entry.get("reviewer")
                 or not entry.get("rationale") or not receipt_matches(entry, entry)):
             raise ValueError(f"invalid reviewed narrative {path.name}")
-        if path.stem != digest(entry["text"]):
+        try:
+            normalize_stage(entry.get("stage"))
+            normalize_ordinal(entry.get("ordinal"))
+        except ValueError as exc:
+            raise ValueError(f"invalid reviewed narrative {path.name}: {exc}") from exc
+        canonical = canonical_text(entry["text"])
+        if path.stem != digest(canonical):
             raise ValueError(f"narrative does not match store key {path.name}")
-        if narrative_reasons('\n'.join(entry['text'].splitlines()[1:]).strip(), store):
+        if narrative_reasons('\n'.join(canonical.splitlines()[1:]).strip(), store):
             raise ValueError(f"reviewed narrative failed content gate: {path.name}")
         approved.append(entry)
-        text = text.replace(DIARY_END, f'\n---\n\n{entry["text"]}\n\n{DIARY_END}', 1)
-    text = _desk_diary(review, baseline, approved) if review is not None else _render_store_diary(text)
+    text = (_desk_diary(review, baseline, approved)
+            if review is not None else _render_store_diary(baseline, approved))
     if check:
         if dreams_path.read_text(encoding="utf-8") != text:
             raise ValueError("DREAMS.md does not match its store projection")
@@ -355,7 +522,7 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
         previous_sha = stage_receipt.read_text().strip() if stage_receipt.is_file() else ""
         parsed = parse(staged.decode("utf-8")) if staged_sha != previous_sha else None
         if parsed is not None:
-            for entry in parsed["entries"]:
+            for entry in annotate_ordinals(parsed["entries"]):
                 body = entry["body"]
                 if candidate_pool.hard_reasons(body) or not body or private_copy_reasons(body, store):
                     continue
@@ -374,18 +541,38 @@ def store_projection(workspace: Path, store: Path, *, check: bool) -> int:
     return 0
 
 
-def approve_store(workspace: Path, store: Path, target: str, reviewer: str, rationale: str) -> int:
+def approve_store(
+    workspace: Path,
+    store: Path,
+    target: str,
+    reviewer: str,
+    rationale: str,
+    *,
+    stage: str | None = None,
+    ordinal: int | None = None,
+) -> int:
     path = workspace / "memory/.dreams/dreams-quarantine.jsonl"
-    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)
-    entry = next((row for row in rows if row.get("sha256") == target), None)
-    if entry is None or digest(entry["text"]) != target:
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    entry = next((row for row in reversed(rows) if row.get("sha256") == target), None)
+    if entry is None:
         raise ValueError("no matching quarantined narrative")
-    body = "\n".join(entry["text"].splitlines()[1:]).strip()
+    canonical = canonical_text(entry["text"])
+    if digest(canonical) != target:
+        raise ValueError("no matching quarantined narrative")
+    _, _, parsed_stage, parsed_ordinal, body = _split_entry_block(entry["text"])
+    resolved_stage = normalize_stage(stage if stage is not None else (entry.get("stage") or parsed_stage))
+    raw_ordinal = (ordinal if ordinal is not None else
+                   (entry.get("ordinal") if entry.get("ordinal") is not None else parsed_ordinal))
+    resolved_ordinal = normalize_ordinal(raw_ordinal)
     if not body or narrative_reasons(body, store):
         raise ValueError("narrative did not pass the privacy/durability gate")
-    exact = hashlib.sha256(entry["text"].encode()).hexdigest()
+    exact = hashlib.sha256(canonical.encode()).hexdigest()
     receipt = {"status": "approved", "reviewer": reviewer, "rationale": rationale,
-               "content_sha256": exact, "text": entry["text"]}
+               "content_sha256": exact, "text": canonical}
+    if resolved_stage is not None:
+        receipt["stage"] = resolved_stage
+    if resolved_ordinal is not None:
+        receipt["ordinal"] = resolved_ordinal
     with candidate_pool.open_candidate(store, body) as row:
         candidate_pool.record_source(row, source="narrative", grade="C", source_sha256=exact,
                                      review_sha256=hashlib.sha256(json.dumps(receipt, sort_keys=True).encode()).hexdigest(),
@@ -405,6 +592,10 @@ def main() -> int:
     parser.add_argument('--approve', metavar='SHA256')
     parser.add_argument('--reviewer')
     parser.add_argument('--rationale')
+    parser.add_argument('--stage', choices=STAGES,
+                        help='optional dreaming stage metadata (light, rem, deep) for --approve')
+    parser.add_argument('--ordinal', type=int,
+                        help='optional 1-based same-day ordinal metadata for --approve')
     parser.add_argument('--store', type=Path,
                         help='shared-memory store for the private-body source check '
                              '(default: $SHARED_MEMORY_DIR or ~/.shared-memory when it exists)')
@@ -436,7 +627,8 @@ def main() -> int:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
             if pooled:
-                return approve_store(workspace, store, args.approve, args.reviewer, args.rationale)
+                return approve_store(workspace, store, args.approve, args.reviewer, args.rationale,
+                                     stage=args.stage, ordinal=args.ordinal)
             return approve(workspace, args.approve, args.reviewer, args.rationale, store)
         finally:
             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
