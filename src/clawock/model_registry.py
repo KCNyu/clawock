@@ -17,8 +17,8 @@ from clawock.workspace import workspace_root
 
 REGISTRY = Path('config') / 'models.toml'
 # Keys of a [models.*] table that are registry vocabulary, not OpenClaw fields.
-_MODEL_META = {'ref', 'params', 'runtime'}
-_PROVIDER_META = {'aliases'}
+_MODEL_META = {'ref', 'params', 'alias_params', 'runtime'}
+_PROVIDER_META = {'aliases', 'alias_api_keys'}
 
 
 @dataclass(frozen=True)
@@ -28,6 +28,7 @@ class Model:
     id: str
     entry: dict      # OpenClaw provider model-table entry
     params: dict
+    alias_params: dict
     runtime: str | None
 
     @property
@@ -41,14 +42,26 @@ class Registry:
         self.providers = data.get('providers') or {}
         self.aliases = {alias: name for name, spec in self.providers.items()
                         for alias in spec.get('aliases') or ()}
+        self.alias_api_keys = {}
+        for name, spec in self.providers.items():
+            for alias, source_provider in (spec.get('alias_api_keys') or {}).items():
+                if self.aliases.get(alias) != name or (
+                    source_provider != name and self.aliases.get(source_provider) != name
+                ):
+                    raise ValueError(f'providers.{name}: invalid API key source for {alias!r}')
+                self.alias_api_keys[alias] = source_provider
         self.models = {}
         for key, spec in (data.get('models') or {}).items():
             provider, _, model_id = spec['ref'].partition('/')
             if provider not in self.providers or not model_id:
                 raise ValueError(f'models.{key}: ref {spec["ref"]!r} needs a declared provider/id')
             entry = {'id': model_id, **{k: v for k, v in spec.items() if k not in _MODEL_META}}
+            alias_params = dict(spec.get('alias_params') or {})
+            for alias in alias_params:
+                if self.aliases.get(alias) != provider:
+                    raise ValueError(f'models.{key}: {alias!r} is not an alias of {provider!r}')
             self.models[key] = Model(key, provider, model_id, entry, dict(spec.get('params') or {}),
-                                     spec.get('runtime'))
+                                     alias_params, spec.get('runtime'))
         self.chains = data.get('chains') or {}
         for name in self.chains:
             self.chain(name)  # validate every reference up front
@@ -112,8 +125,12 @@ class Registry:
                 value['params'] = copy.deepcopy(model.params)
             if value:
                 out[model.ref] = value
-                for alias in self.providers[model.provider].get('aliases') or ():
-                    out[f'{alias}/{model.id}'] = copy.deepcopy(value)
+            for alias in self.providers[model.provider].get('aliases') or ():
+                alias_value = copy.deepcopy(value)
+                if alias in model.alias_params:
+                    alias_value.setdefault('params', {}).update(copy.deepcopy(model.alias_params[alias]))
+                if alias_value:
+                    out[f'{alias}/{model.id}'] = alias_value
         return out
 
     def openclaw_settings(self) -> dict:

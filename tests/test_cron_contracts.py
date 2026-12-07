@@ -530,7 +530,7 @@ def test_intraday_payload_contract_bans_heredoc_and_requires_text_file():
     assert any('最终回复只写 postflight 的 status' in line
                for line in profile['required_substrings'])
     assert profile['tools_allow'] is None
-    assert profile['thinking'] == 'max'
+    assert profile['thinking'] == 'medium'
     # 300s is a per-exec bound, not the turn's: the whole-turn timeout (#1784)
     # has to leave room for several of them plus the prose, or it would kill
     # normal 4–6 minute check-ins before postflight can deliver them.
@@ -553,16 +553,15 @@ def test_intraday_payload_contract_bans_heredoc_and_requires_text_file():
     assert cron_contract.payload_errors(data, expected, live) != []
 
 
-def test_strategy_crons_keep_max_as_the_chain_default():
-    """Model defaults pick adaptive for both MiniMax hops and max for Luna."""
+def test_strategy_crons_render_scenario_thinking_defaults():
     profiles = contract()['payload_profiles']
     assert {
         name: profiles[name].get('thinking')
         for name in ('report', 'intraday', 'brief')
     } == {
-        'report': 'max',
-        'intraday': 'max',
-        'brief': 'max',
+        'report': 'medium',
+        'intraday': 'medium',
+        'brief': 'high',
     }
 
 
@@ -621,11 +620,11 @@ def test_strategy_cron_provider_order_is_fixed_policy():
             ],
         },
         'brief': {
-            'model': 'minimax/MiniMax-M3.1-Flash',
-            'fallbacks': ['minimax-2/MiniMax-M3.1-Flash', 'openai/gpt-6-luna'],
+            'model': 'minimax-brief/MiniMax-M3.1-Flash',
+            'fallbacks': ['minimax-brief-retry/MiniMax-M3.1-Flash', 'openai/gpt-6-luna'],
             'model_candidates': [
-                'minimax/MiniMax-M3.1-Flash',
-                'minimax-2/MiniMax-M3.1-Flash',
+                'minimax-brief/MiniMax-M3.1-Flash',
+                'minimax-brief-retry/MiniMax-M3.1-Flash',
                 'openai/gpt-6-luna',
                 'openai/gpt-6.2-sol',
             ],

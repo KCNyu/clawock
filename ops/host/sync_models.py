@@ -8,7 +8,8 @@
 Owned and rewritten from the registry:
 
 - `~/.openclaw/openclaw.json`: per provider `baseUrl`/`api`/`authHeader`/
-  `timeoutSeconds`/`models` (credentials and any other key are kept);
+  `timeoutSeconds`/`models` (credentials are kept, except aliases configured
+  to reuse another provider's `apiKey`);
   `agents.defaults.models`; `agents.defaults.model` (chain `chat`);
   heartbeat / subagents model; memory-core dreaming model and its subagent
   allowlist (chain `dreaming`); every key under `[openclaw.*]`
@@ -47,10 +48,17 @@ def render_openclaw(config: dict, registry) -> dict:
     """`config` with every registry-owned section replaced."""
     out = json.loads(json.dumps(config))
     providers = out.setdefault('models', {}).setdefault('providers', {})
+    original_providers = config.get('models', {}).get('providers', {})
     for name, owned in registry.openclaw_providers().items():
         current = providers.get(name, {})
         merged = {k: v for k, v in current.items() if k not in PROVIDER_OWNED}
         merged.update(owned)
+        if name in registry.alias_api_keys:
+            source = original_providers.get(registry.alias_api_keys[name], {})
+            if 'apiKey' in source:
+                merged['apiKey'] = source['apiKey']
+            else:
+                merged.pop('apiKey', None)
         # Keep the file's key order; new keys go last.
         providers[name] = {**{k: merged[k] for k in current if k in merged}, **merged}
     defaults = out.setdefault('agents', {}).setdefault('defaults', {})
@@ -106,7 +114,12 @@ def openclaw_drift(config: dict, rendered: dict, registry) -> list[str]:
     """Names of registry-owned sections that differ, without config values."""
     before = openclaw_sections(config, registry)
     after = openclaw_sections(rendered, registry)
-    return [name for name in after if before.get(name) != after[name]]
+    changed = [name for name in after if before.get(name) != after[name]]
+    for alias in registry.alias_api_keys:
+        path = f'models.providers.{alias}.apiKey'
+        if _leaf(config, path) != _leaf(rendered, path):
+            changed.append(path)
+    return changed
 
 
 # ── dsh ──────────────────────────────────────────────────────────────────────
