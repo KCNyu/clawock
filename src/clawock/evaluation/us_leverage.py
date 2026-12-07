@@ -29,7 +29,7 @@ import requests
 
 from clawock.decision import regime as compute_regime
 from clawock.evidence import run_card
-from clawock.market_data.tencent_daily import parse_daily_closes
+from clawock.market_data.tencent_daily import fetch_adjusted_daily_closes
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
@@ -102,11 +102,9 @@ def _plotting():
 
 
 def fetch(sym, cnt=1800):
-    url = f'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{cnt},qfq'
-    d = requests.get(url, headers={'User-Agent': UA}, timeout=20).json()
-    node = (d.get('data') or {}).get(sym, {})
-    rows = node.get('qfqday') or node.get('day') or []
-    return parse_daily_closes(rows)
+    dated, _ = fetch_adjusted_daily_closes(
+        sym, cnt, headers={'User-Agent': UA}, getter=requests.get)
+    return dated
 
 
 

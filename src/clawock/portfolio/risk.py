@@ -106,10 +106,23 @@ def hk_yahoo_symbol(ticker: str) -> str:
 
 
 def _parse_tencent(data_key: str, j: dict):
-    """Tencent fqkline payload → list[(ts_epoch, close)]. Returns None if empty."""
+    """Per-market Tencent fqkline payload → list[(ts_epoch, close)].
+
+    Accepts `qfqday` (forward-adjusted) or `day` only when every row carries an
+    empty corporate-action slot (`no_action_on_record`, matching tencent_daily).
+    Unconfirmed raw `day` series return None so callers fall back to Yahoo.
+    """
     try:
-        node = j.get('data', {}).get(data_key, {})
-        rows = node.get('day') or node.get('qfqday') or []
+        node = (j.get('data') or {}).get(data_key) or {}
+        if not isinstance(node, dict):
+            return None
+        rows = node.get('qfqday') or []
+        if not rows:
+            raw_rows = node.get('day') or []
+            if (raw_rows and all(isinstance(r, list) and len(r) > 6
+                                 and isinstance(r[6], dict) and not r[6]
+                                 for r in raw_rows)):
+                rows = raw_rows
         if not rows or len(rows) < 2:
             return None
         from datetime import datetime as _dt, timezone as _tz
@@ -127,8 +140,11 @@ def _parse_tencent(data_key: str, j: dict):
 
 
 def _fetch_tencent_history(market_symbol: str):
-    """Tencent fqkline endpoint. market_symbol like 'hk00100', 'usRKLB.OQ', 'us.INX', 'hkHSI'."""
-    url = ('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
+    """Per-market Tencent fqkline endpoint. market_symbol like 'hk00100', 'usRKLB.OQ'."""
+    market = market_symbol[:2]
+    if market not in ('hk', 'us'):
+        return None
+    url = (f'https://web.ifzq.gtimg.cn/appstock/app/{market}fqkline/get'
            f'?param={market_symbol},day,,,80,qfq')
     try:
         r = requests.get(url, headers={'User-Agent': UA}, timeout=TIMEOUT)

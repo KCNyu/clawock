@@ -61,6 +61,24 @@ def _action(row):
     return row[6] if isinstance(row, list) and len(row) > 6 and isinstance(row[6], dict) else None
 
 
+def classify_adjusted_rows(node):
+    """Return (rows, basis, actions) from a per-market fqkline node."""
+    if not isinstance(node, dict):
+        return [], UNCONFIRMED, []
+    adjusted = bool(node.get('qfqday'))
+    rows = node.get('qfqday') or node.get('day') or []
+    actions = [{'date': row[0], 'dividend': str(slot.get('FHcontent') or ''),
+                'split': str(slot.get('hgcgContent') or '')}
+               for row in rows for slot in (_action(row),) if slot]
+    if adjusted:
+        basis = ADJUSTED
+    elif rows and not actions and all(_action(row) is not None for row in rows):
+        basis = NO_ACTION_ON_RECORD
+    else:
+        basis = UNCONFIRMED
+    return rows, basis, actions
+
+
 def fetch_daily_with_basis(sym, count=800, *, headers=None):
     """(bars, basis, actions) from the per-market forward-adjusted endpoint.
 
@@ -102,20 +120,30 @@ def fetch_daily_with_basis(sym, count=800, *, headers=None):
         kwargs['headers'] = headers
     payload = requests.get(url, **kwargs).json()
     node = (payload.get('data') or {}).get(sym) or {}
-    if not isinstance(node, dict):
-        node = {}
-    adjusted = bool(node.get('qfqday'))
-    rows = node.get('qfqday') or node.get('day') or []
-    actions = [{'date': row[0], 'dividend': str(slot.get('FHcontent') or ''),
-                'split': str(slot.get('hgcgContent') or '')}
-               for row in rows for slot in (_action(row),) if slot]
-    if adjusted:
-        basis = ADJUSTED
-    elif rows and not actions and all(_action(row) is not None for row in rows):
-        basis = NO_ACTION_ON_RECORD
-    else:
-        basis = UNCONFIRMED
+    rows, basis, actions = classify_adjusted_rows(node)
     return parse_daily_bars(rows), basis, actions
+
+
+def fetch_adjusted_daily_closes(sym, count=800, *, headers=None, getter=None):
+    """(dated_closes, basis) from the per-market forward-adjusted endpoint.
+
+    Returns parsed closes only when basis is ADJUSTED or NO_ACTION_ON_RECORD.
+    Unconfirmed raw `day` answers return an empty list so callers fall back
+    instead of feeding unadjusted split jumps into return/volatility math.
+    """
+    market = sym[:2]
+    if market not in ('hk', 'us'):
+        raise ValueError(f'no adjusted daily endpoint for {sym!r}')
+    url = f'{TENCENT_ADJUSTED.format(market=market)}?param={sym},day,,,{count},qfq'
+    kwargs = {'timeout': 20}
+    if headers is not None:
+        kwargs['headers'] = headers
+    payload = (getter or requests.get)(url, **kwargs).json()
+    node = (payload.get('data') or {}).get(sym) or {}
+    rows, basis, _ = classify_adjusted_rows(node)
+    if basis not in (ADJUSTED, NO_ACTION_ON_RECORD):
+        return [], basis
+    return parse_daily_closes(rows), basis
 
 
 def fetch_adjusted_daily_bars(sym, count=800, *, headers=None):

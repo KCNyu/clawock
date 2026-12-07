@@ -73,7 +73,7 @@ import requests
 
 from clawock.paths import bars_dir, portfolio_path as book_path, sidecar_dir
 from clawock.market_data.daily_prices import positive_price
-from clawock.market_data.tencent_daily import parse_daily_closes
+from clawock.market_data.tencent_daily import fetch_adjusted_daily_closes
 
 from clawock.instruments import INSTRUMENTS
 from clawock.market_data import hstech
@@ -84,7 +84,6 @@ from clawock.workspace import workspace_root
 WS = workspace_root()
 OUT_FILE = sidecar_dir(WS) / 'lev_regime.json'
 PORTFOLIO = book_path(WS)
-TENCENT_FQ = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get'
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/121.0 Safari/537.36')
 
@@ -128,17 +127,15 @@ class DatedCloses(list):
 
 
 def fetch_us(sym, cnt=400):
-    """Tencent fqkline (qfq-adjusted) US daily closes — enough bars for 200DMA + vol."""
-    url = f'{TENCENT_FQ}?param={sym},day,,,{cnt},qfq'
+    """Per-market Tencent fqkline (qfq-adjusted) US daily closes — enough bars for 200DMA + vol."""
     try:
-        d = requests.get(url, headers={'User-Agent': UA}, timeout=20).json()
+        dated, _ = fetch_adjusted_daily_closes(
+            sym, cnt, headers={'User-Agent': UA}, getter=requests.get)
     except Exception as e:
         print(f'  warn: US {sym} fetch failed: {e}', file=sys.stderr)
         return []
-    node = (d.get('data') or {}).get(sym, {})
-    rows = node.get('qfqday') or node.get('day') or []
     out = DatedCloses()
-    for raw_date, close in parse_daily_closes(rows):
+    for raw_date, close in dated:
         try:
             bar_date = date.fromisoformat(raw_date).isoformat()
         except (ValueError, TypeError):

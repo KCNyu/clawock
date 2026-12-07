@@ -32,7 +32,10 @@ from pathlib import Path
 import requests
 
 from clawock.market_data.hstech import fetch_hstech
-from clawock.market_data.tencent_daily import fetch_hk_daily_closes, parse_daily_closes
+from clawock.market_data.tencent_daily import (
+    fetch_adjusted_daily_closes,
+    fetch_hk_daily_closes,
+)
 from clawock import instruments
 from clawock.decision import regime as compute_regime
 from clawock.evidence import run_card
@@ -82,11 +85,9 @@ def fetch(kind, sym, cnt=1800):
         return dict(fetch_hk_daily_closes(
             sym, '2020-01-01', lim=cnt, headers={'User-Agent': UA},
             adjusted_first=True))
-    url = f'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{cnt},qfq'
-    d = requests.get(url, headers={'User-Agent': UA}, timeout=20).json()
-    node = (d.get('data') or {}).get(sym, {})
-    rows = node.get('qfqday') or node.get('day') or []
-    return dict(parse_daily_closes(rows))
+    dated, _ = fetch_adjusted_daily_closes(
+        sym, cnt, headers={'User-Agent': UA}, getter=requests.get)
+    return dict(dated)
 
 
 
