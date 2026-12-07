@@ -1,0 +1,147 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 23.26,
+    "prev": 21.67,
+    "change_pct": 7.34,
+    "source": "yahoo",
+    "as_of": 1796678101
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.004,
+    "prev": 5.022,
+    "change_pct": -0.36,
+    "source": "yahoo",
+    "as_of": 1796673592,
+    "yield_pct": 5.004
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 104.675,
+    "prev": 104.898,
+    "change_pct": -0.21,
+    "source": "yahoo",
+    "as_of": 1796684698
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22351.86,
+    "prev": 22272.52,
+    "change_pct": 0.36,
+    "source": "tencent",
+    "as_of": "2026-12-07"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3502.17,
+    "prev": 3469.14,
+    "change_pct": 0.95,
+    "source": "tencent",
+    "as_of": "2026-12-07"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7222.54,
+    "prev": 7297.07,
+    "change_pct": -1.02,
+    "source": "tencent",
+    "as_of": "2026-12-07"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 23826.04,
+    "prev": 24186.78,
+    "change_pct": -1.49,
+    "source": "tencent",
+    "as_of": "2026-12-07"
+  },
+  "fear_greed": {
+    "score": 32.0,
+    "rating": "fear",
+    "prev_close": 39.8,
+    "prev_1_week": 30.0,
+    "as_of": "2026-12-07T23:03:02+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-04",
+      "title": "Federal Reserve Board announces approval of application by First Bancorp",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261204a.htm"
+    },
+    {
+      "date": "2026-12-01",
+      "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow® Service, the Federal Reserve’s instant payments infrastruc",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-07",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.28,
+      "1.5m": 4.32,
+      "2m": 4.36,
+      "3m": 4.37,
+      "4m": 4.46,
+      "6m": 4.54,
+      "1y": 4.68,
+      "2y": 4.79,
+      "3y": 4.78,
+      "5y": 4.84,
+      "7y": 4.91,
+      "10y": 5.01,
+      "20y": 5.41,
+      "30y": 5.37
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 22.0,
+    "spread_10y_3m_bps": 64.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 25.38,
+      "prev": 22.55,
+      "change_pct": 12.55,
+      "source": "cboe",
+      "as_of": "2026-12-07",
+      "previous_as_of": "2026-12-04",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 23.8,
+      "prev": 22.54,
+      "change_pct": 5.59,
+      "source": "cboe",
+      "as_of": "2026-12-07",
+      "previous_as_of": "2026-12-04",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-07T23:20:28.033611+00:00"
+}
