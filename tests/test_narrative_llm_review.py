@@ -153,3 +153,115 @@ def test_existing_rewrite_is_not_promoted_again_under_a_new_date(tmp_path, monke
     assert result["rejected"] == 1
     assert review.run(ws, store, check=True)["pending"] == 0
     assert (ws / "DREAMS.md").read_bytes() == projection
+
+
+def test_nightly_review_persists_stage_and_ordinal_metadata_into_store_and_projection(tmp_path, monkeypatch):
+    ws, store = setup(tmp_path)
+    stamp = "December 7, 2026 at 3:00 AM GMT+8"
+    sources = [
+        f"*{stamp}*\n<!-- openclaw:dreaming:stage:light -->\n\nFirst draft mentions 10 shares at $12.",
+        f"*{stamp}*\n<!-- openclaw:dreaming:stage:rem -->\n\nSecond draft mentions 20 shares at $15.",
+        f"*{stamp}*\n<!-- openclaw:dreaming:stage:deep -->\n\nThird draft mentions 30 shares at $18.",
+    ]
+    (ws / "memory/.dreams/narrative-candidates.md").write_text(
+        f"{gate.DIARY_START}\n\n" + "\n\n---\n\n".join(sources) + f"\n\n{gate.DIARY_END}\n"
+    )
+    bodies = [
+        ("我在整理零散线索时发现，最容易混淆的是眼前声响与真正变化。先留出空白核验来源，"
+         "比急于下结论更能守住判断的边界。这个停顿本身就是复盘的一部分，让我不再把猜测当成依据，"
+         "也提醒自己把未证实的念头与真实发生的事实清楚分开。"),
+        ("把几段互不相连的记录放在一起对照后，我意识到局部顺畅并不等于整体稳固。"
+         "只有在回看完整上下文时，那些被忽略的假设才会浮现出来，提醒我先确认前提再谈方向，"
+         "不要因为表面一致就省去必要的核对步骤，更不要把临时感觉当成持久结论。"),
+        ("反复回看这些未竟的意图，我更清楚计划与回执之间的距离。纸面推演写得再细致，"
+         "也无法替代真实发生的反馈；保持记录透明，才能在下次面对不确定时少走弯路，"
+         "把注意力重新放回可验证的证据链上，而不是沉溺于事后修饰过的解释。"),
+    ]
+    calls = []
+
+    def run_multi(prompt):
+        calls.append(prompt)
+        if len(calls) == 1:
+            payload = json.loads(prompt.split("候选：\n")[1])
+            return json.dumps([
+                {"key": e["key"], "decision": "approve", "narrative": bodies[i], "reason": "grounded"}
+                for i, e in enumerate(payload)
+            ])
+        payload = json.loads(prompt.split("待审：\n")[1])
+        return json.dumps([
+            {"key": e["key"], "output_sha256": e["output_sha256"],
+             "supported": True, "durable": True, "safe": True, "reason": "verified"}
+            for e in payload
+        ])
+
+    monkeypatch.setattr(review.llm_json, "run_model", run_multi)
+    assert review.run(ws, store, limit=3)["approved"] == 3
+
+    stored = [json.loads(p.read_text()) for p in sorted((store / ".narrative").glob("*.json"))]
+    assert sorted(item.get("stage") for item in stored) == ["deep", "light", "rem"]
+    rendered = (ws / "DREAMS.md").read_text()
+    headings = [line for line in rendered.splitlines() if line.startswith("### *")]
+    assert headings == [
+        f"### *{stamp} · light*",
+        f"### *{stamp} · rem*",
+        f"### *{stamp} · deep*",
+    ]
+    first_bytes = (ws / "DREAMS.md").read_bytes()
+    gate.store_projection(ws, store, check=False)
+    gate.store_projection(ws, store, check=True)
+    assert (ws / "DREAMS.md").read_bytes() == first_bytes
+
+
+def test_nightly_review_falls_back_to_same_day_ordinal_without_upstream_stage(tmp_path, monkeypatch):
+    ws, store = setup(tmp_path)
+    stamp = "December 7, 2026 at 3:00 AM GMT+8"
+    sources = [
+        f"*{stamp}*\n\nUnstaged first draft with 11 items.",
+        f"*{stamp}*\n\nUnstaged second draft with 22 items.",
+        f"*{stamp}*\n\nUnstaged third draft with 33 items.",
+    ]
+    (ws / "memory/.dreams/narrative-candidates.md").write_text(
+        f"{gate.DIARY_START}\n\n" + "\n\n---\n\n".join(sources) + f"\n\n{gate.DIARY_END}\n"
+    )
+    bodies = [
+        ("我在核对旧记录时重新确认了一件事：没有回执支撑的推断只能停留在草稿里。"
+         "把未证实的想法和已验证的事实分开摆放，虽然显得克制，却能避免后续判断被自己误导，"
+         "也能让每次回顾都有清晰的起点，不至于把等待中的设想误读成已经落定的结果。"),
+        ("面对接连出现的信号，我注意到急着归纳往往会抹平关键差异。慢下来对照每一条前提，"
+         "反倒能看出哪些变化属于噪音，哪些才真正值得留进长期观察的框架之中；"
+         "耐心地把矛盾摆在桌面上，比匆忙给出顺耳的总结更有价值。"),
+        ("这轮回顾让我体会到边界感的价值：解释可以帮助理清思路，但不能替代真实的核验过程。"
+         "只要坚持把证据放在结论前面，哪怕面对复杂局面也能保持清醒与一致，"
+         "并在必要时坦然承认尚无定论，而不是为了表面完整强行拼凑答案。"),
+    ]
+    calls = []
+
+    def run_multi(prompt):
+        calls.append(prompt)
+        if len(calls) == 1:
+            payload = json.loads(prompt.split("候选：\n")[1])
+            return json.dumps([
+                {"key": e["key"], "decision": "approve", "narrative": bodies[i], "reason": "grounded"}
+                for i, e in enumerate(payload)
+            ])
+        payload = json.loads(prompt.split("待审：\n")[1])
+        return json.dumps([
+            {"key": e["key"], "output_sha256": e["output_sha256"],
+             "supported": True, "durable": True, "safe": True, "reason": "verified"}
+            for e in payload
+        ])
+
+    monkeypatch.setattr(review.llm_json, "run_model", run_multi)
+    assert review.run(ws, store, limit=3)["approved"] == 3
+
+    stored = [json.loads(p.read_text()) for p in sorted((store / ".narrative").glob("*.json"))]
+    assert all("stage" not in item for item in stored)
+    assert sorted(item.get("ordinal") for item in stored) == [1, 2, 3]
+    rendered = (ws / "DREAMS.md").read_text()
+    headings = [line for line in rendered.splitlines() if line.startswith("### *")]
+    assert headings == [
+        f"### *{stamp} · 1/3*",
+        f"### *{stamp} · 2/3*",
+        f"### *{stamp} · 3/3*",
+    ]
+    gate.store_projection(ws, store, check=True)

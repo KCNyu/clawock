@@ -39,23 +39,35 @@ def candidates(workspace: Path) -> dict[str, dict]:
         parsed = gate.parse(stage.read_text())
         if parsed is None:
             raise ValueError("narrative stage has no diary markers")
-        rows.extend(parsed["entries"])
+        rows.extend(gate.annotate_ordinals(parsed["entries"]))
     result = {}
     for row in rows:
         # A synthetic rewrite is review evidence. It must never nominate itself.
         if "reviewed_rewrite" in row.get("reasons", []) and row.get("source_sha256"):
             continue
         text = row["text"]
-        if gate.digest(text) != row["sha256"]:
+        canonical = gate.canonical_text(text)
+        if gate.digest(canonical) != row["sha256"]:
             raise ValueError("narrative source hash mismatch")
         parsed = gate.parse(f"{gate.DIARY_START}\n{text}\n{gate.DIARY_END}")
         if not parsed or len(parsed["entries"]) != 1:
             raise ValueError("narrative source must contain one entry")
         entry = parsed["entries"][0]
-        entry["source_sha256"] = sha(text)
+        entry["source_sha256"] = sha(canonical)
         entry["key"] = entry["source_sha256"]
         entry["day"] = datetime.strptime(entry["date"].split(" GMT", 1)[0],
                                          "%B %d, %Y at %I:%M %p").date().isoformat()
+        prior = result.get(entry["key"], {})
+        stage_val = gate.normalize_stage(
+            row.get("stage") if row.get("stage") is not None else entry.get("stage", prior.get("stage"))
+        )
+        raw_ordinal = (row.get("ordinal") if row.get("ordinal") is not None
+                       else entry.get("ordinal", prior.get("ordinal")))
+        ordinal_val = gate.normalize_ordinal(raw_ordinal)
+        if stage_val is not None:
+            entry["stage"] = stage_val
+        if ordinal_val is not None:
+            entry["ordinal"] = ordinal_val
         result[entry["key"]] = entry
     return result
 
@@ -226,11 +238,19 @@ def run(workspace: Path, store: Path, *, check=False, limit=4, days=()) -> dict:
             raise ValueError("narrative content changed eligibility during review")
         text = f"*{entry['date']}*\n\n{body}"
         target = gate.digest(text)
-        gate.append_quarantine(private / "dreams-quarantine.jsonl", [{
+        rewrite_row = {
             "sha256": target, "text": text, "body": body, "date": entry["date"],
             "reasons": ["reviewed_rewrite"], "source_sha256": key,
-        }])
-        gate.approve_store(workspace, store, target, f"llm:{llm_json.model()}", accepted[key])
+        }
+        if entry.get("stage") is not None:
+            rewrite_row["stage"] = entry["stage"]
+        if entry.get("ordinal") is not None:
+            rewrite_row["ordinal"] = entry["ordinal"]
+        gate.append_quarantine(private / "dreams-quarantine.jsonl", [rewrite_row])
+        gate.approve_store(
+            workspace, store, target, f"llm:{llm_json.model()}", accepted[key],
+            stage=entry.get("stage"), ordinal=entry.get("ordinal"),
+        )
         if not (store / ".narrative" / f"{target}.json").is_file():
             # The candidate pool can deduplicate identical output across dates.
             prior = next((receipt for receipt in state.values()
