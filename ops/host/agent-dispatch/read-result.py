@@ -2,13 +2,12 @@
 """Read the latest attempt's final report without dumping its transcript."""
 import argparse
 import json
-import shlex
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dispatch_json import read_json_object  # noqa: E402
+from dispatch_json import read_json_object, read_env  # noqa: E402
 
 
 def read_result(directory: Path, run: int | None = None) -> str:
@@ -63,23 +62,6 @@ def read_result(directory: Path, run: int | None = None) -> str:
         if completed and isinstance(last, str) and last.strip():
             return last
     raise ValueError("The latest attempt has no report; inspect status for running/error state.")
-
-
-def read_env(path: Path) -> dict:
-    """Read scalar shell-quoted metadata without executing it."""
-    result = {}
-    try:
-        for line in path.read_text().splitlines():
-            key, sep, value = line.partition("=")
-            if sep:
-                try:
-                    parts = shlex.split(value)
-                    result[key] = parts[0] if parts else ""
-                except ValueError:
-                    pass
-    except OSError:
-        pass
-    return result
 
 
 def notification(meta: dict, state: dict) -> str:

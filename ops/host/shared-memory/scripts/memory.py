@@ -273,14 +273,26 @@ def topic_path(root: Path, topic: str) -> Path:
     return path
 
 
-def atomic_write(path: Path, content: str) -> None:
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+def atomic_write(
+    path: Path,
+    content: str,
+    mode: int = 0o644,
+    *,
+    mkdir: bool = False,
+    dir_mode: int | None = None,
+) -> None:
+    if mkdir:
+        if dir_mode is None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True, mode=dir_mode)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-        os.chmod(tmp_name, 0o644)
+        os.chmod(tmp_name, mode)
         os.replace(tmp_name, path)
     finally:
         if os.path.exists(tmp_name):

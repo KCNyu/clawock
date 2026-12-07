@@ -38,7 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dispatch_json import read_json_object  # noqa: E402
+from dispatch_json import read_json_object, read_env  # noqa: E402
 
 SCHEMA = 1
 BLOCK_RE = re.compile(r"```agent-dispatch[ \t]*\r?\n(.*?)\r?\n```", re.S)
@@ -62,25 +62,6 @@ def write_json(path: Path, payload: dict, mode: int = 0o444) -> None:
     tmp.write_text(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
     os.chmod(tmp, mode)
     os.replace(tmp, path)
-
-
-def read_env(path: Path) -> dict[str, str]:
-    """Read the shell-quoted KEY=value files the runner and dispatch.sh write."""
-    out: dict[str, str] = {}
-    try:
-        lines = path.read_text(errors="replace").splitlines()
-    except OSError:
-        return out
-    for line in lines:
-        key, sep, value = line.partition("=")
-        if not sep:
-            continue
-        try:
-            parts = shlex.split(value)
-        except ValueError:
-            continue
-        out[key] = parts[0] if parts else ""
-    return out
 
 
 def clip(text: str, limit: int, *, multiline: bool = False) -> str:

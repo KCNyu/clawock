@@ -11,12 +11,11 @@ import argparse
 import hashlib
 import json
 import math
-import os
 from copy import deepcopy
 from pathlib import Path
 
 from clawock.brief_usage import record
-from clawock.safe_io import json_safe
+from clawock.safe_io import json_safe, safe_write_text
 
 
 SCHEMA_VERSION = 1
@@ -177,10 +176,7 @@ def _sha256_text(text: str) -> str:
 
 
 def _atomic_write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    safe_write_text(str(path), text)
 
 
 def _write_immutable(path: Path, text: str) -> None:
