@@ -1115,7 +1115,10 @@ def _aggregate_indices(us_pf, hk_pf, at=None):
     return out
 
 
-from clawock.portfolio.math import holding_session as _holding_session
+from clawock.portfolio.math import (
+    holding_session as _holding_session,
+    holding_session_matches_date as _holding_session_matches_date,
+)
 
 
 def _session_asof(region_pf, snapshot_date, market=None):
@@ -2899,7 +2902,8 @@ def high_weight_loss_anomalies(holdings_by_ticker, leg_keys, concentration, brie
     return out
 
 
-def extract_anomalies(brief_ctx, us_h, hk_h, leg_keys=None, concentration=None):
+def extract_anomalies(brief_ctx, us_h, hk_h, leg_keys=None, concentration=None,
+                      snapshot_date=None):
     """Risk signals: live position checks plus the latest brief-context.
 
     Recognized types:
@@ -2916,6 +2920,13 @@ def extract_anomalies(brief_ctx, us_h, hk_h, leg_keys=None, concentration=None):
         }]
         brief_ctx = brief_ctx or {}
         holdings_by_ticker = _holdings_by_ticker(us_h, hk_h)
+        market_by_ticker = {}
+        for h in (us_h or []):
+            market_by_ticker[str(h.get('ticker') or '').upper()] = 'us'
+        for h in (hk_h or []):
+            market_by_ticker[str(h.get('ticker') or '')] = 'hk'
+        effective_date = snapshot_date or (
+            brief_ctx.get('date') if isinstance(brief_ctx, dict) else None)
 
         # NOTE: peer_divergence is no longer injected into anomalies. It now has
         # its own 『同行背离 Peer Divergence』card (Market tab) fed by the single
@@ -2934,13 +2945,21 @@ def extract_anomalies(brief_ctx, us_h, hk_h, leg_keys=None, concentration=None):
                 continue
             self_pnl = h_live.get('pnl_percent')
             self_today = session_change_pct(h_live)
+            market = market_by_ticker.get(ticker)
+            if effective_date is not None:
+                today_matches = _holding_session_matches_date(h_live, effective_date, market)
+            elif h_live.get('day_session_date') is not None or bool(h_live.get('data_source')):
+                today_matches = _holding_session_matches_date(
+                    h_live, hkt_today().isoformat(), market)
+            else:
+                today_matches = True
             triggered = False
             detail_bits = []
             if isinstance(self_pnl, (int, float)) and self_pnl <= -15:
                 triggered = True
                 shown = _shown_loss_pct(h_live, self_pnl) if isinstance(h_live, dict) else self_pnl
                 detail_bits.append(f'pnl {shown:.1f}%')
-            if isinstance(self_today, (int, float)) and self_today <= -8:
+            if today_matches and isinstance(self_today, (int, float)) and self_today <= -8:
                 triggered = True
                 detail_bits.append(f'today {self_today:.1f}%')
             if triggered:
@@ -4809,9 +4828,11 @@ def _restore_previous_cards(out, previous, presence, portfolio, us_rows, hk_rows
         # brief-derived entries are what the restore is for; weight and leverage
         # stops need no brief-context, so both are redone on the current book.
         _legs = [leg.key for leg in resolve_legs(portfolio)]
+        _snap_date = (out.get('snapshots') or [{}])[-1].get('date') or hkt_today().isoformat()
         live_types = {'high_weight_loss', 'leveraged_etf_stop'}
         live = extract_anomalies(None, us_rows, hk_rows, leg_keys=_legs,
-                                 concentration=out['concentration'])
+                                 concentration=out['concentration'],
+                                 snapshot_date=_snap_date)
         out['anomalies'] = [a for a in live if a['type'] in live_types] + [
             a for a in out['anomalies']
             if not (isinstance(a, dict) and a.get('type') in live_types)]
@@ -5067,9 +5088,10 @@ def _project_sidecar_cards(out, portfolio, previous_source, brief_ctx,
     prev_dash = prev_dash or {}
     presence = {}
 
+    _snap_date = (out.get('snapshots') or [{}])[-1].get('date') or hkt_today().isoformat()
     out['anomalies'] = extract_anomalies(
         brief_ctx, us_rows, hk_rows, leg_keys=[leg.key for leg in resolve_legs(portfolio)],
-        concentration=out['concentration'])
+        concentration=out['concentration'], snapshot_date=_snap_date)
     presence['anomalies'] = bool(brief_ctx)
 
     # market_context is sector-scan-derived (load_sector_scan reads memory/.tmp,

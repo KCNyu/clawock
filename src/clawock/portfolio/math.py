@@ -262,6 +262,62 @@ def holding_session(h, snapshot_date, market=None):
 
 
 
+def holding_session_matches_date(
+    holding: Mapping[str, Any],
+    snapshot_date: str | None,
+    market: str | None = None,
+) -> bool:
+    """Whether ``holding`` carries a verified session stamp equal to ``snapshot_date``."""
+    if not isinstance(snapshot_date, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', snapshot_date):
+        return False
+    return holding_session(holding, snapshot_date, market) == snapshot_date
+
+
+def book_session_asof(
+    book: Mapping[str, Any] | None,
+    snapshot_date: str | None,
+    market: str | None = None,
+) -> str | None:
+    """Latest market session represented by active holdings in ``book``, or None.
+
+    Matches ``session_day_total`` (newest represented session) so the session
+    stamp and ``today_total_change`` always refer to the same trading day.
+    """
+    if not isinstance(book, Mapping):
+        return None
+    held = active_holdings(book.get('holdings'))
+    if not held:
+        return None
+    dated = [s for h in held if (s := holding_session(h, snapshot_date, market))]
+    return max(dated) if dated else None
+
+
+def today_pnl_for_session(
+    book: Mapping[str, Any] | None,
+    snapshot_date: str | None,
+    market: str | None = None,
+) -> float | None:
+    """Return ``book['today_total_change']`` only when it belongs to ``snapshot_date``.
+
+    ``today_total_change`` sums the newest represented session, not necessarily
+    today. Labeling it ``今日`` when a leg still sits on a prior session
+    (weekend, holiday, pre-open, or across HKT midnight) repeats the prior
+    session as today. An empty book has no session mismatch; a nonempty book
+    requires a matching session stamp (fail-closed, matching ``compute_delta.daily``).
+    """
+    if not isinstance(book, Mapping):
+        return None
+    value = to_strict_finite_number(book.get('today_total_change'))
+    if value is None:
+        return None
+    held = active_holdings(book.get('holdings'))
+    if not held:
+        return value
+    if not isinstance(snapshot_date, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', snapshot_date):
+        return None
+    return value if book_session_asof(book, snapshot_date, market) == snapshot_date else None
+
+
 def session_day_total(changes):
     """Sum (session, measured amount) pairs for the newest represented session.
 

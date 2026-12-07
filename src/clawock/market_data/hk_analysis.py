@@ -24,9 +24,10 @@ from clawock.safe_io import carried_value, to_finite_number
 
 import copy
 import json
+import math
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from typing import Dict, List, Optional
 
 import requests
@@ -37,8 +38,10 @@ from clawock.market_data.eastmoney_http import em_get
 from clawock import sessions as trading_calendar
 from clawock.instruments import INSTRUMENTS, is_leveraged_holding
 from clawock.portfolio.books import region_book
-from clawock.portfolio.math import session_change_pct
-from clawock.portfolio.math import day_pnl_basis, ledger_rows, number, trade_session_date, holding_session, session_day_total
+from clawock.portfolio.math import (
+    day_pnl_basis, holding_session, ledger_rows, number, session_change_pct,
+    session_day_total, today_pnl_for_session, trade_session_date,
+)
 from clawock.portfolio.refresh import active_and_zero_closed
 from clawock.workspace import workspace_root
 
@@ -165,7 +168,7 @@ def _fetch_eastmoney_hk(codes: List[str]) -> Dict[str, Dict]:
         return {}
 
 
-def _fetch_stooq(code: str) -> Optional[Dict]:
+def _fetch_stooq(code: str, *, expected_session: Optional[str] = None) -> Optional[Dict]:
     """Fallback: stooq.com CSV. Returns same-day OHLCV; fails for very new IPOs (e.g. 00100)."""
     try:
         sym = f"{int(code):04d}.hk"  # 4-digit
@@ -175,16 +178,30 @@ def _fetch_stooq(code: str) -> Optional[Dict]:
             timeout=TIMEOUT,
         )
         line = r.text.strip().split('\n')[-1]
-        parts = line.split(',')
+        parts = [part.strip() for part in line.split(',')]
         if len(parts) < 8 or 'N/D' in parts:
             return None
         # CSV: Symbol,Date,Time,Open,High,Low,Close,Volume
+        raw_date = parts[1]
+        try:
+            parsed_date = date.fromisoformat(raw_date)
+        except ValueError:
+            return None
+        if parsed_date.isoformat() != raw_date:
+            return None
+        quote_day = expected_session or _hk_quote_session(
+            datetime.now(trading_calendar.HKT)).isoformat()
+        if raw_date != quote_day:
+            return None
         op    = float(parts[3])
         price = float(parts[6])
+        if not (math.isfinite(op) and op > 0 and math.isfinite(price) and price > 0):
+            return None
         # stooq does NOT include prev_close — approximate from open if no other source
         # Better: leave pc=price to flag "no daily change available"
         return {'name': code, 'c': price, 'pc': op, 'o': op,
-                'dp': _pct(price, op), '_pc_quality': 'open-as-pc'}
+                'dp': _pct(price, op), '_pc_quality': 'open-as-pc',
+                'asof_date': raw_date}
     except Exception:
         return None
 
@@ -417,6 +434,10 @@ def _hk_prev_close_session(now):
 
 
 def _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns):
+    quote_day = _hk_quote_session(now_hkt).isoformat()
+    quote_asof = q.get('stale_asof') or q.get('asof_date')
+    if q.get('stale_asof') or (quote_asof is not None and quote_asof != quote_day):
+        return False
     code = h['ticker']
     c    = q['c']
     pc   = q['pc']
@@ -470,7 +491,6 @@ def _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns):
         h['quote_incomplete'] = True
         h['quote_incomplete_prev_close'] = True
 
-    quote_day = _hk_quote_session(now_hkt).isoformat()
     amount, base, _ = day_pnl_basis(h, quote_day, current=c, market='hk')
     if base is None or base <= 0:
         h['today_change'] = None
@@ -485,6 +505,7 @@ def _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns):
         else:
             h['today_change_pct'] = round(_pct(c, pc) if approximated_pc else q['dp'], 2)
     h.pop('today_change_abs', None)
+    h.pop('quote_stale_asof', None)
     h['stock_name'] = q.get('name', h.get('stock_name', code))
     same_session = h.get('day_session_date') == quote_day
     h['day_session_date'] = quote_day
@@ -628,7 +649,15 @@ def update_hk_portfolio(dry_run: bool = False) -> Dict:
     quotes = fetch_hk_quotes(codes)
     print(f"  Fetched {len(quotes)}/{len(codes)} prices from Tencent gtimg")
 
-    missing = [code for code in codes if code not in quotes]
+    quote_day = _hk_quote_session(now_hkt).isoformat()
+    missing = [
+        code for code in codes
+        if code not in quotes or (
+            quotes[code].get('stale_asof')
+            or (quotes[code].get('asof_date') is not None
+                and quotes[code].get('asof_date') != quote_day)
+        )
+    ]
     if missing:
         # Fail before mutating/persisting the leg: partial totals understate assets.
         raise RuntimeError('HK quote refresh incomplete: ' + ', '.join(missing))
@@ -652,7 +681,9 @@ def update_hk_portfolio(dry_run: bool = False) -> Dict:
             missing.append(code)
             continue
 
-        _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns)
+        if _hk_apply_quote(h, q, now_hkt, hk_prev_session, range_warns) is False:
+            missing.append(code)
+            continue
         updated.append(code)
 
     if updated:
@@ -677,7 +708,7 @@ def print_report(data: Dict, news_map: Optional[Dict[str, List]] = None):
     total_cost  = us.get('total_cost', 0)
     total_value = us.get('total_current_value', 0)
     total_pnl   = us.get('total_pnl', 0)
-    today_chg   = us.get('today_total_change')
+    today_chg   = today_pnl_for_session(us, now_hkt.date().isoformat(), 'hk')
 
     print(f"\n{'═'*62}")
     print(f"  港股持仓分析   {now_hkt.strftime('%Y-%m-%d %H:%M HKT')}")
@@ -783,7 +814,7 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
     total_cost  = us.get('total_cost', 0)
     total_value = us.get('total_current_value', 0)
     total_pnl   = us.get('total_pnl', 0)
-    today_chg   = us.get('today_total_change')
+    today_chg   = today_pnl_for_session(us, now_hkt.date().isoformat(), 'hk')
     pnl_pct     = total_pnl / total_cost * 100 if total_cost else 0
 
     lines: List[str] = []

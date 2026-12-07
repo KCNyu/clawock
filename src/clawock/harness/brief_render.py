@@ -40,7 +40,9 @@ from clawock.market_data.sentiment import news_headline_is_usable
 from clawock.portfolio.breakeven_claims import DRAG_SUM_FIELD, drag_by_ticker
 from clawock import prose_claims
 from clawock import sessions as _cal, instruments as instrument_registry
-from clawock.portfolio.math import ledger_rows, session_change_pct
+from clawock.portfolio.math import (
+    book_session_asof, ledger_rows, session_change_pct, today_pnl_for_session,
+)
 from clawock.automation.output_validate import escape_raw_html
 from clawock.prose_validation import check_identifier_leak, check_pipeline_self_reference
 from clawock.safe_io import carried_value, safe_write_json, safe_write_text, to_finite_number
@@ -595,8 +597,10 @@ def breakeven_section(context):
     return "\n".join(out)
 
 
-def holdings_section(context):
+def holdings_section(context, *, date=None):
     out = ["### 仓位明细"]
+    brief_date = date or context.get("date")
+    has_brief_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
     for leg, currency in (("hk", "HKD"), ("us", "USD")):
         book, held = _holdings(context, leg)
         if not held:
@@ -612,8 +616,18 @@ def holdings_section(context):
                 pct(row.get("pnl_percent")),
                 money(row.get("pnl_abs"), digits=0),
             ])
+        leg_asof = book_session_asof(book, brief_date, leg)
+        day_change = money(book.get("today_total_change"), digits=0)
+        if has_brief_date and leg_asof == brief_date:
+            day_cell = (f"仓位当日 {day_change} {currency}"
+                        if day_change != MISSING else f"仓位当日 {MISSING}")
+        elif leg_asof:
+            day_cell = (f"上一场({leg_asof[5:]}) {day_change} {currency}"
+                        if day_change != MISSING else f"上一场({leg_asof[5:]}) {MISSING}")
+        else:
+            day_cell = f"仓位场次 {MISSING}"
         rows.append([f"**小计 {leg.upper()}**", "", "", "",
-                     f'仓位当日 {money(book.get("today_total_change"), digits=0)} {currency}',
+                     day_cell,
                      pct(book.get("total_pnl_percent")),
                      f"**{money(book.get('total_pnl'), digits=0)}**"])
         # A quote stamp is free text off the feed ("Tencent+Eastmoney Oct 16 09:50
@@ -1327,7 +1341,7 @@ def render_brief(context, judgment, plan, *, date=None, sector_scan=None):
             risk_section(context, plan),
             opportunity_section(context),
             breakeven_section(context),
-            holdings_section(context),
+            holdings_section(context, date=date),
             market_trend_section(context),
         ]),
     ]
@@ -1458,7 +1472,7 @@ _DRIVER_WORDS = {"risk_rule": "风控纪律", "technical": "技术面", "catalys
                  "sentiment": "情绪", "peer": "同行"}
 
 
-def _card_leg(context, leg):
+def _card_leg(context, leg, *, date=None):
     book, held = _holdings(context, leg)
     if 'holdings' not in book:
         return (MISSING,) * 6
@@ -1471,7 +1485,8 @@ def _card_leg(context, leg):
     standing = money(book.get('total_pnl'))
     if to_finite_number(book.get('total_pnl_percent')) is not None:
         standing += f"（{pct(book['total_pnl_percent'], 1)}）"
-    return (money(book.get('today_total_change')), money(market_value), standing,
+    today_chg = today_pnl_for_session(book, date or context.get('date'), leg)
+    return (money(today_chg), money(market_value), standing,
             money(book.get('realized_pnl')), f'{losses}/{len(held)}',
             pct(leverage, 0, sign=False))
 
@@ -1535,8 +1550,8 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
              f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
-             *leg_summary_lines('HKD', _card_leg(context, 'hk')),
-             *leg_summary_lines('USD', _card_leg(context, 'us')),
+             *leg_summary_lines('HKD', _card_leg(context, 'hk', date=date)),
+             *leg_summary_lines('USD', _card_leg(context, 'us', date=date)),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
     if gold_notice:
