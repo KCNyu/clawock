@@ -244,6 +244,8 @@ export type BalanceService = {
 export declare function readJsonFile(path: string): Record<string, unknown> | undefined;
 /** The last good snapshot a process left at `path`; null when there is none or it is not one. */
 export declare function readLastGood(path: string): BalanceSnapshot | null;
+/** Written by rename: the dsh gateway and the OpenClaw gateway share the file and must never read half of it. */
+export declare function writeLastGood(path: string, snapshot: BalanceSnapshot): void;
 /** DeepSeek row: official money balance, CNY entry preferred. */
 export declare function createBalanceService(deps: {
     credentials: BalanceCredentials;

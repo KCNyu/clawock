@@ -50,7 +50,7 @@ export {
   WORKBENCH_EFFECTS, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, effectsFor,
   initialWorkbenchState, isLegalWorkbenchAction, reduceWorkbench, workbenchSubscriptions,
 } from './workbench.ts'
-export { type BalanceTone, type UsedLevel, _usedLevel, _rowDisplay, _balanceNote, _slotOf, _slotLanes, _taskStatus, _queueHeadline, _agentLabel, _modelView, type ReceiptState, _notifyState, type StateRole, STATE_ROLES, _endedState, FACT_ORDER, type FactSlot, type RowKind, RESIDENT_CHIPS, FACT_CELL, ROW_KINDS, _taskState, type PanelSource, _panelSources, _poolPosition, _queueState, _patrolReason, _costOf, roundFiled, statsView, providerSignal, providerAlerts, providerRowsView } from './panel.ts'
+export { type BalanceTone, type UsedLevel, _usedLevel, _rowDisplay, _balanceNote, _slotOf, _slotLanes, _taskStatus, _queueHeadline, _agentLabel, _modelView, type ReceiptState, _notifyState, type StateRole, STATE_ROLES, _endedState, FACT_ORDER, type FactSlot, type RowKind, RESIDENT_CHIPS, FACT_CELL, ROW_KINDS, _taskState, type PanelSource, _panelSources, _poolPosition, _queueState, _patrolReason, _costOf, roundFiled, statsView, providerSignal, providerAlerts, providerRowsView, localStampMs } from './panel.ts'
 
 const { createElement, useEffect, useId, useRef, useState } = React
 
@@ -545,13 +545,27 @@ function todayIso(): string {
     + '-' + String(now.getDate()).padStart(2, '0')
 }
 
+function parseIsoDay(iso: string): { year: number; month: number; day: number; utcMs: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!m) return null
+  const year = Number(m[1]), month = Number(m[2]), day = Number(m[3])
+  const utcMs = Date.UTC(year, month - 1, day)
+  const dt = new Date(utcMs)
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return null
+  return { year, month, day, utcMs }
+}
+
 function relativeDay(iso: string, today: string, t: Translate): string {
+  const parsed = parseIsoDay(iso)
+  if (parsed === null) return t('trace.dateUnknown')
   if (iso === today) return t('time.today')
-  const at = (date: string): number => new Date(date + 'T00:00:00').getTime()
-  const days = Math.round((at(today) - at(iso)) / 86400000)
-  if (days === 1) return t('time.yesterday')
-  if (days >= 2 && days <= 7) return t('time.daysAgo', { days })
-  return t('time.date', { month: parseInt(iso.slice(5, 7)), day: parseInt(iso.slice(8, 10)) })
+  const todayParsed = parseIsoDay(today)
+  if (todayParsed !== null) {
+    const days = Math.round((todayParsed.utcMs - parsed.utcMs) / 86400000)
+    if (days === 1) return t('time.yesterday')
+    if (days >= 2 && days <= 7) return t('time.daysAgo', { days })
+  }
+  return t('time.date', { month: parsed.month, day: parsed.day })
 }
 
 /** What the header chip's `inject` factory hands the component. */
@@ -2089,11 +2103,14 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
       sub: (cost.kind === 'usd' ? t('queue.d.costEstimate') : cost.kind === 'free' ? t('queue.d.costFree') : t('queue.d.costUnpriced'))
         + (live ? ' · ' + t('queue.d.costLive') : ''),
     },
-    task.tokensTotal == null ? null : {
-      key: 'tokens', label: t('queue.d.tokens'), value: t('queue.d.tokensTotal', { total: _fmtTokens(task.tokensTotal) }),
-      sub: t('queue.d.tokensSplit', { in: _fmtTokens(task.tokensIn ?? 0), w: _fmtTokens(task.tokensCacheW ?? 0),
-        r: _fmtTokens(task.tokensCacheR ?? 0), out: _fmtTokens(task.tokensOut ?? 0) }),
-    },
+    task.tokensTotal == null ? null : (() => {
+      const fmtOpt = (n: number | null | undefined): string => (n == null ? '—' : _fmtTokens(n))
+      return {
+        key: 'tokens', label: t('queue.d.tokens'), value: t('queue.d.tokensTotal', { total: _fmtTokens(task.tokensTotal) }),
+        sub: t('queue.d.tokensSplit', { in: fmtOpt(task.tokensIn), w: fmtOpt(task.tokensCacheW),
+          r: fmtOpt(task.tokensCacheR), out: fmtOpt(task.tokensOut) }),
+      }
+    })(),
   ])
 
   // ---- notify: one line per channel.

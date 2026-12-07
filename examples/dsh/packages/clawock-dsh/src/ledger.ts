@@ -235,7 +235,11 @@ function readPortfolioWithPositions(
       }
     }
   }
-  trades.sort((a, b) => ((a.date ?? '') < (b.date ?? '') ? 1 : -1))
+  trades.sort((a, b) => {
+    const ad = a.date ?? ''
+    const bd = b.date ?? ''
+    return ad === bd ? 0 : (ad < bd ? 1 : -1)
+  })
   const lastUpdated = typeof (doc as { last_updated?: unknown })['last_updated'] === 'string'
     ? (doc as { last_updated?: unknown })['last_updated'] as string
     : null

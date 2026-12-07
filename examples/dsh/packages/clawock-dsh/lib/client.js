@@ -7384,6 +7384,7 @@ const dictionaries = {
 		"trace.empty": "没有符合条件的成交",
 		"trace.fillCount": "{count} 笔成交",
 		"trace.placeholderCount": "{count} 笔建仓占位（无成交）",
+		"trace.dateUnknown": "日期未知",
 		"balance.loading": "余额加载中",
 		"balance.unconfigured": "未配置",
 		"balance.unconfiguredKey": "未配置 API Key",
@@ -8061,6 +8062,7 @@ const dictionaries = {
 		"trace.empty": "No fill matches this filter",
 		"trace.fillCount": "{count} fills",
 		"trace.placeholderCount": "Opening placeholders ({count})",
+		"trace.dateUnknown": "Unknown date",
 		"balance.loading": "Loading balance",
 		"balance.unconfigured": "Not set",
 		"balance.unconfiguredKey": "No API key configured",
@@ -9696,7 +9698,12 @@ const PATROL_ROLE = {
 /** rounds.tsv's local "YYYY-MM-DD HH:MM:SS" as epoch ms, null when it is not one. */
 function localStampMs(stamp) {
 	const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(stamp.trim());
-	return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0)).getTime() : null;
+	if (!m) return null;
+	const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], s = +(m[6] ?? 0);
+	if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null;
+	const dt = new Date(y, mo - 1, d, h, mi, s);
+	if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt.getHours() !== h || dt.getMinutes() !== mi || dt.getSeconds() !== s) return null;
+	return dt.getTime();
 }
 /**
 * Why the supervisor gives way, read off its journal line. The patterns are
@@ -11000,15 +11007,33 @@ function todayIso() {
 	const now = /* @__PURE__ */ new Date();
 	return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 }
+function parseIsoDay(iso) {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+	if (!m) return null;
+	const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+	const utcMs = Date.UTC(year, month - 1, day);
+	const dt = new Date(utcMs);
+	if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) return null;
+	return {
+		year,
+		month,
+		day,
+		utcMs
+	};
+}
 function relativeDay(iso, today, t) {
+	const parsed = parseIsoDay(iso);
+	if (parsed === null) return t("trace.dateUnknown");
 	if (iso === today) return t("time.today");
-	const at = (date) => (/* @__PURE__ */ new Date(date + "T00:00:00")).getTime();
-	const days = Math.round((at(today) - at(iso)) / 864e5);
-	if (days === 1) return t("time.yesterday");
-	if (days >= 2 && days <= 7) return t("time.daysAgo", { days });
+	const todayParsed = parseIsoDay(today);
+	if (todayParsed !== null) {
+		const days = Math.round((todayParsed.utcMs - parsed.utcMs) / 864e5);
+		if (days === 1) return t("time.yesterday");
+		if (days >= 2 && days <= 7) return t("time.daysAgo", { days });
+	}
 	return t("time.date", {
-		month: parseInt(iso.slice(5, 7)),
-		day: parseInt(iso.slice(8, 10))
+		month: parsed.month,
+		day: parsed.day
 	});
 }
 /** Store factory — called inside `apply`, never a module-level handle. */
@@ -12800,17 +12825,20 @@ function renderTaskDetail(found, t, now, ui, notice, extras = {}) {
 			value: cost.kind === "usd" ? "$" + (task.costUsd ?? "") : cost.kind === "free" ? t("queue.d.costFreeShort") : "—",
 			sub: (cost.kind === "usd" ? t("queue.d.costEstimate") : cost.kind === "free" ? t("queue.d.costFree") : t("queue.d.costUnpriced")) + (live ? " · " + t("queue.d.costLive") : "")
 		},
-		task.tokensTotal == null ? null : {
-			key: "tokens",
-			label: t("queue.d.tokens"),
-			value: t("queue.d.tokensTotal", { total: _fmtTokens(task.tokensTotal) }),
-			sub: t("queue.d.tokensSplit", {
-				in: _fmtTokens(task.tokensIn ?? 0),
-				w: _fmtTokens(task.tokensCacheW ?? 0),
-				r: _fmtTokens(task.tokensCacheR ?? 0),
-				out: _fmtTokens(task.tokensOut ?? 0)
-			})
-		}
+		task.tokensTotal == null ? null : (() => {
+			const fmtOpt = (n) => n == null ? "—" : _fmtTokens(n);
+			return {
+				key: "tokens",
+				label: t("queue.d.tokens"),
+				value: t("queue.d.tokensTotal", { total: _fmtTokens(task.tokensTotal) }),
+				sub: t("queue.d.tokensSplit", {
+					in: fmtOpt(task.tokensIn),
+					w: fmtOpt(task.tokensCacheW),
+					r: fmtOpt(task.tokensCacheR),
+					out: fmtOpt(task.tokensOut)
+				})
+			};
+		})()
 	]);
 	const channels = notifyChannels(task);
 	const notify = renderFields([{
@@ -15197,7 +15225,7 @@ async function apply(ctx) {
 	}, ProviderBalanceChip));
 }
 
-    Object.assign(exports, { BALANCE_BADGE_MS, DETAIL_ACTIONS, DETAIL_FIELDS, DETAIL_FOLDED, DETAIL_SECTIONS, DecisionMind, FACT_CELL, FACT_ORDER, LOCALE_NS, ProviderBalanceChip, RESIDENT_CHIPS, ROW_KINDS, STATE_ROLES, WORKBENCH_EFFECTS, WORKBENCH_PANEL, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, WorkbenchIcon, WorkbenchPage, _agentLabel, _balanceCadence, _balanceNote, _costOf, _describeAction, _displayEntry, _endedState, _fmtMoney, _fmtPct, _fmtTokens, _modelView, _notifyState, _panelSources, _patrolReason, _poolPosition, _queueHeadline, _queueState, _readUtf8, _richText, _rowDisplay, _sessionFileAddress, _slotLanes, _slotOf, _taskState, _taskStatus, _traceKeys, _usedLevel, apply, createBalanceStore, createDecisionMindStore, createTranslator, dictionaries, effectsFor, firstSentence, initialWorkbenchState, inject, isLegalWorkbenchAction, providerAlerts, providerRowsView, providerSignal, reduceWorkbench, resetStampOf, roundFiled, signalView, splitPending, statsView, t1ChipClass, t1NodeClass, taskTitle, verdictOf, waitLong, waitShort, waitSpoken, windowLabelOf, windowsOf, workbenchSubscriptions });
+    Object.assign(exports, { BALANCE_BADGE_MS, DETAIL_ACTIONS, DETAIL_FIELDS, DETAIL_FOLDED, DETAIL_SECTIONS, DecisionMind, FACT_CELL, FACT_ORDER, LOCALE_NS, ProviderBalanceChip, RESIDENT_CHIPS, ROW_KINDS, STATE_ROLES, WORKBENCH_EFFECTS, WORKBENCH_PANEL, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, WorkbenchIcon, WorkbenchPage, _agentLabel, _balanceCadence, _balanceNote, _costOf, _describeAction, _displayEntry, _endedState, _fmtMoney, _fmtPct, _fmtTokens, _modelView, _notifyState, _panelSources, _patrolReason, _poolPosition, _queueHeadline, _queueState, _readUtf8, _richText, _rowDisplay, _sessionFileAddress, _slotLanes, _slotOf, _taskState, _taskStatus, _traceKeys, _usedLevel, apply, createBalanceStore, createDecisionMindStore, createTranslator, dictionaries, effectsFor, firstSentence, initialWorkbenchState, inject, isLegalWorkbenchAction, localStampMs, providerAlerts, providerRowsView, providerSignal, reduceWorkbench, resetStampOf, roundFiled, signalView, splitPending, statsView, t1ChipClass, t1NodeClass, taskTitle, verdictOf, waitLong, waitShort, waitSpoken, windowLabelOf, windowsOf, workbenchSubscriptions });
     return module.exports;
   }
 });

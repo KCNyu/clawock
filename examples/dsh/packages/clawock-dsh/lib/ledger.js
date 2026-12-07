@@ -202,7 +202,11 @@ function readPortfolioWithPositions(workspace, positions) {
 			}
 		}
 	}
-	trades.sort((a, b) => (a.date ?? "") < (b.date ?? "") ? 1 : -1);
+	trades.sort((a, b) => {
+		const ad = a.date ?? "";
+		const bd = b.date ?? "";
+		return ad === bd ? 0 : ad < bd ? 1 : -1;
+	});
 	return {
 		books,
 		trades,
