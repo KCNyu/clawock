@@ -418,7 +418,10 @@ def main():
             WS / 'memory' / '.tmp' / f'watchdog-{tag}-{today}-wechat.done',
             args.dry_run, market=args.market, wechat=send_wechat,
             telegram=send_telegram, resolve=resolve_wechat_target,
-            body_source=body_source)
+            body_source=body_source,
+            claim_path=delivery_receipts.claim_path(
+                WS / 'memory' / '.tmp', 'report',
+                market=args.market, phase=args.phase, date=today))
         if wechat_ok and not args.dry_run:
             risk_notices.record(WS, ctx.get('risk_followups'), wechat_body)
 
