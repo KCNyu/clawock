@@ -30,7 +30,7 @@ from clawock.market_data.us_quotes import (
 from clawock.instruments import get as get_instrument, is_leveraged_holding
 from clawock.market_data import fanout
 from clawock.portfolio.books import region_book
-from clawock.portfolio.math import session_change_pct
+from clawock.portfolio.math import session_change_pct, today_pnl_for_session
 from clawock.sessions import ET, HKT, hkt_today
 
 ET_TZ = ET
@@ -270,7 +270,7 @@ def print_report(data: Dict, analyses: List[Dict]):
     tv   = us.get('total_current_value', 0)
     pnl  = us.get('total_pnl') or 0
     pnl_ = us.get('total_pnl_percent') or 0
-    day  = us.get('today_total_change')
+    day  = today_pnl_for_session(us, now.date().isoformat(), 'us')
     real = us.get('realized_pnl') or 0
 
     sign = lambda x: '+' if x >= 0 else ''
@@ -362,7 +362,7 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     tv   = us.get('total_current_value', 0)
     pnl  = us.get('total_pnl') or 0
     pnl_ = us.get('total_pnl_percent') or 0
-    day  = us.get('today_total_change')
+    day  = today_pnl_for_session(us, now.date().isoformat(), 'us')
     real = us.get('realized_pnl') or 0
 
     lines: List[str] = []
