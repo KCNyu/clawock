@@ -22,9 +22,10 @@
     const idx = safe(DATA, "indices") || {};
     const hkTot = safe(DATA, "totals", "hk") || {};
     const LABELS = { stop:"止损", support:"支撑", breakdown:"破位", target:"目标",
-      derisk:"强制减仓", force:"强制减仓", trigger:"触发", resist:"压力", resistance:"压力" };
+      derisk:"强制减仓", force:"强制减仓", trim_trigger:"减仓触发", trim:"减仓",
+      trigger:"触发", resist:"压力", resistance:"压力" };
     const FIRES_BELOW = ["stop", "breakdown", "derisk", "support", "floor"];
-    const FIRES_ABOVE = ["breakout", "reclaim", "reentry", "resist", "resistance", "target"];
+    const FIRES_ABOVE = ["breakout", "reclaim", "reentry", "resist", "resistance", "target", "trim"];
     const WORDS = { hstech:"恒科", hsi:"恒指", book:"账面", us:"美", hk:"港", stop:"止损",
       support:"支撑", breakdown:"破位", breakout:"突破", target:"目标", force:"强制",
       derisk:"减仓", trim:"减仓", trigger:"触发", resist:"压力", resistance:"压力",
