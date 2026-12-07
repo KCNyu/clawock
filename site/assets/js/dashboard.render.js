@@ -1922,7 +1922,7 @@
   }
 
   function renderRiskGuardrail() {
-    const g = safe(DATA, "risk_guardrail") || {};
+    const g = safe(DATA, "risk_guardrail");
     const targets = [
       {
         countEl: document.getElementById("guardrail-count"),
@@ -1938,7 +1938,9 @@
       },
     ].filter(t => t.countEl && t.listEl);
     if (!targets.length) return;
-    if (g.computed === false || g.error) {
+    const hasComputedShape = Boolean(g && typeof g === "object"
+      && Array.isArray(g.breaches) && Array.isArray(g.hard_stop_watch));
+    if (!hasComputedShape || g.computed === false || g.error) {
       targets.forEach(({ countEl, dirEl, listEl }) => {
         countEl.textContent = '算不出';
         countEl.style.color = 'var(--warning)';
@@ -1949,7 +1951,7 @@
       });
       return;
     }
-    const breaches = g.breaches || [], stops = g.hard_stop_watch || [];
+    const breaches = g.breaches, stops = g.hard_stop_watch;
     const ICON = {};
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
     const row = (icon, sev, detail, action, age) =>
@@ -2049,10 +2051,10 @@
     document.getElementById('quant-tbody').innerHTML = names.map(k => {
       const r = rows[k];
       const state = r.status && r.status !== 'fresh'
-        ? `<div style="font-size:var(--fs-micro);color:var(--warning)">⚠ ${r.status} · ${r.row_as_of || r.last_good_as_of || '无日期'}${r.stale_reason ? ` · ${r.stale_reason}` : ''}</div>`
+        ? `<div style="font-size:var(--fs-micro);color:var(--warning)">⚠ ${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
         : '';
-      return `<tr><td><strong>${k}</strong>${r.note ? `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(r.note)}</div>` : ''}</td>` +
-        `<td style="text-align:left;font-size:var(--fs-xs)">${r.tag || ''}${state}</td>` +
+      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(r.note)}</div>` : ''}</td>` +
+        `<td style="text-align:left;font-size:var(--fs-xs)">${escapeHtml(String(r.tag || ''))}${state}</td>` +
         `<td class="num">${num(r.rsi14)}</td>` +
         `<td class="num">${num(r.zscore20)}</td>` +
         `<td class="num" ${cls(r.dist_ma200_pct)}>${num(r.dist_ma200_pct, '%')}</td>` +
@@ -2112,12 +2114,12 @@
     names.sort((a, b) => (order[rows[a].grade] ?? 3) - (order[rows[b].grade] ?? 3));
     document.getElementById('t0-tbody').innerHTML = names.map(k => {
       const r = rows[k];
-      const lev = r.leveraged ? `<span class="muted" style="font-size:var(--fs-micro)"> ${r.leveraged}</span>` : '';
+      const lev = r.leveraged ? `<span class="muted" style="font-size:var(--fs-micro)"> ${escapeHtml(String(r.leveraged))}</span>` : '';
       const vw = (r.vs_vwap_pct != null)
         ? `<div class="muted" style="font-size:var(--fs-micro)">VWAP ${r.vs_vwap_pct > 0 ? '+' : ''}${numText(r.vs_vwap_pct)}%</div>` : '';
-      return `<tr><td><strong>${k}</strong>${lev}</td>` +
+      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
         `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(r.grade_label || '')}` +
-        `<div class="muted" style="font-size:var(--fs-micro)">${r.grade_reason || ''}</div>${vw}</td>` +
+        `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(String(r.grade_reason || ''))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
         `<td class="num" ${cls(r.today_change_pct)}>${num(r.today_change_pct, '%', true)}</td>` +
         `<td class="num" ${cls(r.gap_pct)}>${num(r.gap_pct, '%', true)}</td>` +
@@ -2177,12 +2179,13 @@
       const vol = n.vol_annualized != null ? fixed(n.vol_annualized*100)+'%' : '—';
       const re = reclaim(n.close, n.ma);
       // 短历史名(新上市)用短均线做右侧确认，标签随 ma_window 走，别误写"200线"
-      const maLbl = (n.ma_window && n.ma_window < 200) ? `${n.ma_window}日均(右侧)` : '200线';
-      const trig = (n.trend_on || re == null) ? '' : ` · <span class="warn-text">站回 ${Math.round(n.ma)}（+${fixed(re)}%）${n.ma_window && n.ma_window < 200 ? '右侧再上2x' : '解锁2x'}</span>`;
+      const maWin = finiteNumber(n.ma_window);
+      const maLbl = (maWin != null && maWin < 200) ? `${maWin}日均(右侧)` : '200线';
+      const trig = (n.trend_on || re == null) ? '' : ` · <span class="warn-text">站回 ${Math.round(n.ma)}（+${fixed(re)}%）${maWin != null && maWin < 200 ? '右侧再上2x' : '解锁2x'}</span>`;
       const basisNote = n.regime_basis && n.regime_basis.startsWith('short_ma')
         ? ` · <span class="muted">新上市不足200日线,短均线替代</span>` : '';
       return `<div class="risk-alert ${sev}"><span class="icon"></span>
-        <div><strong>${n.etf}=2x ${n.underlying} <span class="${cls}">${tag}</span></strong>
+        <div><strong>${escapeHtml(String(n.etf ?? ''))}=2x ${escapeHtml(String(n.underlying ?? ''))} <span class="${cls}">${tag}</span></strong>
         <div class="muted" style="font-size:var(--fs-xs);margin-top:2px">距${maLbl} ${numText(n.dist_ma_pct)}% · 20日波动 ${vol}${trig}${basisNote} · 数据 ${escapeHtml(n.as_of || '日期未核实')}</div></div></div>`;
     }).join('');
     usEl.innerHTML = rows || '<div class="muted" style="font-size:var(--fs-sm)">无持仓 2x 单股 ETF</div>';
@@ -2219,13 +2222,16 @@
       const dist = finiteNumber(w.dist_ma_pct);
       const need = close > 0 && ma > 0 && !on ? (ma / close - 1) * 100 : null;
       const color = on ? 'var(--positive)' : (dist != null && dist > -3 ? 'var(--warning)' : 'var(--negative)');
-      const mw = (w.ma_window && w.ma_window >= 200) ? '200DMA' : ((w.ma_window || '?') + '日线');
+      const maWin = finiteNumber(w.ma_window);
+      const mw = (maWin != null && maWin >= 200) ? '200DMA' : (escapeHtml(String(w.ma_window || '?')) + '日线');
       const badge = on
         ? `<span style="color:var(--positive);font-weight:700">已站回·可布局</span>`
         : `<span style="color:${color}">还需 ${fmtPct(need, 1)} 站回${mw}</span>`;
       const prox = dist == null ? 0 : Math.max(0, Math.min(100, (1 + dist / 20) * 100));
       const mkt = `<span class="reentry-mkt">${w.market === 'HK' ? 'HK' : 'US'}</span>`;
-      const nameLine = w.etf ? `${w.name} <span class="muted" style="font-size:var(--fs-micro)">(${w.etf} 2x)</span>` : w.name;
+      const safeName = escapeHtml(String(w.name ?? DASH));
+      const safeEtf = escapeHtml(String(w.etf ?? ''));
+      const nameLine = w.etf ? `${safeName} <span class="muted" style="font-size:var(--fs-micro)">(${safeEtf} 2x)</span>` : safeName;
       return `
         <div style="padding:8px 0;border-top:1px solid var(--border-subtle)">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
@@ -2239,7 +2245,7 @@
             <span style="font-size:var(--fs-xs);color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
           <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:2px">
-            数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + w.state : ''}
+            数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + escapeHtml(String(w.state)) : ''}
           </div>
         </div>`;
     }).join('');
