@@ -268,6 +268,7 @@ const xss = 'X<img src=x onerror=alert(1)>';
     },
   });
   loadFn('t0Num');
+  loadFn('t0Tone');
   loadFn('t0SessionLabel');
   runFn('renderReentryRadar');
   runFn('renderLevRegime');
