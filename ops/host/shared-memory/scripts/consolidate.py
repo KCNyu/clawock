@@ -816,13 +816,17 @@ def run_consolidation(args: argparse.Namespace) -> dict:
             }
             atomic_write(decision_path, json.dumps(planned_rec, ensure_ascii=False, indent=2) + "\n")
 
-            # Save pre-mutation backups for every involved topic.
+            # Save pre-mutation backups for every involved topic (keyed by current content sha).
             backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             backup_paths: dict[str, str] = {}
             for s, t in involved.items():
-                bpath = backup_dir / f"{s}.{t['sha256'][:12]}.bak.md"
+                if not t["path"].is_file():
+                    continue
+                current_bytes = t["path"].read_bytes()
+                current_sha = sha256_bytes(current_bytes)
+                bpath = backup_dir / f"{s}.{current_sha[:12]}.bak.md"
                 if not bpath.exists():
-                    bpath.write_bytes(t["path"].read_bytes())
+                    bpath.write_bytes(current_bytes)
                     os.chmod(bpath, 0o600)
                 backup_paths[s] = str(bpath)
 
@@ -933,6 +937,17 @@ def _execute_action(
     backup_dir: Path,
 ) -> dict:
     action = decision["action"]
+    for slug, info in involved.items():
+        path = info["path"]
+        if not path.is_file():
+            raise ConsolidationError(f"topic disappeared after review: {slug}")
+        current_sha = sha256_bytes(path.read_bytes())
+        expected_sha = info.get("sha256")
+        if expected_sha and current_sha != expected_sha:
+            raise ConsolidationError(
+                f"topic modified after review ({slug}: expected {expected_sha[:12]}, "
+                f"got {current_sha[:12]}); refusing stale {action}"
+            )
     if action == "merge":
         into = decision["into"]
         absorb = decision["absorb"]

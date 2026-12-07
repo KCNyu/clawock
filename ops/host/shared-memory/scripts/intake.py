@@ -524,6 +524,14 @@ def _update_existing_topic_locked(store: Path, target_slug: str, decision: dict)
         salience_rank = {"high": 2, "normal": 1, "low": 0}
         if salience_rank.get(decision.get("salience", "normal"), 1) > salience_rank.get(meta.get("salience", "normal"), 1):
             command += ["--salience", decision["salience"]]
+        if not path.is_file():
+            raise IntakeError(f"existing topic disappeared before update: {target_slug}")
+        current_sha = digest(path.read_bytes().decode("utf-8", errors="replace"))
+        if current_sha != before_sha:
+            raise IntakeError(
+                f"existing topic modified before update ({target_slug}: expected {before_sha[:12]}, "
+                f"got {current_sha[:12]})"
+            )
         run(command, env=memory_env(store), what="memory update")
     finally:
         Path(body_file).unlink(missing_ok=True)

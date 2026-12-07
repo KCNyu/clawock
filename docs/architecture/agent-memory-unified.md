@@ -141,9 +141,10 @@ keys are not stored. The supplement still answers if the append fails.
 the store. The only enabled rules are stale age, an optional zero-recall rule (30 days, off
 until the counter covers at least 30 days), `superseded_by`, and exact duplicate bodies.
 `verified`, `publish: public`, `scope: persona|memory`, linked/cited topics and topics
-missing a write-time field are excluded from candidates. `forget` stays manual: `--confirm`,
-a pre-delete snapshot, and a printed `memctl restore` command; `archive` is the default
-recommendation.
+missing a write-time field are excluded from candidates. `forget` stays manual: `--confirm`
+against a clean, initialized store, a ledger deletion plus resolution receipt (`recoverable_at`
+pointing to the pre-deletion commit), and printed `memctl restore` commands; `archive` is the
+default recommendation.
 
 A second 04:02 job (`replay.py`) reads the store, `memctl`'s ledger and recent task/session
 text, and writes duplicate, contradiction and long-unused high-salience candidates to the

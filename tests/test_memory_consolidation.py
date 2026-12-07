@@ -24,6 +24,8 @@ import sqlite3
 import subprocess
 import sys
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "ops/host/shared-memory/scripts"
 MEMORY_PY = SCRIPTS / "memory.py"
@@ -583,3 +585,76 @@ def test_agy_usage_populates_tokens_from_attempts_including_interrupted_results(
     assert bucket["in"] == 2500
     assert bucket["out"] == 550
     assert bucket["cache_r"] == 9000
+
+
+def test_consolidate_execute_refuses_stale_before_sha_after_interim_edit(tmp_path):
+    store = tmp_path / "store"
+    state = tmp_path / "state"
+    for kind in ("feedback", "lessons", "decision", "project", "incident", "reference"):
+        (store / "topics" / kind).mkdir(parents=True)
+    (store / "MEMORY.md").write_text("## 共享记忆\n", encoding="utf-8")
+    tpl = (
+        "---\nname: {slug}\ndescription: \"{desc}\"\nmetadata:\n  type: feedback\n"
+        "  updated: 2026-12-06\n  scope: engineering\n  salience: normal\n"
+        "  status: verified\n  tags: \"agy, quota\"\n  publish: private\n  agent: test-agent\n---\n\n"
+        "# {desc}\n\n{body}\n"
+    )
+    p1 = store / "topics" / "feedback" / "feedback-alpha-contract.md"
+    p2 = store / "topics" / "feedback" / "feedback-alpha-contract-dup.md"
+    p1.write_text(tpl.format(slug="feedback-alpha-contract", desc="alpha rule",
+                             body="Alpha survivor paragraph with enough detail."), encoding="utf-8")
+    p2.write_text(tpl.format(slug="feedback-alpha-contract-dup", desc="alpha rule copy",
+                             body="Alpha duplicate paragraph with same rule."), encoding="utf-8")
+    cons = _load_module("_test_consolidate_sha_guard", CONSOLIDATE_PY)
+    topics = cons.load_active_topics(store)
+    involved = {s: topics[s] for s in ("feedback-alpha-contract", "feedback-alpha-contract-dup")}
+    decision = {
+        "action": "merge",
+        "into": "feedback-alpha-contract",
+        "absorb": "feedback-alpha-contract-dup",
+        "merged_summary": "alpha rule",
+        "merged_body": "# alpha rule\n\nStale merged body from review snapshot.",
+        "diff_notes": ["无新增差异"],
+        "reason": "duplicate",
+        "evidence": "same",
+        "confidence": 0.9,
+    }
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "AGENT_DISPATCH", "AI_AGENT", "OPENCLAW"))}
+    (tmp_path / "home").mkdir()
+    env.update(HOME=str(tmp_path / "home"), SHARED_MEMORY_DIR=str(store),
+               SHARED_MEMORY_STATE=str(state), SHARED_MEMORY_EMBEDDING_DB="", MEMCTL_AGENT="test-agent")
+
+    # Mutate survivor after judging snapshot was taken.
+    p1.write_text(p1.read_text(encoding="utf-8") + "\nINTERIM-EDIT-MARKER must survive.\n", encoding="utf-8")
+    with pytest.raises(cons.ConsolidationError, match="modified after review"):
+        cons._execute_action(
+            decision=decision, involved=involved, store=store,
+            env=env, allow_public=False, backup_dir=tmp_path / "backups",
+        )
+    assert "INTERIM-EDIT-MARKER must survive." in p1.read_text(encoding="utf-8")
+
+
+def test_intake_update_existing_refuses_stale_before_sha(tmp_path, monkeypatch):
+    store = tmp_path / "store"
+    (store / "topics" / "feedback").mkdir(parents=True)
+    target = store / "topics" / "feedback" / "feedback-alpha.md"
+    target.write_text(
+        "---\nname: feedback-alpha\ndescription: \"alpha\"\nmetadata:\n  type: feedback\n"
+        "  updated: 2026-12-06\n  scope: engineering\n  salience: normal\n"
+        "  status: verified\n  publish: private\n  agent: test-agent\n---\n\n# alpha\n\nOriginal fact.\n",
+        encoding="utf-8",
+    )
+    intake = _load_module("_test_intake_sha_guard", INTAKE_PY)
+    orig_parse_tags = intake.parse_tags
+
+    def mutate_mid_flight(raw):
+        target.write_text(target.read_text(encoding="utf-8") + "\nCONCURRENT-EDIT.\n", encoding="utf-8")
+        return orig_parse_tags(raw)
+
+    monkeypatch.setattr(intake, "parse_tags", mutate_mid_flight)
+    with pytest.raises(intake.IntakeError, match="modified before update"):
+        intake._update_existing_topic_locked(
+            store, "feedback-alpha",
+            {"conclusion": "New orthogonal detail.", "tags": ["ops"], "salience": "normal"},
+        )
+    assert "CONCURRENT-EDIT." in target.read_text(encoding="utf-8")

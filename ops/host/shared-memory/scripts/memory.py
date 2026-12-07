@@ -1720,8 +1720,27 @@ def cmd_merge(args: argparse.Namespace) -> int:
     return 0
 
 
+def _forget_link_patterns(root: Path, names: set[str], surviving_aliases: set[str]) -> tuple[re.Pattern | None, re.Pattern]:
+    """Build compiled patterns matching links that would dangle after deletion."""
+    # A consolidation may already have assigned the retired slug to a survivor.
+    # A wiki link can still resolve through that alias, while a file link cannot.
+    wiki = names - surviving_aliases
+    wiki_pattern = "|".join(re.escape(name) for name in sorted(wiki))
+    filenames = "|".join(re.escape(name) + r"\.md" for name in sorted(names))
+    file_pattern = rf"(?:(?:\.{{1,2}}/|topics/[a-z]+/|archive/)*)(?:{filenames})"
+    code_pattern = rf"(?:\.{{1,2}}/|topics/[a-z]+/)*(?:{filenames})"
+    # Structured read accepts legacy archive/foo.md as an alias, even though archive/ is gone.
+    archive_refs = "|".join(re.escape(name) + r"\.md" for name in sorted(wiki if structured(root) else names))
+    code_refs = rf"`{code_pattern}`"
+    if archive_refs:
+        code_refs += rf"|`archive/(?:{archive_refs})`"
+    links = re.compile(rf"{code_refs}|\]\({file_pattern}(?:#[^)]*)?\)")
+    wiki_links = re.compile(rf"\[\[(?:{wiki_pattern})(?:\.md)?(?:[|#][^\]\n]*)?\]\]") if wiki else None
+    return wiki_links, links
+
+
 def _forget_references(root: Path, path: Path, owned_aliases: list[str],
-                       transferred: set[str]) -> list[str]:
+                       transferred: set[str]) -> tuple[list[str], re.Pattern | None, re.Pattern]:
     """Find links and redirects that would lose their destination."""
     slug = path.stem
     names = {slug, *owned_aliases}
@@ -1740,20 +1759,7 @@ def _forget_references(root: Path, path: Path, owned_aliases: list[str],
                 if target in names:
                     refs.append(f"{other.relative_to(root)}: {key} -> {target}")
         references.append((other, text))
-    # A consolidation may already have assigned the retired slug to a survivor.
-    # A wiki link can still resolve through that alias, while a file link cannot.
-    wiki = names - surviving_aliases
-    wiki_pattern = "|".join(re.escape(name) for name in sorted(wiki))
-    filenames = "|".join(re.escape(name) + r"\.md" for name in sorted(names))
-    file_pattern = rf"(?:(?:\.{{1,2}}/|topics/[a-z]+/|archive/)*)(?:{filenames})"
-    code_pattern = rf"(?:\.{{1,2}}/|topics/[a-z]+/)*(?:{filenames})"
-    # Structured read accepts legacy archive/foo.md as an alias, even though archive/ is gone.
-    archive_refs = "|".join(re.escape(name) + r"\.md" for name in sorted(wiki if structured(root) else names))
-    code_refs = rf"`{code_pattern}`"
-    if archive_refs:
-        code_refs += rf"|`archive/(?:{archive_refs})`"
-    links = re.compile(rf"{code_refs}|\]\({file_pattern}(?:#[^)]*)?\)")
-    wiki_links = re.compile(rf"\[\[(?:{wiki_pattern})(?:\.md)?(?:[|#][^\]\n]*)?\]\]") if wiki else None
+    wiki_links, links = _forget_link_patterns(root, names, surviving_aliases)
     for other, text in references:
         if (wiki_links and wiki_links.search(text)) or links.search(text):
             refs.append(f"{other.relative_to(root)}: link to {slug}")
@@ -1764,7 +1770,7 @@ def _forget_references(root: Path, path: Path, owned_aliases: list[str],
                 if line.strip() and not line.startswith("#") and any(
                         field.strip().removesuffix(".md") in names for field in line.split("\t")):
                     refs.append(f"{name}: {line.strip()[:100]}")
-    return refs
+    return refs, wiki_links, links
 
 
 def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases: list[str],
@@ -1873,7 +1879,7 @@ def forget_plan(root: Path, topic: str, *, allow_public: bool = False) -> tuple[
             edits = _forget_public_order_edits(root, path, int(raw_order), edits)
     transferred = {alias for content in edits.values()
                    for alias in topic_list((split_frontmatter(content) or ({}, {}, ""))[0], "aliases")}
-    refs = _forget_references(root, path, owned_aliases, transferred)
+    refs, wiki_links, links = _forget_references(root, path, owned_aliases, transferred)
     for index in index_files(root):
         index_path = root / index
         original = index_path.read_bytes().decode("utf-8")
@@ -1882,6 +1888,8 @@ def forget_plan(root: Path, topic: str, *, allow_public: bool = False) -> tuple[
             routes = index_refs(line)
             if rel not in routes and path.name not in routes:
                 kept.append(line)
+                if (wiki_links and wiki_links.search(line)) or links.search(line):
+                    refs.append(f"{index}: link to {path.stem}")
             elif len(routes) > 1:
                 refs.append(f"{index}: grouped hook {line.strip()[:100]}")
         updated = "".join(kept)
