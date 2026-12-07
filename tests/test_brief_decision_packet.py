@@ -1727,7 +1727,10 @@ def test_a_rows_facts_carry_the_session_change_beside_the_position_day():
     own change to cite under 「上一场收盘」, from the one implementation."""
     context = _context()
     holding = context["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0]
-    holding.update({"current_price": 19.19, "prev_close": 18.68, "today_change_pct": -4.24})
+    holding.update({
+        "current_price": 19.19, "prev_close": 18.68, "today_change_pct": -4.24,
+        "day_session_date": context["date"],
+    })
     packet = packet_mod.compile_packet(context, brief_context.compute_generation_id(context))
     facts = packet["tickers"][holding["ticker"]]["facts"]
     assert facts["today_change_pct"] == -4.24

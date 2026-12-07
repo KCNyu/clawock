@@ -429,3 +429,107 @@ def test_build_projection_omits_previous_session_today_from_leveraged_etf_stop(
         "detail": "leveraged ETF: pnl -60.0%",
         "severity": "high",
     }]
+
+
+# ── #4196: packet _ticker_facts & T+0 setups session-date guards ────────────
+
+
+def test_packet_ticker_facts_nulls_prior_session_today_change_pct():
+    from clawock.decision.packet import _ticker_facts
+
+    base = {
+        "ticker": "RKLX", "shares": 10, "cost_basis": 20.0,
+        "current_price": 8.82, "prev_close": 10.25, "pnl_percent": -30.0,
+        "today_change_pct": -13.95, "day_high": 10.9, "day_low": 8.7,
+        "data_source": "Yahoo Dec 04 16:00 ET",
+    }
+    prior = _ticker_facts(
+        {**base, "day_session_date": "2026-12-04"},
+        {"date": "2026-12-07"}, "RKLX", 10, market="us",
+    )
+    assert prior["today_change_pct"] is None
+    assert prior["session_change_pct"] == -13.95
+
+    same = _ticker_facts(
+        {**base, "day_session_date": "2026-12-07"},
+        {"date": "2026-12-07"}, "RKLX", 10, market="us",
+    )
+    assert same["today_change_pct"] == -13.95
+    assert same["session_change_pct"] == -13.95
+
+    # Context without a date keeps legacy unit-test behavior.
+    undated_ctx = _ticker_facts(
+        {**base, "day_session_date": "2026-12-04"},
+        {}, "RKLX", 10, market="us",
+    )
+    assert undated_ctx["today_change_pct"] == -13.95
+
+
+def test_t0_setups_guards_prior_session_today_and_position_day_pct(monkeypatch, tmp_path):
+    import datetime as _dt
+    from clawock import sessions as tc
+    from clawock.decision import setups
+
+    portfolio_path = tmp_path / "portfolio.json"
+    us_prior = {
+        "ticker": "RKLX", "shares": 1, "cost_basis": 20.0,
+        "current_price": 8.82, "prev_close": 10.25,
+        "today_change_pct": -13.95, "day_session_date": "2026-12-04",
+        "quote_stale_asof": False, "quote_incomplete_prev_close": False,
+    }
+    hk_today = {
+        "ticker": "07226", "shares": 100, "cost_basis": 4.0,
+        "current_price": 4.2, "prev_close": 4.0,
+        "today_change_pct": 5.0, "day_session_date": "2026-12-07",
+        "quote_stale_asof": False, "quote_incomplete_prev_close": False,
+    }
+    undated = {
+        "ticker": "CRCL", "shares": 2, "cost_basis": 100.0,
+        "current_price": 98.0, "prev_close": 100.0,
+        "today_change_pct": -2.0,
+    }
+    portfolio_path.write_text(json.dumps({
+        "portfolios": {
+            "us_stocks": {"holdings": [us_prior, undated]},
+            "hk_stocks": {"holdings": [hk_today]},
+        }
+    }), encoding="utf-8")
+
+    monkeypatch.setattr(setups, "PORTFOLIO", portfolio_path)
+    monkeypatch.setattr(setups, "QUANT", tmp_path / "missing-quant.json")
+    monkeypatch.setattr(tc, "in_session", lambda market: market == "hk")
+    monkeypatch.setattr(tc, "latest_completed_session", lambda market: (
+        _dt.date(2026, 12, 4) if market == "us" else _dt.date(2026, 12, 7)))
+    monkeypatch.setattr(tc, "_today_in_market", lambda market: _dt.date(2026, 12, 7))
+    monkeypatch.setattr(tc, "hkt_today", lambda: _dt.date(2026, 12, 7))
+
+    data = setups.compute()
+    rklx = data["rows"]["RKLX"]
+    assert rklx["today_change_pct"] is None
+    assert rklx["position_day_pct"] is None
+    assert rklx["session_change_pct"] == -13.95
+
+    crcl = data["rows"]["CRCL"]
+    assert crcl["today_change_pct"] is None
+    assert crcl["position_day_pct"] is None
+    assert crcl["session_change_pct"] == -2.0
+
+    hk = data["rows"]["07226"]
+    assert hk["today_change_pct"] == 5.0
+    assert hk["position_day_pct"] == 5.0
+    assert hk["session_change_pct"] == 5.0
+
+    # Live US session crossing HKT midnight (ET 12-07, HKT 12-08) still matches ET date.
+    monkeypatch.setattr(tc, "in_session", lambda market: market == "us")
+    monkeypatch.setattr(tc, "_today_in_market", lambda market: _dt.date(2026, 12, 7))
+    monkeypatch.setattr(tc, "hkt_today", lambda: _dt.date(2026, 12, 8))
+    portfolio_path.write_text(json.dumps({
+        "portfolios": {
+            "us_stocks": {"holdings": [{**us_prior, "day_session_date": "2026-12-07"}]},
+        }
+    }), encoding="utf-8")
+    live_us = setups.compute()["rows"]["RKLX"]
+    assert live_us["today_change_pct"] == -13.95
+    assert live_us["position_day_pct"] == -13.95
+    assert live_us["session_change_pct"] == -13.95
+

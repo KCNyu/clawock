@@ -34,7 +34,10 @@ from clawock.decision.actions import is_risk_swap_buy, positive_whole_shares
 from clawock.instruments import get as instrument_metadata, is_leveraged_holding, market_for_symbol
 from clawock.safe_io import safe_write_json, to_strict_finite_number
 from clawock.safe_io import carried_value
-from clawock.portfolio.math import day_pnl_basis, holding_session, quote_range_gap, session_change_pct
+from clawock.portfolio.math import (
+    day_pnl_basis, holding_session, holding_session_matches_date,
+    quote_range_gap, session_change_pct,
+)
 from clawock.workspace import workspace_root
 
 
@@ -1371,10 +1374,14 @@ def _ticker_facts(holding, context, ticker, shares, market=None) -> dict:
     """The money fields of one row, and nothing about authority (#3420)."""
     range_available = not quote_range_gap(holding)
     today_change = _number(holding.get("today_change_pct"), 2)
+    packet_date = context.get("date") if isinstance(context, dict) else None
+    has_packet_date = isinstance(packet_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", packet_date))
     if holding.get("quote_stale_asof"):
         today_change = None
+    elif has_packet_date and not holding_session_matches_date(holding, packet_date, market):
+        today_change = None
     elif holding.get("quote_incomplete_prev_close"):
-        session = holding_session(holding, context.get("date"), market=market)
+        session = holding_session(holding, packet_date, market=market)
         _, base, _ = day_pnl_basis(holding, session, market=market)
         if base is None or base <= 0:
             today_change = None
