@@ -3028,10 +3028,15 @@ test("client: the panel says each provider's story once, abnormal rows loudest",
     throw new Error(`unexpected require: ${s}`);
   });
 
+  const quotaRow = structuredClone(MM_ROW_OK);
+  quotaRow.result.snapshot.windows.push(
+    { label: "月", percent: null, resetAt: "22:00" },
+    { label: "季", percent: 0, resetAt: "23:00" },
+  );
   const envelope = {
     providers: [
       { provider: "deepseek", label: "DeepSeek", result: { configured: false, snapshot: null, status: "no-key", low: false, message: "未配置 DeepSeek API Key(设置 → 模型 → DeepSeek)", threshold: 20, refreshMs: 60000 } },
-      MM_ROW_OK,
+      quotaRow,
     ],
     refreshMs: 60000,
   };
@@ -3074,6 +3079,7 @@ test("client: the panel says each provider's story once, abnormal rows loudest",
   assert.ok(texts.includes("5h"), "per-window labels render as a scannable column");
   assert.ok(texts.includes("周"), "both windows surface their own line");
   const fills = [];
+  const tracks = [];
   (function walkFills(node) {
     if (node == null) return;
     if (Array.isArray(node)) { node.forEach(walkFills); return; }
@@ -3081,13 +3087,19 @@ test("client: the panel says each provider's story once, abnormal rows loudest",
         typeof node.props.className === "string" && node.props.className.includes("bp-win-fill")) {
       fills.push(node.props);
     }
+    if (node.props?.className?.includes("bp-win-bar")) tracks.push(node);
     (node.children || []).forEach(walkFills);
   })(tree);
-  assert.equal(fills.length, 2, "each quota window renders one remaining-bar");
-  assert.deepEqual(fills.map((p) => p.style.width), ["24%", "10%"], "bar length mirrors the window reading");
+  assert.ok(texts.includes("月"), "unknown quota retains the window label");
+  assert.ok(texts.includes("—"), "unknown quota has no printed percentage");
+  assert.ok(texts.includes("↻ 22:00"), "unknown quota retains the reset stamp");
+  assert.equal(tracks.length, 4, "all window tracks keep their place");
+  assert.deepEqual(tracks[2].children, [null], "the unknown track has no fill");
+  assert.equal(fills.length, 3, "only measured quotas have a fill");
+  assert.deepEqual(fills.map((p) => p.style.width), ["24%", "10%", "0%"], "bar length mirrors the window reading");
   assert.deepEqual(
     fills.map((p) => p["data-balance-state"]),
-    ["ok", "ok"],
+    ["ok", "ok", "ok"],
     "healthy windows stay green-tiered",
   );
   disposeReactEffects();

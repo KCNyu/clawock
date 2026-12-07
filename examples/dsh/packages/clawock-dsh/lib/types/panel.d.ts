@@ -549,7 +549,7 @@ export type AllowanceDetail = {
         percent: number | null;
         fill: number | null;
         reset: string;
-        state: UsedLevel | 'stale';
+        state: UsedLevel | 'stale' | 'unknown';
     }>;
 } | {
     kind: 'text';
