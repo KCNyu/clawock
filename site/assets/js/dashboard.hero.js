@@ -2059,20 +2059,10 @@
     card.classList.remove("is-pending");
     if (!g || g.nav == null || g.principal_invested == null) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const num = (v, d = 0) => {
-      const n = finiteNumber(v);
-      return n == null ? DASH
-        : n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS);
-    };
-    const cny = (v, d = 0) => {
-      const n = finiteNumber(v);
-      return n == null ? DASH : '¥' + num(n, d);
-    };
+    const num = (v, d = 0) => (v == null || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean' || !Number.isFinite(Number(v)) ? DASH : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS));
+    const cny = (v, d = 0) => (num(v, d) === DASH ? DASH : '¥' + num(v, d));
     // 盈亏金额的负号放在 ¥ 外面，和 fmtMoney 一致：这张卡曾印 ¥-2,766，同页别的卡印 −$7,269。
-    const signedCny = (v) => {
-      const n = finiteNumber(v);
-      return n == null ? DASH : (n < 0 ? MINUS : '+') + '¥' + num(Math.abs(n));
-    };
+    const signedCny = (v) => (num(v) === DASH ? DASH : (Number(v) < 0 ? MINUS : '+') + '¥' + num(Math.abs(Number(v))));
     const cur = g.currency || 'CNY';
     const pnlAbs = finiteNumber(g.pnl_abs);
     const pnlPct = finiteNumber(g.pnl_percent);
