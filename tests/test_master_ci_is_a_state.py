@@ -11,10 +11,8 @@ the ones only a bad day reaches — a red master, an unfinished newest run, an
 unreachable `gh`. A green live run exercises none of them, which is the same
 reason the incident lasted eighteen hours.
 """
-import importlib.util
 import json
 import subprocess
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -27,18 +25,6 @@ import master_ci_state as mcs
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 9, 10, 13, 20, tzinfo=timezone.utc)
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_master_ci", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _run(conclusion, status="completed", sha="3a81d86b26ca", hours_ago=1.0,

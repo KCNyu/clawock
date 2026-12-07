@@ -18,27 +18,13 @@ Channels are enumerated from the `*_ok` fields the ledger carries, so this stays
 true when a third channel appears — a hardcoded (wechat, telegram) pair would
 report a healthy system the day someone adds one.
 """
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_delivery", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _ledger(tmp_path, slots):

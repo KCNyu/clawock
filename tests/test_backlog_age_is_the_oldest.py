@@ -24,9 +24,7 @@ Driven through a REAL git repo on purpose. The sibling suite's fake answers any
 can say nothing about whether the arguments ask the right question — which is
 exactly how this survived.
 """
-import importlib.util
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -34,18 +32,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_backlog_age", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _run(repo, *args, **kw):

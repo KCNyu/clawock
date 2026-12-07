@@ -78,6 +78,16 @@ def test_required_gate_executes_fail_closed(scope, checks, code, unit, evals, ok
 def test_file_fixtures_are_not_duplicated_between_shards_or_workers():
     ids = ['tests/test_install.py::test_a', 'tests/test_install.py::TestB::test_b[x]']
     assert shard_for(ids[0], 4) == shard_for(ids[1], 4)
+    # Heavy suites with explicit shard hints stay file-grouped and spread across shards.
+    heavy = [
+        'tests/test_shared_memory.py::test_a',
+        'tests/test_regime_hmm.py::test_a',
+        'tests/test_memory_consolidation.py::test_a',
+        'tests/test_clawock_launcher.py::test_a',
+    ]
+    assert len({shard_for(item, 4) for item in heavy}) == 4
+    assert shard_for('tests/test_clawock_launcher.py::test_a', 4) == shard_for(
+        'tests/test_clawock_launcher.py::test_b', 4)
     jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     step = next(s for s in jobs['unit-tests']['steps'] if 'pytest' in s.get('run', ''))
     assert '--dist loadfile' in step['run']

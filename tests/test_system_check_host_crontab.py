@@ -11,27 +11,13 @@ have no crontab and must not redden over it.
 Behavioural, not textual: the check is driven with a fake `crontab -l` so that
 deleting its body, or making it blind to an empty crontab, turns these red.
 """
-import importlib.util
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture

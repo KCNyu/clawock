@@ -9,28 +9,14 @@ to the stderr of a cron step, which nobody reads.
 These drive both new checks through fakes, including the branches that only a
 bad day reaches: a green run of the happy path proves nothing about them.
 """
-import importlib.util
 import json
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_backlog", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _git(branch="master", count="0", oldest_epoch=None, rev_list_rc=0):

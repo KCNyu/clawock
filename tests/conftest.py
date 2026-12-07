@@ -33,6 +33,7 @@ So: snapshot before, restore after, and verify the restore actually worked.
 Restoring to the session's starting bytes rather than to HEAD keeps a
 developer's own uncommitted edits intact.
 """
+import importlib.util
 import os
 import subprocess
 import sys
@@ -636,3 +637,16 @@ def freshly_built_dashboard(freshly_built_generation):
     exactly what `test_dashboard_payload_size` was still doing for `overview`.
     """
     return freshly_built_generation / "dashboard.json"
+
+
+@pytest.fixture(scope="module")
+def system_check(request):
+    """Load `ops/system_check.py` as an isolated module for each test file."""
+    for path in (ROOT, ROOT / "src", ROOT / "ops" / "host"):
+        if str(path) not in sys.path:
+            sys.path.insert(0, str(path))
+    mod_name = f"kcnyu_system_check_{request.module.__name__.rsplit('.', 1)[-1]}"
+    spec = importlib.util.spec_from_file_location(mod_name, ROOT / "ops" / "system_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
