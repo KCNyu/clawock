@@ -21,6 +21,7 @@ cost_basis/prev_close/trades[])复原，且都有一道闸守着。计算链：
   PNL_TOTAL      total_pnl == total_current_value − total_cost           ERROR
   PNL_PCT        total_pnl_percent == total_pnl/total_cost×100           WARN
   COST_ZERO      活跃持仓 cost_basis≠0（收益率无定义，0% 是伪精度）      ERROR
+  COST_INVALID   活跃持仓 cost_basis>0（负成本使总成本变负、盈亏反向放大） ERROR
   COST_MISSING   活跃持仓 cost_basis 可读成数值（漏填会让成本/盈亏静默缺项） ERROR
   QUOTE_MISSING  活跃持仓没有 current_price：逐只闸全部跳过它，市值按行内
                  current_value 或成本计入，点名等行情刷新（#2967）       WARN
@@ -806,6 +807,11 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
             add('COST_ZERO', 'ERROR',
                 f'{t} cost_basis=0 但 shares={sh:g}：收益率无定义，'
                 f'pnl_percent={rendered}；请修正成本基数', region, t)
+        elif cost < 0:
+            rendered = '缺失' if pnl_pct is None else f'{pnl_pct:.2f}'
+            add('COST_INVALID', 'ERROR',
+                f'{t} cost_basis={cost:g} 为负：total_cost 变负、total_pnl 被反向放大，'
+                f'pnl_percent={rendered}；请修正成本基数', region, t)
         # A row bought before its first quote: every per-row price gate
         # below skips it, so name it rather than let the leg read clean (#2967).
         if cur is None and sh:
@@ -1048,6 +1054,24 @@ def _check_region_book(region, port, *, market, currency, cash_field, last_updat
                     f'这一行不进任何成本/现金/已实现合计；请改成对象或删除', region, who)
         owner[key] = _ledger_rows(rows)
     active = _active(holdings)
+
+    # Region-level numeric leaves must also be JSON numbers, not quoted strings
+    # or booleans: downstream dashboard snapshot arithmetic and brief book totals
+    # operate on raw values and raise TypeError/ValueError on numeric strings.
+    region_numeric_fields = set(REGION_NUMERIC_TEXT)
+    if cash_field:
+        region_numeric_fields.add(cash_field)
+    for fld in sorted(region_numeric_fields):
+        if fld not in port:
+            continue
+        raw = port.get(fld)
+        if raw is None or (isinstance(raw, (int, float)) and not isinstance(raw, bool)):
+            continue
+        if _num(raw) is None and not isinstance(raw, bool):
+            continue
+        add('NUMERIC_INVALID', 'ERROR',
+            f'{region}.{fld}={raw!r} 不是 JSON 数字：下游面板与简报按原值算术会崩；请写成数字',
+            region)
 
     # FX_TAG ---------------------------------------------------------
     ccy = port.get('currency')

@@ -1719,3 +1719,48 @@ def test_plan_revision_drops_removed_fields_and_preserves_ledger_state(tmp_path)
     assert booked["execution"] == execution and booked["evaluation"] == evaluation
     assert booked["decision_id"] == old["decision_id"]
     assert booked["episode_id"] == old["episode_id"]
+
+
+def test_mark_horizons_refuses_degenerate_mark_bars_without_poisoning_later_real_marks(tmp_path, monkeypatch):
+    monkeypatch.setattr(dv2, "bars_dir", lambda: tmp_path)
+    monkeypatch.setattr(dv2, "_BAR_CACHE", {})
+    monkeypatch.setattr(dv2, "_SESSION_CACHE", {})
+    bars = {
+        "2026-07-01": _bar(10.0, h=10.5, l=9.5, c=10.0),
+        "2026-07-02": {**_bar(10.0, h=10.0, l=10.0, c=10.0), "degenerate": True},
+        "2026-07-06": _bar(10.2, h=10.8, l=10.0, c=10.6),
+        "2026-07-07": _bar(10.6, h=11.0, l=10.4, c=10.8),
+        "2026-07-08": _bar(10.8, h=11.2, l=10.6, c=11.0),
+        "2026-07-09": _bar(11.0, h=11.5, l=10.9, c=11.4),
+    }
+    (tmp_path / "AAA.json").write_text(json.dumps({"leg": "US", "bars": bars}))
+    decision_row = dv2.legacy_action_to_decision({
+        "ticker": "AAA", "action": "add_on_breakout",
+        "condition": {"type": "always"}, "size": {"shares": 100},
+    }, "2026-07-01")
+    marks = dv2._mark_horizons(
+        decision_row, ticker="AAA", leg="US",
+        entry=10.0, fill_session="2026-07-01", today="2026-07-20",
+    )
+    assert marks["benefit_t1_pct"] is None
+    assert marks["status"] == "not_evaluable"
+    assert marks["outcome"] == "unknown"
+    assert marks["not_evaluable_reason"] == "degenerate_bar"
+    # T+5 (2026-07-09) is a real traded session and still marks normally.
+    assert marks["benefit_t5_pct"] is not None
+    assert marks["mark_t5_session"] == "2026-07-09"
+
+    # When T+5 itself is degenerate, T+1 still settles on a real T+1 bar while T+5 records degenerate_bar.
+    bars["2026-07-02"] = _bar(10.0, h=10.6, l=9.9, c=10.5)
+    bars["2026-07-09"] = {**_bar(11.0, h=11.0, l=11.0, c=11.0), "degenerate": True}
+    (tmp_path / "AAA.json").write_text(json.dumps({"leg": "US", "bars": bars}))
+    dv2._BAR_CACHE.clear()
+    dv2._SESSION_CACHE.clear()
+    marks2 = dv2._mark_horizons(
+        decision_row, ticker="AAA", leg="US",
+        entry=10.0, fill_session="2026-07-01", today="2026-07-20",
+    )
+    assert marks2["status"] == "settled"
+    assert marks2["benefit_t1_pct"] is not None
+    assert marks2["benefit_t5_pct"] is None
+    assert marks2["mark_t5_reason"] == "degenerate_bar"

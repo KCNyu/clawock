@@ -26,8 +26,7 @@ from clawock.safe_io import safe_write_json, jsonl_line
 from clawock.sessions import HKT
 from clawock.workspace import workspace_root
 
-WS_ROOT = workspace_root()
-CACHE_PATH = str(WS_ROOT / '.cache' / 'fx_rate.json')
+CACHE_PATH: Optional[str] = None
 # The durable record, one line per day. The cache above is gitignored and
 # overwritten, so until #323 the only place a past day's rate survived was the
 # commit history of assets/data/dashboard.json — which #314 moved off master.
@@ -40,7 +39,17 @@ CACHE_PATH = str(WS_ROOT / '.cache' / 'fx_rate.json')
 # explicitly (it no longer stages the whole `memory/` directory, #3409).
 # Append-only, so a morning that fails to commit loses nothing — the next one
 # carries both days.
-LEDGER_PATH = str(WS_ROOT / 'memory' / 'fx-rates.jsonl')
+LEDGER_PATH: Optional[str] = None
+
+
+def cache_path() -> str:
+    """Resolve the FX cache file per call so switching workspaces updates it."""
+    return CACHE_PATH or str(workspace_root() / '.cache' / 'fx_rate.json')
+
+
+def ledger_path() -> str:
+    """Resolve the FX rate ledger per call so switching workspaces updates it."""
+    return LEDGER_PATH or str(workspace_root() / 'memory' / 'fx-rates.jsonl')
 PEG_FALLBACK_SOURCE = 'HARDCODED_PEG_FALLBACK'
 CACHE_TTL_HOURS = 4   # FX moves slowly intraday; refresh 6x/day is enough
 # How old the cache may get before an offline reader calls it stale. The cache
@@ -78,7 +87,7 @@ def _read_cache(path: str) -> Optional[tuple]:
 
 
 def _from_cache(allow_stale: bool = False) -> Optional[Dict]:
-    hit = _read_cache(CACHE_PATH)
+    hit = _read_cache(cache_path())
     if hit is None:
         return None
     data, age_h = hit
@@ -112,7 +121,7 @@ def read_cached_usdhkd(path: Optional[str] = None) -> Dict:
     peg-midpoint guess here: a reader that invents a rate cannot be told apart
     from one that read it.
     """
-    hit = _read_cache(path or CACHE_PATH)
+    hit = _read_cache(path or cache_path())
     if hit is None:
         return {
             'rate': None, 'source': None, 'fetched_at': None,
@@ -135,11 +144,12 @@ def read_cached_usdhkd(path: Optional[str] = None) -> Dict:
 
 
 def _save_cache(data: Dict):
-    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+    target = cache_path()
+    os.makedirs(os.path.dirname(target), exist_ok=True)
     # Atomic write: a torn cache file used to make `_from_cache` return None,
     # silently killing the "all live sources failed → use stale cached rate"
     # fallback exactly when it was needed (#847).
-    safe_write_json(CACHE_PATH, data)
+    safe_write_json(target, data)
     _record_rate(data)
 
 
@@ -170,7 +180,7 @@ def read_rate_ledger(path: str = None) -> Dict[str, Dict]:
     provenance record appended to over months, and one bad line must not make
     every other day unreadable.
     """
-    path = path or LEDGER_PATH
+    path = path or ledger_path()
     out: Dict[str, Dict] = {}
     try:
         with open(path) as handle:
@@ -199,7 +209,7 @@ def _record_rate(data: Dict, path: str = None):
 
     Never raises: a provenance record must not be able to fail a price fetch.
     """
-    path = path or LEDGER_PATH
+    path = path or ledger_path()
     try:
         rate = data.get('rate')
         if rate is None:

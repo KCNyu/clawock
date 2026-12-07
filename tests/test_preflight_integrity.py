@@ -1106,3 +1106,34 @@ def test_undatable_movement_blocks_cash_derivation(pi, run_check, source, bad_da
 def test_noncanonical_reconciled_date_rejected(pi):
     with pytest.raises(pi.CashInputError, match='cash_reconciled_date'):
         pi.derive_cash({'cash_reconciled': 100, 'cash_reconciled_date': '2026-2-01'})
+
+
+@pytest.mark.parametrize('field', ['total_cost', 'cash_usd', 'total_current_value', 'total_pnl'])
+def test_quoted_region_numeric_field_fails_integrity_and_recomputes(run_check, field):
+    from clawock.portfolio import aggregates
+
+    data = _portfolio_data()
+    _port(data)[field] = str(_port(data)[field])
+    report = run_check(data)
+    assert not report['ok']
+    assert any(
+        f['code'] == 'NUMERIC_INVALID' and f['level'] == 'ERROR' and field in f['msg']
+        for f in report['findings']
+    )
+    if field in {'total_cost', 'total_current_value', 'total_pnl'}:
+        diffs = aggregates.recompute(copy.deepcopy(data), dry_run=True)
+        assert field in diffs.get('us_stocks', {})
+
+
+def test_negative_cost_basis_is_blocked_as_cost_invalid_error(run_check):
+    data = _portfolio_data()
+    row = _port(data)['holdings'][0]
+    row['cost_basis'] = -10.0
+    row['pnl_abs'] = row['current_value'] - row['shares'] * row['cost_basis']
+    row['pnl_percent'] = round(row['pnl_abs'] / (row['shares'] * row['cost_basis']) * 100, 2)
+    _port(data)['total_cost'] = row['shares'] * row['cost_basis']
+    _port(data)['total_pnl'] = row['pnl_abs']
+    _port(data)['total_pnl_percent'] = row['pnl_percent']
+    report = run_check(data)
+    assert not report['ok']
+    assert any(f['code'] == 'COST_INVALID' and f['level'] == 'ERROR' for f in report['findings'])

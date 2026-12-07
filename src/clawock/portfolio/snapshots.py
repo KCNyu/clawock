@@ -33,9 +33,10 @@ def _ledger_sells(holdings):
         ticker = h.get('ticker', '?')
         bal = 0.0
         sells = []
-        # Stable order: by (date, original index) so same-day buy-before-sell holds.
+        # Stable order: dated entries chronologically first, undated entries last
+        # in original order so undated sells never replay ahead of dated buys.
         trades = list(enumerate(ledger_rows(h.get('trades'))))
-        trades.sort(key=lambda it: (ledger_date(it[1].get('date')), it[0]))
+        trades.sort(key=lambda it: (not (when := ledger_date(it[1].get('date'))), when, it[0]))
         for seq, t in trades:
             shares = _share_number(t.get('shares')) or 0
             if t.get('action') == 'buy':
@@ -96,11 +97,13 @@ class SnapshotRealized:
         entries = (entry for sells in _ledger_sells(holdings).values() for entry in sells)
         self.entries = [
             (trade_session_date(market, entry), entry)
-            for entry in sorted(entries, key=lambda entry: (entry['date'], entry['ticker']))
+            for entry in sorted(entries, key=lambda entry: (not entry['date'], entry['date'], entry['ticker']))
         ]
 
     def _reflected(self, snap_date, snap_shares):
         for when, entry in self.entries:
+            if not when:
+                continue
             if when < snap_date or (when == snap_date and self._same_day(entry, snap_shares)):
                 yield entry
 
