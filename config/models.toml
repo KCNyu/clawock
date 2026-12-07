@@ -18,7 +18,9 @@ api = "anthropic-messages"
 authHeader = true
 timeoutSeconds = 300
 # Same account under a second name: the second hop is a retry, not a backup.
-aliases = ["minimax-2"]
+aliases = ["minimax-2", "minimax-brief", "minimax-brief-retry"]
+# Reuse each hop's host credential without storing credentials here.
+alias_api_keys = { minimax-brief = "minimax", minimax-brief-retry = "minimax-2" }
 
 [providers.deepseek]
 baseUrl = "https://api.deepseek.com"
@@ -60,6 +62,10 @@ reasoning = true
 cost = { input = 0.14, output = 0.56, cacheRead = 0.014, cacheWrite = 0 }
 compat = { supportsReasoningEffort = true, supportedReasoningEfforts = ["low", "medium", "high", "xhigh", "adaptive", "max"] }
 params = { thinking = "medium", maxTokens = 32768 }
+
+[models.flash.alias_params]
+minimax-brief = { thinking = "high", maxTokens = 49152 }
+minimax-brief-retry = { thinking = "high", maxTokens = 49152 }
 
 [models.deepseek]
 ref = "deepseek/deepseek-flash"
@@ -151,13 +157,15 @@ models = ["flash"]
 # Keep MiniMax primary; use the Codex runtime only when it fails.
 models = ["flash", "luna"]
 
-[chains.cron]  # strategy crons: report / intraday / brief
+[chains.cron]  # strategy crons: report / intraday
 models = ["flash", "flash@minimax-2", "luna"]
 also_allowed = ["sol"]
-# Keep the emitted cron contract stable. Each candidate applies its own
-# `params.thinking`: Flash runs `medium` (`output_config.effort=medium`) and
-# Luna keeps `max`.
-thinking = "max"
+thinking = "medium"
+
+[chains.cron-brief]  # pre-open deep brief
+models = ["flash@minimax-brief", "flash@minimax-brief-retry", "luna"]
+also_allowed = ["sol"]
+thinking = "high"
 
 [chains.memory-cron]  # Memory Dreaming Promotion
 models = ["flash"]

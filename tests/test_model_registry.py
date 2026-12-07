@@ -34,9 +34,10 @@ def test_cron_contract_carries_no_model_literal_of_its_own(registry):
     for model in registry.models.values():
         assert model.id not in text
     profiles = load_contract(ROOT / 'config/cron-schedules.json')['payload_profiles']
-    for name in ('report', 'intraday', 'brief'):
+    for name, chain in (('report', 'cron'), ('intraday', 'cron'), ('brief', 'cron-brief')):
+        fields = registry.chain(chain)
         assert {k: profiles[name][k] for k in ('model', 'fallbacks', 'thinking')} == {
-            k: registry.chain('cron')[k] for k in ('model', 'fallbacks', 'thinking')}
+            k: fields.get(k) for k in ('model', 'fallbacks', 'thinking')}
 
 
 def test_a_profile_cannot_both_name_a_chain_and_list_models(tmp_path):
@@ -57,7 +58,7 @@ def test_clawock_client_follows_the_registry(registry):
         model.id, registry.providers[model.provider]['baseUrl'], model.entry['maxTokens'])
 
 
-def test_minimax_means_m31_flash_and_its_one_thinking_level(registry):
+def test_minimax_means_m31_flash_with_scenario_specific_thinking(registry):
     """kcn 2026-10-20: MiniMax-M3.1-Flash is the only MiniMax model in use. Its
     Anthropic API reference: thinking cannot be turned off (`disabled` is HTTP
     400), depth is `output_config.effort` (low/medium/high/xhigh/max; omitted
@@ -72,10 +73,15 @@ def test_minimax_means_m31_flash_and_its_one_thinking_level(registry):
         assert model.params.get('thinking') == 'medium', model.key
         assert model.params.get('maxTokens') == 32768, model.key
     defaults = registry.openclaw_model_defaults()
-    primary, retry, backstop = [registry.chain('cron')['model'],
-                                *registry.chain('cron')['fallbacks']]
-    assert [defaults[ref]['params']['thinking'] for ref in (primary, retry, backstop)] == [
-        'medium', 'medium', 'max']
+    for name, effort, max_tokens in (('cron', 'medium', 32768), ('cron-brief', 'high', 49152)):
+        chain = registry.chain(name)
+        primary, retry, backstop = [chain['model'], *chain['fallbacks']]
+        assert chain['thinking'] == effort
+        for ref in primary, retry:
+            assert defaults[ref]['params'] == {'thinking': effort, 'maxTokens': max_tokens}
+        assert backstop == 'openai/gpt-6-luna'
+        assert defaults[backstop]['params']['thinking'] == 'max'
+    assert defaults[registry.chain('memory-cron')['model']]['params']['thinking'] == 'medium'
     for provider in ('minimax', 'minimax-2'):
         model = registry.openclaw_providers()[provider]['models'][0]
         assert model['compat']['supportedReasoningEfforts'] == [
@@ -129,6 +135,20 @@ def test_openclaw_sections_are_rendered_and_credentials_kept(registry):
     assert out['agents']['defaults']['heartbeat'] == {'every': '1h', 'model': registry.chain('heartbeat')['model']}
     assert 'old/old' not in out['agents']['defaults']['models']
     assert sync.render_openclaw(out, registry) == out
+
+
+def test_brief_aliases_follow_each_hops_api_key(registry):
+    providers = {'minimax': {'apiKey': 'primary'}, 'minimax-2': {'apiKey': 'retry'}}
+    config = {'models': {'providers': providers}}
+    rendered = sync.render_openclaw(config, registry)
+    aliases = rendered['models']['providers']
+    assert aliases['minimax-brief'] == aliases['minimax']
+    assert aliases['minimax-brief-retry'] == aliases['minimax-2']
+    aliases['minimax-2']['apiKey'] = 'rotated'
+    updated = sync.render_openclaw(rendered, registry)
+    assert sync.openclaw_drift(rendered, updated, registry) == [
+        'models.providers.minimax-brief-retry.apiKey']
+    assert updated['models']['providers']['minimax-brief-retry']['apiKey'] == 'rotated'
 
 
 @pytest.mark.parametrize('item_indent', [8, 10])

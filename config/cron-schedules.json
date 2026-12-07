@@ -135,7 +135,7 @@
     "brief": {
       "timeout_seconds": 2400,
       "payload_kind": "agentTurn",
-      "chain": "cron",
+      "chain": "cron-brief",
       "message_template": "config/cron-payloads/brief.md",
       "delivery_mode": "none",
       "required_substrings": [

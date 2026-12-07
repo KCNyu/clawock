@@ -12,7 +12,7 @@ Everything else is derived from it:
 
 | Consumer | How it follows the file |
 |---|---|
-| Cron jobs | `config/cron-schedules.json` profiles say `"chain": "cron"`; `clawock.scheduling.load_contract` resolves model, fallbacks, candidates and thinking |
+| Cron jobs | `config/cron-schedules.json` profiles select a chain. `clawock.scheduling.load_contract` resolves model, fallbacks, candidates and thinking |
 | clawock's MiniMax client (`clawock.automation.llm`, also in GitHub Actions) | reads chain `clawock-llm` at import |
 | OpenClaw (`~/.openclaw/openclaw.json`) | `ops/host/sync_models.py --apply` rewrites the owned sections: provider tables, `agents.defaults.models`, the chat chain, heartbeat, subagents, dreaming, every `[openclaw.*]` key |
 | dsh profiles | the same command rewrites the MiniMax provider's `baseURL` and model list |
@@ -20,15 +20,15 @@ Everything else is derived from it:
 Common changes:
 
 - **New model id**: edit `ref` under `[models.flash]`.
-- **Different parameters**: edit that model's `params`, or one chain's `thinking`.
+- **Different parameters**: edit the model's `params` or a provider alias's `alias_params`. A chain's `thinking` supplies the job default, and each candidate's model parameters take precedence.
 - **Different model for one scenario**: edit `[chains.<name>].models`.
 
-Then:
+Back up `openclaw.json` before applying changes:
 
 ```
 python3 ops/host/sync_models.py --apply           # OpenClaw + dsh on this host
 python3 ops/host/sync_cron_payloads.py --apply    # if a cron chain changed
-openclaw gateway restart                          # no cron in flight; dsh: restart if its profile changed
+bash ops/host/restart_gateway.sh                   # no cron in flight; restart dsh if its profile changed
 python3 ops/host/sync_models.py --effective       # chat chain, every cron job's model and last run, dsh ids
 ```
 
@@ -65,12 +65,14 @@ So there are two knobs, and they are set in different places:
   backwards-compatible `off` → `low` and `adaptive` → `medium`) and emits
   `thinking: {"type": "adaptive"}` alongside explicit `output_config.effort`.
   `[models.flash]` sets `params.thinking = "medium"` and `params.maxTokens = 32768`
-  so routine crons (including the pre-open brief), heartbeats, dreaming and
+  so routine reports, intraday jobs, memory promotion, heartbeats, dreaming and
   subagents do not silently run at the endpoint's omitted-effort `max` default.
-  The strategy cron payload retains `max` as its chain default so each
-  candidate applies its own `params.thinking`: both MiniMax hops use `medium`
-  and Luna keeps `max`. Raise a specific review or high-stakes turn to `high`
-  explicitly when needed.
+  The pre-open brief uses `cron-brief`: both MiniMax candidates use
+  `high` and `maxTokens = 49152`. The two provider aliases send the same
+  upstream model ID, with each alias reusing its corresponding routine hop's
+  host API key. Luna keeps `max` as the final candidate of both chains.
+  To roll back the aliases, deploy the registry and cron contract revert,
+  restore the pre-change OpenClaw config, and reconcile cron payloads again.
 - **Effort in clawock's direct client** (`clawock.automation.llm`): a thinking
   call sends `{"type": "adaptive"}` plus `output_config.effort` when the caller
   passes `thinking_effort` (`llm.MINIMAX_EFFORTS`); none means `max`. The
@@ -88,7 +90,8 @@ defaults.
 `tests/test_model_registry.py` keeps model ids out of the cron contract and keeps
 the client on the registry.
 
-The registry emits the same model defaults for the `minimax-2` retry alias.
+The `minimax-2` retry alias inherits `flash` defaults. The brief aliases
+override only the keys listed under `models.flash.alias_params`.
 Out of scope for the registry are history in docs and memory, the family matchers
 (`/^MiniMax-M3(\b|[-.])/`) in OpenClaw/dsh patches; dsh's own default model and
 non-MiniMax dsh catalogs; ports.
