@@ -42,7 +42,9 @@ api = "anthropic-messages"
 # "Thinking 控制" and "思考深度控制"), its thinking is always on: omitted or
 # `{"type": "adaptive"}` both think, `disabled` is HTTP 400. Depth is a separate
 # knob, `output_config.effort` = low | medium | high | xhigh | max, default max
-# when omitted. In OpenClaw's level vocabulary that leaves exactly `adaptive`.
+# when omitted. The frozen OpenClaw fork maps thinking levels onto
+# `output_config.effort` (defaulting to `medium` for routine work) and caps
+# single-turn output via `params.maxTokens` to prevent runaway thinking.
 
 [models.flash]
 ref = "minimax/MiniMax-M3.1-Flash"
@@ -56,8 +58,8 @@ reasoning = true
 # MiniMax domestic list is 1 / 4 / 0.1 CNY per 1M (input / output / cache read),
 # converted at ~7.1 CNY per USD; third-party listings quote USD 0.15 / 0.60 / 0.015.
 cost = { input = 0.14, output = 0.56, cacheRead = 0.014, cacheWrite = 0 }
-compat = { supportsReasoningEffort = true, supportedReasoningEfforts = ["adaptive"] }
-params = { thinking = "adaptive" }
+compat = { supportsReasoningEffort = true, supportedReasoningEfforts = ["low", "medium", "high", "xhigh", "adaptive", "max"] }
+params = { thinking = "medium", maxTokens = 32768 }
 
 [models.deepseek]
 ref = "deepseek/deepseek-flash"
@@ -152,8 +154,9 @@ models = ["flash", "luna"]
 [chains.cron]  # strategy crons: report / intraday / brief
 models = ["flash", "flash@minimax-2", "luna"]
 also_allowed = ["sol"]
-# Keep the emitted cron contract stable. Flash sends adaptive with no effort,
-# and the Luna model preference is max.
+# Keep the emitted cron contract stable. Each candidate applies its own
+# `params.thinking`: Flash runs `medium` (`output_config.effort=medium`) and
+# Luna keeps `max`.
 thinking = "max"
 
 [chains.memory-cron]  # Memory Dreaming Promotion

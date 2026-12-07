@@ -37,6 +37,7 @@ from clawock.workspace import workspace_root
 # See the call site for why 32000 failed.
 BRIEF_MAX_TOKENS = 96000
 BRIEF_LLM_TIMEOUT_SECONDS = 900
+BRIEF_LLM_THINKING_EFFORT = "medium"
 
 #: What the single turn is told on top of the skill. The skill is an interactive
 #: manual: it has the model query tools, write files and run postflight. Handing
@@ -622,6 +623,7 @@ def main(argv=None):
         record(generation_id, section, len(text.encode("utf-8")))
     out = chat(system=system, user=user, max_tokens=BRIEF_MAX_TOKENS,
                temperature=0.6, timeout=BRIEF_LLM_TIMEOUT_SECONDS, stats_out=stats,
+               thinking_effort=BRIEF_LLM_THINKING_EFFORT,
                cache_control=True, cache_prefix_delimiter=CACHE_PREFIX_DELIMITER)
     report_chain(stats)
 
@@ -657,7 +659,8 @@ def main(argv=None):
             out = chat(messages=repair_messages(system, user, out, rejected),
                        max_tokens=BRIEF_MAX_TOKENS, temperature=0.2,
                        timeout=BRIEF_LLM_TIMEOUT_SECONDS, deadline_seconds=left,
-                       stats_out=stats, cache_control=True,
+                       stats_out=stats, thinking_effort=BRIEF_LLM_THINKING_EFFORT,
+                       cache_control=True,
                        cache_prefix_delimiter=CACHE_PREFIX_DELIMITER)
             report_chain(stats)
     for issue in advisories:
