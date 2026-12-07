@@ -1967,7 +1967,7 @@
 
 
   function renderRiskGuardrail() {
-    const g = safe(DATA, "risk_guardrail") || {};
+    const g = safe(DATA, "risk_guardrail");
     // Overview's compact card only (#2140). The Risk tab's full card reads per-row
     // age, trend and the magnitude line that overview.json does not carry; writing it
     // from here overwrote render.js's version, and the tab's render-version gate then
@@ -1981,7 +1981,9 @@
       },
     ].filter(t => t.countEl && t.listEl);
     if (!targets.length) return;
-    if (g.computed === false || g.error) {
+    const hasComputedShape = Boolean(g && typeof g === "object"
+      && Array.isArray(g.breaches) && Array.isArray(g.hard_stop_watch));
+    if (!hasComputedShape || g.computed === false || g.error) {
       targets.forEach(({ countEl, dirEl, listEl }) => {
         countEl.textContent = '算不出';
         countEl.style.color = 'var(--warning)';
@@ -1992,7 +1994,7 @@
       });
       return;
     }
-    const breaches = g.breaches || [], stops = g.hard_stop_watch || [];
+    const breaches = g.breaches, stops = g.hard_stop_watch;
     const ICON = { single_name: '', factor_concentration: '', leveraged_exposure: '', beta: '', regime_delever: '' };
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
     const row = (icon, sev, detail, action) => {
@@ -2057,81 +2059,102 @@
     card.classList.remove("is-pending");
     if (!g || g.nav == null || g.principal_invested == null) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const num = (v, d = 0) => (v == null ? DASH : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS));
+    const num = (v, d = 0) => {
+      const n = finiteNumber(v);
+      return n == null ? DASH
+        : n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS);
+    };
+    const cny = (v, d = 0) => {
+      const n = finiteNumber(v);
+      return n == null ? DASH : '¥' + num(n, d);
+    };
     // 盈亏金额的负号放在 ¥ 外面，和 fmtMoney 一致：这张卡曾印 ¥-2,766，同页别的卡印 −$7,269。
-    const signedCny = (v) => (v == null ? DASH : (v < 0 ? MINUS : '+') + '¥' + num(Math.abs(v)));
+    const signedCny = (v) => {
+      const n = finiteNumber(v);
+      return n == null ? DASH : (n < 0 ? MINUS : '+') + '¥' + num(Math.abs(n));
+    };
     const cur = g.currency || 'CNY';
-    const loss = (g.pnl_abs || 0) < 0;
-    const pnlColor = loss ? 'var(--negative)' : 'var(--positive)';
-    const sign = (g.pnl_percent || 0) >= 0 ? '+' : '';
+    const pnlAbs = finiteNumber(g.pnl_abs);
+    const pnlPct = finiteNumber(g.pnl_percent);
+    const pnlRef = pnlAbs != null ? pnlAbs : pnlPct;
+    const pnlColor = pnlRef == null ? 'var(--neutral)'
+      : (pnlRef < 0 ? 'var(--negative)' : 'var(--positive)');
+    const pnlPctText = pnlPct == null ? DASH
+      : (pnlPct >= 0 ? '+' : '') + num(pnlPct, 2) + '%';
     // 回本状态分档：净值在成本线上方（含打平）之后，整套「回本需涨」的话术
     // 都要换方向 —— 需涨变负数不是「要跌」，是已经在上面了。2026-08-24 起
     // 持仓真实越线（avg_cost 3.3538 / nav 3.3774），下面所有回本表述按此分档。
-    const aboveWater = g.breakeven_upside_pct != null && g.breakeven_upside_pct <= 0;
+    const bePct = finiteNumber(g.breakeven_upside_pct);
+    const aboveWater = bePct != null && bePct <= 0;
 
     document.getElementById('gold-sub').textContent = `${g.fund_code} · ${g.fund_name}`;
 
     // hero: 现值 + 盈亏
     document.getElementById('gold-hero').innerHTML =
       `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 12px">
-         <span style="font-size:var(--fs-xxl);font-weight:700">¥${num(g.current_value)}</span>
-         <span style="font-size:var(--fs-lg);font-weight:700;color:${pnlColor}">${sign}${num(g.pnl_percent, 2)}%</span>
-         <span style="font-size:var(--fs-md);color:${pnlColor}">${signedCny(g.pnl_abs)}</span>
+         <span style="font-size:var(--fs-xxl);font-weight:700">${cny(g.current_value)}</span>
+         <span style="font-size:var(--fs-lg);font-weight:700;color:${pnlColor}">${pnlPctText}</span>
+         <span style="font-size:var(--fs-md);color:${pnlColor}">${signedCny(pnlAbs)}</span>
        </div>`;
 
     // stats grid
-    const navChg = g.nav_change_pct;
+    const navChg = finiteNumber(g.nav_change_pct);
     const navChgStr = navChg == null ? '' :
       ` <span style="color:${navChg >= 0 ? 'var(--positive)' : 'var(--negative)'};font-size:var(--fs-xs)">${navChg >= 0 ? '+' : ''}${fixed(navChg, 2)}%</span>`;
     const cell = (label, val) => `<div style="flex:1 1 30%;min-width:90px;margin:5px 0">
         <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">${label}</div>
         <div style="font-size:var(--fs-lg);font-weight:700;margin-top:1px">${val}</div></div>`;
+    const principalVal = finiteNumber(g.principal_effective) ?? finiteNumber(g.principal_invested);
+    const dailyVal = finiteNumber(g.daily_amount);
     document.getElementById('gold-stats').innerHTML =
       `<div style="display:flex;flex-wrap:wrap;gap:2px 8px;padding:8px 0;border-top:1px solid var(--border-subtle)">
-        ${cell('累计投入', '¥' + num(g.principal_effective != null ? g.principal_effective : g.principal_invested))}
+        ${cell('累计投入', cny(principalVal))}
         ${cell('平均成本', num(g.avg_cost, 4))}
         ${cell('当前净值', num(g.nav, 4) + navChgStr)}
         ${aboveWater
-          ? cell('成本线上方', `<span style="color:var(--positive)">+${num(-(g.breakeven_upside_pct || 0), 1)}%</span>`)
-          : cell('回本需涨', `<span style="color:var(--warning)">${g.breakeven_upside_pct == null ? DASH : '+' + num(g.breakeven_upside_pct, 1) + '%'}</span>`)}
+          ? cell('成本线上方', `<span style="color:var(--positive)">+${num(-bePct, 1)}%</span>`)
+          : cell('回本需涨', `<span style="color:var(--warning)">${bePct == null ? DASH : '+' + num(bePct, 1) + '%'}</span>`)}
         ${cell('已投', `${g.days_invested ?? DASH} 交易日`)}
-        ${cell('约定投', `${g.installments_est ?? DASH} 笔 ×¥${num(g.daily_amount)}`)}
+        ${cell('约定投', `${g.installments_est ?? DASH} 笔 ×${cny(dailyVal)}`)}
       </div>`;
 
     // 国内真基准：000217 跟随上金所国内现货金，这是用户判断回本的主口径。
     const dg = g.domestic_gold;
     const goldDomestic = document.getElementById('gold-domestic');
     if (goldDomestic) {
-      if (!dg || dg.price_cny_g == null) {
+      if (!dg || finiteNumber(dg.price_cny_g) == null) {
         goldDomestic.innerHTML =
           `<div role="status" style="margin:12px 0 4px;padding:10px 12px;border-radius:6px;border:1px solid color-mix(in srgb,var(--warning) 25%,transparent);color:var(--warning);font-size:var(--fs-xs)">
              上金所 Au99.99 暂无有效行情
            </div>`;
       } else {
-        const dchg = dg.change_pct;
+        const dchg = finiteNumber(dg.change_pct);
         const dcolor = dchg == null ? 'var(--neutral)' : (dchg >= 0 ? 'var(--positive)' : 'var(--negative)');
         const retained = dg.quote_status === 'retained';
         // 国内口径自己的回本分档（与基金口径同号，但各自算，不借用）。
-        const dgAbove = dg.breakeven_upside_pct != null && dg.breakeven_upside_pct <= 0;
+        const dgBePct = finiteNumber(dg.breakeven_upside_pct);
+        const dgAbove = dgBePct != null && dgBePct <= 0;
         const dgBeColor = dgAbove ? 'var(--positive)' : 'var(--warning)';
         const dgBeTxt = dgAbove
-          ? `成本线上方 <b style="color:${dgBeColor}">${num(-(dg.breakeven_upside_pct || 0), 2)}%</b>`
-          : `距回本 <b style="color:${dgBeColor}">${dg.breakeven_upside_pct == null ? DASH : '+' + num(dg.breakeven_upside_pct, 2) + '%'}</b>`;
+          ? `成本线上方 <b style="color:${dgBeColor}">${num(-dgBePct, 2)}%</b>`
+          : `距回本 <b style="color:${dgBeColor}">${dgBePct == null ? DASH : '+' + num(dgBePct, 2) + '%'}</b>`;
+        const dgLow = finiteNumber(dg.low_cny_g);
+        const dgHigh = finiteNumber(dg.high_cny_g);
         goldDomestic.innerHTML =
           `<div class="inset-block" style="margin:12px 0 4px;padding:12px">
              <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国内基准 · 上金所 Au99.99</div>
              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin-top:7px">
-               <div><div class="muted" style="font-size:var(--fs-micro)">当前金价</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">¥${num(dg.price_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">当前金价</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">${cny(dg.price_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
                <div class="muted" aria-hidden="true" style="padding-bottom:4px">→</div>
-               <div><div class="muted" style="font-size:var(--fs-micro)">我的回本价</div><div style="font-size:var(--fs-xl);font-weight:700;color:${dgBeColor};white-space:nowrap">¥${num(dg.breakeven_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">我的回本价</div><div style="font-size:var(--fs-xl);font-weight:700;color:${dgBeColor};white-space:nowrap">${cny(dg.breakeven_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
              </div>
              <div class="muted" style="font-size:var(--fs-xs);margin-top:7px;text-transform:none;letter-spacing:0">
                ${dgBeTxt}
                ${dchg == null ? '' : ` · 当日 <b style="color:${dcolor}">${dchg >= 0 ? '+' : ''}${num(dchg, 2)}%</b>`}
-               ${dg.low_cny_g != null && dg.high_cny_g != null ? ` · 日内 ¥${num(dg.low_cny_g, 0)}~${num(dg.high_cny_g, 0)}` : ''}
+               ${dgLow != null && dgHigh != null ? ` · 日内 ${cny(dgLow, 0)}~${cny(dgHigh, 0)}` : ''}
              </div>
              <div class="muted" style="font-size:var(--fs-micro);margin-top:4px;text-transform:none;letter-spacing:0">
-               ${dg.date || ''} 收盘 · 上金所${retained ? ' · ⚠ 本次抓取失败，沿用上次有效值' : ''}
+               ${escapeHtml(dg.date || '')} 收盘 · 上金所${retained ? ' · ⚠ 本次抓取失败，沿用上次有效值' : ''}
              </div>
            </div>`;
       }
@@ -2142,16 +2165,17 @@
     const ld = g.london;
     const goldLondon = document.getElementById('gold-london');
     if (goldLondon) {
-      if (!ld || ld.xau_usd == null) { goldLondon.innerHTML = ''; }
+      const xauUsd = ld ? finiteNumber(ld.xau_usd) : null;
+      if (!ld || xauUsd == null) { goldLondon.innerHTML = ''; }
       else {
-        const xchg = ld.xau_change_pct;
+        const xchg = finiteNumber(ld.xau_change_pct);
         const xcolor = (xchg == null ? 'var(--neutral)' : (xchg >= 0 ? 'var(--positive)' : 'var(--negative)'));
-        const xchgStr = xchg == null ? '' : ` · 当日 <span style="color:${xcolor};font-size:var(--fs-xs)">${xchg >= 0 ? '+' : ''}${fixed(Number(xchg), 2)}%</span>`;
-        const fundBeXau = ld.fund_breakeven_usd_oz != null
-          ? ld.fund_breakeven_usd_oz
-          : (g.nav ? ld.xau_usd * g.avg_cost / g.nav : null);
-        const fundBePct = ld.fund_breakeven_upside_pct != null
-          ? ld.fund_breakeven_upside_pct : g.breakeven_upside_pct;
+        const xchgStr = xchg == null ? '' : ` · 当日 <span style="color:${xcolor};font-size:var(--fs-xs)">${xchg >= 0 ? '+' : ''}${fixed(xchg, 2)}%</span>`;
+        const navVal = finiteNumber(g.nav);
+        const avgCostVal = finiteNumber(g.avg_cost);
+        const fundBeXau = finiteNumber(ld.fund_breakeven_usd_oz)
+          ?? (navVal && avgCostVal != null ? xauUsd * avgCostVal / navVal : null);
+        const fundBePct = finiteNumber(ld.fund_breakeven_upside_pct) ?? bePct;
         const fundAbove = fundBePct != null && fundBePct <= 0;
         const fundBeColor = fundAbove ? 'var(--positive)' : 'var(--warning)';
         const fundBeTxt = fundAbove

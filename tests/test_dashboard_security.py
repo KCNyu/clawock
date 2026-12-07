@@ -132,3 +132,165 @@ def test_risk_tab_quant_notes_and_chart_tooltips_escape_sidecar_text():
     assert 'escapeHtml(r.note)' in _function_body('renderQuantSignals')
     charts = ROOT / 'site/assets/js/dashboard.charts.js'
     assert 'escapeHtml(p.data.name)' in _function_body('renderWeightConfidence', charts)
+
+
+def test_dashboard_render_guards_escape_html_and_reject_invalid_values():
+    """#4213, #4214, #4215: verify rendered DOM outputs via Node for:
+    - missing/empty risk_guardrail prints unavailable instead of all-clear;
+    - renderGoldDca rejects NaN/Infinity/empty/null without printing NaN/∞/+—%/¥0;
+    - renderReentryRadar/renderLevRegime/renderQuantSignals/renderT0Setups escape
+      producer fields before inserting into innerHTML."""
+    import json
+    import subprocess
+
+    script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+
+function makeEl(id) {
+  return {
+    id, textContent: '', innerHTML: '', title: '', className: '', hidden: false,
+    style: {}, classList: { remove() {}, add() {} },
+  };
+}
+
+function loadBundle(file, data) {
+  const els = new Map();
+  const document = {
+    getElementById(id) {
+      if (!els.has(id)) els.set(id, makeEl(id));
+      return els.get(id);
+    },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+  };
+  const core = fs.readFileSync(process.argv[1], 'utf8');
+  const bundle = fs.readFileSync(file, 'utf8');
+  const ctx = {
+    window: {}, document, console, Number, String, Math, Array, Object, Set, Date, isFinite, isNaN,
+    __DATA: data,
+    guardrailAgeLabel() { return ''; },
+    guardrailTrendSVG() { return ''; },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(core, ctx);
+  vm.runInContext('DATA = __DATA;', ctx);
+  // Extract individual functions cleanly from the bundle so we can invoke them directly.
+  function loadFn(name) {
+    const start = bundle.indexOf(`function ${name}(`);
+    assert(start >= 0, `missing ${name} in ${file}`);
+    let depth = 0, i = bundle.indexOf('{', start), end = -1;
+    for (; i < bundle.length; i++) {
+      if (bundle[i] === '{') depth++;
+      else if (bundle[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+    }
+    vm.runInContext(bundle.slice(start, end), ctx);
+  }
+  function runFn(name) {
+    loadFn(name);
+    ctx[name]();
+  }
+  return { els, loadFn, runFn, ctx };
+}
+
+const renderJs = process.argv[2];
+const heroJs = process.argv[3];
+
+// #4213: missing / empty / partial risk_guardrail prints 算不出, never all-clear
+for (const file of [renderJs, heroJs]) {
+  for (const rg of [undefined, null, {}, { breaches: [] }, { hard_stop_watch: [] }, { computed: false, breaches: [], hard_stop_watch: [] }]) {
+    const { els, runFn } = loadBundle(file, rg === undefined ? {} : { risk_guardrail: rg });
+    runFn('renderRiskGuardrail');
+    const c = els.get('overview-guardrail-count');
+    const l = els.get('overview-guardrail-list');
+    assert.strictEqual(c.textContent, '算不出', `${file} rg=${JSON.stringify(rg)}`);
+    assert(l.innerHTML.includes('风控卡不可用'), `${file} rg=${JSON.stringify(rg)}`);
+    assert(!l.innerHTML.includes('均在阈值内'), `${file} rg=${JSON.stringify(rg)}`);
+  }
+  // Valid empty arrays with no error still show all-clear.
+  const ok = loadBundle(file, { risk_guardrail: { breaches: [], hard_stop_watch: [] } });
+  ok.runFn('renderRiskGuardrail');
+  assert.strictEqual(ok.els.get('overview-guardrail-count').innerHTML, '无');
+  assert(ok.els.get('overview-guardrail-list').innerHTML.includes('均在阈值内'));
+}
+
+// #4214: renderGoldDca invalid values never render NaN/∞/+—%/¥0 or positive color
+for (const bad of [NaN, Infinity, -Infinity, '', ' ', 'abc', null, undefined]) {
+  const { els, runFn } = loadBundle(heroJs, {
+    gold_dca: {
+      fund_code: '000217', fund_name: 'Gold', nav: 3.1, principal_invested: 1000,
+      current_value: bad, pnl_abs: bad, pnl_percent: bad,
+      nav_change_pct: bad, avg_cost: bad, daily_amount: bad, breakeven_upside_pct: bad,
+    },
+  });
+  runFn('renderGoldDca');
+  const hero = els.get('gold-hero').innerHTML;
+  const stats = els.get('gold-stats').innerHTML;
+  for (const forbidden of ['NaN', 'Infinity', '∞', '+—%', '—%', '¥—', '+¥0', '¥0']) {
+    assert(!hero.includes(forbidden), `hero leaked ${forbidden} for ${String(bad)}: ${hero}`);
+    assert(!stats.includes(forbidden), `stats leaked ${forbidden} for ${String(bad)}: ${stats}`);
+  }
+  assert(!hero.includes('var(--positive)'), `hero picked positive for ${String(bad)}: ${hero}`);
+}
+// Real finite gold_dca renders expected numbers cleanly.
+{
+  const { els, runFn } = loadBundle(heroJs, {
+    gold_dca: {
+      fund_code: '000217', fund_name: 'Gold', nav: 3.1, principal_invested: 41499,
+      current_value: 33969.91, pnl_abs: -7529.09, pnl_percent: -18.14,
+      nav_change_pct: -0.5, avg_cost: 3.8, daily_amount: 100, breakeven_upside_pct: 22.1,
+    },
+  });
+  runFn('renderGoldDca');
+  const hero = els.get('gold-hero').innerHTML;
+  assert(hero.includes('¥33,970') && hero.includes('−18.14%') && hero.includes('−¥7,529'), hero);
+}
+
+// #4215: HTML injection payloads in producer fields are escaped
+const xss = 'X<img src=x onerror=alert(1)>';
+{
+  const { els, loadFn, runFn } = loadBundle(renderJs, {
+    reentry_radar: {
+      powder: { us_cash_usd: 100 }, triggered_count: 0, total: 1,
+      watches: [{ market: 'US', name: xss, etf: xss, state: xss, ma_window: xss, close: 1, ma: 1, dist_ma_pct: 0, as_of: '2026-12-07' }],
+    },
+    lev_regime: {
+      tier: 'amber', as_of: '2026-12-07', hk: { tier: 'amber', ma: 4000, close: 3800 },
+      us: { names: [{ etf: xss, underlying: xss, state: 'watch', ma_window: xss, ma: 10, close: 9, dist_ma_pct: -10, vol_annualized: 0.5, as_of: '2026-12-07' }] },
+    },
+    quant_signals: {
+      as_of: '2026-12-07',
+      rows: { [xss]: { tag: xss, note: xss, status: xss, row_as_of: xss, stale_reason: xss } },
+    },
+    t0_setups: {
+      as_of: '2026-12-07T10:00:00+08:00', market_closed: { hk: false }, session_date: { hk: '2026-12-07' },
+      rows: { [xss]: { leveraged: xss, grade: '🟡', grade_label: xss, grade_reason: xss } },
+    },
+  });
+  loadFn('t0Num');
+  loadFn('t0SessionLabel');
+  runFn('renderReentryRadar');
+  runFn('renderLevRegime');
+  runFn('renderQuantSignals');
+  runFn('renderT0Setups');
+  for (const id of ['reentry-list', 'lev-regime-us', 'quant-tbody', 't0-tbody']) {
+    const html = els.get(id).innerHTML;
+    assert(!html.includes('<img'), `${id} allowed raw <img injection: ${html}`);
+    assert(html.includes('&lt;img'), `${id} did not render escaped payload: ${html}`);
+  }
+}
+console.log('ALL_RENDER_GUARDS_OK');
+"""
+    proc = subprocess.run(
+        [
+            "node", "-e", script,
+            str(ROOT / "site/assets/js/dashboard.core.js"),
+            str(ROOT / "site/assets/js/dashboard.render.js"),
+            str(ROOT / "site/assets/js/dashboard.hero.js"),
+        ],
+        capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0, f"node render guard failed:\n{proc.stdout}\n{proc.stderr}"
+    assert "ALL_RENDER_GUARDS_OK" in proc.stdout
+
