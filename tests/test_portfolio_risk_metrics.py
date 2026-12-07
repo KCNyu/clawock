@@ -117,6 +117,92 @@ def test_parse_tencent_returns_none_for_missing_or_short_rows(payload):
     assert risk._parse_tencent("hk00100", payload) is None
 
 
+def test_parse_tencent_prefers_qfqday_and_rejects_unconfirmed_raw_day():
+    dual = {
+        "data": {
+            "usSOXX": {
+                "day": [
+                    ["2026-11-04", "450", "450.41", "450", "450", "1"],
+                    ["2026-11-05", "140", "131.90", "140", "140", "1"],
+                ],
+                "qfqday": [
+                    ["2026-11-04", "150", "150.12", "150", "150", "1"],
+                    ["2026-11-05", "140", "131.90", "140", "140", "1"],
+                ],
+            }
+        }
+    }
+    assert risk._parse_tencent("usSOXX", dual) == [
+        (_utc_epoch("2026-11-04"), 150.12),
+        (_utc_epoch("2026-11-05"), 131.90),
+    ]
+    unconfirmed = {"data": {"usSOXX": {"day": dual["data"]["usSOXX"]["day"]}}}
+    assert risk._parse_tencent("usSOXX", unconfirmed) is None
+    no_action = {
+        "data": {
+            "usNEW": {
+                "day": [
+                    ["2026-11-04", "10", "10.5", "11", "9.5", "1", {}],
+                    ["2026-11-05", "10.5", "11.0", "11.2", "10.2", "1", {}],
+                ]
+            }
+        }
+    }
+    assert risk._parse_tencent("usNEW", no_action) == [
+        (_utc_epoch("2026-11-04"), 10.5),
+        (_utc_epoch("2026-11-05"), 11.0),
+    ]
+
+
+def test_adjusted_history_callers_use_per_market_endpoints(monkeypatch):
+    from pathlib import Path
+    from clawock.decision import regime
+    from clawock.evaluation import combined_regime, us_leverage
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in (
+        "src/clawock/portfolio/risk.py",
+        "src/clawock/decision/regime.py",
+        "src/clawock/evaluation/us_leverage.py",
+        "src/clawock/evaluation/combined_regime.py",
+    ):
+        assert "appstock/app/fqkline/get" not in (root / rel).read_text(encoding="utf-8"), rel
+
+    seen_urls = []
+
+    class Resp:
+        status_code = 200
+
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    raw_only = {
+        "data": {
+            "usSOXX": {
+                "day": [
+                    ["2026-11-04", "450", "450.41", "450", "450", "1"],
+                    ["2026-11-05", "140", "131.90", "140", "140", "1"],
+                ]
+            }
+        }
+    }
+
+    def fake_get(url, **kw):
+        seen_urls.append(url)
+        return Resp(raw_only)
+
+    monkeypatch.setattr(risk.requests, "get", fake_get)
+    assert risk._fetch_tencent_history("usSOXX") is None
+    assert regime.fetch_us("usSOXX") == []
+    assert us_leverage.fetch("usSOXX") == []
+    assert combined_regime.fetch("us", "usSOXX") == {}
+    assert len(seen_urls) == 4
+    assert all("appstock/app/usfqkline/get" in u for u in seen_urls)
+
+
 def test_active_holdings_filters_nonpositive_shares_and_maps_leverage_and_symbols():
     portfolio = {
         "portfolios": {
