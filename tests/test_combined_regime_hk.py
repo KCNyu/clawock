@@ -20,7 +20,8 @@ def test_fetch_skips_bad_closes_without_losing_good_bars(monkeypatch, kind, sym)
 
     def get(url, **kwargs):
         calls.append(url)
-        return type('Response', (), {'json': lambda self: {'data': {sym: {'day': [
+        series_key = 'qfqday' if kind == 'us' else 'day'
+        return type('Response', (), {'json': lambda self: {'data': {sym: {series_key: [
             ['2026-10-06', '1', '123.5'], [], None, ['bad', 1, None],
             ['bad', 1, 'invalid'], ['2026-10-07', 1, '124'],
         ]}}}})()
@@ -31,6 +32,8 @@ def test_fetch_skips_bad_closes_without_losing_good_bars(monkeypatch, kind, sym)
     if kind == 'hk':
         assert f'param={sym},day,2020-01-01,' in calls[0]
         assert calls[0].endswith(',2')
+    else:
+        assert 'appstock/app/usfqkline/get' in calls[0]
 
 
 def test_combined_hstech_uses_shared_owner(monkeypatch):
