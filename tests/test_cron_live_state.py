@@ -274,3 +274,34 @@ def test_enqueue_observation_uses_the_start_time_not_the_finish_time(monkeypatch
     assert not provider.cron_run_observed("target", 100)
     runs.append({"runAtMs": 101, "ts": 132})
     assert provider.cron_run_observed("target", 100)
+
+
+def test_empty_sqlite_cron_table_falls_back_to_cli_and_reports_empty_for_explicit_sqlite(monkeypatch):
+    import sqlite3
+    from pathlib import Path
+
+    conn = sqlite3.connect(":memory:")
+    conn.execute(
+        "CREATE TABLE cron_jobs (store_key TEXT, job_json TEXT, state_json TEXT, "
+        "sort_order INT, job_id TEXT, updated_at INT)"
+    )
+    conn.execute(
+        "CREATE TABLE cron_run_logs (store_key TEXT, job_id TEXT, entry_json TEXT, ts INT, seq INT)"
+    )
+    monkeypatch.setattr(provider, "_open_state_db", lambda paths=None: conn)
+
+    def fake_cli(cmd=None, binary=None, **kw):
+        if cmd and "runs" in cmd:
+            return {"entries": [{"action": "finished", "status": "ok", "ts": 1}]}
+        return {"jobs": [{"name": "daily-brief", "state": {}}]}
+
+    monkeypatch.setattr(provider, "cron_cli_json", fake_cli)
+    paths = provider.OpenClawPaths(binary="openclaw", home=Path("/nonexistent"), install_dir=None)
+    auto_jobs = provider.read_jobs("auto", paths=paths)
+    auto_runs = provider.read_runs("daily-brief", "auto", paths=paths)
+    explicit_sqlite = provider.read_jobs("sqlite", paths=paths)
+    explicit_sqlite_runs = provider.read_runs("daily-brief", "sqlite", paths=paths)
+    assert auto_jobs.source == "cli" and len(auto_jobs.entries) == 1
+    assert auto_runs.source == "cli" and len(auto_runs.entries) == 1
+    assert explicit_sqlite.source == "empty" and explicit_sqlite.entries == []
+    assert explicit_sqlite_runs.source == "empty" and explicit_sqlite_runs.entries == []

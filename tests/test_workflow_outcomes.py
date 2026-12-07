@@ -1629,3 +1629,67 @@ def test_public_heartbeat_scrubs_existing_nested_host_paths(tmp_path, monkeypatc
     assert str(tmp_path) not in published
     assert "memory/packet.json" in published
     assert not cron_heartbeat.publish()
+
+
+def test_stage_write_blocked_pure_predicate_covers_all_four_guards():
+    def base_record(**overrides):
+        stages = {name: outcomes._stage() for name in outcomes.STAGES}
+        stages.update(overrides)
+        return {"job": "test", "slot": "2026-12-07T10:00:00+08:00", "stages": stages}
+
+    # 1. report_upgraded protects llm/postflight/primary_delivery except matching finish_report_upgrade.
+    upgraded = base_record(
+        primary_delivery=outcomes._stage("success", report_upgraded=True),
+        llm=outcomes._stage("success", context_id="ctx-2"),
+        postflight=outcomes._stage("pending"),
+    )
+    assert outcomes._stage_write_blocked(
+        upgraded, "llm", "failed", upgraded["stages"]["llm"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is True
+    assert outcomes._stage_write_blocked(
+        upgraded, "postflight", "success", upgraded["stages"]["postflight"],
+        finish_report_upgrade=True, unless_terminal_since=None, details={"context_id": "ctx-2"},
+    ) is False
+    assert outcomes._stage_write_blocked(
+        base_record(), "postflight", "success", outcomes._stage(),
+        finish_report_upgrade=True, unless_terminal_since=None, details={},
+    ) is True
+
+    # 2. Delivered WeChat proof protects existing terminal product stages, allows first write.
+    delivered = base_record(
+        primary_delivery=outcomes._stage("success", wechat_ok=True),
+        preflight=outcomes._stage("success"),
+    )
+    assert outcomes._stage_write_blocked(
+        delivered, "preflight", "failed", delivered["stages"]["preflight"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is True
+    assert outcomes._stage_write_blocked(
+        delivered, "llm", "success", delivered["stages"]["llm"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is False
+
+    # 3. pending does not overwrite a terminal stage; unless_terminal_since respects cutoff.
+    terminal = base_record(preflight=outcomes._stage("warning", at="2026-12-07T10:05:00+08:00"))
+    assert outcomes._stage_write_blocked(
+        terminal, "preflight", "pending", terminal["stages"]["preflight"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is True
+    assert outcomes._stage_write_blocked(
+        terminal, "preflight", "failed", terminal["stages"]["preflight"],
+        finish_report_upgrade=False,
+        unless_terminal_since=datetime.fromisoformat("2026-12-07T10:00:00+08:00"),
+        details={},
+    ) is True
+
+    # 4. preflight_crashed cannot be erased by a diagnostic success/warning/skipped re-run.
+    crashed = base_record(preflight=outcomes._stage("failed", reason="preflight_crashed"))
+    assert outcomes._stage_write_blocked(
+        crashed, "preflight", "success", crashed["stages"]["preflight"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is True
+    assert outcomes._stage_write_blocked(
+        crashed, "preflight", "failed", crashed["stages"]["preflight"],
+        finish_report_upgrade=False, unless_terminal_since=None, details={},
+    ) is False

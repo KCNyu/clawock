@@ -527,3 +527,59 @@ def test_telegram_receipt_failure_still_records_confirmed_slot_delivery(tmp_path
     assert marker_written and result == (True, 'sent')
     assert filed == [result]
     assert not claim.exists()
+
+
+def test_telegram_lock_oserror_degrades_and_send_under_claim_guards_send_exceptions(tmp_path):
+    c = _common()
+    receipt = tmp_path / 'slot.telegram.json'
+    receipt.write_text('{}')
+    (tmp_path / (receipt.name + '.lock')).mkdir()
+    sent_tg = []
+    ok, out = c.telegram_with_receipt(
+        receipt, lambda: (sent_tg.append(1) or (True, 'ok')), sender='postflight',
+    )
+    assert ok is True and out == 'ok' and sent_tg == [1]
+
+    # send_per_policy isolates an unexpected Telegram exception so WeChat delivery
+    # still returns cleanly and the combined slot marker lands.
+    claim = _held_claim(c, tmp_path)
+    receipt2 = tmp_path / 'slot2.telegram.json'
+    filed = []
+
+    def boom_tg(*args, **kwargs):
+        raise RuntimeError('telegram crashed')
+
+    result, marker_written = c.send_under_claim(
+        claim,
+        lambda: c.send_per_policy(
+            'report', 'body', tag='test',
+            resolve=lambda: ('wechat', 'to', 'acct'),
+            wechat=lambda *a, **kw: (True, 'ok'),
+            telegram=boom_tg,
+            telegram_receipt=receipt2,
+        ),
+        lambda res: filed.append(res) or True,
+    )
+    assert result == (True, 'ok', False)
+    assert marker_written is True and filed == [result]
+    assert not claim.exists()
+
+    # If send() itself raises, send_under_claim still invokes release_claim(marker_written=False)
+    # so the mid-send claim is explicitly kept with warning and the exception propagates.
+    claim2 = _held_claim(c, tmp_path)
+    released = []
+    orig_release = c.release_claim
+    try:
+        c.release_claim = lambda p, *, marker_written: (
+            released.append((p, marker_written)) or orig_release(p, marker_written=marker_written)
+        )
+        with pytest.raises(RuntimeError, match='boom'):
+            c.send_under_claim(
+                claim2,
+                lambda: (_ for _ in ()).throw(RuntimeError('boom')),
+                lambda _r: True,
+            )
+    finally:
+        c.release_claim = orig_release
+    assert released == [(claim2, False)]
+    assert claim2.exists() and json.loads(claim2.read_text()).get('send_started_at')
