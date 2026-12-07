@@ -33,9 +33,8 @@ def _sign_owner():
 def test_the_command_deck_and_the_cards_print_a_loss_the_same_way():
     core = (JS / "dashboard.core.js").read_text(encoding="utf-8")
     hero = (JS / "dashboard.hero.js").read_text(encoding="utf-8")
-    fmt = re.search(r"^  const fmtMoney = \(v, ccy\) => \{.*?^  \};$", core, re.M | re.S).group(0)
     deck = re.search(r"^  function heroMoney\(v, ccy\) \{.*?^  \}$", hero, re.M | re.S).group(0)
-    script = (_sign_owner() + fmt + "\n" + deck + "\n"
+    script = (core + "\n" + deck + "\n"
               "process.stdout.write(JSON.stringify(["
               "fmtMoney(-7269.43, 'USD'), heroMoney(-7269.43, 'USD'), fmtMoney(-99.99, 'HKD'),"
               "fmtMoney(3301.01, 'USD'), heroMoney(3301.01, 'USD'), heroMoney(0, 'USD')]));\n")
@@ -88,10 +87,13 @@ const document = { getElementById: id => nodes[id] ??= { style: {} } };
 let tabs;
 const window = { registerDetailRenderers: renderers => { tabs = renderers; } };
 """ + render + r"""
-for (const invalid of [null, undefined, "", "  ", "oops", Infinity, false, []]) {
+for (const invalid of [null, undefined, "", "  ", "oops", NaN, Infinity, -Infinity, false, true, [], {}]) {
   assert.equal(fmtPct(invalid), "—");
+  assert.equal(fmtMoney(invalid, "USD"), "—");
   assert.equal(pnlClass(invalid), "neutral");
 }
+assert.equal(fmtMoney(" -0.81 ", "HKD"), "−HK$0.81");
+assert.equal(fmtMoney(0, "USD"), "$0");
 assert.equal(fmtPct("0.81"), "+0.81%");
 assert.equal(pnlClass("0.81"), "pos");
 assert.equal(fmtPct("-0.81"), "−0.81%");
@@ -126,6 +128,54 @@ assert.equal((reentry.match(/现价 —/g) || []).length, 2);
 assert.match(reentry, /现价 132\.45/);
 assert.match(reentry, />0\.0%<\/span>/);
 assert.doesNotMatch(reentry + nodes["reentry-powder"].innerHTML, /NaN|∞|—%/);
+
+const invalid = [null, undefined, "", "  ", "oops", NaN, Infinity, -Infinity, false, true, [], {}];
+const quant = tabs.market.find(render => render.name === "renderQuantSignals");
+const t0 = tabs.market.find(render => render.name === "renderT0Setups");
+for (const value of invalid) {
+  DATA = {
+    quant_signals: { rows: { ACME: {
+      rsi14: value, dist_ma200_pct: value, stop_distance_pct: value,
+    } } },
+    t0_setups: { rows: { ACME: {
+      range_pos: value, today_change_pct: value, gap_pct: value, range_used_atr: value,
+    } } },
+  };
+  quant();
+  t0();
+  const quantHtml = nodes["quant-tbody"].innerHTML;
+  const t0Html = nodes["t0-tbody"].innerHTML;
+  assert.equal((quantHtml.match(/<td class="num" ?>—<\/td>/g) || []).length, 5);
+  assert.equal((t0Html.match(/<td class="num" ?>—<\/td>/g) || []).length, 4);
+  assert.doesNotMatch(quantHtml + t0Html, /--positive|--negative/);
+}
+DATA.t0_setups.rows.ACME = {
+  range_pos: 0, today_change_pct: "1.235", gap_pct: -2.125, range_used_atr: "1.1",
+};
+t0();
+assert.match(nodes["t0-tbody"].innerHTML, />0%<\/td>.*--positive\)">\+1\.24%<\/td>.*--negative\)">−2\.13%<\/td>.*>1\.1×<\/td>/);
+
+const audit = tabs.reflect.find(render => render.name === "renderDecisionAudit");
+const timing = (hkd, usd) => {
+  DATA = { decision_audit: { timing_diagnostic: { by_currency: { HKD: hkd, USD: usd } } } };
+  audit();
+  return nodes["timing-zones"].innerHTML;
+};
+for (const value of [...invalid, "3", -1, 1.5]) {
+  const html = timing({ n_events: value, n_blocks: value, paired_ci95_bps: [1, 2] });
+  assert.match(html, /HKD · 严格配对 — 次 \/ — blocks/);
+  assert.match(html, /USD · 严格配对 — 次 \/ — blocks/);
+  assert.doesNotMatch(html, /blocks<3|\[1, 2\]/);
+}
+const measured = timing({ n_events: 0, n_blocks: 0 }, {
+  n_events: 5, n_blocks: 3, paired_ci95_bps: [-1, 2],
+});
+assert.match(measured, /HKD · 严格配对 0 次 \/ 0 blocks/);
+assert.match(measured, /paired CI —（blocks<3）/);
+assert.match(measured, /USD · 严格配对 5 次 \/ 3 blocks/);
+assert.match(measured, /paired CI \[−1, 2\] bps/);
+assert.doesNotMatch(timing({ n_events: 5, n_blocks: 3 }), /blocks<3/);
+
 """
     result = subprocess.run([shutil.which("node")], input=script, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
