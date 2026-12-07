@@ -72,7 +72,7 @@ _TIME_FIELDS = {
     'generated_at', 'last_update', 'observed_at', 'published_at', 'publishedat', 'review_at',
     'session', 'session_date', 'timestamp', 'used_at', 'time',
 }
-_ID_FIELDS = {'ticker', 'symbol', 'index_code', 'proxy_label', 'label', 'anchor_ticker', 'inherited_from'}
+_ID_FIELDS = {'ticker', 'symbol', 'index_code', 'proxy_label', 'label', 'anchor_ticker', 'inherited_from', 'canonical_ticker'}
 _STATUS_FIELDS = ('status', 'state', 'delivery_state', 'delivery_mode')
 _STATUS_WORDS = {
     'active': '生效', 'available': '可用', 'clear': '未触发', 'closed': '已关闭',
@@ -280,6 +280,13 @@ def _source_citation(row, title, *, advise=None):
 
 
 def citation(row, *, market=None, advise=None):
+    if isinstance(row, dict) and row.get('deduped') and row.get('inherited_from') and not (
+            row.get('cite') or row.get('title') or row.get('headline')):
+        parent = _inline(row['inherited_from'])
+        canonical = _inline(row.get('canonical_ticker') or '')
+        if canonical and canonical != parent:
+            return f'同 {parent} 消息（见 {canonical}）'
+        return f'同 {parent} 消息'
     value = _citation(row)
     title = row.get('title') or row.get('headline') or ''
     external_reading = market in ('hk', 'us') and (

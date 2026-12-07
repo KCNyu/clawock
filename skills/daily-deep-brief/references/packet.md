@@ -107,7 +107,7 @@ summary 包含 book/concentration、每票 deterministic status、技术/因子�
 
 可选 section（无需再跑 `clawock tool --list` 查表）：`facts`、`technical`、`thesis`、`execution`、`quant`、`sentiment`、`history`、`information`、`evidence`、`risk`、`status`、`constraints`。
 
-**实时消息面**：summary 每票的 `live` 是 preflight 刚抓的实时公告/新闻（HKEXnews、SEC 全文检索、Google 新闻、Yahoo，上次收盘以来）前两条 cite，全部条目在 `--section information` 的 `information.live`；引用用同一资讯行的 `[[/packet/…|cite]]`（含发布时间与「上次收盘后」/「上次收盘前旧闻」，SEC 全文检索只有提交日、「时刻未知」）。summary 顶层 `live_information.<hk|us>.degraded` 非空＝该源没取到，简报里写「X 未取到」，不许写成没有消息。逐票判断解释真正有用的消息。分析师四格会按持仓从 `live_information` 同票记录填一条有出处的新闻；旧闻保留时效，没可用项会注明。实时条目是消息面证据，不是加仓授权。一次查询硬上限 24 KiB，并同时校验 manifest hash 与 generation。正常分析禁止 `cat brief-context-{date}.json`，也禁止为了省一次查询而整份读 core/research/market bundle。
+**实时消息面**：summary 每票的 `live` 是 preflight 刚抓的实时公告/新闻（HKEXnews、SEC 全文检索、Google 新闻、Yahoo，上次收盘以来）前两条 cite，全部条目在 `--section information` 的 `information.live`；引用用同一资讯行的 `[[/packet/…|cite]]`（含发布时间与「上次收盘后」/「上次收盘前旧闻」，SEC 全文检索只有提交日、「时刻未知」）。summary 顶层 `live_information.<hk|us>.degraded` 非空＝该源没取到，简报里写「X 未取到」，不许写成没有消息。逐票判断解释真正有用的消息。分析师四格会按持仓从 `live_information` 同票记录填一条有出处的新闻；父标的或同源兄弟已在同份报告覆盖时，预检层收敛 `inherited_from` 条目（父条目记录 `affected_tickers`，子条目保留 `inherited_from` 指向父条目，渲染为「同 <父标的> 消息」而不重复标题）；旧闻保留时效，没可用项会注明。实时条目是消息面证据，不是加仓授权。一次查询硬上限 24 KiB，并同时校验 manifest hash 与 generation。正常分析禁止 `cat brief-context-{date}.json`，也禁止为了省一次查询而整份读 core/research/market bundle。
 
 > **为什么走 `clawock tool`**：工具注册表是这套上下文协议唯一机器可读的定义（`clawock tool --list` 直接吐 JSON schema），而 24 KiB 预算是在注册表里强制的。协议实现随 `clawock` wheel 安装；workspace 只提供本次生成的数据，不再提供可执行 Python 源码。输出含 `_meta.generation_id` 代次钉扎。
 

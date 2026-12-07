@@ -77,7 +77,7 @@ from clawock.decision import plans as decision_plans
 from clawock.decision import risk as risk_discipline
 from clawock.decision import theses as thesis_registry
 from clawock.decision import watch_list as watch_list_scan
-from clawock.evidence import research_surface
+from clawock.evidence import live_sources, research_surface
 from clawock.market_data import mover_evidence as mover_news
 from clawock.market_data import peer_scan
 
@@ -88,7 +88,7 @@ SNAPSHOT_DIR = snapshots_dir(WS)
 from clawock.automation import workflow_outcomes  # noqa: E402
 from ._watchdog_common import slot_shipped  # noqa: E402
 from clawock.instruments import get as get_instrument  # noqa: E402
-from clawock.instruments import is_leveraged_holding  # noqa: E402
+from clawock.instruments import is_leveraged, is_leveraged_holding  # noqa: E402
 from clawock.instruments import compute_lookthrough_exposure  # noqa: E402
 
 
@@ -1470,13 +1470,247 @@ def em_news_node():
 BRIEF_LIVE_SOURCES = ('hkexnews', 'sec_fulltext', 'google_news', 'yahoo_rss', 'deepseek_search')
 
 
-def _brief_live_projection(live_information):
-    """Keep only the live facts the decision packet reads from brief context."""
-    return {
-        market: {key: value for key, value in (answer or {}).items()
-                 if key in ('as_of', 'sources', 'degraded', 'summary')}
-        for market, answer in (live_information or {}).items()
-    }
+def _live_story_keys(row):
+    """Comparable `(url, normalized_title)` keys for one live news row."""
+    if not isinstance(row, dict):
+        return '', ''
+    url = str(row.get('url') or '').strip()
+    title = live_sources._title_key(
+        row.get('title') or row.get('headline') or row.get('cite') or ''
+    )
+    return url, title
+
+
+def _live_story_matches(keys_a, keys_b):
+    url_a, title_a = keys_a
+    url_b, title_b = keys_b
+    return bool((url_a and url_a == url_b) or (title_a and title_a == title_b))
+
+
+def _escape_pointer_segment(segment):
+    return str(segment).replace('~', '~0').replace('/', '~1')
+
+
+def converge_inherited_live_information(live_information, *, covered_tickers=None):
+    """Deduplicate inherited live news when a parent or sibling is in the report.
+
+    Preserves full provenance:
+    - When `inherited_from` is in `covered_tickers` and carries the same story,
+      the parent row records `affected_tickers` and the child row converges to a
+      lightweight reference stub without repeating title/URL/cite.
+    - When `inherited_from` is NOT in `covered_tickers`, one canonical covered
+      child keeps the full inherited row (with `inherited_from` and
+      `affected_tickers`) so the unique source is never lost; additional covered
+      siblings converge to that canonical row, and redundant unheld-parent copies
+      are pruned with explicit provenance in `inheritance_map`.
+    """
+    projected = {}
+    for market, answer in (live_information or {}).items():
+        if not isinstance(answer, dict):
+            continue
+        item = {}
+        for key in ('as_of', 'sources', 'degraded', 'summary'):
+            if key in answer:
+                item[key] = copy.deepcopy(answer[key])
+        projected[market] = item
+
+    if covered_tickers is None:
+        covered = {
+            str(ticker)
+            for answer in projected.values()
+            for ticker in (answer.get('summary') or {})
+        }
+    else:
+        covered = {str(ticker) for ticker in covered_tickers if ticker}
+
+    # Pass 1: index direct (non-inherited) rows of covered tickers across markets.
+    covered_direct = {}
+    for market in sorted(projected):
+        summary = projected[market].get('summary')
+        if not isinstance(summary, dict):
+            continue
+        for ticker in sorted(summary):
+            if ticker not in covered:
+                continue
+            rows = summary.get(ticker) or []
+            if not isinstance(rows, list):
+                continue
+            for idx, row in enumerate(rows):
+                if not isinstance(row, dict) or row.get('deduped') or row.get('inherited_from'):
+                    continue
+                keys = _live_story_keys(row)
+                if keys != ('', ''):
+                    covered_direct.setdefault(ticker, []).append((market, ticker, idx, keys))
+
+    # Pass 2: converge covered children onto covered parents or canonical covered siblings.
+    sibling_carriers = {}
+    affected_by_canonical = {}
+    inheritance_map = {}
+
+    covered_entries = [
+        (market, ticker)
+        for market in sorted(projected)
+        for ticker in sorted((projected[market].get('summary') or {}))
+        if ticker in covered
+    ]
+    covered_entries.sort(key=lambda item: (bool(is_leveraged(item[1])), item[1], item[0]))
+
+    def _record_affected(target_key, child_ticker):
+        c_ticker = target_key[1]
+        tickers = affected_by_canonical.setdefault(target_key, [c_ticker])
+        if child_ticker not in tickers:
+            tickers.append(child_ticker)
+
+    def _record_child_map(market, child_ticker, parent, parent_in_report,
+                          child_idx, target_market, target_ticker, target_idx):
+        m_map = inheritance_map.setdefault(market, {})
+        entry = m_map.setdefault(child_ticker, {
+            'inherited_from': parent,
+            'canonical_ticker': target_ticker,
+            'parent_in_report': parent_in_report,
+            'converged_count': 0,
+            'items': [],
+        })
+        if target_market != market:
+            entry['canonical_market'] = target_market
+        pointer = (
+            f'/ctx/live_information/{_escape_pointer_segment(target_market)}'
+            f'/summary/{_escape_pointer_segment(target_ticker)}/{target_idx}'
+        )
+        entry['items'].append({
+            'child_index': child_idx,
+            'canonical_ticker': target_ticker,
+            'canonical_index': target_idx,
+            'canonical_pointer': pointer,
+            **({'canonical_market': target_market} if target_market != market else {}),
+        })
+        entry['converged_count'] = len(entry['items'])
+
+    for market, ticker in covered_entries:
+        summary = projected[market].get('summary') or {}
+        rows = summary.get(ticker)
+        if not isinstance(rows, list):
+            continue
+        new_rows = []
+        for idx, row in enumerate(rows):
+            if not isinstance(row, dict) or row.get('deduped') or not row.get('inherited_from'):
+                new_rows.append(row)
+                continue
+            parent = str(row['inherited_from'])
+            keys = _live_story_keys(row)
+            matched_parent = None
+            if parent in covered and keys != ('', ''):
+                for candidate in covered_direct.get(parent) or ():
+                    if _live_story_matches(keys, candidate[3]):
+                        matched_parent = candidate
+                        break
+            if matched_parent is not None:
+                p_market, p_ticker, p_idx, _ = matched_parent
+                _record_affected((p_market, p_ticker, p_idx), ticker)
+                stub = {
+                    'inherited_from': parent,
+                    'canonical_ticker': p_ticker,
+                    'canonical_index': p_idx,
+                    'deduped': True,
+                    **({'canonical_market': p_market} if p_market != market else {}),
+                }
+                new_rows.append(stub)
+                _record_child_map(market, ticker, parent, True, idx, p_market, p_ticker, p_idx)
+                continue
+
+            matched_sibling = None
+            if keys != ('', ''):
+                for candidate in sibling_carriers.get(parent) or ():
+                    if candidate[1] != ticker and _live_story_matches(keys, candidate[3]):
+                        matched_sibling = candidate
+                        break
+            if matched_sibling is not None:
+                c_market, c_ticker, c_idx, _ = matched_sibling
+                _record_affected((c_market, c_ticker, c_idx), ticker)
+                stub = {
+                    'inherited_from': parent,
+                    'canonical_ticker': c_ticker,
+                    'canonical_index': c_idx,
+                    'deduped': True,
+                    **({'canonical_market': c_market} if c_market != market else {}),
+                }
+                new_rows.append(stub)
+                _record_child_map(market, ticker, parent, parent in covered,
+                                  idx, c_market, c_ticker, c_idx)
+                continue
+
+            # Sole or first covered carrier for this inherited story: keep full row.
+            new_rows.append(row)
+            carrier_idx = len(new_rows) - 1
+            if keys != ('', ''):
+                sibling_carriers.setdefault(parent, []).append(
+                    (market, ticker, carrier_idx, keys)
+                )
+            affected_by_canonical.setdefault((market, ticker, carrier_idx), [ticker])
+
+        summary[ticker] = new_rows
+
+    # Pass 3: attach `affected_tickers` on canonical rows and prune redundant unheld parents.
+    for (c_market, c_ticker, c_idx), affected in affected_by_canonical.items():
+        row = projected[c_market]['summary'][c_ticker][c_idx]
+        row['affected_tickers'] = list(affected)
+
+    for market in sorted(projected):
+        summary = projected[market].get('summary')
+        if not isinstance(summary, dict):
+            continue
+        for u_ticker in list(summary):
+            if u_ticker in covered:
+                continue
+            carriers = sibling_carriers.get(u_ticker) or []
+            if not carriers:
+                continue
+            rows = summary.get(u_ticker)
+            if not isinstance(rows, list):
+                continue
+            kept = []
+            pruned = 0
+            carried_by = []
+            for row in rows:
+                keys = _live_story_keys(row)
+                match = next(
+                    (c for c in carriers if keys != ('', '') and _live_story_matches(keys, c[3])),
+                    None,
+                )
+                if match is not None:
+                    pruned += 1
+                    c_market, c_ticker, c_idx, _ = match
+                    for affected_ticker in affected_by_canonical.get((c_market, c_ticker, c_idx), [c_ticker]):
+                        if affected_ticker not in carried_by:
+                            carried_by.append(affected_ticker)
+                else:
+                    kept.append(row)
+            if pruned:
+                if kept:
+                    summary[u_ticker] = kept
+                else:
+                    summary.pop(u_ticker, None)
+                m_map = inheritance_map.setdefault(market, {})
+                m_map[u_ticker] = {
+                    'role': 'unheld_parent_pruned',
+                    'parent_in_report': False,
+                    'carried_by': carried_by,
+                    'pruned_count': pruned,
+                }
+
+    for market, m_map in inheritance_map.items():
+        if m_map:
+            projected[market]['inheritance_map'] = m_map
+
+    return projected
+
+
+def _brief_live_projection(live_information, *, covered_tickers=None):
+    """Keep only the live facts the decision packet reads from brief context,
+    converging duplicated `inherited_from` rows onto in-report parents/siblings."""
+    return converge_inherited_live_information(
+        live_information, covered_tickers=covered_tickers
+    )
 
 
 def live_sources_node():
@@ -2221,7 +2455,9 @@ def _collect(argv=None):
         'news_evidence_graph': news_evidence_ctx,
         # The packet reads only summary rows and source health. Raw ticker and
         # request rows can exceed the 96 KiB evidence-bundle budget (#1954).
-        'live_information': _brief_live_projection(live_information),
+        'live_information': _brief_live_projection(
+            live_information, covered_tickers=active_tickers,
+        ),
         'thesis_registry': thesis_registry_ctx,
         'open_decisions': open_decisions,
         'proposal_universe': universe,
