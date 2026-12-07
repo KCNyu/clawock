@@ -879,3 +879,43 @@ def test_live_postflight_waits_for_dashboard_before_delivery(pf, sent, run_main,
     assert out['data_plane_status'] == state
     assert out['dashboard_published'] is published
     assert bool(sent['messages']) is published
+
+
+def test_code_fences_are_excluded_from_next_trigger_and_ticker_mentions(pf):
+    """#4206: trigger lines and tickers inside Markdown code fences must not
+    satisfy check_next_trigger or mention gates, and must not leave empty fences."""
+    ctx = {
+        'market': 'hk',
+        'should_alert': True,
+        'anomalies': [{'ticker': '00100'}],
+        'signals_detail': [{'ticker': '07226', 'level': 'ALERT'}],
+        'full_holdings': [{'ticker': '00100'}, {'ticker': '07226'}],
+        'plan_triggers': [{'ticker': '00100', 'condition_price': 8.7}],
+        'add_side_reads': {'rows': [{'ticker': '00100', 'verdict': 'wait'}]},
+        'trigger_prices': {'00100': [{'price': '8.7', 'current': True}]},
+        'raw_wechat_block': '📈 港股盘中\n| 代码 | 现价 |\n|---|---|\n| 00100 | 8.7 |',
+    }
+    fenced = (
+        '▎我的看法\n'
+        '正文守稳关键位，量能配合，等待收线确认后再评估既有判断。\n'
+        '```\n'
+        '下一触发：00100 跌破 8.7\n'
+        '07226\n'
+        '```'
+    )
+    assert pf.split_next_trigger(fenced) == (None, fenced)
+    assert pf.drop_next_trigger(fenced) == fenced
+    assert pf.check_next_trigger(fenced, ctx) != []
+    issues = pf.validate(fenced, ctx, fenced)
+    assert any('异动票' in i for i in issues), issues
+    assert any('信号票' in i for i in issues), issues
+    assert any('计划触发线' in str(i) for i in issues), issues
+    assert any('加仓侧读数' in str(i) for i in issues), issues
+    # Assembling the card must not strip the fenced body into an empty fence pair.
+    assembled = pf.assemble_message(ctx, fenced)
+    assert '```\n\n```' not in assembled
+
+    # A real trigger line outside the fence still parses and passes.
+    good = fenced.split('```')[0] + '下一触发：00100 跌破 8.7'
+    assert pf.check_next_trigger(good, ctx) == []
+

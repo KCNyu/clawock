@@ -880,14 +880,15 @@ _REDUCE_SIZE = (
 _REDUCE = (r'砍仓|砍掉|清仓|减仓|减持|减半|减一半|降仓|降低仓位|'
            r'卖出一部分|卖掉一半|卖掉部分|止损|'
            r'(?<![A-Za-z])(?:cut|trim)(?![A-Za-z])|' + _REDUCE_SIZE)
-_DIRECTIVE = r'建议|应当|应该|必须|立即|现在|继续|执行|先砍|先减|' + _REDUCE_SIZE
+_DIRECTIVE_ADVERBS = r'立即|立刻|马上|及时|现在|继续'
+_DIRECTIVE = rf'建议|应当|应该|必须|{_DIRECTIVE_ADVERBS}|执行|先砍|先减|' + _REDUCE_SIZE
 # Here 执行 describes a plan's status. Other directive words in the same
 # clause still count, including a separate instruction to execute that plan.
 _PLAN_PENDING = re.compile(
     rf'(?:待|未)执行的?(?=\s*(?:{_REDUCE})\s*(?:计划|旧单))', re.IGNORECASE)
 _NEGATED_REDUCE = re.compile(
     rf'(?<!并非)(?<!不是)(?:不|无需|无须)\s*'
-    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|立即|现在|继续|先|必|对\s*[A-Z0-9]+)\s*)*'
+    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|{_DIRECTIVE_ADVERBS}|先|必|对\s*[A-Z0-9]+)\s*)*'
     rf'(?:{_REDUCE})(?:\s*建议)?', re.IGNORECASE)
 # A plan that holds a name usually names the line that would change that
 # (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
@@ -895,7 +896,7 @@ _CONDITIONAL_REDUCE_PREFIX = re.compile(
     r'(?!.*(?:再谈|再说|再聊))'
     r'(?:(?:若|如果|假如|一旦|假设).+?\s*(?:则|就|才|再|后)?'
     r'|(?:失守|跌破|破位|反弹到|回升到|涨到|跌到)\s*\d+(?:\.\d+)?\s*(?:则|就|才|再|后))'
-    r'\s*(?:(?:建议|应当|应该|必须|立即|立刻|马上|及时|执行|考虑|先|分批)\s*)*$')
+    rf'\s*(?:(?:建议|应当|应该|必须|{_DIRECTIVE_ADVERBS}|执行|考虑|先|分批)\s*)*$')
 _CONDITIONAL_CLAUSE = re.compile(r'若|如果|假如|一旦|假设')
 _DENIED_STOP = re.compile(
     r'(?:纪律|硬止损|止损|风控)[^。；，,\n]{0,6}(?:不触发|未触发|没触发|没有触发|不成立|已解除|未破|没破)'

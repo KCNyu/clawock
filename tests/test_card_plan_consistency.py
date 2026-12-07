@@ -323,3 +323,17 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
     ):
         assert _issues(conditional_adverb, HK_PLAN) == [], conditional_adverb
     assert _issues('07226 已跌破2.156建议立刻减仓。', HK_PLAN) != []
+
+    # #4205: directive adverbs stay synced across _DIRECTIVE, _NEGATED_REDUCE,
+    # and _CONDITIONAL_REDUCE_PREFIX.
+    for bare_directive in ('立即减仓', '立刻减仓', '马上减仓', '及时止损'):
+        assert is_reduce_directive(bare_directive), bare_directive
+        assert _issues(f'07226 {bare_directive}。', HK_PLAN), bare_directive
+    for negated in ('不应该立即减仓', '不应该立刻减仓', '不应该马上减仓', '不应该及时止损'):
+        assert not is_reduce_directive(negated), negated
+        assert _issues(f'07226 波动大，{negated}。', HK_PLAN) == [], negated
+    from clawock.harness.validation import check_plan_consistency
+    strat_ctx = {'holding_policies': {'02208': {'forbid_reduce_advice': True}}}
+    assert check_plan_consistency('02208 不应该马上减持。', strat_ctx) == []
+    assert check_plan_consistency('02208 马上减持。', strat_ctx) != []
+
