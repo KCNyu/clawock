@@ -414,7 +414,7 @@ class ClaimRenderer:
         self.resolved_tokens = set()
         self.measurements_by_scope = {}
 
-    def _claim(self, token, roots):
+    def _claim(self, token, roots, *, _allow_hint=True):
         pointer, _, mode = token.partition('|')
         path = _segments(pointer)
         if len(path) < 2:
@@ -451,6 +451,23 @@ class ClaimRenderer:
                 return _STATUS_WORDS[value], False
             raise ValueError('缺已登记的状态')
         if mode:
+            if _allow_hint:
+                if mode.startswith('cite|'):
+                    candidate = f'{pointer}|cite'
+                    try:
+                        self._claim(candidate, roots, _allow_hint=False)
+                    except ValueError:
+                        pass
+                    else:
+                        raise ValueError(f'未知显示方式；请改为 [[{candidate}]]')
+                elif '/' not in mode and '|' not in mode:
+                    candidate = f'{pointer}/{mode}'
+                    try:
+                        self._claim(candidate, roots, _allow_hint=False)
+                    except ValueError:
+                        pass
+                    else:
+                        raise ValueError(f'未知显示方式；数值字段请用斜杠：[[{candidate}]]')
             raise ValueError('未知显示方式')
         if len(path) == 5 and path[:2] == ['ctx', 'trigger_prices'] and field == 'price':
             # This producer preserves quote precision as text. Apply the same
@@ -470,7 +487,18 @@ class ClaimRenderer:
                 or (field in _ID_FIELDS and _ID_VALUE.fullmatch(value))
                 or (field in _TIME_FIELDS and _TIME_VALUE.fullmatch(value))):
             return value, False
-        return _numeric_display(value, path, roots), True
+        try:
+            return _numeric_display(value, path, roots), True
+        except ValueError:
+            if _allow_hint:
+                candidate = f'{pointer}|status'
+                try:
+                    self._claim(candidate, roots, _allow_hint=False)
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError(f'缺有限数值；状态字段请用 [[{candidate}]]')
+            raise
 
     def _reference_hint(self, token, error, roots):
         pointer, sep, mode = token.partition('|')
@@ -533,6 +561,13 @@ class ClaimRenderer:
                     expanded_measurements[match.start()] = value
                 pointer, _, mode = match[1].partition('|')
                 if pointer.endswith('/ticker'):
+                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                    if (value and _ID_VALUE.fullmatch(value)
+                            and re.search(rf'(?<![A-Za-z0-9]){re.escape(value)}$', before)):
+                        self.issues.append(
+                            f'{ISSUE} {label} {match[1][:150]}：引用本身会展开为 {value}，'
+                            f'请去掉紧邻前置的重复代码「{value}」，直接写 [[{match[1]}]]'
+                        )
                     expanded_measurements[match.start()] = value
                     subjects[match.start()] = value
                 if mode == 'cite' or pointer.endswith('/cite'):
