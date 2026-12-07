@@ -60,32 +60,35 @@ def test_clawock_client_follows_the_registry(registry):
 def test_minimax_means_m31_flash_and_its_one_thinking_level(registry):
     """kcn 2026-10-20: MiniMax-M3.1-Flash is the only MiniMax model in use. Its
     Anthropic API reference: thinking cannot be turned off (`disabled` is HTTP
-    400), depth is `output_config.effort`. OpenClaw's levels for it are off and
-    adaptive, so anything else is clamped with a warning and only claims a depth
-    that is not sent (#174 fixed that once; the `high` labels came back)."""
+    400), depth is `output_config.effort` (low/medium/high/xhigh/max; omitted
+    defaults to max). The frozen OpenClaw fork exposes all five levels plus
+    backwards-compatible `adaptive`, defaults Flash to `medium`, and bounds
+    single-turn output via `params.maxTokens`."""
     from clawock.automation import llm
     minimax = [m for m in registry.models.values() if m.provider == 'minimax']
     assert minimax
     for model in minimax:
         assert llm._ADAPTIVE_ONLY.match(model.id), model.id
-        assert model.params.get('thinking') == 'adaptive', model.key
+        assert model.params.get('thinking') == 'medium', model.key
+        assert model.params.get('maxTokens') == 32768, model.key
     defaults = registry.openclaw_model_defaults()
     primary, retry, backstop = [registry.chain('cron')['model'],
                                 *registry.chain('cron')['fallbacks']]
     assert [defaults[ref]['params']['thinking'] for ref in (primary, retry, backstop)] == [
-        'adaptive', 'adaptive', 'max']
+        'medium', 'medium', 'max']
     for provider in ('minimax', 'minimax-2'):
         model = registry.openclaw_providers()[provider]['models'][0]
-        assert model['compat']['supportedReasoningEfforts'] == ['adaptive']
+        assert model['compat']['supportedReasoningEfforts'] == [
+            'low', 'medium', 'high', 'xhigh', 'adaptive', 'max']
     settings = registry.openclaw_settings()
     # Talk consults run the chat chain; a chain made of MiniMax hops alone has
     # no other model to pick a level for.
     if registry.model(registry.chains['chat']['models'][0]).provider == 'minimax':
-        assert settings['talk.consultThinkingLevel'] == 'adaptive'
+        assert settings['talk.consultThinkingLevel'] == 'medium'
     for name, spec in registry.chains.items():
         if spec.get('thinking') and all(registry.model(item).provider == 'minimax'
                                         for item in spec['models'] + spec.get('also_allowed', [])):
-            assert spec['thinking'] == 'adaptive', name
+            assert spec['thinking'] in ('low', 'medium', 'high', 'xhigh', 'adaptive', 'max'), name
 
 
 def test_an_alias_must_belong_to_the_models_provider():

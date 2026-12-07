@@ -59,22 +59,27 @@ is the authority for how it thinks:
 
 So there are two knobs, and they are set in different places:
 
-- **Level** (OpenClaw's `/think`, `params.thinking`, a chain's `thinking`,
-  `talk.consultThinkingLevel`): OpenClaw offers `off` and `adaptive` for M3.x
-  and clamps other levels to `adaptive`. The frozen fork sends `{"type": "adaptive"}` whatever
-  the level and OpenClaw sends no effort, so every OpenClaw turn on M3.1 runs at
-  the endpoint's default `max`. Write `adaptive` wherever only M3.1 reads the
-  value. The strategy cron payload retains `max` as its chain default.
-  Each candidate applies its own `params.thinking` before resolving what the
-  model and runtime support. Both MiniMax hops use `adaptive` and Luna uses
-  `max`.
-- **Effort** (clawock's own client, `clawock.automation.llm`): a thinking call
-  sends `{"type": "adaptive"}` plus `output_config.effort` when the caller passes
-  `thinking_effort` (`llm.MINIMAX_EFFORTS`); none means `max`. The weekly review
-  asks for `high` to stay inside its deadline. A `thinking_disabled` call (the
-  influencer filter) cannot turn thinking off on M3.1 and sends effort `low`.
+- **Level & effort in OpenClaw** (`/think`, `params.thinking`, a chain's `thinking`,
+  `talk.consultThinkingLevel`): the frozen OpenClaw fork exposes M3.1-Flash's
+  five native effort levels (`low` / `medium` / `high` / `xhigh` / `max`, plus
+  backwards-compatible `off` → `low` and `adaptive` → `medium`) and emits
+  `thinking: {"type": "adaptive"}` alongside explicit `output_config.effort`.
+  `[models.flash]` sets `params.thinking = "medium"` and `params.maxTokens = 32768`
+  so routine crons (including the pre-open brief), heartbeats, dreaming and
+  subagents do not silently run at the endpoint's omitted-effort `max` default.
+  The strategy cron payload retains `max` as its chain default so each
+  candidate applies its own `params.thinking`: both MiniMax hops use `medium`
+  and Luna keeps `max`. Raise a specific review or high-stakes turn to `high`
+  explicitly when needed.
+- **Effort in clawock's direct client** (`clawock.automation.llm`): a thinking
+  call sends `{"type": "adaptive"}` plus `output_config.effort` when the caller
+  passes `thinking_effort` (`llm.MINIMAX_EFFORTS`); none means `max`. The
+  off-host brief fallback passes `medium`; the weekly review asks for `high` to
+  stay inside its deadline. A `thinking_disabled` call (the influencer filter)
+  cannot turn thinking off on M3.1 and sends effort `low`.
 
-`tests/test_model_registry.py` fails when an M3.1 level is anything but `adaptive`.
+`tests/test_model_registry.py` enforces Flash's `medium` default, `maxTokens = 32768`
+cap and expanded `supportedReasoningEfforts` list.
 
 Without `--apply`, `sync_models.py` only reports which owned sections differ.
 The host system check warns when the registry-owned fields in live

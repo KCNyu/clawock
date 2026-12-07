@@ -16,7 +16,7 @@ import time
 
 import pytest
 
-from clawock.automation import llm, weekly_review
+from clawock.automation import brief_fallback, llm, weekly_review
 
 
 @pytest.fixture
@@ -326,6 +326,8 @@ def test_thinking_off_is_sent_in_the_shape_the_model_accepts(monkeypatch, model,
 @pytest.mark.parametrize("model,effort,thinking,config", [
     ("MiniMax-M3.1-Flash", weekly_review.WEEKLY_LLM_THINKING_EFFORT, {"type": "adaptive"},
      {"effort": weekly_review.WEEKLY_LLM_THINKING_EFFORT}),
+    ("MiniMax-M3.1-Flash", brief_fallback.BRIEF_LLM_THINKING_EFFORT, {"type": "adaptive"},
+     {"effort": brief_fallback.BRIEF_LLM_THINKING_EFFORT}),
     ("MiniMax-M3.1-Flash", None, {"type": "adaptive"}, None),
     ("MiniMax-M3", "medium", {"type": "enabled", "budget_tokens": 16000}, None),
 ])
