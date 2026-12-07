@@ -1,19 +1,19 @@
 {
- "generated_at": "2026-12-06T14:16:42",
+ "generated_at": "2026-12-07T03:15:38",
  "as_of": "2026-12",
- "days": 203,
- "rows": 1341,
- "settled": 236,
+ "days": 204,
+ "rows": 1347,
+ "settled": 240,
  "active_pct": 51,
- "active_n": 90,
+ "active_n": 94,
  "hold_pct": 34,
  "hold_n": 147,
  "hi_pct": 58,
  "hi_n": 19,
  "active_ci": "41%–61%",
  "hi_ci": "36%–80%",
- "return_pct": "-46.49",
+ "return_pct": "-43.59",
  "followed": 791,
- "not_followed": 464,
- "unknown": 86
+ "not_followed": 467,
+ "unknown": 89
 }
