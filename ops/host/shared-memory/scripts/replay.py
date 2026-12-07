@@ -68,7 +68,8 @@ def load_topics(store: Path) -> dict[str, dict]:
     for path in topic_files(store):
         if path.name == "MEMORY.md":
             continue
-        text = path.read_text(encoding="utf-8")
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
         try:
             parsed = split_frontmatter(text)
         except ValueError:
@@ -79,7 +80,14 @@ def load_topics(store: Path) -> dict[str, dict]:
         if lifecycle(fields, meta) != "active":
             continue
         body = current_body(body)
-        topics[path.stem] = {"slug": path.stem, "text": text, "meta": meta, "fields": fields, "body": body}
+        topics[path.stem] = {
+            "slug": path.stem,
+            "text": text,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "meta": meta,
+            "fields": fields,
+            "body": body,
+        }
     return topics
 
 
@@ -199,8 +207,31 @@ def guarded(topic: dict) -> list[str]:
     return reasons
 
 
+def _is_kept_decision(decisions_dir: Path, kind: str, slugs: list[str], topics: dict[str, dict]) -> bool:
+    """Return True only when an exact content-hash-bound `status == 'kept'` receipt exists."""
+    if not decisions_dir.is_dir() or not slugs:
+        return False
+    hashes = {slug: topics[slug].get("sha256", "") for slug in slugs if slug in topics}
+    if len(hashes) != len(set(slugs)) or any(not digest for digest in hashes.values()):
+        return False
+    key = similarity.candidate_idempotency_key(kind, hashes)
+    receipt_path = decisions_dir / f"{key}.json"
+    if not receipt_path.is_file():
+        return False
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(receipt, dict) or receipt.get("status") != "kept":
+        return False
+    before = receipt.get("before_sha256")
+    if not isinstance(before, dict):
+        return False
+    return all(before.get(slug) == digest for slug, digest in hashes.items())
+
+
 def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
-                     max_per_kind: int = MAX_PER_KIND) -> dict:
+                     max_per_kind: int = MAX_PER_KIND, *, include_kept: bool = False) -> dict:
     topics = load_topics(store)
     collected = collect_text(state, now, days)
     recent_mentions = mentions(topics, collected["texts"])
@@ -324,6 +355,29 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
             "manual_only": bool(guarded(topic)),
         })
 
+    decisions_dir = state / "consolidation" / "decisions"
+    suppressed_kept = {
+        "duplicate-merge": 0,
+        "contradiction": 0,
+        "unused-high-salience": 0,
+    }
+    if not include_kept and decisions_dir.is_dir():
+        def _keep_row(row: dict) -> bool:
+            kind = row["kind"]
+            row_slugs = row["slugs"]
+            if _is_kept_decision(decisions_dir, kind, row_slugs, topics):
+                suppressed_kept[kind] += 1
+                return False
+            if kind == "duplicate-merge" and len(row_slugs) > 2:
+                anchor = row_slugs[0]
+                if all(_is_kept_decision(decisions_dir, kind, [anchor, other], topics) for other in row_slugs[1:]):
+                    suppressed_kept[kind] += 1
+                    return False
+            return True
+
+        duplicates = [row for row in duplicates if _keep_row(row)]
+        contradictions = [row for row in contradictions if _keep_row(row)]
+
     def capped(rows_: list[dict]) -> list[dict]:
         return rows_[:max_per_kind]
 
@@ -341,6 +395,7 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
         "window_days": days,
         "sources": collected["sources"],
         "counts": counts,
+        "suppressed_kept": suppressed_kept,
         "shown": {kind: len(capped([row for row in all_candidates if row["kind"] == kind]))
                   for kind in counts},
         "candidates": all_candidates,
@@ -360,8 +415,13 @@ def render_markdown(report: dict) -> str:
         "",
         f"- recent task/session files read: {report['sources']['task_or_session_files']}",
         f"- `memctl` ledger entries read: {report['sources']['ledger_entries']}",
-        "",
     ]
+    suppressed = report.get("suppressed_kept") or {}
+    suppressed_total = sum(int(v or 0) for v in suppressed.values())
+    if suppressed_total > 0:
+        detail = ", ".join(f"{k}={v}" for k, v in suppressed.items() if v)
+        lines.append(f"- suppressed previously kept candidates (unchanged SHA-256): {suppressed_total} ({detail})")
+    lines.append("")
     for kind in ("duplicate-merge", "contradiction", "unused-high-salience"):
         rows = [row for row in report["candidates"] if row["kind"] == kind]
         total = report["counts"][kind]
@@ -402,6 +462,8 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=14, help="task/session lookback")
     parser.add_argument("--now", help="ISO timestamp for a reproducible report")
     parser.add_argument("--max-per-kind", type=int, default=MAX_PER_KIND)
+    parser.add_argument("--include-kept", action="store_true",
+                        help="include candidates already bound to a matching kept decision receipt")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.workspace is None:
@@ -410,7 +472,10 @@ def main() -> int:
     old_state = os.environ.get("SHARED_MEMORY_STATE")
     os.environ["SHARED_MEMORY_STATE"] = str(args.state)
     try:
-        report = build_candidates(args.store, args.state, now, args.days, args.max_per_kind)
+        report = build_candidates(
+            args.store, args.state, now, args.days, args.max_per_kind,
+            include_kept=args.include_kept,
+        )
         report["workspace"] = str(args.workspace)
     finally:
         if old_state is None:

@@ -42,6 +42,7 @@ import llm_json  # noqa: E402
 import memory as mem  # noqa: E402
 import replay as replay_mod  # noqa: E402
 import retire as retire_mod  # noqa: E402
+import similarity  # noqa: E402
 
 DEFAULT_STORE = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
@@ -323,12 +324,10 @@ def collect_work_items(
 
 
 def idempotency_key(item: dict, resolved_topics: dict[str, dict]) -> str:
-    payload = {
-        "kind": item["kind"],
-        "slugs": sorted(resolved_topics.keys()),
-        "hashes": {slug: resolved_topics[slug]["sha256"] for slug in sorted(resolved_topics)},
-    }
-    return sha256_text(json.dumps(payload, sort_keys=True, ensure_ascii=False))[:20]
+    return similarity.candidate_idempotency_key(
+        item["kind"],
+        {slug: resolved_topics[slug]["sha256"] for slug in resolved_topics},
+    )
 
 
 def build_pair_prompt(item: dict, left: dict, right: dict) -> str:

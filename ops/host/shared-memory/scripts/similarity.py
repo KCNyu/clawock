@@ -106,6 +106,17 @@ def coverage(wanted: set[str], have: set[str]) -> float:
     return len(wanted & have) / len(wanted)
 
 
+def candidate_idempotency_key(kind: str, hashes_by_slug: dict[str, str]) -> str:
+    """Content-hash-bound idempotency key shared by `replay.py` and `consolidate.py`."""
+    payload = {
+        "kind": kind,
+        "slugs": sorted(hashes_by_slug.keys()),
+        "hashes": {slug: hashes_by_slug[slug] for slug in sorted(hashes_by_slug)},
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:20]
+
+
 try:
     import numpy as _np
 except Exception:  # pragma: no cover - stdlib fallback when numpy absent
