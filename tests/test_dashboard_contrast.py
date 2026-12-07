@@ -369,3 +369,25 @@ def test_the_installed_app_opens_on_a_colour_the_site_actually_uses():
                            (site / page).read_text(encoding="utf-8"))
         assert len(metas) == 2 and {value.upper() for value in metas} <= backgrounds, (
             f"{page}: theme-color {metas} is not a canvas colour the stylesheet declares")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_text_hierarchy_tokens_keep_distinguishable_steps(theme):
+    """#4197: primary / secondary / tertiary must keep readable step contrast so
+    secondary body text and muted captions do not collapse into the same tone."""
+    tokens = _theme_tokens(CSS.read_text(encoding="utf-8"))[theme]
+    primary = _hex(tokens["--text-primary"])
+    secondary = _hex(tokens["--text-secondary"])
+    tertiary = _hex(tokens["--text-tertiary"])
+
+    step_12 = _contrast(primary, secondary)
+    step_23 = _contrast(secondary, tertiary)
+    assert step_12 >= 1.5, (
+        f"{theme} --text-primary ({tokens['--text-primary']}) vs --text-secondary "
+        f"({tokens['--text-secondary']}) is only {step_12:.2f}:1 (< 1.5:1)"
+    )
+    assert step_23 >= 1.5, (
+        f"{theme} --text-secondary ({tokens['--text-secondary']}) vs --text-tertiary "
+        f"({tokens['--text-tertiary']}) is only {step_23:.2f}:1 (< 1.5:1)"
+    )
+

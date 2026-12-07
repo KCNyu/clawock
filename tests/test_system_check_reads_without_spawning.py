@@ -324,3 +324,13 @@ def test_model_config_audit_detects_and_clears_live_drift(
         "agents.defaults.models", "agents.defaults.thinkingDefault",
         "talk.consultThinkingLevel",
     }
+
+
+def test_system_check_banner_names_the_real_command():
+    """#4202: the summary banner must name the runnable script, not the
+    unregistered `clawock system check` subcommand."""
+    source = (ROOT / "ops" / "system_check.py").read_text(encoding="utf-8")
+    assert "clawock system check" not in source
+    assert "python3 ops/system_check.py" in source
+    assert "r.ok_count()" in source
+
