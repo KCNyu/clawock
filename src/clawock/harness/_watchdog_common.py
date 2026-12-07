@@ -983,7 +983,7 @@ def telegram_with_receipt(path, send, *, sender, dry_run=False, upgrade=False):
         return send()
     from clawock.safe_io import file_lock, safe_write_json
 
-    with file_lock(path):
+    def _deliver_and_record():
         if not upgrade and delivery_receipts.telegram_confirmed(path):
             return True, 'Telegram already confirmed for this slot'
         ok, out = send()
@@ -998,6 +998,27 @@ def telegram_with_receipt(path, send, *, sender, dry_run=False, upgrade=False):
                 print(f'warn: Telegram receipt write failed: {type(exc).__name__}',
                       file=sys.stderr)
         return ok, out
+
+    lock = file_lock(path)
+    locked = False
+    try:
+        lock.__enter__()
+        locked = True
+    except OSError as exc:
+        # Lock creation/acquisition failed (e.g. unwritable directory or colliding
+        # path). Degrade like a receipt-write failure rather than aborting the leg
+        # and skipping the combined slot receipt.
+        print(f'warn: Telegram receipt lock failed: {type(exc).__name__}',
+              file=sys.stderr)
+    try:
+        return _deliver_and_record()
+    finally:
+        if locked:
+            try:
+                lock.__exit__(None, None, None)
+            except OSError as exc:
+                print(f'warn: Telegram receipt unlock failed: {type(exc).__name__}',
+                      file=sys.stderr)
 
 
 def send_preflight_failure_alert(product_receipt, job_name, *, send, dry_run):
@@ -1055,10 +1076,15 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
         def send_telegram_leg():
             return telegram(plain, tag, dry_run=True) if dry_run else telegram(plain, tag)
 
-        ok, _ = telegram_with_receipt(
-            telegram_receipt, send_telegram_leg, sender='postflight',
-            dry_run=dry_run, upgrade=upgrade)
-        return ok
+        try:
+            ok, _ = telegram_with_receipt(
+                telegram_receipt, send_telegram_leg, sender='postflight',
+                dry_run=dry_run, upgrade=upgrade)
+            return ok
+        except Exception as exc:  # noqa: BLE001 — a failed channel must not stop the other or skip receipt
+            print(f'warn: Telegram leg failed: {type(exc).__name__}: {str(exc)[:200]}',
+                  file=sys.stderr)
+            return False
 
     need_wechat = 'wechat' in policy
     need_telegram = 'telegram' in policy and not telegram_done
@@ -1639,14 +1665,16 @@ def send_under_claim(claim_path, send, write_receipt, *, receipt_label='marker')
     """
     if claim_path is not None:
         mark_send_started(claim_path)
-    result = send()
     marker_written = False
     try:
-        marker_written = bool(write_receipt(result))
-    except Exception as e:
-        print(f'warn: {receipt_label} write failed: {e}', file=sys.stderr)
-    if claim_path is not None:
-        release_claim(claim_path, marker_written=marker_written)
+        result = send()
+        try:
+            marker_written = bool(write_receipt(result))
+        except Exception as e:
+            print(f'warn: {receipt_label} write failed: {e}', file=sys.stderr)
+    finally:
+        if claim_path is not None:
+            release_claim(claim_path, marker_written=marker_written)
     return result, marker_written
 
 

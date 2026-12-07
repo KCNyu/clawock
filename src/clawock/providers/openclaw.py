@@ -546,7 +546,7 @@ def _sqlite_jobs(paths: OpenClawPaths | None = None):
             conn.execute("PRAGMA query_only = ON")
             store_key = _sqlite_store_key(conn)
             if store_key is None:
-                return []
+                return None
             rows = conn.execute(
                 "SELECT job_json, state_json FROM cron_jobs "
                 "WHERE store_key = ? ORDER BY sort_order, job_id",
@@ -594,7 +594,7 @@ def _sqlite_runs(job_id, paths: OpenClawPaths | None = None, *, since_ms=None):
             conn.execute("PRAGMA query_only = ON")
             store_key = _sqlite_store_key(conn)
             if store_key is None:
-                return []
+                return None
             query = ("SELECT entry_json FROM cron_run_logs "
                      "WHERE store_key = ? AND job_id = ?")
             args = [store_key, job_id]

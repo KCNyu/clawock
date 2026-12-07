@@ -536,6 +536,74 @@ def _terminal_since(stage, since):
         return False
 
 
+def _stage_write_blocked(current, stage, status, previous, *,
+                         finish_report_upgrade, unless_terminal_since, details) -> bool:
+    """Return True when an existing slot verdict blocks overwriting `stage`."""
+    stages = current["stages"]
+    report_upgraded = stages["primary_delivery"].get("report_upgraded")
+    if report_upgraded and stage in {"llm", "postflight", "primary_delivery"}:
+        if not (stage == "postflight" and finish_report_upgrade
+                and stages["postflight"]["status"] == "pending"
+                and stages["llm"].get("context_id") == details.get("context_id")):
+            return True
+    elif finish_report_upgrade:
+        return True
+    # The product stages belong to the attempt that reached WeChat.
+    # Its receipt can later be missing/corrupt; the ledger's own
+    # explicit delivery proof still protects existing terminal verdicts
+    # (#3529). A receipt can precede the first product-stage write.
+    if (stage in {"preflight", "llm", "postflight"}
+            and stages[stage].get("status") in TERMINAL_STAGE_STATUSES
+            and any(
+                (stages.get(name) or {}).get("wechat_ok") is True
+                for name in ("primary_delivery", "watchdog_delivery")
+            )):
+        return True
+    if ((status == "pending" and previous.get("status") in TERMINAL_STAGE_STATUSES)
+            or (unless_terminal_since is not None
+                and _terminal_since(previous, unless_terminal_since))):
+        return True
+    if (stage == "preflight" and previous.get("status") == "failed"
+            and previous.get("reason") == "preflight_crashed"
+            and status in {"success", "warning", "skipped"}):
+        # A diagnostic re-run cannot erase the scheduled collector death.
+        # Genuine recovery is represented by postflight/delivery stages.
+        return True
+    return False
+
+
+def _apply_delivery_rewrite(row, previous, stage, status, details, *, at, report_upgrade_llm):
+    """Carry over backstop keys and preserve first delivery timestamp on duplicate reports."""
+    if (stage == "primary_delivery" and details.get("wechat_ok") is False
+            and previous.get("wechat_ok") is False):
+        # A stage write replaces the stage, and the intraday watchdog
+        # re-projects this one through the heartbeat bridge right after
+        # its own WeChat retry: the retry verdict has no other home, so
+        # a rewrite that still says the primary dropped WeChat keeps it
+        # (#2633). A rewrite where WeChat landed drops it with the rest.
+        for key in WECHAT_BACKSTOP_KEYS:
+            if key in previous and key not in details:
+                row[key] = previous[key]
+    if (stage == "primary_delivery" and at is None and previous.get("at")
+            and previous.get("status") == status and not report_upgrade_llm
+            and all(previous.get(key) == details.get(key)
+                    for key in ("wechat_ok", "telegram_ok"))):
+        # The same delivery reported again is not a later delivery: the
+        # intraday watchdog re-records `completed` 23 minutes after the
+        # send, and the timetable prints this as the success time (#2634).
+        row["at"] = previous["at"]
+
+
+def _publish_report_upgrade(stages, now, report_upgrade_llm):
+    """Publish primary delivery, LLM, and pending postflight together for a report upgrade."""
+    stages["primary_delivery"]["report_upgraded"] = True
+    llm_status, llm_details = report_upgrade_llm
+    stages["llm"] = _stage(
+        llm_status, at=now.isoformat(), **without_host_paths_in_json(llm_details))
+    stages["postflight"] = _stage(
+        "pending", at=now.isoformat(), delivered="full report")
+
+
 def record_stage(job_name, stage, status, *, slot=None, at=None, dry_run=False,
                  unless_terminal_since=None, report_upgrade_llm=None,
                  finish_report_upgrade=False, **details):
@@ -584,68 +652,26 @@ def record_stage(job_name, stage, status, *, slot=None, at=None, dry_run=False,
             for name in STAGES:
                 current["stages"].setdefault(name, _stage())
             stages = current["stages"]
-            report_upgraded = stages["primary_delivery"].get("report_upgraded")
-            if report_upgraded and stage in {"llm", "postflight", "primary_delivery"}:
-                if not (stage == "postflight" and finish_report_upgrade
-                        and stages["postflight"]["status"] == "pending"
-                        and stages["llm"].get("context_id") == details.get("context_id")):
-                    return current
-            elif finish_report_upgrade:
-                return current
-            # The product stages belong to the attempt that reached WeChat.
-            # Its receipt can later be missing/corrupt; the ledger's own
-            # explicit delivery proof still protects existing terminal verdicts
-            # (#3529). A receipt can precede the first product-stage write.
-            if (stage in {"preflight", "llm", "postflight"}
-                    and current["stages"][stage].get("status") in TERMINAL_STAGE_STATUSES
-                    and any(
-                (current["stages"].get(name) or {}).get("wechat_ok") is True
-                for name in ("primary_delivery", "watchdog_delivery")
-            )):
-                return current
-            previous = current["stages"].get(stage) or {}
-            if ((status == "pending" and previous.get("status") in TERMINAL_STAGE_STATUSES)
-                    or (unless_terminal_since is not None
-                        and _terminal_since(previous, unless_terminal_since))):
-                return current
-            if (stage == "preflight" and previous.get("status") == "failed"
-                    and previous.get("reason") == "preflight_crashed"
-                    and status in {"success", "warning", "skipped"}):
-                # A diagnostic re-run cannot erase the scheduled collector death.
-                # Genuine recovery is represented by postflight/delivery stages.
+            previous = stages.get(stage) or {}
+            if _stage_write_blocked(
+                current, stage, status, previous,
+                finish_report_upgrade=finish_report_upgrade,
+                unless_terminal_since=unless_terminal_since,
+                details=details,
+            ):
                 return current
             # The ledger is published: a caller's reason or exception text
             # carries this host's absolute paths (#2334).
-            current["stages"][stage] = _stage(
+            row = _stage(
                 status, at=now.isoformat(), **without_host_paths_in_json(details)
             )
-            if (stage == "primary_delivery" and details.get("wechat_ok") is False
-                    and previous.get("wechat_ok") is False):
-                # A stage write replaces the stage, and the intraday watchdog
-                # re-projects this one through the heartbeat bridge right after
-                # its own WeChat retry: the retry verdict has no other home, so
-                # a rewrite that still says the primary dropped WeChat keeps it
-                # (#2633). A rewrite where WeChat landed drops it with the rest.
-                for key in WECHAT_BACKSTOP_KEYS:
-                    if key in previous and key not in details:
-                        current["stages"][stage][key] = previous[key]
-            if (stage == "primary_delivery" and at is None and previous.get("at")
-                    and previous.get("status") == status and not report_upgrade_llm
-                    and all(previous.get(key) == details.get(key)
-                            for key in ("wechat_ok", "telegram_ok"))):
-                # The same delivery reported again is not a later delivery: the
-                # intraday watchdog re-records `completed` 23 minutes after the
-                # send, and the timetable prints this as the success time (#2634).
-                current["stages"][stage]["at"] = previous["at"]
+            _apply_delivery_rewrite(
+                row, previous, stage, status, details,
+                at=at, report_upgrade_llm=report_upgrade_llm,
+            )
+            stages[stage] = row
             if stage == "primary_delivery" and status == "success" and report_upgrade_llm:
-                # A confirmed full report supersedes the data block. Publish
-                # the new verdicts together before the data-plane work begins.
-                stages["primary_delivery"]["report_upgraded"] = True
-                llm_status, llm_details = report_upgrade_llm
-                stages["llm"] = _stage(
-                    llm_status, at=now.isoformat(), **without_host_paths_in_json(llm_details))
-                stages["postflight"] = _stage(
-                    "pending", at=now.isoformat(), delivered="full report")
+                _publish_report_upgrade(stages, now, report_upgrade_llm)
             current["updated_at"] = now.isoformat()
             current["final_product"] = _derive_final(current)
             records.append(current)
