@@ -1028,3 +1028,16 @@ def test_column_check_ignores_fenced_examples_and_keeps_real_tables(fence):
     example = f'{fence}markdown\n{bad_table}{fence}\n'
     assert check_md_table_column_consistency(example) == []
     assert len(check_md_table_column_consistency(example + bad_table)) == 1
+
+
+def test_column_check_covers_pipe_tables_without_outer_pipes():
+    from clawock.harness.validation import check_md_table_column_consistency
+
+    bad_more = 'A | B\n--- | ---\nx | y | z\n'
+    bad_fewer = 'A | B | C\n--- | ---\nx | y\n'
+    good = 'A | B\n--- | ---\nx | y\n`a|b` | c\\|d\n'
+    plain_sentence = '普通句子带 | 分隔符但没有表头分隔行。\n'
+    assert len(check_md_table_column_consistency(bad_more)) == 1
+    assert len(check_md_table_column_consistency(bad_fewer)) == 1
+    assert check_md_table_column_consistency(good) == []
+    assert check_md_table_column_consistency(plain_sentence) == []

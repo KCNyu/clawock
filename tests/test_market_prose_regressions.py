@@ -365,7 +365,11 @@ def test_naked_url_and_markdown_link_do_not_count_toward_narrative_floor():
 
     assert not has_han_narrative('继续观察。https://example.org/绝大部分汉字来自链接')
     assert not has_han_narrative('今天没数据。[查看来源](https://example.org/带有汉字(原始链接))')
+    assert not has_han_narrative('无数据')
+    assert not has_han_narrative('今天没数据，是的。')
     assert has_han_narrative('等成交扩散才跟。 https://example.org/原文')
+    for real_sentence in ('无数据，趋势向上', '无数据不影响判断', '无数据仍看多', '无数据但趋势向上'):
+        assert has_han_narrative(real_sentence), real_sentence
 
 
 @pytest.mark.parametrize('surface', ['report', 'intraday'])

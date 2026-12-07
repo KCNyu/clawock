@@ -114,12 +114,27 @@ _HAN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\U00020000-\U000323af]')
 MIN_NARRATIVE_HAN = 6
 
 
+_MIN_SUBSTANTIVE_HAN = 3
+
+
 def has_han_narrative(text):
-    """Count a small floor of author-written Han characters outside references."""
+    """Count a small floor of author-written Han characters outside references.
+
+    Pure placeholder sentences (e.g. 「今天没数据。」「继续观察」) contribute no
+    substantive narrative, whereas a real judgment sentence that starts with a
+    data-gap note (e.g. 「无数据，趋势向上」「无数据不影响判断」) keeps its full
+    sentence count once it carries genuine non-placeholder prose.
+    """
     plain = '\n'.join(line for _, line in section_prose_lines(text)
                       if not line.lstrip().startswith(('>', '#')))
     plain = _PROSE_DECORATION.sub(' ', plain)
-    return len(_HAN.findall(_PLACEHOLDER_TEXT.sub(' ', plain))) >= MIN_NARRATIVE_HAN
+    total = 0
+    for sentence in _SENTENCE_END.split(plain):
+        if not sentence.strip():
+            continue
+        real = len(_HAN.findall(_PLACEHOLDER_TEXT.sub(' ', sentence)))
+        total += len(_HAN.findall(sentence)) if real >= _MIN_SUBSTANTIVE_HAN else real
+    return total >= MIN_NARRATIVE_HAN
 
 
 MEASUREMENT = '\uFFF0'
