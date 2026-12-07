@@ -32,7 +32,11 @@
 3. 对本档异动，优先用 `mover_news` 的一手 `interrupt`；`context` 只是背景，`no_recent_filing` 是窗口内无新公告，`degraded` 是源未取到。`plan_context.open` 只作动作约束，不能把 0 股持有观察写成待执行买卖。`add_side_reads` 的 candidate/wait/reject 三态都不是下单授权；有纪律冲突先说阻断条件。一级披露 `candidate|wait|reject` 也不是下单授权。
 **异动归因**：`mover_news` 中 `tier=primary` 且 `signal=interrupt` 才可能是硬催化；`tier=supporting` 只能作背景；盘中模型禁止 Tavily（credits 预算）——harness 已为异动票检索，结果在 `anomaly_search`：DeepSeek 每档刷新、Tavily 每票每个交易日一次，两源并列，每条带 `provider`、grade 与 URL，引用写出处；`providers.<源>.status` 是 `unavailable`/`empty` 只说明那一个源没查到，不等于没有消息。仍需补查时只用 DeepSeek：`clawock web-search "<查询>" --providers deepseek --days 1`（无额度、账号级 5 QPS）。`no_recent_filing` 写“窗口内无新一手公告”，`index_fund_no_issuer` 写“指数基金无发行人公告”（其 `items` 是按底层指数/主题匹配到的市场快讯，只作背景），`degraded` 写“催化源未取到”，不能把源失败说成无消息。`suppressed_noise` 等计数不要写进报告。只挑本档变化的最多两条，避免复述旧新闻。
 
-4. 按 cron 正文 Step 2–4 完成取证、单次成稿、提交与收尾。harness 拼完整持仓表、验证、投递微信/TG、刷新 dashboard。只有 `revise` 进入一次局部修订。
+4. **成稿前硬闸自检**：
+   - `下一触发：` 必须单独一行，且每项**仅写纯令牌** `[[/ctx/trigger_prices/代码/行号|above|below]]`（用「；」分隔，令牌外不加代码、中文动词或括号）。
+   - `[[/ctx/...]]` 为行内替换占位符：不前置重复代码、数字或正负号，不后置重复单位（`%`/`倍`/`股`/`个百分点`），数值字段用斜杠（如 `/pct_1d`）而非竖线。
+   - 可见散文禁写带下划线内部标识；`context.authoring.no_reduce_advice` 持仓不给减仓/砍仓/止损建议。
+5. 按 cron 正文 Step 2–4 完成取证、单次成稿、提交与收尾。harness 拼完整持仓表、验证、投递微信/TG、刷新 dashboard。只有 `revise` 进入一次局部修订。
 
 ### 历史策略研究上下文
 

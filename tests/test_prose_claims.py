@@ -268,3 +268,31 @@ def test_measurement_allows_matching_direction_and_existing_formats(draft, expec
     renderer = prose_claims.ClaimRenderer({'pct_1d': reading, 'items': [{}]})
     assert renderer.render(draft, '盘中判断') == expected
     assert not renderer.issues
+
+
+def test_claim_renderer_flags_duplicated_ticker_and_suggests_slash_or_status_fixes():
+    ctx = {
+        'anomalies': [{'ticker': '00100'}],
+        'peer_scan': {'00100': {'top_3': [{'ticker': '00100', 'pct_1d': 9.59}]}},
+        'mover_news': {'tickers': {'00100': {'status': 'no_recent_filing'}}},
+        'information': {'live': {'00100': [{'title': '新模型发布', 'published_at': '2026-12-07 12:01', 'publisher': '经济参考报'}]}},
+    }
+    r1 = prose_claims.ClaimRenderer(ctx)
+    r1.render('今日唯一异动是 00100[[/ctx/anomalies/0/ticker]]。', '报告')
+    assert any('引用本身会展开为 00100' in m and '[[/ctx/anomalies/0/ticker]]' in m for m in r1.issues)
+
+    r2 = prose_claims.ClaimRenderer(ctx)
+    assert r2.render('今日唯一异动是 [[/ctx/anomalies/0/ticker]]。', '报告') == '今日唯一异动是 00100。'
+    assert not r2.issues
+
+    r3 = prose_claims.ClaimRenderer(ctx)
+    r3.render('领涨 [[/ctx/peer_scan/00100/top_3/0|pct_1d]]', '报告')
+    assert any('未知显示方式；数值字段请用斜杠：[[/ctx/peer_scan/00100/top_3/0/pct_1d]]' in m for m in r3.issues)
+
+    r4 = prose_claims.ClaimRenderer(ctx)
+    r4.render('公告 [[/ctx/mover_news/tickers/00100/status]]', '报告')
+    assert any('缺有限数值；状态字段请用 [[/ctx/mover_news/tickers/00100/status|status]]' in m for m in r4.issues)
+
+    r5 = prose_claims.ClaimRenderer(ctx)
+    r5.render('消息 [[/ctx/information/live/00100/0|cite|cite]]', '盘中判断')
+    assert any('未知显示方式；请改为 [[/ctx/information/live/00100/0|cite]]' in m for m in r5.issues)

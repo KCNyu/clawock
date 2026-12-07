@@ -102,7 +102,7 @@ def validate_drag(text, context, *, ticker=None, references=None, require_contex
                 findings.add(f'{ISSUE}：{subject} 每月 {value:g}%，同票测算为 {expected:g}%')
             elif references is not None and paths[subject] not in references:
                 findings.add(
-                    f'{ISSUE}：{subject} 的衰减须引用同票测算字段。'
+                    f'{ISSUE}：{subject} 的衰减须引用同票测算字段 [[{paths[subject]}]]。'
                     f'请单独成句，以「{subject} 的横盘衰减为每月」开头，'
                     '接同票测算引用，再另起一句写换仓或其他标的。'
                 )
@@ -112,7 +112,7 @@ def validate_drag(text, context, *, ticker=None, references=None, require_contex
                 expected = '算不出' if total is None else f'{total:g}%'
                 findings.add(f'{ISSUE}：已测算标的的月衰减算术和为 {expected}，正文写 {value:g}%')
             elif references is not None and f'/ctx/breakeven_math/{DRAG_SUM_FIELD}' not in references:
-                findings.add(f'{ISSUE}：月衰减合计须引用程序的同代合计字段')
+                findings.add(f'{ISSUE}：月衰减合计须引用程序的同代合计字段 [[/ctx/breakeven_math/{DRAG_SUM_FIELD}]]')
         elif value not in named:
             findings.add(f'{ISSUE}：月衰减 {value:g}% 缺明确标的')
     return sorted(findings)

@@ -310,3 +310,138 @@ def test_findings_folds_identical_duplicates():
         ('事实引用 报告 同一条消息出现两次', 'error'),
         ('报告长度 5123 字 > 5000 软上限 (warn)', 'warning'),
     ]
+
+
+def test_findings_extracts_watch_level_path_and_clean_trigger_display():
+    watch, trigger = pipeline.findings([
+        'plan.json watch_levels: spch_review_line_shares=282 与 SPCH 现价 6.85 相差 41.2 倍 [WATCH_LEVEL_SCALE]（critical）',
+        '事实引用 下一触发：每项需要一个 trigger_prices 引用，应为纯令牌 [[/ctx/trigger_prices/00100/0|below]]（当前项：00100 跌破 [[/ctx/trigger_prices/00100/0|below]]）',
+    ], 'revise', 'brief')
+    assert watch['path'] == '/plan/watch_levels/spch_review_line_shares'
+    assert trigger['path'] == '/prose/next_trigger'
+    assert trigger['reference'] == '/ctx/trigger_prices/00100/0'
+    assert trigger['display'] == 'below'
+
+
+def test_revise_enrichment_detects_duplicated_ticker_and_applies_structured_patch(tmp_path):
+    prose = tmp_path / 'report-prose.md'
+    prose.write_text(
+        '▎情绪面\n'
+        '今日唯一异动是 00100[[/ctx/anomalies/0/ticker]]，领涨板块。\n'
+        '00100[[/ctx/anomalies/0/ticker]] 公告为空，盘中消息催化。\n'
+        '▎技术面\n无新触发。\n▎操作建议\n维持计划。\n',
+        encoding='utf-8',
+    )
+    ctx = {
+        'market': 'hk', 'phase': 'mid', 'context_id': 'c1',
+        'anomalies': [{'ticker': '00100'}],
+        'peer_scan': {'00100': {'top_3': [{'ticker': '00100', 'pct_1d': 9.59}]}},
+    }
+    raw_issues = pipeline.findings(['异动归因漏写（情绪面）：00100'], 'revise', 'report')
+    enriched = pipeline._enrich_prose_issues(raw_issues, prose.read_text(encoding='utf-8'), ctx)
+    issue = enriched[0]
+    assert '00100[[/ctx/anomalies/0/ticker]]' in issue['excerpt']
+    assert 'patch_template' in issue
+    assert len(issue['patch_template']['prose']) == 2
+
+    patch = tmp_path / 'patch.json'
+    patch.write_text(json.dumps(issue['patch_template']), encoding='utf-8')
+    pipeline._apply_patch(patch, {'prose': prose})
+    updated = prose.read_text(encoding='utf-8')
+    assert '00100[[' not in updated
+    assert updated.count('[[/ctx/anomalies/0/ticker]]') == 2
+
+
+def test_structured_section_append_next_trigger_and_json_patches(tmp_path):
+    prose = tmp_path / 'prose.md'
+    prose.write_text('▎情绪面\n第一句。\n\n▎技术面\n第二句。\n', encoding='utf-8')
+    patch = tmp_path / 'patch.json'
+    patch.write_text(json.dumps({
+        'prose': [{'section': '▎情绪面', 'append': '[[/ctx/anomalies/0/ticker]] 异动归因补写。'}],
+    }), encoding='utf-8')
+    pipeline._apply_patch(patch, {'prose': prose})
+    text = prose.read_text(encoding='utf-8')
+    assert text.index('异动归因补写') < text.index('▎技术面')
+
+    intraday = tmp_path / 'intraday.md'
+    intraday.write_text('▎我的看法\n平稳。\n下一触发：00100 跌破 [[/ctx/trigger_prices/00100/0|below]]\n', encoding='utf-8')
+    patch.write_text(json.dumps({
+        'prose': [{'next_trigger': '下一触发：[[/ctx/trigger_prices/00100/0|below]]'}],
+    }), encoding='utf-8')
+    pipeline._apply_patch(patch, {'prose': intraday})
+    assert '下一触发：[[/ctx/trigger_prices/00100/0|below]]' in intraday.read_text(encoding='utf-8')
+    assert '00100 跌破' not in intraday.read_text(encoding='utf-8')
+
+    plan = tmp_path / 'plan.json'
+    plan.write_text(json.dumps({
+        'watch_levels': {'spch_review_line_shares': 282, 'spch_support': 6.5},
+        'decisions': [{'rationale': '字段 price_above 触发观察。'}],
+    }), encoding='utf-8')
+    patch.write_text(json.dumps({
+        'plan': {
+            '/watch_levels/spch_review_line_shares': {'$delete': True},
+            '/decisions/0/rationale': {'old': 'price_above', 'new': '突破上方价位'},
+        },
+    }), encoding='utf-8')
+    pipeline._apply_patch(patch, {'plan': plan})
+    patched_plan = json.loads(plan.read_text(encoding='utf-8'))
+    assert 'spch_review_line_shares' not in patched_plan['watch_levels']
+    assert patched_plan['watch_levels']['spch_support'] == 6.5
+    assert patched_plan['decisions'][0]['rationale'] == '字段 突破上方价位 触发观察。'
+
+    # Fail-closed checks: missing section, bad next_trigger prefix, deleting context_generation_id
+    patch.write_text(json.dumps({'prose': [{'section': '▎不存在', 'append': '补句'}]}), encoding='utf-8')
+    with pytest.raises(ValueError, match='section not found'):
+        pipeline._apply_patch(patch, {'prose': prose})
+    patch.write_text(json.dumps({'prose': [{'next_trigger': '00100 > 180'}]}), encoding='utf-8')
+    with pytest.raises(ValueError, match='下一触发'):
+        pipeline._apply_patch(patch, {'prose': intraday})
+    patch.write_text(json.dumps({'plan': {'/context_generation_id': {'$delete': True}}}), encoding='utf-8')
+    with pytest.raises(ValueError, match='invalid patch path'):
+        pipeline._apply_patch(patch, {'plan': plan})
+
+
+def test_brief_revise_enrichment_and_prepare_authoring(tmp_path):
+    plan = tmp_path / 'plan.json'
+    judgment = tmp_path / 'judgment.json'
+    plan.write_text(json.dumps({
+        'watch_levels': {'spch_review_line_shares': 282},
+        'decisions': [{
+            'ticker': 'RKLX',
+            'condition': {'type': 'price_above', 'price': 10.0, 'description': '突破十元'},
+            'rationale': 'RKLX 每月 11.69% 横盘衰减。',
+        }],
+    }), encoding='utf-8')
+    judgment.write_text(json.dumps({
+        'portfolio_assessment': '今天等 price_above 突破再看。',
+    }), encoding='utf-8')
+    ctx = {
+        'breakeven_math': {'rows': [{'ticker': 'RKLX', 'chop_drag_pct_per_month': 11.69}]},
+    }
+    raw = pipeline.findings([
+        'plan.json watch_levels: spch_review_line_shares=282 与 SPCH 现价 6.85 相差 41.2 倍 [WATCH_LEVEL_SCALE]（critical）',
+        '事实引用 plan decisions[0] rationale 横盘衰减与测算不符：RKLX 的衰减须引用同票测算字段',
+        '简报判断正文出现字段名/内部标识（price_above）—— 读者看不到 context，改写成交易语言',
+    ], 'revise', 'brief')
+    enriched = pipeline._enrich_brief_issues(raw, {'plan': plan, 'judgment': judgment}, ctx)
+    by_path = {row['path']: row for row in enriched}
+    assert by_path['/plan/watch_levels/spch_review_line_shares']['patch_template'] == {
+        'plan': {'/watch_levels/spch_review_line_shares': {'$delete': True}},
+    }
+    assert '[[/ctx/breakeven_math/rows/0/chop_drag_pct_per_month]]' in by_path['/plan/decisions/0/rationale']['suggestion']
+    assert by_path['/judgment/portfolio_assessment']['leaked_identifiers'] == ['price_above']
+    assert 'price_above' in by_path['/judgment/portfolio_assessment']['excerpt']
+
+    # Verify market_authoring adds report anomaly attribution & intraday trigger format
+    rep_ctx = {
+        'market': 'hk', 'phase': 'mid', 'context_id': 'r1',
+        'title': '☕ 港股午盘快报｜12/07 12:00', 'raw_wechat_block': 'block',
+        'anomalies': [{'ticker': '00100'}],
+        'peer_scan': {'00100': {'top_3': [{'ticker': '00100', 'pct_1d': 9.59}]}},
+        'quote_coverage': {}, 'plan_context': {}, 'risk_debts': [], 'needs_risk_section': True,
+    }
+    rep_meta = pipeline.market_authoring('report', rep_ctx)['authoring']
+    assert rep_meta['required_anomaly_attribution'][0]['token'] == '[[/ctx/anomalies/0/ticker]]'
+    assert rep_meta['required_anomaly_attribution'][0]['dimensions'] == ['消息面/一手公告', '情绪/同业面', '基本面/论点']
+    assert rep_meta['required_peer_scan_examples'] == ['[[/ctx/peer_scan/00100/top_3/0/pct_1d]]']
+    assert rep_meta['required_section_acks']['▎风险提示'] == '[[/ctx/risk_debts|ack]]'

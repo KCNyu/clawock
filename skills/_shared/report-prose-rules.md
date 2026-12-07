@@ -22,16 +22,18 @@
 
 程序给出价格、涨跌、盈亏、占比、集中度、因子值、排名、触发位、日期差、相关性、回撤、β/Vol、回执和计数。你选因子，解读情绪和消息，说明归因、反方、证伪条件、信心和动作。情绪里的数字一样照程序字段填。读者只看得到这条微信，用交易语言讲判断，内部标识只写在引用的路径里。
 
-- 数值引用叶字段，在需要显示数值的地方写 `[[/ctx/holdings/00100/today_change_pct]]`。程序带出单位。日期、场次和标的代码同样来自本代，数字代码引用 `ticker` 字段。
+- **行内替换占位符（不是脚注）**：`[[/ctx/...]]` 会由程序原位展开为实际代码、数值和单位。**严禁**在令牌前重复手写代码、数字或正负号，也**严禁**在令牌后重复写 `%`/`倍`/`股`/`个百分点`（错写 `00100[[/ctx/anomalies/0/ticker]]` 会展开成 `0010000100` 导致校验失败，正确写法是直接写 `[[/ctx/anomalies/0/ticker]]`；错写 `+9.59%[[/ctx/holdings/00100/today_change_pct]]` 会变成 `+9.59%9.59%`，正确写法是直接写 `[[/ctx/holdings/00100/today_change_pct]]`）。
+- 数值引用叶字段，在需要显示数值的地方写 `[[/ctx/holdings/00100/today_change_pct]]`；数值字段名用斜杠（如 `/top_3/0/pct_1d`），不要写成 `|pct_1d`。程序带出单位。日期、场次和标的代码同样来自本代，数字代码引用 `ticker` 字段。
 - 新闻引用记录本身，例如 `[[/ctx/live_information/summary/00100/0|cite]]`。数组从零编号。按回执 `reference_fields` 的类型、允许的显示令牌和完整 `token` 引用；未单列字段按 `reference_modes`。空字符串表示裸路径，空数组表示转述证据，禁止把原始备注、枚举或对照摘要塞进引用。数值字段名是路径的一部分，用斜杠。
 - 情绪面逐一引用回执 `context.mover_tickers` 里的异动代码令牌，保留板块前三的数值引用。技术面引用本档行情或信号，操作建议引用本档计划，风险提示引用本档风险状态。可用回执的 `coverage_refs` 确认读过对应资料，确认凭据只供校验。引用以后仍要说清自己的判断。
 - 需要另算，只用本次 `clawock tool compute --arg expression='<expr>' --json` 回执（无需先跑 `--help`/`--list` 查表）。证据要和判断属于同一标的、同一口径。可直接用本档证据时就用，需要补查的按标的合批。优先内置搜索或 DeepSeek；Tavily 仅在开盘、收盘或有真实事件时用，带 `--bucket report`。
 
 杠杆腿的同业比较、归因和均线看原股或跟踪指数。腿本身说明倍数、重置和衰减机制。报告和盘中定性判断衰减风险，点名实际标的，不报单票或多票月衰减数字。
 
-## 成稿前四项硬闸自检（避免 submit 退回 revise）
+## 成稿前五项硬闸自检（避免 submit 退回 revise）
 
-1. **情绪面覆盖**：已引用本代 `peer_scan` 板块全景（`top_3` 与持仓 `rank`），并覆盖 `context.news_cites` 列出的每只票。
-2. **计划与风控覆盖**：`▎操作建议` 已引用 `plan_context`（或 `coverage_refs` 确认）；有 `▎风险提示` 时已引用 `risk_debts`（或确认）。
-3. **禁写内部标识**：可见散文不出现带下划线的程序键名或字段名（如 `driven_by`、`plan_context`、`risk_debts`、`risk_rule`），全部改写为中文交易语言（路径只留在 `[[/ctx/...]]` 内）。
-4. **策略禁减仓**：`context.authoring.no_reduce_advice` 名单内的票绝不出现减仓、砍仓或止损建议，旧减仓计划只陈述与现行策略冲突并待复核。
+1. **异动归因完整（情绪面）**：对 `context.mover_tickers`（及 `context.authoring.required_anomaly_attribution`）中的每只异动票，在 `▎情绪面` 用纯令牌 `[[/ctx/anomalies/i/ticker]]` 单独占位（不前置重复代码），并在同段覆盖**消息面/一手公告**（`mover_news`）、**情绪与同业面**（`peer_scan` 板块与排名对比）、**基本面/论点**（`mover_thesis` 或已知催化，无则明说未见新基本面变化）。
+2. **情绪面覆盖**：已引用本代 `peer_scan` 板块全景（`top_3` 用斜杠路径如 `/top_3/0/pct_1d`，与持仓 `rank`），并覆盖 `context.news_cites` 列出的每只票。
+3. **计划与风控覆盖**：`▎操作建议` 已引用 `plan_context`（或 `[[/ctx/plan_context|ack]]`）；有 `▎风险提示` 时已引用 `risk_debts`（或 `[[/ctx/risk_debts|ack]]`）；`▎技术面` 已引用行情/信号或 `[[/ctx/quote_coverage|ack]]`。
+4. **禁写内部标识与重复占位**：可见散文不出现带下划线的程序键名或字段名（如 `driven_by`、`plan_context`、`risk_debts`、`risk_rule`），全部改写为中文交易语言（路径只留在 `[[/ctx/...]]` 内）；令牌前后不重复写代码、数字、正负号或单位。
+5. **策略禁减仓**：`context.authoring.no_reduce_advice` 名单内的票绝不出现减仓、砍仓或止损建议，旧减仓计划只陈述与现行策略冲突并待复核。
