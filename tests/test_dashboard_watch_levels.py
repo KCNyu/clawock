@@ -219,3 +219,24 @@ def test_swap_cap_uses_currency_without_a_quote_comparison(bundle):
     amount, price = rows['RKLB/182.7'], rows['RKLB/43']
     assert (amount['label'], amount['ccy'], amount['cur'], amount['dist']) == ('换仓 额度', 'USD', None, None)
     assert price['cur'] == 43.89 and price['dist'] is not None
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='node required')
+@pytest.mark.parametrize('bundle', BUNDLES)
+def test_trim_trigger_keeps_trim_label_and_fires_above_trigger_price(bundle):
+    holdings = [
+        {'ticker': 'SPCH', 'region': 'us', 'current_price': 6.85, 'name': 'SPCH'},
+        {'ticker': '00100', 'region': 'hk', 'current_price': 155.4, 'name': 'MINIMAX-W'},
+    ]
+    rows = _ordered_rows(bundle, {
+        'hstech_breakdown': 3367,
+        'spch_trim_trigger': 7.72,
+        'minimax_trim_trigger': 111.3,
+    }, holdings)
+    by_who = {r['who']: r for r in rows}
+    assert by_who['MINIMAX']['label'] == '减仓触发'
+    assert by_who['MINIMAX']['fired'] is True and by_who['MINIMAX']['side'] == 'above'
+    assert by_who['SPCH']['label'] == '减仓触发'
+    assert by_who['SPCH']['fired'] is False and by_who['SPCH']['side'] == 'above'
+    # Crossed trim trigger sorts to the top ahead of unfired closer levels.
+    assert rows[0]['who'] == 'MINIMAX'
