@@ -199,18 +199,24 @@ def _report(args) -> int:
         return _harness(args, "report")
     for flag, value in (("--market", args.market), ("--phase", args.market_phase),
                         ("--context-id", args.context_id), ("--text-file", args.text_file),
-                        ("--artifact-file", args.artifact_file)):
+                        ("--artifact-file", args.artifact_file),
+                        ("--packet-files", True if args.packet_files else None)):
         if value is not None:
             print(f"clawock report: {flag} applies to "
                   f"{_flag_phases('report', flag)} only", file=sys.stderr)
             return 2
+    if args.runtime_profile is not None:
+        print("clawock report: --profile applies to preflight, postflight only", file=sys.stderr)
+        return 2
 
     from clawock.harness.report import assemble_message, categorize, prepare_report
 
     context = json.loads(Path(args.context).read_text())
     prose = Path(args.prose).read_text() if args.prose else sys.stdin.read()
 
-    body, issues = prepare_report(context, prose, workspace_root())
+    ws = (Path(args.workspace).expanduser().resolve()
+          if args.workspace is not None else workspace_root())
+    body, issues = prepare_report(context, prose, ws)
     verdict = categorize(issues)
     if any(issue.startswith('事实引用 ') for issue in issues):
         body = assemble_message(context, '')

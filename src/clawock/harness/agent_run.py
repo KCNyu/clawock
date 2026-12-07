@@ -85,6 +85,7 @@ class CoreArtifactValidator:
             path = Path(name)
             if (
                 not name
+                or "\0" in name
                 or path == Path(".")
                 or path.is_absolute()
                 or ".." in path.parts

@@ -25,27 +25,63 @@ from clawock.prose_validation import (
 )
 
 
+_TABLE_SEP_ROW = re.compile(
+    r'^\s*(?:\|\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?|:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?)\s*$'
+)
+
+
+def _is_outer_piped(line):
+    stripped = line.strip()
+    return stripped.startswith('|') and stripped.endswith('|')
+
+
 def _extract_md_tables(text):
-    """Yield lists of consecutive lines that look like markdown table rows."""
-    cur = []
+    """Yield lists of consecutive lines forming markdown pipe tables.
+
+    Recognizes both outer-piped tables (`| a | b |`) and GFM/Kramdown pipe
+    tables without outer pipes (`a | b` followed by a separator row `--- | ---`).
+    """
+    blocks = []
+    cur_block = []
     previous_end = 0
     for offset, line in section_prose_lines(text):
-        if cur and text[previous_end:offset].strip():
-            yield cur
-            cur = []
+        if cur_block and text[previous_end:offset].strip():
+            blocks.append(cur_block)
+            cur_block = []
         previous_end = offset + len(line)
-        stripped = line.strip()
-        if stripped.startswith('|') and stripped.endswith('|'):
-            cur.append(line)
-        elif cur:
-            yield cur
-            cur = []
-    if cur:
-        yield cur
+        if line.strip():
+            cur_block.append(line)
+        elif cur_block:
+            blocks.append(cur_block)
+            cur_block = []
+    if cur_block:
+        blocks.append(cur_block)
+
+    for block in blocks:
+        idx = 0
+        n = len(block)
+        while idx < n:
+            line = block[idx]
+            if idx + 1 < n and _cell_separators(line) > 0 and _TABLE_SEP_ROW.match(block[idx + 1]):
+                tbl = [line, block[idx + 1]]
+                idx += 2
+                while idx < n and _cell_separators(block[idx]) > 0:
+                    tbl.append(block[idx])
+                    idx += 1
+                yield tbl
+            elif _is_outer_piped(line):
+                tbl = [line]
+                idx += 1
+                while idx < n and _is_outer_piped(block[idx]):
+                    tbl.append(block[idx])
+                    idx += 1
+                yield tbl
+            else:
+                idx += 1
 
 
 def check_md_table_column_consistency(text):
-    """Verify every markdown table inside text has uniform pipe-segment counts
+    """Verify every markdown table inside text has uniform column counts
     across its header/separator/data rows.
 
     Use this when there's no canonical `raw_wechat_block` to compare against —
@@ -56,7 +92,7 @@ def check_md_table_column_consistency(text):
     """
     issues = []
     for i, tbl in enumerate(_extract_md_tables(text), start=1):
-        counts = {_cell_separators(ln) for ln in tbl}
+        counts = {_table_cell_count(ln) for ln in tbl}
         if len(counts) > 1:
             issues.append(f'markdown 表格 #{i} 列数不一致: pipe-segments={sorted(counts)}')
     return issues
@@ -76,6 +112,19 @@ def _cell_separators(line):
     # Kramdown parses code spans before splitting the remaining table text.
     text = _TABLE_CODE_SPAN.sub('code', line)
     return len(re.findall(r'(?<!\\)\|', text))
+
+
+def _table_cell_count(line):
+    """Column count for a markdown table row with or without outer pipes."""
+    text = _TABLE_CODE_SPAN.sub('code', line.strip())
+    if text.startswith('|'):
+        text = text[1:]
+    if text.endswith('|'):
+        # Only strip an unescaped trailing pipe (even number of preceding backslashes).
+        bs = len(text) - 1 - len(text[:-1].rstrip('\\'))
+        if bs % 2 == 0:
+            text = text[:-1]
+    return len(re.findall(r'(?<!\\)\|', text)) + 1
 
 
 def mentions_ticker(text, ticker):
@@ -843,9 +892,10 @@ _NEGATED_REDUCE = re.compile(
 # A plan that holds a name usually names the line that would change that
 # (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
 _CONDITIONAL_REDUCE_PREFIX = re.compile(
-    r'(?:(?:若|如果|假如|一旦|假设).+?'
-    r'|(?:失守|跌破|破位|反弹到|回升到|涨到|跌到)\s*\d+(?:\.\d+)?)'
-    r'\s*(?:则|就|才|再|后)\s*(?:(?:建议|应当|应该|执行|考虑|先|分批)\s*)*$')
+    r'(?!.*(?:再谈|再说|再聊))'
+    r'(?:(?:若|如果|假如|一旦|假设).+?\s*(?:则|就|才|再|后)?'
+    r'|(?:失守|跌破|破位|反弹到|回升到|涨到|跌到)\s*\d+(?:\.\d+)?\s*(?:则|就|才|再|后))'
+    r'\s*(?:(?:建议|应当|应该|必须|立即|立刻|马上|及时|执行|考虑|先|分批)\s*)*$')
 _CONDITIONAL_CLAUSE = re.compile(r'若|如果|假如|一旦|假设')
 _DENIED_STOP = re.compile(
     r'(?:纪律|硬止损|止损|风控)[^。；，,\n]{0,6}(?:不触发|未触发|没触发|没有触发|不成立|已解除|未破|没破)'

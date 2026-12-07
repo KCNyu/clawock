@@ -315,3 +315,11 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
         assert not is_reduce_directive(text), text
         assert _issues(f'03032 {text}。', HK_PLAN) == [], text
     assert _issues('03032 若跌破前低，建议减半。', HK_PLAN) == []
+    for conditional_adverb in (
+        '07226 若跌破2.156就立刻建议止损。',
+        '07226 若跌破2.156则应当立即减仓。',
+        '07226 收盘失守2.156后建议立刻减仓。',
+        '07226 若跌破2.156必须减仓。',
+    ):
+        assert _issues(conditional_adverb, HK_PLAN) == [], conditional_adverb
+    assert _issues('07226 已跌破2.156建议立刻减仓。', HK_PLAN) != []

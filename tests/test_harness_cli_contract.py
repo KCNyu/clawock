@@ -397,3 +397,50 @@ def test_brief_render_forwards_custom_footer_url(monkeypatch):
                  "--dry-run"]) == 0
     assert seen == [("brief", "render",
                      ["--page-url", "https://example.com/brief", "--dry-run"])]
+
+
+def test_core_artifact_validator_rejects_nul_byte_names_without_crashing_publish(tmp_path):
+    (tmp_path / "CONTEXT.md").write_text("source\n")
+    output = tmp_path / "out"
+    harness = AgentRun()
+    prepared = harness.prepare(AgentRunRequest(
+        task="check nul path",
+        workspace=tmp_path,
+        context_files=("CONTEXT.md",),
+        output_directory=output,
+    ))
+    for bad_name in ("a\x00b", "a/\x00b"):
+        receipt = harness.publish(prepared, {bad_name: "hello"}, FilesystemStore(output))
+        assert receipt.status == "rejected"
+        assert any(i.code == "unsafe_artifact_path" for i in receipt.validation_issues)
+        assert not output.exists()
+
+
+def test_report_assembly_honors_workspace_flag_and_rejects_profile_flag(tmp_path, monkeypatch, capsys):
+    from datetime import datetime, timezone
+
+    ws_a, ws_b = tmp_path / "ws-a", tmp_path / "ws-b"
+    (ws_a / "memory/.tmp/compute-receipts").mkdir(parents=True)
+    ws_b.mkdir()
+    now = datetime.now(timezone.utc).isoformat()
+    (ws_a / "memory/.tmp/compute-receipts/cr-abc123.json").write_text(json.dumps({
+        "kind": "compute", "receipt_id": "cr-abc123", "generated_at": now, "value_pct": 12.34,
+    }))
+    ctx = tmp_path / "ctx.json"
+    ctx.write_text(json.dumps({"generated_at": now, "market": "us", "phase": "open"}))
+    prose = tmp_path / "prose.md"
+    prose.write_text("回撤 12.34%。\n")
+
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(ws_a))
+    monkeypatch.delenv("CLAWOCK_DATA_DIR", raising=False)
+    main(["report", "--workspace", str(ws_b), "--context", str(ctx), "--prose", str(prose), "--json"])
+    from_flag = json.loads(capsys.readouterr().out)
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(ws_b))
+    main(["report", "--context", str(ctx), "--prose", str(prose), "--json"])
+    from_env = json.loads(capsys.readouterr().out)
+    assert [i for i in from_flag["issues"] if "12.34" in i] == [i for i in from_env["issues"] if "12.34" in i]
+    assert any("12.34" in i for i in from_flag["issues"])
+
+    rc = main(["report", "--profile", "two-market", "--context", str(ctx), "--prose", str(prose), "--json"])
+    assert rc == 2
+    assert "--profile" in capsys.readouterr().err
