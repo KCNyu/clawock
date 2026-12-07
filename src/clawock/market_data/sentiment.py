@@ -38,8 +38,12 @@ REDDIT_INDEX = 'https://arctic-shift.photon-reddit.com/api/posts/search'
 REDDIT_SUBREDDITS = ('stocks', 'investing', 'wallstreetbets')
 REDDIT_LIMIT = 25
 REDDIT_MAX_LAG = timedelta(days=2)
+REDDIT_RETRY_DELAYS = (2, 4, 8)
+REDDIT_COMMUNITY_DELAY = 1.0
 MENTION_WINDOW_DAYS = 7
 TIMEOUT = 10
+
+_ARCTIC_TIMEOUT_RE = re.compile(r'timeout|timed\s+out|slow\s+down', re.I)
 
 SOURCE_STATUS = {'reddit': 'failed', 'google_news': 'failed'}
 FEED_SUMMARY = {'entries': None, 'within_window': None}
@@ -118,6 +122,41 @@ def _matcher(term: str):
     return re.compile(re.escape(term))
 
 
+def arctic_shift_error(response) -> str | None:
+    """Extract Arctic Shift's error detail from a failed HTTP response."""
+    if response is None:
+        return None
+    try:
+        payload = response.json()
+    except (ValueError, TypeError, AttributeError):
+        payload = None
+    if isinstance(payload, dict):
+        message = payload.get('error')
+        if isinstance(message, str) and message.strip():
+            return message.strip()
+    try:
+        text = response.text
+    except (AttributeError, TypeError, ValueError):
+        text = None
+    if isinstance(text, str) and text.strip():
+        return ' '.join(text.split())[:200]
+    return None
+
+
+def is_arctic_shift_timeout(response) -> bool:
+    """True only when Arctic Shift explicitly signals a 422 timeout/overload.
+
+    Arctic Shift uses HTTP 400 for invalid query parameters and HTTP 422 with
+    JSON ``{"data": null, "error": "Timeout. Maybe slow down a bit"}`` when
+    its backend aborts an otherwise valid query under load. Empty or
+    non-timeout 422 bodies return False so contract regressions still fail.
+    """
+    if response is None or getattr(response, 'status_code', None) != 422:
+        return False
+    detail = arctic_shift_error(response)
+    return bool(detail and _ARCTIC_TIMEOUT_RE.search(detail))
+
+
 def fetch_reddit_community(subreddit, *, now=None, get=None):
     """Read and validate the newest indexed submissions for one community."""
     now = now or datetime.now(timezone.utc)
@@ -128,12 +167,24 @@ def fetch_reddit_community(subreddit, *, now=None, get=None):
         'fields': 'subreddit,title,id,created_utc,author',
     }
     response = get(REDDIT_INDEX, params=params, headers=HEADERS, timeout=TIMEOUT)
-    if response.status_code == 422:
-        # This archive can time out behind an otherwise valid request.
-        # Give its index one more attempt; a second 422 still fails the probe.
-        time.sleep(2)
+    for delay in REDDIT_RETRY_DELAYS:
+        if not is_arctic_shift_timeout(response):
+            break
+        # Arctic Shift uses HTTP 422 with an explicit timeout/slow-down error
+        # when its index aborts an otherwise valid request under load.
+        time.sleep(delay)
         response = get(REDDIT_INDEX, params=params, headers=HEADERS, timeout=TIMEOUT)
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        detail = arctic_shift_error(response)
+        if detail:
+            raise requests.HTTPError(
+                f'{exc} (archive error: {detail})',
+                response=response,
+                request=getattr(exc, 'request', None),
+            ) from exc
+        raise
     payload = response.json()
     posts = payload.get('data') if isinstance(payload, dict) else None
     if not isinstance(posts, list) or not posts:
@@ -180,7 +231,9 @@ def scan_reddit(rows, registry, *, now=None, fetch=None):
 
     cutoff = now - timedelta(days=MENTION_WINDOW_DAYS)
     entries, total, capped = [], 0, False
-    for subreddit in REDDIT_SUBREDDITS:
+    for idx, subreddit in enumerate(REDDIT_SUBREDDITS):
+        if idx and fetch is fetch_reddit_community and REDDIT_COMMUNITY_DELAY > 0:
+            time.sleep(REDDIT_COMMUNITY_DELAY)
         try:
             posts, size = fetch(subreddit, now=now)
         except (requests.RequestException, ValueError, OverflowError, OSError) as exc:
