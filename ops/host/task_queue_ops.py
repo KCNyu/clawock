@@ -1774,11 +1774,14 @@ def agy_usage(d: Path) -> dict[str, dict[str, int]] | None:
         added = dict(step_totals)
         if result_usage is not None:
             conv_key = conv_id or "__default__"
-            if not any(step_totals.values()):
-                if conv_key in prev_result_usage:
-                    added = {k: max(0, result_usage[k] - prev_result_usage[conv_key][k]) for k in ("in", "out", "cache_r")}
-                elif not resumed_task:
-                    added = dict(result_usage)
+            if conv_key in prev_result_usage:
+                delta = {
+                    k: max(0, result_usage[k] - prev_result_usage[conv_key][k])
+                    for k in ("in", "out", "cache_r")
+                }
+                added = {k: max(step_totals[k], delta[k]) for k in ("in", "out", "cache_r")}
+            elif not any(step_totals.values()) and not resumed_task:
+                added = dict(result_usage)
             prev_result_usage[conv_key] = result_usage
 
         if any(added.values()):

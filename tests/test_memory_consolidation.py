@@ -586,6 +586,49 @@ def test_agy_usage_populates_tokens_from_attempts_including_interrupted_results(
     assert bucket["out"] == 550
     assert bucket["cache_r"] == 9000
 
+    # Mixed attempt: DONE steps plus an interrupted partial step captured in cumulative result.usage delta.
+    d2 = tmp_path / "agy-mixed-20261206-164500"
+    d2.mkdir()
+    (d2 / "meta.env").write_text("ID=agy-mixed\nAGENT=agy\nMODEL=gemini-4-hydrogen-medium\n")
+    (d2 / "result.env").write_text("STATE=cancelled\nMODEL_USED=gemini-4-hydrogen-medium\n")
+    (d2 / "attempt1.jsonl").write_text("\n".join([
+        json.dumps({"event": "init", "conversation_id": "conv-2", "init": {"model": "gemini-4-hydrogen-medium"}}),
+        json.dumps({"event": "step_update", "step_update": {"step_index": 1, "state": "DONE", "usage": {
+            "input_tokens": 1000, "output_tokens": 200, "cache_read_tokens": 5000,
+        }}}),
+        json.dumps({"event": "result", "result": {"conversation_id": "conv-2", "status": "ERROR", "usage": {
+            "input_tokens": 1000, "output_tokens": 200, "cache_read_tokens": 5000,
+        }}}),
+    ]) + "\n", encoding="utf-8")
+    (d2 / "attempt2.jsonl").write_text("\n".join([
+        json.dumps({"event": "init", "conversation_id": "conv-2", "init": {"model": "gemini-4-hydrogen-medium"}}),
+        json.dumps({"event": "step_update", "step_update": {"step_index": 2, "state": "DONE", "usage": {
+            "input_tokens": 500, "output_tokens": 100, "cache_read_tokens": 1000,
+        }}}),
+        json.dumps({"event": "result", "result": {"conversation_id": "conv-2", "status": "ERROR", "usage": {
+            "input_tokens": 2000, "output_tokens": 400, "cache_read_tokens": 7000,
+        }}}),
+    ]) + "\n", encoding="utf-8")
+    mixed = ops.agy_usage(d2)["gemini-4-hydrogen-medium"]
+    assert (mixed["in"], mixed["out"], mixed["cache_r"]) == (2000, 400, 7000)
+
+    # First attempt on an already-lived conversation (no prev_result_usage): stay steps-only.
+    d3 = tmp_path / "agy-noprev-20261206-164600"
+    d3.mkdir()
+    (d3 / "meta.env").write_text("ID=agy-noprev\nAGENT=agy\nMODEL=gemini-4-hydrogen-medium\n")
+    (d3 / "result.env").write_text("STATE=ok\nMODEL_USED=gemini-4-hydrogen-medium\n")
+    (d3 / "attempt1.jsonl").write_text("\n".join([
+        json.dumps({"event": "init", "conversation_id": "conv-3", "init": {"model": "gemini-4-hydrogen-medium"}}),
+        json.dumps({"event": "step_update", "step_update": {"step_index": 6, "state": "DONE", "usage": {
+            "input_tokens": 2200, "output_tokens": 43, "cache_read_tokens": 8872,
+        }}}),
+        json.dumps({"event": "result", "result": {"conversation_id": "conv-3", "status": "OK", "usage": {
+            "input_tokens": 23684, "output_tokens": 43, "cache_read_tokens": 8872,
+        }}}),
+    ]) + "\n", encoding="utf-8")
+    noprev = ops.agy_usage(d3)["gemini-4-hydrogen-medium"]
+    assert (noprev["in"], noprev["out"]) == (2200, 43)
+
 
 def test_consolidate_execute_refuses_stale_before_sha_after_interim_edit(tmp_path):
     store = tmp_path / "store"
