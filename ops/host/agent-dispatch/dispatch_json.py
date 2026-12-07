@@ -11,6 +11,7 @@ Keeping that contract in one place is what stops a future distinction between
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 
 
@@ -21,3 +22,22 @@ def read_json_object(path: Path | str) -> dict:
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def read_env(path: Path | str) -> dict[str, str]:
+    """Read shell-quoted KEY=value dispatch metadata without executing it."""
+    out: dict[str, str] = {}
+    try:
+        lines = Path(path).read_text(errors="replace").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        key, sep, value = line.partition("=")
+        if not sep:
+            continue
+        try:
+            parts = shlex.split(value)
+        except ValueError:
+            continue
+        out[key] = parts[0] if parts else ""
+    return out

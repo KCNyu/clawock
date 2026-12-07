@@ -40,6 +40,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import candidate_pool  # noqa: E402
 import llm_json  # noqa: E402
+import memory as mem  # noqa: E402
 import similarity  # noqa: E402
 from candidate_policy import reasons, scrub  # noqa: E402
 from publish import MANIFEST_REL  # noqa: E402
@@ -80,17 +81,7 @@ def one_line(text: str) -> bool:
 
 
 def atomic_write(path: Path, text: str, mode: int = 0o600) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(text)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.chmod(name, mode)
-        os.replace(name, path)
-    finally:
-        Path(name).unlink(missing_ok=True)
+    mem.atomic_write(path, text, mode=mode, mkdir=True)
 
 
 def lock():
