@@ -1,9 +1,9 @@
+import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import { n as taskQueueConfig, t as createBalanceReader } from "./desk.js";
 import { getRun, listRuns } from "./scan.js";
 import { createQueueActionRunner, createTaskQueueService, createWorkbenchActionRunner } from "./taskqueue.js";
 import { readLedger, readPlans, readPortfolio, readTraces } from "./ledger.js";
 import { createTraceCache, workspaceKeyOf, workspaceSignature } from "./freshness.js";
-import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 // src/index.ts
 /**
 * Read-only Typert Remote gateway over a clawock workspace, powering the

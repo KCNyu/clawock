@@ -1,8 +1,8 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { n as taskQueueConfig, t as createBalanceReader } from "./desk.js";
 import { _usedLevel, balanceAmount } from "./levels.js";
 import { createTaskQueueService } from "./taskqueue.js";
-import { homedir } from "node:os";
-import { join } from "node:path";
 // src/copy.ts
 /**
 * This plugin's copy, in the locales the browser client ships (`zh`, `en` —

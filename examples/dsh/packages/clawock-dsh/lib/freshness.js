@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 // src/freshness.ts
 /**
 * Workspace data-freshness signature + trace cache for the clawock-dsh
