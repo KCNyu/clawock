@@ -120,7 +120,7 @@ python3 $M archive --drop-hooks <slug>...   # move to archive/, drop index lines
 ```
 
   Archiving never deletes. `archive/` is search-only and needs no index route. Label archived handoffs non-operative.
-- When the user asks to forget a topic, run `python3 $M forget <slug-or-topic-path> --confirm --reason "..."` against a clean, initialized store. The command accepts private active, superseded and historical topics. It refuses dangling links and grouped index hooks, removes single index hooks and keeps recall routes on an active private successor when available. The ledger records both the deletion and its resolution receipt. The printed `memctl restore` commands recover the topic and affected files from the pre-deletion commit. Use `archive` for ordinary retirement of stale content.
+- When the user asks to forget a topic, run `python3 $M forget <slug-or-topic-path> --confirm --reason "..."` against a clean, initialized store. By default the command accepts private active, superseded and historical topics. Add `--allow-public` only after explicit user authorization to delete a `superseded` or `historical` `publish: public` topic (active public topics are still refused); it shifts subsequent public `metadata.order` values down by one in the same commit, after which you run `publish.py --write` to refresh the projection. It refuses dangling links and grouped index hooks, removes single index hooks and keeps recall routes on an active same-visibility successor when available. The ledger records both the deletion and its resolution receipt. The printed `memctl restore` commands recover the topic and affected files from the pre-deletion commit. Use `archive` for ordinary retirement of stale content.
 
 ## Validate
 
