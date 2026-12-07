@@ -378,3 +378,29 @@ def test_local_memory_is_optional_when_missing_but_used_when_available(tmp_path)
     assert not audit(tmp_path, profile="interactive")["ok"]
     with pytest.raises(ValueError, match="MEMORY.md is empty"):
         assemble(tmp_path, profile="interactive")
+
+
+def test_assemble_explicit_and_skills_dedupe_by_resolved_path(tmp_path):
+    """#4207: path aliases (./, sub/../, in-workspace symlinks) pointing to the
+    same file must enter the bundle and certificate only once."""
+    from clawock.context.assembly import assemble_explicit
+
+    (tmp_path / "a.md").write_text("hello world content here", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "link.md").symlink_to("a.md")
+
+    deduped = assemble_explicit(tmp_path, ("a.md", "./a.md", "sub/../a.md", "link.md"))
+    single = assemble_explicit(tmp_path, ("a.md",))
+    assert [doc.name for doc in deduped.documents] == ["a.md"]
+    assert deduped.text == single.text
+    assert deduped.certificate() == single.certificate()
+
+    # Skill symlink aliases inside the workspace also dedupe by resolved path.
+    _bootstrap_workspace(tmp_path)
+    skill = tmp_path / "skills" / "demo" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("skill body", encoding="utf-8")
+    os.symlink(tmp_path / "skills" / "demo", tmp_path / "skills" / "alias")
+    bundle = assemble(tmp_path, skills=["demo", "alias", "./demo"])
+    assert [doc.name for doc in bundle.skills] == ["demo"]
+

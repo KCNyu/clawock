@@ -91,7 +91,7 @@ from ._watchdog_common import (  # noqa: E402
 
 from clawock.workspace import data_plane_only, workspace_root
 from clawock import sessions as trading_calendar
-from clawock.prose_validation import has_han_narrative
+from clawock.prose_validation import has_han_narrative, section_prose_lines
 from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_json, safe_write_text
 
@@ -266,25 +266,47 @@ TRIGGER_INDEX_NAMES = ('恒指', '恒生指数', '恒科', '恒生科技', 'HSI'
                        '纳斯达克', '标普', 'SPX', 'NDX', 'VIX', '组合', '账户')
 
 
+def _extract_next_trigger(text):
+    """Extract `_NEXT_TRIGGER_LINE` payloads only outside Markdown code fences (#4206)."""
+    prose_offsets = {offset for offset, _ in section_prose_lines(text)}
+    captured = []
+    kept = []
+    offset = 0
+    for raw_line in text.splitlines(keepends=True):
+        if offset in prose_offsets:
+            match = _NEXT_TRIGGER_LINE.match(raw_line.rstrip('\r\n'))
+            if match:
+                captured.append(next(v for v in match.groups() if v is not None))
+                offset += len(raw_line)
+                continue
+        kept.append(raw_line)
+        offset += len(raw_line)
+    return captured, ''.join(kept)
+
+
 def split_next_trigger(prose):
     """`(line, prose_without_it)`; `line` is None when the prose has none.
 
-    Every 下一触发 line is pulled out and merged into one (items joined by ；),
-    so each item goes through check_next_trigger. Taking only the first let a
-    second line reach the card unchecked (#2077)."""
+    Every 下一触发 line outside Markdown code fences is pulled out and merged
+    into one (items joined by ；), so each item goes through check_next_trigger.
+    Taking only the first let a second line reach the card unchecked (#2077);
+    matching inside fences turned example code into a trigger line and left an
+    empty fence in the card (#4206)."""
     text = prose or ''
-    matches = list(_NEXT_TRIGGER_LINE.finditer(text))
-    if not matches:
+    captured, rest = _extract_next_trigger(text)
+    if not captured:
         return None, text
-    rest = _NEXT_TRIGGER_LINE.sub('', text).strip('\n')
-    line = NEXT_TRIGGER + '；'.join(
-        next(value for value in match.groups() if value is not None) for match in matches)
-    return line, re.sub(r'\n{3,}', '\n\n', rest)
+    line = NEXT_TRIGGER + '；'.join(captured)
+    return line, re.sub(r'\n{3,}', '\n\n', rest.strip('\n'))
 
 
 def drop_next_trigger(text):
-    """The card without its 下一触发 line(s); everything else untouched."""
-    return re.sub(r'\n{3,}', '\n\n', _NEXT_TRIGGER_LINE.sub('', text or ''))
+    """The card without its 下一触发 line(s) outside code fences; everything else untouched."""
+    raw = text or ''
+    captured, rest = _extract_next_trigger(raw)
+    if not captured:
+        return raw
+    return re.sub(r'\n{3,}', '\n\n', rest)
 
 
 def _context_tickers(ctx):
@@ -580,9 +602,10 @@ def validate(text, ctx, model_text):
     # under "no anomalies", so naming one mover let every STOP/ALERT line go
     # unmentioned (#1630). Only unseen signal identities need new prose; the
     # card keeps delivered signals in its standing-state block (#2829).
+    prose_only = '\n'.join(line for _, line in section_prose_lines(checked))
     if ctx.get('should_alert'):
         anomaly_tickers = [a['ticker'] for a in ctx.get('anomalies', [])]
-        mentioned = [t for t in anomaly_tickers if mentions_ticker(checked, t)]
+        mentioned = [t for t in anomaly_tickers if mentions_ticker(prose_only, t)]
         if anomaly_tickers and not mentioned:
             issues.append(f'should_alert=true 但报告未提任何异动票 ({", ".join(anomaly_tickers)})')
         seen_signals = intraday_delta.seen_signal_identities(
@@ -602,7 +625,7 @@ def validate(text, ctx, model_text):
                      and row.get('ticker') in held)
         ]
         if signal_tickers and not any(
-                mentions_ticker(checked, ticker) for ticker in signal_tickers):
+                mentions_ticker(prose_only, ticker) for ticker in signal_tickers):
             issues.append(
                 'should_alert=true 但报告未提任何信号票 '
                 f'({", ".join(signal_tickers[:3])})')
@@ -616,13 +639,13 @@ def validate(text, ctx, model_text):
     # 与加仓侧同档:advisory —— 只提醒漏写,不许把一份已经可发的报告变成不发
     # (feedback-detect-but-never-silence)。
     trigger_rows = ctx.get('plan_triggers') or []
-    if trigger_rows and not any(mentions_ticker(checked, row.get('ticker')) for row in trigger_rows):
+    if trigger_rows and not any(mentions_ticker(prose_only, row.get('ticker')) for row in trigger_rows):
         named = '/'.join(
             f"{row['ticker']} {row['condition_price']:g}" for row in trigger_rows[:3])
         issues.append(Advisory(f'计划触发线已破但报告一个都没写 ({named})'))
 
     add_rows = (ctx.get('add_side_reads') or {}).get('rows') or []
-    if add_rows and not any(mentions_ticker(checked, row.get('ticker')) for row in add_rows):
+    if add_rows and not any(mentions_ticker(prose_only, row.get('ticker')) for row in add_rows):
         verdicts = '/'.join(f"{row['ticker']} {row['verdict']}" for row in add_rows[:3])
         issues.append(Advisory(f'加仓侧读数非空但报告一个都没写 ({verdicts})'))
 

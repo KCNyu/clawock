@@ -104,6 +104,7 @@ def assemble(workspace, *, skills=(), profile: str | None = None) -> ContextBund
         if name not in local or (root / name).exists()
     )
     selected = []
+    seen_paths: set[Path] = set()
     pattern = manifest["skills"]["body_pattern"]
     for name in dict.fromkeys(skills):
         relative = pattern.format(name=name)
@@ -112,6 +113,9 @@ def assemble(workspace, *, skills=(), profile: str | None = None) -> ContextBund
             path.relative_to(root)
         except ValueError as exc:
             raise ValueError(f"context path escapes workspace: {relative}") from exc
+        if path in seen_paths:
+            continue
+        seen_paths.add(path)
         selected.append(_read_required(path, str(name)))
     return ContextBundle(documents, tuple(selected))
 
@@ -126,6 +130,7 @@ def assemble_explicit(workspace, documents) -> ContextBundle:
     """
     root = Path(workspace).expanduser().resolve()
     selected = []
+    seen_paths: set[Path] = set()
     for raw in dict.fromkeys(str(item) for item in documents):
         relative = Path(raw)
         if relative.is_absolute():
@@ -135,6 +140,9 @@ def assemble_explicit(workspace, documents) -> ContextBundle:
             path.relative_to(root)
         except ValueError as exc:
             raise ValueError(f"context path escapes workspace: {raw}") from exc
+        if path in seen_paths:
+            continue
+        seen_paths.add(path)
         selected.append(_read_required(path, relative.as_posix()))
     if not selected:
         raise ValueError("at least one context document is required")
