@@ -139,7 +139,7 @@ package-dir = {"" = "src"}
 # `pip install -e .` hid that completely, because editable installs leave the
 # source tree on sys.path. Anything the CLI imports has to live in here.
 #
-# scripts/ is still deliberately unpackaged — it is the operator-side
+# ops/ is still deliberately unpackaged — it is the operator-side
 # implementation of this desk, and the coupling there is inside modules rather
 # than between them.
 #
