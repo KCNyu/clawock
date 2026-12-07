@@ -2013,6 +2013,15 @@
    "source": "tencent",
    "adjustment": "raw",
    "fetched_at": "2026-12-04T08:03:21+08:00"
+  },
+  "2026-12-04": {
+   "open": 152.4,
+   "high": 195.8,
+   "low": 145.9,
+   "close": 155.4,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-12-07T08:03:22+08:00"
   }
  },
  "retired": false
