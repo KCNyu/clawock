@@ -683,7 +683,7 @@ export function readLastGood(path: string): BalanceSnapshot | null {
 }
 
 /** Written by rename: the dsh gateway and the OpenClaw gateway share the file and must never read half of it. */
-function writeLastGood(path: string, snapshot: BalanceSnapshot): void {
+export function writeLastGood(path: string, snapshot: BalanceSnapshot): void {
   try {
     mkdirSync(dirname(path), { recursive: true })
     const tmp = `${path}.${process.pid}.tmp`

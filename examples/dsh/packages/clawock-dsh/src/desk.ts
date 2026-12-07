@@ -10,12 +10,15 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import type { BalanceResult, BalancesResult } from './types.ts'
+import type { BalanceResult, BalanceSnapshot, BalancesResult } from './types.ts'
 import {
   createBalanceService,
   createClaudeService,
   createCodexService,
   createMinimaxService,
+  quotaIsLow,
+  readLastGood,
+  writeLastGood,
   type BalanceCredentials,
   type BalanceService,
 } from './balance.ts'
@@ -89,18 +92,59 @@ export interface ClawockStudioConfig {
 const agyQuotaPath = (): string =>
   process.env.AGENT_DISPATCH_QUOTA_SCRIPT ?? join(homedir(), 'tools', 'agent-dispatch', 'quota.mjs')
 
-function createAgyService(): BalanceService {
+function createAgyService(
+  _deps: { credentials: BalanceCredentials },
+  _config: ClawockStudioConfig,
+  lastGoodPath?: string,
+): BalanceService {
+  let snapshot: BalanceSnapshot | null = null
+  const recall = (): void => {
+    if (lastGoodPath === undefined) return
+    const kept = readLastGood(lastGoodPath)
+    if (kept === null) return
+    const at = Date.parse(kept.asOf)
+    if (at > Date.now() || (snapshot !== null && at <= Date.parse(snapshot.asOf))) return
+    snapshot = kept
+  }
   return {
     async get(force) {
+      recall()
       try {
         const args = [agyQuotaPath(), 'agy', '--json']
         if (force) args.push('--refresh')
         const { stdout } = await promisify(execFile)(process.execPath, args, { timeout: 16_000 })
-        return JSON.parse(stdout) as BalanceResult
+        const result = JSON.parse(stdout) as BalanceResult
+        if ((result.status === 'fresh' || result.status === 'cached') && result.snapshot !== null) {
+          snapshot = result.snapshot
+          if (lastGoodPath !== undefined) writeLastGood(lastGoodPath, result.snapshot)
+          return result
+        }
+        if (result.status === 'stale' && result.snapshot !== null) {
+          if (snapshot === null || Date.parse(result.snapshot.asOf) >= Date.parse(snapshot.asOf)) {
+            snapshot = result.snapshot
+          }
+          return result
+        }
+        if (result.snapshot === null && snapshot !== null) {
+          const threshold = typeof result.threshold === 'number' && isFinite(result.threshold) ? result.threshold : 20
+          return {
+            ...result,
+            snapshot,
+            status: 'stale',
+            low: quotaIsLow(snapshot, threshold),
+          }
+        }
+        return result
       } catch {
+        const threshold = 20
         return {
-          configured: true, snapshot: null, status: 'failed', low: false,
-          message: '读取 Gemini 周额度失败', threshold: 20, refreshMs: 90_000,
+          configured: true,
+          snapshot,
+          status: snapshot !== null ? 'stale' : 'failed',
+          low: snapshot !== null ? quotaIsLow(snapshot, threshold) : false,
+          message: '读取 Gemini 周额度失败',
+          threshold,
+          refreshMs: 90_000,
         }
       }
     },

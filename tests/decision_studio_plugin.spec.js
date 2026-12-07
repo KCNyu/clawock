@@ -5784,3 +5784,259 @@ test("ledger: timestamp alone does not make a broken portfolio readable", async 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("Antigravity quota: createAgyService keeps last-good snapshot across script failure and restart (#4129)", async () => {
+  const { ClawockStudioGateway } = await import(pathToFileURL(path.join(PLUGIN, "lib", "index.js")).href);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-agy-stale-"));
+  const originalEnv = { ...process.env };
+  const scriptPath = path.join(tmp, "quota-stub.mjs");
+  const config = {
+    claudeCredentialsPath: path.join(tmp, "no-claude"),
+    minimaxOpenclawConfigPath: path.join(tmp, "no-minimax"),
+    minimaxKeyRef: "AGY_STALE_NO_KEY",
+    codexCommand: path.join(tmp, "no-codex"),
+    dispatchLogDir: tmp,
+    dispatchLimitsPath: path.join(tmp, "limits.env"),
+    patrolStateDir: path.join(tmp, "no-patrol"),
+    taskQueueOpsPath: path.join(tmp, "no-ops"),
+  };
+  const goodSnapshot = {
+    isAvailable: true,
+    unit: "pct",
+    currency: "",
+    totalBalance: "",
+    grantedBalance: "",
+    toppedUpBalance: "",
+    windows: [{ label: "周", percent: 85, resetAt: "2026-12-13 15:50", resetAtMs: Date.parse("2026-12-13T07:50:30Z"), durationMins: 10080 }],
+    asOf: new Date(Date.now() - 60_000).toISOString(),
+    note: "",
+  };
+  const makeGateway = () => new ClawockStudioGateway({
+    credentials: { resolve: async () => undefined },
+    reflect: { provide() {} },
+  }, config);
+  try {
+    Object.assign(process.env, {
+      CLAWOCK_DSH_STATE_DIR: tmp,
+      AGENT_DISPATCH_QUOTA_SCRIPT: scriptPath,
+    });
+    delete process.env.DEEPSEEK_API_KEY;
+    delete process.env.MINIMAX_API_KEY;
+
+    fs.writeFileSync(scriptPath, `console.log(JSON.stringify(${JSON.stringify({
+      configured: true, snapshot: goodSnapshot, status: "fresh", low: true,
+      message: null, threshold: 20, refreshMs: 90_000,
+    })}));\n`);
+    const gw1 = makeGateway();
+    const first = (await gw1.balance(true)).providers.find((r) => r.provider === "agy").result;
+    assert.equal(first.status, "fresh");
+    assert.equal(first.snapshot.windows[0].percent, 85);
+    assert.ok(fs.existsSync(path.join(tmp, "balance-agy.json")), "persists balance-agy.json");
+
+    // Script crashes: same instance degrades to stale with preserved snapshot + low flag.
+    fs.writeFileSync(scriptPath, "process.exit(1);\n");
+    const crashedSame = (await gw1.balance(true)).providers.find((r) => r.provider === "agy").result;
+    assert.equal(crashedSame.status, "stale");
+    assert.equal(crashedSame.snapshot.asOf, goodSnapshot.asOf);
+    assert.equal(crashedSame.low, true);
+
+    // Fresh gateway instance (process restart): recalls balance-agy.json on crash.
+    const gw2 = makeGateway();
+    const crashedRestart = (await gw2.balance(true)).providers.find((r) => r.provider === "agy").result;
+    assert.equal(crashedRestart.status, "stale");
+    assert.equal(crashedRestart.snapshot.asOf, goodSnapshot.asOf);
+    assert.equal(crashedRestart.low, true);
+
+    // Script exits 0 with failed/null snapshot: also falls back to last-good snapshot.
+    fs.writeFileSync(scriptPath, `console.log(JSON.stringify(${JSON.stringify({
+      configured: true, snapshot: null, status: "failed", low: false,
+      message: "额度：读取失败", threshold: 20, refreshMs: 90_000,
+    })}));\n`);
+    const failedResp = (await gw2.balance(true)).providers.find((r) => r.provider === "agy").result;
+    assert.equal(failedResp.status, "stale");
+    assert.equal(failedResp.snapshot.asOf, goodSnapshot.asOf);
+    assert.equal(failedResp.low, true);
+  } finally {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in originalEnv)) delete process.env[key];
+    }
+    Object.assign(process.env, originalEnv);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("ledger: trades.sort preserves intra-day order for equal dates (#4170)", async () => {
+  const ledger = await import(pathToFileURL(path.join(PLUGIN, "lib", "ledger.js")).href);
+  const root = makeDesk();
+  try {
+    fs.writeFileSync(path.join(root, "portfolio.json"), JSON.stringify({
+      last_updated: "2026-08-15 10:00 HKT",
+      portfolios: {
+        us_stocks: {
+          holdings: [{
+            ticker: "NVDA",
+            shares: 30,
+            trades: [
+              { date: "2026-08-13", action: "buy", shares: 10, price: 100, note: "first" },
+              { date: "2026-08-13", action: "add", shares: 20, price: 105, note: "second" },
+              { date: "2026-08-14", action: "sell", shares: 5, price: 110, note: "newer" },
+            ],
+          }],
+        },
+      },
+    }));
+    const { trades } = ledger.readPortfolio(root);
+    assert.deepEqual(trades.map((t) => t.note), ["newer", "first", "second"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("taskqueue & panel: localStampMs rejects out-of-range calendar and clock rollover (#4172)", async () => {
+  const tq = await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href);
+  const loaded = await loadClient();
+  const panel = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  for (const bad of [
+    "2026-02-31 10:00:00",
+    "2026-02-29 10:00:00",
+    "2026-04-31 12:00:00",
+    "2026-13-01 00:00:00",
+    "2026-00-10 00:00:00",
+    "2026-09-23 25:00:00",
+    "2026-09-23 23:60:00",
+    "2026-09-23 23:59:60",
+  ]) {
+    assert.equal(tq.localStampMs(bad), null, `taskqueue.localStampMs must reject ${bad}`);
+    assert.equal(panel.localStampMs(bad), null, `panel.localStampMs must reject ${bad}`);
+  }
+  assert.ok(Number.isFinite(tq.localStampMs("2024-02-29 23:59:59")), "valid leap day accepted");
+  assert.ok(Number.isFinite(panel.localStampMs("2024-02-29 23:59:59")), "panel valid leap day accepted");
+  assert.ok(Number.isFinite(panel.localStampMs("2026-09-23 02:54")), "panel accepts HH:MM");
+  assert.equal(panel.localStampMs("2026-02-31 10:00"), null, "panel rejects HH:MM rollover");
+});
+
+test("client: missing token split fields render em-dash rather than 0 (#4171)", async () => {
+  const loaded = await loadClient();
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const now = Date.now();
+  const task = {
+    id: "null-split-1", name: "partial usage", agent: "agy", model: "gemini", state: "running", waiting: "", slot: "agy-1",
+    attempts: 1, outcome: "", startedAtMs: now - 60_000, updatedAtMs: now, wakeAtMs: null, patrol: false,
+    summary: "", lastEvent: "working", lastEventAtMs: now, finishedAtMs: null, needs: "",
+    stage: "working", attention: "none", session: "s-1", runnerApi: 7,
+    deadlineAtMs: now + 3600_000, maxAttempts: 1, quotaResumes: 0, quotaResumesUsed: 0,
+    tokensTotal: 12000, tokensIn: null, tokensCacheW: null, tokensCacheR: 10000, tokensOut: null,
+    costUsd: "", notify: [], notified: [], notifyFailed: [], queuedAtMs: now - 65_000,
+  };
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 1, active: [task], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
+  };
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      t: translatorFor(api),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const text = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  try {
+    let tree = render();
+    find(tree, (p) => p["data-wb-task"] === "null-split-1")[0].props.onClick();
+    tree = render();
+    const detailText = text(find(tree, (p) => p["data-tq-detail"] === "null-split-1")[0]);
+    assert.match(detailText, /输入 — · 缓存写 — · 缓存读 10k · 输出 —/);
+    assert.doesNotMatch(detailText, /输入 0/);
+  } finally {
+    disposeReactEffects();
+  }
+});
+
+test("client: malformed or missing trade dates render fallback label instead of NaN (#4173)", async () => {
+  const loaded = await loadClient();
+  for (const [locale, expected] of [["zh", "日期未知"], ["en", "Unknown date"]]) {
+    const stub = makeReactStub();
+    const api = loaded.factory((s) => {
+      if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+      if (s === "react") return stub;
+      throw new Error(`unexpected require: ${s}`);
+    });
+    const mk = (ticker, date) => ({ ticker, market: "US", currency: "USD", date, action: "buy", shares: 1, price: 10, realizedPnl: null });
+    const trades = [mk("AAA", null), mk("BBB", "2026-02-30"), mk("CCC", "TBD")];
+    const remoteFace = {
+      traces: async () => ({ ok: true, value: { workspaceKey: "ws1", signature: "sig-bad-dates", trades, rate: null } }),
+      ledger: async () => ({ ok: true, value: { entries: [] } }),
+      portfolio: async () => ({ ok: true, value: { books: [] } }),
+      plans: async () => ({ ok: true, value: { plans: [] } }),
+    };
+    const ctx = {
+      effect() {},
+      locale: { register() { return () => {}; } },
+      get() { return remoteFace; },
+      slots: { inject(n, fn) { (this._fns ??= []).push(fn); }, register(definition, Component) { (this._regs ??= []).push({ definition, Component }); } },
+      remote: { $mount: async () => {} },
+    };
+    await api.apply(ctx);
+    for (const fn of ctx.slots._fns) fn();
+    const ds = ctx.slots._regs.find((r) => r.definition.id === "decision-studio");
+    const injected = ds.definition.inject("s-bad-date");
+    const store = makeStoreStub();
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    const render = () => ds.Component({
+      sessionId: "s-bad-date",
+      t: translatorFor(api, locale),
+      cachedTraces: injected.cachedTraces,
+      fetchTraces: injected.fetchTraces,
+      useStore: store.useStore,
+      actions: store.actions,
+    });
+    render();
+    await tick(); await tick(); await tick();
+    const tree = render();
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    const joined = parts.join(" ");
+    assert.doesNotMatch(joined, /NaN/, `locale=${locale} must not render NaN`);
+    assert.ok(joined.includes(expected), `locale=${locale} must render ${expected}`);
+    disposeReactEffects();
+  }
+});

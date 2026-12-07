@@ -191,7 +191,10 @@ function localStampMs(stamp) {
 	const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec((stamp ?? "").trim());
 	if (!match) return null;
 	const [, y, mo, d, h, mi, s] = match.map(Number);
-	return new Date(y, mo - 1, d, h, mi, s).getTime();
+	if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null;
+	const dt = new Date(y, mo - 1, d, h, mi, s);
+	if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt.getHours() !== h || dt.getMinutes() !== mi || dt.getSeconds() !== s) return null;
+	return dt.getTime();
 }
 /** The end of a task's run.log (a cut first line dropped); '' when there is none. */
 function logTail(dir) {

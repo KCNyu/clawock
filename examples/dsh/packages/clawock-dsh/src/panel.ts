@@ -902,7 +902,15 @@ export const PATROL_ROLE: Record<string, StateRole> = { running: 'run', yielding
 /** rounds.tsv's local "YYYY-MM-DD HH:MM:SS" as epoch ms, null when it is not one. */
 export function localStampMs(stamp: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(stamp.trim())
-  return m ? new Date(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +(m[6] ?? 0)).getTime() : null
+  if (!m) return null
+  const y = +m[1]!, mo = +m[2]!, d = +m[3]!, h = +m[4]!, mi = +m[5]!, s = +(m[6] ?? 0)
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null
+  const dt = new Date(y, mo - 1, d, h, mi, s)
+  if (
+    dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d
+    || dt.getHours() !== h || dt.getMinutes() !== mi || dt.getSeconds() !== s
+  ) return null
+  return dt.getTime()
 }
 
 /**

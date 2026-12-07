@@ -1,4 +1,4 @@
-import { createBalanceService, createClaudeService, createCodexService, createMinimaxService } from "./balance.js";
+import { createBalanceService, createClaudeService, createCodexService, createMinimaxService, quotaIsLow, readLastGood, writeLastGood } from "./balance.js";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -13,8 +13,18 @@ import { promisify } from "node:util";
 * its own process. Neither host builds its own list of providers or paths.
 */
 const agyQuotaPath = () => process.env.AGENT_DISPATCH_QUOTA_SCRIPT ?? join(homedir(), "tools", "agent-dispatch", "quota.mjs");
-function createAgyService() {
+function createAgyService(_deps, _config, lastGoodPath) {
+	let snapshot = null;
+	const recall = () => {
+		if (lastGoodPath === void 0) return;
+		const kept = readLastGood(lastGoodPath);
+		if (kept === null) return;
+		const at = Date.parse(kept.asOf);
+		if (at > Date.now() || snapshot !== null && at <= Date.parse(snapshot.asOf)) return;
+		snapshot = kept;
+	};
 	return { async get(force) {
+		recall();
 		try {
 			const args = [
 				agyQuotaPath(),
@@ -23,15 +33,35 @@ function createAgyService() {
 			];
 			if (force) args.push("--refresh");
 			const { stdout } = await promisify(execFile)(process.execPath, args, { timeout: 16e3 });
-			return JSON.parse(stdout);
+			const result = JSON.parse(stdout);
+			if ((result.status === "fresh" || result.status === "cached") && result.snapshot !== null) {
+				snapshot = result.snapshot;
+				if (lastGoodPath !== void 0) writeLastGood(lastGoodPath, result.snapshot);
+				return result;
+			}
+			if (result.status === "stale" && result.snapshot !== null) {
+				if (snapshot === null || Date.parse(result.snapshot.asOf) >= Date.parse(snapshot.asOf)) snapshot = result.snapshot;
+				return result;
+			}
+			if (result.snapshot === null && snapshot !== null) {
+				const threshold = typeof result.threshold === "number" && isFinite(result.threshold) ? result.threshold : 20;
+				return {
+					...result,
+					snapshot,
+					status: "stale",
+					low: quotaIsLow(snapshot, threshold)
+				};
+			}
+			return result;
 		} catch {
+			const threshold = 20;
 			return {
 				configured: true,
-				snapshot: null,
-				status: "failed",
-				low: false,
+				snapshot,
+				status: snapshot !== null ? "stale" : "failed",
+				low: snapshot !== null ? quotaIsLow(snapshot, threshold) : false,
 				message: "读取 Gemini 周额度失败",
-				threshold: 20,
+				threshold,
 				refreshMs: 9e4
 			};
 		}
