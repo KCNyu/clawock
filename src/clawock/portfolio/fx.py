@@ -15,6 +15,7 @@ Usage:
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -70,14 +71,34 @@ SESSION.headers.update(
                    'clawock-fx/1.0 (github.com/KCNyu/clawock)'})
 
 
+_MIN_RATE = 7.0
+_MAX_RATE = 9.0
+
+
+def valid_rate(value) -> Optional[float]:
+    """Finite USDHKD rate inside the HKD peg sanity band, else None (#4198)."""
+    if isinstance(value, bool):
+        return None
+    try:
+        rate = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(rate) or not (_MIN_RATE < rate < _MAX_RATE):
+        return None
+    return rate
+
+
 def _read_cache(path: str) -> Optional[tuple]:
     """(entry, age in hours) for the cache file; None if absent or unreadable."""
-    if not os.path.exists(path):
-        return None
-    age_h = (time.time() - os.path.getmtime(path)) / 3600
     try:
-        with open(path) as f:
-            data = dict(json.load(f))
+        if not os.path.exists(path):
+            return None
+        age_h = (time.time() - os.path.getmtime(path)) / 3600
+        with open(path, encoding='utf-8') as f:
+            raw = json.load(f)
+        if not isinstance(raw, dict):
+            return None
+        data = dict(raw)
     except Exception:
         return None
     # Old cache entries predate the explicit provenance flag. A fresh cached
@@ -91,6 +112,10 @@ def _from_cache(allow_stale: bool = False) -> Optional[Dict]:
     if hit is None:
         return None
     data, age_h = hit
+    rate = valid_rate(data.get('rate'))
+    if rate is None:
+        return None
+    data['rate'] = rate
     if age_h > CACHE_TTL_HOURS:
         if not allow_stale:
             return None
@@ -129,9 +154,16 @@ def read_cached_usdhkd(path: Optional[str] = None) -> Dict:
             'warning': 'USDHKD cache missing or unreadable; combined figures unavailable',
         }
     data, age_h = hit
+    rate = valid_rate(data.get('rate'))
+    if rate is None:
+        return {
+            'rate': None, 'source': None, 'fetched_at': None,
+            'fallback_used': False, 'stale': False, 'age_hours': None,
+            'warning': 'USDHKD cache contains an invalid rate; combined figures unavailable',
+        }
     stale = age_h > STALE_READ_HOURS
     return {
-        'rate': data.get('rate'),
+        'rate': rate,
         'source': data.get('source'),
         'fetched_at': data.get('fetched_at'),
         'fallback_used': bool(data.get('fallback_used')),
@@ -192,7 +224,7 @@ def read_rate_ledger(path: str = None) -> Dict[str, Dict]:
                     entry = json.loads(line)
                 except ValueError:
                     continue
-                if entry.get('day'):
+                if isinstance(entry, dict) and entry.get('day') and valid_rate(entry.get('rate')) is not None:
                     out[entry['day']] = entry
     except OSError:
         return out
@@ -211,7 +243,7 @@ def _record_rate(data: Dict, path: str = None):
     """
     path = path or ledger_path()
     try:
-        rate = data.get('rate')
+        rate = valid_rate(data.get('rate'))
         if rate is None:
             return
         day = _ledger_day({'fetched_at': data.get('used_at') or data.get('fetched_at')})
@@ -289,8 +321,8 @@ def get_usdhkd(force_refresh: bool = False) -> Dict:
         ('Yahoo HKD=X',         _get_yahoo),
     )
     for provider_index, (name, fn) in enumerate(providers):
-        rate = fn()
-        if rate and 7.0 < rate < 9.0:   # sanity check (HKD pegged ~7.75-7.85)
+        rate = valid_rate(fn())
+        if rate is not None:   # sanity check (HKD pegged ~7.75-7.85)
             data = {
                 'rate':       round(rate, 5),
                 'source':     name,
@@ -325,7 +357,9 @@ def convert(amount: float, from_ccy: str, to_ccy: str) -> Dict:
     if from_ccy == to_ccy:
         return {'amount': amount, 'rate': 1.0, 'source': 'identity'}
     fx = get_usdhkd()
-    rate = fx['rate']
+    rate = valid_rate(fx.get('rate'))
+    if rate is None:
+        raise ValueError(f"invalid USDHKD rate: {fx.get('rate')!r}")
     if from_ccy == 'USD' and to_ccy == 'HKD':
         return {'amount': round(amount * rate, 2), 'rate': rate, 'source': fx['source']}
     if from_ccy == 'HKD' and to_ccy == 'USD':

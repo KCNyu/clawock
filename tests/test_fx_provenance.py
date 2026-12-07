@@ -6,7 +6,10 @@ USD/HKD rate did not: its only durable record was the commit history of
 of any past day would stamp it with *today's* rate and produce a combined figure
 that looks entirely normal (#323).
 """
+import json
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTANCE_HARNESS = ROOT / 'src' / 'clawock' / 'harness'
@@ -213,3 +216,55 @@ def test_fx_paths_resolve_per_call_when_workspace_changes(tmp_path, monkeypatch)
     assert fetch_fx.read_cached_usdhkd()['rate'] == 7.8025
     assert '2026-12-06' in fetch_fx.read_rate_ledger()
     assert '2026-12-05' not in fetch_fx.read_rate_ledger()
+
+
+@pytest.mark.parametrize('bad_rate', [None, 'x', 0, -1, 100, True, float('nan'), float('inf')])
+def test_invalid_cached_rate_does_not_short_circuit_providers_or_convert(
+        tmp_path, monkeypatch, bad_rate):
+    """#4198: corrupt or out-of-band cached rates must miss cache, recover from
+    providers, never poison the FX ledger, and never produce bogus conversions."""
+    cache = tmp_path / 'fx_rate.json'
+    ledger = tmp_path / 'fx-rates.jsonl'
+    raw = {'rate': bad_rate, 'source': 'corrupt-cache', 'fallback_used': False}
+    cache.write_text(json.dumps(raw, allow_nan=True), encoding='utf-8')
+    monkeypatch.setattr(fetch_fx, 'CACHE_PATH', str(cache))
+    monkeypatch.setattr(fetch_fx, 'LEDGER_PATH', str(ledger))
+
+    offline = fetch_fx.read_cached_usdhkd()
+    assert offline['rate'] is None and offline['warning']
+
+    fetch_fx._record_rate(raw, str(ledger))
+    assert not ledger.exists()
+
+    calls = []
+    monkeypatch.setattr(fetch_fx, '_get_frankfurter', lambda: calls.append(1) or 7.8)
+    monkeypatch.setattr(fetch_fx, '_get_open_er_api', lambda: None)
+    monkeypatch.setattr(fetch_fx, '_get_yahoo', lambda: None)
+
+    result = fetch_fx.get_usdhkd()
+    assert result['rate'] == 7.8 and len(calls) == 1
+    assert fetch_fx.convert(100, 'USD', 'HKD')['amount'] == 780.0
+
+    # If get_usdhkd were ever forced to yield an invalid rate, convert fails closed.
+    monkeypatch.setattr(fetch_fx, 'get_usdhkd', lambda **_: {'rate': bad_rate, 'source': 'bad'})
+    with pytest.raises(ValueError, match='invalid USDHKD rate'):
+        fetch_fx.convert(100, 'USD', 'HKD')
+
+
+def test_read_cache_returns_none_when_stat_fails_after_exists(tmp_path, monkeypatch):
+    """#4200: a cache file that disappears or becomes unreadable between exists()
+    and getmtime() must return None instead of leaking OSError."""
+    import os
+
+    cache = tmp_path / 'fx_rate.json'
+    cache.write_text('{"rate": 7.8}', encoding='utf-8')
+    monkeypatch.setattr(os.path, 'exists', lambda _p: True)
+
+    def disappearing_mtime(_p):
+        raise FileNotFoundError('gone after exists check')
+
+    monkeypatch.setattr(os.path, 'getmtime', disappearing_mtime)
+    assert fetch_fx._read_cache(str(cache)) is None
+    monkeypatch.setattr(fetch_fx, 'CACHE_PATH', str(cache))
+    assert fetch_fx.read_cached_usdhkd()['rate'] is None
+

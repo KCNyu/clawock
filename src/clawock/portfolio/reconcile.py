@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 from clawock.paths import portfolio_path as book_path
 from clawock.portfolio import aggregates, cash, integrity, realized
-from clawock.safe_io import file_lock, safe_write_json
+from clawock.safe_io import file_lock, safe_write_bytes, safe_write_json
 from clawock.workspace import workspace_root
 
 
@@ -51,13 +51,26 @@ def main(argv=None) -> int:
         print("▸ verify money conservation on the projected book (dry run)")
         return integrity.print_report(report)
 
+    report_path = integrity.out_path()
     with file_lock(str(portfolio)):
         if portfolio.read_bytes() != snapshot:
             print("🔴 账本在对账期间已更新，请重新运行 clawock reconcile")
             return 2
-        if report['ok']:
-            safe_write_json(str(portfolio), document, strict=True)
-        safe_write_json(str(integrity.out_path()), report)
+        report_snapshot = report_path.read_bytes() if report_path.exists() else None
+        ledger_written = False
+        try:
+            if report['ok']:
+                safe_write_json(str(portfolio), document, strict=True)
+                ledger_written = True
+            safe_write_json(str(report_path), report)
+        except BaseException:
+            if ledger_written:
+                safe_write_bytes(str(portfolio), snapshot)
+            if report_snapshot is None:
+                report_path.unlink(missing_ok=True)
+            else:
+                safe_write_bytes(str(report_path), report_snapshot)
+            raise
     print("▸ verify money conservation")
     return integrity.print_report(report)
 

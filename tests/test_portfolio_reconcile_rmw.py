@@ -303,3 +303,45 @@ def test_nonpositive_current_mark_blocks_reconcile_without_writing(tmp_path, pri
         assert path.read_bytes() == before
         captured = capsys.readouterr()
         assert 'CURRENT_INVALID' in captured.out + captured.err
+
+
+def test_reconcile_rolls_back_ledger_when_integrity_report_write_fails(tmp_path, monkeypatch):
+    """#4201: if writing integrity_report.json fails after the ledger commit,
+    reconcile restores the original raw ledger bytes and report state before
+    propagating the error."""
+    import os
+    from clawock.portfolio import integrity, reconcile
+
+    portfolio = tmp_path / 'portfolio.json'
+    report_path = tmp_path / 'integrity_report.json'
+    original_doc = {'portfolios': {'hk_stocks': {
+        'currency': 'HKD',
+        'holdings': [{'ticker': 'X', 'shares': 0, 'current_value': 123,
+                      'pnl_abs': 123, 'pnl_percent': 123,
+                      'today_change': 123, 'today_change_pct': 123}],
+        'total_current_value': 123, 'total_cost': 0, 'total_pnl': 123,
+        'total_pnl_percent': 0, 'today_total_change': 123,
+    }}}
+    portfolio.write_text(json.dumps(original_doc), encoding='utf-8')
+    original_bytes = portfolio.read_bytes()
+    prior_report_bytes = b'{"ok": true, "previous": true}\n'
+    report_path.write_bytes(prior_report_bytes)
+
+    monkeypatch.setattr(integrity, 'out_path', lambda: report_path)
+    real_safe_write_json = reconcile.safe_write_json
+    calls = []
+
+    def flaky(path, data, *args, **kwargs):
+        calls.append(os.fspath(path))
+        if len(calls) == 2:
+            raise OSError('simulated report write failure')
+        return real_safe_write_json(path, data, *args, **kwargs)
+
+    monkeypatch.setattr(reconcile, 'safe_write_json', flaky)
+    with pytest.raises(OSError, match='simulated report write failure'):
+        reconcile.main(['--path', str(portfolio)])
+
+    assert len(calls) == 2
+    assert portfolio.read_bytes() == original_bytes
+    assert report_path.read_bytes() == prior_report_bytes
+
