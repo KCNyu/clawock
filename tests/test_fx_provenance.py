@@ -190,3 +190,26 @@ def test_failed_sources_record_only_observed_stale_use_without_refreshing_cache(
     assert recorded['fallback_used'] is True
     assert 'stale cache' in recorded['source']
     assert json.loads(cache.read_text()) == old
+
+
+def test_fx_paths_resolve_per_call_when_workspace_changes(tmp_path, monkeypatch):
+    ws_a = tmp_path / 'ws-a'
+    ws_b = tmp_path / 'ws-b'
+    monkeypatch.setattr(fetch_fx, 'CACHE_PATH', None)
+    monkeypatch.setattr(fetch_fx, 'LEDGER_PATH', None)
+
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(ws_a))
+    assert fetch_fx.cache_path() == str(ws_a / '.cache' / 'fx_rate.json')
+    assert fetch_fx.ledger_path() == str(ws_a / 'memory' / 'fx-rates.jsonl')
+    fetch_fx._save_cache(_entry(7.7812, day='2026-12-05'))
+
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(ws_b))
+    assert fetch_fx.cache_path() == str(ws_b / '.cache' / 'fx_rate.json')
+    assert fetch_fx.ledger_path() == str(ws_b / 'memory' / 'fx-rates.jsonl')
+    # Switching workspace must not read ws_a's cache or ledger.
+    assert fetch_fx.read_cached_usdhkd()['rate'] is None
+    assert fetch_fx.read_rate_ledger() == {}
+    fetch_fx._save_cache(_entry(7.8025, day='2026-12-06'))
+    assert fetch_fx.read_cached_usdhkd()['rate'] == 7.8025
+    assert '2026-12-06' in fetch_fx.read_rate_ledger()
+    assert '2026-12-05' not in fetch_fx.read_rate_ledger()

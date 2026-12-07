@@ -250,7 +250,9 @@ def _recompute_region_totals(pf, sums, *, pct_nd, dry_run, diffs):
     }
     for k, v in want.items():
         old = pf.get(k)
-        if number(old) != v and not (old is None and v is None):
+        old_is_number = isinstance(old, (int, float)) and not isinstance(old, bool)
+        if ((v is None and old is not None)
+                or (v is not None and (not old_is_number or old != v))):
             diffs[k] = (old, v)
         if not dry_run:
             pf[k] = v

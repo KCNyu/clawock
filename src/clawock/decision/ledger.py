@@ -1403,6 +1403,8 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
                       else "mark_bar_missing")
         else:
             reason = suspect_reason(m1)
+            if reason is None and nb.get("degenerate"):
+                reason = "degenerate_bar"
             if reason is None:
                 u1, b1 = _benefit(d.get("action"), entry, float(nb["close"]))
                 if b1 is None:
@@ -1418,6 +1420,8 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
                 return None, "mark_bar_missing"
             return None, None
         reason = suspect_reason(mark)
+        if reason is None and target.get("degenerate"):
+            reason = "degenerate_bar"
         if reason:
             return None, reason
         benefit = _benefit(d.get("action"), entry, float(target["close"]))[1]
@@ -1445,7 +1449,7 @@ def _mark_horizons(d, *, ticker, leg, entry, fill_session, today):
     for key, why in (("mark_t5_reason", r5), ("mark_t20_reason", r20)):
         if why:
             out[key] = why
-    if b1 is None and reason in {"implausible_move", "invalid_ohlc", "mark_return_nonfinite"}:
+    if b1 is None and reason in {"implausible_move", "invalid_ohlc", "mark_return_nonfinite", "degenerate_bar"}:
         out.update({"status": "not_evaluable", "outcome": "unknown",
                    "not_evaluable_reason": reason})
     elif b1 is None and reason:

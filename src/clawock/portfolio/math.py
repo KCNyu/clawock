@@ -105,8 +105,10 @@ def moving_average_cost(trades: Iterable[Mapping[str, Any]]) -> tuple[float | No
     """Replay buys/sells and return the remaining moving-average cost and shares."""
     shares = 0.0
     cost = 0.0
-    ordered = sorted(enumerate(ledger_rows(list(trades))), key=lambda item: (
-        ledger_date(item[1].get("date")), item[0]))
+    ordered = sorted(
+        enumerate(ledger_rows(list(trades))),
+        key=lambda item: (not (when := ledger_date(item[1].get("date"))), when, item[0]),
+    )
     for _, trade in ordered:
         quantity = number(trade.get("shares")) or 0
         price = number(trade.get("price")) or 0

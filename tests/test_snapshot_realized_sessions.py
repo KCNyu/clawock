@@ -179,3 +179,16 @@ def test_realized_entries_share_the_live_contract_without_replaying_adjustments_
     assert realized_as_of(holdings, '2026-06-10', {'TEST': 0})[0] == 0
     assert realized_as_of(holdings, '2026-06-10', {'TEST': 10})[0] == 50
     assert realized_as_of(holdings, '2026-06-12', {'TEST': 8})[0] == 240
+
+
+def test_undated_trade_does_not_replay_first_or_backdate_snapshots():
+    from clawock.portfolio.math import moving_average_cost
+
+    trades = [
+        {'date': '2026-01-05', 'action': 'buy', 'shares': 100, 'price': 10.0},
+        {'date': None, 'action': 'sell', 'shares': 50, 'price': 12.0, 'realized_pnl': 100.0},
+    ]
+    dated = [trades[0], {**trades[1], 'date': '2026-01-06'}]
+    assert moving_average_cost(trades) == moving_average_cost(dated) == (10.0, 50.0)
+    total, note = realized_as_of([{'ticker': 'X', 'trades': trades}], '2025-12-01', {'X': 0})
+    assert total == 0 and note == ''
