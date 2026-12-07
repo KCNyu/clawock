@@ -216,23 +216,45 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
     # mirrors to (WeChat is re-sent only on a recorded failure, once), so the
     # watchdog needs to know
     # whether THIS report already reached Telegram.
+    marker = delivery_receipts.receipt_path(TMP, 'report', market=market, phase=phase,
+                                            date=date)
+    if claim_path is not None and Path(claim_path).parent != TMP:
+        sibling_marker = delivery_receipts.receipt_path(
+            Path(claim_path).parent, 'report', market=market, phase=phase, date=date)
+        if sibling_marker.exists():
+            marker = sibling_marker
+
+    def _skip_if_delivered():
+        if claim_path is None or upgrading:
+            return None
+        # Re-read under the shared per-slot claim: a concurrent wechat_backstop
+        # may have landed WeChat between the outer check and claim_send (#4204).
+        wechat_done, tg_done = delivered_channels(marker)
+        if wechat_done:
+            return True, 'already delivered', tg_done
+        return None
+
     def send():
+        _, current_tg_done = (False, False) if upgrading else delivered_channels(marker)
         return send_per_policy(
             'report', message, tag=f'{market}-{phase}', market=market,
             wechat=send_wechat, telegram=cosend_telegram, resolve=resolve_wechat_target,
-            telegram_done=telegram_done,
+            telegram_done=telegram_done or current_tg_done,
             telegram_receipt=delivery_receipts.telegram_path(
-                TMP, 'report', market=market, phase=phase, date=date),
+                marker.parent, 'report', market=market, phase=phase, date=date),
             upgrade=claim_path is None)
-
-    marker = delivery_receipts.receipt_path(TMP, 'report', market=market, phase=phase,
-                                            date=date)
 
     def write_receipt(result):
         sent_ok, out, tg_ok = result
         if upgrading and not (sent_ok or tg_ok):
             # A failed upgrade leaves the original delivery receipt valid.
             return True
+        prior = delivery_receipts.read_receipt(marker)
+        prior_backstop = (
+            {'wechat_backstop': prior['wechat_backstop']}
+            if isinstance(prior, dict) and isinstance(prior.get('wechat_backstop'), dict)
+            else {}
+        )
         safe_write_text(str(marker), json.dumps(delivery_receipts.build_receipt(
             ts=int(datetime.now().timestamp() * 1000),
             sent_ok=sent_ok,
@@ -256,13 +278,15 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
             context_generated_at=context_generated_at,
             market=market,
             phase=phase,
+            **prior_backstop,
             **delivery_receipts.failed_wechat_body(sent_ok, message),
             **delivery_receipts.failed_telegram_body(tg_ok, message),
         ), ensure_ascii=False))
         return True
 
     (sent_ok, out, _tg_ok), _ = send_under_claim(
-        claim_path, send, write_receipt, receipt_label='report send marker')
+        claim_path, send, write_receipt, receipt_label='report send marker',
+        skip_if=_skip_if_delivered)
     if not sent_ok:
         print(f'warn: WeChat send failed (watchdog will retry): {(out or "")[:200]}', file=sys.stderr)
     return sent_ok, out

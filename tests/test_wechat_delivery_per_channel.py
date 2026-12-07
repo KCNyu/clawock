@@ -592,3 +592,182 @@ def test_brief_postflight_keeps_the_failed_wechat_bytes():
     source = (Path(__file__).resolve().parents[1]
               / "src/clawock/harness/brief_postflight.py").read_text(encoding="utf-8")
     assert "**delivery_receipts.failed_wechat_body(wechat_ok, message)" in source
+
+
+@pytest.mark.parametrize('first_actor', ['retry', 'backstop'])
+def test_report_retry_and_wechat_backstop_arbitrate_same_slot_once(
+        tmp_path, monkeypatch, first_actor):
+    """#4204: concurrent report retry and wechat_backstop share the slot claim
+    and re-read the marker under it, so WeChat is sent at most once and the
+    loser never overwrites the winner's receipt."""
+    import threading
+    import time
+    from clawock.harness import report_postflight as rp
+
+    today = '2026-12-07'
+    marker_path = _write(
+        tmp_path / f'report-sent-hk-open-{today}.json',
+        {
+            'ts': _now_ms(), 'sent_ok': False, 'tg_ok': True,
+            'first_line': 'REPORT BODY', 'context_id': 'ctx',
+            'context_generated_at': '2026-12-07T09:00:00+08:00',
+            'market': 'hk', 'phase': 'open', 'delivery_state': 'delivered',
+        },
+    )
+    claim_path = tmp_path / f'report-send-hk-open-{today}.claim'
+    flag_path = tmp_path / f'watchdog-hk-open-{today}-wechat.done'
+    sent = []
+    sent_lock = threading.Lock()
+    checked = threading.Barrier(2)
+    first_entered = threading.Event()
+
+    def _send(source, _channel, _to, _account, _message, dry_run=False):
+        with sent_lock:
+            sent.append(source)
+        first_entered.set()
+        time.sleep(0.15)
+        return True, 'ok'
+
+    monkeypatch.setattr(rp, 'TMP', tmp_path)
+    monkeypatch.setattr(rp, 'resolve_wechat_target', lambda market=None: ('wechat', 'to', None))
+    monkeypatch.setattr(
+        rp, 'send_wechat',
+        lambda ch, to, acct, msg, dry_run=False: _send('retry', ch, to, acct, msg, dry_run),
+    )
+    monkeypatch.setattr(common, '_note_backstop_on_outcome', lambda *a, **k: None)
+
+    def run_retry():
+        blocked = common.already_delivered(marker_path)
+        _, telegram_done = common.delivered_channels(marker_path)
+        checked.wait(timeout=5)
+        if first_actor == 'backstop':
+            assert first_entered.wait(timeout=5)
+        if blocked:
+            return
+        won, _ = common.claim_send(claim_path)
+        if not won:
+            return
+        rp.deliver_wechat(
+            'hk', 'open', today, '', 'REPORT BODY',
+            claim_path=claim_path, telegram_done=telegram_done,
+            context_id='ctx', context_generated_at='2026-12-07T09:00:00+08:00',
+        )
+
+    def run_backstop():
+        snapshot = json.loads(marker_path.read_text())
+        checked.wait(timeout=5)
+        if first_actor == 'retry':
+            assert first_entered.wait(timeout=5)
+        common.wechat_backstop(
+            'report', 'hk-open', 'REPORT BODY', snapshot, marker_path, flag_path, False,
+            market='hk',
+            wechat=lambda ch, to, acct, msg, dry_run=False: _send(
+                'watchdog-backstop', ch, to, acct, msg, dry_run),
+            telegram=lambda *a, **k: (True, ''),
+            resolve=lambda market=None: ('wechat', 'to', None),
+            body_source='probe',
+        )
+
+    t_retry = threading.Thread(target=run_retry)
+    t_backstop = threading.Thread(target=run_backstop)
+    t_retry.start()
+    t_backstop.start()
+    t_retry.join(timeout=10)
+    t_backstop.join(timeout=10)
+
+    assert len(sent) == 1, f'expected exactly one WeChat send, got {sent}'
+    final = json.loads(marker_path.read_text())
+    assert common.already_delivered(marker_path) is True
+    assert not claim_path.exists()
+    if first_actor == 'retry':
+        assert sent == ['retry']
+        assert final['sent_ok'] is True
+        assert not flag_path.exists(), 'in-flight skip must not burn the backstop dedupe flag'
+    else:
+        assert sent == ['watchdog-backstop']
+        assert final['wechat_backstop']['ok'] is True
+
+
+def test_sequential_retry_after_backstop_finishes_does_not_resend_or_clobber(
+        tmp_path, monkeypatch):
+    """#4204: when backstop finishes between retry's outer check and claim_send,
+    deliver_wechat re-reads the marker under the claim and skips cleanly."""
+    from clawock.harness import report_postflight as rp
+
+    today = '2026-12-07'
+    marker_path = _write(
+        tmp_path / f'report-sent-hk-open-{today}.json',
+        {'ts': _now_ms(), 'sent_ok': False, 'tg_ok': True, 'market': 'hk', 'phase': 'open'},
+    )
+    claim_path = tmp_path / f'report-send-hk-open-{today}.claim'
+    flag_path = tmp_path / f'watchdog-hk-open-{today}-wechat.done'
+    sent = []
+
+    monkeypatch.setattr(rp, 'TMP', tmp_path)
+    monkeypatch.setattr(rp, 'resolve_wechat_target', lambda market=None: ('wechat', 'to', None))
+    monkeypatch.setattr(
+        rp, 'send_wechat',
+        lambda *a, **k: (sent.append('retry'), (True, 'ok'))[1],
+    )
+    monkeypatch.setattr(common, '_note_backstop_on_outcome', lambda *a, **k: None)
+
+    # Retry observed sent_ok=False before backstop ran.
+    assert common.already_delivered(marker_path) is False
+    # Backstop runs and lands WeChat, releasing the shared claim.
+    assert common.wechat_backstop(
+        'report', 'hk-open', 'BODY', json.loads(marker_path.read_text()),
+        marker_path, flag_path, False, market='hk',
+        wechat=lambda *a, **k: (sent.append('backstop'), (True, 'ok'))[1],
+        telegram=lambda *a, **k: (True, ''),
+        resolve=lambda market=None: ('wechat', 'to', None),
+    ) is True
+    # Retry now wins the released claim, re-checks marker under claim, and skips.
+    won, _ = common.claim_send(claim_path)
+    assert won is True
+    ok, detail = rp.deliver_wechat(
+        'hk', 'open', today, '', 'BODY', claim_path=claim_path, telegram_done=True,
+    )
+    assert ok is True and detail == 'already delivered'
+    assert sent == ['backstop']
+    assert not claim_path.exists()
+    final = json.loads(marker_path.read_text())
+    assert final['wechat_backstop']['ok'] is True
+
+
+def test_intraday_backstop_skips_when_retry_holds_same_slot_claim_or_finishes(
+        tmp_path, monkeypatch):
+    """#4204: intraday retry and wechat_backstop share intraday-send-<m>-<slot>.claim."""
+    from clawock.automation import delivery_receipts
+
+    slot = SLOT_1030
+    marker_path = _write(
+        tmp_path / 'intraday-sent-hk.json',
+        {'ts': _now_ms(), 'sent_ok': False, 'tg_ok': True, 'market': 'hk', 'slot': slot},
+    )
+    claim_path = delivery_receipts.claim_path(tmp_path, 'intraday', market='hk', slot=slot)
+    flag_path = tmp_path / 'watchdog-intraday-hk-20260918-1030-wechat.done'
+    calls, senders = _senders(wechat_ok=True)
+    monkeypatch.setattr(common, '_note_backstop_on_outcome', lambda *a, **k: None)
+
+    # While retry holds the slot claim, backstop declines without burning flag_path.
+    won, _ = common.claim_send(claim_path, stale_after_ms=common.INTRADAY_RETRY_WINDOW_MS)
+    assert won is True
+    assert common.wechat_backstop(
+        'intraday', 'intraday-hk', 'CARD', json.loads(marker_path.read_text()),
+        marker_path, flag_path, False, market='hk', **senders,
+    ) is None
+    assert calls['wechat'] == []
+    assert not flag_path.exists()
+
+    # Retry lands WeChat and releases the claim; a stale backstop snapshot then skips.
+    stale_snapshot = json.loads(marker_path.read_text())
+    marker_path.write_text(json.dumps({**stale_snapshot, 'sent_ok': True}))
+    common.release_claim(claim_path, marker_written=True)
+    assert common.wechat_backstop(
+        'intraday', 'intraday-hk', 'CARD', stale_snapshot,
+        marker_path, flag_path, False, market='hk', **senders,
+    ) is None
+    assert calls['wechat'] == []
+    assert not flag_path.exists()
+    assert not claim_path.exists()
+

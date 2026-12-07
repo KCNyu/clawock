@@ -1306,9 +1306,39 @@ def _claim_host_flag(name):
     return True
 
 
+def _backstop_claim_spec(kind, marker, marker_path, market=None):
+    """Derive the shared per-slot send claim path and staleness window (#4204).
+
+    Retry postflights hold `claim_path` across check → send → receipt; sharing
+    that exact claim prevents a concurrent retry and `wechat_backstop` from
+    double-sending WeChat for the same slot.
+    """
+    stale_ms = INTRADAY_RETRY_WINDOW_MS if kind == 'intraday' else SEND_CLAIM_STALE_MS
+    path = Path(marker_path)
+    parsed = delivery_receipts.parse_receipt_name(path.name)
+    if parsed is not None:
+        parsed_kind, parts = parsed
+        if parsed_kind == 'report' and len(parts) >= 5:
+            return delivery_receipts.claim_path(
+                path.parent, 'report',
+                market=parts[0], phase=parts[1], date='-'.join(parts[2:]),
+            ), SEND_CLAIM_STALE_MS
+        if parsed_kind == 'intraday' and parts:
+            return delivery_receipts.claim_path(
+                path.parent, 'intraday',
+                market=market or parts[0],
+                slot=marker.get('slot') if isinstance(marker, dict) else None,
+            ), INTRADAY_RETRY_WINDOW_MS
+        if parsed_kind == 'brief' and len(parts) >= 3:
+            return delivery_receipts.claim_path(
+                path.parent, 'brief', date='-'.join(parts),
+            ), SEND_CLAIM_STALE_MS
+    return None, stale_ms
+
+
 def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
                     market=None, wechat=None, telegram=None, resolve=None,
-                    body_source=None):
+                    body_source=None, claim_path=None):
     """Retry WeChat ONCE for a slot whose postflight WeChat send confirmably failed.
 
     The watchdogs stopped re-sending WeChat on 2026-07-09 (kcn's call) because a
@@ -1323,13 +1353,15 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
     brief_watchdog saw `tg_ok` and logged "no backstop", so the WeChat miss was
     neither retried nor reported anywhere kcn reads.
 
-    At most once per slot: `flag_path` is created with O_EXCL BEFORE the send, so a
-    crash mid-send or a second watchdog pass cannot double it; the same name is
-    then claimed host-wide (`_claim_host_flag`) so a second checkout cannot either. On success the
-    marker gains `wechat_backstop.ok=true` (its `sent_ok` stays the postflight's
-    own result, which is what the delivery health counts); a postflight re-run
-    then reads WeChat as delivered. On failure kcn gets a Telegram alert naming
-    the WeChat miss — never a silent log line.
+    At most once per slot: `claim_send` arbitrates against a concurrent
+    postflight retry on the same slot (#4204); `flag_path` is created with
+    O_EXCL BEFORE the send, so a crash mid-send or a second watchdog pass cannot
+    double it; the same name is then claimed host-wide (`_claim_host_flag`) so a
+    second checkout cannot either. On success the marker gains
+    `wechat_backstop.ok=true` (its `sent_ok` stays the postflight's own result,
+    which is what the delivery health counts); a postflight re-run then reads
+    WeChat as delivered. On failure kcn gets a Telegram alert naming the WeChat
+    miss — never a silent log line.
 
     `kind` is the delivery-policy kind; a kind without WeChat is never retried.
     `wechat` / `telegram` / `resolve` default to this module's senders, and are
@@ -1353,7 +1385,42 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
     telegram = telegram or send_telegram
     resolve = resolve or resolve_wechat_target
     flag_path = Path(flag_path)
+
+    resolved_claim = None
     if not dry_run:
+        if claim_path is not None:
+            resolved_claim = Path(claim_path)
+            stale_ms = (INTRADAY_RETRY_WINDOW_MS if kind == 'intraday'
+                        else SEND_CLAIM_STALE_MS)
+        else:
+            resolved_claim, stale_ms = _backstop_claim_spec(
+                kind, marker, marker_path, market=market)
+        if resolved_claim is not None:
+            won, claim_reason = claim_send(resolved_claim, stale_after_ms=stale_ms)
+            if not won:
+                log({'tag': tag, 'action': 'wechat-backstop-skip',
+                     'reason': f'send already claimed ({claim_reason})'})
+                return None
+
+    skip_sentinel = object()
+
+    def _preflight_under_claim():
+        if dry_run:
+            return None
+        # Re-read the marker while holding the shared per-slot claim: a retry
+        # that finished between our initial read and claim acquisition already
+        # updated `sent_ok` / `wechat_backstop` (#4204).
+        fresh = delivery_receipts.read_receipt(marker_path)
+        if isinstance(fresh, dict):
+            if fresh.get('sent_ok') is not False:
+                log({'tag': tag, 'action': 'skip',
+                     'reason': 'WeChat already delivered by retry (marker updated)'})
+                return skip_sentinel
+            fresh_backstop = fresh.get('wechat_backstop')
+            if isinstance(fresh_backstop, dict) and fresh_backstop.get('ok') is True:
+                log({'tag': tag, 'action': 'skip',
+                     'reason': 'WeChat backstop already landed (marker updated)'})
+                return skip_sentinel
         try:
             flag_path.parent.mkdir(parents=True, exist_ok=True)
             fd = os.open(flag_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -1362,23 +1429,56 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
         except FileExistsError:
             log({'tag': tag, 'action': 'skip',
                  'reason': 'WeChat backstop already attempted this slot (dedupe flag)'})
-            return None
+            return skip_sentinel
         except OSError as e:
             # Without the flag the attempt cannot be kept to one; do not send.
             log({'tag': tag, 'action': 'wechat-backstop-skip',
                  'reason': f'dedupe flag unwritable: {e}'})
-            return None
+            return skip_sentinel
         if not _claim_host_flag(flag_path.name):
             log({'tag': tag, 'action': 'skip',
                  'reason': 'WeChat backstop already attempted this slot from '
                            'another checkout on this host (host dedupe flag)'})
-            return None
-    channel = None
-    try:
-        channel, to, account = resolve(market) if market else resolve()
-        ok, out = wechat(channel, to, account, message, dry_run=dry_run)
-    except Exception as e:  # noqa: BLE001 — the alert below must still go out
-        ok, out = False, str(e)[:300]
+            return skip_sentinel
+        return None
+
+    def _do_wechat():
+        ch = None
+        try:
+            ch, to, account = resolve(market) if market else resolve()
+            ok_, out_ = wechat(ch, to, account, message, dry_run=dry_run)
+        except Exception as e:  # noqa: BLE001 — the alert below must still go out
+            ok_, out_ = False, str(e)[:300]
+        return ok_, out_, ch
+
+    def _write_backstop_marker(result):
+        if dry_run:
+            return False
+        ok_, out_, _ch = result
+        try:
+            current = json.loads(Path(marker_path).read_text())
+            if isinstance(current, dict):
+                current['wechat_backstop'] = {
+                    'ok': bool(ok_), 'at': datetime.now(HKT).isoformat(),
+                    **({} if ok_ else {'detail': (out_ or '')[-200:]}),
+                }
+                from clawock.safe_io import safe_write_text
+                safe_write_text(str(marker_path), json.dumps(current, ensure_ascii=False))
+                return True
+        except Exception as e:  # noqa: BLE001 — the send result is already logged
+            log({'tag': tag, 'action': 'wechat-backstop-marker-write-failed',
+                 'detail': str(e)[:300]})
+            return False
+        return False
+
+    send_result, _marker_written = send_under_claim(
+        resolved_claim, _do_wechat, _write_backstop_marker,
+        receipt_label='wechat backstop marker',
+        skip_if=_preflight_under_claim,
+    )
+    if send_result is skip_sentinel:
+        return None
+    ok, out, channel = send_result
     first_failure = (marker.get('out') or '')[-200:]
     entry = {'tag': tag, 'action': 'wechat-backstop', 'dry_run': bool(dry_run),
              'sent_ok': bool(ok), 'postflight_wechat_detail': first_failure,
@@ -1389,19 +1489,6 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
     if not ok:
         entry['detail'] = (out or 'no output from the transport')[-300:]
     log(entry)
-    if not dry_run:
-        try:
-            current = json.loads(Path(marker_path).read_text())
-            if isinstance(current, dict):
-                current['wechat_backstop'] = {
-                    'ok': bool(ok), 'at': datetime.now(HKT).isoformat(),
-                    **({} if ok else {'detail': (out or '')[-200:]}),
-                }
-                from clawock.safe_io import safe_write_text
-                safe_write_text(str(marker_path), json.dumps(current, ensure_ascii=False))
-        except Exception as e:  # noqa: BLE001 — the send result is already logged
-            log({'tag': tag, 'action': 'wechat-backstop-marker-write-failed',
-                 'detail': str(e)[:300]})
     miss_subject = str(channel or 'wechat')
     if not dry_run:
         _note_backstop_on_outcome(tag, marker, entry)
@@ -1641,11 +1728,13 @@ def mark_send_started(claim_path):
         print(f'warn: send claim update failed: {e}', file=sys.stderr)
 
 
-def send_under_claim(claim_path, send, write_receipt, *, receipt_label='marker'):
+def send_under_claim(claim_path, send, write_receipt, *, receipt_label='marker',
+                     skip_if=None):
     """The send transaction once this process holds the slot's claim. One
     implementation for brief, report and intraday.
 
     The order is the contract, and each step is a past incident:
+    optional re-check while holding the claim (`skip_if`, #4204),
     flip the claim to mid-send BEFORE sending (#508 — a process killed during
     the send must read as "may already have reached WeChat"), send, file the
     receipt, and release the claim only if the receipt landed (#1743 — a send
@@ -1657,12 +1746,27 @@ def send_under_claim(claim_path, send, write_receipt, *, receipt_label='marker')
     upgrade, which is its own O_EXCL lock. Send and receipt still run. There
     is nothing to flip or release.
 
+    `skip_if()` is called before `mark_send_started` and `send()`. Returning a
+    non-None value skips the send and receipt, releases `claim_path` cleanly
+    (no send was started), and returns `(skipped_value, False)`.
+
     `send()` performs the entry's channel sends and returns their result.
     `write_receipt(result)` writes the receipt and returns True. It returns
     False when it writes none on purpose (a dry run sent nothing, so it must
     not leave a marker claiming delivery). An exception is a failed write: it
     is warned about and the claim is kept. Returns `(result, marker_written)`.
     """
+    if skip_if is not None:
+        try:
+            skipped = skip_if()
+        except Exception:
+            if claim_path is not None:
+                release_claim(claim_path, marker_written=True)
+            raise
+        if skipped is not None:
+            if claim_path is not None:
+                release_claim(claim_path, marker_written=True)
+            return skipped, False
     if claim_path is not None:
         mark_send_started(claim_path)
     marker_written = False

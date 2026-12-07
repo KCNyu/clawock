@@ -1139,12 +1139,25 @@ def main(argv=None):
                 rendered = save_rendered(args.artifact_file, wechat_message)
                 telegram_message = render_for_channel(message, ctx, 'telegram')
 
+                def _skip_if_delivered():
+                    # Re-read under the shared per-slot claim: a concurrent
+                    # wechat_backstop may have landed WeChat between the outer
+                    # check and claim_send (#4204).
+                    wechat_done, tg_done = delivered_channels(
+                        marker, within_ms=20 * 60 * 1000, slot=this_slot)
+                    if wechat_done:
+                        return True, 'already delivered', tg_done
+                    return None
+
                 def send():
+                    _, current_tg_done = delivered_channels(
+                        marker, within_ms=20 * 60 * 1000, slot=this_slot)
                     return send_per_policy(
                         'intraday', wechat_message,
                         tag=f'intraday-{args.market}', market=args.market,
                         wechat=send_wechat, telegram=cosend_telegram,
-                        resolve=resolve_wechat_target, telegram_done=telegram_done,
+                        resolve=resolve_wechat_target,
+                        telegram_done=telegram_done or current_tg_done,
                         telegram_message=telegram_message,
                         telegram_receipt=delivery_receipts.telegram_path(
                             TMP, 'intraday', market=args.market, slot=this_slot))
@@ -1154,7 +1167,7 @@ def main(argv=None):
                 # slot was handled while nothing went out (#508).
                 def write_receipt(sent):
                     wechat_ok, out, telegram_ok = sent
-                    safe_write_text(str(marker), json.dumps(delivery_marker_payload(
+                    payload = delivery_marker_payload(
                         ctx,
                         ts=int(datetime.now().timestamp() * 1000),
                         sent_ok=wechat_ok,
@@ -1164,7 +1177,13 @@ def main(argv=None):
                         out=out,
                         delivery_state='failed' if status == 'fail' else 'delivered',
                         wechat_message=wechat_message, telegram_message=telegram_message,
-                    ), ensure_ascii=False))
+                    )
+                    prior = delivery_receipts.read_receipt(marker)
+                    if (isinstance(prior, dict)
+                            and (not this_slot or prior.get('slot') == this_slot)
+                            and isinstance(prior.get('wechat_backstop'), dict)):
+                        payload['wechat_backstop'] = prior['wechat_backstop']
+                    safe_write_text(str(marker), json.dumps(payload, ensure_ascii=False))
                     return True
 
                 # The marker owns idempotency from here — but only if it exists
@@ -1172,7 +1191,8 @@ def main(argv=None):
                 # costs nothing a later slot needs: since #1742 the claim carries
                 # this slot, so it refuses a re-send of THIS slot and no other.
                 (wechat_sent, send_out, tg_ok), receipt_written = send_under_claim(
-                    claim_path, send, write_receipt, receipt_label='marker')
+                    claim_path, send, write_receipt, receipt_label='marker',
+                    skip_if=_skip_if_delivered)
                 if receipt_written:
                     timings['delivery_receipt_elapsed'] = round(monotonic() - started, 3)
                 delivered_this_run = bool(wechat_sent or tg_ok)
