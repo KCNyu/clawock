@@ -10,8 +10,23 @@ import os
 import pytest
 
 
+# Spread the heaviest test modules across distinct shards instead of letting
+# path hashes pile multiple slow suites onto shard 0.
+_HEAVY_SHARD_HINTS = {
+    'tests/test_shared_memory.py': 0,
+    'tests/test_regime_hmm.py': 1,
+    'tests/test_memory_consolidation.py': 2,
+    'tests/test_shared_memory_corpus.py': 2,
+    'tests/test_clawock_launcher.py': 3,
+    'tests/test_runtime_coupling_ratchet.py': 3,
+}
+
+
 def shard_for(nodeid: str, total: int) -> int:
     path = nodeid.split('::', 1)[0]
+    hint = _HEAVY_SHARD_HINTS.get(path)
+    if hint is not None:
+        return hint % total
     return int.from_bytes(hashlib.sha256(path.encode()).digest()[:8], 'big') % total
 
 

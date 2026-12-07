@@ -10,9 +10,7 @@ honest one: the last thing the job wrote looks like a crash.
 Behavioural, driven through a fake `crontab -l` and scratch logs, so deleting
 the check's body or making it blind to a traceback turns these red.
 """
-import importlib.util
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -28,18 +26,6 @@ TRACEBACK_TAIL = (
     "FileNotFoundError: [Errno 2] No such file or directory: "
     "'/root/config/cron-schedules.json'\n"
 )
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_logs", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture

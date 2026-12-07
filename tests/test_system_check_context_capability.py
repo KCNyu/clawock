@@ -9,29 +9,14 @@ Behavioural rather than textual: the check is driven with synthetic session
 stores so that deleting its body, or making it blind to an empty catalog, turns
 these red.
 """
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
-import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CRON = ["AGENTS.md", "SOUL.md", "TOOLS.md", "IDENTITY.md", "USER.md"]
 INTERACTIVE = [*CRON, "HEARTBEAT.md", "MEMORY.md"]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _report(files, *, skills, provider, tools=("read", "memory_search")):

@@ -22,27 +22,13 @@ After: 8.7 / 9.0 / 9.5s for the same 25 checks and the same verdicts.
 These tests are behavioural — the process is denied, not counted — because the
 defect was never visible in what the checks *said*, only in what they did.
 """
-import importlib.util
 import json
 import sqlite3
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src", ROOT / "ops" / "host"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "spawnless_system_check", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 # ── the cron history ────────────────────────────────────────────────────────

@@ -14,9 +14,7 @@ Behavioural, driven through a scratch workspace and a real `git` repo, so
 deleting the check's body or making it blind to an untracked brief turns these
 red.
 """
-import importlib.util
 import subprocess
-import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -47,18 +45,6 @@ class _FrozenDate(date):
     @classmethod
     def today(cls):
         return cls.fromisoformat(TODAY)
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_unarchived", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture

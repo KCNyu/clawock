@@ -346,6 +346,8 @@ def test_run_agent_agy_model_validation_and_orchestrator_effort(tmp_path):
                 "AGENT_DISPATCH_OPS": str(RUNNER.parent / "task_queue_ops.py"),
                 "AGENT_DISPATCH_DIR": str(RUNNER),
                 "AGENT_DISPATCH_AGY_MODELS_CACHE": str(cache_file),
+                "AGENT_DISPATCH_QUEUE_POLL_SEC": "0.05",
+                "AGENT_DISPATCH_POLL_SEC": "0.05",
                 "MIN_RUN_SEC": "30",
                 "FAKE_AGY_MODELS_FAIL": "1" if models_fail else "0",
             }

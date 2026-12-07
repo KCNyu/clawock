@@ -7,28 +7,14 @@ still says 0.144.3, and a plugin update or reinstall brings 0.144.3 back. The
 cron fallback hop and the direct-chat fallback would then fail as `Unknown
 model`, and only when they are needed. This check says it beforehand.
 """
-import importlib.util
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-@pytest.fixture(scope="module")
-def system_check():
-    for path in (ROOT, ROOT / "src"):
-        if str(path) not in sys.path:
-            sys.path.insert(0, str(path))
-    spec = importlib.util.spec_from_file_location(
-        "kcnyu_system_check_codex_runtime", ROOT / "ops" / "system_check.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _host(tmp_path, *, runtime, npm_says="0.144.3", cron_fallback="openai/gpt-6-luna",
