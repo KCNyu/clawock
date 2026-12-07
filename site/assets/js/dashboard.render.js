@@ -2582,7 +2582,8 @@
 
     // 净本金回报率 (复利口径 2026-05-29): (浮+已实现) / (累计成本 − 已实现)
     const npr = safe(DATA, "net_principal_return") || {};
-    const nprUsd    = safe(npr, "combined_usd", "net_principal");
+    const nprUsd    = safe(npr, "combined_usd", "principal_basis")
+      ?? safe(npr, "combined_usd", "net_principal");
     const nprPct    = safe(npr, "combined_usd", "return_pct");
     const nprProfit = safe(npr, "combined_usd", "total_profit");
     // 分母口径诚实标注：US 用 true_principal(真实本金)，HK 回退 net_principal(净投入)

@@ -2660,3 +2660,43 @@ def test_drawdown_looks_past_the_embedded_snapshot_window(monkeypatch, tmp_path)
     profit = data['drawdown']['profit']['combined']
     assert profit['peak'] == {'date': '2026-11-01', 'value': 30}
     assert profit['trough'] == {'date': '2026-11-03', 'value': -40}
+
+
+def test_net_principal_return_keeps_combined_net_principal_consistent_with_per_leg():
+    """#4203: combined.net_principal must sum per-leg net_principal, while
+    principal_basis carries the actual return denominator (true_principal override
+    when configured, else net_principal) on both per-leg and combined blocks."""
+    fx = 7.8338
+    portfolio = {
+        "portfolios": {
+            "us_stocks": {
+                "currency": "USD",
+                "total_cost": 4741.59,
+                "realized_pnl": 2397.75,
+                "total_pnl": -2063.57,
+                "true_principal": 2491.36,
+            },
+            "hk_stocks": {
+                "currency": "HKD",
+                "total_cost": 120483.5,
+                "realized_pnl": 7259.16,
+                "total_pnl": -67841.1,
+            },
+        }
+    }
+    res = dashboard.compute_net_principal_return(portfolio, fx)
+    us, hk, combined = res["us"], res["hk"], res["combined_usd"]
+
+    assert us["net_principal"] == 2343.84
+    assert us["true_principal"] == 2491.36
+    assert us["principal_basis"] == 2491.36
+    assert hk["net_principal"] == 113224.34
+    assert hk["principal_basis"] == 113224.34
+
+    expected_net = round(us["net_principal"] + hk["net_principal"] / fx, 2)
+    expected_basis = round(us["principal_basis"] + hk["principal_basis"] / fx, 2)
+    assert combined["net_principal"] == expected_net
+    assert combined["principal_basis"] == expected_basis
+    assert combined["return_basis"] == "mixed"
+    assert combined["return_pct"] == round(combined["total_profit"] / expected_basis * 100, 2)
+

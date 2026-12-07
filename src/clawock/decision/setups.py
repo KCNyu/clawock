@@ -30,7 +30,10 @@ from datetime import datetime
 
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock import sessions as tc
-from clawock.portfolio.math import quote_range_gap, quote_session_comparable, session_change_pct
+from clawock.portfolio.math import (
+    holding_session_matches_date, quote_range_gap, quote_session_comparable,
+    session_change_pct,
+)
 from clawock.decision.freshness import quant_row_for_session
 from clawock.instruments import INSTRUMENTS
 from clawock.safe_io import temp_dir_lock, safe_write_json, safe_write_text, jsonl_line
@@ -103,7 +106,7 @@ def fetch_vwap_orb(code):
         return None
 
 
-def holding_metrics(h, q=None):
+def holding_metrics(h, q=None, *, packet_date=None, market=None):
     """从单只持仓字段（+ 可选 quant 行）算 T+0 牌面指标。供 compute() 与 backfill 复用。"""
     q = q or {}
     cur = _num(h.get('current_price'))
@@ -122,13 +125,23 @@ def holding_metrics(h, q=None):
     day_range_pct = round(rng / pc * 100, 2) if rng is not None and prior_close_available else None
     range_used_atr = round(day_range_pct / atr, 2) if day_range_pct is not None and atr else None
     session_pct = session_change_pct(h)
+    rounded_session = None if session_pct is None else round(session_pct, 2)
+    raw_position_pct = _num(h.get('today_change_pct'))
+    rounded_position = None if raw_position_pct is None else round(raw_position_pct, 2)
+    # `today_change_pct` / `position_day_pct` are only "today" when the
+    # holding's verified session matches the packet/session date (#4196);
+    # `session_change_pct` keeps the honest prior-session quote return.
+    today_matches = (
+        True if packet_date is None
+        else holding_session_matches_date(h, packet_date, market)
+    )
     return {
         'name': h.get('name'), 'current': cur,
         # Rounded like its four sibling fields: the card printed 16.3661% beside
         # the holdings table's +16.37% (#2285).
-        'today_change_pct': None if session_pct is None else round(session_pct, 2),
-        'position_day_pct': (None if _num(h.get('today_change_pct')) is None
-                             else round(_num(h.get('today_change_pct')), 2)),
+        'today_change_pct': rounded_session if today_matches else None,
+        'session_change_pct': rounded_session,
+        'position_day_pct': rounded_position if today_matches else None,
         'gap_pct': gap, 'range_pos': range_pos, 'day_range_pct': day_range_pct,
         'range_used_atr': range_used_atr,
         'rsi14': _num(q.get('rsi14')), 'zscore20': _num(q.get('zscore20')),
@@ -173,7 +186,7 @@ def grade(m):
     return ('⚪', '无设置', '当日数据不足以判牌面')
 
 
-def compute(intraday=False):
+def compute(intraday=False, packet_date=None):
     pf = json.loads(PORTFOLIO.read_text())
     quant = {}
     if QUANT.exists():
@@ -182,10 +195,19 @@ def compute(intraday=False):
         except Exception:
             pass
 
+    if packet_date is not None:
+        default_today = packet_date
+    else:
+        try:
+            default_today = tc.hkt_today().isoformat()
+        except Exception:
+            default_today = datetime.now().date().isoformat()
+
     rows = {}
     market_closed = {}
     session_date = {}
     quant_sessions = {}
+    market_today = {}
     for port in pf.get('portfolios', {}).values():
         if not isinstance(port, dict):
             continue
@@ -228,9 +250,20 @@ def compute(intraday=False):
                     session_date[market] = day.isoformat() if day else None
                 except Exception:
                     session_date[market] = None
+            if market not in market_today:
+                if packet_date is not None:
+                    market_today[market] = packet_date
+                elif market and market_closed.get(market) is False:
+                    try:
+                        market_today[market] = tc._today_in_market(market).isoformat()
+                    except Exception:
+                        market_today[market] = default_today
+                else:
+                    market_today[market] = default_today
             m = {'market': market, 'quant_as_of': quant_as_of,
                  'quant_status': 'fresh' if qrow else 'unavailable'}
-            m.update(holding_metrics(h, qrow))
+            m.update(holding_metrics(
+                h, qrow, packet_date=market_today[market], market=market))
             if t in LEVERAGED:
                 u, x = LEVERAGED[t]
                 m['leveraged'] = f'{x}x {u}'

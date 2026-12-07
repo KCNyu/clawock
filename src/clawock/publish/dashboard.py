@@ -3808,9 +3808,11 @@ def compute_net_principal_return(portfolio, fx_rate):
     legs = resolve_legs(portfolio)
     base, quote = leg_pair(portfolio)
     combined_key = f'combined_{base.currency.lower()}' if base else 'combined'
-    out = {leg.key: {'net_principal': None, 'total_profit': None, 'return_pct': None}
+    out = {leg.key: {'net_principal': None, 'principal_basis': None,
+                     'total_profit': None, 'return_pct': None}
            for leg in legs}
-    out[combined_key] = {'net_principal': None, 'total_profit': None, 'return_pct': None}
+    out[combined_key] = {'net_principal': None, 'principal_basis': None,
+                         'total_profit': None, 'return_pct': None}
     out['formula'] = ('回报率 = (浮动 + 已实现) ÷ 本金；本金优先用 true_principal'
                       '（峰值净投入），否则用 净投入本金=累计成本−已实现')
 
@@ -3824,11 +3826,11 @@ def compute_net_principal_return(portfolio, fx_rate):
         denom = round(true_p, 2) if (true_p and true_p > 0) else net_principal
         ret = round(total_profit / denom * 100, 2) if denom and denom > 0 else None
         res = {
-            'net_principal': net_principal,
-            'total_profit':  total_profit,
-            'return_pct':    ret,
-            'return_basis':  'true_principal' if (true_p and true_p > 0) else 'net_principal',
-            '_denom':        denom,
+            'net_principal':   net_principal,
+            'principal_basis': denom,
+            'total_profit':    total_profit,
+            'return_pct':      ret,
+            'return_basis':    'true_principal' if (true_p and true_p > 0) else 'net_principal',
         }
         if true_p and true_p > 0:
             res['true_principal'] = round(true_p, 2)
@@ -3844,8 +3846,14 @@ def compute_net_principal_return(portfolio, fx_rate):
         for leg in legs:
             out[leg.key] = _region(books[leg.bucket])
         if base and fx_rate and fx_rate > 0:
+            # Keep `net_principal` meaning `cost - realized` consistently across
+            # per-leg and combined blocks, while exposing `principal_basis` for
+            # the return denominator (`true_principal` when configured, else
+            # `net_principal`) (#4203).
             np_base = round(
-                out[base.key]['_denom'] + out[quote.key]['_denom'] / fx_rate, 2)
+                out[base.key]['net_principal'] + out[quote.key]['net_principal'] / fx_rate, 2)
+            basis_base = round(
+                out[base.key]['principal_basis'] + out[quote.key]['principal_basis'] / fx_rate, 2)
             tp_base = round(
                 out[base.key]['total_profit'] + out[quote.key]['total_profit'] / fx_rate, 2)
             # combined 分母是混合的：一条腿可能用 true_principal、另一条用 net_principal。
@@ -3854,13 +3862,11 @@ def compute_net_principal_return(portfolio, fx_rate):
             mixed_basis = next(iter(bases)) if len(bases) == 1 else 'mixed'
             out[combined_key] = {
                 'net_principal': np_base,
+                'principal_basis': basis_base,
                 'total_profit': tp_base,
-                'return_pct': round(tp_base / np_base * 100, 2) if np_base > 0 else None,
+                'return_pct': round(tp_base / basis_base * 100, 2) if basis_base > 0 else None,
                 'return_basis': mixed_basis,
             }
-        # _denom 仅用于 combined 计算，不外泄到输出
-        for leg in legs:
-            out[leg.key].pop('_denom', None)
     except Exception as e:
         print(f'  warn: compute_net_principal_return failed: {e}', file=sys.stderr)
     return out
