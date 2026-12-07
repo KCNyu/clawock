@@ -390,11 +390,17 @@ def main() -> int:
                 "MEMORY.md still carries the legacy '## Reviewed Dreaming Memory' section; "
                 "move its reviewed entries to public store topics before promotion")
         existing = existing_promotions(store)
+        aliases = memory_tool.redirects(store) if memory_tool.structured(store) else {}
+        retired_markers = []
         for candidate in gate.extract(candidates, strict=False)[1]:
             old = existing.get(candidate["key"])
             if old and old["publish"] == "public" and old["sha256"] != candidate["sha256"]:
                 raise PromotionError(f"candidate {candidate['key']} changed after promotion")
-        base = memory_text.rstrip("\n") + "\n\n" + review_context(existing) + "\n"
+            if not old and topic_slug(candidate) in aliases:
+                retired_markers.append(candidate["marker"])
+        base = "\n".join(
+            part for part in (memory_text.rstrip("\n"), review_context(existing), *retired_markers) if part
+        ) + "\n"
         try:
             _, report = gate.review(base, candidates, approvals, pooled=pooled, rejections=rejections)
         except ValueError as exc:
@@ -412,6 +418,8 @@ def main() -> int:
                 if old["publish"] == "public" and old["sha256"] != row["sha256"]:
                     raise PromotionError(
                         f"candidate {row['key']} changed after promotion; refusing to rewrite {old['path'].name}")
+                continue
+            if topic_slug(row) in aliases:
                 continue
             receipt = approvals[row["key"]]
             destination = candidate_pool.outlet(

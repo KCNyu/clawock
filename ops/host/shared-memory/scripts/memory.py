@@ -1767,8 +1767,9 @@ def _forget_references(root: Path, path: Path, owned_aliases: list[str],
     return refs
 
 
-def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases: list[str]) -> dict[Path, str]:
-    """Keep superseded recall routes on their active private successor."""
+def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases: list[str],
+                           *, expected_publish: str = "private") -> dict[Path, str]:
+    """Keep superseded recall routes on their active same-visibility successor."""
     if not NEW_SLUG_RE.fullmatch(successor):
         return {}
     replacement = topic_in_store(root, successor)
@@ -1778,7 +1779,7 @@ def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases
     original = replacement.read_bytes().decode("utf-8")
     fields, meta, _ = split_frontmatter(original) or ({}, {}, "")
     visibility = {value for value in (fields.get("publish"), meta.get("publish")) if value is not None}
-    if visibility != {"private"} or lifecycle(fields, meta) != "active":
+    if visibility != {expected_publish} or lifecycle(fields, meta) != "active":
         return {}
     aliases = topic_list(fields, "aliases")
     candidates = [name for name in (path.stem, *owned_aliases) if name != successor and name not in aliases]
@@ -1796,8 +1797,48 @@ def _forget_successor_edit(root: Path, path: Path, successor: str, owned_aliases
     return {replacement: "---\n" + header + "\n---\n" + body}
 
 
-def forget_plan(root: Path, topic: str) -> tuple[Path, dict[Path, str], list[str]]:
-    """Resolve a real private topic and prepare its singleton index edits, under the store lock."""
+def _forget_public_order_edits(root: Path, path: Path, deleted_order: int,
+                               edits: dict[Path, str]) -> dict[Path, str]:
+    """Shift public projection orders above a deleted public topic down by one."""
+    updated = dict(edits)
+    for other in topic_files(root):
+        if other == path or other.name == MAIN_INDEX:
+            continue
+        original = updated.get(other)
+        if original is None:
+            try:
+                original = other.read_bytes().decode("utf-8")
+            except OSError:
+                continue
+        try:
+            parsed = split_frontmatter(original)
+        except ValueError:
+            continue
+        if not parsed:
+            continue
+        fields, meta, _ = parsed
+        visibility = {value for value in (fields.get("publish"), meta.get("publish")) if value is not None}
+        if "public" not in visibility:
+            continue
+        raw_order = (meta.get("order") or fields.get("order") or "").strip()
+        if not raw_order.isdigit() or int(raw_order) <= deleted_order:
+            continue
+        rel = other.relative_to(root).as_posix()
+        if other.is_symlink() or other.resolve() != root.resolve() / rel:
+            raise SystemExit(f"refusing to edit a linked public topic: {rel}")
+        header, body = original[4:].split("\n---\n", 1)
+        new_order = int(raw_order) - 1
+        pattern = (r"(?m)^([ \t]+order:[ \t]*)['\"]?\d+['\"]?([ \t]*)$"
+                   if "order" in meta else r"(?m)^(order:[ \t]*)['\"]?\d+['\"]?([ \t]*)$")
+        new_header, replaced = re.subn(pattern, rf"\g<1>{new_order}\g<2>", header, count=1)
+        if replaced != 1:
+            raise SystemExit(f"cannot compact public order for {rel}")
+        updated[other] = "---\n" + new_header + "\n---\n" + body
+    return updated
+
+
+def forget_plan(root: Path, topic: str, *, allow_public: bool = False) -> tuple[Path, dict[Path, str], list[str]]:
+    """Resolve a real topic and prepare its singleton index/order edits, under the store lock."""
     path = topic_path(root, topic)
     name = topic.removesuffix(".md")
     rel = path.relative_to(root).as_posix()
@@ -1809,18 +1850,29 @@ def forget_plan(root: Path, topic: str) -> tuple[Path, dict[Path, str], list[str
     fields, meta, _ = split_frontmatter(path.read_text(encoding="utf-8")) or ({}, {}, "")
     visibility = {value for value in (fields.get("publish"), meta.get("publish")) if value is not None}
     state = lifecycle(fields, meta)
-    # Structured archives from before writer metadata was required are private by default.
-    if visibility != {"private"} and not (not visibility and structured(root)
-                                          and state in {"superseded", "historical"}):
-        raise SystemExit(f"only a private topic can be forgotten: {rel}")
     if fields.get("status", "active") not in {"active", "superseded", "historical"}:
         raise SystemExit(f"unknown topic lifecycle: {rel}")
+    is_public = visibility == {"public"}
+    if is_public:
+        if not allow_public:
+            raise SystemExit(f"only a private topic can be forgotten: {rel}")
+        if state not in {"superseded", "historical"}:
+            raise SystemExit(f"active public topics cannot be forgotten; supersede or archive first: {rel}")
+    # Structured archives from before writer metadata was required are private by default.
+    elif visibility != {"private"} and not (not visibility and structured(root)
+                                            and state in {"superseded", "historical"}):
+        raise SystemExit(f"only a private topic can be forgotten: {rel}")
     owned_aliases = topic_list(fields, "aliases")
     successor = (fields.get("superseded_by") or meta.get("superseded_by") or "").removesuffix(".md")
-    edits = (_forget_successor_edit(root, path, successor, owned_aliases)
+    expected_publish = "public" if is_public else "private"
+    edits = (_forget_successor_edit(root, path, successor, owned_aliases, expected_publish=expected_publish)
              if structured(root) and state == "superseded" else {})
+    if is_public:
+        raw_order = (meta.get("order") or fields.get("order") or "").strip()
+        if raw_order.isdigit() and int(raw_order) >= 1:
+            edits = _forget_public_order_edits(root, path, int(raw_order), edits)
     transferred = {alias for content in edits.values()
-                   for alias in topic_list(split_frontmatter(content)[0], "aliases")}
+                   for alias in topic_list((split_frontmatter(content) or ({}, {}, ""))[0], "aliases")}
     refs = _forget_references(root, path, owned_aliases, transferred)
     for index in index_files(root):
         index_path = root / index
@@ -1849,6 +1901,8 @@ def cmd_forget(args: argparse.Namespace) -> int:
     argv = [sys.executable, str(memctl), "forget-topic", args.slug, "--reason", args.reason]
     if args.confirm:
         argv.append("--confirm")
+    if getattr(args, "allow_public", False):
+        argv.append("--allow-public")
     return subprocess.run(argv, env={**os.environ, "SHARED_MEMORY_DIR": str(root)}).returncode
 
 
@@ -2293,6 +2347,8 @@ def build_parser() -> argparse.ArgumentParser:
     forget = sub.add_parser("forget", help="remove one topic after an explicit confirmation (history keeps it)")
     forget.add_argument("slug")
     forget.add_argument("--confirm", action="store_true", help="required; without it nothing is removed")
+    forget.add_argument("--allow-public", action="store_true",
+                        help="allow forgetting a superseded or historical publish: public topic and compacting subsequent orders")
     forget.add_argument("--reason", default="requested by the operator")
     forget.set_defaults(func=cmd_forget)
 

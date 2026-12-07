@@ -336,10 +336,14 @@ another topic or an index, or missing a write-time field.
 
 `memory.py forget <slug-or-topic-path> --confirm` removes a private topic, including
 superseded and historical topics, from a clean, initialized store. Structured archives
-that predate visibility metadata use the store's private default. The command refuses
+that predate visibility metadata use the store's private default. Passing `--allow-public`
+extends deletion to an explicitly reviewed `superseded` or `historical` `publish: public`
+topic (active public topics are still refused) and shifts subsequent public topics'
+`metadata.order` down by one in the same commit so `publish.py` stays contiguous; rebuild
+the public projection with `publish.py --write` afterward. The command refuses
 file links, grouped index hooks and redirects that would lose their destination. It
 removes single index hooks and drops aliases that have no successor. A superseded
-topic's recall routes transfer to its active private successor when needed. The
+topic's recall routes transfer to its active same-visibility successor when needed. The
 ledger records the deletion and its resolution receipt. Use the printed
 `memctl restore <path> --at <commit>` commands to recover the topic and affected files.
 `archive` remains the recommended action for reviewed stale content.

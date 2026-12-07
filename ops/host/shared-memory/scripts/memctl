@@ -664,14 +664,15 @@ def cmd_forget_topic(args: list[str]) -> int:
 
     reason = (_opt(args, "--reason") or "").strip()
     confirmed = _opt(args, "--confirm", flag=True)
+    allow_public = _opt(args, "--allow-public", flag=True)
     if len(args) != 1 or not reason:
-        die("usage: memory.py forget <topic> --confirm --reason R")
+        die("usage: memory.py forget <topic> --confirm [--allow-public] --reason R")
     guard_state_isolation()
     if not history_ready():
         die("history not initialised; run `memctl init`")
     root = store_root()
     with locked(root), StateLock():
-        path, edits, refs = forget_plan(root, args[0])
+        path, edits, refs = forget_plan(root, args[0], allow_public=allow_public)
         if refs:
             print(f"refusing to forget {path.stem}: still referenced", file=sys.stderr)
             for ref in refs:

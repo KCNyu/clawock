@@ -1177,6 +1177,132 @@ def test_forget_rejects_public_structured_topics(kit, lifecycle):
     assert target.exists() and kit.ledger() == before
 
 
+def test_forget_allow_public_rejects_active_public_topic(kit):
+    target, _ = structured_forget_fixture(kit, "active", publish="public")
+    kit.ok("snapshot", "--op", "normalize")
+    before = kit.ledger()
+    proc = kit.run("forget", target.stem, "--allow-public", "--confirm",
+                   "--reason", "should refuse active public", script=MEMORY_PY)
+    assert proc.returncode != 0 and "active public topics cannot be forgotten" in proc.stderr
+    assert target.exists() and kit.ledger() == before
+
+
+def test_forget_allow_public_superseded_compacts_orders_and_restores(kit):
+    publish_py = KIT / "scripts/publish.py"
+    directory = kit.store / "topics/feedback"
+    directory.mkdir(parents=True)
+    (kit.store / "feedback-alpha.md").unlink()
+    (kit.store / "indexes/MEMORY-host.md").write_text("# Host\n")
+
+    def public_topic(slug: str, order: int, body: str, extra: str = "") -> str:
+        return (
+            f"---\nname: {slug}\ndescription: \"{slug} rule\"\nmetadata:\n"
+            f"  type: feedback\n  scope: engineering\n  updated: 2026-10-01\n"
+            f"  salience: normal\n  status: verified\n  publish: public\n"
+            f"  agent: test-agent\n  order: {order}\n  separator: true\n"
+            f"{extra}---\n\n# {slug}\n\n{body}\n"
+        )
+
+    beta = directory / "feedback-beta.md"
+    alpha = directory / "feedback-alpha.md"
+    gamma = directory / "feedback-gamma.md"
+    beta.write_text(public_topic("feedback-beta", 1, "Kept canonical rule.",
+                                 'aliases: ["feedback-alpha"]\n'))
+    alpha.write_text(public_topic(
+        "feedback-alpha", 2, "Superseded duplicate rule.",
+        'status: superseded\nsuperseded_by: feedback-beta\naliases: ["retired-alpha"]\n',
+    ))
+    gamma.write_text(public_topic("feedback-gamma", 3, "Third rule staying active."))
+    (kit.store / "MEMORY.md").write_text("# Index\n\n- `topics/feedback/feedback-beta.md` — beta\n"
+                                         "- `topics/feedback/feedback-gamma.md` — gamma\n")
+    kit.ok("snapshot", "--op", "normalize")
+    before_alpha = alpha.read_bytes()
+    before_beta = beta.read_bytes()
+    before_gamma = gamma.read_bytes()
+
+    # Without --confirm, --allow-public still refuses.
+    no_confirm = kit.run("forget", alpha.stem, "--allow-public",
+                         "--reason", "missing confirm", script=MEMORY_PY)
+    assert no_confirm.returncode != 0 and "without --confirm" in no_confirm.stderr
+    assert alpha.exists()
+
+    proc = kit.ok("forget", alpha.stem, "--allow-public", "--confirm",
+                  "--reason", "authorized cleanup of superseded public topic", script=MEMORY_PY)
+    assert not alpha.exists()
+    assert 'aliases: ["feedback-alpha", "retired-alpha"]' in beta.read_text()
+    assert "  order: 2\n" in gamma.read_text()
+    assert "  order: 3\n" not in gamma.read_text()
+    for alias in ("feedback-alpha", "retired-alpha"):
+        assert "Kept canonical rule." in kit.ok("read", alias, script=MEMORY_PY).stdout
+
+    # Public projection regenerates and passes --check-store with contiguous orders 1..2.
+    for flag in ("--write", "--check-store"):
+        pub = subprocess.run(
+            [sys.executable, str(publish_py), flag, "--repo", str(kit.workspace),
+             "--store", str(kit.store)],
+            capture_output=True, text=True, check=False,
+        )
+        assert pub.returncode == 0, pub.stdout + pub.stderr
+
+    relative = alpha.relative_to(kit.store).as_posix()
+    deletion, receipt = kit.ledger()[-2:]
+    assert deletion["op"] == "forget" and deletion["md_deleted"] == [relative]
+    expected_wrote = {
+        path.relative_to(kit.store).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (beta, gamma)
+    }
+    assert deletion["wrote"] == expected_wrote
+    assert receipt["op"] == "resolve-deletion" and receipt["resolves"] == deletion["hash"]
+    assert receipt["hash"] in proc.stdout
+    assert "audit.flags" not in json.loads(kit.run("doctor", "--json").stdout)["warn"]
+    assert json.loads(kit.ok("verify", "--json").stdout)["bypasses"] == []
+
+    # Restore deleted and compacted topics from pre-delete commit.
+    for path in (alpha, beta, gamma):
+        kit.ok("restore", path.relative_to(kit.store).as_posix(), "--at", receipt["recoverable_at"])
+    assert alpha.read_bytes() == before_alpha
+    assert beta.read_bytes() == before_beta
+    assert gamma.read_bytes() == before_gamma
+    kit.ok("verify")
+
+
+def test_forget_allow_public_historical_compacts_orders(kit):
+    publish_py = KIT / "scripts/publish.py"
+    directory = kit.store / "topics/feedback"
+    directory.mkdir(parents=True)
+    (kit.store / "feedback-alpha.md").unlink()
+    (kit.store / "indexes/MEMORY-host.md").write_text("# Host\n")
+
+    def public_topic(slug: str, order: int, body: str, extra: str = "") -> str:
+        return (
+            f"---\nname: {slug}\ndescription: \"{slug} rule\"\nmetadata:\n"
+            f"  type: feedback\n  scope: engineering\n  updated: 2026-10-01\n"
+            f"  salience: normal\n  status: verified\n  publish: public\n"
+            f"  agent: test-agent\n  order: {order}\n  separator: true\n"
+            f"{extra}---\n\n# {slug}\n\n{body}\n"
+        )
+
+    old = directory / "feedback-alpha.md"
+    kept = directory / "feedback-beta.md"
+    old.write_text(public_topic("feedback-alpha", 1, "Retired public note.", "status: historical\n"))
+    kept.write_text(public_topic("feedback-beta", 2, "Active public note."))
+    (kit.store / "MEMORY.md").write_text("# Index\n\n- `topics/feedback/feedback-beta.md` — beta\n")
+    kit.ok("snapshot", "--op", "normalize")
+
+    kit.ok("forget", old.stem, "--allow-public", "--confirm",
+           "--reason", "authorized cleanup of historical public topic", script=MEMORY_PY)
+    assert not old.exists()
+    assert "  order: 1\n" in kept.read_text()
+    for flag in ("--write", "--check-store"):
+        pub = subprocess.run(
+            [sys.executable, str(publish_py), flag, "--repo", str(kit.workspace),
+             "--store", str(kit.store)],
+            capture_output=True, text=True, check=False,
+        )
+        assert pub.returncode == 0, pub.stdout + pub.stderr
+    kit.ok("verify")
+
+
 def test_forget_blocks_dangling_structured_links_and_grouped_index_hooks(kit):
     target, index = structured_forget_fixture(kit, "historical")
     beta = target.with_name("feedback-beta.md")

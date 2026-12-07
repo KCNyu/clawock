@@ -493,3 +493,53 @@ def test_structured_projection_with_existing_promotion_is_a_noop(tmp_path):
     replay = run_promote(workspace, store, memctl, log, "--check")
     assert replay.returncode == 0, replay.stderr
     assert json.loads(replay.stdout)["decisions"]["would_regenerate"] is False
+
+
+def test_forgotten_merged_dreaming_topic_is_not_repromoted(tmp_path):
+    store = make_store(tmp_path)
+    topics = store / "topics/feedback"
+    topics.mkdir(parents=True)
+    existing = topics / "feedback-existing.md"
+    (store / "feedback-existing.md").rename(existing)
+    workspace = make_workspace(tmp_path, store)
+    memctl, log = memctl_stub(tmp_path)
+    (workspace / "memory/.dreams/store-projection").touch()
+    write_candidate(workspace, "Permanent notes must preserve verifiable evidence.")
+    approvals = workspace / "memory/.dreams/promotion-approvals.json"
+    entries = json.loads(approvals.read_text())
+    for item in entries.values():
+        item["evidence_grade"] = "B"
+    approvals.write_text(json.dumps(entries))
+
+    first = run_promote(workspace, store, memctl, log)
+    assert first.returncode == 0, first.stderr
+    promoted_slug = json.loads(first.stdout.splitlines()[-1])["wrote"][0]
+    promoted_path = store / "topics/lessons" / f"{promoted_slug}.md"
+    assert promoted_path.is_file()
+
+    # Simulate merging the promoted topic into feedback-existing (recording its alias)
+    # and physically deleting the superseded topic file, then aging the approval receipt.
+    existing.write_text(existing.read_text().replace(
+        "\n---\n", f'\naliases: ["{promoted_slug}"]\n---\n', 1,
+    ))
+    promoted_path.unlink()
+    for item in entries.values():
+        item["reviewed_on"] = "2020-01-01"
+    approvals.write_text(json.dumps(entries))
+    assert subprocess.run(
+        [sys.executable, str(ROOT / "ops/host/shared-memory/scripts/publish.py"),
+         "--write", "--repo", str(workspace), "--store", str(store)],
+        capture_output=True, text=True, check=False,
+    ).returncode == 0
+
+    check = run_promote(workspace, store, memctl, log, "--check")
+    assert check.returncode == 0, check.stderr
+    payload = json.loads(check.stdout)
+    assert payload["decisions"]["would_write"] == 0
+    assert payload["decisions"]["would_regenerate"] is False
+    assert not promoted_path.exists()
+
+    rerun = run_promote(workspace, store, memctl, log)
+    assert rerun.returncode == 0, rerun.stderr
+    assert "no store write" in rerun.stdout
+    assert not promoted_path.exists()
