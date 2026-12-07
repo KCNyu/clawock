@@ -140,7 +140,6 @@ def test_dashboard_render_guards_escape_html_and_reject_invalid_values():
     - renderGoldDca rejects NaN/Infinity/empty/null without printing NaN/∞/+—%/¥0;
     - renderReentryRadar/renderLevRegime/renderQuantSignals/renderT0Setups escape
       producer fields before inserting into innerHTML."""
-    import json
     import subprocess
 
     script = r"""
