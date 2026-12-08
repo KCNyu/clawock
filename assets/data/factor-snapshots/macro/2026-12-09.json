@@ -1,0 +1,128 @@
+{
+  "vix": null,
+  "treasury_10y": {
+    "symbol": "US10Y",
+    "price": 5.01,
+    "prev": null,
+    "change_pct": null,
+    "source": "us_treasury",
+    "as_of": "2026-12-08",
+    "yield_pct": 5.01
+  },
+  "dxy": null,
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22552.78,
+    "prev": 22351.86,
+    "change_pct": 0.9,
+    "source": "tencent",
+    "as_of": "2026-12-08"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3548.75,
+    "prev": 3502.17,
+    "change_pct": 1.33,
+    "source": "tencent",
+    "as_of": "2026-12-08"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7257.08,
+    "prev": 7222.54,
+    "change_pct": 0.48,
+    "source": "tencent",
+    "as_of": "2026-12-08"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24026.1,
+    "prev": 23826.04,
+    "change_pct": 0.84,
+    "source": "tencent",
+    "as_of": "2026-12-08"
+  },
+  "fear_greed": {
+    "score": 30.7,
+    "rating": "fear",
+    "prev_close": 32.0,
+    "prev_1_week": 32.5,
+    "as_of": "2026-12-08T23:04:58+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-04",
+      "title": "Federal Reserve Board announces approval of application by First Bancorp",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261204a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-08",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.29,
+      "1.5m": 4.32,
+      "2m": 4.36,
+      "3m": 4.37,
+      "4m": 4.47,
+      "6m": 4.54,
+      "1y": 4.71,
+      "2y": 4.83,
+      "3y": 4.81,
+      "5y": 4.85,
+      "7y": 4.92,
+      "10y": 5.01,
+      "20y": 5.42,
+      "30y": 5.38
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 18.0,
+    "spread_10y_3m_bps": 64.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 23.37,
+      "prev": 25.38,
+      "change_pct": -7.92,
+      "source": "cboe",
+      "as_of": "2026-12-08",
+      "previous_as_of": "2026-12-07",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 22.82,
+      "prev": 23.8,
+      "change_pct": -4.12,
+      "source": "cboe",
+      "as_of": "2026-12-08",
+      "previous_as_of": "2026-12-07",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "unavailable",
+    "treasury_10y": "ok",
+    "dxy": "unavailable",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-08T23:20:33.961950+00:00"
+}
