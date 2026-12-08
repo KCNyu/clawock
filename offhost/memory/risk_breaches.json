@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T01:02:59+00:00",
+  "updated_at": "2026-12-08T00:49:13+00:00",
   "records": [
     {
       "breach_id": "risk-0a0af7ae3b3a",
@@ -11,16 +11,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-07-15T00:00:00+00:00",
-      "last_seen_at": "2026-12-07T00:48:18+00:00",
-      "last_changed_at": "2026-12-07T00:04:34+00:00",
-      "age_days": 145,
+      "last_seen_at": "2026-12-08T00:27:37+00:00",
+      "last_changed_at": "2026-12-08T00:04:36+00:00",
+      "age_days": 146,
       "recurrence_count": 1,
-      "detail": "RKLX 浮亏 -59.9% ≤ 硬止损线 -18%",
+      "detail": "RKLX 浮亏 -62.1% ≤ 硬止损线 -18%",
       "required_action": "RKLX 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 RKLB（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 30.0,
-        "minimum_value": 264.6,
+        "minimum_value": 250.5,
         "currency": "USD",
         "target_tickers": [
           "RKLX"
@@ -43,10 +43,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "abdfc14ebb812da1",
+      "fingerprint": "890e6e799be29e2b",
       "resolution": null,
       "standing": {
-        "days_open": 145,
+        "days_open": 146,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -58,7 +58,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -59.9
+        "value": -62.1
       },
       "adaptive": {
         "eligible": true,
@@ -83,15 +83,10 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 4,
+        "days_since_reissue": 5,
         "forced_on": "2026-12-31",
         "rearm_at": "浮亏 ≤ -65.7%",
         "stances": [
-          {
-            "date": "2026-11-19",
-            "choice": "stand",
-            "why": "两条闸都在这个标的上：risk-0a0af7ae3b3a 硬止损挂了 127 个日历天、risk-17fa752f4860 制度降杠杆挂了 22 天，执行、确认、例外三项都是零。今天维持的理由是浮亏 -61.5% 还没碰到 -64.8% 的重提闸，标的 RKLB 仍在 200 日线下方 31.9%、年化波动 106%。维持的代价是这一格继续挂在账上：它只占美股腿 8.02%，却是全账横盘收费最贵的一条腿，每月 9.89%。盯的是浮亏 -64.8% 这条闸和 RKLB 能不能收"
-          },
           {
             "date": "2026-11-20",
             "choice": "reissue",
@@ -136,6 +131,11 @@
             "date": "2026-12-07",
             "choice": "stand",
             "why": "今天和上次重提这条的那天比，同样没有实质变化：制度还是红的，标的还在长期均线下方且波动过热，没有新的公司层面事件。上一次那笔卖出腿的建议在账本上已经兑现了，而执行状态没有变，说明问题不在方向判断而在执行缺口；所以今天不再重复同一条建议，改成把出口摆出来：执行、留痕、或者写下不做的理由。加仓继续关着。"
+          },
+          {
+            "date": "2026-12-08",
+            "choice": "stand",
+            "why": "本代未见新的发行人事件或制度档位变化，且账本记录此前已选择暂时站立；按可站立条款暂时维持，不代表两条风险闸解除。账本里的执行、确认或有理由例外仍未留痕，加仓继续冻结，需由持有人决定下一步出口。"
           }
         ]
       }
@@ -149,16 +149,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-08-13T00:02:17+00:00",
-      "last_seen_at": "2026-12-07T00:48:18+00:00",
-      "last_changed_at": "2026-12-07T00:04:34+00:00",
-      "age_days": 116,
+      "last_seen_at": "2026-12-08T00:27:37+00:00",
+      "last_changed_at": "2026-12-08T00:04:36+00:00",
+      "age_days": 117,
       "recurrence_count": 3,
-      "detail": "07226 浮亏 -55.3% ≤ 硬止损线 -18%",
+      "detail": "07226 浮亏 -53.7% ≤ 硬止损线 -18%",
       "required_action": "07226 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 03033（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 8200,
-        "minimum_value": 14218.8,
+        "minimum_value": 14727.2,
         "currency": "HKD",
         "target_tickers": [
           "07226"
@@ -181,10 +181,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "2c472d1b9ca0d218",
+      "fingerprint": "5903c14c59f0d55a",
       "resolution": null,
       "standing": {
-        "days_open": 116,
+        "days_open": 117,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -196,7 +196,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -55.3
+        "value": -53.7
       },
       "adaptive": {
         "eligible": true,
@@ -221,15 +221,10 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-11-26",
-        "days_since_reissue": 11,
+        "days_since_reissue": 12,
         "forced_on": "2026-12-24",
         "rearm_at": "浮亏 ≤ -66.7%",
         "stances": [
-          {
-            "date": "2026-11-19",
-            "choice": "stand",
-            "why": "硬止损 risk-4ab7eff27f15 在账上挂了 98 个日历天，执行 0 次、确认 0 次、例外 0 次。今天维持的理由是硬的：浮亏较 -47.8 的锚点收窄到 -46.7%，重提闸 -57.8% 没到，港股杠杆制度灯还是 amber，换仓处方仍在账上但今天不动。维持不是免费的，这一格该盯的是恒科能不能收复 200 日线和 07226 自己的 2.042 港元 5 日低，浮亏一旦破 -57.8% 就是重提日。这条腿的加仓是冻结的。"
-          },
           {
             "date": "2026-11-20",
             "choice": "stand",
@@ -274,6 +269,11 @@
             "date": "2026-12-07",
             "choice": "stand",
             "why": "今天和上次重提这条硬止损的那天比，没有实质变化：制度档位没切，标的还在长期均线下方，也没有新的公司层面事件。维持不等于认可，这条已经站得比任何提醒窗口都久，而执行、留痕、写明不做的理由这三个出口一个都没走过，今天必须挑一个。加仓继续关着，硬闸结掉之前这只票不碰。"
+          },
+          {
+            "date": "2026-12-08",
+            "choice": "stand",
+            "why": "本代未见新的发行人事件或制度档位变化，且账本记录此前已选择暂时站立；按可站立条款暂时维持，不代表硬止损解除。账本里的执行、确认或有理由例外仍未留痕，加仓继续冻结，需由持有人决定下一步出口。"
           }
         ]
       }
@@ -287,11 +287,11 @@
       "severity": "high",
       "first_seen_at": "2026-07-27T00:00:00+00:00",
       "current_opened_at": "2026-10-28T00:04:39+00:00",
-      "last_seen_at": "2026-12-07T00:48:18+00:00",
-      "last_changed_at": "2026-12-07T00:04:34+00:00",
-      "age_days": 40,
+      "last_seen_at": "2026-12-08T00:27:37+00:00",
+      "last_changed_at": "2026-12-08T00:04:36+00:00",
+      "age_days": 41,
       "recurrence_count": 6,
-      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-27.3%)+波动 115% 过热 → 杠杆制度 red",
+      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-29.1%)+波动 103% 过热 → 杠杆制度 red",
       "required_action": "RKLX 2x→RKLB 现货换仓(driven_by=risk_rule,规则非择时)：标的趋势off 且波动>70%，2x 日内重置在下杀里放大衰减；RKLB 收复200线(green)再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
@@ -300,7 +300,7 @@
         ],
         "swap_to": "RKLB",
         "minimum_shares": 30.0,
-        "minimum_value": 264.6,
+        "minimum_value": 250.5,
         "currency": "USD"
       },
       "acknowledgement": {
@@ -319,10 +319,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "7ef1c4cc1c204803",
+      "fingerprint": "9a28ad9ba2841acd",
       "resolution": null,
       "standing": {
-        "days_open": 40,
+        "days_open": 41,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -334,7 +334,7 @@
       },
       "pressure": {
         "kind": "minimum_value",
-        "value": 264.6,
+        "value": 250.5,
         "currency": "USD"
       },
       "adaptive": {
@@ -361,15 +361,10 @@
         },
         "anchor_severity": "high",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 4,
+        "days_since_reissue": 5,
         "forced_on": "2026-12-31",
         "rearm_at": "需减额 ≥ 439 USD",
         "stances": [
-          {
-            "date": "2026-11-18",
-            "choice": "stand",
-            "why": "这条也维持，不重提。风险记录 risk-0a0af7ae3b3a 和 risk-17fa752f4860 昨天刚重提过，今天是第 2 天：浮亏从 -54.8% 走到 -58.4%，重提闸是浮亏到 -64.8%，没到；制度降杠杆那条的重提闸是要减额 448 美元以上，而这一格全部市值只有 274.8 美元，够不着。这一格最该盯的不是两条硬闸，是标的本身：Rocket Lab 一个月还涨了 7.2%，两倍这五天却跌了 24.0%，方向没错、倍数在收税，标的 20 日波动 110%"
-          },
           {
             "date": "2026-11-19",
             "choice": "stand",
@@ -414,6 +409,11 @@
             "date": "2026-12-07",
             "choice": "stand",
             "why": "今天和上次重提这条的那天比，同样没有实质变化：制度还是红的，标的还在长期均线下方且波动过热，没有新的公司层面事件。上一次那笔卖出腿的建议在账本上已经兑现了，而执行状态没有变，说明问题不在方向判断而在执行缺口；所以今天不再重复同一条建议，改成把出口摆出来：执行、留痕、或者写下不做的理由。加仓继续关着。"
+          },
+          {
+            "date": "2026-12-08",
+            "choice": "stand",
+            "why": "本代未见新的发行人事件或制度档位变化，且账本记录此前已选择暂时站立；按可站立条款暂时维持，不代表两条风险闸解除。账本里的执行、确认或有理由例外仍未留痕，加仓继续冻结，需由持有人决定下一步出口。"
           }
         ]
       }
