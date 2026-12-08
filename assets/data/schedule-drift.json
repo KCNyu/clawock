@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:33:51Z",
+  "generated_at": "2026-12-08T14:53:06Z",
   "repo": "KCNyu/clawock",
   "note": "drift_minutes = run.created_at - the reconstructed cron instant. GitHub does not report the scheduled instant, so a run delayed past its own next occurrence is attributed to that later one: every figure here is a lower bound. A run is matched against the crons its workflow file carried when the run was created, and runs delivered in one wave take one occurrence each, in order.",
   "workflows": [
@@ -13,10 +13,52 @@
       ],
       "samples": 20,
       "drift_min": 42.8,
-      "drift_median": 503.2,
+      "drift_median": 514.8,
       "drift_max": 1258.6,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 48053217386,
+          "cron": "9 1 * * 1-5",
+          "scheduled_at": "2026-12-08T01:09:00Z",
+          "started_at": "2026-12-08T11:47:50Z",
+          "drift_minutes": 638.8
+        },
+        {
+          "run_id": 48048328760,
+          "cron": "47 0 * * 1-5",
+          "scheduled_at": "2026-12-08T00:47:00Z",
+          "started_at": "2026-12-08T11:17:43Z",
+          "drift_minutes": 630.7
+        },
+        {
+          "run_id": 48045830983,
+          "cron": "25 0 * * 1-5",
+          "scheduled_at": "2026-12-08T00:25:00Z",
+          "started_at": "2026-12-08T11:02:55Z",
+          "drift_minutes": 637.9
+        },
+        {
+          "run_id": 47792750956,
+          "cron": "9 1 * * 1-5",
+          "scheduled_at": "2026-12-07T01:09:00Z",
+          "started_at": "2026-12-07T09:42:46Z",
+          "drift_minutes": 513.8
+        },
+        {
+          "run_id": 47785365960,
+          "cron": "47 0 * * 1-5",
+          "scheduled_at": "2026-12-07T00:47:00Z",
+          "started_at": "2026-12-07T08:58:46Z",
+          "drift_minutes": 491.8
+        },
+        {
+          "run_id": 47782430380,
+          "cron": "25 0 * * 1-5",
+          "scheduled_at": "2026-12-07T00:25:00Z",
+          "started_at": "2026-12-07T08:39:47Z",
+          "drift_minutes": 494.8
+        },
         {
           "run_id": 47247693134,
           "cron": "9 1 * * 1-5",
@@ -114,48 +156,6 @@
           "scheduled_at": "2026-11-27T01:09:00Z",
           "started_at": "2026-11-27T09:36:50Z",
           "drift_minutes": 507.8
-        },
-        {
-          "run_id": 45970979368,
-          "cron": "47 0 * * 1-5",
-          "scheduled_at": "2026-11-27T00:47:00Z",
-          "started_at": "2026-11-27T09:06:49Z",
-          "drift_minutes": 499.8
-        },
-        {
-          "run_id": 45968844422,
-          "cron": "25 0 * * 1-5",
-          "scheduled_at": "2026-11-27T00:25:00Z",
-          "started_at": "2026-11-27T08:50:49Z",
-          "drift_minutes": 505.8
-        },
-        {
-          "run_id": 45791500854,
-          "cron": "9 1 * * 1-5",
-          "scheduled_at": "2026-11-26T01:09:00Z",
-          "started_at": "2026-11-26T09:23:22Z",
-          "drift_minutes": 494.4
-        },
-        {
-          "run_id": 45787212197,
-          "cron": "47 0 * * 1-5",
-          "scheduled_at": "2026-11-26T00:47:00Z",
-          "started_at": "2026-11-26T08:54:56Z",
-          "drift_minutes": 487.9
-        },
-        {
-          "run_id": 45785026914,
-          "cron": "25 0 * * 1-5",
-          "scheduled_at": "2026-11-26T00:25:00Z",
-          "started_at": "2026-11-26T08:39:33Z",
-          "drift_minutes": 494.6
-        },
-        {
-          "run_id": 45636134957,
-          "cron": "23 4 * * 3",
-          "scheduled_at": "2026-11-25T04:23:00Z",
-          "started_at": "2026-11-25T14:37:40Z",
-          "drift_minutes": 614.7
         }
       ]
     },
@@ -164,12 +164,19 @@
       "crons": [
         "41 3 * * 6"
       ],
-      "samples": 14,
+      "samples": 15,
       "drift_min": 250.4,
-      "drift_median": 360.1,
-      "drift_max": 519.5,
+      "drift_median": 375.9,
+      "drift_max": 535.1,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47520524372,
+          "cron": "41 3 * * 6",
+          "scheduled_at": "2026-12-05T03:41:00Z",
+          "started_at": "2026-12-05T12:36:07Z",
+          "drift_minutes": 535.1
+        },
         {
           "run_id": 46144172551,
           "cron": "41 3 * * 6",
@@ -278,10 +285,24 @@
       ],
       "samples": 20,
       "drift_min": 132.7,
-      "drift_median": 530.6,
+      "drift_median": 545.9,
       "drift_max": 1294.5,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47937998981,
+          "cron": "17 9 * * 1-5",
+          "scheduled_at": "2026-12-07T09:17:00Z",
+          "started_at": "2026-12-07T22:48:47Z",
+          "drift_minutes": 811.8
+        },
+        {
+          "run_id": 47551143176,
+          "cron": "17 9 * * 6",
+          "scheduled_at": "2026-12-05T09:17:00Z",
+          "started_at": "2026-12-05T18:00:47Z",
+          "drift_minutes": 523.8
+        },
         {
           "run_id": 47392093610,
           "cron": "17 9 * * 1-5",
@@ -407,20 +428,6 @@
           "scheduled_at": "2026-11-13T09:17:00Z",
           "started_at": "2026-11-13T17:10:43Z",
           "drift_minutes": 473.7
-        },
-        {
-          "run_id": 43270684941,
-          "cron": "17 9 * * 1-5",
-          "scheduled_at": "2026-11-12T09:17:00Z",
-          "started_at": "2026-11-12T17:33:26Z",
-          "drift_minutes": 496.4
-        },
-        {
-          "run_id": 43064653446,
-          "cron": "17 9 * * 1-5",
-          "scheduled_at": "2026-11-11T09:17:00Z",
-          "started_at": "2026-11-11T17:05:07Z",
-          "drift_minutes": 468.1
         }
       ]
     },
@@ -585,10 +592,31 @@
       ],
       "samples": 20,
       "drift_min": 249.3,
-      "drift_median": 517.5,
+      "drift_median": 539.5,
       "drift_max": 1060.0,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 48009027346,
+          "cron": "40 21 * * 0-4",
+          "scheduled_at": "2026-12-07T21:40:00Z",
+          "started_at": "2026-12-08T07:15:13Z",
+          "drift_minutes": 575.2
+        },
+        {
+          "run_id": 47972456195,
+          "cron": "50 12 * * 1-5",
+          "scheduled_at": "2026-12-07T12:50:00Z",
+          "started_at": "2026-12-08T02:38:27Z",
+          "drift_minutes": 828.5
+        },
+        {
+          "run_id": 47738297154,
+          "cron": "40 21 * * 0-4",
+          "scheduled_at": "2026-12-06T21:40:00Z",
+          "started_at": "2026-12-07T02:50:33Z",
+          "drift_minutes": 310.6
+        },
         {
           "run_id": 47426611485,
           "cron": "50 12 * * 1-5",
@@ -707,27 +735,6 @@
           "scheduled_at": "2026-11-23T21:40:00Z",
           "started_at": "2026-11-24T05:28:30Z",
           "drift_minutes": 468.5
-        },
-        {
-          "run_id": 45296994782,
-          "cron": "50 12 * * 1-5",
-          "scheduled_at": "2026-11-23T12:50:00Z",
-          "started_at": "2026-11-24T00:25:12Z",
-          "drift_minutes": 695.2
-        },
-        {
-          "run_id": 45097306031,
-          "cron": "40 21 * * 0-4",
-          "scheduled_at": "2026-11-22T21:40:00Z",
-          "started_at": "2026-11-23T01:55:58Z",
-          "drift_minutes": 256.0
-        },
-        {
-          "run_id": 44814511145,
-          "cron": "50 12 * * 1-5",
-          "scheduled_at": "2026-11-20T12:50:00Z",
-          "started_at": "2026-11-20T20:47:26Z",
-          "drift_minutes": 477.4
         }
       ]
     },
@@ -738,11 +745,39 @@
         "55 21 * * 0-4"
       ],
       "samples": 20,
-      "drift_min": 246.0,
-      "drift_median": 436.0,
+      "drift_min": 299.9,
+      "drift_median": 486.7,
       "drift_max": 1405.5,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 48009445902,
+          "cron": "55 21 * * 0-4",
+          "scheduled_at": "2026-12-07T21:55:00Z",
+          "started_at": "2026-12-08T07:18:07Z",
+          "drift_minutes": 563.1
+        },
+        {
+          "run_id": 48009298375,
+          "cron": "45 21 * * 0-4",
+          "scheduled_at": "2026-12-07T21:45:00Z",
+          "started_at": "2026-12-08T07:17:05Z",
+          "drift_minutes": 572.1
+        },
+        {
+          "run_id": 47738763261,
+          "cron": "55 21 * * 0-4",
+          "scheduled_at": "2026-12-06T21:55:00Z",
+          "started_at": "2026-12-07T02:54:53Z",
+          "drift_minutes": 299.9
+        },
+        {
+          "run_id": 47738570276,
+          "cron": "45 21 * * 0-4",
+          "scheduled_at": "2026-12-06T21:45:00Z",
+          "started_at": "2026-12-07T02:53:06Z",
+          "drift_minutes": 308.1
+        },
         {
           "run_id": 47319545492,
           "cron": "55 21 * * 0-4",
@@ -854,34 +889,6 @@
           "scheduled_at": "2026-11-24T21:45:00Z",
           "started_at": "2026-11-25T04:35:19Z",
           "drift_minutes": 410.3
-        },
-        {
-          "run_id": 45334537532,
-          "cron": "55 21 * * 0-4",
-          "scheduled_at": "2026-11-23T21:55:00Z",
-          "started_at": "2026-11-24T05:36:43Z",
-          "drift_minutes": 461.7
-        },
-        {
-          "run_id": 45333864235,
-          "cron": "45 21 * * 0-4",
-          "scheduled_at": "2026-11-23T21:45:00Z",
-          "started_at": "2026-11-24T05:31:03Z",
-          "drift_minutes": 466.1
-        },
-        {
-          "run_id": 45097761590,
-          "cron": "55 21 * * 0-4",
-          "scheduled_at": "2026-11-22T21:55:00Z",
-          "started_at": "2026-11-23T02:01:02Z",
-          "drift_minutes": 246.0
-        },
-        {
-          "run_id": 45097485571,
-          "cron": "45 21 * * 0-4",
-          "scheduled_at": "2026-11-22T21:45:00Z",
-          "started_at": "2026-11-23T01:57:59Z",
-          "drift_minutes": 253.0
         }
       ]
     },
@@ -892,10 +899,17 @@
       ],
       "samples": 20,
       "drift_min": 143.4,
-      "drift_median": 501.1,
+      "drift_median": 515.0,
       "drift_max": 1346.5,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47972917744,
+          "cron": "0 13 * * 1-5",
+          "scheduled_at": "2026-12-07T13:00:00Z",
+          "started_at": "2026-12-08T02:41:54Z",
+          "drift_minutes": 821.9
+        },
         {
           "run_id": 47426926197,
           "cron": "0 13 * * 1-5",
@@ -1028,13 +1042,6 @@
           "scheduled_at": "2026-11-09T13:00:00Z",
           "started_at": "2026-11-09T22:47:01Z",
           "drift_minutes": 587.0
-        },
-        {
-          "run_id": 42282411157,
-          "cron": "0 13 * * 1-5",
-          "scheduled_at": "2026-11-06T13:00:00Z",
-          "started_at": "2026-11-06T19:45:21Z",
-          "drift_minutes": 405.4
         }
       ]
     },
@@ -1046,10 +1053,17 @@
       ],
       "samples": 20,
       "drift_min": 262.6,
-      "drift_median": 430.4,
+      "drift_median": 439.3,
       "drift_max": 1096.9,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 48086447201,
+          "cron": "38 3 * * 2",
+          "scheduled_at": "2026-12-08T03:38:00Z",
+          "started_at": "2026-12-08T14:51:40Z",
+          "drift_minutes": 673.7
+        },
         {
           "run_id": 47520225091,
           "cron": "38 3 * * 6",
@@ -1182,13 +1196,6 @@
           "scheduled_at": "2026-10-03T03:38:00Z",
           "started_at": "2026-10-03T09:24:17Z",
           "drift_minutes": 346.3
-        },
-        {
-          "run_id": 36553486888,
-          "cron": "38 3 * * 2",
-          "scheduled_at": "2026-09-29T03:38:00Z",
-          "started_at": "2026-09-29T10:06:31Z",
-          "drift_minutes": 388.5
         }
       ]
     },
@@ -1199,10 +1206,17 @@
       ],
       "samples": 20,
       "drift_min": 28.9,
-      "drift_median": 124.9,
+      "drift_median": 133.4,
       "drift_max": 317.1,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47741016298,
+          "cron": "0 22 * * 0",
+          "scheduled_at": "2026-12-06T22:00:00Z",
+          "started_at": "2026-12-07T03:14:38Z",
+          "drift_minutes": 314.6
+        },
         {
           "run_id": 46346092197,
           "cron": "0 22 * * 0",
@@ -1335,13 +1349,6 @@
           "scheduled_at": "2026-07-26T22:00:00Z",
           "started_at": "2026-07-26T23:04:00Z",
           "drift_minutes": 64.0
-        },
-        {
-          "run_id": 29707109553,
-          "cron": "0 22 * * 0",
-          "scheduled_at": "2026-07-19T22:00:00Z",
-          "started_at": "2026-07-19T22:58:34Z",
-          "drift_minutes": 58.6
         }
       ]
     },
@@ -1352,11 +1359,39 @@
         "55 21 * * 0-4"
       ],
       "samples": 20,
-      "drift_min": 246.4,
-      "drift_median": 440.3,
+      "drift_min": 299.8,
+      "drift_median": 491.0,
       "drift_max": 1416.0,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 48009460132,
+          "cron": "55 21 * * 0-4",
+          "scheduled_at": "2026-12-07T21:55:00Z",
+          "started_at": "2026-12-08T07:18:13Z",
+          "drift_minutes": 563.2
+        },
+        {
+          "run_id": 48008626846,
+          "cron": "30 21 * * 0-4",
+          "scheduled_at": "2026-12-07T21:30:00Z",
+          "started_at": "2026-12-08T07:12:28Z",
+          "drift_minutes": 582.5
+        },
+        {
+          "run_id": 47738751712,
+          "cron": "55 21 * * 0-4",
+          "scheduled_at": "2026-12-06T21:55:00Z",
+          "started_at": "2026-12-07T02:54:46Z",
+          "drift_minutes": 299.8
+        },
+        {
+          "run_id": 47737772892,
+          "cron": "30 21 * * 0-4",
+          "scheduled_at": "2026-12-06T21:30:00Z",
+          "started_at": "2026-12-07T02:45:44Z",
+          "drift_minutes": 315.7
+        },
         {
           "run_id": 47319591311,
           "cron": "55 21 * * 0-4",
@@ -1468,34 +1503,6 @@
           "scheduled_at": "2026-11-24T21:30:00Z",
           "started_at": "2026-11-25T04:28:47Z",
           "drift_minutes": 418.8
-        },
-        {
-          "run_id": 45334544148,
-          "cron": "55 21 * * 0-4",
-          "scheduled_at": "2026-11-23T21:55:00Z",
-          "started_at": "2026-11-24T05:36:46Z",
-          "drift_minutes": 461.8
-        },
-        {
-          "run_id": 45333319032,
-          "cron": "30 21 * * 0-4",
-          "scheduled_at": "2026-11-23T21:30:00Z",
-          "started_at": "2026-11-24T05:26:21Z",
-          "drift_minutes": 476.4
-        },
-        {
-          "run_id": 45097797562,
-          "cron": "55 21 * * 0-4",
-          "scheduled_at": "2026-11-22T21:55:00Z",
-          "started_at": "2026-11-23T02:01:23Z",
-          "drift_minutes": 246.4
-        },
-        {
-          "run_id": 45097139029,
-          "cron": "30 21 * * 0-4",
-          "scheduled_at": "2026-11-22T21:30:00Z",
-          "started_at": "2026-11-23T01:54:07Z",
-          "drift_minutes": 264.1
         }
       ]
     },
@@ -1504,12 +1511,19 @@
       "crons": [
         "30 6 * * 1"
       ],
-      "samples": 16,
+      "samples": 17,
       "drift_min": 64.5,
-      "drift_median": 471.0,
-      "drift_max": 789.2,
+      "drift_median": 472.1,
+      "drift_max": 815.8,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47907338648,
+          "cron": "30 6 * * 1",
+          "scheduled_at": "2026-12-07T06:30:00Z",
+          "started_at": "2026-12-07T20:05:50Z",
+          "drift_minutes": 815.8
+        },
         {
           "run_id": 46497568930,
           "cron": "30 6 * * 1",
@@ -1631,10 +1645,17 @@
       ],
       "samples": 20,
       "drift_min": 13.8,
-      "drift_median": 126.8,
+      "drift_median": 136.1,
       "drift_max": 342.5,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47732124938,
+          "cron": "17 20 * * 0",
+          "scheduled_at": "2026-12-06T20:17:00Z",
+          "started_at": "2026-12-07T01:55:21Z",
+          "drift_minutes": 338.4
+        },
         {
           "run_id": 46338097289,
           "cron": "17 20 * * 0",
@@ -1767,13 +1788,6 @@
           "scheduled_at": "2026-07-26T23:00:00Z",
           "started_at": "2026-07-26T23:55:53Z",
           "drift_minutes": 55.9
-        },
-        {
-          "run_id": 29708619649,
-          "cron": "0 23 * * 0",
-          "scheduled_at": "2026-07-19T23:00:00Z",
-          "started_at": "2026-07-19T23:52:19Z",
-          "drift_minutes": 52.3
         }
       ]
     },
@@ -1784,10 +1798,17 @@
       ],
       "samples": 20,
       "drift_min": 13.7,
-      "drift_median": 194.2,
-      "drift_max": 450.2,
+      "drift_median": 215.1,
+      "drift_max": 454.0,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 47704687426,
+          "cron": "0 14 * * 0",
+          "scheduled_at": "2026-12-06T14:00:00Z",
+          "started_at": "2026-12-06T21:34:02Z",
+          "drift_minutes": 454.0
+        },
         {
           "run_id": 46312483485,
           "cron": "0 14 * * 0",
@@ -1920,13 +1941,6 @@
           "scheduled_at": "2026-07-26T14:00:00Z",
           "started_at": "2026-07-26T14:56:23Z",
           "drift_minutes": 56.4
-        },
-        {
-          "run_id": 29691534108,
-          "cron": "0 14 * * 0",
-          "scheduled_at": "2026-07-19T14:00:00Z",
-          "started_at": "2026-07-19T14:47:36Z",
-          "drift_minutes": 47.6
         }
       ]
     }
