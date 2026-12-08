@@ -73,7 +73,7 @@ def test_minimax_means_m31_flash_with_scenario_specific_thinking(registry):
         assert model.params.get('thinking') == 'medium', model.key
         assert model.params.get('maxTokens') == 32768, model.key
     defaults = registry.openclaw_model_defaults()
-    for name, effort, max_tokens in (('cron', 'medium', 32768), ('cron-brief', 'high', 49152)):
+    for name, effort, max_tokens in (('cron', 'medium', 32768), ('cron-brief', 'medium', 32768)):
         chain = registry.chain(name)
         primary, retry, backstop = [chain['model'], *chain['fallbacks']]
         assert chain['thinking'] == effort

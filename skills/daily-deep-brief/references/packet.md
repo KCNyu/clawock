@@ -58,8 +58,11 @@ reference 的三种技术 staged setup 和 packet 编译出的 `alpha_confirmati
 tier 为 `none`）而你认为值得的票也可以给 `candidate`，页面会标出这是与登记策略不同的提名。优先核对 `primary_event_ids`；只有新闻转载时必须把
 `needs_primary_evidence` 原样保留，不能冒充一手催化。
 
+以下 `clawock tool` 只读短命令统一在命令侧加 `timeout 180`，exec 参数同设 `timeout: 180`；
+超时按缺口记录，不换命令重试。
+
 ```bash
-/root/.local/bin/clawock tool decision_packet_summary \
+timeout 180 /root/.local/bin/clawock tool decision_packet_summary \
   --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
 ```
 
@@ -100,7 +103,7 @@ summary 包含 book/concentration、每票 deterministic status、技术/因子�
 需要分析某票时才查该票；需要单一维度时必须带 `--section`：
 
 ```bash
-/root/.local/bin/clawock tool decision_packet_query \
+timeout 180 /root/.local/bin/clawock tool decision_packet_query \
   --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json \
   --arg ticker=00100 --arg section=technical
 ```
@@ -115,19 +118,19 @@ summary 包含 book/concentration、每票 deterministic status、技术/因子�
 
 ### Step 2.5: 按消费者 lazy-load bundles
 
-bundle 是审计深钻，不是默认模型输入。只有 packet 没有提供某个报告必须字段时才加载；每个 bundle 最多一次，紧挨消费者读取。
+bundle 是审计深钻，不是默认模型输入。只有 packet 没有提供某个报告必须字段时才加载；每个 bundle 最多一次，紧挨消费者读取。bundle 命令同样是短命令，逐条在命令侧加 `timeout 180`；一个 bundle 超时就记录缺口，不重复加载。
 
 ```bash
 # 风险情景 / 解套数学使用前
-/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=risk_detail
+timeout 180 /root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=risk_detail
 # EDGAR / 同行明细确需原始研究记录时
-/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=research
+timeout 180 /root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=research
 # 需要查看事件图完整 provenance 时（action 权限仍以 packet constraints 为准）
-/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=evidence
+timeout 180 /root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=evidence
 # 需要市场级而非 per-ticker 的宏观/名人记录时
-/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=market
+timeout 180 /root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=market
 # Retrospective / Decision v2 校准段使用前
-/root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=calibration
+timeout 180 /root/.local/bin/clawock tool context_bundle --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json --arg bundle=calibration
 ```
 
 如果确需检查保存在 `"$RESEARCH"` 的 quant 原始记录，`.quant_signals.rows` 是

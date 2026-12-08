@@ -188,10 +188,11 @@ book 的两腿与 `fx_rate_usdhkd` 从 core 原样抄入；两种合计由宿主
 
 #### C. 受限判断 overlay → `memory/.tmp/brief-judgment-{YYYY-MM-DD}.json`
 
-先生成模板，再只回填观点字段：
+先生成模板，再只回填观点字段。模板是短命令：命令侧 `timeout 180`，exec 参数同设
+`timeout: 180`；超时记录缺口，不重试。
 
 ```bash
-/root/.local/bin/clawock tool decision_packet_judgment_template \
+timeout 180 /root/.local/bin/clawock tool decision_packet_judgment_template \
   --arg manifest=memory/.tmp/brief-context-$(date +%Y-%m-%d)/manifest.json
 ```
 

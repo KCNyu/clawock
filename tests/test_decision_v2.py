@@ -1068,9 +1068,18 @@ class ExecutionCoverageTests(unittest.TestCase):
         """
         from clawock.harness import brief_preflight
 
-        row = {"plan_date": (_cal.hkt_today() - timedelta(days=10)).isoformat(),
+        # Pin the clock and the rule: this test measures the call site, not
+        # today's calendar or a module left reloaded by another test. The
+        # default T+2 window is covered by the pending/stranded test above.
+        fixed_today = date(2026, 7, 3)
+        row = {"plan_date": (fixed_today - timedelta(days=10)).isoformat(),
                "ticker": "AAA", "bucket": "cut"}
-        with mock.patch.object(brief_preflight, "_shares_at_date", return_value=5):
+        with (
+            mock.patch.object(brief_preflight, "_shares_at_date", return_value=5),
+            mock.patch.object(brief_preflight.trading_calendar, "hkt_today",
+                              return_value=fixed_today),
+            mock.patch.object(dv2, "verification_window_days", return_value=2),
+        ):
             self.assertEqual(brief_preflight._detect_followed(row), "false")
             with mock.patch.object(dv2, "verification_window_days", return_value=3650):
                 self.assertEqual(brief_preflight._detect_followed(row), "unknown")

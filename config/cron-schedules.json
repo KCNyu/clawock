@@ -169,11 +169,19 @@
           "不套 shell `timeout`",
           "`commit_ok` 判完成",
           "同一代 `submit --patch-file`",
-          "`commit_ok: false` 表示尚未入库"
+          "`commit_ok: false` 表示尚未入库",
+          "命令侧写 `timeout 180`"
         ],
         "skills/daily-deep-brief/references/swarm.md": [
           "`memory/peer-map.json` 的动态 `theme`",
           "`clawock web-search --bucket brief`"
+        ],
+        "skills/daily-deep-brief/references/packet.md": [
+          "命令侧加 `timeout 180`",
+          "context_bundle"
+        ],
+        "skills/daily-deep-brief/references/plan-schema.md": [
+          "命令侧 `timeout 180`"
         ]
       },
       "forbidden_substrings": [
