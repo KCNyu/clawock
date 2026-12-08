@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T07:12:55.123530+00:00",
+  "generated_at": "2026-12-08T07:18:55.160164+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -47,10 +47,10 @@
           "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQQkhOSVk5blNMLWIwU0hSbmlRdFdpMzdMcTNBSzFaSTdVUGtDdXNmckxBVjhoM1Bxak1BVlhJM2h2MXZQcTliSVpWWDRsaVJOQlktQmllOFFjMy0zLXY2OXpZV3hLYlY5VzZQNHdYd1diYWItM3Q5d25PVnBSRktDV3hJVmJnaGxUUXVYbW5BRUVhZUJoWFBoOXVSdmVYaFNT0gGmAUFVX3lxTFBmOFROdkY5OE1YRDhOUEVBWTVMeTNmWEw2aTlYQms2X1ZDMUllblRmSF9HbjBzNUZZQ3BhVEszUHF1QzBid3VKTlJ4aG84YkJoZjlyWG84UzlyNFhfOTFIU0h5N0J6RHJpLXp6TGZMQmxvbmU4NF9meVo4S3hPNDI3VE8tNDBaRmI0TXgyVVFIRU1IQUc0SWhpRnhVSDlRaTQyLVVQWlE?oc=5"
         },
         {
-          "title": "Circle Internet Stock Jumps: What's Going On?",
-          "source": "TradingView",
-          "published": "Mon, 07 Dec 2026 18:56:39 GMT",
-          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQMWpxQXhhWHMxTG9IcFdjQ0ZzWkdjSDhvZlZZa1B3VF9vRzlHUnZPWml1YmxmSTJ3YXRZa0xvODNtNmJEU0kybHNucGpKbnlTVEtuenRZVkdUblRRZDdDdGYycFk0SlRGTWpsUnN0OXJmZ3NnMHY4Q2l6UkxGTTdWOTcyQmN6d0JPRFNJUEZiR1VaeVFKcHdxVHZVMzl4NFE3T2VzMg?oc=5"
+          "title": "Why Circle (CRCL) Stock Is Falling Despite the World Bank’s USDC Plan",
+          "source": "BeInCrypto",
+          "published": "Wed, 18 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5aSS01YmZUMFBWRjc2Q1lTLWZtUjNZMzMyMU1ZblJVMnJBeEgtRmtUbmxoS21ZQVdoVzdQa3dVb0lXWEotbE4tblhkN1V5Q3h6d19hVVlXT2lLMWt2a2JzMGh4TjRmRmxv?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -70,16 +70,10 @@
       "region": "us_stocks",
       "google_news_en": [
         {
-          "title": "RKLX Dec 2026 6.000 put (RKLX261218P00006000) Interactive Stock Chart",
-          "source": "Yahoo Finance",
-          "published": "Mon, 07 Dec 2026 11:42:19 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9SNy1tMW8taXR3eDB6OC1Qd0NvZFNFNDRVZnZwZTBBVWNIZ0xlM29wS01wRFNNdEtIT1B6dGNiX3JoZmd0YTl5TER0cWpIZVVJTndHMUw4ZXZpT2ZLU2NuUEJ0QkhVa2ZjY2c?oc=5"
-        },
-        {
           "title": "Defiance Daily Target 2X Long RKLB ETF (RKLX) Stock Price | Quotes & News",
           "source": "Moomoo",
           "published": "Fri, 04 Dec 2026 21:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMirgJBVV95cUxQVXBFTEFDWVVqLWg1WE5HdF9kNWllRzRIRWl4Ykt2cS1WdW51QURJRFRURjZnSEEtdS1XQVNXaTJZTTJDRkpwTmV4TGxmVFQ4bkpWSGtGNnlKdm93amk4R3pOeVlPVDN6UldBZlNKVEZsSmlYMWJ5d0UzWkdBQlVmbXJFUGpJX1VEYWhfaERHMzlYRkh1eEh1RFdXaDN1RjFkemlyWGU3cmJwSHNrMHBRcWtMck9sOTNVZlRSOF9TbmZkT1prbnVnclZ5NjdTZjZqdk82SVh4TVQ2NXVtcnlqUkZTU3VreXdvenVwQ2N6eVBhOEhaQ21iSkcxZ2Izc0dyNXJibS1yOXUtWmt5dzJBYXdkV215ckE1MlJZMkJUMUl3SVhTbzh3R09HNDQ3Zw?oc=5"
+          "url": "https://news.google.com/rss/articles/CBMi7wJBVV95cUxQTncwS0R3MW5kUmx2YW1QcXhmR0RuSjhEc1hTNk55eGV5ajBzY3BVeENmQnBrOW1CdHpSeG5odlJNUzlpQTk0S2tYLWJFVmFNdy05aEd1MW9ORWlkRlBOaWRfbzdaQldaVXdNaTNxRzhvdEdjOUdiYzd6QUF6YkR2Wm95cDMteVM1Q0x5a3Z1aDRJRVUwUER0U0w1ZmhyMU1Dbk1mOVhUUXdIclZVcjdxNVNFY3BMV2VpVmVoXzdUWnA4UTVEU2pMMW1CdG9Pcl9fVjJ5UGVBVzBaWXIzTDlGR0luYkVPaEU1bDE3cWlLa3FlcWwxTTlCNmhNeFBCMl9RTWZBam9LTUVJdUZIMUVob3ZXanR4Yzl5blRhRndfS2h2VU0wMzRxVWpJRDA3ZmJPVFF1MHk3NUxocjhxVDVHS3pWMXBaWENiQ0Y3cUFnWkhOWF9RM0IwMlZreXlPSG80X1hJRm1STTRtUWQ3b21B?oc=5"
         },
         {
           "title": "RKLX: Rocket Lab's 2027 Catalysts Are Coming, But Volatility Drag Comes First (Rating Downgrade)",
@@ -88,22 +82,28 @@
           "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxONDN0OFNGZzRBLXJmamZ6eThPdjhiUml0dXc0akxrQ2t4MHVvMUNESHFGYmpCb0dlZk5RTUVZZDJSWkZhbnBZMWRJclZ0RUdQdDYwSERwN0JjV3BGZllfdERyVU5objFLRWFxS2pCbDZEMF9YWEtjNUlRbzRDb3U2aHFnOEtSMzNLZlFuTnBMei1lYVIwOGg3SVpnRGUxTHg3cUc5Q3BWckdMWENhZXVpVmxyaHZJQQ?oc=5"
         },
         {
+          "title": "RKLX Mar 2028 14.000 put (RKLX280317P00014000) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Mon, 07 Dec 2026 17:08:17 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBOaFhteVF5cndDeWNwdDBad0VXYXRmb0hZd0Q3Uno4NzZWTXg4VVR4bzVzNllfTTd6LTFfV0FaVU1HYnFGRDhvRlZIWGNjZ3FQUWEzSkRIMjQtRnVsNVRvbDAydDNTdw?oc=5"
+        },
+        {
+          "title": "RKLX Dec 2026 6.000 put (RKLX261218P00006000) Interactive Stock Chart",
+          "source": "Yahoo Finance",
+          "published": "Mon, 07 Dec 2026 11:42:19 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9SNy1tMW8taXR3eDB6OC1Qd0NvZFNFNDRVZnZwZTBBVWNIZ0xlM29wS01wRFNNdEtIT1B6dGNiX3JoZmd0YTl5TER0cWpIZVVJTndHMUw4ZXZpT2ZLU2NuUEJ0QkhVa2ZjY2c?oc=5"
+        },
+        {
+          "title": "RKLX Dec 2026 6.000 call (RKLX261218C00006000) stock historical prices and data",
+          "source": "Yahoo Finance UK",
+          "published": "Mon, 07 Dec 2026 18:45:07 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5NREp6THF4VFJVakhnRnlEMTJ3YTZydXlESEJRblRLN2ptSmhxM2RPV1JkVFozX29qaXhMalhfZk51TERSelV4NGtMUXlMQW9wYW9FanRGTEc0RWx1QnE2M1lzd0FOWTJ0SlU5OG5BNlE?oc=5"
+        },
+        {
           "title": "RKLX270319P00035000 Interactive Stock Chart | RKLX Mar 2027 35.000 put Stock",
           "source": "Yahoo Finance",
           "published": "Mon, 07 Dec 2026 15:30:56 GMT",
           "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9LOWFzaGs3NUtwX1pJcG01YXNEVElFcFdfa1hCYkZ5Q1RzVzNGSU9LdTVNbFZNRWRLSzFidEhWakxyN1dXT0wwMG5KU2pELVJBREJQRE1UaTNma0VtcGtUag?oc=5"
-        },
-        {
-          "title": "RKLX Mar 2027 35.000 put (RKLX270319P00035000) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Mon, 07 Dec 2026 14:40:34 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5QYXhvM3ZILTdta3NSWjF6cjFhUjdhZERFRk9zT2V2T29pcHJkRE1oUTcxRFUzZ3JnUktVMTRkTnB2dzUxNllFd21peHBYWjZjSnhtYWhOMVJRbkxGRUVLdjIwaDUzQQ?oc=5"
-        },
-        {
-          "title": "RKLX Dec 2026 20.000 call (RKLX261218C00020000) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Mon, 07 Dec 2026 10:32:31 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBFenBHN2YzSzlFbGpvbldhNHNMS250dTNRZk8yc1plRFRUWEFxMUVpLXRJM3dEa1dydWtTSG5tMFdCTlFDVG04LUN1RDR4VDBock5PMDF6SzVRejM4VlF5Q2VDX29lUQ?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -123,16 +123,16 @@
       "region": "us_stocks",
       "google_news_en": [
         {
-          "title": "Winners and losers of the failed Tesla-SpaceX merger",
+          "title": "Tesla drops 10% as SpaceX merger talks collapse: Winners and losers",
           "source": "Yahoo Finance",
-          "published": "Mon, 07 Dec 2026 13:34:47 GMT",
-          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNRmo2ZXhnSFpMb2dsMjJfTlZmVUwtaE03WXQ1bkUzamNzekNpX19QYmFLb0w5bU1vNTYyd1VjRkhYckUzQjFmVThIOHRrVUlVVGFld1BFbDBnYTg1TFRpTXpfTTlPdkZZY21zdlFsR01COHd4VFlJbjZHOWdjNHlXSXlpLXVQc0hVenJHaktoSlZjNWtzWVU1c0UzTzRFQlc0dnFLVDJHaF9hU3AwdEZYRnpR?oc=5"
+          "published": "Mon, 07 Dec 2026 16:02:33 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQeXpvOG5RdWljalZJQklOa0RJemVoV1YxRUNNWFVhMTVHb0d5ZXVyekF2WDdhekFraVcwM0g0cUVXQ2VqZ09Oc2xTN0VpZEJHSmZHcmJrSFZiLXh5NTBCZmlTc2FXem5NQ3BQZTNLa0xCZFpMczRNUGRiejNkSVBCWk1VekZVQnYzb2NaMV9qUnAwVzMxQjNubk0wYlUwRUUxWjhLckRNR3dUNGV2cHpfeVVudzNieDlRdXp6SzhEajNiclk?oc=5"
         },
         {
-          "title": "SpaceX Stock Drops As Tesla Merger Talks Collapse",
-          "source": "Benzinga",
-          "published": "Mon, 07 Dec 2026 13:53:50 GMT",
-          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOdV9jMlExbjFGRlNnZXN3X3NlOEJrZkpoUkY2WEtSWGIxZXJ3S3lDNXZmUE82VHpxWUxKUVA0cXVhcTRVWW9PeTJNZHlGeXRiVmg4YU9NWmFJNDZxSkY0MXBvSGo1cXRoWGI0blFyTGdWbjE0RXFBQjV6VXFwZEJaZUZweHFVT3l2dEJuR0hDWUtvWXp3NkpiRmxsZXhKNUwzZ3N3Sg?oc=5"
+          "title": "SpaceX Stock (SPCX) Rises Even as Amazon, Nvidia Help Blue Origin Reach $140B+ Valuation",
+          "source": "TipRanks",
+          "published": "Mon, 07 Dec 2026 12:04:33 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNNVFTN1FMOC1wWDdpTTZDUHdjcEU3T2t1d0hvYXJCTFZiWjdvM0lWWW5KTVBMVTVWZkZrU2pWNGhvaTF2RHlYeTQwd3hEbnl6RGpaWEhWR3RHZ0dXYWF4Z2ZzYWxPRGlkcl9NVG9vMnBvUGlRUEdGMzkzRU1xTXMzN0Rkc2xwUkpfaTdZdDJSQ3FKYnRjTV9JRWc4V0kzbkNaQ21MMENiNGFmc1RJNzB0bHRIZw?oc=5"
         },
         {
           "title": "SpaceX's 180-Day IPO Lockup Ends Dec. 8. Here's the Price at Which I Think the Stock Is a Buy.",
@@ -153,10 +153,10 @@
           "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxPU3c2Rkd5R3k0NHM0SnZfVDJsWmFQS3l2YWlVY3lfaEc1cGR1Y2FQbmVVenVxWmFQZjctQTJmdUtvaGJnU3hmdFV0dkdIRGdfWVhBWXdTa0JIQ0RoTkhxY3hheHcwcktXVUpWUVVRT19WcXhvbDJXNEwwVno0SnR0X0h4M1g0OFlJTE1pMm01U2c2MDZCZE9jQVkwZGxKQlpFTmNHQ0lMU05CemZ6WGRjSlRUTUQ5eW5tRzVPWTRFckVTSWhpdG4wT00xT2JOeHFROGk5RHAxajRqNnZMWVRXdVQ2TUxtVUFtbkE?oc=5"
         },
         {
-          "title": "SpaceX Stock (SPCX) Rises Even as Amazon, Nvidia Help Blue Origin Reach $140B+ Valuation",
-          "source": "TipRanks",
-          "published": "Mon, 07 Dec 2026 12:04:33 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNNVFTN1FMOC1wWDdpTTZDUHdjcEU3T2t1d0hvYXJCTFZiWjdvM0lWWW5KTVBMVTVWZkZrU2pWNGhvaTF2RHlYeTQwd3hEbnl6RGpaWEhWR3RHZ0dXYWF4Z2ZzYWxPRGlkcl9NVG9vMnBvUGlRUEdGMzkzRU1xTXMzN0Rkc2xwUkpfaTdZdDJSQ3FKYnRjTV9JRWc4V0kzbkNaQ21MMENiNGFmc1RJNzB0bHRIZw?oc=5"
+          "title": "SPCX, AGXI, META, TOL, TSLA: 5 Trending Stocks Today - Tesla (NASDAQ:TSLA)",
+          "source": "Benzinga",
+          "published": "Tue, 08 Dec 2026 00:57:08 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNZTkwMHI5bkRuNk5EN29RbW5ZaHJMVGFiUk8xdmtERkl5LVV2eHVoSTQ1RUFKM3hMc2RUb0ZDWDRHY2R6d2VuUktlRGZxZmVidm13YjVMb2piQ1VHN2txNG50TWZselotckZwWHBveEJvelZNS3hXcXlYWFNiVEZRRTA5MGwwSXBmWDEtWWlfaGxUaWVhanpJMzROYV8tam5jaDZRbE5DS2ZnS1hmM1Roc3AtWnpwYW1IWUZwUTlzQXN2ZFNfd0NseUxNcmdSdGxhSEFWcHdrRUtScVU4Zl9kLWJrdmxsSF9QZmx1WkRqT3BqV0hpNTZyZ1lrblpsUQ?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -201,6 +201,12 @@
           "url": "https://news.google.com/rss/articles/CBMiswNBVV95cUxNZFJuVUFwcENfZVVnbjJjaF8yVjlITzlmOXcxd21YS3daNnFOb3g5U3VSZTByVEowU0FmY1dnVW50R1hUU2VtSjQtS2hEWGplNnJPZVlGMjVtcHliMy1veXhvMUlRYXNWcG9ad1o5T1pkTm5KNXdhX2N3YUR0Nng2QVpIQXlrX2syR0I3NkhWbnFBeEk3RHd4b1N0UjBUc3hVdnB6anI3RDdpZjBqTWkyOFR4RWVSQzVXeUgyZTZwSy0wbTk2VUpOQTRZU1Y5YVlYcGtoVklXVlZCUGw1c3owdXdiWkl6OS1vQnlNMVV5ZThqWFFMZEtpTWphU3ZUTnJEaW9IdDlVMmExV1lRVmljWlNSR1VyanRRNllkVklaYzVVZlg3WFlERnpmS2NZdzkzampWZzRHMVo5SFdNc3FMRlpqcWlEM0pJd0U5WEVBSFFiSDVRd1lCTUNsbllJeUF1bWVSakFlcmxucTVTazNmZk9BU3N6cUNwVTdTZW9Vc3NDOC1zM3BLVU9kdkt1aHl5cjBLaXdFYVJLejIyek5TRmFaWDdfNlJ1T2ZjNTBuNWRpeVE?oc=5"
         },
         {
+          "title": "SPCH Jan 2027 9.000 put (SPCH270115P00009000) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Mon, 07 Dec 2026 13:15:24 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBwdmFhTmRicFQ2N3dQd2ZUUndPdHBfYml5VG5wbEtzcjhjV04walBwblJNWWhnbFVYb0lvWlZJekFUSVcwWmV2dWFWdGRFZ1owZHc5dTgxblA5VENzYmlFZHpoX0ZYQQ?oc=5"
+        },
+        {
           "title": "SPCH Jan 2027 9.000 call (SPCH270122C00009000) Interactive Stock Chart - Yahoo Finance",
           "source": "Yahoo! Finance Canada",
           "published": "Mon, 07 Dec 2026 15:13:31 GMT",
@@ -223,12 +229,6 @@
           "source": "Yahoo Finance UK",
           "published": "Mon, 07 Dec 2026 06:32:42 GMT",
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE96aGJQU1NWdmJVSlRuWXlJZWNqWjB3RGVaeGNmUFU4TzdjRG5QT0RVSDI5aXF5ekNlc2tjMEtUX1l6UDEyMHVScU50ZnFUOHE4a0o0S0VwV014ek1iaTduenBLck9ZQQ?oc=5"
-        },
-        {
-          "title": "SPCH Dec 2026 2.000 call (SPCH261224C00002000) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Sat, 05 Dec 2026 02:18:45 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBBSkh3cFEtaGswWENhVlZERDFQWkF1N0tFcjBJYl9KN0owZlZGVC16X04wY1JxUnhtd1gyMi1HRklGRW1WRlJiRW0yRlFFd0Q2U0NDcFROLVFZOXBDVVhTUlNaaENBQQ?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -394,16 +394,16 @@
           "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5VMHdva1BGNHh4SGtBUWdkS2NoZ19WT1RIbWJiMEtFTURraHhNUzhJUy03d0U3SWhQMFh0Y25UOGVIcjhCamJnMDVCYlE1V2wxTHI4blBobWNTbVNOZmNKNnJIYTJyaHJCaUE?oc=5"
         },
         {
+          "title": "金風科技風機價量齊升可留意",
+          "source": "巴士的報",
+          "published": "Fri, 21 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNZ3JHWkY0aWRaMTEwNU9qeDJtenpmSGpSWUpBUjNHeU1MUHFidm9QTW5kcTJ0dWYxS0R2YlRwNjVHU1ByTWJkeHVMQkRDeHJIQmpVZ2ljdVlVc2hHQUFZYllfQ3RzUXMxTGYwR2R2Sm51Tjc5UG5WQ3c3a0JsWGFFNi1aeFNfOVJPNWpmcUxWeVZ0bWNKRVFndFNWbE5SYmQ3X3NPeXBwcE5uUmlWRkhqUXVkMHdPcjNQLUNaTllqcFZKT3ljY2dCNnhoamtTeFJQS1RrdXpBZk1Lc2dhNkl1STZJM2dMM3FxbVYxcHBvSThkQjV0ekE?oc=5"
+        },
+        {
           "title": "匯豐：維持金風科技H/A股“買入”評級，目標價下調至13港元／22.8元人民幣",
           "source": "TradingView",
           "published": "Thu, 03 Dec 2026 06:05:10 GMT",
           "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5ibnRWMjRwSXV5ZnlXODh3LUtkb3NuVmF0STduVlBqTG8yOXBfM1d4dk1seEFoV2tyTUFOb1h2NUt6TnFGZWFNdFEtcjBHRlVnZHJhQXI3V2lQQTdYMzB3QUtMWElKbW51amc?oc=5"
-        },
-        {
-          "title": "金風科技：4個項目入選國家能源局“人工智能+”能源試點項目清單",
-          "source": "TradingView",
-          "published": "Mon, 30 Nov 2026 18:16:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE0wYkZEeHdpd0RabkV6UHluck1HOGRkQUZhOHN2aV9CdkN2bHU0M0lPMXY1OFdETDY0UWV0N2F5Y1JTZFhtX1ZiRlJlYnlKRnJ4MnlITnNaS1J3eXY1cEUxMEJCcnFJZDhuRWc?oc=5"
         }
       ],
       "reddit_mentions_7d": 0,
@@ -499,10 +499,10 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
-          "title": "CSOP Leveraged and Inverse Series - CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK)",
-          "source": "Yahoo Finance Singapore",
-          "published": "Sun, 14 Feb 2021 04:07:13 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9pOXhuNDQ3Z2NBTGJ6WG9rTkduMFF0YTdQZkVLd25UdkRXWTZxYlpyMnNHQS1yN2N3U0lMVWU4a21YcHE0OWRuWDB1UGxNdEIteERyd2lR?oc=5"
+          "title": "CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 26 Jan 2021 22:26:50 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAzekMtVUFKTzVvaFJQbkVEczdIdXQyQXBRa1lYMWM5d2tfTmtrUE01Ymp4VDhsR1hqSExMSnZqUWIwT0tib1NlYkpKYktaS2stdEFxR1F3?oc=5"
         },
         {
           "title": "The Hang Seng Index rebounded by 437 points, but a trend reversal is not yet confirmed: Lenovo and Baidu are starting to strengthen, while selling pressure on Hua Hong Semiconductor and Zhipu AI remains. Is it worth chasing Xiaomi and Meituan? How sho",
@@ -511,10 +511,10 @@
           "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPT2Z2SE41V242OU9tVlloUEwxRmYxb0lKREw1bEgwdTFUZ09za1pLSzN5QndEVUxLZ2RBbFlnRjR5QUNpLWtwaW1rdDBkNlR1djdhV042bms5Z3VKN3B5TUdJN1V5NjY0dngydjdvVjVTeExBNERHY1Bjd19vZThIaTBONlVYWThDYkRiWDA5TXNQUGhFVXRaRms0YTlMdVp2bThuaVNuQl94dw?oc=5"
         },
         {
-          "title": "CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Tue, 26 Jan 2021 22:26:50 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAzekMtVUFKTzVvaFJQbkVEczdIdXQyQXBRa1lYMWM5d2tfTmtrUE01Ymp4VDhsR1hqSExMSnZqUWIwT0tib1NlYkpKYktaS2stdEFxR1F3?oc=5"
+          "title": "CSOP Leveraged and Inverse Series - CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK)",
+          "source": "Yahoo Finance Singapore",
+          "published": "Sun, 14 Feb 2021 04:07:13 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9pOXhuNDQ3Z2NBTGJ6WG9rTkduMFF0YTdQZkVLd25UdkRXWTZxYlpyMnNHQS1yN2N3U0lMVWU4a21YcHE0OWRuWDB1UGxNdEIteERyd2lR?oc=5"
         },
         {
           "title": "7226 ETF Price and Chart — HKEX:7226",
@@ -523,7 +523,44 @@
           "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1oNUVvaEdUUFNaX2ozX2s4dWtnT0xxa196ZXFDRndfZEY2NUllaHVhOHJRMElKcUtCNjg2WFhDb0ZTOW5QVGt5TVJZT0JXUmYzUm94LXVYVWpjQQ?oc=5"
         }
       ],
-      "google_news_zh": [],
+      "google_news_zh": [
+        {
+          "title": "ＸＬ二南方恆科(07226)出現大手賣出260萬股，成交價$1.84，涉資478.4萬",
+          "source": "AAstocks",
+          "published": "Wed, 02 Dec 2026 14:00:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9jNmxyazJVTUh1SzhmNkgxY2MyRnIxbmR2WGFBQUhRb1lIR2V4S19qSTNIRndZSXhualBnTzFzNTZkTWl6VkhpYWEtLUg0OXNEaEYyWk10OERacE94bGQwWWxfa21IM0xGd1lYY0xBcXVqdzA?oc=5"
+        },
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Fri, 04 Dec 2026 15:23:59 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQU1NHMWQwLTRkUXNKS2NlOGNrSzdUR2lFYzZkUXdSRE5adHZqeW03a19KX2RVbHVHWGY3OGZKemZ5S0lFZVZxQk5JWmp1d0daWHJObURfT3l6T0xwVWFydUI4QnlHOGJNMU5vdmQ1cWplZ2toUVFBMk94R1I1YzJwdlRRQ282Q0lUQTVLUF9nM3Bva0p2MmwwSW1XaHVlYmRHd0ZnUDk4dkJDVHgtRnJUd2JlSG5TUTlKZUdsZklaRVR3cDBqVkhWczlWQ2VCNUpwa041d1FocnBHSzdHVW5kUjRDSGdfUUo0NjNTd202R0RNWFFj?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
+          "source": "Yahoo 財經",
+          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5"
+        },
+        {
+          "title": "ＸＬ二南方恒科(07226) 月報表",
+          "source": "信報網站",
+          "published": "Fri, 04 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1hYnMxX1ZpNV84U1oyVk1QX0c4TEZ4T3VtdVRvQVE0emhNdC1ISHBRQjlnNXMtTzBuM056QXY4ejBlUTd2a2dWMUFOcS1ZRTljTmlxX2NoM0xjRjBNVXczbThzWE5UZw?oc=5"
+        },
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Thu, 26 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQVzMwVFpBWTgwNmNQZzQ1REM0eG02NVUtcW5oazZkZTE0dEFHMWZjclBaU2wyZnBpNC1DZ3MxT3Z2NlI3VU11U2ZSbjZIQXV2WmtLbm95YTNZMmRXZEdoakM5al94UlVKWkxTbThHVW42a0NkSHJZcjJfV0FOUTdCem5jd0VuYWFuRC1FNmttNEhBczh4VjQ4T3U4aEJxYzhWZTA3YkswQkQ1TFNSSzJreGtLU3dva2ZrRmhqUEFnbjMxVTJhQnZYajhuSkdFd0dxV0NyOTNtWlRnYWdadjBXSll1V21QSXRjSnJUOUswQnFtZWpG?oc=5"
+        },
+        {
+          "title": "公告及通告 - [有關集體投資計劃事宜]",
+          "source": "信報網站",
+          "published": "Thu, 26 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBTOHk2REVvNDc1RWlDendXcV9HenNKWFhmSVA1Rm5WRkxKM2diLUtoSm12UVBLdGdEblpad296N0JlaDNwNEhQM3BReVdfN1dWV3gxTVl4enl5Z2Q3dWJUNHlhUHFuZw?oc=5"
+        }
+      ],
       "reddit_mentions_7d": 0,
       "reddit_posts": [],
       "reddit_status": "ok",
@@ -572,16 +609,16 @@
           "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxOc1l2MzJYcHZGQllNNEtTUnJQUHBhVXR5TVA1c1FVbVBCMWk2bEFSU2d5a2FPUk11NjhiYTR2a3l6cGdXWEhibU92SHJyRWFselR5dS1OMnFvVVlFYndEN19keUJfWk0wSl93N2RWQmc2ZDdiblRBaDh5bUpfN0tYMV9xa0M0aktscTBnN3JLXzNhcHg4VEdDd2Nvcm0zb19NOU4tZ0pIblBNT041c3M4dDJBMDlRbk0xVl90WVlsSTgyNGdnV0pZWEhSSVRlUUZUTUhVVEtRVjhoRjJicVJ6MHBJaG43azBtUXlPVGw5ajRYTGlQNDh2a3V0bnVMeEpYT3Rkay1GSmpydGNkYVNRZEt3VW54cDlfd3JCakZMX2o?oc=5"
         },
         {
-          "title": "【恒生科技指數ETF比較】五隻恒生科技指數ETF點揀？（不斷更新）",
-          "source": "www.fsmglobal.hk",
-          "published": "Tue, 08 Sep 2026 12:02:59 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5iRVJ5YzFYX0dWdnBqRHFkWEFvMTZhNjRFWkdRUFlGSE00TXpFZVBSV2FObXNaMF9nN01TaEstQmdDc2NKTll3ZEVQREdTUV91Y0pUV250c0FMYnBEd3l0LWh4WW94QQ?oc=5"
-        },
-        {
           "title": "南方兩倍做空恒科(07552)討論區- 股票評論- 股吧交流社區",
           "source": "Moomoo",
           "published": "Sat, 05 Dec 2026 10:38:23 GMT",
           "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1wVEU4TjFGNjBJSzNUeDdnQWs4V3BsLWg5RkhJcTNaQXZ6bGFUdFRncTNfeXlzNF9SemVNTW1LODdWbFZFeE9SRGFlRmlzSG5lcVdkeHdlenUwWTEwR0J0Yw?oc=5"
+        },
+        {
+          "title": "【恒生科技指數ETF比較】五隻恒生科技指數ETF點揀？（不斷更新）",
+          "source": "www.fsmglobal.hk",
+          "published": "Tue, 08 Sep 2026 12:02:59 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5iRVJ5YzFYX0dWdnBqRHFkWEFvMTZhNjRFWkdRUFlGSE00TXpFZVBSV2FObXNaMF9nN01TaEstQmdDc2NKTll3ZEVQREdTUV91Y0pUV250c0FMYnBEd3l0LWh4WW94QQ?oc=5"
         },
         {
           "title": "北水拋售港股超96億港元，淨買入MINIMAX超7億港元，淨賣出南方恒生科技近9億港元",
@@ -592,8 +629,8 @@
         {
           "title": "交易所買賣基金的交易資料",
           "source": "信報網站",
-          "published": "Wed, 02 Dec 2026 13:27:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5Rc21DWER2REk0ZVRPNmtvZXNpRldkOG9vRmpQVFRCS1dCUWdOQW9WclBEZVV2TG1UMDdZamYyS0ctdTJoZ2pmWnRYZ3Y3aDF5NFpuRWpKZWRIenNCVGVXVV9mV25rZw?oc=5"
+          "published": "Fri, 04 Dec 2026 15:23:21 GMT",
+          "url": "https://news.google.com/rss/articles/CBMizwJBVV95cUxQbFBHS1Z5dW95TWxHbXZZNEMzOVNIZUhtQlNDcE1nZlZhZ25rY1I5N1hEMzFidDRKd0d6RVgwZlgxTUJfcVVDVlhTb1ZQbG02TTJ1cVZKdzZXb1BmOTdlYk9nSlY2MWpackliRmlRbXJRekloOG1BU05zTFNIcUtkb2w1dlExZWFCVnRkb0pmWHV0bmdkWGNCUzUtUVZCUUtGYlFrS19xUk03X01uWE1NOGQ2RW9wTk1hNGhkVW0yREQyMWZIV3NIejZOSUczRnh2MERXYmZVN1RDZHZBUEpHOUg5SE5qXzBWeGlqdnB4cFNzTlhRclB6dGM0dE1aVlVVUkhnVkprNFgtbkZDS0ZuRUNla19QV25XSEdWZTY0ZF8yMFctZ2I5RzVnM1BSRUdHeS00Z1VyTi1sUC0xdTBxb2g3TElReDdfS1NreTJsZw?oc=5"
         },
         {
           "title": "資金動向 | 北水爆買港股超234億港元，盈富基金、南方恒生科技獲增持",
