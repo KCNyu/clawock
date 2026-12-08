@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T23:25:43.792977+00:00",
+  "generated_at": "2026-12-08T07:15:38.499201+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -15,8 +15,8 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "success_empty",
-    "duan": "success_empty",
+    "serenity": "failed",
+    "duan": "success",
     "honghao": "success",
     "burry": "success",
     "pelosi": "success"
@@ -26,142 +26,59 @@
   "counts": {
     "total": 21,
     "held_hits": 0,
-    "new_ideas": 13,
-    "sector_hits": 4
+    "new_ideas": 11,
+    "sector_hits": 5
   },
   "items": [
     {
       "author": "Burry",
-      "text": "‘I Still Do Not Believe Bitcoin Is Worth Anywhere Near $40,000. Or Even $1,000,’ Says Michael Burry. Strategy Lost 55% in a Month. Here’s What’s Left of a 65-Year-Old’s $100,000",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQZ2x6ZzQxb1FEUHpVTXItelJmX1RWNlVaNHJXZ2VvM1BKZ1o2a1RETnp4M01ydGZxc0h1c1E1cE9XcDdGXzkyX0ZiLWNKQkdEREoxdl9qLXE2XzdTWVdkSmtacHJUOGE1ZzVTV2NrblpINDMySnZfcWxISTAwVVR6U2p0eXlTNERBYlJXOXhQa2l1WUZ5TWZuNnQ2VTk?oc=5",
-      "published": "2026-12-07T14:24:38+00:00",
+      "text": "'Big Short' Investor Michael Burry Was Right to Doubt Nvidia's Filing Weeks Ago. Should You Sell?",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPbEhCTWFPcUJkbkdhZWdMV2hoOGZxMFFCcFlhbG1EdmJNMXNxZGtxNHhCVzZZWWc0eU41eko5WWFWbWNaNndQb0NqXzZvZ01uS1RfbldmSVdzckN2MnN0UVV5N2oxUERJUENSSlQ4dnRMNEVvNkItbld6LXkwSWtIWjBBMHlCZWRCYkJQcHIzNTlQc1AwZ193WXVOUDJ2M0tvdDVFcFhYZjVUekl0Mm9rWS1nOExjLS1IWFlMLVVB?oc=5",
+      "published": "2026-12-08T00:33:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Nasdaq",
       "tickers": [
-        "BTC"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "BTC"
+        "NVDA"
       ],
       "sectors": [
-        "加密货币",
-        "Strategy"
+        "半导体",
+        "AI芯片"
       ],
       "sector_holdings": [
-        "CRCL"
+        "07709"
       ],
       "stance": "attack",
       "relevance": 86,
-      "summary_cn": "据报道，Michael Burry仍认为比特币价值远低于4万美元甚至1,000美元，并指出Strategy一个月内已亏损55%。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Keep an eye on Bloom Energy here 👀 Nancy Pelosi bought…",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE15ekZSeEhXaFBuemdBbVJxZ0tSYnpMcnFtTnJVaHAyS0hkS2U3R0VEN2ZacURSWlFKVlRnc0wyLVFRa1pkdEtBY3ZFSnpGT2prY0ZrMXJyM0w?oc=5",
-      "published": "2026-12-07T17:57:11+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "BE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BE"
-      ],
-      "sectors": [
-        "燃料电池",
-        "氢能",
-        "清洁能源"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 84,
-      "summary_cn": "国会披露最新显示，Nancy Pelosi买入了Bloom Energy股票，指向燃料电池与氢能标的选择。"
+      "summary_cn": "据媒体报道，Michael Burry认为此前质疑Nvidia披露情况的判断是正确的，并讨论投资者是否应卖出该股。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Favors Microsoft Over Nvidia, Palantir: What AI ETF Investors Should Know",
-      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxNMFlFRWhpalNkN0o4R1ZtVlBNOWhGX1I5Y3haZHhSTUxad21rdHRzWDA2SU10RDBkNkMwUEN3bnlqZ0RCSmFpelowT1VHLUlNdWFpc2dUTlR0dXotZU5FZDEyTS1Gb2hEaDJCd2w3NUVoazF6VG9BZ1J5THBhNGRlZ2xBeU9yaXpqQUkyWFVydVMzOEZCa0dTYU5tSlRaN0tOSUdfZjlTWnJoWnVNSGpMbjVjMjEtd1FiWUtvV3A4cm5rVGtiS2FIN2pXX1R6R2xwRldYeS1hN0psOVRX?oc=5",
-      "published": "2026-12-07T19:03:05+00:00",
+      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
+      "published": "2026-12-08T00:43:46+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "FinanceBuzz",
       "tickers": [
-        "MSFT",
-        "NVDA",
-        "PLTR"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "MSFT",
-        "NVDA",
-        "PLTR"
+        "NVDA"
       ],
       "sectors": [
-        "人工智能",
-        "大型科技",
-        "半导体"
+        "半导体",
+        "AI芯片"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
-      "stance": "endorse",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry相对更看好Microsoft而非Nvidia和Palantir，为AI投资组合提供选股倾向。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "财富效应"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 79,
-      "summary_cn": "据报道，Tesla与SpaceX股价同步下跌，令Elon Musk单日财富缩水约370亿美元。"
-    },
-    {
-      "author": "Burry",
-      "text": "Burry explains why he buying more Build-A-Bear $Build A…",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1zRzJRcTkzWldrY1FYLXVXRzNqc1o5bFoxN3BYOFh3UmM1eGpIU3lBZURCaFl2NVJ1QTIyZnFKM0gwbXZraXhTR09FWHhKVVhjZkJQTjJKZ3M?oc=5",
-      "published": "2026-12-07T18:14:18+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "BBW"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BBW"
-      ],
-      "sectors": [
-        "零售",
-        "玩具"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 77,
-      "summary_cn": "据报道，Michael Burry正在买入更多Build-A-Bear，并解释其投资逻辑。"
+      "stance": "sell",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，Michael Burry已兑现Nvidia持仓，同时买入五只其他股票，但本条标题未直接点名这些股票。"
     },
     {
       "author": "Musk",
@@ -179,40 +96,43 @@
       ],
       "sectors": [
         "电动车",
-        "航天",
-        "企业并购"
+        "航天"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 74,
-      "summary_cn": "Tesla与SpaceX取消大型合并谈判，缓解两家公司合并整合的不确定性。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Tesla与SpaceX已取消合并谈判，意味着马斯克旗下两大业务暂不整合。"
     },
     {
       "author": "Musk",
-      "text": "Elon Musk says Bitcoin is safe ‘for now,’ but Mark Cuban says crypto has ‘lost’ its way. Is your money protected?",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
       "url": "",
-      "published": "Mon, 07 Dec 2026 15:55:00 GMT",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Forbes",
       "tickers": [
-        "BTC"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "BTC"
+        "TSLA"
       ],
       "sectors": [
-        "加密货币"
+        "电动车",
+        "航天"
       ],
       "sector_holdings": [
-        "CRCL"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "据报道，Elon Musk认为比特币暂时安全，而Mark Cuban则批评加密货币行业已经迷失方向，市场观点明显分化。"
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据媒体报道，马斯克财富单日缩水370亿美元，Tesla与SpaceX股价同步下跌，反映市场对两家公司估值或前景的担忧。"
     },
     {
       "author": "Musk",
@@ -235,8 +155,32 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "Tesla CEO Elon Musk警告Cybercab运营存在风险，称出租车司机的工作具有较高难度。"
+      "relevance": 77,
+      "summary_cn": "据媒体报道，马斯克警告Cybercab运营存在风险，并称“出租车司机的生活很辛苦”，凸显Robotaxi商业化仍有阻力。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Keep an eye on Bloom Energy here 👀 Nancy Pelosi bought…",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE15ekZSeEhXaFBuemdBbVJxZ0tSYnpMcnFtTnJVaHAyS0hkS2U3R0VEN2ZacURSWlFKVlRnc0wyLVFRa1pkdEtBY3ZFSnpGT2prY0ZrMXJyM0w?oc=5",
+      "published": "2026-12-07T17:57:11+00:00",
+      "origin": "gnews-rss",
+      "source": "Longbridge",
+      "tickers": [
+        "BE"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BE"
+      ],
+      "sectors": [
+        "清洁能源",
+        "燃料电池",
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 74,
+      "summary_cn": "最新国会交易披露显示，Nancy Pelosi买入Bloom Energy，为该股带来新增持仓信号。"
     },
     {
       "author": "Pelosi",
@@ -253,45 +197,17 @@
         "C"
       ],
       "sectors": [
-        "银行业",
+        "银行",
         "航天"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，市场关注SpaceX相关消息，同时Citi预计收入达到140亿美元，对银行股构成基本面更新。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKK 5,900 股（最大单只 ETF 占比 0.02%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-04T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0181,
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "人工智能",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "sell",
-      "relevance": 51,
-      "summary_cn": "ARK Invest在ARKK中卖出5,900股Palantir，占单只ETF比重0.02%，属于规模较小的常规减仓。"
+      "relevance": 68,
+      "summary_cn": "据报道，SpaceX相关消息推动相关股票上涨，同时Citi预计收入达到140亿美元，银行股与航天板块均获提及。"
     },
     {
       "author": "Cathie Wood",
@@ -310,12 +226,19 @@
       ],
       "sectors": [
         "电商",
-        "云计算"
+        "云计算",
+        "AI"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "sell",
-      "relevance": 49,
-      "summary_cn": "ARK Invest在ARKK中卖出15,382股Amazon，占单只ETF比重0.07%，属于规模较小的常规再平衡。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出15,382股Amazon，但仓位占比仅0.07%，更像常规再平衡而非强看空信号。"
     },
     {
       "author": "Cathie Wood",
@@ -334,12 +257,18 @@
       ],
       "sectors": [
         "电商",
-        "支付科技"
+        "金融科技",
+        "SaaS"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "sell",
-      "relevance": 49,
-      "summary_cn": "ARK Invest在ARKK中卖出27,642股Shopify，占单只ETF比重0.07%，属于规模较小的常规再平衡。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出27,642股Shopify，但仓位占比仅0.07%，属于规模较小的常规减仓。"
     },
     {
       "author": "Cathie Wood",
@@ -357,13 +286,77 @@
         "NET"
       ],
       "sectors": [
+        "网络安全",
         "云计算",
-        "网络安全"
+        "AI基础设施"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "sell",
-      "relevance": 49,
-      "summary_cn": "ARK Invest在ARKK中卖出10,177股Cloudflare，占单只ETF比重0.07%，属于规模较小的常规再平衡。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出10,177股Cloudflare，但仓位占比仅0.07%，信号强度较弱。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKK 5,900 股（最大单只 ETF 占比 0.02%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0181,
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "AI",
+        "软件",
+        "数据分析"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 48,
+      "summary_cn": "ARK Invest在ARKK中卖出5,900股Palantir，但仓位占比仅0.02%，主要属于常规再平衡。"
+    },
+    {
+      "author": "段永平",
+      "text": "段永平稱Claude已寫99%程式碼，直言「碼農的工作大概是沒了」",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE42MTc3OFl5TGVQWVd4ZkY4UnBnNksxTUM5c1FtdU84SFh4SUlfdzZmQ1RnMEFnYTN5cDh3VHVGdXAtZ1V5RWo4dTg2QXB3MS1mYko3NVdFemVidlBNRHhsWGtsRlRZbi1CLWRfUzRHR0ctS2NSbTBvN3Nn?oc=5",
+      "published": "2026-12-08T06:05:00+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo 財經",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "软件开发",
+        "大模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，段永平称Claude已编写99%的程序，并判断传统“码农”的工作空间可能大幅缩小。"
     },
     {
       "author": "Burry",
@@ -376,9 +369,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大型科技",
-        "资本开支"
+        "AI",
+        "云计算",
+        "半导体"
       ],
       "sector_holdings": [
         "00100",
@@ -388,8 +381,8 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry预计大型科技公司的AI支出狂热最多还将持续三年，随后可能停止。"
+      "relevance": 83,
+      "summary_cn": "据媒体报道，Michael Burry预计大型科技公司的AI狂热和支出最多还将持续三年，之后可能停止。"
     },
     {
       "author": "Musk",
@@ -402,10 +395,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
+        "监管",
         "数据中心",
-        "国会审查",
-        "监管"
+        "AI"
       ],
       "sector_holdings": [
         "00100",
@@ -415,14 +407,14 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，美国国会民主党人正加强对Elon Musk及其数据中心业务的审查，带来AI基础设施监管风险。"
+      "relevance": 76,
+      "summary_cn": "据媒体报道，美国国会民主党议员加强对马斯克及其数据中心的审查，相关政策风险可能上升。"
     },
     {
       "author": "洪灏",
       "text": "港股未到最悲觀時刻",
       "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPcWg0TkxxUG9DQlN6ZFk3bmxJbXV1ZHU2TXFCaEhjUkdqdkJhbkFwZjlOeFExdUdhN3FwM0ZfVUp4bi1xXzdSOURLVEpSMDdtT3V6cEdqZHJ5d1pqSUR5YmxiZExKcXMzd2t0VzhIUVZvUzZJUUppVmJzTmZXQlNnZjAxNnYzczZrLWhlRmExM0wtZmZzZnRzLTl5UFBRVWdXeF9QZGxrZm03QWpielpyU19YbXFfaU1KMmVNNmtxcVpmd2M?oc=5",
-      "published": "2026-12-07T04:02:45+00:00",
+      "published": "2026-12-08T00:09:40+00:00",
       "origin": "gnews-rss",
       "source": "香港經濟日報HKET",
       "tickers": [],
@@ -430,20 +422,19 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "宏观市场",
-        "恒生科技"
+        "科技",
+        "新能源"
       ],
       "sector_holdings": [
         "00100",
         "02208",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "洪灏认为港股尚未到达最悲观时刻，对整体港股及科技板块的预期偏谨慎但并非极度悲观。"
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，洪灏认为港股尚未到达最悲观时刻，暗示市场下行风险仍未完全释放。"
     },
     {
       "author": "Musk",
@@ -457,16 +448,17 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "儿童投资账户",
-        "资本市场"
+        "金融",
+        "儿童投资账户"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
-      "stance": "endorse",
-      "relevance": 67,
-      "summary_cn": "据报道，SpaceX股份可能在一周内进入面向儿童的Trump Accounts，显示其资本市场覆盖范围扩大。"
+      "stance": "neutral",
+      "relevance": 74,
+      "summary_cn": "据媒体报道，SpaceX股份最快约一周后或可进入美国儿童的特朗普投资账户，为SpaceX带来潜在新增资金渠道。"
     },
     {
       "author": "Trump",
@@ -478,34 +470,36 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "宏观经济",
         "美联储",
         "利率",
         "房地产",
-        "通胀"
+        "银行"
       ],
       "sector_holdings": [],
       "stance": "attack",
       "relevance": 88,
-      "summary_cn": "特朗普抨击美联储利率过高、认为不存在实际通胀并要求大幅降息，称当前高利率令住房市场和其他行业受压。"
+      "summary_cn": "特朗普抨击美联储利率过高并要求“大幅降息”，称房地产市场已因高利率陷入停滞。"
     },
     {
-      "author": "Trump",
-      "text": "Iran’s Top Security Official Warns of Dire Economic Crisis: https://www.nytimes.com/2026/10/04/world/middleeast/iran-economy-rial.html",
-      "url": "https://www.trumpstruth.org/statuses/43862",
-      "published": "2026-12-06T21:27:28+00:00",
-      "origin": "truthsocial",
+      "author": "Pelosi",
+      "text": "Founder of ‘Pelosi Stock Tracker’ backs trading ban for Congress",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQTFplaDd6eGZnRXVBMHMwamRrVnZnVHB2NmMwTHljXzVlVXZpUndNYzZrM1NBMmdDWXkwdkthaUNkZUxKZGtLMmxldzhEVjhEc3VuLTZPZjdGRk1YVnVmLXJuc0ZFYlJtTmFoa3pFYk5vVzhMVTM1dDFUWmJxdzF1UlYtM3pOcjJOUXNUT2xkRDZiakVJOW10YUtlZHNDQkgxcDhuQ0VWVnB3V0VlcWl4YlVmMk1uWWhHQkUtVDUzVjUxZHNiSEJaVkl1NEZ0VVE?oc=5",
+      "published": "2026-12-08T03:12:09+00:00",
+      "origin": "gnews-rss",
+      "source": "CNN",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "伊朗经济",
-        "地缘政治",
-        "能源"
+        "资本市场",
+        "监管",
+        "国会交易"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "特朗普转发报道伊朗高级安全官员警告该国正面临严重经济危机，反映地缘政治与能源市场风险升温。"
+      "relevance": 71,
+      "summary_cn": "据报道，“Pelosi Stock Tracker”创办人支持禁止国会议员交易股票，可能强化资本市场利益冲突监管。"
     },
     {
       "author": "Trump",
@@ -517,15 +511,35 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "美国政府停摆",
+        "美国财政",
         "国防",
-        "乌克兰",
-        "国际援助"
+        "地缘政治",
+        "乌克兰"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "特朗普称若民主党推动政府停摆，美国将被迫从亚洲、欧洲和非洲等地撤军并停止部分外国援助。"
+      "relevance": 68,
+      "summary_cn": "特朗普威胁若美国政府停摆将从亚洲、欧洲和非洲撤军并停止海外援助，可能牵动国防预算与地缘政治市场。"
+    },
+    {
+      "author": "Trump",
+      "text": "Iran’s Top Security Official Warns of Dire Economic Crisis: https://www.nytimes.com/2026/10/04/world/middleeast/iran-economy-rial.html",
+      "url": "https://www.trumpstruth.org/statuses/43862",
+      "published": "2026-12-06T21:27:28+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "伊朗",
+        "宏观经济",
+        "能源",
+        "地缘政治"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 64,
+      "summary_cn": "特朗普转发关于伊朗高级安全官员警告严重经济危机的报道，凸显伊朗经济与能源市场面临风险。"
     },
     {
       "author": "Trump",
@@ -537,149 +551,67 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "金融",
         "儿童投资账户",
-        "金融教育"
+        "长期储蓄"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 52,
-      "summary_cn": "特朗普推广以儿童投资账户培养未来长期投资者的政策，并称欧洲正在效仿这一做法。"
+      "stance": "neutral",
+      "relevance": 57,
+      "summary_cn": "特朗普转发欧洲效仿其儿童投资账户计划的报道，显示该储蓄与投资政策正向海外扩散。"
     }
   ],
   "held_hits": [],
   "new_ideas": [
     {
       "author": "Burry",
-      "text": "‘I Still Do Not Believe Bitcoin Is Worth Anywhere Near $40,000. Or Even $1,000,’ Says Michael Burry. Strategy Lost 55% in a Month. Here’s What’s Left of a 65-Year-Old’s $100,000",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQZ2x6ZzQxb1FEUHpVTXItelJmX1RWNlVaNHJXZ2VvM1BKZ1o2a1RETnp4M01ydGZxc0h1c1E1cE9XcDdGXzkyX0ZiLWNKQkdEREoxdl9qLXE2XzdTWVdkSmtacHJUOGE1ZzVTV2NrblpINDMySnZfcWxISTAwVVR6U2p0eXlTNERBYlJXOXhQa2l1WUZ5TWZuNnQ2VTk?oc=5",
-      "published": "2026-12-07T14:24:38+00:00",
+      "text": "'Big Short' Investor Michael Burry Was Right to Doubt Nvidia's Filing Weeks Ago. Should You Sell?",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPbEhCTWFPcUJkbkdhZWdMV2hoOGZxMFFCcFlhbG1EdmJNMXNxZGtxNHhCVzZZWWc0eU41eko5WWFWbWNaNndQb0NqXzZvZ01uS1RfbldmSVdzckN2MnN0UVV5N2oxUERJUENSSlQ4dnRMNEVvNkItbld6LXkwSWtIWjBBMHlCZWRCYkJQcHIzNTlQc1AwZ193WXVOUDJ2M0tvdDVFcFhYZjVUekl0Mm9rWS1nOExjLS1IWFlMLVVB?oc=5",
+      "published": "2026-12-08T00:33:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Nasdaq",
       "tickers": [
-        "BTC"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "BTC"
+        "NVDA"
       ],
       "sectors": [
-        "加密货币",
-        "Strategy"
+        "半导体",
+        "AI芯片"
       ],
       "sector_holdings": [
-        "CRCL"
+        "07709"
       ],
       "stance": "attack",
       "relevance": 86,
-      "summary_cn": "据报道，Michael Burry仍认为比特币价值远低于4万美元甚至1,000美元，并指出Strategy一个月内已亏损55%。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Keep an eye on Bloom Energy here 👀 Nancy Pelosi bought…",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE15ekZSeEhXaFBuemdBbVJxZ0tSYnpMcnFtTnJVaHAyS0hkS2U3R0VEN2ZacURSWlFKVlRnc0wyLVFRa1pkdEtBY3ZFSnpGT2prY0ZrMXJyM0w?oc=5",
-      "published": "2026-12-07T17:57:11+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "BE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BE"
-      ],
-      "sectors": [
-        "燃料电池",
-        "氢能",
-        "清洁能源"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 84,
-      "summary_cn": "国会披露最新显示，Nancy Pelosi买入了Bloom Energy股票，指向燃料电池与氢能标的选择。"
+      "summary_cn": "据媒体报道，Michael Burry认为此前质疑Nvidia披露情况的判断是正确的，并讨论投资者是否应卖出该股。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Favors Microsoft Over Nvidia, Palantir: What AI ETF Investors Should Know",
-      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxNMFlFRWhpalNkN0o4R1ZtVlBNOWhGX1I5Y3haZHhSTUxad21rdHRzWDA2SU10RDBkNkMwUEN3bnlqZ0RCSmFpelowT1VHLUlNdWFpc2dUTlR0dXotZU5FZDEyTS1Gb2hEaDJCd2w3NUVoazF6VG9BZ1J5THBhNGRlZ2xBeU9yaXpqQUkyWFVydVMzOEZCa0dTYU5tSlRaN0tOSUdfZjlTWnJoWnVNSGpMbjVjMjEtd1FiWUtvV3A4cm5rVGtiS2FIN2pXX1R6R2xwRldYeS1hN0psOVRX?oc=5",
-      "published": "2026-12-07T19:03:05+00:00",
+      "text": "Michael Burry Cashes in on Nvidia. Here Are 5 Other Stocks He’s Buying That Retirees Can’t Afford to Ignore",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0xUFhWSXRXSDNfWkYtREVyaWo2T1d1WVI2Szl1bUlYejVac3JwYWJ1X0ZNd25zdUl1V3JXMTRBUkwwYUdlN2ZZaWpxWWQ1UDBzT3N2d0lUTXRjRmhuUjFOTE9TWXBGaHZBMmNOam9ydEtIYU0?oc=5",
+      "published": "2026-12-08T00:43:46+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "FinanceBuzz",
       "tickers": [
-        "MSFT",
-        "NVDA",
-        "PLTR"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "MSFT",
-        "NVDA",
-        "PLTR"
+        "NVDA"
       ],
       "sectors": [
-        "人工智能",
-        "大型科技",
-        "半导体"
+        "半导体",
+        "AI芯片"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
-      "stance": "endorse",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry相对更看好Microsoft而非Nvidia和Palantir，为AI投资组合提供选股倾向。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "财富效应"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 79,
-      "summary_cn": "据报道，Tesla与SpaceX股价同步下跌，令Elon Musk单日财富缩水约370亿美元。"
-    },
-    {
-      "author": "Burry",
-      "text": "Burry explains why he buying more Build-A-Bear $Build A…",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1zRzJRcTkzWldrY1FYLXVXRzNqc1o5bFoxN3BYOFh3UmM1eGpIU3lBZURCaFl2NVJ1QTIyZnFKM0gwbXZraXhTR09FWHhKVVhjZkJQTjJKZ3M?oc=5",
-      "published": "2026-12-07T18:14:18+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "BBW"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BBW"
-      ],
-      "sectors": [
-        "零售",
-        "玩具"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 77,
-      "summary_cn": "据报道，Michael Burry正在买入更多Build-A-Bear，并解释其投资逻辑。"
+      "stance": "sell",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，Michael Burry已兑现Nvidia持仓，同时买入五只其他股票，但本条标题未直接点名这些股票。"
     },
     {
       "author": "Musk",
@@ -697,40 +629,43 @@
       ],
       "sectors": [
         "电动车",
-        "航天",
-        "企业并购"
+        "航天"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 74,
-      "summary_cn": "Tesla与SpaceX取消大型合并谈判，缓解两家公司合并整合的不确定性。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Tesla与SpaceX已取消合并谈判，意味着马斯克旗下两大业务暂不整合。"
     },
     {
       "author": "Musk",
-      "text": "Elon Musk says Bitcoin is safe ‘for now,’ but Mark Cuban says crypto has ‘lost’ its way. Is your money protected?",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
       "url": "",
-      "published": "Mon, 07 Dec 2026 15:55:00 GMT",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Forbes",
       "tickers": [
-        "BTC"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "BTC"
+        "TSLA"
       ],
       "sectors": [
-        "加密货币"
+        "电动车",
+        "航天"
       ],
       "sector_holdings": [
-        "CRCL"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "据报道，Elon Musk认为比特币暂时安全，而Mark Cuban则批评加密货币行业已经迷失方向，市场观点明显分化。"
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据媒体报道，马斯克财富单日缩水370亿美元，Tesla与SpaceX股价同步下跌，反映市场对两家公司估值或前景的担忧。"
     },
     {
       "author": "Musk",
@@ -753,8 +688,32 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "Tesla CEO Elon Musk警告Cybercab运营存在风险，称出租车司机的工作具有较高难度。"
+      "relevance": 77,
+      "summary_cn": "据媒体报道，马斯克警告Cybercab运营存在风险，并称“出租车司机的生活很辛苦”，凸显Robotaxi商业化仍有阻力。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Keep an eye on Bloom Energy here 👀 Nancy Pelosi bought…",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE15ekZSeEhXaFBuemdBbVJxZ0tSYnpMcnFtTnJVaHAyS0hkS2U3R0VEN2ZacURSWlFKVlRnc0wyLVFRa1pkdEtBY3ZFSnpGT2prY0ZrMXJyM0w?oc=5",
+      "published": "2026-12-07T17:57:11+00:00",
+      "origin": "gnews-rss",
+      "source": "Longbridge",
+      "tickers": [
+        "BE"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BE"
+      ],
+      "sectors": [
+        "清洁能源",
+        "燃料电池",
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 74,
+      "summary_cn": "最新国会交易披露显示，Nancy Pelosi买入Bloom Energy，为该股带来新增持仓信号。"
     },
     {
       "author": "Pelosi",
@@ -771,35 +730,68 @@
         "C"
       ],
       "sectors": [
-        "银行业",
+        "银行",
         "航天"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，市场关注SpaceX相关消息，同时Citi预计收入达到140亿美元，对银行股构成基本面更新。"
+      "relevance": 68,
+      "summary_cn": "据报道，SpaceX相关消息推动相关股票上涨，同时Citi预计收入达到140亿美元，银行股与航天板块均获提及。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKK 5,900 股（最大单只 ETF 占比 0.02%）",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Amazon.com Inc(AMZN) 卖出 ARKK 15,382 股（最大单只 ETF 占比 0.07%）",
       "url": "https://www.ark-funds.com/funds/arkk/",
       "published": "2026-12-04T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0181,
+      "etf_percent": 0.0673,
       "tickers": [
-        "PLTR"
+        "AMZN"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "AMZN"
       ],
       "sectors": [
-        "人工智能",
-        "软件"
+        "电商",
+        "云计算",
+        "AI"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出15,382股Amazon，但仓位占比仅0.07%，更像常规再平衡而非强看空信号。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Shopify Inc.(SHOP) 卖出 ARKK 27,642 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0673,
+      "tickers": [
+        "SHOP"
+      ],
+      "held": [],
+      "new_ideas": [
+        "SHOP"
+      ],
+      "sectors": [
+        "电商",
+        "金融科技",
+        "SaaS"
       ],
       "sector_holdings": [
         "00100",
@@ -808,11 +800,68 @@
         "07226"
       ],
       "stance": "sell",
-      "relevance": 51,
-      "summary_cn": "ARK Invest在ARKK中卖出5,900股Palantir，占单只ETF比重0.02%，属于规模较小的常规减仓。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出27,642股Shopify，但仓位占比仅0.07%，属于规模较小的常规减仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-04 调仓：Cloudflare, Inc.(NET) 卖出 ARKK 10,177 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-04T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0669,
+      "tickers": [
+        "NET"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NET"
+      ],
+      "sectors": [
+        "网络安全",
+        "云计算",
+        "AI基础设施"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 52,
+      "summary_cn": "ARK Invest在ARKK中卖出10,177股Cloudflare，但仓位占比仅0.07%，信号强度较弱。"
     }
   ],
   "sector_hits": [
+    {
+      "author": "段永平",
+      "text": "段永平稱Claude已寫99%程式碼，直言「碼農的工作大概是沒了」",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE42MTc3OFl5TGVQWVd4ZkY4UnBnNksxTUM5c1FtdU84SFh4SUlfdzZmQ1RnMEFnYTN5cDh3VHVGdXAtZ1V5RWo4dTg2QXB3MS1mYko3NVdFemVidlBNRHhsWGtsRlRZbi1CLWRfUzRHR0ctS2NSbTBvN3Nn?oc=5",
+      "published": "2026-12-08T06:05:00+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo 財經",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "软件开发",
+        "大模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，段永平称Claude已编写99%的程序，并判断传统“码农”的工作空间可能大幅缩小。"
+    },
     {
       "author": "Burry",
       "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
@@ -824,9 +873,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大型科技",
-        "资本开支"
+        "AI",
+        "云计算",
+        "半导体"
       ],
       "sector_holdings": [
         "00100",
@@ -836,8 +885,8 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry预计大型科技公司的AI支出狂热最多还将持续三年，随后可能停止。"
+      "relevance": 83,
+      "summary_cn": "据媒体报道，Michael Burry预计大型科技公司的AI狂热和支出最多还将持续三年，之后可能停止。"
     },
     {
       "author": "Musk",
@@ -850,10 +899,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
+        "监管",
         "数据中心",
-        "国会审查",
-        "监管"
+        "AI"
       ],
       "sector_holdings": [
         "00100",
@@ -863,14 +911,14 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，美国国会民主党人正加强对Elon Musk及其数据中心业务的审查，带来AI基础设施监管风险。"
+      "relevance": 76,
+      "summary_cn": "据媒体报道，美国国会民主党议员加强对马斯克及其数据中心的审查，相关政策风险可能上升。"
     },
     {
       "author": "洪灏",
       "text": "港股未到最悲觀時刻",
       "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPcWg0TkxxUG9DQlN6ZFk3bmxJbXV1ZHU2TXFCaEhjUkdqdkJhbkFwZjlOeFExdUdhN3FwM0ZfVUp4bi1xXzdSOURLVEpSMDdtT3V6cEdqZHJ5d1pqSUR5YmxiZExKcXMzd2t0VzhIUVZvUzZJUUppVmJzTmZXQlNnZjAxNnYzczZrLWhlRmExM0wtZmZzZnRzLTl5UFBRVWdXeF9QZGxrZm03QWpielpyU19YbXFfaU1KMmVNNmtxcVpmd2M?oc=5",
-      "published": "2026-12-07T04:02:45+00:00",
+      "published": "2026-12-08T00:09:40+00:00",
       "origin": "gnews-rss",
       "source": "香港經濟日報HKET",
       "tickers": [],
@@ -878,20 +926,19 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "宏观市场",
-        "恒生科技"
+        "科技",
+        "新能源"
       ],
       "sector_holdings": [
         "00100",
         "02208",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "洪灏认为港股尚未到达最悲观时刻，对整体港股及科技板块的预期偏谨慎但并非极度悲观。"
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，洪灏认为港股尚未到达最悲观时刻，暗示市场下行风险仍未完全释放。"
     },
     {
       "author": "Musk",
@@ -905,16 +952,17 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "儿童投资账户",
-        "资本市场"
+        "金融",
+        "儿童投资账户"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
-      "stance": "endorse",
-      "relevance": 67,
-      "summary_cn": "据报道，SpaceX股份可能在一周内进入面向儿童的Trump Accounts，显示其资本市场覆盖范围扩大。"
+      "stance": "neutral",
+      "relevance": 74,
+      "summary_cn": "据媒体报道，SpaceX股份最快约一周后或可进入美国儿童的特朗普投资账户，为SpaceX带来潜在新增资金渠道。"
     }
   ]
 }
