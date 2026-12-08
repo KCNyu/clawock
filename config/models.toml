@@ -64,8 +64,8 @@ compat = { supportsReasoningEffort = true, supportedReasoningEfforts = ["low", "
 params = { thinking = "medium", maxTokens = 32768 }
 
 [models.flash.alias_params]
-minimax-brief = { thinking = "high", maxTokens = 49152 }
-minimax-brief-retry = { thinking = "high", maxTokens = 49152 }
+minimax-brief = { thinking = "medium", maxTokens = 32768 }
+minimax-brief-retry = { thinking = "medium", maxTokens = 32768 }
 
 [models.deepseek]
 ref = "deepseek/deepseek-flash"
@@ -165,7 +165,7 @@ thinking = "medium"
 [chains.cron-brief]  # pre-open deep brief
 models = ["flash@minimax-brief", "flash@minimax-brief-retry", "luna"]
 also_allowed = ["sol"]
-thinking = "high"
+thinking = "medium"
 
 [chains.memory-cron]  # Memory Dreaming Promotion
 models = ["flash"]

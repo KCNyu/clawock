@@ -68,7 +68,7 @@ So there are two knobs, and they are set in different places:
   so routine reports, intraday jobs, memory promotion, heartbeats, dreaming and
   subagents do not silently run at the endpoint's omitted-effort `max` default.
   The pre-open brief uses `cron-brief`: both MiniMax candidates use
-  `high` and `maxTokens = 49152`. The two provider aliases send the same
+  `medium` and `maxTokens = 32768`. The two provider aliases send the same
   upstream model ID, with each alias reusing its corresponding routine hop's
   host API key. Luna keeps `max` as the final candidate of both chains.
   To roll back the aliases, deploy the registry and cron contract revert,
