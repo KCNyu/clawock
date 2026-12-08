@@ -561,7 +561,7 @@ def test_strategy_crons_render_scenario_thinking_defaults():
     } == {
         'report': 'medium',
         'intraday': 'medium',
-        'brief': 'high',
+        'brief': 'medium',
     }
 
 
