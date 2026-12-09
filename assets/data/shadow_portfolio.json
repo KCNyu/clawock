@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-09T23:50:28+08:00",
+  "as_of": "2026-12-10T00:23:05+08:00",
   "label": "模拟·非实盘",
   "estimand": "跟随全部已触发主动建议的政策模拟净值，相对同起点、同日收盘计价的买入持有基线；累计差为模拟 timing alpha（毛，不含成本）。net_cumulative_diff 是同一条回放扣掉 cost_assumptions 里账户情景佣金、适用税费与半点差后的同一个量；未覆盖币种净值不可用。",
   "curves": {
@@ -10246,6 +10246,13 @@
           "buy_and_hold": null,
           "cumulative_diff": null,
           "gap_reason": "no_bar"
+        },
+        {
+          "date": "2026-12-10",
+          "followed_sim": null,
+          "buy_and_hold": null,
+          "cumulative_diff": null,
+          "gap_reason": "no_bar"
         }
       ],
       "cumulative_diff": 30964.39,
@@ -11105,6 +11112,13 @@
           },
           {
             "date": "2026-12-09",
+            "followed_sim": null,
+            "buy_and_hold": null,
+            "cumulative_diff": null,
+            "gap_reason": "no_bar"
+          },
+          {
+            "date": "2026-12-10",
             "followed_sim": null,
             "buy_and_hold": null,
             "cumulative_diff": null,
@@ -15546,11 +15560,22 @@
         }
       },
       "mark_coverage": {
-        "expected_sessions": 143,
+        "expected_sessions": 144,
         "published_points": 142,
         "skipped_dates": [
           {
             "date": "2026-12-09",
+            "reason": "no_bar",
+            "tickers": [
+              "00100",
+              "02208",
+              "03032",
+              "03033",
+              "07226"
+            ]
+          },
+          {
+            "date": "2026-12-10",
             "reason": "no_bar",
             "tickers": [
               "00100",
