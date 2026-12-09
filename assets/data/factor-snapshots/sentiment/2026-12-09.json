@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T23:22:57.966469+00:00",
+  "generated_at": "2026-12-09T06:00:03.655026+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -17,6 +17,18 @@
       "region": "us_stocks",
       "google_news_en": [
         {
+          "title": "Circle Internet Group (CRCL) Will See USDC Accepted As Futures Margin December 21",
+          "source": "Yahoo Finance",
+          "published": "Wed, 09 Dec 2026 03:17:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNZmo5eVpjUlRueXRkWGpycnN2d1pGSmpaTDJadDF6XzJ5T05jczZPSGRYMzU0bm9rMGMyQ0lWcDJqUEJSMnB3aVZNbEVBRHJqQW01a1diTmpNdWtKb0RjMU9oNC1pOExURUZIUlpZOTVqbF9mQmtiVHd3VDlYZ2hBbUlZeHNmbVhkeDJGcXFQYko0S1JTdW5NVjVIRQ?oc=5"
+        },
+        {
+          "title": "Cathie Wood's Ark Keeps Buying Crypto Stocks — Adds Coinbase, Robinhood, Circle Again",
+          "source": "TradingView",
+          "published": "Wed, 09 Dec 2026 05:33:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPcGlVYk5pb3h3Y1RuVHlqZlZmUml5bFVDNHpRRG90NTcyS2MteFp4WnRZcmRLTFMtRW9FZ1V2a3NSaUdURnlJQ3NnU0hDT3htWDc5ejdkdmZQUmJIR1dWN3BNNmNOaW5IaW5QZWZaUUFvSHh0bnEzSExHX0ZTRXNWTmRicVRTNFpqZGN1WUIwNmNmX2N5SUhSUlZnVmlHT215ZDJISXMzNFhfcUVQTFFNeXdTVmtzRWttZVM2T1VqNWZmeFNZNHNGWUVZR2wzZFhYMXFJaUV0cmUyQQ?oc=5"
+        },
+        {
           "title": "Circle Internet Stock Jumps: What's Going On?",
           "source": "Benzinga",
           "published": "Mon, 07 Dec 2026 18:56:39 GMT",
@@ -29,28 +41,16 @@
           "url": "https://news.google.com/rss/articles/CBMirgJBVV95cUxNY0NvVXRFRzRzRGExcG1KdjBielBhZkJpbWJRV1JFM2Q2dm16MTl0eDNDN3RJUWJoUEt3dDMyOWtOajNqOVF4OU9rZEFlNGRXVXpVdHBGYzNsaVpIVnVmWG55cVd4MWlBQTI5T3l5d2k2alBsTUs1S3JBQmZaX0I2clJQb0tiU3NJRWtpb1pPWUV3SWpfSTBad0lSQlY4MDNMNHE2VWpwVm81Tkp2ZVNfbl8xY1BDZDdVWmtrRGtIS1dZQm5aZlM5MUgzQlJWUmZTOGx6Qlo1bmRBQ2RqcVg3a04teThSTnAzU1d5TkQ1QWw0QjlEcE1VQi1RS2VOMnZaLWpEUkIxOThTRUtNS3JvdmM3eFQwaGlzX0JESnp2MHNpaVZWTEdUWHZpZ0dQdw?oc=5"
         },
         {
-          "title": "3 Crypto Stocks Could Keep Bleeding – MSTR, CRCL, COIN",
+          "title": "Circle Internet Group Inc. (CRCL) Stock Price Prediction 2026, 2027, 2030 – 2040",
           "source": "Coinpedia",
-          "published": "Tue, 08 Dec 2026 13:45:19 GMT",
-          "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOTG43YnRzRm85U2gtTE54T24zcC1uVkxxaHAzRmhiWlZ5WURMWTFzbjFsNl96ejYxa0NmZURibzU4WklhcFNIYnRHd1hrZXBMMFpOZGJEZHhLYW1fRTJLY1JsQzRobDlzZkFFZWMxa1ZYX2pPdnlNaFg2RGtVSHQ1ZTlNR3PSAcABQVVfeXFMTnA5dzFhTkZ6R3Q0UDdIUE02MGJtY3RaaW5kbHJNcWNONHQ3VWFCcU1LSjVPR01fYnVCeDZmNXlRTDViZnh3dWtDQ0ZsbDZvX1hEQmp6dnFRZkNGTVNTcFBCc0dKdW42X1R0X3dZbDBjS190Q2xackFPTHFGVTBNR1BBVTlWZ1U3UE9NX2wydmp6cE12VzRLZlZZVldUQmhCLW85ai1TQUN3dEQ5bWdqeWtUZWJHOUNwbllOZnBYYTc1?oc=5"
+          "published": "Thu, 03 Dec 2026 12:16:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQQkhOSVk5blNMLWIwU0hSbmlRdFdpMzdMcTNBSzFaSTdVUGtDdXNmckxBVjhoM1Bxak1BVlhJM2h2MXZQcTliSVpWWDRsaVJOQlktQmllOFFjMy0zLXY2OXpZV3hLYlY5VzZQNHdYd1diYWItM3Q5d25PVnBSRktDV3hJVmJnaGxUUXVYbW5BRUVhZUJoWFBoOXVSdmVYaFNT0gGmAUFVX3lxTFBmOFROdkY5OE1YRDhOUEVBWTVMeTNmWEw2aTlYQms2X1ZDMUllblRmSF9HbjBzNUZZQ3BhVEszUHF1QzBid3VKTlJ4aG84YkJoZjlyWG84UzlyNFhfOTFIU0h5N0J6RHJpLXp6TGZMQmxvbmU4NF9meVo4S3hPNDI3VE8tNDBaRmI0TXgyVVFIRU1IQUc0SWhpRnhVSDlRaTQyLVVQWlE?oc=5"
         },
         {
           "title": "CRCL Stock Jumps After ICE Seeks CFTC Approval To Accept USDC For Crypto Futures Collateral",
           "source": "TradingView",
           "published": "Mon, 07 Dec 2026 16:58:54 GMT",
           "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOQjRhRzFPTlEyVGMwRDlrdDYyRGliU3NIOXJGMEVJUlNkYk8tSy01SnJPMHl4YlN1VjhBai1oS3lJZFNhSHZhZHoyenRLMnRlZHFuMm84aG5GYkU0aDFpODA5OG1tdEZMVldTU0lxak51emVOTmtaR3F0QVFsN0VMRlRfa2FJcTh4Wm5nQ1ktaWJ4MUFReFc2a2xna1hSUkZLNXZpTFJRUkNVQm9jMWkxSlJqSjJIdkh1bllmcFByeXh0SGcwcjd3NDMwSVRLRWN0bGFtMGtSSmNYYUtRbFNRb0lxRXVaSzU4aFdsZE9NeG1KS3BUSzkxNVVROVNzYmxO?oc=5"
-        },
-        {
-          "title": "Is Circle Internet Group (CRCL) A Bargain Following Quantum Encryption Risk Warnings?",
-          "source": "Yahoo Finance",
-          "published": "Sat, 05 Dec 2026 17:18:18 GMT",
-          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQSTRXM1c1X1ptRVppdXU1Smg4bDNVaFo3SmpuWmg1aE5NZm1IcU1CLThWeWNqTmw0U2dIcUxseVh4ZDA3a0Q0QVRZLVJtRDRKeUxpMThvVVRhdXpWc25HRC1nYTFzTjRNWEc4M3lTSWZ6dWsyMHdlSHRBZGVPd0JkMUUwSzdzLXpydmxFZHFHOTJaY3pYQWFYQWdYcWdrbHNV?oc=5"
-        },
-        {
-          "title": "Circle Internet Group Inc. (CRCL) Stock Price Prediction 2026, 2027, 2030 – 2040",
-          "source": "Coinpedia",
-          "published": "Thu, 03 Dec 2026 12:16:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQQkhOSVk5blNMLWIwU0hSbmlRdFdpMzdMcTNBSzFaSTdVUGtDdXNmckxBVjhoM1Bxak1BVlhJM2h2MXZQcTliSVpWWDRsaVJOQlktQmllOFFjMy0zLXY2OXpZV3hLYlY5VzZQNHdYd1diYWItM3Q5d25PVnBSRktDV3hJVmJnaGxUUXVYbW5BRUVhZUJoWFBoOXVSdmVYaFNT0gGmAUFVX3lxTFBmOFROdkY5OE1YRDhOUEVBWTVMeTNmWEw2aTlYQms2X1ZDMUllblRmSF9HbjBzNUZZQ3BhVEszUHF1QzBid3VKTlJ4aG84YkJoZjlyWG84UzlyNFhfOTFIU0h5N0J6RHJpLXp6TGZMQmxvbmU4NF9meVo4S3hPNDI3VE8tNDBaRmI0TXgyVVFIRU1IQUc0SWhpRnhVSDlRaTQyLVVQWlE?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -94,16 +94,16 @@
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1PODlLR3B4R0pBRDVBV3ljUlFBS3RNazI4eTM2WmU3Znd0VWkyV3ROSzRuc0hWLUpucEJMSzVXMUFHNlFCUHc3Tk1SQWJhSUZFWE9sZG9QZWVKRm1ndjRWeWU4a1M2QQ?oc=5"
         },
         {
-          "title": "RKLX Jan 2028 1.000 call (RKLX280121C00001000) stock historical prices and data",
-          "source": "Yahoo Finance UK",
-          "published": "Tue, 08 Dec 2026 04:47:20 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE13UFVrYURmemhWZFdsUWtJaUVmVkxPNnQyVnFkdzgxZC1BSkgyZU1seEkxemtGM0l3NnBhazVROEtTb3A2ZVk4V2pkSnBoYkZTNlZqcDlGc0wwdDVJdy1HWnNIeFRQR0RFbmJSbDVmUE4?oc=5"
+          "title": "RKLX Dec 2026 21.000 call (RKLX261218C00021000) Interactive Stock Chart - Yahoo Finance",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 08 Dec 2026 14:56:12 GMT",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9BODZEc3dFdFJqR0otMldlY2kwXzZnc28zdnV3c0lVSGRESVg2OWhzalJIa1RkbWJoWEtMQWFBNEkxMlk5U2l1NnQ5TjBLTjlYeTl0Z2JWRnZ2bDE0a1FHR201ckN0dl9naUhCNENB?oc=5"
         },
         {
-          "title": "RKLX Jan 2028 16.000 put (RKLX280121P00016000) Stock Price, News, Quote & History",
+          "title": "RKLX Dec 2026 12.000 put (RKLX261218P00012000) Stock Price, News, Quote & History",
           "source": "Yahoo! Finance Canada",
-          "published": "Mon, 07 Dec 2026 10:13:28 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBnbUNSX1hlbWw2bXhLUGpkSTR2elRUcW9WSXVuWWZaSEVaYlJKSWhrSkpJR1c3QjFhdHlianU1XzZ2Y0E2dndBNWhtRGtqNHN4NXN1ajlLNXBtUU1jdG1WSGxlaDU2dw?oc=5"
+          "published": "Mon, 07 Dec 2026 19:09:25 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBvbHJ5a2ZHQ0FNYmZvMlZKYXlJaXFUaklVVjZqRWh3ekNEZ1VKRzBxZ1JrX182Vzl2RG9iY1Z2ajF1dkRUMjNfWlBTOWN5V3p3OXlpaTVSN2RRLTFTeVFBTVpoQ0dxZw?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -123,10 +123,10 @@
       "region": "us_stocks",
       "google_news_en": [
         {
-          "title": "Tesla and SpaceX call off merger talks",
-          "source": "Yahoo Finance",
-          "published": "Mon, 07 Dec 2026 12:12:04 GMT",
-          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQck5pT3RsQVN4Wmw0SjJJRFpnUnJfS2lvc01DSnJGMmJjaDBGa09SeENTekVfaHFuLUs5cF9xRXF6NDdXN1FwSUNlWUFKZGdGSlVtR2E2NjVCbWpJMldJNHZzTmRQRk9PMi1VaUxxaTdvbjhOb1FiNFljcy1ySkYySWluTndtaVZ0eGpvRHE0Wld4OGdLcmtta25pRlpWRFVMeTMxdg?oc=5"
+          "title": "Musk says SpaceX shares could reach Trump Accounts within a week",
+          "source": "CNBC",
+          "published": "Mon, 07 Dec 2026 02:20:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0zRHpqMDZZQUx1YUJBVUJQMmlJM3ZNRXhhZld5SHJKYk5UdUpZb0NKUFJDOEVGekwyeFFkMFl3dXJoSk1kemVyZnM3bWMxRUFkRVVrVTZqeUJmUW5PcVhYdF9hcWVUZmU5bFh3M1IyTGVYZ3PSAXhBVV95cUxOME5EckhNOGhFVUdkTURsUkpQWWNWNjlickpVLTRTWWVlbjM4QzBLNWtkZ2gwOFhlc1NmcUVaTjNLNWpMWkhuWWRjZFl0bnkxOGZaZy01ajRpZjMxb3ZLR1otb1RNejNha1Y1YXpuWUJMeF9USGFETWs?oc=5"
         },
         {
           "title": "Musk Makes Merger Jokes As Space Force Taps SpaceX, Rocket Lab For Mission. ARK Buys SPCX Stock.",
@@ -135,28 +135,28 @@
           "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNSm5uelRkQ0FwSWNJenJGSks4N1l2QU0wTWlGNklWZG10MU51cm52M1hlTGlFcjg4a0dNZmZDU1VRQXEtZ1hfVktqdEwyNUNwSk1UQTdsUUVINmZNOHJtdkEwUC1DdTB0cmo1ZXpKTW1YUTVjTkpEZ1p1c2U0c1o5SjZ4ekZjNzkwNDdRN3lheFl6bkdVUXc?oc=5"
         },
         {
+          "title": "SpaceX’s Last Standard Lockup Ends Tomorrow. Here’s What History Says.",
+          "source": "Yahoo Finance",
+          "published": "Mon, 07 Dec 2026 19:42:02 GMT",
+          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPY1Yydk9XaFBZejBFb2kzekN3dWVDNVVRMklLVnlfVWpjT0d6WlR6VEx3VkliYi1JUmZCWEJwSF9KZWdwblQxdkdqTmF4dTZPaVdEQjRqcGpRUi1XM092Tzkwb25GaDRJb1BGeVNpU1ZSaDNyV1FQZ1V2S0FRcC02YWhFOUp3cEliWlAzeGRCbTVOWWZSSnk5dXBtWFRudw?oc=5"
+        },
+        {
+          "title": "A new batch of SpaceX shares will soon hit the market. Here’s what to know about the next lockup expiration.",
+          "source": "MarketWatch",
+          "published": "Tue, 08 Dec 2026 22:24:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPamU5WHlzNzdXMWRKb1hmSTFhSGpleGV2THZtN245YWJCYkdOR0FQMTRwVVFCMThxYkNkLXAxbXhTbHJfX2gwclJmWWRCcGd4ZFlNUl9HUkdiTGxxNWYzdGVHVi1qbTlNTTNjUFBnVXFNc2ZIRk9FUlZpc3VNS3M2R1phODVHLUdrRWU5Y2xXY3BjcHpadkRIRlB6Vmw0U3JOSTBCZFJjaFhMUlFMZXl2WjBmNUZtenoxaXdrQlpmc2pXdlE5M2NoTklmOXRUSTF4UExWbEd0Q3VPMEdaVm5kdFBR?oc=5"
+        },
+        {
+          "title": "SpaceX's 180-Day IPO Lockup Ends Dec. 8. Here's the Price at Which I Think the Stock Is a Buy.",
+          "source": "The Motley Fool",
+          "published": "Sun, 06 Dec 2026 23:38:02 GMT",
+          "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOU0p6ZGJqUjBRUG81WDBlT053UUxxQ1RHaldQQzRhSG9VWHFMb2ZBTUFVVndaZUdqQVRybTB3anVQeXVYQXBhbzF0bWI4dWI4eEljZVJrTlROWXdXN09sWUZfcU9BQ2JRYUVOOXl0bVJIQWhYMFpBTjlrdnVDa2xCNXRQVE9EYjZkRVVKdXRMRUZ1WHRvNjJ1ejlDMEFtTXY1Z1o4V2tlNnY4SFJHSjFsUlFyNGxiak1sVjlESlZjSFNfQ3JaQVk3ck9US29ua00?oc=5"
+        },
+        {
           "title": "SpaceX: The Tesla Merger Drama Is Over, The Lock-Up Saga Continues (NASDAQ:SPCX)",
           "source": "Seeking Alpha",
           "published": "Tue, 08 Dec 2026 19:11:53 GMT",
           "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQd0phdGw3Q1AwQ3pYZTB0NVVDU3FtZW5IM3V4NEU3cmlDUmcyUTM0X3dwOGlZNUJoeF9vYUw1THpPemRtaldYcXoxdXU4LUZYQzVwbm9NMVJGRTlweTJxX1lIb1B6V29CSnVTdFJmLS03eGRCQUpwS0IwY0V5bU9nb2tkNFAyQU5XSVRaQjFtR0ZNNkZTRkJfckNZMThfTWNlanl6bG5BX1o?oc=5"
-        },
-        {
-          "title": "Musk says SpaceX shares could reach Trump Accounts within a week",
-          "source": "CNBC",
-          "published": "Mon, 07 Dec 2026 02:20:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE0zRHpqMDZZQUx1YUJBVUJQMmlJM3ZNRXhhZld5SHJKYk5UdUpZb0NKUFJDOEVGekwyeFFkMFl3dXJoSk1kemVyZnM3bWMxRUFkRVVrVTZqeUJmUW5PcVhYdF9hcWVUZmU5bFh3M1IyTGVYZ3PSAXhBVV95cUxOME5EckhNOGhFVUdkTURsUkpQWWNWNjlickpVLTRTWWVlbjM4QzBLNWtkZ2gwOFhlc1NmcUVaTjNLNWpMWkhuWWRjZFl0bnkxOGZaZy01ajRpZjMxb3ZLR1otb1RNejNha1Y1YXpuWUJMeF9USGFETWs?oc=5"
-        },
-        {
-          "title": "Elon Musk Just Put a One-Week Clock on His SpaceX Giveaway: 'Be Sure to Claim Your Child's Account'",
-          "source": "Yahoo Finance",
-          "published": "Mon, 07 Dec 2026 04:05:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQOWNxRjV6Z2N4bUtYNWJVYUdEbGF5V0U2aUplYnNTTGZyeUZiNHZQZk96NmxZU000RmdlX0t5YktqUUtHcDdDNGpTMk1oNjI5eEt3amx1UTlyTGhHVXpEZWFhMk5ucDJUNUlENmx0eE9xRnNkWjVMWTNhRllURzViNlNvZHhQOUNrSmQ4QlM4cko?oc=5"
-        },
-        {
-          "title": "Musk says first SpaceX shares could reach Trump Accounts within a week (SPCX:NASDAQ)",
-          "source": "Seeking Alpha",
-          "published": "Mon, 07 Dec 2026 05:59:39 GMT",
-          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxONUI5bG83MGltVkNGMmRNdS1BY1M2YUxiSmFWdFltanRKOFh5M3pQblRmV29CZDBXVWVKMmRJT25LQkhIZ0Y5dkVOS3FySjQ0S3MtUTVKMFBib2FXVlZ2UWYxa0kyQ0J5UmUyaDlPSWZQQ044bTRFeGo0TUw4M0dXd09Yc0JKb3I0MzNnNkhPdzh1emdxcUxQa0h2bFN0N00wNl96ZEk3aE12cVJM?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -195,22 +195,10 @@
           "url": "https://news.google.com/rss/articles/CBMiswNBVV95cUxNZFJuVUFwcENfZVVnbjJjaF8yVjlITzlmOXcxd21YS3daNnFOb3g5U3VSZTByVEowU0FmY1dnVW50R1hUU2VtSjQtS2hEWGplNnJPZVlGMjVtcHliMy1veXhvMUlRYXNWcG9ad1o5T1pkTm5KNXdhX2N3YUR0Nng2QVpIQXlrX2syR0I3NkhWbnFBeEk3RHd4b1N0UjBUc3hVdnB6anI3RDdpZjBqTWkyOFR4RWVSQzVXeUgyZTZwSy0wbTk2VUpOQTRZU1Y5YVlYcGtoVklXVlZCUGw1c3owdXdiWkl6OS1vQnlNMVV5ZThqWFFMZEtpTWphU3ZUTnJEaW9IdDlVMmExV1lRVmljWlNSR1VyanRRNllkVklaYzVVZlg3WFlERnpmS2NZdzkzampWZzRHMVo5SFdNc3FMRlpqcWlEM0pJd0U5WEVBSFFiSDVRd1lCTUNsbllJeUF1bWVSakFlcmxucTVTazNmZk9BU3N6cUNwVTdTZW9Vc3NDOC1zM3BLVU9kdkt1aHl5cjBLaXdFYVJLejIyek5TRmFaWDdfNlJ1T2ZjNTBuNWRpeVE?oc=5"
         },
         {
-          "title": "SPCH Dec 2026 7.000 call (SPCH261224C00007000) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Tue, 08 Dec 2026 02:35:38 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1oaTdGOUhsTkVubGRfRm1Xdm5PNDFpdWsyWGRWSXNBVm0tek5yRnNQSVhJQVI2OGVZSlRSU0VKRkhtczlaZUZBZGVoYTFGRkM3UjJiUXNEMXNVMVlhRmhqVTQzcGZXUQ?oc=5"
-        },
-        {
           "title": "SPCH Jan 2027 9.000 put (SPCH270115P00009000) Stock Price, News, Quote & History",
           "source": "Yahoo! Finance Canada",
           "published": "Mon, 07 Dec 2026 13:15:24 GMT",
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBwdmFhTmRicFQ2N3dQd2ZUUndPdHBfYml5VG5wbEtzcjhjV04walBwblJNWWhnbFVYb0lvWlZJekFUSVcwWmV2dWFWdGRFZ1owZHc5dTgxblA5VENzYmlFZHpoX0ZYQQ?oc=5"
-        },
-        {
-          "title": "SPCH Jan 2027 2.000 call (SPCH270115C00002000) Stock Historical Prices & Data - Yahoo Finance",
-          "source": "Yahoo! Finance Canada",
-          "published": "Tue, 08 Dec 2026 00:20:09 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9OTEtuZ2swSVZ5TWtlZ2tUWVd3VXd1MXpyeEJvdGVTdWZ5cGtCNjNONVF6R2F0SHFNOFRVOWdNeDNqOFI5NnN5M0d3djlLNnhXRVJ1VlFTY1ZoMUJMdHdxbHI5RDRPaUZaNFpraTZ5VHY?oc=5"
         },
         {
           "title": "SPCH Jan 2027 9.000 call (SPCH270122C00009000) Stock Price, News, Quote & History",
@@ -219,10 +207,22 @@
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBhc3ltWHVNOGVSQnFuTElha3NGUG1aMGpCWG80WWhtczJ0dTQ2aWpKeWpLODdzejl3ZFVXeVdwZHZEb1ZsLXFYWnBwaU9QTmoyTkdMbDBjN2ZTRFFpbkN3QnhDSlAzZw?oc=5"
         },
         {
+          "title": "SPCH Dec 2026 7.000 call (SPCH261224C00007000) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Tue, 08 Dec 2026 02:35:38 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1oaTdGOUhsTkVubGRfRm1Xdm5PNDFpdWsyWGRWSXNBVm0tek5yRnNQSVhJQVI2OGVZSlRSU0VKRkhtczlaZUZBZGVoYTFGRkM3UjJiUXNEMXNVMVlhRmhqVTQzcGZXUQ?oc=5"
+        },
+        {
           "title": "U.S. ETF Express | Leverage Shares 2X Long SpaceX Daily ETF Was the Top Gainer, Rising 10.87%",
           "source": "Moomoo",
           "published": "Tue, 08 Dec 2026 21:30:05 GMT",
           "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOY3ota21WQWNpN0R5S0xaVi0yQnllX0k1eGRfYlVycXVWaVFKMWE3QVQtYnI0UFNycEVGX3k0ZmhCX29DYWFUV0ItTTg4VmJzS1d4QjA1eDZHTjZIRC1rbHpiVkxlR29nUHZRUWREYUlXM0d0VDdmMHVUd2N5dzB6TXZacEJ3ZlZnLXpoaUdwd2VRMnRReXpVYWVNamVsUm5r?oc=5"
+        },
+        {
+          "title": "SPCH Jan 2027 2.000 call (SPCH270115C00002000) Stock Historical Prices & Data - Yahoo Finance",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 08 Dec 2026 00:20:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9OTEtuZ2swSVZ5TWtlZ2tUWVd3VXd1MXpyeEJvdGVTdWZ5cGtCNjNONVF6R2F0SHFNOFRVOWdNeDNqOFI5NnN5M0d3djlLNnhXRVJ1VlFTY1ZoMUJMdHdxbHI5RDRPaUZaNFpraTZ5VHY?oc=5"
         }
       ],
       "google_news_zh": [],
@@ -261,16 +261,16 @@
           "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPS0Itek1uRG9JZ2FZVTRSNGpTZnFrUXdCdUhmcldsVGxCdVRTR0VMYTQxRmtlVVR4dUdCUi1pbGZEb1U1RU1QZ29rYjNUUENuTzM0c1lpeFhPbzVEaDliUlJYU2s3alJPd0R2QlQzdTRqTU1GdEhYZEJiazZDaENEMThtRzhlSGh3VE50TkZqLWRuS0RaVFZzQWFIWDVrNU5zT2c?oc=5"
         },
         {
-          "title": "UBS: MINIMAX-W (00100.HK) Returns to Domestic Tech Frontier With M4, Existing Computing Power Sufficient for Next-Generation Model Training",
-          "source": "AAstocks",
-          "published": "Tue, 08 Dec 2026 02:50:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE94VjViX1hiT0VCaVEtOF9qUGpIZU5aT0ZUZ1NIVWVDVEtVOXRUYnVPY2NPalJSTUs5Yk9WZ0FWbURhR2k3blNVV0tuOFV2RllQNVVEaDUyUEN1aU9nS0FUR2VhR3hRdFFnMDF4LTh0OUk?oc=5"
-        },
-        {
           "title": "Jefferies: MINIMAX-W (00100.HK) Launches M4 Model as Expected, Expands Intelligence Under Computing Power Constraints",
           "source": "AAstocks",
           "published": "Mon, 07 Dec 2026 03:34:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOMEdEcFFNOVFGc0czSHRrektpSWRYeGhoY05WT2dEZHhLRy1nZUxWdGVRN2pMejA4bUhIWWhqaFlOR1c4UWhyZ2dET2xTckgxaW1zNldYcTEybk5ad0hzQXNFNDdXa2FNNkMxMFlSZE9NSkRZb01RVnp4bjdEY1lPODZHc2RNeXBheWRDN2xWek5uRHlzZjVn?oc=5"
+        },
+        {
+          "title": "HSBC Research: MINIMAX-W (00100.HK) Launches M4 Model, Achieves Material Progress in Domestic Chip Inference Efficiency",
+          "source": "AAstocks",
+          "published": "Mon, 07 Dec 2026 02:48:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNdjBIZGNGOTEzZGJhT3RiMXZnUzhCZFUxRnBzMVlLdHF2UGw3Qy05UUFBazBNNUxSSEZCamctQ1Z2cjh6TFRWeTR5aGhnUHhFaXVRSENkTFdDa250bVVqMWZCM28xQTRWT05FM2Vva1g2MXBrWmpsdHFpWXZvbVBhN3FHWmdSaVk5SzJBQUw3WDJBenZFa3E4?oc=5"
         },
         {
           "title": "MiniMax Shares Plunge 80% From Peak; Founder Halts Salary, Donates 5% Stake to Shore Up Confidence",
@@ -281,28 +281,28 @@
       ],
       "google_news_zh": [
         {
-          "title": "MINIMAX-W(00100)出現大手買入3.69萬股，成交價$179.0，涉資660.51萬",
-          "source": "AAstocks",
-          "published": "Tue, 08 Dec 2026 10:24:04 GMT",
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1NRlZvY1JYbWhKX2VXNzM1WmNuMTJxZTRwN1ZYREJWYlRuU0JtdWNjZ2oxOE5qX2ZQSHV6ZS1hVzhXU05GTlJXMWdxbGwyVi1fR3BjM205djBvckRhbEtIbUNldXhtSWpsZkRmNmIyR3NERTg?oc=5"
-        },
-        {
-          "title": "北水拋售港股超96億港元，淨買入MINIMAX超7億港元，淨賣出南方恒生科技近9億港元",
+          "title": "MiniMax開源MFlashKV：用國產SSD將KV Cache成本降低約99%，已適配華爲昇騰950DT",
           "source": "富途牛牛",
-          "published": "Mon, 07 Dec 2026 09:49:39 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5UdFlPaVp6VFpGemZSM2tUSUlYSnAyd0drSkNzS1NYcGlNWkZvclVfOWNESFlJQjdaNkIwbTNvbExNNlMyR3cyemRndEFhcXBrZUJTZg?oc=5"
+          "published": "Mon, 07 Dec 2026 23:41:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQallheDAyRGRXeVcxQWpvRTZ0QW4yaW1LZUtBY2VkdWVSYmwtRTlsellRWVRiYlROc2EyblZ6WEJQRXJNWHA2a0FUbEF2Ymc4RTdoSkpwNjZIbTlmVjRmMllmdlZOVklxMEVTdHRxZ2JhMEdoZ1NhRk1HWFdEeGJ6cEx4V2FmX1RxeUJnZFkyRDVmT0lIYUVkM2IyQ1RMOENLelhLYkF5Z1llX3NCaG1WRlR3?oc=5"
         },
         {
-          "title": "港股大模型龍頭暴漲超18%！",
-          "source": "鉅亨網",
-          "published": "Mon, 07 Dec 2026 07:10:03 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBzLWhpazNSV1FDaTB4RFVnSWRVb05oNC1RVUdFckFWVFlEZ3F5TDlxemd0Qk15aTlpQ0g4VjNxQ3VKMjVMSkZ4SnRoWmExdFE?oc=5"
+          "title": "MINIMAX-W(00100)股價上升5.059%，現價港幣$178.6",
+          "source": "AAstocks",
+          "published": "Wed, 09 Dec 2026 02:15:30 GMT",
+          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE11YVN2YjNiTTVwRkE4bnZpTW5FS0dYTXlJU3Y2UXBaLUptcXFHVkVnSHYwUEpjU0VYRjg2YzFla0JhN3N6MWo0Y0tCRjV6aXhObW1sa1dIUFJIQjEwenJvcjFob1dqUmd0c0YwdllXeVZBUQ?oc=5"
         },
         {
           "title": "《大行》大和：MiniMax推出M4重返前沿模型行列 評級「買入」",
           "source": "AAstocks",
           "published": "Mon, 07 Dec 2026 06:56:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNdTA5T3VMenFTREtlSFUxbmhsbXZwVEtQaGVQWm90VkVUTk9mdkhlRDdiTjMzSGZhc09ST1Vtem9uV3BZbmNUeWVqT0RobUtSal9zOXVUU2ZtQmhpX3ZWMTRRbTh0OWViSS14T1YyRzY1Yi10VFFoc2xDOVNqaXdBNEJtazQ?oc=5"
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9hbElBMkRsc0xVTTJMY0xhbTRYZnRJMzJSWVVYQlY2QnNGM1VmSG1acFpGbGhMZGowd2lPQ0ZiRl9IbktmTTIwRWF4SUVqV1VOLTVvOWRCcC1PcXpBZmc0a1R0UXZZbkpmRktEbEJobUs?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100)出現大手賣出3.56萬股，成交價$173.0，涉資615.88萬",
+          "source": "AAstocks",
+          "published": "Tue, 08 Dec 2026 10:20:48 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFB4dXBKNnY1SVpHZzZNNkVNeWhtSF9PSFNKOUpfLUZiQVVJQXJmcFNxakVQSWVRLVVJOEtmSXN1X3ZaX0VOT0kyY2ZmOGx1aU1TWjBjOGhZQW1yRUFVTENpLV9KNXZjbl8yMmxRZF9uUmVad2s?oc=5"
         },
         {
           "title": "MINIMAX-W(00100)股價下跌5.006%，現價港幣$165.1",
@@ -311,10 +311,10 @@
           "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE11QWMwSl9GaENiLXpWMUljNXk4dmlyenJHcm1uQTlvOVhOYjdQVXc1NWhoNno5Rzd4NEVXTGV2eUxscFhFdTNnM0hzb1RZUWp0dEd1Wi1nUFlSbC1NRVZEQ21IUU5EeEZ3a1Z6N0xYMko?oc=5"
         },
         {
-          "title": "MINIMAX(00100.HK)：過去半年組織形式核心變革 M4目前強化學習系統吞吐效率提升5倍",
+          "title": "MINIMAX-W(00100)出現大手買入6萬股，成交價$180.0，涉資1.08千萬",
           "source": "AAstocks",
-          "published": "Mon, 07 Dec 2026 07:52:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPWUxpRTZscHdOUTg1YmxxeTlzdnV3eXFSRzdCTVBROFhxeENZel9VLTFHZWxINjRSV1FsMUEwNDhtS01ScThsZGcxZ3c1TThpQkdaNE8xa2J4OTRUS2ZMYUtoSzE1TUZRR2tRQzlNbDgwd2NRWU1ZaU1ETlVxTFZ0OW9GTQ?oc=5"
+          "published": "Tue, 08 Dec 2026 10:24:10 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBUTHJ5MWhWNkI4OGxpc3BtbVBuY0JoUEZBX3c0UWJZUzkyQTNfTVdDMUVEZ0d1WVN6QW5iY3Q2cW9jWWlsRjZ3dktZWjNtMmM2VEkzSzNIckVyYi1jNGkweElvOVJYR2ZLcEhkVW5uUXgtSTQ?oc=5"
         }
       ],
       "reddit_mentions_7d": 0,
@@ -364,34 +364,34 @@
           "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9WOGhUWFdaaTE3SXhEZmdvTzhuNy1TTl9PcFVJWVl0dUx6NVcwMzFMU1VXMHZ2RkV6N3QySEUwV2x5Sk5fYjBMTVRDdmNBUkpseE9QSlJQUUdpcHpxY1gxdEJoYXpxVFF1SFE?oc=5"
         },
         {
-          "title": "金風科技風機價量齊升可留意",
-          "source": "巴士的報",
-          "published": "Fri, 21 Aug 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNZ3JHWkY0aWRaMTEwNU9qeDJtenpmSGpSWUpBUjNHeU1MUHFidm9QTW5kcTJ0dWYxS0R2YlRwNjVHU1ByTWJkeHVMQkRDeHJIQmpVZ2ljdVlVc2hHQUFZYllfQ3RzUXMxTGYwR2R2Sm51Tjc5UG5WQ3c3a0JsWGFFNi1aeFNfOVJPNWpmcUxWeVZ0bWNKRVFndFNWbE5SYmQ3X3NPeXBwcE5uUmlWRkhqUXVkMHdPcjNQLUNaTllqcFZKT3ljY2dCNnhoamtTeFJQS1RrdXpBZk1Lc2dhNkl1STZJM2dMM3FxbVYxcHBvSThkQjV0ekE?oc=5"
-        },
-        {
           "title": "金風科技(02208)12月7日耗資約1973.61萬元回購153.84萬股A股 作者 智通財經 - Investing.com 香港",
           "source": "Investing.com 香港 - 股市報價& 財經新聞",
           "published": "Tue, 08 Dec 2026 08:37:23 GMT",
           "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9YY0hPRzFwUDNkc3RrMk5qY3ZiMEVkOHJ0SzZkeG9jOVBoMThxT3R1VHQtRmdqT2xnUXNpMVNoalZvUmhZVXp5NWpBUm43eTRsT0pzUHpzbGZpeU91UF9VTVFROWNtRmh4U0xtUkltYmM?oc=5"
         },
         {
-          "title": "【大行報告】大摩升金風科技目標價40%",
-          "source": "Yahoo 財經",
-          "published": "Mon, 19 Jan 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxPbEFJVElQdTdOeWdTODBRT1BzODJCSTltYzNJMnZHNWVRNFBUWFBiWmlGWTRvdmNZNWxZUEZseld1UDhONzZfTUh1bGx0X2dGMjBNUHFPN1dUQUxBN0p4eEtONFY1UVhscGtreXlwUF9FOFJqMUhpSlhzNGJfSXYwMldXSmxHR2dGSWRoT3I1Q19Nam9vUW9NbXN4TEZBcS1EbDFDcDlsQ01QSnNobGt2VDhyWklDMWlrOGE4QldBQnQ4N1dmY2hIZVQ1TWczbTVGOWQ0QWVQZlJBUGJENTAxRHRxWkRTbndHUkJtRVVqd1VJVTh2Y1dRWHlaM0FGbTI2QUtGSEZlcGxXeEE?oc=5"
+          "title": "金風科技風機價量齊升可留意",
+          "source": "巴士的報",
+          "published": "Fri, 21 Aug 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNZ3JHWkY0aWRaMTEwNU9qeDJtenpmSGpSWUpBUjNHeU1MUHFidm9QTW5kcTJ0dWYxS0R2YlRwNjVHU1ByTWJkeHVMQkRDeHJIQmpVZ2ljdVlVc2hHQUFZYllfQ3RzUXMxTGYwR2R2Sm51Tjc5UG5WQ3c3a0JsWGFFNi1aeFNfOVJPNWpmcUxWeVZ0bWNKRVFndFNWbE5SYmQ3X3NPeXBwcE5uUmlWRkhqUXVkMHdPcjNQLUNaTllqcFZKT3ljY2dCNnhoamtTeFJQS1RrdXpBZk1Lc2dhNkl1STZJM2dMM3FxbVYxcHBvSThkQjV0ekE?oc=5"
         },
         {
-          "title": "中方回應歐盟調查金風科技 敦促歐方停止濫用單邊經貿工具",
-          "source": "香港01",
-          "published": "Wed, 04 Feb 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMirwNBVV95cUxOLWdlMFhPeHhUdDdNZ0d4ekc0YWNLRmFVUUFoVFBVZkZvSTh1M2JlSzhvWGpsNTJiamg2V2RJbjhOTXltQ2ZBTkQ3Tko2LUxubC1kc0dEUWl0MkdGWHduYTdpbmJqVm9QVHhHOEl1VHhTejBIZFRrTmNBN2FFOE0wY2x5VmlqVkVVTHVidEl0N0hlUEZiQlpVRFhMX0s2VDdqR3hBTm83SjRGTmVrYkZPcHlpeWt1bXZYcDFGYTdOVXJ1bnFYbEJjWlgzSGJVdm5tblU3RDAxVGdDVUduV1dhWVlaSUJDRkQ0SzRGdUNSeHlSTHdtdU9nU0RqTXZaUnRrVE8tdEUyTUkzSnlkZE92QkYzamJEYWF0S3lHMWR1RkxlUGVCZ19mdFR2ZnRDTXlfa2FKb01Ici1lZ21VUXZLeGZmYlBXNTFUS1VsSjZqNHhiMEw2RHYtZWtleklsU3JhUFcyM3l6RjJKZXc2ZG0zRXFsd3N5Qy1SX3BsNXZ2dEtGUkd1Zm9mUTltcVZKRjhNd2Z3NDBMcnJNOHN6R3BxRG8tY2FwYUZpUHdVSl9Jdw?oc=5"
+          "title": "金風科技(02208.HK)12月7日耗資1973.61萬元回購153.84萬股A股",
+          "source": "富途牛牛",
+          "published": "Mon, 07 Dec 2026 13:01:04 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNNWhjZVZOSGJyWGd5R3RUY1JXT2ZwalI5Sk1sb2JMbm81dUJvM01CVE1pY3ZZLXR4bkgtcTdIUmxQQzFxM1hNVkp0a3FzWXBtWnhkWjlSTndHVmpTMGpYWk8yeDRFY1pyXzZSRmZKQjVtSWdTa09ZYXBGQWI1R2JmZFdTeEx0TjZnR1ZaVlhJN2ZIMjdRU3I1YVc1dGJ1Mi1ueks5VjR6eG5FcVU?oc=5"
         },
         {
-          "title": "歐盟宣佈對中國清潔能源巨頭金風科技展開反補貼深入調查",
-          "source": "DW.com",
-          "published": "Tue, 03 Feb 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMihwNBVV95cUxPZzg2YURBNW9BLUduTUpQTkdTLWZScVJMaHhFUHA0eWM5Q0xXZFplOU9LV3ZLczFsbFJteHVxc2U0emhiQnQ4eEdYN18xdi1SYlJpejFqMV9kcVlzellzTWt0WmRNNjM2REp6Qk4zVzdEb0VRSlBNbmpRclJ0VDJ3ZGJpcHFTcURiUlRQOGR1bmE2Wkxmcm5DZXFkcVNQc0p5Z2xTdE9EQW9UTFQ3cjV2UnM1SDFZOEV3Qlp2ZlhDZGtNdk1uU0k4QS1YYUhjXzMwang0MkZVaktrdHZsZ2N0cV84OFpVYWJ0aUs3Uk15cmtpa3R2aVIwRlNCRUJCVHlJc0xhdXduSDgtWUZxWlpRZEpuZk8xWWtEdFVMeUhJaUNLblV5QXlVb3MwVGtrbkh6RDRtdEZ3Q09TSjlOUFVUZ3Q5RkZvZ0RrY01pUC1nSkVlbG9iY2o1OVR1ZURGUExQWXFqdVdTaWhYcmNma0Z5S1ZCUU1acW85akcycFV2NEhGdzJOWWVN0gGHA0FVX3lxTFA1VVlXSlZzUXJhbjhJS1hkOUJBUklWZmtNTmwzYkowcVF1UGxtck1kcnViYVJVTkc3TndGVEZ1eXdSVGhSSUpNeG8wMXRjcU02YXRWNmJpSEVyZ3hySGpCX0hnaE16S0FhdTlsNzNmR0IzY0NmYjNvV2NHVnZGcERFV2twOWx5cjYxVGhnNVhfbkx0S0pEVVhKMGdxOE5tWm5zN3hSS3BOZUM5NUQzemNSM0tuYkxySDM0a2laMFY1OEFPaFlNRjhqMzhENG5uN2hickJvM0pMVXFsejNwQXBQWHVmQjRFWUtMT1lOS0p3clpZaE93MnJ2OGxab0FZdFh3VHRCUl9DdnZidUlZODdITmVNZHF4ZlFGUUFjaS1UcjM5OHRTa05QNDRJdmVSUFNWeW80VDRTeGtQaUxiS0hJU3NIVUtnUGd3bjVrSWlJMEFqRjY0WlMzajMzVWNMbUcxU0wxSUJfZ253MFRTOUd0bUFOaVBBTlY5dUI2YkJjWWpNYnNZNFk?oc=5"
+          "title": "金風科技(02208) 海外監管公告-董事會/監事會決議",
+          "source": "信報網站",
+          "published": "Fri, 27 Nov 2026 09:15:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBtOTdRMGd3alY5aVNuMzBTSWdySkF2WGdRQ1lZWTV4MVJpdXdob3dfTWtDcWhVMThia2ttZFAtdkw0Z3RwNlRoNnBGNUJPUE5YUVljdjJXZ3V0MURRakd0NzZxS19PUQ?oc=5"
+        },
+        {
+          "title": "金風科技(02208.HK)12月7日耗資1973.61萬元回購153.84萬股A股",
+          "source": "TradingView",
+          "published": "Mon, 07 Dec 2026 08:44:42 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5VMHdva1BGNHh4SGtBUWdkS2NoZ19WT1RIbWJiMEtFTURraHhNUzhJUy03d0U3SWhQMFh0Y25UOGVIcjhCamJnMDVCYlE1V2wxTHI4blBobWNTbVNOZmNKNnJIYTJyaHJCaUE?oc=5"
         }
       ],
       "reddit_mentions_7d": 0,
@@ -415,10 +415,10 @@
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9QTHVQaUdIUlBkeVlyOE9DeVFBdVJGMWxzTTEtZlRHcE4wR3FyTS1FeklqNGxuemhxd1dwbjk1WTFvZHl3OUZ1MXlWV1h1VERJR1VZejJ3?oc=5"
         },
         {
-          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Wed, 28 Jun 2017 08:03:05 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1Hb3FJVUFTRThJLU1PZURyZ0RUR1Q1X2w3OEtvVWl3LTdTUzRsQnlreXQ5VXdsWnF2Rmg1dmg2REc4SjdCbURSWnh6NUxBV2hnb1VPR1JR?oc=5"
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Mon, 18 Jun 2018 07:39:27 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9LZllEUnRkNWxFODN1NlpIbG1JWFhYdzQ5MTRwUGgwLTY0ZWdubGZ3NTFaQ19HR1pLR0FuMmlaZ0F4YUNyR2dITmx6Z19UQmxRWk15a0VB?oc=5"
         },
         {
           "title": "[Brokerage Focus] Guoyuan Securities: Hong Kong stocks to experience short-term volatility and divergence; maintain a barbell allocation strategy",
@@ -427,10 +427,10 @@
           "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxObDdWSG9HVUl0NlVCNFpzWmZxX0p3MWtRRjFDanhJVVd4NVBmUlZxY2M5d3NadzRuUjcybUhucTJPQmNZRk9hYnRORUFPRVJhdkVpdV9pQUJXd0ZBbUpOQ1lzTEZGRDZ3LW9na19WbEI0RmgwaHRGTkxHQVJVZGotN01Vc0tya0Y3VkJyWWlkSE54bkctS1R6NUZYWDhGRlJucUZjREhpTDlYMzRqSk43NVNHMVhDZw?oc=5"
         },
         {
-          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Mon, 18 Jun 2018 07:39:27 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9LZllEUnRkNWxFODN1NlpIbG1JWFhYdzQ5MTRwUGgwLTY0ZWdubGZ3NTFaQ19HR1pLR0FuMmlaZ0F4YUNyR2dITmx6Z19UQmxRWk15a0VB?oc=5"
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Wed, 28 Jun 2017 08:03:05 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1Hb3FJVUFTRThJLU1PZURyZ0RUR1Q1X2w3OEtvVWl3LTdTUzRsQnlreXQ5VXdsWnF2Rmg1dmg2REc4SjdCbURSWnh6NUxBV2hnb1VPR1JR?oc=5"
         }
       ],
       "google_news_zh": [
@@ -447,16 +447,16 @@
           "url": "https://news.google.com/rss/articles/CBMi9gNBVV95cUxNUHF0X0UwYWx3ZnRNenNGcDFQcUUxMDlZZkloZzBMWThHdndvSjdVdlBwSURheGhENlVLcjU1T3E3ZWpobGg3aVNrMzRSRDhGQTc2ZFBLTlE1YXBxSm93WVZqRnR4UDdnMjRYUmZma09jYnhYczdTdHVVV0xOY0IxWDFHUGtYc0NEMHM4Rl9nNnNlbFM5UmJRQ2dSRkkyX3Bqci1KSXJibkpFSW1JdXI5OGtrRVdnUi1iMktUSmdVeUhKYnFCWEhTNlEweXlsNnRNMUtSbkJtQjJlT3Y4MnJ1eWRaa2pUM2NGN0IyWHBfSmNoOTVINFU5cU96T3FfVS1aOGdldko5SFZLRTdLTHVqWXJ1TEZ2T3JfcnBEODdoQnd3cHlXdnhOWWNTYjBMWFdULVNnWVFFRDQtSjVNaHJ4XzlPWTk1OWhuTnVDVjFlU0Jacko0Tm9vX19BV3BuQ3R3cHU3RXlYNHMteWFnTkUyemxVZy05eHhncmhyX2EtR0dTZmRBWUU5cmtoYWh0LXZ5ZGVTclRuSTB5Zzc2STc1NmxpTnNuMlJTRUk4NjJ2ZGtQN0hYOXVRdTZBdHVQUkNPZFRUal9WRzdQeWNpbXBGWndsbHpUVnRMaThhREpqcFZUVmV1STNCaHJVaUdkNFhUeEdXcWZR?oc=5"
         },
         {
-          "title": "港股兩家互聯網巨頭大概率見底！恒生科技ETF天弘（520920）、港股科技ETF天弘（159128）標的指數升幅均超1%，恒生科技ETF天弘（520920）近20日吸金15.29億",
-          "source": "TradingView",
-          "published": "Fri, 04 Dec 2026 15:49:06 GMT",
-          "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9RWW1wRXh6Z1VydndqNEZzWjJNN0NEQTBkVWJ2cWNYSDhhcUoyVXNIWjNkakg4aUpudHo3bUFEWG5MUEtSUUxtQ3Jfb1h0elRTVEtLaFE4NkpUNXY4RnVfclJVSnhyaEc5Rjhz?oc=5"
-        },
-        {
           "title": "ETF烏龍｜招商恒生科技ETF 3423 開市疑現烏龍盤 股價曾升至NAV三倍",
           "source": "Yahoo 財經",
           "published": "Tue, 13 Oct 2026 07:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMi_AJBVV95cUxNTnd6ajRYU0JGNTd6d1NYSVo3UERabDlITnlKNnpDMDR6VC1SNE03b1YxSnhDOTRiZXNSMkNiVno0RFctV1pyLUhJZG5NNmFoakdPU080TTdqQUFnaGl4R2ZBZE5xZ3QwMG16OVZhZUNULTh2UnNpUlRjVGwza1dic0FtNTJTLXNzZG9MSXJyNzc1S01VcnNpTmJFQTN2ZFZyNG55WHhnYVZPSEZsTmhDRlRtVjZFdUF5QlEzdTBqYVJ5aVp1b2lRN1dmYjBtLTZXUjlyYkZWbVVKSGJkMHczZXZBVXVJLXBZWVZyRG5ZTUIyMHlXZDM5OTNzRkc0c0xvdEgyM3RDU1NnQzlRaVZQdDV0eVNPek1CcDRJYWY1RmE0blZ0VkxVVlJxNGZjRlJGQnhFSkIwVmRGOGd2TlpYOTN5eDctTjdZLVY5U0JDcVM0SDMzYUhSS2NobVFSQlN6OWFLNEZfbnR1Z0tuenUzVW1jQXJPeHRfclVaLQ?oc=5"
+        },
+        {
+          "title": "港股兩家互聯網巨頭大概率見底！恒生科技ETF天弘（520920）、港股科技ETF天弘（159128）標的指數升幅均超1%，恒生科技ETF天弘（520920）近20日吸金15.29億",
+          "source": "TradingView",
+          "published": "Mon, 30 Nov 2026 09:35:51 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9mVkQ3cmdKbFZJZFM5WHREOGo3NHdpelRmQmJ0ZVZGNjM5NkZNN3hCYUszTmVRekhWMHp5U1JlbmpWY291aVJ1cEc0Yld4TVVUQUQzTkdlNXVvQ1FESGJ2VkY1STZ1MzhTTVE?oc=5"
         },
         {
           "title": "午後拉升|香港經濟日報",
@@ -493,16 +493,16 @@
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAzekMtVUFKTzVvaFJQbkVEczdIdXQyQXBRa1lYMWM5d2tfTmtrUE01Ymp4VDhsR1hqSExMSnZqUWIwT0tib1NlYkpKYktaS2stdEFxR1F3?oc=5"
         },
         {
-          "title": "7226 ETF Price and Chart — HKEX:7226",
-          "source": "TradingView",
-          "published": "Thu, 10 Dec 2020 06:16:09 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1oNUVvaEdUUFNaX2ozX2s4dWtnT0xxa196ZXFDRndfZEY2NUllaHVhOHJRMElKcUtCNjg2WFhDb0ZTOW5QVGt5TVJZT0JXUmYzUm94LXVYVWpjQQ?oc=5"
-        },
-        {
           "title": "CSOP Leveraged and Inverse Series - CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK)",
           "source": "Yahoo Finance Singapore",
           "published": "Sun, 14 Feb 2021 04:07:13 GMT",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9pOXhuNDQ3Z2NBTGJ6WG9rTkduMFF0YTdQZkVLd25UdkRXWTZxYlpyMnNHQS1yN2N3U0lMVWU4a21YcHE0OWRuWDB1UGxNdEIteERyd2lR?oc=5"
+        },
+        {
+          "title": "7226 ETF Price and Chart — HKEX:7226",
+          "source": "TradingView",
+          "published": "Thu, 10 Dec 2020 06:16:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE1oNUVvaEdUUFNaX2ozX2s4dWtnT0xxa196ZXFDRndfZEY2NUllaHVhOHJRMElKcUtCNjg2WFhDb0ZTOW5QVGt5TVJZT0JXUmYzUm94LXVYVWpjQQ?oc=5"
         },
         {
           "title": "Hang Seng Tech Index Surges, Southern 2x Long ETF Soars Over 9% as Capital Floods into Tencent, Meituan",
@@ -531,6 +531,12 @@
           "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5"
         },
         {
+          "title": "ＸＬ二南方恒科(07226) 月報表",
+          "source": "信報網站",
+          "published": "Fri, 04 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1hYnMxX1ZpNV84U1oyVk1QX0c4TEZ4T3VtdVRvQVE0emhNdC1ISHBRQjlnNXMtTzBuM056QXY4ejBlUTd2a2dWMUFOcS1ZRTljTmlxX2NoM0xjRjBNVXczbThzWE5UZw?oc=5"
+        },
+        {
           "title": "槓桿及反向產品的交易資料",
           "source": "信報網站",
           "published": "Thu, 26 Nov 2026 08:00:00 GMT",
@@ -541,12 +547,6 @@
           "source": "信報網站",
           "published": "Thu, 26 Nov 2026 08:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBTOHk2REVvNDc1RWlDendXcV9HenNKWFhmSVA1Rm5WRkxKM2diLUtoSm12UVBLdGdEblpad296N0JlaDNwNEhQM3BReVdfN1dWV3gxTVl4enl5Z2Q3dWJUNHlhUHFuZw?oc=5"
-        },
-        {
-          "title": "ＸＬ二南方恒科(07226) 月報表",
-          "source": "信報網站",
-          "published": "Fri, 04 Sep 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1hYnMxX1ZpNV84U1oyVk1QX0c4TEZ4T3VtdVRvQVE0emhNdC1ISHBRQjlnNXMtTzBuM056QXY4ejBlUTd2a2dWMUFOcS1ZRTljTmlxX2NoM0xjRjBNVXczbThzWE5UZw?oc=5"
         }
       ],
       "reddit_mentions_7d": 0,
@@ -565,6 +565,12 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
+          "title": "HKD4.8B Southbound Trading Net Outflow from TRACKER FUND",
+          "source": "AAstocks",
+          "published": "Mon, 07 Dec 2026 10:25:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOQm51d3ZHckZId2QyVnpYRlR1cmZaZzFBLXZOaDFHd3NxVU5TYTBsT0lUYi14VklmaGlkZHR0b1BVSFk2MENmSW12aGEwTjBzY2ZzOGxCc09Fc0NNZzdPaFlSc3FtTUx5bFpVTXNBWE9CS3doRUt0UnZwUGg5YlFpVHQtRkVUWWFrZlFBb0RETXdzekxqNmc?oc=5"
+        },
+        {
           "title": "Zhitong HK Stock Connect Holdings Analysis | August 26",
           "source": "Moomoo",
           "published": "Tue, 25 Aug 2026 07:00:00 GMT",
@@ -581,12 +587,6 @@
           "source": "Yahoo Finance UK",
           "published": "Wed, 21 Feb 2018 09:51:20 GMT",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84ODdhd18yMEwzV2VQa2dIdVp2RV9vS3h4M2FvTlo3NDVrdmRETzFKbkZWR1hDeXNSRnhoR0pxVFhYdFZzU093UWZJXy12cjRJdDVHT2JB?oc=5"
-        },
-        {
-          "title": "Zhitong Analysis of Stock Connect Holdings in Hong Kong Stocks | November 9",
-          "source": "Moomoo",
-          "published": "Sun, 08 Nov 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQRjJLVUM2NUFnMUVJbFFoYU41OExPaTJ2M2RVaFYxelFpSkwzTmpiLVFTTnlLX0puemwzQVd3alBmaFR4MmxEV2FjNVUzcU9PT24wWmJCYV9oaWNfTTFrTG9tY2RsLU9iNzhaVzJ4ZDFiNHhZR2FVUGY5ZF9UcFpkYkRhemxfdHliSjgzcFdDVllmRzlhODYwc01qemtHYS1uX3lFSzBBR3Ytdw?oc=5"
         }
       ],
       "google_news_zh": [
@@ -643,16 +643,16 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
+          "title": "DRAM Prices Hit Record High; Hong Kong Memory Stocks Surge, Samsung Electronics and SK Hynix Rally Together",
+          "source": "BigGo Finance",
+          "published": "Fri, 04 Dec 2026 02:25:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5SZkhoMXNjQUhqWF9kSTJ4RUtTNWxMMkplOU01WHVCY3BXSlBNbzlnaUdpX2FseW9FRTlwdUg1dGh0SDFhT3N2cEJPRDJUbHdZdkRKVTY5SkhESlZBMjVJZWU1d0h0TGl5Z3JILVVuNGYzSFBQcXc?oc=5"
+        },
+        {
           "title": "$CSOP SK Hynix Daily Max (2x) Leveraged Product (07709.HK)$",
           "source": "Moomoo",
           "published": "Mon, 31 Aug 2026 07:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQRmRqbkRzOC1rMXBKTzBiQ0E4UTcxYjFyUGc0WXRuOXB2Qk9TRUQ4NFFlYlRDdl9wSEJIR0hLNF9PdVRldEM0cV9WUkowX0tkTjRjZUlmUi1tcTJsbGJvM2k0bDFuc0poYmpsdnEwbkRsdUlDTzVoSHZ2d1pxS0RWR25hYzY4V2dnTUZ1bDlwdHA0VmZab2ZnRHFMX1FiclUzLTNUSldueTlvTUk?oc=5"
-        },
-        {
-          "title": "Csop Leveraged And Inverse Series - CSOP SK Hynix Daily Max (2x) Leveraged Product (7709.HK)",
-          "source": "Yahoo! Finance Canada",
-          "published": "Wed, 15 Oct 2025 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBla29wbVpYS1pBY0hXcVVRemZaeEdMZGRnbFdVOW5nX3M5MW9XTjVUVFNRUW9MUzV3aTZxM25Mdk5RMGdkTEVHQi1fU19rZmwzOWVVVDlB?oc=5"
         },
         {
           "title": "$CSOP SK Hynix Daily Max (2x) Leveraged Product (07709.HK)$ $SK Hynix (000660.KR)$ $SK hynix (SKHY.US)$",
@@ -661,18 +661,24 @@
           "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOWEdpYXJSa2t2c241SVVDV3hUbmM1Vy1IYUx0VUo1a2JSZUp5LUtFa1JPb084RHFfdEU5dEMtTmFfRjIza25sd211WnR1OE5uTFRoay14NlY3cVh3LU56Rk01X1QzeHRkRzRXdHkwVWhPR3U1MnZKcWxPb0hrRkdjUVNlWktDV3pVRnVnVkJpRjl5STlLTlJyU0hrTEpXTUdfRlB0aHhCb2c?oc=5"
         },
         {
-          "title": "Tech rally cools off! Asia-Pacific equities declined across the board, with South Korean stocks briefly triggering a circuit breaker and the Hang Seng Tech Index dropping more than 3%. What other risks lie ahead?",
-          "source": "富途牛牛",
-          "published": "Tue, 23 Jun 2026 06:41:55 GMT",
-          "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPc2JfLVItQVVKSVhCRWU5NjAwMnpUa1ZzZmZkeHp5NE9XY0FQTTI2dkJFYzRVVG1WaVlwQXJJZlkwSUVOT09JX2hZNFRYQ3BOVDdnanlHdGRoWjNhSjY1aURDYW1zemxBbXRwRHcwcEw2eGQ1WUlCdUJCMDEtOTdOcUJFWTAwcEFfeUlDZjZwU1Vxa1J3NVdNMXJCXzRFT2lQOGNJTUd3?oc=5"
+          "title": "Csop Leveraged And Inverse Series - CSOP SK Hynix Daily Max (2x) Leveraged Product (7709.HK)",
+          "source": "Yahoo Finance UK",
+          "published": "Wed, 15 Oct 2025 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1EaHF0Tl9LVzdnM0tDSUFxSXdxRHk5aWZ1T3h6MmdRWjhEVWRvX3FLMVR6OHNWXzV2N2lJQ2E1LUJPcHNqdFZhUmJCYVRvVWhIcGJoVm5B?oc=5"
         }
       ],
       "google_news_zh": [
         {
-          "title": "ＸＬ二南方海力士(07709)出現大手賣出68.32萬股，成交價$14.98，涉資1.023千萬",
+          "title": "07709 ＸＬ二南方海力士",
+          "source": "etnet 經濟通",
+          "published": "Fri, 04 Dec 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE82WjBybnpMSFZlS0hEbEN4aWd5cDBOWnFwbThGcThmN0ZJb1RZdWNUaWJ0OVVIRElVcFVlWjZ6bE5jNDB3R09fckFOcC1GLVlzajI4Sk9wSm1jR1RNc19QckVoUkdwd3RZaEZUd3JjMGY?oc=5"
+        },
+        {
+          "title": "ＸＬ二南方海力士(07709)出現大手賣出48.71萬股，成交價$16.52，涉資804.689萬",
           "source": "AAstocks",
-          "published": "Tue, 08 Dec 2026 05:43:55 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE4zelNOWGFYdXJzOFVOWWlQODF3Q0ZpeF8xMEtIcFU3czlRWHpuRzJYSEFzWWlxNVowamNZQ0NtV3diMmszaDY2d3JJOTBmUEx6WTg2X3lycDg1YVZzX3R6LVoza0lkeFpWUmtuTFZuWnE?oc=5"
+          "published": "Tue, 08 Dec 2026 05:35:24 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9adDVkdkUySUpMbFBYRmw3ZkFxVGFjamVVdmpsOVZvM0RRc0ZJV2JtSGxiZGxxMGVCemR1cW11OWFVdjViSXFLYW9MQ3lLMHFzLUIwbW5rNVNRVXYyemVuY1hjNjZSRUpRRWsyN3lUcWFpX0k?oc=5"
         },
         {
           "title": "槓桿及反向產品的交易資料",
@@ -687,22 +693,16 @@
           "url": "https://news.google.com/rss/articles/CBMimgNBVV95cUxNcHhrbFBWclB2TGVRN0N5S2VfMDJWUXBCQXpDUXYyZUVHdldtWEtHSFJkbmE0TmYyRU9rYTZaQUFkNG1NS3NNcFRyYkZvaFFGV25udllMQ1dLcVFUQWRoTk9WdFg4c216QVhweTk5MXVEOXI1SG9JRk1HRUw0VmVhUVAySUZTT2ZuWThJX19HYUhLZW9YQk10M25sRkJFSHc0SS1rODJSRmE1ZjNJQm5zalVwVzlzMi16eDBvaDNRUW92UlpDdjZMbnZjV3JkVDFXZ2NfRWxQTEVlRDlNczRISFBPcldIUTBlUEdqczJvRUduTkktbXkzdENPempIRVM3d2xvUTAxQl9qUlViSGRocU5QX1FxNXpTRVYzNFhPUFpHY0YzWHJYWXB5ZjNRZnRZVENtVnRROHZyNGgta2g1YWpUZmtTTk5sTDF1ZlJ2V2Y3TVNBY2R0VmhlaVRKanNOVWpVMXlZNTBxeFRjd2NGWU9QNTN3UXBOMUprOTU0RFhQSHRNVlZ6Sm9mWEtBM21Tc0RIOWstS2JqUQ?oc=5"
         },
         {
-          "title": "ＸＬ二南方海力士(07709)出現大手賣出48.71萬股，成交價$16.52，涉資804.689萬",
-          "source": "AAstocks",
-          "published": "Tue, 08 Dec 2026 05:35:24 GMT",
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9adDVkdkUySUpMbFBYRmw3ZkFxVGFjamVVdmpsOVZvM0RRc0ZJV2JtSGxiZGxxMGVCemR1cW11OWFVdjViSXFLYW9MQ3lLMHFzLUIwbW5rNVNRVXYyemVuY1hjNjZSRUpRRWsyN3lUcWFpX0k?oc=5"
+          "title": "【7709分析】南方東英兩倍槓桿SK海力士7709開市突飈270% 為何會出現103元成交？",
+          "source": "香港經濟日報HKET",
+          "published": "Fri, 31 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiwwNBVV95cUxQTHpHYUkwOEdMMWt6ZjJubXZ0eXdBRmVQWGNvVnFtVjh0Ti1jclpvVEhFSmpSZ1FHZVNwdEttMG9zNnVMVkNxb1dDQ0dtYjFSdXR3M3YxaDNmTUU3WEc5LUszUTZqb29ySHJCczl0YkxuYTJwMWJ0N05aZDVlSTJlVk9td2Y0ZFowa2ZJT2I1VnRyZW5FQTRER3JVSTdXeVhMcVNYSkV3RFdmQURSd1VtS2kzUC1CdEp3dUxfRF9Qb29uNlZUczZHemhreFhMZlZTYnNrR19fQ3lqUEZLc2R6ay1ZTmxyZTh0S1lZNnZ6eTJ3cVFnNVNiMnRvWVN3MHE3ckFiVGZwN0drLU5oN1kwdWlCVjk3b2ZlZWhUV2c5LUxmbWQ0akE3VG1zSlhncWpUa3BDX0JMRHlVNk1RMXRQYnNlcVlOTFdfbFlHcW10Zm5HWFJ6enhLbkVEQ04zUDBHZjlJQ2FHd3lfVGhmTmJtUHFBSVFOd3ItTHFoUDdYU3RGSFJsTENJNmY2Tng1M3hzU3A4eFBmcG9PYXFGdmN4aUJLMFJISDZfSDB4ZXBYMnNONjVhVGp4SWotWjN2blVsc0NF?oc=5"
         },
         {
           "title": "韓擬再收緊槓桿ETF XL二南方海力士挫三成 - 20260729 - 經濟",
           "source": "明報新聞網",
           "published": "Wed, 29 Jul 2026 07:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMi1wJBVV95cUxQb0FLdGpxNzFHYmNybkxwcUFlUlRjNXB2bk1feTRKM0Q5YV9NVmlJa2RBZkdpcmdUOTlaWGxVQkxYX1ppRTdEbjkxSHlJTVo2cEtyVWpLb0dVWW0xR2JscnNNV2c3eHVJU1p4ZW1TbFozU1JUenBIRWUwekRtWDFhYkFWdE5DdTB1Qi13ZW5xR2t2dks1MFN5cklfSnpNTm9fM0tZWk5XMHd4cmpKNm96Q0dQeHFGeFlFVkUxUERoLUNJeThOTFIzQzNySElTN0JZYWVfZXduWTJJckpWS3ExM0V4SXB4dW4xQ3BLUkFKV0VsRHlUVjkyOXY2d2tfYkRzblBMT3h6RXMyS0d3TjQyY3QyZFFpd3l6cDlfRDVNeGdCVjdFME5HVHRMUWl2VVM3ZjBSSVdrY0F4RjZFMmJzMjdoblZBUE1DbGJKRXNNS1YtbzE2anNV?oc=5"
-        },
-        {
-          "title": "【7709分析】南方東英兩倍槓桿SK海力士7709開市突飈270% 為何會出現103元成交？",
-          "source": "香港經濟日報HKET",
-          "published": "Fri, 31 Jul 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiwwNBVV95cUxQTHpHYUkwOEdMMWt6ZjJubXZ0eXdBRmVQWGNvVnFtVjh0Ti1jclpvVEhFSmpSZ1FHZVNwdEttMG9zNnVMVkNxb1dDQ0dtYjFSdXR3M3YxaDNmTUU3WEc5LUszUTZqb29ySHJCczl0YkxuYTJwMWJ0N05aZDVlSTJlVk9td2Y0ZFowa2ZJT2I1VnRyZW5FQTRER3JVSTdXeVhMcVNYSkV3RFdmQURSd1VtS2kzUC1CdEp3dUxfRF9Qb29uNlZUczZHemhreFhMZlZTYnNrR19fQ3lqUEZLc2R6ay1ZTmxyZTh0S1lZNnZ6eTJ3cVFnNVNiMnRvWVN3MHE3ckFiVGZwN0drLU5oN1kwdWlCVjk3b2ZlZWhUV2c5LUxmbWQ0akE3VG1zSlhncWpUa3BDX0JMRHlVNk1RMXRQYnNlcVlOTFdfbFlHcW10Zm5HWFJ6enhLbkVEQ04zUDBHZjlJQ2FHd3lfVGhmTmJtUHFBSVFOd3ItTHFoUDdYU3RGSFJsTENJNmY2Tng1M3hzU3A4eFBmcG9PYXFGdmN4aUJLMFJISDZfSDB4ZXBYMnNONjVhVGp4SWotWjN2blVsc0NF?oc=5"
         }
       ],
       "reddit_mentions_7d": 0,
