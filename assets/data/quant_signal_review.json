@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-08",
-  "days_logged": 130,
+  "as_of": "2026-12-09",
+  "days_logged": 131,
   "unlock_rule": "cluster_ci_entirely_above_or_below_50pct",
   "frozen_feed_excluded": 50,
   "closed_market_rows_excluded": 7,
@@ -19,19 +19,19 @@
       "reverse_edge_significant": false,
       "sample_sufficient": false,
       "min_n": 20,
-      "non_overlap_cap": 246,
+      "non_overlap_cap": 248,
       "decision_direction": null,
       "usable": false,
       "note": "样本 < 20，方向结论不入决策（#934 与文档承诺对齐）"
     },
     "trend_off_avoid": {
-      "n_events": 737,
-      "n_dates": 122,
+      "n_events": 744,
+      "n_dates": 123,
       "n_tickers": 11,
-      "hit_rate": 0.612,
+      "hit_rate": 0.614,
       "ci95": [
-        0.526,
-        0.691
+        0.53,
+        0.692
       ],
       "ci_method": "date_ticker_two_way_cluster_bootstrap",
       "edge_significant": true,
@@ -101,13 +101,13 @@
       "note": "聚类 CI 跨 50%，方向结论不入决策"
     },
     "stop_breach_continue": {
-      "n_events": 621,
-      "n_dates": 110,
+      "n_events": 627,
+      "n_dates": 111,
       "n_tickers": 12,
-      "hit_rate": 0.596,
+      "hit_rate": 0.598,
       "ci95": [
-        0.5,
-        0.677
+        0.499,
+        0.682
       ],
       "ci_method": "date_ticker_two_way_cluster_bootstrap",
       "edge_significant": false,
@@ -120,6 +120,6 @@
       "note": "聚类 CI 跨 50%，方向结论不入决策"
     }
   },
-  "summary": "trend_off_avoid 原向 61%[53–69](events=737, dates=122, tickers=11)",
+  "summary": "trend_off_avoid 原向 61%[53–69](events=744, dates=123, tickers=11)",
   "discipline": "自迭代规则：公开 n_events/n_dates/n_tickers；date×ticker 双向聚类 CI 跨 50% 不入决策；只有反向 CI 整体低于 50% 才允许反向解读。driven_by=technical 的整体战绩以 dashboard 的实时 decision_metrics.by_driver.technical 为准，不使用固定百分比。"
 }
