@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T06:00:03.655026+00:00",
+  "generated_at": "2026-12-09T06:14:11.322673+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -123,6 +123,12 @@
       "region": "us_stocks",
       "google_news_en": [
         {
+          "title": "Winners and losers of the failed Tesla-SpaceX merger",
+          "source": "Yahoo Finance",
+          "published": "Mon, 07 Dec 2026 13:34:47 GMT",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNRmo2ZXhnSFpMb2dsMjJfTlZmVUwtaE03WXQ1bkUzamNzekNpX19QYmFLb0w5bU1vNTYyd1VjRkhYckUzQjFmVThIOHRrVUlVVGFld1BFbDBnYTg1TFRpTXpfTTlPdkZZY21zdlFsR01COHd4VFlJbjZHOWdjNHlXSXlpLXVQc0hVenJHaktoSlZjNWtzWVU1c0UzTzRFQlc0dnFLVDJHaF9hU3AwdEZYRnpR?oc=5"
+        },
+        {
           "title": "Musk says SpaceX shares could reach Trump Accounts within a week",
           "source": "CNBC",
           "published": "Mon, 07 Dec 2026 02:20:00 GMT",
@@ -151,28 +157,16 @@
           "source": "The Motley Fool",
           "published": "Sun, 06 Dec 2026 23:38:02 GMT",
           "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOU0p6ZGJqUjBRUG81WDBlT053UUxxQ1RHaldQQzRhSG9VWHFMb2ZBTUFVVndaZUdqQVRybTB3anVQeXVYQXBhbzF0bWI4dWI4eEljZVJrTlROWXdXN09sWUZfcU9BQ2JRYUVOOXl0bVJIQWhYMFpBTjlrdnVDa2xCNXRQVE9EYjZkRVVKdXRMRUZ1WHRvNjJ1ejlDMEFtTXY1Z1o4V2tlNnY4SFJHSjFsUlFyNGxiak1sVjlESlZjSFNfQ3JaQVk3ck9US29ua00?oc=5"
-        },
-        {
-          "title": "SpaceX: The Tesla Merger Drama Is Over, The Lock-Up Saga Continues (NASDAQ:SPCX)",
-          "source": "Seeking Alpha",
-          "published": "Tue, 08 Dec 2026 19:11:53 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQd0phdGw3Q1AwQ3pYZTB0NVVDU3FtZW5IM3V4NEU3cmlDUmcyUTM0X3dwOGlZNUJoeF9vYUw1THpPemRtaldYcXoxdXU4LUZYQzVwbm9NMVJGRTlweTJxX1lIb1B6V29CSnVTdFJmLS03eGRCQUpwS0IwY0V5bU9nb2tkNFAyQU5XSVRaQjFtR0ZNNkZTRkJfckNZMThfTWNlanl6bG5BX1o?oc=5"
         }
       ],
       "google_news_zh": [],
-      "reddit_mentions_7d": 2,
+      "reddit_mentions_7d": 1,
       "reddit_posts": [
         {
           "title": "The Tesla–SpaceX merger is off the table. Nvidia’s report is on hold. Wall Street had a rough Monday.",
           "url": "https://www.reddit.com/r/investing/comments/1yfhnjo/",
           "sub": "investing",
           "created": "2026-12-07T23:15:47+00:00"
-        },
-        {
-          "title": "Tesla and SpaceX called off the merger over valuation. Interesting how lopsided the reaction was",
-          "url": "https://www.reddit.com/r/investing/comments/1yfgddq/",
-          "sub": "investing",
-          "created": "2026-12-07T22:19:27+00:00"
         }
       ],
       "reddit_status": "ok",
@@ -219,26 +213,20 @@
           "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOY3ota21WQWNpN0R5S0xaVi0yQnllX0k1eGRfYlVycXVWaVFKMWE3QVQtYnI0UFNycEVGX3k0ZmhCX29DYWFUV0ItTTg4VmJzS1d4QjA1eDZHTjZIRC1rbHpiVkxlR29nUHZRUWREYUlXM0d0VDdmMHVUd2N5dzB6TXZacEJ3ZlZnLXpoaUdwd2VRMnRReXpVYWVNamVsUm5r?oc=5"
         },
         {
-          "title": "SPCH Jan 2027 2.000 call (SPCH270115C00002000) Stock Historical Prices & Data - Yahoo Finance",
+          "title": "SPCH Jan 2027 9.000 call (SPCH270122C00009000) Interactive Stock Chart - Yahoo Finance",
           "source": "Yahoo! Finance Canada",
-          "published": "Tue, 08 Dec 2026 00:20:09 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9OTEtuZ2swSVZ5TWtlZ2tUWVd3VXd1MXpyeEJvdGVTdWZ5cGtCNjNONVF6R2F0SHFNOFRVOWdNeDNqOFI5NnN5M0d3djlLNnhXRVJ1VlFTY1ZoMUJMdHdxbHI5RDRPaUZaNFpraTZ5VHY?oc=5"
+          "published": "Mon, 07 Dec 2026 15:13:31 GMT",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFAwTEluLTgwYzllR2NsdzlBRlRYazlKbFUxTjJkSEpCRVh4SUdOelFXYjFoUi1WVGp6TklabUIxaERpSWpZWHpoN016NHU3eHhqTng2VGpFMUxoU0NtUThIM19aa0locWxtSUIyS0dB?oc=5"
         }
       ],
       "google_news_zh": [],
-      "reddit_mentions_7d": 2,
+      "reddit_mentions_7d": 1,
       "reddit_posts": [
         {
           "title": "The Tesla–SpaceX merger is off the table. Nvidia’s report is on hold. Wall Street had a rough Monday.",
           "url": "https://www.reddit.com/r/investing/comments/1yfhnjo/",
           "sub": "investing",
           "created": "2026-12-07T23:15:47+00:00"
-        },
-        {
-          "title": "Tesla and SpaceX called off the merger over valuation. Interesting how lopsided the reaction was",
-          "url": "https://www.reddit.com/r/investing/comments/1yfgddq/",
-          "sub": "investing",
-          "created": "2026-12-07T22:19:27+00:00"
         }
       ],
       "reddit_status": "ok",
@@ -261,10 +249,10 @@
           "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPS0Itek1uRG9JZ2FZVTRSNGpTZnFrUXdCdUhmcldsVGxCdVRTR0VMYTQxRmtlVVR4dUdCUi1pbGZEb1U1RU1QZ29rYjNUUENuTzM0c1lpeFhPbzVEaDliUlJYU2s3alJPd0R2QlQzdTRqTU1GdEhYZEJiazZDaENEMThtRzhlSGh3VE50TkZqLWRuS0RaVFZzQWFIWDVrNU5zT2c?oc=5"
         },
         {
-          "title": "Jefferies: MINIMAX-W (00100.HK) Launches M4 Model as Expected, Expands Intelligence Under Computing Power Constraints",
+          "title": "UBS: MINIMAX-W (00100.HK) Returns to Domestic Tech Frontier With M4, Existing Computing Power Sufficient for Next-Generation Model Training",
           "source": "AAstocks",
-          "published": "Mon, 07 Dec 2026 03:34:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOMEdEcFFNOVFGc0czSHRrektpSWRYeGhoY05WT2dEZHhLRy1nZUxWdGVRN2pMejA4bUhIWWhqaFlOR1c4UWhyZ2dET2xTckgxaW1zNldYcTEybk5ad0hzQXNFNDdXa2FNNkMxMFlSZE9NSkRZb01RVnp4bjdEY1lPODZHc2RNeXBheWRDN2xWek5uRHlzZjVn?oc=5"
+          "published": "Tue, 08 Dec 2026 02:50:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE94VjViX1hiT0VCaVEtOF9qUGpIZU5aT0ZUZ1NIVWVDVEtVOXRUYnVPY2NPalJSTUs5Yk9WZ0FWbURhR2k3blNVV0tuOFV2RllQNVVEaDUyUEN1aU9nS0FUR2VhR3hRdFFnMDF4LTh0OUk?oc=5"
         },
         {
           "title": "HSBC Research: MINIMAX-W (00100.HK) Launches M4 Model, Achieves Material Progress in Domestic Chip Inference Efficiency",
@@ -350,10 +338,10 @@
           "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBzNWNYNUxCVHdXT2Rna29STWZBT09GYjhmU3JycElYSHM4UnphQWt3ZUxJeDByckQ5YVBkTkthNmp6bHRITm1IUmhibnBuOW1ubTkzV1dLMnFpWEJhN1pGckJkakE4eFdKc3c5LWxzdi1iVkduWnc?oc=5"
         },
         {
-          "title": "Zhitong Statistics on Significant Changes in Hong Kong Stock Connect Holdings | August 28",
-          "source": "Moomoo",
-          "published": "Thu, 27 Aug 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOWHNia2R4Wlg4em5WOFdCRS1JR216OGI5cDBDQTM1UDNMNmFmSlZWdS13cnQ0ajFrQkhmd3FaRFlCWGZQOHk5cFVFUG1RbzdleG03aUpuV2hiX0Q4RHpMVmJFWDBWdGFuel9MS0t6d0hHemJRcG1icmZMQVJMOFJEcmh2YU4tYjFvWWhzLTRpV1hYcHhrVFJTR2FkZ2kzUFk1VFBGb3NhZWgxZDB6YWU4?oc=5"
+          "title": "HSBC Research: Mainland New Energy 15th Five-Year Plan Stresses Quality over Scale; Cuts GOLDWIND (02208.HK) TP to HKD16.5",
+          "source": "AAstocks",
+          "published": "Mon, 29 Jun 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOaG84XzF4alJ0ZmpKX3FSbE1RWVZVYXV2aExMQ0Ixd0FRUENhZ3BIYnYtMjRILUlWVFRmOGlORW5sLXp2U2JDazY4eF9jTHJ6aWhUem1sNGpBQ1lJM0VoSnVVRjhkUVAtN2NUSnQzRXhiLW13QUJ6NXNhQ0x6cEpsd0g2YXF0VmJ2WmR6RWh6dGl4OFgwSGJpcE1FUQ?oc=5"
         }
       ],
       "google_news_zh": [
@@ -415,10 +403,10 @@
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9QTHVQaUdIUlBkeVlyOE9DeVFBdVJGMWxzTTEtZlRHcE4wR3FyTS1FeklqNGxuemhxd1dwbjk1WTFvZHl3OUZ1MXlWV1h1VERJR1VZejJ3?oc=5"
         },
         {
-          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Mon, 18 Jun 2018 07:39:27 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9LZllEUnRkNWxFODN1NlpIbG1JWFhYdzQ5MTRwUGgwLTY0ZWdubGZ3NTFaQ19HR1pLR0FuMmlaZ0F4YUNyR2dITmx6Z19UQmxRWk15a0VB?oc=5"
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Wed, 28 Jun 2017 08:03:05 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1Hb3FJVUFTRThJLU1PZURyZ0RUR1Q1X2w3OEtvVWl3LTdTUzRsQnlreXQ5VXdsWnF2Rmg1dmg2REc4SjdCbURSWnh6NUxBV2hnb1VPR1JR?oc=5"
         },
         {
           "title": "[Brokerage Focus] Guoyuan Securities: Hong Kong stocks to experience short-term volatility and divergence; maintain a barbell allocation strategy",
@@ -427,10 +415,10 @@
           "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxObDdWSG9HVUl0NlVCNFpzWmZxX0p3MWtRRjFDanhJVVd4NVBmUlZxY2M5d3NadzRuUjcybUhucTJPQmNZRk9hYnRORUFPRVJhdkVpdV9pQUJXd0ZBbUpOQ1lzTEZGRDZ3LW9na19WbEI0RmgwaHRGTkxHQVJVZGotN01Vc0tya0Y3VkJyWWlkSE54bkctS1R6NUZYWDhGRlJucUZjREhpTDlYMzRqSk43NVNHMVhDZw?oc=5"
         },
         {
-          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Wed, 28 Jun 2017 08:03:05 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1Hb3FJVUFTRThJLU1PZURyZ0RUR1Q1X2w3OEtvVWl3LTdTUzRsQnlreXQ5VXdsWnF2Rmg1dmg2REc4SjdCbURSWnh6NUxBV2hnb1VPR1JR?oc=5"
+          "title": "Hang Seng Investment Index Funds Series - Hang Seng Tech Index ETF (3032.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Mon, 18 Jun 2018 07:39:27 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9LZllEUnRkNWxFODN1NlpIbG1JWFhYdzQ5MTRwUGgwLTY0ZWdubGZ3NTFaQ19HR1pLR0FuMmlaZ0F4YUNyR2dITmx6Z19UQmxRWk15a0VB?oc=5"
         }
       ],
       "google_news_zh": [
@@ -513,16 +501,16 @@
       ],
       "google_news_zh": [
         {
-          "title": "ＸＬ二南方恆科(07226)出現大手賣出260萬股，成交價$1.84，涉資478.4萬",
-          "source": "AAstocks",
-          "published": "Wed, 02 Dec 2026 14:00:09 GMT",
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9jNmxyazJVTUh1SzhmNkgxY2MyRnIxbmR2WGFBQUhRb1lIR2V4S19qSTNIRndZSXhualBnTzFzNTZkTWl6VkhpYWEtLUg0OXNEaEYyWk10OERacE94bGQwWWxfa21IM0xGd1lYY0xBcXVqdzA?oc=5"
-        },
-        {
           "title": "槓桿及反向產品的交易資料",
           "source": "信報網站",
           "published": "Fri, 04 Dec 2026 15:23:59 GMT",
           "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQU1NHMWQwLTRkUXNKS2NlOGNrSzdUR2lFYzZkUXdSRE5adHZqeW03a19KX2RVbHVHWGY3OGZKemZ5S0lFZVZxQk5JWmp1d0daWHJObURfT3l6T0xwVWFydUI4QnlHOGJNMU5vdmQ1cWplZ2toUVFBMk94R1I1YzJwdlRRQ282Q0lUQTVLUF9nM3Bva0p2MmwwSW1XaHVlYmRHd0ZnUDk4dkJDVHgtRnJUd2JlSG5TUTlKZUdsZklaRVR3cDBqVkhWczlWQ2VCNUpwa041d1FocnBHSzdHVW5kUjRDSGdfUUo0NjNTd202R0RNWFFj?oc=5"
+        },
+        {
+          "title": "ＸＬ二南方恆科(07226)出現大手賣出260萬股，成交價$1.84，涉資478.4萬",
+          "source": "AAstocks",
+          "published": "Wed, 02 Dec 2026 14:00:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9jNmxyazJVTUh1SzhmNkgxY2MyRnIxbmR2WGFBQUhRb1lIR2V4S19qSTNIRndZSXhualBnTzFzNTZkTWl6VkhpYWEtLUg0OXNEaEYyWk10OERacE94bGQwWWxfa21IM0xGd1lYY0xBcXVqdzA?oc=5"
         },
         {
           "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
@@ -643,12 +631,6 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
-          "title": "DRAM Prices Hit Record High; Hong Kong Memory Stocks Surge, Samsung Electronics and SK Hynix Rally Together",
-          "source": "BigGo Finance",
-          "published": "Fri, 04 Dec 2026 02:25:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5SZkhoMXNjQUhqWF9kSTJ4RUtTNWxMMkplOU01WHVCY3BXSlBNbzlnaUdpX2FseW9FRTlwdUg1dGh0SDFhT3N2cEJPRDJUbHdZdkRKVTY5SkhESlZBMjVJZWU1d0h0TGl5Z3JILVVuNGYzSFBQcXc?oc=5"
-        },
-        {
           "title": "$CSOP SK Hynix Daily Max (2x) Leveraged Product (07709.HK)$",
           "source": "Moomoo",
           "published": "Mon, 31 Aug 2026 07:00:00 GMT",
@@ -665,6 +647,12 @@
           "source": "Yahoo Finance UK",
           "published": "Wed, 15 Oct 2025 07:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1EaHF0Tl9LVzdnM0tDSUFxSXdxRHk5aWZ1T3h6MmdRWjhEVWRvX3FLMVR6OHNWXzV2N2lJQ2E1LUJPcHNqdFZhUmJCYVRvVWhIcGJoVm5B?oc=5"
+        },
+        {
+          "title": "Tech rally cools off! Asia-Pacific equities declined across the board, with South Korean stocks briefly triggering a circuit breaker and the Hang Seng Tech Index dropping more than 3%. What other risks lie ahead?",
+          "source": "富途牛牛",
+          "published": "Tue, 23 Jun 2026 06:41:55 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPc2JfLVItQVVKSVhCRWU5NjAwMnpUa1ZzZmZkeHp5NE9XY0FQTTI2dkJFYzRVVG1WaVlwQXJJZlkwSUVOT09JX2hZNFRYQ3BOVDdnanlHdGRoWjNhSjY1aURDYW1zemxBbXRwRHcwcEw2eGQ1WUlCdUJCMDEtOTdOcUJFWTAwcEFfeUlDZjZwU1Vxa1J3NVdNMXJCXzRFT2lQOGNJTUd3?oc=5"
         }
       ],
       "google_news_zh": [
