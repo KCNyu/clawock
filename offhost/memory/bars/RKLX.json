@@ -2329,6 +2329,15 @@
    "source": "tencent",
    "adjustment": "raw",
    "fetched_at": "2026-12-09T08:03:30+08:00"
+  },
+  "2026-12-09": {
+   "open": 9.33,
+   "high": 9.91,
+   "low": 9.02,
+   "close": 9.44,
+   "source": "tencent",
+   "adjustment": "raw",
+   "fetched_at": "2026-12-10T08:03:27+08:00"
   }
  },
  "retired": false
