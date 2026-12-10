@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-09T08:44:53.261139+08:00",
+  "generated_at": "2026-12-10T08:03:38.550602+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-09",
-  "window_end": "2026-12-23",
+  "window_start": "2026-12-10",
+  "window_end": "2026-12-24",
   "earnings_queried": [
     "CRCL",
     "RKLB",
@@ -10,13 +10,7 @@
   ],
   "earnings": [],
   "recent_earnings": [],
-  "fomc": [
-    {
-      "date": "2026-12-09",
-      "type": "rate_decision",
-      "detail": "FOMC 2026-12-08 to 2026-12-09 meeting; rate decision + Powell presser on 2026-12-09"
-    }
-  ],
+  "fomc": [],
   "macro_events": [
     {
       "date": "2026-12-10",
@@ -37,10 +31,10 @@
   "scheduled_events": [],
   "summary": {
     "earnings_count": 0,
-    "fomc_in_window": 1,
+    "fomc_in_window": 0,
     "macro_count": 3,
     "scheduled_count": 0,
     "scheduled_undated": 0,
-    "highest_impact_within_7d": "FOMC 2026-12-09 (rate decision)"
+    "highest_impact_within_7d": "CPI 2026-12-10"
   }
 }
