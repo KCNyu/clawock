@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T09:53:08.697752+00:00",
+  "generated_at": "2026-12-10T10:00:51.857810+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -194,16 +194,16 @@
           "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1xbnltNlFreGhRWWNxc3I0YzBqUGp0WXBHeEFrUWxPaDQ3QlhuR3VFQXByeEdxamhnWUctMWxqNktmRG1jSXY2VF9mWUxrZkhabE5Tc0s5TlgwWmg4cTVpNm1pVWMyYkpJYk1sVmJn?oc=5"
         },
         {
-          "title": "SPCH Dec 2026 8.500 call (SPCH261224C00008500) Interactive Stock Chart - Yahoo Finance",
-          "source": "Yahoo! Finance Canada",
-          "published": "Wed, 09 Dec 2026 16:46:04 GMT",
-          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFBCSmJZVTA5V2dTQnZGeVVraWhaaG5SX0RWaDhzNE9NOFd6OGQ5aEEwTFViU0dDclByS3BOeVRPZ2VGM0ZuNzBkZ2VWMFVtYnJucldKMU51TUNKWXdLMDhwR0llX05UTkxSRDhxQllR?oc=5"
-        },
-        {
           "title": "SPCH Jan 2027 2.000 call (SPCH270115C00002000) Interactive Stock Chart - Yahoo Finance",
           "source": "Yahoo! Finance Canada",
           "published": "Wed, 09 Dec 2026 14:42:11 GMT",
           "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9KS29DcXJubXJzNVhwR1NlYUVFSXhJZm9XWnF3LUZISGU0bzlGTjRFUl9BYTl5cXlmMGdWbnFBVjVGWFcyR0F6ajNrVV9hRUExWHkyUXpZbVVEYzlTazNTR0F0YVlPNWRUa3M2MW1n?oc=5"
+        },
+        {
+          "title": "SPCH Jan 2027 9.000 put (SPCH270115P00009000) Stock Price, News, Quote & History",
+          "source": "Yahoo! Finance Canada",
+          "published": "Mon, 07 Dec 2026 13:15:24 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBwdmFhTmRicFQ2N3dQd2ZUUndPdHBfYml5VG5wbEtzcjhjV04walBwblJNWWhnbFVYb0lvWlZJekFUSVcwWmV2dWFWdGRFZ1owZHc5dTgxblA5VENzYmlFZHpoX0ZYQQ?oc=5"
         },
         {
           "title": "U.S. ETF Express | Leverage Shares 2X Long SpaceX Daily ETF Was the Top Gainer, Rising 10.87%",
@@ -253,7 +253,44 @@
           "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNdjBIZGNGOTEzZGJhT3RiMXZnUzhCZFUxRnBzMVlLdHF2UGw3Qy05UUFBazBNNUxSSEZCamctQ1Z2cjh6TFRWeTR5aGhnUHhFaXVRSENkTFdDa250bVVqMWZCM28xQTRWT05FM2Vva1g2MXBrWmpsdHFpWXZvbVBhN3FHWmdSaVk5SzJBQUw3WDJBenZFa3E4?oc=5"
         }
       ],
-      "google_news_zh": [],
+      "google_news_zh": [
+        {
+          "title": "《大行》海通國際：MINIMAX(00100.HK)M4模型初步驗證研發執行力財經新聞Financial News",
+          "source": "AAstocks",
+          "published": "Wed, 09 Dec 2026 07:46:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOdjh6LTQ0LS04SjVBbGRvU1NIQjk2bmNRNHpzNFNtVld5NXVleDA0cWJXcERab3pHcF9oeWhCMDFIV3hzZUxQN2NOSS1HcUJ2cmhaZnVqMTFqcjN3NjBlbFJkNTRPX0Q1c1YxemQ2OUhiTkpqa2R2RWQ4QndqalctRVdHWC1Edw?oc=5"
+        },
+        {
+          "title": "MINIMAX裂口飆5%大戶回流2.5億 前期防守助避震？|香港經濟日報",
+          "source": "香港經濟日報HKET",
+          "published": "Thu, 10 Dec 2026 05:10:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQZW8zN3dVUm1SM0ZiVmpjdjd4RTFTeV9xazQtb3dnWDJBRkFtdE92SW9IWHJVVXNYQXBnYVZlZ003cVFJRWwxcGxySzNNc1ZjdDJLdU56SWxQZWQ1UGI2dlJMNmVWX3g1ZUJSSkJpODBjTGZJZ05ldW44U09LRXBUX3hyRVgxbUZOZ3l0SVFVT2Z4RmY4cGc?oc=5"
+        },
+        {
+          "title": "MiniMax rebounds over 110% after a deep pullback: What is driving the renewed investor interest?",
+          "source": "富途牛牛",
+          "published": "Thu, 10 Dec 2026 02:37:54 GMT",
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPdkpfbW9wY3JrU2p0WEFUeHBLbHhCa1ZYUFlkajJjRkxEakxKVUZuVjVYbDhYNWJXMkVIX0JlWEFsYkltemRZd0swNkk3Uk5md0xPWm1aMG54V2lwVFFGMUNkLU1PRWVMLVJqTE9iWnRBWndpcEFDclNnamtGUkJ3UmhGZzlqWk53UTRfb2ZDWUdmQjJ5OHNnaERGWEpPcHM?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100)出現大手賣出3.3萬股，成交價$185.0，涉資610.5萬",
+          "source": "AAstocks",
+          "published": "Thu, 10 Dec 2026 02:27:19 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1NTGhKSDdyOXdodEV5QkszckhtaEgtQUxuSlVjUTgyWGZYRzdxeVBBRUtGN1lBWjJyaHBGcUMwQTg3QVNWYk13NV9tcDVhVEtTX0UxQm1QdWk1dHd3V19DZjVGZmF6T1l4N2dRendsdWRjVnM?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100)股價上升5.059%，現價港幣$178.6",
+          "source": "AAstocks",
+          "published": "Wed, 09 Dec 2026 05:15:31 GMT",
+          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE11YVN2YjNiTTVwRkE4bnZpTW5FS0dYTXlJU3Y2UXBaLUptcXFHVkVnSHYwUEpjU0VYRjg2YzFla0JhN3N6MWo0Y0tCRjV6aXhObW1sa1dIUFJIQjEwenJvcjFob1dqUmd0c0YwdllXeVZBUQ?oc=5"
+        },
+        {
+          "title": "MINIMAX-W(00100)出現大手買入4.38萬股，成交價$179.0，涉資784.02萬",
+          "source": "AAstocks",
+          "published": "Wed, 09 Dec 2026 05:36:08 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1IOE9lTEZiU042TXpJNWcyaXBDb240LXZZZXZWX09VMm8zWl9YVzJRSDA4UFBDZWtnZVNITmgyZ0owT1ZBTGF2ZWRZckZfcXpEWnpXbTdoXzBuaWFpREhKdHZJT3pPSlhFMTljUzM5UUpuRGs?oc=5"
+        }
+      ],
       "reddit_mentions_7d": 0,
       "reddit_posts": [],
       "reddit_status": "ok",
@@ -448,7 +485,44 @@
           "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBQMml0NjV1UkpvRW1yU21GaDdhQXVBY3R0cy1sTTZicHhxbGFpdXhTVEh3ZnpIUDB1U2ZoVHZsZUx1RUExVmN0T05WeVUwV28tbXhNQkprWUJHd2RaVXhFVlBDN21qSk14ajlSbVlPZ3dmajgxTFE?oc=5"
         }
       ],
-      "google_news_zh": [],
+      "google_news_zh": [
+        {
+          "title": "ＸＬ二南方恆科(07226)出現大手賣出240萬股，成交價$1.818，涉資436.32萬",
+          "source": "AAstocks",
+          "published": "Wed, 09 Dec 2026 05:32:24 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE90dHQ4Q2M1emVZR3FKbEdacG5tMWFuQkgxTzZjNmFFV0t3Sm5QYnpqS2lMTlpaN3NLMy1qQUwzSFoySDZDNzM5T2dsWmp2dHN1SHlLM3dReWx2QjA5N0VSV1RrOXJMRWdzdk1FVWlPZDhIc0E?oc=5"
+        },
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Wed, 09 Dec 2026 13:10:17 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQemV3SG1MR05SR0pRQkZEZWdGeWFvZFNwaHRjdGN2OTNYa1VGZnBGY2w4aDlLQWZwX251OGlTYUdRbV9UVkhtM094dTJfQUxBdTBnblZkQjJybGFSZkVuS1ZKazNRV3k4b0hoM1p1V0hhTExCbGtYdGFCQ1dPLUlhdHRsUGZZMF9WV3A1MWV6aFIyb0YtR3hwY2xQN0M3ZU9xV1phY1AxbXAyWUdEM0xlVk9JcFFPbXNtTWpubjJSTkduZlZqMU5zUFVBNkRyWXNfcU5neTdXYU1zR0ctNVpvcU81MGdyaGtTaWlmR0txSUswS0RT?oc=5"
+        },
+        {
+          "title": "ＰＰ科創５０－Ｕ(09151)股價上升6.709%，現價美元$1.336",
+          "source": "AAstocks",
+          "published": "Thu, 10 Dec 2026 03:17:38 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9CSWt6eHRCUVlON0tKTXBsWXgta09uaXVwdzMzVFEwRXFqcmlUMzNycm9PSW9RS3QyWDRnalh5SGlNSEhhLTFkcHdINWlHQ3hlTDJLRFBmLUcwVGU3ejJHZzJTaS11cjNlY0lmTEN5Y29RSXc?oc=5"
+        },
+        {
+          "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
+          "source": "Yahoo 財經",
+          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5"
+        },
+        {
+          "title": "ＸＬ二南方恆科(07226)出現大手賣出260萬股，成交價$1.84，涉資478.4萬",
+          "source": "AAstocks",
+          "published": "Wed, 02 Dec 2026 14:00:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9jNmxyazJVTUh1SzhmNkgxY2MyRnIxbmR2WGFBQUhRb1lIR2V4S19qSTNIRndZSXhualBnTzFzNTZkTWl6VkhpYWEtLUg0OXNEaEYyWk10OERacE94bGQwWWxfa21IM0xGd1lYY0xBcXVqdzA?oc=5"
+        },
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Wed, 25 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE0xUXUtcUtnYk1yMXhuYjB6Q3l6dWlQc2VTcWFIa0NLeTUyazBlY2FYLXRpSlVPVlpjSlAwQkdHb2wyRE1PSktDR0ViMXRydFprQkh0X01vZlhxLU1rSGY1RUlRNjk4dw?oc=5"
+        }
+      ],
       "reddit_mentions_7d": 0,
       "reddit_posts": [],
       "reddit_status": "ok",
@@ -489,44 +563,7 @@
           "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOS09FVkU5NDNfTUR3dHFoTlAwWEl4T0RGUmdvMWxjSVlyWlVWQkpsa2ZHeDZhS0EzUDJnQWl6SkhEZTBzRXV5VkVMVnRGUS1wZEdUUVR2QTF4U0d4Q3FLNTk5TTNvcXRvcjgzR0pZNTJyMzhuQU53aERoNVJoSDRCbHVFUXYzZEVPNXZiOGFqalhiUjBnX2dUakZ2R2dGelktcXFtc0J6NXB6cW9hbEhXR3RjVQ?oc=5"
         }
       ],
-      "google_news_zh": [
-        {
-          "title": "【恒生科技指數ETF比較】五隻恒生科技指數ETF點揀？（不斷更新）",
-          "source": "www.fsmglobal.hk",
-          "published": "Tue, 08 Sep 2026 12:02:59 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5iRVJ5YzFYX0dWdnBqRHFkWEFvMTZhNjRFWkdRUFlGSE00TXpFZVBSV2FObXNaMF9nN01TaEstQmdDc2NKTll3ZEVQREdTUV91Y0pUV250c0FMYnBEd3l0LWh4WW94QQ?oc=5"
-        },
-        {
-          "title": "半日沽空金額增3% 南方恒生科技增612% (12:28) - 20261207 - 即時財經新聞",
-          "source": "明報財經網",
-          "published": "Mon, 07 Dec 2026 04:30:46 GMT",
-          "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxOc1l2MzJYcHZGQllNNEtTUnJQUHBhVXR5TVA1c1FVbVBCMWk2bEFSU2d5a2FPUk11NjhiYTR2a3l6cGdXWEhibU92SHJyRWFselR5dS1OMnFvVVlFYndEN19keUJfWk0wSl93N2RWQmc2ZDdiblRBaDh5bUpfN0tYMV9xa0M0aktscTBnN3JLXzNhcHg4VEdDd2Nvcm0zb19NOU4tZ0pIblBNT041c3M4dDJBMDlRbk0xVl90WVlsSTgyNGdnV0pZWEhSSVRlUUZUTUhVVEtRVjhoRjJicVJ6MHBJaG43azBtUXlPVGw5ajRYTGlQNDh2a3V0bnVMeEpYT3Rkay1GSmpydGNkYVNRZEt3VW54cDlfd3JCakZMX2o?oc=5"
-        },
-        {
-          "title": "北水拋售港股超76億港元，淨買入騰訊控股超5億港元，淨賣出南方恒生科技超9億港元",
-          "source": "富途牛牛",
-          "published": "Thu, 10 Dec 2026 09:33:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFA5MXVwQkJLS2tTYjFVVTRoSm02eGg3b0NUYm1NMVI0UEhvby0tZkpNRWNRUm92N09IZnA2MkljcUk4WTFpS09oRnd3RDFfWmF2dDFaWg?oc=5"
-        },
-        {
-          "title": "南方兩倍做空恒科(07552)討論區- 股票評論- 股吧交流社區",
-          "source": "Moomoo",
-          "published": "Sat, 05 Dec 2026 10:38:23 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1wVEU4TjFGNjBJSzNUeDdnQWs4V3BsLWg5RkhJcTNaQXZ6bGFUdFRncTNfeXlzNF9SemVNTW1LODdWbFZFeE9SRGFlRmlzSG5lcVdkeHdlenUwWTEwR0J0Yw?oc=5"
-        },
-        {
-          "title": "交易所買賣基金的交易資料",
-          "source": "信報網站",
-          "published": "Wed, 09 Dec 2026 15:37:39 GMT",
-          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQc0JHY2NDY3Y4dWJ1aXdoZFlXYTlWSDBqMnM3blpHZlBldHl1Z2pHWjBLcFVOUzFzbGdDaW9kM1prWXI4aVJxNHBselczQW9SU0I5Qmdoa3VtRTRSVHBTbE5iVVVvOUt1UVA5ZzdfbkNCYTR1N0s2cXlEblJZUWRQMmk5aTVWZ19ZQlhFSUtZY3V1M2pXVWY0NHpGLWlYR2hpcl9vSFpMbFNJZ2Z6SE9WWFUzQzBrT0VON3Yzb0N4My1QUWZWdXpHbV9jSXVLUWhBUzZ0WU9lNzlUM19UemxKZnBhakhHbGJoQW9neHFoYm5sM0Zw?oc=5"
-        },
-        {
-          "title": "北水操作｜撑到嗎？北水近百億撈指數ETF|香港經濟日報",
-          "source": "香港經濟日報HKET",
-          "published": "Wed, 25 Nov 2026 14:30:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiogJBVV95cUxQNFJZeTJJbmhzdUFLeVhFajB4MlVvaTlQU193ejlNOGlzYjJjTWVHejNoTDlvamxNdlJrblNZVW5oRTJzWEJ0UDZ3WWYzMWp2d3BKZG15eURNVnpmR0owVlRuLVdEcVRMQUZ1SzJEZ3BXc1dGRGN4QXNnMmo2VEpJWFpKT1J5MDQ4YzN4Q3prbkozU2otXzlEN2ZmbFlUa0RpVUc1VHZoTm95dlhMQ3ZOZm4xbm5zZXdYQ29IMEpPRmVKbkZrcFF6czk1Y0ZSUnpQdmhnbVZZZEtLWXRMU2l6eWNBcnFZRF9UNUYzRllPQ0tyUG1BOThkT3NEVmo2dUcybDk4WEVHMHNtbjA5WmJnd0tiaGJWZzhOaVpUSUs1Y1JoQQ?oc=5"
-        }
-      ],
+      "google_news_zh": [],
       "reddit_mentions_7d": 0,
       "reddit_posts": [],
       "reddit_status": "ok",
