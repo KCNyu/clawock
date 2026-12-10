@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 
@@ -207,3 +208,101 @@ def test_non_kept_or_mismatched_decision_receipt_is_never_suppressed(world):
     assert pair in _dup_pairs(report2)
     assert report2["counts"]["duplicate-merge"] == before_count
     assert report2["suppressed_kept"]["duplicate-merge"] == 0
+
+
+# ---- top-N recall below the old single-cosine cut (cosine >= 0.86, lexical >= 0.10) ----
+
+def _embed_world(tmp_path, bodies: dict[str, str], vectors: dict[str, list[float]]):
+    store = tmp_path / "store"
+    (store / "indexes").mkdir(parents=True)
+    (store / "archive").mkdir()
+    (store / "MEMORY.md").write_text("# Index\n\n- `indexes/MEMORY-host.md` — host\n")
+    (store / "indexes/MEMORY-host.md").write_text("# Host\n")
+    for slug, body in bodies.items():
+        topic(store, slug, body)
+    workspace = tmp_path / "workspace"
+    (workspace / "memory" / ".dreams").mkdir(parents=True)
+    state = tmp_path / "state"
+    state.mkdir()
+    tasks = tmp_path / "tasks"
+    tasks.mkdir()
+    db = tmp_path / "agent.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE memory_index_chunks (path TEXT, source TEXT, embedding TEXT)")
+    for slug, vec in vectors.items():
+        conn.execute("INSERT INTO memory_index_chunks VALUES (?, 'memory', ?)",
+                     (f"../state/shared-memory-vector/{slug}.md", json.dumps(vec)))
+    conn.commit()
+    conn.close()
+    env = {**os.environ,
+           "SHARED_MEMORY_DIR": str(store), "SHARED_MEMORY_STATE": str(state),
+           "AGENT_DISPATCH_LOG_DIR": str(tasks), "SHARED_MEMORY_REPLAY_SESSIONS": "0",
+           "SHARED_MEMORY_EMBEDDING_DB": str(db)}
+    return store, workspace, state, tasks, env
+
+
+def test_pairs_below_the_old_recall_line_enter_candidates(tmp_path):
+    """The 0.8779 pair (and a 0.865 grey-zone pair) must reach the LLM judge."""
+    bodies = {
+        "feedback-agi-dynamic-a":
+            "agy 模型校验须接受完整 Neon Carbon Hydrogen ID，effort 默认 Neon，"
+            "orchestrator 单列；额度展示覆盖周桶和 5 小时桶并保留缺失回退。",
+        "feedback-agi-dynamic-b":
+            "agy 的模型校验与 effort 映射必须动态读取 agy models，按完整 ID 解析模型族和档位；"
+            "读取失败时回退现有 Hydrogen 映射并显示警告，额度按 agy usage 动态展示各桶。",
+        "feedback-agi-grey-a":
+            "配额面板必须在剩余额度为 100% 时接受缺失的重置时间并标记未消耗。",
+        "feedback-agi-grey-b":
+            "配额解析中，缺失或空的重置时间仅可与剩余比例精确为 1.0 配对；"
+            "面板按剩余比例显示各桶用量。",
+    }
+    vectors = {
+        "feedback-agi-dynamic-a": [1.0, 0.0, 0.0],
+        "feedback-agi-dynamic-b": [0.8779, 0.4788, 0.0],
+        "feedback-agi-grey-a": [0.0, 1.0, 0.0],
+        "feedback-agi-grey-b": [0.0, 0.865, 0.5019],
+    }
+    world = _embed_world(tmp_path, bodies, vectors)
+    report, _ = run(world)
+    pairs = _dup_pairs(report)
+    assert frozenset(("feedback-agi-dynamic-a", "feedback-agi-dynamic-b")) in pairs  # cosine 0.8779
+    assert frozenset(("feedback-agi-grey-a", "feedback-agi-grey-b")) in pairs  # cosine 0.865
+    rows = {frozenset(row["slugs"]): row for row in report["candidates"]
+            if row["kind"] == "duplicate-merge"}
+    row = rows[frozenset(("feedback-agi-dynamic-a", "feedback-agi-dynamic-b"))]
+    assert row["signal"] == "embedding+lexical" and row["cosine"] == 0.878
+    assert report["recall"]["cosine_floor"] == 0.86
+    assert report["recall"]["lexical_floor"] == 0.1
+    assert report["recall"]["near_duplicate_pairs_seen"] == 2
+    assert report["counts"]["duplicate-merge"] == 2
+
+
+def test_top_n_caps_the_pairs_by_cosine(tmp_path):
+    bodies = {
+        "feedback-agi-a": "部署脚本必须在发布前运行 dry run 并核对 bundle 字节一致后写入真实输出。",
+        "feedback-agi-b": "发布流程要求每次部署前先跑 dry run，核对 bundle 字节完全一致后才能写真实输出。",
+        "feedback-agi-c": "数据库迁移脚本必须同时提供可验证的 downgrade 回滚路径。",
+        "feedback-agi-d": "每次新增 schema 迁移都必须包含可验证的 downgrade 回滚脚本。",
+        "feedback-agi-e": "配额面板必须同时展示周额度与 5 小时额度的各自用量和重置时间。",
+        "feedback-agi-f": "额度面板要同时呈现周桶和 5 小时桶的用量以及各自的重置时间。",
+    }
+    vectors = {
+        "feedback-agi-a": [1.0, 0.0, 0.0],
+        "feedback-agi-b": [0.95, 0.3122, 0.0],
+        "feedback-agi-c": [0.0, 1.0, 0.0],
+        "feedback-agi-d": [0.3122, 0.95, 0.0],
+        "feedback-agi-e": [0.0, 0.0, 1.0],
+        "feedback-agi-f": [0.0, 0.5, 0.8660],
+    }
+    world = _embed_world(tmp_path, bodies, vectors)
+    report, _ = run(world, "--top-n", "2")
+    pairs = _dup_pairs(report)
+    assert frozenset(("feedback-agi-a", "feedback-agi-b")) in pairs  # cosine 0.95
+    assert frozenset(("feedback-agi-c", "feedback-agi-d")) in pairs  # cosine 0.95
+    assert frozenset(("feedback-agi-e", "feedback-agi-f")) not in pairs  # cosine 0.866, cut by top-n
+    assert report["recall"]["top_n"] == 2
+
+    # The environment override binds the same cap.
+    report2, _ = run(world, env_extra={"SHARED_MEMORY_RECALL_TOP_N": "1"})
+    assert report2["recall"]["top_n"] == 1
+    assert sum(1 for row in report2["candidates"] if row["kind"] == "duplicate-merge") == 1

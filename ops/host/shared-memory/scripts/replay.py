@@ -11,6 +11,12 @@ Candidate kinds:
   contradiction         overlapping topics disagree (stale/superseded/opposite markers)
   unused-high-salience  a high-salience topic has no recall and no recent mention
 
+Near-duplicate recall no longer stops at a single cosine cut: pairs above the
+embedding + lexical floors in `similarity.py` are ranked by cosine and at most
+`--top-n` (default 25) of them become duplicate-merge candidates. The LLM judge in
+`consolidate.py` then verifies assertion equivalence fail-closed, so a pair in the
+0.86–0.872 grey zone is recalled and kept by the model, not silently dropped.
+
 The report is a review queue, not a promotion: a person decides what to merge or rewrite.
 """
 from __future__ import annotations
@@ -31,6 +37,10 @@ from memory import split_frontmatter, current_body, lifecycle, topic_files  # no
 
 DEFAULT_STATE = Path(os.environ.get("SHARED_MEMORY_STATE", "~/.local/state/shared-memory")).expanduser()
 MAX_PER_KIND = 20
+# Top-N bound on duplicate-merge near-duplicate pairs, ranked by embedding cosine
+# after the recall floors in similarity.py. Overridable per run with `--top-n` or
+# the `SHARED_MEMORY_RECALL_TOP_N` environment variable.
+RECALL_TOP_N = 25
 MIN_BODY_CHARS = 80
 NEAR_DUPLICATE = 0.85
 CONTRADICTION_OVERLAP = 0.35
@@ -230,8 +240,24 @@ def _is_kept_decision(decisions_dir: Path, kind: str, slugs: list[str], topics: 
     return all(before.get(slug) == digest for slug, digest in hashes.items())
 
 
+def env_top_n() -> int:
+    """SHARED_MEMORY_RECALL_TOP_N override for the nightly pair cap (fail-closed on garbage)."""
+    raw = (os.environ.get("SHARED_MEMORY_RECALL_TOP_N") or "").strip()
+    if raw:
+        try:
+            value = int(raw)
+            if value >= 1:
+                return value
+        except ValueError:
+            pass
+    return RECALL_TOP_N
+
+
 def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
-                     max_per_kind: int = MAX_PER_KIND, *, include_kept: bool = False) -> dict:
+                     max_per_kind: int = MAX_PER_KIND, *, include_kept: bool = False,
+                     top_n: int | None = None) -> dict:
+    if top_n is None:
+        top_n = env_top_n()
     topics = load_topics(store)
     collected = collect_text(state, now, days)
     recent_mentions = mentions(topics, collected["texts"])
@@ -298,11 +324,17 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
                 })
                 seen.add(pair)
     # Surface actionable private duplicates ahead of public/manual-only pairs so
-    # public dreaming lessons never crowd private duplicates out of the nightly cap.
-    near_dups.sort(
-        key=lambda row: (row.get("publish") == "public", -row["similarity"], -(row.get("lexical_jaccard") or 0.0))
-    )
-    duplicates.extend(near_dups)
+    # public dreaming lessons never crowd private duplicates out of the nightly cap,
+    # then rank by embedding cosine (pairs without an embedding vector go last) and
+    # keep only the top N pairs: recall is bounded here, the LLM judge in
+    # consolidate.py makes the merge/keep decision for every recalled pair.
+    def _pair_order(row: dict) -> tuple:
+        cosine = row.get("cosine")
+        cosine_value = cosine if isinstance(cosine, (int, float)) else -1.0
+        return (row.get("publish") == "public", -cosine_value, -row["similarity"])
+
+    near_dups.sort(key=_pair_order)
+    duplicates.extend(near_dups[:top_n])
 
     contradictions: list[dict] = []
     for i, left in enumerate(slugs):
@@ -381,7 +413,9 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
     def capped(rows_: list[dict]) -> list[dict]:
         return rows_[:max_per_kind]
 
-    all_candidates = capped(duplicates) + capped(contradictions) + capped(unused)
+    # duplicate-merge pairs are already bounded by top-N above (exact-body groups
+    # ride along, they are rare); contradiction and unused keep the per-kind cap.
+    all_candidates = duplicates + capped(contradictions) + capped(unused)
     counts = {
         "duplicate-merge": len(duplicates),
         "contradiction": len(contradictions),
@@ -393,15 +427,24 @@ def build_candidates(store: Path, state: Path, now: dt.datetime, days: int,
         "store_digest": store_digest(topics),
         "embeddings_loaded": len(embeddings),
         "window_days": days,
+        "recall": {
+            "cosine_floor": similarity.EMBED_COSINE_RECALL,
+            "lexical_floor": similarity.EMBED_LEXICAL_FLOOR,
+            "top_n": top_n,
+            "near_duplicate_pairs_seen": len(near_dups),
+        },
         "sources": collected["sources"],
         "counts": counts,
         "suppressed_kept": suppressed_kept,
-        "shown": {kind: len(capped([row for row in all_candidates if row["kind"] == kind]))
+        "shown": {kind: len([row for row in all_candidates if row["kind"] == kind])
                   for kind in counts},
         "candidates": all_candidates,
         "notes": [
             "Review queue only; nothing here is promoted or written to the store.",
             "duplicate-merge and contradiction rows need review; manual_only marks public/verified/persona/memory topics.",
+            f"duplicate-merge recall: embedding cosine >= {similarity.EMBED_COSINE_RECALL} and "
+            f"lexical Jaccard >= {similarity.EMBED_LEXICAL_FLOOR}, ranked by cosine, top {top_n} pairs "
+            f"({len(near_dups)} pairs passed the floors); the LLM judge decides merge vs keep fail-closed.",
         ],
     }
 
@@ -421,6 +464,13 @@ def render_markdown(report: dict) -> str:
     if suppressed_total > 0:
         detail = ", ".join(f"{k}={v}" for k, v in suppressed.items() if v)
         lines.append(f"- suppressed previously kept candidates (unchanged SHA-256): {suppressed_total} ({detail})")
+    recall = report.get("recall") or {}
+    if recall:
+        lines.append(
+            f"- duplicate-merge recall: cosine >= {recall.get('cosine_floor')}, lexical Jaccard >= "
+            f"{recall.get('lexical_floor')}, top {recall.get('top_n')} pairs by cosine "
+            f"({recall.get('near_duplicate_pairs_seen')} pairs passed the floors; the LLM judge decides merge vs keep)"
+        )
     lines.append("")
     for kind in ("duplicate-merge", "contradiction", "unused-high-salience"):
         rows = [row for row in report["candidates"] if row["kind"] == kind]
@@ -461,7 +511,12 @@ def main() -> int:
     parser.add_argument("--out", type=Path, help="default: <workspace>/memory/.replay")
     parser.add_argument("--days", type=int, default=14, help="task/session lookback")
     parser.add_argument("--now", help="ISO timestamp for a reproducible report")
-    parser.add_argument("--max-per-kind", type=int, default=MAX_PER_KIND)
+    parser.add_argument("--max-per-kind", type=int, default=MAX_PER_KIND,
+                        help="cap contradiction/unused rows per kind "
+                             "(duplicate pairs are capped by --top-n instead)")
+    parser.add_argument("--top-n", type=int, default=env_top_n(),
+                        help="top near-duplicate pairs by embedding cosine "
+                             f"(default: {RECALL_TOP_N}; env SHARED_MEMORY_RECALL_TOP_N)")
     parser.add_argument("--include-kept", action="store_true",
                         help="include candidates already bound to a matching kept decision receipt")
     parser.add_argument("--json", action="store_true")
@@ -469,12 +524,15 @@ def main() -> int:
     if args.workspace is None:
         parser.error("--workspace (or CLAWOCK_WORKSPACE) is required")
     now = now_from(args.now)
+    if args.top_n < 1:
+        parser.error("--top-n must be positive")
     old_state = os.environ.get("SHARED_MEMORY_STATE")
     os.environ["SHARED_MEMORY_STATE"] = str(args.state)
     try:
         report = build_candidates(
             args.store, args.state, now, args.days, args.max_per_kind,
             include_kept=args.include_kept,
+            top_n=args.top_n,
         )
         report["workspace"] = str(args.workspace)
     finally:

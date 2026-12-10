@@ -14,8 +14,16 @@ This is deliberately not a per-turn extractor:
   * a model (not the worker, not the dispatcher) makes the durable/transient call;
   * a deterministic screen rejects dates, prices/positions, HTML, paths, task/session
     metadata and command-like text before a topic is written;
-  * an existing topic wins over a new one; a new public topic is regenerated through
-    `publish.py` immediately, and is downgraded to private if that projection fails;
+  * an existing topic wins over a new one; before a bullet is appended to an existing
+    private topic, one MEMORY_LLM_MODEL call classifies the new conclusion against
+    that topic's canonical body (same / extends / different) — a reworded repeat
+    records only its provenance marker, an extension is appended explicitly marked
+    as 补充, and anything else falls back to the plain append. The check sends the
+    private topic's canonical body to MEMORY_LLM_MODEL, the same model the nightly
+    `consolidate.py` assertion review already sends candidate bodies to; disable it
+    with MEMORY_INTAKE_ASSERTION=off;
+  * a new public topic is regenerated through `publish.py` immediately, and is
+    downgraded to private if that projection fails;
   * public writes are capped per day.
 
 Nothing here reads a private store topic into a public body; the model sees only
@@ -480,6 +488,132 @@ def next_order(store: Path) -> int | None:
     return max(topic["order"] for topic in topics) + 1
 
 
+# --- same-topic assertion (write-side) -------------------------------------
+
+ASSERTION_VERDICTS = ("same", "extends", "different")
+
+
+def assertion_enabled() -> bool:
+    """MEMORY_INTAKE_ASSERTION gate, default on.
+
+    When on, appending to an existing private topic sends that topic's canonical
+    body plus the new conclusion to MEMORY_LLM_MODEL for a same/extends/different
+    classification. This is the same send-to-model policy the nightly
+    `consolidate.py` assertion review uses for candidate bodies (both bounded,
+    one model, fail-closed); set MEMORY_INTAKE_ASSERTION=off (0/false/no) to
+    restore the pre-check append-only behaviour.
+    """
+    value = os.environ.get("MEMORY_INTAKE_ASSERTION", "on").strip().lower()
+    return value not in ("0", "off", "false", "no")
+
+
+def canonical_paragraph(body: str) -> str:
+    """One clean paragraph of the topic body for the assertion prompt.
+
+    HTML provenance markers and the H1 heading are removed and whitespace is
+    collapsed, so the model sees the canonical assertion and nothing else.
+    """
+    text = re.sub(r"<!--[\s\S]*?-->", " ", body or "")
+    text = re.sub(r"\A\s*#\s+[^\n]*\n+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def assertion_prompt(canonical: str, conclusion: str) -> str:
+    return f"""你是共享记忆写入侧审核员。判断一条新结论与一个已有主题的规范正文是什么关系，三选一：
+- same：新结论表达的规则/断言与正文完全相同，只是换了措辞，没有带来任何新信息；
+- extends：核心断言相同，但新结论带有正文没有的额外细节或约束（如新的命令、字段、边界条件）；
+- different：新结论关注不同的机制、约束或断言，是正文没有覆盖的独立内容。
+
+已有主题规范正文：
+{canonical}
+
+新结论：
+{conclusion}
+
+只输出一个 JSON 对象，不要 Markdown：
+{{"verdict": "same|extends|different", "supplement": "extends 时补充细节的一句话；其余情况为 null", "reason": "一句话"}}"""
+
+
+def assertion_key(conclusion: str, canonical: str) -> str:
+    """Receipt key binding the conclusion hash and the canonical body hash."""
+    payload = json.dumps([digest(conclusion), digest(canonical)], ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
+
+
+def load_assertion_receipt(conclusion: str, canonical: str) -> dict | None:
+    """A cached verdict is only trusted when both hashes still match."""
+    key = assertion_key(conclusion, canonical)
+    path = state_dir() / "assertions" / f"{key}.json"
+    if not path.is_file():
+        return None
+    try:
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(receipt, dict) or receipt.get("verdict") not in ASSERTION_VERDICTS
+            or receipt.get("conclusion_sha256") != digest(conclusion)
+            or receipt.get("body_sha256") != digest(canonical)):
+        return None
+    return receipt
+
+
+def save_assertion_receipt(key: str, receipt: dict) -> None:
+    atomic_write(state_dir() / "assertions" / f"{key}.json",
+                 json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
+
+
+def resolve_assertion(conclusion: str, canonical: str, *, response_text: str | None = None) -> dict:
+    """same / extends / different classification, fail-closed on any doubt.
+
+    A hash-bound receipt (conclusion hash + canonical body hash) makes repeated
+    runs reuse the verdict without another model call; the marker in the topic
+    body keeps the write itself idempotent. Model failure, an unusable reply or
+    an uncertain verdict falls back to `different` (the plain append), so no
+    information is ever lost.
+    """
+    key = assertion_key(conclusion, canonical)
+    if not assertion_enabled():
+        return {"verdict": "different", "supplement": None, "key": key,
+                "reason": "MEMORY_INTAKE_ASSERTION is off", "source": "off"}
+    cached = load_assertion_receipt(conclusion, canonical)
+    if cached is not None:
+        return {**cached, "key": key, "source": "receipt"}
+    text = response_text
+    if text is None:
+        try:
+            text = llm_json.run_model(assertion_prompt(canonical, conclusion))
+        except llm_json.LLMError as exc:
+            return {"verdict": "different", "supplement": None, "key": key,
+                    "reason": f"assertion model call failed (fail-closed append): {exc}",
+                    "source": "fallback"}
+    try:
+        parsed = llm_json.extract_json(text)
+    except llm_json.LLMError as exc:
+        return {"verdict": "different", "supplement": None, "key": key,
+                "reason": f"assertion reply unreadable (fail-closed append): {exc}",
+                "source": "fallback"}
+    if not isinstance(parsed, dict):
+        parsed = {}
+    verdict = str(parsed.get("verdict") or "").strip().lower()
+    if verdict not in ASSERTION_VERDICTS:
+        return {"verdict": "different", "supplement": None, "key": key,
+                "reason": f"assertion verdict unusable (fail-closed append): {verdict or 'missing'}",
+                "source": "fallback"}
+    supplement = str(parsed.get("supplement") or "").strip()
+    if verdict == "extends" and (not supplement or "\n" in supplement or reasons(supplement)):
+        # An extends verdict without a clean one-line detail would drop the new
+        # information; append the whole (already screened) conclusion instead.
+        verdict = "different"
+        supplement = None
+    receipt = {"verdict": verdict, "supplement": supplement,
+               "reason": str(parsed.get("reason") or "")[:300],
+               "conclusion_sha256": digest(conclusion), "body_sha256": digest(canonical),
+               "at": datetime.now().astimezone().isoformat(timespec="seconds"),
+               "reviewer": f"llm:{llm_json.model()}"}
+    save_assertion_receipt(key, receipt)
+    return {**receipt, "key": key, "source": "model"}
+
+
 def _update_existing_topic_locked(store: Path, target_slug: str, decision: dict) -> dict:
     """Merge new facts into an existing private topic instead of creating a near-duplicate."""
     path = topic_path(store, target_slug)
@@ -499,8 +633,19 @@ def _update_existing_topic_locked(store: Path, target_slug: str, decision: dict)
     marker = f"<!-- memory-intake:{digest(decision['conclusion'])[:16]} -->"
     if marker in base or similarity.normalized_body(decision["conclusion"]) in similarity.normalized_body(base):
         return {"duplicate": True, "slug": target_slug, "publish": existing_publish}
+    # Write-side assertion check: send only the topic's canonical body plus the
+    # new conclusion to MEMORY_LLM_MODEL (same-model policy as the nightly
+    # consolidate review, same 2500-char body budget as its pair prompt).
+    # same -> provenance marker only; extends -> the extra detail explicitly
+    # marked 补充; different/uncertain -> plain append.
+    assertion = resolve_assertion(decision["conclusion"], canonical_paragraph(base)[:2500])
     today = date.today().isoformat()
-    addition = f"- ({today}) {decision['conclusion']}\n\n{marker}"
+    if assertion["verdict"] == "same":
+        addition = marker
+    elif assertion["verdict"] == "extends":
+        addition = f"- ({today}) 补充：{assertion['supplement']}\n\n{marker}"
+    else:
+        addition = f"- ({today}) {decision['conclusion']}\n\n{marker}"
     merged_body = f"{base}\n\n{addition}\n"
     existing_tags = parse_tags(meta.get("tags"))
     merged_tags = parse_tags([*existing_tags, *(decision.get("tags") or [])])[:16]
@@ -528,7 +673,7 @@ def _update_existing_topic_locked(store: Path, target_slug: str, decision: dict)
         Path(body_file).unlink(missing_ok=True)
     after_sha = digest(path.read_text(encoding="utf-8", errors="replace"))
     return {"store": True, "updated_existing": True, "slug": target_slug,
-            "publish": existing_publish, "marker": marker,
+            "publish": existing_publish, "marker": marker, "assertion": assertion,
             "status": meta.get("status", "hypothesis"),
             "before_sha256": before_sha, "after_sha256": after_sha}
 
