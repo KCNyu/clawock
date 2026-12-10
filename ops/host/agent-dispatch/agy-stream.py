@@ -90,10 +90,19 @@ def model_effort(model_id):
 def _parse_bucket(bucket):
     try:
         fraction = float(bucket["remaining_fraction"])
-        reset = datetime.fromisoformat(bucket["reset_time"].replace("Z", "+00:00"))
-    except (ValueError, TypeError, KeyError, AttributeError):
+    except (ValueError, TypeError, KeyError, OverflowError):
         return None
-    if not (0 <= fraction <= 1) or reset.tzinfo is None:
+    if not (0 <= fraction <= 1):
+        return None
+
+    reset_time = bucket.get("reset_time")
+    if reset_time is None or (isinstance(reset_time, str) and not reset_time.strip()):
+        return {"remaining": 1.0, "reset": None} if fraction == 1.0 else None
+    try:
+        reset = datetime.fromisoformat(reset_time.replace("Z", "+00:00"))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    if reset.tzinfo is None:
         return None
     # agy reports 1970-01-01T00:00:00Z when a quota bucket has not been consumed yet.
     return {"remaining": fraction, "reset": None if reset <= EPOCH_ZERO else reset}

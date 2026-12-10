@@ -452,6 +452,35 @@ def test_agy_quota_two_buckets_and_single_bucket_degradation(monkeypatch):
         assert degraded["five_hour"] is None
 
 
+@pytest.mark.parametrize(("bucket_fields", "readable"), [
+    ({"remaining_fraction": 1, "reset_time": None}, True),
+    ({"remaining_fraction": 1}, True),
+    ({"remaining_fraction": 1, "reset_time": "  "}, True),
+    ({"remaining_fraction": 0.99}, False),
+    ({"remaining_fraction": 0.99, "reset_time": None}, False),
+    ({"remaining_fraction": 1, "reset_time": "invalid"}, False),
+    ({"remaining_fraction": "invalid", "reset_time": None}, False),
+    ({"remaining_fraction": 1.01, "reset_time": None}, False),
+])
+def test_agy_quota_3p_five_hour_without_reset(monkeypatch, capsys, bucket_fields, readable):
+    weekly = {"remaining": 1.0, "reset": "2026-12-13T08:41:56+00:00"}
+    buckets = [
+        {"id": "3p-weekly", "remaining_fraction": 1, "reset_time": weekly["reset"]},
+        {"id": "3p-5h", "window": "5h", **bucket_fields},
+    ]
+    payload = {"status": "SUCCESS", "command": {"data": {"groups": [{"buckets": buckets}]}}}
+    monkeypatch.setattr(agy.subprocess, "run", lambda cmd, **_: subprocess.CompletedProcess(
+        cmd, 0, stdout=json.dumps(payload)))
+    monkeypatch.setattr(sys, "argv", ["agy-stream.py", "quota", "--json"])
+
+    agy.main()
+
+    expected = {"weekly": weekly}
+    if readable:
+        expected["five_hour"] = {"remaining": 1.0, "reset": None}
+    assert json.loads(capsys.readouterr().out)["groups"]["3p"] == expected
+
+
 @pytest.mark.parametrize("broken", [
     ["gemini-weekly"], ["gemini-5h"], ["3p-weekly"], ["3p-5h"],
     ["gemini-weekly", "gemini-5h"],
