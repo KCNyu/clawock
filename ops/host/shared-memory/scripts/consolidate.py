@@ -183,7 +183,10 @@ def load_or_refresh_candidates(
         os.environ["SHARED_MEMORY_STATE"] = str(state)
         try:
             max_per_kind = 200 if slug_prefix else max(replay_mod.MAX_PER_KIND, 50)
-            replay_report = replay_mod.build_candidates(store, state, now, days=14, max_per_kind=max_per_kind)
+            top_n = 200 if slug_prefix else max(replay_mod.RECALL_TOP_N, max_per_kind)
+            replay_report = replay_mod.build_candidates(
+                store, state, now, days=14, max_per_kind=max_per_kind, top_n=top_n
+            )
             replay_report["workspace"] = str(workspace)
             replay_mod.write_report(replay_report, replay_file.parent)
             retire_report = retire_mod.candidate_report(store, now=now)

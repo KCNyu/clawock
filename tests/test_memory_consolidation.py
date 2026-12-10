@@ -317,6 +317,15 @@ def test_intake_updates_near_duplicate_in_place_and_guards_public(tmp_path):
     )
     _run(MEMORY_PY, "regenerate-index", env=env)
 
+    # Write-side assertion (MEMORY_INTAKE_ASSERTION, default on) asks the model
+    # before appending; this test pins the update-in-place path itself, so the
+    # stub always answers `different` (the plain append).
+    stub = tmp_path / "assertion-stub.py"
+    stub.write_text("import json, sys\nsys.stdin.read()\n"
+                    "print(json.dumps({'verdict': 'different', 'supplement': None, 'reason': 'stub'},"
+                    " ensure_ascii=False))\n")
+    env["MEMORY_LLM_CMD"] = f"{sys.executable} {stub}"
+
     # 1. Near-duplicate private rule -> updates existing topic instead of creating new file!
     task1 = tmp_path / "tasks/agy-quota-2"
     task1.mkdir(parents=True)
@@ -375,6 +384,63 @@ def test_intake_updates_near_duplicate_in_place_and_guards_public(tmp_path):
     res3 = json.loads(_run(INTAKE_PY, "--store", str(store), "--repo", str(ws), "run", "--limit", "5", "--llm-response", str(reply3), env=env).stdout)
     assert res3["written"] == 1
     assert (store / "topics/feedback/feedback-db-migration-reversible.md").is_file()
+
+
+def test_consolidate_grey_zone_pair_recalled_below_the_old_line_is_kept_by_the_judge(tmp_path):
+    """A recalled pair in the 0.86–0.872 grey zone must reach the LLM and be kept fail-closed."""
+    store, state, ws, env = _make_structured_store(tmp_path)
+    _write_topic(
+        store, "feedback-agi-grey-a",
+        desc="agy 模型校验以自身命令输出为真源",
+        body="agy 的模型校验与 effort 映射必须动态读取 agy models，按完整 ID 解析模型族和档位，失败回退 Hydrogen。",
+    )
+    _write_topic(
+        store, "feedback-agi-grey-b",
+        desc="agy 额度面板展示各桶用量与重置时间",
+        body="agy 额度面板必须按 agy usage 动态展示各桶用量与重置时间，缺失时保留缓存回退。",
+    )
+    _run(MEMORY_PY, "regenerate-index", env=env)
+    _run(MEMCTL, "init", env=env)
+
+    db = tmp_path / "openclaw-agent.sqlite"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE memory_index_chunks (path TEXT, source TEXT, embedding TEXT)")
+    conn.execute("INSERT INTO memory_index_chunks VALUES (?, 'memory', ?)",
+                 ("../state/shared-memory-vector/feedback-agi-grey-a.md", json.dumps([1.0, 0.0, 0.0])))
+    conn.execute("INSERT INTO memory_index_chunks VALUES (?, 'memory', ?)",
+                 ("../state/shared-memory-vector/feedback-agi-grey-b.md", json.dumps([0.865, 0.5019, 0.0])))
+    conn.commit()
+    conn.close()
+    env["SHARED_MEMORY_EMBEDDING_DB"] = str(db)
+
+    before_a = (store / "topics/feedback/feedback-agi-grey-a.md").read_bytes()
+    before_b = (store / "topics/feedback/feedback-agi-grey-b.md").read_bytes()
+    fixture = tmp_path / "judge.json"
+    fixture.write_text(json.dumps({
+        "by_key": {
+            "feedback-agi-grey-a|feedback-agi-grey-b": {
+                "classification": "distinct",
+                "action": "keep",
+                "reason": "不同机制：模型清单真源 vs 额度面板展示",
+                "evidence": "一个约束 agy models 解析，另一个约束 usage 面板展示",
+                "confidence": 0.9,
+            },
+        }
+    }, ensure_ascii=False), encoding="utf-8")
+
+    rep = json.loads(_run(
+        CONSOLIDATE_PY, "--store", str(store), "--state", str(state), "--workspace", str(ws),
+        "--refresh-candidates", "--llm-response", str(fixture), "--no-reindex",
+        "--now", "2026-12-11T04:30:00+08:00", "--json", env=env,
+    ).stdout)
+    assert rep["kept"] == 1 and rep["applied"] == 0 and rep["needs_review"] == 0
+    assert rep["results"][0]["status"] == "kept"
+    assert rep["results"][0]["candidate"]["cosine"] == 0.865
+    # Both topics byte-identical after the keep verdict (fail-closed).
+    assert (store / "topics/feedback/feedback-agi-grey-a.md").read_bytes() == before_a
+    assert (store / "topics/feedback/feedback-agi-grey-b.md").read_bytes() == before_b
+    decisions = list((state / "consolidation/decisions").glob("*.json"))
+    assert decisions and json.loads(decisions[0].read_text(encoding="utf-8"))["status"] == "kept"
 
 
 # ---- Consolidation loop: merge / update / retire / keep / fail-closed / limit / reindex / rollback ----
@@ -678,6 +744,7 @@ def test_consolidate_execute_refuses_stale_before_sha_after_interim_edit(tmp_pat
 
 
 def test_intake_update_existing_refuses_stale_before_sha(tmp_path, monkeypatch):
+    monkeypatch.setenv("MEMORY_INTAKE_ASSERTION", "off")  # this test pins the sha guard, not the model
     store = tmp_path / "store"
     (store / "topics" / "feedback").mkdir(parents=True)
     target = store / "topics" / "feedback" / "feedback-alpha.md"

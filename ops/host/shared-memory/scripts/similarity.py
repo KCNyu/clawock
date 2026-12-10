@@ -4,13 +4,23 @@
 Single owner shared by `replay.py` (Pass-1 candidate recall), `intake.py` (write-side
 exact/near-duplicate detection) and `consolidate.py` (two-stage assertion reconciliation).
 
-Calibration notes (measured on the 381-topic live store + 9 agy feedback topics):
+Calibration notes (measured on the 381-topic live store + 9 agy feedback topics,
+re-checked 2026-12-10 on the 350-topic live store):
   - Body-only Jaccard peaks at 0.559 across all 70k+ pairs; real duplicates sit in
     0.15–0.34, making the old 0.85 body-Jaccard threshold unreachable.
   - Embedding cosine (embeddinggemma-300m in OpenClaw sqlite) combined with 2-gram
     slug+description+body Jaccard separates the 9 agy duplicates cleanly:
       * positive pairs: cosine in [0.888, 0.957], lexical Jaccard in [0.154, 0.326]
       * negative pairs: cosine in [0.772, 0.872], lexical Jaccard in [0.034, 0.094]
+  - A single hard cut hides real duplicates: `feedback-agy-dynamic-model-routing`
+    vs `feedback-agy-dynamic-model-quota-source` is a true duplicate at cosine
+    0.8779 / lexical Jaccard 0.18, and the old 0.88/0.15 line excluded it from the
+    nightly review entirely. The floors below sit below that positive pair while
+    the lexical floor still rejects the measured hard negatives (0.034–0.094).
+    Pairs between the floor and the old line (negative examples up to 0.872) now
+    enter recall and are decided `keep` by the consolidate.py LLM judge
+    (fail-closed), so recall is bounded by top-N in `replay.py` instead of by a
+    single cosine cut.
   - Pass 1 is recall-oriented and bounded by same (type, scope, publish); Pass 2
     (`consolidate.py`) uses `MEMORY_LLM_MODEL` to verify assertion equivalence before
     any store mutation.
@@ -29,9 +39,14 @@ import sqlite3
 HAN = "\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
 MIN_EXACT_BODY_CHARS = 80
 
-# Pass-1 nightly candidate recall thresholds (same type + scope + publish).
-EMBED_COSINE_RECALL = 0.88
-EMBED_LEXICAL_FLOOR = 0.15
+# Pass-1 nightly candidate recall floors (same type + scope + publish). These are
+# recall floors, not a decision line: every pair above them is ranked by cosine in
+# replay.py and at most the top N pairs reach the consolidate.py LLM judge, which
+# still decides merge vs keep fail-closed. Recalibrate here with the measured pair
+# distributions above (2026-12-10: 16 same-(type,scope,publish) pairs pass on the
+# live store, worst-case LLM load stays bounded by top-N).
+EMBED_COSINE_RECALL = 0.86
+EMBED_LEXICAL_FLOOR = 0.10
 LEXICAL_FALLBACK_JACCARD = 0.22
 
 # Write-side intake three-way thresholds (exact_duplicate / near_duplicate / distinct).

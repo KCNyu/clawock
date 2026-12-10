@@ -406,3 +406,229 @@ def test_outcome_capture_includes_appended_instructions_and_the_report(tmp_path)
     assert "worker 私有摘要" not in item["user_words"]
     assert item["result"]["OUTCOME"] == "DONE"
     assert "修了 16 条" in item["result"]["report"]
+
+
+# ---- write-side same-topic assertion (MEMORY_INTAKE_ASSERTION, default on) ----
+
+def _assertion_stub(tmp_path):
+    """MEMORY_LLM_CMD stub: one verdict per marker found in the prompt on stdin."""
+    stub = tmp_path / "assertion-stub.py"
+    calls = tmp_path / "assertion-calls.txt"
+    stub.write_text("""import json, sys
+from pathlib import Path
+prompt = sys.stdin.read()
+with Path(sys.argv[1]).open("a") as stream:
+    stream.write("call\\n")
+if "SAME-CASE" in prompt:
+    verdict = {"verdict": "same", "supplement": None, "reason": "reworded repeat"}
+elif "EXTENDS-CASE" in prompt:
+    verdict = {"verdict": "extends", "supplement": "额度面板须同时展示各额度桶的重置时间",
+               "reason": "extra detail"}
+elif "DIFFERENT-CASE" in prompt:
+    verdict = {"verdict": "different", "supplement": None, "reason": "distinct rule"}
+else:
+    raise SystemExit(1)
+print(json.dumps(verdict, ensure_ascii=False))
+""")
+    return stub, calls
+
+
+def make_assertion_store(tmp_path):
+    store = tmp_path / "store"
+    (store / "indexes").mkdir(parents=True)
+    (store / "archive").mkdir()
+    (store / "indexes/MEMORY-host.md").write_text("# Host\n")
+    (store / "indexes/routes.tsv").write_text("*\tindexes/MEMORY-host.md\n")
+    (store / "indexes/redirects.tsv").write_text("# old\tnew\n")
+    (store / "MEMORY.md").write_text("# Index\n\n- `indexes/MEMORY-host.md` — host\n")
+    (store / "feedback-agi-parser-rule.md").write_text("""---
+name: feedback-agi-parser-rule
+description: "解析器仅在剩余额度为100%时接受缺失的重置时间"
+metadata:
+  type: feedback
+  updated: 2026-12-10
+  scope: engineering
+  salience: normal
+  status: verified
+  tags: "quota, parser"
+  publish: private
+  agent: rick
+---
+
+# 解析器仅在剩余额度为100%时接受缺失的重置时间
+
+解析器中，缺失或空的重置时间仅可与剩余比例精确为1.0配对并返回未消耗状态；比例低于1或其他无效字段仍须拒绝。
+""")
+    return store
+
+
+def run_assertion_case(tmp_path, words, decision, *, env_extra=None):
+    store = make_assertion_store(tmp_path)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "ops/host/shared-memory").mkdir(parents=True)
+    env = env_for(tmp_path, store, repo)
+    env.update(env_extra or {})
+    task = tmp_path / "tasks" / decision["slug"]
+    prompt(task, words)
+    capture(env, task)
+    reply = tmp_path / f"reply-{decision['slug']}.json"
+    reply.write_text(json.dumps(decision, ensure_ascii=False), encoding="utf-8")
+    result = run(env, tmp_path, store, repo, "run", "--limit", "1", "--llm-response", str(reply))
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout), store, env, task, reply
+
+
+def test_a_reworded_repeat_records_only_its_provenance_marker(tmp_path):
+    stub, calls = _assertion_stub(tmp_path)
+    decision = {
+        "store": True, "kind": "rule",
+        "summary": "额度解析仅在剩余比例恰为百分之百时接受缺失重置时间并标记未消耗",
+        "conclusion": "额度解析时，仅当剩余比例恰为百分之百，才可将缺失或空白的重置时间解释为未消耗；"
+                      "剩余比例不足百分之百时仍须拒绝该额度窗口 SAME-CASE",
+        "slug": "feedback-agi-parser-rule-2", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "同主题换措辞",
+        "existing_topic": None,
+    }
+    summary, store, env, task, reply = run_assertion_case(
+        tmp_path, "额度解析里缺失重置时间的规则再说一遍。", decision,
+        env_extra={"MEMORY_LLM_CMD": f"{sys.executable} {stub} {calls}"})
+    assert summary["updated"] == 1 and summary["written"] == 0
+    entry = summary["results"][0]
+    assert entry["assertion"]["verdict"] == "same"
+    assert entry["assertion"]["source"] == "model"
+    body = (store / "feedback-agi-parser-rule.md").read_text(encoding="utf-8")
+    marker = f"<!-- memory-intake:{hashlib.sha256(decision['conclusion'].encode()).hexdigest()[:16]} -->"
+    assert marker in body
+    assert "SAME-CASE" not in body  # the reworded conclusion never lands as a bullet
+    assert "\n- (" not in body
+    receipt_dir = tmp_path / "state/intake/assertions"
+    assert list(receipt_dir.glob("*.json"))
+
+    # Re-running the same capture is idempotent: the marker short-circuits the
+    # update and the hash-bound receipt means no second model call either.
+    repo = Path(env["OPENCLAW_WORKSPACE"])
+    capture(env, task)
+    result2 = run(env, tmp_path, store, repo, "run", "--limit", "1", "--llm-response", str(reply))
+    summary2 = json.loads(result2.stdout)
+    assert summary2["skipped"] == 1 and summary2["written"] == 0 and summary2["updated"] == 0
+    assert calls.read_text(encoding="utf-8").strip() == "call"
+
+
+def test_an_extension_is_appended_marked_as_supplement_not_repeated(tmp_path):
+    stub, _calls = _assertion_stub(tmp_path)
+    decision = {
+        "store": True, "kind": "rule",
+        "summary": "额度解析在剩余比例恰为百分之百时接受缺失重置时间并补一个边界",
+        "conclusion": "额度解析时，剩余比例恰为百分之百才可将缺失的重置时间解释为未消耗；"
+                      "比例不足时仍拒绝该窗口 EXTENDS-CASE",
+        "slug": "feedback-agi-parser-rule-3", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "补一个边界",
+        "existing_topic": None,
+    }
+    summary, store, _env, _task, _reply = run_assertion_case(
+        tmp_path, "额度解析的边界再补一条。", decision,
+        env_extra={"MEMORY_LLM_CMD": f"{sys.executable} {stub} {_calls}"})
+    assert summary["updated"] == 1
+    entry = summary["results"][0]
+    assert entry["assertion"]["verdict"] == "extends"
+    body = (store / "feedback-agi-parser-rule.md").read_text(encoding="utf-8")
+    import re
+    assert re.search(r"- \(\d{4}-\d{2}-\d{2}\) 补充：额度面板须同时展示各额度桶的重置时间", body)
+    assert "EXTENDS-CASE" not in body  # only the supplement detail is recorded
+
+
+def test_a_different_assertion_is_still_appended_in_full(tmp_path):
+    stub, _calls = _assertion_stub(tmp_path)
+    decision = {
+        "store": True, "kind": "rule",
+        "summary": "额度解析的窗口拒绝与重置时间校验",
+        "conclusion": "额度解析时，剩余比例不足百分之百的额度窗口必须拒绝；重置时间缺失时仅当比例恰为"
+                      "百分之百才可接受，其他无效字段仍须拒绝 DIFFERENT-CASE",
+        "slug": "feedback-agi-parser-rule-4", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "另一条规则",
+        "existing_topic": None,
+    }
+    summary, store, _env, _task, _reply = run_assertion_case(
+        tmp_path, "窗口拒绝规则也要记。", decision,
+        env_extra={"MEMORY_LLM_CMD": f"{sys.executable} {stub} {_calls}"})
+    assert summary["updated"] == 1
+    assert summary["results"][0]["assertion"]["verdict"] == "different"
+    body = (store / "feedback-agi-parser-rule.md").read_text(encoding="utf-8")
+    assert "DIFFERENT-CASE" in body  # fail-closed: the full conclusion is kept
+
+
+def test_assertion_model_failure_falls_back_to_the_plain_append(tmp_path):
+    stub, calls = _assertion_stub(tmp_path)
+    decision = {
+        "store": True, "kind": "rule",
+        "summary": "额度解析的失败回退验证",
+        "conclusion": "额度解析时，剩余比例不足百分之百的额度窗口必须拒绝；缺失的重置时间仅当比例恰为"
+                      "百分之百才可接受，其他字段校验不变 NO-NEEDLE",
+        "slug": "feedback-agi-parser-rule-5", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "验证模型失败",
+        "existing_topic": None,
+    }
+    summary, store, _env, _task, _reply = run_assertion_case(
+        tmp_path, "模型失败也不能丢信息。", decision,
+        env_extra={"MEMORY_LLM_CMD": f"{sys.executable} {stub} {calls}"})
+    assert summary["updated"] == 1
+    entry = summary["results"][0]
+    assert entry["assertion"]["verdict"] == "different"
+    assert entry["assertion"]["source"] == "fallback"
+    body = (store / "feedback-agi-parser-rule.md").read_text(encoding="utf-8")
+    assert "NO-NEEDLE" in body
+    assert calls.read_text(encoding="utf-8").strip() == "call"
+    assert not (tmp_path / "state/intake/assertions").exists()  # failures are never cached
+
+
+def test_assertion_switch_off_restores_the_append_only_behaviour(tmp_path):
+    stub, calls = _assertion_stub(tmp_path)
+    decision = {
+        "store": True, "kind": "rule",
+        "summary": "额度解析的开关关闭验证",
+        "conclusion": "额度解析时，剩余比例不足百分之百的额度窗口必须拒绝；重置时间缺失仅当比例恰为"
+                      "百分之百才可接受，其他无效字段仍须拒绝 DIFFERENT-CASE",
+        "slug": "feedback-agi-parser-rule-6", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "开关关闭",
+        "existing_topic": None,
+    }
+    summary, store, _env, _task, _reply = run_assertion_case(
+        tmp_path, "开关关掉后照旧追加。", decision,
+        env_extra={"MEMORY_LLM_CMD": f"{sys.executable} {stub} {calls}",
+                   "MEMORY_INTAKE_ASSERTION": "off"})
+    assert summary["updated"] == 1
+    entry = summary["results"][0]
+    assert entry["assertion"]["source"] == "off"
+    body = (store / "feedback-agi-parser-rule.md").read_text(encoding="utf-8")
+    assert "DIFFERENT-CASE" in body
+    assert not calls.exists()  # no model call at all
+
+
+def test_assertion_receipt_is_hash_bound_and_reused_without_a_model_call(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("intake_assertion_unit", INTAKE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "DEFAULT_STATE", tmp_path / "state")
+    calls = []
+
+    def fake_run(prompt):
+        calls.append(prompt)
+        return json.dumps({"verdict": "same", "supplement": None, "reason": "rewording"})
+
+    monkeypatch.setattr(module.llm_json, "run_model", fake_run)
+    first = module.resolve_assertion("结论甲", "正文甲")
+    second = module.resolve_assertion("结论甲", "正文甲")
+    assert first["verdict"] == second["verdict"] == "same"
+    assert first["source"] == "model" and second["source"] == "receipt"
+    assert len(calls) == 1
+    # Either hash changing invalidates the receipt: the model is asked again.
+    assert module.resolve_assertion("结论甲", "正文乙")["source"] == "model"
+    assert module.resolve_assertion("结论乙", "正文甲")["source"] == "model"
+    assert len(calls) == 3
+    # Unusable replies fail closed to `different` and are never cached.
+    monkeypatch.setattr(module.llm_json, "run_model", lambda prompt: "not json")
+    uncertain = module.resolve_assertion("结论丙", "正文丙")
+    assert uncertain["verdict"] == "different" and uncertain["source"] == "fallback"
+    assert not (tmp_path / "state/intake/assertions" / f"{uncertain['key']}.json").exists()

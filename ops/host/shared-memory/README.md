@@ -11,7 +11,7 @@ an empty store and grows the user's own.
 | `scripts/memory.py` | format owner: read, search, add/update/archive, index routing, `doctor` (stdlib only) |
 | `scripts/memctl` | history, audit and wiring checks around the store (stdlib only; PyYAML optional for the dsh profile check) |
 | `scripts/recall.py` | private recall counter (`recall.jsonl`, `recall-stats.json`) shared by `memory.py` and the OpenClaw supplement |
-| `scripts/intake.py` | private dispatch/task queue, one-shot model distillation, deterministic screen and de-dupe; writes through `memory.py` |
+| `scripts/intake.py` | private dispatch/task queue, one-shot model distillation, deterministic screen and de-dupe; writes through `memory.py`. Before appending a bullet to an existing private topic it asks `MEMORY_LLM_MODEL` for a same/extends/different classification against that topic's canonical body (`MEMORY_INTAKE_ASSERTION`, default `on`; same policy as the nightly consolidate review, which sends candidate bodies to the same model) |
 | `scripts/llm_json.py` | one-shot `openclaw infer model run` call and strict JSON extraction for the memory jobs (default `minimax/MiniMax-M3.1-Flash`, adaptive thinking) |
 | `scripts/retire.py` | nightly nomination report: stale, unused, superseded and duplicate topics (with `store_digest` freshness marker); never edits the store |
 | `scripts/replay.py` | nightly consolidation candidates (two-stage embedding + lexical duplicates, contradictions, unused high-salience) under `memory/.replay/`; never edits the store |
@@ -356,9 +356,15 @@ workspace's `memory/.replay/` — a gitignored sibling of `memory/.dreams/`. It 
 edits the store, `MEMORY.md`, `DREAMS.md` or any public file, and `commit_dreaming.sh`
 does not call it.
 
-Kinds: duplicate merge (same or ≥0.85 Jaccard body), contradiction (overlapping bodies
-with a stale/superseded pair or opposite policy markers), and unused high-salience
-(zero recalls in 30 days and no recent task/session mention). The report is a review
+Kinds: duplicate merge (identical normalized bodies, or near-duplicate pairs above the
+embedding + lexical recall floors in `scripts/similarity.py`, ranked by embedding
+cosine and capped at the top `--top-n` pairs, default 25), contradiction (overlapping
+bodies with a stale/superseded pair or opposite policy markers), and unused
+high-salience (zero recalls in 30 days and no recent task/session mention). Recall
+stops at floors, not at a decision line: every recalled pair goes to the
+`consolidate.py` LLM judge, which verifies assertion equivalence fail-closed, so a
+pair in the grey zone between the floor and the old cut (cosine 0.86–0.872) is
+recalled and kept by the model rather than silently dropped. The report is a review
 queue; `manual_only` marks public, verified and persona/memory topics.
 
 ## Search matching
