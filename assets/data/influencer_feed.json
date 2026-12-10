@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T03:45:29.948455+00:00",
+  "generated_at": "2026-12-10T09:55:43.964578+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -24,10 +24,10 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 21,
-    "held_hits": 1,
-    "new_ideas": 13,
-    "sector_hits": 3
+    "total": 19,
+    "held_hits": 4,
+    "new_ideas": 9,
+    "sector_hits": 4
   },
   "items": [
     {
@@ -48,37 +48,91 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "国防",
         "卫星"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 91,
-      "summary_cn": "ARK Invest在ARKX中买入42,297股Rocket Lab，单只ETF仓位占比0.41%，且直接命中kcn的RKLX杠杆持仓。"
+      "relevance": 90,
+      "summary_cn": "ARK于2026年12月8日买入42,297股Rocket Lab，占ARKX约0.41%，直接命中kcn通过RKLX持有的Rocket Lab敞口。"
     },
     {
-      "author": "Trump",
-      "text": "Great to see Senator Ted Cruz pushing back on Senators who are doing such damage to “a Transformational Company, Nvidia. We are in a race for Super intelligence, and Nvidia is (was!) perhaps the most important company in the world.” A very sad story!",
-      "url": "https://www.trumpstruth.org/statuses/43894",
-      "published": "2026-12-08T11:30:22+00:00",
-      "origin": "truthsocial",
+      "author": "Musk",
+      "text": "Elon Musk Says Every Child in America Will Get 2 Free SpaceX Shares. Here's How to Claim Them -- and What They Could Be Worth in 18 Years.",
+      "url": "",
+      "published": "Wed, 09 Dec 2026 16:10:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Nasdaq",
       "tickers": [
-        "NVDA"
+        "SPCX"
       ],
-      "held": [],
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人航天"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 88,
+      "summary_cn": "据报道，马斯克称美国每个孩子都将获得两股免费SpaceX股份，强化了SpaceX的公众持股与品牌推广。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
       "new_ideas": [
-        "NVDA"
+        "TSLA"
       ],
       "sectors": [
-        "AI",
-        "半导体"
+        "电动车",
+        "航天"
       ],
-      "sector_holdings": [
-        "07709"
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 80,
+      "summary_cn": "据报道，受特斯拉与SpaceX股价下跌影响，马斯克单日财富缩水约370亿美元，两项资产同步承压。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla, SpaceX Call Off Negotiations For Elon Musk's Megamerger",
+      "url": "",
+      "published": "Mon, 07 Dec 2026 21:01:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA",
+        "SPCX"
       ],
-      "stance": "endorse",
-      "relevance": 83,
-      "summary_cn": "特朗普称英伟达是超级智能竞赛中最重要的公司之一，同时批评参议员对该公司的施压，暗示监管风险受到其重视。"
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "公司并购"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，特斯拉与SpaceX已取消合并谈判，意味着马斯克旗下两大平台整合计划暂时落空。"
     },
     {
       "author": "Burry",
@@ -95,216 +149,20 @@
         "NVDA"
       ],
       "sectors": [
-        "AI",
+        "人工智能",
         "半导体",
-        "估值"
+        "股票估值"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry的模型给出英伟达52美元目标价，并认为延迟发布的财报进一步强化其看空估值观点。"
-    },
-    {
-      "author": "Burry",
-      "text": "'Big Short' Michael Burry says bitcoin's price is still 'laughable' after quantum leap downward",
-      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPNDhnZmsxTGlLNWtycGY5VVVXclowaE0yRldyZ2h3UEhiTkZfdE1fd0psQ1BJTmVmMUZIeS0wUUZpUG9HYjZGRm83bE1JN2NNdldHUnlYTDZUbTZyQXZJSEw1bzVkd2YxTW5DbDgzMm5xU1dkd2VjRFJUbHNHQnNWdWFDY0ZQc3Y0TFoweUF2YXJ3WnVpaVdDQWxXVjlVdUhpcTVFVlFvbVJQOVN0T2VNR3J3?oc=5",
-      "published": "2026-12-09T14:47:00+00:00",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [
-        "BTC"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BTC"
-      ],
-      "sectors": [
-        "加密货币",
-        "比特币"
-      ],
-      "sector_holdings": [
-        "CRCL"
-      ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry在比特币出现大幅下跌后仍称其价格荒谬可笑，并继续对加密资产持强烈看空态度。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Advanced Micro Devices, Inc.(AMD) 买入 ARKK 12,549 股 / ARKQ 9,012 股 / ARKX 4,299 股（最大单只 ETF 占比 0.30%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3025,
-      "tickers": [
-        "AMD"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AMD"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 78,
-      "summary_cn": "ARK Invest在ARKK、ARKQ和ARKX合计买入AMD，其中单只ETF最大仓位占比0.30%，属于多ETF一致加仓。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
-      "url": "",
-      "published": "Mon, 07 Dec 2026 14:50:45 GMT",
-      "origin": "gnews-rss",
-      "source": "BBC",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
-      ],
-      "sector_holdings": [
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道，马斯克旗下特斯拉与SpaceX取消超级合并谈判，意味着两家公司合并整合预期落空。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "股价"
-      ],
-      "sector_holdings": [
-        "SPCH"
-      ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道，受特斯拉和SpaceX股价下跌影响，马斯克财富单日缩水370亿美元，反映其关联资产近期承压。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Garmin Ltd.(GRMN) 卖出 ARKX 8,347 股（最大单只 ETF 占比 0.40%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4034,
-      "tickers": [
-        "GRMN"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GRMN"
-      ],
-      "sectors": [
-        "消费电子",
-        "可穿戴设备"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKX中卖出8,347股Garmin，单只ETF仓位占比0.40%，属于规模较大的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：HEICO Corporation(HEI) 卖出 ARKX 6,445 股（最大单只 ETF 占比 0.39%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3866,
-      "tickers": [
-        "HEI"
-      ],
-      "held": [],
-      "new_ideas": [
-        "HEI"
-      ],
-      "sectors": [
-        "航空航天",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKX中卖出6,445股HEICO，单只ETF仓位占比0.39%，显示机构削减该航空航天防务标的敞口。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 9,493 股（最大单只 ETF 占比 0.42%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4191,
-      "tickers": [
-        "LHX"
-      ],
-      "held": [],
-      "new_ideas": [
-        "LHX"
-      ],
-      "sectors": [
-        "航空航天",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKX中卖出9,493股L3Harris，单只ETF仓位占比0.42%，属于规模较大的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：AeroVironment, Inc.(AVAV) 买入 ARKX 16,637 股（最大单只 ETF 占比 0.29%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.2924,
-      "tickers": [
-        "AVAV"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AVAV"
-      ],
-      "sectors": [
-        "航空航天",
-        "国防",
-        "无人机"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKX中买入16,637股AeroVironment，单只ETF仓位占比0.29%，增加对无人机及防务标的的敞口。"
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry模型给出的英伟达公允价值仅为52美元，其延迟公布的财报进一步强化其看空估值判断。"
     },
     {
       "author": "Musk",
@@ -326,8 +184,37 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道，马斯克认可比尔·盖茨对特斯拉的5亿美元做空观点，释放出对特斯拉估值及基本面的负面信号。"
+      "relevance": 82,
+      "summary_cn": "据报道，马斯克认可比尔·盖茨对特斯拉的5亿美元做空观点，并再次嘲讽盖茨此前关于USAID的说法。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry adds to Adobe stake, makes it one of his four largest holdings (ADBE:NASDAQ)",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOeS1ibHpDZWtSMzhYaWF0ZVVmdUY4RFdIMklkeGNnRE9rVXYyOWFUMXVrSXJRT2xnZDNXMFV3WXZYcDVFdDJMSzRhQmliRlZ3VkFJWU5UVVpHX3ZKZXQyMzFfM2dhbE9QWUtoTG1GNjdjZURSSmlFQlliaUM1cUV2cWVLRnI1enB1QVduRFVTYjdPSDQ5NFJHQ1V1X2xUakpsSjJsNmQ3WGFaLU5sUGVBSEd1VQ?oc=5",
+      "published": "2026-12-10T07:44:51+00:00",
+      "origin": "gnews-rss",
+      "source": "Seeking Alpha",
+      "tickers": [
+        "ADBE"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ADBE"
+      ],
+      "sectors": [
+        "软件",
+        "人工智能",
+        "软件股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry增持Adobe，并使其成为其四大重仓股之一。"
     },
     {
       "author": "Musk",
@@ -344,290 +231,41 @@
         "TSLA"
       ],
       "sectors": [
-        "电动车",
-        "估值"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道，特斯拉估值可能已高至连马斯克本人也难以接受，凸显市场对其估值过高的担忧。"
-    },
-    {
-      "author": "Musk",
-      "text": "See How Musk Could Hit His $1 Trillion Tesla Pay Target",
-      "url": "",
-      "published": "Wed, 09 Dec 2026 16:00:00 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "薪酬激励",
-        "估值"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，马斯克提出的1万亿美元特斯拉薪酬目标可能对股价及管理层激励安排产生重要影响。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNVWx4aTZSTGVlc2x1bDJLVmlTSTk3U1k0UXp0a3QwSWRJV3AyX2VxTlFfcGdIRmdPbTRQMm8xT2MtckJxZFhPb29zc0ZBdl9TUzY3a3V4Y0hoaVVOVlVYQkl2TjNqbThwMmpucFV4MXFrcjJ0ZWpxbVBiVUpUMmNrUUhNejJZWFlxbzZuSTVBeVZreFRnYzVj?oc=5",
-      "published": "2026-12-09T19:00:07+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "科技资本开支"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry预计科技巨头当前的AI支出狂潮或在三年后停止，对AI资本开支周期持显著谨慎态度。"
-    },
-    {
-      "author": "段永平",
-      "text": "段永平稱Claude已寫99%程式碼，直言「碼農的工作大概是沒了」",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE42MTc3OFl5TGVQWVd4ZkY4UnBnNksxTUM5c1FtdU84SFh4SUlfdzZmQ1RnMEFnYTN5cDh3VHVGdXAtZ1V5RWo4dTg2QXB3MS1mYko3NVdFemVidlBNRHhsWGtsRlRZbi1CLWRfUzRHR0ctS2NSbTBvN3Nn?oc=5",
-      "published": "2026-12-08T06:05:00+00:00",
-      "origin": "gnews-rss",
-      "source": "BigGo 財經",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "软件开发",
-        "就业"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，段永平称Claude已编写99%的程序代码，传统程序员的岗位需求可能大幅收缩，凸显AI对软件就业的冲击。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Every Child in America Will Get 2 Free SpaceX Shares. Here's How to Claim Them -- and What They Could Be Worth in 18 Years.",
-      "url": "",
-      "published": "Wed, 09 Dec 2026 16:10:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "散户"
-      ],
-      "sector_holdings": [
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据报道，马斯克称美国每个儿童都将获得两份免费SpaceX股份，相关领取安排及长期价值引发市场关注。"
-    },
-    {
-      "author": "Trump",
-      "text": "The Federal Reserve is doing everything possible to kill the potentially Greatest Economy in the History of America. Rather than raising Rates, they should lower them, with all of that tremendous amount of monetary differential being used to pay down debt — Our Interest Costs would be lowered, and our Economy would soar. The amount of this differential is massive. Instead, the Fed says, “The Economy is really strong, let’s kill it.” They’ve got the Inflation “yips,” and don’t realize that SUCCESS does not cause Inflation, STUPIDITY does. LET OUR COUNTRY GROW LIKE NEVER BEFORE! We should pay th",
-      "url": "https://www.trumpstruth.org/statuses/43919",
-      "published": "2026-12-09T21:21:28+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "宏观经济"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "特朗普抨击美联储维持高利率，主张降息并以利差削减债务，释放出明确的宽松货币政策诉求。"
-    },
-    {
-      "author": "Trump",
-      "text": "To Members of the Federal Reserve Board:These Numbers are not sustainable for the United States of America. We are the Country that grants and permits Success to all of those who pay a far lower Interest Rate than the U.S. It’s ridiculous, and very unfair! With the swipe of my pen, they would all be out of business. Their surpluses would disappear. The United States should pay the Lowest Interest Rate of any Country in the World, which used to be the case. Every time we announce good numbers, and create Wealth, that Wealth is immediately taken away with an increase in the Rate. It should be th",
-      "url": "https://www.trumpstruth.org/statuses/43913",
-      "published": "2026-12-09T00:26:15+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "宏观经济"
+        "电动车"
       ],
       "sector_holdings": [],
       "stance": "attack",
       "relevance": 76,
-      "summary_cn": "特朗普要求美联储维持美国最低利率，并称经济增长不应自动引发加息，对当前利率政策表达不满。"
+      "summary_cn": "据报道，特斯拉股价可能已经涨至连马斯克都难以接受的高昂估值水平。"
     },
-    {
-      "author": "Burry",
-      "text": "Cybersecurity stocks are having a banner year. Here’s why Michael Burry is betting against two of the biggest winners.",
-      "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxNZ0hGdzZXbkVQa1hmZlRoUnZWN0NDQWZEU2ZTMkNwMzVwSnZYa19FQ1FLamcxbG5Zbm5VWkVVUU9QSmtFdjVtYUd1WUI2bWRiMVBlcUs2RnNoTWhNNEl1YW1aN1VqN2EtREszMzl0V2Y4Wlkwb0VxeUN4Rm9TcDNMVWFIUmRSOEtoYWJmZGxnTmtXVTFhbUhxcC1JbTZBRkxMaUV5Q2xvbThiMXZCMFg0TEE5Q3BuN1ZKSXVNOGZ1TjlfVlRFRXp3SVVzY0w0V05OT2xQTFBHWkhrMGpDMWRCd0Q0SG5FRGFsMENtM3p3dw?oc=5",
-      "published": "2026-12-09T11:24:00+00:00",
-      "origin": "gnews-rss",
-      "source": "MarketWatch",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "网络安全",
-        "做空"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 65,
-      "summary_cn": "据报道，Michael Burry押注做空两只网络安全领域的大涨龙头，对网络安全板块的高涨估值持看空态度。"
-    },
-    {
-      "author": "Trump",
-      "text": "We’re in the process of winning the war with Iran and the Democrats are demanding that we bring home the troops, and quit. But we can’t do that because Iran can never have a Nuclear Weapon, and they won’t! President DJT",
-      "url": "https://www.trumpstruth.org/statuses/43920",
-      "published": "2026-12-09T23:58:10+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "地缘政治",
-        "能源",
-        "军工"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "特朗普称美国正在赢得对伊朗的战争，并拒绝因民主党要求撤军，暗示地缘冲突及能源供应风险仍将持续。"
-    }
-  ],
-  "held_hits": [
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Rocket Lab Corp(RKLB) 买入 ARKX 42,297 股（最大单只 ETF 占比 0.41%）",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 9,493 股（最大单只 ETF 占比 0.42%）",
       "url": "https://www.ark-funds.com/funds/arkx/",
       "published": "2026-12-08T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4057,
+      "etf_percent": 0.4191,
       "tickers": [
-        "RKLB"
+        "LHX",
+        "GRMN",
+        "HEI"
       ],
-      "held": [
-        "RKLB",
-        "RKLX"
+      "held": [],
+      "new_ideas": [
+        "GRMN",
+        "HEI",
+        "LHX"
       ],
-      "new_ideas": [],
       "sectors": [
-        "航天",
+        "航空航天",
         "国防",
-        "卫星"
+        "消费电子"
       ],
       "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 91,
-      "summary_cn": "ARK Invest在ARKX中买入42,297股Rocket Lab，单只ETF仓位占比0.41%，且直接命中kcn的RKLX杠杆持仓。"
-    }
-  ],
-  "new_ideas": [
-    {
-      "author": "Trump",
-      "text": "Great to see Senator Ted Cruz pushing back on Senators who are doing such damage to “a Transformational Company, Nvidia. We are in a race for Super intelligence, and Nvidia is (was!) perhaps the most important company in the world.” A very sad story!",
-      "url": "https://www.trumpstruth.org/statuses/43894",
-      "published": "2026-12-08T11:30:22+00:00",
-      "origin": "truthsocial",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "endorse",
-      "relevance": 83,
-      "summary_cn": "特朗普称英伟达是超级智能竞赛中最重要的公司之一，同时批评参议员对该公司的施压，暗示监管风险受到其重视。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry's Model Says Nvidia Stock Is Worth $52. Did Nvidia's Delayed Quarterly Report Just Make His Case Stronger?",
-      "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNRUF6d25melBCZ2N3V21ZamhNMkw2d0pjdGxKcWlMZXFUNWo1Qk5MTHhIZUJ0d0I3ZUtXZlV4NkpBQ2RXWU1WcFFWTGhocUJIMWtZMFpTRjhOb1pma0Q4M29EaGpOaXhLbFJpd0JqRWp3WFIxUTB4Rlc2YlA4Z3dVTkg4dWJjTy1uM1YyUXhyYU41TWQ4RDlBZmtRZlRXZUY0Q3luQlpxV2FtT043ZnZfQkFoU0lsMlpCYTRFSzE2X0dWQ3lmOFBVVnZxa0xPSHVRYVdOUEF4SWpyclFuemZYc244RFBBTTZPX3hSdV91bWUwR0ZVaVE?oc=5",
-      "published": "2026-12-09T22:40:52+00:00",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "估值"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry的模型给出英伟达52美元目标价，并认为延迟发布的财报进一步强化其看空估值观点。"
-    },
-    {
-      "author": "Burry",
-      "text": "'Big Short' Michael Burry says bitcoin's price is still 'laughable' after quantum leap downward",
-      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPNDhnZmsxTGlLNWtycGY5VVVXclowaE0yRldyZ2h3UEhiTkZfdE1fd0psQ1BJTmVmMUZIeS0wUUZpUG9HYjZGRm83bE1JN2NNdldHUnlYTDZUbTZyQXZJSEw1bzVkd2YxTW5DbDgzMm5xU1dkd2VjRFJUbHNHQnNWdWFDY0ZQc3Y0TFoweUF2YXJ3WnVpaVdDQWxXVjlVdUhpcTVFVlFvbVJQOVN0T2VNR3J3?oc=5",
-      "published": "2026-12-09T14:47:00+00:00",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [
-        "BTC"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BTC"
-      ],
-      "sectors": [
-        "加密货币",
-        "比特币"
-      ],
-      "sector_holdings": [
-        "CRCL"
-      ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry在比特币出现大幅下跌后仍称其价格荒谬可笑，并继续对加密资产持强烈看空态度。"
+      "stance": "sell",
+      "relevance": 73,
+      "summary_cn": "ARK于2026年12月8日卖出L3Harris、Garmin和HEICO，单项占相关ETF比重约0.39%至0.42%，属于机构减仓而非看空表态。"
     },
     {
       "author": "Cathie Wood",
@@ -645,139 +283,47 @@
         "AMD"
       ],
       "sectors": [
-        "AI",
-        "半导体"
+        "半导体",
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 78,
-      "summary_cn": "ARK Invest在ARKK、ARKQ和ARKX合计买入AMD，其中单只ETF最大仓位占比0.30%，属于多ETF一致加仓。"
+      "relevance": 72,
+      "summary_cn": "ARK于2026年12月8日同时买入AMD，合计25,860股，最大单项占相关ETF约0.30%。"
     },
     {
-      "author": "Musk",
-      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
-      "url": "",
-      "published": "Mon, 07 Dec 2026 14:50:45 GMT",
-      "origin": "gnews-rss",
-      "source": "BBC",
+      "author": "Trump",
+      "text": "Great to see Senator Ted Cruz pushing back on Senators who are doing such damage to “a Transformational Company, Nvidia. We are in a race for Super intelligence, and Nvidia is (was!) perhaps the most important company in the world.” A very sad story!",
+      "url": "https://www.trumpstruth.org/statuses/43894",
+      "published": "2026-12-08T11:30:22+00:00",
+      "origin": "truthsocial",
       "tickers": [
-        "TSLA"
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "NVDA"
       ],
       "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
+        "人工智能",
+        "半导体"
       ],
       "sector_holdings": [
-        "SPCH"
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据报道，马斯克旗下特斯拉与SpaceX取消超级合并谈判，意味着两家公司合并整合预期落空。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
-      "url": "",
-      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "股价"
-      ],
-      "sector_holdings": [
-        "SPCH"
-      ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道，受特斯拉和SpaceX股价下跌影响，马斯克财富单日缩水370亿美元，反映其关联资产近期承压。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Garmin Ltd.(GRMN) 卖出 ARKX 8,347 股（最大单只 ETF 占比 0.40%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4034,
-      "tickers": [
-        "GRMN"
-      ],
-      "held": [],
-      "new_ideas": [
-        "GRMN"
-      ],
-      "sectors": [
-        "消费电子",
-        "可穿戴设备"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKX中卖出8,347股Garmin，单只ETF仓位占比0.40%，属于规模较大的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：HEICO Corporation(HEI) 卖出 ARKX 6,445 股（最大单只 ETF 占比 0.39%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3866,
-      "tickers": [
-        "HEI"
-      ],
-      "held": [],
-      "new_ideas": [
-        "HEI"
-      ],
-      "sectors": [
-        "航空航天",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest在ARKX中卖出6,445股HEICO，单只ETF仓位占比0.39%，显示机构削减该航空航天防务标的敞口。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 9,493 股（最大单只 ETF 占比 0.42%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-08T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4191,
-      "tickers": [
-        "LHX"
-      ],
-      "held": [],
-      "new_ideas": [
-        "LHX"
-      ],
-      "sectors": [
-        "航空航天",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKX中卖出9,493股L3Harris，单只ETF仓位占比0.42%，属于规模较大的机构减仓。"
+      "relevance": 72,
+      "summary_cn": "特朗普称英伟达是超级智能竞赛中最重要的公司之一，但以“曾经如此”的措辞对其当前估值和表现表达质疑。"
     },
     {
       "author": "Cathie Wood",
@@ -799,13 +345,59 @@
         "国防",
         "无人机"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX"
+      ],
       "stance": "buy",
-      "relevance": 73,
-      "summary_cn": "ARK Invest在ARKX中买入16,637股AeroVironment，单只ETF仓位占比0.29%，增加对无人机及防务标的的敞口。"
-    }
-  ],
-  "sector_hits": [
+      "relevance": 69,
+      "summary_cn": "ARK于2026年12月8日买入16,637股AeroVironment，占ARKX约0.29%，增加对航空航天及无人机板块的敞口。"
+    },
+    {
+      "author": "Musk",
+      "text": "See How Musk Could Hit His $1 Trillion Tesla Pay Target",
+      "url": "",
+      "published": "Wed, 09 Dec 2026 16:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "高管薪酬",
+        "公司治理"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 57,
+      "summary_cn": "据报道，马斯克仍有望通过特斯拉实现1万亿美元薪酬目标，但报道未提供新的具体交易动作。"
+    },
+    {
+      "author": "Burry",
+      "text": "'Big Short' Michael Burry says bitcoin's price is still 'laughable' after quantum leap downward",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPNDhnZmsxTGlLNWtycGY5VVVXclowaE0yRldyZ2h3UEhiTkZfdE1fd0psQ1BJTmVmMUZIeS0wUUZpUG9HYjZGRm83bE1JN2NNdldHUnlYTDZUbTZyQXZJSEw1bzVkd2YxTW5DbDgzMm5xU1dkd2VjRFJUbHNHQnNWdWFDY0ZQc3Y0TFoweUF2YXJ3WnVpaVdDQWxXVjlVdUhpcTVFVlFvbVJQOVN0T2VNR3J3?oc=5",
+      "published": "2026-12-09T14:47:00+00:00",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "加密货币",
+        "比特币",
+        "量子计算"
+      ],
+      "sector_holdings": [
+        "CRCL"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry在比特币大跌后仍称其价格“可笑”，继续表达对比特币估值的高度悲观。"
+    },
     {
       "author": "Burry",
       "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
@@ -817,8 +409,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "科技资本开支"
+        "人工智能",
+        "大型科技股",
+        "资本开支"
       ],
       "sector_holdings": [
         "00100",
@@ -828,34 +421,123 @@
         "07709"
       ],
       "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry预计科技巨头当前的AI支出狂潮或在三年后停止，对AI资本开支周期持显著谨慎态度。"
+      "relevance": 69,
+      "summary_cn": "据报道，Michael Burry预计大型科技公司的疯狂AI投入最多还将持续三年，之后相关支出可能停止。"
     },
     {
-      "author": "段永平",
-      "text": "段永平稱Claude已寫99%程式碼，直言「碼農的工作大概是沒了」",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE42MTc3OFl5TGVQWVd4ZkY4UnBnNksxTUM5c1FtdU84SFh4SUlfdzZmQ1RnMEFnYTN5cDh3VHVGdXAtZ1V5RWo4dTg2QXB3MS1mYko3NVdFemVidlBNRHhsWGtsRlRZbi1CLWRfUzRHR0ctS2NSbTBvN3Nn?oc=5",
-      "published": "2026-12-08T06:05:00+00:00",
+      "author": "Pelosi",
+      "text": "Chinese investors like US idea of stock-trading ban for officials",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQOXBMTWd2QUdVQWZhSnNYNFN6RmZjNFBzMXQ5Vi1DZkJfNjdYd2lKUDZBcENsZnl1ckpJYUFjal91dUNFbnJ5UzFETUpHME9SWXZMdWVLX0RFOXhPSGwxUVBSQXdrTGo1LVg1Vjl4a0ItNGF3ZTA0N01NVm5vSGFSSU1US2pWV2lGSUk2TXVzTGVKcDI4elVFS0hadVg4bHVTcWwyNlFFdFJsOUxYdkRzNm5vTkljanlsTUJ6dFhxQ0RGbm_SAcMBQVVfeXFMTkM3TkhMZmNNcUVoeTE3c2RfaGpGRDBHNm9uNXBJcFpPekwzN0hTaHcyam02ZWlLUFlsNmw0b0V5dnRFd0Q2bGtGWmJveXR0b1N5YkVJZkZyTFJ3cExQbVIybGVNTzQzVVZtY0ZkM1ZlcHc1amZETndCeDEya0FpTnVVbEYyeklPUURjMHBHMHJRakIzckJZNE5LOXJ1UnYzZlZBNXVMaWhoOGE2ZHIydDZBbHlfQm1oT1ZSRWpoTFBPeEhr?oc=5",
+      "published": "2026-12-10T08:00:07+00:00",
       "origin": "gnews-rss",
-      "source": "BigGo 財經",
+      "source": "South China Morning Post",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "软件开发",
-        "就业"
+        "金融监管",
+        "股票交易",
+        "中国市场"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，中国投资者支持美国限制政府官员交易股票的想法，事件显示中美金融监管与跨境资金情绪正在变化。"
+    },
+    {
+      "author": "洪灏",
+      "text": "國家隊還有多少子彈？",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPZU5YOTdUMk5nbnVoclRITm1uY09iNHZRWFF5cUVtZ0ZqUi1SMUxhbWIwYTQzM2Fld2RDYmxKa2FaRC15aXpPdnNMNDRfVzlaTkxqalpLcHk1WXV3TENuTG5iY0lyS1RmTDN2S1pHNFFTMDhsdWRKamJScWJoUVczalpHNDAxT0twUXo1QU43Y1Mzb2NoZVpZaWZUd19EbXRPcFltbzN5Vm9CVWt0aHhSUG1fdkFlVzdUazVEZG1TSUt4Nkg5aUdqM2RQcVpTakE?oc=5",
+      "published": "2026-12-10T01:01:21+00:00",
+      "origin": "gnews-rss",
+      "source": "香港經濟日報HKET",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国股市",
+        "政策资金",
+        "港股"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 55,
+      "summary_cn": "洪灏以“国家队还有多少子弹”为题讨论政策资金的后续支撑能力，涉及中国股市及港股资金面预期。"
+    },
+    {
+      "author": "Trump",
+      "text": "The Federal Reserve is doing everything possible to kill the potentially Greatest Economy in the History of America. Rather than raising Rates, they should lower them, with all of that tremendous amount of monetary differential being used to pay down debt — Our Interest Costs would be lowered, and our Economy would soar. The amount of this differential is massive. Instead, the Fed says, “The Economy is really strong, let’s kill it.” They’ve got the Inflation “yips,” and don’t realize that SUCCESS does not cause Inflation, STUPIDITY does. LET OUR COUNTRY GROW LIKE NEVER BEFORE! We should pay th",
+      "url": "https://www.trumpstruth.org/statuses/43919",
+      "published": "2026-12-09T21:21:28+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "宏观经济",
+        "美联储",
+        "利率",
+        "美债",
+        "通胀"
+      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，段永平称Claude已编写99%的程序代码，传统程序员的岗位需求可能大幅收缩，凸显AI对软件就业的冲击。"
+      "relevance": 78,
+      "summary_cn": "特朗普抨击美联储不降息，称当前利率正在扼杀美国经济，主张降息并用利差削减债务利息。"
+    },
+    {
+      "author": "Trump",
+      "text": "We’re in the process of winning the war with Iran and the Democrats are demanding that we bring home the troops, and quit. But we can’t do that because Iran can never have a Nuclear Weapon, and they won’t! President DJT",
+      "url": "https://www.trumpstruth.org/statuses/43920",
+      "published": "2026-12-09T23:58:10+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "地缘政治",
+        "能源",
+        "伊朗"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "特朗普称美国正在赢得对伊朗战争并拒绝撤军，强调伊朗不得拥有核武器，地缘与能源风险升温。"
+    }
+  ],
+  "held_hits": [
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Rocket Lab Corp(RKLB) 买入 ARKX 42,297 股（最大单只 ETF 占比 0.41%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-08T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4057,
+      "tickers": [
+        "RKLB"
+      ],
+      "held": [
+        "RKLB",
+        "RKLX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK于2026年12月8日买入42,297股Rocket Lab，占ARKX约0.41%，直接命中kcn通过RKLX持有的Rocket Lab敞口。"
     },
     {
       "author": "Musk",
@@ -864,19 +546,419 @@
       "published": "Wed, 09 Dec 2026 16:10:00 GMT",
       "origin": "gnews-rss",
       "source": "Nasdaq",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人航天"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 88,
+      "summary_cn": "据报道，马斯克称美国每个孩子都将获得两股免费SpaceX股份，强化了SpaceX的公众持股与品牌推广。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Loses $37 Billion Friday As Tesla And SpaceX Shares Slide",
+      "url": "",
+      "published": "Fri, 04 Dec 2026 17:49:43 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 80,
+      "summary_cn": "据报道，受特斯拉与SpaceX股价下跌影响，马斯克单日财富缩水约370亿美元，两项资产同步承压。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla, SpaceX Call Off Negotiations For Elon Musk's Megamerger",
+      "url": "",
+      "published": "Mon, 07 Dec 2026 21:01:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCH",
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "公司并购"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，特斯拉与SpaceX已取消合并谈判，意味着马斯克旗下两大平台整合计划暂时落空。"
+    }
+  ],
+  "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry's Model Says Nvidia Stock Is Worth $52. Did Nvidia's Delayed Quarterly Report Just Make His Case Stronger?",
+      "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNRUF6d25melBCZ2N3V21ZamhNMkw2d0pjdGxKcWlMZXFUNWo1Qk5MTHhIZUJ0d0I3ZUtXZlV4NkpBQ2RXWU1WcFFWTGhocUJIMWtZMFpTRjhOb1pma0Q4M29EaGpOaXhLbFJpd0JqRWp3WFIxUTB4Rlc2YlA4Z3dVTkg4dWJjTy1uM1YyUXhyYU41TWQ4RDlBZmtRZlRXZUY0Q3luQlpxV2FtT043ZnZfQkFoU0lsMlpCYTRFSzE2X0dWQ3lmOFBVVnZxa0xPSHVRYVdOUEF4SWpyclFuemZYc244RFBBTTZPX3hSdV91bWUwR0ZVaVE?oc=5",
+      "published": "2026-12-09T22:40:52+00:00",
+      "origin": "gnews-rss",
+      "source": "The Motley Fool",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体",
+        "股票估值"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry模型给出的英伟达公允价值仅为52美元，其延迟公布的财报进一步强化其看空估值判断。"
+    },
+    {
+      "author": "Musk",
+      "text": "'Yeah, that's real': Elon Musk revives Bill Gates's $500 million Tesla short, days after Gates called his USAID claim 'a horrendous lie'",
+      "url": "",
+      "published": "Tue, 08 Dec 2026 17:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fortune",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "做空"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据报道，马斯克认可比尔·盖茨对特斯拉的5亿美元做空观点，并再次嘲讽盖茨此前关于USAID的说法。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry adds to Adobe stake, makes it one of his four largest holdings (ADBE:NASDAQ)",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOeS1ibHpDZWtSMzhYaWF0ZVVmdUY4RFdIMklkeGNnRE9rVXYyOWFUMXVrSXJRT2xnZDNXMFV3WXZYcDVFdDJMSzRhQmliRlZ3VkFJWU5UVVpHX3ZKZXQyMzFfM2dhbE9QWUtoTG1GNjdjZURSSmlFQlliaUM1cUV2cWVLRnI1enB1QVduRFVTYjdPSDQ5NFJHQ1V1X2xUakpsSjJsNmQ3WGFaLU5sUGVBSEd1VQ?oc=5",
+      "published": "2026-12-10T07:44:51+00:00",
+      "origin": "gnews-rss",
+      "source": "Seeking Alpha",
+      "tickers": [
+        "ADBE"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ADBE"
+      ],
+      "sectors": [
+        "软件",
+        "人工智能",
+        "软件股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry增持Adobe，并使其成为其四大重仓股之一。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla Stock (TSLA) May Have Become Too Expensive Even for Elon Musk",
+      "url": "",
+      "published": "Wed, 09 Dec 2026 21:41:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，特斯拉股价可能已经涨至连马斯克都难以接受的高昂估值水平。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 9,493 股（最大单只 ETF 占比 0.42%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-08T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4191,
+      "tickers": [
+        "LHX",
+        "GRMN",
+        "HEI"
+      ],
+      "held": [],
+      "new_ideas": [
+        "GRMN",
+        "HEI",
+        "LHX"
+      ],
+      "sectors": [
+        "航空航天",
+        "国防",
+        "消费电子"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 73,
+      "summary_cn": "ARK于2026年12月8日卖出L3Harris、Garmin和HEICO，单项占相关ETF比重约0.39%至0.42%，属于机构减仓而非看空表态。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：Advanced Micro Devices, Inc.(AMD) 买入 ARKK 12,549 股 / ARKQ 9,012 股 / ARKX 4,299 股（最大单只 ETF 占比 0.30%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-08T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.3025,
+      "tickers": [
+        "AMD"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AMD"
+      ],
+      "sectors": [
+        "半导体",
+        "人工智能"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 72,
+      "summary_cn": "ARK于2026年12月8日同时买入AMD，合计25,860股，最大单项占相关ETF约0.30%。"
+    },
+    {
+      "author": "Trump",
+      "text": "Great to see Senator Ted Cruz pushing back on Senators who are doing such damage to “a Transformational Company, Nvidia. We are in a race for Super intelligence, and Nvidia is (was!) perhaps the most important company in the world.” A very sad story!",
+      "url": "https://www.trumpstruth.org/statuses/43894",
+      "published": "2026-12-08T11:30:22+00:00",
+      "origin": "truthsocial",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "特朗普称英伟达是超级智能竞赛中最重要的公司之一，但以“曾经如此”的措辞对其当前估值和表现表达质疑。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-08 调仓：AeroVironment, Inc.(AVAV) 买入 ARKX 16,637 股（最大单只 ETF 占比 0.29%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-08T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2924,
+      "tickers": [
+        "AVAV"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AVAV"
+      ],
+      "sectors": [
+        "航空航天",
+        "国防",
+        "无人机"
+      ],
+      "sector_holdings": [
+        "RKLX"
+      ],
+      "stance": "buy",
+      "relevance": 69,
+      "summary_cn": "ARK于2026年12月8日买入16,637股AeroVironment，占ARKX约0.29%，增加对航空航天及无人机板块的敞口。"
+    },
+    {
+      "author": "Musk",
+      "text": "See How Musk Could Hit His $1 Trillion Tesla Pay Target",
+      "url": "",
+      "published": "Wed, 09 Dec 2026 16:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "高管薪酬",
+        "公司治理"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 57,
+      "summary_cn": "据报道，马斯克仍有望通过特斯拉实现1万亿美元薪酬目标，但报道未提供新的具体交易动作。"
+    }
+  ],
+  "sector_hits": [
+    {
+      "author": "Burry",
+      "text": "'Big Short' Michael Burry says bitcoin's price is still 'laughable' after quantum leap downward",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPNDhnZmsxTGlLNWtycGY5VVVXclowaE0yRldyZ2h3UEhiTkZfdE1fd0psQ1BJTmVmMUZIeS0wUUZpUG9HYjZGRm83bE1JN2NNdldHUnlYTDZUbTZyQXZJSEw1bzVkd2YxTW5DbDgzMm5xU1dkd2VjRFJUbHNHQnNWdWFDY0ZQc3Y0TFoweUF2YXJ3WnVpaVdDQWxXVjlVdUhpcTVFVlFvbVJQOVN0T2VNR3J3?oc=5",
+      "published": "2026-12-09T14:47:00+00:00",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "散户"
+        "加密货币",
+        "比特币",
+        "量子计算"
       ],
       "sector_holdings": [
-        "SPCH"
+        "CRCL"
+      ],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry在比特币大跌后仍称其价格“可笑”，继续表达对比特币估值的高度悲观。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNVWx4aTZSTGVlc2x1bDJLVmlTSTk3U1k0UXp0a3QwSWRJV3AyX2VxTlFfcGdIRmdPbTRQMm8xT2MtckJxZFhPb29zc0ZBdl9TUzY3a3V4Y0hoaVVOVlVYQkl2TjNqbThwMmpucFV4MXFrcjJ0ZWpxbVBiVUpUMmNrUUhNejJZWFlxbzZuSTVBeVZreFRnYzVj?oc=5",
+      "published": "2026-12-09T19:00:07+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "大型科技股",
+        "资本开支"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 69,
+      "summary_cn": "据报道，Michael Burry预计大型科技公司的疯狂AI投入最多还将持续三年，之后相关支出可能停止。"
+    },
+    {
+      "author": "Pelosi",
+      "text": "Chinese investors like US idea of stock-trading ban for officials",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQOXBMTWd2QUdVQWZhSnNYNFN6RmZjNFBzMXQ5Vi1DZkJfNjdYd2lKUDZBcENsZnl1ckpJYUFjal91dUNFbnJ5UzFETUpHME9SWXZMdWVLX0RFOXhPSGwxUVBSQXdrTGo1LVg1Vjl4a0ItNGF3ZTA0N01NVm5vSGFSSU1US2pWV2lGSUk2TXVzTGVKcDI4elVFS0hadVg4bHVTcWwyNlFFdFJsOUxYdkRzNm5vTkljanlsTUJ6dFhxQ0RGbm_SAcMBQVVfeXFMTkM3TkhMZmNNcUVoeTE3c2RfaGpGRDBHNm9uNXBJcFpPekwzN0hTaHcyam02ZWlLUFlsNmw0b0V5dnRFd0Q2bGtGWmJveXR0b1N5YkVJZkZyTFJ3cExQbVIybGVNTzQzVVZtY0ZkM1ZlcHc1amZETndCeDEya0FpTnVVbEYyeklPUURjMHBHMHJRakIzckJZNE5LOXJ1UnYzZlZBNXVMaWhoOGE2ZHIydDZBbHlfQm1oT1ZSRWpoTFBPeEhr?oc=5",
+      "published": "2026-12-10T08:00:07+00:00",
+      "origin": "gnews-rss",
+      "source": "South China Morning Post",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "金融监管",
+        "股票交易",
+        "中国市场"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据报道，马斯克称美国每个儿童都将获得两份免费SpaceX股份，相关领取安排及长期价值引发市场关注。"
+      "relevance": 65,
+      "summary_cn": "据报道，中国投资者支持美国限制政府官员交易股票的想法，事件显示中美金融监管与跨境资金情绪正在变化。"
+    },
+    {
+      "author": "洪灏",
+      "text": "國家隊還有多少子彈？",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPZU5YOTdUMk5nbnVoclRITm1uY09iNHZRWFF5cUVtZ0ZqUi1SMUxhbWIwYTQzM2Fld2RDYmxKa2FaRC15aXpPdnNMNDRfVzlaTkxqalpLcHk1WXV3TENuTG5iY0lyS1RmTDN2S1pHNFFTMDhsdWRKamJScWJoUVczalpHNDAxT0twUXo1QU43Y1Mzb2NoZVpZaWZUd19EbXRPcFltbzN5Vm9CVWt0aHhSUG1fdkFlVzdUazVEZG1TSUt4Nkg5aUdqM2RQcVpTakE?oc=5",
+      "published": "2026-12-10T01:01:21+00:00",
+      "origin": "gnews-rss",
+      "source": "香港經濟日報HKET",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国股市",
+        "政策资金",
+        "港股"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 55,
+      "summary_cn": "洪灏以“国家队还有多少子弹”为题讨论政策资金的后续支撑能力，涉及中国股市及港股资金面预期。"
     }
   ]
 }
