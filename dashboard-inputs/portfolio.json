@@ -1,6 +1,6 @@
 {
   "owner": "kcn",
-  "last_updated": "2026/12/11 16:10 HKT",
+  "last_updated": "2026/12/11 22:33 HKT",
   "portfolios": {
     "us_stocks": {
       "currency": "USD",
@@ -97,10 +97,10 @@
           "ticker": "CRCL",
           "shares": 2,
           "cost_basis": 87,
-          "current_price": 45.88,
-          "today_change_pct": -5.9451,
-          "pnl_percent": -47.2644,
-          "data_source": "Finnhub Dec 10, 2026 19:46 ET",
+          "current_price": 45.54,
+          "today_change_pct": -0.7411,
+          "pnl_percent": -47.6552,
+          "data_source": "Finnhub Dec 11, 2026 09:33 ET",
           "note": "2026-02-26/03-02 共买入14股(@88.35+@86.45,均价≈87);2026-03-04 卖4股@103.21(+64.84);03-11 卖5股@120(+165);03-23 卖3股@127(+120);剩余2股长期持有(看好稳定币+agent支付赛道)",
           "trades": [
             {
@@ -142,17 +142,17 @@
               "note": "按用户记录卖出"
             }
           ],
-          "day_high": 49.12,
-          "day_low": 45.61,
-          "day_open": 48.125,
-          "prev_close": 48.78,
-          "current_value": 91.76,
-          "pnl_abs": -82.24,
-          "today_change": -5.8,
+          "day_high": 45.84,
+          "day_low": 45.38,
+          "day_open": 45.735,
+          "prev_close": 45.88,
+          "current_value": 91.08,
+          "pnl_abs": -82.92,
+          "today_change": -0.68,
           "name": "Circle Internet Group Inc-A",
           "volume": 4930233,
-          "prev_close_date": "2026-12-09",
-          "day_session_date": "2026-12-10"
+          "prev_close_date": "2026-12-10",
+          "day_session_date": "2026-12-11"
         },
         {
           "ticker": "OKLO",
@@ -475,17 +475,17 @@
           "ticker": "RKLX",
           "shares": 30.0,
           "cost_basis": 22.0167,
-          "current_price": 8.97,
-          "today_change_pct": -4.9788,
-          "pnl_percent": -59.2582,
-          "data_source": "Finnhub Dec 10, 2026 19:46 ET",
-          "day_high": 10.01,
-          "day_low": 8.7899,
-          "day_open": 9.325,
-          "prev_close": 9.44,
-          "current_value": 269.1,
-          "pnl_abs": -391.4,
-          "today_change": -14.1,
+          "current_price": 8.75,
+          "today_change_pct": -2.4526,
+          "pnl_percent": -60.2574,
+          "data_source": "Finnhub Dec 11, 2026 09:33 ET",
+          "day_high": 9.16,
+          "day_low": 8.73,
+          "day_open": 8.805,
+          "prev_close": 8.97,
+          "current_value": 262.5,
+          "pnl_abs": -398.0,
+          "today_change": -6.6,
           "note": "2x RKLB杠杆ETF,纳指100入指波段仓(生效日6/22),$49.69建仓,目标$60-68,止损$46",
           "trades": [
             {
@@ -543,8 +543,8 @@
           ],
           "name": "Defiance Daily Target 2X Long R",
           "volume": 1615505,
-          "prev_close_date": "2026-12-09",
-          "day_session_date": "2026-12-10"
+          "prev_close_date": "2026-12-10",
+          "day_session_date": "2026-12-11"
         },
         {
           "ticker": "ROBN",
@@ -618,13 +618,13 @@
           "name": "SpaceX",
           "shares": 1,
           "cost_basis": 147.5,
-          "current_price": 139.22,
-          "current_value": 139.22,
-          "pnl_abs": -8.28,
-          "pnl_percent": -5.6136,
-          "today_change": 1.24,
-          "today_change_pct": 0.8987,
-          "data_source": "Finnhub Dec 10, 2026 19:46 ET",
+          "current_price": 137.74,
+          "current_value": 137.74,
+          "pnl_abs": -9.76,
+          "pnl_percent": -6.6169,
+          "today_change": -1.48,
+          "today_change_pct": -1.0631,
+          "data_source": "Finnhub Dec 11, 2026 09:33 ET",
           "trades": [
             {
               "date": "2026-06-12",
@@ -649,12 +649,12 @@
               "note": "按用户记录买入"
             }
           ],
-          "prev_close": 137.98,
-          "prev_close_date": "2026-12-09",
-          "day_high": 143.29,
-          "day_low": 137.38,
-          "day_open": 138.2175,
-          "day_session_date": "2026-12-10",
+          "prev_close": 139.22,
+          "prev_close_date": "2026-12-10",
+          "day_high": 139.2,
+          "day_low": 137.2341,
+          "day_open": 137.3575,
+          "day_session_date": "2026-12-11",
           "volume": 30954888
         },
         {
@@ -662,13 +662,13 @@
           "name": "Leverage Shares 2X Long SpaceX Daily ETF",
           "shares": 320.0,
           "cost_basis": 11.7487,
-          "current_price": 7.57,
-          "current_value": 2422.4,
-          "pnl_abs": -1337.18,
-          "pnl_percent": -35.5673,
-          "data_source": "Finnhub Dec 10, 2026 19:46 ET",
-          "today_change": 41.6,
-          "today_change_pct": 1.7473,
+          "current_price": 7.42,
+          "current_value": 2374.4,
+          "pnl_abs": -1385.18,
+          "pnl_percent": -36.8441,
+          "data_source": "Finnhub Dec 11, 2026 09:33 ET",
+          "today_change": -48.0,
+          "today_change_pct": -1.9815,
           "trades": [
             {
               "date": "2026-07-22",
@@ -862,12 +862,12 @@
             }
           ],
           "note": "SPCX(SpaceX) 2x做多ETF，已七次加仓摊本（6/22同日两次），FTSE/CRSP入指利好兑现当天反跌+8月解禁悬云(最多44%股份)未出清，逻辑持续弱化\n2026-07-02 凌晨 02:03 HKT 第八次加仓 10 股 @$13.89（盘中），累计加仓金额触发 P0 风险升级 → 详见 strategy_note。\n2026-06-24 凌晨挂限价单 $13.50 成交10股 → 净 100 股,加权均成本 $17.888。当晚先放量冲高至$14.30+(50M+股,Benzinga报道frenzy级)后回落到限价位成交,符合\"等回踩不追涨\"的纪律。\n2026-06-23 加仓 10 股 @$13.13 → 净 90 股,加权均成本 $18.3756 (vs 旧 19.0312（注：旧值含已 T+0 卖出的 20 股 @16.68，已剔除））。逆硬止损线操作第 6 次,minimax 立场=反对但 kcn 选择执行。\n2026-06-23 用户声明无限子弹流策略：持续加仓摊本直到 SPCX 正股反弹或 8 月解禁落地。minimax 不再每条盯盘喊砍，仅在 (a)单日跌幅 >15% (b)累计加仓金额 > $3000 (c)SPCX 正股单周 -25% 时升级为 P0 风险提示。\n2026-07-02 02:03 HKT 触发 P0：(b) 累计加仓金额已突破 $3000 (按 cash-flow 累加 $1,946.5USD，但若含手续费+滑点已逼近阈值)。minimax 升级为 P0 风险提示，但 kcn 持续执行。\n2026-07-02 02:09 HKT 第九次加仓 10 股 @$13.89 → 净 110 股,加权均成本 $17.5245 (按 cash-flow 加权 vs 旧 $17.888 摊本交易成本加全量),浮亏 -21.76% / -$419.6 (现价 $13.71)。\n⚠️ P0 持续:US 现金余额仅剩 ~$134.35,累计加仓金额 $1,946.5 / $3,000 阈值(差 $1,053.5 才升级);弹药已见底,再无追加空间除非变现其他仓位。",
-          "prev_close": 7.44,
-          "day_high": 8.015,
-          "day_low": 7.3801,
-          "day_open": 7.5,
-          "prev_close_date": "2026-12-09",
-          "day_session_date": "2026-12-10",
+          "prev_close": 7.57,
+          "day_high": 7.57,
+          "day_low": 7.36,
+          "day_open": 7.53,
+          "prev_close_date": "2026-12-10",
+          "day_session_date": "2026-12-11",
           "strategy": "infinite_ammo_dca",
           "strategy_note": "2026-06-23 用户声明无限子弹流策略:持续加仓摊本直到 SPCX 正股反弹或 8 月解禁落地。minimax 不再每条盯盘喊砍。2026-08-13 用户撤销累计加仓金额 > $3000 的P0阈值；仅在 (a)SPCH单日跌幅 >15% 或 (b)SPCX正股单周跌幅 >25% 时升级为P0风险提示。",
           "risk_escalation_triggers": [
@@ -1007,36 +1007,36 @@
         }
       ],
       "total_cost": 4741.59,
-      "total_current_value": 2922.48,
-      "total_pnl": -1819.11,
-      "total_pnl_percent": -38.3649,
-      "today_total_change": 22.94,
+      "total_current_value": 2865.72,
+      "total_pnl": -1875.86,
+      "total_pnl_percent": -39.562,
+      "today_total_change": -56.76,
       "realized_pnl": 2397.75,
       "realized_note": "NVDA 3.0股@197.5(+29.19) + CRCL 4.0股@103.21(+64.84) + CRCL 5.0股@120(+165) + CRCL 3.0股@127(+120) + NVDA 3.0股@199.41(+34.92) + QQQ 1.0股@631.3(+9.03) + TQQQ 8.0股@54.45(+69.76) + HOOD 5.0股@88.36(+74.3) + OKLO 2.0股@68(+10.34) + TCOM 5.0股@53.86(+5.6) + SOXL 5.0股@112(+100.65) + RKLX 4.0股@75(+113.2) + RKLX 2.0股@91.03(+88.66) + SOXL 3.0股@170.8(+236.79) + SOXL 2.0股@217.17(+250.6) + RKLB 5.0股@100.17(+145.85) + SPCX 5.0股@168(+48.5) + RKLX 10.0股@53.93(+7.3) + SPCH 20.0股@18.42(+34.8) + ROBN 20.0股@35.175(+231.85) + ROBN 10.0股@40(+164.17) + ROBN 10.0股@37(+134.18) + MSFU 5.0股@31.19(+10.3) + MSFU 5.0股@32(+14.35) + PLTU 4.0股@45(+16.17) + PLTU 5.0股@49(+40.2143) + MSFU 10.0股@37.32(+81.9) + PLTU 5.0股@50(+45.2143) + SKHY 1.0股@197.35(+28.165) + ANT 1.0股@110.91(+21.91)",
-      "last_updated": "2026/12/11 08:46 HKT",
+      "last_updated": "2026/12/11 22:33 HKT",
       "last_close_attempted": "May 7, 2026 16:00 ET close",
-      "last_open_attempted": "2026-12-10 13:33 EST",
+      "last_open_attempted": "2026-12-11 09:33 EST",
       "indices_snapshot": {
         "SPX": {
           "name": "S&P 500",
-          "price": 7046.57,
-          "prev_close": 7258.07,
-          "change_pct": -2.914,
-          "source": "Tencent usINX index @ 2026-12-10 19:46 ET"
+          "price": 7057.88,
+          "prev_close": 7046.57,
+          "change_pct": 0.161,
+          "source": "Tencent usINX index @ 2026-12-11 09:33 ET"
         },
         "NDX": {
           "name": "Nasdaq 100",
-          "price": 25980.12,
-          "prev_close": 26852.44,
-          "change_pct": -3.249,
-          "source": "Tencent usNDX index @ 2026-12-10 19:46 ET"
+          "price": 26082.17,
+          "prev_close": 25980.12,
+          "change_pct": 0.393,
+          "source": "Tencent usNDX index @ 2026-12-11 09:33 ET"
         },
         "DJI": {
           "name": "Dow Jones",
-          "price": 49148.59,
-          "prev_close": 50735.17,
-          "change_pct": -3.127,
-          "source": "Tencent usDJI index @ 2026-12-10 19:46 ET"
+          "price": 49152.28,
+          "prev_close": 49148.59,
+          "change_pct": 0.007,
+          "source": "Tencent usDJI index @ 2026-12-11 09:33 ET"
         }
       },
       "last_trade_update": "2026-12-02",
@@ -1095,7 +1095,7 @@
         "source_counts": {
           "Finnhub": 4
         },
-        "updated_at": "2026-12-10 13:33 EST",
+        "updated_at": "2026-12-11 09:33 EST",
         "note": "Multi-provider fetch. Sources: 4x Finnhub"
       },
       "afterhours_fetch_status": {
