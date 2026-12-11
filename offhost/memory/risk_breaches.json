@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T00:15:43+00:00",
+  "updated_at": "2026-12-11T00:55:42+00:00",
   "records": [
     {
       "breach_id": "risk-0a0af7ae3b3a",
@@ -11,16 +11,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-07-15T00:00:00+00:00",
-      "last_seen_at": "2026-12-10T00:04:35+00:00",
-      "last_changed_at": "2026-12-10T00:04:35+00:00",
-      "age_days": 148,
+      "last_seen_at": "2026-12-11T00:47:46+00:00",
+      "last_changed_at": "2026-12-11T00:04:36+00:00",
+      "age_days": 149,
       "recurrence_count": 1,
-      "detail": "RKLX 浮亏 -57.1% ≤ 硬止损线 -18%",
+      "detail": "RKLX 浮亏 -59.3% ≤ 硬止损线 -18%",
       "required_action": "RKLX 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 RKLB（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 30.0,
-        "minimum_value": 283.2,
+        "minimum_value": 269.1,
         "currency": "USD",
         "target_tickers": [
           "RKLX"
@@ -43,10 +43,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "fa2329bd73db134e",
+      "fingerprint": "f68f227df7e34e2b",
       "resolution": null,
       "standing": {
-        "days_open": 148,
+        "days_open": 149,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -58,7 +58,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -57.1
+        "value": -59.3
       },
       "adaptive": {
         "eligible": true,
@@ -83,15 +83,10 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 7,
+        "days_since_reissue": 8,
         "forced_on": "2026-12-31",
         "rearm_at": "浮亏 ≤ -65.7%",
         "stances": [
-          {
-            "date": "2026-11-24",
-            "choice": "stand",
-            "why": "维持，不重提：11-23 这一格自己 +18.39%、标的 RKLB +9.27%，是从史上最差一周里反弹出来的一根，不是趋势确认——RKLB 仍在 200 日线下方 36%，20 日年化波动 116.75%，吊灯止损线在 52.955 美元、离现价只有 6.3%。这一格自己的战绩是清仓 10 次赢 8 次、持有 9 次只赢 2 次，所以我不重提不是因为看空，是因为今天这一格的动作和昨天那条重提是同一个动作，重提没有新增信息。要盯的位是 RKLB 的 48.28 美元日内低与"
-          },
           {
             "date": "2026-11-25",
             "choice": "reissue",
@@ -136,6 +131,11 @@
             "date": "2026-12-10",
             "choice": "stand",
             "why": "维持：相对 12 月 3 日那次重提只差在浮亏更深一点，没有新的一手催化，规则不要求今天重提。这条腿每月付 7.33% 的衰减，是全册最贵的一条；但它在美股腿里的绝对金额只有 283.2 美元，即使换仓成功对组合结构的影响也有限——今天真正的问题是它已经站了 148 天而三个出口一个都没走过。"
+          },
+          {
+            "date": "2026-12-11",
+            "choice": "stand",
+            "why": "与 12 月 3 日那次重提相比没有实质变化：标的仍在 200 线下方，杠杆制度仍是红，浮亏没有越过账本的再触发线。维持的代价是这条腿每月白付 6.98%，是三条杠杆里最贵的一条，12 月 3 日以来又跌了一截。处方买腿 RKLB 上限 269.10 美元、现价 56.67，换 1x 最多买 4 股；换回 2x 要等 RKLB 收复 200 线转绿。这条硬止损与制度闸已经连续 149 份和 44 份简报记录零执行，今天必须在执行、留痕、写明理由里选一个。加仓冻结。"
           }
         ]
       }
@@ -149,16 +149,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-08-13T00:02:17+00:00",
-      "last_seen_at": "2026-12-10T00:04:35+00:00",
-      "last_changed_at": "2026-12-10T00:04:35+00:00",
-      "age_days": 119,
+      "last_seen_at": "2026-12-11T00:47:46+00:00",
+      "last_changed_at": "2026-12-11T00:04:36+00:00",
+      "age_days": 120,
       "recurrence_count": 3,
-      "detail": "07226 浮亏 -53.1% ≤ 硬止损线 -18%",
+      "detail": "07226 浮亏 -52.4% ≤ 硬止损线 -18%",
       "required_action": "07226 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 03033（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 8200,
-        "minimum_value": 14907.6,
+        "minimum_value": 15137.2,
         "currency": "HKD",
         "target_tickers": [
           "07226"
@@ -181,10 +181,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "043333500abeb609",
+      "fingerprint": "51c6499ac6c9bf9b",
       "resolution": null,
       "standing": {
-        "days_open": 119,
+        "days_open": 120,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -196,7 +196,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -53.1
+        "value": -52.4
       },
       "adaptive": {
         "eligible": true,
@@ -221,15 +221,10 @@
         },
         "anchor_severity": "critical",
         "last_reissued_on": "2026-11-26",
-        "days_since_reissue": 14,
+        "days_since_reissue": 15,
         "forced_on": "2026-12-24",
         "rearm_at": "浮亏 ≤ -66.7%",
         "stances": [
-          {
-            "date": "2026-11-24",
-            "choice": "stand",
-            "why": "今天和 11 月 16 日那次重提比，没有实质变化，所以不重提：浮亏 -53.3% 离 -57.8% 的重提阈值还差 4.5 个点，恒科也没破 3,482 的 20 日低。真正变了的是市场的方向：昨夜纳指 +6.51%、VIX 从 28 以上回到 26.62、恐惧贪婪从 9.7 回到 17.0，而港股 11-23 只收平（恒科 -0.09%），南向还从连续净买翻成净卖出 96.27 亿港元——今天开盘才补昨夜这一段。在一个还没定价美股反弹的港股开盘里把两倍腿换成一倍，等于把这"
-          },
           {
             "date": "2026-11-25",
             "choice": "reissue",
@@ -274,6 +269,11 @@
             "date": "2026-12-10",
             "choice": "stand",
             "why": "维持而不是重提：相对上次重提没有实质变化——浮亏比那次锚点还小，没有新的一手催化，这条建议已经站了 119 天。维持的代价是每月 1.02% 的衰减，收益是恒科修复时的完整弹性；换仓买腿今天也写不进去，03033 上还挂着未成交的加仓指令，通道是关着的。真正该做的是给这条挂了很久的处置一个明确说法：执行、确认，还是写明理由的不做。"
+          },
+          {
+            "date": "2026-12-11",
+            "choice": "stand",
+            "why": "与 11 月 26 日那次重提相比没有实质变化：浮亏尚未越过账本里的再触发线，横盘代价是每月 1.0%，是三条杠杆腿里最便宜的一条，所以维持的成本可接受。真正卡住的是执行口径：全部 8200 股卖掉后，03033 的单批额度只够买 200 股，那不是 2x→1x 的敞口保护，是把恒科敞口砍成零头。这条硬止损已经连续 120 份简报记录零执行，加仓仍然冻结。"
           }
         ]
       }
@@ -287,11 +287,11 @@
       "severity": "high",
       "first_seen_at": "2026-07-27T00:00:00+00:00",
       "current_opened_at": "2026-10-28T00:04:39+00:00",
-      "last_seen_at": "2026-12-10T00:04:35+00:00",
-      "last_changed_at": "2026-12-10T00:04:35+00:00",
-      "age_days": 43,
+      "last_seen_at": "2026-12-11T00:47:46+00:00",
+      "last_changed_at": "2026-12-11T00:04:36+00:00",
+      "age_days": 44,
       "recurrence_count": 6,
-      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-24.3%)+波动 94% 过热 → 杠杆制度 red",
+      "detail": "🧭 RKLX=2xRKLB 标的破200线 (-26.0%)+波动 92% 过热 → 杠杆制度 red",
       "required_action": "RKLX 2x→RKLB 现货换仓(driven_by=risk_rule,规则非择时)：标的趋势off 且波动>70%，2x 日内重置在下杀里放大衰减；RKLB 收复200线(green)再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
@@ -300,7 +300,7 @@
         ],
         "swap_to": "RKLB",
         "minimum_shares": 30.0,
-        "minimum_value": 283.2,
+        "minimum_value": 269.1,
         "currency": "USD"
       },
       "acknowledgement": {
@@ -319,10 +319,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "394763f87faa8f63",
+      "fingerprint": "3018b761767b5183",
       "resolution": null,
       "standing": {
-        "days_open": 43,
+        "days_open": 44,
         "threshold_days": 10,
         "undecided": true,
         "decision_overdue": true,
@@ -334,7 +334,7 @@
       },
       "pressure": {
         "kind": "minimum_value",
-        "value": 283.2,
+        "value": 269.1,
         "currency": "USD"
       },
       "adaptive": {
@@ -361,15 +361,10 @@
         },
         "anchor_severity": "high",
         "last_reissued_on": "2026-12-03",
-        "days_since_reissue": 7,
+        "days_since_reissue": 8,
         "forced_on": "2026-12-31",
         "rearm_at": "需减额 ≥ 439 USD",
         "stances": [
-          {
-            "date": "2026-11-23",
-            "choice": "reissue",
-            "why": "今天和 11 月 20 日那次重提比，变了什么：这一格单日 -22.02%、五日 -47.04%，标的 RKLB 单日 -10.92%、五日 -26.18%，破 200 日线到 -41.6%，20 日年化波动 112%。这不是择时，是制度：两倍腿在标的破 200 线、波动翻倍的环境里横盘每月白付 11.02% 的租金，而回本缺口是 261.5%，租金一年吃掉缺口的一半。这一格自己的战绩是清仓 10 次赢 8 次，最近两次清仓分别赢 7.48% 和 15.28%，最近一次维持亏"
-          },
           {
             "date": "2026-11-25",
             "choice": "reissue",
@@ -414,6 +409,11 @@
             "date": "2026-12-10",
             "choice": "stand",
             "why": "维持：相对 12 月 3 日那次重提只差在浮亏更深一点，没有新的一手催化，规则不要求今天重提。这条腿每月付 7.33% 的衰减，是全册最贵的一条；但它在美股腿里的绝对金额只有 283.2 美元，即使换仓成功对组合结构的影响也有限——今天真正的问题是它已经站了 148 天而三个出口一个都没走过。"
+          },
+          {
+            "date": "2026-12-11",
+            "choice": "stand",
+            "why": "与 12 月 3 日那次重提相比没有实质变化：标的仍在 200 线下方，杠杆制度仍是红，浮亏没有越过账本的再触发线。维持的代价是这条腿每月白付 6.98%，是三条杠杆里最贵的一条，12 月 3 日以来又跌了一截。处方买腿 RKLB 上限 269.10 美元、现价 56.67，换 1x 最多买 4 股；换回 2x 要等 RKLB 收复 200 线转绿。这条硬止损与制度闸已经连续 149 份和 44 份简报记录零执行，今天必须在执行、留痕、写明理由里选一个。加仓冻结。"
           }
         ]
       }
