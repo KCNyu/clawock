@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T03:50:07.249611+00:00",
+  "generated_at": "2026-12-11T06:17:32.436837+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,7 +14,7 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: Q3 营收同比增长 73% 至 2.68 亿美元、积压订单升至 36 亿美元，Q4 指引中点对应约 56% 增长。  \n  **Implication（kcn：RKLX）**: 业绩与订单偏正；RKLX 的 2x 杠杆会放大约 2 倍的单日涨跌，也会放大估值回撤。\n- **SPCX**: SpaceX 据报道采购燃气轮机、自建管道并订购 4.3GW 燃料电池，显示其向电力基础设施扩张。  \n  **Implication（kcn：SPCH）**: 扩张提升增长叙事；SPCH 的 2x 杠杆会放大相关消息的短线弹性。\n- **CRCL**: 德州公司因 USDC 错转地址起诉 Circle 失败， appellate court 认定相关纸凭证法律不适用于加密货币。  \n  **Implication（kcn：CRCL）**: 100 万美元金额不重大，但形成不利于 USDC 错转追偿的法律先例，属于边际负面。\n- **RKLB**: ARK Invest 日度披露显示增持 RKLB，但未披露具体数量。  \n  **Implication（kcn：RKLX）**: 提供温和的机构资金信号；RKLX 的 2x 杠杆会放大后续股价反应。\n- **SPCX**: 标题称 Starship Flight 16 可能临近，12 月 16 日或成为关键事件窗口，尚未确认具体进展。  \n  **Implication（kcn：SPCH）**: 事件驱动波动可能上升；SPCH 的 2x 杠杆会放大成功或延迟带来的行情。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: USDC 错转诉讼败诉带来有限法律压力；随比特币反弹的 6% 上涨主要属市场联动，非独立公司催化。\n- **RKLB**: Q3 营收与积压订单高增、Q4 指引强劲；ARK 增持及 Berenberg 看多发射市场构成辅助催化。\n- **SPCX**: 4.3GW 燃料电池及燃气轮机布局强化扩张叙事；Flight 16 是近期主要事件风险。\n\n### 风险 watch (若有)\n- **CRCL**: 错转追偿不利先例可能增加同类纠纷处理不确定性；收入仍受 USDC 余额及利率水平影响。\n- **RKLB**: Q4 中点隐含约 56% 增长，兑现门槛较高；评论文章称股价虽已跌逾 60%，估值仍难获支撑，RKLX 的 2x 杠杆会放大失速风险。\n- **SPCX**: Flight 16 时间与结果未确认，电力基础设施扩张亦存在执行风险；SPCH 的 2x 杠杆会放大事件跳空。\n- 未见大股东减持或失败合约披露。",
+  "digest_markdown": "### Top 3-5 移动信号\n- **RKLB**: Rocket Lab 宣布执行 Lockheed Martin HASTE 快速响应亚轨道发射与导弹防御演示，验证其“发射服务＋防御系统集成”能力。  \n  **对 kcn**：kcn 通过 **RKLX（2x）** 持有 RKLB；任务进展对基本面偏多，但 **2x ETF 会放大消息后的上涨与回撤**。\n- **SPCX**: Tesla–SpaceX 合并谈判被报道已终止；另有评论称 12 月底或 1 月初可能重启，当前并非确定性复谈。  \n  **对 kcn**：kcn 通过 **SPCH（2x）** 持有 SPCX；合并期权与复谈传闻将制造高波动，**2x 会放大事件溢价及反转幅度**，不宜按复谈已恢复定价。\n- **CRCL**: 稳定币在欧盟 MiCA 调查中居受欢迎，但银行存款储备规则继续限制 USDC 在欧洲的使用。  \n  **对 kcn**：CRCL 为直接持仓；需求验证偏正面、欧洲落地受限偏负面，净影响中性略负，不宜仅凭“调查结果”加仓。\n- **RKLB**: Musk 宣称可复用 Starship 将以低于小型火箭的成本运送约 100 吨，并计划下月从佛罗里达发射，强化对 RKLB 的价格与发射窗口竞争。  \n  **对 kcn**：对 **RKLX（2x）** 构成竞争估值压力；Musk 表述仍属目标，**2x 会放大市场对竞争恶化的反应**。\n- **CRCL**: Circle CEO 套现约 **259 万美元**公司股票，交易依据其 8 月设定的预设计划。  \n  **对 kcn**：对 CRCL 直接持仓偏空，形成管理层减持折价；预设计划降低突发性，但与欧洲监管约束叠加时宜控制仓位。\n\n### Per-ticker 简报\n- **CRCL**: MiCA 调查验证稳定币需求，但 USDC 的欧洲储备合规受限；CEO 减持 259 万美元——基本面信号混合、持仓风险溢价上升。\n- **RKLB**: Lockheed Martin HASTE 演示任务构成明确催化；Starship 的成本与发射频率威胁压制估值——基本面偏多、竞争风险偏高。\n- **SPCX**: Tesla 合并谈判终止，但存在复谈猜测；核心变量仍是独立上市价值与合并期权——事件波动显著放大。\n\n### 风险 watch\n- **CRCL / 监管**: MiCA 下的银行存款储备规则继续压缩 USDC 欧洲可用性，可能拖慢地区扩张。\n- **CRCL / 大股东减持**: CEO 通过预设计划卖出约 259 万美元股票；虽非临时抛售，但增加供给与情绪压力。\n- **SPCX / 失败合约及传闻反转**: 合并谈判已终止，所谓数周内复谈仅为市场人士判断；**SPCH 的 2x 杠杆会放大并购标题造成的双向波动**。\n- **RKLB / 监管**: 标题提及 Rocket Lab 重提 Iridium 与 SpaceX 的 FCC 冲突；现有摘要未给出裁决或程序结果，暂列监管观察，不视为已落地处罚。",
   "raw_news_counts": {
     "CRCL": 5,
     "RKLB": 5,
@@ -23,113 +23,113 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "Coinbase (COIN) is Winning Big. Here’s What Propelled the Rally",
-        "datetime": 1796862679,
+        "headline": "Dollar Stablecoins Win EU Survey, but MiCA Rules Still Squeeze USDC",
+        "datetime": 1796936400,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5a5cbfe5f48a8077759b23f41b24d1cb44707e417d7afd87b37fbb0607db2a45"
+        "url": "https://finnhub.io/api/news?id=eb2368646c68e50c3988aa71df9b14721fe7b86b8b0e3edf168db60ec9266b3b"
       },
       {
-        "headline": "Texas firm loses $1 million to a typo",
-        "datetime": 1796858100,
+        "headline": "Strategy Sinks 8% as Hawkish Fed Erases Bitcoin’s Quantum Rally: Gundlach Says Bitcoin Would “Go to Zero”",
+        "datetime": 1796935594,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9a0b7bb90fcb2b80fced193ded51b91c65ffea959fe684aa51ba4f2c29925f1a"
+        "url": "https://finnhub.io/api/news?id=418cbc67ca6b0d640fdd8e68183c2e47b321acf624639289067d95d0c578b95c"
       },
       {
-        "headline": "Solana Recruits Coinbase, Mastercard and Stripe for a 60-Member Quantum Defense Squad",
-        "datetime": 1796845563,
+        "headline": "Circle CEO cashes out millions in company stock",
+        "datetime": 1796932800,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9e1c06541531caa96a17dce840736261c3cbe218021f5e7809ec6a9289bd7a5f"
+        "url": "https://finnhub.io/api/news?id=c82bbb010fa0307bfeb1624a6a7e4ae19c664f1a514abf719026380025a305e8"
       },
       {
-        "headline": "Circle Soars 6% as Bitcoin Races Back Toward $50,000",
-        "datetime": 1796837398,
+        "headline": "Coinbase Stocks Fall 4.23% as Bitcoin Slides Back Below $48,000",
+        "datetime": 1796929329,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=62bc960a6ae0a6bd430d688fd5a833a31df959e98dd96e76a436801ba927199b"
+        "url": "https://finnhub.io/api/news?id=4b3b0cc03e066d6a75f53ec10248e676ec2eab6672a83ecaaffb78bc65e666bd"
       },
       {
-        "headline": "Bitcoin races back above $50,000, with Strategy, Coinbase, and Robinhood leading the stock market",
-        "datetime": 1796827349,
+        "headline": "Solana targets quantum-proof security by 2027 with Mastercard, Stripe, Coinbase on board",
+        "datetime": 1796927400,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=495490cb309a233f2eb94129a8f983e30e266d3adba80727f429945801795e9d"
+        "url": "https://finnhub.io/api/news?id=a5baf525bbc849b82a6230f76edd95a851721fda45292541e4a78eab8a2bdcf9"
       }
     ],
     "RKLB": [
       {
-        "headline": "Rocket Lab Is Worth Buying",
-        "datetime": 1796853529,
-        "source": "SeekingAlpha",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=937af4379315dbcdc72b624b64dd011833f311020cdd91e8617271b74c19993f"
-      },
-      {
-        "headline": "Cathie Wood makes a surprising shift from Nvidia to AMD",
-        "datetime": 1796848959,
+        "headline": "RKLB Stock In Spotlight As Lockheed Books Missile Defense Test — Rocket Lab Revisits Iridium’s FCC Clash With SpaceX",
+        "datetime": 1796958181,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=f269139bfc852a3075cdce3f270932b6201a4dbf4553bb7f7f89fdf43889589a"
+        "url": "https://finnhub.io/api/news?id=aabc2681b4be68a53fa09e2422117fd56b690f8993d671d6cd2ae7fec81b41f0"
       },
       {
-        "headline": "Cathie Wood’s ARK Invest Buys AMD, RKLB, and More; Offloads NVDA Shares",
-        "datetime": 1796848553,
+        "headline": "Musk: Starship Launches From Cape Canaveral “Next Month.” BNP Paribas Says Wall Street Is Too Optimistic. Who’s Right?",
+        "datetime": 1796940760,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=008390fa9d4e3337f74a42a0df59188219848554754628eee97201ae38ebc4d6"
+        "url": "https://finnhub.io/api/news?id=75ea4a209de9a938f8f347e57c015b6771f12b1035059e1d3990ea253c4f228a"
       },
       {
-        "headline": "Rocket Lab Is Down More Than 60% and Still Isn't Cheap. Here's the Price Where the Math Starts to Work.",
-        "datetime": 1796844002,
+        "headline": "Rocket Lab to Launch HASTE Mission for Lockheed Martin Demonstration",
+        "datetime": 1796936700,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ae82d8384bb926e33acb3da0af379e7d20b2816a079f2863b962950f394f6a19"
+        "url": "https://finnhub.io/api/news?id=3114f82d41d6cd649783430902cb0c1653704dc4ae9a678a2a1f3541f879f742"
       },
       {
-        "headline": "Berenberg Just Named Rocket Lab ‘the Best-Placed Public Play on Launch’ as SpaceX’s Falcon 9 Is Booked Through 2028. Here’s What It Means for a 65-Year-Old With $150,000 in Rocket Lab",
-        "datetime": 1796838915,
+        "headline": "Musk: Starship’s 100 Tons Will “Cost Less Than a Rocket” Built for Half a Ton. Rocket Lab Has a Problem",
+        "datetime": 1796933454,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e6608a0b0b58a9e8e3a4066865ccf513145b76207cedad8511d86e3f1ef588a6"
+        "url": "https://finnhub.io/api/news?id=9ee5a42a6017b48c813e1305044e94f5af6f84da8f986ea0fe5ef22771fa09a2"
+      },
+      {
+        "headline": "Jefferies’ Sheila Kahyaoglu Has a $210 Target on SpaceX. The Stock Is Down 14% Since Its June Debut, and Her Case Rests on the AI Buildout",
+        "datetime": 1796932971,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=9c1dab9c8311441281b164aae86c113d93ed319596a1d114a13dbd8e4f08690e"
       }
     ],
     "SPCX": [
       {
-        "headline": "Dec. 16 Could Be a Huge Day for SpaceX Stock",
-        "datetime": 1796866593,
+        "headline": "Verizon confirms billion-dollar takeover of rival",
+        "datetime": 1796960820,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=cc1221f5480e33f4e9aefbaae42ac568ab709058c7883c90d2c1c51072d29ca8"
+        "url": "https://finnhub.io/api/news?id=88a70344c17be5b535c60f535b27971a8ed6d2348a651c09d06bedf90adc6e99"
       },
       {
-        "headline": "SpaceX Is Buying Gas Turbines, Building Its Own Pipeline, and Ordering 4.3 Gigawatts of Fuel Cells. Is SpaceX Becoming a Power Company?",
-        "datetime": 1796865602,
+        "headline": "As the Tesla-SpaceX Merger Talks End, Only One of the Stocks Is a Buy",
+        "datetime": 1796959262,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=44a439453a435869328027379e0b14bfdb0a134f5e354d9c6d6129b1671a7127"
+        "url": "https://finnhub.io/api/news?id=3dc3aeba7dbe45bc39466418a9eacd04e72e7df872797c9f3808b95801b7131c"
       },
       {
-        "headline": "Tesla Falls 4% as Morgan Stanley Says SpaceX Merger Revival May Need a “$1T Market Cap Gap”",
-        "datetime": 1796864739,
+        "headline": "Tesla Stock Dropped After the SpaceX Merger Was Called Off. It's Still Overvalued.",
+        "datetime": 1796959202,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=48aa73fb5f15fc78a2bfd353fbebb36559ea1ffb8a8efd1a77f54dc53302a88f"
+        "url": "https://finnhub.io/api/news?id=e0f67c27078630560aade08ca750c72c3ecf6cb5f2ed616df8eb97cfbe5d837e"
       },
       {
-        "headline": "Here's What $5,000 in SpaceX and $5,000 in Tesla Could Be Worth by 2035",
-        "datetime": 1796862301,
+        "headline": "What is 2027 Expected to Bring for Space Exploration Technologies (SPCX)?",
+        "datetime": 1796957294,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=a3ea2360bfc3b2be95dc65e1d22e2ea61aa1804b1b682c822650badd8a7c5ad0"
+        "url": "https://finnhub.io/api/news?id=4cd002da9d4a4538fd4439d27f22abb99b53906e717e11d274f786cb7912dca3"
       },
       {
-        "headline": "Musk Jealous? He Calls YouTube “the Best Dataset” for AI Training. That’s Alphabet’s Edge as Grok Imagine Gains Traction",
-        "datetime": 1796859323,
+        "headline": "TSLA, SPCX Slip Overnight As Terafab, Samsung And TSMC Reportedly Vie For Chip Talent — Gary Black Sees Merger Talks Returning In Weeks",
+        "datetime": 1796957224,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=45893c38548cdd87ef335038c6e9c99cfc8f121c4e12e4b16c44e88da5711d43"
+        "url": "https://finnhub.io/api/news?id=5980a992e72af25940e347e711eaf1c0cbb495cdf3a6be2b7d81d4e7291cc62c"
       }
     ]
   },
