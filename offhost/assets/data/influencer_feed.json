@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T23:25:33.650730+00:00",
+  "generated_at": "2026-12-11T11:06:07.612133+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -24,12 +24,117 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 23,
-    "held_hits": 0,
+    "total": 24,
+    "held_hits": 4,
     "new_ideas": 12,
     "sector_hits": 5
   },
   "items": [
+    {
+      "author": "段永平",
+      "text": "段永平趁SpaceX股價回調之際買入，獲利232萬美元！",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQZ2NLZFBBVHZqeHRmaDE1LUlndDU1dzlVR3RTRHVPOWVTVER1bkJmazVSQ2JzME5OU0ZjWlZ3OWsyVjh4RnhUcERXS3JsTk80d2kxeGtMVEk5Q1hib1FybzZhUGZ3WlBCdm5EMlMzVjlxTTI2cXIxSjFBdlBpYldLZThlX1F1S0MzZ19CS0pUanFmOTFkTzJpZkk0VjFPY0xIcXZfR0VOdDVxNUZFanlubU9udw?oc=5",
+      "published": "2026-12-11T07:30:25+00:00",
+      "origin": "gnews-rss",
+      "source": "Moomoo",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "SpaceX",
+        "航天"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "据报道，段永平趁SpaceX股价回调时买入并获利232万美元，直接命中kcn持有的SPCX。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Could Announce Tesla-SpaceX Merger By December: Report",
+      "url": "",
+      "published": "Fri, 11 Dec 2026 03:11:29 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "并购"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 80,
+      "summary_cn": "据报道，Elon Musk可能在12月宣布Tesla与SpaceX合并，涉及合并架构及TSLA与SPCX的潜在估值重估。"
+    },
+    {
+      "author": "Musk",
+      "text": "Even Elon Musk’s SpaceX wouldn’t pay up for Tesla (TSLA) stock",
+      "url": "",
+      "published": "Thu, 10 Dec 2026 14:43:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Electrek",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "Tesla",
+        "SpaceX",
+        "并购",
+        "估值"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，Elon Musk暗示SpaceX股东未必愿意为Tesla股票支付高溢价，为潜在合并的估值分歧增添变数。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk plans to give SpaceX shares to children through Trump Accounts program",
+      "url": "",
+      "published": "Tue, 08 Dec 2026 21:08:16 GMT",
+      "origin": "gnews-rss",
+      "source": "KHOU",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "SpaceX",
+        "股权传承",
+        "个人资产"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据报道，Elon Musk计划通过Trump Accounts向子女分配SpaceX股份，涉及私人股权转让与传承安排。"
+    },
     {
       "author": "Burry",
       "text": "Michael Burry's Model Says Nvidia Stock Is Worth $52. Did Nvidia's Delayed Quarterly Report Just Make His Case Stronger?",
@@ -45,29 +150,24 @@
         "NVDA"
       ],
       "sectors": [
+        "AI",
         "半导体",
-        "人工智能",
-        "芯片",
         "估值"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
       "stance": "attack",
-      "relevance": 87,
-      "summary_cn": "据报道，Michael Burry模型给出的NVIDIA合理价值仅为52美元，远低于市场定价，释放强烈看空估值信号。"
+      "relevance": 84,
+      "summary_cn": "据报道，Michael Burry的模型认为NVIDIA（NVDA）股价仅值52美元，强化其对芯片股过高估值的看空观点。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Bucks Wall Street With Major Adobe Stock Bet",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOYk1fNEJlQjhNV2x3REo2SjZySlp2b0wtd3ZuZkJLS1d3dVpBZ1RRSlNFLWUyLVJaODZNVWtXSDdxeTdRcmdwMGp0cWRtdlZ3enl5SlBxTG5iQ19uMTQyNmtyLTE4cERrWU5zTHd1UzlOZDc5c25vbTRHR0xYbW8xcXlGaGJlUVZycE1HS0JaT094OTN5NkZIR1U1OWlURm94dmM0SHpjakhaWjJITk14a1Mycmh2RlFqVmc?oc=5",
-      "published": "2026-12-10T20:23:00+00:00",
+      "text": "Michael Burry adds to Adobe stake, makes it one of his four largest holdings (ADBE:NASDAQ)",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOeS1ibHpDZWtSMzhYaWF0ZVVmdUY4RFdIMklkeGNnRE9rVXYyOWFUMXVrSXJRT2xnZDNXMFV3WXZYcDVFdDJMSzRhQmliRlZ3VkFJWU5UVVpHX3ZKZXQyMzFfM2dhbE9QWUtoTG1GNjdjZURSSmlFQlliaUM1cUV2cWVLRnI1enB1QVduRFVTYjdPSDQ5NFJHQ1V1X2xUakpsSjJsNmQ3WGFaLU5sUGVBSEd1VQ?oc=5",
+      "published": "2026-12-10T07:44:51+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Seeking Alpha",
       "tickers": [
         "ADBE"
       ],
@@ -77,18 +177,60 @@
       ],
       "sectors": [
         "软件",
-        "人工智能",
-        "数字内容"
+        "Adobe",
+        "机构持仓"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "buy",
       "relevance": 82,
-      "summary_cn": "据报道，Michael Burry建立Adobe重大仓位并逆华尔街共识押注，Adobe成为其最大持仓之一。"
+      "summary_cn": "据报道，Michael Burry增持Adobe（ADBE），并使其成为其四大持仓之一，显示对该软件公司的长期看好。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Buys This New Stock, Calls It One of the Best Businesses of Last 20 Years - Booking Holding",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOMHI3MDJFTXZIVG9Jbk9SZkRSdHZNa2tsTldKQmZGX0ZmNUNwMklRdWk1czJyTmFmdjZsRVhBS1lmTFhxVU9RX0NfcHM5STZfQXVyd29WR09Oem03T1Y4UmZSS3NXRk5WamdnVmxYOTBSZWpMM3BqOW9RS0k5UDhhNW40Q3lUVlBaRG5fSkN4S09yT2xEX1ZTeldhNmVJaWc?oc=5",
+      "published": "2026-12-10T17:24:43+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "BKNG"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BKNG"
+      ],
+      "sectors": [
+        "在线旅游",
+        "互联网消费"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 81,
+      "summary_cn": "据报道，Michael Burry买入Booking Holdings（BKNG），并称其为过去20年最优秀的商业模式之一。"
+    },
+    {
+      "author": "段永平",
+      "text": "恒大地產總負債逾1萬億 據報現金存款僅3.8億",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBBQ0F3Q2RZcVJkYS1ISkF5RzJ1Y0RCSTFRVmZuY2UxNU9fa253ZDk3dFN4LXJUU1laWTYxaFR5S1o3bUJhaFU4TEtYTTMtS0hRTnc?oc=5",
+      "published": "2026-12-10T10:21:10+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [
+        "3333"
+      ],
+      "held": [],
+      "new_ideas": [
+        "3333"
+      ],
+      "sectors": [
+        "中国房地产",
+        "信用风险",
+        "债务危机"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，恒大地产总负债超过1万亿港元而现金存款仅3.8亿，凸显其流动性与信用风险。"
     },
     {
       "author": "Cathie Wood",
@@ -106,50 +248,39 @@
         "NVDA"
       ],
       "sectors": [
+        "AI",
         "半导体",
-        "人工智能",
-        "芯片"
+        "算力"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
       "stance": "sell",
-      "relevance": 79,
-      "summary_cn": "ARK Invest在ARKF中卖出NVIDIA 15,338股，占ETF权重0.30%，显示机构阶段性降低AI芯片龙头敞口。"
+      "relevance": 75,
+      "summary_cn": "ARK Invest在ARKF中卖出15,338股NVIDIA（NVDA），该股占ETF比重0.30%，属于规模较大的机构减仓动作。"
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 14,316 股（最大单只 ETF 占比 0.40%）",
-      "url": "https://www.ark-funds.com/funds/arkf/",
-      "published": "2026-12-09T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4003,
+      "author": "Musk",
+      "text": "'Yeah, that's real': Elon Musk revives Bill Gates's $500 million Tesla short, days after Gates called his USAID claim 'a horrendous lie'",
+      "url": "",
+      "published": "Tue, 08 Dec 2026 17:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fortune",
       "tickers": [
-        "PLTR"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "TSLA"
       ],
       "sectors": [
-        "人工智能",
-        "软件",
-        "国防"
+        "电动车",
+        "做空"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "sell",
-      "relevance": 76,
-      "summary_cn": "ARK Invest在ARKF中卖出Palantir 14,316股，占ETF权重0.40%，显示机构降低该AI与国防软件标的敞口。"
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Elon Musk重新认可Bill Gates针对Tesla的5亿美元做空押注，显示其继续为Tesla股价辩护。"
     },
     {
       "author": "Cathie Wood",
@@ -167,66 +298,39 @@
         "KTOS"
       ],
       "sectors": [
-        "航空航天",
-        "国防",
-        "无人机"
+        "航空航天与国防",
+        "无人机",
+        "国防科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 76,
-      "summary_cn": "ARK Invest在ARKK和ARKX中合计买入Kratos Defense & Security Solutions 69,651股，相关持仓占单只ETF权重0.20%。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
-      "url": "",
-      "published": "Mon, 07 Dec 2026 14:50:45 GMT",
-      "origin": "gnews-rss",
-      "source": "BBC",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 75,
-      "summary_cn": "据报道，Tesla与SpaceX取消大型合并谈判，意味着两家公司整合预期落空。"
+      "relevance": 72,
+      "summary_cn": "ARK Invest在ARKK和ARKX合计买入69,651股Kratos Defense & Security Solutions（KTOS），该股占ETF比重最高为0.20%。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 10,942 股（最大单只 ETF 占比 0.48%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 14,316 股（最大单只 ETF 占比 0.40%）",
+      "url": "https://www.ark-funds.com/funds/arkf/",
       "published": "2026-12-09T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4789,
+      "etf_percent": 0.4003,
       "tickers": [
-        "LHX"
+        "PLTR"
       ],
       "held": [],
       "new_ideas": [
-        "LHX"
+        "PLTR"
       ],
       "sectors": [
-        "航空航天",
-        "国防"
+        "AI",
+        "软件",
+        "政府科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKX中卖出L3Harris 10,942股，该股占ETF权重0.48%，构成可见机构减仓。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKF中卖出14,316股Palantir（PLTR），该股占ETF比重0.40%，反映机构降低仓位而非公开看空。"
     },
     {
       "author": "Cathie Wood",
@@ -245,94 +349,61 @@
       ],
       "sectors": [
         "无人机",
-        "航空航天",
-        "国防"
+        "航空航天与国防"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKX中买入AeroVironment 15,672股，占ETF权重0.36%，增加对无人机和国防标的的敞口。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKX中买入15,672股AeroVironment（AVAV），该股占ETF比重0.36%，显示机构增加无人机与防务敞口。"
     },
     {
-      "author": "Musk",
-      "text": "'Yeah, that's real': Elon Musk revives Bill Gates's $500 million Tesla short, days after Gates called his USAID claim 'a horrendous lie'",
-      "url": "",
-      "published": "Tue, 08 Dec 2026 17:20:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 10,942 股（最大单只 ETF 占比 0.48%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-09T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4789,
       "tickers": [
-        "TSLA"
+        "LHX"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "LHX"
       ],
       "sectors": [
-        "电动车",
-        "做空",
-        "估值"
+        "航空航天与国防"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据报道，马斯克重提比尔·盖茨做空Tesla的5亿美元押注，凸显围绕Tesla估值及做空观点的争议。"
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在ARKX中卖出10,942股L3Harris（LHX），该股占ETF比重0.48%，属于机构减仓动作。"
     },
     {
       "author": "Musk",
-      "text": "Arizona Officials Approve SpaceX Data Center. Will It Consume Tesla's Megapack Output?",
+      "text": "Elon Musk's Brother Cashed Out His Last $375,000 in Apple Stock for Tesla While the Bank Threatened to Take Both Houses",
       "url": "",
-      "published": "Thu, 10 Dec 2026 15:24:00 GMT",
+      "published": "Thu, 10 Dec 2026 19:30:10 GMT",
       "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
+      "source": "Yahoo Finance",
       "tickers": [
+        "AAPL",
         "TSLA"
       ],
       "held": [],
       "new_ideas": [
+        "AAPL",
         "TSLA"
       ],
       "sectors": [
-        "航天",
-        "数据中心",
-        "储能",
-        "人工智能基础设施"
+        "苹果",
+        "Tesla",
+        "个人资产交易"
       ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，亚利桑那州批准SpaceX数据中心项目，市场同时关注其是否占用Tesla Megapack供应。"
-    },
-    {
-      "author": "Musk",
-      "text": "Even Elon Musk’s SpaceX wouldn’t pay up for Tesla (TSLA) stock",
-      "url": "",
-      "published": "Thu, 10 Dec 2026 14:43:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Electrek",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "估值"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "据报道，SpaceX即使参与交易也未必愿意为Tesla股票支付高估值，反映市场对Tesla定价的分歧。"
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 64,
+      "summary_cn": "据报道，Musk的兄弟在银行追索压力下清仓价值37.5万美元的Apple股票并转投Tesla股票。"
     },
     {
       "author": "Cathie Wood",
@@ -351,13 +422,36 @@
       ],
       "sectors": [
         "生物科技",
-        "基因治疗",
-        "医药"
+        "基因治疗"
       ],
       "sector_holdings": [],
       "stance": "buy",
       "relevance": 55,
-      "summary_cn": "ARK Invest在ARKG中买入Arcturus Therapeutics 172,006股，占ETF权重0.09%，属于规模较小的常规加仓。"
+      "summary_cn": "ARK Invest在ARKG中买入172,006股Arcturus Therapeutics（ARCT），该股占ETF比重0.09%，属于规模较小的常规加仓。"
+    },
+    {
+      "author": "洪灏",
+      "text": "中央經濟工作會議舉行 提出要實施更加積極有效財政政策",
+      "url": "https://news.google.com/rss/articles/CBMi8wJBVV95cUxQUXh3SV9BXzhNRFhlY1Ntam1tV21DNndPUTAtcW5faGNnaGVGMm5xTG0zMUZxWV92TzdPNS1GS3JnSHdoUXVHZWhEdDVIZ2lmQ3lxc01DMFhLb2VPY21CQ0ZqTnBnaHlhQ1JhVFJ4a1pzRzZSRG1TcmhVVWpJM3lkUGx1Q2o1dHA5SGJWdjZCd3dBdnd1N2t4MTE1TjRUWGJTZHpHZHNDQTBxRk5RRHZ1eEFRU3duNlRObEp0YTNrcjdOVEJiTS16bWFndUpoYjJkUWt6YmZnem00dzZzSUpzbXZXNUFSYUtDMDhvb2lzX3RhV0JrSzBaaEg4ak9pNjNvREpGcTVhblpiTjdTdGs2MW5pbkY5WUJnUWMwaHpLa3lrMUNXVFJXSkoxaG9pTFNTT01sb2dkU2gwdjhvcnplNUVmTVpBT1NxVlZjZjZVNGFVMDZ0YW10bkxqaUVxZTBfeGxwaVdyNUwxQy0zeU1IbUJtNA?oc=5",
+      "published": "2026-12-11T00:33:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国宏观经济",
+        "积极财政政策",
+        "港股"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "据报道，中央经济工作会议提出实施更加积极有效的财政政策，对中国资产及港股科技板块构成政策利好。"
     },
     {
       "author": "Burry",
@@ -371,118 +465,81 @@
       "new_ideas": [],
       "sectors": [
         "加密货币",
-        "比特币",
-        "量子计算"
+        "比特币"
       ],
       "sector_holdings": [
         "CRCL"
       ],
       "stance": "attack",
-      "relevance": 85,
-      "summary_cn": "据报道，Michael Burry在比特币大幅下跌后仍称其价格荒谬，延续对比特币及加密市场的强烈看空态度。"
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry在比特币大幅下跌后仍称其价格“可笑”，继续表达对比特币价格的强烈看空态度。"
     },
     {
       "author": "Musk",
-      "text": "Elon Musk's $17B Terafab is coming to Grimes County. Here’s what to know.",
+      "text": "Elon Musk Issues Serious ‘Debt Crisis’ Warning That Could Trigger A Bitcoin Price Boom",
       "url": "",
-      "published": "Thu, 10 Dec 2026 12:10:34 GMT",
+      "published": "Fri, 11 Dec 2026 00:45:57 GMT",
       "origin": "gnews-rss",
-      "source": "Houston Chronicle",
+      "source": "Forbes",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "半导体",
-        "人工智能",
-        "晶圆制造",
-        "航天"
+        "加密货币",
+        "比特币",
+        "主权债务"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "CRCL"
       ],
       "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "据报道，马斯克旗下Terafab将在得州投资约170亿美元建设晶圆厂，强化其半导体与AI制造布局。"
+      "relevance": 70,
+      "summary_cn": "据报道，Elon Musk警告美国可能出现债务危机，并认为这可能推动比特币价格大涨。"
     },
     {
-      "author": "段永平",
-      "text": "恒大地產總負債逾1萬億 據報現金存款僅3.8億",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBBQ0F3Q2RZcVJkYS1ISkF5RzJ1Y0RCSTFRVmZuY2UxNU9fa253ZDk3dFN4LXJUU1laWTYxaFR5S1o3bUJhaFU4TEtYTTMtS0hRTnc?oc=5",
-      "published": "2026-12-10T10:21:10+00:00",
+      "author": "Burry",
+      "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNVWx4aTZSTGVlc2x1bDJLVmlTSTk3U1k0UXp0a3QwSWRJV3AyX2VxTlFfcGdIRmdPbTRQMm8xT2MtckJxZFhPb29zc0ZBdl9TUzY3a3V4Y0hoaVVOVlVYQkl2TjNqbThwMmpucFV4MXFrcjJ0ZWpxbVBiVUpUMmNrUUhNejJZWFlxbzZuSTVBeVZreFRnYzVj?oc=5",
+      "published": "2026-12-09T19:00:07+00:00",
       "origin": "gnews-rss",
-      "source": "am730",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "中国房地产",
-        "信用风险",
-        "中国宏观"
+        "AI",
+        "大型科技股",
+        "资本开支"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
       "relevance": 70,
-      "summary_cn": "据报道，恒大地产总负债超过1万亿港元而现金存款仅3.8亿港元，凸显地产及信用风险。"
+      "summary_cn": "据报道，Michael Burry预计大型科技公司的疯狂AI支出最多还将持续三年，之后投入可能停止，提示AI资本开支周期风险。"
     },
     {
       "author": "Musk",
-      "text": "Texas could sell state land to Musk's SpaceX",
+      "text": "Elon Musk Is Saving Tesla's Best Chip for Optimus. Here's the Supplier That Wins.",
       "url": "",
-      "published": "Thu, 10 Dec 2026 19:10:06 GMT",
+      "published": "Fri, 11 Dec 2026 10:06:01 GMT",
       "origin": "gnews-rss",
-      "source": "Axios",
+      "source": "The Motley Fool",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "土地开发",
-        "基础设施"
+        "AI",
+        "人形机器人",
+        "半导体"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "00100",
+        "07709"
       ],
-      "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "据报道，得州政府考虑向SpaceX出售州有土地，可能为SpaceX扩张基础设施提供土地支持。"
-    },
-    {
-      "author": "洪灏",
-      "text": "國家隊還有多少子彈？",
-      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPZU5YOTdUMk5nbnVoclRITm1uY09iNHZRWFF5cUVtZ0ZqUi1SMUxhbWIwYTQzM2Fld2RDYmxKa2FaRC15aXpPdnNMNDRfVzlaTkxqalpLcHk1WXV3TENuTG5iY0lyS1RmTDN2S1pHNFFTMDhsdWRKamJScWJoUVczalpHNDAxT0twUXo1QU43Y1Mzb2NoZVpZaWZUd19EbXRPcFltbzN5Vm9CVWt0aHhSUG1fdkFlVzdUazVEZG1TSUt4Nkg5aUdqM2RQcVpTakE?oc=5",
-      "published": "2026-12-10T01:01:21+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国股票",
-        "国家队",
-        "政策资金",
-        "流动性"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "洪灏询问国家队还有多少资金可动用，指向中国政策资金托底能力及港股流动性预期。"
+      "stance": "endorse",
+      "relevance": 66,
+      "summary_cn": "据报道，Elon Musk将为Optimus保留Tesla最先进芯片，利好相关半导体供应链与机器人产业。"
     },
     {
       "author": "Trump",
@@ -496,54 +553,13 @@
       "sectors": [
         "美联储",
         "利率",
-        "美股",
-        "房地产",
-        "美国国债"
+        "住房",
+        "美股"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "特朗普猛烈抨击美联储利率政策，称降息可降低利息负担、提振住房和经济增长并加快偿债，释放强烈宽松信号。"
-    },
-    {
-      "author": "Trump",
-      "text": "The Federal Reserve is doing everything possible to kill the potentially Greatest Economy in the History of America. Rather than raising Rates, they should lower them, with all of that tremendous amount of monetary differential being used to pay down debt — Our Interest Costs would be lowered, and our Economy would soar. The amount of this differential is massive. Instead, the Fed says, “The Economy is really strong, let’s kill it.” They’ve got the Inflation “yips,” and don’t realize that SUCCESS does not cause Inflation, STUPIDITY does. LET OUR COUNTRY GROW LIKE NEVER BEFORE! We should pay th",
-      "url": "https://www.trumpstruth.org/statuses/43919",
-      "published": "2026-12-09T21:21:28+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "美国经济",
-        "美国国债"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "特朗普再次要求美联储降息而非加息，认为当前利率压制美国经济，并主张将利差空间用于降低债务成本。"
-    },
-    {
-      "author": "Trump",
-      "text": "To Members of the Federal Reserve Board:These Numbers are not sustainable for the United States of America. We are the Country that grants and permits Success to all of those who pay a far lower Interest Rate than the U.S. It’s ridiculous, and very unfair! With the swipe of my pen, they would all be out of business. Their surpluses would disappear. The United States should pay the Lowest Interest Rate of any Country in the World, which used to be the case. Every time we announce good numbers, and create Wealth, that Wealth is immediately taken away with an increase in the Rate. It should be th",
-      "url": "https://www.trumpstruth.org/statuses/43913",
-      "published": "2026-12-09T00:26:15+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "美国经济",
-        "美国国债"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 85,
-      "summary_cn": "特朗普向美联储施压，要求美国维持全球最低利率，称经济增长会因加息而失去动力。"
+      "stance": "neutral",
+      "relevance": 82,
+      "summary_cn": "Trump抨击美联储的高利率政策，称降息可降低利息负担、提振住房与经济，并敦促美国采用全球最低利率。"
     },
     {
       "author": "Pelosi",
@@ -556,34 +572,14 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "国会监管",
-        "股票交易",
-        "金融监管"
+        "国会",
+        "股票交易监管",
+        "监管"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据报道，美国众议院通过针对国会议员及Trump的股票交易禁令，但附带例外安排，影响金融监管预期。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Pelosi and Khanna vote against ban on congressional stock trading",
-      "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE9od0s5dW5iOEpPLU83Tl9ESG9TWUpNakJvMml3ei1uakZmWGZTTFd2Z2Ryc1lYNGNCVnF0c0hUNE9EVUx2N01VZFdzeE1oUVdiNzcwSHdDbFNvN2pjSFgxX0tEY05pRzVaeHRqcmZod2dWRzVVdFgzXzNTUGJMZw?oc=5",
-      "published": "2026-12-10T17:30:41+00:00",
-      "origin": "gnews-rss",
-      "source": "SFGATE",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国会监管",
-        "股票交易",
-        "金融监管"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
       "relevance": 62,
-      "summary_cn": "据报道，Pelosi与Khanna投票反对禁止国会议员交易股票，显示国会自身交易禁令仍存在政治阻力。"
+      "summary_cn": "据报道，美国众议院通过针对国会议员及Trump等人的股票交易禁令，但附带例外安排，影响市场对官员交易监管力度的判断。"
     },
     {
       "author": "Trump",
@@ -597,16 +593,121 @@
       "sectors": [
         "伊朗战争",
         "地缘政治",
-        "能源",
-        "核能"
+        "能源"
       ],
       "sector_holdings": [],
       "stance": "neutral",
       "relevance": 62,
-      "summary_cn": "特朗普称美国正在赢得对伊朗战争，并强调不能让伊朗获得核武器，凸显地缘政治与能源供应风险。"
+      "summary_cn": "Trump称美国正在赢得对伊朗的战争且不能让伊朗拥有核武器，释放出地缘冲突与能源供应风险持续存在的信号。"
     }
   ],
-  "held_hits": [],
+  "held_hits": [
+    {
+      "author": "段永平",
+      "text": "段永平趁SpaceX股價回調之際買入，獲利232萬美元！",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQZ2NLZFBBVHZqeHRmaDE1LUlndDU1dzlVR3RTRHVPOWVTVER1bkJmazVSQ2JzME5OU0ZjWlZ3OWsyVjh4RnhUcERXS3JsTk80d2kxeGtMVEk5Q1hib1FybzZhUGZ3WlBCdm5EMlMzVjlxTTI2cXIxSjFBdlBpYldLZThlX1F1S0MzZ19CS0pUanFmOTFkTzJpZkk0VjFPY0xIcXZfR0VOdDVxNUZFanlubU9udw?oc=5",
+      "published": "2026-12-11T07:30:25+00:00",
+      "origin": "gnews-rss",
+      "source": "Moomoo",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "SpaceX",
+        "航天"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "据报道，段永平趁SpaceX股价回调时买入并获利232万美元，直接命中kcn持有的SPCX。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Could Announce Tesla-SpaceX Merger By December: Report",
+      "url": "",
+      "published": "Fri, 11 Dec 2026 03:11:29 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "并购"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 80,
+      "summary_cn": "据报道，Elon Musk可能在12月宣布Tesla与SpaceX合并，涉及合并架构及TSLA与SPCX的潜在估值重估。"
+    },
+    {
+      "author": "Musk",
+      "text": "Even Elon Musk’s SpaceX wouldn’t pay up for Tesla (TSLA) stock",
+      "url": "",
+      "published": "Thu, 10 Dec 2026 14:43:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Electrek",
+      "tickers": [
+        "TSLA",
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "Tesla",
+        "SpaceX",
+        "并购",
+        "估值"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，Elon Musk暗示SpaceX股东未必愿意为Tesla股票支付高溢价，为潜在合并的估值分歧增添变数。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk plans to give SpaceX shares to children through Trump Accounts program",
+      "url": "",
+      "published": "Tue, 08 Dec 2026 21:08:16 GMT",
+      "origin": "gnews-rss",
+      "source": "KHOU",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "SpaceX",
+        "股权传承",
+        "个人资产"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据报道，Elon Musk计划通过Trump Accounts向子女分配SpaceX股份，涉及私人股权转让与传承安排。"
+    }
+  ],
   "new_ideas": [
     {
       "author": "Burry",
@@ -623,29 +724,24 @@
         "NVDA"
       ],
       "sectors": [
+        "AI",
         "半导体",
-        "人工智能",
-        "芯片",
         "估值"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
       "stance": "attack",
-      "relevance": 87,
-      "summary_cn": "据报道，Michael Burry模型给出的NVIDIA合理价值仅为52美元，远低于市场定价，释放强烈看空估值信号。"
+      "relevance": 84,
+      "summary_cn": "据报道，Michael Burry的模型认为NVIDIA（NVDA）股价仅值52美元，强化其对芯片股过高估值的看空观点。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Bucks Wall Street With Major Adobe Stock Bet",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOYk1fNEJlQjhNV2x3REo2SjZySlp2b0wtd3ZuZkJLS1d3dVpBZ1RRSlNFLWUyLVJaODZNVWtXSDdxeTdRcmdwMGp0cWRtdlZ3enl5SlBxTG5iQ19uMTQyNmtyLTE4cERrWU5zTHd1UzlOZDc5c25vbTRHR0xYbW8xcXlGaGJlUVZycE1HS0JaT094OTN5NkZIR1U1OWlURm94dmM0SHpjakhaWjJITk14a1Mycmh2RlFqVmc?oc=5",
-      "published": "2026-12-10T20:23:00+00:00",
+      "text": "Michael Burry adds to Adobe stake, makes it one of his four largest holdings (ADBE:NASDAQ)",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOeS1ibHpDZWtSMzhYaWF0ZVVmdUY4RFdIMklkeGNnRE9rVXYyOWFUMXVrSXJRT2xnZDNXMFV3WXZYcDVFdDJMSzRhQmliRlZ3VkFJWU5UVVpHX3ZKZXQyMzFfM2dhbE9QWUtoTG1GNjdjZURSSmlFQlliaUM1cUV2cWVLRnI1enB1QVduRFVTYjdPSDQ5NFJHQ1V1X2xUakpsSjJsNmQ3WGFaLU5sUGVBSEd1VQ?oc=5",
+      "published": "2026-12-10T07:44:51+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Seeking Alpha",
       "tickers": [
         "ADBE"
       ],
@@ -655,18 +751,60 @@
       ],
       "sectors": [
         "软件",
-        "人工智能",
-        "数字内容"
+        "Adobe",
+        "机构持仓"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "buy",
       "relevance": 82,
-      "summary_cn": "据报道，Michael Burry建立Adobe重大仓位并逆华尔街共识押注，Adobe成为其最大持仓之一。"
+      "summary_cn": "据报道，Michael Burry增持Adobe（ADBE），并使其成为其四大持仓之一，显示对该软件公司的长期看好。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Buys This New Stock, Calls It One of the Best Businesses of Last 20 Years - Booking Holding",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOMHI3MDJFTXZIVG9Jbk9SZkRSdHZNa2tsTldKQmZGX0ZmNUNwMklRdWk1czJyTmFmdjZsRVhBS1lmTFhxVU9RX0NfcHM5STZfQXVyd29WR09Oem03T1Y4UmZSS3NXRk5WamdnVmxYOTBSZWpMM3BqOW9RS0k5UDhhNW40Q3lUVlBaRG5fSkN4S09yT2xEX1ZTeldhNmVJaWc?oc=5",
+      "published": "2026-12-10T17:24:43+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "BKNG"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BKNG"
+      ],
+      "sectors": [
+        "在线旅游",
+        "互联网消费"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 81,
+      "summary_cn": "据报道，Michael Burry买入Booking Holdings（BKNG），并称其为过去20年最优秀的商业模式之一。"
+    },
+    {
+      "author": "段永平",
+      "text": "恒大地產總負債逾1萬億 據報現金存款僅3.8億",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBBQ0F3Q2RZcVJkYS1ISkF5RzJ1Y0RCSTFRVmZuY2UxNU9fa253ZDk3dFN4LXJUU1laWTYxaFR5S1o3bUJhaFU4TEtYTTMtS0hRTnc?oc=5",
+      "published": "2026-12-10T10:21:10+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [
+        "3333"
+      ],
+      "held": [],
+      "new_ideas": [
+        "3333"
+      ],
+      "sectors": [
+        "中国房地产",
+        "信用风险",
+        "债务危机"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，恒大地产总负债超过1万亿港元而现金存款仅3.8亿，凸显其流动性与信用风险。"
     },
     {
       "author": "Cathie Wood",
@@ -684,50 +822,39 @@
         "NVDA"
       ],
       "sectors": [
+        "AI",
         "半导体",
-        "人工智能",
-        "芯片"
+        "算力"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
         "07709"
       ],
       "stance": "sell",
-      "relevance": 79,
-      "summary_cn": "ARK Invest在ARKF中卖出NVIDIA 15,338股，占ETF权重0.30%，显示机构阶段性降低AI芯片龙头敞口。"
+      "relevance": 75,
+      "summary_cn": "ARK Invest在ARKF中卖出15,338股NVIDIA（NVDA），该股占ETF比重0.30%，属于规模较大的机构减仓动作。"
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 14,316 股（最大单只 ETF 占比 0.40%）",
-      "url": "https://www.ark-funds.com/funds/arkf/",
-      "published": "2026-12-09T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4003,
+      "author": "Musk",
+      "text": "'Yeah, that's real': Elon Musk revives Bill Gates's $500 million Tesla short, days after Gates called his USAID claim 'a horrendous lie'",
+      "url": "",
+      "published": "Tue, 08 Dec 2026 17:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fortune",
       "tickers": [
-        "PLTR"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "TSLA"
       ],
       "sectors": [
-        "人工智能",
-        "软件",
-        "国防"
+        "电动车",
+        "做空"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "sell",
-      "relevance": 76,
-      "summary_cn": "ARK Invest在ARKF中卖出Palantir 14,316股，占ETF权重0.40%，显示机构降低该AI与国防软件标的敞口。"
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Elon Musk重新认可Bill Gates针对Tesla的5亿美元做空押注，显示其继续为Tesla股价辩护。"
     },
     {
       "author": "Cathie Wood",
@@ -745,66 +872,39 @@
         "KTOS"
       ],
       "sectors": [
-        "航空航天",
-        "国防",
-        "无人机"
+        "航空航天与国防",
+        "无人机",
+        "国防科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 76,
-      "summary_cn": "ARK Invest在ARKK和ARKX中合计买入Kratos Defense & Security Solutions 69,651股，相关持仓占单只ETF权重0.20%。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
-      "url": "",
-      "published": "Mon, 07 Dec 2026 14:50:45 GMT",
-      "origin": "gnews-rss",
-      "source": "BBC",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "企业并购"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 75,
-      "summary_cn": "据报道，Tesla与SpaceX取消大型合并谈判，意味着两家公司整合预期落空。"
+      "relevance": 72,
+      "summary_cn": "ARK Invest在ARKK和ARKX合计买入69,651股Kratos Defense & Security Solutions（KTOS），该股占ETF比重最高为0.20%。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 10,942 股（最大单只 ETF 占比 0.48%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKF 14,316 股（最大单只 ETF 占比 0.40%）",
+      "url": "https://www.ark-funds.com/funds/arkf/",
       "published": "2026-12-09T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.4789,
+      "etf_percent": 0.4003,
       "tickers": [
-        "LHX"
+        "PLTR"
       ],
       "held": [],
       "new_ideas": [
-        "LHX"
+        "PLTR"
       ],
       "sectors": [
-        "航空航天",
-        "国防"
+        "AI",
+        "软件",
+        "政府科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKX中卖出L3Harris 10,942股，该股占ETF权重0.48%，构成可见机构减仓。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKF中卖出14,316股Palantir（PLTR），该股占ETF比重0.40%，反映机构降低仓位而非公开看空。"
     },
     {
       "author": "Cathie Wood",
@@ -823,69 +923,62 @@
       ],
       "sectors": [
         "无人机",
-        "航空航天",
-        "国防"
+        "航空航天与国防"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest在ARKX中买入AeroVironment 15,672股，占ETF权重0.36%，增加对无人机和国防标的的敞口。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在ARKX中买入15,672股AeroVironment（AVAV），该股占ETF比重0.36%，显示机构增加无人机与防务敞口。"
     },
     {
-      "author": "Musk",
-      "text": "'Yeah, that's real': Elon Musk revives Bill Gates's $500 million Tesla short, days after Gates called his USAID claim 'a horrendous lie'",
-      "url": "",
-      "published": "Tue, 08 Dec 2026 17:20:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-09 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 10,942 股（最大单只 ETF 占比 0.48%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-09T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.4789,
       "tickers": [
-        "TSLA"
+        "LHX"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "LHX"
       ],
       "sectors": [
-        "电动车",
-        "做空",
-        "估值"
+        "航空航天与国防"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据报道，马斯克重提比尔·盖茨做空Tesla的5亿美元押注，凸显围绕Tesla估值及做空观点的争议。"
-    },
-    {
-      "author": "Musk",
-      "text": "Arizona Officials Approve SpaceX Data Center. Will It Consume Tesla's Megapack Output?",
-      "url": "",
-      "published": "Thu, 10 Dec 2026 15:24:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "数据中心",
-        "储能",
-        "人工智能基础设施"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，亚利桑那州批准SpaceX数据中心项目，市场同时关注其是否占用Tesla Megapack供应。"
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在ARKX中卖出10,942股L3Harris（LHX），该股占ETF比重0.48%，属于机构减仓动作。"
     }
   ],
   "sector_hits": [
+    {
+      "author": "洪灏",
+      "text": "中央經濟工作會議舉行 提出要實施更加積極有效財政政策",
+      "url": "https://news.google.com/rss/articles/CBMi8wJBVV95cUxQUXh3SV9BXzhNRFhlY1Ntam1tV21DNndPUTAtcW5faGNnaGVGMm5xTG0zMUZxWV92TzdPNS1GS3JnSHdoUXVHZWhEdDVIZ2lmQ3lxc01DMFhLb2VPY21CQ0ZqTnBnaHlhQ1JhVFJ4a1pzRzZSRG1TcmhVVWpJM3lkUGx1Q2o1dHA5SGJWdjZCd3dBdnd1N2t4MTE1TjRUWGJTZHpHZHNDQTBxRk5RRHZ1eEFRU3duNlRObEp0YTNrcjdOVEJiTS16bWFndUpoYjJkUWt6YmZnem00dzZzSUpzbXZXNUFSYUtDMDhvb2lzX3RhV0JrSzBaaEg4ak9pNjNvREpGcTVhblpiTjdTdGs2MW5pbkY5WUJnUWMwaHpLa3lrMUNXVFJXSkoxaG9pTFNTT01sb2dkU2gwdjhvcnplNUVmTVpBT1NxVlZjZjZVNGFVMDZ0YW10bkxqaUVxZTBfeGxwaVdyNUwxQy0zeU1IbUJtNA?oc=5",
+      "published": "2026-12-11T00:33:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国宏观经济",
+        "积极财政政策",
+        "港股"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "据报道，中央经济工作会议提出实施更加积极有效的财政政策，对中国资产及港股科技板块构成政策利好。"
+    },
     {
       "author": "Burry",
       "text": "'Big Short' Michael Burry says bitcoin's price is still 'laughable' after quantum leap downward",
@@ -898,118 +991,81 @@
       "new_ideas": [],
       "sectors": [
         "加密货币",
-        "比特币",
-        "量子计算"
+        "比特币"
       ],
       "sector_holdings": [
         "CRCL"
       ],
       "stance": "attack",
-      "relevance": 85,
-      "summary_cn": "据报道，Michael Burry在比特币大幅下跌后仍称其价格荒谬，延续对比特币及加密市场的强烈看空态度。"
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry在比特币大幅下跌后仍称其价格“可笑”，继续表达对比特币价格的强烈看空态度。"
     },
     {
       "author": "Musk",
-      "text": "Elon Musk's $17B Terafab is coming to Grimes County. Here’s what to know.",
+      "text": "Elon Musk Issues Serious ‘Debt Crisis’ Warning That Could Trigger A Bitcoin Price Boom",
       "url": "",
-      "published": "Thu, 10 Dec 2026 12:10:34 GMT",
+      "published": "Fri, 11 Dec 2026 00:45:57 GMT",
       "origin": "gnews-rss",
-      "source": "Houston Chronicle",
+      "source": "Forbes",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "半导体",
-        "人工智能",
-        "晶圆制造",
-        "航天"
+        "加密货币",
+        "比特币",
+        "主权债务"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "CRCL"
       ],
       "stance": "endorse",
-      "relevance": 78,
-      "summary_cn": "据报道，马斯克旗下Terafab将在得州投资约170亿美元建设晶圆厂，强化其半导体与AI制造布局。"
+      "relevance": 70,
+      "summary_cn": "据报道，Elon Musk警告美国可能出现债务危机，并认为这可能推动比特币价格大涨。"
     },
     {
-      "author": "段永平",
-      "text": "恒大地產總負債逾1萬億 據報現金存款僅3.8億",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBBQ0F3Q2RZcVJkYS1ISkF5RzJ1Y0RCSTFRVmZuY2UxNU9fa253ZDk3dFN4LXJUU1laWTYxaFR5S1o3bUJhaFU4TEtYTTMtS0hRTnc?oc=5",
-      "published": "2026-12-10T10:21:10+00:00",
+      "author": "Burry",
+      "text": "Michael Burry Gives Big Tech ‘3 Years of Crazy’ Before the AI Spending Stops",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNVWx4aTZSTGVlc2x1bDJLVmlTSTk3U1k0UXp0a3QwSWRJV3AyX2VxTlFfcGdIRmdPbTRQMm8xT2MtckJxZFhPb29zc0ZBdl9TUzY3a3V4Y0hoaVVOVlVYQkl2TjNqbThwMmpucFV4MXFrcjJ0ZWpxbVBiVUpUMmNrUUhNejJZWFlxbzZuSTVBeVZreFRnYzVj?oc=5",
+      "published": "2026-12-09T19:00:07+00:00",
       "origin": "gnews-rss",
-      "source": "am730",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "中国房地产",
-        "信用风险",
-        "中国宏观"
+        "AI",
+        "大型科技股",
+        "资本开支"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
       "relevance": 70,
-      "summary_cn": "据报道，恒大地产总负债超过1万亿港元而现金存款仅3.8亿港元，凸显地产及信用风险。"
+      "summary_cn": "据报道，Michael Burry预计大型科技公司的疯狂AI支出最多还将持续三年，之后投入可能停止，提示AI资本开支周期风险。"
     },
     {
       "author": "Musk",
-      "text": "Texas could sell state land to Musk's SpaceX",
+      "text": "Elon Musk Is Saving Tesla's Best Chip for Optimus. Here's the Supplier That Wins.",
       "url": "",
-      "published": "Thu, 10 Dec 2026 19:10:06 GMT",
+      "published": "Fri, 11 Dec 2026 10:06:01 GMT",
       "origin": "gnews-rss",
-      "source": "Axios",
+      "source": "The Motley Fool",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "土地开发",
-        "基础设施"
+        "AI",
+        "人形机器人",
+        "半导体"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "00100",
+        "07709"
       ],
-      "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "据报道，得州政府考虑向SpaceX出售州有土地，可能为SpaceX扩张基础设施提供土地支持。"
-    },
-    {
-      "author": "洪灏",
-      "text": "國家隊還有多少子彈？",
-      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPZU5YOTdUMk5nbnVoclRITm1uY09iNHZRWFF5cUVtZ0ZqUi1SMUxhbWIwYTQzM2Fld2RDYmxKa2FaRC15aXpPdnNMNDRfVzlaTkxqalpLcHk1WXV3TENuTG5iY0lyS1RmTDN2S1pHNFFTMDhsdWRKamJScWJoUVczalpHNDAxT0twUXo1QU43Y1Mzb2NoZVpZaWZUd19EbXRPcFltbzN5Vm9CVWt0aHhSUG1fdkFlVzdUazVEZG1TSUt4Nkg5aUdqM2RQcVpTakE?oc=5",
-      "published": "2026-12-10T01:01:21+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国股票",
-        "国家队",
-        "政策资金",
-        "流动性"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "洪灏询问国家队还有多少资金可动用，指向中国政策资金托底能力及港股流动性预期。"
+      "stance": "endorse",
+      "relevance": 66,
+      "summary_cn": "据报道，Elon Musk将为Optimus保留Tesla最先进芯片，利好相关半导体供应链与机器人产业。"
     }
   ]
 }
