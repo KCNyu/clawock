@@ -50,8 +50,11 @@ def _raw(code, cnt):
 
 
 def _qfq(code, cnt):
+    from clawock import distributions
+
     bars, basis, actions = tencent_daily.fetch_daily_with_basis(
         code, cnt, headers={'User-Agent': UA})
+    distributions.record(code, actions)
     if bars and basis == tencent_daily.UNCONFIRMED:
         print(f'  warn: {code} answered raw without an empty action record '
               f'({len(actions)} action(s) on record); served unadjusted', file=sys.stderr)

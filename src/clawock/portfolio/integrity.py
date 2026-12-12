@@ -320,7 +320,12 @@ def check_share_ledgers(portfolios):
             if not (h.get('trades') or []):
                 continue
             ticker = h.get('ticker')
-            deficit = ledger_deficit(h)
+            try:
+                deficit = ledger_deficit(h)
+            except CashInputError as exc:
+                findings.append({'code': 'SHARE_LEDGER', 'level': 'ERROR', 'region': region,
+                                 'ticker': ticker, 'msg': str(exc)})
+                continue
             known = KNOWN_INCOMPLETE_LEDGERS.get((region, ticker))
             if abs(deficit) > SHARE_TOL:
                 if known is None:
@@ -894,7 +899,9 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
         uncorroborated = any(
             tr.get('reconstructed') and not tr.get('corroborated')
             for tr in trades)
-        if trades and cost is not None and sh and not uncorroborated:
+        # Invalid actions already have TRADE_ACTION_INVALID; no partial replay.
+        if (trades and cost is not None and sh and not uncorroborated
+                and all(tr.get('action') in ('buy', 'sell') for tr in trades)):
             mavg, net = _moving_avg_cost(trades)
             if mavg is not None and abs(net - sh) < 1e-6 and cost > 0:
                 if abs(mavg - cost) / cost > 0.005:   # 偏离 >0.5%
@@ -1346,7 +1353,10 @@ def check(portfolio_path=None, *, config_path=None, document=None):
             f"canonical bars: {gap['ticker']} 缺 {gap['date']}（{gap['leg']} 腿当日有其他票的 bar）：{why}；"
             f"经过这一天的决策会读成 bar_missing", ticker=gap['ticker'])
     warns = [f for f in findings if f['level'] == 'WARN']
+    from clawock.distributions import pending
+
     report = {
+        'pending_splits': pending(P),
         'generated_at': datetime.now().astimezone().isoformat(timespec='seconds'),
         'ok': not errors,
         'error_count': len(errors),
@@ -1402,6 +1412,8 @@ def main(argv=None):
 
 def print_report(report):
     icon = {'ERROR': '🔴', 'WARN': '🟡'}
+    for split in report.get('pending_splits', []):
+        print(f"· {split['symbol']} {split['event_date']} {split['raw_ratio_text']} {split['note']}")
     if not report['findings']:
         print('✅ 数据体检全过，无异常')
     else:

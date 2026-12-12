@@ -31,7 +31,7 @@ from zoneinfo import ZoneInfo
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.decision import ledger as decision_v2
 from clawock import sessions as trading_calendar
-from clawock import costs
+from clawock import costs, distributions
 from clawock.safe_io import safe_write_text, to_finite_number as _number
 from clawock.workspace import workspace_root
 
@@ -1242,14 +1242,17 @@ def build_shadow_portfolio(
                 "only from canonical dated inputs"
             ),
         },
+        "pending_splits": distributions.pending(
+            portfolio.get("portfolios", {}), through=as_of[:10],
+            extra=(d.get("ticker") for d in decisions)),
         "limitations": [
             (
                 "Policy simulation, not broker performance: unexecuted advice is intentionally "
                 "simulated and must never be described as live/real-account alpha."
             ),
             (
-                "Canonical bars are unadjusted. No authoritative split/dividend event feed is "
-                "available; detected dividend-like cash adjustments are disclosed but not allocated "
+                "Canonical bars are unadjusted. Tencent split/dividend observations are partial and "
+                "unapplied; detected dividend-like cash adjustments are disclosed but not allocated "
                 "to simulated share counts, so the long-hold baseline may be biased."
             ),
             (

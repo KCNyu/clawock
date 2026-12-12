@@ -315,7 +315,10 @@ def merge(ticker: str, fresh: list[dict], repair: bool) -> tuple[int, int, list[
         if jump and prior_dates:
             # A leveraged fund's jump is graded with its underlying (#2595).
             pair = {max(prior_dates): bars[max(prior_dates)], d: b}
-            if not bar_checks.flag_implausible_moves(pair, **leverage)[d].get("implausible_move"):
+            graded = bar_checks.flag_implausible_moves(pair, **leverage)[d]
+            if "split_ratio" in graded:
+                rec["split_ratio"] = graded["split_ratio"]
+            if not graded.get("implausible_move"):
                 jump = None
         if jump:
             # Stored, like a degenerate bar (settlement still needs the close),
@@ -392,11 +395,14 @@ def leverage_context(ticker: str, bars_of=None, *, strict=False) -> dict:
     own store (the ledger) read the underlying from the same place.
     """
     from clawock import instruments as registry  # noqa: PLC0415 — registry reads config at import
+    from clawock.distributions import splits
+
+    context = {"splits": ratios} if (ratios := splits(ticker)) else {}
     meta = registry.get(ticker) or {}
     multiple = float(meta.get('leverage_multiple') or 1)
     symbol = meta.get('underlying')
     if multiple <= 1 or not symbol:
-        return {}
+        return context
     read = bars_of or (lambda name: load_bars(name).get('bars') or {})
     try:
         underlying = read(symbol)
@@ -405,11 +411,11 @@ def leverage_context(ticker: str, bars_of=None, *, strict=False) -> dict:
         # underlying (e.g. HSTECH) has no stored bars.
         if not underlying and substitute and substitute != symbol:
             underlying = read(substitute)
-        return {'multiple': multiple, 'underlying': underlying or {}}
+        return {**context, 'multiple': multiple, 'underlying': underlying or {}}
     except Exception:  # noqa: BLE001 — best-effort grading uses the plain 50% line
         if strict:
             raise
-        return {'multiple': multiple, 'underlying': {}}
+        return {**context, 'multiple': multiple, 'underlying': {}}
 
 
 @_serialize_bar_update
@@ -429,7 +435,9 @@ def grade_stored(ticker: str) -> int:
                                   'detail': graded[day]['implausible_move']}
                                  for day in flagged] + [
             {'date': day, 'kind': 'implausible_move_cleared',
-             'detail': f"{stored[day]['implausible_move']} matches the underlying at the fund's multiple"}
+             'detail': f"{stored[day]['implausible_move']} explained by "
+                       + (f"split ratio {graded[day]['split_ratio']}" if 'split_ratio' in graded[day]
+                          else "the underlying at the fund's multiple")}
             for day in cleared], durable=True)
         write_bars(ticker, doc)
     return len(flagged)

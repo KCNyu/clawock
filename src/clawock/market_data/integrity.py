@@ -218,7 +218,7 @@ def gap_safe_returns(bars, *, skip_degenerate: bool = True):
     return out
 
 
-def flag_implausible_moves(bars, *, multiple=1.0, underlying=None):
+def flag_implausible_moves(bars, *, multiple=1.0, underlying=None, splits=None):
     """Grade stored history without changing OHLC or dropping any session.
 
     Old bars predate the writer's flag. Settlement must grade them on read too;
@@ -238,6 +238,14 @@ def flag_implausible_moves(bars, *, multiple=1.0, underlying=None):
         row = dict(bar)
         jump = next((f for f in check_bar(row, prev_close=previous)['flags']
                      if f.startswith('implausible_move ')), None)
+        row.pop('split_ratio', None)
+        ratio = (splits or {}).get(day)
+        if jump and ratio:
+            # Require the split-adjusted residual to lie within 10% of parity.
+            residual = float(row['close']) * ratio / float(previous) - 1
+            if abs(residual) <= 0.10:
+                row['split_ratio'] = ratio
+                jump = None
         if jump and multiple and multiple > 1 and underlying:
             before = _finite_number((underlying.get(previous_day) or {}).get('close'))
             after = _finite_number((underlying.get(day) or {}).get('close'))

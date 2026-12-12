@@ -32,7 +32,7 @@ from itertools import repeat
 from pathlib import Path
 
 from clawock.paths import bars_dir, sidecar_dir
-from clawock import seeds
+from clawock import distributions, seeds
 from clawock import sessions as _cal
 from clawock.market_data.integrity import is_structurally_sane
 from clawock.portfolio.math import ledger_rows, trade_session_date
@@ -996,6 +996,7 @@ def upsert_plan_decisions(
 # session. The workspace bar writer owns the store's refresh contract.
 # ---------------------------------------------------------------------------
 
+_ACTION_GENERATION = distributions.generation
 _BAR_CACHE: dict[tuple[Path, str], dict] = {}
 _SESSION_CACHE: dict[tuple[Path, str], list[str]] = {}
 
@@ -1035,6 +1036,10 @@ def load_ticker_bars(ticker: str) -> dict:
     """Session bars for one ticker. An absent file is empty; a bad read raises."""
     root = _BAR_ROOT.get() or bars_dir()
     key = (root, ticker)
+    global _ACTION_GENERATION
+    if _ACTION_GENERATION != distributions.generation:
+        _BAR_CACHE.clear()
+        _ACTION_GENERATION = distributions.generation
     if key not in _BAR_CACHE:
         from clawock.market_data.integrity import flag_implausible_moves
         from clawock.market_data.bars import leverage_context

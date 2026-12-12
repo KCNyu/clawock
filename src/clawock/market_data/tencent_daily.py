@@ -68,7 +68,7 @@ def classify_adjusted_rows(node):
     adjusted = bool(node.get('qfqday'))
     rows = node.get('qfqday') or node.get('day') or []
     actions = [{'date': row[0], 'dividend': str(slot.get('FHcontent') or ''),
-                'split': str(slot.get('hgcgContent') or '')}
+                'provider_action_row': dict(slot), 'split': str(slot.get('hgcgContent') or '')}
                for row in rows for slot in (_action(row),) if slot]
     if adjusted:
         basis = ADJUSTED

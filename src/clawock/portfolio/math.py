@@ -109,7 +109,7 @@ def moving_average_cost(trades: Iterable[Mapping[str, Any]]) -> tuple[float | No
         enumerate(ledger_rows(list(trades))),
         key=lambda item: (not (when := ledger_date(item[1].get("date"))), when, item[0]),
     )
-    for _, trade in ordered:
+    for index, trade in ordered:
         quantity = number(trade.get("shares")) or 0
         price = number(trade.get("price")) or 0
         action = trade.get("action")
@@ -120,6 +120,8 @@ def moving_average_cost(trades: Iterable[Mapping[str, Any]]) -> tuple[float | No
             if shares > 0:
                 cost -= quantity * (cost / shares)
             shares -= quantity
+        else:
+            raise CashInputError(f"trades[{index}].action: expected buy or sell, got {action!r}")
     return (cost / shares if shares else None), shares
 
 
