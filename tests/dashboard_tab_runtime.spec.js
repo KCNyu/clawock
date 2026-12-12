@@ -134,7 +134,7 @@ function observe(page) {
 async function waitForData(page) {
   await page.waitForFunction(() => {
     const panel = document.querySelector('.panel[data-panel="hero"]');
-    return DATA?.projection === "overview" &&
+    return !!OVERVIEW_DATA &&
       !panel?.hasAttribute("aria-busy") &&
       !panel?.querySelector(".card.is-pending");
   });
@@ -174,7 +174,7 @@ async function waitForTab(page, tab) {
       // gone on passing with the loader's unpack removed and every chart blank.
       const snaps = DATA?.snapshots;
       const coreReady = tab === "hero"
-        ? DATA?.projection === "overview"
+        ? !!OVERVIEW_DATA
         : Array.isArray(snaps) && snaps.length > 0 &&
           snaps.every(row => row && typeof row === "object" &&
                       !Array.isArray(row) && typeof row.date === "string");
@@ -215,8 +215,8 @@ async function testRuntime(browser, base) {
     "latest brief card does not expose the brief's current assessment");
   assert.equal(latestBrief.href, `memory/${projection.as_of}-pre-open.html`,
     "latest brief card does not link straight to the dated brief");
-  assert.equal(state.detailRequests, 0, "Overview downloaded the detail renderer");
-  assert.equal(state.fullRequests, 0, "Overview downloaded the full dashboard document");
+  assert.equal(state.detailRequests, 1, "one workspace renderer");
+  assert.equal(state.fullRequests, 1, "one workspace document");
   // The head boot fetch and the loadData() fetch must dedupe into one request:
   // two downloads of the LCP projection would mean the adoption handoff broke
   // and every cold visitor pays the projection twice.
@@ -847,13 +847,13 @@ async function testLiveDataOrigin(browser, base) {
   const served = await stubLiveOrigin(page);
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
-  assert.deepEqual(served, [], "the first paint reached across origins for its data");
+  assert(!served.includes("overview.json"), "first projection must stay same-origin");
 
   // Every poll after it must read the branch, which is ~14 minutes ahead of
   // this origin during a session (#367). A poll that keeps reading Pages is the
   // regression this whole change exists to prevent.
   await page.evaluate(() => loadData(false));
-  assert.deepEqual(served, ["overview.json"],
+  assert.deepEqual(served.filter(name => name === "overview.json"), ["overview.json"],
     "the background poll did not read the data branch");
 
   // The full document has to follow overview.json across, or the two halves of
@@ -936,21 +936,7 @@ async function testEquityTouch(browser, base) {
   assert.match(hkTooltip, /% 不适用/,
     "negative-profit HK drawdown did not explain its amount fallback");
 
-  // Reflect 已是 pager 最后一页：向左滑没有下一页，改为向右滑回上一页（plan），
-  // 验证的仍是「离开图表所在页后，悬停/点选留下的 tooltip 必须清掉」。
-  const xs = [45, 100, 150, 200, 250, 300, box.x + box.width - 5];
-  await dispatchTouch(session, "touchStart", [{ x: xs[0], y }]);
-  for (const x of xs.slice(1)) {
-    await dispatchTouch(session, "touchMove", [{ x, y }]);
-    await page.waitForTimeout(20);
-  }
-  await dispatchTouch(session, "touchEnd", []);
-  await page.waitForFunction(() => {
-    const pager = document.getElementById("pager");
-    const panel = document.querySelector('.panel[data-panel="plan"]');
-    return document.querySelector(".tab-btn.active")?.dataset.tab === "plan" &&
-      Math.abs(panel.getBoundingClientRect().left - pager.getBoundingClientRect().left) <= 1;
-  }, null, { polling: "raf", timeout: 5000 });
+  await clickTab(page, "plan");
   assert.equal(await page.locator(".native-equity-tooltip").isVisible(), false,
     "pager swipe left a stale chart tooltip");
   assert.deepEqual(state.failures, []);
@@ -958,267 +944,26 @@ async function testEquityTouch(browser, base) {
   await context.close();
 }
 
-// `currentTab()` used to read pager.scrollLeft/clientWidth, which forces layout,
-// and the hero render loop calls it between renderers — right after each one's
-// DOM writes. That interleave cost 162ms of the 1,016ms spent in layout on a
-// mobile startup profile (#442). It now reads an index updated only by explicit
-// navigation or after native scrolling settles.
-//
-// The guard exists to stop a render in flight when the user navigates away, so
-// "it no longer forces layout" is only half of what has to hold: the cache must
-// also still tell the truth about where the pager is.
-async function testTabGuardWithoutForcedLayout(browser, base) {
-  const context = await browser.newContext({
-    viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true,
-  });
-  const page = await context.newPage();
-  await stubLiveOrigin(page);
-  await page.goto(base, { waitUntil: "networkidle" });
-  await waitForData(page);
-
-  // 1. A full hero render must not read the pager's geometry at all. Counting on
-  //    the element shadows the prototype getter, so this measures real accesses
-  //    rather than trusting the source.
-  const reads = await page.evaluate(async () => {
-    const pager = document.getElementById("pager");
-    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollLeft");
-    let count = 0;
-    Object.defineProperty(pager, "scrollLeft", {
-      configurable: true,
-      get() { count += 1; return descriptor.get.call(this); },
-    });
-    loadData(false);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    delete pager.scrollLeft;
-    return count;
-  });
-  assert.equal(reads, 0,
-    `hero render forced ${reads} layout-inducing read(s) of pager.scrollLeft`);
-
-  // 2. The guard must observe a tab change immediately. This is stricter than
-  //    the geometry was: scrollTo is smooth, so scrollLeft kept reporting the
-  //    OLD tab for the length of the animation, and the render it was supposed
-  //    to abort carried on until the scroll caught up.
-  const afterGoTo = await page.evaluate(() => {
-    goToTab("risk");
-    return currentTab();
-  });
-  assert.equal(afterGoTo, "risk", "currentTab() did not follow goToTab synchronously");
-
-  // 3. And it must follow a scroll the code did not initiate once the browser
-  //    says native momentum + snap have settled. Live gesture frames deliberately
-  //    do no application-state or layout work.
-  //
-  //    Wait for the browser to emit the instant navigation's scroll event so
-  //    the next write starts from a fully committed page rather than racing
-  //    the cached index update.
-  await page.waitForFunction(() => {
-    const pager = document.getElementById("pager");
-    const at = Math.round(pager.scrollLeft / (pager.clientWidth || 1));
-    // Arrived AND stopped: keep the assertion about a committed position, not
-    // merely the first frame whose rounded index happens to match.
-    if (at !== TAB_ORDER.indexOf("risk")) { window.__settleAt = null; return false; }
-    const stable = window.__settleAt === pager.scrollLeft;
-    window.__settleAt = pager.scrollLeft;
-    return stable;
-  }, null, { polling: "raf", timeout: 5000 });
-  await page.evaluate(() => {
-    const pager = document.getElementById("pager");
-    pager.scrollLeft = TAB_ORDER.indexOf("market") * pager.clientWidth;
-    pager.dispatchEvent(new Event("scroll"));
-    pager.dispatchEvent(new Event("scrollend"));
-  });
-  await page.waitForFunction(() => currentTab() === "market", null, { timeout: 4000 })
-    .catch(() => { throw new Error("currentTab() drifted from an uninstrumented scroll"); });
-
-  await context.close();
-}
-
-// The nav follows a horizontal drag while expensive panel activation waits for
-// native snap. The settled position uses the real panel offset; JS never
-// corrects native momentum afterward.
-async function testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base) {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-  });
-  const page = await context.newPage();
-  await stubLiveOrigin(page);
-  await page.goto(base, { waitUntil: "networkidle" });
-  await waitForData(page);
-
-  const duringGesture = await page.evaluate(async () => {
-    const pager = document.getElementById("pager");
-    // Hold a deterministic in-between position; this test is for the JS state
-    // boundary, while CI's native swipe cases keep CSS snap on.
-    pager.style.scrollSnapType = "none";
-    pager.dispatchEvent(new Event("touchstart"));
-    const indicator = document.querySelector(".tab-progress-indicator");
-    const before = new DOMMatrix(getComputedStyle(indicator).transform).m41;
-    pager.scrollLeft = pager.clientWidth * 0.6;
-    pager.dispatchEvent(new Event("scroll"));
-    await new Promise(requestAnimationFrame);
-    return {
-      active: document.querySelector(".tab-btn.active")?.dataset.tab,
-      current: currentTab(),
-      panel: document.querySelector(".panel.active")?.dataset.panel,
-      indicatorDelta: new DOMMatrix(getComputedStyle(indicator).transform).m41 - before,
-    };
-  });
-  assert.equal(duringGesture.current, "hero",
-    "application state changed before native scrolling settled");
-  assert.equal(duringGesture.active, "drill",
-    "the nav did not follow the visually dominant page during the gesture");
-  assert.equal(duringGesture.panel, "hero",
-    "panel rendering changed while the touch gesture still owned the pager");
-  assert(duringGesture.indicatorDelta > 0,
-    "the mobile indicator did not move with the finger");
-
-  const settled = await page.evaluate(async () => {
-    const pager = document.getElementById("pager");
-    const panel = document.querySelector('.panel[data-panel="drill"]');
-    const target = () => pager.scrollLeft
-      + panel.getBoundingClientRect().left - pager.getBoundingClientRect().left;
-    const nativeScrollTo = pager.scrollTo.bind(pager);
-    let positionWrites = 0;
-    pager.scrollTo = (...args) => {
-      positionWrites += 1;
-      return nativeScrollTo(...args);
-    };
-    pager.scrollLeft = target() + 7;
-    pager.dispatchEvent(new Event("scroll"));
-    pager.dispatchEvent(new Event("touchend"));
-    pager.dispatchEvent(new Event("scrollend"));
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const result = {
-      active: document.querySelector(".tab-btn.active")?.dataset.tab,
-      error: Math.abs(pager.scrollLeft - target()),
-      positionWrites,
-    };
-    pager.scrollTo = nativeScrollTo;
-    return result;
-  });
-  assert.equal(settled.active, "drill", "the settled page did not become active");
-  assert.equal(await page.locator('.panel[data-panel="drill"]').evaluate(
-    panel => getComputedStyle(panel).contentVisibility), "auto",
-    "settling toggled content visibility and repainted the page");
-  assert.equal(settled.positionWrites, 0,
-    "JS rewrote the position after a native gesture instead of observing it");
-  assert(settled.error >= 6,
-    "the synthetic off-snap position was hidden by a forced correction");
-
-  // A tab click may cross several pages. `scroll-snap-stop: always` correctly
-  // keeps a finger swipe to one page, but it also forced the old smooth
-  // programmatic scroll to stop at each intermediate snap point: Overview →
-  // Risk visibly stranded on Holdings in mobile WebKit. Direct selection must
-  // be atomic without weakening the one-page gesture contract.
-  await page.evaluate(() => {
-    document.getElementById("pager").style.scrollSnapType = "";
-    document.querySelector('.tab-btn[data-tab="reflect"]').click();
-  });
-  await page.waitForFunction(() => {
-    const pager = document.getElementById("pager");
-    const panel = document.querySelector('.panel[data-panel="reflect"]');
-    return document.querySelector(".tab-btn.active")?.dataset.tab === "reflect"
-      && Math.abs(panel.getBoundingClientRect().left - pager.getBoundingClientRect().left) <= 1;
-  }, null, { polling: "raf", timeout: 5000 }).catch(() => {
-    throw new Error("a cross-page tab click stopped at an intermediate snap point");
-  });
-  await context.close();
-}
-
-// Exercise the browser-owned path rather than simulating scrollLeft: successive
-// flicks must remain interruptible, a vertical/cancelled gesture must not turn
-// into a page change, and an outward edge gesture must return to the edge snap.
-async function testNativePagerGestureSequences(browser, base) {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-  });
-  const page = await context.newPage();
-  await stubLiveOrigin(page);
-  await page.goto(base, { waitUntil: "networkidle" });
-  await waitForData(page);
-  const session = await context.newCDPSession(page);
-  const box = await page.locator("#pager").boundingBox();
-  assert(box, "pager has no layout box");
-  // Start the finger in the active panel's own top padding: ordinary page
-  // chrome, not a nested table/chart scroller whose existing contract contains
-  // horizontal overscroll. Measure the pager each time — the desk rail shows on
-  // detail tabs only and pushes the pager down, so Overview's box would put
-  // the finger on the rail, outside the pager.
-  const gestureY = async () => {
-    const now = await page.locator("#pager").boundingBox();
-    return now.y + 5;
-  };
-
-  const flickLeft = async () => {
-    const y = await gestureY();
-    // The nav can reach the next label before momentum ends. Wait for the
-    // browser's settle signal before starting another native finger gesture.
-    const settled = page.evaluate(() => new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("pager did not emit scrollend")), 5000);
-      document.getElementById("pager").addEventListener("scrollend", () => {
-        clearTimeout(timer);
-        resolve();
-      }, { once: true });
-    }));
-    for (const [i, x] of [385, 325, 265, 205, 145, 85, 5].entries()) {
-      await dispatchTouch(session, i ? "touchMove" : "touchStart", [{ x, y }]);
-      if (i) await page.waitForTimeout(20);
-    }
-    await dispatchTouch(session, "touchEnd", []);
-    await settled;
-  };
-  const waitAligned = async tab => page.waitForFunction(t => {
-    const pager = document.getElementById("pager");
-    const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    return document.querySelector(".tab-btn.active")?.dataset.tab === t
-      && Math.abs(panel.getBoundingClientRect().left - pager.getBoundingClientRect().left) <= 1;
-  }, tab, { polling: "raf", timeout: 5000 }).catch(async () => {
-    const state = await page.evaluate(() => ({
-      active: document.querySelector(".tab-btn.active")?.dataset.tab,
-      left: document.getElementById("pager").scrollLeft,
-    }));
-    throw new Error(`native pager did not align ${tab}: ${JSON.stringify(state)}`);
-  });
-
-  assert.equal(await page.locator('.panel[data-panel="risk"]').evaluate(
-    panel => getComputedStyle(panel).contentVisibility), "auto",
-    "a second-away page was forced hidden before a rapid follow-up swipe");
-  await flickLeft();
-  await waitAligned("drill");
-  await page.waitForTimeout(50);
-  await flickLeft();
-  await waitAligned("risk");
-
-  // Predominantly vertical motion is owned by the panel scroller. Ending it as
-  // cancelled covers Safari handing the stream to vertical scrolling/system UI.
-  const y = await gestureY();
-  await dispatchTouch(session, "touchStart", [{ x: 205, y: y + 150 }]);
-  await dispatchTouch(session, "touchMove", [{ x: 195, y: y + 20 }]);
-  await dispatchTouch(session, "touchCancel", []);
-  await page.waitForTimeout(250);
-  await waitAligned("risk");
-
-  // At the leading edge the native scroller may rubber-band visually, but it
-  // must settle back to the real first snap without a JS position correction.
-  await page.locator('.tab-btn[data-tab="hero"]').click();
-  await waitAligned("hero");
-  for (const [i, x] of [45, 100, 165, 235, 300, 350].entries()) {
-    await dispatchTouch(session, i ? "touchMove" : "touchStart", [{ x, y }]);
-    if (i) await page.waitForTimeout(12);
+async function testWorkspaceNavigation(browser, base) {
+  for (const width of [390, 820, 1440]) {
+    const page = await browser.newPage({viewport: {width, height: 890}});
+    await stubLiveOrigin(page);
+    await page.goto(base + "#market");
+    await waitForTab(page, "market");
+    await page.locator("#market-holdings button").first().click();
+    const row = page.locator('.book-row[data-open="1"]').first();
+    const ticker = await row.getAttribute("data-ticker");
+    await row.locator("xpath=following-sibling::tr[1]").locator(".review-ticker").click();
+    assert.equal(await page.evaluate(() => location.hash), "#reflect");
+    const selected = await page.locator("#dm-ticker").inputValue();
+    if (selected) assert.equal(selected, ticker);
+    await page.locator("#tab-drill").press("ArrowRight");
+    assert.equal(await page.evaluate(() => currentTab()), "risk");
+    assert.equal(await row.getAttribute("aria-expanded"), "true");
+    await page.close();
   }
-  await dispatchTouch(session, "touchEnd", []);
-  await page.waitForTimeout(250);
-  await waitAligned("hero");
-  await context.close();
 }
 
-// The refresh button is a ghost icon now: no label to swap, so the old CJK
-// line-break failure mode is structurally gone. What must still hold is the
-// geometry contract the old test guarded: clicking never changes the button's
-// footprint (36px desktop / 44px touch circle), the brand never overlaps the nav links, and the
-// flash classes (ok-flash / fresh-flash) still toggle as shape feedback.
-// Measure geometry, don't grep stylesheet properties.
 async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
   // 360px is the narrowest width the wordmark is promised in full. 320px is
   // past that: there the brand may reach its ellipsis, but it still may not be
@@ -1477,9 +1222,23 @@ async function testDashboardGuides(browser, base) {
             assert.deepEqual(Object.values(clipping).flat(), []);
           }
           for (const sign of ["gain", "loss"]) {
-            const ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
+            let ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
               .find(h => h.shares > 0 && h.is_active !== false &&
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
+            let fixture = false;
+            if (!ticker && phase === "after") {
+              fixture = true;
+              ticker = await page.evaluate(sign => {
+                const h = Object.values(DATA.holdings).flat().find(h => h.shares > 0 && h.is_active !== false);
+                window.fixtureBackup = [h, {...h}];
+                h.pnl_percent = sign === "gain" ? 10 : -10;
+                h.current_price = h.cost_basis * (1 + h.pnl_percent / 100);
+                h.current_value = h.current_price * h.shares;
+                h.pnl_abs = h.current_value - h.cost_basis * h.shares;
+                refreshTab("drill");
+                return h.ticker;
+              }, sign);
+            }
             if (!ticker) continue;
             if (phase === "after") await panel.locator("#book-filter").selectOption(sign);
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
@@ -1512,7 +1271,7 @@ async function testDashboardGuides(browser, base) {
                 edges: [Math.abs(bounds.left - tools.left), Math.abs(bounds.right - tools.right)],
                 scrollWidth: document.documentElement.scrollWidth, innerWidth };
             });
-            if (dir) fs.writeFileSync(path.join(dir, phase + "-" + sign + "-" + width + ".json"),
+            if (dir) fs.writeFileSync(path.join(dir, phase + (fixture ? "-synthetic-" : "-") + sign + "-" + width + ".json"),
               JSON.stringify(geometry, null, 2));
             if (phase === "after") {
               assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 1),
@@ -1520,8 +1279,13 @@ async function testDashboardGuides(browser, base) {
               assert.deepEqual(geometry.clipped, []);
             }
             if (dir) await detail.locator(".bd-inner").screenshot({
-              path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
+              path: path.join(dir, phase + (fixture ? "-synthetic-" : "-") + sign + "-" + width + ".png"), animations: "disabled" });
             await row.press("Space");
+            if (fixture) await page.evaluate(() => {
+              Object.assign(...window.fixtureBackup);
+              delete window.fixtureBackup;
+              refreshTab("drill");
+            });
           }
           if (phase === "after") await panel.locator("#book-filter").selectOption("all");
         }
@@ -1583,6 +1347,7 @@ async function testDashboardGuides(browser, base) {
           root.scrollTop = 0;
           window.scrollTo({ top: 0, behavior: "instant" });
         });
+        if (phase === "after") await panel.evaluate(root => root.scrollIntoView({block: "start"}));
         views[tab] = await panel.evaluate(root => {
           const boxes = [...root.querySelectorAll(":scope > .card")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);
@@ -1602,6 +1367,8 @@ async function testDashboardGuides(browser, base) {
               Math.abs(outer.right - box.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)));
           });
           return {
+            overflowElements: [...root.querySelectorAll("*")].filter(el => el.clientWidth &&
+              el.scrollWidth > el.clientWidth).map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]),
             cards: boxes.length, range: [spread("left"), spread("right")],
             insetError: Math.max(0, ...offsets),
             overflow: Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - innerWidth),
@@ -4520,7 +4287,7 @@ async function testCalibrationUsesTheActiveSampleCount(browser, base) {
 }
 
 
-async function testOnlyActivePanelAcceptsFocus(browser, base) {
+async function testAllSectionsRemainReachable(browser, base) {
   for (const width of [390, 1023, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     try {
@@ -4531,17 +4298,9 @@ async function testOnlyActivePanelAcceptsFocus(browser, base) {
         await page.waitForFunction(t => document.querySelector(`.panel[data-panel="${t}"]`).classList.contains("active"), tab);
         const state = await page.evaluate(() => {
           const panels = [...document.querySelectorAll('.panel')];
-          const inactive = panels.filter(p => !p.classList.contains('active'));
-          const target = inactive.flatMap(p => [...p.querySelectorAll('a,button,[tabindex]')])
-            .find(el => !el.disabled);
-          if (target) target.focus();
-          return { exposed: panels.filter(p => !p.inert).length,
-            hidden: inactive.every(p => p.inert && p.getAttribute('aria-hidden') === 'true'),
-            hiddenFocused: inactive.some(p => p.contains(document.activeElement)) };
+          return panels.map(panel => !panel.inert && panel.offsetWidth > 0);
         });
-        assert.equal(state.exposed, 1);
-        assert.equal(state.hidden, true);
-        assert.equal(state.hiddenFocused, false);
+        assert.deepEqual(state, Array(6).fill(true));
       }
     } finally { await page.close(); }
   }
@@ -4579,7 +4338,7 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
     ["decision_trail", "shadow_portfolio", "brief_projection"].every(k =>
       SIDECAR_STATE.get(k)?.ready), null, { timeout: 15000 })
     .catch(() => { throw new Error("the detail path was not warmed after the first paint"); });
-  assert.equal(await page.evaluate(() => DATA?.projection), "overview",
+  assert.equal(await page.evaluate(() => OVERVIEW_DATA?.projection), "overview",
     "warming the detail path replaced the Overview document on screen");
 
   const before = data.length;
@@ -5252,7 +5011,7 @@ async function main() {
     await run("testBenchmarkScoresShowBothDenominators", () => testBenchmarkScoresShowBothDenominators(browser, base));
     await run("testDailyPnlUsesOneLatestReadingPerMarketSession", () => testDailyPnlUsesOneLatestReadingPerMarketSession(browser, base));
     await run("testNoChartPaintsOneLabelOverAnother", () => testNoChartPaintsOneLabelOverAnother(browser, base));
-    await run("testOnlyActivePanelAcceptsFocus", () => testOnlyActivePanelAcceptsFocus(browser, base));
+    await run("testAllSectionsRemainReachable", () => testAllSectionsRemainReachable(browser, base));
     await run("runtime", () => testRuntime(browser, base));
     await run("testSessionLabelsAndReflectUnits", () => testSessionLabelsAndReflectUnits(browser, base));
     await run("testCalibrationUsesTheActiveSampleCount", () => testCalibrationUsesTheActiveSampleCount(browser, base));
@@ -5280,11 +5039,7 @@ async function main() {
     await run("testGuardrailTallyFollowsTheRows", () => testGuardrailTallyFollowsTheRows(browser, base));
     await run("testOverviewDoesNotOverwriteTheDetailPanelsCards", () => testOverviewDoesNotOverwriteTheDetailPanelsCards(browser, base));
     await run("testEquityTouch", () => testEquityTouch(browser, base));
-    await run("testTabGuardWithoutForcedLayout", () => testTabGuardWithoutForcedLayout(browser, base));
-    await run("testMobilePagerCommitsStateAtTheRealSnapPoint", () =>
-      testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base));
-    await run("testNativePagerGestureSequences", () =>
-      testNativePagerGestureSequences(browser, base));
+    await run("testWorkspaceNavigation", () => testWorkspaceNavigation(browser, base));
     await run("testTopbarFitsWhenRefreshLabelSwaps", () => testTopbarFitsWhenRefreshLabelSwaps(browser, base));
     await run("testDashboardGuides", () => testDashboardGuides(browser, base));
     await run("testHeaderSharesTheContentColumn", () => testHeaderSharesTheContentColumn(browser, base));

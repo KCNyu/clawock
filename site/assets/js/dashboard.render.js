@@ -626,7 +626,7 @@
       return;
     }
     items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    wrap.innerHTML = items.slice(0, 15).map(x => {
+    wrap.innerHTML = items.map(x => {
       const tag = x._type === 'earnings' ? (x.ticker || '?') :
                   x._type === 'fomc' ? 'FOMC' :
                   (x.type || 'MACRO');
@@ -814,7 +814,7 @@
       hk.forEach(tk => {
         const v = hn[tk] || {};
         emHtml += `<div style="margin:3px 0"><strong>${escapeHtml(tk)} ${escapeHtml(v.name || '')}</strong>`;
-        (v.items || []).slice(0, 2).forEach(it => {
+        (v.items || []).forEach(it => {
           emHtml += `<div style="font-size:var(--fs-xs)">· [${escapeHtml(it.date || '')}] ${escapeHtml(it.title || '')}</div>`;
         });
         emHtml += '</div>';
@@ -1361,13 +1361,30 @@
     if (acts || fills) cols.push(`<div class="bd-col"><div class="bd-k">计划与成交</div>${acts}${fills}</div>`);
 
     if (e.bear || e.news) {
-      const news = e.news ? ((e.news.items || []).slice(0, 3).map(it =>
+      const news = e.news ? ((e.news.items || []).map(it =>
         `<div class="bd-note">${escapeHtml(it.date || "")} · ${escapeHtml(it.title || "")}</div>`).join("")) : "";
       cols.push(`<div class="bd-col"><div class="bd-k">论点与消息</div>`
         + (e.bear ? `<div class="bd-note">${escapeHtml(e.bear.thesis || "")}</div>`
             + `<div class="bd-note">证伪：${escapeHtml(e.bear.falsifier || DASH)} · 盯：${escapeHtml(e.bear.watch || DASH)}</div>` : "")
         + news + `</div>`);
     }
+
+    const calendar = DATA.catalysts || {};
+    const direct = (calendar.earnings || []).filter(event => event.ticker === h.ticker);
+    const shared = [...(calendar.fomc || []), ...(calendar.macro_events || [])];
+    const dates = events => events.map(event =>
+      '<div class="bd-note">' + [event.date, event.time, event.type, event.title, event.detail]
+        .filter(Boolean).map(escapeHtml).join(" · ") + '</div>').join("");
+    const mentions = (DATA.us_news_digest?.digest_markdown || "").split("\n")
+      .filter(line => line.split(/[^A-Za-z0-9.-]+/).includes(h.ticker));
+    const count = DATA.decision_map?.ticker_timelines?.[h.ticker]?.length;
+    cols.push('<div class="bd-col"><div class="bd-k">日程与回顾</div>'
+      + (direct.length ? "本票财报" + dates(direct) : "")
+      + mentions.map(line => '<div class="bd-note">摘要提及 · ' + escapeHtml(line) + '</div>').join("")
+      + '<details><summary>共同宏观日程 · ' + shared.length + '</summary>'
+      + '仅供核对市场环境，未判定个股影响方向。' + dates(shared) + '</details>'
+      + '<button type="button" class="review-ticker">回看决策 · '
+      + (count == null ? "全部记录" : count + " 笔") + '</button></div>');
 
     return cols.length ? `<div class="bd-grid">${cols.join("")}</div>`
       : `<div class="bd-empty">这只票今天没有额外证据：量化、硬闸、区间、同行都没有写入。</div>`;
@@ -1429,6 +1446,26 @@
   // These four cards depend only on the full book and decision_trail,
   // already loaded for drill. Keep one instance, including its controls.
   function renderBookContext() {
+    const links = document.getElementById("market-holdings");
+    links.replaceChildren("当前敞口 · 选择持仓核对财报、消息与共同日程");
+    for (const holding of flatHoldings()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = holding.region.toUpperCase() + " · " + holding.ticker;
+      button.onclick = () => {
+        const filter = document.getElementById("book-filter");
+        filter.value = "all";
+        filter.dispatchEvent(new Event("change"));
+        const row = [...document.querySelectorAll(".book-row")].find(el =>
+          el.dataset.ticker === holding.ticker && el.dataset.market === holding.region);
+        if (!row) return;
+        goToTab("drill");
+        if (row.dataset.open !== "1") row.click();
+        row.focus({preventScroll: true});
+        row.scrollIntoView({block: "start"});
+      };
+      links.append(button);
+    }
     const select = document.getElementById("book-compare");
     const dock = document.getElementById("book-context");
     if (!select || !dock) return;
@@ -1576,7 +1613,7 @@
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
       const quoteSource = h.quote_status?.source || "";
       return `
-        <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-ticker="${escapeHtml(h.ticker || "")}">
+        <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-market="${h.region}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span></td>
           <td class="name-cell col-p2" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</td>
           <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
@@ -1651,6 +1688,16 @@
         tr.setAttribute("aria-expanded", open === "1" ? "true" : "false");
       };
       tbody.addEventListener("click", e => {
+        if (e.target.closest(".review-ticker")) {
+          const ticker = e.target.closest("tr").previousElementSibling.dataset.ticker;
+          const select = document.getElementById("dm-ticker");
+          select.value = [...select.options].some(option => option.value === ticker) ? ticker : "";
+          select.dispatchEvent(new Event("change"));
+          goToTab("reflect");
+          select.focus({preventScroll: true});
+          select.scrollIntoView({block: "center"});
+          return;
+        }
         const tr = e.target.closest("tr.book-row");
         if (tr && tbody.contains(tr)) toggle(tr);
       });

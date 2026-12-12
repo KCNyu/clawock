@@ -2,10 +2,6 @@
 layout: null
 ---
 <!DOCTYPE html>
-<!-- `app`: this document is the dashboard shell — a fixed header over a
-     horizontal scroll-snap pager, which is a body that must NOT scroll.
-     `_layouts/default.html` loads the same stylesheet for the tokens and the
-     chrome, so the shell rules in it are scoped to this class. -->
 <html lang="zh-CN" class="app">
 <head>
 <meta charset="UTF-8">
@@ -135,18 +131,15 @@ layout: null
       <span class="ic" aria-hidden="true">&#x21bb;</span>
     </button>
   </div>
-  <!-- The six views keep the switcher they had: an underline tab strip on
-       desktop and an edge-fade scroller on phones, with the pager's native
-       left/right swipe still doing the switching on touch. -->
-  <nav class="tabs" role="tablist">
-    <button class="tab-btn active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
-    <button class="tab-btn" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
-    <button class="tab-btn" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
-    <button class="tab-btn" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">Signals</button>
-    <button class="tab-btn" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">Plan</button>
-    <button class="tab-btn" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">Reflect</button>
+  <nav class="tabs" aria-label="工作区定位">
+    <button class="tab-btn active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" aria-current="true">组合</button>
+    <button class="tab-btn" id="tab-drill" data-tab="drill" aria-controls="panel-drill" aria-current="false">持仓</button>
+    <button class="tab-btn" id="tab-risk" data-tab="risk" aria-controls="panel-risk" aria-current="false">风险</button>
+    <button class="tab-btn" id="tab-market" data-tab="market" aria-controls="panel-market" aria-current="false">市场</button>
+    <button class="tab-btn" id="tab-plan" data-tab="plan" aria-controls="panel-plan" aria-current="false">计划</button>
+    <button class="tab-btn" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" aria-current="false">回顾</button>
   </nav>
-  <div class="swipe-hint" aria-hidden="true"></div>
+
 </header>
 
 <main id="main">
@@ -189,8 +182,8 @@ layout: null
        ============================================ -->
   <div class="pager" id="pager">
 
-  <section class="panel active" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero">
-    <h2>Overview</h2>
+  <section class="panel active" id="panel-hero" data-panel="hero" role="region" aria-labelledby="tab-hero">
+    <h2>组合</h2>
 
     <div class="overview-command">
       <!-- 首屏第一数字回答「赚还是亏」；账面市值随行情自己变，不需要判断，降为副行。
@@ -358,14 +351,196 @@ layout: null
       <div id="portfolio-history"></div>
     </section>
 
+    <div class="card desktop-wide" id="curve-card">
+      <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
+      <div class="sub-block">
+      <div class="kpi-grid">
+        <div class="kpi-cell">
+          <div class="lbl">当前浮动率</div>
+          <div class="val" id="kpi-floatpct">—</div>
+          <div class="sub" id="kpi-floatpct-abs">现持仓账面</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">总回报率</div>
+          <div class="val" id="kpi-totalret">—</div>
+          <div class="sub" id="kpi-totalret-abs">(浮+已实现) ÷ 累计投入</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">净本金回报率</div>
+          <div class="val" id="kpi-netret">—</div>
+          <div class="sub" id="kpi-netret-abs">(浮+已实现) ÷ 净投入本金</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">已实现 (合计)</div>
+          <div class="val" id="kpi-realized">—</div>
+          <div class="sub muted">USD-eq</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">赚钱日</div>
+          <div class="val" id="kpi-windays">—</div>
+          <div class="sub" id="kpi-windays-sub">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">最佳日</div>
+          <div class="val" id="kpi-bestday">—</div>
+          <div class="sub" id="kpi-bestday-date">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">最差日</div>
+          <div class="val" id="kpi-worstday">—</div>
+          <div class="sub" id="kpi-worstday-date">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">峰值回撤</div>
+          <div class="val" id="kpi-maxdd">—</div>
+          <div class="sub" id="kpi-maxdd-sub">自峰值</div>
+        </div>
+      </div>
+
+      <div class="mkt-breakdown">
+        <div class="mkt-breakdown-head">分市场</div>
+        <div class="mkt-cards" id="mkt-cards">
+          <div class="mkt-card-skel">—</div>
+        </div>
+      </div>
+
+      </div>
+      <div class="sub-block">
+        <div class="sub-block-head">已实现 vs 浮动</div>
+      <div id="chart-realized" class="chart-box" style="height:220px"></div>
+
+      </div>
+      <div class="sub-block">
+        <div class="sub-block-head">Delta <span class="muted">US / HK</span></div>
+
+      <div class="table-wrap">
+        <table class="delta-table">
+          <thead>
+            <tr><th>Period</th><th>US</th><th>HK</th></tr>
+          </thead>
+          <tbody id="delta-tbody">
+            <tr><td colspan="3" class="muted">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      </div>
+    </div>
+
+    <!-- Equity Curve 原在 Overview 首屏，和 hero-spark 是同源同算法的同一件事
+         （总盈亏历史）上下堆叠 —— kcn 反馈「首屏曲线堆叠」。挪进 Reflect 净值表现区：
+         首屏只留 spark 一条纯形状，深度曲线（总利润/总资产/成本/SPY/恒科等值 + 回撤）
+         与 Daily P&L 同区相邻、共用同一个市场切换器。id 一律不动（JS 与测试契约）。 -->
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="perf-equity-card">
+        <div class="card-head">
+          <h3 id="equity-title">Equity Curve · USD-eq</h3>
+          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
+          <div class="mkt-seg" role="group" aria-label="市场切换">
+            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
+            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
+            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+          </div>
+        </div>
+        <div id="chart-equity" class="chart-box"></div>
+      </div>
+
+      <div class="reading-section" id="daily-performance">
+        <div class="card-head">
+          <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
+          <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
+        </div>
+        <div id="chart-daily-pnl" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="card desktop-wide reading-group">
+        <div class="reading-section" id="riskm">
+          <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
+
+        <div class="risk-grid">
+          <div class="risk-cell">
+            <div class="lbl">US β (vs SPX)</div>
+            <div class="val" id="risk-beta-us">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">HK β (vs HSI)</div>
+            <div class="val" id="risk-beta-hk">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Vol (combined)</div>
+            <div class="val" id="risk-vol">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Sharpe</div>
+            <div class="val" id="risk-sharpe">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Margin @ −10%</div>
+            <div class="val" id="risk-margin">—</div>
+          </div>
+        </div>
+        <div class="risk-alerts" id="risk-alerts"></div>
+
+        </div>
+      <div class="reading-section" id="exposure-card">
+        <div class="card-head"><h3>敞口</h3></div>
+        <div class="sub-block expo-legs" id="expo-legs">
+          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
+            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
+          </section>
+          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
+            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
+          </section>
+          <p class="expo-foot" id="expo-foot"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card lead desktop-wide profit-extremes-card" id="recovery-card">
+      <div class="card-head"><h3>回撤与回本</h3></div>
+      <div class="sub-block" id="breakeven-card" style="display:none">
+        <div class="sub-block-head">回本所需涨幅</div>
+
+      <div class="risk-alerts" id="breakeven-list"></div>
+
+      </div>
+      <div class="sub-block">
+        <div class="sub-block-head">总利润 · 最低 → 最高</div>
+
+      <div class="ext-grid" id="ext-grid">
+        <div class="ext-region" id="ext-region-combined"></div>
+        <div class="ext-region" id="ext-region-us"></div>
+        <div class="ext-region" id="ext-region-hk"></div>
+      </div>
+
+      </div>
+    </div>
+
     <section class="card hero-search" id="search-card">
       <div class="card-head"><h3>搜索可见性</h3></div>
       <div id="search-body"></div>
     </section>
 
   </section>
-  <section class="panel" id="panel-drill" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
-    <h2>Holdings</h2>
+  <section class="panel active" id="panel-drill" data-panel="drill" role="region" aria-labelledby="tab-drill">
+    <h2>持仓</h2>
 
     <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
          合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
@@ -533,8 +708,8 @@ layout: null
     </div>
 
   </section>
-  <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
-    <h2>Risk</h2>
+  <section class="panel active" id="panel-risk" data-panel="risk" role="region" aria-labelledby="tab-risk">
+    <h2>风险</h2>
 
     <div class="card lead reading-group">
       <div class="reading-section" id="guardrail-card">
@@ -571,88 +746,9 @@ layout: null
     </div>
     </div>
 
-    <div class="card desktop-wide reading-group">
-        <div class="reading-section" id="riskm">
-          <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
-
-        <div class="risk-grid">
-          <div class="risk-cell">
-            <div class="lbl">US β (vs SPX)</div>
-            <div class="val" id="risk-beta-us">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">HK β (vs HSI)</div>
-            <div class="val" id="risk-beta-hk">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Vol (combined)</div>
-            <div class="val" id="risk-vol">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Sharpe</div>
-            <div class="val" id="risk-sharpe">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Margin @ −10%</div>
-            <div class="val" id="risk-margin">—</div>
-          </div>
-        </div>
-        <div class="risk-alerts" id="risk-alerts"></div>
-
-        </div>
-      <div class="reading-section" id="exposure-card">
-        <div class="card-head"><h3>敞口</h3></div>
-        <div class="sub-block expo-legs" id="expo-legs">
-          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
-            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
-          </section>
-          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
-            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
-          </section>
-          <p class="expo-foot" id="expo-foot"></p>
-        </div>
-      </div>
-    </div>
-
-    <div class="card lead desktop-wide profit-extremes-card" id="recovery-card">
-      <div class="card-head"><h3>回撤与回本</h3></div>
-      <div class="sub-block" id="breakeven-card" style="display:none">
-        <div class="sub-block-head">回本所需涨幅</div>
-
-      <div class="risk-alerts" id="breakeven-list"></div>
-
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">总利润 · 最低 → 最高</div>
-
-      <div class="ext-grid" id="ext-grid">
-        <div class="ext-region" id="ext-region-combined"></div>
-        <div class="ext-region" id="ext-region-us"></div>
-        <div class="ext-region" id="ext-region-hk"></div>
-      </div>
-
-      </div>
-    </div>
-
   </section>
-  <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
-    <h2>Signals</h2>
+  <section class="panel active" id="panel-market" data-panel="market" role="region" aria-labelledby="tab-market">
+    <h2>市场</h2>
 
     <div class="card desktop-wide reading-group">
       <div class="reading-section" id="macro-card">
@@ -663,6 +759,7 @@ layout: null
         <div id="regime-badge" class="regime-badge" style="display:none"></div>
         <div id="risk-banner" class="risk-banner" style="display:none"></div>
         <p id="macro-freshness" class="chart-note" hidden></p>
+        <div id="market-holdings" class="market-links"></div>
         <div class="macro-row" id="macro-row">
           <div class="empty-state">No macro data.</div>
         </div>
@@ -752,8 +849,8 @@ layout: null
     </div>
 
   </section>
-  <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
-    <h2>Plan</h2>
+  <section class="panel active" id="panel-plan" data-panel="plan" role="region" aria-labelledby="tab-plan">
+    <h2>计划</h2>
 
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
@@ -785,111 +882,8 @@ layout: null
     </div>
 
   </section>
-  <section class="panel" id="panel-reflect" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
-    <h2>Reflect</h2>
-
-    <div class="card desktop-wide" id="curve-card">
-      <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
-      <div class="sub-block">
-      <div class="kpi-grid">
-        <div class="kpi-cell">
-          <div class="lbl">当前浮动率</div>
-          <div class="val" id="kpi-floatpct">—</div>
-          <div class="sub" id="kpi-floatpct-abs">现持仓账面</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">总回报率</div>
-          <div class="val" id="kpi-totalret">—</div>
-          <div class="sub" id="kpi-totalret-abs">(浮+已实现) ÷ 累计投入</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">净本金回报率</div>
-          <div class="val" id="kpi-netret">—</div>
-          <div class="sub" id="kpi-netret-abs">(浮+已实现) ÷ 净投入本金</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">已实现 (合计)</div>
-          <div class="val" id="kpi-realized">—</div>
-          <div class="sub muted">USD-eq</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">赚钱日</div>
-          <div class="val" id="kpi-windays">—</div>
-          <div class="sub" id="kpi-windays-sub">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">最佳日</div>
-          <div class="val" id="kpi-bestday">—</div>
-          <div class="sub" id="kpi-bestday-date">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">最差日</div>
-          <div class="val" id="kpi-worstday">—</div>
-          <div class="sub" id="kpi-worstday-date">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">峰值回撤</div>
-          <div class="val" id="kpi-maxdd">—</div>
-          <div class="sub" id="kpi-maxdd-sub">自峰值</div>
-        </div>
-      </div>
-
-      <div class="mkt-breakdown">
-        <div class="mkt-breakdown-head">分市场</div>
-        <div class="mkt-cards" id="mkt-cards">
-          <div class="mkt-card-skel">—</div>
-        </div>
-      </div>
-
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">已实现 vs 浮动</div>
-      <div id="chart-realized" class="chart-box" style="height:220px"></div>
-
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">Delta <span class="muted">US / HK</span></div>
-
-      <div class="table-wrap">
-        <table class="delta-table">
-          <thead>
-            <tr><th>Period</th><th>US</th><th>HK</th></tr>
-          </thead>
-          <tbody id="delta-tbody">
-            <tr><td colspan="3" class="muted">—</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      </div>
-    </div>
-
-    <!-- Equity Curve 原在 Overview 首屏，和 hero-spark 是同源同算法的同一件事
-         （总盈亏历史）上下堆叠 —— kcn 反馈「首屏曲线堆叠」。挪进 Reflect 净值表现区：
-         首屏只留 spark 一条纯形状，深度曲线（总利润/总资产/成本/SPY/恒科等值 + 回撤）
-         与 Daily P&L 同区相邻、共用同一个市场切换器。id 一律不动（JS 与测试契约）。 -->
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="perf-equity-card">
-        <div class="card-head">
-          <h3 id="equity-title">Equity Curve · USD-eq</h3>
-          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
-          <div class="mkt-seg" role="group" aria-label="市场切换">
-            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
-            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
-            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
-          </div>
-        </div>
-        <div id="chart-equity" class="chart-box"></div>
-      </div>
-
-      <div class="reading-section" id="daily-performance">
-        <div class="card-head">
-          <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
-          <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
-        </div>
-        <div id="chart-daily-pnl" class="chart-box"></div>
-      </div>
-    </div>
+  <section class="panel active" id="panel-reflect" data-panel="reflect" role="region" aria-labelledby="tab-reflect">
+    <h2>回顾</h2>
 
     <div class="card desktop-wide" id="self-grade-card">
       <div class="card-head"><h3>自评</h3></div>

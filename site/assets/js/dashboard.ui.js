@@ -15,10 +15,6 @@
   const WEBKIT = /AppleWebKit/i.test(navigator.userAgent || "") &&
     /Apple/i.test(navigator.vendor || "");
   document.documentElement.classList.toggle("is-webkit", WEBKIT);
-  // The CSS breakpoint is the source of truth; matchMedia avoids a forced style
-  // calculation after setActiveButton() has just changed panel classes.
-  const pagerLive = () => !!pager && !DESKTOP_MQ.matches;
-
   // Respect OS-level reduced-motion: swap every smooth scroll for an instant one.
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SCROLL_BEHAVIOR = REDUCED_MOTION ? "auto" : "smooth";
@@ -52,26 +48,6 @@
       setDeskRailExpanded(deskRailToggle.getAttribute("aria-expanded") !== "true", true));
   }
 
-  // A desktop tab switch swaps the whole view in place; the arriving panel's
-  // blocks fade in in turn (`.panel.is-entering`, dashboard.css ④). Not on the
-  // phone pager, where the finger already moves the page, and not before the
-  // first data: that paint has its own entrance.
-  let enteringTimer = 0;
-  function markPanelEntering(panel) {
-    if (!DATA || pagerLive()) return;
-    clearTimeout(enteringTimer);
-    PANELS.forEach(p => p.classList.remove("is-entering"));
-    panel.classList.add("is-entering");
-    // Count from the first frame the panel is actually painted in: rendering
-    // a detail tab can hold the main thread for longer than the entrance
-    // lasts, and a timer started here would take the class away before the
-    // animation had shown a frame.
-    requestAnimationFrame(() => {
-      clearTimeout(enteringTimer);
-      enteringTimer = setTimeout(() => panel.classList.remove("is-entering"), 700);
-    });
-  }
-
   // The lit patch under the pointer on a hovered card (`--mx`/`--my`,
   // dashboard.css `.card:where(:hover)`). One listener, one write per frame.
   if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -90,170 +66,35 @@
     }, { passive: true });
   }
 
-  // Reflect the active tab in the button bar + a11y + desktop CSS. Does NOT move
-  // the pager (the scroll position is the source of truth on mobile).
+  // Navigation selects a scroll destination. All sections remain in document order.
+  function currentTab() {
+    return document.querySelector(".tab-btn.active")?.dataset.tab || "hero";
+  }
+
   function setActiveButton(t) {
-    if (!TAB_ORDER.includes(t)) return;
-    // Return borrowed cards before their home panel becomes active.
+    setDeskRailTab(t);
+    for (const button of document.querySelectorAll(".tab-btn")) {
+      const selected = button.dataset.tab === t;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-current", String(selected));
+    }
+  }
+
+  function goToTab(t) {
+    if (!TAB_ORDER.includes(t)) return false;
     const compare = document.getElementById("book-compare");
     if (t !== "drill" && compare?.value) {
       compare.value = "";
       compare.dispatchEvent(new Event("change"));
     }
-    setDeskRailTab(t);
-    document.querySelectorAll(".tab-btn").forEach(b => {
-      const on = b.dataset.tab === t;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-selected", on);
-    });
-    const activeIndex = TAB_ORDER.indexOf(t);
-    PANELS.forEach(p => {
-      const panelIndex = TAB_ORDER.indexOf(p.dataset.panel);
-      const on = panelIndex === activeIndex;
-      if (on && !p.classList.contains("active")) markPanelEntering(p);
-      if (!on && p.contains(document.activeElement)) {
-        document.querySelector(`.tab-btn[data-tab="${t}"]`)?.focus({ preventScroll: true });
-      }
-      p.classList.toggle("active", on);
-      p.inert = !on;
-      p.setAttribute("aria-hidden", String(!on));
-    });
-    if (DATA) {
-      // Activation is the consumer boundary: mapped sidecars load first, then
-      // this tab alone renders. Rapid swipes share in-flight fetches and the last
-      // visible tab wins, so no hidden panel receives runtime DOM.
-      activateTabData(t);
-    } else if (t !== TAB_ORDER[0]) {
-      // Switched (or deep-linked) before the first projection landed: loadData()
-      // paints whichever tab is showing when it finishes, and until then this
-      // panel is card chrome with nothing in it. Say it is loading.
-      document.querySelector(`.panel[data-panel="${t}"]`)?.setAttribute("aria-busy", "true");
-    }
-    const btn = document.querySelector(`.tab-btn[data-tab="${t}"]`);
-    // Keep the chosen tab inside the strip — but `scrollIntoView` is a layout
-    // read, and calling it HERE means calling it one statement after the panel
-    // classes and the whole activated tab's DOM were written. That is the
-    // classic layout thrash: the browser has to lay the new panel out
-    // synchronously, inside the click/scroll handler, before it can answer
-    // where the button is. On desktop that synchronous layout is the balanced
-    // multi-column panel — the single most expensive layout on the page (~100ms
-    // on a throttled profile), and it was paid on every tab switch even though
-    // the desktop strip is a full-width nav that never scrolls at all.
-    //
-    // Ask on the next frame instead, when the layout the browser was going to
-    // do anyway is already done, and only when the strip really overflows.
-    if (btn && !pagerLive()) requestAnimationFrame(() => {
-      const strip = btn.parentElement;
-      if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return;
-      btn.scrollIntoView({ block: "nearest", inline: "center", behavior: SCROLL_BEHAVIOR });
-    });
-    // Deep-link: keep the URL hash in sync (replaceState → no history spam while
-    // swiping). Refresh / bookmark / shared link then lands on the same tab
-    // instead of always resetting to Hero. Hero itself keeps a clean URL.
-    const want = t === TAB_ORDER[0] ? "" : "#" + t;
-    if ((location.hash || "") !== want) {
-      history.replaceState(null, "", want || location.pathname + location.search);
-    }
-  }
-
-  // Which page the pager is on, without asking the layout engine.
-  //
-  // Reading scrollLeft/clientWidth is layout-forcing, and the render loop calls
-  // this between renderers — immediately after each one's DOM writes. That
-  // read-after-write interleave forced a synchronous layout once per renderer:
-  // 162ms of the 1,016ms spent in layout on a mobile startup profile (#442),
-  // across two call sites, `renderLandingTab`'s step() and ensureVisibleCharts.
-  //
-  // It changes only at an explicit navigation or a native-scroll settle. Keeping
-  // all DOM/state work out of live touch + momentum frames is more important than
-  // reporting the visually dominant page before the browser has committed it.
-  let pagerIndex = 0;
-
-  // Paint the mobile nav from the pager's live scroll position. This path only
-  // changes the small header controls; panel activation and data rendering stay
-  // at scrollend, outside the gesture frames.
-  const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
-  const tabStrip = tabButtons[0]?.parentElement;
-  const mobileIndicator = tabStrip && document.createElement("span");
-  if (mobileIndicator) {
-    mobileIndicator.className = "tab-progress-indicator";
-    mobileIndicator.setAttribute("aria-hidden", "true");
-    tabStrip.append(mobileIndicator);
-  }
-  let tabCenters = [], pageWidth = 1, stripWidth = 0, stripViewport = 0;
-  let navFrame = 0;
-  function measureMobileNav() {
-    if (!pagerLive() || !tabStrip) return;
-    pageWidth = pager.clientWidth || 1;
-    tabCenters = tabButtons.map(button => button.offsetLeft + button.offsetWidth / 2);
-    stripWidth = tabStrip.scrollWidth;
-    stripViewport = tabStrip.clientWidth;
-    paintMobileNav();
-  }
-  function paintMobileNav() {
-    if (!pagerLive() || !tabCenters.length) return;
-    const progress = Math.max(0, Math.min(TAB_ORDER.length - 1, pager.scrollLeft / pageWidth));
-    const lo = Math.floor(progress), hi = Math.min(lo + 1, tabCenters.length - 1);
-    const center = tabCenters[lo] + (tabCenters[hi] - tabCenters[lo]) * (progress - lo);
-    mobileIndicator.style.transform = `translateX(${center - 11}px)`;
-    const nearest = Math.round(progress);
-    tabButtons.forEach((button, i) => {
-      button.classList.toggle("active", i === nearest);
-      button.setAttribute("aria-selected", i === nearest ? "true" : "false");
-    });
-    // Keep the moving indicator in view as the gesture reaches tabs outside
-    // the visible strip, with no second smooth animation trailing the finger.
-    if (stripWidth > stripViewport) {
-      tabStrip.scrollLeft = Math.max(0, Math.min(stripWidth - stripViewport,
-        center - stripViewport / 2));
-    }
-  }
-  function scheduleMobileNav() {
-    if (navFrame) return;
-    navFrame = requestAnimationFrame(() => {
-      navFrame = 0;
-      paintMobileNav();
-    });
-  }
-
-  // A page is not necessarily `index * clientWidth`: fractional CSS pixels,
-  // scrollbar geometry and a viewport resize can all make that product differ
-  // from the snap point the browser laid out. Read the panel's real position
-  // only at navigation/settle boundaries, never in the live scroll loop.
-  function pagerPageLeft(index) {
-    const panel = PANELS[index];
-    if (!pager || !panel) return index * (pager ? pager.clientWidth : 0);
-    const pagerBox = pager.getBoundingClientRect();
-    const panelBox = panel.getBoundingClientRect();
-    return pager.scrollLeft + panelBox.left - pagerBox.left;
-  }
-
-  function currentTab() {
-    if (pagerLive()) {
-      return TAB_ORDER[Math.max(0, Math.min(TAB_ORDER.length - 1, pagerIndex))];
-    }
-    const active = document.querySelector(".tab-btn.active");
-    return active ? active.dataset.tab : TAB_ORDER[0];
-  }
-
-  // Native scroll-snap does the gesture, preview, momentum & easing for free.
-  // We just drive scrollLeft for button/keyboard nav and read it back for the indicator.
-  function goToTab(t) {
-    if (!TAB_ORDER.includes(t)) return false;
-    const idx = TAB_ORDER.indexOf(t);
-    pagerIndex = idx;                          // keep the cache ahead of the scroll
-    if (pagerLive()) {
-      // A tab click is a frequent direct-selection action, not a gesture to
-      // animate. In mobile WebKit, combining a multi-page smooth scroll with
-      // mandatory snap can stop on the first intermediate page (Overview →
-      // Risk lands on Holdings). Native finger swipes keep their momentum;
-      // explicit tab/keyboard navigation lands atomically on the requested
-      // panel's real snap point.
-      pager.scrollTo({ left: pagerPageLeft(idx), behavior: "auto" });
-    }
-    setActiveButton(t);          // desktop / immediate highlight; scroll listener re-confirms
+    setActiveButton(t);
+    history.replaceState(null, "", t === "hero" ? location.pathname + location.search : "#" + t);
+    const target = document.getElementById("panel-" + t);
+    if (t === "hero") window.scrollTo(0, 0);
+    else target.scrollIntoView({block: "start"});
     return true;
   }
+
   function shiftTab(step) {
     const idx = TAB_ORDER.indexOf(currentTab());
     const next = idx + step;
@@ -263,13 +104,6 @@
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      // Tapping the tab you are already on takes that page back to its top —
-      // the status-bar tap of an app with tabs. On the phone each panel is its
-      // own vertical scroller; on desktop the window is.
-      if (btn.dataset.tab === currentTab()) {
-        const panel = document.querySelector(`.panel[data-panel="${btn.dataset.tab}"]`);
-        (pagerLive() && panel ? panel : window).scrollTo({ top: 0, behavior: SCROLL_BEHAVIOR });
-      }
       goToTab(btn.dataset.tab);
     });
   });
@@ -390,78 +224,17 @@
     });
   }
 
-  // Do not run state changes or position writes while native touch scrolling,
-  // momentum and snap own the pager. `setActiveButton()` changes the desk rail
-  // and can lazy-render a large DOM on first visit; doing that in a gesture frame
-  // is enough to make WebKit visibly hitch. The browser alone decides the final
-  // snap point, then we commit application state to the nearest real panel.
-  if (pager) {
-    let settleTimer = 0, chartTimer = 0;
-    let gestureActive = false;
-    const supportsScrollEnd = "onscrollend" in pager;
-
-    measureMobileNav();
-    window.addEventListener("resize", measureMobileNav, { passive: true });
-    pager.addEventListener("scroll", scheduleMobileNav, { passive: true });
-
-    function settlePager() {
-      if (!pagerLive() || gestureActive) return;
-      clearTimeout(settleTimer);
-      let idx = 0, nearest = Infinity;
-      PANELS.forEach((_, candidate) => {
-        const distance = Math.abs(pager.scrollLeft - pagerPageLeft(candidate));
-        if (distance < nearest) {
-          idx = candidate;
-          nearest = distance;
-        }
-      });
-      pagerIndex = idx;
-      setActiveButton(TAB_ORDER[idx]);
-      scheduleMobileNav();
-      clearTimeout(chartTimer);
-      chartTimer = setTimeout(syncChartSizes, 120);
-    }
-
-    function scheduleFallbackSettle() {
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(() => {
-        if (!gestureActive) settlePager();
-      }, 180);
-    }
-
-    pager.addEventListener("touchstart", () => {
-      gestureActive = true;
-      clearTimeout(settleTimer);
-    }, { passive: true, capture: true });
-    const releaseGesture = () => {
-      gestureActive = false;
-      if (!supportsScrollEnd) scheduleFallbackSettle();
-    };
-    pager.addEventListener("touchend", releaseGesture, { passive: true, capture: true });
-    pager.addEventListener("touchcancel", releaseGesture, { passive: true, capture: true });
-
-    if (supportsScrollEnd) {
-      pager.addEventListener("scrollend", settlePager, { passive: true });
-    } else {
-      // Older engines have no settle event. Debounce is only installed there;
-      // current iOS Safari executes no JS at all in live scroll frames.
-      pager.addEventListener("scroll", scheduleFallbackSettle, { passive: true });
-    }
-  }
-
-  // Keyboard arrows mirror the swipe. They keep working while the site menu is
-  // open: the menu holds links, not a roving list, so an arrow key there means
-  // the same thing it means anywhere else on the page.
+  // Leave table and input keys native.
   document.addEventListener("keydown", e => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     // Arrows belong to the focused control or content. Tab navigation is
     // scoped to its own tablist; a scrollable table must retain native keys.
-    const tab = e.target?.closest?.('[role="tab"]');
+    const tab = e.target?.closest?.('.tab-btn');
     if (!tab) return;
     e.preventDefault();
     shiftTab(e.key === "ArrowLeft" ? -1 : 1);
-    document.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+    document.querySelector('.tab-btn.active')?.focus();
   });
 
   // back-compat alias (older call sites used activateTab)
@@ -497,7 +270,7 @@
       try { if (charts[k]) charts[k].dispose(); } catch (e) {}
       charts[k] = null;
     });
-    if (DATA) render();
+    if (DATA) render().then(() => activateTabData(null));
   });
 
   document.addEventListener("click", (e) => {
@@ -875,119 +648,44 @@
     }
   }
 
-  // `force` is for the case where this tab already painted once at the current
-  // RENDER_VERSION with a sidecar that had not landed yet: renderTab() would
-  // treat that as "already drawn" and keep the empty card.
-  function _paintActivatedTab(t, force = false) {
-    if (!DATA || currentTab() !== t) return;
-    if (force && typeof refreshTab === "function") refreshTab(t);
-    else renderTab(t);
-    ensureTabCharts(t);
-    const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    if (panel) panel.removeAttribute("aria-busy");
-    _syncPanelSidecarError(t, panel);
-    // Desktop shows one panel at a time. Let its layout settle before resizing
-    // an existing chart; mobile's scroll-settle listener owns the same nudge.
-    if (!pagerLive()) requestAnimationFrame(() =>
-      requestAnimationFrame(syncChartSizes));
-  }
-
-  // `triggeredByUser` is what the retry button passes: both loaders below take
-  // it and turn it into `no-store`, so pressing 重试 re-hops the network instead
-  // of revalidating its way back to the same failure.
-  function activateTabData(t, triggeredByUser = false, recovery = 0) {
+  // One generation for all sections. Concurrent requests share the sidecar cache.
+  async function activateTabData(t, triggeredByUser = false, recovery = 0) {
     const version = ++TAB_ACTIVATION_VERSION;
-    const keys = _sidecarsForTab(t);
-    const needsFetch = keys.some(k => {
-      const state = _sidecarState(k);
-      return !state.ready || state.stale || state.inFlight;
-    });
-    const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    const needsRuntime = !hasTabRenderer(t);
-    const generation = _generation(OVERVIEW_DATA || DATA);
-    const needsFull = t !== "hero" && _generation(FULL_DASHBOARD) !== generation;
-    const applyCore = () => {
-      if (t === "hero" && OVERVIEW_DATA) DATA = OVERVIEW_DATA;
-      else if (t !== "hero" && FULL_DASHBOARD) DATA = FULL_DASHBOARD;
-    };
-    // Every poll marks the loaded sidecars stale, so "needs a fetch" is true of
-    // almost every activation a minute into a visit. Stale is not missing: when
-    // the renderers, the document and a previous copy of each sidecar are all
-    // here, paint now and revalidate behind the paint. Holding the tab on a
-    // round trip to learn that nothing changed is what made a switch feel stuck
-    // long after the first one.
-    const paintable = !needsRuntime && !needsFull &&
-      keys.every(k => _sidecarState(k).ready);
-    if (!paintable && panel) panel.setAttribute("aria-busy", "true");
-    if (paintable) {
-      applyCore();
-      // The sidecars are ready — but "ready" is not "already on DATA". A tab
-      // whose activation resolved while the pager was still settling never got
-      // them applied (the paint below is the only writer), and from then on it
-      // took this fast path forever: the card stayed empty until a full reload.
+    const generation = _generation(OVERVIEW_DATA);
+    const detail = PANELS.slice(1);
+    detail.forEach(panel => panel.setAttribute("aria-busy", "true"));
+    try {
+      const [, full, ...changed] = await Promise.all([
+        _loadTabRuntime("drill"), _loadFullDashboard(generation, triggeredByUser),
+        ...detail.map(panel => _loadTabSidecars(panel.dataset.panel, triggeredByUser)),
+      ]);
+      if (version !== TAB_ACTIVATION_VERSION || generation !== _generation(OVERVIEW_DATA)) return;
+      DATA = full;
       _applySidecars(DATA);
-      _paintActivatedTab(t);
-      if (!needsFetch) return;
-      _loadTabSidecars(t, triggeredByUser).then(sidecarsChanged => {
-        if (version !== TAB_ACTIVATION_VERSION || !DATA) return;
-        if (sidecarsChanged) _applySidecars(DATA);
-        if (currentTab() !== t) return;
-        if (sidecarsChanged) _paintActivatedTab(t, true);
-        else _syncPanelSidecarError(t, panel);
-      });
-      return;
-    }
-    // The chart bundle is the largest download a detail tab owns and nothing
-    // below depends on it, so it must not wait in line behind the render: it
-    // used to start only after the tab had painted.
-    preloadTabCharts(t);
-    Promise.all([
-      _loadTabRuntime(t),
-      needsFull
-        ? _loadFullDashboard(generation, triggeredByUser)
-        : Promise.resolve(FULL_DASHBOARD),
-      _loadTabSidecars(t, triggeredByUser),
-    ])
-      .then(([, , sidecarsChanged]) => {
-        if (version !== TAB_ACTIVATION_VERSION || !DATA) return;
-        // Apply before the "is this still the tab" check: writing fetched
-        // sidecars onto DATA is safe wherever the reader has scrolled to, and
-        // dropping them here is what left a phone's Reflect card empty for the
-        // rest of the session (mobile resolves this promise while the pager is
-        // still settling, so currentTab() is briefly the neighbouring tab).
-        applyCore();
-        _applySidecars(DATA);
-        if (currentTab() !== t) return;
-        _paintActivatedTab(t, !!sidecarsChanged);
-      })
-      .catch(error => {
-        // Two failures are recoverable without the reader doing anything, and
-        // both end in the same move — read Overview again from wherever the
-        // data now comes from, then activate this tab against that pair:
-        //   · the branch is unreachable or timed out → drop it, use this origin;
-        //   · the branch's full document belongs to a newer generation than the
-        //     Overview on screen → take the branch's Overview as well.
-        // The panel stays busy meanwhile. Bounded, so a pair that really cannot
-        // be assembled still ends on the message and its retry button.
-        // A superseded activation leaves all of it to the one that replaced it.
-        if (version !== TAB_ACTIVATION_VERSION) return;
-        if (recovery < 2 && (error?.liveOrigin || error?.incompleteGeneration)) {
-          _resyncPair(error).then(() => {
-            if (version === TAB_ACTIVATION_VERSION && currentTab() === t) {
-              activateTabData(t, triggeredByUser, recovery + 1);
-            }
-          });
-          return;
-        }
-        console.error(error);
-        if (!panel) return;
+      for (const panel of detail) {
+        const key = panel.dataset.panel;
+        if (changed.some(Boolean)) refreshTab(key);
+        else renderTab(key);
         panel.removeAttribute("aria-busy");
-        _showPanelLoadError(panel, t);
-      });
+        _syncPanelSidecarError(key, panel);
+      }
+      ensureVisibleCharts();
+      if (t && t !== "hero" && currentTab() === t) goToTab(t);
+    } catch (error) {
+      if (version !== TAB_ACTIVATION_VERSION) return;
+      if (recovery < 2 && (error?.liveOrigin || error?.incompleteGeneration)) {
+        await _resyncPair(error);
+        if (version === TAB_ACTIVATION_VERSION) return activateTabData(t, triggeredByUser, recovery + 1);
+        return;
+      }
+      console.error(error);
+      for (const panel of detail) {
+        panel.removeAttribute("aria-busy");
+        _showPanelLoadError(panel, panel.dataset.panel);
+      }
+    }
   }
 
-  // One resync however many callers hit the same failure: a click is followed
-  // by the pager's settle, and both activations share the rejected request.
   let PAIR_RESYNC = null;
   function _resyncPair(error) {
     if (error.liveOrigin) _blockLiveOrigin();
@@ -995,45 +693,6 @@
       PAIR_RESYNC = loadData(false, true).finally(() => { PAIR_RESYNC = null; });
     }
     return PAIR_RESYNC;
-  }
-
-  // ── Warm the detail path while Overview is being read ─────────────────
-  // Leaving Overview for the first time used to START three downloads at the
-  // moment the swipe settled: the detail renderers (~104 KB gzip), the full
-  // document (~39 KB) and the tab's sidecars, with the chart bundle queued
-  // behind them. Nothing could paint until all of that had crossed the network,
-  // which on a phone is the "it froze" second. The first two are the same for
-  // every detail tab, so fetch them once Overview has painted and the main
-  // thread is idle. It also settles which origin and generation the full
-  // document comes from before anyone is waiting on the answer.
-  //
-  // Not on the first-paint path (it runs after it, on idle), not for a reader
-  // who asked for less data, and not the chart bundle: that one is twice the
-  // size of everything here and three of the six tabs never need it.
-  let DETAIL_PATH_WARMED = false;
-  function _warmDetailPath() {
-    if (DETAIL_PATH_WARMED || !OVERVIEW_DATA) return;
-    const connection = navigator.connection;
-    if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ""))) return;
-    DETAIL_PATH_WARMED = true;
-    _loadTabRuntime(TAB_ORDER[1]).catch(() => {});
-    // The one tab a single swipe from Overview reaches gets its sidecars too,
-    // so that swipe ends on a render instead of a request.
-    _loadTabSidecars(TAB_ORDER[1]);
-    const warmFull = recovery => _loadFullDashboard(_generation(OVERVIEW_DATA)).catch(error => {
-      if (recovery >= 2 || !(error?.liveOrigin || error?.incompleteGeneration)) return null;
-      return _resyncPair(error).then(() => warmFull(recovery + 1));
-    });
-    // An activation may already be recovering the pair; join it, do not race it.
-    (PAIR_RESYNC || Promise.resolve()).then(() => warmFull(0));
-  }
-  function _scheduleDetailWarmup() {
-    // A press anywhere is intent: do not make that reader wait for idle.
-    document.addEventListener("pointerdown", _warmDetailPath, { once: true, passive: true });
-    setTimeout(() => {
-      if ("requestIdleCallback" in window) requestIdleCallback(_warmDetailPath, { timeout: 3000 });
-      else _warmDetailPath();
-    }, 1500);
   }
 
   function _formatRelative(iso) {
@@ -1106,35 +765,14 @@
       const hasNew = newAt && newAt !== LAST_LOADED_AT;
       OVERVIEW_DATA = json;
       OVERVIEW_FROM_LIVE = overviewFromLive;
-      // Tab activation is the only sidecar consumer boundary. A normal Hero
-      // landing therefore puts no full-dashboard or sidecar request on its
-      // first paint (_warmDetailPath fetches the shared ones afterwards, on
-      // idle); a deep link waits for one generation-compatible full document
-      // and its mapped dependencies before the first render.
-      let landing = currentTab();
+      const landing = "hero";
       if (!firstLoad && !resync) _markLoadedSidecarsStale();
       if (firstLoad || hasNew) {
-        // A user can click/swipe while projection dependencies are in flight. Keep the
-        // first paint complete for whichever tab is actually visible when its
-        // dependencies finish, rather than rendering a partial new landing tab.
-        do {
-          landing = currentTab();
-          preloadTabCharts(landing);
-          await Promise.all([
-            _loadTabRuntime(landing),
-            landing === "hero"
-              ? Promise.resolve(json)
-              : _loadFullDashboard(newAt, triggeredByUser),
-            _loadTabSidecars(landing, triggeredByUser),
-          ]);
-        } while (currentTab() !== landing);
-      }
-      if (firstLoad || hasNew) {
-        DATA = landing === "hero" ? json : FULL_DASHBOARD;
+        DATA = json;
         _applySidecars(DATA);
         const livePanel = document.querySelector(`.panel[data-panel="${landing}"]`);
         const figuresBefore = firstLoad ? null : _snapshotFigures(livePanel);
-        render();
+        await render();
         if (figuresBefore) _markWhenPainted(livePanel, figuresBefore);
         if (firstLoad) {
           // The placeholders give way to figures once; ease that one swap.
@@ -1157,18 +795,7 @@
       // An unchanged generation still updates relative-time copy and refresh
       // feedback, but must not replace DATA or replay the same DOM every minute.
       _updateAgeLabel();
-      if (!firstLoad && !hasNew && _sidecarsForTab(landing).length) {
-        const expectedData = DATA;
-        _loadTabSidecars(landing, triggeredByUser).then(sidecarsChanged => {
-          if (DATA !== expectedData || currentTab() !== landing) return;
-          if (sidecarsChanged) {
-            _applySidecars(DATA);
-            refreshTab(landing);
-          }
-          const panel = document.querySelector(`.panel[data-panel="${landing}"]`);
-          _syncPanelSidecarError(landing, panel);
-        });
-      }
+      if (!resync) await activateTabData(firstLoad ? currentTab() : null, triggeredByUser);
       if (btn) {
         btn.classList.remove("is-loading");
         if (triggeredByUser) {
@@ -1338,7 +965,7 @@
     const t0 = tabFromHash();
     if (t0) goToTab(t0);
     else setActiveButton(TAB_ORDER[0]);
-    loadData().then(loadLatestBriefCard).then(_scheduleDetailWarmup);
+    loadData().then(loadLatestBriefCard);
     _scheduleAutoRefresh();
   }
   if (document.readyState === "loading") {
