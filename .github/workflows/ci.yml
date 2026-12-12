@@ -672,6 +672,11 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Prepare parent stylesheet for visual comparisons
+        if: github.event_name == 'pull_request'
+        run: git show HEAD^1:site/assets/css/dashboard.css > baseline.css
       - name: Set up Playwright for the browser contract
         timeout-minutes: 16
         uses: ./.github/actions/clawock-playwright
@@ -680,9 +685,17 @@ jobs:
         run: python3 ops/pages/fetch_data_plane.py
       - name: Browser contract — Hero, detail tabs, and chart gestures
         env:
+          GUIDE_ARTIFACTS: ${{ github.event_name == 'pull_request' && 'dashboard-guides' || '' }}
           CI_BROWSER_SHARD_INDEX: ${{ matrix.shard }}
           CI_BROWSER_SHARD_TOTAL: '4'
         run: node tests/dashboard_tab_runtime.spec.js
+      - name: Dashboard screenshots and edge measurements
+        if: always() && hashFiles('dashboard-guides/*.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-guides
+          path: dashboard-guides
+          retention-days: 14
       - name: Browser contract — the shared layout on a phone
         if: matrix.shard == 0
         run: node tests/site_layout_mobile.spec.js
