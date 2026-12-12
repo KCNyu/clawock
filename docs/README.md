@@ -56,6 +56,7 @@ belongs here.
 - [`data-coverage.md`](reference/data-coverage.md) — data surfaces, independent sources, failure behavior and remaining gaps.
 - [`data-health.md`](design/data-health.md) — the Data Health card's structure,
   visual rules and the tests that enforce them.
+- [`dashboard-decisions.md`](design/dashboard-decisions.md) — decision paths, section access and layout tokens for all six dashboard views.
 - [`design-system.md`](design/design-system.md) — the dashboard's colour layers
   (semantic vs. everything else), motion scale, component recipes and the list of
   what a new component may not do, each with the gate that checks it.

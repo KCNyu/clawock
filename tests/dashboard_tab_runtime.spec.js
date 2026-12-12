@@ -1426,6 +1426,23 @@ async function testDashboardGuides(browser, base) {
           await waitForTab(page, tab);
         }
         const panel = page.locator("#panel-" + tab);
+        if (phase === "after" && tab !== "hero") {
+          const failures = await panel.evaluate(root => {
+            const failed = [];
+            for (const button of root.querySelectorAll(".view-index button")) {
+              if (!button.offsetWidth) continue;
+              button.click();
+              const target = document.getElementById(button.dataset.section);
+              const rect = target?.getBoundingClientRect();
+              if (!root.contains(target) || target !== document.activeElement ||
+                  !rect.width || rect.bottom <= 0 || rect.top >= innerHeight) {
+                failed.push(button.dataset.section);
+              }
+            }
+            return failed;
+          });
+          assert.deepEqual(failures, [], tab + " section jumps");
+        }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
             .filter(el => !el.closest("svg"))

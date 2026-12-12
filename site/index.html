@@ -747,9 +747,9 @@ layout: null
     <nav class="view-index" aria-label="计划分区">
       <button type="button" data-section="watch-levels-card">触发位</button>
       <button type="button" data-section="add-side-card">加仓</button>
-      <button type="button" data-section="plan-timeline">时间线</button>
       <button type="button" data-section="bear-cases-card">反证</button>
       <button type="button" data-section="hidden-conc-card">集中度</button>
+      <button type="button" data-section="plan-timeline">时间线</button>
     </nav>
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
@@ -760,13 +760,11 @@ layout: null
         <h3>加仓面</h3>
         <div id="add-side-body"></div>
       </div>
-
-    </div>
-
-    <div class="card desktop-wide llm-card" id="bear-cases-card" style="display:none">
-      <h3>唱反调</h3>
-      <div id="bear-cases-body"></div>
-      <div class="llm-src" id="bear-src"></div>
+      <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
+        <h3>唱反调</h3>
+        <div id="bear-cases-body"></div>
+        <div class="llm-src" id="bear-src"></div>
+      </div>
     </div>
 
     <div class="card desktop-wide llm-card" id="hidden-conc-card" style="display:none">

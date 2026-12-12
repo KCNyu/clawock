@@ -1505,6 +1505,7 @@
     padding: var(--space-3); background: var(--fill-inset);
     border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
   }
+  .macro-row > .fed-latest { grid-column: 1 / -1; overflow-wrap: anywhere; }
   .macro-row > .empty-state { grid-column: 1 / -1; padding: 0; }
   .macro-cell { font-variant-numeric: tabular-nums; }
   .macro-cell .lbl { font-size: var(--fs-xs); color: var(--text-secondary); }
@@ -5115,13 +5116,20 @@
 #panel-plan:has(#bear-cases-card[style*="none"]) [data-section="bear-cases-card"],
 #panel-plan:has(#hidden-conc-card[style*="none"]) [data-section="hidden-conc-card"] { display: none; }
 @media (min-width: 1024px) {
-  #panel-plan > .reading-group {
+  #panel-plan > .reading-group:has(> [id="add-side-card"]:not([style*="none"])):has(
+    > :is(#watch-levels-card, #bear-cases-card):not([style*="none"])
+  ) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--section-gap);
     align-items: start;
+    grid-template-rows: auto 1fr;
   }
-  #panel-plan > .reading-group > .reading-section {
+  #panel-plan > .reading-group > [id="add-side-card"] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  #panel-plan > .reading-group:has(> [id="add-side-card"]:not([style*="none"])) > .reading-section {
     min-width: 0;
     margin: 0;
     padding: 0;

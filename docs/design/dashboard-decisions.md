@@ -13,7 +13,7 @@ Read each row from left to right. The section index jumps directly to the named 
 
 ## Layout contract
 
-The outer edges are the page gutter pair. Index controls, headings, tables and charts share the inner pair at one border plus one card inset. A split row owns both edges as a unit. At 1024px movers and peers become two equal tracks. Plan uses auto-fit with a 420px minimum, so missing data releases the track. Narrow views stack in DOM order. The overview retains its 12 tracks and native swipe deck.
+The outer edges are the page gutter pair. Index controls, headings, tables and charts share the inner pair at one border plus one card inset. A split row owns both edges as a unit. At 1024px movers and peers become two equal tracks. Plan places levels and bear cases in two fifths alongside three fifths for the sizing tables. A single populated side takes the full row. Narrow views stack in DOM order. The overview retains its 12 tracks and native swipe deck.
 
 | Existing token | Decision role |
 | --- | --- |
