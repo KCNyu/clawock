@@ -127,6 +127,14 @@ runtime = "codex"
 # Luna uses max in both cron and dreaming.
 params = { thinking = "max" }
 
+[models.astra]
+ref = "openai/gpt-6.3-astra"
+name = "GPT-6.3-Astra"
+# Codex OAuth subscription: list price for reference, not billed per token.
+# https://developers.openai.com/api/docs/pricing (Standard, 2026-12-12)
+# Codex usage reports cache reads, no explicit cache writes.
+cost = { input = 8, output = 40, cacheRead = 0.4, cacheWrite = 0 }
+
 [models.sonnet]
 ref = "anthropic/claude-sonnet-5-5"
 name = "Claude Sonnet 5.5"

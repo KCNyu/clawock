@@ -216,3 +216,14 @@ def test_dreaming_keeps_primary_and_renders_a_real_fallback_chain(registry):
     cleared = sync.render_openclaw(out, registry)['plugins']['entries']['memory-core']
     assert cleared['config']['dreaming']['fallbacks'] == []
     assert cleared['subagent']['allowedModels'] == ['minimax/MiniMax-M3.1-Flash']
+
+
+def test_astra_pricing_without_routing_override(registry):
+    model = 'gpt-6.3-astra'
+    entries = registry.openclaw_providers()['openai']['models']
+    cost = next(entry['cost'] for entry in entries if entry['id'] == model)
+    prices = json.loads((ROOT / 'ops/host/model_prices.json').read_text())
+    rates = prices['models'][model]
+    assert (cost['input'], cost['cacheRead'], cost['output']) == (
+        rates['in'], rates['cache_read'], rates['out']) == (8, 0.4, 40)
+    assert f'openai/{model}' not in registry.openclaw_model_defaults()
