@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Protocol
 
 from . import openclaw
@@ -95,9 +96,16 @@ class OpenClawRuns:
                 status = "error"
             else:
                 status = "unknown"
+            started_at = entry.get("runAtIso")
+            stamp = entry.get("runAtMs")
+            if not started_at and type(stamp) in (int, float):
+                try:
+                    started_at = datetime.fromtimestamp(stamp / 1000, timezone.utc).isoformat()
+                except (OSError, OverflowError, ValueError):
+                    started_at = None
             out.append(Run(
                 job=entry.get("jobName") or job,
-                started_at=entry.get("runAtIso"),
+                started_at=started_at,
                 status=status,
                 duration_ms=entry.get("durationMs"),
                 source=self.name,
