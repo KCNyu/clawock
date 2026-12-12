@@ -19,6 +19,8 @@ on:
       - 'ops/host/install_agent_dispatch.sh'
       - 'ops/host/install_task_queue_ops.sh'
       - 'ops/host/patrol.sh'
+      - 'ops/host/refresh_live.sh'
+      - 'ops/host/restart_gateway.sh'
       - '.github/workflows/dispatch-runner.yml'
   push:
     branches: [master]
@@ -30,6 +32,8 @@ on:
       - 'ops/host/install_agent_dispatch.sh'
       - 'ops/host/install_task_queue_ops.sh'
       - 'ops/host/patrol.sh'
+      - 'ops/host/refresh_live.sh'
+      - 'ops/host/restart_gateway.sh'
       - '.github/workflows/dispatch-runner.yml'
   workflow_dispatch:
     inputs:

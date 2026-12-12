@@ -1,4 +1,5 @@
 """Shared due-week inventory for the public index and operational health."""
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import re
@@ -88,3 +89,15 @@ def review_index(names, *, now: datetime) -> list[dict]:
 
 def missing_weeks(source_root: Path, *, now: datetime = None) -> list[str]:
     return [row['week'] for row in weekly_index(source_root, now=now) if not row['present']]
+
+
+def published_review_names(repo: Path, ref: str) -> list[str]:
+    """Read review filenames from one locally available publication generation."""
+    try:
+        files = subprocess.check_output(
+            ["git", "ls-tree", "--name-only", f"{ref}:memory/weekly"],
+            cwd=repo, text=True, timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [name for name in files.splitlines() if WEEK_FILE_RE.fullmatch(name)]
