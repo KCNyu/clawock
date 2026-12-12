@@ -39,6 +39,7 @@ costs -> workspace
 decision -> brief_usage
 decision -> code_identity
 decision -> costs
+decision -> distributions
 decision -> history_store
 decision -> instruments
 decision -> market_data
@@ -61,6 +62,8 @@ evaluation -> safe_io
 evaluation -> seeds
 evaluation -> visual_width
 evaluation -> workspace
+distributions -> safe_io
+distributions -> workspace
 evidence -> code_identity
 evidence -> decision
 evidence -> history_store
@@ -103,6 +106,7 @@ instruments -> workspace
 market_data -> adapters
 market_data -> bar_conflicts
 market_data -> credentials
+market_data -> distributions
 market_data -> history_store
 market_data -> instruments
 market_data -> plugin_host
@@ -116,6 +120,7 @@ model_registry -> workspace
 plugin_host -> workspace
 portfolio -> bar_conflicts
 portfolio -> credentials
+portfolio -> distributions
 portfolio -> instruments
 portfolio -> safe_io
 portfolio -> sessions
@@ -144,6 +149,7 @@ scheduling -> workspace
 scorecard_provenance -> code_identity
 scorecard_provenance -> safe_io
 scorecard_provenance -> workspace
+strategies -> distributions
 strategies -> history_store
 strategies -> instruments
 strategies -> market_data
