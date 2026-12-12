@@ -231,10 +231,12 @@ preflight 已算好,直接读 `context.risk_guardrail`:
 
   ```bash
   # 你定义的特征：窗口、比较对象、公式都由你选；返回数值和回执（receipt_id、as_of、读了哪些日线）
-  /root/.local/bin/clawock tool compute --arg 'expression=zscore(close("RKLX") / close("RKLB"), 20)'
+  timeout 180 /root/.local/bin/clawock tool compute --arg 'expression=zscore(close("RKLX") / close("RKLB"), 20)'
   # 规则结论底下的原始观测：日线 / 因子逐项测量 / 全部事件（含未升级的）
-  /root/.local/bin/clawock tool observations --arg ticker=RKLB --arg kind=factors
+  timeout 180 /root/.local/bin/clawock tool observations --arg ticker=RKLB --arg kind=factors
   ```
+
+  两条短命令的 exec 参数也设 `timeout: 180`，超时记为证据缺口。
 
   `compute` 可用函数见 `clawock tool --list`（`close/open/high/low`、`sma`、`ema`、`ret`、`vol`、`zscore`、`atr`、`atr_pct`、`rsi`、`range_pos`、`drawdown`、`beta`、`corr`、`highest`、`lowest`、`last`、`lag`，序列之间可加减乘除），ticker 写成带引号的字符串，持仓外的 registry 标的同样可算。结果的数值原样引用，并在该句写出它是什么（「RKLX/RKLB 比值的 20 日 z 值 -0.74」）；postflight 认本次运行内算出的回执。回执只证明输入存在、没读 `as_of` 之后的数据、算术可重放，**不证明你的假设成立**。日线从 2025-12 起存，窗口不够会直接报「insufficient history」，照实写，不换个说法补一个数。
 

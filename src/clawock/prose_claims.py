@@ -193,8 +193,11 @@ def _measurement_edit(before, after, value, pointer):
     number = _REFERENCE_NUMBER.match(value)
     if not number:
         return None
-    if _REFERENCE_SCALE.match(after) or (number.end() < len(value) and _REFERENCE_UNIT.match(after)):
-        return '请直接使用引用内的数值单位'
+    unit = _REFERENCE_SCALE.match(after)
+    if not unit and number.end() < len(value):
+        unit = _REFERENCE_UNIT.match(after)
+    if unit:
+        return f'请直接使用引用内的数值单位，删去引用后紧邻的「{unit[0].strip()}」'
     direction = _REFERENCE_DIRECTION.search(before)
     if direction:
         verb = direction[1]
@@ -468,7 +471,13 @@ class ClaimRenderer:
                         pass
                     else:
                         raise ValueError(f'未知显示方式；数值字段请用斜杠：[[{candidate}]]')
-            raise ValueError('未知显示方式')
+                try:
+                    self._claim(pointer, roots, _allow_hint=False)
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError(f'未知显示方式；请改为 [[{pointer}]]')
+            raise ValueError('未知显示方式；请检查字段或改写为证据缺口')
         if len(path) == 5 and path[:2] == ['ctx', 'trigger_prices'] and field == 'price':
             # This producer preserves quote precision as text. Apply the same
             # finite, positive price gate used by the next-trigger renderer.
@@ -498,6 +507,7 @@ class ClaimRenderer:
                     pass
                 else:
                     raise ValueError(f'缺有限数值；状态字段请用 [[{candidate}]]')
+                raise ValueError('缺有限数值；请删除该引用并说明证据缺口') from None
             raise
 
     def _reference_hint(self, token, error, roots):

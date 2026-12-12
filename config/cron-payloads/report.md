@@ -12,7 +12,7 @@
 ```
 clawock report-pipeline report prepare --market {{market}} --phase {{phase}} --json
 ```
-preflight exec 用 `timeout: 300`、`yieldMs: 120000`。若返回 `market_closed`，回一句「{{market_name}}今日休市，跳过」并结束。成功回执带 `context.complete: true`、`context_id`、`context.parts` 和 `prose_path`。下一轮在同一条回复内并行 `read` 每个 `parts[].path`，读到末尾；各块身份须与回执一致，`fields` 是 [字段路径, 原值]。缺块、读失败或跨代时记录原因并结束，由 watchdog 兜底。
+preflight exec 用 `timeout: 630`、`yieldMs: 120000`。若返回 `market_closed`，回一句「{{market_name}}今日休市，跳过」并结束。成功回执带 `context.complete: true`、`context_id`、`context.parts` 和 `prose_path`。下一轮在同一条回复内并行 `read` 每个 `parts[].path`，读到末尾；各块身份须与回执一致，`fields` 是 [字段路径, 原值]。缺块、读失败或跨代时记录原因并结束，由 watchdog 兜底。
 
 **Step 2 - 只写分析散文**
 - 先从这一代上下文列出要讲的各票及已取得的证据。需要补查时按标的合批并行，只查影响判断的缺口；已有行情、同业和新闻直接引用。行情来源和标的须匹配，代理标的价位不能写成持仓价位。

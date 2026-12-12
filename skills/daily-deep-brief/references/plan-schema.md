@@ -34,10 +34,10 @@
 - 正文由渲染器排版，不设写作目标长度；≥40KB 可读正文会提示超长。避免重复论述，
   不为凑长度扩写，也不在 postflight 后裁文。
 
-本地想看渲染结果（不写盘）：
+本地想看渲染结果（不写盘），exec 参数也设 `timeout: 180`：
 
 ```bash
-clawock brief render --dry-run
+timeout 180 clawock brief render --dry-run
 ```
 
 #### 在散文中引用事实

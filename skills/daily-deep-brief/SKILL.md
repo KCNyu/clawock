@@ -41,7 +41,7 @@ commit+push 都成了，但一条读「可能不存在的文件」的 exec 非�
   `; true`，只允许 `; echo "EXIT=$?"`。preflight 退 2 就是失败，不是「今天还没产出」。
 
 - 命令与路径按本指引输入，猜错了不许全盘扫描。可长跑的独立探测用 `timeout` 收口，让它自己结束，不需要 kill。
-- **短命令自带 timeout**：`decision_packet_summary`、`decision_packet_query`、`context_bundle`、`decision_packet_judgment_template` 这类只读短命令，命令侧写 `timeout 180`，exec 参数同时给 `timeout: 180`，不要依赖全局默认。2026-12-08 两条 `context_bundle` 就以默认 1800s 挂住，把整轮拖到 lane 超时。`preflight` 命令侧写 `timeout 630`；`postflight` 不套 shell `timeout`，只沿用高于 post-delivery 预算的全局 exec 上限。
+- **短命令自带 timeout**：`decision_packet_summary`、`decision_packet_query`、`context_bundle`、`decision_packet_judgment_template`、`compute`、`observations` 与 `brief render --dry-run` 这类只读短命令，命令侧写 `timeout 180`，exec 参数同时给 `timeout: 180`，不要依赖全局默认。2026-12-08 两条 `context_bundle` 就以默认 1800s 挂住，把整轮拖到 lane 超时。`preflight` 命令侧写 `timeout 630`；`postflight` 不套 shell `timeout`，只沿用高于 post-delivery 预算的全局 exec 上限。
 - 正式 `clawock brief postflight` 不套 shell `timeout`，不 kill。它先投递后入账与发布，早停会让页面或账本落后。用本次输出的 `commit_ok` 判完成，投递标记单独出现不代表入库。
 
 配套的窄规则见 Step 5 的「送达确认铁律」（#558）：那条禁的是 postflight 之后再去读

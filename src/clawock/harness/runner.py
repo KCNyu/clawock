@@ -8,6 +8,7 @@ from pathlib import Path
 
 from clawock.config.profiles import ENV_VAR as PROFILE_ENV_VAR
 from clawock.config.profiles import load_profile
+from clawock.workspace import workspace_root
 
 from .model import RunRequest
 
@@ -46,7 +47,7 @@ def _phase_env(path: Path, profile_path: Path | None):
 
 
 def run_phase(workflow: str, phase: str, argv=(), *, workspace=None, profile=None) -> int:
-    root = Path(workspace or os.environ.get("CLAWOCK_WORKSPACE") or Path.cwd())
+    root = Path(workspace).expanduser().resolve() if workspace else workspace_root()
     selected_profile = load_profile(root, profile)
     request = RunRequest(
         workflow=workflow,

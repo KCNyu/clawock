@@ -32,6 +32,7 @@
         "判断只沿本档输入协议取证",
         "探测「东西在不在」的命令必须整条链退出 0",
         "clawock report-pipeline report prepare --market {market} --phase {phase} --json",
+        "preflight exec 用 `timeout: 630`",
         "parts[].path",
         "yieldMs: 120000",
         "context_id",
@@ -82,7 +83,7 @@
         "探测「东西在不在」的命令必须整条链退出 0",
         "clawock report-pipeline intraday prepare --market {market} --cron-job \"{job_name}\" --json",
         "market_closed",
-        "preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`",
+        "preflight exec 参数为 `timeout: 630`、`yieldMs: 120000`",
         "才用 `process` 的 `action: poll` 等同一 session，`timeout: 30000`",
         "context_id",
         "delivery_mode=no_change",
@@ -174,14 +175,17 @@
         ],
         "skills/daily-deep-brief/references/swarm.md": [
           "`memory/peer-map.json` 的动态 `theme`",
-          "`clawock web-search --bucket brief`"
+          "`clawock web-search --bucket brief`",
+          "timeout 180 /root/.local/bin/clawock tool compute",
+          "timeout 180 /root/.local/bin/clawock tool observations"
         ],
         "skills/daily-deep-brief/references/packet.md": [
           "命令侧加 `timeout 180`",
           "context_bundle"
         ],
         "skills/daily-deep-brief/references/plan-schema.md": [
-          "命令侧 `timeout 180`"
+          "命令侧 `timeout 180`",
+          "timeout 180 clawock brief render --dry-run"
         ]
       },
       "forbidden_substrings": [
