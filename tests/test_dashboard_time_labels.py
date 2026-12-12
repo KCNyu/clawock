@@ -166,10 +166,11 @@ const DATA = { brief_projection: { as_of: '2026-12-03' } };
 const safe = (obj, ...keys) => keys.reduce((val, key) => val?.[key], obj);
 const escapeHtml = String;
 const fmtMoney = String, fmtPct = String, numText = String, sparklineSVG = () => '';
+const finiteNumber = value => typeof value === "number" && Number.isFinite(value) ? value : null;
 const pnlClass = () => '', DASH = '—', bookSort = null;
-const flatHoldings = () => [{ ticker: 'CRCL', region: 'us', day_session_date: '2026-12-04' }];
+const flatHoldings = () => [{ ticker: 'CRCL', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
 const bookEvidence = () => ({ CRCL: {
-  q: { as_of: '2026-12-04', rsi14: 28.3 },
+  q: { as_of: '2026-12-04', rsi14: 28.3, chandelier_stop: 132.536, stop_distance_pct: 31.1 },
   proj: { status: { label: '趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
 } });
 const renderBookHeat = () => {};
@@ -177,6 +178,8 @@ const renderBookHeat = () => {};
 renderBook();
 assert.match(tbody.innerHTML, /趋势off·观望<\/span><div class="cell-sub">简报 2026-12-03 · 早于最新场次/);
 assert.match(tbody.innerHTML, /RSI 14.*28\.3/);
+assert.match(tbody.innerHTML, /止损距（当前价）.*25\.17/);
+assert.doesNotMatch(tbody.innerHTML, /31\.1%/);
 DATA.brief_projection.as_of = '2026-12-04';
 renderBook();
 assert.match(tbody.innerHTML, /简报 2026-12-04/);

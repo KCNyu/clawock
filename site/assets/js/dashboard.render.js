@@ -1219,7 +1219,12 @@
     if (q.zscore20 != null) tech.push(kv("z-score 20", numOr(q.zscore20)));
     if (q.dist_ma200_pct != null) tech.push(kv("距 MA200", numOr(q.dist_ma200_pct, "%"), pnlClass(q.dist_ma200_pct)));
     if (q.stop_state) tech.push(kv("止损状态", escapeHtml(q.stop_state)));
-    if (q.stop_distance_pct != null) tech.push(kv("止损距", numOr(q.stop_distance_pct, "%")));
+    if (q.stop_distance_pct != null || q.chandelier_stop != null) {
+      const current = finiteNumber(h.current_price);
+      const stop = finiteNumber(q.chandelier_stop);
+      const distance = current > 0 && stop > 0 ? (current / stop - 1) * 100 : null;
+      tech.push(kv("止损距（当前价）", Number.isFinite(distance) ? numOr(distance, "%") : DASH));
+    }
     if (q.vol_target_weight != null) tech.push(kv("vol 目标仓位", numOr(q.vol_target_weight)));
     if (q.tag) tech.push(kv("因子状态", escapeHtml(q.tag)));
     if (q.pct_52w_range != null) {
