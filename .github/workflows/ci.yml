@@ -674,9 +674,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - name: Prepare parent stylesheet for visual comparisons
+      - name: Prepare parent markup and stylesheet for visual comparisons
         if: github.event_name == 'pull_request'
-        run: git show HEAD^1:site/assets/css/dashboard.css > baseline.css
+        run: |
+          git show HEAD^1:site/assets/css/dashboard.css > baseline.css
+          git show HEAD^1:site/index.html > baseline.html
       - name: Set up Playwright for the browser contract
         timeout-minutes: 16
         uses: ./.github/actions/clawock-playwright

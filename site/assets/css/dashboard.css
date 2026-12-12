@@ -1378,6 +1378,18 @@
         var(--sheen-1), var(--glass-panel);
     }
   }
+  /* One inset for related readings. The two optional Plan sections use
+     inline display toggles, so an absent first section leaves no rule. */
+  .reading-group > .reading-section:not([style*="none"]) + .reading-section {
+    border-top: 1px solid var(--border-subtle);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+  }
+  #panel-plan > .reading-group:not(:has(> .reading-section:not([style*="none"]))) {
+    display: none;
+  }
+  /* Keep long reading surfaces still while moving between their controls. */
+  .reading-group { --hover-lift: 0px; }
   .card.is-pending { visibility: hidden; }
   /* 卡里的一块（配方见 docs/design/design-system.md §4.2）。渲染器里此前
      用内联样式给这类块各调一个色底：国内金价是涨色底、伦敦金是告警色底、

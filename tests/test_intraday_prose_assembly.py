@@ -845,7 +845,7 @@ def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
     assert result['data_plane_status'] == 'committed_local'
     assert result['dashboard_published'] is False
     assert set(result['timings_seconds']) == {
-        'validation', 'delivery', 'delivery_receipt_elapsed', 'dashboard_build',
+        'validation', 'delivery', 'channel_send', 'delivery_receipt_elapsed', 'dashboard_build',
         'runtime_commit', 'runtime_push', 'heartbeat_fetch', 'heartbeat_record', 'total',
     }
     assert result['timings_seconds']['delivery_receipt_elapsed'] <= result['timings_seconds']['total']
@@ -879,6 +879,10 @@ def test_live_postflight_waits_for_dashboard_before_delivery(pf, sent, run_main,
     assert out['data_plane_status'] == state
     assert out['dashboard_published'] is published
     assert bool(sent['messages']) is published
+    timings = out['timings_seconds']
+    assert ('channel_send' in timings) is published
+    if published:
+        assert 0 <= timings['channel_send'] <= timings['delivery']
 
 
 def test_code_fences_are_excluded_from_next_trigger_and_ticker_mentions(pf):

@@ -1374,13 +1374,14 @@ async function testDashboardGuides(browser, base) {
   if (dir) fs.mkdirSync(dir, { recursive: true });
   for (const width of [1920, 1600, 1440, 1280, 820, 390]) {
     const height = width === 390 ? 2400 : 1200;
+    let baseline;
     for (const phase of dir ? ["before", "after"] : ["after"]) {
       const page = await browser.newPage({ viewport: { width, height },
         deviceScaleFactor: width === 390 ? 2 : 1, reducedMotion: "reduce" });
       await stubLiveOrigin(page);
       // The local server serves source files. Pages consumes the YAML front matter.
       await page.route(base, route => route.fulfill({ contentType: "text/html",
-        body: fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
+        body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
         await page.route("**/assets/css/dashboard.css", route =>
           route.fulfill({ path: "baseline.css", contentType: "text/css" }));
@@ -1413,6 +1414,70 @@ async function testDashboardGuides(browser, base) {
         const file = path.join(dir, phase + "-" + width + "x" + height);
         fs.writeFileSync(file + ".json", JSON.stringify(metrics, null, 2));
         await page.screenshot({ path: file + ".png", animations: "disabled" });
+      }
+      // Keep only hashes in the artifact. A reviewer can compare rendered
+      // text and controls without conflating intentional copy changes with
+      // layout failures on future PRs.
+      const views = {};
+      const rendered = {};
+      for (const tab of ["hero", ...TABS]) {
+        if (tab !== "hero") {
+          await clickTab(page, tab);
+          await waitForTab(page, tab);
+        }
+        const panel = page.locator("#panel-" + tab);
+        if (dir) {
+          const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
+            .filter(el => !el.closest("svg"))
+            .map(el => [el.id, [
+              el.textContent.replace(/\s+/g, " ").trim(),
+              el.getAttribute("href"), el.getAttribute("aria-controls"),
+              el.querySelectorAll("button, a, summary, input, select").length,
+            ]]));
+          rendered[tab] = Object.fromEntries(targets.map(([id, value]) => [id,
+            require("node:crypto").createHash("sha256").update(JSON.stringify(value)).digest("hex")]));
+        }
+        if (tab === "hero") continue;
+        const group = panel.locator(".reading-group").first();
+        const anchor = phase === "before" ? panel.locator({
+          drill: "#book-structure-card", risk: "#guardrail-card", market: "#macro-card",
+          plan: "#add-side-card, #watch-levels-card", reflect: "#perf-equity-card",
+        }[tab]).first() : group;
+        if (await anchor.isVisible()) {
+          await anchor.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+        }
+        views[tab] = await panel.evaluate(root => {
+          const boxes = [...root.querySelectorAll(":scope > .card")]
+            .map(el => el.getBoundingClientRect()).filter(r => r.width);
+          const spread = key => Math.max(...boxes.map(r => r[key])) - Math.min(...boxes.map(r => r[key]));
+          const sections = [...root.querySelectorAll(".reading-section")].filter(el => el.offsetWidth);
+          const offsets = sections.map(el => {
+            const parent = el.parentElement, s = getComputedStyle(parent);
+            const outer = parent.getBoundingClientRect(), box = el.getBoundingClientRect();
+            return Math.max(Math.abs(box.left - outer.left - parent.clientLeft - parseFloat(s.paddingLeft)),
+              Math.abs(outer.right - box.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)));
+          });
+          return {
+            cards: boxes.length, range: [spread("left"), spread("right")],
+            insetError: Math.max(0, ...offsets),
+            overflow: Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - innerWidth),
+            fields: Object.keys(DATA).sort(),
+          };
+        });
+        if (dir) {
+          await page.screenshot({ path: path.join(dir, phase + "-" + tab + "-" + width + ".png"),
+            animations: "disabled" });
+        }
+      }
+      if (dir) {
+        fs.writeFileSync(path.join(dir, phase + "-views-" + width + ".json"), JSON.stringify(views, null, 2));
+        fs.writeFileSync(path.join(dir, phase + "-targets-" + width + ".json"), JSON.stringify(rendered, null, 2));
+      }
+      if (phase === "before") baseline = views;
+      else for (const [tab, view] of Object.entries(views)) {
+        assert(view.cards && view.range.every(x => x <= 1) && view.insetError <= 1 && view.overflow <= 0,
+          JSON.stringify({ width, tab, view }));
+        if (baseline) assert.deepEqual(view.fields, baseline[tab].fields, tab);
       }
       await page.close();
       if (phase === "after") {
