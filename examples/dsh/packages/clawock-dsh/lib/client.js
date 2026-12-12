@@ -12562,6 +12562,15 @@ async function _readUtf8(path, fetchImpl = fetch) {
 /** Minimal Markdown for the two prose surfaces (needs and closing report):
 * inline code/bold, `-`/numbered lists, paragraphs, line breaks. React escapes
 * every text node, so this never injects markup. */
+/**
+* The closing report's protocol tail is for the runner, not the reader: NEEDS is
+* handled in the conversation now and the status chip already shows STATUS.
+* Keep the narrative, including the RESTART/diagnostic lines, and drop only the
+* two machine fields (on their own line or appended to the last line).
+*/
+function _cleanReport(text) {
+	return text.replace(/(^|\n)\s*NEEDS:[^\n]*/gi, "$1").replace(/\s+NEEDS:\s*.*?(?=\s+STATUS:|$)/gis, "").replace(/(^|\n)\s*STATUS:\s*[^\n]*/gi, "$1").replace(/\s+STATUS:\s*[A-Za-z_-]+\s*$/i, "").replace(/[ \t]+\n/g, "\n").trim();
+}
 function _richText(text, keyPrefix) {
 	const nodes = [];
 	const inline = (line, key) => {
@@ -13166,7 +13175,7 @@ function renderTaskDetail(found, t, now, ui, notice, extras = {}) {
 		summary: live || !task.summary ? null : renderSection("summary", t("queue.d.summary"), [h(Card, { attrs: {
 			className: cx("tq-d-summary"),
 			key: "summary"
-		} }, ..._richText(task.summary, "summary"), h("div", {
+		} }, _cleanReport(task.summary) === "" ? h("p", { className: cx("wb-ov-note") }, t("queue.d.noSummary")) : _richText(_cleanReport(task.summary), "summary"), h("div", {
 			className: cx("wb-card-foot"),
 			key: "summary-log"
 		}, actionPill("summary-log", t("queue.a.fullLog"), () => {
@@ -15356,7 +15365,7 @@ async function apply(ctx) {
 	}, ProviderBalanceChip));
 }
 
-    Object.assign(exports, { BALANCE_BADGE_MS, DETAIL_ACTIONS, DETAIL_FIELDS, DETAIL_FOLDED, DETAIL_SECTIONS, DecisionMind, FACT_CELL, FACT_ORDER, LOCALE_NS, ProviderBalanceChip, RESIDENT_CHIPS, ROW_KINDS, STATE_ROLES, WORKBENCH_EFFECTS, WORKBENCH_PANEL, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, WorkbenchIcon, WorkbenchPage, _agentLabel, _balanceCadence, _balanceNote, _costOf, _describeAction, _displayEntry, _endedState, _fmtMoney, _fmtPct, _fmtTokens, _modelView, _notifyState, _panelSources, _patrolReason, _poolPosition, _queueHeadline, _queueState, _readUtf8, _richText, _rowDisplay, _sessionFileAddress, _slotLanes, _slotOf, _taskState, _taskStatus, _traceKeys, _usedLevel, apply, createBalanceStore, createDecisionMindStore, createTranslator, dictionaries, effectsFor, firstSentence, initialWorkbenchState, inject, isLegalWorkbenchAction, localStampMs, providerAlerts, providerRowsView, providerSignal, reduceWorkbench, resetStampOf, roundFiled, signalView, splitPending, statsView, t1ChipClass, t1NodeClass, taskTitle, verdictOf, waitLong, waitShort, waitSpoken, windowLabelOf, windowsOf, workbenchSubscriptions });
+    Object.assign(exports, { BALANCE_BADGE_MS, DETAIL_ACTIONS, DETAIL_FIELDS, DETAIL_FOLDED, DETAIL_SECTIONS, DecisionMind, FACT_CELL, FACT_ORDER, LOCALE_NS, ProviderBalanceChip, RESIDENT_CHIPS, ROW_KINDS, STATE_ROLES, WORKBENCH_EFFECTS, WORKBENCH_PANEL, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, WorkbenchIcon, WorkbenchPage, _agentLabel, _balanceCadence, _balanceNote, _cleanReport, _costOf, _describeAction, _displayEntry, _endedState, _fmtMoney, _fmtPct, _fmtTokens, _modelView, _notifyState, _panelSources, _patrolReason, _poolPosition, _queueHeadline, _queueState, _readUtf8, _richText, _rowDisplay, _sessionFileAddress, _slotLanes, _slotOf, _taskState, _taskStatus, _traceKeys, _usedLevel, apply, createBalanceStore, createDecisionMindStore, createTranslator, dictionaries, effectsFor, firstSentence, initialWorkbenchState, inject, isLegalWorkbenchAction, localStampMs, providerAlerts, providerRowsView, providerSignal, reduceWorkbench, resetStampOf, roundFiled, signalView, splitPending, statsView, t1ChipClass, t1NodeClass, taskTitle, verdictOf, waitLong, waitShort, waitSpoken, windowLabelOf, windowsOf, workbenchSubscriptions });
     return module.exports;
   }
 });

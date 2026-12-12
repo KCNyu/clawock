@@ -1905,6 +1905,22 @@ export async function _readUtf8(path: string, fetchImpl: typeof fetch = fetch): 
 /** Minimal Markdown for the two prose surfaces (needs and closing report):
  * inline code/bold, `-`/numbered lists, paragraphs, line breaks. React escapes
  * every text node, so this never injects markup. */
+/**
+ * The closing report's protocol tail is for the runner, not the reader: NEEDS is
+ * handled in the conversation now and the status chip already shows STATUS.
+ * Keep the narrative, including the RESTART/diagnostic lines, and drop only the
+ * two machine fields (on their own line or appended to the last line).
+ */
+export function _cleanReport(text: string): string {
+  return text
+    .replace(/(^|\n)\s*NEEDS:[^\n]*/gi, '$1')
+    .replace(/\s+NEEDS:\s*.*?(?=\s+STATUS:|$)/gis, '')
+    .replace(/(^|\n)\s*STATUS:\s*[^\n]*/gi, '$1')
+    .replace(/\s+STATUS:\s*[A-Za-z_-]+\s*$/i, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim()
+}
+
 export function _richText(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
   const inline = (line: string, key: string): React.ReactNode[] => {
@@ -2308,7 +2324,9 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
       }, status.text)),
     summary: live || !task.summary ? null : renderSection('summary', t('queue.d.summary'), [
       h(Card, { attrs: { className: cx('tq-d-summary'), key: 'summary' } },
-        ..._richText(task.summary, 'summary'),
+        _cleanReport(task.summary) === ''
+          ? h('p', { className: cx('wb-ov-note') }, t('queue.d.noSummary'))
+          : _richText(_cleanReport(task.summary), 'summary'),
         h('div', { className: cx('wb-card-foot'), key: 'summary-log' },
           actionPill('summary-log', t('queue.a.fullLog'), () => { ui.openFullLog(task) }, { kind: 'view', title: t('queue.a.fullLogTitle') }))),
     ]),

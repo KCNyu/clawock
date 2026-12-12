@@ -5514,6 +5514,12 @@ test("workbench client: needs and summary render minimal Markdown", async () => 
   assert.match(flat, /"type":"strong"/, "bold is rendered as <strong>");
   assert.doesNotMatch(flat, /`/, "backticks are not left in the text");
   assert.equal(nodes[1].type, "p");
+  assert.equal(api._cleanReport("done\nNEEDS: none\nSTATUS: DONE"), "done",
+    "the closing report drops the runner's protocol tail");
+  assert.equal(api._cleanReport("RESTART: ok NEEDS: none STATUS: DONE"), "RESTART: ok",
+    "an appended NEEDS/STATUS tail goes too");
+  assert.equal(api._cleanReport("NEEDS: only this"), "", "a report with no narrative is empty");
+  assert.equal(api._cleanReport("keep this"), "keep this");
 });
 
 test("workbench client: patrol and task are exclusive detail layers", async () => {
