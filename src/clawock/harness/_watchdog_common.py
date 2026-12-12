@@ -30,6 +30,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from clawock.automation import delivery_receipts
+from clawock.automation.delivery_receipts import (
+    brief_delivered_channels as brief_delivered_channels,
+    brief_telegram_flag as brief_telegram_flag,
+)
 from clawock.providers.notifications import Notifier, Recipient
 from clawock.scheduling import HKT, effective_schedule, host_trigger, load_contract, parse_cron_slots
 from clawock.workspace import workspace_root
@@ -1181,20 +1185,8 @@ def delivered_channels(marker_path, within_ms=None, slot=None):
             return False, False
     if slot and m.get('slot') and m.get('slot') != slot:
         return False, False
-    backstop = m.get('wechat_backstop')
-    wechat_ok = (m.get('sent_ok') is True
-                 or (isinstance(backstop, dict) and backstop.get('ok') is True))
-    return wechat_ok, m.get('tg_ok') is True
+    return delivery_receipts.channels_with_backstop(m)
 
-
-def brief_telegram_flag(marker_path, date):
-    """The brief watchdog's evidence of a successful Telegram mirror."""
-    return marker_path.with_name(f'watchdog-brief-{date}.done')
-
-
-def brief_delivered_channels(marker_path, date):
-    wechat, telegram = delivered_channels(marker_path)
-    return wechat, telegram or brief_telegram_flag(marker_path, date).exists()
 
 
 def brief_delivery_lock(marker_path, dry_run):

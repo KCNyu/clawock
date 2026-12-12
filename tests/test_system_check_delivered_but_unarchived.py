@@ -310,3 +310,32 @@ def test_corrupt_receipt_reports_unknown_instead_of_silent_absence(system_check,
     assert len(checks) == 1
     assert checks[0][1] == system_check.WARNING
     assert 'unreadable' in checks[0][2]
+
+
+def test_telegram_fallback_in_runtime_checks_published_archive(system_check, workspace, tmp_path):
+    from clawock.publish.brief_archive import INDEX, update_index
+
+    runtime = tmp_path / "runtime"
+    markers = runtime / "memory/.tmp"
+    markers.mkdir(parents=True)
+    (markers / f"watchdog-brief-{TODAY}.done").touch()
+    subprocess.run(["git", "commit", "--allow-empty", "-qm", "initial"], cwd=workspace, check=True)
+    ref = "refs/remotes/origin/data-plane"
+    subprocess.run(["git", "update-ref", ref, "HEAD"], cwd=workspace, check=True)
+    subprocess.run(["git", "config", "clawock.runtimeWorkspace", str(runtime)],
+                   cwd=workspace, check=True)
+    assert [severity for _, severity, _ in _run(system_check, workspace)] == [system_check.WARNING]
+
+    files = {
+        f"memory/{TODAY}-pre-open.md": "# Brief\n",
+        f"memory/{TODAY}-plan.json": '{"decisions":[{"action":"hold"}]}\n',
+    }
+    files[INDEX] = update_index(None, files)
+    for name, content in files.items():
+        path = workspace / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    subprocess.run(["git", "add", INDEX, "memory"], cwd=workspace, check=True)
+    subprocess.run(["git", "commit", "-qm", "archive"], cwd=workspace, check=True)
+    subprocess.run(["git", "update-ref", ref, "HEAD"], cwd=workspace, check=True)
+    assert [severity for _, severity, _ in _run(system_check, workspace)] == [system_check.OK]

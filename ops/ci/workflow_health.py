@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -196,16 +195,8 @@ def report(now: datetime | None = None, runner=None, workflow_dir: Path = WORKFL
 
 
 def _published_review_names(ref):
-    from clawock.automation.weekly_health import WEEK_FILE_RE
-
-    try:
-        files = subprocess.check_output(
-            ["git", "ls-tree", "--name-only", f"{ref}:memory/weekly"],
-            cwd=_CHECKOUT, text=True, timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return [name for name in files.splitlines() if WEEK_FILE_RE.fullmatch(name)]
+    from clawock.automation.weekly_health import published_review_names
+    return published_review_names(_CHECKOUT, ref)
 
 
 def main(argv=None) -> int:

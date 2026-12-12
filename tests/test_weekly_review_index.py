@@ -166,3 +166,19 @@ def test_operational_health_reports_the_same_due_gaps(tmp_path, monkeypatch, cap
     (root / 'memory/weekly/2026-W33.md').write_text('review')
     system.check_weekly_reviews(recorder, now=now)
     assert recorder.row[1] == system.OK
+
+
+def test_host_health_uses_published_review_inventory(system_check, monkeypatch, tmp_path):
+    paths = ['2026-W32', '2026-W34']
+    _tree(tmp_path, paths)
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    subprocess.run(['git', 'add', 'memory'], cwd=tmp_path, check=True)
+    subprocess.run(['git', '-c', 'user.name=Tester', '-c', 'user.email=test@example.org',
+                    'commit', '-qm', 'weekly archive'], cwd=tmp_path, check=True)
+    subprocess.run(['git', 'update-ref', 'refs/remotes/origin/data-plane', 'HEAD'],
+                   cwd=tmp_path, check=True)
+    (tmp_path / 'memory/weekly/2026-W33.md').write_text('unpublished backfill')
+    monkeypatch.setattr(system_check, 'WS', tmp_path)
+    result = system_check.Result()
+    system_check.check_weekly_reviews(result, now=datetime(2026, 8, 25, tzinfo=timezone.utc))
+    assert result.checks == [('weekly reviews', system_check.WARNING, 'missing due weeks: 2026-W33')]

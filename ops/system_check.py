@@ -1591,71 +1591,59 @@ def check_host_cron_logs(r):
         r.add('host cron logs', OK, f'{checked} host cron logs · none end on a crash')
 
 
+def _published_data_commit():
+    """Pin the locally fetched publication ref for the duration of a check."""
+    result = subprocess.run(
+        ['git', 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/data-plane^{commit}'],
+        capture_output=True, text=True, timeout=10, cwd=WS)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
 def check_delivered_but_unarchived(r):
-    """A product that reached kcn but never reached git.
+    """Warn when a delivered brief has no verified archive (including Telegram fallback)."""
+    from clawock.automation import delivery_receipts
+    from clawock.publish import brief_archive
+    from clawock.publish.store import GitBranchStore
 
-    2026-09-01 is the case this exists for. The 08:00 brief was delivered to
-    WeChat and Telegram (`brief-sent-2026-09-01.json`, `sent_ok`/`tg_ok` both
-    true) and `memory/2026-09-01-pre-open.md` was never committed, so the link
-    printed on the card kcn actually received 404'd all day, `briefs.html` stopped
-    at 08-31, and `memory/decisions.jsonl` — whose *only* carrier is the daily
-    brief commit — did not move for a whole trading day. The same thing cost the
-    HK open report its commit on 08-31 and 09-01.
-
-    The mechanism is the postflights' own ordering: deliver first, commit second
-    (#765). Anything that kills the process in between leaves a state where
-    **every existing gate reads success** — the send marker is written, the
-    ledger's `primary_delivery` is `success`, the watchdog sees a fresh marker
-    with `tg_ok`, and the model's own wrap-up reads the marker and stops. On
-    2026-09-01 the killer was the agent's own `timeout 90` wrapper; the payloads
-    now carve postflight out of that rule, but the wrapper is not the only way to
-    die between the two halves, so the *state* needs a gate rather than the cause.
-
-    Criterion, stated as exactly what it is: **today's brief was delivered and its
-    markdown is not tracked by git.** `git ls-files --error-unmatch` answers
-    "tracked", which is the property that matters — a file staged but uncommitted
-    still has not left the desk, and one that is neither is the 09-01 case.
-
-    WARN, not CRITICAL, for the reason `check_publish_backlog` gives one function
-    up: this runs inside `.githooks/pre-push`, and the fix for the state it
-    reports is *a push*. A CRITICAL would refuse the very commit that clears it.
-
-    Weekends, holidays and any day before the brief has been delivered are
-    silent: no send marker, nothing to say.
-    """
-    # 主机 TZ 是 Asia/Shanghai(+0800)，与 HKT 同偏移，所以本地日期就是场次日；
-    # 不引 zoneinfo 是为了让这个文件在任何 checkout 上都零依赖地跑起来。
-    today = date.today().strftime('%Y-%m-%d')
-    try:
-        sys.path.insert(0, str(_REPO_ROOT / 'src'))
-        from clawock.automation import delivery_receipts  # noqa: PLC0415
-    except Exception:
-        return
-    receipt = delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'brief', date=today)
-    sent = delivery_receipts.read_receipt(receipt)
-    if sent is None:
-        if receipt.exists():
+    today = date.today().isoformat()
+    runtime = workspace_root(WS)
+    receipt = delivery_receipts.receipt_path(runtime / 'memory/.tmp', 'brief', date=today)
+    if not any(delivery_receipts.brief_delivered_channels(receipt, today)):
+        if receipt.exists() and delivery_receipts.read_receipt(receipt) is None:
             r.add('brief delivery receipt', WARNING, 'receipt unreadable; delivery and archive status unknown')
         return
-    if not delivery_receipts.delivered(sent):
-        return  # marker exists but nothing went out; a different failure owns it
+    generation = _published_data_commit()
+    if generation:
+        store = GitBranchStore(WS, 'data-plane')
+        gaps, note = brief_archive.inspect_slot(lambda path: store.read(generation, path), today)
+        if gaps is None or gaps:
+            detail = note if gaps is None else ', '.join(gaps)
+            r.add('delivered but unarchived', WARNING,
+                  f'{today} brief was delivered; data-plane archive not verified ({detail})')
+        else:
+            r.add('delivered but unarchived', OK, f'{today} brief delivered and archived in data-plane')
+        return
+    if runtime != WS:
+        r.add('delivered but unarchived', WARNING,
+              f'{today} brief was delivered; data-plane ref unavailable')
+        return
+
+    # Legacy single-checkout installations still stage the brief in their product index.
     unarchived = []
     for rel in (f'memory/{today}-pre-open.md', f'memory/{today}-plan.json'):
-        if not (WS / rel).exists():
-            continue  # absent is the miss detector's business, not this one
+        if not (runtime / rel).exists():
+            continue
         tracked = subprocess.run(
             ['git', 'ls-files', '--error-unmatch', rel],
-            capture_output=True, text=True, timeout=10, cwd=str(WS))
+            capture_output=True, text=True, timeout=10, cwd=WS)
         if tracked.returncode != 0:
             unarchived.append(rel)
     if unarchived:
         r.add('delivered but unarchived', WARNING,
               f'{today} brief was delivered but {", ".join(unarchived)} '
-              f'is not tracked — postflight died between delivery and commit; '
-              f'the public brief page will 404 until it is committed')
+              'is not tracked; the public brief page will 404 until it is committed')
     else:
-        r.add('delivered but unarchived', OK,
-              f'{today} brief delivered and archived')
+        r.add('delivered but unarchived', OK, f'{today} brief delivered and archived')
 
 
 OUTCOME_LEDGER_SILENT_HOURS = 56
@@ -1697,8 +1685,18 @@ def check_outcome_ledger_receiving(r, now=None):
 
 
 def check_weekly_reviews(r, now=None):
-    from clawock.automation.weekly_health import missing_weeks
-    gaps = missing_weeks(WS, now=now)
+    from clawock.automation.weekly_health import published_review_names, review_index, weekly_index
+
+    generation = _published_data_commit()
+    if generation:
+        names = published_review_names(WS, generation)
+        inventory = review_index(names, now=now or datetime.now(timezone.utc))
+    else:
+        inventory = [] if workspace_root(WS) != WS else weekly_index(WS, now=now)
+    if not inventory:
+        r.add('weekly reviews', WARNING, 'published weekly review inventory unavailable')
+        return
+    gaps = [row['week'] for row in inventory if not row['present']]
     r.add('weekly reviews', WARNING if gaps else OK,
           'missing due weeks: ' + ', '.join(gaps) if gaps else 'no missing due weeks')
 
@@ -1737,7 +1735,7 @@ def check_brief_coverage(r, today=None):
 
     from clawock import sessions
 
-    memory = WS / 'memory'
+    memory = workspace_root(WS) / 'memory'
     today = today or sessions.hkt_today()
     due = [day for day in (today - timedelta(days=n) for n in range(BRIEF_COVERAGE_DAYS, 0, -1))
            if not all(sessions.brief_closed_reasons(day))]
