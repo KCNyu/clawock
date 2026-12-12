@@ -53,6 +53,9 @@ export const DEFAULT_TASK_QUEUE_RECENT = 5
 /** Host-side cache: every open tab polls, the files are read once per window. */
 const TTL_MS = 5000
 const COMMAND_TIMEOUT_MS = 5000
+// list waits for systemctl. Allow slow reads, but stop before active_ids()
+// falls back to an empty active set at 10s.
+const OPS_LIST_TIMEOUT_MS = 8000
 /** The chip's stats fold: the last seven local calendar days, today included. */
 export const DEFAULT_STATS_DAYS = 7
 /** How much of a run log's end is read: every line the queue shows sits in its last few KB. */
@@ -90,13 +93,17 @@ export interface TaskQueueDeps {
 }
 
 /** One run of the ops entry. `code` is its exit status (-1: it did not run or timed out). */
-export interface OpsRun { code: number; stdout: string; stderr: string }
+export interface OpsRun { code: number; stdout: string; stderr: string; failure?: string }
 
 function runOpsProcess(opsPath: string, args: string[], timeoutMs: number): Promise<OpsRun> {
   return new Promise((resolve) => {
     execFile('python3', [opsPath, '--json', ...args], { timeout: timeoutMs, maxBuffer: 4 << 20 }, (error, stdout, stderr) => {
-      const code = error === null ? 0 : typeof (error as { code?: unknown }).code === 'number' ? (error as { code: number }).code : -1
-      resolve({ code, stdout: String(stdout ?? ''), stderr: String(stderr ?? '') })
+      const code = error === null ? 0 : typeof error.code === 'number' ? error.code : -1
+      // execFile also kills on maxBuffer overflow, which has its own error code.
+      const failure = typeof error?.code === 'string' ? `python3 ${error.code}`
+        : error?.killed ? `timed out after ${timeoutMs} ms`
+        : error?.signal ? `terminated by ${error.signal}` : undefined
+      resolve({ code, stdout: String(stdout ?? ''), stderr: String(stderr ?? ''), failure })
     })
   })
 }
@@ -485,11 +492,19 @@ async function readOps(config: Required<TaskQueueConfig>, deps: TaskQueueDeps): 
   }
   if (deps.runOps === undefined) return { ops: { ...base, error: 'no ops runner' }, list: null }
   if (!existsSync(config.opsPath)) return { ops: { ...base, error: `ops entry not installed at ${config.opsPath}` }, list: null }
-  const r = await deps.runOps(config.opsPath, ['list'], COMMAND_TIMEOUT_MS)
+  let r: OpsRun
+  try {
+    r = await deps.runOps(config.opsPath, ['list'], OPS_LIST_TIMEOUT_MS)
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause)
+    return { ops: { ...base, error: `ops list failed: ${reason.slice(-300)}` }, list: null }
+  }
   let list: OpsList | null = null
   try { list = JSON.parse(r.stdout) as OpsList } catch { list = null }
   if (r.code !== 0 || list === null) {
-    return { ops: { ...base, error: (r.stderr || r.stdout).trim().slice(-300) || `ops list exited ${r.code}` }, list: null }
+    const reason = r.failure ?? (r.code === 0 ? 'returned invalid JSON' : `exited ${r.code}`)
+    const tail = r.stderr.trim().slice(-300)
+    return { ops: { ...base, error: `ops list ${reason}${tail ? ': ' + tail : ''}` }, list: null }
   }
   return {
     ops: {

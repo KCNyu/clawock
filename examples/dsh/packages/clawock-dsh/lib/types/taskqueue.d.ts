@@ -76,6 +76,7 @@ export interface OpsRun {
     code: number;
     stdout: string;
     stderr: string;
+    failure?: string;
 }
 export declare const systemDeps: TaskQueueDeps;
 /** One `printf %q` value: '' / $'…' / backslash escapes. */

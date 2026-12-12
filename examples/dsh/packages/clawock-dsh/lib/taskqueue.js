@@ -48,6 +48,7 @@ const DEFAULT_TASK_QUEUE_RECENT = 5;
 /** Host-side cache: every open tab polls, the files are read once per window. */
 const TTL_MS = 5e3;
 const COMMAND_TIMEOUT_MS = 5e3;
+const OPS_LIST_TIMEOUT_MS = 8e3;
 /** The chip's stats fold: the last seven local calendar days, today included. */
 const DEFAULT_STATS_DAYS = 7;
 /** How much of a run log's end is read: every line the queue shows sits in its last few KB. */
@@ -65,10 +66,13 @@ function runOpsProcess(opsPath, args, timeoutMs) {
 			timeout: timeoutMs,
 			maxBuffer: 4 << 20
 		}, (error, stdout, stderr) => {
+			const code = error === null ? 0 : typeof error.code === "number" ? error.code : -1;
+			const failure = typeof error?.code === "string" ? `python3 ${error.code}` : error?.killed ? `timed out after ${timeoutMs} ms` : error?.signal ? `terminated by ${error.signal}` : void 0;
 			resolve({
-				code: error === null ? 0 : typeof error.code === "number" ? error.code : -1,
+				code,
 				stdout: String(stdout ?? ""),
-				stderr: String(stderr ?? "")
+				stderr: String(stderr ?? ""),
+				failure
 			});
 		});
 	});
@@ -578,20 +582,36 @@ async function readOps(config, deps) {
 		},
 		list: null
 	};
-	const r = await deps.runOps(config.opsPath, ["list"], COMMAND_TIMEOUT_MS);
+	let r;
+	try {
+		r = await deps.runOps(config.opsPath, ["list"], OPS_LIST_TIMEOUT_MS);
+	} catch (cause) {
+		const reason = cause instanceof Error ? cause.message : String(cause);
+		return {
+			ops: {
+				...base,
+				error: `ops list failed: ${reason.slice(-300)}`
+			},
+			list: null
+		};
+	}
 	let list = null;
 	try {
 		list = JSON.parse(r.stdout);
 	} catch {
 		list = null;
 	}
-	if (r.code !== 0 || list === null) return {
-		ops: {
-			...base,
-			error: (r.stderr || r.stdout).trim().slice(-300) || `ops list exited ${r.code}`
-		},
-		list: null
-	};
+	if (r.code !== 0 || list === null) {
+		const reason = r.failure ?? (r.code === 0 ? "returned invalid JSON" : `exited ${r.code}`);
+		const tail = r.stderr.trim().slice(-300);
+		return {
+			ops: {
+				...base,
+				error: `ops list ${reason}${tail ? ": " + tail : ""}`
+			},
+			list: null
+		};
+	}
 	return {
 		ops: {
 			...base,
