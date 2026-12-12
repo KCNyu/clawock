@@ -1,9 +1,24 @@
 # Agent dispatch
 
 The host runner supervises Claude Code (`claude`), Codex (`codex`), OpenCode
-(`opencode`), DeepSeek Harness (`dsh`) and Google Antigravity CLI (`agy`).
-The [queue contract](../../../docs/architecture/task-queue.md) covers task
-ordering, deadlines, mandates, appends, notification receipts and overrides.
+(`opencode`), DeepSeek Harness (`dsh`), Google Antigravity CLI (`agy`) and
+MiniMax Code (`mcode`). The [queue contract](../../../docs/architecture/task-queue.md)
+covers task ordering, deadlines, mandates, appends, notification receipts and overrides.
+
+## MiniMax Code
+
+Install `@minimax-ai/code` and configure its MiniMax Token Plan/API key first.
+`dispatch.sh mcode` defaults to `minimax/MiniMax-M3.1-Flash` with `--effort low`;
+use `--effort medium|high|xhigh|max` for harder work. The runner calls
+`mcode exec --permission full --output-format json --prompt-mode coding` and
+resumes with `--session`. mcode prints its `ExecResult` only at the end, so this
+agent disables the stall detector and relies on the outer timeout; it also has
+its own `MAX_RUNNING_MCODE` slot.
+
+```bash
+dispatch.sh mcode --name task-name --effort low --timeout 1800 < prompt.md
+dispatch.sh mcode --name continuation --resume mvs_... < more.md
+```
 
 ## Antigravity
 

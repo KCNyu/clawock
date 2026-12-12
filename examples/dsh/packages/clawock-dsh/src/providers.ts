@@ -44,8 +44,8 @@ export const PROVIDER_JOIN: readonly ProviderJoin[] = [
   { provider: 'codex', agent: 'codex', kind: 'windows', tier: 'paid', plan: 'panel.plan.chatgpt' },
   // dsh's dispatched tasks run on DeepSeek models and are paid from this balance (#3040), so its queue hangs here.
   { provider: 'deepseek', agent: 'dsh', kind: 'money', tier: 'paid', plan: 'panel.plan.deepseek' },
-  // The key is read from ~/.openclaw/openclaw.json (models.providers.minimax) when no seam has one.
-  { provider: 'minimax', agent: null, kind: 'windows', tier: 'paid', plan: 'panel.plan.minimax' },
+  // mcode's dispatched tasks run on MiniMax models and are paid from this Token Plan, so its queue hangs here.
+  { provider: 'minimax', agent: 'mcode', kind: 'windows', tier: 'paid', plan: 'panel.plan.minimax' },
   { provider: 'agy', agent: 'agy', kind: 'windows', tier: 'paid', plan: 'panel.plan.gemini' },
   { provider: null, agent: 'opencode', kind: 'pool', tier: 'free', plan: 'panel.plan.freePool' },
 ]
