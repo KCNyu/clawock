@@ -57,6 +57,7 @@ belongs here.
 - [`data-health.md`](design/data-health.md) — the Data Health card's structure,
   visual rules and the tests that enforce them.
 - [`dashboard-decisions.md`](design/dashboard-decisions.md) — decision paths, section access and layout tokens for all six dashboard views.
+- [`dashboard-workspace.md`](design/dashboard-workspace.md) — holding-level field audit, shared comparisons and interaction contracts.
 - [`design-system.md`](design/design-system.md) — the dashboard's colour layers
   (semantic vs. everything else), motion scale, component recipes and the list of
   what a new component may not do, each with the gate that checks it.

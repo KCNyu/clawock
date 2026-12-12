@@ -1452,6 +1452,11 @@ async function testDashboardGuides(browser, base) {
         }
         if (tab === "drill") {
           if (phase === "after") {
+            const scan = () => panel.evaluate(root => [...root.querySelectorAll("#book-card *, #today-action-card *")]
+              .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth && el.textContent.trim()
+                && !el.matches(".table-wrap") && !el.closest('.book-detail[data-open="0"]'))
+              .map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]));
+            const clipping = { book: await scan() };
             const compare = panel.locator("#book-compare");
             for (const [key, id] of Object.entries({ risk: "guardrail-card", market: "tape-card",
               plan: "watch-levels-card", reflect: "decision-traces-card" })) {
@@ -1459,6 +1464,7 @@ async function testDashboardGuides(browser, base) {
               assert.equal(await panel.locator("#book-context #" + id).count(), 1);
               assert.equal(await page.locator("#" + id).count(), 1);
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+              clipping[key] = await scan();
               if (dir && key === "risk") {
                 await compare.scrollIntoViewIfNeeded();
                 await page.screenshot({ path: path.join(dir, "after-compare-" + width + ".png") });
@@ -1466,6 +1472,9 @@ async function testDashboardGuides(browser, base) {
               await compare.selectOption("");
               assert.equal(await page.locator("#panel-" + key + " #" + id).count(), 1);
             }
+            if (dir) fs.writeFileSync(path.join(dir, "after-clipping-" + width + ".json"),
+              JSON.stringify(clipping, null, 2));
+            assert.deepEqual(Object.values(clipping).flat(), []);
           }
           for (const sign of ["gain", "loss"]) {
             const ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
