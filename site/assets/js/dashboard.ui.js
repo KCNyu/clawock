@@ -94,6 +94,12 @@
   // the pager (the scroll position is the source of truth on mobile).
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
+    // Return borrowed cards before their home panel becomes active.
+    const compare = document.getElementById("book-compare");
+    if (t !== "drill" && compare?.value) {
+      compare.value = "";
+      compare.dispatchEvent(new Event("change"));
+    }
     setDeskRailTab(t);
     document.querySelectorAll(".tab-btn").forEach(b => {
       const on = b.dataset.tab === t;

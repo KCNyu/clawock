@@ -388,9 +388,20 @@ layout: null
             <option value="gain">浮盈</option>
           </select>
         </label>
+        <label>并看
+          <select id="book-compare">
+            <option value="">仅持仓</option>
+            <option value="risk">硬闸与制度</option>
+            <option value="market">因子与 T+0</option>
+            <option value="plan">观察与加仓</option>
+            <option value="reflect">成交轨迹</option>
+          </select>
+        </label>
         <span id="book-result" role="status"></span>
       </div>
-      <div class="table-wrap">
+      <div id="book-context"></div>
+      <div class="book-scroll-note">表内左右滑动查看更多列 · 展开行查看单票依据</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，可横向滚动">
         <table class="holdings-table book-table" id="book-table">
           <thead>
             <tr>
