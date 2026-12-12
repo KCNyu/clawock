@@ -236,13 +236,11 @@ def test_refresh_is_a_mark_not_a_button_shaped_object():
 
 def test_refresh_keeps_a_finger_target_it_does_not_draw():
     """Taking the disc away must not take the 44px hit area with it."""
-    m = re.search(r'\.refresh-btn::before \{([^}]*)\}', CSS)
-    assert m, (
-        "the refresh button has no invisible hit area; with a ~20px painted box "
-        "that leaves a finger target well under 44px")
+    m = re.search(r'\.refresh-btn \{([^}]*)\}', CSS)
+    assert m and "--target: 44px" in CSS
     rule = m.group(1)
-    assert "width: var(--measure-44)" in rule and "height: var(--target)" in rule, rule
-    assert "background" not in rule, "the hit area must paint nothing"
+    assert "width: var(--target)" in rule and "height: var(--target)" in rule
+    assert "background: none" in rule
     # `tests/dashboard_tab_runtime.spec.js` measures the reach in a browser;
     # this only pins that the mechanism is still declared.
 

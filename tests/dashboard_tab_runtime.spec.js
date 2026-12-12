@@ -1030,9 +1030,7 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
         overlapsBrand,
         clipped: h1.scrollWidth > h1.clientWidth + 0.5,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        // What a finger gets, which is not what the eye gets: the refresh
-        // control is a bare glyph with an invisible pseudo-element for a
-        // target, so its painted box is deliberately smaller than 44px.
+        // Verify the full target, including edges outside the painted glyph.
         reach: (() => {
           const box = rect(btn);
           const x = box.left + box.width / 2, y = box.top + box.height / 2;
@@ -1406,6 +1404,7 @@ async function testDashboardGuides(browser, base) {
           .map(el => [el.closest("[id]")?.id, el.parentElement?.className, el.tagName,
             el.className, el.scrollWidth - el.clientWidth]));
         fs.writeFileSync(path.join(dir, "overflow-" + width + ".json"), JSON.stringify(audit));
+        assert.deepEqual(audit, [], "workspace overflow at " + width);
       }
       if (dir) {
         const samples = await page.evaluate(() => Object.fromEntries(

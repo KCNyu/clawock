@@ -914,7 +914,7 @@
        use. The opaque colour comes first so engines without color-mix or
        backdrop-filter degrade to the plain band. */
     background: var(--glass-topbar);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--measure-20)) saturate(180%);
     backdrop-filter: blur(var(--measure-20)) saturate(180%);
     /* Scroll edge, not a divider (apple-design §12). A hard 1px rule under
        floating chrome announces "two boxes"; a short fade announces "content
@@ -940,15 +940,9 @@
     display: flex; align-items: center;
     gap: var(--space-3);
   }
-  /* Every page keeps the same first-row anchors. The dashboard paints Refresh
-     in this final 20px slot; reading pages do not have data to refresh, so an
-     invisible pseudo-element reserves the slot instead. Without it the site
-     menu jumped 32px right (20px + the 12px flex gap) on every cross-page
-     navigation. This is layout only: the placeholder is not focusable and
-     paints nothing, while the real Refresh remains a 20px glyph with its 44px
-     invisible hit target. */
+  /* Reserve the same accessible target on pages without refresh. */
   .topbar-row:not(:has(.refresh-btn))::after {
-    content: ""; width: var(--measure-20); height: var(--measure-20); flex: 0 0 auto;
+    content: ""; width: var(--target); height: var(--target); flex: 0 0 auto;
   }
   /* Left corner: identity. Right corner: where you can go, then Refresh.
      `margin-left: auto` on the site menu is the whole mechanism, so DOM order
@@ -997,22 +991,12 @@
     .brand-mark { width: var(--measure-24); height: var(--measure-24); }
     .brand .updated { display: none; }
   }
-  /* Icon-only refresh: the 60s auto-poll is the real refresh; this control
-     only exists to pull immediately and to show whether the last pull found
-     anything new. So it is the mark and nothing else — no disc, no ring, no
-     drop shadow. The rule above this one used to say "quiet" while painting a
-     36px filled circle with a border and a shadow, which is the "一大坨" kcn
-     kept seeing: it was the RESTING state, not a focus ring, so moving the
-     focus `outline-offset` (#1713) could never have touched it.
-
-     The box is the glyph; the touch target is a pseudo-element that is bigger
-     than the glyph and paints nothing (apple-design §16.6: every element earns
-     its place — a target is a hit area, not a picture of one). */
+  /* Keep the glyph inside its real hit area. */
   .refresh-btn {
     appearance: none; background: none; border: 0; box-shadow: none;
     color: var(--text-dim);
     position: relative;
-    width: var(--measure-20); height: var(--measure-20); padding: 0;
+    width: var(--target); height: var(--target); padding: 0;
     /* only ever seen by the focus ring */
     border-radius: var(--radius-sm);
     font-size: var(--fs-lg); cursor: pointer;
@@ -1020,13 +1004,6 @@
     flex: 0 0 auto;
     transition: color var(--duration-fast) var(--ease-standard),
                 transform var(--duration-fast) var(--ease-out);
-  }
-  /* 44px of finger, 0px of paint. Centred on the glyph, and narrower than the
-     12px gap to the site menu on each side, so it cannot steal that control's
-     edge. */
-  .refresh-btn::before {
-    content: ""; position: absolute; left: 50%; top: 50%;
-    width: var(--measure-44); height: var(--target); transform: translate(-50%, -50%);
   }
   .refresh-btn:active { transform: scale(var(--press-scale)); }
   /* 环贴着字形走：按钮的盒子就是字形，所以 1px 外扩已经是「绕着图标一圈」，
@@ -2411,7 +2388,7 @@
     margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4);
     background: color-mix(in srgb, var(--accent-soft) 82%, transparent);
     border: var(--hairline) solid color-mix(in srgb, var(--accent) var(--tint-edge), transparent); border-radius: var(--radius-sm);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--space-3)) saturate(150%);
     backdrop-filter: blur(var(--measure-12)) saturate(150%);
     font-size: var(--fs-md); line-height: var(--leading-1_45);
     /* 判定换档（正常 → 告警）时底和边一起换色，不是跳色。 */
@@ -2440,7 +2417,7 @@
     display: block; min-height: 0; margin-bottom: var(--spacing-18);
     border: var(--hairline) solid var(--border); border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--surface-1) 88%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--space-3)) saturate(150%);
     backdrop-filter: blur(var(--measure-12)) saturate(150%);
     box-shadow: var(--shadow-card);
   }
@@ -3161,11 +3138,11 @@
   .hs-scrub:focus-visible { outline: var(--focus-ring); outline-offset: calc(-1 * var(--stroke-2)); }
   .hs-cursor, .hs-dot { position: absolute; pointer-events: none; visibility: hidden; }
   .hs-cursor {
-    left: var(--sx, 100%); top: 0; bottom: 0; width: var(--hairline); margin-left: calc(-1 * var(--spacing-0_5));
+    left: min(var(--sx, 100%), calc(100% - var(--hairline))); top: 0; bottom: 0; width: var(--hairline); margin-left: calc(-1 * var(--spacing-0_5));
     background: var(--text-secondary);
   }
   .hs-dot {
-    left: var(--sx, 100%); top: var(--sy, 50%);
+    left: clamp(var(--spacing-4_5), var(--sx, 100%), calc(100% - var(--spacing-4_5))); top: var(--sy, 50%);
     width: var(--measure-9); height: var(--measure-9); margin: calc(-1 * var(--spacing-4_5)) 0 0 calc(-1 * var(--spacing-4_5)); border-radius: 50%;
     background: var(--accent-strong);
     box-shadow: 0 0 0 var(--measure-2) var(--surface-1), 0 var(--hairline) var(--measure-3) var(--shade-3);
@@ -3319,14 +3296,11 @@
   .ht-total.pos { color: var(--positive-display); }
   .ht-total.neg { color: var(--negative-display); }
   .ht-total-pct { font-size: var(--fs-lg); font-weight: var(--weight-600); }
-  /* 分项行：宽屏一行，窄屏每边各占一行。**不靠 flex-wrap 自己折** —— 折不折
-     取决于列宽和数字位数，行高因此在不同宽度、不同数字下不一样，预留就没法
-     量准（这一行的高度必须是宽度的确定函数，不能是数据的函数）。 */
   .ht-legs {
     margin-top: var(--space-2); display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--space-2);
     color: var(--text-secondary); font: 500 var(--fs-md)/1.4 var(--mono);
   }
-  @media (max-width: 1199px) {
+  @media (max-width: 1280px) {
     .ht-legs { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
     .ht-legs > .hds-sep { display: none; }
   }
@@ -3502,6 +3476,7 @@
     color: var(--text-secondary); font-size: var(--fs-xs); font-weight: var(--weight-500); overflow-wrap: anywhere; white-space: normal; }
   /* 可展开的格子带一个小箭头；展开时翻过来。 */
   button.dh-cell .dh-cell-label::after {
+    margin-inline-end: var(--hairline);
     content: ""; flex: none; width: var(--measure-5); height: var(--measure-5); margin-top: calc(-1 * var(--spacing-3));
     border-right: var(--stroke-1_5) solid currentColor; border-bottom: var(--stroke-1_5) solid currentColor;
     transform: rotate(45deg);
@@ -3583,6 +3558,7 @@
     background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
   .dh-job-row::after {
+    margin-inline-end: var(--hairline);
     content: ""; grid-column: 6; grid-row: 1; justify-self: end;
     width: var(--measure-5); height: var(--measure-5); margin-top: calc(-1 * var(--spacing-3));
     border-right: var(--stroke-1_5) solid var(--text-tertiary); border-bottom: var(--stroke-1_5) solid var(--text-tertiary);
@@ -4359,7 +4335,7 @@
   }
   .deck-card .hl-mv-s {
     flex: 0 0 auto; color: var(--text-tertiary);
-    font: 600 var(--fs-micro)/1 var(--mono); white-space: nowrap;
+    font: var(--weight-600) var(--fs-micro)/var(--leading-body) var(--mono); white-space: normal;
   }
   .overview-gates {
     padding-top: var(--space-4); border-top: var(--hairline) solid var(--border-subtle);
@@ -4468,7 +4444,7 @@
   .overview-market .market-cell .src { display: none; }
   .overview-market .market-cell .sess {
     margin-top: var(--spacing-2); color: var(--text-tertiary);
-    font: 600 var(--fs-micro)/1 var(--mono); white-space: nowrap;
+    font: var(--weight-600) var(--fs-micro)/var(--leading-body) var(--mono); white-space: normal;
   }
   .overview-market .rs-row {
     min-height: 0; margin-top: var(--spacing-5); font-size: var(--fs-micro); white-space: normal;
