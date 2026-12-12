@@ -497,6 +497,14 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".mkt-seg-btn");
     if (b && b.dataset.mkt) setMarketView(b.dataset.mkt);
+    const link = e.target.closest(".view-index [data-section]");
+    if (link) {
+      const target = document.getElementById(link.dataset.section);
+      if (!target || !target.offsetWidth) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+    }
     const jump = e.target.closest("[data-jump-tab]");
     if (jump && jump.dataset.jumpTab) goToTab(jump.dataset.jumpTab);
   });

@@ -504,6 +504,12 @@ layout: null
   <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <h2>Risk</h2>
 
+    <nav class="view-index" aria-label="风险分区">
+      <button type="button" data-section="guardrail-card">硬闸</button>
+      <button type="button" data-section="regime-card">触发线</button>
+      <button type="button" data-section="exposure-card">敞口</button>
+      <button type="button" data-section="recovery-card">回撤</button>
+    </nav>
     <div class="card lead reading-group">
       <div class="reading-section" id="guardrail-card">
         <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
@@ -512,34 +518,35 @@ layout: null
         <div class="risk-alerts" id="guardrail-list"></div>
       </div>
 
-      <div class="reading-section" id="exposure-card">
-        <div class="card-head"><h3>敞口</h3></div>
-        <div class="sub-block expo-legs" id="expo-legs">
-          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
-            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
-          </section>
-          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
-            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
-          </section>
-          <p class="expo-foot" id="expo-foot"></p>
-        </div>
-        <div class="sub-block" id="riskm">
+    <div class="reading-section" id="regime-card">
+      <div class="card-head"><h3>制度与触发线</h3></div>
+      <div class="sub-block" id="lev-regime-card" style="display:none">
+        <div class="sub-block-head">杠杆刻度盘</div>
+
+      <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
+      <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
+        <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
+        <span class="rg-reasons" id="lev-regime-cap"></span>
+      </div>
+      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
+      <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
+      <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
+      <div class="risk-alerts" id="lev-regime-us"></div>
+      <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+
+      </div>
+      <div class="sub-block" id="reentry-card" style="display:none">
+        <div class="sub-block-head">再入场雷达</div>
+
+      <div id="reentry-powder" style="margin-bottom:8px"></div>
+      <div id="reentry-list"></div>
+
+      </div>
+    </div>
+    </div>
+
+    <div class="card desktop-wide reading-group">
+        <div class="reading-section" id="riskm">
           <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
 
         <div class="risk-grid">
@@ -567,32 +574,33 @@ layout: null
         <div class="risk-alerts" id="risk-alerts"></div>
 
         </div>
-      </div>
-    </div>
-
-    <div class="card desktop-wide" id="regime-card">
-      <div class="card-head"><h3>制度与触发线</h3></div>
-      <div class="sub-block" id="lev-regime-card" style="display:none">
-        <div class="sub-block-head">杠杆刻度盘</div>
-      
-      <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
-      <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
-        <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
-        <span class="rg-reasons" id="lev-regime-cap"></span>
-      </div>
-      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
-      <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
-      <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
-      <div class="risk-alerts" id="lev-regime-us"></div>
-      <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
-    
-      </div>
-      <div class="sub-block" id="reentry-card" style="display:none">
-        <div class="sub-block-head">再入场雷达</div>
-      
-      <div id="reentry-powder" style="margin-bottom:8px"></div>
-      <div id="reentry-list"></div>
-    
+      <div class="reading-section" id="exposure-card">
+        <div class="card-head"><h3>敞口</h3></div>
+        <div class="sub-block expo-legs" id="expo-legs">
+          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
+            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
+          </section>
+          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
+            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
+          </section>
+          <p class="expo-foot" id="expo-foot"></p>
+        </div>
       </div>
     </div>
 
@@ -600,19 +608,19 @@ layout: null
       <div class="card-head"><h3>回撤与回本</h3></div>
       <div class="sub-block" id="breakeven-card" style="display:none">
         <div class="sub-block-head">回本所需涨幅</div>
-      
+
       <div class="risk-alerts" id="breakeven-list"></div>
-    
+
       </div>
       <div class="sub-block">
         <div class="sub-block-head">总利润 · 最低 → 最高</div>
-      
+
       <div class="ext-grid" id="ext-grid">
         <div class="ext-region" id="ext-region-combined"></div>
         <div class="ext-region" id="ext-region-us"></div>
         <div class="ext-region" id="ext-region-hk"></div>
       </div>
-    
+
       </div>
     </div>
 
@@ -620,37 +628,15 @@ layout: null
   <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
     <h2>Signals</h2>
 
-    <div class="card desktop-wide" id="tape-card">
-      <div class="card-head"><h3>盘面</h3></div>
-      <div class="sub-block" id="quant-card" style="display:none">
-        <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
-      
-      <div class="table-wrap">
-        <table class="holdings-table" id="quant-table" style="min-width:560px;font-size:var(--fs-sm)">
-          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
-          <tbody id="quant-tbody"></tbody>
-        </table>
-      </div>
-      <div class="muted" id="quant-edge" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
-    
-      </div>
-      <div class="sub-block" id="t0-card" style="display:none">
-        <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
-      
-      <div class="table-wrap">
-        <table class="holdings-table" id="t0-table" style="min-width:520px;font-size:var(--fs-sm)">
-          <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
-          <tbody id="t0-tbody"></tbody>
-        </table>
-      </div>
-      <div class="muted" id="t0-note" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
-    
-      </div>
-    </div>
-
+    <nav class="view-index" aria-label="信号分区">
+      <button type="button" data-section="macro-card">环境</button>
+      <button type="button" data-section="tape-card">个股</button>
+      <button type="button" data-section="relative-market">同行</button>
+      <button type="button" data-section="news-card">事件</button>
+    </nav>
     <div class="card desktop-wide reading-group">
       <div class="reading-section" id="macro-card">
-        <div class="card-head"><h3>宏观与日程</h3></div>
+        <div class="card-head"><h3>宏观与情绪</h3></div>
         <div class="sub-block">
           <div class="sub-block-head">宏观 · 情绪</div>
 
@@ -663,35 +649,40 @@ layout: null
         <div id="sentiment-drill" class="sentiment-drill"></div>
 
         </div>
-        <div class="sub-block">
-          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
-
-        <div class="catalysts-list" id="catalysts-list">
-          <div class="empty-state">No upcoming catalysts.</div>
-        </div>
-
-        </div>
       </div>
+    </div>
 
-      <div class="reading-section" id="news-card">
-        <div class="card-head"><h3>消息与背离</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+    <div class="card desktop-wide" id="tape-card">
+      <div class="card-head"><h3>盘面</h3></div>
+      <div class="sub-block" id="quant-card" style="display:none">
+        <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
 
-        <div class="infl-summary" id="infl-summary"></div>
-        <div class="infl-feed" id="infl-feed">
-          <div class="empty-state">No influence signals.</div>
-        </div>
+      <div class="table-wrap">
+        <table class="holdings-table" id="quant-table" style="min-width:560px;font-size:var(--fs-sm)">
+          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
+          <tbody id="quant-tbody"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="quant-edge" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
 
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
+      </div>
+      <div class="sub-block" id="t0-card" style="display:none">
+        <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
 
-        <div class="news-digest" id="news-digest">
-          <div class="empty-state">No digest yet.</div>
-        </div>
+      <div class="table-wrap">
+        <table class="holdings-table" id="t0-table" style="min-width:520px;font-size:var(--fs-sm)">
+          <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
+          <tbody id="t0-tbody"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="t0-note" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
 
-        </div>
+      </div>
+    </div>
+
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="relative-market">
+        <div class="card-head"><h3>行业与同行</h3></div>
         <div class="sub-block">
           <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
 
@@ -706,6 +697,34 @@ layout: null
 
         <div class="peer-div-list" id="peer-div-list">
           <div class="empty-state">No peer divergence flagged.</div>
+        </div>
+
+        </div>
+      </div>
+      <div class="reading-section" id="news-card">
+        <div class="card-head"><h3>日程与消息</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
+
+        <div class="catalysts-list" id="catalysts-list">
+          <div class="empty-state">No upcoming catalysts.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+        <div class="infl-summary" id="infl-summary"></div>
+        <div class="infl-feed" id="infl-feed">
+          <div class="empty-state">No influence signals.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
+
+        <div class="news-digest" id="news-digest">
+          <div class="empty-state">No digest yet.</div>
         </div>
 
         </div>
