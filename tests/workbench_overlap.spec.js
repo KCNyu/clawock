@@ -1350,11 +1350,21 @@ async function main() {
   // on the hosted runner exhausted the WebKit process around state 250. The
   // explicit regression states (the capabilities this PR changes) still run.
   const ci = process.env.WORKBENCH_CI === '1';
-  const ciGenerated = (name) => name.startsWith('gate-')
-    ? /^gate-(390|1440)-/.test(name)
-    : /^wrap-(320|390|768|1440)-/.test(name);
+  // The curated CI set: every capability surface and breakpoint this page has,
+  // but not the generated release gate/wrap cross-product (that is the local
+  // release run; the hosted WebKit process does not survive all ~250 states).
+  const CI_STATES = new Set([
+    'a11y-sheet', 'a11y-stats', 'a11y-history', 'fields-320', 'fields-375', 'fields-390',
+    'tasks', 'providers', 'overview', 'patrol', 'patrol-live', 'patrol-bottom', 'stats', 'stats-320',
+    'history', 'history-375', 'task', 'task-retry', 'task-bottom', 'desktop-task-bottom', 'desktop-task-retry',
+    'sheet', 'toast', 'empty', 'read-failed', 'loading', 'keyboard', 'source',
+    '320-tasks', '320-task', '320-sheet', 'tasks-375', 'task-375', '768-tasks', '768-task', '834-tasks', '834-task',
+    '1280-tasks', '1280-providers', 'desktop-tasks', 'desktop-task', 'desktop-providers', 'desktop-patrol',
+    'desktop-stats', 'desktop-history', 'dark-tasks', 'dark-providers', 'dark-source', 'dark-task-bottom',
+    'rail', 'rail-dark', 'sidebar', 'sidebar-quiet', 'sidebar-control',
+  ]);
   const selected = STATES.filter((state) => {
-    if (ci && /^(gate|wrap)-/.test(state.name) && !ciGenerated(state.name)) return false;
+    if (ci && !CI_STATES.has(state.name)) return false;
     if (only !== null && !only.has(state.name)) return false;
     if (legacy && !LEGACY_STATES.has(state.name)) return false;
     if (!expectAll && !legacy) return true;

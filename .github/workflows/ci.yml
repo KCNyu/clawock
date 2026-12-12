@@ -604,9 +604,10 @@ jobs:
     # Playwright 1.60 has no chromium build for the ubuntu-26.04 image behind
     # `ubuntu-latest`; pin the LTS image this browser matrix is tested on.
     runs-on: ubuntu-24.04
-    # The matrix now covers the base-bundle regression pass plus the full
-    # phone/tablet/desktop release gate; 15 minutes timed out at ~15m16s.
-    timeout-minutes: 25
+    # The base-bundle pass plus the curated capability matrix; the full
+    # generated release gate is a local run (the hosted WebKit process does
+    # not survive its ~250 states).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Set up Playwright (Chromium + WebKit)
