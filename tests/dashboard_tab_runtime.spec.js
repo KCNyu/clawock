@@ -1400,6 +1400,13 @@ async function testDashboardGuides(browser, base) {
         fs.writeFileSync(path.join(dir, phase + "-views-" + width + ".json"), JSON.stringify(views, null, 2));
         fs.writeFileSync(path.join(dir, phase + "-targets-" + width + ".json"), JSON.stringify(rendered, null, 2));
       }
+      if (dir && phase === "after") {
+        const audit = await page.evaluate(() => [...document.querySelectorAll("body *")]
+          .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth)
+          .map(el => [el.closest("[id]")?.id, el.parentElement?.className, el.tagName,
+            el.className, el.scrollWidth - el.clientWidth]));
+        fs.writeFileSync(path.join(dir, "overflow-" + width + ".json"), JSON.stringify(audit));
+      }
       if (dir) {
         const samples = await page.evaluate(() => Object.fromEntries(
           ["hero-pnl", "fx-rate-usd", "book-count", "risk-beta-us", "risk-beta-hk",
@@ -1631,7 +1638,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await context.close();
   }
 
-  // — 持仓表：横向滚到底 + 展开一行，冻结列不透明、展开面板留在视口内 —
+  // — 持仓表：窄屏逐字段换行，展开留在视口内，桌面冻结首列 —
   {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -1671,16 +1678,6 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         && document.activeElement.isConnected;
     }, openedTicker);
     assert.ok(refocused, "re-rendering the book must keep focus on the same row");
-    await page.evaluate(() => {
-      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
-      wrap.scrollLeft = wrap.scrollWidth;
-      wrap.dispatchEvent(new Event("scroll"));
-    });
-    await page.waitForFunction(() => {
-      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
-      return wrap.scrollLeft > 1 && wrap.classList.contains("is-scrolled");
-    }, null, { timeout: 3000 });
-
     const m = await page.evaluate(() => {
       const table = document.querySelector("table.book-table");
       const wrap = table.closest(".table-wrap");
@@ -1690,9 +1687,9 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       const inner = detail && detail.querySelector(".bd-inner");
       const rect = inner && inner.getBoundingClientRect();
       return {
-        scrolled: wrap.scrollLeft,
-        frozenBg: getComputedStyle(firstCell).backgroundColor,
-        frozenShadow: getComputedStyle(firstCell).boxShadow,
+        overflow: wrap.scrollWidth - wrap.clientWidth,
+        labels: [...firstCell.parentElement.cells].map(el => el.dataset.column),
+        layout: getComputedStyle(firstCell.parentElement).display,
         wrapLeft: Math.round(wrap.getBoundingClientRect().left),
         wrapWidth: wrap.clientWidth,
         innerLeft: rect ? Math.round(rect.left) : null,
@@ -1700,17 +1697,22 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       };
     });
 
-    assert(m.scrolled > 1, "the holdings table did not scroll horizontally at 390px");
-    // 「不透明」= 不是 rgba(...,0) 也不是 transparent。半透明底就是漏字的那个 bug。
-    assert(/^rgb\(/.test(m.frozenBg),
-      `frozen column is not opaque while scrolled (${m.frozenBg})`);
-    assert.notEqual(m.frozenShadow, "none",
-      "frozen column shows no scroll edge while the table is scrolled");
+    assert.equal(m.overflow, 0, "narrow holding must fit its container");
+    assert.equal(m.layout, "grid");
+    assert.equal(m.labels.length, 10);
+    assert(m.labels.every(Boolean), "every reflowed cell keeps its column name");
     assert.notEqual(m.innerLeft, null, "the expanded evidence panel did not render");
     assert(Math.abs(m.innerLeft - m.wrapLeft) <= 2,
       `expanded evidence panel drifted out of view (left ${m.innerLeft} vs wrap ${m.wrapLeft})`);
     assert(Math.abs(m.innerWidth - m.wrapWidth) <= 2,
       `expanded evidence panel is not the visible width (${m.innerWidth} vs ${m.wrapWidth})`);
+    await page.setViewportSize({width: 1440, height: 900});
+    const frozen = await page.locator("#book-table .book-row td:first-child").first().evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.position, style.backgroundColor];
+    });
+    assert.equal(frozen[0], "sticky");
+    assert.match(frozen[1], /^rgb\(/);
     await context.close();
   }
 

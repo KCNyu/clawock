@@ -1324,6 +1324,7 @@
     --leading-heading: 1.4;
     --leading-body: 1.5;
   }
+  .panel { overflow-wrap: anywhere; }
   .panel, .book-row { scroll-margin-block-start: var(--section-offset); }
   .panel > h2 {
     font-size: var(--fs-xl);
@@ -3731,7 +3732,7 @@
     font-family: var(--mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   .dm-kpi b { font-weight: var(--weight-600); color: var(--text); font-size: var(--fs-md); }
   /* 整项先换行；单独一项仍比卡宽（320px 上的日期范围）才允许项内折行。 */
-  .dm-kpi span { color: var(--text-dim); min-width: 0; }
+  .dm-kpi span { color: var(--text-dim); min-width: 0; white-space: normal; }
   .dm-kpi .dm-warn { white-space: normal; }
   /* 板还没画出来时的占位：几条静止的灰条，形状就是将要出现的行。它不自己动——
      「还在载入」由面板顶上那条线说，一页只留一处动。表一有内容或换成报错就消失。 */
