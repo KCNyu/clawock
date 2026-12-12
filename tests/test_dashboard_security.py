@@ -238,6 +238,36 @@ for (const bad of [NaN, Infinity, -Infinity, '', ' ', 'abc', null, undefined]) {
   }
   assert(!hero.includes('var(--positive)'), `hero picked positive for ${String(bad)}: ${hero}`);
 }
+// Both projection tables use the same unknown marker, without a unit or gain tint.
+{
+  const invalid = [NaN, Infinity, -Infinity, '', '  ', null, undefined, '<invalid>', 'constructor'];
+  const projection = invalid.map(value => ({ days: value, breakeven_upside_pct: value }));
+  projection.push({}, { days: 40 }, { breakeven_upside_pct: 4 }, { days: '20', breakeven_upside_pct: '0' },
+    { days: 7, breakeven_upside_pct: -1.25 }, { days: 250, breakeven_upside_pct: 2 });
+  const { els, runFn } = loadBundle(heroJs, {
+    gold_dca: {
+      nav: 3.1, principal_invested: 1000, avg_cost: 4, breakeven_upside_pct: 1,
+      projection: projection.map(row => ({ ...row, avg_cost: 3.8 })),
+      london: { xau_usd: 4100, dca_equiv: { avg_cost_usd_oz: 3900, breakeven_upside_pct: 1,
+        projection: projection.map(row => ({ ...row, avg_cost_usd_oz: 4000 })) } },
+    },
+  });
+  runFn('renderGoldDca');
+  for (const id of ['gold-london', 'gold-proj']) {
+    const rows = els.get(id).innerHTML.split('<tr><td').slice(1).map(row => row.split('</tr>')[0]);
+    assert.strictEqual(rows.length, projection.length, id);
+    for (const row of rows.slice(0, -5)) {
+      assert(row.includes('>—</td>') && row.endsWith('color:var(--neutral)">—</td>'), row);
+      assert.strictEqual(row.split('>—</td>').length, 3, row);
+    }
+    assert(rows.at(-5).includes('>+2月</td>') && rows.at(-5).endsWith('>—</td>'));
+    assert(rows.at(-4).includes('>—</td>') && rows.at(-4).endsWith('>+4.0%</td>'));
+    for (const [i, days, pct] of [[-3, '+1月', '+0.0%'], [-2, '+7日', '−1.3%'], [-1, '+1年', '+2.0%']]) {
+      const row = rows.at(i);
+      assert(row.includes('>' + days + '</td>') && row.endsWith('>' + pct + '</td>'), row);
+    }
+  }
+}
 // Real finite gold_dca renders expected numbers cleanly.
 {
   const { els, runFn } = loadBundle(heroJs, {
