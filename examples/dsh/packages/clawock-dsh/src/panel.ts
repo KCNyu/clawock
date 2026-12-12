@@ -1229,6 +1229,12 @@ export type HistoryRowView = {
   tone: BalanceTone
   meta: string
   cost: string
+  /** When it ended, for the day groups; null on a host that never recorded it. */
+  atMs: number | null
+  /** The dispatch agent, for the row's real mark. */
+  agent: string
+  /** The USD API estimate, or null when the run left no price; free runs are 0. */
+  costUsd: number | null
   aria: string
 }
 
@@ -1244,6 +1250,9 @@ export function historyRowsView(result: TaskQueueResult | null, t: Translate, no
     const at = task.finishedAtMs ?? task.updatedAtMs
     const meta = [task.agent === '' ? '' : _agentLabel(task.agent), at === null || at === undefined ? '' : agoOf(t, Math.max(0, now - at))]
       .filter((part) => part !== '').join(' · ')
+    const usd = cost === null ? null
+      : cost.kind === 'usd' ? (task.costUsd === undefined || task.costUsd === '' || !Number.isFinite(Number(task.costUsd)) ? null : Number(task.costUsd))
+        : cost.kind === 'free' ? 0 : null
     return {
       id: task.id,
       title: taskTitle(task),
@@ -1252,6 +1261,9 @@ export function historyRowsView(result: TaskQueueResult | null, t: Translate, no
       tone: endedTone(task),
       meta,
       cost: costText,
+      atMs: at ?? null,
+      agent: task.agent,
+      costUsd: usd,
       aria: t('workbench.history.rowAria', { title: taskTitle(task), state: chip.text, cost: costText === '' ? t('workbench.info.none') : costText }),
     }
   })

@@ -4712,8 +4712,8 @@ test("workbench client: Overview restores patrol/stats; Providers shows detail",
   assert.equal(find(statsLayer, (p) => p["data-wb-overview"] !== undefined).length, 0,
     "Stats is mutually exclusive with Overview");
   assert.equal(find(statsLayer, (p) => p["data-wb-overview-done"] !== undefined)[0].props["data-wb-overview-done"], "2");
-  assert.match(textOf(statsLayer), /Partial or unfinished 1/);
   assert.match(textOf(statsLayer), /1 partial · 0 unfinished/);
+  assert.match(textOf(statsLayer), /By agent/, "the per-agent card is the completion breakdown");
   assert.match(textOf(statsLayer), /1.2M/, "token metric");
   assert.match(textOf(statsLayer), /\$3.40/, "the dsh-only cost metric uses the estimate's USD unit");
   assert.equal(find(statsLayer, (p) => p["data-tq-stats-chart"] !== undefined).length, 1,
@@ -5200,9 +5200,8 @@ test("workbench client: the old task-detail capabilities are all reachable in pl
   assert.match(text(tree), /0\.12|12k|Tokens/i, "cost and tokens are shown");
   assert.match(text(tree), /微信|WeChat|weixin/i, "the notification channel is shown");
   assert.equal(find(tree, (p) => p["data-tq-field"] === "tokens").length, 1);
-  const stopButton = (page) => find(page, (p) => typeof p.className === "string" && p.className.includes("wb-act-danger"));
-  assert.equal(stopButton(tree).length, 0,
-    "the presets are for a needs-you task; a running task has no Stop here");
+  assert.ok(!actions.includes("stop") && !actions.includes("continue"),
+    "the old needs-you presets are gone; the running task keeps the queue's cancel, not a Stop here");
 
   // Ended task: the history row opens the same detail, with its result and retry.
   find(render(), (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
@@ -5218,7 +5217,7 @@ test("workbench client: the old task-detail capabilities are all reachable in pl
   assert.ok(find(tree, (p) => p["data-tq-detail"] === "done-1")[0], "history -> the same task detail");
   assert.ok(find(tree, (p) => p["data-tq-section"] === "summary")[0], "the closing result is restored");
   assert.ok(find(tree, (p) => p["data-tq-action"] === "retry")[0], "an ended task can be retried");
-  assert.equal(stopButton(tree).length, 0, "an ended task has no dead Stop");
+  assert.ok(!find(tree, (p) => p["data-tq-action"] === "cancel").length, "an ended task has no dead Stop");
   assert.equal(find(tree, (p) => p["data-tq-action"] === "cancel").length, 0,
     "an ended task has no cancel write");
   assert.match(text(tree), /shipped half/, "the frozen result is printed");

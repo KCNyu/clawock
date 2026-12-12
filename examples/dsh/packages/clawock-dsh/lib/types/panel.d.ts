@@ -521,6 +521,12 @@ export type HistoryRowView = {
     tone: BalanceTone;
     meta: string;
     cost: string;
+    /** When it ended, for the day groups; null on a host that never recorded it. */
+    atMs: number | null;
+    /** The dispatch agent, for the row's real mark. */
+    agent: string;
+    /** The USD API estimate, or null when the run left no price; free runs are 0. */
+    costUsd: number | null;
     aria: string;
 };
 /** The ended-task list: frozen result, finished time and cost, newest first (host order). */

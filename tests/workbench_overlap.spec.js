@@ -251,6 +251,7 @@ const HARNESS_JS = String.raw`
     task(3, { name: '任务 3', needs: '再做一次' }),
   ];
   if (scenario === 'field-controls') Object.assign(pending[0], { state: 'waiting', waiting: 'quota', outcome: '', finishedAtMs: null, agent: 'codex', modelUsed: 'gpt-6-astra', modelRequested: 'gpt-6-astra', effortUsed: 'high', needs: '', summary: '' });
+  if (scenario === 'retry') Object.assign(pending[0], { state: 'ok', outcome: 'PARTIAL', summary: closing.replace('STATUS: DONE', 'STATUS: PARTIAL'), needs: '先确认风险 3 的排序方案，再继续收尾。' });
   if (scenario.startsWith('wrap-')) Object.assign(pending[0], {
     name: scenario === 'wrap-prose' ? 'Review the Workbench task details and verify readable titles across phone and tablet layouts' : scenario === 'wrap-cjk-full' ? '逐项检查任务详情中的标题状态说明正文按钮与完整标题展开行为在横竖屏下是否仍然清楚可读' : scenario === 'wrap-long' ? 'dsh-Workbench-超长标题-ABCDEFGHIJKLMNOPQRSTUVWXYZ-abcdefghijklmnopqrstuvwxyz-0123456789'.repeat(3) : scenario === 'wrap-cjk' ? '工作台换行与布局深度审查任务' : scenario === 'wrap-word' ? 'WorkbenchReadabilityAudit' : 'dsh-pr-review',
     agent: 'codex', state: 'ok', outcome: 'PARTIAL',
@@ -289,15 +290,27 @@ const HARNESS_JS = String.raw`
   ] };
   const emptyBalances = { refreshMs: 60000, providers: [] };
   const failBalances = { refreshMs: 60000, providers: [] };
+  const dayKey = (offset) => {
+    const d = new Date(now - offset * 86400000);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  const daily = {};
+  for (let i = 0; i < 7; i++) {
+    daily[dayKey(6 - i)] = {
+      dsh: { tokens: 150000000 + i * 9000000, unknown: i === 0 ? 1 : 0, tasks: 5 + i },
+      codex: { tokens: 9000000 + (i % 3) * 1200000, unknown: 0, tasks: 2 },
+      claude: { tokens: 0, unknown: 0, tasks: i === 3 ? 1 : 0 },
+    };
+  }
   const goodStats = {
-    available: true, error: '', since: null, days: 7, patrolIncluded: false, asOf: new Date(now - 60000).toISOString(),
+    available: true, error: '', since: dayKey(6), days: 7, patrolIncluded: false, asOf: new Date(now - 60000).toISOString(),
     agents: [
       { agent: 'dsh', tasks: 37, live: 1, tokensTotal: 1207549203, tokensUnknown: 6, costUsdEstimate: 14.07, costUnpriced: 6, costFree: 0, outcomes: [{ name: 'DONE', count: 28 }, { name: '-', count: 7 }, { name: 'PARTIAL', count: 1 }], states: [] },
       { agent: 'codex', tasks: 12, live: 0, tokensTotal: 73557977, tokensUnknown: 0, costUsdEstimate: 86.79, costUnpriced: 0, costFree: 0, outcomes: [{ name: 'DONE', count: 9 }, { name: '-', count: 2 }, { name: 'PARTIAL', count: 1 }], states: [] },
       // A real cancelled Claude task: TOKENS_TOTAL=0 and COST_USD=0.00, not a missing record.
       { agent: 'claude', tasks: 1, live: 0, tokensTotal: 0, tokensUnknown: 0, costUsdEstimate: 0, costUnpriced: 0, costFree: 0, outcomes: [{ name: '-', count: 1 }], states: [{ name: 'cancelled', count: 1 }] },
     ],
-    daily: {},
+    daily,
   };
   const noStats = { available: false, error: 'taskStats read failed: fixture', since: null, days: 7, patrolIncluded: false, asOf: '', agents: [] };
   const emptyStats = { available: true, error: '', since: null, days: 7, patrolIncluded: false, asOf: '', agents: [], daily: {} };
@@ -721,17 +734,23 @@ function gaugeInPage(mode) {
     const summary = document.querySelector('[data-tq-section="summary"] [class*="_tq-d-summary"]');
     if (summary === null) return { mode, present: false };
     const section = summary.parentElement;
-    const actions = section.querySelector(':scope > [class*="_tq-actions"]');
-    const pill = actions === null ? null : actions.querySelector('[class*="_tq-pill"]');
+    const actions = document.querySelector('[data-tq-section="view"] [class*="_tq-actions"]');
+    const pill = actions === null ? null : actions.querySelector('[class*="_wb-act"]');
     const summaryBox = box(summary);
     const actionsBox = box(actions);
     const scroller = document.querySelector('[class*="_tq-d-scroll"]');
     return {
       mode, present: true,
+      summaryAction: (() => { const el = document.querySelector('[data-tq-action=summary-log]'); return el === null ? null : { cls: el.className, h: el.getBoundingClientRect().height }; })(),
       scrollbar: scroller === null ? null : getComputedStyle(scroller).scrollbarWidth,
       actH: (() => {
         const el = [...document.querySelectorAll("[data-tq-detail] button")].find((button) =>
-          [...button.classList].some((name) => /_tq-pill$/.test(name)));
+          [...button.classList].some((name) => /_wb-act$/.test(name)));
+        return el === undefined ? null : el.getBoundingClientRect().height;
+      })(),
+      pillH: (() => {
+        const el = [...document.querySelectorAll("[data-tq-detail] button")].find((button) =>
+          [...button.classList].some((name) => /_tq-pill$/.test(name)) && button.getBoundingClientRect().height > 0);
         return el === undefined ? null : el.getBoundingClientRect().height;
       })(),
       summary: summaryBox,
@@ -927,6 +946,10 @@ const STATES = [
   ...[320, 375, 420].map((width) => ({ name: "stats-" + width, width, height: width === 320 ? 568 : 844, scenario: "normal", drive: "stats", gauge: "stats-cost" })),
   { name: "history", width: 390, height: 844, scenario: "normal", drive: "history", gauge: "history" },
   { name: "task", width: 390, height: 844, scenario: "normal", drive: "task", gauge: "detail" },
+  { name: "task-bottom", width: 390, height: 844, scenario: "normal", drive: "task-bottom" },
+  { name: "task-retry", width: 390, height: 844, scenario: "retry", drive: "task-bottom" },
+  { name: "desktop-task-bottom", width: 1440, height: 900, desktop: true, scenario: "normal", drive: "task-bottom" },
+  { name: "desktop-task-retry", width: 1440, height: 900, desktop: true, scenario: "retry", drive: "task-bottom" },
   { name: "sheet", width: 390, height: 844, scenario: "normal", drive: "sheet", gauge: "brief" },
   { name: "toast", width: 390, height: 844, scenario: "toast", drive: "toast" },
   { name: "empty", width: 390, height: 844, scenario: "empty", drive: "empty" },
@@ -1067,7 +1090,11 @@ async function drive(page, name) {
   } else if (name === "task-bottom") {
     if (await page.locator(tabs).count()) await click(tabs + " >> nth=0");
     await click("[data-wb-task]");
-    await page.evaluate(() => { const scroller = document.querySelector("[data-wb-scroll]"); if (scroller) scroller.scrollTop = scroller.scrollHeight; });
+    await page.evaluate(() => {
+      const detail = document.querySelector('[data-tq-detail] [class*="_tq-d-scroll"]');
+      const scroller = detail ?? document.querySelector("[data-wb-scroll]");
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
     await page.waitForTimeout(200);
   }
 }
@@ -1180,8 +1207,10 @@ function assertGauge(state, gauge) {
     assert.ok(gauge.pillGap !== null && gauge.pillGap >= 8,
       state.name + ": the log pill must clear the closing-report card by 8px (got " + gauge.pillGap + ")");
     assert.equal(gauge.scrollbar, "none", state.name + ": the detail scroller must not show a scrollbar");
-    assert.ok(gauge.actH !== null && Math.abs(gauge.actH - 28) <= 0.6,
-      state.name + ": compact detail controls must be the host's 28px sm button, got " + gauge.actH);
+    assert.ok(gauge.actH !== null && Math.abs(gauge.actH - 36) <= 0.6,
+      state.name + ": section actions must be the host's 36px md button, got " + gauge.actH);
+    assert.ok(gauge.pillH === null || Math.abs(gauge.pillH - 28) <= 0.6,
+      state.name + ": field controls must be the host's 28px sm button, got " + gauge.pillH);
     assert.deepEqual(gauge.fieldLines, ["20px"],
       state.name + ": every Field value resolves to the 13/20 body line, got " + JSON.stringify(gauge.fieldLines));
     assert.equal(gauge.clipped, 0, state.name + ": the closing report must not clip its last line");
@@ -1585,8 +1614,8 @@ async function main() {
       if (sheet !== undefined && sheet.gauge.closeH !== null) {
         primitiveChecks.push({
           primitive: "Button", pages: ["task detail", "brief sheet"], engine: record.engine, width: record.width,
-          values: { detailH: record.gauge.actH, sheetCloseH: sheet.gauge.closeH },
-          ok: near(record.gauge.actH, sheet.gauge.closeH),
+          values: { detailH: record.gauge.pillH, sheetCloseH: sheet.gauge.closeH },
+          ok: near(record.gauge.pillH, sheet.gauge.closeH),
         });
       }
     }
