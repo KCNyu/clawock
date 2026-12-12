@@ -59,7 +59,7 @@ def test_clawock_client_follows_the_registry(registry):
 
 
 def test_minimax_means_m31_flash_with_scenario_specific_thinking(registry):
-    """kcn 2026-10-20: MiniMax-M3.1-Flash is the only MiniMax model in use. Its
+    """kcn 2026-10-20: MiniMax-M3.1-Flash is the routed MiniMax model. Its
     Anthropic API reference: thinking cannot be turned off (`disabled` is HTTP
     400), depth is `output_config.effort` (low/medium/high/xhigh/max; omitted
     defaults to max). The frozen OpenClaw fork exposes all five levels plus
@@ -227,3 +227,41 @@ def test_astra_pricing_without_routing_override(registry):
     assert (cost['input'], cost['cacheRead'], cost['output']) == (
         rates['in'], rates['cache_read'], rates['out']) == (8, 0.4, 40)
     assert f'openai/{model}' not in registry.openclaw_model_defaults()
+
+
+def test_m4_is_opt_in_and_priced(registry):
+    model = registry.models['m4']
+    assert model.id == 'MiniMax-M4'
+    assert model.entry['compat']['supportedReasoningEfforts'] == [
+        'low', 'medium', 'high', 'xhigh', 'max']
+    prices = json.loads((ROOT / 'ops/host/model_prices.json').read_text())
+    rates = prices['models'][model.id]
+    cost = model.entry['cost']
+    assert (cost['input'], cost['cacheRead'], cost['output']) == (
+        rates['in'], rates['cache_read'], rates['out']) == (0.8, 0.05, 3.1)
+    for chain in registry.chains.values():
+        for item in chain['models'] + chain.get('also_allowed', []):
+            assert registry.model(item).id != model.id
+    for provider in ('minimax', 'minimax-2', 'minimax-main'):
+        ref = f'{provider}/{model.id}'
+        assert registry.openclaw_model_defaults()[ref]['params'] == {
+            'thinking': 'medium', 'maxTokens': 32768}
+
+
+@pytest.mark.parametrize('thinking,expected', [
+    (None, 'low'), ({'type': 'enabled'}, 'medium'),
+    ({'type': 'enabled', 'effort': 'high'}, 'high')])
+def test_m4_always_sends_effort(monkeypatch, thinking, expected):
+    from clawock.automation import llm
+
+    def capture(url, *, json, **kwargs):
+        assert json['thinking'] == {'type': 'adaptive'}
+        assert json['output_config'] == {'effort': expected}
+        from unittest.mock import Mock
+        response = Mock(status_code=200)
+        response.json.return_value = {'content': [{'type': 'text', 'text': 'ok'}]}
+        return response
+
+    monkeypatch.setattr(llm._SESSION, 'post', capture)
+    llm._call_provider('test', 'https://example.invalid', '', 'MiniMax-M4',
+                       [{'role': 'user', 'content': 'test'}], 2048, 1, False, thinking)

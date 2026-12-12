@@ -72,7 +72,7 @@ MINIMAX_BASE, MINIMAX_MODEL, MINIMAX_MAX_TOKENS = _registry_minimax()
 # MiniMax-M3.1-Flash always thinks: its Anthropic API reference documents
 # `thinking: {"type": "adaptive"}` (or omitted) and answers `disabled` with HTTP
 # 400. Depth is `output_config.effort`, one of MINIMAX_EFFORTS; omitted = `max`.
-_ADAPTIVE_ONLY = re.compile(r'^MiniMax-M3\.[1-9]')
+_ADAPTIVE_ONLY = re.compile(r'^MiniMax-M(?:3\.[1-9]|4$)')
 MINIMAX_EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 180  # 3 min per call
@@ -346,6 +346,8 @@ def _call_provider(label, base_url, api_key, model, messages, max_tokens,
             body['thinking'] = {'type': 'adaptive'}
             if thinking.get('effort'):
                 body['output_config'] = {'effort': thinking['effort']}
+            elif model == 'MiniMax-M4':
+                body['output_config'] = {'effort': 'medium'}
         else:
             body['thinking'] = {
                 'type': 'enabled',

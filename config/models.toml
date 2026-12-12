@@ -39,7 +39,7 @@ api = "anthropic-messages"
 # `ref` is provider/id. `params` and `runtime` become OpenClaw's per-model
 # defaults; everything else is the provider model-table entry.
 #
-# MiniMax: only MiniMax-M3.1-Flash is used (kcn, 2026-10-20). Per MiniMax's
+# MiniMax: only MiniMax-M3.1-Flash is routed (kcn, 2026-10-20). Per MiniMax's
 # Anthropic API reference (platform.minimax.cn/docs/api-reference/text-anthropic-api,
 # "Thinking 控制" and "思考深度控制"), its thinking is always on: omitted or
 # `{"type": "adaptive"}` both think, `disabled` is HTTP 400. Depth is a separate
@@ -68,6 +68,21 @@ minimax-main = { thinking = "medium", maxTokens = 32768 }
 minimax-heartbeat = { thinking = "low", maxTokens = 32768 }
 minimax-brief = { thinking = "medium", maxTokens = 32768 }
 minimax-brief-retry = { thinking = "medium", maxTokens = 32768 }
+
+# Opt-in only. CN Anthropic reference lists 1,000,000 tokens and mandatory
+# adaptive thinking. Bound output to the same cap as the per-call limit.
+[models.m4]
+ref = "minimax/MiniMax-M4"
+name = "MiniMax M4"
+contextWindow = 1000000
+maxTokens = 32768
+input = ["text"]
+reasoning = true
+# USD per million, https://platform.minimax.io/docs/pricing/overview (2026-12-12).
+# No separate cache-write price listed. CN plan usage is billed separately.
+cost = { input = 0.80, output = 3.10, cacheRead = 0.05, cacheWrite = 0 }
+compat = { supportsReasoningEffort = true, supportedReasoningEfforts = ["low", "medium", "high", "xhigh", "max"] }
+params = { thinking = "medium", maxTokens = 32768 }
 
 [models.deepseek]
 ref = "deepseek/deepseek-flash"
