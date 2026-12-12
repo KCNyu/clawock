@@ -133,7 +133,10 @@ returns as soon as it exits. A yielded command is polled in 30 s waits on its
 original session. The terminal receipt carries channel and publication verdicts
 independently. The full-card path reports validation, delivery to receipt,
 dashboard build, runtime commit and push, heartbeat fetch and record timings
-in seconds. Delivery and its marker still precede dashboard construction.
+in seconds. In data-plane-only mode publication gates delivery, so the
+legacy `delivery` window includes the dashboard build. Other deployments
+send before building. Use `channel_send` for time inside the channel policy
+alone. It is absent when no send was attempted. Never sum nested windows.
 
 ### Reference layer (addressable, same generation)
 
@@ -376,7 +379,7 @@ as live.
 | bounded generation transfer | implemented (`test_core_round_trips_in_bounded_utf8_parts`, `test_concurrent_generations_resolve_references_after_latest_replaced`) |
 | overnight plan and sidecar dates | implemented (`test_scheduled_packet_keeps_the_us_plan_date_across_hkt_midnight`) |
 | same-instrument next-trigger evidence | implemented (`test_own_and_proxy_prices_cannot_be_swapped_in_next_trigger`) |
-| publication receipt and timing | implemented (`test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat`) |
+| publication receipt and timing | implemented (`test_live_postflight_waits_for_dashboard_before_delivery`, `test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat`) |
 | signal prose coverage and card folding share the session’s delivered identities; new levels still require prose | live (#2829) |
 | T+0 `range_used_atr` is formatted as a multiple by the fact renderer | live |
 | stale-title matching respects full cited titles and timestamped live duplicates | live (#2106) |

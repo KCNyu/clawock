@@ -1175,15 +1175,16 @@ def main(argv=None):
                 def send():
                     _, current_tg_done = delivered_channels(
                         marker, within_ms=20 * 60 * 1000, slot=this_slot)
-                    return send_per_policy(
-                        'intraday', wechat_message,
-                        tag=f'intraday-{args.market}', market=args.market,
-                        wechat=send_wechat, telegram=cosend_telegram,
-                        resolve=resolve_wechat_target,
-                        telegram_done=telegram_done or current_tg_done,
-                        telegram_message=telegram_message,
-                        telegram_receipt=delivery_receipts.telegram_path(
-                            TMP, 'intraday', market=args.market, slot=this_slot))
+                    with _timed(timings, 'channel_send'):
+                        return send_per_policy(
+                            'intraday', wechat_message,
+                            tag=f'intraday-{args.market}', market=args.market,
+                            wechat=send_wechat, telegram=cosend_telegram,
+                            resolve=resolve_wechat_target,
+                            telegram_done=telegram_done or current_tg_done,
+                            telegram_message=telegram_message,
+                            telegram_receipt=delivery_receipts.telegram_path(
+                                TMP, 'intraday', market=args.market, slot=this_slot))
 
                 # Only the process that actually sent may write the marker. A
                 # declined claim writing one would tell intraday_watchdog this
