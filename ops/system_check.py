@@ -1602,14 +1602,13 @@ def _published_data_commit():
 def check_delivered_but_unarchived(r):
     """Warn when a delivered brief has no verified archive (including Telegram fallback)."""
     from clawock.automation import delivery_receipts
-    from clawock.harness._watchdog_common import brief_delivered_channels
     from clawock.publish import brief_archive
     from clawock.publish.store import GitBranchStore
 
     today = date.today().isoformat()
     runtime = workspace_root(WS)
     receipt = delivery_receipts.receipt_path(runtime / 'memory/.tmp', 'brief', date=today)
-    if not any(brief_delivered_channels(receipt, today)):
+    if not any(delivery_receipts.brief_delivered_channels(receipt, today)):
         if receipt.exists() and delivery_receipts.read_receipt(receipt) is None:
             r.add('brief delivery receipt', WARNING, 'receipt unreadable; delivery and archive status unknown')
         return

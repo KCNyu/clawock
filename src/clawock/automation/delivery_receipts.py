@@ -169,6 +169,16 @@ def delivered(receipt) -> bool:
     return any(channels(receipt))
 
 
+def brief_telegram_flag(marker_path, date):
+    """The brief watchdog's evidence of a successful Telegram mirror."""
+    return marker_path.with_name(f'watchdog-brief-{date}.done')
+
+
+def brief_delivered_channels(marker_path, date):
+    wechat, telegram = channels(read_receipt(marker_path))
+    return wechat, telegram or brief_telegram_flag(marker_path, date).exists()
+
+
 def telegram_path(tmp, kind, *, market=None, phase=None, date=None, slot=None):
     """Independent Telegram evidence, shared by postflight and watchdog."""
     slug = _slug(kind, market, phase, date)
