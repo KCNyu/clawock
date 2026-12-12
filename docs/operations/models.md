@@ -14,7 +14,7 @@ Everything else is derived from it:
 |---|---|
 | Cron jobs | `config/cron-schedules.json` profiles select a chain. `clawock.scheduling.load_contract` resolves model, fallbacks, candidates and thinking |
 | clawock's MiniMax client (`clawock.automation.llm`, also in GitHub Actions) | reads chain `clawock-llm` at import |
-| OpenClaw (`~/.openclaw/openclaw.json`) | `ops/host/sync_models.py --apply` rewrites the owned sections: provider tables, `agents.defaults.models`, the chat chain, heartbeat, subagents, dreaming, every `[openclaw.*]` key |
+| OpenClaw (`~/.openclaw/openclaw.json`) | `ops/host/sync_models.py --apply` rewrites the owned sections: provider tables, `agents.defaults.models`, the chat chain, heartbeat, subagent model and thinking default, dreaming, every `[openclaw.*]` key |
 | dsh profiles | the same command rewrites the MiniMax provider's `baseURL` and model list |
 
 Common changes:
@@ -65,8 +65,13 @@ So there are two knobs, and they are set in different places:
   backwards-compatible `off` → `low` and `adaptive` → `medium`) and emits
   `thinking: {"type": "adaptive"}` alongside explicit `output_config.effort`.
   `[models.flash]` sets `params.thinking = "medium"` and `params.maxTokens = 32768`
-  so routine reports, intraday jobs, memory promotion, heartbeats, dreaming and
+  so routine reports, intraday jobs, memory promotion, dreaming and
   subagents do not silently run at the endpoint's omitted-effort `max` default.
+  Direct chat starts on `minimax-main` at `medium` with DeepSeek as fallback.
+  Heartbeat uses `minimax-heartbeat` at `low`. Both aliases use the primary
+  MiniMax credential and a 32,768-token output cap. The subagent chain sets a
+  separate `medium` spawn default to prevent a parent session from passing down
+  its own level. An explicit spawn thinking override still takes precedence.
   The pre-open brief uses `cron-brief`: both MiniMax candidates use
   `medium` and `maxTokens = 32768`. The two provider aliases send the same
   upstream model ID, with each alias reusing its corresponding routine hop's

@@ -86,11 +86,6 @@ def test_minimax_means_m31_flash_with_scenario_specific_thinking(registry):
         model = registry.openclaw_providers()[provider]['models'][0]
         assert model['compat']['supportedReasoningEfforts'] == [
             'low', 'medium', 'high', 'xhigh', 'adaptive', 'max']
-    settings = registry.openclaw_settings()
-    # Talk consults run the chat chain; a chain made of MiniMax hops alone has
-    # no other model to pick a level for.
-    if registry.model(registry.chains['chat']['models'][0]).provider == 'minimax':
-        assert settings['talk.consultThinkingLevel'] == 'medium'
     for name, spec in registry.chains.items():
         if spec.get('thinking') and all(registry.model(item).provider == 'minimax'
                                         for item in spec['models'] + spec.get('also_allowed', [])):
@@ -137,6 +132,41 @@ def test_openclaw_sections_are_rendered_and_credentials_kept(registry):
     assert sync.render_openclaw(out, registry) == out
 
 
+def test_chat_heartbeat_and_subagents_render_scenario_model_defaults(registry):
+    config = {
+        'models': {'providers': {
+            'minimax': {'apiKey': 'primary'},
+            'minimax-main': {'apiKey': 'stale'},
+            'minimax-heartbeat': {'apiKey': 'stale'},
+        }},
+        'agents': {'defaults': {
+            'thinkingDefault': 'off', 'subagents': {'maxConcurrent': 4, 'thinking': 'high'},
+        }},
+    }
+    rendered = sync.render_openclaw(config, registry)
+    providers = rendered['models']['providers']
+    defaults = rendered['agents']['defaults']
+    chat = 'minimax-main/MiniMax-M3.1-Flash'
+    heartbeat = 'minimax-heartbeat/MiniMax-M3.1-Flash'
+    subagents = 'minimax/MiniMax-M3.1-Flash'
+    assert defaults['model'] == {'primary': chat, 'fallbacks': ['deepseek/deepseek-flash']}
+    assert defaults['heartbeat']['model'] == heartbeat
+    assert defaults['subagents'] == {
+        'model': subagents, 'thinking': 'medium', 'maxConcurrent': 4,
+    }
+    for ref, effort in ((chat, 'medium'), (heartbeat, 'low'), (subagents, 'medium')):
+        assert defaults['models'][ref]['params'] == {'thinking': effort, 'maxTokens': 32768}
+        assert providers[ref.split('/')[0]] == providers['minimax']
+    assert 'thinking' not in defaults['models']['deepseek/deepseek-flash']['params']
+    assert defaults['thinkingDefault'] == rendered['talk']['consultThinkingLevel'] == 'high'
+    assert registry.chain('subagents')['fallbacks'] == []
+    assert 'agents.defaults.subagents.thinking' in sync.openclaw_drift(config, rendered, registry)
+    del registry.chains['subagents']['thinking']
+    cleared = sync.render_openclaw(rendered, registry)
+    assert cleared['agents']['defaults']['subagents'] == {'model': subagents, 'maxConcurrent': 4}
+    assert sync.openclaw_drift(rendered, cleared, registry) == ['agents.defaults.subagents.thinking']
+
+
 def test_brief_aliases_follow_each_hops_api_key(registry):
     providers = {'minimax': {'apiKey': 'primary'}, 'minimax-2': {'apiKey': 'retry'}}
     config = {'models': {'providers': providers}}
@@ -181,8 +211,6 @@ def test_dreaming_keeps_primary_and_renders_a_real_fallback_chain(registry):
         'allowedModels': ['minimax/MiniMax-M3.1-Flash', 'openai/gpt-6-luna']}
     assert out['agents']['defaults']['models']['openai/gpt-6-luna'] == {
         'agentRuntime': {'id': 'codex'}, 'params': {'thinking': 'max'}}
-    assert registry.chain('chat')['fallbacks'] == ['minimax/MiniMax-M3.1-Flash']
-    assert registry.chain('subagents')['fallbacks'] == []
     # Removing the fallback must clear the rendered chain, too.
     registry.chains['dreaming']['models'] = ['flash']
     cleared = sync.render_openclaw(out, registry)['plugins']['entries']['memory-core']
