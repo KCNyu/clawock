@@ -642,6 +642,7 @@ jobs:
           fi
       - name: Workbench overlap + computed type contract
         env:
+          WORKBENCH_CI: '1'
           WORKBENCH_OUT: ${{ runner.temp }}/workbench-overlap.json
           WORKBENCH_SHOTS: ${{ runner.temp }}/workbench-overlap-shots
         run: node tests/workbench_overlap.spec.js

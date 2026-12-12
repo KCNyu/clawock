@@ -1345,7 +1345,16 @@ async function main() {
   const { chromium, webkit } = require("playwright");
   const server = await serve();
   const origin = "http://127.0.0.1:" + server.address().port;
+  // CI runs a representative slice of the generated gate: the full
+  // phone/tablet/desktop matrix is a local/release run, and running all of it
+  // on the hosted runner exhausted the WebKit process around state 250. The
+  // explicit regression states (the capabilities this PR changes) still run.
+  const ci = process.env.WORKBENCH_CI === '1';
+  const ciGenerated = (name) => name.startsWith('gate-')
+    ? /^gate-(390|1440)-/.test(name)
+    : /^wrap-(320|390|768|1440)-/.test(name);
   const selected = STATES.filter((state) => {
+    if (ci && /^(gate|wrap)-/.test(state.name) && !ciGenerated(state.name)) return false;
     if (only !== null && !only.has(state.name)) return false;
     if (legacy && !LEGACY_STATES.has(state.name)) return false;
     if (!expectAll && !legacy) return true;
