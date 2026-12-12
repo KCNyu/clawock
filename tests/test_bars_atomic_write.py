@@ -260,3 +260,44 @@ def test_old_invalid_session_is_diagnosed_without_rewriting_history(tmp_path, mo
     with pytest.raises(ValueError, match='2026-02-30'):
         bars.write_bars('TEST', old)
     assert path.read_bytes() == source
+
+
+def test_stored_bar_conflict_survives_interruption_without_a_false_or_duplicate_log(tmp_path, monkeypatch):
+    monkeypatch.setattr(bars, "BARS_DIR", tmp_path)
+    log = tmp_path / "bar-conflicts.jsonl"
+    monkeypatch.setattr(bars, "CONFLICT_LOG", log)
+    monkeypatch.setitem(bars.MANIFEST, "TEST", {"tencent": "usTEST", "leg": "us"})
+    monkeypatch.setattr(bars, "_last_closed_session", lambda leg: "2026-09-11")
+
+    def bar(day, close):
+        return {"date": day, "open": close, "high": close * 1.01,
+                "low": close * 0.99, "close": close}
+
+    fresh = [bar("2026-09-10", 10), bar("2026-09-11", 17)]
+    write = bars.write_bars
+
+    def interrupted(ticker, doc):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(bars, "write_bars", interrupted)
+    with pytest.raises(OSError, match="interrupted"):
+        bars.merge("TEST", fresh, False)
+    assert not log.exists()
+    assert not bars.bars_path("TEST").exists()
+
+    def interrupted_cleanup(ticker, doc):
+        if log.exists():
+            interrupted(ticker, doc)
+        write(ticker, doc)
+
+    monkeypatch.setattr(bars, "write_bars", interrupted_cleanup)
+    with pytest.raises(OSError, match="interrupted"):
+        bars.merge("TEST", fresh, False)
+    assert bars.load_bars("TEST")["bars"]["2026-09-11"]["implausible_move"]
+    rows = log.read_text().splitlines()
+    assert len(rows) == 1
+
+    monkeypatch.setattr(bars, "write_bars", write)
+    bars.merge("TEST", [], False)
+    assert log.read_text().splitlines() == rows
+    assert "pending_stored_conflicts" not in bars.load_bars("TEST")
