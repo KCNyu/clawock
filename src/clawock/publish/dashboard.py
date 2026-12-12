@@ -272,7 +272,7 @@ def compile_overview_projection(dashboard):
                     or (_share_number(holding.get('shares')) or 0) <= 0):
                 continue
             watch_holdings.append({
-                **_fields(holding, ('ticker', 'name', 'current_price')),
+                **_fields(holding, ('ticker', 'name', 'current_price', 'pnl_percent')),
                 'region': region,
             })
 
@@ -297,6 +297,14 @@ def compile_overview_projection(dashboard):
         )),
         'benchmark': _fields(dashboard.get('benchmark'), ('series', 'staleness')),
         'watch_holdings': watch_holdings,
+        'equity_review': _fields((dashboard.get('drawdown') or {}).get('combined'), (
+            'current_dd_pct', 'max_dd_pct', 'max_dd_peak_date', 'max_dd_trough_date',
+        )),
+        'recent_activity': {
+            key: [_fields(row, ('date', 'ticker', 'action'))
+                  for row in (dashboard.get(key) or [])[:4] if isinstance(row, dict)]
+            for key in ('recent_decisions', 'decision_traces')
+        },
         'recent_plans': [
             {
                 'date': row.get('date'),
@@ -5158,7 +5166,9 @@ def _serialize_projection(out, audit, shadow):
     trail = split_decision_trail(out)
     payload, size_bytes = apply_size_budget(out)
 
-    overview_payload = serialize_dashboard_payload(compile_overview_projection(out))
+    overview_payload = serialize_dashboard_payload(compile_overview_projection({
+        **out, 'decision_traces': trail.get('decision_traces', []),
+    }))
     overview_size = len(overview_payload.encode('utf-8'))
     if overview_size > MAX_OVERVIEW_BYTES:
         raise ValueError(

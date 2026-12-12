@@ -999,6 +999,44 @@
     }
 
     renderHeroSpark(totalUsd);
+    const legs = document.getElementById("portfolio-legs");
+    if (legs) {
+      const ledger = (title, currency, amounts) => {
+        const labels = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"];
+        return `<div class="bd-col"><div class="bd-k">${title}</div>` +
+          amounts.map((amount, i) => `<div class="bd-kv"><span class="k">${labels[i]}</span>` +
+            `<span class="v">${fmtMoney(amount, currency)}</span></div>`).join("") + "</div>";
+      };
+      legs.innerHTML = ledger("合计 · USD 等值", "USD", [bookUsd, eq(us.cost_usd, hk.cost_hkd),
+        unrealUsd, realUsd, todayUsd, eq(us.cash_usd, hk.cash_hkd)]) +
+        ledger("美股 · USD", "USD", [us.value_usd, us.cost_usd, us.pnl_usd, us.realized_usd,
+          us.today_change_usd, us.cash_usd]) +
+        ledger("港股 · HKD", "HKD", [hk.value_hkd, hk.cost_hkd, hk.pnl_hkd, hk.realized_hkd,
+          hk.today_change_hkd, hk.cash_hkd]);
+      const group = (name, rows) => rows.length
+        ? `<div class="bd-col"><div class="bd-k">${name}</div>${rows.join("")}</div>` : "";
+      const entry = (k, v) => `<div class="bd-kv"><span class="k">${escapeHtml(k)}</span>` +
+        `<span class="v">${escapeHtml(v)}</span></div>`;
+      const ranked = (DATA.watch_holdings || flatHoldings()).filter(h => Number.isFinite(h.pnl_percent))
+        .sort((a, b) => a.pnl_percent - b.pnl_percent);
+      const dd = DATA.equity_review || DATA.drawdown?.combined;
+      const activity = DATA.recent_activity || DATA;
+      const events = ["recent_decisions", "decision_traces"].flatMap((key, i) =>
+        (activity[key] || []).slice(0, 4).map(r => ({ ...r, kind: i ? "成交" : "决策" })))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const review = document.getElementById("portfolio-history");
+      const equity = (DATA.overview_equity || DATA.snapshots || [])
+        .filter(s => fx > 0 && Number.isFinite(s.us_equity) && Number.isFinite(s.hk_equity))
+        .map(s => s.us_equity * fx + s.hk_equity);
+      const curve = equity.length > 1 ? sparklineSVG(equity, 240, 64) : "";
+      review.innerHTML = group("持仓浮盈亏率 · 从低到高", ranked.map(h =>
+        entry(h.ticker, fmtPct(h.pnl_percent)))) +
+        group("组合净值与回撤 · HKD", dd ? [curve,
+          entry("当前", fmtPct(dd.current_dd_pct)), entry("历史最深", fmtPct(dd.max_dd_pct)),
+          entry("峰值日", dd.max_dd_peak_date || DASH), entry("谷底日", dd.max_dd_trough_date || DASH),
+        ] : [curve].filter(Boolean)) + group("近期决策与成交", events.map(r =>
+          entry(`${r.date || DASH} · ${r.kind}`, `${r.ticker || DASH} · ${r.action || DASH}`)));
+    }
   }
 
   // 首屏缩略走势：主数（总盈亏 = 已实现 + 浮动）自己的历史。
@@ -1995,7 +2033,10 @@
       return;
     }
     const breaches = g.breaches, stops = g.hard_stop_watch;
-    const ICON = { single_name: '', factor_concentration: '', leveraged_exposure: '', beta: '', regime_delever: '' };
+    const category = {
+      single_name: "单票集中", factor_concentration: "因子集中", leveraged_exposure: "杠杆敞口",
+      beta: "组合 Beta", regime_delever: "市场状态降杠杆",
+    };
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
     const row = (icon, sev, detail, action) => {
       const cls = SEV_CLASSES.has(sev) ? sev : 'high';
@@ -2005,8 +2046,8 @@
        </div>`;
     };
     const rows = [
-      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: stripEmoji(b.action) })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: stripEmoji(s.action) })),
+      ...breaches.map(b => ({ icon: "", severity: b.severity, detail: category[b.type] || "风险限额" })),
+      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: "止损盯防" })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -2041,7 +2082,9 @@
         dirEl.title = dirEl.textContent;
       }
       const visibleRows = compact ? compactRows.slice(0, 3) : rows;
-      const html = visibleRows.map(r => row(r.icon, r.severity, r.detail, compact ? "" : r.action)).join('');
+      const severity = { critical: "紧急", high: "高", medium: "中" };
+      const html = visibleRows.map(r => row(r.icon, r.severity,
+        `${severity[r.severity] || "高"} · ${r.detail}`, "")).join("");
       // 牌上只有三个槽位，9 条里剩下的 6 条原来是无声消失的（表头点阵是
       // 严重度密度，读不出「还有几条没列」）。补一行尾注说清被折叠的量。
       const hidden = compact ? Math.max(0, compactRows.length - visibleRows.length) : 0;

@@ -417,3 +417,26 @@ def test_the_published_provenance_names_a_workspace_relative_source(freshly_buil
     source = provenance["source"]
     assert source is None or not Path(source).is_absolute(), (
         f"provenance source {source!r} is machine-specific")
+
+
+def test_overview_keeps_open_positions_and_bounded_activity_without_private_notes(monkeypatch):
+    from clawock.publish import dashboard
+
+    legs = dashboard.resolve_legs({"portfolios": {"us_stocks": {"currency": "USD"}}})
+    monkeypatch.setattr(dashboard, "_ledger_legs", lambda: legs)
+    dd = {"current_dd_pct": -3.2, "max_dd_pct": -5.1,
+          "max_dd_peak_date": "2026-09-01", "max_dd_trough_date": "2026-09-05"}
+    trade = {"ticker": "A", "date": "2026-09-01", "action": "buy"}
+    projection = dashboard.compile_overview_projection({
+        "holdings": {"us": [{"ticker": "A", "shares": 2, "pnl_percent": 0},
+                            {"ticker": "B", "shares": 0, "pnl_percent": -10}]},
+        "drawdown": {"combined": dd},
+        "decision_traces": [dict(trade, note="detail only")] * 5,
+        "recent_decisions": [dict(trade, action="watch")],
+    })
+    assert projection["equity_review"] == dd
+    assert projection["recent_activity"] == {
+        "decision_traces": [trade] * 4,
+        "recent_decisions": [dict(trade, action="watch")],
+    }
+    assert [(h["ticker"], h["pnl_percent"]) for h in projection["watch_holdings"]] == [("A", 0)]
