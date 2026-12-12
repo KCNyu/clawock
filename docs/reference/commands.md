@@ -26,7 +26,7 @@ description: "The complete clawock command reference: 89 installed commands, gen
 
 ## Installed commands / 已安装命令
 
-**89 commands** are installed by the single `clawock` distribution: 12 lifecycle subcommands built in `src/clawock/cli.py`, 65 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (77 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 29 publish, gate, record or schedule, and are listed with the reason they are not collection.
+**90 commands** are installed by the single `clawock` distribution: 12 lifecycle subcommands built in `src/clawock/cli.py`, 66 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (78 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 30 publish, gate, record or schedule, and are listed with the reason they are not collection.
 
 本节由生成器从 `clawock.cli.build_parser()`、两份 registry 与 `config/information-layers.json` 推导，不手写；新增或删除一条命令，这张表自己会变。
 
@@ -160,6 +160,7 @@ These are installed commands too. They are listed here so the catalog is the who
 | Command | Module | Why it is not collection |
 |---|---|---|
 | `clawock cron-trigger` | `clawock.automation.cron_trigger` | fires a host-triggered OpenClaw cron job; it collects nothing and decides nothing |
+| `clawock cron-run` | `clawock.automation.cron_run` | produces one host-triggered report job (prepare, mcode write, submit); it collects and decides nothing |
 | `clawock dashboard-build` | `clawock.publish.dashboard` | publishes the dashboard projection from data the layers already produced |
 | `clawock decision-map` | `clawock.publish.decision_map` | joins decisions to signal histories the layers already collected and publishes the projection; it acquires nothing and decides nothing |
 | `clawock dashboard-outputs` | `clawock.publish.outputs` | publication ownership and semantic diffs for generated write sets |
