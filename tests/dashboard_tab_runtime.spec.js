@@ -1368,15 +1368,6 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
   await stress.close();
 }
 
-// The header is full-bleed by design — background, shadow and rule cross the
-// whole viewport — but everything it holds belongs to the same column as the
-// cards. `main` stops at 1600px; the header's padding did not, so past that
-// width the wordmark and whatever sat at the right kept walking outward while
-// the content stood still (172px of drift at 1920, 492px at 2560).
-//
-// The left anchor is the wordmark; the right edge is Refresh, with the site
-// menu just inside it. The tab strip is back and spans the same column, which
-// is what the old `tabLeft` assertion was for.
 // Reuse the exact same data generation for both stylesheets.
 async function testDashboardGuides(browser, base) {
   const dir = process.env.GUIDE_ARTIFACTS;
@@ -1387,6 +1378,9 @@ async function testDashboardGuides(browser, base) {
       const page = await browser.newPage({ viewport: { width, height },
         deviceScaleFactor: width === 390 ? 2 : 1, reducedMotion: "reduce" });
       await stubLiveOrigin(page);
+      // The local server serves source files. Pages consumes the YAML front matter.
+      await page.route(base, route => route.fulfill({ contentType: "text/html",
+        body: fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
         await page.route("**/assets/css/dashboard.css", route =>
           route.fulfill({ path: "baseline.css", contentType: "text/css" }));
@@ -1409,6 +1403,10 @@ async function testDashboardGuides(browser, base) {
         const frame = guides([".topbar-row", ".tabs", ".overview-command"]);
         const content = guides([".hero-deck-lead", ".hero-rail", ".latest-brief-head",
           "#data-health > .overview-card-kicker", "#dh-title"]);
+        const strip = [edges(".overview-strip-cell:first-child")[0], edges(".overview-strip-cell:last-child")[1]];
+        content.boxes.push(strip);
+        content.selectors.push("overview strip outer cells");
+        content.range = [0, 1].map(i => spread(content.boxes.map(pair => pair[i])));
         return { frame, content, overflow: document.documentElement.scrollWidth - innerWidth };
       });
       if (dir) {
@@ -1427,6 +1425,15 @@ async function testDashboardGuides(browser, base) {
   }
 }
 
+// The header is full-bleed by design — background, shadow and rule cross the
+// whole viewport — but everything it holds belongs to the same column as the
+// cards. `main` stops at 1600px; the header's padding did not, so past that
+// width the wordmark and whatever sat at the right kept walking outward while
+// the content stood still (172px of drift at 1920, 492px at 2560).
+//
+// The left anchor is the wordmark; the right edge is Refresh, with the site
+// menu just inside it. The tab strip is back and spans the same column, which
+// is what the old `tabLeft` assertion was for.
 async function testHeaderSharesTheContentColumn(browser, base) {
   for (const width of [1280, 1920, 2560]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });

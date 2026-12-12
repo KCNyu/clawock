@@ -30,3 +30,42 @@ def test_raw_mobile_table_has_matching_stops():
     assert len(set(map(vw, lines))) == 1
     assert len({tuple(vw(line[:i]) for i, ch in enumerate(line) if ch == "|")
                 for line in lines}) == 1
+
+
+def test_analyzer_preserves_missing_value_spacing():
+    from clawock.adapters import mobile
+    assert mobile.pad_right("—", 5) == "   —"
+    assert mobile.vw("代码 —") == 7
+
+
+def test_run_table_uses_real_header_and_data(monkeypatch, capsys):
+    from ops.host import cron_runs as runs
+
+    jobs = {"a": "港股开盘", "b": "review"}
+    entries = [dict(_jobId=key, _kind="cron", status=status, summary="done", ts=1735689600000,
+                    durationMs=1000) for key, status in zip(jobs, ("ok", "warn"))]
+    monkeypatch.setattr("sys.argv", ["cron_runs"])
+    monkeypatch.setattr(runs, "load_job_map", lambda *_: (jobs, "cli"))
+    monkeypatch.setattr(runs, "load_entries", lambda *_: (entries, {"cli"}))
+    monkeypatch.setattr(runs, "delivered_receipt", lambda *_: None)
+    assert runs.main() == 0
+    _, header, rule, a, b = capsys.readouterr().out.splitlines()
+    assert len(set(map(vw, (header, rule, a, b)))) == 1
+    for row, name in ((a, "港股开盘"), (b, "review")):
+        assert vw(row.split(name)[0]) == vw(header.split("Job")[0])
+        assert vw(row.split("done")[0]) == vw(header.split("摘要")[0])
+
+
+def test_timeline_uses_real_header_and_data(monkeypatch, capsys):
+    from ops.host import cron_timeline as timeline
+
+    rows = [("gha", name, "0 9 * * *", "UTC", [0], [17], None, None, None)
+            for name in ("港股开盘", "dreaming review")]
+    monkeypatch.setattr("sys.argv", ["cron_timeline", "--source", "gha"])
+    monkeypatch.setattr(timeline, "load_gha", lambda: rows)
+    timeline.main()
+    header, rule, a, b = capsys.readouterr().out.splitlines()[3:7]
+    assert len(set(map(vw, (header, rule, a, b)))) == 1
+    for row, name in ((a, "港股开盘"), (b, "dreaming review")):
+        assert vw(row.split(name)[0]) == vw(header.split("任务")[0])
+        assert vw(row.split("0 9 *")[0]) == vw(header.split("原始 cron")[0])

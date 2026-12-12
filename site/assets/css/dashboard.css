@@ -908,8 +908,8 @@
   .tabs {
     display: flex; gap: var(--space-1); margin-top: var(--space-3);
     overflow-x: auto; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
   }
   .tabs .tab-btn:first-child { padding-inline-start: 0; }
   .tabs::-webkit-scrollbar { display: none; }
@@ -939,17 +939,6 @@
 
   /* Desktop tab bar — a real underline nav, not the mobile edge-fade scroller. */
   @media (min-width: 1024px) {
-    /* The header is full-bleed — its background, shadow and rule span the
-       viewport — but what it holds belongs to the same column as the cards.
-       `main` is `max-width: 1600px` centred with 28px of padding, so past
-       1600px the header kept walking outward while the content stopped: at
-       1920px the wordmark sat 172px left of the first card and Refresh 144px
-       past its right edge. Move the inline padding off the full-bleed element
-       and onto the two rows, so they resolve to main's own content box. */
-    .topbar { padding-inline: 0; }
-    .topbar-row, .tabs {
-      max-width: var(--page-limit); margin-inline: auto; padding-inline: var(--gutter);
-    }
     .tabs {
       gap: 2px; margin-top: 14px; overflow: visible;
       -webkit-mask-image: none; mask-image: none;
@@ -2429,7 +2418,7 @@
   /* Plan timeline (Reflect) — fuller decision cards: plan + rationale + outcome */
   .plan-timeline { display: flex; flex-direction: column; gap: var(--space-3); }
   .pt-row {
-    padding: 12px 0; background: var(--fill-inset); border-radius: var(--radius-sm);
+    padding: var(--space-3) 0; background: var(--fill-inset); border-radius: var(--radius-sm);
     display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-2) 12px;
     align-items: start; font-size: var(--fs-md);
   }
@@ -3162,7 +3151,7 @@
     min-height: 152px;
     /* 左基线走容器 inset（track 内缩），列距用 gap —— 格内不再各带左
        padding，第一格文本与 hero-deck-lead 的内容左缘严格对齐。 */
-    padding: 0 var(--card-inset); column-gap: 16px;
+    padding: 0 var(--card-inset); column-gap: var(--grid-gap);
   }
   .hero-rail-cell {
     min-width: 0; padding: 12px 0 14px;
@@ -4354,7 +4343,7 @@
     overflow: hidden;
   }
   .overview-strip-cell {
-    position: relative; min-width: 0; min-height: 122px; padding: 12px 14px;
+    position: relative; min-width: 0; min-height: 122px; padding: 12px var(--card-inset);
     border-right: 1px solid var(--border-subtle);
   }
   .overview-strip-cell:last-child { border-right: 0; }
