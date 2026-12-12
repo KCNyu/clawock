@@ -1415,11 +1415,29 @@ async function testDashboardGuides(browser, base) {
         fs.writeFileSync(file + ".json", JSON.stringify(metrics, null, 2));
         await page.screenshot({ path: file + ".png", animations: "disabled" });
       }
+      // Keep only hashes in the artifact. A reviewer can compare rendered
+      // text and controls without conflating intentional copy changes with
+      // layout failures on future PRs.
       const views = {};
-      for (const tab of TABS) {
-        await clickTab(page, tab);
-        await waitForTab(page, tab);
+      const rendered = {};
+      for (const tab of ["hero", ...TABS]) {
+        if (tab !== "hero") {
+          await clickTab(page, tab);
+          await waitForTab(page, tab);
+        }
         const panel = page.locator("#panel-" + tab);
+        if (dir) {
+          const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
+            .filter(el => !el.closest("svg"))
+            .map(el => [el.id, [
+              el.textContent.replace(/\s+/g, " ").trim(),
+              el.getAttribute("href"), el.getAttribute("aria-controls"),
+              el.querySelectorAll("button, a, summary, input, select").length,
+            ]]));
+          rendered[tab] = Object.fromEntries(targets.map(([id, value]) => [id,
+            require("node:crypto").createHash("sha256").update(JSON.stringify(value)).digest("hex")]));
+        }
+        if (tab === "hero") continue;
         const group = panel.locator(".reading-group").first();
         const anchor = phase === "before" ? panel.locator({
           drill: "#book-structure-card", risk: "#guardrail-card", market: "#macro-card",
@@ -1451,7 +1469,10 @@ async function testDashboardGuides(browser, base) {
             animations: "disabled" });
         }
       }
-      if (dir) fs.writeFileSync(path.join(dir, phase + "-views-" + width + ".json"), JSON.stringify(views, null, 2));
+      if (dir) {
+        fs.writeFileSync(path.join(dir, phase + "-views-" + width + ".json"), JSON.stringify(views, null, 2));
+        fs.writeFileSync(path.join(dir, phase + "-targets-" + width + ".json"), JSON.stringify(rendered, null, 2));
+      }
       if (phase === "before") baseline = views;
       else for (const [tab, view] of Object.entries(views)) {
         assert(view.cards && view.range.every(x => x <= 1) && view.insetError <= 1 && view.overflow <= 0,

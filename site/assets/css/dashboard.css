@@ -1389,7 +1389,7 @@
     display: none;
   }
   /* Keep long reading surfaces still while moving between their controls. */
-  .panel.active > .reading-group:hover { transform: none; }
+  .reading-group { --hover-lift: 0px; }
   .card.is-pending { visibility: hidden; }
   /* 卡里的一块（配方见 docs/design/design-system.md §4.2）。渲染器里此前
      用内联样式给这类块各调一个色底：国内金价是涨色底、伦敦金是告警色底、
