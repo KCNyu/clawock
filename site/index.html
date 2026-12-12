@@ -406,37 +406,39 @@ layout: null
       <div id="add-campaign-evidence"></div>
     </div>
 
-    <div class="card desktop-wide" id="book-structure-card">
-      <div class="card-head"><h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3></div>
-      <div class="sub-block">
-      <div id="chart-weight-conf" class="wc-chart-box"></div>
-      <p class="chart-hint" id="wc-unlabelled" hidden></p>
-      <div class="wc-legend">
-        <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
-        <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
-        <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
-        <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
-        <span class="lg-nod">No settled decision episodes</span>
-      </div>
-    
-      </div>
-    </div>
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="book-structure-card">
+        <div class="card-head"><h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3></div>
+        <div class="sub-block">
+        <div id="chart-weight-conf" class="wc-chart-box"></div>
+        <p class="chart-hint" id="wc-unlabelled" hidden></p>
+        <div class="wc-legend">
+          <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
+          <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
+          <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
+          <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
+          <span class="lg-nod">No settled decision episodes</span>
+        </div>
 
-    <div class="card desktop-wide" id="today-action-card">
-      <div class="card-head"><h3>今日异动</h3></div>
-      <div class="sub-block" id="movers-card">
-        <div class="sub-block-head">涨跌 ≥3%</div>
-      <div class="movers-scroll" id="movers-scroll">
-        <div class="empty-state">No movers ≥3% today.</div>
+        </div>
       </div>
-    
-      </div>
-      <div class="sub-block" id="anomalies-card">
-        <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
-      <div class="anomaly-list" id="anomaly-list">
-        <div class="empty-state">No anomalies detected.</div>
-      </div>
-    
+
+      <div class="reading-section" id="today-action-card">
+        <div class="card-head"><h3>今日异动</h3></div>
+        <div class="sub-block" id="movers-card">
+          <div class="sub-block-head">涨跌 ≥3%</div>
+        <div class="movers-scroll" id="movers-scroll">
+          <div class="empty-state">No movers ≥3% today.</div>
+        </div>
+
+        </div>
+        <div class="sub-block" id="anomalies-card">
+          <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
+        <div class="anomaly-list" id="anomaly-list">
+          <div class="empty-state">No anomalies detected.</div>
+        </div>
+
+        </div>
       </div>
     </div>
 
@@ -502,67 +504,69 @@ layout: null
   <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <h2>Risk</h2>
 
-    <div class="card lead" id="guardrail-card">
-      <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
-      <div class="gt-trend" id="guardrail-trend" hidden></div>
-      <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
-      <div class="risk-alerts" id="guardrail-list"></div>
-    </div>
+    <div class="card lead reading-group">
+      <div class="reading-section" id="guardrail-card">
+        <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
+        <div class="gt-trend" id="guardrail-trend" hidden></div>
+        <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
+        <div class="risk-alerts" id="guardrail-list"></div>
+      </div>
 
-    <div class="card desktop-wide" id="exposure-card">
-      <div class="card-head"><h3>敞口</h3></div>
-      <div class="sub-block expo-legs" id="expo-legs">
-        <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
-          <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
-          <dl class="expo-stats">
-            <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-            <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-            <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-          </dl>
-          <p class="expo-valuation muted"></p>
-          <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-          <ul class="expo-sectors" aria-label="美股板块占比"></ul>
-        </section>
-        <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
-          <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
-          <dl class="expo-stats">
-            <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-            <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-            <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-          </dl>
-          <p class="expo-valuation muted"></p>
-          <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-          <ul class="expo-sectors" aria-label="港股板块占比"></ul>
-        </section>
-        <p class="expo-foot" id="expo-foot"></p>
-      </div>
-      <div class="sub-block" id="riskm">
-        <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
-      
-      <div class="risk-grid">
-        <div class="risk-cell">
-          <div class="lbl">US β (vs SPX)</div>
-          <div class="val" id="risk-beta-us">—</div>
+      <div class="reading-section" id="exposure-card">
+        <div class="card-head"><h3>敞口</h3></div>
+        <div class="sub-block expo-legs" id="expo-legs">
+          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
+            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
+          </section>
+          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
+            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
+          </section>
+          <p class="expo-foot" id="expo-foot"></p>
         </div>
-        <div class="risk-cell">
-          <div class="lbl">HK β (vs HSI)</div>
-          <div class="val" id="risk-beta-hk">—</div>
+        <div class="sub-block" id="riskm">
+          <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
+
+        <div class="risk-grid">
+          <div class="risk-cell">
+            <div class="lbl">US β (vs SPX)</div>
+            <div class="val" id="risk-beta-us">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">HK β (vs HSI)</div>
+            <div class="val" id="risk-beta-hk">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Vol (combined)</div>
+            <div class="val" id="risk-vol">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Sharpe</div>
+            <div class="val" id="risk-sharpe">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Margin @ −10%</div>
+            <div class="val" id="risk-margin">—</div>
+          </div>
         </div>
-        <div class="risk-cell">
-          <div class="lbl">Vol (combined)</div>
-          <div class="val" id="risk-vol">—</div>
+        <div class="risk-alerts" id="risk-alerts"></div>
+
         </div>
-        <div class="risk-cell">
-          <div class="lbl">Sharpe</div>
-          <div class="val" id="risk-sharpe">—</div>
-        </div>
-        <div class="risk-cell">
-          <div class="lbl">Margin @ −10%</div>
-          <div class="val" id="risk-margin">—</div>
-        </div>
-      </div>
-      <div class="risk-alerts" id="risk-alerts"></div>
-    
       </div>
     </div>
 
@@ -644,65 +648,67 @@ layout: null
       </div>
     </div>
 
-    <div class="card desktop-wide" id="macro-card">
-      <div class="card-head"><h3>宏观与日程</h3></div>
-      <div class="sub-block">
-        <div class="sub-block-head">宏观 · 情绪</div>
-      
-      <div id="regime-badge" class="regime-badge" style="display:none"></div>
-      <div id="risk-banner" class="risk-banner" style="display:none"></div>
-      <p id="macro-freshness" class="chart-note" hidden></p>
-      <div class="macro-row" id="macro-row">
-        <div class="empty-state">No macro data.</div>
-      </div>
-      <div id="sentiment-drill" class="sentiment-drill"></div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
-      
-      <div class="catalysts-list" id="catalysts-list">
-        <div class="empty-state">No upcoming catalysts.</div>
-      </div>
-    
-      </div>
-    </div>
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="macro-card">
+        <div class="card-head"><h3>宏观与日程</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">宏观 · 情绪</div>
 
-    <div class="card desktop-wide" id="news-card">
-      <div class="card-head"><h3>消息与背离</h3></div>
-      <div class="sub-block">
-        <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-      
-      <div class="infl-summary" id="infl-summary"></div>
-      <div class="infl-feed" id="infl-feed">
-        <div class="empty-state">No influence signals.</div>
+        <div id="regime-badge" class="regime-badge" style="display:none"></div>
+        <div id="risk-banner" class="risk-banner" style="display:none"></div>
+        <p id="macro-freshness" class="chart-note" hidden></p>
+        <div class="macro-row" id="macro-row">
+          <div class="empty-state">No macro data.</div>
+        </div>
+        <div id="sentiment-drill" class="sentiment-drill"></div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
+
+        <div class="catalysts-list" id="catalysts-list">
+          <div class="empty-state">No upcoming catalysts.</div>
+        </div>
+
+        </div>
       </div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
-      
-      <div class="news-digest" id="news-digest">
-        <div class="empty-state">No digest yet.</div>
-      </div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
-      
-      <p class="chart-hint" id="sector-narrative" style="display:none"></p>
-      <div class="sector-context" id="sector-context">
-        <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
-      </div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-      
-      <div class="peer-div-list" id="peer-div-list">
-        <div class="empty-state">No peer divergence flagged.</div>
-      </div>
-    
+
+      <div class="reading-section" id="news-card">
+        <div class="card-head"><h3>消息与背离</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+        <div class="infl-summary" id="infl-summary"></div>
+        <div class="infl-feed" id="infl-feed">
+          <div class="empty-state">No influence signals.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
+
+        <div class="news-digest" id="news-digest">
+          <div class="empty-state">No digest yet.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
+
+        <p class="chart-hint" id="sector-narrative" style="display:none"></p>
+        <div class="sector-context" id="sector-context">
+          <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+        <div class="peer-div-list" id="peer-div-list">
+          <div class="empty-state">No peer divergence flagged.</div>
+        </div>
+
+        </div>
       </div>
     </div>
 
@@ -710,14 +716,16 @@ layout: null
   <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
     <h2>Plan</h2>
 
-    <div class="card lead" id="add-side-card" style="display:none">
-      <h3>加仓面</h3>
-      <div id="add-side-body"></div>
-    </div>
+    <div class="card lead reading-group">
+      <div class="reading-section" id="add-side-card" style="display:none">
+        <h3>加仓面</h3>
+        <div id="add-side-body"></div>
+      </div>
 
-    <div class="card lead" id="watch-levels-card" style="display:none">
-      <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
-      <div class="watch-levels" id="watch-levels-list"></div>
+      <div class="reading-section" id="watch-levels-card" style="display:none">
+        <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <div class="watch-levels" id="watch-levels-list"></div>
+      </div>
     </div>
 
     <div class="card lead">
@@ -727,13 +735,13 @@ layout: null
       </div>
     </div>
 
-    <div class="card llm-card" id="bear-cases-card" style="display:none">
+    <div class="card desktop-wide llm-card" id="bear-cases-card" style="display:none">
       <h3>唱反调</h3>
       <div id="bear-cases-body"></div>
       <div class="llm-src" id="bear-src"></div>
     </div>
 
-    <div class="card llm-card" id="hidden-conc-card" style="display:none">
+    <div class="card desktop-wide llm-card" id="hidden-conc-card" style="display:none">
       <h3>隐藏集中度</h3>
       <div id="hidden-conc-body"></div>
       <div class="llm-src" id="hidden-conc-src"></div>
@@ -839,7 +847,7 @@ layout: null
 
     <div class="sect-divider">决策轨迹</div>
 
-    <div class="card" id="decision-traces-card">
+    <div class="card desktop-wide" id="decision-traces-card">
       <h3>逐笔成交</h3>
       <div id="trace-stats"></div>
       <div id="trace-list"></div>
@@ -974,25 +982,27 @@ layout: null
          （总盈亏历史）上下堆叠 —— kcn 反馈「首屏曲线堆叠」。挪进 Reflect 净值表现区：
          首屏只留 spark 一条纯形状，深度曲线（总利润/总资产/成本/SPY/恒科等值 + 回撤）
          与 Daily P&L 同区相邻、共用同一个市场切换器。id 一律不动（JS 与测试契约）。 -->
-    <div class="card" id="perf-equity-card">
-      <div class="card-head">
-        <h3 id="equity-title">Equity Curve · USD-eq</h3>
-        <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
-        <div class="mkt-seg" role="group" aria-label="市场切换">
-          <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
-          <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
-          <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="perf-equity-card">
+        <div class="card-head">
+          <h3 id="equity-title">Equity Curve · USD-eq</h3>
+          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
+          <div class="mkt-seg" role="group" aria-label="市场切换">
+            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
+            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
+            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+          </div>
         </div>
+        <div id="chart-equity" class="chart-box"></div>
       </div>
-      <div id="chart-equity" class="chart-box"></div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
-        <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
+      <div class="reading-section">
+        <div class="card-head">
+          <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
+          <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
+        </div>
+        <div id="chart-daily-pnl" class="chart-box"></div>
       </div>
-      <div id="chart-daily-pnl" class="chart-box"></div>
     </div>
 
   <section class="card desktop-wide" id="ledger-card">
