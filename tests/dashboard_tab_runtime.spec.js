@@ -1374,7 +1374,7 @@ async function testDashboardGuides(browser, base) {
   if (dir) fs.mkdirSync(dir, { recursive: true });
   for (const width of [1920, 1600, 1440, 1280, 820, 390]) {
     const height = width === 390 ? 2400 : 1200;
-    let baseline;
+    let beforeSamples;
     for (const phase of dir ? ["before", "after"] : ["after"]) {
       const page = await browser.newPage({ viewport: { width, height },
         deviceScaleFactor: width === 390 ? 2 : 1, reducedMotion: "reduce" });
@@ -1426,6 +1426,23 @@ async function testDashboardGuides(browser, base) {
           await waitForTab(page, tab);
         }
         const panel = page.locator("#panel-" + tab);
+        if (phase === "after" && tab !== "hero") {
+          const failures = await panel.evaluate(root => {
+            const failed = [];
+            for (const button of root.querySelectorAll(".view-index button")) {
+              if (!button.offsetWidth) continue;
+              button.click();
+              const target = document.getElementById(button.dataset.section);
+              const rect = target?.getBoundingClientRect();
+              if (!root.contains(target) || target !== document.activeElement ||
+                  !rect.width || rect.bottom <= 0 || rect.top >= innerHeight) {
+                failed.push(button.dataset.section);
+              }
+            }
+            return failed;
+          });
+          assert.deepEqual(failures, [], tab + " section jumps");
+        }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
             .filter(el => !el.closest("svg"))
@@ -1438,14 +1455,10 @@ async function testDashboardGuides(browser, base) {
             require("node:crypto").createHash("sha256").update(JSON.stringify(value)).digest("hex")]));
         }
         if (tab === "hero") continue;
-        const group = panel.locator(".reading-group").first();
-        const anchor = phase === "before" ? panel.locator({
-          drill: "#book-structure-card", risk: "#guardrail-card", market: "#macro-card",
-          plan: "#add-side-card, #watch-levels-card", reflect: "#perf-equity-card",
-        }[tab]).first() : group;
-        if (await anchor.isVisible()) {
-          await anchor.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
-        }
+        await panel.evaluate(root => {
+          root.scrollTop = 0;
+          window.scrollTo({ top: 0, behavior: "instant" });
+        });
         views[tab] = await panel.evaluate(root => {
           const boxes = [...root.querySelectorAll(":scope > .card")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);
@@ -1453,7 +1466,14 @@ async function testDashboardGuides(browser, base) {
           const sections = [...root.querySelectorAll(".reading-section")].filter(el => el.offsetWidth);
           const offsets = sections.map(el => {
             const parent = el.parentElement, s = getComputedStyle(parent);
-            const outer = parent.getBoundingClientRect(), box = el.getBoundingClientRect();
+            const outer = parent.getBoundingClientRect();
+            // Compare a split row at its two outside edges. Individual
+            // columns share an internal gutter, not the page edges.
+            const row = getComputedStyle(parent).display === "grid"
+              ? sections.filter(child => child.parentElement === parent) : [el];
+            const rects = row.map(child => child.getBoundingClientRect());
+            const box = { left: Math.min(...rects.map(r => r.left)),
+              right: Math.max(...rects.map(r => r.right)) };
             return Math.max(Math.abs(box.left - outer.left - parent.clientLeft - parseFloat(s.paddingLeft)),
               Math.abs(outer.right - box.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)));
           });
@@ -1461,7 +1481,9 @@ async function testDashboardGuides(browser, base) {
             cards: boxes.length, range: [spread("left"), spread("right")],
             insetError: Math.max(0, ...offsets),
             overflow: Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - innerWidth),
-            fields: Object.keys(DATA).sort(),
+            destinations: [...root.querySelectorAll(".view-index button")]
+              .filter(b => b.offsetWidth).map(b => [b.dataset.section,
+                !!root.querySelector("#" + b.dataset.section)?.offsetWidth]),
           };
         });
         if (dir) {
@@ -1473,11 +1495,20 @@ async function testDashboardGuides(browser, base) {
         fs.writeFileSync(path.join(dir, phase + "-views-" + width + ".json"), JSON.stringify(views, null, 2));
         fs.writeFileSync(path.join(dir, phase + "-targets-" + width + ".json"), JSON.stringify(rendered, null, 2));
       }
-      if (phase === "before") baseline = views;
-      else for (const [tab, view] of Object.entries(views)) {
+      if (dir) {
+        const samples = await page.evaluate(() => Object.fromEntries(
+          ["hero-pnl", "fx-rate-usd", "book-count", "risk-beta-us", "risk-beta-hk",
+            "risk-vol", "risk-sharpe", "risk-margin", "plan-total", "brier-val"]
+            .map(id => [id, document.getElementById(id).textContent.trim()])));
+        fs.writeFileSync(path.join(dir, phase + "-samples-" + width + ".json"), JSON.stringify(samples, null, 2));
+        if (phase === "before") beforeSamples = samples;
+        else assert.deepEqual(samples, beforeSamples, "same published numbers and formatting");
+      }
+      if (phase === "after") for (const [tab, view] of Object.entries(views)) {
         assert(view.cards && view.range.every(x => x <= 1) && view.insetError <= 1 && view.overflow <= 0,
           JSON.stringify({ width, tab, view }));
-        if (baseline) assert.deepEqual(view.fields, baseline[tab].fields, tab);
+        assert(view.destinations.length && view.destinations.every(([, reachable]) => reachable),
+          JSON.stringify({ width, tab, destinations: view.destinations }));
       }
       await page.close();
       if (phase === "after") {
