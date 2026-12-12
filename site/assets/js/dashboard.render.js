@@ -1263,7 +1263,9 @@
     if (q.zscore20 != null) tech.push(kv("z-score 20", numOr(q.zscore20)));
     if (q.dist_ma200_pct != null) tech.push(kv("距 MA200", numOr(q.dist_ma200_pct, "%"), pnlClass(q.dist_ma200_pct)));
     if (q.stop_state) tech.push(kv("止损状态", escapeHtml(q.stop_state)));
-    if (q.stop_distance_pct != null || q.chandelier_stop != null) {
+    if (e.proxy || q.is_proxy) {
+      tech.push(kv("标的止损距", numOr(q.stop_distance_pct, "%")));
+    } else if (q.stop_distance_pct != null || q.chandelier_stop != null) {
       const current = finiteNumber(h.current_price);
       const stop = finiteNumber(q.chandelier_stop);
       const distance = current > 0 && stop > 0 ? (current / stop - 1) * 100 : null;
@@ -1338,6 +1340,7 @@
 
     const plan = [];
     if (e.add) {
+      plan.push(kv("简报日期", escapeHtml(safe(DATA, "add_side", "as_of") || DASH)));
       plan.push(kv("加仓侧", escapeHtml(ADD_VERDICT_LABEL[e.add.verdict] || e.add.verdict || DASH)));
       plan.push(kv("距 20 日高", fmtPct(e.add.pct_from_high)));
       for (const line of [e.add.why, e.add.needs]) {
@@ -1435,10 +1438,11 @@
     if (countEl) countEl.textContent = holds.length ? `(${holds.length})` : "";
 
     const ev = bookEvidence();
-    const rgAction = {};
-    const rg = safe(DATA, "risk_guardrail") || {};
-    (rg.breaches || []).forEach(b => { if (b.ticker && !rgAction[b.ticker]) rgAction[b.ticker] = { txt: "减仓", kind: "trim" }; });
-    (rg.hard_stop_watch || []).forEach(s => { if (s.ticker) rgAction[s.ticker] = { txt: "止损", kind: "stop" }; });
+    const rgAction = Object.create(null);
+    for (const [ticker, evidence] of Object.entries(ev)) {
+      if (evidence.stops?.length) rgAction[ticker] = { txt: "止损", kind: "stop" };
+      else if (evidence.gates?.length) rgAction[ticker] = { txt: "减仓", kind: "trim" };
+    }
 
     const projectionDate = safe(DATA, "brief_projection", "as_of");
     const isSessionDate = day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day);
