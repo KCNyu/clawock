@@ -147,6 +147,7 @@ export interface TraceSnapshot {
   /** Who gave the rate and for which day (host-built label); null when unknown. */
   rateSource: string | null
   ledgerReadable?: boolean
+  omittedTradeRows?: number
 }
 
 /** What the registration's `inject` factory hands the view. */
@@ -523,6 +524,7 @@ function SkeletonRow(): React.ReactElement {
 
 interface DataState {
   ledgerReadable?: boolean
+  omittedTradeRows?: number
   trades: EnrichedTrade[]
   rate: number | null
   rateSource: string | null
@@ -3866,6 +3868,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
   const traces = data.trades.map(_displayEntry)
   const placeholders = traces.filter((trace) => trace.reconstructed).length
   const fillCount = traces.length - placeholders
+  const omittedTradeRows = data.omittedTradeRows ?? 0
   let filtered = traces
   if (filter === 'miss') filtered = traces.filter((trace) => trace.decision === null)
   // The sell filter follows the host-computed `side`, not a client-side copy of
@@ -3882,9 +3885,9 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
   const totalUsd = sumRealized('USD') + (rate === null ? 0 : hkdRealized / rate)
   // No rate means the HKD side cannot be converted; the label says so instead
   // of silently presenting the USD half as the whole (#835).
-  const totalLabel = rate === null && hkdRealized !== 0
+  const totalLabel = (rate === null && hkdRealized !== 0
     ? t('trace.realizedUsdNoRate')
-    : t('trace.realizedUsd')
+    : t('trace.realizedUsd')) + (omittedTradeRows > 0 ? ' · ' + t('trace.partial') : '')
   // Only fills whose T+1 close actually landed inside the T+1 window carry a
   // `t1` at all (the host drops the rest rather than labelling a months-later
   // close "T+1"). The denominator is rendered so the ratio can be read for
@@ -4019,6 +4022,7 @@ export function DecisionMind(props: DecisionMindProps): React.ReactElement {
           h('span', { className: cx('ts') }, t(ledgerReadable ? 'trace.subtitle' : 'trace.ledgerUnavailable') + (data.stale ? t('trace.staleSuffix') : '')),
           h('span', { className: cx('rate') },
             t('trace.fillCount', { count: fillCount })
+              + (omittedTradeRows > 0 ? ' · ' + t('trace.omittedTrades', { count: omittedTradeRows }) : '')
               + (placeholders === 0 ? '' : ' · ' + t('trace.placeholderCount', { count: placeholders }))
               + (rate === null ? '' : ' · @' + rate
               + (data.rateSource ? ' · ' + data.rateSource : '')))),
@@ -4116,6 +4120,7 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
         // An older host half omits nothing here, but tolerate one that does.
         rateSource: result.rateSource ?? null,
         ledgerReadable: result.ledgerReadable,
+        omittedTradeRows: result.omittedTradeRows,
       }
       // The host answers a signature hit in µs from its own cache; an
       // unchanged signature means the rendered snapshot is still current,
@@ -4126,6 +4131,7 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
         || cached.signature !== snapshot.signature
         || cached.rateSource !== snapshot.rateSource
         || cached.ledgerReadable !== snapshot.ledgerReadable
+        || cached.omittedTradeRows !== snapshot.omittedTradeRows
       cached = snapshot
       return { snapshot, changed }
     },

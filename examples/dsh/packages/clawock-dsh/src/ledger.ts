@@ -109,34 +109,34 @@ export function fxProvenance(fx: FxRecord, nowMs: number): string {
 export function readFxRate(workspace: string): FxRecord | null {
   const path = join(workspace, 'memory', 'fx-rates.jsonl')
   if (!existsSync(path)) return null
-  let last: JsonValue = null
+  let last: FxRecord | null = null
   try {
-    const lines = readFileSync(path, 'utf8').split('\n')
-    for (const line of lines) {
+    for (const line of readFileSync(path, 'utf8').split('\n')) {
       if (!line.trim()) continue
+      let row: JsonValue
       try {
-        last = JSON.parse(line) as JsonValue
+        row = JSON.parse(line) as JsonValue
       } catch {
-        /* skip one malformed line */
+        continue
+      }
+      if (row === null || typeof row !== 'object' || Array.isArray(row)) continue
+      const record = row as Record<string, unknown>
+      const rate = num(record['rate'])
+      if (rate === null || rate <= 0) continue
+      if (record['pair'] != null && record['pair'] !== 'USDHKD') continue
+      const text = (key: string): string | null => typeof record[key] === 'string' ? record[key] as string : null
+      last = {
+        rate,
+        source: text('source'),
+        day: text('day'),
+        fetchedAt: text('fetched_at'),
+        fallbackUsed: record['fallback_used'] === true,
       }
     }
   } catch {
     return null
   }
-  if (last === null || typeof last !== 'object' || Array.isArray(last)) return null
-  const rate = num((last as { rate?: unknown })['rate'])
-  if (rate === null || rate <= 0) return null
-  const record = last as { [key: string]: unknown }
-  // The ledger is USDHKD only; a row for another pair is not this rate.
-  if (typeof record['pair'] === 'string' && record['pair'] !== 'USDHKD') return null
-  const text = (key: string): string | null => (typeof record[key] === 'string' ? record[key] as string : null)
-  return {
-    rate,
-    source: text('source'),
-    day: text('day'),
-    fetchedAt: text('fetched_at'),
-    fallbackUsed: record['fallback_used'] === true,
-  }
+  return last
 }
 
 /**
@@ -154,23 +154,24 @@ type TradePosition = Pick<EnrichedTrade, 'positionOpen' | 'holdPnl'>
 
 function readPortfolioWithPositions(
   workspace: string, positions?: Map<Trade, TradePosition>,
-): PortfolioResult & { portfolioReadable: boolean } {
+): PortfolioResult & { portfolioReadable: boolean; omittedTradeRows: number } {
   const doc = readJson(join(workspace, 'portfolio.json'))
   if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
-    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
+    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false, omittedTradeRows: 0 }
   }
   const books: Book[] = []
   const trades: Trade[] = []
+  let omittedTradeRows = 0
   const portfolios = (doc as { portfolios?: unknown })['portfolios']
   if (portfolios === null || typeof portfolios !== 'object' || Array.isArray(portfolios)) {
-    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
+    return { books: [], trades: [], lastUpdated: null, portfolioReadable: false, omittedTradeRows: 0 }
   }
   for (const [name, book] of Object.entries(portfolios as Record<string, unknown>)) {
     if (book === null || typeof book !== 'object' || Array.isArray(book)) {
-      return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
+      return { books: [], trades: [], lastUpdated: null, portfolioReadable: false, omittedTradeRows: 0 }
     }
     const bookObj = book as { holdings?: unknown; currency?: unknown; true_principal?: unknown }
-    if (!Array.isArray(bookObj['holdings'])) return { books: [], trades: [], lastUpdated: null, portfolioReadable: false }
+    if (!Array.isArray(bookObj['holdings'])) return { books: [], trades: [], lastUpdated: null, portfolioReadable: false, omittedTradeRows: 0 }
     const rawHoldings = bookObj['holdings'].filter((h): h is Record<string, unknown> => h !== null && typeof h === 'object')
     const holdings: Holding[] = rawHoldings
       .filter((h) => (num(h['shares'] ?? h['quantity']) ?? 0) > 0) // zero-share and malformed rows are not positions
@@ -206,10 +207,16 @@ function readPortfolioWithPositions(
       if (!Array.isArray(rawTrades)) continue
       const currentShares = num(holding['shares'] ?? holding['quantity'])
       for (const tr of rawTrades) {
-        if (tr === null || typeof tr !== 'object') continue
+        if (tr === null || typeof tr !== 'object' || Array.isArray(tr)) {
+          omittedTradeRows++
+          continue
+        }
         const trObj = tr as Record<string, unknown>
         const shares = num(trObj['shares'])
-        if (shares === null) continue // one malformed fill cannot invalidate the whole strict wire result
+        if (shares === null) {
+          omittedTradeRows++
+          continue
+        }
         const trade: Trade = {
           ticker: String(holding['ticker'] ?? holding['stock_name'] ?? holding['name'] ?? '?'),
           market,
@@ -243,7 +250,7 @@ function readPortfolioWithPositions(
   const lastUpdated = typeof (doc as { last_updated?: unknown })['last_updated'] === 'string'
     ? (doc as { last_updated?: unknown })['last_updated'] as string
     : null
-  return { books, trades, lastUpdated, portfolioReadable: true }
+  return { books, trades, lastUpdated, portfolioReadable: true, omittedTradeRows }
 }
 
 /**
@@ -581,7 +588,7 @@ function enrichTrade(
  */
 export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey' | 'signature'> {
   const positions = new Map<Trade, TradePosition>()
-  const { trades, lastUpdated, portfolioReadable } = readPortfolioWithPositions(workspace, positions)
+  const { trades, lastUpdated, portfolioReadable, omittedTradeRows } = readPortfolioWithPositions(workspace, positions)
   const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker))
   const decByKey: Record<string, JsonValue[]> = {}
   const { entries, ledgerReadable } = readLedger(workspace)
@@ -618,6 +625,7 @@ export function readTraces(workspace: string): Omit<TracesResult, 'workspaceKey'
     rateSource: fx === null ? null : fxProvenance(fx, Date.now()),
     lastUpdated,
     portfolioReadable,
+    omittedTradeRows,
     ledgerReadable,
   }
 }

@@ -1657,11 +1657,37 @@ test("readFxRate: last valid line wins; missing/malformed degrade to null (#838)
     const got = ledger.readFxRate(root);
     assert.equal(got.rate, 7.8416, "the last valid line wins");
     assert.equal(got.source, "Frankfurter");
+    for (const bad of ['null', '{}', '{"rate":0}', '{"rate":"abc"}', '{"rate":7.9,"pair":"EURUSD"}']) {
+      fs.appendFileSync(fxPath, bad + "\n");
+      assert.equal(ledger.readFxRate(root).rate, 7.8416, bad);
+    }
     // A non-positive or non-numeric rate reads as absent, never as a number.
     fs.writeFileSync(fxPath, '{"day":"2026-08-21","rate":0,"source":"x"}\n');
     assert.equal(ledger.readFxRate(root), null, "rate 0 → null");
     fs.writeFileSync(fxPath, '{"day":"2026-08-21","rate":"abc","source":"x"}\n');
     assert.equal(ledger.readFxRate(root), null, "non-numeric rate → null");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("readTraces discloses unreadable trade rows without counting them as fills", async () => {
+  const ledger = await import(pathToFileURL(path.join(PLUGIN, "lib", "ledger.js")).href);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-partial-traces-"));
+  try {
+    fs.writeFileSync(path.join(root, "portfolio.json"), JSON.stringify({ portfolios: {
+      hk_stocks: { holdings: [{ ticker: "00100", shares: 1, trades: [
+        { action: "sell", shares: 1, realized_pnl: 10 },
+        { action: "sell", shares: "bad", realized_pnl: 90 },
+        null,
+      ] }] },
+    } }));
+    const result = ledger.readTraces(root);
+    assert.equal(result.portfolioReadable, true);
+    assert.equal(result.omittedTradeRows, 2);
+    assert.equal(result.trades.length, 1);
+    assert.equal(result.trades[0].realizedPnl, 10);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
