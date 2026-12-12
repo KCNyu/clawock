@@ -283,8 +283,6 @@ export declare function WorkbenchIcon(props: WorkbenchIconProps): React.ReactEle
 export type WorkbenchInjected = TaskQueueInjected & BalancesInjected & {
     /** Return to the conversation and put focus back on the control that opened the page. */
     closeWorkbench: () => void;
-    /** One preset through the host's dispatcher entry; absent on an older host half. */
-    runWorkbenchAction?: (action: string, id: string) => Promise<QueueActionResult>;
     /** Open a brief/log in dsh's own preview; absent on a host without the sidebar service. */
     openFile?: OpenFile;
 };

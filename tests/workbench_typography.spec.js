@@ -83,10 +83,18 @@ test("type table: every required role exists, with a real size/weight/line token
     assert.ok(/^`?\.[a-z0-9-]/i.test(row.where.replace(/^`/, "")) || row.where.includes("`.wb-"),
       row.role + ": 'used where' names at least one class");
   }
-  // The ladder is one step per role, not a second 0.5px ladder.
-  const sizes = [...new Set(rows.map((row) => row.size))];
-  assert.equal(sizes.length, new Set([...fsTokens.keys()].filter((name) => name !== "--fs-badge")).size,
-    "every --fs-* size (except the badge) is represented by at least one role");
+  // Every size the Workbench rules actually use has a documented role; the
+  // shared Decision Mind sheet's sizes are outside this table's scope.
+  const wbLayer = css.slice(css.indexOf("wb-tokens:end"));
+  const used = new Set([
+    ...css.matchAll(/--wb-font-[a-z0-9-]+\s*:\s*var\((--fs-[a-z0-9-]+)\)/g),
+    ...wbLayer.matchAll(/font-size:\s*var\((--fs-[a-z0-9-]+)\)/g),
+  ].map((match) => match[1]));
+  for (const name of used) {
+    assert.ok(rows.some((row) => row.size === "`" + name + "`"),
+      "no type-table role documents the Workbench's " + name);
+  }
+  assert.ok(used.size >= 6, "the Workbench layer uses one real size ladder (" + used.size + ")");
 });
 
 test("no raw font-size / line-height / letter-spacing / font-weight declarations", () => {

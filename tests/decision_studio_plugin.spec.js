@@ -2591,8 +2591,8 @@ test("typert: the frozen artifacts carry hand-maintained wire fields on both fac
       rel + " host-computed trade side");
     assert.match(src, /'reconstructed': z\.literal\(true\)\.optional\(\)/,
       rel + " reconstructed opening-lot marker");
-    assert.match(src, /'needsAck': z\.boolean\(\)\.optional\(\)/,
-      rel + " dismissed-NEEDS marker");
+    assert.doesNotMatch(src, /'needsAck': z\.boolean\(\)\.optional\(\)/,
+      rel + " carries no approval marker; approvals are conversation-native");
   }
   const client = fs.readFileSync(path.join(PLUGIN, "lib/client.js"), "utf8");
   assert.match(client, /"side": union\(\[\s*literal\("add"\),\s*literal\("reduce"\),\s*literal\(null\)/,
@@ -4145,9 +4145,9 @@ test("workbench: the signal copy, waits and first sentence are fixed", async () 
   assert.equal(en("signal.rowLabel", { n: "7", time: "5 days" }), "Workbench, 7 pending, oldest 5 days");
   assert.equal(en("workbench.close"), "Close workbench and return to the conversation");
   assert.equal(en("workbench.group.stuck", { n: "1" }), "Stuck 1");
-  assert.equal(en("workbench.group.pendingOldest", { n: "6", age: "5d" }), "Needs review 6 · oldest 5d");
+  assert.equal(en("workbench.group.pendingOldest", { n: "6", age: "5d" }), "Needs attention 6 · oldest 5d");
   assert.equal(en("workbench.group.live", { n: "4" }), "Active 4");
-  assert.equal(t("workbench.group.pendingOldest", { n: "6", age: "5d" }), "待你确认 6 · 最早 5d");
+  assert.equal(t("workbench.group.pendingOldest", { n: "6", age: "5d" }), "待处理 6 · 最早 5d");
   assert.equal(t("workbench.close"), "关闭工作台，返回会话");
   assert.equal(en("workbench.rowAria", { title: "T", time: "5 days" }), "T, waited 5 days");
   assert.equal(en("time.minuteOne", { n: "1" }), "1 minute");
@@ -5228,7 +5228,7 @@ test("workbench client: the old task-detail capabilities are all reachable in pl
   }
 });
 
-test("workbench client: a refused Stop shows the dispatcher's reason", async () => {
+test("workbench client: approvals stay in the conversation, not the task page", async () => {
   const loaded = await loadClient();
   const now = Date.now();
   const task = {
@@ -5249,7 +5249,6 @@ test("workbench client: a refused Stop shows the dispatcher's reason", async () 
     patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
     ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
   };
-  const calls = [];
   const stub = makeReactStub();
   const api = loaded.factory((s) => {
     if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
@@ -5262,10 +5261,6 @@ test("workbench client: a refused Stop shows the dispatcher's reason", async () 
       cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
       cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
       closeWorkbench: () => {},
-      runWorkbenchAction: async (action, id) => {
-        calls.push(action);
-        return { ok: false, code: 3, action, id, message: "task q-done has already ended (state=ok)", detail: "" };
-      },
       t: translatorFor(api),
     });
   };
@@ -5294,20 +5289,19 @@ test("workbench client: a refused Stop shows the dispatcher's reason", async () 
     let tree = render();
     find(tree, (p) => p["data-wb-task"] === "q-done")[0].props.onClick();
     tree = render();
-    assert.doesNotMatch(textOf(tree), /Execution complete|Task: complete/,
-      "a DONE chip is not repeated as a second execution line");
-    const stop = () => find(tree, (p) => typeof p.className === "string" && p.className.includes("wb-act-danger"))[0];
-    assert.ok(stop(), "a terminal task with an open question still has the resolve Stop");
-    stop().props.onClick();
+    assert.ok(find(tree, (p) => p["data-tq-detail"] === "q-done")[0], "the task page opens");
+    const text = textOf(tree);
+    assert.doesNotMatch(text, /需要你|Needs you/, "the NEEDS approval card is gone");
+    assert.equal(find(tree, (p) => p["data-wb-dismiss"] !== undefined).length, 0,
+      "there is no local NEEDS acknowledgement control");
+    assert.equal(find(tree, (p) => p["data-wb-recorded"] !== undefined).length, 0,
+      "there is no recorded preset state");
+    assert.equal(find(tree, (p) => typeof p.className === "string" && p.className.includes("wb-act-danger")).length, 0,
+      "the continue / modify / stop approval presets are gone");
+    // Back still leaves the detail page: the queue is the permanent view.
+    find(tree, (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
     tree = render();
-    stop().props.onClick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    tree = render();
-    assert.deepEqual(calls, ["stop"], "one stop request is sent");
-    const toast = find(tree, (p) => p["data-wb-toast"] !== undefined)[0];
-    assert.ok(toast, "the refusal is shown, not swallowed");
-    assert.match(textOf(toast), /already ended \(state=ok\)/,
-      "the UI shows the dispatcher's real reason");
+    assert.ok(find(tree, (p) => p["data-tq-detail"] === "q-done").length === 0, "Back returns to the queue");
   } finally {
     disposeReactEffects();
   }
@@ -5419,22 +5413,14 @@ test("workbench client: Full log opens the preview or says why it cannot", async
     assert.equal(typeof ordinaryFull.props.onClick, "function");
     assert.deepEqual(absent.calls, [["log", "done-1"], ["log", "done-1"]]);
 
-    // Dismiss the done task's NEEDS: one ack write, then back to the queue.
+    // The NEEDS is information only: approvals live in the conversation, so the
+    // task page writes no local acknowledgement.
     absent.find(tree, (p) => p["data-wb-sheet-back"] !== undefined)[0].props.onClick();
     tree = absent.render();
-    const backToQueue = absent.find(tree, (p) => p["data-wb-back"] !== undefined)[0];
-    if (backToQueue !== undefined) { backToQueue.props.onClick(); tree = absent.render(); }
-    absent.find(tree, (p) => p["data-wb-task"] === "done-1")[0].props.onClick();
-    tree = absent.render();
     const dismiss = absent.find(tree, (p) => p["data-wb-dismiss"] !== undefined)[0];
-    assert.ok(dismiss, "an ended task with NEEDS offers Dismiss");
-    dismiss.props.onClick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    tree = absent.render();
-    assert.ok(absent.calls.some((call) => call[0] === "ack" && call[1] === "done-1"),
-      "Dismiss writes the local ack through the queue runner");
-    assert.equal(absent.find(tree, (p) => p["data-tq-detail"] !== undefined).length, 0,
-      "a successful Dismiss leaves the detail");
+    assert.equal(dismiss, undefined, "an ended task with NEEDS offers no Dismiss");
+    assert.ok(!absent.calls.some((call) => call[0] === "ack"),
+      "the task page never writes a local NEEDS acknowledgement");
 
     // A host with a preview: the native path wins and nothing is said.
     const native = make(() => ({ ok: true }));

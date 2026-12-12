@@ -731,7 +731,7 @@ function gaugeInPage(mode) {
       scrollbar: scroller === null ? null : getComputedStyle(scroller).scrollbarWidth,
       actH: (() => {
         const el = [...document.querySelectorAll("[data-tq-detail] button")].find((button) =>
-          [...button.classList].some((name) => /_wb-act$/.test(name)));
+          [...button.classList].some((name) => /_tq-pill$/.test(name)));
         return el === undefined ? null : el.getBoundingClientRect().height;
       })(),
       summary: summaryBox,
@@ -1180,8 +1180,8 @@ function assertGauge(state, gauge) {
     assert.ok(gauge.pillGap !== null && gauge.pillGap >= 8,
       state.name + ": the log pill must clear the closing-report card by 8px (got " + gauge.pillGap + ")");
     assert.equal(gauge.scrollbar, "none", state.name + ": the detail scroller must not show a scrollbar");
-    assert.ok(gauge.actH !== null && Math.abs(gauge.actH - 32) <= 0.6,
-      state.name + ": primary/secondary detail buttons must be 32px high, got " + gauge.actH);
+    assert.ok(gauge.actH !== null && Math.abs(gauge.actH - 28) <= 0.6,
+      state.name + ": compact detail controls must be the host's 28px sm button, got " + gauge.actH);
     assert.deepEqual(gauge.fieldLines, ["20px"],
       state.name + ": every Field value resolves to the 13/20 body line, got " + JSON.stringify(gauge.fieldLines));
     assert.equal(gauge.clipped, 0, state.name + ": the closing report must not clip its last line");
@@ -1199,10 +1199,10 @@ function assertGauge(state, gauge) {
   }
   if (state.gauge === "overview") {
     assert.equal(gauge.present, true, state.name + ": the overview entry is rendered");
-    assert.ok(Math.abs(gauge.entryH - 36) <= 0.6,
-      state.name + ": the same SectionHeader is 36px on Overview, got " + gauge.entryH);
-    assert.ok(Math.abs(gauge.entryPad - 20) <= 0.6,
-      state.name + ": the Overview SectionHeader keeps the page inset, got " + gauge.entryPad);
+    assert.ok(Math.abs(gauge.entryH - 44) <= 0.6,
+      state.name + ": the same SectionHeader is the host's 44px row on Overview, got " + gauge.entryH);
+    assert.ok(Math.abs(gauge.entryPad) <= 0.6,
+      state.name + ": the Overview entry starts on the page rail, got " + gauge.entryPad);
     assert.equal(gauge.entryFont + "/" + gauge.entryLine, "14px/22px",
       state.name + ": the Overview SectionHeader type is the shared section role");
     return;
@@ -1214,19 +1214,19 @@ function assertGauge(state, gauge) {
       state.name + ": the page chrome shares one --wb-pad baseline, got " + JSON.stringify(gauge.lefts));
     assert.ok(Math.abs(gauge.lefts.row - gauge.lefts.title) <= 0.6,
       state.name + ": row text must align with the page title, got " + JSON.stringify(gauge.lefts));
-    assert.ok(gauge.tabH !== null && Math.abs(gauge.tabH - (gauge.touchTabs ? 44 : 28)) <= 0.6,
-      state.name + ": filter tabs must be 44px on touch or narrow screens and 28px elsewhere, got " + gauge.tabH);
+    assert.ok(gauge.tabH !== null && Math.abs(gauge.tabH - (gauge.touchTabs ? 44 : 34)) <= 0.6,
+      state.name + ": filter tabs must be 44px on touch or narrow screens and 34px elsewhere, got " + gauge.tabH);
     assert.ok(gauge.rowH >= 60 && gauge.rowH <= 64,
       state.name + ": a two-line host row is 62px (8+23+2+21+8), got " + gauge.rowH);
-    assert.ok(gauge.groupH !== null && Math.abs(gauge.groupH - 36) <= 0.6,
-      state.name + ": a section header is 36px, got " + gauge.groupH);
+    assert.ok(gauge.groupH !== null && Math.abs(gauge.groupH - 44) <= 0.6,
+      state.name + ": a section header is the host's 44px row, got " + gauge.groupH);
     assert.ok(gauge.rowPad !== null && Math.abs(gauge.rowPad - 8) <= 0.6,
       state.name + ": the Row primitive keeps its 8px inset, got " + gauge.rowPad);
     assert.deepEqual(gauge.rowType, { font: "14px", line: "23px", weight: "500" },
       state.name + ": the Row title must resolve to the host row type, got " + JSON.stringify(gauge.rowType));
     const pending = gauge.groups.find((g) => g.key === "pending");
     const live = gauge.groups.find((g) => g.key === "live");
-    if (pending !== undefined) assert.match(pending.text, /^(Needs review|待你确认)/, state.name + ": the ended-needs group is not called Pending");
+    if (pending !== undefined) assert.match(pending.text, /^(Needs attention|待处理)/, state.name + ": the ended-needs group is not called Pending");
     if (live !== undefined) assert.match(live.text, /^(Active|活跃)/, state.name + ": the active group does not claim every task is running");
     return;
   }
@@ -1257,10 +1257,10 @@ function assertGauge(state, gauge) {
     assert.ok(gauge.scrollWidth <= gauge.clientWidth + 1,
       state.name + ": the sheet body must not overflow horizontally (" + gauge.scrollWidth + " > " + gauge.clientWidth + ")");
     assert.equal(gauge.children, 1, state.name + ": the brief body is one column, not two");
-    assert.ok(gauge.closeH !== null && Math.abs(gauge.closeH - 32) <= 0.6,
-      state.name + ": the Sheet close control is the same 32px Button, got " + gauge.closeH);
-    assert.ok(gauge.headH !== null && Math.abs(gauge.headH - 48) <= 0.6,
-      state.name + ": the Sheet head is 48px, got " + gauge.headH);
+    assert.ok(gauge.closeH !== null && Math.abs(gauge.closeH - 28) <= 0.6,
+      state.name + ": the Sheet close control is the host's 28px icon Button, got " + gauge.closeH);
+    assert.ok(gauge.headH !== null && Math.abs(gauge.headH - 56) <= 0.6,
+      state.name + ": the Sheet head is the host dialog's 56px band, got " + gauge.headH);
     assert.deepEqual(gauge.wrapper, { display: "flex", direction: "column" },
       state.name + ": the brief wrapper stacks its content");
     for (const row of gauge.rows) {

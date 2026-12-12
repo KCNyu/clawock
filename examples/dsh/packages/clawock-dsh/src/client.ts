@@ -32,6 +32,7 @@ import { defineStore } from '@deepseek-ai/dsh-client-store'
 import * as React from 'react'
 import styles from './styles.module.css'
 import { Button, Card, Chip as WorkbenchChip, DetailTitle, EmptyState, Field, Row, SectionHeader, SectionHeading, Sheet } from './workbench-primitives.ts'
+import { BRAND_MARKS, type BrandMarkName, type BrandMarkPath } from './brand-marks.ts'
 import { PROVIDER_JOIN } from './providers.ts'
 import {
   effectsFor, initialWorkbenchState, isLegalWorkbenchAction, reduceWorkbench,
@@ -1075,19 +1076,39 @@ function useTaskQueue(props: TaskQueueInjected & { t: Translate }) {
  * prompt identifies the coding CLI without pretending a generic hexagon is
  * OpenAI artwork. Monochrome label ink keeps these separate from status.
  */
+/** Provider and agent ids that name a real mark (the data lives in brand-marks.ts). */
+const BRAND_OF: Record<string, BrandMarkName> = {
+  claude: 'claude',
+  codex: 'codex',
+  opencode: 'opencode',
+  minimax: 'minimax',
+  agy: 'antigravity',
+  antigravity: 'antigravity',
+  gemini: 'antigravity',
+}
+
+/** One real brand mark, bound to the surrounding ink; no hand-drawn stand-in. */
+function renderBrandMark(name: BrandMarkName, size: number, data: Record<string, string>): React.ReactElement {
+  const mark = BRAND_MARKS[name]
+  return h('svg', {
+    className: cx('tq-agent-glyph'), width: size, height: size, viewBox: mark.viewBox, 'aria-hidden': 'true', ...data,
+  }, ...mark.paths.map((part: BrandMarkPath, index: number) => h('path', {
+    key: index, d: part.d, fill: 'currentColor',
+    ...(part.fillRule === undefined ? {} : { fillRule: part.fillRule }),
+    ...(part.clipRule === undefined ? {} : { clipRule: part.clipRule }),
+    ...(part.transform === undefined ? {} : { transform: part.transform }),
+  })))
+}
+
+/** The agent's mark: dsh keeps the host's whale; named agents use their real logo. */
 function renderAgentGlyph(agent: string, size = 14): React.ReactElement {
   if (agent === 'dsh') return renderWhale(size, { 'data-tq-agent': agent })
-  const stroke = { stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
-  const shape = agent === 'claude'
-    ? h('path', { ...stroke, d: 'M7 1.8V12.2M1.8 7H12.2M3.3 3.3L10.7 10.7M10.7 3.3L3.3 10.7' })
-    : agent === 'codex'
-      ? h('path', { ...stroke, d: 'M2.5 3.5L6.3 7L2.5 10.5M7.5 10.5H11.5' })
-      : agent === 'opencode'
-        ? h('path', { ...stroke, d: 'M5 2H2.5V12H5M9 2H11.5V12H9' })
-        : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
+  const mark = BRAND_OF[agent]
+  if (mark !== undefined) return renderBrandMark(mark, size, { 'data-tq-agent': agent })
+  // An agent with no published mark is a neutral ring, never an invented logo.
   return h('svg', {
     className: cx('tq-agent-glyph'), width: size, height: size, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-tq-agent': agent,
-  }, shape)
+  }, h('circle', { stroke: 'currentColor', strokeWidth: 1.25, fill: 'none', cx: 7, cy: 7, r: 5 }))
 }
 
 const RECEIPT_GLYPH: Record<ReceiptState, string> = {
@@ -1190,15 +1211,14 @@ function renderWhale(size: number, data: Record<string, string>): React.ReactEle
  * outline — MiniMax a wave, anything else a plain ring.
  */
 function renderSourceGlyph(source: PanelSource): React.ReactElement {
-  if (source.key === 'deepseek') return renderWhale(14, { 'data-pp-provider': source.key })
+  if (source.key === 'deepseek') return renderWhale(16, { 'data-pp-provider': source.key })
+  const mark = BRAND_OF[source.key]
+  if (mark !== undefined) return renderBrandMark(mark, 16, { 'data-pp-provider': source.key })
   if (source.agent !== null || source.join?.agent) return renderAgentGlyph(source.agent ?? source.join!.agent!)
-  const stroke = { stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
-  const shape = source.join?.kind === 'windows'
-    ? h('path', { ...stroke, d: 'M1.8 9.5L4 4.5L7 9.5L10 4.5L12.2 9.5' })
-    : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
+  // A provider without a published mark is a neutral ring, never an invented logo.
   return h('svg', {
-    className: cx('tq-agent-glyph'), width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-pp-provider': source.key,
-  }, shape)
+    className: cx('tq-agent-glyph'), width: 16, height: 16, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-pp-provider': source.key,
+  }, h('circle', { stroke: 'currentColor', strokeWidth: 1.25, fill: 'none', cx: 7, cy: 7, r: 5 }))
 }
 
 
@@ -1814,10 +1834,8 @@ function renderBriefBlock(task: DispatchTask, brief: BriefView | null, t: Transl
   openPath: (path: string) => void, openTextFile: (path: string) => void, live: boolean): React.ReactElement | null {
   if (brief === null) return null
   const kbOf = (bytes: number): string => (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)
-  return h(Card, {
-    attrs: {
-      className: cx('tq-brief'), key: 'brief', 'data-tq-brief': task.id, role: 'group', 'aria-label': t('queue.brief.heading'),
-    },
+  return h('div', {
+    className: cx('tq-brief'), key: 'brief', 'data-tq-brief': task.id, role: 'group', 'aria-label': t('queue.brief.heading'),
   },
     h('div', { className: cx('tq-caption') }, t('queue.brief.heading') + ' · ' + t('queue.brief.readOnly')),
     h(Button, { plain: true, attrs: { className: cx('tq-file'), 'data-tq-file': brief.path, onClick: () => { openPath(brief.path) } } },
@@ -2160,7 +2178,7 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
 
   const sections: Record<DetailSection, React.ReactElement | null> = {
     status: h('div', { className: cx('tq-d-sec', 'tq-d-hero'), key: 'status', 'data-tq-section': 'status' },
-      h('span', { className: cx('tq-lead'), 'aria-hidden': 'true' }, renderAgentGlyph(task.agent)),
+      h('span', { className: cx('tq-lead'), 'aria-hidden': 'true' }, renderAgentGlyph(task.agent, 16)),
       h(DetailTitle, { key: task.id, text: task.name, titleRef: extras.titleRef,
         moreLabel: t('workbench.title.more'), lessLabel: t('workbench.title.less') }),
       renderChip(chip, { slot: 'status' }),
@@ -2168,7 +2186,7 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
         className: cx('tq-d-status'), 'data-balance-state': status.tone, title: live ? undefined : t('queue.statusLegend'),
       }, status.text)),
     summary: live || !task.summary ? null : renderSection('summary', t('queue.d.summary'), [
-      h('div', { className: cx('tq-d-summary'), key: 'summary' }, ..._richText(task.summary, 'summary')),
+      h(Card, { attrs: { className: cx('tq-d-summary'), key: 'summary' } }, ..._richText(task.summary, 'summary')),
       h('div', { className: cx('tq-actions'), key: 'summary-log' },
         actionPill('summary-log', t('queue.a.fullLog'), () => { ui.openFullLog(task) }, { title: t('queue.a.fullLogTitle') })),
     ]),
@@ -2228,19 +2246,17 @@ export function _describeAction(result: QueueActionResult, t: Translate): string
 
 
 // ---------------------------------------------------------------------------
-// The workbench page and its two sidebar entries (2026-11-07).
+// The workbench page and its two sidebar entries (2026-11-07, native pass
+// 2026-12-13).
 //
 // One main panel, two views: the queue (default) and one task's focus view.
-// Below 768px only one view is mounted at a time; at 768px and up the queue is
-// a fixed 340px column and the detail sits beside it. The signal row is the
-// only footer presence, and it exists only while a task needs a person; the
-// panellist icon is the permanent entry.
+// Below 1200px only one view is mounted at a time; at 1200px and up the queue
+// is a fixed 320px column and the detail sits beside it, both inside the
+// host's 960px page column. The panellist icon is the permanent entry.
 // ---------------------------------------------------------------------------
 
-/** dsh's own breakpoint for the drawer main column (ui-layout: width<=767px). */
-const WORKBENCH_WIDE = '(min-width: 768px)'
-/** Two-tap destructive confirmation, in place, then it reverts. */
-const WORKBENCH_CONFIRM_MS = 3000
+/** The width at which a 320px queue plus one readable detail column fits. */
+const WORKBENCH_WIDE = '(min-width: 1200px)'
 /** The detail layer's write confirmations (cancel, budgets) revert after 5s. */
 const DETAIL_CONFIRM_MS = 5000
 /** How long "刚刚更新" stays after a silent refresh. */
@@ -2505,8 +2521,6 @@ export function WorkbenchIcon(props: WorkbenchIconProps): React.ReactElement {
 export type WorkbenchInjected = TaskQueueInjected & BalancesInjected & {
   /** Return to the conversation and put focus back on the control that opened the page. */
   closeWorkbench: () => void
-  /** One preset through the host's dispatcher entry; absent on an older host half. */
-  runWorkbenchAction?: (action: string, id: string) => Promise<QueueActionResult>
   /** Open a brief/log in dsh's own preview; absent on a host without the sidebar service. */
   openFile?: OpenFile
 }
@@ -2621,21 +2635,19 @@ function WorkbenchDetail(props: {
   task: DispatchTask
   now: number
   t: Translate
-  desktop: boolean
   live: boolean
   titleRef: React.Ref<HTMLElement>
   ui: DetailUi
   notice: { ok: boolean; text: string } | null
-  top?: React.ReactNode
 }): React.ReactElement {
   return h('div', {
-    className: cx('wb-detail', props.desktop && 'wb-detail-desktop'),
+    className: cx('wb-detail'),
     'data-wb-detail': props.task.id,
   },
     h('div', { className: cx('wb-detail-tq', 'pbc', 'tqf') },
       renderTaskDetail(
         { task: props.task, live: props.live }, props.t, props.now, props.ui, props.notice,
-        { top: props.top, titleRef: props.titleRef })))
+        { titleRef: props.titleRef })))
 }
 
 export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
@@ -2676,8 +2688,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const [pinnedProvider, setPinnedProvider] = useState<string | null>(readWorkbenchPin)
   const [updated, setUpdated] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
-  const [confirmStop, setConfirmStop] = useState(false)
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
   // The old task-detail layer's own state (writes, reads, pickers). It is kept
   // per selected task; a late read may never paint another task's panel.
   const [confirm, setConfirm] = useState<string | null>(null)
@@ -2715,7 +2725,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const narrowSettled = useRef(false)
   const tabRefs = useRef(new Map<WorkbenchTab, HTMLButtonElement>())
   const updatedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const detailRequest = useRef(0)
   const activeDetail = useRef<string | null>(null)
   const groupId = useId()
@@ -2879,20 +2888,12 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     }
   }, [nav.phase, nav.tab, nav.taskId, nav.sheet, nav.origin, desktop])
   useEffect(() => {
-    if (confirmStop) {
-      if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
-      confirmTimer.current = setTimeout(() => { setConfirmStop(false) }, WORKBENCH_CONFIRM_MS)
-    }
-    return () => { if (confirmTimer.current !== null) clearTimeout(confirmTimer.current) }
-  }, [confirmStop])
-  useEffect(() => {
     if (confirm === null) return undefined
     const timer = setTimeout(() => { setConfirm(null) }, DETAIL_CONFIRM_MS)
     return () => clearTimeout(timer)
   }, [confirm])
   useEffect(() => () => {
     if (updatedTimer.current !== null) clearTimeout(updatedTimer.current)
-    if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
   }, [])
 
   const focusGroup = (id: WorkbenchGroup): void => {
@@ -2968,9 +2969,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     if (mode === 'select') navigate({ type: 'SELECT_TASK', id: task.id })
     else navigate({ type: 'OPEN_TASK', id: task.id, mobile: !desktop, from: nav.phase === 'history' ? 'history' : 'tasks' })
     setSnapshot(task)
-    setSubmittedAt(null)
     if (nav.toast !== null) navigate({ type: 'DISMISS_TOAST' })
-    setConfirmStop(false)
     setPicker(null); setLog(null); setLogNote(null); setTimeline(null); setBrief(null); setReadPending(null); setConfirm(null)
   }
   const open = (task: DispatchTask): void => {
@@ -2981,20 +2980,16 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   // unmounts the other, and Overview is the shared layer underneath both.
   const openPatrol = (): void => {
     navigate({ type: 'OPEN_PATROL' })
-    setConfirmStop(false)
   }
   const openStats = (): void => {
     navigate({ type: 'OPEN_STATS' })
-    setConfirmStop(false)
   }
   const openHistory = (): void => {
     navigate({ type: 'OPEN_HISTORY' })
-    setConfirmStop(false)
   }
   const closePatrol = (): void => { navigate({ type: 'BACK' }) }
   const back = (): void => {
     navigate({ type: 'BACK' })
-    setConfirmStop(false)
     detailRequest.current += 1
     activeDetail.current = null
     setPicker(null); setLog(null); setLogNote(null); setTimeline(null); setBrief(null); setReadPending(null); setConfirm(null)
@@ -3020,7 +3015,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       if (root === null || root.getClientRects().length === 0) return
       if (event.key === 'Escape') {
         if (nav.sheet !== null) { event.preventDefault(); closeSheet(); return }
-        if (confirmStop) { event.preventDefault(); setConfirmStop(false); return }
         if (view === 'patrol' || view === 'stats' || view === 'history') { event.preventDefault(); closePatrol(); return }
         if (!desktop && view === 'focus') { event.preventDefault(); back(); return }
         const target = event.target instanceof HTMLElement ? event.target.closest('[data-wb-group]') : null
@@ -3054,7 +3048,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey) }
-  }, [confirmStop, desktop, view, selected, rendered, shown, groups, tab, nav.sheet])
+  }, [desktop, view, selected, rendered, shown, groups, tab, nav.sheet])
 
   const refresh = (): void => {
     setUpdated(false)
@@ -3067,31 +3061,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     else queue.refresh()
     setTimeout(done, 350)
   }
-  const advance = (): void => {
-    const index = rendered.findIndex((task) => task.id === selected)
-    const next = rendered.find((task, at) => task.id !== selected && at >= index + 1) ?? rendered.find((task) => task.id !== selected)
-    if (next === undefined) { navigate({ type: 'BACK' }); return }
-    choose(next)
-  }
-  const act = (action: 'continue' | 'modify' | 'stop'): void => {
-    if (shown === null || props.runWorkbenchAction === undefined || busy !== null) return
-    if (action === 'stop' && !confirmStop) { setConfirmStop(true); return }
-    setBusy(action)
-    clearToast()
-    props.runWorkbenchAction(action, shown.id).then((answer) => {
-      setBusy(null)
-      if (!answer.ok) {
-        showToast({ ok: false, text: t('workbench.actionFailed', { message: answer.message || String(answer.code) }) })
-        return
-      }
-      setConfirmStop(false)
-      setSubmittedAt(hhmmOf(Date.now()))
-      queue.refresh()
-    }, (error: unknown) => {
-      setBusy(null)
-      showToast({ ok: false, text: t('workbench.actionFailed', { message: error instanceof Error ? error.message : String(error) }) })
-    })
-  }
   // ---- The old detail layer's reads and writes ---------------------------------
   // These are the pre-fold task-detail capabilities (brief, log, timeline,
   // model picker, priority, budgets, wrap-up/cancel/retry). They all call the
@@ -3103,24 +3072,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const needsHost = (answer: QueueActionResult): boolean => !answer.ok && /unknown action/.test(answer.message)
   const runAction = props.runQueueAction
   const writable = runAction !== undefined && result?.ops?.available === true
-  const dismissNeeds = (task: DispatchTask): void => {
-    if (runAction === undefined || busy !== null) return
-    setBusy('ack:' + task.id)
-    clearToast()
-    runAction('ack', task.id, '').then((answer) => {
-      setBusy(null)
-      if (!answer.ok) {
-        showToast({ ok: false, text: _describeAction(answer, t) })
-        return
-      }
-      showToast({ ok: true, text: t('queue.a.dismissed') })
-      navigate({ type: 'BACK' })
-      queue.refresh()
-    }, (error: unknown) => {
-      setBusy(null)
-      showToast({ ok: false, text: t('queue.r.failed', { message: error instanceof Error ? error.message : String(error) }) })
-    })
-  }
   const queueAct = (action: string, task: DispatchTask, arg = ''): void => {
     if (runAction === undefined || busy !== null) return
     setBusy(action + ':' + task.id)
@@ -3519,7 +3470,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     detailRequest.current += 1
     activeDetail.current = task.id
     navigate({ type: 'OPEN_TASK', id: task.id, mobile: !desktop, from: 'history' })
-    setSubmittedAt(null)
     clearToast()
   }
   const renderOverview = (): React.ReactElement => {
@@ -3568,57 +3518,13 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
         },
       })))
   }
-  // Continue/Modify re-open an ended task on purpose; Stop only means something
-  // while it is alive, or as the resolve of an open question. A done task used
-  // to keep a Stop that the dispatcher refuses; the UI hid the refusal.
-  const canStop = shown !== null && (shownLive || shown.question === true)
-  const showPresets = shown !== null && (!shownLive || shown.question === true)
-  const needsBlock = shown === null ? null : h(Card, { attrs: { className: cx('wb-needs-block') } },
-    h('div', { className: cx('wb-needs-label') }, t('workbench.needs')),
-    shown.needs === undefined || shown.needs.trim() === ''
-      ? h('div', { className: cx('wb-needs-empty') }, t('workbench.needs.empty'))
-      : h('div', { className: cx('wb-needs') }, ..._richText(shown.needs, 'needs')),
-    !shownLive && shown.needs !== undefined && shown.needs.trim() !== '' && shown.needsAck !== true
-      ? h(Button, {
-        plain: true,
-        attrs: {
-          className: cx('wb-dismiss'), disabled: busy !== null,
-          'data-wb-dismiss': 'true', title: t('queue.a.dismissTitle'),
-          onClick: () => { dismissNeeds(shown) },
-        },
-      }, t('queue.a.dismiss'))
-      : null,
-    showPresets ? h('div', { className: cx('wb-actions') },
-      h(Button, {
-        variant: 'primary',
-        attrs: { disabled: busy !== null, onClick: () => { act('continue') } },
-      }, busy === 'continue' ? t('workbench.busy') : t('workbench.act.continue')),
-      h(Button, {
-        variant: 'secondary',
-        attrs: { disabled: busy !== null, onClick: () => { act('modify') } },
-      }, busy === 'modify' ? t('workbench.busy') : t('workbench.act.modify')),
-      canStop ? h('div', { className: cx('wb-danger') },
-        h(Button, {
-          variant: 'danger',
-          attrs: {
-            disabled: busy !== null,
-            'data-wb-confirm': confirmStop ? 'true' : undefined,
-            'aria-live': 'polite',
-            onClick: () => { act('stop') },
-          },
-        }, busy === 'stop' ? t('workbench.busy')
-          : confirmStop ? t('workbench.act.confirm') : t('workbench.act.stop'))) : null)
-      : null,
-    submittedAt === null ? null : h(Card, { attrs: { className: cx('wb-recorded'), role: 'status', 'data-wb-recorded': 'true' } },
-      h('span', { className: cx('wb-recorded-line') },
-        t('workbench.recorded'), ' · ',
-        h(Button, { plain: true, attrs: { className: cx('wb-next'), onClick: advance } }, t('workbench.next'))),
-      h('span', { className: cx('wb-recorded-time') }, submittedAt)))
+  // The detail page: one reading column. Approvals are conversation-native, so
+  // the page carries no NEEDS acknowledgement and no continue/modify presets;
+  // the queue is a monitor, and the session that asked owns the decision.
   const detail = shown === null
     ? h('div', { className: cx('wb-detail-empty') }, t('workbench.select'))
     : h(WorkbenchDetail, {
-      task: shown, now, t, desktop, live: shownLive, titleRef, ui: detailUi(), notice,
-      top: needsBlock,
+      task: shown, now, t, live: shownLive, titleRef, ui: detailUi(), notice,
     })
   // The patrol layer replaces Overview on both widths. Task and patrol are
   // mutually exclusive states of `view`; entering one unmounts the other and
@@ -3664,19 +3570,21 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
           h('span', { className: cx('wb-ov-label') }, t('workbench.overview.cadence')),
           h('span', { className: cx('wb-ov-value', 'wb-ov-muted') }, t('workbench.overview.every', { every: '6h', time: nextTime }))))
     return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'patrol' },
-      h('div', { className: cx('wb-returnbar') },
-        h('button', {
-          type: 'button', className: cx('wb-back'), 'data-wb-patrol-back': 'true',
-          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-          ref: patrolBackRef, onClick: closePatrol,
-        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-      h('div', {
-        className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-patrol-layer': 'true',
-      },
-        patrol === null
-          ? h('div', { className: cx('wb-ov') },
-            h('p', { className: cx('wb-ov-note') }, t('workbench.overview.noPatrol', { time: nextTime })))
-          : h('div', { className: cx('wb-ov') }, renderPatrolBody(summary, patrol, t))),
+      h('div', { className: cx('wb-page') },
+        h('div', { className: cx('wb-returnbar') },
+          h('button', {
+            type: 'button', className: cx('wb-back'), 'data-wb-patrol-back': 'true',
+            'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+            ref: patrolBackRef, onClick: closePatrol,
+          }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+        h('div', { className: cx('wb-main') },
+          h('div', {
+            className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-patrol-layer': 'true',
+          },
+            patrol === null
+              ? h('div', { className: cx('wb-ov') },
+                h('p', { className: cx('wb-ov-note') }, t('workbench.overview.noPatrol', { time: nextTime })))
+              : h('div', { className: cx('wb-ov') }, renderPatrolBody(summary, patrol, t))))),
       sheetNode)
   }
 
@@ -3684,25 +3592,29 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   // `phase` means entering any of them replaces the Overview page, and Back
   // returns to the overview entry that opened it.
   const renderStatsLayer = (): React.ReactElement => h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'stats' },
-    h('div', { className: cx('wb-returnbar') },
-      h('button', {
-        type: 'button', className: cx('wb-back'), 'data-wb-stats-back': 'true',
-        'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-        ref: statsBackRef, onClick: () => { navigate({ type: 'BACK' }) },
-      }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-    h('div', {
-      className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-stats-layer': 'true',
-    }, h('div', { className: cx('wb-ov') }, statsBody)), sheetNode)
+    h('div', { className: cx('wb-page') },
+      h('div', { className: cx('wb-returnbar') },
+        h('button', {
+          type: 'button', className: cx('wb-back'), 'data-wb-stats-back': 'true',
+          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+          ref: statsBackRef, onClick: () => { navigate({ type: 'BACK' }) },
+        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+      h('div', { className: cx('wb-main') },
+        h('div', {
+          className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-stats-layer': 'true',
+        }, h('div', { className: cx('wb-ov') }, statsBody)))), sheetNode)
   const renderHistoryLayer = (): React.ReactElement => h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'history' },
-    h('div', { className: cx('wb-returnbar') },
-      h('button', {
-        type: 'button', className: cx('wb-back'), 'data-wb-history-back': 'true',
-        'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-        ref: historyBackRef, onClick: () => { navigate({ type: 'BACK' }) },
-      }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-    h('div', {
-      className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-history-layer': 'true',
-    }, h('div', { className: cx('wb-ov') }, renderHistoryBody(historyRows, t, openHistoryRow, () => { navigate({ type: 'TAB', tab: 'tasks' }) }))), sheetNode)
+    h('div', { className: cx('wb-page') },
+      h('div', { className: cx('wb-returnbar') },
+        h('button', {
+          type: 'button', className: cx('wb-back'), 'data-wb-history-back': 'true',
+          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+          ref: historyBackRef, onClick: () => { navigate({ type: 'BACK' }) },
+        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+      h('div', { className: cx('wb-main') },
+        h('div', {
+          className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-history-layer': 'true',
+        }, h('div', { className: cx('wb-ov') }, renderHistoryBody(historyRows, t, openHistoryRow, () => { navigate({ type: 'TAB', tab: 'tasks' }) }))))), sheetNode)
 
   if (view === 'patrol') return renderPatrolLayer()
   if (view === 'stats') return renderStatsLayer()
@@ -3710,12 +3622,14 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
 
   if (!desktop && view === 'focus') {
     return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'focus' },
-      h('div', { className: cx('wb-returnbar') },
-        h('button', {
-          type: 'button', className: cx('wb-back'), 'data-wb-back': 'true',
-          'aria-label': t('workbench.back'), title: t('workbench.back'), onClick: back,
-        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back'))),
-      h('div', { className: cx('wb-view'), key: 'focus' }, detail), sheetNode)
+      h('div', { className: cx('wb-page') },
+        h('div', { className: cx('wb-returnbar') },
+          h('button', {
+            type: 'button', className: cx('wb-back'), 'data-wb-back': 'true',
+            'aria-label': t('workbench.back'), title: t('workbench.back'), onClick: back,
+          }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back'))),
+        h('div', { className: cx('wb-main') },
+          h('div', { className: cx('wb-pane'), key: 'focus' }, detail))), sheetNode)
   }
   const tabs = h('div', { className: cx('wb-tabs'), role: 'tablist', 'aria-label': t('workbench.tab.aria'), 'data-wb-tabs': 'true' },
     h('button', {
@@ -3759,43 +3673,47 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       onKeyDown: (event: React.KeyboardEvent) => { onTabKey(event, 'overview') },
     }, h('span', { className: cx('wb-tab-label') }, t('workbench.tab.overview'))))
   const panel = tab === 'tasks' ? renderQueue() : tab === 'providers' ? renderProviders() : renderOverview()
-  const mainPanel = h('div', {
-    className: cx('wb-view'), key: tab, 'data-wb-scroll': 'true', 'data-wb-panel': tab,
-  },
-    tabs,
-    h('div', { role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(tab), className: cx('wb-tabpanel'), 'data-wb-panel': tab }, panel))
+  const tabpanel = (kind: WorkbenchTab, content: React.ReactElement): React.ReactElement => h('div', {
+    role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(kind),
+    className: cx('wb-tabpanel'), 'data-wb-panel': kind,
+  }, content)
   return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'queue', 'data-wb-tab': tab },
-    h('header', { className: cx('wb-head') },
-      h('div', { className: cx('wb-head-row') },
-        h('h1', { className: cx('wb-title') }, t('workbench.title')),
-        h('span', { className: cx('wb-updated'), 'aria-live': 'polite' }, updated ? t('workbench.updated') : ''),
-        h('button', {
-          type: 'button', className: cx('wb-refresh'), 'data-wb-refresh': 'true',
-          'aria-label': tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
-          title: tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
-          onClick: refresh,
-        }, h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-          h('path', {
-            d: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.6V5h-2.4', stroke: 'currentColor', strokeWidth: 1.35,
-            strokeLinecap: 'round', strokeLinejoin: 'round',
-          })))),
-      h('div', { className: cx('wb-sub') }, tab === 'tasks'
-        ? t('workbench.sub.tasks', { n: counts.pending, age: counts.pending === 0 ? '—' : waitShort(counts.oldestPendingMs) })
-        : tab === 'providers'
-          ? alerts.length === 1
-            ? t('workbench.sub.providersOne', { n: providers.length })
-            : t('workbench.sub.providers', { n: providers.length, alerts: alerts.length })
-          : t('workbench.sub.overview', { time: stamp, n: overviewOpen ?? '—' }))),
-    h('div', { className: cx('wb-main') },
-      desktop
-        ? tab === 'tasks'
+    h('div', { className: cx('wb-page') },
+      h('header', { className: cx('wb-head') },
+        h('div', { className: cx('wb-head-row') },
+          h('h1', { className: cx('wb-title') }, t('workbench.title')),
+          h('span', { className: cx('wb-updated'), 'aria-live': 'polite' }, updated ? t('workbench.updated') : ''),
+          h('button', {
+            type: 'button', className: cx('wb-refresh'), 'data-wb-refresh': 'true',
+            'aria-label': tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
+            title: tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
+            onClick: refresh,
+          }, h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+            h('path', {
+              d: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.6V5h-2.4', stroke: 'currentColor', strokeWidth: 1.35,
+              strokeLinecap: 'round', strokeLinejoin: 'round',
+            })))),
+        h('div', { className: cx('wb-sub') }, tab === 'tasks'
+          ? t('workbench.sub.tasks', { n: counts.pending, age: counts.pending === 0 ? '—' : waitShort(counts.oldestPendingMs) })
+          : tab === 'providers'
+            ? alerts.length === 1
+              ? t('workbench.sub.providersOne', { n: providers.length })
+              : t('workbench.sub.providers', { n: providers.length, alerts: alerts.length })
+            : t('workbench.sub.overview', { time: stamp, n: overviewOpen ?? '—' }))),
+      tabs,
+      h('div', { className: cx('wb-main') },
+        desktop && tab === 'tasks'
           ? h('div', { className: cx('wb-grid') },
-            h('aside', { className: cx('wb-queue'), 'data-wb-queue': 'true' }, mainPanel),
+            h('aside', { className: cx('wb-queue'), 'data-wb-queue': 'true' },
+              h('div', { className: cx('wb-view'), key: 'tasks', 'data-wb-scroll': 'true', 'data-wb-panel': 'tasks' },
+                tabpanel('tasks', panel))),
             h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' }, detail))
           // Providers and Overview are full-width segments; the task detail
           // belongs to Tasks and must not sit beside an unrelated overview.
-          : h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' }, mainPanel)
-        : mainPanel), sheetNode)
+          : h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' },
+            h('div', { className: cx('wb-view'), key: tab, 'data-wb-scroll': 'true', 'data-wb-panel': tab },
+              tabpanel(tab, panel))))),
+    sheetNode)
 }
 export function DecisionMind(props: DecisionMindProps): React.ReactElement {
   const t = props.t
@@ -4220,10 +4138,6 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
       ...balancesInjected(),
       closeWorkbench,
       openFile,
-      // A host half older than this method gives the page a read-only focus view.
-      runWorkbenchAction: typeof studioRemote.workbenchAction === 'function'
-        ? (action, id) => call<QueueActionResult>('workbenchAction', [action, id])
-        : undefined,
     })
     const label = (): string =>
       typeof ctx.locale.bind === 'function' ? ctx.locale.bind(LOCALE_NS)('signal.icon') : dictionaries.en['signal.icon'] ?? ''

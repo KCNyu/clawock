@@ -2100,8 +2100,7 @@ export function signalView(tasks: DispatchTask[], t: Translate, now: number): Si
 
 /** Queue sections keep the host's oldest-first order inside each group. */
 export function splitPending(tasks: DispatchTask[]): { stuck: DispatchTask[]; review: DispatchTask[] } {
-  const open = tasks.filter((task) => task.needsAck !== true)
-  return { stuck: open.filter(isStuckTask), review: open.filter((task) => !isStuckTask(task)) }
+  return { stuck: tasks.filter(isStuckTask), review: tasks.filter((task) => !isStuckTask(task)) }
 }
 
 /** A row's second line: the first sentence of NEEDS, one line, bounded. */

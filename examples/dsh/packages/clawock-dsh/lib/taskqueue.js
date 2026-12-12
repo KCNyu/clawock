@@ -351,7 +351,6 @@ function readTask(logDir, id, alive) {
 		lastEvent: event.text,
 		lastEventAtMs: event.atMs,
 		needs: result.NEEDS ?? "",
-		needsAck: existsSync(join(dir, "needs-ack.json")),
 		stage: result.STAGE ?? "",
 		attention: result.ATTENTION ?? "",
 		finishedAtMs: alive ? null : epochMs(result.FINISHED_EPOCH),

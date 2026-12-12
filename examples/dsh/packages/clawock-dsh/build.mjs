@@ -246,7 +246,6 @@ const clawock_dsh_clawockStudio_taskQueue_task$schema = z.object({
   'lastEvent': z.string(),
   'lastEventAtMs': z.union([z.number(), z.literal(null)]),
   'needs': z.string().optional(),
-  'needsAck': z.boolean().optional(),
   'stage': z.string().optional(),
   'attention': z.string().optional(),
   'finishedAtMs': z.union([z.number(), z.literal(null)]).optional(),

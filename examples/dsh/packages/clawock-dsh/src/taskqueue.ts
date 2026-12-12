@@ -339,7 +339,6 @@ function readTask(logDir: string, id: string, alive: boolean): DispatchTask {
     lastEvent: event.text,
     lastEventAtMs: event.atMs,
     needs: result.NEEDS ?? '',
-    needsAck: existsSync(join(dir, 'needs-ack.json')),
     stage: result.STAGE ?? '',
     attention: result.ATTENTION ?? '',
     finishedAtMs: alive ? null : epochMs(result.FINISHED_EPOCH),
@@ -735,6 +734,9 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
   const needsPerson = (row: { state: string; attention: string; stage: string }): boolean =>
     row.attention === 'person'
     || (row.attention === '' && row.stage !== '' && ['blocked', 'failed', 'timeout', 'quota', 'partial', 'unverified'].includes(row.state))
+  // `needs-ack.json` is a legacy local dismissal: the UI no longer writes one
+  // (approvals happen in the conversation), but an old marker still retires a
+  // row so upgrading does not resurrect a task a person already dismissed.
   const pendingRows = terminal
     .filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, 'answer.json'))
       && !existsSync(join(config.logDir, row.id, 'needs-ack.json')))

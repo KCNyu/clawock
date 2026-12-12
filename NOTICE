@@ -26,6 +26,16 @@ This product includes modified code adapted from:
   fill added, as the connector packets of the README diagrams by
   site/tools/build_readme_diagrams.py.
 
+  CodexBar provider icons (MIT)
+  Copyright 2026 Peter Steinberger
+  https://github.com/steipete/CodexBar
+  ProviderIcon-{claude,codex,opencode,minimax,antigravity}.svg from commit
+  215efbd39ad58acb4b0cd637c407d63e6183bc8d are copied as path geometry into
+  examples/dsh/packages/clawock-dsh/src/brand-marks.ts (the dsh Workbench's
+  provider and agent marks). Provider names and marks remain the property of
+  their respective owners.
+
 The adapted source files identify their origin in their source headers. A copy of
-the Apache License 2.0 is provided at THIRD_PARTY_LICENSES/Apache-2.0.txt, and of
-the Lucide license at THIRD_PARTY_LICENSES/Lucide-ISC.txt.
+the Apache License 2.0 is provided at THIRD_PARTY_LICENSES/Apache-2.0.txt, of
+the Lucide license at THIRD_PARTY_LICENSES/Lucide-ISC.txt, and of the CodexBar
+license at THIRD_PARTY_LICENSES/CodexBar-MIT.txt.
