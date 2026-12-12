@@ -41,3 +41,26 @@ Restore the original name under the same root before replaying an older report
 that needs an archived input. Verify the restored bytes against the archive
 manifest. Keep cold archives and manifests for historical replay. Report text,
 ledgers, review receipts and current run inputs have their own lifecycles.
+
+### Review and retention checks
+
+The health receipt reports expired approvals that still block an eligible ranking
+candidate. Older receipts remain readable. Applied approvals are audit evidence.
+Re-review the source to replace an expired pending receipt through the normal
+ranking reviewer. For diary material, use the narrative reviewer's local
+`--check` and `--day YYYY-MM-DD` options, then verify the DREAMS projection.
+The quarantine JSONL retains original sources and reviewed rewrites for replay.
+Its line count includes resolved history. The nightly receipt measures the
+outstanding review queue.
+
+Run `python3 ops/host/snapshot_retention_report.py --checkout "$CHECKOUT"
+--runtime "$RUNTIME"` for a read-only inventory. Store its JSON in private
+scratch space. An archive candidate needs a separate verified backup and a
+fresh reference check before removal. Recover the archived member to the
+original root and relative path, verifying its raw-byte checksum and content ID.
+
+The host session GC covers old loose scratch files and dated brief-context
+bundles. Report and intraday packet writers expire their own generations.
+Compute receipts, shared quote caches, registered method trials and dated
+report archives have different readers. Review their own references and
+retention rules before changing them.

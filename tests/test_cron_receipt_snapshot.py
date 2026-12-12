@@ -63,3 +63,18 @@ def test_dreaming_health_crosses_snapshot_as_counts_only(snapshot):
     assert dreaming_health.judge({}, day=day, now=now.replace(hour=5))["state"] == "idle"
     with pytest.raises(ValueError):
         dreaming_health.validate({"2026-12-05": {**row, "private_candidate": "never exported"}})
+
+
+def test_expired_waiting_review_is_visible_and_legacy_history_still_loads():
+    from clawock.automation import dreaming_health
+
+    now = datetime(2026, 12, 5, 18, tzinfo=timezone.utc)
+    day = now.date()
+    row = dict.fromkeys(dreaming_health.REQUIRED_COUNTS, 0)
+    row.update(status="ok", ranking_pending=1)
+    history = {day.isoformat(): row}
+    assert dreaming_health.judge(dreaming_health.validate(history), day=day, now=now)["state"] == "ok"
+    row["expired_pending_approvals"] = 1
+    result = dreaming_health.judge(dreaming_health.validate(history), day=day, now=now)
+    assert result["state"] == "degraded"
+    assert "expired pending approvals=1" in result["detail"]

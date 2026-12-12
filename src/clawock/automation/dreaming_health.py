@@ -2,8 +2,9 @@
 from datetime import date, time, timedelta
 
 RECEIPT = "logs/dreaming_review_health.json"
-COUNTS = {"ranking_pending", "narrative_pending", "oldest_pending_days",
-          "approved", "rejected", "failed_stages"}
+REQUIRED_COUNTS = {"ranking_pending", "narrative_pending", "oldest_pending_days",
+                   "approved", "rejected", "failed_stages"}
+COUNTS = REQUIRED_COUNTS | {"expired_pending_approvals"}
 STATUSES = {"ok", "failed", "paused"}
 
 
@@ -13,9 +14,10 @@ def validate(document):
     for day, row in document.items():
         if date.fromisoformat(day).isoformat() != day or not isinstance(row, dict):
             raise ValueError("invalid dreaming review date")
-        if row.keys() != COUNTS | {"status"} or row["status"] not in STATUSES:
+        if (not REQUIRED_COUNTS | {"status"} <= row.keys() <= COUNTS | {"status"}
+                or row["status"] not in STATUSES):
             raise ValueError("invalid dreaming review fields")
-        if any(type(row[key]) is not int or row[key] < 0 for key in COUNTS):
+        if any(type(row[key]) is not int or row[key] < 0 for key in row.keys() & COUNTS):
             raise ValueError("invalid dreaming review counts")
         if (row["status"] == "failed") != (row["failed_stages"] > 0):
             raise ValueError("inconsistent dreaming review status")
@@ -44,9 +46,12 @@ def judge(document, *, day, now):
               f"narrative={row['narrative_pending']}), oldest={age}d, "
               f"failed runs (7d)={result['failed_runs_7d']}, "
               f"approval rate (7d)={result['approval_rate_7d']}")
+    expired = row.get("expired_pending_approvals")
+    if expired is not None:
+        detail += f", expired pending approvals={expired}"
     if missing:
         detail += ", prior receipts missing: " + ", ".join(missing)
     status = row["status"]
     state = ("failed" if status == "failed"
-             else "degraded" if status == "paused" or age >= 7 or missing else "ok")
+             else "degraded" if status == "paused" or age >= 7 or expired or missing else "ok")
     return {**result, **row, "state": state, "detail": detail}
