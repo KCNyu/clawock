@@ -1278,7 +1278,8 @@ function renderCoverageTables(view: CoverageView, t: Translate): Array<React.Rea
             h('span', { key: 'r' }, l.last.round),
             l.last.state === null ? null : h('span', { key: 's', className: cx('tq-cov-state'), 'data-role': l.last.state.role, title: l.last.state.title },
               renderRoleGlyph(l.last.state.role), l.last.state.text),
-            l.when === null ? null : h('span', { key: 'w' }, l.when.text)),
+            l.when === null ? null : h('span', { key: 'w' }, l.when.text),
+            l.last.model === '' ? null : h('span', { key: 'm', className: cx('tq-cov-model') }, l.last.model)),
         h('span', { className: cx('tq-cov-runs') },
           h('span', { className: cx('tq-cov-runs-bar'), 'aria-hidden': 'true' },
             l.runsShare === null ? null : h('span', { className: cx('tq-cov-runs-fill'), style: {
@@ -1362,7 +1363,10 @@ function renderPatrolRounds(patrol: NonNullable<PanelModel['patrol']>, t: Transl
   return h('ul', { className: cx('wb-ov-rounds') }, ...patrol.rounds.map((round) => h('li', {
     key: round.key, className: cx('wb-ov-round'), 'data-wb-round': round.key,
   },
-    h('span', { className: cx('wb-ov-round-name') }, round.name),
+    h('span', { className: cx('wb-ov-round-main') },
+      h('span', { className: cx('wb-ov-round-name') }, round.name),
+      round.facts.model === undefined || round.facts.model === null ? null
+        : h('span', { className: cx('wb-ov-round-model'), title: round.facts.model.title }, round.facts.model.text)),
     round.state === null ? h('span', { className: cx('wb-ov-round-state') }, '—')
       : h('span', { className: cx('wb-ov-round-state'), 'data-role': round.state.role, title: round.state.title },
         renderRoleGlyph(round.state.role), round.state.text),
@@ -1370,11 +1374,51 @@ function renderPatrolRounds(patrol: NonNullable<PanelModel['patrol']>, t: Transl
     h('span', { className: cx('wb-ov-round-took') }, round.facts.took?.text ?? '—'))))
 }
 
+/** The patrol's live model: the round it is running and the free pool's rotation order. */
+function renderPatrolRotation(patrol: NonNullable<PanelModel['patrol']>, t: Translate): React.ReactElement | null {
+  const rotation = patrol.rotation
+  if (rotation.active === null && rotation.pool.length === 0 && rotation.last === null) return null
+  const modelLine = (agent: string, model: string, task?: string): React.ReactElement => h('span', { className: cx('wb-patrol-model') },
+    agent === '' ? null : renderAgentGlyph(agent, 16),
+    h('span', { className: cx('wb-patrol-model-text'), title: task === undefined ? model : task + ' · ' + model },
+      model === '' ? '—' : model))
+  const pool = rotation.pool.length === 0
+    ? h('span', { className: cx('wb-patrol-quiet') }, t('queue.patrol.rotation.poolEmpty'))
+    : h('span', { className: cx('wb-patrol-pool') }, ...rotation.pool.map((model) => {
+      const current = model === rotation.poolCurrent
+      const next = model === rotation.poolNext && !current
+      return h('span', {
+        key: model, className: cx('wb-patrol-pool-chip', current && 'wb-patrol-pool-current', next && 'wb-patrol-pool-next'),
+        'data-pool-model': model, 'data-pool-current': current ? 'true' : undefined, 'data-pool-next': next ? 'true' : undefined,
+      },
+        h('span', { className: cx('wb-patrol-pool-name') }, model),
+        current ? h('span', { className: cx('wb-patrol-badge') }, t('queue.patrol.rotation.current')) : null,
+        next ? h('span', { className: cx('wb-patrol-badge') }, t('queue.patrol.rotation.next')) : null)
+    }))
+  return h('section', { className: cx('wb-ov-sec'), 'data-wb-ov-sec': 'rotation' },
+    h('div', { className: cx('wb-ov-sec-head') },
+      h('h3', { className: cx('wb-ov-sec-title') }, t('queue.patrol.section.rotation')),
+      h('span', { className: cx('wb-ov-sec-count') }, t(rotation.active === null ? 'queue.patrol.rotation.waiting' : 'queue.patrol.rotation.running'))),
+    h(Card, { attrs: { className: cx('wb-patrol-rotation'), 'data-wb-patrol-rotation': 'true' } },
+      h('div', { className: cx('wb-patrol-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.now')),
+        rotation.active === null
+          ? h('span', { className: cx('wb-patrol-quiet') }, t('queue.patrol.rotation.none'))
+          : modelLine(rotation.active.agent, rotation.active.model, rotation.active.task)),
+      rotation.active !== null || rotation.last === null ? null : h('div', { className: cx('wb-patrol-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.last')),
+        modelLine(rotation.last.agent, rotation.last.model, rotation.last.round)),
+      h('div', { className: cx('wb-patrol-row', 'wb-patrol-pool-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.pool')),
+        pool)))
+}
+
 /** The patrol fold's body: the four summary rows, KPI tiles, outcome strip, rounds and coverage. */
 function renderPatrolBody(summary: React.ReactNode, patrol: NonNullable<PanelModel['patrol']>, t: Translate): React.ReactElement {
   return h('div', { className: cx('wb-ov-body', 'pbc', 'tqf') },
     summary,
     renderPatrolKpis(patrol, t),
+    renderPatrolRotation(patrol, t),
     patrol.rhythm === null ? null : h('section', { className: cx('wb-ov-sec'), 'data-wb-ov-sec': 'outcome' },
       h('div', { className: cx('wb-ov-sec-head') },
         h('h3', { className: cx('wb-ov-sec-title') }, t('queue.patrol.section.outcome')),
@@ -2474,16 +2518,17 @@ function WorkbenchGroupHeader(props: {
   open: boolean
   tone: 'danger' | 'neutral'
   bodyId: string
-  summary?: string
-  lead?: React.ReactNode
+  summary?: React.ReactNode
   buttonRef: (element: HTMLButtonElement | null) => void
   onToggle: () => void
 }): React.ReactElement {
+  const summary = props.tone === 'danger'
+    ? h('span', { className: cx('wb-group-summary-inner') }, renderWorkbenchAlert(), props.summary)
+    : props.summary
   return h(SectionHeader, {
     title: props.label,
-    summary: props.summary,
+    summary,
     tone: props.tone,
-    lead: props.tone === 'danger' ? renderWorkbenchAlert() : props.lead ?? null,
     chevron: renderWorkbenchChevron(),
     attrs: {
       'data-wb-group-button': props.id,
@@ -2617,12 +2662,15 @@ function WorkbenchRow(props: {
   onMove: (delta: number) => void
 }): React.ReactElement {
   const { task, t } = props
-  const sub = firstSentence(task.needs ?? '')
+  const said = firstSentence(task.needs ?? '').trim()
+  // The report's NEEDS line is task context, not an approval request. A bare
+  // "none" is not context: keep those rows one line instead of printing it.
+  const sub = /^(?:none|no|n\/a|—|–|-|无|暂无|没有)$/i.test(said) ? '' : said
   return h(Row, {
     selected: props.selected,
     attrs: {
       ref: props.buttonRef,
-      'data-wb-task': task.id,
+      'data-wb-task': task.id, 'data-wb-row-solo': sub === '' ? 'true' : undefined,
       'aria-label': t('workbench.rowAria', { title: taskTitle(task), time: waitSpoken(waitedOf(task, props.now), t) }),
       onClick: props.onOpen,
       onKeyDown: (event: React.KeyboardEvent) => {
@@ -3447,7 +3495,8 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
         className: cx('wb-group-section'), 'data-wb-group': 'source-' + key, 'data-wb-source': key, 'data-wb-open': open ? 'true' : 'false',
       },
         h(WorkbenchGroupHeader, {
-          id: 'source-' + key, label, open, tone: 'neutral', bodyId, summary: String(rows.length), lead: glyph,
+          id: 'source-' + key, label, open, tone: 'neutral', bodyId,
+          summary: h('span', { className: cx('wb-group-summary-inner') }, glyph, String(rows.length)),
           buttonRef: () => {},
           onToggle: () => { setSourceOpen((current) => ({ ...current, [key]: !open })) },
         }),

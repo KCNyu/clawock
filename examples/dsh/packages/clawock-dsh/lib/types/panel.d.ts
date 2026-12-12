@@ -760,11 +760,12 @@ export type CoverageView = {
         open: string;
         /** Open issues exist (the count is drawn strong); null when unknown. */
         hasOpen: boolean | null;
-        /** The last round: its id, its verdict, what it filed. */
+        /** The last round: its id, its verdict, what it filed and the model it ran on. */
         last: {
             round: string;
             state: SlotChip | null;
             filed: Fact | null;
+            model: string;
         } | null;
         /** In place of `last` when there is none. */
         none: string;
@@ -797,6 +798,21 @@ export declare function patrolSection(result: TaskQueueResult | null, t: Transla
     rounds: RowView[];
     rhythm: PatrolRhythm | null;
     progress: CoverageView | null;
+    rotation: {
+        active: {
+            agent: string;
+            model: string;
+            task: string;
+        } | null;
+        pool: string[];
+        poolCurrent: string;
+        poolNext: string;
+        last: {
+            agent: string;
+            model: string;
+            round: string;
+        } | null;
+    };
 } | null;
 /** The ops entry's footer: its version and runner api, or why it is missing / skewed. */
 export declare function opsFooter(result: TaskQueueResult | null, t: Translate): {

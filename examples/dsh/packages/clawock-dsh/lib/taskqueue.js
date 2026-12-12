@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -310,6 +310,25 @@ function openQuestion(dir) {
 		};
 	}
 }
+/**
+* The agent/model a finished patrol round ran on. Only the two env files are read:
+* the round list joins many old tasks, and a round must not pay for a log tail.
+*/
+function roundTaskModel(logDir, id) {
+	try {
+		const meta = readEnvFile(join(logDir, id, "meta.env"));
+		const result = readEnvFile(join(logDir, id, "result.env"));
+		return {
+			agent: meta.AGENT ?? "",
+			model: result.MODEL_USED || meta.MODEL || ""
+		};
+	} catch {
+		return {
+			agent: "",
+			model: ""
+		};
+	}
+}
 function readTask(logDir, id, alive) {
 	const dir = join(logDir, id);
 	const meta = readEnvFile(join(dir, "meta.env"));
@@ -440,6 +459,7 @@ function roundRecords(patrolDir) {
 		rows.push({
 			endedAt,
 			round,
+			task,
 			axis,
 			result,
 			seconds
@@ -885,12 +905,35 @@ async function readTaskQueue(config, deps) {
 		"partial",
 		"unverified"
 	].includes(row.state);
-	const pendingRows = terminal.filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, "answer.json")) && !existsSync(join(config.logDir, row.id, "needs-ack.json"))).sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id));
+	const pendingRows = terminal.filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, "answer.json"))).sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id));
 	const pending = pendingRows.slice(0, 100).map((row) => readTask(config.logDir, row.id, false));
 	let round = "";
 	try {
 		round = readFileSync(join(config.patrolDir, "current-round"), "utf8").trim();
 	} catch {}
+	const patrolProgress = readPatrolProgress(config.patrolDir, join(config.limitsPath, "..", "..", "clawock-patrol", "axes.tsv"), issues);
+	const roundModels = /* @__PURE__ */ new Map();
+	const withRoundModel = (row) => {
+		if (row.task === void 0 || row.task === "") return row;
+		let model = roundModels.get(row.task);
+		if (model === void 0) {
+			model = roundTaskModel(config.logDir, row.task);
+			roundModels.set(row.task, model);
+		}
+		return {
+			...row,
+			agent: model.agent,
+			model: model.model
+		};
+	};
+	const patrolRounds = patrolProgress.rounds.map(withRoundModel);
+	const patrolCoverage = {
+		...patrolProgress.progress,
+		lenses: patrolProgress.progress.lenses.map((lens) => lens.last === null ? lens : {
+			...lens,
+			last: withRoundModel(lens.last)
+		})
+	};
 	return {
 		available: true,
 		asOf,
@@ -903,129 +946,13 @@ async function readTaskQueue(config, deps) {
 		pendingTotal: pendingRows.length,
 		patrol: {
 			...patrolPhase(service, round, alive.has(round), log),
-			...readPatrolProgress(config.patrolDir, join(config.limitsPath, "..", "..", "clawock-patrol", "axes.tsv"), issues)
+			rounds: patrolRounds,
+			progress: patrolCoverage
 		},
 		queues,
 		ops: opsRead.ops,
 		logDir: config.logDir,
 		statsApi: true
-	};
-}
-/** What `continue` says when the task left no ask block: resume its session and do the rest. */
-const WORKBENCH_CONTINUE_TEXT = "继续：按 NEEDS 里写的事项继续完成剩余工作；先核对当前真实状态（git/PR/CI/文件），复用已有产物，不要重复已完成的步骤。";
-/** What `modify` says when the task left no ask block: talk before touching anything. */
-const WORKBENCH_MODIFY_TEXT = "需要修改：先说明你打算改什么、为什么，不要直接动手；等我确认后再继续。";
-const WORKBENCH_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
-/** The exact argv (and stdin, when any) each preset runs. Exported so a test can pin the mapping. */
-function workbenchCommand(action, id, question) {
-	if (!WORKBENCH_ID.test(id)) return `not a task id: ${JSON.stringify(id)}`;
-	if (action === "continue") return question.open ? {
-		args: [
-			"answer",
-			id,
-			String(question.recommend + 1)
-		],
-		stdin: ""
-	} : {
-		args: ["append", id],
-		stdin: "继续：按 NEEDS 里写的事项继续完成剩余工作；先核对当前真实状态（git/PR/CI/文件），复用已有产物，不要重复已完成的步骤。\n"
-	};
-	if (action === "modify") return question.open ? {
-		args: [
-			"answer",
-			id,
-			"--text",
-			WORKBENCH_MODIFY_TEXT
-		],
-		stdin: ""
-	} : {
-		args: ["append", id],
-		stdin: WORKBENCH_MODIFY_TEXT + "\n"
-	};
-	return question.open ? {
-		args: [
-			"answer",
-			id,
-			"--resolve"
-		],
-		stdin: ""
-	} : {
-		args: ["cancel", id],
-		stdin: ""
-	};
-}
-/**
-* Run one preset through `dispatch.sh` (never through a new store or service).
-* Never throws: a missing entry, timeout or refusal is an in-band failure. The
-* 120 s bound covers `append` after an ended task, which dispatches the new
-* task synchronously before returning.
-*/
-function createWorkbenchActionRunner(config = {}, deps = {}) {
-	const script = expandHome(config.dispatchScriptPath ?? DEFAULT_DISPATCH_SCRIPT_PATH);
-	const logDir = expandHome(config.logDir ?? DEFAULT_DISPATCH_LOG_DIR);
-	const run = deps.spawn ?? spawn;
-	return async (action, id) => {
-		const fail = (code, message) => ({
-			ok: false,
-			code,
-			action,
-			id,
-			message,
-			detail: ""
-		});
-		if (![
-			"continue",
-			"modify",
-			"stop"
-		].includes(action)) return fail(2, `unknown workbench action ${JSON.stringify(action)}`);
-		const command = workbenchCommand(action, id, openQuestion(join(logDir, id)));
-		if (typeof command === "string") return fail(2, command);
-		if (!existsSync(script)) return fail(-1, `dispatch entry not installed at ${script}`);
-		return await new Promise((resolve) => {
-			let stdout = "";
-			let stderr = "";
-			let settled = false;
-			const finish = (code) => {
-				if (settled) return;
-				settled = true;
-				const lines = (stdout + "\n" + stderr).split("\n").map((line) => line.trim()).filter((line) => line !== "");
-				const text = lines[lines.length - 1] ?? "";
-				resolve({
-					ok: code === 0,
-					code,
-					action,
-					id,
-					message: text,
-					detail: stdout.trim()
-				});
-			};
-			const child = run(script, command.args, {
-				cwd: homedir(),
-				env: process.env
-			});
-			const timer = setTimeout(() => {
-				try {
-					child.kill("SIGTERM");
-				} catch {}
-				finish(-1);
-			}, 12e4);
-			child.stdout?.on("data", (chunk) => {
-				stdout += chunk.toString("utf8");
-			});
-			child.stderr?.on("data", (chunk) => {
-				stderr += chunk.toString("utf8");
-			});
-			child.on("error", () => {
-				clearTimeout(timer);
-				finish(-1);
-			});
-			child.on("close", (code) => {
-				clearTimeout(timer);
-				finish(code ?? -1);
-			});
-			if (command.stdin !== "" && child.stdin !== null) child.stdin.end(command.stdin);
-			else child.stdin?.end();
-		});
 	};
 }
 /** TTL cache + in-flight join + stale-on-failure, the balance services' cadence shell in miniature. */
@@ -1257,4 +1184,4 @@ function createQueueActionRunner(config = {}, deps = systemDeps, onWrite = () =>
 		return job;
 	};
 }
-export { DEFAULT_DISPATCH_LIMITS_PATH, DEFAULT_DISPATCH_LOG_DIR, DEFAULT_DISPATCH_SCRIPT_PATH, DEFAULT_PATROL_STATE_DIR, DEFAULT_STATS_DAYS, DEFAULT_TASK_QUEUE_OPS_PATH, DEFAULT_TASK_QUEUE_RECENT, DEFAULT_TASK_QUEUE_REFRESH_MS, QUEUE_ACTIONS, WORKBENCH_CONTINUE_TEXT, WORKBENCH_MODIFY_TEXT, WRAPUP_TEXT, channelList, createQueueActionRunner, createTaskQueueService, createWorkbenchActionRunner, fileVersion, finalSummary, lastLogEvent, localStampMs, opsArgsFor, patrolPhase, readEnvFile, readPatrolProgress, readStats, readTaskQueue, sinceDay, systemDeps, unquoteShell, workbenchCommand };
+export { DEFAULT_DISPATCH_LIMITS_PATH, DEFAULT_DISPATCH_LOG_DIR, DEFAULT_DISPATCH_SCRIPT_PATH, DEFAULT_PATROL_STATE_DIR, DEFAULT_STATS_DAYS, DEFAULT_TASK_QUEUE_OPS_PATH, DEFAULT_TASK_QUEUE_RECENT, DEFAULT_TASK_QUEUE_REFRESH_MS, QUEUE_ACTIONS, WRAPUP_TEXT, channelList, createQueueActionRunner, createTaskQueueService, fileVersion, finalSummary, lastLogEvent, localStampMs, opsArgsFor, patrolPhase, readEnvFile, readPatrolProgress, readStats, readTaskQueue, sinceDay, systemDeps, unquoteShell };

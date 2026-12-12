@@ -398,10 +398,15 @@ export interface PatrolRound {
     endedAt: string;
     /** 'R140'. */
     round: string;
+    /** The dispatch task this round ran (rounds.tsv field 4); optional on the wire for pre-model hosts. */
+    task?: string;
     axis: string;
     /** 'ok/DONE', 'preempted:cancelled', … verbatim. */
     result: string;
     seconds: number | null;
+    /** The round task's agent/model, joined from its env; '' when the task dir is gone. */
+    agent?: string;
+    model?: string;
 }
 /** Coverage of recorded lens rounds, independent of the eight-row history view.
  * Area labels describe findings, not inspection rounds; no area coverage is inferred. */

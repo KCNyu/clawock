@@ -83,16 +83,6 @@ const clawock_dsh_clawockStudio_taskStats_result$schema = z.object({
   'unknown': z.number(),
 }))).optional(),
 })
-const clawock_dsh_clawockStudio_workbenchAction_parameter_0$schema = z.string()
-const clawock_dsh_clawockStudio_workbenchAction_parameter_1$schema = z.string()
-const clawock_dsh_clawockStudio_workbenchAction_result$schema = z.object({
-  'ok': z.boolean(),
-  'code': z.number(),
-  'action': z.string(),
-  'id': z.string(),
-  'message': z.string(),
-  'detail': z.string(),
-})
 const clawock_dsh_clawockStudio_taskQueue_parameter_0$schema = z.boolean()
 const clawock_dsh_clawockStudio_taskQueue_task$schema = z.object({
   'id': z.string(),
@@ -180,8 +170,9 @@ const clawock_dsh_clawockStudio_taskQueue_result$schema = z.object({
       'rounds': z.union([z.number(), z.literal(null)]),
       'open': z.union([z.number(), z.literal(null)]),
       'last': z.union([z.literal(null), z.object({
-        'endedAt': z.string(), 'round': z.string(), 'axis': z.string(),
+        'endedAt': z.string(), 'round': z.string(), 'task': z.string().optional(), 'axis': z.string(),
         'result': z.string(), 'seconds': z.union([z.number(), z.literal(null)]),
+        'agent': z.string().optional(), 'model': z.string().optional(),
       })]),
     })),
     'areas': z.array(z.object({ 'name': z.string(), 'open': z.union([z.number(), z.literal(null)]) })),
@@ -189,9 +180,12 @@ const clawock_dsh_clawockStudio_taskQueue_result$schema = z.object({
   'rounds': z.array(z.object({
   'endedAt': z.string(),
   'round': z.string(),
+  'task': z.string().optional(),
   'axis': z.string(),
   'result': z.string(),
   'seconds': z.union([z.number(), z.literal(null)]),
+  'agent': z.string().optional(),
+  'model': z.string().optional(),
 })),
 }),
   'queues': z.array(z.object({
@@ -478,41 +472,6 @@ export const TYPERT = {
         create: () => clawock_dsh_clawockStudio_taskStats_result$schema,
       },
       sourceLocation: {"file":"packages/clawock-dsh/src/index.ts","line":166,"column":3},
-    },
-    {
-      id: 'clawock-dsh#clawockStudio/workbenchAction',
-      service: 'clawockStudio',
-      namespace: 'clawockStudio',
-      method: 'workbenchAction',
-      invocation: { kind: 'direct' },
-      parameters: [
-        {
-          name: 'action',
-          wire: 'action',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: 'clawock-dsh#clawockStudio/workbenchAction:action',
-            create: () => clawock_dsh_clawockStudio_workbenchAction_parameter_0$schema,
-          },
-        },
-        {
-          name: 'id',
-          wire: 'id',
-          source: 'json',
-          codec: {
-            mode: 'strict',
-            typeSymbol: 'clawock-dsh#clawockStudio/workbenchAction:id',
-            create: () => clawock_dsh_clawockStudio_workbenchAction_parameter_1$schema,
-          },
-        },
-      ],
-      result: {
-        mode: 'strict',
-        typeSymbol: 'clawock-dsh/types#QueueActionResult',
-        create: () => clawock_dsh_clawockStudio_workbenchAction_result$schema,
-      },
-      sourceLocation: {"file":"packages/clawock-dsh/src/index.ts","line":281,"column":3},
     },
     {
       id: 'clawock-dsh#clawockStudio/get',

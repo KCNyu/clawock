@@ -208,19 +208,21 @@ const HARNESS_JS = String.raw`
     available: true, status: 'fresh', message: null, asOf: new Date(now - 60000).toISOString(), refreshMs: 15000,
     maxRunning: 4, running: 1, active: [], recent: [], pending: [], pendingTotal: 0,
     logDir: '/tmp/tasks', ops: { available: true, version: 'c8e72e9e3849', runnerApi: 7 },
-    queues: [], opencodePool: [], slotLimits: [],
+    queues: [], opencodePool: ['minimax-m2', 'glm-4.7', 'kimi-k2'], slotLimits: [],
     patrol: {
       service: 'active', phase: 'waiting', round: 'R1188', detail: '', untilMs: now + 6 * 3600_000,
       rounds: [
-        { round: 'R1188', axis: 'harness', endedAt: '2026-11-07 21:21', result: 'failed/P1#3135', seconds: 61 },
-        { round: 'R1187', axis: 'dsh', endedAt: '2026-11-07 15:21', result: 'ok/DONE', seconds: 633 },
+        { round: 'R1188', task: 'patrol-harness-20261107-211900', axis: 'harness', agent: 'codex', model: 'gpt-6-astra', endedAt: '2026-11-07 21:21', result: 'failed/P1#3135', seconds: 61 },
+        { round: 'R1187', task: 'patrol-dsh-20261107-151900', axis: 'dsh', agent: 'dsh', model: 'deepseek-flash', endedAt: '2026-11-07 15:21', result: 'ok/DONE', seconds: 633 },
       ],
       progress: {
         areas: ['dashboard','data','debt','delivery','docs','dsh','harness','ops','risk','security'].map((name, i) => ({ name, open: i === 2 ? 3 : 0 })),
         lenses: ['automation','coupling','debt','docs','dsh','harness','ops','risk','security','signals'].map((name, i) => ({
-          name, open: i === 5 ? 2 : 0, rounds: 40 + i, last: { endedAt: '2026-11-07 21:21', result: i === 5 ? 'failed' : 'ok/DONE', round: 'R' + (1180 + i), seconds: 61 + i },
+          name, open: i === 5 ? 2 : 0, rounds: 40 + i,
+          last: { endedAt: '2026-11-07 21:21', result: i === 5 ? 'failed' : 'ok/DONE', round: 'R' + (1180 + i), seconds: 61 + i,
+            agent: i === 5 ? 'codex' : 'dsh', model: i === 5 ? 'gpt-6-astra' : 'deepseek-flash' },
         })),
-        conclusion: '2 areas need a look', areaInventory: true, lensInventory: true,
+        records: 2, conclusion: '2 areas need a look', areaInventory: true, lensInventory: true,
         firstAt: '2026-09-17 04:00:19', issuesAt: '2026-11-07T14:08:42.564Z',
       },
     },
@@ -246,7 +248,7 @@ const HARNESS_JS = String.raw`
   ].join('\n');
   const pending = [
     task(0, { name: 'workbench-parity-restore', summary: closing, needs: '请安排 MiniMax 子会话按 /root/scratch/workbench-parity/MATRIX.md、REVIEW.md 与 shots/ 证据验收' }),
-    task(1, { name: '巡检修复：dsh 工作台与 provider 行', needs: '确认一下窄屏下的断行与置顶按钮' }),
+    task(1, { name: '巡检修复：dsh 工作台与 provider 行', needs: 'none' }),
     task(2, { name: 'A-very-long-task-name-that-must-ellipsize-without-crossing-the-age-cell', needs: '检查长标题、百分比、第二行与角标' }),
     task(3, { name: '任务 3', needs: '再做一次' }),
   ];
@@ -262,6 +264,9 @@ const HARNESS_JS = String.raw`
   });
   const live = task(9, { id: 'live-1', name: '正在跑的长任务', state: 'running', outcome: '', stage: 'working',
     startedAtMs: now - 120000, finishedAtMs: null, waiting: '', slot: 'dsh-1', position: 1, needs: '等待中' });
+  const patrolLive = task(99, { id: 'patrol-harness-20261107-211900', name: '巡检 R1188', agent: 'codex', model: 'gpt-6-astra',
+    state: 'running', outcome: '', stage: 'working', patrol: true, startedAtMs: now - 180000, finishedAtMs: null,
+    waiting: '', slot: 'codex-1', needs: '' });
   const recent = [task(10, { id: 'recent-1', name: '已结束的任务', finishedAtMs: now - 3600_000 }),
     task(11, { id: 'recent-2', name: '另一个已结束任务', finishedAtMs: now - 7200_000, outcome: 'PARTIAL' }),
     task(12, { id: 'recent-3', name: '第三个已结束任务', finishedAtMs: now - 86400_000 })];
@@ -319,6 +324,7 @@ const HARNESS_JS = String.raw`
     if (name === 'empty') return emptyQueue;
     if (name === 'read-failed') return failQueue;
     if (name === 'field-controls') return Object.assign({}, goodQueue, { active: [pending[0]], pending: [], pendingTotal: 0 });
+    if (name === 'patrol-live') return Object.assign({}, goodQueue, { active: [...goodQueue.active, patrolLive], running: 2 });
     if (name === 'toast') return Object.assign({}, goodQueue, { logDir: '' });
     return goodQueue;
   }
@@ -484,7 +490,7 @@ function collectInPage(options) {
     return selector;
   };
   const overlayOf = (el) => el.closest("[data-wb-sheet],[data-wb-toast]");
-  const stickyAncestor = (el) => el.closest("[data-wb-tabs]");
+  const stickyAncestor = (el) => el.closest("[data-wb-tabs]") ?? el.closest('[data-tq-section="status"]');
   const blocks = [];
   for (const el of document.querySelectorAll("*")) {
     if (seen.has(el) || !wanted(el)) continue;
@@ -522,7 +528,7 @@ function collectInPage(options) {
         continue;
       }
       if (scrollTop > 0.5 && a.sticky !== b.sticky) {
-        allowed.push({ ...pair, reason: "z-axis: sticky tab bar over scrolled content" });
+        allowed.push({ ...pair, reason: "z-axis: sticky header over scrolled content" });
         continue;
       }
       failures.push(pair);
@@ -741,7 +747,6 @@ function gaugeInPage(mode) {
     const scroller = document.querySelector('[class*="_tq-d-scroll"]');
     return {
       mode, present: true,
-      summaryAction: (() => { const el = document.querySelector('[data-tq-action=summary-log]'); return el === null ? null : { cls: el.className, h: el.getBoundingClientRect().height }; })(),
       scrollbar: scroller === null ? null : getComputedStyle(scroller).scrollbarWidth,
       actH: (() => {
         const el = [...document.querySelectorAll("[data-tq-detail] button")].find((button) =>
@@ -942,11 +947,16 @@ const STATES = [
   { name: "providers", width: 390, height: 844, scenario: "normal", drive: "providers", gauge: "providers" },
   { name: "overview", width: 390, height: 844, scenario: "normal", drive: "overview", gauge: "overview" },
   { name: "patrol", width: 390, height: 844, scenario: "normal", drive: "patrol", gauge: "coverage" },
+  { name: "patrol-live", width: 390, height: 844, scenario: "patrol-live", drive: "patrol" },
+  { name: "patrol-bottom", width: 390, height: 844, scenario: "patrol-live", drive: "patrol-bottom" },
   { name: "stats", width: 390, height: 844, scenario: "normal", drive: "stats", gauge: "stats-cost" },
   ...[320, 375, 420].map((width) => ({ name: "stats-" + width, width, height: width === 320 ? 568 : 844, scenario: "normal", drive: "stats", gauge: "stats-cost" })),
   { name: "history", width: 390, height: 844, scenario: "normal", drive: "history", gauge: "history" },
   { name: "task", width: 390, height: 844, scenario: "normal", drive: "task", gauge: "detail" },
   { name: "task-bottom", width: 390, height: 844, scenario: "normal", drive: "task-bottom" },
+  { name: "source", width: 390, height: 844, scenario: "normal", drive: "source", gauge: "header" },
+  { name: "dark-source", width: 402, height: 874, theme: "dark", scenario: "normal", drive: "source" },
+  { name: "dark-task-bottom", width: 402, height: 874, theme: "dark", scenario: "retry", drive: "task-bottom" },
   { name: "task-retry", width: 390, height: 844, scenario: "retry", drive: "task-bottom" },
   { name: "desktop-task-bottom", width: 1440, height: 900, desktop: true, scenario: "normal", drive: "task-bottom" },
   { name: "desktop-task-retry", width: 1440, height: 900, desktop: true, scenario: "retry", drive: "task-bottom" },
@@ -1067,6 +1077,12 @@ async function drive(page, name) {
     if (await page.locator(tabs).count()) await click(tabs + " >> nth=1");
   } else if (name === "overview") {
     await click(tabs + " >> nth=2");
+  } else if (name === "patrol-bottom") {
+    if (await page.locator(tabs).count()) await click(tabs + " >> nth=2");
+    await click('[data-wb-group-button="overview-patrol"]');
+    await page.waitForSelector("[data-wb-patrol-layer]", { timeout: 5000 });
+    await page.evaluate(() => { const s = document.querySelector("[data-wb-patrol-layer]"); if (s) s.scrollTop = s.scrollHeight; });
+    await page.waitForTimeout(200);
   } else if (name === "patrol" || name === "stats" || name === "history") {
     await click(tabs + " >> nth=2");
     await click('[data-wb-group-button="overview-' + name + '"]');
@@ -1074,6 +1090,11 @@ async function drive(page, name) {
   } else if (name === "task") {
     if (await page.locator(tabs).count()) await click(tabs + " >> nth=0");
     await click("[data-wb-task]");
+  } else if (name === "source") {
+    if (await page.locator(tabs).count()) await click(tabs + " >> nth=0");
+    await page.waitForSelector("[data-wb-groupby]", { timeout: 5000 });
+    await click('[data-wb-groupby] button:nth-of-type(2)');
+    await page.waitForTimeout(200);
   } else if (name === "sheet") {
     if (await page.locator(tabs).count()) await click(tabs + " >> nth=0");
     await click("[data-wb-task]");
@@ -1100,7 +1121,11 @@ async function drive(page, name) {
 }
 
 async function scrollTopOf(page) {
-  return page.evaluate(() => document.querySelector("[data-wb-scroll]")?.scrollTop || 0);
+  return page.evaluate(() => {
+    const pageScroller = document.querySelector("[data-wb-scroll]")?.scrollTop || 0;
+    const detailScroller = document.querySelector('[class*="_tq-d-scroll"]')?.scrollTop || 0;
+    return Math.max(pageScroller, detailScroller);
+  });
 }
 
 async function measureTypography(page) {
@@ -1238,11 +1263,13 @@ function assertGauge(state, gauge) {
   }
   if (state.gauge === "header") {
     assert.equal(gauge.present, true, state.name + ": header, tabs, group and row are rendered");
-    const chrome = [gauge.lefts.title, gauge.lefts.sub, gauge.lefts.tabs, gauge.lefts.group];
+    const chrome = [gauge.lefts.title, gauge.lefts.sub, gauge.lefts.tabs];
     assert.ok(Math.max(...chrome) - Math.min(...chrome) <= 0.6,
       state.name + ": the page chrome shares one --wb-pad baseline, got " + JSON.stringify(gauge.lefts));
-    assert.ok(Math.abs(gauge.lefts.row - gauge.lefts.title) <= 0.6,
-      state.name + ": row text must align with the page title, got " + JSON.stringify(gauge.lefts));
+    assert.ok(Math.abs(gauge.lefts.row - (gauge.lefts.title + gauge.rowPad)) <= 0.6,
+      state.name + ": row text keeps the row's 8px inset from the page rail, got " + JSON.stringify(gauge.lefts));
+    assert.ok(Math.abs(gauge.lefts.group - gauge.lefts.row) <= 0.6,
+      state.name + ": the group label aligns with the row text, got " + JSON.stringify(gauge.lefts));
     assert.ok(gauge.tabH !== null && Math.abs(gauge.tabH - (gauge.touchTabs ? 44 : 34)) <= 0.6,
       state.name + ": filter tabs must be 44px on touch or narrow screens and 34px elsewhere, got " + gauge.tabH);
     assert.ok(gauge.rowH >= 60 && gauge.rowH <= 64,

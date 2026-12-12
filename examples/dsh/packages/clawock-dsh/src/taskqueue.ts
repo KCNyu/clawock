@@ -300,6 +300,18 @@ function openQuestion(dir: string): { open: boolean; recommend: number } {
   }
 }
 
+/**
+ * The agent/model a finished patrol round ran on. Only the two env files are read:
+ * the round list joins many old tasks, and a round must not pay for a log tail.
+ */
+function roundTaskModel(logDir: string, id: string): { agent: string; model: string } {
+  try {
+    const meta = readEnvFile(join(logDir, id, 'meta.env'))
+    const result = readEnvFile(join(logDir, id, 'result.env'))
+    return { agent: meta.AGENT ?? '', model: result.MODEL_USED || meta.MODEL || '' }
+  } catch { return { agent: '', model: '' } }
+}
+
 function readTask(logDir: string, id: string, alive: boolean): DispatchTask {
   const dir = join(logDir, id)
   const meta = readEnvFile(join(dir, 'meta.env'))
@@ -412,7 +424,7 @@ function roundRecords(patrolDir: string): { rows: PatrolRound[] | null; rejected
     const [endedAt = '', round = '', axis = '', task = '', result = '', took = ''] = fields
     if (fields.length !== 6 || !/^R\d+$/.test(round) || !axis || !task || !result || localStampMs(endedAt) === null) { rejected++; continue }
     const seconds = /^\d+s$/.test(took) ? Number(took.slice(0, -1)) : null
-    rows.push({ endedAt, round, axis, result, seconds })
+    rows.push({ endedAt, round, task, axis, result, seconds })
   }
   return { rows, rejected }
 }
@@ -734,16 +746,31 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
   const needsPerson = (row: { state: string; attention: string; stage: string }): boolean =>
     row.attention === 'person'
     || (row.attention === '' && row.stage !== '' && ['blocked', 'failed', 'timeout', 'quota', 'partial', 'unverified'].includes(row.state))
-  // `needs-ack.json` is a legacy local dismissal: the UI no longer writes one
-  // (approvals happen in the conversation), but an old marker still retires a
-  // row so upgrading does not resurrect a task a person already dismissed.
   const pendingRows = terminal
-    .filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, 'answer.json'))
-      && !existsSync(join(config.logDir, row.id, 'needs-ack.json')))
+    .filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, 'answer.json')))
     .sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id))
   const pending = pendingRows.slice(0, 100).map((row) => readTask(config.logDir, row.id, false))
   let round = ''
   try { round = readFileSync(join(config.patrolDir, 'current-round'), 'utf8').trim() } catch { /* no round */ }
+  // A round's task id is in rounds.tsv; its model is in that task's env. Joining
+  // here shows which model produced the issues without teaching the view files
+  // about the dispatch layout. One read per distinct round task.
+  const patrolProgress = readPatrolProgress(config.patrolDir, join(config.limitsPath, '..', '..', 'clawock-patrol', 'axes.tsv'), issues)
+  const roundModels = new Map<string, { agent: string; model: string }>()
+  const withRoundModel = (row: PatrolRound): PatrolRound => {
+    if (row.task === undefined || row.task === '') return row
+    let model = roundModels.get(row.task)
+    if (model === undefined) {
+      model = roundTaskModel(config.logDir, row.task)
+      roundModels.set(row.task, model)
+    }
+    return { ...row, agent: model.agent, model: model.model }
+  }
+  const patrolRounds = patrolProgress.rounds.map(withRoundModel)
+  const patrolCoverage = {
+    ...patrolProgress.progress,
+    lenses: patrolProgress.progress.lenses.map((lens) => lens.last === null ? lens : { ...lens, last: withRoundModel(lens.last) }),
+  }
   return {
     available: true,
     asOf,
@@ -754,7 +781,7 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
     recent: ended,
     pending,
     pendingTotal: pendingRows.length,
-    patrol: { ...patrolPhase(service, round, alive.has(round), log), ...readPatrolProgress(config.patrolDir, join(config.limitsPath, '..', '..', 'clawock-patrol', 'axes.tsv'), issues) },
+    patrol: { ...patrolPhase(service, round, alive.has(round), log), rounds: patrolRounds, progress: patrolCoverage },
     queues,
     ops: opsRead.ops,
     logDir: config.logDir,
@@ -762,91 +789,6 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
   }
 }
 
-
-/** The three presets the workbench offers. They are not a second approval channel:
- * each one calls the dispatcher entry that already owns that step. */
-export type WorkbenchAction = 'continue' | 'modify' | 'stop'
-
-/** What `continue` says when the task left no ask block: resume its session and do the rest. */
-export const WORKBENCH_CONTINUE_TEXT = '继续：按 NEEDS 里写的事项继续完成剩余工作；先核对当前真实状态（git/PR/CI/文件），复用已有产物，不要重复已完成的步骤。'
-/** What `modify` says when the task left no ask block: talk before touching anything. */
-export const WORKBENCH_MODIFY_TEXT = '需要修改：先说明你打算改什么、为什么，不要直接动手；等我确认后再继续。'
-
-const WORKBENCH_ID = /^[a-z0-9][a-z0-9-]{0,80}$/
-
-/** The exact argv (and stdin, when any) each preset runs. Exported so a test can pin the mapping. */
-export function workbenchCommand(
-  action: WorkbenchAction, id: string, question: { open: boolean; recommend: number },
-): { args: string[]; stdin: string } | string {
-  if (!WORKBENCH_ID.test(id)) return `not a task id: ${JSON.stringify(id)}`
-  if (action === 'continue') {
-    return question.open
-      ? { args: ['answer', id, String(question.recommend + 1)], stdin: '' }
-      : { args: ['append', id], stdin: WORKBENCH_CONTINUE_TEXT + '\n' }
-  }
-  if (action === 'modify') {
-    return question.open
-      ? { args: ['answer', id, '--text', WORKBENCH_MODIFY_TEXT], stdin: '' }
-      : { args: ['append', id], stdin: WORKBENCH_MODIFY_TEXT + '\n' }
-  }
-  // Terminating a question resolves it without resuming; anything else is the
-  // dispatcher's own stop. A stop on an ended task is refused by the ops entry;
-  // that refusal is a failure with its real reason, never a silent success.
-  return question.open
-    ? { args: ['answer', id, '--resolve'], stdin: '' }
-    : { args: ['cancel', id], stdin: '' }
-}
-
-export type WorkbenchActionRunner = (action: WorkbenchAction, id: string) => Promise<QueueActionResult>
-
-/**
- * Run one preset through `dispatch.sh` (never through a new store or service).
- * Never throws: a missing entry, timeout or refusal is an in-band failure. The
- * 120 s bound covers `append` after an ended task, which dispatches the new
- * task synchronously before returning.
- */
-export function createWorkbenchActionRunner(
-  config: Pick<TaskQueueConfig, 'dispatchScriptPath' | 'logDir'> = {},
-  deps: { spawn?: typeof spawn } = {},
-): WorkbenchActionRunner {
-  const script = expandHome(config.dispatchScriptPath ?? DEFAULT_DISPATCH_SCRIPT_PATH)
-  const logDir = expandHome(config.logDir ?? DEFAULT_DISPATCH_LOG_DIR)
-  const run = deps.spawn ?? spawn
-  return async (action, id) => {
-    const fail = (code: number, message: string): QueueActionResult => ({ ok: false, code, action, id, message, detail: '' })
-    if (!['continue', 'modify', 'stop'].includes(action)) return fail(2, `unknown workbench action ${JSON.stringify(action)}`)
-    const question = openQuestion(join(logDir, id))
-    const command = workbenchCommand(action, id, question)
-    if (typeof command === 'string') return fail(2, command)
-    if (!existsSync(script)) return fail(-1, `dispatch entry not installed at ${script}`)
-    return await new Promise<QueueActionResult>((resolve) => {
-      let stdout = ''
-      let stderr = ''
-      let settled = false
-      const finish = (code: number): void => {
-        if (settled) return
-        settled = true
-        const lines = (stdout + '\n' + stderr).split('\n').map((line) => line.trim()).filter((line) => line !== '')
-        const text = lines[lines.length - 1] ?? ''
-        resolve({ ok: code === 0, code, action, id, message: text, detail: stdout.trim() })
-      }
-      const child = run(script, command.args, { cwd: homedir(), env: process.env })
-      const timer = setTimeout(() => {
-        try { child.kill('SIGTERM') } catch { /* already gone */ }
-        finish(-1)
-      }, 120000)
-      child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
-      child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-      child.on('error', () => { clearTimeout(timer); finish(-1) })
-      child.on('close', (code: number | null) => { clearTimeout(timer); finish(code ?? -1) })
-      if (command.stdin !== '' && child.stdin !== null) {
-        child.stdin.end(command.stdin)
-      } else {
-        child.stdin?.end()
-      }
-    })
-  }
-}
 
 export type TaskQueueService = {
   get(force: boolean): Promise<TaskQueueResult>

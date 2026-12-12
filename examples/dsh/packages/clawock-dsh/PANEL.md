@@ -10,7 +10,7 @@ Repeated summaries serve as navigation to the full record.
 | Daily fills and trade detail | ledger(), portfolio(), get(), list() in index.ts, .main, .qty, .pnl, .trace | Remove the date's negative offset. Retain ticker and result over tag and fill. Expand evidence vertically within the same list. |
 | Sidebar and header | sidebar.panellist, conversation.session.header.utilities, balance(), taskQueue() | Keep compact availability and queue counts as entry points. Repeat the full readings in Providers and Tasks. |
 | Tasks and history | WorkbenchRow, task.id, task.needs, taskTitle, waitedOf | Keep summary and wait time, open full text on click or Enter/Space. Keep arrow navigation. Align content to heading. |
-| Task detail and actions | WorkbenchDetail, queueAction | Wrap long identifiers in the existing scroll region. Keep the action sheet, safe area and Escape. Approvals are conversation-native: the page shows NEEDS but writes no acknowledgement and no continue/modify preset. |
+| Task detail and actions | WorkbenchDetail, queueAction | Wrap long identifiers in the existing scroll region. Keep the action sheet, safe area and Escape. Approvals are conversation-native: the page writes no acknowledgement and carries no continue/modify/stop preset; a bare NEEDS `none` is not printed as row context. |
 | Providers | WorkbenchProviderRow, balance, .wb-prov-metrics | Replace name truncation with wrapping. Let metrics take the next line when necessary. |
 | Overview, stats and patrol | .wb-ov-metrics, taskStats, .tq-cov | Keep aggregate counts above history, retain existing expandable coverage rows and independently scrollable sheet. |
 | Chat | chat.ts dispatch-list and dispatch-stats | Native text commands outside the browser surface. Preserve both. |

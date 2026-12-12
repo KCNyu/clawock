@@ -510,17 +510,12 @@ test("client: registers the Decision Mind tab and mounts the remote face", async
     },
     remote: {
       $mount: async (descriptors) => {
-        // Eleven: the eight read methods, taskStats (the chip's lazy stats read),
-        // queueAction (the task chip's one write door) and workbenchAction
-        // (the workbench's continue/modify/stop presets through dispatch.sh).
-        assert.equal(descriptors.descriptors.length, 11);
+        // Ten: the eight read methods, taskStats (the chip's lazy stats read)
+        // and queueAction (the task chip's one write door).
+        assert.equal(descriptors.descriptors.length, 10);
         const queueDesc = descriptors.descriptors.find((d) => d.method === "taskQueue");
         assert.ok(queueDesc, "taskQueue descriptor present (hand-carried wire, see build.mjs)");
         assert.equal(queueDesc.parameters.length, 1, "taskQueue(force) must declare its argument");
-        const workbenchDesc = descriptors.descriptors.find((d) => d.method === "workbenchAction");
-        assert.ok(workbenchDesc, "workbenchAction descriptor present (hand-carried wire, see build.mjs)");
-        assert.deepEqual(workbenchDesc.parameters.map((p) => p.name), ["action", "id"],
-          "workbenchAction(action, id) must declare both arguments");
         const statsDesc = descriptors.descriptors.find((d) => d.method === "taskStats");
         assert.ok(statsDesc, "taskStats descriptor present (hand-carried wire, see build.mjs)");
         assert.deepEqual(statsDesc.parameters.map((p) => p.name), ["days", "since", "patrol"],
@@ -2603,7 +2598,7 @@ test("typert: every shipped codec meets DSH 0.1.7's create() contract", async ()
   for (const rel of ["lib/typert.host.js", "lib/typert.remote-client.js"]) {
     const face = await import(pathToFileURL(path.join(PLUGIN, rel)).href);
     const invocations = face.TYPERT?.invocations ?? face.TYPERT_REMOTE.descriptors;
-    assert.equal(invocations.length, 11, rel);
+    assert.equal(invocations.length, 10, rel);
     for (const invocation of invocations) {
       for (const codec of [...invocation.parameters.map((parameter) => parameter.codec), invocation.result]) {
         assert.equal(typeof codec.create, "function", `${rel}: ${invocation.id}`);
@@ -4223,54 +4218,6 @@ test("workbench host: pending is ATTENTION=person only, minus continuations and 
   assert.equal(r.pending[2].question, true);
   assert.equal(r.pending[2].questionRecommend, 1);
   assert.equal(r.recent.length, 5, "the recent list keeps its own newest-first window");
-});
-
-test("workbench host: the three presets run the existing dispatcher commands", async () => {
-  const tq = await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href);
-  const question = { open: true, recommend: 1 };
-  const plain = { open: false, recommend: 0 };
-  assert.deepEqual(tq.workbenchCommand("continue", "task-1", question), { args: ["answer", "task-1", "2"], stdin: "" });
-  assert.deepEqual(tq.workbenchCommand("modify", "task-1", question),
-    { args: ["answer", "task-1", "--text", tq.WORKBENCH_MODIFY_TEXT], stdin: "" });
-  assert.deepEqual(tq.workbenchCommand("stop", "task-1", question), { args: ["answer", "task-1", "--resolve"], stdin: "" });
-  const cont = tq.workbenchCommand("continue", "task-1", plain);
-  assert.deepEqual(cont.args, ["append", "task-1"], "no ask block: continue resumes the ended session");
-  assert.match(cont.stdin, /NEEDS/);
-  const mod = tq.workbenchCommand("modify", "task-1", plain);
-  assert.deepEqual(mod.args, ["append", "task-1"]);
-  assert.match(mod.stdin, /不要直接动手/);
-  assert.deepEqual(tq.workbenchCommand("stop", "task-1", plain), { args: ["cancel", "task-1"], stdin: "" });
-  assert.match(tq.workbenchCommand("stop", "../bad", plain), /not a task id/);
-});
-
-test("workbench host: a refused stop surfaces the ops reason instead of success", async () => {
-  const { EventEmitter } = require("node:events");
-  const tq = await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href);
-  const run = (code, stderr) => {
-    const child = new EventEmitter();
-    child.stdout = new EventEmitter();
-    child.stderr = new EventEmitter();
-    child.stdin = { end() {} };
-    child.kill = () => {};
-    const runner = tq.createWorkbenchActionRunner(
-      { dispatchScriptPath: process.execPath, logDir: path.join(os.tmpdir(), "no-such-workbench-log") },
-      { spawn: () => {
-        setImmediate(() => {
-          if (stderr !== "") child.stderr.emit("data", Buffer.from(stderr + "\n"));
-          child.emit("close", code);
-        });
-        return child;
-      } },
-    );
-    return runner("stop", "done-1");
-  };
-  const refused = await run(3, "task done-1 has already ended (state=ok)");
-  assert.equal(refused.ok, false, "already ended is a failure, not a recorded stop");
-  assert.equal(refused.code, 3);
-  assert.match(refused.message, /already ended \(state=ok\)/,
-    "the dispatcher's real reason survives the runner");
-  const ok = await run(0, "");
-  assert.equal(ok.ok, true, "a real cancel still reports success");
 });
 
 test("workbench client: one sidebar entry, a neutral count and an explained provider alert", async () => {

@@ -376,6 +376,18 @@ const dictionaries = {
 		"queue.patrol.section.outcome": "结果",
 		"queue.patrol.section.rounds": "轮次",
 		"queue.patrol.section.coverage": "覆盖",
+		"queue.patrol.section.rotation": "模型轮转",
+		"queue.patrol.rotation.now": "本轮",
+		"queue.patrol.rotation.last": "上一轮",
+		"queue.patrol.rotation.pool": "自由池",
+		"queue.patrol.rotation.poolEmpty": "自由池未配置",
+		"queue.patrol.rotation.current": "轮转中",
+		"queue.patrol.rotation.next": "下一个",
+		"queue.patrol.rotation.none": "还没开跑",
+		"queue.patrol.rotation.running": "运行中",
+		"queue.patrol.rotation.waiting": "等下一轮",
+		"queue.patrol.rotation.model": "模型",
+		"queue.patrol.rotation.agent": "执行器",
 		"queue.patrol.count.rounds": "{n} 轮",
 		"queue.patrol.count.records": "{n} 条",
 		"queue.patrol.running": "巡检运行中",
@@ -1047,6 +1059,18 @@ const dictionaries = {
 		"queue.patrol.section.outcome": "Outcome",
 		"queue.patrol.section.rounds": "Rounds",
 		"queue.patrol.section.coverage": "Coverage",
+		"queue.patrol.section.rotation": "Model rotation",
+		"queue.patrol.rotation.now": "This round",
+		"queue.patrol.rotation.last": "Last round",
+		"queue.patrol.rotation.pool": "Free pool",
+		"queue.patrol.rotation.poolEmpty": "No free-pool file",
+		"queue.patrol.rotation.current": "in rotation",
+		"queue.patrol.rotation.next": "next",
+		"queue.patrol.rotation.none": "Not running",
+		"queue.patrol.rotation.running": "running",
+		"queue.patrol.rotation.waiting": "between rounds",
+		"queue.patrol.rotation.model": "Model",
+		"queue.patrol.rotation.agent": "Agent",
 		"queue.patrol.count.rounds": "{n} rounds",
 		"queue.patrol.count.records": "{n} records",
 		"queue.patrol.running": "patrol running",
@@ -2210,6 +2234,10 @@ function roundRow(round, t, now) {
 		},
 		facts: {
 			filed: roundFiled(filed, t),
+			model: round.model === void 0 || round.model === "" ? null : {
+				text: (round.agent === void 0 || round.agent === "" ? "" : round.agent + " · ") + round.model,
+				title: round.task === void 0 || round.task === "" ? round.model : round.task
+			},
 			when: ended === null ? null : {
 				text: agoOf(t, now - ended),
 				title: t("queue.d.endedAt") + " " + round.endedAt
@@ -2947,6 +2975,7 @@ function statsView(stats, t) {
 function progressView(progress, t, now) {
 	if (progress === void 0) return null;
 	const unknown = t("queue.coverage.unknown");
+	const records = progress.records ?? null;
 	const count = (n) => n === null ? unknown : String(n);
 	const issues = (label) => "https://github.com/KCNyu/clawock/issues?q=" + encodeURIComponent("is:issue is:open label:patrol label:" + label);
 	const stamp = (ms, raw) => ms === null || Number.isNaN(ms) ? raw : resetStampOf(t, {
@@ -2966,7 +2995,7 @@ function progressView(progress, t, now) {
 		conclusion,
 		tone: openAreas > 0 || openLenses > 0 ? "open" : unread ? "unknown" : "none",
 		alerts: [
-			...progress.records === null ? [t("queue.coverage.unreadable")] : [],
+			...records === null ? [t("queue.coverage.unreadable")] : [],
 			...!progress.lensInventory || !progress.areaInventory ? [t("queue.coverage.inventoryUnreadable")] : [],
 			...progress.issuesAt === "" ? [t("queue.coverage.issuesUnreadable")] : []
 		],
@@ -3006,13 +3035,14 @@ function progressView(progress, t, now) {
 				last: last === null ? null : {
 					round: l.last.round,
 					state: last.state,
-					filed: last.facts.filed ?? null
+					filed: last.facts.filed ?? null,
+					model: last.facts.model?.text ?? ""
 				},
 				none: l.rounds === null ? unknown : t("queue.coverage.notRecorded")
 			};
 		}),
-		footnote: [...progress.records === null ? [] : [
-			t("queue.coverage.records", { n: progress.records }),
+		footnote: [...records === null ? [] : [
+			t("queue.coverage.records", { n: records }),
 			...progress.rejected > 0 ? [t("queue.coverage.rejected", { n: progress.rejected })] : [],
 			...progress.firstAt === "" ? [] : [t("queue.coverage.since", { date: stamp(localStampMs(progress.firstAt), progress.firstAt) })]
 		], ...progress.issuesAt === "" ? [] : [t("queue.coverage.issuesAt", { date: stamp(Date.parse(progress.issuesAt), progress.issuesAt) })]].join(" · "),
@@ -3076,6 +3106,9 @@ function patrolRhythm(rounds, t, now) {
 function patrolSection(result, t, now) {
 	if (result === null || !result.available) return null;
 	const patrol = result.patrol;
+	const liveRound = result.active.find((task) => task.patrol) ?? null;
+	const pool = _poolPosition(result);
+	const lastRound = patrol.rounds[0] ?? null;
 	return {
 		head: {
 			kind: "head",
@@ -3093,7 +3126,22 @@ function patrolSection(result, t, now) {
 		},
 		rounds: (patrol.rounds ?? []).map((round) => roundRow(round, t, now)),
 		rhythm: patrolRhythm(patrol.rounds ?? [], t, now),
-		progress: progressView(patrol.progress, t, now)
+		progress: progressView(patrol.progress, t, now),
+		rotation: {
+			active: liveRound === null ? null : {
+				agent: liveRound.agent,
+				model: liveRound.model || liveRound.modelRequested || "",
+				task: liveRound.id
+			},
+			pool: result.opencodePool ?? [],
+			poolCurrent: pool?.current ?? "",
+			poolNext: pool?.next ?? "",
+			last: lastRound === null || lastRound.model === void 0 || lastRound.model === "" ? null : {
+				agent: lastRound.agent ?? "",
+				model: lastRound.model,
+				round: lastRound.round
+			}
+		}
 	};
 }
 /** The ops entry's footer: its version and runner api, or why it is missing / skewed. */
