@@ -1858,11 +1858,25 @@ def check_macro_calendar_horizon(r):
 
     latest = {
         'FOMC': max(row['end'] for row in events.FOMC_2026 + events.FOMC_2027),
-        'CPI': max(events.CPI_2026),
         'PCE': max(events.PCE_2026),
         'GDP': max(row['date'] for row in events.GDP_2026),
     }
     today = date.today()
+    # The annual table covers December even after its release. Separately
+    # require evidence of the next publication once the final entry passes.
+    last = date.fromisoformat(max(events.CPI_2026))
+    if today > last:
+        month = max(events.cpi.next_month(last), today.replace(day=1))
+        release, evidence = events.cpi.release(month)
+        if release and release < today.isoformat():
+            release, following = events.cpi.release(events.cpi.next_month(month))
+            evidence += " | " + following
+        severity = WARNING if 'FRED' in evidence else OK
+        r.add('CPI calendar', severity if release else CRITICAL,
+              f"annual BLS last={last}, next release " +
+              ("verified" if release else "unverified") + f" | {evidence}")
+    else:
+        latest['CPI'] = last.isoformat()
     expired = [name for name, end in latest.items() if end < today.isoformat()]
     missing_next = [name for name, end in latest.items()
                     if int(end[:4]) < today.year + 1]

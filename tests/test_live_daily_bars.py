@@ -38,6 +38,11 @@ UNADJUSTED_ACTION = {'day': [
      {'FHcontent': '', 'hgcgContent': '每1股拆分成2股'}, '5.1', '1.0', '0.00', '0.00']]}
 
 
+@pytest.fixture(autouse=True)
+def isolated_events(monkeypatch, tmp_path):
+    monkeypatch.setattr("clawock.distributions._path", lambda: tmp_path / "events.jsonl")
+
+
 def _answers(monkeypatch, node, seen=None):
     def get(url, **kwargs):
         if seen is not None:
@@ -60,6 +65,9 @@ def _answers(monkeypatch, node, seen=None):
 def test_the_basis_is_read_from_the_answer(monkeypatch, node, basis, actions):
     _answers(monkeypatch, node)
     bars, got, listed = tencent_daily.fetch_daily_with_basis('usX.N', 400)
+    for action in listed:
+        assert action.pop('provider_action_row') == next(
+            row[6] for row in (node.get('qfqday') or node['day']) if row[0] == action['date'])
     assert (got, listed) == (basis, actions)
     assert len(bars) == len(node.get('qfqday') or node.get('day') or [])
     assert tencent_daily.fetch_adjusted_daily_bars('usX.N', 400)[1] is (basis == 'adjusted')

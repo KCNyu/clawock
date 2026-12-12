@@ -157,3 +157,47 @@ Thesis 高增长救不了资不抵债,情绪反转期先活下来
 情绪   averaging_down —— 浮亏 -40% 的摊本冲动被明确压过——忍住没加
 执行   followed(无操作判定被遵守)· accounting.outcome.grade=pending(无自动对账)
 ```
+
+## Split and dividend evidence (#4236)
+
+The strategy qfq reader appends observations to workspace
+`memory/distributions.jsonl`. Keep the file with the decision history, under
+the same backup policy as the append-only bar conflict log. There is no
+rolling deletion of replay facts. Tencent row slot seven is retained, with
+`cqr` checked against the session, and separate records for `FHcontent`
+(dividend) and `hgcgContent` (split). The SHA-256 identity includes symbol,
+ex-date, type and reduced new/old ratio or untranslated text. First write
+wins under lock. Replay sorts by ex-date and then identity.
+
+`clawock integrity` and the shadow portfolio expose `pending_splits`.
+These are candidates for reconciliation against ex-date positions. A
+current-share fractional preview does not establish historic ownership.
+No trade, cash, share or cost entry is created. Future posting must multiply
+shares by new/old, divide unit cost by that ratio and conserve total cost.
+Require affirmative SHARE_LEDGER and COST_BASIS checks together. A skipped
+check is insufficient. Retain fractional shares (零碎股，暂不折现). Any future
+cash in lieu requires explicit opt-in and a separate `cash_out_fractional`
+event.
+
+Raw bar grading accepts a single parsed same-session split only when
+`abs(close * ratio / prior_close - 1) <= 0.10`. This conservative residual
+band is a review policy. The mark retains raw OHLC and records `split_ratio`.
+Unparsed or conflicting observations cannot waive the abnormal-move check.
+
+Historical replay in `tests/test_distributions.py` uses Tencent
+`usfqkline/get?param=usRKLX.OQ,day,,,400,qfq` (2025-12-09, 每1股拆分成3股)
+and the corresponding usSQQQ.OQ row (2025-11-20, 每5股合成1股), retrieved
+2026-12-12. Raw RKLX prices come from data-plane a51e5737c
+`offhost/memory/bars/RKLX.json`. The seven-share holding, conflict and
+bad print are synthetic. A broker-confirmed fractional position is missing.
+
+## CPI coverage
+
+The reviewed BLS calendar covers its scheduled months. After its last
+release, health separately requires a verified next publication. The
+calendar and health check query the BLS schedule ICS then the St. Louis
+Fed FRED release calendar (release 10) for the missing month. Only one
+distinct matching publication is accepted. HTTP Date measures response
+freshness, not the schedule revision time. Responses older than one day
+or over five minutes ahead are rejected. Fallback is visible as WARN,
+missing evidence as CRITICAL. No dates are inferred from weekday patterns.

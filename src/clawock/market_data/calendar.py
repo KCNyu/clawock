@@ -9,7 +9,7 @@ Sources:
     filtered to within window.
   • Macro events — hardcoded "rule-based" generators:
       - NFP (first Friday of each month) — most reliable rule
-      - CPI (BLS schedule, hardcoded 2026 release dates)
+      - CPI (BLS schedule, reviewed 2026 dates plus BLS/FRED extensions)
       - PCE (last business day + 25d, but we use known BEA schedule)
       - GDP (advance/2nd/3rd estimates; hardcoded 2026 release dates)
 
@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, date
 import requests
 
 from clawock import instruments as instrument_registry
+from clawock.market_data import cpi
 from clawock.credentials import load_api_keys
 from clawock.safe_io import safe_write_json
 from clawock.sessions import HKT, hkt_today
@@ -255,12 +256,21 @@ def macro_in_window(window_start, window_end):
             m += 1
 
     # CPI
-    for ds in CPI_2026:
+    dates = dict.fromkeys(CPI_2026, "BLS")
+    month = max(cpi.next_month(date.fromisoformat(max(CPI_2026))), start_dt.replace(day=1))
+    while month <= end_dt:
+        release, evidence = cpi.release(month)
+        if release:
+            dates[release] = evidence
+        else:
+            print(f"CPI coverage missing: {evidence}", file=sys.stderr)
+        month = cpi.next_month(month)
+    for ds, source in dates.items():
         if window_start <= ds <= window_end:
             out.append({
                 'date':   ds,
                 'type':   'CPI',
-                'detail': f'{_prior_month_label(ds)} CPI release (BLS 8:30 ET)',
+                'detail': f'{_prior_month_label(ds)} CPI release ({source} 8:30 ET)',
             })
 
     # PCE
