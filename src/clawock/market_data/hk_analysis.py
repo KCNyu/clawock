@@ -35,6 +35,7 @@ import requests
 from clawock.credentials import load_api_keys as _load_api_keys
 from clawock.market_data import fanout, integrity as bar_checks
 from clawock.market_data.eastmoney_http import em_get
+from clawock.market_data.peer_quotes import parse_tencent_quote_time
 from clawock import sessions as trading_calendar
 from clawock.instruments import INSTRUMENTS, is_leveraged_holding
 from clawock.portfolio.books import region_book
@@ -106,12 +107,14 @@ def _parse_gtimg(text: str) -> Optional[Dict]:
         vol = int(float(parts[6])) if len(parts) > 6 and parts[6] else None
         if vol is not None and vol <= 0:
             vol = None
+        observed = parse_tencent_quote_time(parts)
         return {
             'name': parts[1],
             'c': price, 'pc': pc, 'o': op,
             'h': hi, 'l': lo,
             'lot_size': lot_size,
             'volume': vol,
+            **({'asof_date': observed.date().isoformat()} if observed else {}),
             'dp': _pct(price, pc) if pc is not None else None,
             **({'_pc_quality': 'missing'} if pc is None else {}),
         }
@@ -131,7 +134,7 @@ def _fetch_eastmoney_hk(codes: List[str]) -> Dict[str, Dict]:
             'https://push2.eastmoney.com/api/qt/ulist.np/get',
             params={
                 'fltt': 2, 'invt': 2,
-                'fields': 'f12,f14,f2,f3,f15,f16,f17,f18,f5',
+                'fields': 'f12,f14,f2,f3,f15,f16,f17,f18,f5,f124',
                 'secids': secids,
                 'ut': 'bd1d9ddb04089700cf9c27f6f7426281',
             },
@@ -154,7 +157,14 @@ def _fetch_eastmoney_hk(codes: List[str]) -> Dict[str, Dict]:
             pc = None if missing_pc else pc
             # f15/f16 are the session high/low ('-' before the first trade).
             hi, lo = to_finite_number(item.get('f15')), to_finite_number(item.get('f16'))
+            observed = to_finite_number(item.get('f124'))
+            try:
+                asof = (datetime.fromtimestamp(observed, trading_calendar.HKT).date().isoformat()
+                        if observed is not None and observed > 0 else None)
+            except (OSError, OverflowError, ValueError):
+                asof = None
             out[t] = {
+                **({'asof_date': asof} if asof else {}),
                 'name': item.get('f14') or t,
                 'c': c, 'pc': pc,
                 'o': float(item.get('f17') or c),
@@ -280,10 +290,15 @@ def fetch_hk_quotes(codes: List[str]) -> Dict[str, Dict]:
         tencent = _fetch_tencent_hk(codes)
         eastmoney = em_future.result()
 
-    # Cross-check + merge: prefer Tencent when both succeed; record divergence
+    # Use a current alternate when the primary quotes a known stale session.
+    quote_day = _hk_quote_session(datetime.now(trading_calendar.HKT)).isoformat()
     for code in codes:
         tq = tencent.get(code)
         eq = eastmoney.get(code)
+        if tq and tq.get('asof_date') not in (None, quote_day):
+            tq = None
+        if eq and eq.get('asof_date') not in (None, quote_day):
+            eq = None
         if tq and eq:
             c_div = abs(tq['c'] - eq['c']) / max(tq['c'], 0.001) * 100
             pc_div = (abs(tq['pc'] - eq['pc']) / max(tq['pc'], 0.001) * 100
