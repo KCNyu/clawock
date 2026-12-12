@@ -406,6 +406,8 @@ def test_one_focus_ring():
         outline = re.search(r"(?:^|;)\s*outline\s*:\s*([^;]+)", body)
         if outline and outline.group(1).strip() not in ("var(--focus-ring)", "none"):
             wrong.append(f"{sel} -> outline: {outline.group(1).strip()}")
+        body = body.replace("var(--hairline)", "1px").replace("calc(-1 * var(--stroke-2))", "-2px")
+        body = body.replace("var(--stroke-2)", "2px").replace("var(--stroke-3)", "3px")
         offset = re.search(r"outline-offset\s*:\s*([^;]+)", body)
         allowed_offsets = ("2px", "-2px", "3px", FOCUS_OFFSET_EXCEPTIONS.get(sel))
         if offset and offset.group(1).strip() not in allowed_offsets:

@@ -138,7 +138,7 @@ def test_a_panel_whose_load_failed_offers_a_way_back():
     # The tab activation's own failure path, not the renderer loader's.
     activation = ui[ui.index("function activateTabData"):]
     activation = activation[:activation.index("\n  function ")]
-    failure = activation[activation.index(".catch(error => {"):]
+    failure = activation[activation.index("catch (error) {"):]
 
     assert "_showPanelLoadError" in failure, (
         "a tab whose data never arrived still only reaches the console")
