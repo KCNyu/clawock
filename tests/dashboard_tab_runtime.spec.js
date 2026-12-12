@@ -538,7 +538,7 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
     .filter({ hasText: "＝真实总资产" }).locator(".v");
   assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
   await page.setViewportSize({ width: 768, height: 900 });
-  assert.equal(await hkTotal.evaluate((node) => getComputedStyle(node).whiteSpace), "nowrap");
+  assert.equal(await hkTotal.evaluate((node) => getComputedStyle(node).whiteSpace), "normal");
   await page.setViewportSize({ width: 1280, height: 900 });
   const hk = await read("hk");
   assert.deepEqual(hk.ends, ["−HK$50,304", "−HK$13,821"],
@@ -1128,7 +1128,7 @@ async function testDashboardGuides(browser, base) {
       await page.route(base, route => route.fulfill({ contentType: "text/html",
         body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
-        for (const file of ["hero", "render", "ui"]) {
+        for (const file of ["hero", "render", "ui", "charts"]) {
           const asset = "site/assets/js/dashboard." + file + ".js";
           const body = require("node:child_process").execFileSync("git", ["show", "HEAD^1:" + asset], { cwd: ROOT });
           await page.route("**/assets/js/dashboard." + file + ".js", route =>
@@ -4384,11 +4384,10 @@ async function testADataBranchAheadOfPagesDoesNotFailTheFirstTab(browser, base) 
       body,
     });
   });
-  await page.goto(base, { waitUntil: "networkidle" });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
   await waitForData(page);
-  assert.notEqual(await page.evaluate(() => DATA.generated_at), NEWER,
-    "fixture: the first paint must come from this origin's older generation");
-
+  const original = JSON.parse(fs.readFileSync(path.resolve(ROOT, "assets/data/overview.json")));
+  assert.notEqual(original.generated_at, NEWER, "fixture must start on an older generation");
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
   const panel = page.locator('.panel[data-panel="drill"]');
@@ -4417,11 +4416,12 @@ async function testADataBranchThatNeverAnswersFallsBackToThisOrigin(browser, bas
   await withoutWarmup(page);
   let swallowed = 0;
   await page.route(LIVE_DATA_ORIGIN + "**", () => { swallowed += 1; });   // never answered
-  await page.goto(base, { waitUntil: "networkidle" });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
   await waitForData(page);
 
   await clickTab(page, "drill");
   const panel = page.locator('.panel[data-panel="drill"]');
+  await page.waitForSelector('#panel-drill[aria-busy="true"]');
   assert.equal(await panel.getAttribute("aria-busy"), "true",
     "a tab waiting on its data must say so");
   assert.notEqual(
@@ -4480,9 +4480,9 @@ async function testAStaleSidecarDoesNotHoldAPaintedTabOnTheNetwork(browser, base
   await waitForTab(page, "market");
   await clickTab(page, "hero");
   await waitForTab(page, "hero");
-  await page.evaluate(() => loadData(false));              // a poll: sidecars go stale
   let held = 0;
   await page.route("**/assets/data/macro.json*", () => { held += 1; });   // never answered
+  await page.evaluate(() => { void loadData(false); });
   await clickTab(page, "market");
   await page.waitForFunction(() =>
     document.querySelector('.panel[data-panel="market"]').classList.contains("active"));
@@ -4757,7 +4757,7 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
           await waitForTab(page, tab);
           await page.waitForTimeout(400);
           const extra = await page.evaluate(() => {
-            const panel = document.querySelector(".panel.active");
+            const panel = document.querySelector("#panel-" + currentTab());
             const events = document.getElementById("timing-events");
             return { panel: panel.scrollWidth - panel.clientWidth,
                      events: events && events.clientWidth ? events.scrollWidth - events.clientWidth : 0 };

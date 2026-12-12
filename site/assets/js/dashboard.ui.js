@@ -90,6 +90,7 @@
     setActiveButton(t);
     history.replaceState(null, "", t === "hero" ? location.pathname + location.search : "#" + t);
     const target = document.getElementById("panel-" + t);
+    document.querySelectorAll(".native-equity-tooltip").forEach(el => { el.hidden = true; });
     if (t === "hero") window.scrollTo(0, 0);
     else target.scrollIntoView({block: "start"});
     return true;
@@ -653,7 +654,7 @@
     const version = ++TAB_ACTIVATION_VERSION;
     const generation = _generation(OVERVIEW_DATA);
     const detail = PANELS.slice(1);
-    detail.forEach(panel => panel.setAttribute("aria-busy", "true"));
+    if (!FULL_DASHBOARD || _generation(FULL_DASHBOARD) !== generation) detail.forEach(panel => panel.setAttribute("aria-busy", "true"));
     try {
       const [, full, ...changed] = await Promise.all([
         _loadTabRuntime("drill"), _loadFullDashboard(generation, triggeredByUser),
@@ -795,6 +796,10 @@
       // An unchanged generation still updates relative-time copy and refresh
       // feedback, but must not replace DATA or replay the same DOM every minute.
       _updateAgeLabel();
+      // The shell is painted and the LCP path is done. Everything from here on
+      // reads the data branch directly, which is ~14 minutes ahead of this
+      // origin during a trading session (#367).
+      if (!LIVE_ORIGIN_BLOCKED) LIVE_ORIGIN = DATA_PLANE_ORIGIN;
       if (!resync) await activateTabData(firstLoad ? currentTab() : null, triggeredByUser);
       if (btn) {
         btn.classList.remove("is-loading");
@@ -817,10 +822,6 @@
       } else if (!firstLoad && triggeredByUser) {
         _announceDataRefresh("刷新完成，当前已是最新数据");
       }
-      // The shell is painted and the LCP path is done. Everything from here on
-      // reads the data branch directly, which is ~14 minutes ahead of this
-      // origin during a trading session (#367).
-      if (!LIVE_ORIGIN_BLOCKED) LIVE_ORIGIN = DATA_PLANE_ORIGIN;
     } catch (e) {
       // A generation whose two halves have not both propagated yet is not a
       // failure — the next poll gets it. Anything else means we cannot rely on
