@@ -3703,6 +3703,33 @@ test("client: a task backing off to retry is counted on the queue headline, like
   assert.match(old.title, /在跑 2 · claude 1 · codex 1/);
 });
 
+test("task queue host: ops list failures stay closed and identify the cause", async (t) => {
+  const tq = await import(pathToFileURL(path.join(PLUGIN, "lib/taskqueue.js")).href);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "queue-errors-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const opsPath = path.join(root, "ops.py");
+  fs.writeFileSync(opsPath, "import time\ntime.sleep(10)\n");
+  const read = async (runOps) => {
+    const result = await tq.createTaskQueueService({ logDir: root, opsPath }, {
+      activeTaskIds: async () => [], patrolService: async () => "", patrolLog: async () => [], runOps,
+    }).get(true);
+    assert.equal(result.ops.available, false);
+    return result.ops.error;
+  };
+  assert.equal(await read((file, args) => tq.systemDeps.runOps(file, args, 100)), "ops list timed out after 100 ms");
+  const saved = process.env.PATH;
+  try {
+    process.env.PATH = root;
+    assert.equal(await read(tq.systemDeps.runOps), "ops list python3 ENOENT");
+  } finally {
+    process.env.PATH = saved;
+  }
+  const tail = "x".repeat(300);
+  assert.equal(await read(async () => ({ code: 7, stdout: "{}", stderr: "prefix" + tail })), "ops list exited 7: " + tail);
+  assert.equal(await read(async () => ({ code: 0, stdout: "bad", stderr: "" })), "ops list returned invalid JSON");
+  assert.equal(await read(async () => { throw new Error("spawn EAGAIN"); }), "ops list failed: spawn EAGAIN");
+});
+
 test("task queue host: the ops entry orders each agent's queue and is the only write door", async () => {
   const tq = await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "clawock-queue-ops-"));
