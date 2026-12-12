@@ -1178,8 +1178,8 @@ function chartRole(role: StateRole | null | undefined): 'done' | 'partial' | 'fa
 function renderFold(kind: string, label: string, children: Array<React.ReactElement | null>): React.ReactElement {
   return h('details', { className: cx('tq-fold', 'tq-fold-pill'), key: 'fold-' + kind, 'data-tq-fold': kind },
     h('summary', { className: cx('tq-fold-summary') },
-      foldChevron(),
-      h('span', { className: cx('tq-fold-label') }, label)),
+      h('span', { className: cx('tq-fold-label') }, label),
+      foldChevron()),
     h('div', { className: cx('tq-fold-body') }, ...children))
 }
 
@@ -2300,7 +2300,6 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
 
   const sections: Record<DetailSection, React.ReactElement | null> = {
     status: h('div', { className: cx('tq-d-sec', 'tq-d-hero'), key: 'status', 'data-tq-section': 'status' },
-      h('span', { className: cx('tq-lead'), 'aria-hidden': 'true' }, renderAgentGlyph(task.agent, 16)),
       h(DetailTitle, { key: task.id, text: task.name, titleRef: extras.titleRef,
         moreLabel: t('workbench.title.more'), lessLabel: t('workbench.title.less') }),
       renderChip(chip, { slot: 'status' }),
@@ -2857,7 +2856,13 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const groupId = useId()
   const now = Date.now()
   const result = queue.data.result
-  const pending = result?.pending ?? []
+  // Approvals are conversation-native. A NEEDS row older than a week is not an
+  // open request any more; the host enforces the same window (and hides it
+  // immediately on a host that predates the retention).
+  const pending = (result?.pending ?? []).filter((task) => {
+    const at = task.finishedAtMs ?? task.updatedAtMs
+    return at == null || now - at <= 7 * 24 * 60 * 60 * 1000
+  })
   const counts = workbenchCounts(pending, now)
   const split = splitPending(pending)
   const live = (result?.active ?? []).filter((task) => !task.patrol)

@@ -4187,20 +4187,24 @@ test("workbench host: pending is ATTENTION=person only, minus continuations and 
   };
   const result = (state, finished, stage, attention, needs = "") =>
     `STATE=${state}\nATTENTION=${attention}\nSTAGE=${stage}\nNEEDS='${needs}'\nFINISHED_EPOCH=${finished}\nUPDATED=2026-11-07\\ 10:00:00\n`;
-  // finished epochs are seconds; the list is oldest first.
-  task("old-stuck", result("quota", 1000, "person/blocked", "person"));
-  task("answered", result("ok", 1500, "person/review", "person", "already answered"));
+  // finished epochs are seconds; the list is oldest first. Keep the open needs
+  // inside the one-week window and add an older row the queue must retire.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ago = (hours) => nowSec - hours * 3600;
+  task("old-stuck", result("quota", ago(48), "person/blocked", "person"));
+  task("answered", result("ok", ago(40), "person/review", "person", "already answered"));
   fs.writeFileSync(path.join(logDir, "answered", "answer.json"), JSON.stringify({ state: "resolved" }));
-  task("review-old", result("partial", 2000, "person/review", "person", "第一句。第二句。"));
-  task("child-parent", result("ok", 2500, "person/review", "person", "continued"));
+  task("review-old", result("partial", ago(24), "person/review", "person", "第一句。第二句。"));
+  task("child-parent", result("ok", ago(20), "person/review", "person", "continued"));
   fs.mkdirSync(path.join(logDir, "child"), { recursive: true });
   fs.writeFileSync(path.join(logDir, "child", "meta.env"), "AGENT=dsh\nNAME=child\nPARENT_TASK_ID=child-parent\n");
   fs.writeFileSync(path.join(logDir, "child", "result.env"), "STATE=ok\nUPDATED=2026-11-07\\ 11:00:00\n");
-  task("review-new", result("ok", 3000, "person/review", "person", "do the next thing"),
+  task("review-new", result("ok", ago(1), "person/review", "person", "do the next thing"),
     "AGENT=dsh\nNAME=review-new\n");
   fs.writeFileSync(path.join(logDir, "review-new", "question.json"), JSON.stringify({ recommend: 1, options: ["a", "b"] }));
   task("legacy", "STATE=partial\nATTENTION=\nSTAGE=\nFINISHED_EPOCH=\nUPDATED=2026-10-01\\ 10:00:00\n");
-  task("patrol-x", result("blocked", 1200, "person/blocked", "person"));
+  task("patrol-x", result("blocked", ago(30), "person/blocked", "person"));
+  task("ancient-needs", result("blocked", ago(24 * 8), "person/blocked", "person"));
   task("live", "STATE=running\nATTENTION=\nSTAGE=working\nUPDATED=2026-11-07\\ 10:00:00\n");
   const deps = {
     activeTaskIds: async () => ["live"],
@@ -4214,7 +4218,7 @@ test("workbench host: pending is ATTENTION=person only, minus continuations and 
   assert.equal(r.pendingTotal, 3);
   assert.equal(r.pending[0].stage, "person/blocked");
   assert.equal(r.pending[1].needs, "第一句。第二句。", "NEEDS is carried verbatim and bounded by the runner");
-  assert.equal(r.pending[1].finishedAtMs, 2_000_000, "FINISHED_EPOCH seconds become ms");
+  assert.equal(r.pending[1].finishedAtMs, ago(24) * 1000, "FINISHED_EPOCH seconds become ms");
   assert.equal(r.pending[2].question, true);
   assert.equal(r.pending[2].questionRecommend, 1);
   assert.equal(r.recent.length, 5, "the recent list keeps its own newest-first window");

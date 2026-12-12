@@ -746,8 +746,17 @@ export async function readTaskQueue(config: Required<TaskQueueConfig>, deps: Tas
   const needsPerson = (row: { state: string; attention: string; stage: string }): boolean =>
     row.attention === 'person'
     || (row.attention === '' && row.stage !== '' && ['blocked', 'failed', 'timeout', 'quota', 'partial', 'unverified'].includes(row.state))
+  // A NEEDS row is an open request, not a museum: after a week it is stale and
+  // stops claiming the queue's attention. The task data stays on disk and in
+  // History; only the pending face expires.
+  const PENDING_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
+  const stillWaiting = (row: { finishedAtMs: number | null; at: number }): boolean => {
+    const at = row.finishedAtMs ?? row.at
+    return at > 0 && Date.now() - at <= PENDING_RETENTION_MS
+  }
   const pendingRows = terminal
     .filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, 'answer.json')))
+    .filter(stillWaiting)
     .sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id))
   const pending = pendingRows.slice(0, 100).map((row) => readTask(config.logDir, row.id, false))
   let round = ''

@@ -905,7 +905,12 @@ async function readTaskQueue(config, deps) {
 		"partial",
 		"unverified"
 	].includes(row.state);
-	const pendingRows = terminal.filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, "answer.json"))).sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id));
+	const PENDING_RETENTION_MS = 6048e5;
+	const stillWaiting = (row) => {
+		const at = row.finishedAtMs ?? row.at;
+		return at > 0 && Date.now() - at <= PENDING_RETENTION_MS;
+	};
+	const pendingRows = terminal.filter((row) => needsPerson(row) && !childIds.has(row.id) && !existsSync(join(config.logDir, row.id, "answer.json"))).filter(stillWaiting).sort((a, b) => (a.finishedAtMs ?? a.at) - (b.finishedAtMs ?? b.at) || a.id.localeCompare(b.id));
 	const pending = pendingRows.slice(0, 100).map((row) => readTask(config.logDir, row.id, false));
 	let round = "";
 	try {
