@@ -1,6 +1,6 @@
 {
   "name": "clawock-dsh",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Investment decision skill, trade-to-plan views, and a background task panel for DeepSeek Harness (dsh).",
   "license": "MIT",
   "repository": {
@@ -87,7 +87,8 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "^0.2.0-rc.2",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "^0.3.0-rc.1",
     "zod": "^4.4.3"
   },
   "openclaw": {
@@ -96,12 +97,12 @@
     ]
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1"
+    "@deepseek-ai/cordis": "~4.2.0"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-client-store": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-typert-generator": "0.1.0-rc.8",
+    "@deepseek-ai/dsh-client-store": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-typert-generator": "0.3.0-rc.1",
     "@types/node": "^26.2.0",
     "@types/react": "~18.3.1",
     "lightningcss": "^1.33.0",

@@ -155,7 +155,13 @@
   --radius-card:12px;
   --radius-inset:10px;
   --radius-chip:6px;
-  --card-gutter:12px;
+  --panel-step:4px;
+  --panel-gap:calc(2 * var(--panel-step));
+  --card-gutter:calc(3 * var(--panel-step));
+  --panel-edge:14px;
+  --panel-hit:44px;
+  --panel-tail:24px;
+  --panel-composer:152px;
   --font:var(--dsw-font-family, -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);
   --mono:var(--ds-font-family-code, ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);
   font-size:var(--fs-md);line-height:var(--lh-mid);font-family:var(--font);;
@@ -204,7 +210,7 @@
      is added *outside* its max-width, so the groups came out 748px wide against
      a 720px card and every row sat 14px left of the header. */
   box-sizing:border-box;
-  max-width:calc(var(--col) - 28px);
+  max-width:calc(var(--col) - 2 * var(--panel-edge));
   margin:0 auto;
   padding:10px var(--card-gutter) 11px;
   /* Opaque fallback first, then the shared glass fill, rim and shadow. The
@@ -301,7 +307,7 @@
   background:linear-gradient(180deg, color-mix(in srgb, var(--canvas) 45%, transparent), transparent)
 }.dmt .bin{
   box-sizing:border-box;
-  max-width:calc(var(--col) - 28px);
+  max-width:calc(var(--col) - 2 * var(--panel-edge));
   margin:0 auto
 }/* +2px, not -10px: the pill's own 10px padding then puts the filter label on
    the same left edge as the card's title and the rows' dot (column + 12px),
@@ -336,9 +342,10 @@
   margin:0 auto;
   /* The composer is a floating card over this scroller; the host publishes its
      live height so views can clear it (ui-trajectory does the same). */
-  padding:0 14px calc(var(--dsh-composer-height, 152px) + 24px)
+  padding:0 var(--panel-edge) calc(var(--dsh-composer-height, var(--panel-composer)) + var(--panel-tail))
 }.dmt .day{
-  margin:18px 0 6px;
+  margin:var(--card-gutter) 0 var(--panel-step);
+  padding-inline:var(--card-gutter);
   display:flex;
   align-items:center;
   gap:8px;
@@ -357,8 +364,8 @@
 }.dmt .day.fold{
   cursor:pointer;
   border-radius:8px;
-  padding:3px 6px;
-  margin-left:-6px
+  padding:var(--panel-step) var(--card-gutter);
+  margin-left:0
 }.dmt .day.fold:active{
   background:var(--tint-mid)
 }@media (hover: hover) and (pointer: fine){.dmt .day.fold:hover{
@@ -793,10 +800,12 @@
     animation:none
   }}/* Phone layout. Keep the ticker, fill quantity/price and P&L readable in
    their own grid cells. WebKit at 390px measured both ticker and fill price
-   wider than their old flex boxes, so ellipsis hid the actual trade. */@media (max-width:520px){.dmt .top{
-    padding:8px 10px 0
+   wider than their old flex boxes, so ellipsis hid the actual trade. */@media (max-width:520px){.dmt{
+    --panel-edge:var(--card-gutter)
+  }.dmt .top{
+    padding:var(--panel-gap) var(--panel-edge) 0
   }.dmt .bar{
-    padding:6px 10px
+    padding:var(--panel-gap) var(--panel-edge)
   }.dmt .bin{
     max-width:none
   }.dmt .tin{
@@ -819,12 +828,12 @@
     white-space:nowrap;
     text-align:right
   }.dmt .ft{
-    min-height:32px;
-    padding:6px 11px
-  }.dmt .list{
-    padding:0 10px calc(var(--dsh-composer-height, 152px) + 24px)
-  }.dmt .day.fold{
-    padding:7px 6px
+    min-height:var(--panel-hit);
+    min-width:var(--panel-hit);
+    padding:var(--panel-step) var(--card-gutter)
+  }.dmt .day.fold, .dmt .trace-more{
+    min-height:var(--panel-hit);
+    box-sizing:border-box
   }.dmt .group{
     display:block
   }.dmt .cell{
@@ -836,7 +845,7 @@
     align-items:center;
     column-gap:8px;
     row-gap:2px;
-    padding:10px 12px 2px
+    padding:var(--card-gutter) var(--card-gutter) var(--panel-step)
   }.dmt .main .dotm{ grid-area:1/1 }.dmt .main .tk{ grid-area:1/2 }.dmt .main .pnl{ grid-area:1/3 }.dmt .main .tag{ grid-area:2/2 }.dmt .main .qty{
     grid-area:2/3;
     justify-self:end
@@ -844,7 +853,7 @@
     display:flex;
     align-items:center;
     gap:8px;
-    padding:2px 12px 10px
+    padding:var(--panel-step) var(--card-gutter) var(--card-gutter)
   }.dmt .dotm{
     flex:none;
     width:7px;
@@ -869,8 +878,8 @@
   }.dmt .cell.open .detail{
     margin-top:0
   }.dmt .dbody{
-    margin:0 8px 8px;
-    padding:10px var(--card-gutter) 11px
+    margin:0 0 var(--panel-gap);
+    padding:var(--panel-gap) var(--card-gutter)
   }.dmt .trace{
     padding-left:16px
   }.dmt .tnode::before{
@@ -2274,7 +2283,7 @@ body[data-ds-dark-theme] .wb-icon {
   border-radius: var(--wb-radius-md); background: transparent; color: var(--wb-text-1);
   font: inherit; text-align: left; cursor: pointer;
 }
-.wb-row:hover, .wb-hist-row:hover { background: var(--wb-hover-bg); }
+@media (hover: hover) and (pointer: fine) { .wb-row:hover, .wb-hist-row:hover { background: var(--wb-hover-bg); } }
 .wb-row:active, .wb-hist-row:active { background: var(--wb-active-bg); }
 .wb-row-on, .wb-row-on:hover { background: var(--wb-hover-bg); }
 .wb-row-main, .wb-hist-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--wb-row-title-gap); }
@@ -2587,3 +2596,16 @@ body[data-ds-dark-theme] .wb-icon {
   word-break: var(--wb-readable-word);
   overflow-wrap: var(--wb-readable-wrap);
 }
+
+
+/* A narrow host pane can occur even on a wide screen. */
+.wb-prov-line { height: auto; min-height: var(--wb-space-5); flex-wrap: wrap; align-items: baseline; }
+.wb-prov-name { flex-basis: max-content; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.wb-prov-metrics { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 767px), (pointer: coarse) {
+  .wb { --wb-tab-h: var(--wb-hit); }
+  .wb :is(.wb-tab, .wb-groupby-btn, .wb-more, .wb-hist-all, .wb-title-toggle) { min-width: var(--wb-hit); min-height: var(--wb-hit); }
+}
+/* Keep host row padding inside the button, with its text on the page rails. */
+.wb-queue-body .wb-group-body { margin-inline: calc(-1 * var(--wb-row-pad)); }
+.wb-hist { padding-inline: calc(var(--wb-page-pad) - var(--wb-row-pad)); }
