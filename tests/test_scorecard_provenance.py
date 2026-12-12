@@ -373,6 +373,34 @@ def test_verification_defaults_to_pinned_ref_but_allows_explicit_ledger(monkeypa
     assert reads[-1] == ('other.jsonl', None)
 
 
+def test_default_check_reads_the_data_plane_ledger_without_a_patched_loader(
+        tmp_path, monkeypatch, capsys, ledger):
+    """The documented `--check` follows `committed_source` to offhost/ (#4230)."""
+    import subprocess
+
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=tmp_path, text=True).strip()
+
+    git('init', '-q')
+    path = tmp_path / prov.OFFHOST_LEDGER_PATH
+    path.parent.mkdir(parents=True)
+    path.write_text(''.join(json.dumps(row) + '\n' for row in ledger))
+    git('add', prov.OFFHOST_LEDGER_PATH)
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+        '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'data plane')
+    ref = git('rev-parse', 'HEAD')
+    block = metrics_for(ledger)['provenance']
+    block['ledger']['source_ref'] = ref
+    monkeypatch.setattr(scorecard_verify, 'WS', tmp_path)
+    monkeypatch.setattr(scorecard_verify, 'load_provenance', lambda _: block)
+    assert scorecard_verify.load_ledger(None, ref) == ledger
+    assert scorecard_verify.main(['--check']) == 0
+    assert 'OK' in capsys.readouterr().out
+    # an explicit path still wins over the data-plane default
+    with pytest.raises(SystemExit, match='cannot read memory/decisions.jsonl'):
+        scorecard_verify.load_ledger(prov.LEDGER_PATH, ref)
+
+
 def test_portable_source_is_explicitly_unversioned(tmp_path, monkeypatch):
     monkeypatch.setattr(prov, 'git_commit', lambda _: None)
     rows, ref = prov.dashboard_source(tmp_path)

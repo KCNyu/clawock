@@ -509,6 +509,35 @@ def test_intraday_main_stops_on_empty_input_and_blames_the_context_slot(monkeypa
     assert recorded['kwargs']['failure_stage'] == 'input'
 
 
+def test_preflight_exec_timeout_outlasts_the_inner_process_group_ceiling():
+    """The agent-side exec timeout must be longer than the preflight's own
+    wall-clock ceiling, or the outer kill lands first and the inner
+    `preflight_timeout` bookkeeping can never run (#4229)."""
+    from clawock import run_budgets
+
+    inner = {
+        'brief': run_budgets.BRIEF_PREFLIGHT_TIMEOUT_SECONDS,
+        'report': run_budgets.REPORT_PREFLIGHT_TIMEOUT_SECONDS,
+        'intraday': run_budgets.REPORT_PREFLIGHT_TIMEOUT_SECONDS,
+    }
+    data = contract()
+    checked = set()
+    for job in data['jobs']:
+        profile = job.get('payload_profile')
+        if profile not in inner:
+            continue
+        message = cron_contract.render_payload_message(data, job)
+        match = re.search(r'preflight exec[^`\n]*`timeout:\s*(\d+)`', message)
+        if match is None and profile == 'brief':
+            match = re.search(r'exec[^`\n]*`timeout:\s*(\d+)`', message)
+        assert match, f"{job['name']}: no preflight exec timeout in the rendered payload"
+        outer = int(match.group(1))
+        assert outer > inner[profile], (
+            f"{job['name']}: outer preflight exec timeout {outer}s <= inner {inner[profile]}s")
+        checked.add(profile)
+    assert checked == set(inner)
+
+
 def test_intraday_payload_contract_bans_heredoc_and_requires_text_file():
     """The live cron payload and the SKILL are two sources of truth for the same
     command. Pin the plumbing in the tracked contract so they cannot drift apart
