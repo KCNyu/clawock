@@ -2059,7 +2059,15 @@
     card.classList.remove("is-pending");
     if (!g || g.nav == null || g.principal_invested == null) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const num = (v, d = 0) => (v == null || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean' || !Number.isFinite(Number(v)) ? DASH : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', MINUS));
+    const num = (v, d = 0) => {
+      const value = finiteNumber(v);
+      return value == null ? DASH : value.toLocaleString('zh-CN', {
+        minimumFractionDigits: d, maximumFractionDigits: d,
+      }).replace('-', MINUS);
+    };
+    const withUnit = (value, unit) => finiteNumber(value) == null ? DASH : num(value) + unit;
+    const usd = (value, digits = 2) => finiteNumber(value) == null ? DASH : '$' + num(value, digits);
+    const pct = value => value == null ? DASH : (value >= 0 ? '+' : '') + num(value, 2) + '%';
     const cny = (v, d = 0) => (num(v, d) === DASH ? DASH : '¥' + num(v, d));
     // 盈亏金额的负号放在 ¥ 外面，和 fmtMoney 一致：这张卡曾印 ¥-2,766，同页别的卡印 −$7,269。
     const signedCny = (v) => (num(v) === DASH ? DASH : (Number(v) < 0 ? MINUS : '+') + '¥' + num(Math.abs(Number(v))));
@@ -2104,8 +2112,8 @@
         ${aboveWater
           ? cell('成本线上方', `<span style="color:var(--positive)">+${num(-bePct, 1)}%</span>`)
           : cell('回本需涨', `<span style="color:var(--warning)">${bePct == null ? DASH : '+' + num(bePct, 1) + '%'}</span>`)}
-        ${cell('已投', `${g.days_invested ?? DASH} 交易日`)}
-        ${cell('约定投', `${g.installments_est ?? DASH} 笔 ×${cny(dailyVal)}`)}
+        ${cell('已投', `${withUnit(g.days_invested, ' 交易日')}`)}
+        ${cell('约定投', `${withUnit(g.installments_est, ' 笔')} ×${cny(dailyVal)}`)}
       </div>`;
 
     // 国内真基准：000217 跟随上金所国内现货金，这是用户判断回本的主口径。
@@ -2197,9 +2205,11 @@
         }
         // 反事实 DCA 只是模拟对照，默认折叠，不再叫「我的平均成本」。
         const de = ld.dca_equiv;
-        if (de && de.avg_cost_usd_oz != null) {
-          const beColor = de.breakeven_upside_pct > 0 ? 'var(--negative)' : 'var(--positive)';
-          const dColor = de.pnl_pct >= 0 ? 'var(--positive)' : 'var(--negative)';
+        if (de && finiteNumber(de.avg_cost_usd_oz) != null) {
+          const be = finiteNumber(de.breakeven_upside_pct);
+          const pnl = finiteNumber(de.pnl_pct);
+          const beColor = be == null ? 'var(--neutral)' : be > 0 ? 'var(--negative)' : 'var(--positive)';
+          const dColor = pnl == null ? 'var(--neutral)' : pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
           const dateNote = de.as_of ? `截至 ${escapeHtml(de.as_of)}` : '估值日期未记录';
           const estimateNote = de.stale === true ? `沿用上次模拟结果（${dateNote}）`
             : de.stale === undefined || de.as_of ? dateNote : '';
@@ -2209,13 +2219,13 @@
                <div style="margin-top:6px">
                ${estimateNote ? `<div class="muted" style="font-size:var(--fs-micro)">${estimateNote}</div>` : ''}
                <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px">
-                 <span style="font-size:var(--fs-lg);font-weight:700">$${num(de.avg_cost_usd_oz, 2)}<span style="font-size:var(--fs-xs);font-weight:600;color:var(--text-secondary)">/oz</span></span>
-                 <span style="font-size:var(--fs-sm);font-weight:700;color:var(--text-secondary)">¥${num(de.avg_cost_cny_g, 2)}/克</span>
+                 <span style="font-size:var(--fs-lg);font-weight:700">${usd(de.avg_cost_usd_oz)}<span style="font-size:var(--fs-xs);font-weight:600;color:var(--text-secondary)">/oz</span></span>
+                 <span style="font-size:var(--fs-sm);font-weight:700;color:var(--text-secondary)">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>
                </div>
                <div class="muted" style="font-size:var(--fs-xs);margin-top:3px;text-transform:none;letter-spacing:0">
-                 模拟所用金价 <b style="color:var(--text-primary)">$${num(de.spot_usd_oz, 2)}</b>/oz · 回本需涨 <b style="color:${beColor}">${de.breakeven_upside_pct >= 0 ? '+' : ''}${num(de.breakeven_upside_pct, 2)}%</b>
-                 ${de.principal_cny != null ? `· 模拟投入 ¥${num(de.principal_cny)}${de.days != null ? ` / ${num(de.days)} 次` : ''}` : ''}
-                 ${de.current_value_cny != null ? `· 模拟现值 <b style="color:${dColor}">¥${num(de.current_value_cny)}</b> (${de.pnl_pct >= 0 ? '+' : ''}${num(de.pnl_pct, 2)}%)` : ''}
+                 模拟所用金价 <b style="color:var(--text-primary)">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b style="color:${beColor}">${pct(be)}</b>
+                 ${de.principal_cny != null ? `· 模拟投入 ${cny(de.principal_cny)}${finiteNumber(de.days) == null ? '' : ` / ${withUnit(de.days, ' 次')}`}` : ''}
+                 ${de.current_value_cny != null ? `· 模拟现值 <b style="color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
                </div>
              </div>`;
           // 摊薄轨迹：继续同额定投伦敦金 → 均成本 $/oz 移动方向由数据说话

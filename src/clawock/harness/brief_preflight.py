@@ -2279,7 +2279,7 @@ def _collect(argv=None):
     print(f'   {decision_metrics.get("settled_episodes", 0)} settled episodes / '
           f'{decision_metrics.get("raw_decisions", 0)} raw decisions; '
           f'active calibration n={active_n if active_n is not None else "unavailable"}; '
-          f'active Brier={decision_metrics.get("brier")} vs constant-forecast baseline '
+          f'active Brier={decision_metrics.get("brier")} vs leave-one-out constant-forecast baseline '
           f'{decision_metrics.get("brier_baseline_loo")} '
           f'({"beats" if decision_metrics.get("brier_beats_baseline") else "LOSES to"} it)')
     hierarchical = decision_metrics.get('hierarchical_calibration') or {}

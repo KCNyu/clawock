@@ -1188,7 +1188,7 @@ def calibration_section(context, judgment):
             f"**{metrics.get('settled_episodes', MISSING)}** 个 episode"
             f"（{metrics.get('raw_decisions', MISSING)} 条原始决策）；主动校准样本 "
             f"**{active_n if active_n is not None else MISSING}**；主动口径 Brier "
-            f"{num(metrics.get('brier'), 4)} vs 常数预测基准 "
+            f"{num(metrics.get('brier'), 4)} vs 留一常数基准 "
             f"{num(metrics.get('brier_baseline_loo'), 4)}")
     active_rate = to_finite_number((metrics.get("active") or {}).get("win_rate"))
     if active_rate is not None:

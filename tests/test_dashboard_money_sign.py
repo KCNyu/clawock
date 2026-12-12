@@ -48,9 +48,10 @@ def test_the_gold_card_prints_a_loss_with_the_minus_outside_the_symbol():
     """The gold card had its own formatter and printed `¥-2,766` while the cards
     around it printed `−$7,269` (#2713)."""
     hero = (JS / "dashboard.hero.js").read_text(encoding="utf-8")
-    num = re.search(r"^    const num = \(v, d = 0\) => .*$", hero, re.M).group(0)
+    num = re.search(r"^    const num = \(v, d = 0\) => .*?^    };", hero, re.M | re.S).group(0)
     signed = re.search(r"^    const signedCny = \(v\) => .*$", hero, re.M).group(0)
-    script = (_sign_owner() + num + "\n" + signed + "\n"
+    core = (JS / "dashboard.core.js").read_text(encoding="utf-8")
+    script = (core + "\n" + num + "\n" + signed + "\n"
               "process.stdout.write(JSON.stringify("
               "[signedCny(-2766.1), signedCny(1204.6), signedCny(0), signedCny(null)]));\n")
     out = subprocess.run([shutil.which("node"), "-e", script], check=True,
@@ -150,10 +151,17 @@ for (const value of invalid) {
   assert.doesNotMatch(quantHtml + t0Html, /--positive|--negative/);
 }
 DATA.t0_setups.rows.ACME = {
-  range_pos: 0, today_change_pct: "1.235", gap_pct: -2.125, range_used_atr: "1.1",
+  range_pos: 0, today_change_pct: "1.235", gap_pct: -2.125, range_used_atr: "1.1", vs_vwap_pct: 0,
 };
 t0();
 assert.match(nodes["t0-tbody"].innerHTML, />0%<\/td>.*--positive\)">\+1\.24%<\/td>.*--negative\)">−2\.13%<\/td>.*>1\.1×<\/td>/);
+
+assert.match(nodes["t0-tbody"].innerHTML, /VWAP 0%/);
+for (const bad of invalid) {
+  DATA.t0_setups.rows.ACME.vs_vwap_pct = bad;
+  t0();
+  assert.doesNotMatch(nodes["t0-tbody"].innerHTML, /VWAP —%|VWAP oops%|VWAP true%/);
+}
 
 const audit = tabs.reflect.find(render => render.name === "renderDecisionAudit");
 const timing = (hkd, usd) => {
@@ -175,6 +183,11 @@ assert.match(measured, /paired CI —（blocks<3）/);
 assert.match(measured, /USD · 严格配对 5 次 \/ 3 blocks/);
 assert.match(measured, /paired CI \[−1, 2\] bps/);
 assert.doesNotMatch(timing({ n_events: 5, n_blocks: 3 }), /blocks<3/);
+assert.doesNotMatch(timing({ n_blocks: 4, median_bps: "oops", paired_ci95_bps: [1, true],
+  distribution_bps: { p10: true, p25: {} }, events: [null, { shares: "oops",
+    direction: "unknown", currency: "<invalid>", improvement_bps: "oops" }],
+}), /oops|true|object Object|—,|— bps/);
+assert.doesNotMatch(nodes["timing-events"].innerHTML, /oops|<invalid>|— bps/);
 
 """
     result = subprocess.run([shutil.which("node")], input=script, capture_output=True, text=True)

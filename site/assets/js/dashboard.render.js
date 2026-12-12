@@ -1103,12 +1103,14 @@
     // Grade against the leave-one-out constant forecast, not the in-sample b(1-b):
     // the latter is fitted on these same rows and would be too easy a bar. Absolute
     // tiers ("Fair" at 0.24) rated the score against nothing at all.
-    const bl = cal.brier_baseline_loo != null ? cal.brier_baseline_loo : cal.brier_baseline_constant;
+    const loo = cal.brier_baseline_loo != null;
+    const bl = loo ? cal.brier_baseline_loo : cal.brier_baseline_constant;
+    const baselineLabel = loo ? "留一常数基准" : "样本内常数基准";
     const br = cal.base_rate;
     const mc = cal.mean_confidence;
     brierEl.textContent = fixed(b, 3);
     metaEl.textContent = (bl != null && br != null)
-      ? `准度 ${fixed(b, 3)} · 闭眼总报 ${Math.round(br * 100)}% = ${fixed(bl, 3)} · ${population}`
+      ? `准度 ${fixed(b, 3)} · ${baselineLabel}（样本基准率 ${Math.round(br * 100)}%）= ${fixed(bl, 3)} · ${population}`
       : `Brier · episodes ${population}`;
     let tier, cls;
     // "没信息量" would overclaim: the score still shows a little resolution, it is
@@ -2121,7 +2123,7 @@
       const r = rows[k];
       const lev = r.leveraged ? `<span class="muted" style="font-size:var(--fs-micro)"> ${escapeHtml(String(r.leveraged))}</span>` : '';
       const vw = (r.vs_vwap_pct != null)
-        ? `<div class="muted" style="font-size:var(--fs-micro)">VWAP ${r.vs_vwap_pct > 0 ? '+' : ''}${numText(r.vs_vwap_pct)}%</div>` : '';
+        ? `<div class="muted" style="font-size:var(--fs-micro)">VWAP ${num(r.vs_vwap_pct, '%', true)}</div>` : '';
       return `<tr><td><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
         `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(r.grade_label || '')}` +
         `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(String(r.grade_reason || ''))}</div>${vw}</td>` +
@@ -2342,6 +2344,11 @@
     document.getElementById("audit-asof").textContent = ` · 数据 ${String(audit?.as_of || "").slice(0, 10) || "日期未知"}`;
     const timing = (audit && audit.timing_diagnostic) || {};
     const byCcy = timing.by_currency || {};
+    const reading = value => numText(finiteNumber(value));
+    const bps = value => {
+      const number = finiteNumber(value);
+      return number == null ? DASH : `${number >= 0 ? "+" : ""}${numText(number)} bps`;
+    };
     if (!audit || !["HKD", "USD"].some(c => byCcy[c])) { card.style.display = "none"; return; }
     card.style.display = "";
     document.getElementById("timing-zones").innerHTML = ["HKD", "USD"].map(ccy => {
@@ -2351,26 +2358,29 @@
       const ci = z.paired_ci95_bps;
       let ciText = DASH;
       if (blocks != null && blocks < 3) ciText += "（blocks<3）";
-      else if (blocks != null && Array.isArray(ci)) ciText = `[${numText(ci[0])}, ${numText(ci[1])}] bps`;
+      else if (blocks != null && Array.isArray(ci) && ci.length === 2
+          && ci.every(value => finiteNumber(value) != null)) ciText = `[${reading(ci[0])}, ${reading(ci[1])}] bps`;
       const dist = z.distribution_bps;
       return `<div class="timing-zone">
         <div class="muted">${ccy} · 严格配对 ${events ?? DASH} 次 / ${blocks ?? DASH} blocks</div>
-        <div class="median">${z.median_bps == null ? DASH : `${z.median_bps >= 0 ? "+" : ""}${numText(z.median_bps)} bps`}</div>
+        <div class="median">${bps(z.median_bps)}</div>
         <div class="muted">paired CI ${ciText}</div>
-        <div class="muted">${dist ? `分布 p10 ${numText(dist.p10)} · p25 ${numText(dist.p25)} · p50 ${numText(dist.median)} · p75 ${numText(dist.p75)} · p90 ${numText(dist.p90)}` : "暂无可唯一匹配的真实成交"}</div>
+        <div class="muted">${dist ? `分布 p10 ${reading(dist.p10)} · p25 ${reading(dist.p25)} · p50 ${reading(dist.median)} · p75 ${reading(dist.p75)} · p90 ${reading(dist.p90)}` : "暂无可唯一匹配的真实成交"}</div>
       </div>`;
     }).join("");
 
-    const timingEvents = ["HKD", "USD"].flatMap(
-      ccy => ((byCcy[ccy] || {}).events || []));
+    const timingEvents = ["HKD", "USD"].flatMap(ccy => {
+      const events = byCcy[ccy]?.events;
+      return Array.isArray(events) ? events.filter(row => row && typeof row === "object") : [];
+    });
     document.getElementById("timing-events").innerHTML = timingEvents.length
       ? `<table class="delta-table"><thead><tr><th>标的/日</th><th>方向·股数</th><th>AI 成交</th><th>同日收盘</th><th>好多少</th></tr></thead><tbody>`
         + timingEvents.map(e => `<tr>
-          <td>${escapeHtml(e.ticker)}<div class="muted">${escapeHtml(e.session)} · ${e.currency}</div></td>
-          <td class="num">${e.direction === "sell" ? "卖" : "买"} ${numText(e.shares)}</td>
-          <td class="num">${numText(e.ai_execution_price)}</td>
-          <td class="num">${numText(e.same_day_close)}</td>
-          <td class="num ${pnlClass(e.improvement_bps)}">${e.improvement_bps == null ? DASH : `${e.improvement_bps >= 0 ? "+" : ""}${numText(e.improvement_bps)} bps`}<div class="muted">${fmtMoney(e.improvement_amount, e.currency)}</div></td>
+          <td>${escapeHtml(e.ticker)}<div class="muted">${escapeHtml(e.session)} · ${["HKD", "USD"].includes(e.currency) ? e.currency : DASH}</div></td>
+          <td class="num">${e.direction === "sell" ? "卖" : e.direction === "buy" ? "买" : DASH} ${reading(e.shares)}</td>
+          <td class="num">${reading(e.ai_execution_price)}</td>
+          <td class="num">${reading(e.same_day_close)}</td>
+          <td class="num ${pnlClass(finiteNumber(e.improvement_bps))}">${bps(e.improvement_bps)}<div class="muted">${fmtMoney(e.improvement_amount, e.currency)}</div></td>
         </tr>`).join("")
         + `</tbody></table>`
       : '<div class="empty-state">暂无能按同票/同日/同方向/同股数唯一匹配的真实成交；不会拿 OHLC 假设成交冒充。</div>';
