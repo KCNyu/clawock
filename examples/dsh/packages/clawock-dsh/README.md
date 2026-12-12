@@ -166,7 +166,7 @@ deadline/重试/续跑预算、agent/slot/来源/窗口/池/额度、时间、�
 | Provider | 口径 | 读数 |
 | :--- | :--- | :--- |
 | DeepSeek | 官方 `GET /user/balance`(凭据缝 → 环境变量) | 余额 ¥(CNY 行优先,金额口径不变),面板见赠金/充值拆分 |
-| MiniMax | 官方 `GET /v1/token_plan/remains`(Token Plan 配额窗口) | 窗口已使用 %(上游报剩余则取补;`general` 桶;固定 5 小时 + 周窗口,重置时刻取 API 的 end_time);key 解析链=凭据缝 → env → **openclaw 网关配置**(`~/.openclaw/openclaw.json` 的 `models.providers.minimax.apiKey`) |
+| MiniMax | 官方 `GET /v1/token_plan/remains`(Token Plan 配额窗口) | 窗口已使用 %(上游报剩余则取补;`general` 桶;固定 5 小时 + 周窗口,重置时刻取 API 的 end_time);key 解析链=凭据缝 → env → **openclaw 网关配置**(`~/.openclaw/openclaw.json` 的 `models.providers.minimax.apiKey`);**mcode 的派发队列挂在这一行**(provider 与 agent 融合,不另开 provider) |
 | Claude | 订阅制额度:OAuth `GET /api/oauth/usage`(`anthropic-beta: oauth-2025-04-20`),token 读自 `~/.claude/.credentials.json` | 会话窗口已使用 %(utilization 本来就是用量,**直读不再取补**)+ 本周已使用;面板附各窗口重置时间 |
 | Codex | ChatGPT 订阅额度:本机 Codex CLI 的官方 `codex app-server`(JSON-RPC `account/rateLimits/read`),鉴权归 CLI 自己 | 5h 窗口已使用 % + 本周已使用;后端报额度受限时附「当前额度受限」 |
 
@@ -294,9 +294,10 @@ deadline/重试/续跑预算、agent/slot/来源/窗口/池/额度、时间、�
 - 面板底部保留 ops 入口版本；与仓库那份不一致时变红并给装机命令。旧版 ops `list`
   不需新增字段，现有降级和 skew 提示保持原样。
 
-执行器的 14px 单色图形是插件自绘的功能符号：Claude Code 是星芒、Codex 是终端提示符、
-OpenCode 是括号；MiniMax 与未知 provider 分别是波形和圆环。它们不声称是厂商商标。
-DeepSeek 的鲸鱼沿用宿主 `dsh-client-ui-primitives` 的 `FishLogo` path，是唯一复用的品牌图形。
+执行器的 14px 单色图形里，Claude Code 是星芒、Codex 是终端提示符、OpenCode 是括号，
+未知 provider 是圆环；MiniMax/mcode 用 MiniMax 的官方符号(仓库 `site/assets/harness` 之外的
+单色 path，来自 MiniMax 第一方 figures/minimax.svg)，DeepSeek 的鲸鱼沿用宿主
+`dsh-client-ui-primitives` 的 `FishLogo` path。品牌图形只用于它对应的 provider/agent。
 
 可调序的排队行右侧有「↑」;点行推入详情层(‹ 返回;Esc 先退回列表)。详情层只放列表放不下的东西,
 按 `client.ts` 的 `DETAIL_SECTIONS` 从上往下读,没内容的分区不画:
@@ -444,7 +445,7 @@ fixed.
 - The runner is a host tool, **not part of this npm package**. It hard-codes `/root` paths
   and is installed as a separate step from a clawock checkout. Create
   `/root/tools/agent-dispatch/` with a `limits.env` (`MAX_RUNNING_CLAUDE`, `MAX_RUNNING_CODEX`,
-  `MAX_RUNNING_OPENCODE`, `MAX_RUNNING_DSH`, `MAX_RUNNING_AGY`, `PATROL_MIN_AVAILABLE_KB`,
+  `MAX_RUNNING_OPENCODE`, `MAX_RUNNING_DSH`, `MAX_RUNNING_AGY`, `MAX_RUNNING_MCODE`, `PATROL_MIN_AVAILABLE_KB`,
   `PATROL_MAX_MEMORY_FULL_AVG60`, `QUEUE_FAIR_WAIT_SEC`) and, if you want notifications, a `notify.env`. Then run
   `ops/host/install_task_queue_ops.sh` and `ops/host/install_agent_dispatch.sh`. Both keep a
   `.before-update` copy, verify with `cmp`, and take `--check` and `--rollback`.
@@ -528,7 +529,7 @@ clawock#2057 起改为 60 秒;取消通知仍是 30 秒(unit 停止预算只剩�
 - 工作台只在 `~/logs/agent-dispatch` 存在时出现;没有派发器的主机只看到 provider 行。
 - runner 是宿主工具,**不在这个 npm 包里**。它写死了 `/root` 路径,要从 clawock 仓库单独装一步:
   先建 `/root/tools/agent-dispatch/`,放一份 `limits.env`(`MAX_RUNNING_CLAUDE`、`MAX_RUNNING_CODEX`、
-  `MAX_RUNNING_OPENCODE`、`MAX_RUNNING_DSH`、`MAX_RUNNING_AGY`、`PATROL_MIN_AVAILABLE_KB`、
+  `MAX_RUNNING_OPENCODE`、`MAX_RUNNING_DSH`、`MAX_RUNNING_AGY`、`MAX_RUNNING_MCODE`、`PATROL_MIN_AVAILABLE_KB`、
   `PATROL_MAX_MEMORY_FULL_AVG60`、`QUEUE_FAIR_WAIT_SEC`),要通知的话再放一份 `notify.env`;然后跑
   `ops/host/install_task_queue_ops.sh` 与 `ops/host/install_agent_dispatch.sh`。两者都留
   `.before-update`、用 `cmp` 校验,并支持 `--check` / `--rollback`。

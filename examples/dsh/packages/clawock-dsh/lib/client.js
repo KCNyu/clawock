@@ -6993,7 +6993,7 @@ const PROVIDER_JOIN = [
 	},
 	{
 		provider: "minimax",
-		agent: null,
+		agent: "mcode",
 		kind: "windows",
 		tier: "paid",
 		plan: "panel.plan.minimax"
@@ -9191,7 +9191,8 @@ const AGENT_LABELS = {
 	claude: "Claude Code",
 	codex: "Codex",
 	opencode: "OpenCode",
-	agy: "Antigravity"
+	agy: "Antigravity",
+	mcode: "MiniMax Code"
 };
 const _agentLabel = (agent) => AGENT_LABELS[agent] ?? agent;
 /**
@@ -11616,6 +11617,7 @@ const BRAND_OF = {
 	codex: "codex",
 	opencode: "opencode",
 	minimax: "minimax",
+	mcode: "minimax",
 	agy: "antigravity",
 	antigravity: "antigravity",
 	gemini: "antigravity"

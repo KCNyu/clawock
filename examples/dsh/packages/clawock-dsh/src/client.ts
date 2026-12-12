@@ -1082,6 +1082,7 @@ const BRAND_OF: Record<string, BrandMarkName> = {
   codex: 'codex',
   opencode: 'opencode',
   minimax: 'minimax',
+  mcode: 'minimax',
   agy: 'antigravity',
   antigravity: 'antigravity',
   gemini: 'antigravity',
