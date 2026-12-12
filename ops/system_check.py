@@ -2095,6 +2095,16 @@ def check_dreaming_narrative(r, *, now=None):
     from zoneinfo import ZoneInfo
 
     diary = WS / 'DREAMS.md'
+    if (WS / 'memory/.dreams/store-projection').is_file():
+        result = subprocess.run(
+            [sys.executable, str(_REPO_ROOT / 'ops/host/review_dreams.py'),
+             '--workspace', str(WS), '--check'],
+            capture_output=True, text=True, timeout=15, cwd=WS,
+        )
+        r.add('dreaming narrative', OK if result.returncode == 0 else WARNING,
+              'reviewed store projection matches' if result.returncode == 0
+              else 'reviewed store projection unavailable or out of sync')
+        return
     if not diary.exists():
         return  # Workspaces without dreaming have no artifact contract.
     try:

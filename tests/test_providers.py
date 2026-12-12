@@ -380,3 +380,16 @@ def test_the_ceiling_is_one_rule_for_every_call_that_spawns_the_runtime():
     kept = runtime_env({'PATH': '/usr/bin', 'OPENCLAW_HANDSHAKE_TIMEOUT_MS': '7'},
                        call_timeout=60)
     assert kept['OPENCLAW_HANDSHAKE_TIMEOUT_MS'] == '7'
+
+
+def test_openclaw_runs_accepts_sqlite_epoch_without_cli_iso_field():
+    from clawock.providers.runs import OpenClawRuns
+
+    provider = OpenClawRuns(reader=lambda _: [
+        {"status": "ok", "runAtMs": 1797015600045, "ts": 1797015634108},
+        {"status": "ok", "runAtMs": 1e200},
+        {"status": "ok", "runAtMs": True},
+    ])
+    first, invalid, boolean = provider.history("dreaming")
+    assert first.started_at == "2026-12-11T19:00:00.045000+00:00"
+    assert invalid.started_at is None and boolean.started_at is None

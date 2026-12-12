@@ -981,8 +981,8 @@ def main():
     ap.add_argument('--jobs-file', help='tracked cron contract (used by CI)')
     ap.add_argument('--heartbeats-file', help='published heartbeat ledger (used by CI)')
     ap.add_argument('--outcomes-file', help='published workflow-outcomes ledger (used by CI)')
-    ap.add_argument('--published-receipts', action='store_true',
-                    default=os.environ.get('CLAWOCK_DATA_PLANE_ONLY') == '1',
+    ap.add_argument('--published-receipts', action=argparse.BooleanOptionalAction,
+                    default=WS != _CHECKOUT or os.environ.get('CLAWOCK_DATA_PLANE_ONLY') == '1',
                     help='judge report production by per-slot data-plane receipts')
     ap.add_argument('--dreaming-review-file', type=Path, help='counts-only review evidence (CI)')
     args = ap.parse_args()
