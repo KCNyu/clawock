@@ -38,6 +38,7 @@ from clawock.automation import cron_heartbeat, dreaming_health  # noqa: E402
 from clawock.publish import cron_schedule as _panel_schedule  # noqa: E402
 from clawock.publish.outcomes import backstop_delivered  # noqa: E402
 from clawock.workspace import workspace_root  # noqa: E402
+from clawock.visual_width import columns  # noqa: E402
 from clawock.providers import openclaw  # noqa: E402
 
 # Code lives in the checkout; only DATA lives in the workspace. `workspace_root`
@@ -1074,26 +1075,26 @@ def main():
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     elif not args.silent:
         print(f"═══ cron health @ {summary['now_hkt']} ═══")
+        health = []
         for r in report:
             icon = {'ok':'✓','idle':'·','missing':'✗','ok-no-track':'~',
                     'ok-heartbeat':'✓','monitoring-grace':'·','running':'…',
                     'holiday':'🏖','backstop':'⚠','over':'⚠',
                     'evidence-unavailable':'?', 'untracked':'⚠'}.get(r['status'], '·')
-            print(f"  {icon} {r['name']:25s}  {r['detail']}")
+            health.append((icon, r["name"], r["detail"]))
         if dreaming:
             icon = "·" if dreaming["state"] == "idle" else DASHBOARD_STATE_ICONS[dreaming["state"]]
-            print(f"  {icon} {'dreaming review':25s}  {dreaming['detail']}")
-        dash_icon = DASHBOARD_STATE_ICONS[dash['state']]
-        print(f"  {dash_icon} {'dashboard build':25s}  {dash['detail']}")
-        pub_icon = DASHBOARD_STATE_ICONS[publisher['state']]
-        print(f"  {pub_icon} {'scheduled publisher':25s}  {publisher['detail']}")
-        print(f"  {DASHBOARD_STATE_ICONS[backlog['state']]} "
-              f"{'publish backlog':25s}  {backlog['detail']}")
+            health.append((icon, "dreaming review", dreaming["detail"]))
+        for name, item in (("dashboard build", dash), ("scheduled publisher", publisher),
+                           ("publish backlog", backlog)):
+            health.append((DASHBOARD_STATE_ICONS[item["state"]], name, item["detail"]))
         for row in summary['degradations']:
             current, age = degradation_age(row, now)
-            print(f"  {'⚠' if current else '·'} {'ledger degradation':25s}  "
-                  f"{row.get('kind')}{' / ' + str(row['group']) if row.get('group') else ''}: "
-                  f"累计 {row.get('count')} 次{age}")
+            health.append(('⚠' if current else '·', 'ledger degradation',
+                           f"{row.get('kind')}{' / ' + str(row['group']) if row.get('group') else ''}: "
+                           f"累计 {row.get('count')} 次{age}"))
+        for line in columns(health, (1, 25, 0)):
+            print("  " + line)
         for line in cron_token_audit.format_lines(token_regressions):
             print(f"  {line}")
         if has_missing:

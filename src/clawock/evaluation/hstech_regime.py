@@ -23,6 +23,7 @@ from clawock.decision import regime as compute_regime
 from clawock.evaluation.series import rvol as realized_vol, sma
 from clawock.evidence import run_card
 from clawock.market_data.hstech import fetch_hstech
+from clawock.visual_width import columns
 from clawock.workspace import workspace_root
 
 WS = workspace_root()
@@ -104,8 +105,7 @@ def run(ma=200, vol_cap=0.50, vol_n=20):
         (f'Regime+Vol 2x ({ma}DMA,<{int(vol_cap*100)}%)', rgv, pos_rgv),
         (f'Regime 1x ({ma}DMA, de-levered)', r1x, pos_reg),
     ]
-    print(f'{"strategy":<36}{"totRet":>8}{"CAGR":>7}{"maxDD":>8}{"21-22DD":>9}{"%inMkt":>7}{"sw":>4}  maxDD window')
-    print('-' * 96)
+    table = [("strategy", "totRet", "CAGR", "maxDD", "21-22DD", "%inMkt", "sw", "  maxDD window")]
     measured = {}
     for name, nav, pos in rows:
         tot = nav[-1] / nav[0] - 1
@@ -114,13 +114,16 @@ def run(ma=200, vol_cap=0.50, vol_n=20):
         cdd = window_dd(nav, dates, crash0, crash1)
         inmkt = (sum(pos) / len(pos) * 100) if pos else 100.0
         sw = switches(pos) if pos else 0
-        print(f'{name:<36}{tot*100:>7.0f}%{cg*100:>6.1f}%{mdd*100:>7.1f}%{cdd*100:>8.1f}%{inmkt:>6.0f}%{sw:>4}  {dp}→{dt}')
+        table.append((name, f'{tot*100:.0f}%', f'{cg*100:.1f}%', f'{mdd*100:.1f}%',
+                      f'{cdd*100:.1f}%', f'{inmkt:.0f}%', str(sw), f'  {dp}→{dt}'))
         measured[name] = {
             'total_return': round(tot, 6), 'cagr': round(cg, 6),
             'max_drawdown': round(mdd, 6), 'max_dd_window': f'{dp}→{dt}',
             'crash_2021_2022_drawdown': round(cdd, 6),
             'pct_time_in_market': round(inmkt, 2), 'switches': sw,
         }
+
+    print(*columns(table, (36, 8, 7, 8, 9, 7, 4, 0), gap="", right=range(1, 7), rule="-"), sep="\n")
 
     # What does the rule say RIGHT NOW?
     print('\n--- current regime read (as of last bar) ---')

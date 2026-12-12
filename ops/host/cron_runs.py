@@ -24,6 +24,7 @@ from pathlib import Path
 # direct file reads silently return nothing).
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
+from clawock.visual_width import columns, truncate  # noqa: E402
 from clawock.providers import openclaw  # noqa: E402
 
 HKT = timezone(timedelta(hours=8))
@@ -235,19 +236,9 @@ def main():
         return 0
 
     print(f'最近 {len(entries)} 次 cron 运行（HKT，按时间倒序，kind={args.kind}）')
-    print(f'{"时间":<11}  {"Job":<14}  S  K   {"用时":>5}  Deliv  摘要')
-    print('-' * 110)
+    table = [("时间", "Job", "S", "K", "用时", "Deliv", "摘要")]
     for e in entries:
         name = jobs.get(e['_jobId'], e['_jobId'][:8])
-        # truncate name to visual width 14 (CJK = 2)
-        vw = 0
-        out = []
-        for ch in name:
-            w = 2 if ord(ch) > 127 else 1
-            if vw + w > 14:
-                break
-            out.append(ch); vw += w
-        name_pad = ''.join(out) + ' ' * (14 - vw)
         # The on-disk receipt outranks the run record: openclaw reports
         # `delivered=None / not-requested` on a run whose summary call failed,
         # even when postflight already delivered the report (2026-08-17).
@@ -261,9 +252,10 @@ def main():
             deliv = '✗   '
         elif e.get('deliveryStatus'):
             deliv = (e['deliveryStatus'][:4]).ljust(4)
-        print(f"{fmt_ts(e.get('ts')):<11}  {name_pad}  {status_glyph(e.get('status'), receipt)}  "
-              f"{e['_kind'][:4]:<4}  {fmt_dur(e.get('durationMs')):>5}  {deliv:<5}  "
-              f"{summarize(e, args.full, receipt)}")
+        table.append((fmt_ts(e.get('ts')), truncate(name, 14), status_glyph(e.get('status'), receipt),
+                      e['_kind'][:4], fmt_dur(e.get('durationMs')), deliv.strip(),
+                      summarize(e, args.full, receipt)))
+    print(*columns(table, (11, 14, 2, 4, 5, 5, 0), right=(4,), rule="-"), sep="\n")
     return 0
 
 

@@ -57,7 +57,7 @@ export function rowText(view: RowView, t: Translate, opts: { warn?: boolean } = 
     .map((slot) => factText(view.facts[slot]!, t))
     .filter((text) => text !== '')
   const listed = view.kind === 'task' || view.kind === 'ended' || view.kind === 'round'
-  const line = (listed ? [state, view.name] : [view.name, value, state]).filter((part) => part !== null && part !== '').join(listed ? ' ' : '  ')
+  const line = (listed ? [state, view.name] : [view.name, value, state]).filter((part) => part !== null && part !== '').join(listed ? ' · ' : '  ')
   const caption = (view.caption ?? []).map((part) => part.text).filter((text) => text !== '')
   return [
     facts.length === 0 ? line : line + ' · ' + facts.join(' · '),
@@ -161,11 +161,21 @@ export function statsText(view: StatsView, t: Translate, plain = false): string 
     t('stats.table.agent'), t('stats.table.doneSettled'),
     t('stats.table.partial'), t('stats.table.unfinished'), t('stats.table.tokens'),
   ]
-  const row = (label: string, a: { settled: number; done: number; partial: number; unfinished: number; tokensText: string; costText: string }): string =>
-    '| ' + [label, a.done + '/' + a.settled, String(a.partial), String(a.unfinished), a.tokensText + ' · ' + a.costText]
-      .map(cell).join(' | ') + ' |'
-  out.push('', '| ' + header.map(cell).join(' | ') + ' |', '|' + '---|'.repeat(header.length))
-  for (const agent of view.agents) out.push(row(agent.label, agent))
-  out.push(row(t('stats.table.total'), view.totals))
+  const row = (label: string, a: { settled: number; done: number; partial: number; unfinished: number; tokensText: string; costText: string }): string[] =>
+    [label, a.done + '/' + a.settled, String(a.partial), String(a.unfinished), a.tokensText + ' · ' + a.costText]
+  // Match clawock.visual_width for the raw CJK/ASCII table. Prose uses no padding.
+  const width = (text: string): number => Array.from(text).reduce((n, ch) =>
+    n + (/\p{Mark}/u.test(ch) ? 0 : /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}、-〿！-～\p{Emoji_Presentation}]/u.test(ch) ? 2 : 1), 0)
+  const rows = [header, ...view.agents.map(a => row(a.label, a)), row(t('stats.table.total'), view.totals)]
+    .map(cells => cells.map(cell))
+  const widths = header.map((_, i) => Math.max(3, ...rows.map(cells => width(cells[i]!))))
+  out.push('')
+  rows.forEach((cells, r) => {
+    out.push('| ' + cells.map((value, i) => {
+      const spaces = ' '.repeat(widths[i]! - width(value))
+      return i === 0 ? value + spaces : spaces + value
+    }).join(' | ') + ' |')
+    if (r === 0) out.push('|' + widths.map(w => '-'.repeat(w + 2)).join('|') + '|')
+  })
   return out.join('\n')
 }
