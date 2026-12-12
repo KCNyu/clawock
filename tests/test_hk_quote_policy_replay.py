@@ -177,3 +177,24 @@ def test_finalize_carries_unpriced_rows_at_cost(value, expected, monkeypatch):
                            '2026/10/06 12:00 HKT', [], [], True)
     assert region['total_current_value'] == expected
     assert region['total_pnl'] == expected - 30000
+
+
+def test_tencent_hk_quote_keeps_provider_session():
+    from clawock.market_data import hk_analysis as hk
+
+    fields = [''] * 35
+    fields[1:6] = ['Test', '00100', '20', '19', '21']
+    fields[30] = '2026/12/11 16:08:42'
+    assert hk._parse_gtimg('v_hk00100="' + '~'.join(fields) + '";')['asof_date'] == '2026-12-11'
+
+
+def test_hk_reconcile_uses_fresh_alternate_when_primary_is_stale(monkeypatch):
+    from clawock.market_data import hk_analysis as hk
+
+    monkeypatch.setattr(hk, '_hk_quote_session', lambda _: __import__('datetime').date(2026, 12, 11))
+    monkeypatch.setattr(hk, '_fetch_tencent_hk',
+                        lambda _: {'00100': {'c': 22, 'pc': 21, 'asof_date': '2026-12-10'}})
+    monkeypatch.setattr(hk, '_fetch_eastmoney_hk',
+                        lambda _: {'00100': {'c': 20, 'pc': 21, 'asof_date': '2026-12-11'}})
+    quote = hk.fetch_hk_quotes(['00100'])['00100']
+    assert quote['c'] == 20 and quote['_src'] == 'Eastmoney'

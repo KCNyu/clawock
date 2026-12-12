@@ -127,6 +127,17 @@ def tencent_closes(sym: str, sessions: int = 8, deadline=None):
     return [close for _, close in parse_daily_closes(rows)]
 
 
+def parse_tencent_quote_time(parts) -> datetime | None:
+    """Read field 30 as the vendor's Beijing timestamp."""
+    raw = parts[30] if len(parts) > 30 else ""
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S"):
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=ZoneInfo("Asia/Shanghai"))
+        except ValueError:
+            continue
+    return None
+
+
 def _apply_quote_age(out: Dict, parts) -> None:
     """Records the feed's own quote timestamp and flags a frozen line.
 
@@ -139,21 +150,14 @@ def _apply_quote_age(out: Dict, parts) -> None:
     if not raw:
         return
     out['quote_time'] = raw
-    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y/%m/%d %H:%M:%S'):
-        try:
-            # gtimg stamps are Beijing time; a naive subtraction would use this
-            # machine's local zone, so the stale gate only ever fired on a
-            # UTC+8 host — anywhere else the age came out negative and the
-            # quote was treated as fresh forever (#845).
-            quoted = datetime.strptime(raw, fmt).replace(tzinfo=ZoneInfo('Asia/Shanghai'))
-            age = (datetime.now(timezone.utc) - quoted).days
-        except ValueError:
-            continue
-        market_zone = 'America/New_York' if out.get('region') == 'us' else 'Asia/Hong_Kong'
-        out['quote_session'] = quoted.astimezone(ZoneInfo(market_zone)).date().isoformat()
-        if age > STALE_QUOTE_DAYS:
-            out['stale_quote'] = f'{raw} ({age}d old)'
+    quoted = parse_tencent_quote_time(parts)
+    if quoted is None:
         return
+    age = (datetime.now(timezone.utc) - quoted).days
+    market_zone = 'America/New_York' if out.get('region') == 'us' else 'Asia/Hong_Kong'
+    out['quote_session'] = quoted.astimezone(ZoneInfo(market_zone)).date().isoformat()
+    if age > STALE_QUOTE_DAYS:
+        out['stale_quote'] = f'{raw} ({age}d old)'
 
 
 def _apply_pct_5d(out: Dict, sym: str, deadline=None) -> None:
