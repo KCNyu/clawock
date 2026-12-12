@@ -1084,7 +1084,11 @@ function renderAgentGlyph(agent: string, size = 14): React.ReactElement {
       ? h('path', { ...stroke, d: 'M2.5 3.5L6.3 7L2.5 10.5M7.5 10.5H11.5' })
       : agent === 'opencode'
         ? h('path', { ...stroke, d: 'M5 2H2.5V12H5M9 2H11.5V12H9' })
-        : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
+        : agent === 'mcode'
+          // MiniMax mark (first-party figures/minimax.svg), monochrome at the 14px glyph size.
+          ? h('g', { transform: 'translate(0.14 1.2) scale(0.028)' },
+              h('path', { fill: 'currentColor', d: 'M233.45,40.81a17.55,17.55,0,1,0-35.1,0V331.56a40.82,40.82,0,0,1-81.63,0V145a17.55,17.55,0,1,0-35.09,0v79.06a40.82,40.82,0,0,1-81.63,0V195.42a11.63,11.63,0,0,1,23.26,0v28.66a17.55,17.55,0,0,0,35.1,0V145A40.82,40.82,0,0,1,140,145V331.56a17.55,17.55,0,0,0,35.1,0V217.5h0V40.81a40.81,40.81,0,1,1,81.62,0V281.56a11.63,11.63,0,1,1-23.26,0Zm215.9,63.4A40.86,40.86,0,0,0,408.53,145V300.85a17.55,17.55,0,0,1-35.09,0v-260a40.82,40.82,0,0,0-81.63,0V370.89a17.55,17.55,0,0,1-35.1,0V330a11.63,11.63,0,1,0-23.26,0v40.86a40.81,40.81,0,0,0,81.62,0V40.81a17.55,17.55,0,0,1,35.1,0v260a40.82,40.82,0,0,0,81.63,0V145a17.55,17.55,0,1,1,35.1,0V281.56a11.63,11.63,0,0,0,23.26,0V145A40.85,40.85,0,0,0,449.35,104.21Z' }))
+          : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
   return h('svg', {
     className: cx('tq-agent-glyph'), width: size, height: size, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-tq-agent': agent,
   }, shape)

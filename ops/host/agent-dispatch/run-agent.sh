@@ -146,6 +146,9 @@ case "$AGENT" in
   # agy 1.5.25 emitted init within 2s on the recorded cold probe; allow slow authentication.
   agy) STALL_FIRST=120 STALL_IDLE=900 STALL_TOOL=1800 ;;
   codex) STALL_FIRST=1800 STALL_IDLE=1800 STALL_TOOL=3600 ;;
+  # mcode prints its ExecResult JSON only at the end; there is no progress stream to read yet.
+  # Disable the idle/stall detector for this agent and rely on the outer timeout.
+  mcode) STALL_FIRST=0 STALL_IDLE=0 STALL_TOOL=3600 ;;
   *) STALL_FIRST=1800 STALL_IDLE=1800 STALL_TOOL=1800 ;;
 esac
 STALL_FIRST="${STALL_FIRST_SEC:-$STALL_FIRST}" STALL_IDLE="${STALL_IDLE_SEC:-$STALL_IDLE}" STALL_TOOL="${STALL_TOOL_SEC:-$STALL_TOOL}"
@@ -631,6 +634,9 @@ finish() {
   elif [ "$AGENT" = dsh ] && [ -n "$SESSION" ]; then
     open_hint="
 继续会话：在 $CWD 下 dsh --profile headless --session-id $SESSION \"<消息>\""
+  elif [ "$AGENT" = mcode ] && [ -n "$SESSION" ]; then
+    open_hint="
+继续会话：在 $CWD 下 mcode exec --session $SESSION \"<消息>\""
   fi
   local quota cost; quota=$(quota_line); cost=$(cost_line "$USAGE_READ")
   # The question block must survive notify()'s 900-character head clip, so a question shortens
@@ -950,6 +956,7 @@ learn_session() {  # <attempt output>
     opencode) SESSION=$(grep -m1 -o '"sessionID":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*:"//; s/"$//') ;;
     agy) SESSION=$(python3 "$HELPER_DIR/agy-stream.py" session "$1" 2>/dev/null) ;;
     dsh) SESSION=$(grep -m1 -o '"type":"session","sessionId":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*"sessionId":"//; s/"$//') ;;
+    mcode) SESSION=$(grep -m1 -o '"sessionId":"[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/.*"sessionId":"//; s/"$//') ;;
   esac
 }
 # ---- stall detection ---------------------------------------------------------------
@@ -1353,6 +1360,41 @@ PY
       [ -z "$ATEXT" ] && ATEXT=$(tail -n 5 "$alog.err" 2>/dev/null)
       [ -n "$ATEXT" ] || ATEXT="dsh exited without response text"
     fi
+  elif [ "$AGENT" = mcode ]; then
+    # One shot in, ExecResult JSON out. The JSON is only printed at the end, so this agent's
+    # stall detector is disabled above; the outer timeout and the runner deadline still apply.
+    local args=(exec --cwd "$CWD" --permission full --output-format json
+      --timeout "${cap}s" --max-steps 200 --prompt-mode coding --model "$CUR_MODEL")
+    [ -z "$EFFORT" ] || args+=(--effort "$EFFORT")
+    [ -n "$resumable" ] && args+=(--session "$SESSION")
+    (umask 077; printf '%s' "$prompt" >"$alog.prompt")
+    ( cd "$CWD" && printf '%s' "$prompt" | timeout -k 60 "$cap" mcode "${args[@]}" --input - ) \
+      >"$alog.json" 2>"$alog.err" 6>&- 5>&- &
+    CHILD=$!; flock -u 5; exec 5>&-; wait_attempt "$alog.json"
+    ASESSION="" AKIND=error ATEXT="" AERR=""
+    eval "$(python3 - "$alog.json" <<'PY'
+import json, shlex, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    d = {}
+status = d.get('status') or ''
+output = d.get('output') or ''
+error = (d.get('error') or {}).get('message') or ''
+session = d.get('sessionId') or ''
+kind = 'ok' if status == 'succeeded' and output.strip() else 'error'
+if error and ('429' in error or '用量上限' in error or 'rate_limit' in error.lower()):
+    kind = 'quota'
+print('AKIND=' + shlex.quote(kind))
+print('ATEXT=' + shlex.quote(output or error))
+print('AERR=' + shlex.quote(error))
+print('ASESSION=' + shlex.quote(session))
+PY
+)"
+    [ -n "$ASESSION" ] && SESSION=$ASESSION
+    if [ "$ARC" -ne 0 ] && [ "$AKIND" = ok ]; then AKIND=error; fi
+    if [ -z "$ATEXT" ]; then ATEXT=$(tail -n 5 "$alog.err" 2>/dev/null); fi
+    [ -n "$ATEXT" ] || ATEXT="mcode exited without response text"
   else
     local sub=(exec) tail_args=()
     [ -n "$resumable" ] && sub=(exec resume) && tail_args=("$SESSION")

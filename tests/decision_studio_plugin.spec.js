@@ -6109,3 +6109,23 @@ test("client: malformed or missing trade dates render fallback label instead of 
     disposeReactEffects();
   }
 });
+
+test("provider panel: mcode's queue hangs under the MiniMax Token Plan row", async () => {
+  const loaded = await loadClient();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const sources = api._panelSources([MM_ROW_OK], {
+    available: true,
+    slotLimits: [{ agent: "mcode", max: 1 }],
+    active: [],
+  });
+  const row = sources.find((source) => source.key === "minimax");
+  assert.ok(row, "the MiniMax row is present");
+  assert.equal(row.agent, "mcode", "the MiniMax row owns mcode's dispatch queue");
+  assert.equal(api._agentLabel("mcode"), "MiniMax Code");
+  assert.ok(!sources.some((source) => source.key === "mcode"),
+    "mcode must not get a second, duplicate row");
+});

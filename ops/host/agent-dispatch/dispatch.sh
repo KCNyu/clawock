@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Dispatch a headless Claude Code / Codex / opencode / dsh / agy task as an independent systemd unit.
+# Dispatch a headless Claude Code / Codex / opencode / dsh / agy / mcode task as an independent systemd unit.
 # The caller (OpenClaw chat turn, dsh, a terminal) returns immediately; the task
 # survives the caller's process, gateway restarts and dsh restarts.
 #
-#   dispatch.sh claude|codex|opencode|dsh|agy --name <slug> [options] < prompt.md
+#   dispatch.sh claude|codex|opencode|dsh|agy|mcode --name <slug> [options] < prompt.md
 #   dispatch.sh append <id> [--queue|--now] < more.md  # add instructions (default --queue: no interrupt)
 #   dispatch.sh status [--all] [<id>]  # recent tasks (--all includes patrol-* rounds), or one task
 #   dispatch.sh why <id> [--json]    # one page: dispatch, mandate, runs, appends, waits, notices, result
@@ -37,7 +37,7 @@
 #   --prompt-file <f>      read the prompt from a file instead of stdin
 #   --template <name>      append templates/<name>.md before the contract (repeatable; e.g. review)
 #   --quota-resumes <n>   automatic resumes after quota waits (default 6; 0 disables; also bounded by attempts/deadline)
-#   --resume <session>     continue an existing claude/codex/opencode/dsh/agy session (to finish interrupted work;
+#   --resume <session>     continue an existing claude/codex/opencode/dsh/agy/mcode session (to finish interrupted work;
 #                          a re-review is a new task quoting the earlier findings, not a resume)
 #   --cwd <dir>            only with --resume, for a session recorded under another project dir;
 #                          new tasks always run in /root (AGENTS/CLAUDE.md + shared memory load from there)
@@ -48,6 +48,8 @@
 #                          / agy: dynamically discovered from `agy models` across gemini-4,
 #                          orchestrator, and claude-5.5 (default effort high maps to Gemini
 #                          neon -> carbon -> hydrogen; orchestrator IDs take no --effort)
+#                          / mcode: minimax/MiniMax-M3.1-Flash by default; the provider id must
+#                          be `minimax` (not minimax_api) when --effort is used
 #   --task-type <kind>     agy only: route by work type with quota-aware downgrade protection:
 #                          light|docs|check -> neon-low/medium; code|issue -> neon-high or
 #                          claude-sonnet-5-5-high; review|arch -> claude-opus-5-5-high or
@@ -60,6 +62,7 @@
 #                          the v2 model reference's #variant), max for dsh (off|low|high|max, the
 #                          headless profile's own default), high for agy (low|medium|high|xhigh|max;
 #                          max selects xhigh). An explicit agy model also selects its effort.
+#                          mcode: low/medium/high/xhigh/max (default low for dispatch tasks).
 #   --timeout <sec>        per attempt (default 21600 = 6h)
 #   --deadline <datetime>  absolute end for the whole task, Asia/Shanghai (default: now + 24h, max 72h)
 #   --notify <channels>    comma list of weixin|telegram for the completion message
@@ -145,6 +148,7 @@ case "$cmd" in
           opencode) echo "open:     cd $CWD && opencode -s $SESSION" ;;
           agy) echo "open:     cd $CWD && agy --conversation $SESSION" ;;
           dsh) echo "open:     cd $CWD && dsh --profile headless --session-id $SESSION \"<message>\"" ;;
+          mcode) echo "open:     cd $CWD && mcode exec --session $SESSION \"<message>\"" ;;
           *) echo "open:     cd $CWD && codex resume $SESSION" ;;
         esac
         echo "continue: $0 append $ID < more.md" )
@@ -353,7 +357,7 @@ case "$cmd" in
     [ "$ACTION" = stop-then-resume ] && ADOPT_STOP=$BG_ID
     AGENT=claude
     set -- --name "${ADOPT_NAME:-adopt-${SESSION:0:8}}" --resume "$SESSION" --cwd "$CWD" --prompt-file "$ADOPT_TMP" ${rest[@]+"${rest[@]}"} ;;
-  claude|codex|opencode|dsh|agy) AGENT=$cmd ;;
+  claude|codex|opencode|dsh|agy|mcode) AGENT=$cmd ;;
   *) sed -n '2,/^set -euo pipefail/{ /^set -euo pipefail/!p; }' "$0" >&2; exit 2 ;;
 esac
 if [ -n "${AGENT_DISPATCH_TASK_ID:-}" ]; then
@@ -466,6 +470,9 @@ case "$AGENT" in
   dsh) MODEL=${MODEL:-deepseek-official/deepseek-flash} EFFORT=${EFFORT:-max}
     [[ "$MODEL" =~ ^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$ ]] || { echo "--model for dsh is <provider>/<model>, e.g. deepseek-official/deepseek-v4-pro" >&2; exit 2; }
     [[ "$EFFORT" =~ ^(off|low|high|max)$ ]] || { echo "--effort for dsh takes off, low, high or max" >&2; exit 2; } ;;
+  mcode) MODEL=${MODEL:-minimax/MiniMax-M3.1-Flash} EFFORT=${EFFORT:-low}
+    [[ "$MODEL" =~ ^[a-z0-9][a-z0-9._:-]*/[A-Za-z0-9._:-]+$ ]] || { echo "--model for mcode is <provider>/<model>, e.g. minimax/MiniMax-M3.1-Flash" >&2; exit 2; }
+    [[ "$EFFORT" =~ ^(low|medium|high|xhigh|max)$ ]] || { echo "--effort for mcode takes low, medium, high, xhigh or max" >&2; exit 2; } ;;
   agy)
     if [ -n "$TASK_TYPE" ]; then
       if [ -n "$MODEL" ] || [ -n "$EFFORT" ]; then
