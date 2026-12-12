@@ -5107,3 +5107,25 @@
     padding: 0;
   }
 }
+
+/* Optional plan inputs come from independent sidecars. The index follows
+   the same display flags as the sections, including late arrivals. */
+#panel-plan:has(#watch-levels-card[style*="none"]) [data-section="watch-levels-card"],
+#panel-plan:has([id="add-side-card"][style*="none"]) [data-section="add-side-card"],
+#panel-plan:has(#bear-cases-card[style*="none"]) [data-section="bear-cases-card"],
+#panel-plan:has(#hidden-conc-card[style*="none"]) [data-section="hidden-conc-card"] { display: none; }
+@media (min-width: 1024px) {
+  #panel-plan > .reading-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: var(--section-gap);
+    align-items: start;
+  }
+  #panel-plan > .reading-group > .reading-section {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #panel-plan.active > .reading-group .watch-levels { column-count: auto; }
+}
