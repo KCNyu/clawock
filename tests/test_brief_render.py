@@ -913,7 +913,7 @@ def test_calibration_count_matches_active_brier_and_missing_count_is_not_borrowe
                'brier_baseline_loo': 0.3333, 'calibration': {'active': {'n': 4}}}
     rendered = calibration_section({'decision_metrics': metrics}, {})
     assert '全体已结算 **18**' in rendered and '主动校准样本 **4**' in rendered
-    assert '主动口径 Brier 0.2418 vs 常数预测基准 0.3333' in rendered
+    assert '主动口径 Brier 0.2418 vs 留一常数基准 0.3333' in rendered
     assert '主动校准样本未填满' in rendered
     metrics.pop('calibration')
     rendered = calibration_section({'decision_metrics': metrics}, {})

@@ -221,11 +221,17 @@ for (const bad of [NaN, Infinity, -Infinity, '', ' ', 'abc', null, undefined]) {
       fund_code: '000217', fund_name: 'Gold', nav: 3.1, principal_invested: 1000,
       current_value: bad, pnl_abs: bad, pnl_percent: bad,
       nav_change_pct: bad, avg_cost: bad, daily_amount: bad, breakeven_upside_pct: bad,
+      days_invested: bad, installments_est: '<invalid>',
+      london: { xau_usd: 4100, dca_equiv: { avg_cost_usd_oz: 3900, spot_usd_oz: bad,
+        avg_cost_cny_g: bad, breakeven_upside_pct: bad, current_value_cny: 100, pnl_pct: bad } },
     },
   });
   runFn('renderGoldDca');
   const hero = els.get('gold-hero').innerHTML;
   const stats = els.get('gold-stats').innerHTML;
+  const london = els.get('gold-london').innerHTML.split('模拟对照')[1];
+  assert(!london.includes('—%') && !london.includes('$—') && !london.includes('var(--positive)'));
+  assert(!stats.includes('<invalid>') && !stats.includes('— 交易日'));
   for (const forbidden of ['NaN', 'Infinity', '∞', '+—%', '—%', '¥—', '+¥0', '¥0']) {
     assert(!hero.includes(forbidden), `hero leaked ${forbidden} for ${String(bad)}: ${hero}`);
     assert(!stats.includes(forbidden), `stats leaked ${forbidden} for ${String(bad)}: ${stats}`);
