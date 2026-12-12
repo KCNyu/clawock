@@ -139,7 +139,9 @@ def test_chat_heartbeat_and_subagents_render_scenario_model_defaults(registry):
             'minimax-main': {'apiKey': 'stale'},
             'minimax-heartbeat': {'apiKey': 'stale'},
         }},
-        'agents': {'defaults': {'thinkingDefault': 'off'}},
+        'agents': {'defaults': {
+            'thinkingDefault': 'off', 'subagents': {'maxConcurrent': 4, 'thinking': 'high'},
+        }},
     }
     rendered = sync.render_openclaw(config, registry)
     providers = rendered['models']['providers']
@@ -149,13 +151,20 @@ def test_chat_heartbeat_and_subagents_render_scenario_model_defaults(registry):
     subagents = 'minimax/MiniMax-M3.1-Flash'
     assert defaults['model'] == {'primary': chat, 'fallbacks': ['deepseek/deepseek-flash']}
     assert defaults['heartbeat']['model'] == heartbeat
-    assert defaults['subagents']['model'] == subagents
+    assert defaults['subagents'] == {
+        'model': subagents, 'thinking': 'medium', 'maxConcurrent': 4,
+    }
     for ref, effort in ((chat, 'medium'), (heartbeat, 'low'), (subagents, 'medium')):
         assert defaults['models'][ref]['params'] == {'thinking': effort, 'maxTokens': 32768}
         assert providers[ref.split('/')[0]] == providers['minimax']
     assert 'thinking' not in defaults['models']['deepseek/deepseek-flash']['params']
     assert defaults['thinkingDefault'] == rendered['talk']['consultThinkingLevel'] == 'high'
     assert registry.chain('subagents')['fallbacks'] == []
+    assert 'agents.defaults.subagents.thinking' in sync.openclaw_drift(config, rendered, registry)
+    del registry.chains['subagents']['thinking']
+    cleared = sync.render_openclaw(rendered, registry)
+    assert cleared['agents']['defaults']['subagents'] == {'model': subagents, 'maxConcurrent': 4}
+    assert sync.openclaw_drift(rendered, cleared, registry) == ['agents.defaults.subagents.thinking']
 
 
 def test_brief_aliases_follow_each_hops_api_key(registry):

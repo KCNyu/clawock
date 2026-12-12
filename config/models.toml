@@ -141,9 +141,9 @@ runtime = "claude-cli"
 # ── Chains: which scenario uses which models ─────────────────────────────────
 # `models` is the rotation, first = primary. `name@alias` runs that model under
 # a provider alias. `also_allowed` may be swapped in by hand without a contract
-# change. For strategy cron, `thinking` is the chain default. Each candidate
-# applies its own `params.thinking` (including provider aliases), then clamps
-# the level to what the model and runtime support.
+# change. For strategy cron, `thinking` is the job default and each candidate's
+# `params.thinking` takes precedence. For subagents, `thinking` is the spawn
+# default so an ordinary child does not inherit the parent's thinking level.
 
 [chains.chat]  # direct chat with the assistant
 models = ["flash@minimax-main", "deepseek"]
@@ -153,6 +153,7 @@ models = ["flash@minimax-heartbeat"]
 
 [chains.subagents]
 models = ["flash"]
+thinking = "medium"
 
 [chains.dreaming]  # memory-core dreaming and its subagent allowlist
 # Keep MiniMax primary; use the Codex runtime only when it fails.

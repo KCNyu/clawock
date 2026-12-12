@@ -11,7 +11,7 @@ Owned and rewritten from the registry:
   `timeoutSeconds`/`models` (credentials are kept, except aliases configured
   to reuse another provider's `apiKey`);
   `agents.defaults.models`; `agents.defaults.model` (chain `chat`);
-  heartbeat / subagents model; memory-core dreaming model and its subagent
+  heartbeat model; subagent model and spawn thinking default; memory-core dreaming model and its subagent
   allowlist (chain `dreaming`); every key under `[openclaw.*]`
   (`agents.defaults.thinkingDefault`, `talk.consultThinkingLevel`).
 - each dsh profile's MiniMax provider: `baseURL` and the `models` list.
@@ -66,7 +66,13 @@ def render_openclaw(config: dict, registry) -> dict:
     chat = registry.chain('chat')
     defaults['model'] = {'primary': chat['model'], 'fallbacks': chat['fallbacks']}
     defaults.setdefault('heartbeat', {})['model'] = registry.chain('heartbeat')['model']
-    defaults.setdefault('subagents', {})['model'] = registry.chain('subagents')['model']
+    subagent_chain = registry.chain('subagents')
+    subagents = defaults.setdefault('subagents', {})
+    subagents['model'] = subagent_chain['model']
+    if 'thinking' in subagent_chain:
+        subagents['thinking'] = subagent_chain['thinking']
+    else:
+        subagents.pop('thinking', None)
     dreaming = registry.chain('dreaming')
     memory = out.setdefault('plugins', {}).setdefault('entries', {}).setdefault('memory-core', {})
     dream_config = memory.setdefault('config', {}).setdefault('dreaming', {})
@@ -102,6 +108,7 @@ def openclaw_sections(config: dict, registry) -> dict:
         'agents.defaults.model': defaults.get('model'),
         'agents.defaults.heartbeat.model': defaults.get('heartbeat', {}).get('model'),
         'agents.defaults.subagents.model': defaults.get('subagents', {}).get('model'),
+        'agents.defaults.subagents.thinking': defaults.get('subagents', {}).get('thinking'),
         'memory-core dreaming.model': memory.get('config', {}).get('dreaming', {}).get('model'),
         'memory-core dreaming.fallbacks': memory.get('config', {}).get('dreaming', {}).get('fallbacks'),
         'memory-core subagent.allowedModels': memory.get('subagent', {}).get('allowedModels'),
