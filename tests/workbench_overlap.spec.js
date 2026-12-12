@@ -806,6 +806,7 @@ function gaugeInPage(mode) {
         group: group.getBoundingClientRect().x,
         row: row.getBoundingClientRect().x,
       },
+      touchTabs: matchMedia("(max-width: 767px), (pointer: coarse)").matches,
       tabH: document.querySelector("[role=tab]")?.getBoundingClientRect().height ?? null,
       rowH: document.querySelector('[data-wb-task]')?.getBoundingClientRect().height ?? null,
       rowPad: document.querySelector("[data-wb-task]") === null ? null
@@ -1211,10 +1212,10 @@ function assertGauge(state, gauge) {
     const chrome = [gauge.lefts.title, gauge.lefts.sub, gauge.lefts.tabs, gauge.lefts.group];
     assert.ok(Math.max(...chrome) - Math.min(...chrome) <= 0.6,
       state.name + ": the page chrome shares one --wb-pad baseline, got " + JSON.stringify(gauge.lefts));
-    assert.ok(Math.abs(gauge.lefts.row - (gauge.lefts.title + 8)) <= 0.6,
-      state.name + ": row text sits 8px inside the host row, got " + JSON.stringify(gauge.lefts));
-    assert.ok(gauge.tabH !== null && Math.abs(gauge.tabH - 28) <= 0.6,
-      state.name + ": filter tabs must be 28px high, got " + gauge.tabH);
+    assert.ok(Math.abs(gauge.lefts.row - gauge.lefts.title) <= 0.6,
+      state.name + ": row text must align with the page title, got " + JSON.stringify(gauge.lefts));
+    assert.ok(gauge.tabH !== null && Math.abs(gauge.tabH - (gauge.touchTabs ? 44 : 28)) <= 0.6,
+      state.name + ": filter tabs must be 44px on touch or narrow screens and 28px elsewhere, got " + gauge.tabH);
     assert.ok(gauge.rowH >= 60 && gauge.rowH <= 64,
       state.name + ": a two-line host row is 62px (8+23+2+21+8), got " + gauge.rowH);
     assert.ok(gauge.groupH !== null && Math.abs(gauge.groupH - 36) <= 0.6,
@@ -1245,8 +1246,8 @@ function assertGauge(state, gauge) {
         state.name + ": the History Row title is the same role, got " + JSON.stringify(row.type));
       assert.match(row.cost, /^\$/, state.name + ": every history cost is the USD estimate");
     }
-    assert.ok(gauge.footX !== null && Math.abs(gauge.footX - (gauge.ul.x + gauge.pad)) <= 0.6,
-      state.name + ": the history footer shares the list inset, got " + gauge.footX);
+    assert.ok(gauge.footX !== null && Math.abs(gauge.footX - (gauge.ul.x + gauge.pad + 8)) <= 0.6,
+      state.name + ": the history footer aligns with the inset row text, got " + gauge.footX);
     assert.match(gauge.foot, /最近 5 条|latest 5/i, state.name + ": the list says it is the latest five");
     assert.match(gauge.foot, /打开任务队列|Open task queue/i, state.name + ": the list has an entry to the queue");
     return;
