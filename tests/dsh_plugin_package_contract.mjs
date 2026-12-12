@@ -76,6 +76,17 @@ test('packed clawock-dsh installs standalone and every export entry imports', as
       })
     }
 
+    await t.test('packed dsh gateway answers list in an empty workspace', () => {
+      run(process.execPath, ['--input-type=module', '-e', `
+        import assert from 'node:assert/strict'
+        import { Context } from '@deepseek-ai/cordis'
+        import { ClawockStudioGateway } from 'clawock-dsh'
+        process.env.CLAWOCK_WORKSPACE = process.cwd()
+        const gateway = new ClawockStudioGateway(new Context())
+        assert.deepEqual(gateway.list(), { runs: [] })
+      `], proj)
+    })
+
     // 5. The OpenClaw entry (`/dispatch-list` and `/dispatch-stats`, package.json
     //    `openclaw.extensions`) loads from the installed package with its manifest beside it,
     //    and registers both commands. OpenClaw imports it in the gateway process, where none
