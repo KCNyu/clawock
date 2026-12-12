@@ -96,8 +96,8 @@
     return true;
   }
 
-  function shiftTab(step) {
-    const idx = TAB_ORDER.indexOf(currentTab());
+  function shiftTab(step, from = currentTab()) {
+    const idx = TAB_ORDER.indexOf(from);
     const next = idx + step;
     if (next < 0 || next >= TAB_ORDER.length) return false;
     return goToTab(TAB_ORDER[next]);
@@ -234,7 +234,7 @@
     const tab = e.target?.closest?.('.tab-btn');
     if (!tab) return;
     e.preventDefault();
-    shiftTab(e.key === "ArrowLeft" ? -1 : 1);
+    shiftTab(e.key === "ArrowLeft" ? -1 : 1, tab.dataset.tab);
     document.querySelector('.tab-btn.active')?.focus();
   });
 
@@ -656,11 +656,15 @@
     const detail = PANELS.slice(1);
     if (!FULL_DASHBOARD || _generation(FULL_DASHBOARD) !== generation) detail.forEach(panel => panel.setAttribute("aria-busy", "true"));
     try {
-      const [, full, ...changed] = await Promise.all([
+      const [, full] = await Promise.all([
         _loadTabRuntime("drill"), _loadFullDashboard(generation, triggeredByUser),
-        ...detail.map(panel => _loadTabSidecars(panel.dataset.panel, triggeredByUser)),
       ]);
+      if (version !== TAB_ACTIVATION_VERSION) return;
+      // Establish the origin once before fanning out the smaller requests.
+      const changed = await Promise.all(detail.map(panel =>
+        _loadTabSidecars(panel.dataset.panel, triggeredByUser)));
       if (version !== TAB_ACTIVATION_VERSION || generation !== _generation(OVERVIEW_DATA)) return;
+      const repaint = DATA !== full || changed.some(Boolean);
       DATA = full;
       _applySidecars(DATA);
       for (const panel of detail) {
@@ -670,7 +674,7 @@
         panel.removeAttribute("aria-busy");
         _syncPanelSidecarError(key, panel);
       }
-      ensureVisibleCharts();
+      if (repaint || triggeredByUser) ensureVisibleCharts();
       if (t && t !== "hero" && currentTab() === t) goToTab(t);
     } catch (error) {
       if (version !== TAB_ACTIVATION_VERSION) return;

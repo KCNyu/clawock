@@ -1190,6 +1190,11 @@ async function testDashboardGuides(browser, base) {
           assert(reachable, tab + " final card reachable by scrolling");
         }
         if (tab === "hero" && phase === "after") {
+          await waitForTab(page, "drill");
+          if (dir) {
+            await panel.locator("#perf-equity-card").scrollIntoViewIfNeeded();
+            await page.screenshot({path: path.join(dir, "after-equity-" + width + ".png"), animations: "disabled"});
+          }
           assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
           assert.equal(await panel.locator("#hero-spark svg").count() > 0, true);
           if (dir) await panel.locator("#portfolio-review").screenshot({
@@ -4448,7 +4453,7 @@ async function testASidecarFallbackThatNeverAnswersReleasesTheTab(browser, base)
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const state = observe(page);
   await withoutWarmup(page);
-  await page.route(LIVE_DATA_ORIGIN + "**", () => {});                     // never answered
+  await stubLiveOrigin(page);
   let held = 0;
   await page.route("**/assets/data/shadow_portfolio.json*", route => {     // never answered
     if (!route.request().url().startsWith(LIVE_DATA_ORIGIN)) held += 1;

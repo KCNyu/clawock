@@ -1339,6 +1339,9 @@
     align-items: baseline;
     margin-block: var(--space-3);
   }
+  .market-links button:active, .review-ticker:active, .bd-col summary:active {
+    transform: scale(var(--press-scale));
+  }
   .market-links button, .review-ticker {
     background: var(--fill-inset);
     border: var(--hairline) solid var(--border);
@@ -2322,6 +2325,11 @@
   /* 摘要那半截只占一行：它是「这场辩论判了什么」的引子，不是判词全文
      （全文在展开后的 Judge 那一行，一个字没删）。 */
   .dbt-gist {
+    --verdict-lines: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: var(--verdict-lines);
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     flex: 1 1 100%; min-width: 0; font-size: var(--fs-sm); color: var(--text-dim); overflow-wrap: anywhere; white-space: normal; }
   /* 展开之后引子就该让位：Judge 的全文就在下面两行处，留着摘要等于把同一
      句话印两遍。 */
@@ -2545,7 +2553,14 @@
   }
   /* 理由默认夹两行：15 条决策的理由全文摊开在 390px 上是 4515px，一张卡
      五个屏幕。第一行往往就是那句话的要点，所以夹而不是藏。 */
-  .pt-row .pt-rationale.is-clamped { overflow-wrap: anywhere; white-space: normal; }
+  /* Full text is controlled by the adjacent pt-expand button. */
+  .pt-row .pt-rationale.is-clamped {
+    --preview-lines: 2;
+    display: -webkit-box;
+    -webkit-line-clamp: var(--preview-lines);
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
   .pt-expand {
     background: none; border: 0; padding: var(--space-1) 0; margin: 0; cursor: pointer;
     color: var(--text-tertiary); font: 600 var(--fs-micro)/1.3 var(--mono);
