@@ -87,29 +87,32 @@ function readFxRate(workspace) {
 	if (!existsSync(path)) return null;
 	let last = null;
 	try {
-		const lines = readFileSync(path, "utf8").split("\n");
-		for (const line of lines) {
+		for (const line of readFileSync(path, "utf8").split("\n")) {
 			if (!line.trim()) continue;
+			let row;
 			try {
-				last = JSON.parse(line);
-			} catch {}
+				row = JSON.parse(line);
+			} catch {
+				continue;
+			}
+			if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
+			const record = row;
+			const rate = num(record["rate"]);
+			if (rate === null || rate <= 0) continue;
+			if (record["pair"] != null && record["pair"] !== "USDHKD") continue;
+			const text = (key) => typeof record[key] === "string" ? record[key] : null;
+			last = {
+				rate,
+				source: text("source"),
+				day: text("day"),
+				fetchedAt: text("fetched_at"),
+				fallbackUsed: record["fallback_used"] === true
+			};
 		}
 	} catch {
 		return null;
 	}
-	if (last === null || typeof last !== "object" || Array.isArray(last)) return null;
-	const rate = num(last["rate"]);
-	if (rate === null || rate <= 0) return null;
-	const record = last;
-	if (typeof record["pair"] === "string" && record["pair"] !== "USDHKD") return null;
-	const text = (key) => typeof record[key] === "string" ? record[key] : null;
-	return {
-		rate,
-		source: text("source"),
-		day: text("day"),
-		fetchedAt: text("fetched_at"),
-		fallbackUsed: record["fallback_used"] === true
-	};
+	return last;
 }
 /**
 * Summarize the portfolio (portfolio.json): per-book holdings with the desk's
@@ -131,30 +134,35 @@ function readPortfolioWithPositions(workspace, positions) {
 		books: [],
 		trades: [],
 		lastUpdated: null,
-		portfolioReadable: false
+		portfolioReadable: false,
+		omittedTradeRows: 0
 	};
 	const books = [];
 	const trades = [];
+	let omittedTradeRows = 0;
 	const portfolios = doc["portfolios"];
 	if (portfolios === null || typeof portfolios !== "object" || Array.isArray(portfolios)) return {
 		books: [],
 		trades: [],
 		lastUpdated: null,
-		portfolioReadable: false
+		portfolioReadable: false,
+		omittedTradeRows: 0
 	};
 	for (const [name, book] of Object.entries(portfolios)) {
 		if (book === null || typeof book !== "object" || Array.isArray(book)) return {
 			books: [],
 			trades: [],
 			lastUpdated: null,
-			portfolioReadable: false
+			portfolioReadable: false,
+			omittedTradeRows: 0
 		};
 		const bookObj = book;
 		if (!Array.isArray(bookObj["holdings"])) return {
 			books: [],
 			trades: [],
 			lastUpdated: null,
-			portfolioReadable: false
+			portfolioReadable: false,
+			omittedTradeRows: 0
 		};
 		const rawHoldings = bookObj["holdings"].filter((h) => h !== null && typeof h === "object");
 		const holdings = rawHoldings.filter((h) => (num(h["shares"] ?? h["quantity"]) ?? 0) > 0).map((h) => ({
@@ -178,10 +186,16 @@ function readPortfolioWithPositions(workspace, positions) {
 			if (!Array.isArray(rawTrades)) continue;
 			const currentShares = num(holding["shares"] ?? holding["quantity"]);
 			for (const tr of rawTrades) {
-				if (tr === null || typeof tr !== "object") continue;
+				if (tr === null || typeof tr !== "object" || Array.isArray(tr)) {
+					omittedTradeRows++;
+					continue;
+				}
 				const trObj = tr;
 				const shares = num(trObj["shares"]);
-				if (shares === null) continue;
+				if (shares === null) {
+					omittedTradeRows++;
+					continue;
+				}
 				const trade = {
 					ticker: String(holding["ticker"] ?? holding["stock_name"] ?? holding["name"] ?? "?"),
 					market,
@@ -211,7 +225,8 @@ function readPortfolioWithPositions(workspace, positions) {
 		books,
 		trades,
 		lastUpdated: typeof doc["last_updated"] === "string" ? doc["last_updated"] : null,
-		portfolioReadable: true
+		portfolioReadable: true,
+		omittedTradeRows
 	};
 }
 /**
@@ -491,7 +506,7 @@ function enrichTrade(trade, byTicker, decByTicker, position) {
 */
 function readTraces(workspace) {
 	const positions = /* @__PURE__ */ new Map();
-	const { trades, lastUpdated, portfolioReadable } = readPortfolioWithPositions(workspace, positions);
+	const { trades, lastUpdated, portfolioReadable, omittedTradeRows } = readPortfolioWithPositions(workspace, positions);
 	const byTicker = readBarCloses(workspace, trades.map((t) => t.ticker));
 	const decByKey = {};
 	const { entries, ledgerReadable } = readLedger(workspace);
@@ -524,6 +539,7 @@ function readTraces(workspace) {
 		rateSource: fx === null ? null : fxProvenance(fx, Date.now()),
 		lastUpdated,
 		portfolioReadable,
+		omittedTradeRows,
 		ledgerReadable
 	};
 }

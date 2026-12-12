@@ -7370,6 +7370,8 @@ const dictionaries = {
 		"trace.opposite": "反向",
 		"trace.market.hk": "港",
 		"trace.market.us": "美",
+		"trace.partial": "部分合计",
+		"trace.omittedTrades": "{count} 条成交记录无法读取",
 		"trace.realizedUsd": "已实现 (USD 等值)",
 		"trace.realizedUsdNoRate": "已实现 (USD 等值 · HKD 未折算)",
 		"trace.t1Tally": "T+1 卖飞/卖对/持平 · 判出 {rated}/{sells} 笔卖出",
@@ -8048,6 +8050,8 @@ const dictionaries = {
 		"trace.opposite": "Against plan",
 		"trace.market.hk": "HK",
 		"trace.market.us": "US",
+		"trace.partial": "partial total",
+		"trace.omittedTrades": "{count} trade rows unreadable",
 		"trace.realizedUsd": "Realized (USD equivalent)",
 		"trace.realizedUsdNoRate": "Realized (USD equivalent · HKD unconverted)",
 		"trace.t1Tally": "T+1 sold-early/sold-well/flat · {rated}/{sells} sells judged",
@@ -14940,6 +14944,7 @@ function DecisionMind(props) {
 	const traces = data.trades.map(_displayEntry);
 	const placeholders = traces.filter((trace) => trace.reconstructed).length;
 	const fillCount = traces.length - placeholders;
+	const omittedTradeRows = data.omittedTradeRows ?? 0;
 	let filtered = traces;
 	if (filter === "miss") filtered = traces.filter((trace) => trace.decision === null);
 	if (filter === "sold") filtered = traces.filter((trace) => trace.side === "reduce");
@@ -14948,7 +14953,7 @@ function DecisionMind(props) {
 	const rate = data.rate;
 	const hkdRealized = sumRealized("HKD");
 	const totalUsd = sumRealized("USD") + (rate === null ? 0 : hkdRealized / rate);
-	const totalLabel = rate === null && hkdRealized !== 0 ? t("trace.realizedUsdNoRate") : t("trace.realizedUsd");
+	const totalLabel = (rate === null && hkdRealized !== 0 ? t("trace.realizedUsdNoRate") : t("trace.realizedUsd")) + (omittedTradeRows > 0 ? " · " + t("trace.partial") : "");
 	const sells = traces.filter((trace) => trace.side === "reduce");
 	const sideless = traces.filter((trace) => trace.side === null).length;
 	const sellsRated = sells.filter((trace) => trace.t1 !== null).length;
@@ -15048,7 +15053,7 @@ function DecisionMind(props) {
 	return h("div", {
 		className: cx("dmt"),
 		ref: rootRef
-	}, h("div", { className: cx("top") }, h("div", { className: cx("tin") }, h("div", { className: cx("tt") }, t("trace.title"), h("span", { className: cx("ts") }, t(ledgerReadable ? "trace.subtitle" : "trace.ledgerUnavailable") + (data.stale ? t("trace.staleSuffix") : "")), h("span", { className: cx("rate") }, t("trace.fillCount", { count: fillCount }) + (placeholders === 0 ? "" : " · " + t("trace.placeholderCount", { count: placeholders })) + (rate === null ? "" : " · @" + rate + (data.rateSource ? " · " + data.rateSource : "")))), stats)), h("div", { className: cx("bar") }, h("div", { className: cx("bin") }, filters)), h("div", { className: cx("list") }, body));
+	}, h("div", { className: cx("top") }, h("div", { className: cx("tin") }, h("div", { className: cx("tt") }, t("trace.title"), h("span", { className: cx("ts") }, t(ledgerReadable ? "trace.subtitle" : "trace.ledgerUnavailable") + (data.stale ? t("trace.staleSuffix") : "")), h("span", { className: cx("rate") }, t("trace.fillCount", { count: fillCount }) + (omittedTradeRows > 0 ? " · " + t("trace.omittedTrades", { count: omittedTradeRows }) : "") + (placeholders === 0 ? "" : " · " + t("trace.placeholderCount", { count: placeholders })) + (rate === null ? "" : " · @" + rate + (data.rateSource ? " · " + data.rateSource : "")))), stats)), h("div", { className: cx("bar") }, h("div", { className: cx("bin") }, filters)), h("div", { className: cx("list") }, body));
 }
 /**
 * `layout` is listed even though the plugin only *probes* it, and that is not
@@ -15094,9 +15099,10 @@ async function apply(ctx) {
 				trades: result.trades,
 				rate: result.rate,
 				rateSource: result.rateSource ?? null,
-				ledgerReadable: result.ledgerReadable
+				ledgerReadable: result.ledgerReadable,
+				omittedTradeRows: result.omittedTradeRows
 			};
-			const changed = cached === null || cached.workspaceKey !== snapshot.workspaceKey || cached.signature !== snapshot.signature || cached.rateSource !== snapshot.rateSource || cached.ledgerReadable !== snapshot.ledgerReadable;
+			const changed = cached === null || cached.workspaceKey !== snapshot.workspaceKey || cached.signature !== snapshot.signature || cached.rateSource !== snapshot.rateSource || cached.ledgerReadable !== snapshot.ledgerReadable || cached.omittedTradeRows !== snapshot.omittedTradeRows;
 			cached = snapshot;
 			return {
 				snapshot,

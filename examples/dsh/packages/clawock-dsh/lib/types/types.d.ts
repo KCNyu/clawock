@@ -162,6 +162,8 @@ export interface TracesResult {
     lastUpdated: string | null;
     /** Absent when the host still uses lastUpdated as its read sentinel. */
     portfolioReadable?: boolean;
+    /** Trade rows that could not be represented on the strict trace wire. */
+    omittedTradeRows?: number;
     /** Absent on hosts that predate decision-ledger health reporting. */
     ledgerReadable?: boolean;
 }
