@@ -674,7 +674,15 @@
         panel.removeAttribute("aria-busy");
         _syncPanelSidecarError(key, panel);
       }
-      if (repaint || triggeredByUser) ensureVisibleCharts();
+      if (repaint || triggeredByUser) {
+        for (const table of document.querySelectorAll(".holdings-table")) {
+          const labels = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
+          for (const cell of table.querySelectorAll("tbody tr:not(.book-detail) > td")) {
+            cell.dataset.column = labels[cell.cellIndex] || "";
+          }
+        }
+        ensureVisibleCharts();
+      }
       if (t && t !== "hero" && currentTab() === t) goToTab(t);
     } catch (error) {
       if (version !== TAB_ACTIVATION_VERSION) return;

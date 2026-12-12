@@ -947,7 +947,16 @@ async function testEquityTouch(browser, base) {
 async function testWorkspaceNavigation(browser, base) {
   for (const width of [390, 820, 1440]) {
     const page = await browser.newPage({viewport: {width, height: 890}});
-    await stubLiveOrigin(page);
+    await stubLiveOrigin(page, {patch(name, json) {
+      if (name === "dashboard.json") {
+        json.decision_metrics.provenance.ledger.public_source_verified = true;
+        json.decision_metrics.provenance.ledger.source_ref = "a".repeat(40);
+      }
+      return json;
+    }});
+    await page.route("https://raw.githubusercontent.com/KCNyu/clawock/*/offhost/memory/decisions.jsonl",
+      route => route.fulfill({headers: {"access-control-allow-origin": "*"},
+        body: JSON.stringify({ticker: "TEST", evaluation: {benefit_t1_pct: 0, benefit_t20_pct: -2}})}));
     await page.goto(base + "#market");
     await waitForTab(page, "market");
     await page.locator("#market-holdings button").first().click();
@@ -955,8 +964,10 @@ async function testWorkspaceNavigation(browser, base) {
     const ticker = await row.getAttribute("data-ticker");
     await row.locator("xpath=following-sibling::tr[1]").locator(".review-ticker").click();
     assert.equal(await page.evaluate(() => location.hash), "#reflect");
-    const selected = await page.locator("#dm-ticker").inputValue();
-    if (selected) assert.equal(selected, ticker);
+    await page.waitForFunction(() => document.querySelector("#review-filter").options.length > 1);
+    assert.equal(await page.locator("#review-filter").inputValue(), ticker);
+    await page.locator("#review-filter").selectOption("TEST");
+    assert.match(await page.locator("#review-entries").innerText(), /T\+1 0%.*T\+20 -2%/);
     await page.locator("#tab-drill").press("ArrowRight");
     assert.equal(await page.evaluate(() => currentTab()), "risk");
     assert.equal(await row.getAttribute("aria-expanded"), "true");
@@ -1205,7 +1216,7 @@ async function testDashboardGuides(browser, base) {
             const scan = () => panel.evaluate(root => [...root.querySelectorAll("#book-card *, #today-action-card *")]
               .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth && el.textContent.trim()
                 && !el.matches(".table-wrap") && !el.closest('.book-detail[data-open="0"]'))
-              .map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]));
+              .map(el => [el.id || el.className || el.parentElement.id || el.tagName, el.scrollWidth - el.clientWidth]));
             const clipping = { book: await scan() };
             const compare = panel.locator("#book-compare");
             for (const [key, id] of Object.entries({ risk: "guardrail-card", market: "tape-card",
@@ -1373,7 +1384,7 @@ async function testDashboardGuides(browser, base) {
           });
           return {
             overflowElements: [...root.querySelectorAll("*")].filter(el => el.clientWidth &&
-              el.scrollWidth > el.clientWidth).map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]),
+              el.scrollWidth > el.clientWidth).map(el => [el.id || el.className || el.parentElement.id || el.tagName, el.scrollWidth - el.clientWidth]),
             cards: boxes.length, range: [spread("left"), spread("right")],
             insetError: Math.max(0, ...offsets),
             overflow: Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - innerWidth),
@@ -3643,14 +3654,16 @@ const RHYTHM_SAMPLE = ({ tabs }) => {
     // 每个 tab 的第一块：面板开头可能有按数据显隐的卡（Plan 的 add-side /
     // watch-levels），它们不占位置但会把「第一块」的位置占掉 —— 真正露出来的
     // 那一张如果按普通卡片推一档，这个 tab 的首块就会比别的 tab 低一格。
-    const first = blocks.slice().sort((a, b) => a.top - b.top)[0] || null;
+    // Compare the first visible card relative to its section heading.
+    const heading = panel.querySelector(":scope > h2").getBoundingClientRect();
+    const first = blocks.filter(block => block.cls.includes("card")).sort((a, b) => a.top - b.top)[0];
     out[tab] = {
       cards: cards.length,
       gaps: gaps.map(g => g.gap),
       gapDetail: gaps,
       above, below,
       panelTop: round(panel.getBoundingClientRect().top + window.scrollY),
-      firstTop: first ? first.top : null,
+      firstTop: first ? round(first.top - heading.bottom - window.scrollY) : null,
       firstKind: first ? (first.cls.includes("sect-divider") ? "divider" : "block") : null,
     };
   }
@@ -3713,7 +3726,7 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   for (const tab of tabs) {
     if (tab === "hero") continue;
     const sample = desktop[tab];
-    if (!sample.firstTop) continue;
+    assert(Number.isFinite(sample.firstTop), tab + " lacks a visible first card");
     byKind[sample.firstKind].push({ tab, top: sample.firstTop });
   }
   // Only Reflect still draws section dividers, and it opens with a card, so no
@@ -3722,7 +3735,7 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   for (const [kind, rows] of Object.entries(byKind)) {
     if (!rows.length) continue;
     const tops = rows.map(r => r.top);
-    assert(Math.max(...tops) - Math.min(...tops) <= 2,
+    assert(Math.max(...tops) - Math.min(...tops) <= 1,
       `the first ${kind} does not line up across tabs: ${rows.map(r => `${r.tab}@${r.top}`).join(", ")} — ` +
       `a block that is hidden by data still occupies the "first block" position, so the first visible one must not be pushed down an extra tier`);
   }

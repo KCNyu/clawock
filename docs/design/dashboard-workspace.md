@@ -41,11 +41,11 @@
 |宏观指标、收盘日、扫描时间、风向、情绪、风险条、事件类型、日期、时刻、标题、内容|市场 macro-card、catalysts-list，逐票日程|财报按代码匹配，共同日程标明无方向归因|
 |资讯生成时间、来源、名称、代码、日期、正文、标题、链接、同业、影响者|市场 news-card 与板块，逐票论点与消息|港股按键，美股只标摘要代码提及，未匹配原文仍可查|
 |自评、诚实度、行为、辩论、审计、命中数、分母、置信区间、Brier、触发、驱动、来源、时点|回顾 self-grade-card、calib-badge、plan-provenance|保留全样本与主动样本区别|
-|日期、票、动作、信心、执行、理由、结果、T+1/5/20、证据来源、事件、缺测原因|回顾 decision-traces-card、decision-map-card、台账|逐票回看选中时间线，未关联的决策从全部记录进入|
+|日期、票、动作、信心、执行、理由、结果、T+1/5/20、证据来源、事件、缺测原因|回顾 decision-traces-card、decision-map-card、台账|逐票回看选中已提交账本中的标的，未关联的决策从全部记录进入|
 
 ## 界面规范
 
-两条外线由 --page-limit 和 --gutter 定位，内线按 --card-inset 对齐。桌面组合分腿并排，持仓用固定首列保留行身份，证据按 --book-track 分栏。手机单列以便原位核对，表格边界内平移，宏观日程用原生折叠避免每票重复占屏。时间线按票渐进披露。标题与正文分别使用 --leading-heading 和 --leading-body。细线用 --hairline，触控用 --target，次级表面用 --fill-inset，涨跌用 --positive 和 --negative。加载用 aria-busy，缺测与请求失败分开表达，重试复用代际核验。媒体查询保留断点字面量。
+两条外线由 --page-limit 和 --gutter 定位，内线按 --card-inset 对齐。桌面组合分腿并排，持仓用固定首列保留行身份，证据按 --book-track 分栏。手机单列以便原位核对，表格容器窄于 760px 时读成带列名的记录，边界内平移保底，宏观日程用原生折叠避免每票重复占屏。时间线按票渐进披露。标题与正文分别使用 --leading-heading 和 --leading-body。细线用 --hairline，触控用 --target，次级表面用 --fill-inset，涨跌用 --positive 和 --negative。加载用 aria-busy，缺测与请求失败分开表达，重试复用代际核验。媒体查询保留断点字面量。
 
 ## 模板字段索引
 
@@ -355,3 +355,12 @@
 |dm-close|全局|全局|
 |dm-drawer-body|全局|全局|
 |build-status|全局|全局|
+|review-ledger|新增|reflect|
+|review-filter|新增|reflect|
+|review-status|新增|reflect|
+|review-entries|新增|reflect|
+|review-more|新增|reflect|
+
+### 逐笔数据来源
+
+地图超过预算可能只剩矩阵。展开逐笔回顾时，以 decision_metrics.provenance.ledger 的 public_source_verified 和 40 位 source_ref 读取固定提交的 offhost/memory/decisions.jsonl。按 ticker 精确筛选，每次展示 25 笔。摘要保留 plan_date、ticker、action、evaluation.status 和 benefit_t1_pct、benefit_t5_pct、benefit_t20_pct，零与缺测分开。点开后逐键列出原始字段，包括 decision_id、episode_id、created_at、condition、confidence、rationale、execution、evaluation 中的场次和原因。账本结算可能早于评分内存结算，保留两者的出处与状态。无核验版本或请求失败时明示原因，不用最新版本冒充。

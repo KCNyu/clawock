@@ -575,8 +575,8 @@ layout: null
         <span id="book-result" role="status"></span>
       </div>
       <div id="book-context"></div>
-      <div class="book-scroll-note">表内左右滑动查看更多列 · 展开行查看单票依据</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，可横向滚动">
+      <div class="book-scroll-note">点表头排序 · 展开行查看单票依据</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细">
         <table class="holdings-table book-table" id="book-table">
           <thead>
             <tr>
@@ -775,7 +775,7 @@ layout: null
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="quant-table" style="min-width:560px;font-size:var(--fs-sm)">
+        <table class="holdings-table" id="quant-table">
           <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
           <tbody id="quant-tbody"></tbody>
         </table>
@@ -787,7 +787,7 @@ layout: null
         <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="t0-table" style="min-width:520px;font-size:var(--fs-sm)">
+        <table class="holdings-table" id="t0-table">
           <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
           <tbody id="t0-tbody"></tbody>
         </table>
@@ -1001,6 +1001,13 @@ layout: null
           <button type="button" data-h="t20" aria-pressed="false">t20</button>
         </span>
       </div>
+      <details id="review-ledger">
+        <summary>逐笔回顾 · 已提交的决策与结算</summary>
+        <label>标的 <select id="review-filter"><option value="">全部</option></select></label>
+        <p id="review-status" role="status"></p>
+        <div id="review-entries"></div>
+        <button type="button" id="review-more" hidden>继续查看</button>
+      </details>
       <div class="decimap" id="decimap">
         <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
         <div class="dm-controls">

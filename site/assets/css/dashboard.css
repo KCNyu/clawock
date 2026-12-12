@@ -1342,7 +1342,7 @@
   .market-links button:active, .review-ticker:active, .bd-col summary:active {
     transform: scale(var(--press-scale));
   }
-  .market-links button, .review-ticker {
+  .market-links button, .review-ticker, #review-ledger button, #review-filter {
     background: var(--fill-inset);
     border: var(--hairline) solid var(--border);
     border-radius: var(--radius-sm);
@@ -1352,7 +1352,15 @@
     min-height: var(--target);
     overflow-wrap: anywhere;
   }
-  .bd-col summary { min-height: var(--target); padding-block: var(--space-3); }
+  #review-ledger {
+    scroll-margin-top: var(--section-offset);
+    overflow-wrap: anywhere;
+    margin-block: var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
+  #review-entries details { border-top: var(--hairline) solid var(--border-subtle); }
+  #review-entries p { font-size: var(--fs-sm); color: var(--text-secondary); }
+  #review-ledger summary, .bd-col summary { min-height: var(--target); padding-block: var(--space-3); }
   @media (max-width: 1023px) {
     :root { --gutter: var(--space-4); }
     .app main { min-width: 0; padding: 0 var(--gutter) var(--space-5); }
@@ -2743,6 +2751,7 @@
   }
   .shadow-toggle::after {
     content: "›"; grid-column: 2; grid-row: 1 / span 2;
+    display: grid; place-items: center; inline-size: var(--target); block-size: var(--target);
     color: var(--text-faint); font-size: var(--fs-xl);
     transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease-out);
   }
@@ -2930,7 +2939,7 @@
     border-bottom: var(--hairline) dashed var(--border);
   }
   .bucket-row:last-child { border-bottom: none; }
-  .bucket-row .name { font-weight: var(--weight-600); color: var(--text); font-family: var(--mono); }
+  .bucket-row .name { min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-600); color: var(--text); font-family: var(--mono); }
   .bucket-row .bar-wrap {
     background: var(--fill-inset);
     border-radius: var(--round-999);
@@ -4943,12 +4952,6 @@
   }
   .sub-block-head .muted { font-weight: var(--weight-500); font-size: var(--fs-xs); letter-spacing: 0; }
   .sub-block-head > span:empty { display: none; }
-  @media (max-width: 900px) {
-    .book-table th.col-p2, .book-table td.col-p2 { display: none; }
-  }
-  @media (max-width: 560px) {
-    .book-table th.col-p3, .book-table td.col-p3 { display: none; }
-  }
   @media (prefers-reduced-motion: reduce) {
     .bd-wrap, .book-caret { transition: none; }
   }
@@ -4985,6 +4988,57 @@
     display: grid; gap: var(--spacing-2); min-width: var(--measure-520);
     grid-template-columns: minmax(var(--measure-76), max-content) repeat(var(--heat-cols), minmax(max-content, 1fr)) repeat(2, minmax(var(--measure-64), max-content));
     justify-content: start;
+  }
+  /* A narrow table becomes a list of labelled records. Its header still owns sorting. */
+  @container (max-width: 760px) {
+    .table-wrap .holdings-table, .holdings-table :is(thead, tbody),
+    #book-table .book-detail, #book-table .book-detail > td {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .table-wrap .holdings-table tr:not(.book-detail) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--measure-130)), 1fr));
+      gap: var(--space-2);
+      border-bottom: var(--hairline) solid var(--border);
+      padding-block: var(--space-3);
+      height: auto;
+    }
+    .table-wrap .holdings-table tr[hidden]:not(.book-detail) { display: none; }
+    .table-wrap .holdings-table thead tr:not(.book-detail) {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .table-wrap .holdings-table th:not([data-sort]) { display: none; }
+    .table-wrap .holdings-table tr:not(.book-detail) > :is(td, th) {
+      position: static;
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+      border: 0;
+    }
+    .table-wrap .holdings-table td[data-column]::before {
+      content: attr(data-column);
+      display: block;
+      font: var(--fs-xs)/var(--leading-body) var(--font);
+      color: var(--text-dim);
+      margin-bottom: var(--space-1);
+    }
+    .table-wrap .holdings-table .spark-cell { line-height: var(--leading-body); }
+    .table-wrap .holdings-table .sort-btn { min-height: var(--target); min-width: var(--target); }
+    .table-wrap .book-heat { display: block; min-width: 0; }
+    .table-wrap .book-heat .bh-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-block: var(--space-3);
+      gap: var(--space-1);
+    }
+    .book-heat .bh-tk { grid-column: 1 / -1; }
+    .book-heat :is(.bh-v, .bh-s) { grid-column: span 2; }
   }
   .book-heat .bh-row { display: contents; }
   .book-heat .bh-tk, .book-heat .bh-c, .book-heat .bh-v, .book-heat .bh-s {
@@ -5237,7 +5291,7 @@
 }
 .book-tools select:focus-visible { outline: var(--focus-ring); }
 #book-table tr[hidden] { display: none; }
-#book-table .book-row { height: var(--measure-48); }
+#book-table .book-row { min-height: var(--measure-48); }
 #book-table .bd-k, #portfolio-review .bd-k {
   color: var(--accent-ink);
   font-size: var(--fs-md);

@@ -395,7 +395,7 @@
       renderHonesty, renderBehavioralReview, renderDecisionAudit, renderCalibBadge,
       renderPlanReview, renderCalibByTrigger, renderCalibByDriver,
       renderDecisionTraces, renderReflectKpi, renderDelta, renderDebates,
-      renderDecisionMap, renderLedger,
+      renderDecisionMap, renderLedger, setupReviewLedger,
     ],
   };
   // 首屏缩略走势：主数（总盈亏 = 已实现 + 浮动）自己的历史。
@@ -1377,14 +1377,15 @@
         .filter(Boolean).map(escapeHtml).join(" · ") + '</div>').join("");
     const mentions = (DATA.us_news_digest?.digest_markdown || "").split("\n")
       .filter(line => line.split(/[^A-Za-z0-9.-]+/).includes(h.ticker));
-    const count = DATA.decision_map?.ticker_timelines?.[h.ticker]?.length;
+
     cols.push('<div class="bd-col"><div class="bd-k">日程与回顾</div>'
       + (direct.length ? "本票财报" + dates(direct) : "")
-      + mentions.map(line => '<div class="bd-note">摘要提及 · ' + escapeHtml(line) + '</div>').join("")
+      + (mentions.length ? '<details><summary>摘要提及 · ' + mentions.length + '</summary>'
+        + mentions.map(line => '<div class="bd-note">' + escapeHtml(line.replace(/\*\*/g, "")) + '</div>').join("")
+        + '</details>' : "")
       + '<details><summary>共同宏观日程 · ' + shared.length + '</summary>'
       + '仅供核对市场环境，未判定个股影响方向。' + dates(shared) + '</details>'
-      + '<button type="button" class="review-ticker">回看决策 · '
-      + (count == null ? "全部记录" : count + " 笔") + '</button></div>');
+      + '<button type="button" class="review-ticker">回看本票决策</button></div>');
 
     return cols.length ? `<div class="bd-grid">${cols.join("")}</div>`
       : `<div class="bd-empty">这只票今天没有额外证据：量化、硬闸、区间、同行都没有写入。</div>`;
@@ -1642,6 +1643,10 @@
       if (row) row.focus({ preventScroll: true });
     }
 
+    const headings = [...document.querySelectorAll("#book-table th")];
+    for (const cell of tbody.querySelectorAll(".book-row > td")) {
+      cell.dataset.column = headings[cell.cellIndex]?.textContent.trim() || "";
+    }
     const filter = document.getElementById("book-filter");
     if (filter) {
       const apply = () => {
@@ -1690,12 +1695,12 @@
       tbody.addEventListener("click", e => {
         if (e.target.closest(".review-ticker")) {
           const ticker = e.target.closest("tr").previousElementSibling.dataset.ticker;
-          const select = document.getElementById("dm-ticker");
-          select.value = [...select.options].some(option => option.value === ticker) ? ticker : "";
-          select.dispatchEvent(new Event("change"));
           goToTab("reflect");
-          select.focus({preventScroll: true});
-          select.scrollIntoView({block: "center"});
+          const ledger = document.getElementById("review-ledger");
+          ledger.open = true;
+          openReview(ticker);
+          ledger.querySelector("summary").focus({preventScroll: true});
+          ledger.scrollIntoView({block: "start"});
           return;
         }
         const tr = e.target.closest("tr.book-row");
@@ -3238,6 +3243,87 @@
   // 的实现整份在 assets/js/dashboard.decimap.js —— 它 500 行，和这份 detail
   // bundle 的其它渲染器没有共用状态，塞进来只会让两边都更难读。
   let DECIMAP_SCRIPT = null;
+  // The published matrix may omit all timelines to meet its payload budget.
+  // Read only the committed ledger at the scorecard's verified immutable ref.
+  let openReview = () => {};
+  function setupReviewLedger() {
+    const ledger = DATA.decision_metrics?.provenance?.ledger;
+    const ref = ledger?.public_source_verified === true ? ledger.source_ref : "";
+    const root = document.getElementById("review-ledger");
+    if (root.dataset.ref === ref) return;
+    root.dataset.ref = ref;
+    const filter = document.getElementById("review-filter");
+    const status = document.getElementById("review-status");
+    const list = document.getElementById("review-entries");
+    const more = document.getElementById("review-more");
+    let request, rows, selected = "", limit;
+    const pageSize = 25;
+    const display = value => value == null ? DASH :
+      typeof value === "object" ? JSON.stringify(value) : String(value);
+    function paint() {
+      const matches = selected ? rows.filter(row => row.ticker === selected) : rows;
+      status.textContent = "账本 " + ref.slice(0, 12) + " · " + matches.length
+        + " 笔 · 已提交快照，可能早于上方评分的内存结算。空值表示未记录。";
+      list.replaceChildren();
+      for (const row of matches.slice(0, limit)) {
+        const entry = document.createElement("details");
+        const summary = document.createElement("summary");
+        const evaluation = row.evaluation || {};
+        summary.textContent = [row.plan_date, row.ticker, row.action, evaluation.status,
+          ...[1, 5, 20].map(n => {
+            const value = evaluation["benefit_t" + n + "_pct"];
+            return "T+" + n + " " + (value == null ? DASH : value + "%");
+          })].map(display).join(" · ");
+        entry.append(summary);
+        for (const [key, value] of Object.entries(row)) {
+          const field = document.createElement("p");
+          field.textContent = key + " · " + display(value);
+          entry.append(field);
+        }
+        list.append(entry);
+      }
+      more.hidden = matches.length <= limit;
+    }
+    openReview = async ticker => {
+      selected = ticker;
+      limit = pageSize;
+      if (!/^[a-f0-9]{40}$/.test(ref)) {
+        status.textContent = "本期没有可核验的公开账本版本。";
+        return;
+      }
+      if (!rows) {
+        status.textContent = "正在读取已提交账本…";
+        const source = "https://raw.githubusercontent.com/KCNyu/clawock/" + ref + "/offhost/memory/decisions.jsonl";
+        try {
+          request ||= fetch(source, {signal: AbortSignal.timeout(20000)}).then(async response => {
+            if (!response.ok) throw new Error("ledger unavailable");
+            return (await response.text()).trim().split(/\r?\n/).filter(Boolean)
+              .map(line => JSON.parse(line)).reverse();
+          });
+          rows = await request;
+          if (root.dataset.ref !== ref) return;
+        } catch {
+          request = null;
+          if (root.dataset.ref === ref) status.textContent = "账本未载入，收起再展开可重试。";
+          return;
+        }
+      }
+      const tickers = new Set(rows.map(row => row.ticker).filter(Boolean));
+      if (selected) tickers.add(selected);
+      filter.replaceChildren(new Option("全部", ""),
+        ...[...tickers].sort().map(ticker => new Option(ticker, ticker)));
+      filter.value = selected;
+      paint();
+    };
+    list.replaceChildren();
+    more.hidden = true;
+    status.textContent = "";
+    filter.onchange = () => openReview(filter.value);
+    root.ontoggle = () => { if (root.open) openReview(selected); };
+    more.onclick = () => { limit += pageSize; paint(); };
+    if (root.open) openReview(filter.value);
+  }
+
   function renderDecisionMap() {
     const host = document.getElementById("decimap");
     if (!host) return;
