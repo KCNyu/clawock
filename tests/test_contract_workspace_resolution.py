@@ -200,3 +200,65 @@ def test_no_module_reintroduces_the_cwd_default():
         'CLAWOCK_WORKSPACE is unset, which is the #775 defect. Call '
         'workspace_root() with no argument: its own fallback is the tree the '
         f'package sits in. Found: {offenders}')
+
+
+def test_profile_and_run_phase_resolve_through_the_workspace_owner(
+        tmp_path, monkeypatch, capsys):
+    """The CLI entry and the harness runner do not pick the book by cwd (#4232).
+
+    `workspace_root()` is the one owner (env > configured runtime > tree). With
+    the env pointing at one book and the cwd sitting in another place, both
+    entries must read the env's book; with no env they must not fall back to
+    the cwd either.
+    """
+    from clawock import cli
+    from clawock.harness import runner
+
+    book = tmp_path / 'book'
+    elsewhere = tmp_path / 'elsewhere'
+    book.mkdir()
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(book))
+    monkeypatch.delenv('CLAWOCK_PROFILE', raising=False)
+
+    seen = []
+
+    def load(root, profile=None):
+        seen.append(Path(root))
+        raise SystemExit(0)
+
+    monkeypatch.setattr('clawock.config.profiles.load_profile', load)
+    monkeypatch.setattr(runner, 'load_profile', load)
+    with pytest.raises(SystemExit):
+        cli._profile(type('Args', (), {'workspace': None, 'profile': 'nope', 'json': False})())
+    with pytest.raises(SystemExit):
+        runner.run_phase('brief', 'preflight')
+    assert seen == [book.resolve(), book.resolve()]
+
+    seen.clear()
+    monkeypatch.delenv('CLAWOCK_WORKSPACE')
+    monkeypatch.setattr('clawock.workspace._configured_workspace', lambda _checkout: None)
+    with pytest.raises(SystemExit):
+        cli._profile(type('Args', (), {'workspace': None, 'profile': 'nope', 'json': False})())
+    with pytest.raises(SystemExit):
+        runner.run_phase('brief', 'preflight')
+    assert seen == [ROOT, ROOT], 'an unset env fell back to the cwd'
+
+    seen.clear()
+    explicit = tmp_path / 'explicit'
+    with pytest.raises(SystemExit):
+        runner.run_phase('brief', 'preflight', workspace=explicit)
+    assert seen == [explicit]
+
+
+def test_cli_and_runner_workspace_lines_do_not_use_the_cwd():
+    """The static scan above cannot see entries that never call `workspace_root`."""
+    offenders = []
+    for rel in ('src/clawock/harness/runner.py', 'src/clawock/cli.py'):
+        for number, line in enumerate((ROOT / rel).read_text(encoding='utf-8').splitlines(), 1):
+            if 'Path.cwd()' in line and 'add_argument' not in line:
+                offenders.append(f'{rel}:{number}')
+    assert not offenders, (
+        'workspace resolution in the CLI/runner must go through workspace_root(), '
+        f'not the caller\'s cwd (#4232). Found: {offenders}')
