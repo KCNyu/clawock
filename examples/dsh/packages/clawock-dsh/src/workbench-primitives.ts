@@ -52,7 +52,7 @@ export function Row(props: {
   return h(tag, attrsOf(dom, cx('wb-row', props.variant === 'history' && 'wb-hist-row', props.selected && 'wb-row-on')), props.children)
 }
 
-/** A disclosure or a navigation header: one 36px band, one chevron. */
+/** A disclosure or a navigation header: one 44px host row, one chevron. */
 export function SectionHeader(props: {
   title: React.ReactNode
   summary?: React.ReactNode
@@ -74,7 +74,7 @@ export function SectionHeading(props: { title: React.ReactNode }): React.ReactEl
   return h('div', { className: cx('tq-d-sec-title'), role: 'heading', 'aria-level': 3 }, props.title)
 }
 
-/** One control: 32px, three intents. `pill` is the detail layer's 32px pill. */
+/** One control: the host's 36px md button; `pill` is the 28px sm control. */
 export function Button(props: {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   pill?: boolean
@@ -110,7 +110,7 @@ export function Card(props: {
   return h('div', attrsOf(props.attrs, cx('wb-card')), props.children)
 }
 
-/** The one overlay: scrim, sheet, one 48px head with a close control. */
+/** The one overlay: host modal mask, card, a 56px head with a 28px close control. */
 export function Sheet(props: {
   title: React.ReactNode
   closeLabel: string

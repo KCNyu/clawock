@@ -265,7 +265,7 @@ const dictionaries = {
 		"workbench.tab.tasks": "任务",
 		"workbench.tab.providers": "提供方",
 		"workbench.tab.overview": "概况",
-		"workbench.sub.tasks": "待你确认 {n} · 最早 {age}",
+		"workbench.sub.tasks": "待处理 {n} · 最早 {age}",
 		"workbench.sub.providers": "{n} 个提供方 · {alerts} 告警",
 		"workbench.sub.providersOne": "{n} 个提供方 · 1 告警",
 		"workbench.sub.overview": "上轮 {time} · {n} 未决",
@@ -289,11 +289,10 @@ const dictionaries = {
 		"workbench.history.limit": "仅显示宿主最近 5 条已结束任务；更早的运行不在此视图。",
 		"workbench.history.costNote": "花费统一以美元显示，按 API 目录价估算。",
 		"workbench.history.all": "打开任务队列",
-		"queue.a.dismiss": "已处理",
-		"queue.a.dismissed": "已标记处理",
-		"queue.a.dismissTitle": "关闭这条 NEEDS；只写本地已处理标记，不改任务结果",
 		"workbench.history.empty": "还没有已结束的任务",
 		"workbench.history.rowAria": "{title}，{state}，花费 {cost}",
+		"workbench.history.today": "今天",
+		"workbench.history.yesterday": "昨天",
 		"workbench.provider.state.ok": "正常",
 		"workbench.provider.state.warn": "接近上限",
 		"workbench.provider.state.alert": "告警",
@@ -325,29 +324,19 @@ const dictionaries = {
 		"workbench.updated": "刚刚更新",
 		"workbench.group.stuck": "卡住 {n}",
 		"workbench.group.live": "活跃 {n}",
-		"workbench.group.pendingOldest": "待你确认 {n} · 最早 {age}",
+		"workbench.group.pendingOldest": "待处理 {n} · 最早 {age}",
 		"workbench.groupBy.aria": "任务分组方式",
 		"workbench.groupBy.status": "按状态",
 		"workbench.groupBy.source": "按来源",
 		"workbench.groupBy.other": "其他任务",
 		"workbench.close": "关闭工作台，返回会话",
 		"workbench.empty.title": "暂无待办",
-		"workbench.empty.body": "任务需要你时会出现在这里。",
+		"workbench.empty.body": "需要处理的任务会出现在这里。",
 		"workbench.empty.meta": "上次巡检 {time} · 无未决",
-		"workbench.needs": "需要你",
-		"workbench.needs.empty": "任务没有写需要你做什么。",
-		"workbench.act.continue": "继续",
-		"workbench.act.modify": "需要修改",
-		"workbench.act.stop": "终止",
-		"workbench.act.confirm": "再点一次确认",
-		"workbench.recorded": "已记录",
-		"workbench.next": "下一件 ›",
 		"workbench.fold.coverage": "巡检覆盖 {n} 个 area 有未决 ›",
 		"workbench.fold.coverageUnknown": "巡检覆盖 未读 ›",
 		"workbench.rowAria": "{title}，已等 {time}",
-		"workbench.actionFailed": "操作失败：{message}",
-		"workbench.busy": "处理中…",
-		"workbench.select": "从左侧选一件任务",
+		"workbench.select": "选择一件任务",
 		"workbench.info.none": "没有记录",
 		"workbench.title.more": "展开完整标题",
 		"workbench.title.less": "收起标题",
@@ -387,6 +376,18 @@ const dictionaries = {
 		"queue.patrol.section.outcome": "结果",
 		"queue.patrol.section.rounds": "轮次",
 		"queue.patrol.section.coverage": "覆盖",
+		"queue.patrol.section.rotation": "模型轮转",
+		"queue.patrol.rotation.now": "本轮",
+		"queue.patrol.rotation.last": "上一轮",
+		"queue.patrol.rotation.pool": "自由池",
+		"queue.patrol.rotation.poolEmpty": "自由池未配置",
+		"queue.patrol.rotation.current": "轮转中",
+		"queue.patrol.rotation.next": "下一个",
+		"queue.patrol.rotation.none": "还没开跑",
+		"queue.patrol.rotation.running": "运行中",
+		"queue.patrol.rotation.waiting": "等下一轮",
+		"queue.patrol.rotation.model": "模型",
+		"queue.patrol.rotation.agent": "执行器",
 		"queue.patrol.count.rounds": "{n} 轮",
 		"queue.patrol.count.records": "{n} 条",
 		"queue.patrol.running": "巡检运行中",
@@ -664,6 +665,8 @@ const dictionaries = {
 		"stats.retry": "重试",
 		"stats.tokenHeading": "Token / API 估价",
 		"stats.doneHeading": "完成情况",
+		"stats.agentsHeading": "按执行器",
+		"stats.agentsSub": "Token / API 估价 · 完成情况",
 		"stats.chart.title": "每日 token · 按 provider",
 		"stats.chart.sub": "柱是 provider 堆叠 · 总高度 = 当天总计",
 		"stats.chart.zero": "{n} 天没有任务，按 0 计（不是缺数据）",
@@ -945,7 +948,7 @@ const dictionaries = {
 		"workbench.tab.tasks": "Tasks",
 		"workbench.tab.providers": "Providers",
 		"workbench.tab.overview": "Overview",
-		"workbench.sub.tasks": "Needs review {n} · oldest {age}",
+		"workbench.sub.tasks": "Needs attention {n} · oldest {age}",
 		"workbench.sub.providers": "{n} providers · {alerts} alerts",
 		"workbench.sub.providersOne": "{n} providers · 1 alert",
 		"workbench.sub.overview": "last {time} · {n} unresolved",
@@ -969,11 +972,10 @@ const dictionaries = {
 		"workbench.history.limit": "Only the host's latest 5 ended tasks; older runs are not in this view.",
 		"workbench.history.costNote": "Costs are estimated in USD using API list prices.",
 		"workbench.history.all": "Open task queue",
-		"queue.a.dismiss": "Dismiss",
-		"queue.a.dismissed": "Dismissed",
-		"queue.a.dismissTitle": "Close this NEEDS; writes a local acknowledgement only, never the task result",
 		"workbench.history.empty": "No ended tasks yet",
 		"workbench.history.rowAria": "{title}, {state}, cost {cost}",
+		"workbench.history.today": "Today",
+		"workbench.history.yesterday": "Yesterday",
 		"workbench.provider.state.ok": "OK",
 		"workbench.provider.state.warn": "Near limit",
 		"workbench.provider.state.alert": "Alert",
@@ -1005,29 +1007,19 @@ const dictionaries = {
 		"workbench.updated": "Updated just now",
 		"workbench.group.stuck": "Stuck {n}",
 		"workbench.group.live": "Active {n}",
-		"workbench.group.pendingOldest": "Needs review {n} · oldest {age}",
+		"workbench.group.pendingOldest": "Needs attention {n} · oldest {age}",
 		"workbench.groupBy.aria": "Group tasks by",
 		"workbench.groupBy.status": "Status",
 		"workbench.groupBy.source": "Source",
 		"workbench.groupBy.other": "Other tasks",
 		"workbench.close": "Close workbench and return to the conversation",
 		"workbench.empty.title": "Nothing to do",
-		"workbench.empty.body": "Tasks appear here when they need you.",
+		"workbench.empty.body": "Tasks that need work appear here.",
 		"workbench.empty.meta": "Last patrol {time} · nothing open",
-		"workbench.needs": "Needs you",
-		"workbench.needs.empty": "The task did not say what it needs from you.",
-		"workbench.act.continue": "Continue",
-		"workbench.act.modify": "Needs changes",
-		"workbench.act.stop": "Stop",
-		"workbench.act.confirm": "Tap again to confirm",
-		"workbench.recorded": "Recorded",
-		"workbench.next": "Next ›",
 		"workbench.fold.coverage": "Patrol coverage: {n} areas open ›",
 		"workbench.fold.coverageUnknown": "Patrol coverage: unread ›",
 		"workbench.rowAria": "{title}, waited {time}",
-		"workbench.actionFailed": "Action failed: {message}",
-		"workbench.busy": "Working…",
-		"workbench.select": "Select a task on the left",
+		"workbench.select": "Select a task",
 		"workbench.info.none": "Not recorded",
 		"workbench.title.more": "Show full title",
 		"workbench.title.less": "Collapse title",
@@ -1067,6 +1059,18 @@ const dictionaries = {
 		"queue.patrol.section.outcome": "Outcome",
 		"queue.patrol.section.rounds": "Rounds",
 		"queue.patrol.section.coverage": "Coverage",
+		"queue.patrol.section.rotation": "Model rotation",
+		"queue.patrol.rotation.now": "This round",
+		"queue.patrol.rotation.last": "Last round",
+		"queue.patrol.rotation.pool": "Free pool",
+		"queue.patrol.rotation.poolEmpty": "No free-pool file",
+		"queue.patrol.rotation.current": "in rotation",
+		"queue.patrol.rotation.next": "next",
+		"queue.patrol.rotation.none": "Not running",
+		"queue.patrol.rotation.running": "running",
+		"queue.patrol.rotation.waiting": "between rounds",
+		"queue.patrol.rotation.model": "Model",
+		"queue.patrol.rotation.agent": "Agent",
 		"queue.patrol.count.rounds": "{n} rounds",
 		"queue.patrol.count.records": "{n} records",
 		"queue.patrol.running": "patrol running",
@@ -1344,6 +1348,8 @@ const dictionaries = {
 		"stats.retry": "Retry",
 		"stats.tokenHeading": "Token / API estimate",
 		"stats.doneHeading": "Completion",
+		"stats.agentsHeading": "By agent",
+		"stats.agentsSub": "Token / API estimate · completion",
 		"stats.chart.title": "Daily tokens · by provider",
 		"stats.chart.sub": "Stacked provider bars · height = daily total",
 		"stats.chart.zero": "{n} days had no task; drawn as 0, not missing",
@@ -2229,6 +2235,10 @@ function roundRow(round, t, now) {
 		},
 		facts: {
 			filed: roundFiled(filed, t),
+			model: round.model === void 0 || round.model === "" ? null : {
+				text: (round.agent === void 0 || round.agent === "" ? "" : round.agent + " · ") + round.model,
+				title: round.task === void 0 || round.task === "" ? round.model : round.task
+			},
 			when: ended === null ? null : {
 				text: agoOf(t, now - ended),
 				title: t("queue.d.endedAt") + " " + round.endedAt
@@ -2966,6 +2976,7 @@ function statsView(stats, t) {
 function progressView(progress, t, now) {
 	if (progress === void 0) return null;
 	const unknown = t("queue.coverage.unknown");
+	const records = progress.records ?? null;
 	const count = (n) => n === null ? unknown : String(n);
 	const issues = (label) => "https://github.com/KCNyu/clawock/issues?q=" + encodeURIComponent("is:issue is:open label:patrol label:" + label);
 	const stamp = (ms, raw) => ms === null || Number.isNaN(ms) ? raw : resetStampOf(t, {
@@ -2985,7 +2996,7 @@ function progressView(progress, t, now) {
 		conclusion,
 		tone: openAreas > 0 || openLenses > 0 ? "open" : unread ? "unknown" : "none",
 		alerts: [
-			...progress.records === null ? [t("queue.coverage.unreadable")] : [],
+			...records === null ? [t("queue.coverage.unreadable")] : [],
 			...!progress.lensInventory || !progress.areaInventory ? [t("queue.coverage.inventoryUnreadable")] : [],
 			...progress.issuesAt === "" ? [t("queue.coverage.issuesUnreadable")] : []
 		],
@@ -3025,13 +3036,14 @@ function progressView(progress, t, now) {
 				last: last === null ? null : {
 					round: l.last.round,
 					state: last.state,
-					filed: last.facts.filed ?? null
+					filed: last.facts.filed ?? null,
+					model: last.facts.model?.text ?? ""
 				},
 				none: l.rounds === null ? unknown : t("queue.coverage.notRecorded")
 			};
 		}),
-		footnote: [...progress.records === null ? [] : [
-			t("queue.coverage.records", { n: progress.records }),
+		footnote: [...records === null ? [] : [
+			t("queue.coverage.records", { n: records }),
 			...progress.rejected > 0 ? [t("queue.coverage.rejected", { n: progress.rejected })] : [],
 			...progress.firstAt === "" ? [] : [t("queue.coverage.since", { date: stamp(localStampMs(progress.firstAt), progress.firstAt) })]
 		], ...progress.issuesAt === "" ? [] : [t("queue.coverage.issuesAt", { date: stamp(Date.parse(progress.issuesAt), progress.issuesAt) })]].join(" · "),
@@ -3095,6 +3107,9 @@ function patrolRhythm(rounds, t, now) {
 function patrolSection(result, t, now) {
 	if (result === null || !result.available) return null;
 	const patrol = result.patrol;
+	const liveRound = result.active.find((task) => task.patrol) ?? null;
+	const pool = _poolPosition(result);
+	const lastRound = patrol.rounds[0] ?? null;
 	return {
 		head: {
 			kind: "head",
@@ -3112,7 +3127,22 @@ function patrolSection(result, t, now) {
 		},
 		rounds: (patrol.rounds ?? []).map((round) => roundRow(round, t, now)),
 		rhythm: patrolRhythm(patrol.rounds ?? [], t, now),
-		progress: progressView(patrol.progress, t, now)
+		progress: progressView(patrol.progress, t, now),
+		rotation: {
+			active: liveRound === null ? null : {
+				agent: liveRound.agent,
+				model: liveRound.model || liveRound.modelRequested || "",
+				task: liveRound.id
+			},
+			pool: result.opencodePool ?? [],
+			poolCurrent: pool?.current ?? "",
+			poolNext: pool?.next ?? "",
+			last: lastRound === null || lastRound.model === void 0 || lastRound.model === "" ? null : {
+				agent: lastRound.agent ?? "",
+				model: lastRound.model,
+				round: lastRound.round
+			}
+		}
 	};
 }
 /** The ops entry's footer: its version and runner api, or why it is missing / skewed. */

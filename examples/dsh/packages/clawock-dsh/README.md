@@ -126,14 +126,15 @@ action / run_id,判定和结算是 Python 算的,不是模型说的:
 唯一的刷新按钮随分段切换：任务/概况刷新巡检，提供方拉额度。更早、没有 keyed `main` 面板的
 宿主仍退回会话标题行的余额芯片。
 
-页面标题下是 44px 分段控件 `任务 | 提供方 | 概况`：
+页面标题下是宿主原生分段控件 `任务 | 提供方 | 概况`（桌面 34px，触屏 44px）：
 
-- **任务**：`卡住`、`待你处理`、`进行中` 三个折叠组，另有 `状态 / 来源` 分组切换。组头
+- **任务**：`卡住`、`待处理`、`活跃` 三个折叠组，另有 `状态 / 来源` 分组切换。组头
   整行可点，chevron 只作指示；默认最多展开 6 条（<360px 4 条），<360px 同时只开 1 组、
   以上 2 组，超出给「还有 N 条 ›」。组上方一行 queue headline 说清 running 和每种等待。
-  窄屏点任务进焦点视图；桌面 ≥768px 时左列 340px 队列常驻、右列详情 max-width 640。
-- **提供方**：每个来源两行常显，行高 76px：第一行 14px 品牌/类型图标（Claude 星芒、
-  Codex 终端提示符、DeepSeek 鲸鱼、MiniMax 波浪、OpenCode 方括号）+ 名称 14/600 +
+  窄屏点任务进焦点视图；≥1200px 时左列 320px 队列常驻、右列是同一页面的详情列，更窄宽度一次只显示列表或详情（宿主原生单页导航）。
+- **提供方**：每个来源两行常显，行高随内容（上下 12px 留白）：第一行 16px 真实品牌标记
+  （Claude 星芒、Codex/OpenAI 结、DeepSeek 鲸鱼、MiniMax 官方标记、OpenCode 方框；几何取自
+  CodexBar 的 ProviderIcon，见 `NOTICE`）+ 名称 14/500 +
   右侧已用%（周% 达 70% 显示琥珀色，达 90% 显示红色）；第二行重置时间，余额制显示 `余额 · 赠金`。底部一条统一的 4px
   用量条，从行内容左边缘到右边缘，按状态取色：ok 绿、70–90% 琥珀、≥90% 红、stale 琥珀。
   余额制（DeepSeek）和百分比制（MiniMax/Claude/Codex）共用这一行；金额和免费池没有
@@ -145,19 +146,19 @@ action / run_id,判定和结算是 Python 算的,不是模型说的:
   未完成的已结束任务。历史默认折叠，列出最近结束任务的状态与花费，点开进同一个任务详情看结果、
   花费与全部字段。
 
-焦点视图保留继续 / 需要修改 / 终止三个预设动作（终止就地两段确认），同时保留任务详情的
+焦点视图不承载审批：任务的 `NEEDS` 只作信息，审批在会话里完成；页面保留任务详情的
 原位能力：状态、结果摘要、任务书正文（内联折叠）、日志、时间线、模型、排队/优先级、
 deadline/重试/续跑预算、agent/slot/来源/窗口/池/额度、时间、花费/tokens、通知回执、体面
 收尾/取消/重试、原始记录折叠与完整日志，以及巡检覆盖折叠。全局工作台没有会话可开 dsh 文件
-预览时，任务书正文和日志内联显示。三个预设只调用现有的 `dispatch.sh answer` / `append` /
-`cancel`（有 ask 块时走 `answer --resolve`），插件不另造审批通道，也不新增存储。Esc 从
+预览时，任务书正文和日志内联显示。所有写操作仍只调用现有的 queue ops 入口（取消、优先级、
+模型、重试、预算），插件不另造审批通道，也不新增存储。Esc 从
 焦点视图返回队列，再按一次离开工作台；焦点回到打开它的行、历史行或图标。data 来自 runner
 已写入的 `result.env` 的 `NEEDS` / `STAGE` / `OUTCOME` / `ATTENTION`，巡检覆盖沿用派发
 详情页的同一读取路径。
 
-抽屉里**不显示任何额度数值**。56px 窄轨上待办数是 16×≤22px 数字徽章（1–99，99+ 封顶），
-provider 告警是图标右上角的 `!` 字形，右缘对齐、垂直间隔 4px，互不重叠；stale 永不点红。
-更宽侧栏仍是标签右侧中性徽章 + `工作台 · N 个告警` 文案。
+抽屉里**不显示任何额度数值**。56px 窄轨上 provider 告警是图标右上角的 `!` 字形
+（14px，右缘对齐，垂直间隔 4px，不越出 36px 行）；更宽侧栏是标签右侧的中性计数 +
+`工作台 · N 个告警` 文案。stale 永不点红。
 
 配额读数一律是**已使用 %**(kcn:「剩余」不直观;头条数字
 与进度条同用这套档位配色):
@@ -374,7 +375,7 @@ The Workbench calls them through its host half; the same entry works from a shel
 | `priority <id> <n\|top\|up\|down\|reset>` | reorder a waiting task within its agent's queue | yes |
 | `model <id> …` / `choices <id>` | model and effort of the **next** attempt / what is allowed for this task, from each agent's own source | yes |
 | `retry <id>` | continue an ended (not `ok/DONE`) task's session as a new task | yes |
-| `append <id> [--queue]` | add an instruction to a live task, same session | only `--queue` with a fixed wrap-up text |
+| `append <id> [--queue]` | add an instruction to a live task, same session | — (approvals and follow-ups happen in the conversation) |
 | `log <id>` / `result <id>` | end of `run.log`, latest final report, both redacted | `log` |
 | `usage <id>` | tokens and their API-price estimate | yes |
 | `brief <id>` | `prompt.md` and every append, read-only, capped | yes |

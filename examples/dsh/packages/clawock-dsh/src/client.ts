@@ -32,6 +32,7 @@ import { defineStore } from '@deepseek-ai/dsh-client-store'
 import * as React from 'react'
 import styles from './styles.module.css'
 import { Button, Card, Chip as WorkbenchChip, DetailTitle, EmptyState, Field, Row, SectionHeader, SectionHeading, Sheet } from './workbench-primitives.ts'
+import { BRAND_MARKS, type BrandMarkName, type BrandMarkPath } from './brand-marks.ts'
 import { PROVIDER_JOIN } from './providers.ts'
 import {
   effectsFor, initialWorkbenchState, isLegalWorkbenchAction, reduceWorkbench,
@@ -1075,23 +1076,40 @@ function useTaskQueue(props: TaskQueueInjected & { t: Translate }) {
  * prompt identifies the coding CLI without pretending a generic hexagon is
  * OpenAI artwork. Monochrome label ink keeps these separate from status.
  */
+/** Provider and agent ids that name a real mark (the data lives in brand-marks.ts). */
+const BRAND_OF: Record<string, BrandMarkName> = {
+  claude: 'claude',
+  codex: 'codex',
+  opencode: 'opencode',
+  minimax: 'minimax',
+  mcode: 'minimax',
+  agy: 'antigravity',
+  antigravity: 'antigravity',
+  gemini: 'antigravity',
+}
+
+/** One real brand mark, bound to the surrounding ink; no hand-drawn stand-in. */
+function renderBrandMark(name: BrandMarkName, size: number, data: Record<string, string>): React.ReactElement {
+  const mark = BRAND_MARKS[name]
+  return h('svg', {
+    className: cx('tq-agent-glyph'), width: size, height: size, viewBox: mark.viewBox, 'aria-hidden': 'true', ...data,
+  }, ...mark.paths.map((part: BrandMarkPath, index: number) => h('path', {
+    key: index, d: part.d, fill: 'currentColor',
+    ...(part.fillRule === undefined ? {} : { fillRule: part.fillRule }),
+    ...(part.clipRule === undefined ? {} : { clipRule: part.clipRule }),
+    ...(part.transform === undefined ? {} : { transform: part.transform }),
+  })))
+}
+
+/** The agent's mark: dsh keeps the host's whale; named agents use their real logo. */
 function renderAgentGlyph(agent: string, size = 14): React.ReactElement {
   if (agent === 'dsh') return renderWhale(size, { 'data-tq-agent': agent })
-  const stroke = { stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
-  const shape = agent === 'claude'
-    ? h('path', { ...stroke, d: 'M7 1.8V12.2M1.8 7H12.2M3.3 3.3L10.7 10.7M10.7 3.3L3.3 10.7' })
-    : agent === 'codex'
-      ? h('path', { ...stroke, d: 'M2.5 3.5L6.3 7L2.5 10.5M7.5 10.5H11.5' })
-      : agent === 'opencode'
-        ? h('path', { ...stroke, d: 'M5 2H2.5V12H5M9 2H11.5V12H9' })
-        : agent === 'mcode'
-          // MiniMax mark (first-party figures/minimax.svg), monochrome at the 14px glyph size.
-          ? h('g', { transform: 'translate(0.14 1.2) scale(0.028)' },
-              h('path', { fill: 'currentColor', d: 'M233.45,40.81a17.55,17.55,0,1,0-35.1,0V331.56a40.82,40.82,0,0,1-81.63,0V145a17.55,17.55,0,1,0-35.09,0v79.06a40.82,40.82,0,0,1-81.63,0V195.42a11.63,11.63,0,0,1,23.26,0v28.66a17.55,17.55,0,0,0,35.1,0V145A40.82,40.82,0,0,1,140,145V331.56a17.55,17.55,0,0,0,35.1,0V217.5h0V40.81a40.81,40.81,0,1,1,81.62,0V281.56a11.63,11.63,0,1,1-23.26,0Zm215.9,63.4A40.86,40.86,0,0,0,408.53,145V300.85a17.55,17.55,0,0,1-35.09,0v-260a40.82,40.82,0,0,0-81.63,0V370.89a17.55,17.55,0,0,1-35.1,0V330a11.63,11.63,0,1,0-23.26,0v40.86a40.81,40.81,0,0,0,81.62,0V40.81a17.55,17.55,0,0,1,35.1,0v260a40.82,40.82,0,0,0,81.63,0V145a17.55,17.55,0,1,1,35.1,0V281.56a11.63,11.63,0,0,0,23.26,0V145A40.85,40.85,0,0,0,449.35,104.21Z' }))
-          : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
+  const mark = BRAND_OF[agent]
+  if (mark !== undefined) return renderBrandMark(mark, size, { 'data-tq-agent': agent })
+  // An agent with no published mark is a neutral ring, never an invented logo.
   return h('svg', {
     className: cx('tq-agent-glyph'), width: size, height: size, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-tq-agent': agent,
-  }, shape)
+  }, h('circle', { stroke: 'currentColor', strokeWidth: 1.25, fill: 'none', cx: 7, cy: 7, r: 5 }))
 }
 
 const RECEIPT_GLYPH: Record<ReceiptState, string> = {
@@ -1161,8 +1179,8 @@ function chartRole(role: StateRole | null | undefined): 'done' | 'partial' | 'fa
 function renderFold(kind: string, label: string, children: Array<React.ReactElement | null>): React.ReactElement {
   return h('details', { className: cx('tq-fold', 'tq-fold-pill'), key: 'fold-' + kind, 'data-tq-fold': kind },
     h('summary', { className: cx('tq-fold-summary') },
-      foldChevron(),
-      h('span', { className: cx('tq-fold-label') }, label)),
+      h('span', { className: cx('tq-fold-label') }, label),
+      foldChevron()),
     h('div', { className: cx('tq-fold-body') }, ...children))
 }
 
@@ -1194,15 +1212,14 @@ function renderWhale(size: number, data: Record<string, string>): React.ReactEle
  * outline — MiniMax a wave, anything else a plain ring.
  */
 function renderSourceGlyph(source: PanelSource): React.ReactElement {
-  if (source.key === 'deepseek') return renderWhale(14, { 'data-pp-provider': source.key })
+  if (source.key === 'deepseek') return renderWhale(16, { 'data-pp-provider': source.key })
+  const mark = BRAND_OF[source.key]
+  if (mark !== undefined) return renderBrandMark(mark, 16, { 'data-pp-provider': source.key })
   if (source.agent !== null || source.join?.agent) return renderAgentGlyph(source.agent ?? source.join!.agent!)
-  const stroke = { stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
-  const shape = source.join?.kind === 'windows'
-    ? h('path', { ...stroke, d: 'M1.8 9.5L4 4.5L7 9.5L10 4.5L12.2 9.5' })
-    : h('circle', { ...stroke, cx: 7, cy: 7, r: 5 })
+  // A provider without a published mark is a neutral ring, never an invented logo.
   return h('svg', {
-    className: cx('tq-agent-glyph'), width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-pp-provider': source.key,
-  }, shape)
+    className: cx('tq-agent-glyph'), width: 16, height: 16, viewBox: '0 0 14 14', 'aria-hidden': 'true', 'data-pp-provider': source.key,
+  }, h('circle', { stroke: 'currentColor', strokeWidth: 1.25, fill: 'none', cx: 7, cy: 7, r: 5 }))
 }
 
 
@@ -1262,7 +1279,8 @@ function renderCoverageTables(view: CoverageView, t: Translate): Array<React.Rea
             h('span', { key: 'r' }, l.last.round),
             l.last.state === null ? null : h('span', { key: 's', className: cx('tq-cov-state'), 'data-role': l.last.state.role, title: l.last.state.title },
               renderRoleGlyph(l.last.state.role), l.last.state.text),
-            l.when === null ? null : h('span', { key: 'w' }, l.when.text)),
+            l.when === null ? null : h('span', { key: 'w' }, l.when.text),
+            l.last.model === '' ? null : h('span', { key: 'm', className: cx('tq-cov-model') }, l.last.model)),
         h('span', { className: cx('tq-cov-runs') },
           h('span', { className: cx('tq-cov-runs-bar'), 'aria-hidden': 'true' },
             l.runsShare === null ? null : h('span', { className: cx('tq-cov-runs-fill'), style: {
@@ -1346,7 +1364,10 @@ function renderPatrolRounds(patrol: NonNullable<PanelModel['patrol']>, t: Transl
   return h('ul', { className: cx('wb-ov-rounds') }, ...patrol.rounds.map((round) => h('li', {
     key: round.key, className: cx('wb-ov-round'), 'data-wb-round': round.key,
   },
-    h('span', { className: cx('wb-ov-round-name') }, round.name),
+    h('span', { className: cx('wb-ov-round-main') },
+      h('span', { className: cx('wb-ov-round-name') }, round.name),
+      round.facts.model === undefined || round.facts.model === null ? null
+        : h('span', { className: cx('wb-ov-round-model'), title: round.facts.model.title }, round.facts.model.text)),
     round.state === null ? h('span', { className: cx('wb-ov-round-state') }, '—')
       : h('span', { className: cx('wb-ov-round-state'), 'data-role': round.state.role, title: round.state.title },
         renderRoleGlyph(round.state.role), round.state.text),
@@ -1354,11 +1375,51 @@ function renderPatrolRounds(patrol: NonNullable<PanelModel['patrol']>, t: Transl
     h('span', { className: cx('wb-ov-round-took') }, round.facts.took?.text ?? '—'))))
 }
 
+/** The patrol's live model: the round it is running and the free pool's rotation order. */
+function renderPatrolRotation(patrol: NonNullable<PanelModel['patrol']>, t: Translate): React.ReactElement | null {
+  const rotation = patrol.rotation
+  if (rotation.active === null && rotation.pool.length === 0 && rotation.last === null) return null
+  const modelLine = (agent: string, model: string, task?: string): React.ReactElement => h('span', { className: cx('wb-patrol-model') },
+    agent === '' ? null : renderAgentGlyph(agent, 16),
+    h('span', { className: cx('wb-patrol-model-text'), title: task === undefined ? model : task + ' · ' + model },
+      model === '' ? '—' : model))
+  const pool = rotation.pool.length === 0
+    ? h('span', { className: cx('wb-patrol-quiet') }, t('queue.patrol.rotation.poolEmpty'))
+    : h('span', { className: cx('wb-patrol-pool') }, ...rotation.pool.map((model) => {
+      const current = model === rotation.poolCurrent
+      const next = model === rotation.poolNext && !current
+      return h('span', {
+        key: model, className: cx('wb-patrol-pool-chip', current && 'wb-patrol-pool-current', next && 'wb-patrol-pool-next'),
+        'data-pool-model': model, 'data-pool-current': current ? 'true' : undefined, 'data-pool-next': next ? 'true' : undefined,
+      },
+        h('span', { className: cx('wb-patrol-pool-name') }, model),
+        current ? h('span', { className: cx('wb-patrol-badge') }, t('queue.patrol.rotation.current')) : null,
+        next ? h('span', { className: cx('wb-patrol-badge') }, t('queue.patrol.rotation.next')) : null)
+    }))
+  return h('section', { className: cx('wb-ov-sec'), 'data-wb-ov-sec': 'rotation' },
+    h('div', { className: cx('wb-ov-sec-head') },
+      h('h3', { className: cx('wb-ov-sec-title') }, t('queue.patrol.section.rotation')),
+      h('span', { className: cx('wb-ov-sec-count') }, t(rotation.active === null ? 'queue.patrol.rotation.waiting' : 'queue.patrol.rotation.running'))),
+    h(Card, { attrs: { className: cx('wb-patrol-rotation'), 'data-wb-patrol-rotation': 'true' } },
+      h('div', { className: cx('wb-patrol-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.now')),
+        rotation.active === null
+          ? h('span', { className: cx('wb-patrol-quiet') }, t('queue.patrol.rotation.none'))
+          : modelLine(rotation.active.agent, rotation.active.model, rotation.active.task)),
+      rotation.active !== null || rotation.last === null ? null : h('div', { className: cx('wb-patrol-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.last')),
+        modelLine(rotation.last.agent, rotation.last.model, rotation.last.round)),
+      h('div', { className: cx('wb-patrol-row', 'wb-patrol-pool-row') },
+        h('span', { className: cx('wb-patrol-label') }, t('queue.patrol.rotation.pool')),
+        pool)))
+}
+
 /** The patrol fold's body: the four summary rows, KPI tiles, outcome strip, rounds and coverage. */
 function renderPatrolBody(summary: React.ReactNode, patrol: NonNullable<PanelModel['patrol']>, t: Translate): React.ReactElement {
   return h('div', { className: cx('wb-ov-body', 'pbc', 'tqf') },
     summary,
     renderPatrolKpis(patrol, t),
+    renderPatrolRotation(patrol, t),
     patrol.rhythm === null ? null : h('section', { className: cx('wb-ov-sec'), 'data-wb-ov-sec': 'outcome' },
       h('div', { className: cx('wb-ov-sec-head') },
         h('h3', { className: cx('wb-ov-sec-title') }, t('queue.patrol.section.outcome')),
@@ -1378,53 +1439,86 @@ function renderPatrolBody(summary: React.ReactNode, patrol: NonNullable<PanelMod
 
 /** The stats fold's body: the old per-agent tables and stacked chart, full width. */
 function renderStatsBody(stats: StatsView, t: Translate): React.ReactElement {
-  const legend = [
-    { kind: 'done', label: t('stats.legend.done') },
-    { kind: 'partial', label: t('stats.legend.partial') },
-    { kind: 'unfinished', label: t('stats.legend.unfinished') },
-    ...(stats.totals.live > 0 ? [{ kind: 'live', label: t('stats.legend.live') }] : []),
-  ]
-  const tokenRow = (agent: StatsView['agents'][number]): React.ReactElement => h('div', {
-    className: cx('tq-stats-row'), 'data-tq-stats-token': agent.agent, key: 't-' + agent.agent,
+  const share = (agent: { settled: number; live: number; done: number; partial: number; unfinished: number }, kind: 'done' | 'partial' | 'unfinished' | 'live'): React.ReactElement | null => {
+    const value = agent[kind]
+    if (value <= 0) return null
+    const total = agent.settled + agent.live
+    if (total <= 0) return null
+    return h('span', {
+      key: kind, className: cx('wb-stats-seg-fill', 'wb-stats-seg-' + kind),
+      style: { flexGrow: String(value) },
+    })
+  }
+  const agentRow = (agent: StatsView['agents'][number]): React.ReactElement => h('div', {
+    className: cx('wb-stats-agent'), key: 'a-' + agent.agent,
+    'data-tq-stats-token': agent.agent, 'data-tq-stats-done': agent.agent,
   },
-    h('div', { className: cx('tq-stats-row-head') },
-      h('span', { className: cx('tq-stats-agent') }, renderAgentGlyph(agent.agent, 14),
-        h('span', { className: cx('tq-stats-agent-name') }, agent.label)),
-      h('span', { className: cx('tq-stats-numbers'), title: agent.costTitle || undefined }, agent.tokensText + ' · ' + agent.costText)),
-    h('div', { className: cx('tq-stats-track') },
-      h('div', { className: cx('tq-stats-fill'), style: { width: Math.round(agent.share * 100) + '%' } })))
-  const doneRow = (agent: StatsView['agents'][number]): React.ReactElement => h('div', {
-    className: cx('tq-stats-row'), 'data-tq-stats-done': agent.agent, key: 'd-' + agent.agent,
-  },
-    h('div', { className: cx('tq-stats-row-head') },
-      h('span', { className: cx('tq-stats-agent') }, renderAgentGlyph(agent.agent, 14),
-        h('span', { className: cx('tq-stats-agent-name') }, agent.label)),
-      h('span', { className: cx('tq-stats-numbers') }, t('stats.card.done', { done: agent.done, settled: agent.settled }))),
-    renderStatsBar(agent, true),
-    h('div', { className: cx('tq-stats-breakdown') },
-      t('stats.partial', { n: agent.partial }), ' · ', t('stats.unfinished', { n: agent.unfinished }),
-      agent.live > 0 ? ' · ' + t('stats.live', { n: agent.live }) : ''))
-  return h('div', { className: cx('wb-ov-body', 'pbc', 'tqf') },
-    stats.series === null ? h('div', { className: cx('wb-ov-note') }, t('workbench.overview.noData'))
-      : h('div', { className: cx('tq-stats-chart-wrap') }, renderStatsSeries(stats.series, t)),
-    h('section', { className: cx('wb-ov-sec') },
-      h('h3', { className: cx('wb-ov-sec-title') }, t('stats.tokenHeading')),
-      ...stats.agents.map(tokenRow)),
-    h('section', { className: cx('wb-ov-sec') },
-      h('h3', { className: cx('wb-ov-sec-title') }, t('stats.doneHeading')),
-      h('div', { className: cx('tq-stats-legend') },
-        ...legend.map((item) => h('span', { className: cx('tq-stats-legend-item'), key: item.kind },
-          h('span', { className: cx('tq-stats-swatch', 'tq-stats-seg-' + item.kind), 'aria-hidden': 'true' }),
-          item.label))),
-      ...stats.agents.map(doneRow)),
+    h('div', { className: cx('wb-stats-agent-head') },
+      h('span', { className: cx('wb-stats-agent-name') }, renderAgentGlyph(agent.agent, 16),
+        h('span', { className: cx('wb-stats-agent-label') }, agent.label)),
+      h('span', { className: cx('wb-stats-agent-numbers', 'tq-stats-numbers'), title: agent.costTitle || undefined },
+        agent.tokensText + ' · ' + agent.costText)),
+    h('span', { className: cx('wb-stats-seg'), 'aria-hidden': 'true' },
+      share(agent, 'done'), share(agent, 'partial'), share(agent, 'unfinished'), share(agent, 'live')),
+    h('div', { className: cx('wb-stats-agent-foot') },
+      h('span', null, t('stats.card.done', { done: agent.done, settled: agent.settled })),
+      h('span', null,
+        t('stats.partial', { n: agent.partial }), ' · ', t('stats.unfinished', { n: agent.unfinished }),
+        agent.live > 0 ? ' · ' + t('stats.live', { n: agent.live }) : '')))
+  return h('div', { className: cx('wb-ov-body', 'wb-stats-body', 'pbc', 'tqf') },
+    stats.series === null
+      ? h(Card, { attrs: { className: cx('wb-stats-chart-card', 'wb-stats-chart-empty') } },
+        h('div', { className: cx('wb-stats-card-head') },
+          h('h3', { className: cx('wb-stats-card-title') }, t('stats.chart.title'))),
+        h('div', { className: cx('wb-ov-note') }, t('workbench.overview.noData')))
+      : renderStatsSeries(stats.series, t),
+    h(Card, { attrs: { className: cx('wb-stats-agents') } },
+      h('div', { className: cx('wb-stats-card-head') },
+        h('h3', { className: cx('wb-stats-card-title') }, t('stats.agentsHeading')),
+        h('span', { className: cx('wb-stats-card-sub') }, t('stats.agentsSub'))),
+      ...stats.agents.map(agentRow)),
     h('p', { className: cx('tq-stats-foot') }, stats.footnote))
 }
 
-/** The history fold: one button per ended task; the detail it opens is the Tasks detail. */
-function renderHistoryBody(rows: HistoryRowView[], t: Translate, open: (id: string, element: HTMLElement | null) => void,
-  onTasks: () => void): React.ReactElement {
-  if (rows.length === 0) return h('p', { className: cx('wb-ov-note') }, t('workbench.history.empty'))
-  const row = (item: HistoryRowView): React.ReactElement => h('li', { key: item.id },
+/** Day groups for the ended list: today, yesterday, then the local calendar date. */
+function historyDay(ms: number, now: number, t: Translate): string {
+  const day = (value: number): number => { const d = new Date(value); d.setHours(0, 0, 0, 0); return d.getTime() }
+  const today = day(now)
+  const at = day(ms)
+  if (at >= today) return t('workbench.history.today')
+  if (at >= today - 86400_000) return t('workbench.history.yesterday')
+  const d = new Date(ms)
+  return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+
+/** The history layer: a summary card, then one day group per ended run. */
+function renderHistoryBody(rows: HistoryRowView[], t: Translate, now: number,
+  open: (id: string, element: HTMLElement | null) => void, onTasks: () => void): React.ReactElement {
+  if (rows.length === 0) {
+    return h('div', { className: cx('wb-hist-wrap') },
+      h(EmptyState, { attrs: { 'data-wb-history-empty': 'true' }, title: t('workbench.history.empty') }))
+  }
+  const doneN = rows.filter((row) => row.stateRole === 'done').length
+  const partialN = rows.filter((row) => row.stateRole === 'partial').length
+  const failN = rows.length - doneN - partialN
+  const priced = rows.filter((row) => row.costUsd !== null)
+  const totalUsd = priced.reduce((sum, row) => sum + (row.costUsd ?? 0), 0)
+  const segment = (role: string, value: number): React.ReactElement | null => value <= 0 ? null
+    : h('span', { key: role, className: cx('wb-stats-seg-fill', 'wb-stats-seg-' + role), style: { flexGrow: String(value) } })
+  const legend = (role: string, label: string, value: number): React.ReactElement =>
+    h('span', { key: role, className: cx('wb-stats-key') },
+      h('span', { className: cx('wb-stats-dot', 'wb-stats-dot-' + role), 'aria-hidden': 'true' }),
+      h('span', { className: cx('wb-stats-key-label') }, label),
+      h('span', { className: cx('wb-stats-key-value') }, String(value)))
+  const groups = new Map<string, { label: string; rows: HistoryRowView[] }>()
+  for (const row of rows) {
+    const at = row.atMs ?? now
+    const key = String(new Date(at).setHours(0, 0, 0, 0))
+    const group = groups.get(key)
+    if (group === undefined) groups.set(key, { label: historyDay(at, now, t), rows: [row] })
+    else group.rows.push(row)
+  }
+  const rowNode = (item: HistoryRowView): React.ReactElement => h('li', { key: item.id },
     h(Row, {
       variant: 'history',
       attrs: {
@@ -1435,15 +1529,39 @@ function renderHistoryBody(rows: HistoryRowView[], t: Translate, open: (id: stri
     },
       h('span', { className: cx('wb-hist-main') },
         h('span', { className: cx('wb-hist-title') }, item.title),
-        item.meta === '' ? null : h('span', { className: cx('wb-hist-meta') }, item.meta)),
-      h('span', { className: cx('wb-hist-state'), 'data-role': item.stateRole }, item.stateText),
-      item.cost === '' ? null : h('span', { className: cx('wb-hist-cost') }, item.cost)))
+        h('span', { className: cx('wb-hist-meta') },
+          h('span', { className: cx('wb-hist-state'), 'data-role': item.stateRole },
+            h('span', { className: cx('wb-hist-dot'), 'aria-hidden': 'true' }), item.stateText),
+          item.meta === '' ? null : h('span', { className: cx('wb-hist-sep'), 'aria-hidden': 'true' }, '·'),
+          item.meta === '' ? null : h('span', { className: cx('wb-hist-agent') }, item.meta))),
+      h('span', { className: cx('wb-hist-side') },
+        item.cost === '' ? null : h('span', { className: cx('wb-hist-cost') }, item.cost),
+        h('span', { className: cx('wb-hist-chev'), 'aria-hidden': 'true' }, renderWorkbenchChevron(12)))))
   return h('div', { className: cx('wb-hist-wrap') },
-    h('ul', { className: cx('wb-hist') }, ...rows.map(row)),
+    h(Card, { attrs: { className: cx('wb-hist-summary'), 'data-wb-history-summary': 'true' } },
+      h('div', { className: cx('wb-hist-summary-head') },
+        h('div', { className: cx('wb-hist-summary-copy') },
+          h('div', { className: cx('wb-stats-eyebrow') }, t('queue.recentHeading')),
+          h('div', { className: cx('wb-hist-summary-value') }, t('workbench.overview.historySummary', { n: rows.length }))),
+        h('div', { className: cx('wb-hist-summary-cost') },
+          h('span', { className: cx('wb-hist-summary-label') }, t('stats.metric.cost')),
+          h('span', { className: cx('wb-hist-summary-total') }, priced.length === 0 ? '—' : '$' + totalUsd.toFixed(2)))),
+      h('div', { className: cx('wb-stats-seg'), 'aria-hidden': 'true' },
+        segment('done', doneN), segment('partial', partialN), segment('unfinished', failN)),
+      h('div', { className: cx('wb-stats-legend') },
+        legend('done', t('stats.legend.done'), doneN),
+        legend('partial', t('stats.legend.partial'), partialN),
+        legend('unfinished', t('stats.legend.unfinished'), failN))),
+    ...Array.from(groups.entries()).map(([key, group]) => h('section', { className: cx('wb-hist-group'), key },
+      h('h3', { className: cx('wb-hist-day') },
+        h('span', { className: cx('wb-hist-day-label') }, group.label),
+        h('span', { className: cx('wb-hist-day-count') }, String(group.rows.length))),
+      h('ul', { className: cx('wb-hist') }, ...group.rows.map(rowNode)))),
     h('div', { className: cx('wb-hist-foot') },
       h('p', { className: cx('wb-ov-note') }, t('workbench.history.limit')),
       h('p', { className: cx('wb-ov-note') }, t('workbench.history.costNote')),
-      h('button', { type: 'button', className: cx('wb-hist-all'), onClick: onTasks }, t('workbench.history.all'))))
+      h('button', { type: 'button', className: cx('wb-hist-all'), onClick: onTasks },
+        t('workbench.history.all'), h('span', { className: cx('wb-hist-all-chev'), 'aria-hidden': 'true' }, '›'))))
 }
 
 type StatsBarCounts = { done: number; partial: number; unfinished: number; live: number }
@@ -1474,22 +1592,23 @@ function statsNiceMax(n: number): number {
  * the unknown/lower-bound caveat without a "+".
  */
 function renderStatsSeries(series: StatsSeriesView, t: Translate): React.ReactElement {
-  const W = 320
-  const H = 172
-  const L = 34
-  const R = 10
-  const T = 12
-  const B = 30
+  const W = 640
+  const H = 220
+  const L = 44
+  const R = 14
+  const T = 18
+  const B = 34
   const plotW = W - L - R
   const plotH = H - T - B
   const max = statsNiceMax(series.maxTotal)
   const groupW = plotW / Math.max(1, series.days.length)
-  const barW = Math.min(18, Math.max(10, groupW * 0.5))
+  const barW = Math.min(30, Math.max(14, groupW * 0.46))
   const center = (i: number): number => L + groupW * (i + 0.5)
   const grid = [0, 0.5, 1]
   const dayText = series.days.map((day) => day.label + ' ' + compactCount(day.total)).join('；')
   const unknownText = series.unknown > 0 ? '（' + t('stats.chart.unknown', { n: series.unknown }) + '）' : ''
   const aria = t('stats.chart.aria', { days: dayText, total: compactCount(series.total), unknown: unknownText })
+  const gradientId = (agent: string): string => 'wb-chart-' + agent.replace(/[^a-zA-Z0-9_-]/g, '-')
   const bars: React.ReactElement[] = []
   for (const [at, day] of series.days.entries()) {
     let used = 0
@@ -1500,13 +1619,13 @@ function renderStatsSeries(series: StatsSeriesView, t: Translate): React.ReactEl
       const height = (value / max) * plotH
       const unrecorded = day.unknowns[provider.agent] ?? 0
       const y = T + plotH - used - height
-      const segH = Math.max(0.8, height - 0.8)
+      const segH = Math.max(1, height - 1)
       bars.push(h('rect', {
         key: 'b-' + day.date + '-' + provider.agent, className: cx('tq-stats-chart-bar'),
         'data-tq-stats-bar': 'true', 'data-day': day.date, 'data-provider': provider.agent,
         'data-tokens': value, 'data-unknown': unrecorded > 0 ? 'true' : undefined,
-        x, y, width: barW, height: segH, rx: 1,
-        style: { fill: 'var(' + provider.colorVar + ')' },
+        x, y, width: barW, height: segH, rx: 3,
+        style: { fill: 'url(#' + gradientId(provider.agent) + ')' },
       }, h('title', null,
         provider.label + ' · ' + day.label + ' · ' + compactCount(value) + ' token'
         + (unrecorded > 0 ? ' · ' + t('stats.chart.unknownShort', { n: unrecorded }) : ''))))
@@ -1514,36 +1633,54 @@ function renderStatsSeries(series: StatsSeriesView, t: Translate): React.ReactEl
     }
   }
   const notes: React.ReactElement[] = []
-  if (series.emptyDays > 0) notes.push(h('div', { key: 'zero', className: cx('tq-stats-chart-note') }, t('stats.chart.zero', { n: series.emptyDays })))
-  return h('section', { className: cx('tq-d-sec', 'tq-stats-chart-sec'), 'data-tq-stats-chart': 'true' },
-    h(SectionHeading, { title: t('stats.chart.title') }),
-    h('div', { className: cx('tq-stats-chart-sub') }, t('stats.chart.sub')),
-    h('div', { className: cx('tq-stats-chart-wrap') },
+  if (series.emptyDays > 0) notes.push(h('div', { key: 'zero', className: cx('wb-stats-chart-note') }, t('stats.chart.zero', { n: series.emptyDays })))
+  const last = series.days.length - 1
+  return h(Card, { attrs: { className: cx('wb-stats-chart-card'), 'data-tq-stats-chart': 'true' } },
+    h('div', { className: cx('wb-stats-card-head') },
+      h('div', { className: cx('wb-stats-card-copy') },
+        h('h3', { className: cx('wb-stats-card-title') }, t('stats.chart.title')),
+        h('p', { className: cx('wb-stats-card-sub') }, t('stats.chart.sub'))),
+      h('span', { className: cx('wb-chip') }, compactCount(series.total) + ' ' + t('stats.metric.tokens'))),
+    h('div', { className: cx('wb-stats-chart-wrap') },
       h('svg', {
-        className: cx('tq-stats-chart-svg'), viewBox: '0 0 ' + W + ' ' + H,
+        className: cx('wb-stats-chart-svg'), viewBox: '0 0 ' + W + ' ' + H,
         role: 'img', 'aria-label': aria,
       },
+        h('defs', null, ...series.providers.map((provider) => h('linearGradient', {
+          key: 'g-' + provider.agent, id: gradientId(provider.agent), x1: '0', y1: '0', x2: '0', y2: '1',
+        },
+          h('stop', { offset: '0', style: { stopColor: 'var(' + provider.colorVar + ')', stopOpacity: '1' } }),
+          h('stop', { offset: '1', style: { stopColor: 'var(' + provider.colorVar + ')', stopOpacity: '.62' } })))),
+        last >= 0 ? h('rect', {
+          key: 'today', className: cx('wb-stats-chart-today'),
+          x: L + groupW * last, y: T, width: groupW, height: plotH, rx: 6,
+        }) : null,
         ...grid.map((frac) => h('line', {
-          key: 'g-' + frac, className: cx('tq-stats-chart-grid'),
+          key: 'g-' + frac, className: cx('wb-stats-chart-grid'),
           x1: L, x2: W - R, y1: T + plotH - frac * plotH, y2: T + plotH - frac * plotH,
         })),
         ...grid.map((frac) => h('text', {
-          key: 'l-' + frac, x: L - 5, y: T + plotH - frac * plotH + 3, textAnchor: 'end',
+          key: 'l-' + frac, className: cx('wb-stats-chart-ytext'),
+          x: L - 8, y: T + plotH - frac * plotH + 4, textAnchor: 'end',
         }, compactCount(max * frac))),
-        ...series.days.map((day, i) => h('text', {
-          key: 'x-' + day.date, x: center(i), y: T + plotH + 15, textAnchor: 'middle',
-        }, day.label)),
-        ...bars),
-    ),
-    h('div', { className: cx('tq-stats-chart-legend') },
+        ...bars)),
+    h('div', {
+      className: cx('wb-stats-chart-xaxis'),
+      style: {
+        paddingLeft: (L / W * 100) + '%', paddingRight: (R / W * 100) + '%',
+        gridTemplateColumns: 'repeat(' + series.days.length + ', minmax(0, 1fr))',
+      },
+    }, ...series.days.map((day) => h('span', { key: 'x-' + day.date, className: cx('wb-stats-chart-xlabel') }, day.label))),
+    h('div', { className: cx('wb-stats-chart-legend') },
       ...series.providers.map((provider) => h('span', {
-        key: 'p-' + provider.agent, className: cx('tq-stats-chart-legend-item'),
+        key: 'p-' + provider.agent, className: cx('wb-stats-chart-legend-item'),
       },
         h('span', {
-          className: cx('tq-stats-chart-swatch'), 'aria-hidden': 'true',
+          className: cx('wb-stats-chart-swatch'), 'aria-hidden': 'true',
           style: { background: 'var(' + provider.colorVar + ')' },
         }),
-        provider.label, ' ', compactCount(provider.tokens)))),
+        h('span', { className: cx('wb-stats-chart-legend-label') }, provider.label),
+        h('span', { className: cx('wb-stats-chart-legend-value') }, compactCount(provider.tokens))))),
     ...notes)
 }
 
@@ -1726,12 +1863,14 @@ export const DETAIL_ACTIONS: Record<string, { kind: ActionKind; home: string }> 
 
 /** A control in the detail layer: its kind (DETAIL_ACTIONS) is its look; a confirmation arms it. */
 function actionPill(key: string, label: string, onClick: () => void,
-  opts: { disabled?: boolean; title?: string; said?: string; armed?: boolean; kind?: ActionKind } = {}): React.ReactElement {
+  opts: { disabled?: boolean; title?: string; said?: string; armed?: boolean; kind?: ActionKind; prominent?: boolean; variant?: 'primary' | 'secondary' | 'danger' } = {}): React.ReactElement {
   const kind = opts.kind ?? DETAIL_ACTIONS[key]?.kind ?? 'write'
   return h(Button, {
     key,
-    pill: true,
-    variant: kind === 'danger' ? 'danger' : 'secondary',
+    // Section-level actions are the host's 36px md buttons; field controls keep
+    // the 28px sm control beside their fact.
+    pill: opts.prominent !== true,
+    variant: opts.variant ?? (kind === 'danger' ? 'danger' : 'secondary'),
     attrs: {
       'data-tq-action': key, 'data-tq-kind': kind,
       'data-armed': opts.armed ? 'true' : undefined, disabled: opts.disabled === true, title: opts.title,
@@ -1767,6 +1906,22 @@ export async function _readUtf8(path: string, fetchImpl: typeof fetch = fetch): 
 /** Minimal Markdown for the two prose surfaces (needs and closing report):
  * inline code/bold, `-`/numbered lists, paragraphs, line breaks. React escapes
  * every text node, so this never injects markup. */
+/**
+ * The closing report's protocol tail is for the runner, not the reader: NEEDS is
+ * handled in the conversation now and the status chip already shows STATUS.
+ * Keep the narrative, including the RESTART/diagnostic lines, and drop only the
+ * two machine fields (on their own line or appended to the last line).
+ */
+export function _cleanReport(text: string): string {
+  return text
+    .replace(/(^|\n)\s*NEEDS:[^\n]*/gi, '$1')
+    .replace(/\s+NEEDS:\s*.*?(?=\s+STATUS:|$)/gis, '')
+    .replace(/(^|\n)\s*STATUS:\s*[^\n]*/gi, '$1')
+    .replace(/\s+STATUS:\s*[A-Za-z_-]+\s*$/i, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim()
+}
+
 export function _richText(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
   const inline = (line: string, key: string): React.ReactNode[] => {
@@ -1818,10 +1973,8 @@ function renderBriefBlock(task: DispatchTask, brief: BriefView | null, t: Transl
   openPath: (path: string) => void, openTextFile: (path: string) => void, live: boolean): React.ReactElement | null {
   if (brief === null) return null
   const kbOf = (bytes: number): string => (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)
-  return h(Card, {
-    attrs: {
-      className: cx('tq-brief'), key: 'brief', 'data-tq-brief': task.id, role: 'group', 'aria-label': t('queue.brief.heading'),
-    },
+  return h('div', {
+    className: cx('tq-brief'), key: 'brief', 'data-tq-brief': task.id, role: 'group', 'aria-label': t('queue.brief.heading'),
   },
     h('div', { className: cx('tq-caption') }, t('queue.brief.heading') + ' · ' + t('queue.brief.readOnly')),
     h(Button, { plain: true, attrs: { className: cx('tq-file'), 'data-tq-file': brief.path, onClick: () => { openPath(brief.path) } } },
@@ -2132,25 +2285,25 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
 
   // ---- end: the writes that end or restart the task.
   const end: React.ReactElement[] = []
-  if (writable && running && task.session) end.push(actionPill('wrapup', t('queue.a.wrapup'), () => { ui.act('wrapup', task) }, { disabled: busy, title: t('queue.a.wrapupTitle') }))
+  if (writable && running && task.session) end.push(actionPill('wrapup', t('queue.a.wrapup'), () => { ui.act('wrapup', task) }, { prominent: true, disabled: busy, title: t('queue.a.wrapupTitle') }))
   if (writable) {
     end.push(actionPill('cancel', confirming('cancel') ? t('queue.a.cancelConfirm') : t('queue.a.cancel'), () => {
       if (confirming('cancel')) { ui.askConfirm(null); ui.act('cancel', task) } else ui.askConfirm('cancel:' + task.id)
-    }, { disabled: busy, armed: confirming('cancel') }))
+    }, { prominent: true, disabled: busy, armed: confirming('cancel') }))
   }
   if (ui.writable && !live && task.session && !(task.state === 'ok' && (task.outcome === 'DONE' || task.outcome === ''))) {
-    end.push(actionPill('retry', t('queue.a.retry'), () => { ui.act('retry', task) }, { disabled: busy }))
+    end.push(actionPill('retry', t('queue.a.retry'), () => { ui.act('retry', task) }, { prominent: true, variant: 'primary', disabled: busy }))
   }
   const cancelText = running ? t('queue.a.cancelRunning', { session: task.session || '—' })
     : task.waiting === 'quota' || task.waiting === 'retry' ? t('queue.a.cancelSleeping') : t('queue.a.cancelQueued')
 
   // ---- view: the brief and the log, read-only; what they open unfolds under them.
   const view: React.ReactElement[] = [
-    actionPill('brief', ui.readPending === 'brief' ? t('queue.a.reading') : t('queue.a.brief'), () => { ui.openBrief(task) }, { disabled: reading, title: t('queue.a.briefTitle') }),
+    actionPill('brief', ui.readPending === 'brief' ? t('queue.a.reading') : t('queue.a.brief'), () => { ui.openBrief(task) }, { prominent: true, disabled: reading, title: t('queue.a.briefTitle') }),
   ]
   if (ui.writable) {
-    view.push(actionPill('log', ui.readPending === 'log' ? t('queue.a.reading') : t('queue.a.log'), () => { ui.loadLog(task) }, { disabled: reading }))
-    view.push(actionPill('timeline', ui.readPending === 'timeline' ? t('queue.a.reading') : t('queue.timeline.heading'), () => { ui.loadTimeline(task) }, { disabled: reading }))
+    view.push(actionPill('log', ui.readPending === 'log' ? t('queue.a.reading') : t('queue.a.log'), () => { ui.loadLog(task) }, { prominent: true, disabled: reading }))
+    view.push(actionPill('timeline', ui.readPending === 'timeline' ? t('queue.a.reading') : t('queue.timeline.heading'), () => { ui.loadTimeline(task) }, { prominent: true, disabled: reading }))
   }
   // ---- raw: folded, the source lines the fields above were read from.
   const raw = renderFields([
@@ -2164,7 +2317,6 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
 
   const sections: Record<DetailSection, React.ReactElement | null> = {
     status: h('div', { className: cx('tq-d-sec', 'tq-d-hero'), key: 'status', 'data-tq-section': 'status' },
-      h('span', { className: cx('tq-lead'), 'aria-hidden': 'true' }, renderAgentGlyph(task.agent)),
       h(DetailTitle, { key: task.id, text: task.name, titleRef: extras.titleRef,
         moreLabel: t('workbench.title.more'), lessLabel: t('workbench.title.less') }),
       renderChip(chip, { slot: 'status' }),
@@ -2172,9 +2324,12 @@ function renderTaskDetail(found: { task: DispatchTask; live: boolean }, t: Trans
         className: cx('tq-d-status'), 'data-balance-state': status.tone, title: live ? undefined : t('queue.statusLegend'),
       }, status.text)),
     summary: live || !task.summary ? null : renderSection('summary', t('queue.d.summary'), [
-      h('div', { className: cx('tq-d-summary'), key: 'summary' }, ..._richText(task.summary, 'summary')),
-      h('div', { className: cx('tq-actions'), key: 'summary-log' },
-        actionPill('summary-log', t('queue.a.fullLog'), () => { ui.openFullLog(task) }, { title: t('queue.a.fullLogTitle') })),
+      h(Card, { attrs: { className: cx('tq-d-summary'), key: 'summary' } },
+        _cleanReport(task.summary) === ''
+          ? h('p', { className: cx('wb-ov-note') }, t('queue.d.noSummary'))
+          : _richText(_cleanReport(task.summary), 'summary'),
+        h('div', { className: cx('wb-card-foot'), key: 'summary-log' },
+          actionPill('summary-log', t('queue.a.fullLog'), () => { ui.openFullLog(task) }, { kind: 'view', title: t('queue.a.fullLogTitle') }))),
     ]),
     view: renderSection('view', null, [
       h('div', { className: cx('tq-actions'), key: 'pills', role: 'group', 'aria-label': t('queue.a.viewGroup') }, ...view),
@@ -2232,19 +2387,17 @@ export function _describeAction(result: QueueActionResult, t: Translate): string
 
 
 // ---------------------------------------------------------------------------
-// The workbench page and its two sidebar entries (2026-11-07).
+// The workbench page and its two sidebar entries (2026-11-07, native pass
+// 2026-12-13).
 //
 // One main panel, two views: the queue (default) and one task's focus view.
-// Below 768px only one view is mounted at a time; at 768px and up the queue is
-// a fixed 340px column and the detail sits beside it. The signal row is the
-// only footer presence, and it exists only while a task needs a person; the
-// panellist icon is the permanent entry.
+// Below 1200px only one view is mounted at a time; at 1200px and up the queue
+// is a fixed 320px column and the detail sits beside it, both inside the
+// host's 960px page column. The panellist icon is the permanent entry.
 // ---------------------------------------------------------------------------
 
-/** dsh's own breakpoint for the drawer main column (ui-layout: width<=767px). */
-const WORKBENCH_WIDE = '(min-width: 768px)'
-/** Two-tap destructive confirmation, in place, then it reverts. */
-const WORKBENCH_CONFIRM_MS = 3000
+/** The width at which a 320px queue plus one readable detail column fits. */
+const WORKBENCH_WIDE = '(min-width: 1200px)'
 /** The detail layer's write confirmations (cancel, budgets) revert after 5s. */
 const DETAIL_CONFIRM_MS = 5000
 /** How long "刚刚更新" stays after a silent refresh. */
@@ -2383,16 +2536,17 @@ function WorkbenchGroupHeader(props: {
   open: boolean
   tone: 'danger' | 'neutral'
   bodyId: string
-  summary?: string
-  lead?: React.ReactNode
+  summary?: React.ReactNode
   buttonRef: (element: HTMLButtonElement | null) => void
   onToggle: () => void
 }): React.ReactElement {
+  const summary = props.tone === 'danger'
+    ? h('span', { className: cx('wb-group-summary-inner') }, renderWorkbenchAlert(), props.summary)
+    : props.summary
   return h(SectionHeader, {
     title: props.label,
-    summary: props.summary,
+    summary,
     tone: props.tone,
-    lead: props.tone === 'danger' ? renderWorkbenchAlert() : props.lead ?? null,
     chevron: renderWorkbenchChevron(),
     attrs: {
       'data-wb-group-button': props.id,
@@ -2509,8 +2663,6 @@ export function WorkbenchIcon(props: WorkbenchIconProps): React.ReactElement {
 export type WorkbenchInjected = TaskQueueInjected & BalancesInjected & {
   /** Return to the conversation and put focus back on the control that opened the page. */
   closeWorkbench: () => void
-  /** One preset through the host's dispatcher entry; absent on an older host half. */
-  runWorkbenchAction?: (action: string, id: string) => Promise<QueueActionResult>
   /** Open a brief/log in dsh's own preview; absent on a host without the sidebar service. */
   openFile?: OpenFile
 }
@@ -2528,12 +2680,15 @@ function WorkbenchRow(props: {
   onMove: (delta: number) => void
 }): React.ReactElement {
   const { task, t } = props
-  const sub = firstSentence(task.needs ?? '')
+  const said = firstSentence(task.needs ?? '').trim()
+  // The report's NEEDS line is task context, not an approval request. A bare
+  // "none" is not context: keep those rows one line instead of printing it.
+  const sub = /^(?:none|no|n\/a|—|–|-|无|暂无|没有)$/i.test(said) ? '' : said
   return h(Row, {
     selected: props.selected,
     attrs: {
       ref: props.buttonRef,
-      'data-wb-task': task.id,
+      'data-wb-task': task.id, 'data-wb-row-solo': sub === '' ? 'true' : undefined,
       'aria-label': t('workbench.rowAria', { title: taskTitle(task), time: waitSpoken(waitedOf(task, props.now), t) }),
       onClick: props.onOpen,
       onKeyDown: (event: React.KeyboardEvent) => {
@@ -2625,21 +2780,19 @@ function WorkbenchDetail(props: {
   task: DispatchTask
   now: number
   t: Translate
-  desktop: boolean
   live: boolean
   titleRef: React.Ref<HTMLElement>
   ui: DetailUi
   notice: { ok: boolean; text: string } | null
-  top?: React.ReactNode
 }): React.ReactElement {
   return h('div', {
-    className: cx('wb-detail', props.desktop && 'wb-detail-desktop'),
+    className: cx('wb-detail'),
     'data-wb-detail': props.task.id,
   },
     h('div', { className: cx('wb-detail-tq', 'pbc', 'tqf') },
       renderTaskDetail(
         { task: props.task, live: props.live }, props.t, props.now, props.ui, props.notice,
-        { top: props.top, titleRef: props.titleRef })))
+        { titleRef: props.titleRef })))
 }
 
 export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
@@ -2680,8 +2833,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const [pinnedProvider, setPinnedProvider] = useState<string | null>(readWorkbenchPin)
   const [updated, setUpdated] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
-  const [confirmStop, setConfirmStop] = useState(false)
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
   // The old task-detail layer's own state (writes, reads, pickers). It is kept
   // per selected task; a late read may never paint another task's panel.
   const [confirm, setConfirm] = useState<string | null>(null)
@@ -2719,13 +2870,18 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const narrowSettled = useRef(false)
   const tabRefs = useRef(new Map<WorkbenchTab, HTMLButtonElement>())
   const updatedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const detailRequest = useRef(0)
   const activeDetail = useRef<string | null>(null)
   const groupId = useId()
   const now = Date.now()
   const result = queue.data.result
-  const pending = result?.pending ?? []
+  // Approvals are conversation-native. A NEEDS row older than a week is not an
+  // open request any more; the host enforces the same window (and hides it
+  // immediately on a host that predates the retention).
+  const pending = (result?.pending ?? []).filter((task) => {
+    const at = task.finishedAtMs ?? task.updatedAtMs
+    return at == null || now - at <= 7 * 24 * 60 * 60 * 1000
+  })
   const counts = workbenchCounts(pending, now)
   const split = splitPending(pending)
   const live = (result?.active ?? []).filter((task) => !task.patrol)
@@ -2883,20 +3039,12 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     }
   }, [nav.phase, nav.tab, nav.taskId, nav.sheet, nav.origin, desktop])
   useEffect(() => {
-    if (confirmStop) {
-      if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
-      confirmTimer.current = setTimeout(() => { setConfirmStop(false) }, WORKBENCH_CONFIRM_MS)
-    }
-    return () => { if (confirmTimer.current !== null) clearTimeout(confirmTimer.current) }
-  }, [confirmStop])
-  useEffect(() => {
     if (confirm === null) return undefined
     const timer = setTimeout(() => { setConfirm(null) }, DETAIL_CONFIRM_MS)
     return () => clearTimeout(timer)
   }, [confirm])
   useEffect(() => () => {
     if (updatedTimer.current !== null) clearTimeout(updatedTimer.current)
-    if (confirmTimer.current !== null) clearTimeout(confirmTimer.current)
   }, [])
 
   const focusGroup = (id: WorkbenchGroup): void => {
@@ -2972,9 +3120,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     if (mode === 'select') navigate({ type: 'SELECT_TASK', id: task.id })
     else navigate({ type: 'OPEN_TASK', id: task.id, mobile: !desktop, from: nav.phase === 'history' ? 'history' : 'tasks' })
     setSnapshot(task)
-    setSubmittedAt(null)
     if (nav.toast !== null) navigate({ type: 'DISMISS_TOAST' })
-    setConfirmStop(false)
     setPicker(null); setLog(null); setLogNote(null); setTimeline(null); setBrief(null); setReadPending(null); setConfirm(null)
   }
   const open = (task: DispatchTask): void => {
@@ -2985,20 +3131,16 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   // unmounts the other, and Overview is the shared layer underneath both.
   const openPatrol = (): void => {
     navigate({ type: 'OPEN_PATROL' })
-    setConfirmStop(false)
   }
   const openStats = (): void => {
     navigate({ type: 'OPEN_STATS' })
-    setConfirmStop(false)
   }
   const openHistory = (): void => {
     navigate({ type: 'OPEN_HISTORY' })
-    setConfirmStop(false)
   }
   const closePatrol = (): void => { navigate({ type: 'BACK' }) }
   const back = (): void => {
     navigate({ type: 'BACK' })
-    setConfirmStop(false)
     detailRequest.current += 1
     activeDetail.current = null
     setPicker(null); setLog(null); setLogNote(null); setTimeline(null); setBrief(null); setReadPending(null); setConfirm(null)
@@ -3024,7 +3166,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       if (root === null || root.getClientRects().length === 0) return
       if (event.key === 'Escape') {
         if (nav.sheet !== null) { event.preventDefault(); closeSheet(); return }
-        if (confirmStop) { event.preventDefault(); setConfirmStop(false); return }
         if (view === 'patrol' || view === 'stats' || view === 'history') { event.preventDefault(); closePatrol(); return }
         if (!desktop && view === 'focus') { event.preventDefault(); back(); return }
         const target = event.target instanceof HTMLElement ? event.target.closest('[data-wb-group]') : null
@@ -3058,7 +3199,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey) }
-  }, [confirmStop, desktop, view, selected, rendered, shown, groups, tab, nav.sheet])
+  }, [desktop, view, selected, rendered, shown, groups, tab, nav.sheet])
 
   const refresh = (): void => {
     setUpdated(false)
@@ -3071,31 +3212,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     else queue.refresh()
     setTimeout(done, 350)
   }
-  const advance = (): void => {
-    const index = rendered.findIndex((task) => task.id === selected)
-    const next = rendered.find((task, at) => task.id !== selected && at >= index + 1) ?? rendered.find((task) => task.id !== selected)
-    if (next === undefined) { navigate({ type: 'BACK' }); return }
-    choose(next)
-  }
-  const act = (action: 'continue' | 'modify' | 'stop'): void => {
-    if (shown === null || props.runWorkbenchAction === undefined || busy !== null) return
-    if (action === 'stop' && !confirmStop) { setConfirmStop(true); return }
-    setBusy(action)
-    clearToast()
-    props.runWorkbenchAction(action, shown.id).then((answer) => {
-      setBusy(null)
-      if (!answer.ok) {
-        showToast({ ok: false, text: t('workbench.actionFailed', { message: answer.message || String(answer.code) }) })
-        return
-      }
-      setConfirmStop(false)
-      setSubmittedAt(hhmmOf(Date.now()))
-      queue.refresh()
-    }, (error: unknown) => {
-      setBusy(null)
-      showToast({ ok: false, text: t('workbench.actionFailed', { message: error instanceof Error ? error.message : String(error) }) })
-    })
-  }
   // ---- The old detail layer's reads and writes ---------------------------------
   // These are the pre-fold task-detail capabilities (brief, log, timeline,
   // model picker, priority, budgets, wrap-up/cancel/retry). They all call the
@@ -3107,24 +3223,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const needsHost = (answer: QueueActionResult): boolean => !answer.ok && /unknown action/.test(answer.message)
   const runAction = props.runQueueAction
   const writable = runAction !== undefined && result?.ops?.available === true
-  const dismissNeeds = (task: DispatchTask): void => {
-    if (runAction === undefined || busy !== null) return
-    setBusy('ack:' + task.id)
-    clearToast()
-    runAction('ack', task.id, '').then((answer) => {
-      setBusy(null)
-      if (!answer.ok) {
-        showToast({ ok: false, text: _describeAction(answer, t) })
-        return
-      }
-      showToast({ ok: true, text: t('queue.a.dismissed') })
-      navigate({ type: 'BACK' })
-      queue.refresh()
-    }, (error: unknown) => {
-      setBusy(null)
-      showToast({ ok: false, text: t('queue.r.failed', { message: error instanceof Error ? error.message : String(error) }) })
-    })
-  }
   const queueAct = (action: string, task: DispatchTask, arg = ''): void => {
     if (runAction === undefined || busy !== null) return
     setBusy(action + ':' + task.id)
@@ -3421,7 +3519,8 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
         className: cx('wb-group-section'), 'data-wb-group': 'source-' + key, 'data-wb-source': key, 'data-wb-open': open ? 'true' : 'false',
       },
         h(WorkbenchGroupHeader, {
-          id: 'source-' + key, label, open, tone: 'neutral', bodyId, summary: String(rows.length), lead: glyph,
+          id: 'source-' + key, label, open, tone: 'neutral', bodyId,
+          summary: h('span', { className: cx('wb-group-summary-inner') }, glyph, String(rows.length)),
           buttonRef: () => {},
           onToggle: () => { setSourceOpen((current) => ({ ...current, [key]: !open })) },
         }),
@@ -3478,7 +3577,40 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     ? stats.error !== null ? t('workbench.overview.unavailable', { message: stats.error })
       : props.fetchTaskStats === undefined ? t('workbench.overview.noHost') : t('workbench.overview.loading')
     : statsFailed ? t('workbench.overview.unavailable', { message: stats.data?.error ?? '' }) : null
-  const statsTop = h('div', { className: cx('wb-ov-stats') },
+  const doneShare = settledN > 0 ? doneN / settledN : 0
+  const pct = Math.round(doneShare * 100)
+  const ringR = 26
+  const ringC = 2 * Math.PI * ringR
+  const segment = (kind: 'done' | 'partial' | 'unfinished' | 'live', value: number): React.ReactElement | null => value <= 0
+    ? null
+    : h('span', { key: kind, className: cx('wb-stats-seg-fill', 'wb-stats-seg-' + kind), style: { flexGrow: String(value) } })
+  const legend = (kind: 'done' | 'partial' | 'unfinished' | 'live', label: string, value: number): React.ReactElement =>
+    h('span', { className: cx('wb-stats-key'), key: kind },
+      h('span', { className: cx('wb-stats-dot', 'wb-stats-dot-' + kind), 'aria-hidden': 'true' }),
+      h('span', { className: cx('wb-stats-key-label') }, label),
+      h('span', { className: cx('wb-stats-key-value') }, String(value)))
+  const statsTop = h(Card, { attrs: { className: cx('wb-stats-hero'), 'data-wb-overview-done': String(doneN) } },
+    h('div', { className: cx('wb-stats-hero-head') },
+      h('div', { className: cx('wb-stats-hero-copy') },
+        h('div', { className: cx('wb-stats-eyebrow') }, t('stats.doneHeading')),
+        h('div', { className: cx('wb-stats-hero-caption') }, t('stats.card.done', { done: doneN, settled: settledN })),
+        h('div', { className: cx('wb-stats-legend') },
+          legend('done', t('stats.legend.done'), doneN),
+          legend('partial', t('stats.legend.partial'), totals?.partial ?? 0),
+          legend('unfinished', t('stats.legend.unfinished'), totals?.unfinished ?? 0),
+          legend('live', t('stats.legend.live'), totals?.live ?? 0))),
+      h('div', { className: cx('wb-stats-ring'), role: 'img', 'aria-label': t('stats.card.done', { done: doneN, settled: settledN }) },
+        h('svg', { viewBox: '0 0 64 64', width: 64, height: 64, 'aria-hidden': 'true' },
+          h('circle', { cx: 32, cy: 32, r: ringR, fill: 'none', stroke: 'var(--wb-rule)', strokeWidth: 6 }),
+          h('circle', {
+            cx: 32, cy: 32, r: ringR, fill: 'none', stroke: 'var(--wb-ok)', strokeWidth: 6,
+            strokeLinecap: 'round', strokeDasharray: String(ringC),
+            strokeDashoffset: String(ringC * (1 - doneShare)), transform: 'rotate(-90 32 32)',
+          })),
+        h('span', { className: cx('wb-stats-ring-value') }, pct + '%'))),
+    h('div', { className: cx('wb-stats-seg'), 'aria-hidden': 'true' },
+      segment('done', doneN), segment('partial', totals?.partial ?? 0),
+      segment('unfinished', totals?.unfinished ?? 0), segment('live', totals?.live ?? 0)),
     h('div', { className: cx('wb-ov-metrics') },
       ...metrics.map(([label, value], at) => h('div', { className: cx('wb-ov-metric'), key: 'm' + at },
         h('span', { className: cx('wb-ov-metric-label') }, label),
@@ -3491,14 +3623,7 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
         ...(totals.costUnpriced > 0 ? [t('stats.costUnpricedCount', { n: totals.costUnpriced })] : []),
         ...(totals.costNoRun > 0 ? [t('stats.costNoRunCount', { n: totals.costNoRun })] : []),
       ].join(' · '))
-      : null,
-    h('div', { className: cx('wb-ov-done'), 'data-wb-overview-done': String(doneN) },
-      h('div', { className: cx('wb-ov-done-bar') },
-        h('span', { className: cx('wb-ov-done-fill'), style: { width: (settledN > 0 ? doneN / settledN * 100 : 0) + '%' } }),
-        h('span', { className: cx('wb-ov-open-fill'), style: { width: (settledN > 0 ? unfinishedN / settledN * 100 : 0) + '%' } })),
-      h('div', { className: cx('wb-ov-done-labels') },
-        h('span', null, t('workbench.overview.done', { n: doneN })),
-        h('span', null, t('workbench.overview.open', { n: unfinishedN })))))
+      : null)
   const statsError = statsFailed || (statsData === null && stats.error !== null)
   const statsBody = statsError
     ? h('div', { className: cx('wb-ov-body', 'pbc') },
@@ -3523,7 +3648,6 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
     detailRequest.current += 1
     activeDetail.current = task.id
     navigate({ type: 'OPEN_TASK', id: task.id, mobile: !desktop, from: 'history' })
-    setSubmittedAt(null)
     clearToast()
   }
   const renderOverview = (): React.ReactElement => {
@@ -3572,57 +3696,13 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
         },
       })))
   }
-  // Continue/Modify re-open an ended task on purpose; Stop only means something
-  // while it is alive, or as the resolve of an open question. A done task used
-  // to keep a Stop that the dispatcher refuses; the UI hid the refusal.
-  const canStop = shown !== null && (shownLive || shown.question === true)
-  const showPresets = shown !== null && (!shownLive || shown.question === true)
-  const needsBlock = shown === null ? null : h(Card, { attrs: { className: cx('wb-needs-block') } },
-    h('div', { className: cx('wb-needs-label') }, t('workbench.needs')),
-    shown.needs === undefined || shown.needs.trim() === ''
-      ? h('div', { className: cx('wb-needs-empty') }, t('workbench.needs.empty'))
-      : h('div', { className: cx('wb-needs') }, ..._richText(shown.needs, 'needs')),
-    !shownLive && shown.needs !== undefined && shown.needs.trim() !== '' && shown.needsAck !== true
-      ? h(Button, {
-        plain: true,
-        attrs: {
-          className: cx('wb-dismiss'), disabled: busy !== null,
-          'data-wb-dismiss': 'true', title: t('queue.a.dismissTitle'),
-          onClick: () => { dismissNeeds(shown) },
-        },
-      }, t('queue.a.dismiss'))
-      : null,
-    showPresets ? h('div', { className: cx('wb-actions') },
-      h(Button, {
-        variant: 'primary',
-        attrs: { disabled: busy !== null, onClick: () => { act('continue') } },
-      }, busy === 'continue' ? t('workbench.busy') : t('workbench.act.continue')),
-      h(Button, {
-        variant: 'secondary',
-        attrs: { disabled: busy !== null, onClick: () => { act('modify') } },
-      }, busy === 'modify' ? t('workbench.busy') : t('workbench.act.modify')),
-      canStop ? h('div', { className: cx('wb-danger') },
-        h(Button, {
-          variant: 'danger',
-          attrs: {
-            disabled: busy !== null,
-            'data-wb-confirm': confirmStop ? 'true' : undefined,
-            'aria-live': 'polite',
-            onClick: () => { act('stop') },
-          },
-        }, busy === 'stop' ? t('workbench.busy')
-          : confirmStop ? t('workbench.act.confirm') : t('workbench.act.stop'))) : null)
-      : null,
-    submittedAt === null ? null : h(Card, { attrs: { className: cx('wb-recorded'), role: 'status', 'data-wb-recorded': 'true' } },
-      h('span', { className: cx('wb-recorded-line') },
-        t('workbench.recorded'), ' · ',
-        h(Button, { plain: true, attrs: { className: cx('wb-next'), onClick: advance } }, t('workbench.next'))),
-      h('span', { className: cx('wb-recorded-time') }, submittedAt)))
+  // The detail page: one reading column. Approvals are conversation-native, so
+  // the page carries no NEEDS acknowledgement and no continue/modify presets;
+  // the queue is a monitor, and the session that asked owns the decision.
   const detail = shown === null
     ? h('div', { className: cx('wb-detail-empty') }, t('workbench.select'))
     : h(WorkbenchDetail, {
-      task: shown, now, t, desktop, live: shownLive, titleRef, ui: detailUi(), notice,
-      top: needsBlock,
+      task: shown, now, t, live: shownLive, titleRef, ui: detailUi(), notice,
     })
   // The patrol layer replaces Overview on both widths. Task and patrol are
   // mutually exclusive states of `view`; entering one unmounts the other and
@@ -3668,19 +3748,21 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
           h('span', { className: cx('wb-ov-label') }, t('workbench.overview.cadence')),
           h('span', { className: cx('wb-ov-value', 'wb-ov-muted') }, t('workbench.overview.every', { every: '6h', time: nextTime }))))
     return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'patrol' },
-      h('div', { className: cx('wb-returnbar') },
-        h('button', {
-          type: 'button', className: cx('wb-back'), 'data-wb-patrol-back': 'true',
-          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-          ref: patrolBackRef, onClick: closePatrol,
-        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-      h('div', {
-        className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-patrol-layer': 'true',
-      },
-        patrol === null
-          ? h('div', { className: cx('wb-ov') },
-            h('p', { className: cx('wb-ov-note') }, t('workbench.overview.noPatrol', { time: nextTime })))
-          : h('div', { className: cx('wb-ov') }, renderPatrolBody(summary, patrol, t))),
+      h('div', { className: cx('wb-page') },
+        h('div', { className: cx('wb-returnbar') },
+          h('button', {
+            type: 'button', className: cx('wb-back'), 'data-wb-patrol-back': 'true',
+            'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+            ref: patrolBackRef, onClick: closePatrol,
+          }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+        h('div', { className: cx('wb-main') },
+          h('div', {
+            className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-patrol-layer': 'true',
+          },
+            patrol === null
+              ? h('div', { className: cx('wb-ov') },
+                h('p', { className: cx('wb-ov-note') }, t('workbench.overview.noPatrol', { time: nextTime })))
+              : h('div', { className: cx('wb-ov') }, renderPatrolBody(summary, patrol, t))))),
       sheetNode)
   }
 
@@ -3688,25 +3770,40 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   // `phase` means entering any of them replaces the Overview page, and Back
   // returns to the overview entry that opened it.
   const renderStatsLayer = (): React.ReactElement => h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'stats' },
-    h('div', { className: cx('wb-returnbar') },
-      h('button', {
-        type: 'button', className: cx('wb-back'), 'data-wb-stats-back': 'true',
-        'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-        ref: statsBackRef, onClick: () => { navigate({ type: 'BACK' }) },
-      }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-    h('div', {
-      className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-stats-layer': 'true',
-    }, h('div', { className: cx('wb-ov') }, statsBody)), sheetNode)
+    h('div', { className: cx('wb-page') },
+      h('div', { className: cx('wb-returnbar') },
+        h('button', {
+          type: 'button', className: cx('wb-back'), 'data-wb-stats-back': 'true',
+          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+          ref: statsBackRef, onClick: () => { navigate({ type: 'BACK' }) },
+        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+      h('div', { className: cx('wb-main') },
+        h('div', {
+          className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-stats-layer': 'true',
+        },
+          h('div', { className: cx('wb-layer-head') },
+            h('div', { className: cx('wb-layer-copy') },
+              h('h2', { className: cx('wb-layer-title') }, t('workbench.overview.stats')),
+              h('p', { className: cx('wb-layer-sub') }, statsData === null ? statsMessage ?? '' : statsData.window + ' · ' + statsData.summaryLine)),
+            statsData === null ? null : h('span', { className: cx('wb-chip') }, statsData.window)),
+          h('div', { className: cx('wb-ov') }, statsBody)))), sheetNode)
   const renderHistoryLayer = (): React.ReactElement => h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'history' },
-    h('div', { className: cx('wb-returnbar') },
-      h('button', {
-        type: 'button', className: cx('wb-back'), 'data-wb-history-back': 'true',
-        'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
-        ref: historyBackRef, onClick: () => { navigate({ type: 'BACK' }) },
-      }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
-    h('div', {
-      className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-history-layer': 'true',
-    }, h('div', { className: cx('wb-ov') }, renderHistoryBody(historyRows, t, openHistoryRow, () => { navigate({ type: 'TAB', tab: 'tasks' }) }))), sheetNode)
+    h('div', { className: cx('wb-page') },
+      h('div', { className: cx('wb-returnbar') },
+        h('button', {
+          type: 'button', className: cx('wb-back'), 'data-wb-history-back': 'true',
+          'aria-label': t('workbench.back.overview'), title: t('workbench.back.overview'),
+          ref: historyBackRef, onClick: () => { navigate({ type: 'BACK' }) },
+        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back.overview'))),
+      h('div', { className: cx('wb-main') },
+        h('div', {
+          className: cx('wb-view', 'pbc'), 'data-wb-scroll': 'true', 'data-wb-history-layer': 'true',
+        },
+          h('div', { className: cx('wb-layer-head') },
+            h('div', { className: cx('wb-layer-copy') },
+              h('h2', { className: cx('wb-layer-title') }, t('workbench.overview.history')),
+              h('p', { className: cx('wb-layer-sub') }, t('workbench.overview.historySummary', { n: historyRows.length })))),
+          h('div', { className: cx('wb-ov') }, renderHistoryBody(historyRows, t, now, openHistoryRow, () => { navigate({ type: 'TAB', tab: 'tasks' }) }))))), sheetNode)
 
   if (view === 'patrol') return renderPatrolLayer()
   if (view === 'stats') return renderStatsLayer()
@@ -3714,12 +3811,14 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
 
   if (!desktop && view === 'focus') {
     return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'focus' },
-      h('div', { className: cx('wb-returnbar') },
-        h('button', {
-          type: 'button', className: cx('wb-back'), 'data-wb-back': 'true',
-          'aria-label': t('workbench.back'), title: t('workbench.back'), onClick: back,
-        }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back'))),
-      h('div', { className: cx('wb-view'), key: 'focus' }, detail), sheetNode)
+      h('div', { className: cx('wb-page') },
+        h('div', { className: cx('wb-returnbar') },
+          h('button', {
+            type: 'button', className: cx('wb-back'), 'data-wb-back': 'true',
+            'aria-label': t('workbench.back'), title: t('workbench.back'), onClick: back,
+          }, h('span', { className: cx('wb-back-chev'), 'aria-hidden': 'true' }, '‹'), t('workbench.back'))),
+        h('div', { className: cx('wb-main') },
+          h('div', { className: cx('wb-pane'), key: 'focus' }, detail))), sheetNode)
   }
   const tabs = h('div', { className: cx('wb-tabs'), role: 'tablist', 'aria-label': t('workbench.tab.aria'), 'data-wb-tabs': 'true' },
     h('button', {
@@ -3763,43 +3862,47 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       onKeyDown: (event: React.KeyboardEvent) => { onTabKey(event, 'overview') },
     }, h('span', { className: cx('wb-tab-label') }, t('workbench.tab.overview'))))
   const panel = tab === 'tasks' ? renderQueue() : tab === 'providers' ? renderProviders() : renderOverview()
-  const mainPanel = h('div', {
-    className: cx('wb-view'), key: tab, 'data-wb-scroll': 'true', 'data-wb-panel': tab,
-  },
-    tabs,
-    h('div', { role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(tab), className: cx('wb-tabpanel'), 'data-wb-panel': tab }, panel))
+  const tabpanel = (kind: WorkbenchTab, content: React.ReactElement): React.ReactElement => h('div', {
+    role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(kind),
+    className: cx('wb-tabpanel'), 'data-wb-panel': kind,
+  }, content)
   return h('div', { className: cx('wb'), 'data-wb': 'true', 'data-wb-view': 'queue', 'data-wb-tab': tab },
-    h('header', { className: cx('wb-head') },
-      h('div', { className: cx('wb-head-row') },
-        h('h1', { className: cx('wb-title') }, t('workbench.title')),
-        h('span', { className: cx('wb-updated'), 'aria-live': 'polite' }, updated ? t('workbench.updated') : ''),
-        h('button', {
-          type: 'button', className: cx('wb-refresh'), 'data-wb-refresh': 'true',
-          'aria-label': tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
-          title: tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
-          onClick: refresh,
-        }, h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-          h('path', {
-            d: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.6V5h-2.4', stroke: 'currentColor', strokeWidth: 1.35,
-            strokeLinecap: 'round', strokeLinejoin: 'round',
-          })))),
-      h('div', { className: cx('wb-sub') }, tab === 'tasks'
-        ? t('workbench.sub.tasks', { n: counts.pending, age: counts.pending === 0 ? '—' : waitShort(counts.oldestPendingMs) })
-        : tab === 'providers'
-          ? alerts.length === 1
-            ? t('workbench.sub.providersOne', { n: providers.length })
-            : t('workbench.sub.providers', { n: providers.length, alerts: alerts.length })
-          : t('workbench.sub.overview', { time: stamp, n: overviewOpen ?? '—' }))),
-    h('div', { className: cx('wb-main') },
-      desktop
-        ? tab === 'tasks'
+    h('div', { className: cx('wb-page') },
+      h('header', { className: cx('wb-head') },
+        h('div', { className: cx('wb-head-row') },
+          h('h1', { className: cx('wb-title') }, t('workbench.title')),
+          h('span', { className: cx('wb-updated'), 'aria-live': 'polite' }, updated ? t('workbench.updated') : ''),
+          h('button', {
+            type: 'button', className: cx('wb-refresh'), 'data-wb-refresh': 'true',
+            'aria-label': tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
+            title: tab === 'providers' ? t('workbench.refresh.providers') : t('workbench.refresh.tasks'),
+            onClick: refresh,
+          }, h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+            h('path', {
+              d: 'M13 8a5 5 0 1 1-1.6-3.7M13 2.6V5h-2.4', stroke: 'currentColor', strokeWidth: 1.35,
+              strokeLinecap: 'round', strokeLinejoin: 'round',
+            })))),
+        h('div', { className: cx('wb-sub') }, tab === 'tasks'
+          ? t('workbench.sub.tasks', { n: counts.pending, age: counts.pending === 0 ? '—' : waitShort(counts.oldestPendingMs) })
+          : tab === 'providers'
+            ? alerts.length === 1
+              ? t('workbench.sub.providersOne', { n: providers.length })
+              : t('workbench.sub.providers', { n: providers.length, alerts: alerts.length })
+            : t('workbench.sub.overview', { time: stamp, n: overviewOpen ?? '—' }))),
+      tabs,
+      h('div', { className: cx('wb-main') },
+        desktop && tab === 'tasks'
           ? h('div', { className: cx('wb-grid') },
-            h('aside', { className: cx('wb-queue'), 'data-wb-queue': 'true' }, mainPanel),
+            h('aside', { className: cx('wb-queue'), 'data-wb-queue': 'true' },
+              h('div', { className: cx('wb-view'), key: 'tasks', 'data-wb-scroll': 'true', 'data-wb-panel': 'tasks' },
+                tabpanel('tasks', panel))),
             h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' }, detail))
           // Providers and Overview are full-width segments; the task detail
           // belongs to Tasks and must not sit beside an unrelated overview.
-          : h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' }, mainPanel)
-        : mainPanel), sheetNode)
+          : h('div', { className: cx('wb-pane'), 'data-wb-pane': 'true' },
+            h('div', { className: cx('wb-view'), key: tab, 'data-wb-scroll': 'true', 'data-wb-panel': tab },
+              tabpanel(tab, panel))))),
+    sheetNode)
 }
 export function DecisionMind(props: DecisionMindProps): React.ReactElement {
   const t = props.t
@@ -4224,10 +4327,6 @@ export async function apply(ctx: Context & ClientContributionContext): Promise<v
       ...balancesInjected(),
       closeWorkbench,
       openFile,
-      // A host half older than this method gives the page a read-only focus view.
-      runWorkbenchAction: typeof studioRemote.workbenchAction === 'function'
-        ? (action, id) => call<QueueActionResult>('workbenchAction', [action, id])
-        : undefined,
     })
     const label = (): string =>
       typeof ctx.locale.bind === 'function' ? ctx.locale.bind(LOCALE_NS)('signal.icon') : dictionaries.en['signal.icon'] ?? ''

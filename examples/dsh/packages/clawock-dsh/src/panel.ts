@@ -760,6 +760,10 @@ export function roundRow(round: PatrolRound, t: Translate, now: number): RowView
         : { ..._endedState(state, outcome, t), title: round.result },
     facts: {
       filed: roundFiled(filed, t),
+      model: round.model === undefined || round.model === '' ? null : {
+        text: (round.agent === undefined || round.agent === '' ? '' : round.agent + ' · ') + round.model,
+        title: round.task === undefined || round.task === '' ? round.model : round.task,
+      },
       when: ended === null ? null : { text: agoOf(t, now - ended), title: t('queue.d.endedAt') + ' ' + round.endedAt },
       took: round.seconds === null ? null : { text: durationOf(t, round.seconds * 1000), said: t('queue.chip.took', { time: durationOf(t, round.seconds * 1000) }) },
     },
@@ -1229,6 +1233,12 @@ export type HistoryRowView = {
   tone: BalanceTone
   meta: string
   cost: string
+  /** When it ended, for the day groups; null on a host that never recorded it. */
+  atMs: number | null
+  /** The dispatch agent, for the row's real mark. */
+  agent: string
+  /** The USD API estimate, or null when the run left no price; free runs are 0. */
+  costUsd: number | null
   aria: string
 }
 
@@ -1244,6 +1254,9 @@ export function historyRowsView(result: TaskQueueResult | null, t: Translate, no
     const at = task.finishedAtMs ?? task.updatedAtMs
     const meta = [task.agent === '' ? '' : _agentLabel(task.agent), at === null || at === undefined ? '' : agoOf(t, Math.max(0, now - at))]
       .filter((part) => part !== '').join(' · ')
+    const usd = cost === null ? null
+      : cost.kind === 'usd' ? (task.costUsd === undefined || task.costUsd === '' || !Number.isFinite(Number(task.costUsd)) ? null : Number(task.costUsd))
+        : cost.kind === 'free' ? 0 : null
     return {
       id: task.id,
       title: taskTitle(task),
@@ -1252,6 +1265,9 @@ export function historyRowsView(result: TaskQueueResult | null, t: Translate, no
       tone: endedTone(task),
       meta,
       cost: costText,
+      atMs: at ?? null,
+      agent: task.agent,
+      costUsd: usd,
       aria: t('workbench.history.rowAria', { title: taskTitle(task), state: chip.text, cost: costText === '' ? t('workbench.info.none') : costText }),
     }
   })
@@ -1772,8 +1788,8 @@ export type CoverageView = {
     open: string
     /** Open issues exist (the count is drawn strong); null when unknown. */
     hasOpen: boolean | null
-    /** The last round: its id, its verdict, what it filed. */
-    last: { round: string; state: SlotChip | null; filed: Fact | null } | null
+    /** The last round: its id, its verdict, what it filed and the model it ran on. */
+    last: { round: string; state: SlotChip | null; filed: Fact | null; model: string } | null
     /** In place of `last` when there is none. */
     none: string
   }>
@@ -1784,6 +1800,7 @@ export type CoverageView = {
 function progressView(progress: TaskQueueResult['patrol']['progress'], t: Translate, now: number): CoverageView | null {
   if (progress === undefined) return null
   const unknown = t('queue.coverage.unknown')
+  const records = progress.records ?? null
   const count = (n: number | null): string => n === null ? unknown : String(n)
   const issues = (label: string): string => 'https://github.com/KCNyu/clawock/issues?q=' + encodeURIComponent('is:issue is:open label:patrol label:' + label)
   const stamp = (ms: number | null, raw: string): string => ms === null || Number.isNaN(ms) ? raw : resetStampOf(t, { resetAt: raw, resetAtMs: ms }, now)
@@ -1802,7 +1819,7 @@ function progressView(progress: TaskQueueResult['patrol']['progress'], t: Transl
     conclusion,
     tone: openAreas > 0 || openLenses > 0 ? 'open' : unread ? 'unknown' : 'none',
     alerts: [
-      ...(progress.records === null ? [t('queue.coverage.unreadable')] : []),
+      ...(records === null ? [t('queue.coverage.unreadable')] : []),
       ...(!progress.lensInventory || !progress.areaInventory ? [t('queue.coverage.inventoryUnreadable')] : []),
       ...(progress.issuesAt === '' ? [t('queue.coverage.issuesUnreadable')] : []),
     ],
@@ -1821,13 +1838,13 @@ function progressView(progress: TaskQueueResult['patrol']['progress'], t: Transl
         when: last?.facts.when ?? null,
         runs: count(l.rounds), runsShare: l.rounds === null || maxRuns === 0 ? null : l.rounds / maxRuns,
         open: count(l.open), hasOpen: l.open === null ? null : l.open > 0,
-        last: last === null ? null : { round: l.last!.round, state: last.state, filed: last.facts.filed ?? null },
+        last: last === null ? null : { round: l.last!.round, state: last.state, filed: last.facts.filed ?? null, model: last.facts.model?.text ?? '' },
         none: l.rounds === null ? unknown : t('queue.coverage.notRecorded'),
       }
     }),
     footnote: [
-      ...(progress.records === null ? [] : [
-        t('queue.coverage.records', { n: progress.records }),
+      ...(records === null ? [] : [
+        t('queue.coverage.records', { n: records }),
         ...(progress.rejected > 0 ? [t('queue.coverage.rejected', { n: progress.rejected })] : []),
         ...(progress.firstAt === '' ? [] : [t('queue.coverage.since', { date: stamp(localStampMs(progress.firstAt), progress.firstAt) })]),
       ]),
@@ -1878,9 +1895,21 @@ function patrolRhythm(rounds: PatrolRound[], t: Translate, now: number): PatrolR
  * caption), and one chronological history group. The raw supervisor journal
  * is not a task conclusion; the head already projects its useful status.
  */
-export function patrolSection(result: TaskQueueResult | null, t: Translate, now: number): { head: RowView; rounds: RowView[]; rhythm: PatrolRhythm | null; progress: CoverageView | null } | null {
+export function patrolSection(result: TaskQueueResult | null, t: Translate, now: number): {
+  head: RowView; rounds: RowView[]; rhythm: PatrolRhythm | null; progress: CoverageView | null
+  rotation: {
+    active: { agent: string; model: string; task: string } | null
+    pool: string[]
+    poolCurrent: string
+    poolNext: string
+    last: { agent: string; model: string; round: string } | null
+  }
+} | null {
   if (result === null || !result.available) return null
   const patrol = result.patrol
+  const liveRound = result.active.find((task) => task.patrol) ?? null
+  const pool = _poolPosition(result)
+  const lastRound = patrol.rounds[0] ?? null
   return {
     head: {
       kind: 'head', key: 'head-patrol', lead: { section: 'patrol' }, name: t('queue.patrolHeading'),
@@ -1892,6 +1921,17 @@ export function patrolSection(result: TaskQueueResult | null, t: Translate, now:
     rounds: (patrol.rounds ?? []).map((round) => roundRow(round, t, now)),
     rhythm: patrolRhythm(patrol.rounds ?? [], t, now),
     progress: progressView(patrol.progress, t, now),
+    rotation: {
+      active: liveRound === null ? null : {
+        agent: liveRound.agent, model: liveRound.model || liveRound.modelRequested || '', task: liveRound.id,
+      },
+      pool: result.opencodePool ?? [],
+      poolCurrent: pool?.current ?? '',
+      poolNext: pool?.next ?? '',
+      last: lastRound === null || lastRound.model === undefined || lastRound.model === '' ? null : {
+        agent: lastRound.agent ?? '', model: lastRound.model, round: lastRound.round,
+      },
+    },
   }
 }
 
@@ -2100,8 +2140,7 @@ export function signalView(tasks: DispatchTask[], t: Translate, now: number): Si
 
 /** Queue sections keep the host's oldest-first order inside each group. */
 export function splitPending(tasks: DispatchTask[]): { stuck: DispatchTask[]; review: DispatchTask[] } {
-  const open = tasks.filter((task) => task.needsAck !== true)
-  return { stuck: open.filter(isStuckTask), review: open.filter((task) => !isStuckTask(task)) }
+  return { stuck: tasks.filter(isStuckTask), review: tasks.filter((task) => !isStuckTask(task)) }
 }
 
 /** A row's second line: the first sentence of NEEDS, one line, bounded. */

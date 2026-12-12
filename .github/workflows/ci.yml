@@ -604,6 +604,9 @@ jobs:
     # Playwright 1.60 has no chromium build for the ubuntu-26.04 image behind
     # `ubuntu-latest`; pin the LTS image this browser matrix is tested on.
     runs-on: ubuntu-24.04
+    # The base-bundle pass plus the curated capability matrix; the full
+    # generated release gate is a local run (the hosted WebKit process does
+    # not survive its ~250 states).
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -640,6 +643,7 @@ jobs:
           fi
       - name: Workbench overlap + computed type contract
         env:
+          WORKBENCH_CI: '1'
           WORKBENCH_OUT: ${{ runner.temp }}/workbench-overlap.json
           WORKBENCH_SHOTS: ${{ runner.temp }}/workbench-overlap-shots
         run: node tests/workbench_overlap.spec.js

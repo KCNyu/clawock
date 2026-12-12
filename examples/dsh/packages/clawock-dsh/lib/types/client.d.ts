@@ -267,6 +267,13 @@ export declare function _readUtf8(path: string, fetchImpl?: typeof fetch): Promi
 /** Minimal Markdown for the two prose surfaces (needs and closing report):
  * inline code/bold, `-`/numbered lists, paragraphs, line breaks. React escapes
  * every text node, so this never injects markup. */
+/**
+ * The closing report's protocol tail is for the runner, not the reader: NEEDS is
+ * handled in the conversation now and the status chip already shows STATUS.
+ * Keep the narrative, including the RESTART/diagnostic lines, and drop only the
+ * two machine fields (on their own line or appended to the last line).
+ */
+export declare function _cleanReport(text: string): string;
 export declare function _richText(text: string, keyPrefix: string): React.ReactNode[];
 /** What one action's answer says, in the reader's words (the ops entry's own message otherwise). */
 export declare function _describeAction(result: QueueActionResult, t: Translate): string;
@@ -283,8 +290,6 @@ export declare function WorkbenchIcon(props: WorkbenchIconProps): React.ReactEle
 export type WorkbenchInjected = TaskQueueInjected & BalancesInjected & {
     /** Return to the conversation and put focus back on the control that opened the page. */
     closeWorkbench: () => void;
-    /** One preset through the host's dispatcher entry; absent on an older host half. */
-    runWorkbenchAction?: (action: string, id: string) => Promise<QueueActionResult>;
     /** Open a brief/log in dsh's own preview; absent on a host without the sidebar service. */
     openFile?: OpenFile;
 };

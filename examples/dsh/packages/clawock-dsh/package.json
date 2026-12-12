@@ -59,6 +59,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "NOTICE",
     "skills",
     "lib/index.js",
     "lib/client.js",

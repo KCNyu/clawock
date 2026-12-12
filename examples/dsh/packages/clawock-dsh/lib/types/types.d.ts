@@ -297,8 +297,6 @@ export interface DispatchTask {
     lastEventAtMs: number | null;
     /** The agent's own NEEDS line from its final report (≤300 chars); '' when it did not report one. */
     needs?: string;
-    /** A local needs-ack.json exists: the NEEDS is dismissed and no longer counts as pending. */
-    needsAck?: boolean;
     /** working/queued, working, person/review, person/blocked, idle or ended. */
     stage?: string;
     /** person, none or unknown: the runner's recorded attention fact. */
@@ -400,10 +398,15 @@ export interface PatrolRound {
     endedAt: string;
     /** 'R140'. */
     round: string;
+    /** The dispatch task this round ran (rounds.tsv field 4); optional on the wire for pre-model hosts. */
+    task?: string;
     axis: string;
     /** 'ok/DONE', 'preempted:cancelled', … verbatim. */
     result: string;
     seconds: number | null;
+    /** The round task's agent/model, joined from its env; '' when the task dir is gone. */
+    agent?: string;
+    model?: string;
 }
 /** Coverage of recorded lens rounds, independent of the eight-row history view.
  * Area labels describe findings, not inspection rounds; no area coverage is inferred. */

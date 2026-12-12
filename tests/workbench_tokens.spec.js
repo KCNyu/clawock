@@ -166,7 +166,8 @@ test("the layer defines every Workbench class the client and primitives use", ()
   // `wb-prov-` / `wb-act-` are state/variant prefixes, and `wb-hist-wrap` is
   // a layout wrapper the older sheet never styled (it stays unhashed on
   // purpose: the geometry spec finds the list by the hashed `wb-hist`).
-  const dynamic = (name) => name === "wb-prov-" || name === "wb-act-" || name === "wb-hist-wrap";
+  const dynamic = (name) => name === "wb-prov-" || name === "wb-act-"
+    || name === "wb-stats-seg-" || name === "wb-stats-dot-" || name === "wb-hist-wrap";
   const missing = [...used].filter((name) => !dynamic(name) && !defined.has(name));
   assert.deepEqual(missing, [], "classes with no rule in the Workbench layer: " + missing.join(", "));
 });

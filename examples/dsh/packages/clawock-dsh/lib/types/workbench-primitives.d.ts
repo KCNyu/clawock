@@ -23,7 +23,7 @@ export declare function Row(props: {
     attrs?: Attrs;
     children?: React.ReactNode;
 }): React.ReactElement;
-/** A disclosure or a navigation header: one 36px band, one chevron. */
+/** A disclosure or a navigation header: one 44px host row, one chevron. */
 export declare function SectionHeader(props: {
     title: React.ReactNode;
     summary?: React.ReactNode;
@@ -36,7 +36,7 @@ export declare function SectionHeader(props: {
 export declare function SectionHeading(props: {
     title: React.ReactNode;
 }): React.ReactElement;
-/** One control: 32px, three intents. `pill` is the detail layer's 32px pill. */
+/** One control: the host's 36px md button; `pill` is the 28px sm control. */
 export declare function Button(props: {
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
     pill?: boolean;
@@ -54,7 +54,7 @@ export declare function Card(props: {
     attrs?: Attrs;
     children?: React.ReactNode;
 }): React.ReactElement;
-/** The one overlay: scrim, sheet, one 48px head with a close control. */
+/** The one overlay: host modal mask, card, a 56px head with a 28px close control. */
 export declare function Sheet(props: {
     title: React.ReactNode;
     closeLabel: string;
