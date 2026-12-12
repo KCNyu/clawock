@@ -129,6 +129,7 @@ def _sync_manifest_flags(ticker: str) -> None:
         return
     doc = load_bars(ticker)
     want = bool(MANIFEST[ticker].get("retired", False))
+    _flush_stored_conflicts(ticker, doc)
     if bool(doc.get("retired", False)) != want:
         doc["retired"] = want
         write_bars(ticker, doc)
@@ -226,20 +227,40 @@ def record_conflicts(ticker: str, conflicts: list[dict], path: Path | None = Non
     target = Path(path or conflict_log_path())
     target.parent.mkdir(parents=True, exist_ok=True)
     seen_at = datetime.now(HKT).isoformat(timespec="seconds")
-    with target.open("a", encoding="utf-8") as fh:
-        for conflict in conflicts:
-            row = dict(conflict)
-            row["ticker"] = ticker
-            row["seen_at"] = seen_at
-            # Same rule as the decision ledger (#1733): a conflict row holds
-            # the two sources' numbers and the ratio between them, and a bare
-            # NaN token here makes the whole log unreadable to the summariser
-            # that is the only reason it is written.
-            fh.write(jsonl_line(row, label=f"{target.name}:{ticker}"))
-        if durable:
-            fh.flush()
-            os.fsync(fh.fileno())
-    return len(conflicts)
+    with temp_dir_lock(target.resolve(), "dailybarsconflicts"):
+        ids = set()
+        if target.exists() and any("record_id" in row for row in conflicts):
+            with target.open(encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        logged = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(logged, dict) and isinstance(logged.get("record_id"), str):
+                        ids.add(logged["record_id"])
+        written = 0
+        with target.open("a", encoding="utf-8") as fh:
+            for conflict in conflicts:
+                record_id = conflict.get("record_id")
+                if record_id in ids:
+                    continue
+                row = {**conflict, "ticker": ticker, "seen_at": seen_at}
+                fh.write(jsonl_line(row, label=f"{target.name}:{ticker}"))
+                written += 1
+                if record_id is not None:
+                    ids.add(record_id)
+            if durable:
+                fh.flush()
+                os.fsync(fh.fileno())
+    return written
+
+
+def _flush_stored_conflicts(ticker, doc):
+    pending = doc.get("pending_stored_conflicts")
+    if pending:
+        record_conflicts(ticker, pending, durable=True)
+        del doc["pending_stored_conflicts"]
+        write_bars(ticker, doc)
 
 
 @_serialize_bar_update
@@ -307,12 +328,13 @@ def merge(ticker: str, fresh: list[dict], repair: bool) -> tuple[int, int, list[
             if jump:
                 print(f"  {ticker} {d} [{jump}] vs prior close {prev_close} — stored with flag",
                       file=sys.stderr)
-                record_conflicts(ticker, [{
+                doc.setdefault("pending_stored_conflicts", []).append({
                     "date": d, "kind": "implausible_move",
+                    "record_id": f"stored-bar:{ticker}:{d}",
                     "detail": f"close {rec['close']} vs prior close {prev_close} "
                               f"({rec['implausible_move']}); stored with flag, not refused",
                     "fetched": {k: rec[k] for k in ("open", "high", "low", "close")},
-                }])
+                })
             continue
         same = all(abs(old[k] - rec[k]) < 1e-9 for k in ("open", "high", "low", "close"))
         if same:
@@ -335,6 +357,7 @@ def merge(ticker: str, fresh: list[dict], repair: bool) -> tuple[int, int, list[
         bars[d] = rec
         revised += 1
     write_bars(ticker, doc)
+    _flush_stored_conflicts(ticker, doc)
     return added, revised, conflicts
 
 
