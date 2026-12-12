@@ -5041,43 +5041,22 @@
 
 /* Decision views share a page edge and one text inset. Only data inside
    a section splits into columns. Keep the mobile pager as scroll owner. */
-.panel:has(> .view-index) {
+.panel:not(#panel-hero) {
   --section-gap: var(--space-5);
   --section-rule: var(--border-subtle);
   column-count: auto;
 }
-.panel > .view-index {
-  column-span: all;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding-inline: calc(var(--card-inset) + 1px);
-}
-.view-index button {
-  flex: 1 1 auto;
-  background: var(--fill-inset);
-  color: var(--accent-ink);
-  border: 1px solid var(--section-rule);
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  padding: var(--space-2);
-  cursor: pointer;
-}
-.view-index button::after { content: " ↓"; }
-.panel :is(.card, .reading-section, .plan-timeline) { scroll-margin-top: 9rem; }
-.panel:has(> .view-index) > .card {
+.panel:not(#panel-hero) > .card {
   --hover-lift: 0px;
   background: var(--fill-card);
   box-shadow: none;
   padding-block: var(--section-gap);
 }
-.panel:has(> .view-index) .reading-section + .reading-section {
+.panel:not(#panel-hero) .reading-section + .reading-section {
   margin-top: var(--section-gap);
   padding-top: var(--section-gap);
 }
-.panel:has(> .view-index) .card h3 {
+.panel:not(#panel-hero) .card h3 {
   font-size: var(--fs-xl);
   line-height: 1.4;
 }
@@ -5109,12 +5088,6 @@
   }
 }
 
-/* Optional plan inputs come from independent sidecars. The index follows
-   the same display flags as the sections, including late arrivals. */
-#panel-plan:has(#watch-levels-card[style*="none"]) [data-section="watch-levels-card"],
-#panel-plan:has([id="add-side-card"][style*="none"]) [data-section="add-side-card"],
-#panel-plan:has(#bear-cases-card[style*="none"]) [data-section="bear-cases-card"],
-#panel-plan:has(#hidden-conc-card[style*="none"]) [data-section="hidden-conc-card"] { display: none; }
 @media (min-width: 1024px) {
   #panel-plan > .reading-group:has(> [id="add-side-card"]:not([style*="none"])):has(
     > :is(#watch-levels-card, #bear-cases-card):not([style*="none"])
@@ -5137,3 +5110,41 @@
   }
   #panel-plan.active > .reading-group .watch-levels { column-count: auto; }
 }
+
+.book-tools, .book-tools label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-md);
+}
+.book-tools { justify-content: space-between; margin-bottom: var(--space-3); }
+.book-tools select {
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--fill-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-3);
+}
+.book-tools select:focus-visible { outline: var(--focus-ring); }
+#book-table tr[hidden] { display: none; }
+#book-table .book-row { height: 48px; }
+#book-table .bd-k, #portfolio-review .bd-k {
+  color: var(--accent-ink);
+  font-size: var(--fs-md);
+}
+#book-table .bd-kv, #book-table .bd-note, #portfolio-review .bd-kv {
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+#book-table .bd-kv .v { white-space: normal; min-width: 0; }
+#book-table .bd-grid, #portfolio-legs, #portfolio-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  column-gap: var(--space-5);
+}
+#book-table .bd-wrap { transition: none; }
+#portfolio-history .bd-kv > span { white-space: normal; overflow-wrap: anywhere; }
+#portfolio-history .bd-kv .v { min-width: 0; }

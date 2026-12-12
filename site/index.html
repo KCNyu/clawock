@@ -352,6 +352,12 @@ layout: null
       </div>
     </div>
 
+    <section class="card" id="portfolio-review">
+      <div class="card-head"><h3>组合账本</h3></div>
+      <div id="portfolio-legs"></div>
+      <div id="portfolio-history"></div>
+    </section>
+
     <section class="card hero-search" id="search-card">
       <div class="card-head"><h3>搜索可见性</h3></div>
       <div id="search-body"></div>
@@ -360,32 +366,6 @@ layout: null
   </section>
   <section class="panel" id="panel-drill" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
     <h2>Holdings</h2>
-
-    <nav class="view-index" aria-label="持仓分区">
-      <button type="button" data-section="today-action-card">异动</button>
-      <button type="button" data-section="book-card">持仓</button>
-      <button type="button" data-section="book-structure-card">权重</button>
-      <button type="button" data-section="shadow-portfolio-card">模拟</button>
-    </nav>
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="today-action-card">
-        <div class="card-head"><h3>今日异动</h3></div>
-        <div class="sub-block" id="movers-card">
-          <div class="sub-block-head">涨跌 ≥3%</div>
-        <div class="movers-scroll" id="movers-scroll">
-          <div class="empty-state">No movers ≥3% today.</div>
-        </div>
-
-        </div>
-        <div class="sub-block" id="anomalies-card">
-          <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
-        <div class="anomaly-list" id="anomaly-list">
-          <div class="empty-state">No anomalies detected.</div>
-        </div>
-
-        </div>
-      </div>
-    </div>
 
     <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
          合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
@@ -397,6 +377,18 @@ layout: null
           <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h3>
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
+      </div>
+      <div class="book-tools">
+        <label>筛选持仓
+          <select id="book-filter">
+            <option value="all">全部持仓</option>
+            <option value="alert">硬闸或止损盯防</option>
+            <option value="move">异动或异常</option>
+            <option value="loss">浮亏</option>
+            <option value="gain">浮盈</option>
+          </select>
+        </label>
+        <span id="book-result" role="status"></span>
       </div>
       <div class="table-wrap">
         <table class="holdings-table book-table" id="book-table">
@@ -421,6 +413,26 @@ layout: null
       <div class="sub-block" id="book-heat-block">
         <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span></div>
         <div class="table-wrap"><div class="book-heat" id="book-heat"></div></div>
+      </div>
+    </div>
+
+    <div class="card desktop-wide reading-group">
+      <div class="reading-section" id="today-action-card">
+        <div class="card-head"><h3>今日异动</h3></div>
+        <div class="sub-block" id="movers-card">
+          <div class="sub-block-head">涨跌 ≥3%</div>
+        <div class="movers-scroll" id="movers-scroll">
+          <div class="empty-state">No movers ≥3% today.</div>
+        </div>
+
+        </div>
+        <div class="sub-block" id="anomalies-card">
+          <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
+        <div class="anomaly-list" id="anomaly-list">
+          <div class="empty-state">No anomalies detected.</div>
+        </div>
+
+        </div>
       </div>
     </div>
 
@@ -513,12 +525,6 @@ layout: null
   <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <h2>Risk</h2>
 
-    <nav class="view-index" aria-label="风险分区">
-      <button type="button" data-section="guardrail-card">硬闸</button>
-      <button type="button" data-section="regime-card">触发线</button>
-      <button type="button" data-section="exposure-card">敞口</button>
-      <button type="button" data-section="recovery-card">回撤</button>
-    </nav>
     <div class="card lead reading-group">
       <div class="reading-section" id="guardrail-card">
         <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
@@ -637,12 +643,6 @@ layout: null
   <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
     <h2>Signals</h2>
 
-    <nav class="view-index" aria-label="信号分区">
-      <button type="button" data-section="macro-card">环境</button>
-      <button type="button" data-section="tape-card">个股</button>
-      <button type="button" data-section="relative-market">同行</button>
-      <button type="button" data-section="news-card">事件</button>
-    </nav>
     <div class="card desktop-wide reading-group">
       <div class="reading-section" id="macro-card">
         <div class="card-head"><h3>宏观与情绪</h3></div>
@@ -744,13 +744,6 @@ layout: null
   <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
     <h2>Plan</h2>
 
-    <nav class="view-index" aria-label="计划分区">
-      <button type="button" data-section="watch-levels-card">触发位</button>
-      <button type="button" data-section="add-side-card">加仓</button>
-      <button type="button" data-section="bear-cases-card">反证</button>
-      <button type="button" data-section="hidden-conc-card">集中度</button>
-      <button type="button" data-section="plan-timeline">时间线</button>
-    </nav>
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
         <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
@@ -784,13 +777,6 @@ layout: null
   <section class="panel" id="panel-reflect" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
     <h2>Reflect</h2>
 
-    <nav class="view-index" aria-label="复盘分区">
-      <button type="button" data-section="curve-card">回报</button>
-      <button type="button" data-section="self-grade-card">自评</button>
-      <button type="button" data-section="decision-traces-card">成交</button>
-      <button type="button" data-section="decision-map-card">地图</button>
-      <button type="button" data-section="ledger-card">台账</button>
-    </nav>
     <div class="card desktop-wide" id="curve-card">
       <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
       <div class="sub-block">
@@ -885,7 +871,7 @@ layout: null
         <div id="chart-equity" class="chart-box"></div>
       </div>
 
-      <div class="reading-section">
+      <div class="reading-section" id="daily-performance">
         <div class="card-head">
           <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
           <span id="daily-pnl-window" class="muted daily-pnl-window"></span>

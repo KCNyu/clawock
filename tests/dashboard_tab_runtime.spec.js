@@ -1383,6 +1383,12 @@ async function testDashboardGuides(browser, base) {
       await page.route(base, route => route.fulfill({ contentType: "text/html",
         body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
+        for (const file of ["hero", "render", "ui"]) {
+          const asset = "site/assets/js/dashboard." + file + ".js";
+          const body = require("node:child_process").execFileSync("git", ["show", "HEAD^1:" + asset], { cwd: ROOT });
+          await page.route("**/assets/js/dashboard." + file + ".js", route =>
+            route.fulfill({ body, contentType: "text/javascript" }));
+        }
         await page.route("**/assets/css/dashboard.css", route =>
           route.fulfill({ path: "baseline.css", contentType: "text/css" }));
       }
@@ -1427,21 +1433,44 @@ async function testDashboardGuides(browser, base) {
         }
         const panel = page.locator("#panel-" + tab);
         if (phase === "after" && tab !== "hero") {
-          const failures = await panel.evaluate(root => {
-            const failed = [];
-            for (const button of root.querySelectorAll(".view-index button")) {
-              if (!button.offsetWidth) continue;
-              button.click();
-              const target = document.getElementById(button.dataset.section);
-              const rect = target?.getBoundingClientRect();
-              if (!root.contains(target) || target !== document.activeElement ||
-                  !rect.width || rect.bottom <= 0 || rect.top >= innerHeight) {
-                failed.push(button.dataset.section);
-              }
-            }
-            return failed;
+          assert.equal(await panel.locator(".view-index, [data-section]").count(), 0);
+          const reachable = await panel.evaluate(root => {
+            const cards = [...root.querySelectorAll(":scope > .card")].filter(el => el.offsetWidth);
+            const last = cards.at(-1);
+            if (!last) return false;
+            last.scrollIntoView({ block: "end", behavior: "instant" });
+            const box = last.getBoundingClientRect();
+            return box.top < innerHeight && box.bottom > 0;
           });
-          assert.deepEqual(failures, [], tab + " section jumps");
+          assert(reachable, tab + " final card reachable by scrolling");
+        }
+        if (tab === "hero" && phase === "after") {
+          assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
+          assert.equal(await panel.locator("#hero-spark svg").count() > 0, true);
+          if (dir) await panel.locator("#portfolio-review").screenshot({
+            path: path.join(dir, phase + "-history-" + width + ".png"), animations: "disabled" });
+        }
+        if (tab === "drill") {
+          for (const sign of ["gain", "loss"]) {
+            const ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
+              .find(h => h.shares > 0 && h.is_active !== false &&
+                (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
+            if (!ticker) continue;
+            if (phase === "after") await panel.locator("#book-filter").selectOption(sign);
+            const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
+            await row.press("Enter");
+            const detail = row.locator("xpath=following-sibling::tr[1]");
+            await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            if (phase === "after") {
+              const content = await detail.innerText();
+              for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            }
+            if (dir) await detail.locator(".bd-inner").screenshot({
+              path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
+            await row.press("Space");
+          }
+          if (phase === "after") await panel.locator("#book-filter").selectOption("all");
         }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
@@ -1481,9 +1510,7 @@ async function testDashboardGuides(browser, base) {
             cards: boxes.length, range: [spread("left"), spread("right")],
             insetError: Math.max(0, ...offsets),
             overflow: Math.max(root.scrollWidth - root.clientWidth, document.documentElement.scrollWidth - innerWidth),
-            destinations: [...root.querySelectorAll(".view-index button")]
-              .filter(b => b.offsetWidth).map(b => [b.dataset.section,
-                !!root.querySelector("#" + b.dataset.section)?.offsetWidth]),
+            sections: sections.map(el => el.id),
           };
         });
         if (dir) {
@@ -1507,8 +1534,7 @@ async function testDashboardGuides(browser, base) {
       if (phase === "after") for (const [tab, view] of Object.entries(views)) {
         assert(view.cards && view.range.every(x => x <= 1) && view.insetError <= 1 && view.overflow <= 0,
           JSON.stringify({ width, tab, view }));
-        assert(view.destinations.length && view.destinations.every(([, reachable]) => reachable),
-          JSON.stringify({ width, tab, destinations: view.destinations }));
+        assert(view.sections.every(Boolean), tab + " visible sections remain identifiable");
       }
       await page.close();
       if (phase === "after") {

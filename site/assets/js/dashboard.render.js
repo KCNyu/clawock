@@ -1151,7 +1151,7 @@
   let bookSort = null;   // null = 默认「需动作的排最前」，点表头才切成列排序
 
   function bookEvidence() {
-    const ev = {};
+    const ev = Object.create(null);
     const put = (tk, k, v) => { if (!tk) return; (ev[tk] = ev[tk] || {})[k] = v; };
     const projection = safe(DATA, "brief_projection") || {};
     (projection.schema_version === 1 ? (projection.tickers || []) : []).forEach(r => put(r.ticker, "proj", r));
@@ -1174,8 +1174,38 @@
     });
 
     const rg = safe(DATA, "risk_guardrail") || {};
-    (rg.breaches || []).forEach(b => put(b.ticker, "breach", b));
-    (rg.hard_stop_watch || []).forEach(s => put(s.ticker, "stop", s));
+    const append = (ticker, key, row) => {
+      if (!ticker) return;
+      const entry = ev[ticker] ||= {};
+      (entry[key] ||= []).push(row);
+    };
+    const computed = Array.isArray(rg.breaches) && Array.isArray(rg.hard_stop_watch)
+      && rg.computed !== false && !rg.error;
+    if (computed) {
+      rg.breaches.forEach(b => append(b.ticker, "gates", b));
+      rg.hard_stop_watch.forEach(b => append(b.ticker, "stops", b));
+    }
+    const fx = finiteNumber(safe(DATA, "fx", "usdhkd"));
+    const us = finiteNumber(safe(DATA, "totals", "us", "value_usd"));
+    const hk = finiteNumber(safe(DATA, "totals", "hk", "value_hkd"));
+    const book = fx > 0 && us != null && hk != null ? us + hk / fx : null;
+    flatHoldings().forEach(h => {
+      put(h.ticker, "computed", computed);
+      put(h.ticker, "underlying", etf2u[h.ticker]);
+      const value = finiteNumber(h.current_value);
+      if (book > 0 && value != null) {
+        put(h.ticker, "weight", 100 * value / (h.region === "hk" ? fx : 1) / book);
+      }
+      const positions = safe(DATA, "concentration", h.region, "positions") || [];
+      put(h.ticker, "position", positions.find(r => r.ticker === h.ticker));
+    });
+    (safe(DATA, "anomalies") || []).forEach(a => append(a.ticker, "alerts", a));
+    (safe(DATA, "today_movers") || []).forEach(a => put(a.ticker, "move", a));
+    const add = safe(DATA, "add_side");
+    if (add && !add.pending) (add.rows || []).forEach(a => put(a.ticker, "add", a));
+    const watch = computeWatchRows();
+    watch.rows.forEach(r => append(r.who, "levels", { ...r, date: watch.date }));
+    (safe(DATA, "recent_decisions") || []).forEach(d => append(d.ticker, "decisions", d));
     (safe(DATA, "today_ranges") || []).forEach(r => put(r.ticker, "range", r));
     ((safe(DATA, "breakeven_math") || {}).rows || []).forEach(r => put(r.ticker, "be", r));
     ((safe(DATA, "peer_divergence") || {}).items || []).forEach(i => put(i.ticker, "peer", i));
@@ -1216,7 +1246,19 @@
       `<div class="bd-kv"><span class="k">${escapeHtml(k)}</span><span class="v ${cls || ""}">${v}</span></div>`;
     const numOr = (v, suf) => v == null ? DASH : `${numText(v)}${suf || ""}`;
 
+    const price = n => n === 0 ? DASH : fmtMoney(n, ccy);
+    cols.push(`<div class="bd-col"><div class="bd-k">${escapeHtml(h.ticker)} · ${ccy}</div>`
+      + kv("股数", numOr(h.shares)) + kv("成本价", price(h.cost_basis))
+      + kv("现价", price(h.current_price)) + kv("市值", fmtMoney(h.current_value, ccy))
+      + kv("浮动盈亏", fmtMoney(h.pnl_abs, ccy), pnlClass(h.pnl_abs))
+      + kv("仓位当日", fmtMoney(h.today_change, ccy), pnlClass(h.today_change)) + "</div>");
+
     const tech = [];
+    if (q.as_of) tech.push(kv("量化场次", escapeHtml(q.as_of)));
+    if (e.move) tech.push(kv("异动 ≥3%", fmtPct(e.move.today_change_pct)));
+    for (const a of e.alerts || []) {
+      tech.push(`<div class="bd-note">${escapeHtml(a.detail || a.type || DASH)}</div>`);
+    }
     if (q.rsi14 != null) tech.push(kv("RSI 14", numOr(q.rsi14), q.rsi14 >= 70 ? "neg" : q.rsi14 <= 30 ? "pos" : ""));
     if (q.zscore20 != null) tech.push(kv("z-score 20", numOr(q.zscore20)));
     if (q.dist_ma200_pct != null) tech.push(kv("距 MA200", numOr(q.dist_ma200_pct, "%"), pnlClass(q.dist_ma200_pct)));
@@ -1255,9 +1297,19 @@
         + `<span class="bd-pos-ends"><span>${escapeHtml(String(r.low))}</span><span>${escapeHtml(String(r.high))}</span></span></div></div>`);
     }
 
-    const risk = [];
-    if (e.breach) risk.push(`<div class="bd-note neg">硬闸 · ${escapeHtml(stripEmoji(e.breach.detail || e.breach.action || ""))}</div>`);
-    if (e.stop) risk.push(`<div class="bd-note neg">止损盯防 · ${escapeHtml(stripEmoji(e.stop.detail || e.stop.action || ""))}</div>`);
+    const risk = [
+      kv("占总持仓市值", fmtPct(e.weight)),
+      kv("市场内权重", fmtPct(e.position?.weight == null ? null : e.position.weight * 100)),
+      kv("单票硬闸", e.computed ? (e.gates?.length ? "触发" : "未触发") : "未知"),
+    ];
+    const underlying = e.underlying || e.proxy || (q.is_proxy && q.source_ticker);
+    if (underlying) risk.push(kv("杠杆腿标的", escapeHtml(underlying)));
+    for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
+      for (const row of rows || []) {
+        const note = [row.detail, row.action].filter(Boolean).map(x => stripEmoji(x)).join(" · ");
+        risk.push(`<div class="bd-note neg">${label} · ${escapeHtml(note || DASH)}</div>`);
+      }
+    }
     if (e.be) {
       risk.push(kv("回本需", fmtPct(e.be.breakeven_need_pct, 1), "neg"));
       // A 2x whose underlying has no volatility yet (SPCH → SPCX, listed too
@@ -1274,7 +1326,7 @@
       `同行 vs ${escapeHtml(e.peer.best_peer_name || e.peer.best_peer || "")}`,
       (e.peer.divergence_pp > 0 ? "落后 " : "领先 ") + fixed(Math.abs(e.peer.divergence_pp), 1) + "pp",
       e.peer.divergence_pp > 0 ? "neg" : "pos"));
-    if (risk.length) cols.push(`<div class="bd-col"><div class="bd-k">风险</div>${risk.join("")}</div>`);
+    cols.splice(1, 0, `<div class="bd-col"><div class="bd-k">风险</div>${risk.join("")}</div>`);
 
     if (e.t0) {
       cols.push(`<div class="bd-col"><div class="bd-k">T+0 牌面</div>`
@@ -1283,6 +1335,22 @@
         + kv("振幅 / ATR", numOr(e.t0.range_used_atr, "×"))
         + `<div class="bd-note">${escapeHtml(stripEmoji(e.t0.grade_reason || ""))}</div></div>`);
     }
+
+    const plan = [];
+    if (e.add) {
+      plan.push(kv("加仓侧", escapeHtml(ADD_VERDICT_LABEL[e.add.verdict] || e.add.verdict || DASH)));
+      plan.push(kv("距 20 日高", fmtPct(e.add.pct_from_high)));
+      for (const line of [e.add.why, e.add.needs]) {
+        if (line) plan.push(`<div class="bd-note">${escapeHtml(line)}</div>`);
+      }
+    }
+    for (const line of e.levels || []) {
+      plan.push(kv([line.date, line.label, line.fired && "已触发"].filter(Boolean).join(" · "),
+        !line.numeric ? escapeHtml(line.cond) : line.isPct ? fmtPct(line.val) : fmtMoney(line.val, line.ccy)));
+    }
+    if (plan.length) cols.push(`<div class="bd-col"><div class="bd-k">计划与观察</div>${plan.join("")}</div>`);
+    if (e.decisions) cols.push(`<div class="bd-col"><div class="bd-k">近期决策</div>`
+      + e.decisions.slice(0, 3).map(d => kv(d.date || DASH, escapeHtml(d.action || DASH))).join("") + "</div>");
 
     const acts = (e.plans || []).slice(0, 3).map(a =>
       kv(`${escapeHtml(a.date || "")} ${escapeHtml(a.action || "")}`,
@@ -1464,6 +1532,26 @@
       if (row) row.focus({ preventScroll: true });
     }
 
+    const filter = document.getElementById("book-filter");
+    if (filter) {
+      const apply = () => {
+        let count = 0;
+        tbody.querySelectorAll(".book-row").forEach((row, i) => {
+          const { h, e } = rows[i];
+          const match = {
+            all: true, alert: e.gates?.length || e.stops?.length,
+            move: e.move || e.alerts?.length, loss: h.pnl_abs < 0, gain: h.pnl_abs > 0,
+          }[filter.value];
+          row.hidden = row.nextElementSibling.hidden = !match;
+          if (match) count++;
+        });
+        document.getElementById("book-result").textContent =
+          filter.value === "alert" && rows.length && !rows[0].e.computed
+            ? "硬闸数据不可用" : `${count} / ${rows.length} · 展开查看依据`;
+      };
+      filter.onchange = apply;
+      apply();
+    }
     renderBookHeat(rows);
 
     const note = document.getElementById("book-note");
