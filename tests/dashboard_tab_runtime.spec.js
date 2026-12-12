@@ -1368,6 +1368,63 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
   await stress.close();
 }
 
+// Reuse the exact same data generation for both stylesheets.
+async function testDashboardGuides(browser, base) {
+  const dir = process.env.GUIDE_ARTIFACTS;
+  if (dir) fs.mkdirSync(dir, { recursive: true });
+  for (const width of [1920, 1600, 1440, 1280, 820, 390]) {
+    const height = width === 390 ? 2400 : 1200;
+    for (const phase of dir ? ["before", "after"] : ["after"]) {
+      const page = await browser.newPage({ viewport: { width, height },
+        deviceScaleFactor: width === 390 ? 2 : 1, reducedMotion: "reduce" });
+      await stubLiveOrigin(page);
+      // The local server serves source files. Pages consumes the YAML front matter.
+      await page.route(base, route => route.fulfill({ contentType: "text/html",
+        body: fs.readFileSync(path.join(ROOT, "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
+      if (phase === "before") {
+        await page.route("**/assets/css/dashboard.css", route =>
+          route.fulfill({ path: "baseline.css", contentType: "text/css" }));
+      }
+      await page.goto(base, { waitUntil: "networkidle" });
+      await waitForData(page);
+      const metrics = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const edges = selector => {
+          const el = document.querySelector(selector);
+          const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+          return [r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth),
+            r.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth)];
+        };
+        const spread = values => Math.max(...values) - Math.min(...values);
+        const guides = selectors => {
+          const boxes = selectors.map(edges);
+          return { selectors, boxes, range: [0, 1].map(i => spread(boxes.map(pair => pair[i]))) };
+        };
+        const frame = guides([".topbar-row", ".tabs", ".overview-command"]);
+        const content = guides([".hero-deck-lead", ".hero-rail", ".latest-brief-head",
+          "#data-health > .overview-card-kicker", "#dh-title"]);
+        const strip = [edges(".overview-strip-cell:first-child")[0], edges(".overview-strip-cell:last-child")[1]];
+        content.boxes.push(strip);
+        content.selectors.push("overview strip outer cells");
+        content.range = [0, 1].map(i => spread(content.boxes.map(pair => pair[i])));
+        return { frame, content, overflow: document.documentElement.scrollWidth - innerWidth };
+      });
+      if (dir) {
+        const file = path.join(dir, phase + "-" + width + "x" + height);
+        fs.writeFileSync(file + ".json", JSON.stringify(metrics, null, 2));
+        await page.screenshot({ path: file + ".png", animations: "disabled" });
+      }
+      await page.close();
+      if (phase === "after") {
+        assert(metrics.overflow <= 1, JSON.stringify({ width, metrics }));
+        for (const group of [metrics.frame, metrics.content]) {
+          assert(group.range.every(x => x <= 1), JSON.stringify({ width, group }));
+        }
+      }
+    }
+  }
+}
+
 // The header is full-bleed by design — background, shadow and rule cross the
 // whole viewport — but everything it holds belongs to the same column as the
 // cards. `main` stops at 1600px; the header's padding did not, so past that
@@ -5012,6 +5069,7 @@ async function main() {
     await run("testNativePagerGestureSequences", () =>
       testNativePagerGestureSequences(browser, base));
     await run("testTopbarFitsWhenRefreshLabelSwaps", () => testTopbarFitsWhenRefreshLabelSwaps(browser, base));
+    await run("testDashboardGuides", () => testDashboardGuides(browser, base));
     await run("testHeaderSharesTheContentColumn", () => testHeaderSharesTheContentColumn(browser, base));
     await run("testTraceRowsFitPhoneWidths", () => testTraceRowsFitPhoneWidths(browser, base));
     await run("testHoldingsAndHeroNeverTruncate", () => testHoldingsAndHeroNeverTruncate(browser, base));

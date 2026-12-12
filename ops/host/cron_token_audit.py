@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from clawock.visual_width import columns  # noqa: E402
 from clawock.providers import openclaw  # noqa: E402
 
 HKT = timezone(timedelta(hours=8))
@@ -163,11 +164,9 @@ def format_lines(reports):
         else:
             detail = (f'median {report.get("baseline_median", 0):,} '
                       f'× {report.get("ratio")}')
-        lines.append(
-            f'{mark} {report["job"]}: {total} tokens '
-            f'({report.get("provider")}/{report.get("model")}, {detail})'
-        )
-    return lines
+        lines.append((mark, report["job"] + ":", total, "tokens",
+                      f'({report.get("provider")}/{report.get("model")}, {detail})'))
+    return columns(lines, (0, 0, 0, 0, 0), gap=" ", right=(2,))
 
 
 def main():

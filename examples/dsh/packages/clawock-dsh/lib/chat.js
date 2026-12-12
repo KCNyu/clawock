@@ -3249,7 +3249,7 @@ function rowText(view, t, opts = {}) {
 		view.name,
 		value,
 		state
-	]).filter((part) => part !== null && part !== "").join(listed ? " " : "  ");
+	]).filter((part) => part !== null && part !== "").join(listed ? " · " : "  ");
 	const caption = (view.caption ?? []).map((part) => part.text).filter((text) => text !== "");
 	return [facts.length === 0 ? line : line + " · " + facts.join(" · "), ...caption.length === 0 ? [] : [caption.join(" · ")]];
 }
@@ -3347,16 +3347,28 @@ function statsText(view, t, plain = false) {
 		t("stats.table.unfinished"),
 		t("stats.table.tokens")
 	];
-	const row = (label, a) => "| " + [
+	const row = (label, a) => [
 		label,
 		a.done + "/" + a.settled,
 		String(a.partial),
 		String(a.unfinished),
 		a.tokensText + " · " + a.costText
-	].map(cell).join(" | ") + " |";
-	out.push("", "| " + header.map(cell).join(" | ") + " |", "|" + "---|".repeat(header.length));
-	for (const agent of view.agents) out.push(row(agent.label, agent));
-	out.push(row(t("stats.table.total"), view.totals));
+	];
+	const width = (text) => Array.from(text).reduce((n, ch) => n + (/\p{Mark}/u.test(ch) ? 0 : /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}、-〿！-～\p{Emoji_Presentation}]/u.test(ch) ? 2 : 1), 0);
+	const rows = [
+		header,
+		...view.agents.map((a) => row(a.label, a)),
+		row(t("stats.table.total"), view.totals)
+	].map((cells) => cells.map(cell));
+	const widths = header.map((_, i) => Math.max(3, ...rows.map((cells) => width(cells[i]))));
+	out.push("");
+	rows.forEach((cells, r) => {
+		out.push("| " + cells.map((value, i) => {
+			const spaces = " ".repeat(widths[i] - width(value));
+			return i === 0 ? value + spaces : spaces + value;
+		}).join(" | ") + " |");
+		if (r === 0) out.push("|" + widths.map((w) => "-".repeat(w + 2)).join("|") + "|");
+	});
 	return out.join("\n");
 }
 // src/chat.ts

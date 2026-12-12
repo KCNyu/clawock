@@ -17,22 +17,14 @@ WeChat 移动端不渲染 markdown table，只显示原始 monospace 文本。CJ
 """
 
 from decimal import Decimal
+from functools import partial
 from typing import Dict, List
 
+from clawock import visual_width
 
-def vw(s: str) -> int:
-    """Visual width: CJK = 2, ASCII = 1 in common monospace renderers."""
-    return sum(2 if ord(c) > 127 else 1 for c in s)
-
-
-def pad_right(s: str, width: int) -> str:
-    """Right-align in visual width (left-pad with spaces)."""
-    return ' ' * max(0, width - vw(s)) + s
-
-
-def pad_left(s: str, width: int) -> str:
-    """Left-align in visual width (right-pad with spaces)."""
-    return s + ' ' * max(0, width - vw(s))
+vw = partial(visual_width.vw, raw_mobile=True)
+pad_left = partial(visual_width.pad_left, raw_mobile=True)
+pad_right = partial(visual_width.pad_right, raw_mobile=True)
 
 
 # Cell content widths (visual). Chosen to fit max expected portfolio values.

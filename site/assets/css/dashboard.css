@@ -293,7 +293,11 @@
   /* 首屏内容左基线：hero-deck-lead / hero-rail / overview-verdict 的内容
      左缘共用这一个 inset（实测改前三处 57/45/47px 三个值）。rail 的缩进
      加在容器（track 内缩）上，格内不再各吃一份左 padding。 */
-  --card-inset: 28px;
+  --page-limit: 1600px;
+  --gutter: 28px;
+  --card-inset: var(--gutter);
+  --grid-gap: min(var(--gutter), var(--space-4));
+  --cell-gap: calc(var(--grid-gap) / 2);
 
   /* 字距随字号走（apple-design §15）：一个固定 letter-spacing 必然在某一端
      是错的 —— 字号越大，同样的字距看起来越松，所以大字收、正文归零、
@@ -767,7 +771,7 @@
        is passing underneath this". The hairline stays as a 1px gradient that
        dissolves at the ends, so the bar still has a defined edge. */
     border-bottom: 0;
-    padding: var(--space-3) var(--space-4) 0;
+    padding: var(--space-3) var(--gutter) 0;
     padding-top: max(var(--space-3), env(safe-area-inset-top));
     box-shadow: var(--shadow-topbar);
   }
@@ -830,7 +834,7 @@
      and the tab strip — which spans the column edge to edge — on the second. */
   @media (min-width: 1024px) {
     .topbar { padding-inline: 0; }
-    .topbar-row, .tabs { max-width: 1600px; margin-inline: auto; padding-inline: 28px; }
+    .topbar-row, .tabs { max-width: var(--page-limit); margin-inline: auto; padding-inline: var(--gutter); }
   }
   .brand-mark {
     width: 26px; height: 26px; flex: 0 0 auto; display: block;
@@ -904,9 +908,10 @@
   .tabs {
     display: flex; gap: var(--space-1); margin-top: var(--space-3);
     overflow-x: auto; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--gutter)), transparent);
   }
+  .tabs .tab-btn:first-child { padding-inline-start: 0; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab-btn {
     appearance: none; background: transparent; color: var(--text-dim);
@@ -934,17 +939,6 @@
 
   /* Desktop tab bar — a real underline nav, not the mobile edge-fade scroller. */
   @media (min-width: 1024px) {
-    /* The header is full-bleed — its background, shadow and rule span the
-       viewport — but what it holds belongs to the same column as the cards.
-       `main` is `max-width: 1600px` centred with 28px of padding, so past
-       1600px the header kept walking outward while the content stopped: at
-       1920px the wordmark sat 172px left of the first card and Refresh 144px
-       past its right edge. Move the inline padding off the full-bleed element
-       and onto the two rows, so they resolve to main's own content box. */
-    .topbar { padding-inline: 0; }
-    .topbar-row, .tabs {
-      max-width: 1600px; margin-inline: auto; padding-inline: 28px;
-    }
     .tabs {
       gap: 2px; margin-top: 14px; overflow: visible;
       -webkit-mask-image: none; mask-image: none;
@@ -1057,7 +1051,7 @@
      compact, the grid is shorter, and the whole header goes from
      ~155px to ~110px. */
   @media (max-width: 600px) {
-    .topbar { padding: 10px var(--space-3) 0; padding-top: max(10px, env(safe-area-inset-top)); }
+    .topbar { padding: 10px var(--gutter) 0; padding-top: max(10px, env(safe-area-inset-top)); }
     /* One row: the wordmark, then the two controls. The tab strip below scrolls
        sideways on its own and the pager swipes, so nothing here needs a second
        line — and 320px still fits, because the menu's label is the only text a
@@ -1109,7 +1103,7 @@
      the tokens and the chrome (one source of truth, #1702), so these rules are
      scoped to `.app` (set on the dashboard's own <html>/<body>) rather than to
      bare `main`/`body`: an article page must keep scrolling. */
-  .app main { padding: var(--space-4); max-width: 1600px; margin: 0 auto; }
+  .app main { padding: var(--space-4) var(--gutter); max-width: var(--page-limit); margin: 0 auto; }
   .pager { display: contents; }   /* desktop: transparent — panels join the grid */
   .panel { display: block; }
 
@@ -1181,6 +1175,7 @@
      scroll-snap pager. Each tab is its own page that scrolls vertically.
      Native scrolling = buttery preview / momentum / snap, zero JS gesture code. */
   @media (max-width: 1023px) {
+    :root { --gutter: var(--space-4); }
     .tabs { position: relative; }
     .tab-btn { transition: transform var(--duration-fast) var(--ease-out); }
     .tab-btn.active::after { display: none; }
@@ -1209,7 +1204,7 @@
       padding: 0;
       display: flex; flex-direction: column;   /* banner (auto) + pager (flex) */
     }
-    .desk-rail { flex: 0 0 auto; margin: 8px 16px 0; }
+    .desk-rail { flex: 0 0 auto; margin: 8px var(--gutter) 0; }
     .pager {
       display: flex; flex: 1 1 auto;
       min-height: 0; min-width: 0;              /* don't let wide content expand the pager */
@@ -1227,7 +1222,7 @@
       scroll-snap-align: start; scroll-snap-stop: always;
       /* 上边距那一档由每张卡自带（见 .panel > .card），这里减掉同样的量，页首
          留白和桌面档一样只由页边距决定。 */
-      padding: calc(var(--space-4) - var(--space-3)) var(--space-4) var(--space-4);
+      padding: calc(var(--space-4) - var(--space-3)) var(--gutter) var(--space-4);
       /* Keep every panel box in the horizontal pager so native swipe/snap geometry
          stays intact, but let Chromium skip inner work for off-screen panels. Keep
          a viewport-height intrinsic block so revealing a skipped subtree cannot
@@ -1265,8 +1260,8 @@
     .swipe-hint { display: none; }
     .app main {
       display: block;
-      max-width: 1600px; margin: 0 auto;
-      padding: 24px 28px 40px;
+      max-width: var(--page-limit); margin: 0 auto;
+      padding: 24px var(--gutter) 40px;
     }
     .pager { display: block; }
     .panel { display: none; }
@@ -1278,7 +1273,7 @@
     .panel.active {
       display: block;
       column-count: 2;
-      column-gap: var(--space-4);
+      column-gap: var(--grid-gap);
     }
     .panel.active > * { break-inside: avoid; }
     /* 卡片节奏（桌面档）：每一块自带上边距。旧值 22 和 Overview 的 16 是
@@ -1309,7 +1304,7 @@
     .panel.active > .card.lead .watch-levels,
     .panel.active > .card.lead .sector-context,
     .panel.active > .card.lead .sentiment-drill {
-      display: block; column-count: 2; column-gap: 24px;
+      display: block; column-count: 2; column-gap: var(--grid-gap);
     }
     .panel.active > .card.lead .risk-alerts > .risk-alert,
     .panel.active > .card.lead .plan-timeline > *,
@@ -1358,7 +1353,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     box-shadow: inset 0 1px 0 var(--spec-1), var(--edge-bottom), var(--shadow-card);
-    padding: var(--space-4);
+    padding: var(--space-4) var(--card-inset);
     /* 卡片节奏（全站说明在 --space-* 上方）：块与块之间的留白一律由「后面那
        一块自己的上边距」给，卡片本身不带下边距。下边距在多列布局的分栏结束处
        会被丢掉 —— 桌面档只能用上边距，窄屏档跟着用同一种机制，两档就不是两
@@ -1699,7 +1694,7 @@
     font-variant-numeric: tabular-nums;
   }
   .delta-table th, .delta-table td {
-    padding: 8px; text-align: right; font-size: var(--fs-md);
+    padding: 8px var(--cell-gap); text-align: right; font-size: var(--fs-md);
     border-bottom: 1px solid var(--border);
   }
   .delta-table th:first-child, .delta-table td:first-child {
@@ -1916,7 +1911,7 @@
     min-width: 720px;
   }
   .holdings-table th, .holdings-table td {
-    height: 44px; padding: var(--space-2); text-align: right;
+    height: 44px; padding: var(--space-2) var(--cell-gap); text-align: right;
     border-bottom: 1px solid var(--border);
     white-space: nowrap;
   }
@@ -2423,7 +2418,7 @@
   /* Plan timeline (Reflect) — fuller decision cards: plan + rationale + outcome */
   .plan-timeline { display: flex; flex-direction: column; gap: var(--space-3); }
   .pt-row {
-    padding: 12px; background: var(--fill-inset); border-radius: var(--radius-sm);
+    padding: var(--space-3) 0; background: var(--fill-inset); border-radius: var(--radius-sm);
     display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-2) 12px;
     align-items: start; font-size: var(--fs-md);
   }
@@ -2858,7 +2853,8 @@
 
   /* Footer */
   footer {
-    padding: 24px 16px 32px;
+    max-width: var(--page-limit); margin-inline: auto;
+    padding: 24px var(--gutter) 32px;
     text-align: center; font-size: var(--fs-xs); color: var(--text-faint);
   }
   footer a { color: var(--text-dim); }
@@ -2896,7 +2892,7 @@
     display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
     /* 桌面档，和其它五个 tab 的 masonry 同值同 token —— 收敛前这里写死 16，
        别的 tab 是 22，Overview 因此比哪一页都松一档。 */
-    gap: var(--space-4); align-items: stretch;
+    gap: var(--grid-gap); align-items: stretch;
   }
   .overview-command > * { min-width: 0; margin: 0; }
   .overview-card-kicker {
@@ -3155,7 +3151,7 @@
     min-height: 152px;
     /* 左基线走容器 inset（track 内缩），列距用 gap —— 格内不再各带左
        padding，第一格文本与 hero-deck-lead 的内容左缘严格对齐。 */
-    padding: 0 var(--card-inset); column-gap: 16px;
+    padding: 0 var(--card-inset); column-gap: var(--grid-gap);
   }
   .hero-rail-cell {
     min-width: 0; padding: 12px 0 14px;
@@ -3294,7 +3290,7 @@
      它**不是**半宽卡：`#panel-hero` 桌面是 column-count:auto + 内部 12 列网格，
      没有"半宽槽位"可占，硬塞进 overview-command 的一列会被 align-items:stretch
      拉成一根高瘦的条。满宽 + 横排 = 同样小，且跟首屏其它卡同节奏。 */
-  .hero-search { padding: 14px 16px 12px; }
+  .hero-search { padding: 14px var(--card-inset) 12px; }
   .sv-grid {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1px; background: var(--border-subtle);
@@ -3324,7 +3320,7 @@
      内容边上，交互行不往卡片内边距里渗。
      颜色预算：品牌蓝＝正常（#920：数据状态不用涨跌绿）、--warning＝观察、
      --negative＝需处理；未到点是空心圈，永远不和正常长得一样（#1816）。 */
-  .hero-health { grid-column: 1 / -1; min-width: 0; padding: var(--space-5); }
+  .hero-health { grid-column: 1 / -1; min-width: 0; padding-block: var(--space-5); }
   .hero-health .dh-verdict {
     display: flex; align-items: center; gap: var(--space-2);
     margin: var(--space-2) 0 0; color: var(--text-primary);
@@ -3556,7 +3552,7 @@
     .dh-job-row:hover::after { border-color: var(--text-secondary); }
   }
   @media (max-width: 767px) {
-    .hero-health { padding: var(--space-4); }
+    .hero-health { padding-block: var(--space-4); }
     .dh-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dh-cell:nth-child(odd) { border-left: 0; padding-left: 0; padding-right: var(--space-3); }
     .dh-cell:nth-child(even) { padding-left: var(--space-3); padding-right: 0; }
@@ -3768,7 +3764,7 @@
   .dm-timeline { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
     background: var(--fill-inset); padding: 4px 0; }
   .dm-row { display: grid; grid-template-columns: 78px 1fr; align-items: center;
-    gap: 10px; padding: 5px 12px; }
+    gap: 10px; padding: 5px 0; }
   .dm-row + .dm-row { border-top: 1px solid var(--border); }
   .dm-row > b { font-size: var(--fs-sm); font-weight: 600; font-family: var(--mono); }
   .dm-track { position: relative; height: 20px; }
@@ -3901,7 +3897,7 @@
      neighbouring dots on a busy ticker are only a few pixels apart and slop
      there would just move the mis-taps around. */
   @media (pointer: coarse) {
-    .dm-row { padding: 7px 12px; }
+    .dm-row { padding: 7px 0; }
     .dm-track { height: 26px; }
     .dm-dot { width: 12px; height: 12px; top: 7px; margin-left: -6px; }
     .dm-dot::after { content: ''; position: absolute; inset: -11px -2px; }
@@ -4347,7 +4343,7 @@
     overflow: hidden;
   }
   .overview-strip-cell {
-    position: relative; min-width: 0; min-height: 122px; padding: 12px 14px;
+    position: relative; min-width: 0; min-height: 122px; padding: 12px var(--card-inset);
     border-right: 1px solid var(--border-subtle);
   }
   .overview-strip-cell:last-child { border-right: 0; }
@@ -4393,7 +4389,7 @@
   .overview-command > .hero-honesty-card { grid-column: span 5; min-height: 220px; }
 
   /* Latest brief: one compact bridge, not a second copy of the brief page. */
-  .latest-brief-card { grid-column: 1 / -1; padding: 16px 18px; }
+  .latest-brief-card { grid-column: 1 / -1; padding: 16px var(--card-inset); }
   .latest-brief-head {
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: var(--space-3);
@@ -4492,7 +4488,6 @@
     .verdict-deck { min-height: 285px; }
   }
   @media (max-width: 767px) {
-    :root { --card-inset: 20px; }
     .overview-command { display: flex; flex-direction: column; gap: var(--space-3); }
     .hero-deck, .hero-health, .latest-brief-card,
     .verdict-deck, .overview-strip,
@@ -4565,8 +4560,9 @@
     width: 100%; max-width: 100%; min-width: 0; padding-bottom: 3px;
     overscroll-behavior-x: contain;
   }
-  .holdings-table th:last-child,
-  .holdings-table td:last-child { padding-right: 14px; }
+  /* The card already supplies both outside gutters. Keep the sticky cell opaque. */
+  :is(.holdings-table, .delta-table) :is(th, td):first-child { padding-inline-start: 0; }
+  :is(.holdings-table, .delta-table) :is(th, td):last-child { padding-inline-end: 0; }
   .delta-table { min-width: 300px; }
   #gold-dca-card table { max-width: 100%; font-variant-numeric: tabular-nums; }
   @media (max-width: 600px) {
@@ -4679,7 +4675,7 @@
 /* 0fr collapses content but not the box's own padding (the 8-22 trap): the
    padding lives on an inner wrapper so a closed row reserves no height. */
 .tr-body { grid-column: 1 / -1; min-height: 0; overflow: hidden; padding: 0; }
-.tr-body-inner { padding: 4px 14px 12px; border-top: 1px solid var(--border); }
+.tr-body-inner { padding: 4px 0 12px; border-top: 1px solid var(--border); }
 .trace-line { position: relative; padding-left: 20px; margin: 8px 0 4px; }
 .trace-line::before { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
 .tr-node { position: relative; padding: 3px 0 10px; }
@@ -4726,7 +4722,7 @@
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     column-gap: 8px; row-gap: 3px;
-    padding: 11px 12px;
+    padding: 11px 0;
   }
   .tr-row summary > .tr-dot { grid-area: 1 / 1; }
   .tr-row summary > .tr-tk { grid-area: 1 / 2; }
@@ -4743,7 +4739,7 @@
      a row nobody can see is expandable is a row nobody expands. */
   .tr-row summary::after { grid-area: 1 / 5; margin: 0; align-self: center; justify-self: end; }
   .tr-row[open] summary { box-shadow: none; }
-  .tr-body-inner { padding: 4px 12px 12px; }
+
   .trace-line { padding-left: 18px; }
   .tr-node::before { left: -18px; }
   #trace-stats { gap: 4px 14px; }

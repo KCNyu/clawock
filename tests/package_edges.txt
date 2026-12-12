@@ -6,6 +6,7 @@
 # Stdlib-only ceilings: contracts and callers share budget arithmetic, not implementations.
 (root) -> workspace
 __main__ -> cli
+adapters -> visual_width
 automation -> brief_usage
 automation -> decision
 automation -> instruments
@@ -58,6 +59,7 @@ evaluation -> plugin_host
 evaluation -> portfolio
 evaluation -> safe_io
 evaluation -> seeds
+evaluation -> visual_width
 evaluation -> workspace
 evidence -> code_identity
 evidence -> decision

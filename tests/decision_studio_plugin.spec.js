@@ -3921,11 +3921,15 @@ test("dispatch stats: a table for /dispatch-stats, a bar fallback, and the wire'
   };
   const reply = chat.dispatchStatsText(stats, t);
   assert.ok(reply.startsWith("# 派发统计 · 近 7 天 · 91 项（进行中 1）"), "the title carries the window, total and live count");
-  assert.match(reply, /\| Agent \| 完成\/已结束 \| 部分 \| 未完成 \| token · API 估价 \|/);
-  assert.match(reply, /\|---\|---\|---\|---\|---\|/);
-  assert.match(reply, /\| Claude Code \| 42\/55 \| 9 \| 4 \| 625\.2M · \$261\.64 · \+1 未估价 \|/);
-  assert.match(reply, /\| Codex \| 23\/35 \| 5 \| 7 \| 161\.5M · \$236\.16 · \+8 未估价 \|/);
-  assert.match(reply, /\| 合计 \| 65\/90 \| 14 \| 11 \| 786\.7M · \$497\.80 · \+9 未估价 \|/);
+  assert.match(reply, /\| +Agent +\| +完成\/已结束 +\| +部分 +\| +未完成 +\| +token · API 估价 +\|/);
+  const table = reply.split("\n").filter(line => line.startsWith("|"));
+  assert.equal(table.length, 5);
+  assert.match(table[1], /^\|(?:-{3,}\|){5}$/);
+  const stops = line => [...line.replace(/[\u4e00-\u9fff]/gu, "xx").matchAll(/\|/g)].map(m => m.index);
+  for (const line of table) assert.deepEqual(stops(line), stops(table[0]));
+  assert.match(reply, /\| +Claude Code +\| +42\/55 +\| +9 +\| +4 +\| +625\.2M · \$261\.64 · \+1 未估价 +\|/);
+  assert.match(reply, /\| +Codex +\| +23\/35 +\| +5 +\| +7 +\| +161\.5M · \$236\.16 · \+8 未估价 +\|/);
+  assert.match(reply, /\| +合计 +\| +65\/90 +\| +14 +\| +11 +\| +786\.7M · \$497\.80 · \+9 未估价 +\|/);
   assert.doesNotMatch(reply, /opencode/i, "an agent with no task is not a zero row");
   assert.doesNotMatch(reply, /token 未知|已结束任务冻结值|巡检不计/, "no trailing descriptive tail");
   // The bar fallback: no table, one token-share bar per agent, still one caveat line.
@@ -3988,16 +3992,16 @@ print(json.dumps({"ok": True, "since": since, "patrol_included": False, "agents"
     assert.equal(commands["dispatch-stats"].acceptsArgs, true, "the window is an argument");
     const reply = await run("");
     assert.match(reply.text, /^# 派发统计 · 近 7 天 · 2 项/m);
-    assert.match(reply.text, /\| Agent \| 完成\/已结束 \| 部分 \| 未完成 \| token · API 估价 \|/);
-    assert.match(reply.text, /\| Claude Code \| 2\/2 \| 0 \| 0 \| 1\.2M · \$0\.42 \|/);
-    assert.match(reply.text, /\| 合计 \| 2\/2 \| 0 \| 0 \| 1\.2M · \$0\.42 \|/);
+    assert.match(reply.text, /\| +Agent +\| +完成\/已结束 +\| +部分 +\| +未完成 +\| +token · API 估价 +\|/);
+    assert.match(reply.text, /\| +Claude Code +\| +2\/2 +\| +0 +\| +0 +\| +1\.2M · \$0\.42 +\|/);
+    assert.match(reply.text, /\| +合计 +\| +2\/2 +\| +0 +\| +0 +\| +1\.2M · \$0\.42 +\|/);
     assert.doesNotMatch(reply.text, /token 未知|已结束任务冻结值|巡检不计/);
     const since7 = (await import(pathToFileURL(path.join(PLUGIN, "lib", "taskqueue.js")).href)).sinceDay(7);
     const seen = fs.readFileSync(argvFile, "utf8").trim().split("\n");
     assert.deepEqual(seen[0], "--json summary --since " + since7);
     const all = await run("all patrol");
     assert.match(all.text, /^# 派发统计 · 全部（含巡检）/m);
-    assert.match(all.text, /\| 合计 \| 2\/2 \| 0 \| 0 \| 1\.2M · \$0\.42 \|/);
+    assert.match(all.text, /\| +合计 +\| +2\/2 +\| +0 +\| +0 +\| +1\.2M · \$0\.42 +\|/);
     assert.equal(fs.readFileSync(argvFile, "utf8").trim().split("\n")[1], "--json summary --all",
       "all-time includes patrol, and no since is passed");
     const plain = await run("plain");

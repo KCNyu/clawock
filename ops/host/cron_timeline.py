@@ -31,6 +31,7 @@ sys.path.insert(0, str(_CHECKOUT))
 sys.path.insert(0, str(_CHECKOUT / "src"))
 from clawock.workspace import workspace_root  # noqa: E402
 from clawock.scheduling import expand_cron_field  # noqa: E402
+from clawock.visual_width import columns  # noqa: E402
 from clawock.providers import openclaw  # noqa: E402
 
 WS = workspace_root(_CHECKOUT)
@@ -317,16 +318,10 @@ def main():
 
     print('📆 合并调度时间线（全部归一到 HKT，按当日触发时刻排序）')
     print('   来源: openclaw cron(CLI/SQLite) · GH Actions(UTC→HKT) · 系统 crontab(HKT)\n')
-    print(f'{"HKT 触发":<22}  {"来源":<12}  {"任务":<22}  {"星期":<18}  原始 cron')
-    print('─' * 114)
-
-    def vpad(s, width):
-        vw = sum(2 if ord(c) > 127 else 1 for c in s)
-        return s + ' ' * max(0, width - vw)
-
+    table = [("HKT 触发", "来源", "任务", "星期", "原始 cron")]
     for src, name, expr, tz, mins, hours, dow, dom, month in rows:
-        print(f'{vpad(time_label(mins, hours), 22)}  {vpad(TAG[src], 12)}  '
-              f'{vpad(name, 22)}  {vpad(days_label(dow, dom, month), 18)}  {expr}')
+        table.append((time_label(mins, hours), TAG[src], name, days_label(dow, dom, month), expr))
+    print(*columns(table, (22, 12, 22, 18, 0), rule="─"), sep="\n")
     print(f'\n共 {len(rows)} 个调度项。GH Action cron 是 UTC，已 +8h 折算并修正跨日星期。')
     if LAST_OPENCLAW_SOURCE in {'fossil', 'empty'}:
         detail = ('rows came from a stale pre-6.1 fossil'
