@@ -2067,7 +2067,17 @@
     };
     const withUnit = (value, unit) => finiteNumber(value) == null ? DASH : num(value) + unit;
     const usd = (value, digits = 2) => finiteNumber(value) == null ? DASH : '$' + num(value, digits);
-    const pct = value => value == null ? DASH : (value >= 0 ? '+' : '') + num(value, 2) + '%';
+    const pct = (value, digits = 2) => value == null ? DASH : (value >= 0 ? '+' : '') + num(value, digits) + '%';
+    const months = { 20: '+1月', 40: '+2月', 60: '+3月', 120: '+半年', 250: '+1年' };
+    const projectionRow = (point, cost, above) => {
+      const days = finiteNumber(point.days);
+      const label = days == null ? DASH : months[days] || ('+' + days + '日');
+      const upside = finiteNumber(point.breakeven_upside_pct);
+      const color = upside == null ? 'var(--neutral)' : above ? 'var(--text-secondary)' : 'var(--positive)';
+      return `<tr><td style="padding:4px 8px">${label}</td>
+        <td style="padding:4px 8px;text-align:right">${cost}</td>
+        <td style="padding:4px 8px;text-align:right;color:${color}">${pct(upside, 1)}</td></tr>`;
+    };
     const cny = (v, d = 0) => (num(v, d) === DASH ? DASH : '¥' + num(v, d));
     // 盈亏金额的负号放在 ¥ 外面，和 fmtMoney 一致：这张卡曾印 ¥-2,766，同页别的卡印 −$7,269。
     const signedCny = (v) => (num(v) === DASH ? DASH : (Number(v) < 0 ? MINUS : '+') + '¥' + num(Math.abs(Number(v))));
@@ -2233,13 +2243,9 @@
           // 曾固定写「下移」，与它自己表格里的数字打架）。
           const lproj = (de.projection || []).filter(p => p && p.avg_cost_usd_oz != null);
           if (lproj.length) {
-            const MON = { 20: '+1月', 40: '+2月', 60: '+3月', 120: '+半年', 250: '+1年' };
             const lDir = de.avg_cost_usd_oz != null && lproj[lproj.length - 1].avg_cost_usd_oz >= de.avg_cost_usd_oz ? '上移' : '下移';
-            const deAbove = de.breakeven_upside_pct != null && de.breakeven_upside_pct <= 0;
-            const lrows = lproj.map(p =>
-              `<tr><td style="padding:4px 8px">${MON[p.days] || ('+' + p.days + '日')}</td>
-                <td style="padding:4px 8px;text-align:right">$${num(p.avg_cost_usd_oz, 0)}</td>
-                <td style="padding:4px 8px;text-align:right;color:${deAbove ? 'var(--text-secondary)' : 'var(--positive)'}">${p.breakeven_upside_pct == null ? DASH : (p.breakeven_upside_pct >= 0 ? '+' : '') + num(p.breakeven_upside_pct, 1) + '%'}</td></tr>`).join('');
+            const deAbove = be != null && be <= 0;
+            const lrows = lproj.map(p => projectionRow(p, usd(p.avg_cost_usd_oz, 0), deAbove)).join('');
             html +=
               `<div class="muted" style="font-size:var(--fs-micro);margin:8px 0 2px;text-transform:none;letter-spacing:0">若金价/汇率不动、继续每日定投 → 持金成本 $/oz ${lDir}</div>
                <table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse">
@@ -2317,12 +2323,8 @@
     // 抬高 —— 文案跟着数字走，不再固定写「下移」。)
     const proj = g.projection || [];
     if (proj.length) {
-      const MONTH = { 20: '+1月', 40: '+2月', 60: '+3月', 120: '+半年', 250: '+1年' };
       const projDir = g.avg_cost != null && proj[proj.length - 1].avg_cost >= g.avg_cost ? '上移、安全垫收窄' : '下移';
-      const rows = proj.map(p =>
-        `<tr><td style="padding:4px 8px">${MONTH[p.days] || ('+' + p.days + '日')}</td>
-          <td style="padding:4px 8px;text-align:right">${num(p.avg_cost, 3)}</td>
-          <td style="padding:4px 8px;text-align:right;color:${aboveWater ? 'var(--text-secondary)' : 'var(--positive)'}">${p.breakeven_upside_pct == null ? DASH : (p.breakeven_upside_pct >= 0 ? '+' : '') + num(p.breakeven_upside_pct, 1) + '%'}</td></tr>`).join('');
+      const rows = proj.map(p => projectionRow(p, num(p.avg_cost, 3), aboveWater)).join('');
       document.getElementById('gold-proj').innerHTML =
         `<div class="muted" style="font-size:var(--fs-micro);margin:8px 0 2px;text-transform:none;letter-spacing:0">若净值原地不动、继续每日定投 → 成本线${projDir}</div>
          <table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse">
