@@ -7,7 +7,7 @@
 {{include:_analysis-inputs.md}}
 
 Step 1：`clawock report-pipeline intraday prepare --market {{market}} --cron-job "{{job_name}}" --json`
-preflight exec 参数为 `timeout: 300`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `context.complete: true`、`context_id`、`context.slot` 与 `context.parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
+preflight exec 参数为 `timeout: 630`、`yieldMs: 120000`。`market_closed` 直接结束。成功回执必须有 `context.complete: true`、`context_id`、`context.slot` 与 `context.parts`。下一轮在同一条回复内并行 `read` 每一个 `parts[].path`（默认从头读到尾）。每份 JSON 自带同档身份，`fields` 中每项为 [字段路径, 原值]，合起来是完整核心包。保留回执的 `context_id`、`prose_path`、`sidecar_path`。缺块、读失败或身份不符就写明失败档和缺块后结束，由 watchdog 兜底。参考层的同代取法见核心包 `index.references`。
 
 Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说的标的和缺证据的判断，再把同一标的的参考查询、计算与需要的记忆查询合并为一批工具调用。各标的互不依赖的查询在同一轮发出；结果回来后收束判断，确有缺口就在判断里标明。
 

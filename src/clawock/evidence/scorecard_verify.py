@@ -75,6 +75,12 @@ def recompute_headline(provenance: dict, decisions) -> dict:
 def load_ledger(path: Path | str | None = None, ref: str | None = None) -> list[dict]:
     """Read decisions from the working copy, or from any git ref."""
     rel = str(path or LEDGER_PATH)
+    if ref and path is None:
+        try:
+            rows, _ = prov.committed_source(WS, ref)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SystemExit(f'cannot read committed ledger at {ref}: {exc}') from exc
+        return rows
     if ref:
         out = subprocess.run(['git', 'show', f'{ref}:{rel}'], cwd=WS,
                              capture_output=True, text=True, timeout=60)

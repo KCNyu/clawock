@@ -131,8 +131,7 @@ def _run_publish(args) -> int:
 
 
 def _doctor(args) -> int:
-    default = args.workspace or Path.cwd()
-    root = workspace_root(default)
+    root = workspace_root(args.workspace)
     report = describe(root)
 
     if args.json:
@@ -311,7 +310,7 @@ def _profile(args) -> int:
     """Validate and describe the selected declarative product profile."""
     from clawock.config.profiles import describe_profile, load_profile
 
-    root = Path(args.workspace or Path.cwd()).expanduser().resolve()
+    root = Path(args.workspace).expanduser().resolve() if args.workspace else workspace_root()
     try:
         profile = load_profile(root, args.profile)
         payload = describe_profile(profile)
@@ -338,7 +337,7 @@ def _tool(args) -> int:
     `--list` prints the contract as JSON, so a non-OpenClaw runner can discover
     the tools instead of re-deriving them from Chinese prose in a SKILL.md.
     """
-    root = workspace_root(args.workspace or Path.cwd())
+    root = workspace_root(args.workspace)
     registry = build_registry(root)
     if args.list:
         print(describe_tools(root, args.dialect))
@@ -378,7 +377,7 @@ def _context(args) -> int:
         verify_prompt_report,
     )
 
-    root = workspace_root(getattr(args, "workspace", None) or Path.cwd())
+    root = workspace_root(getattr(args, "workspace", None))
     try:
         if args.context_command == "audit":
             # Without --profile, audit every applicable profile (#380).
