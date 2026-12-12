@@ -41,6 +41,7 @@ def main():
         counts.update(
             ranking_pending=len(ranking_pending),
             narrative_pending=len(narrative_rows),
+            expired_pending_approvals=sum("expired_review" in row["reasons"] for row in ranking_rows),
             oldest_pending_days=max(0, (args.day - date.fromisoformat(min(dates, default=day))).days),
             approved=sum(r["reviewed_on"] == day and r["sha256"] != rejections.get(key, {}).get("sha256")
                          for key, r in approvals.items()) + sum(
