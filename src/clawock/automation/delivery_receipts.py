@@ -169,13 +169,19 @@ def delivered(receipt) -> bool:
     return any(channels(receipt))
 
 
+def channels_with_backstop(receipt) -> tuple[bool, bool]:
+    wechat, telegram = channels(receipt)
+    backstop = receipt.get("wechat_backstop") if isinstance(receipt, dict) else None
+    return wechat or (isinstance(backstop, dict) and backstop.get("ok") is True), telegram
+
+
 def brief_telegram_flag(marker_path, date):
     """The brief watchdog's evidence of a successful Telegram mirror."""
     return marker_path.with_name(f'watchdog-brief-{date}.done')
 
 
 def brief_delivered_channels(marker_path, date):
-    wechat, telegram = channels(read_receipt(marker_path))
+    wechat, telegram = channels_with_backstop(read_receipt(marker_path))
     return wechat, telegram or brief_telegram_flag(marker_path, date).exists()
 
 

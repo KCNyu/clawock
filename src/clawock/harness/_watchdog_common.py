@@ -1185,7 +1185,7 @@ def delivered_channels(marker_path, within_ms=None, slot=None):
             return False, False
     if slot and m.get('slot') and m.get('slot') != slot:
         return False, False
-    return delivery_receipts.channels(m)
+    return delivery_receipts.channels_with_backstop(m)
 
 
 
