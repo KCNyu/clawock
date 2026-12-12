@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-12T10:10:06+08:00",
+  "as_of": "2026-12-12T23:01:34+08:00",
   "label": "模拟·非实盘",
   "estimand": "跟随全部已触发主动建议的政策模拟净值，相对同起点、同日收盘计价的买入持有基线；累计差为模拟 timing alpha（毛，不含成本）。net_cumulative_diff 是同一条回放扣掉 cost_assumptions 里账户情景佣金、适用税费与半点差后的同一个量；未覆盖币种净值不可用。",
   "curves": {
@@ -15831,9 +15831,10 @@
     "external_flows": "identified deposits/withdrawals applied equally to both books",
     "right_censoring": "mark-to-latest-bar: older suggestions have longer observation windows; published points are frozen to each bar date, while future builds append/recompute only from canonical dated inputs"
   },
+  "pending_splits": [],
   "limitations": [
     "Policy simulation, not broker performance: unexecuted advice is intentionally simulated and must never be described as live/real-account alpha.",
-    "Canonical bars are unadjusted. No authoritative split/dividend event feed is available; detected dividend-like cash adjustments are disclosed but not allocated to simulated share counts, so the long-hold baseline may be biased.",
+    "Canonical bars are unadjusted. Tencent split/dividend observations are partial and unapplied; detected dividend-like cash adjustments are disclosed but not allocated to simulated share counts, so the long-hold baseline may be biased.",
     "Initial state is reconstructed backward from portfolio.json trades/cash adjustments; missing trades, fees, taxes or unclassified cash flows can bias both books.",
     "Daily OHLC cannot recover intraday ordering. Same-session groups follow authored created_at/ledger order; only a shared decision_group_id creates a paired swap.",
     "Current historical rows without a shared swap decision_group_id are not inferred from prose and remain independent cash-constrained actions.",
