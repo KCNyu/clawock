@@ -1372,13 +1372,41 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
 async function testDashboardGuides(browser, base) {
   const dir = process.env.GUIDE_ARTIFACTS;
   if (dir) fs.mkdirSync(dir, { recursive: true });
+  // Use one published trading day with both positive and negative open P&L.
+  const replay = new Map();
+  if (dir) {
+    const run = require("node:child_process").execFileSync;
+    const ref = "7606188f82e55864e3491ca460efaddb5c7f176e";
+    run("git", ["fetch", "--depth=1", "origin", ref], { cwd: ROOT });
+    for (const name of ["overview", "dashboard", "decision_trail", "brief_projection", "em_news",
+      "decision_audit", "decision_map", "shadow_portfolio", "evidence", "influencer_feed",
+      "sentiment", "macro", "us_news_digest"]) {
+      replay.set(name + ".json", JSON.parse(run("git", ["show", ref + ":assets/data/" + name + ".json"],
+        { cwd: ROOT, maxBuffer: 12000000 })));
+    }
+    const script = `
+import json, sys
+from clawock.publish import dashboard
+d, trail, portfolio = json.load(sys.stdin)
+dashboard._LEDGER_LEGS_CACHE = dashboard.resolve_legs(portfolio)
+d["snapshots"] = [dict(zip(d["snapshots_columns"], r)) for r in d["snapshots"]]
+d["decision_traces"] = trail["decision_traces"]
+print(json.dumps(dashboard.compile_overview_projection(d)))
+`;
+    replay.set("projected", JSON.parse(run("python3", ["-c", script], {
+      cwd: ROOT, env: { ...process.env, PYTHONPATH: "src" },
+      input: JSON.stringify([replay.get("dashboard.json"), replay.get("decision_trail.json"),
+        JSON.parse(run("git", ["show", ref + ":dashboard-inputs/portfolio.json"], { cwd: ROOT }))]),
+    })));
+  }
   for (const width of [1920, 1600, 1440, 1280, 820, 390]) {
     const height = width === 390 ? 2400 : 1200;
     let beforeSamples;
     for (const phase of dir ? ["before", "after"] : ["after"]) {
       const page = await browser.newPage({ viewport: { width, height },
         deviceScaleFactor: width === 390 ? 2 : 1, reducedMotion: "reduce" });
-      await stubLiveOrigin(page);
+      await stubLiveOrigin(page, { patch: name => replay.get(
+        phase === "after" && name === "overview.json" ? "projected" : name) });
       // The local server serves source files. Pages consumes the YAML front matter.
       await page.route(base, route => route.fulfill({ contentType: "text/html",
         body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
@@ -1455,6 +1483,7 @@ async function testDashboardGuides(browser, base) {
             const ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
               .find(h => h.shares > 0 && h.is_active !== false &&
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
+            if (dir) assert(ticker, sign);
             if (!ticker) continue;
             if (phase === "after") await panel.locator("#book-filter").selectOption(sign);
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
