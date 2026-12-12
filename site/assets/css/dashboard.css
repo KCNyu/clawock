@@ -1834,7 +1834,9 @@
   }
 
   /* Anomalies */
-  .anomaly-list { display: flex; flex-direction: column; gap: 8px; }
+  .anomaly-list, .movers-scroll {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);
+  }
   .anomaly {
     display: flex; align-items: flex-start; gap: var(--space-3);
     padding: var(--space-3); background: var(--fill-inset); border-radius: var(--radius-sm);
@@ -1851,20 +1853,14 @@
   .anomaly .detail { font-size: var(--fs-sm); color: var(--text-dim); margin-top: 2px; }
   .empty-state { font-size: var(--fs-sm); color: var(--text-faint); font-style: italic; padding: 8px 0; }
 
-  /* Movers — horizontal scroll cards */
-  .movers-scroll {
-    display: flex; gap: 8px; overflow-x: auto;
-    margin: 0 -16px; padding: 0 16px 4px;
-    scrollbar-width: thin;
-  }
   .mover-card {
-    flex: 0 0 130px;
+    min-width: 0; max-width: 100%; overflow-wrap: anywhere;
     background: var(--fill-inset);
     border-radius: var(--radius-sm);
     padding: var(--space-3);
   }
   .mover-card .tk { font-family: var(--mono); font-weight: 700; font-size: var(--fs-md); }
-  .mover-card .nm { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mover-card .nm { font-size: var(--fs-xs); color: var(--text-dim); white-space: normal; }
   .mover-card .pct { font-size: var(--fs-xl); font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .mover-card .px { font-size: var(--fs-xs); color: var(--text-faint); font-variant-numeric: tabular-nums; }
 
@@ -1950,13 +1946,9 @@
   .table-wrap.is-scrolled .holdings-table td:first-child {
     box-shadow: 8px 0 12px -8px var(--shade-3);
   }
-  /* 名称列原来恒定 max-width:140px + ellipsis，1024-1280 宽下把
-     「Leverage Shares 2X Long SpaceX Daily ETF」截成一半，而那几档的表格
-     其实有富余。改成随可用宽度收缩、到不得已才截，并把完整名字留在
-     title 里。 */
   .holdings-table .name-cell {
     max-width: clamp(140px, 18vw, 320px);
-    overflow: hidden; text-overflow: ellipsis;
+    white-space: normal; overflow-wrap: anywhere;
     color: var(--text-dim); font-size: var(--fs-xs);
   }
   .holdings-table .spark-cell { padding: 4px 8px; line-height: 0; vertical-align: middle; min-width: 60px; }
@@ -5111,6 +5103,40 @@
   #panel-plan.active > .reading-group .watch-levels { column-count: auto; }
 }
 
+#panel-drill {
+  --book-hit: 44px;
+  --book-track: 248px;
+}
+#book-context > .card {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.book-scroll-note {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  margin-block-end: var(--space-2);
+}
+#book-card > .table-wrap { border-block: 1px solid var(--border-subtle); }
+.event-link, #book-card .sort-btn, .book-tools select {
+  min-height: var(--book-hit);
+  min-width: var(--book-hit);
+}
+.event-link {
+  padding-inline: var(--space-3);
+  background: var(--fill-inset);
+  color: var(--accent-ink);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.event-link:focus-visible { outline: var(--focus-ring); }
+.event-link:hover { border-color: currentColor; }
 .book-tools, .book-tools label {
   display: flex;
   align-items: center;
@@ -5120,7 +5146,6 @@
 }
 .book-tools { justify-content: space-between; margin-bottom: var(--space-3); }
 .book-tools select {
-  min-height: 44px;
   font: inherit;
   color: var(--text);
   background: var(--fill-inset);
@@ -5139,12 +5164,19 @@
   font-size: var(--fs-md);
   overflow-wrap: anywhere;
 }
-#book-table .bd-kv .v { white-space: normal; min-width: 0; }
+#book-table .bd-kv > span, #portfolio-review .bd-kv > span {
+  white-space: normal; min-width: 0; overflow-wrap: anywhere; overflow: visible;
+}
+#book-table .bd-kv { align-items: baseline; }
+#book-table .bd-col { overflow-wrap: anywhere; }
+@media (max-width: 1023px) {
+  #panel-drill { --book-track: 100%; }
+  .book-tools label { flex: 1 1 auto; }
+  .book-tools select { flex: 1; }
+}
 #book-table .bd-grid, #portfolio-legs, #portfolio-history {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--book-track, 248px)), 1fr));
   column-gap: var(--space-5);
 }
 #book-table .bd-wrap { transition: none; }
-#portfolio-history .bd-kv > span { white-space: normal; overflow-wrap: anywhere; }
-#portfolio-history .bd-kv .v { min-width: 0; }

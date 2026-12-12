@@ -1451,6 +1451,22 @@ async function testDashboardGuides(browser, base) {
             path: path.join(dir, phase + "-history-" + width + ".png"), animations: "disabled" });
         }
         if (tab === "drill") {
+          if (phase === "after") {
+            const compare = panel.locator("#book-compare");
+            for (const [key, id] of Object.entries({ risk: "guardrail-card", market: "tape-card",
+              plan: "watch-levels-card", reflect: "decision-traces-card" })) {
+              await compare.selectOption(key);
+              assert.equal(await panel.locator("#book-context #" + id).count(), 1);
+              assert.equal(await page.locator("#" + id).count(), 1);
+              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+              if (dir && key === "risk") {
+                await compare.scrollIntoViewIfNeeded();
+                await page.screenshot({ path: path.join(dir, "after-compare-" + width + ".png") });
+              }
+              await compare.selectOption("");
+              assert.equal(await page.locator("#panel-" + key + " #" + id).count(), 1);
+            }
+          }
           for (const sign of ["gain", "loss"]) {
             const ticker = await page.evaluate(sign => Object.values(DATA.holdings).flat()
               .find(h => h.shares > 0 && h.is_active !== false &&
@@ -1465,6 +1481,34 @@ async function testDashboardGuides(browser, base) {
               const content = await detail.innerText();
               for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            }
+            const geometry = await detail.evaluate(root => {
+              const grid = root.querySelector(".bd-grid");
+              const lines = [...grid.querySelectorAll(".bd-kv")];
+              const baseline = span => {
+                const probe = document.createElement("i");
+                probe.style.display = "inline-block";
+                span.prepend(probe);
+                const y = probe.getBoundingClientRect().top;
+                probe.remove();
+                return y;
+              };
+              const errors = lines.filter(line => line.firstElementChild.textContent && line.lastElementChild.textContent)
+                .map(line => Math.abs(baseline(line.firstElementChild) - baseline(line.lastElementChild)));
+              const clipped = [...grid.querySelectorAll("*")].filter(el => el.clientWidth &&
+                el.scrollWidth > el.clientWidth && el.textContent.trim()).map(el => el.className);
+              const bounds = grid.getBoundingClientRect();
+              const tools = document.querySelector(".book-tools").getBoundingClientRect();
+              return { baseline: Math.max(0, ...errors), pairs: errors.length, clipped,
+                edges: [Math.abs(bounds.left - tools.left), Math.abs(bounds.right - tools.right)],
+                scrollWidth: document.documentElement.scrollWidth, innerWidth };
+            });
+            if (dir) fs.writeFileSync(path.join(dir, phase + "-" + sign + "-" + width + ".json"),
+              JSON.stringify(geometry, null, 2));
+            if (phase === "after") {
+              assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 1),
+                JSON.stringify(geometry));
+              assert.deepEqual(geometry.clipped, []);
             }
             if (dir) await detail.locator(".bd-inner").screenshot({
               path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
@@ -1484,6 +1528,25 @@ async function testDashboardGuides(browser, base) {
             require("node:crypto").createHash("sha256").update(JSON.stringify(value)).digest("hex")]));
         }
         if (tab === "drill" && phase === "after") {
+          const indexed = await page.evaluate(() => {
+            const original = DATA.anomalies;
+            const ticker = document.querySelector(".book-row").dataset.ticker;
+            try {
+              DATA.anomalies = [ticker, ticker, "off-book"].map((ticker, i) =>
+                ({ ticker, detail: "event " + i, type: "source", severity: "high" }));
+              refreshTab("drill");
+              document.querySelector("#anomaly-list .event-link").click();
+              const open = document.querySelector('.book-row[data-open="1"]');
+              const result = [open.nextElementSibling.querySelectorAll(".anomaly").length,
+                document.querySelector("#anomaly-list .anomaly").textContent.includes("event 2")];
+              open.click();
+              return result;
+            } finally {
+              DATA.anomalies = original;
+              refreshTab("drill");
+            }
+          });
+          assert.deepEqual(indexed, [2, true]);
           const evidence = await page.evaluate(() => {
             const original = DATA.risk_guardrail;
             const ticker = document.querySelector(".book-row").dataset.ticker;

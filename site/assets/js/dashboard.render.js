@@ -377,8 +377,7 @@
 
   const TAB_RENDERERS = {
     drill: [
-      renderBook, renderAddCampaign, renderMovers,
-      renderAnomalies, renderShadowPortfolioCard,
+      renderBook, renderBookContext, renderAddCampaign, renderShadowPortfolioCard,
     ],
     risk: [
       renderRiskGuardrail, renderExposure, renderRiskMetrics, renderLevRegime,
@@ -492,7 +491,7 @@
       return;
     }
     wrap.innerHTML = list.map(a => {
-      const sev = a.severity || "medium";
+      const sev = escapeHtml(a.severity || "medium");
       return `
         <div class="anomaly ${sev}">
           <span class="icon" aria-hidden="true"></span>
@@ -1248,6 +1247,7 @@
 
     const price = n => n === 0 ? DASH : fmtMoney(n, ccy);
     cols.push(`<div class="bd-col"><div class="bd-k">${escapeHtml(h.ticker)} · ${ccy}</div>`
+      + (h.name ? kv("名称", escapeHtml(h.name)) : "")
       + kv("股数", numOr(h.shares)) + kv("成本价", price(h.cost_basis))
       + kv("现价", price(h.current_price)) + kv("市值", fmtMoney(h.current_value, ccy))
       + kv("浮动盈亏", fmtMoney(h.pnl_abs, ccy), pnlClass(h.pnl_abs))
@@ -1255,10 +1255,6 @@
 
     const tech = [];
     if (q.as_of) tech.push(kv("量化场次", escapeHtml(q.as_of)));
-    if (e.move) tech.push(kv("异动 ≥3%", fmtPct(e.move.today_change_pct)));
-    for (const a of e.alerts || []) {
-      tech.push(`<div class="bd-note">${escapeHtml(a.detail || a.type || DASH)}</div>`);
-    }
     if (q.rsi14 != null) tech.push(kv("RSI 14", numOr(q.rsi14), q.rsi14 >= 70 ? "neg" : q.rsi14 <= 30 ? "pos" : ""));
     if (q.zscore20 != null) tech.push(kv("z-score 20", numOr(q.zscore20)));
     if (q.dist_ma200_pct != null) tech.push(kv("距 MA200", numOr(q.dist_ma200_pct, "%"), pnlClass(q.dist_ma200_pct)));
@@ -1332,7 +1328,7 @@
 
     if (e.t0) {
       cols.push(`<div class="bd-col"><div class="bd-k">T+0 牌面</div>`
-        + kv(stripEmoji(e.t0.grade_label || "牌面").slice(0, 12), numOr(e.t0.range_pos, "% 位"))
+        + kv(stripEmoji(e.t0.grade_label || "牌面"), numOr(e.t0.range_pos, "% 位"))
         + kv("缺口", numOr(e.t0.gap_pct, "%"), pnlClass(e.t0.gap_pct))
         + kv("振幅 / ATR", numOr(e.t0.range_used_atr, "×"))
         + `<div class="bd-note">${escapeHtml(stripEmoji(e.t0.grade_reason || ""))}</div></div>`);
@@ -1358,7 +1354,7 @@
     const acts = (e.plans || []).slice(0, 3).map(a =>
       kv(`${escapeHtml(a.date || "")} ${escapeHtml(a.action || "")}`,
          a.confidence == null ? "" : "conf " + Math.round(a.confidence * 100) + "%")
-      + (a.rationale ? `<div class="bd-note">${escapeHtml(String(a.rationale).slice(0, 130))}</div>` : "")).join("");
+      + (a.rationale ? `<div class="bd-note">${escapeHtml(String(a.rationale))}</div>` : "")).join("");
     const fills = (e.fills || []).slice(0, 3).map(f =>
       kv(`${escapeHtml(String(f.date || "").slice(0, 10))} ${escapeHtml(f.action || "")} ${escapeHtml(String(f.shares))}`,
          "@" + escapeHtml(String(f.price)))).join("");
@@ -1428,6 +1424,79 @@
 
     el.style.setProperty("--heat-cols", String(n));
     el.innerHTML = head + body;
+  }
+
+  // These four cards depend only on the full book and decision_trail,
+  // already loaded for drill. Keep one instance, including its controls.
+  function renderBookContext() {
+    const select = document.getElementById("book-compare");
+    const dock = document.getElementById("book-context");
+    if (!select || !dock) return;
+    const sources = {
+      risk: ["guardrail-card", renderRiskGuardrail, renderLevRegime, renderReentryRadar],
+      market: ["tape-card", renderQuantSignals, renderT0Setups],
+      plan: ["watch-levels-card", renderWatchLevels, renderAddSide, renderBearCases],
+      reflect: ["decision-traces-card", renderDecisionTraces],
+    };
+    const update = () => {
+      const prior = dock.querySelector(".card");
+      if (prior) document.getElementById("book-origin").replaceWith(prior);
+      dock.replaceChildren();
+      if (!select.value) return;
+      const [id, ...paint] = sources[select.value];
+      const card = document.getElementById(id).closest(".card");
+      const origin = document.createElement("template");
+      origin.id = "book-origin";
+      card.replaceWith(origin);
+      dock.append(card);
+      card.classList.remove("is-pending");
+      for (const draw of paint) draw();
+      if (!card.offsetHeight || ![...card.children].some(el => el.offsetHeight)) {
+        const empty = document.createElement("p");
+        empty.textContent = "本期暂无对照数据";
+        dock.append(empty);
+      }
+    };
+    select.onchange = update;
+    update();
+  }
+
+  // Rebuild on sort as well as refresh. Each event keeps its original renderer
+  // and order. Ambiguous and off-book names stay readable in the index.
+  function indexBookEvents(tbody) {
+    renderMovers();
+    renderAnomalies();
+    const rows = [...tbody.querySelectorAll(".book-row")];
+    for (const item of document.querySelectorAll("#today-action-card .mover-card, #today-action-card .anomaly")) {
+      const ticker = item.querySelector(".tk, .ticker").textContent;
+      const matches = rows.filter(row => row.dataset.ticker === ticker);
+      if (matches.length !== 1) continue;
+      const row = matches[0];
+      const grid = row.nextElementSibling.querySelector(".bd-grid");
+      let events = grid.querySelector(".book-events");
+      if (!events) {
+        events = document.createElement("div");
+        events.className = "bd-col book-events";
+        events.innerHTML = '<div class="bd-k">今日异动</div>';
+        grid.insertBefore(events, grid.children[2] || null);
+      }
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "event-link";
+      link.textContent = ticker + " " + item.querySelector(".pct, .muted").textContent;
+      link.onclick = () => {
+        if (row.hidden) {
+          const filter = document.getElementById("book-filter");
+          filter.value = "all";
+          filter.dispatchEvent(new Event("change"));
+        }
+        if (row.dataset.open !== "1") row.click();
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "start", inline: "nearest" });
+      };
+      item.replaceWith(link);
+      events.append(item);
+    }
   }
 
   function renderBook() {
@@ -1556,6 +1625,7 @@
       filter.onchange = apply;
       apply();
     }
+    if (document.getElementById("today-action-card")) indexBookEvents(tbody);
     renderBookHeat(rows);
 
     const note = document.getElementById("book-note");
