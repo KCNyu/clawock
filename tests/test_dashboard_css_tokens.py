@@ -65,10 +65,3 @@ def test_every_font_size_is_a_step_of_the_type_scale():
                  and re.fullmatch(r"var\((--fs-[a-z]+)\)", value.strip()).group(1) in declared)
     })
     assert off_scale == [], f"font sizes outside the type scale: {off_scale}"
-
-
-def test_component_lengths_live_in_tokens():
-    css = re.sub(r"/\*.*?\*/", "", CSS.read_text(encoding="utf-8"), flags=re.S)
-    declarations = re.findall(r"[;{]\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}])", css)
-    assert [(name, value) for name, value in declarations
-            if not name.startswith("--") and re.search(r"\dpx\b", value)] == []

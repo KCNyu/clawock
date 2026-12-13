@@ -22,7 +22,7 @@ LAYOUT = (ROOT / "site/_layouts/default.html").read_text()
 CSS = (ROOT / "site/assets/css/dashboard.css").read_text()
 JS = "\n".join(p.read_text() for p in sorted((ROOT / "site/assets/js").glob("*.js")))
 
-TAB_BUTTONS = re.findall(r'<button class="tab-btn[^"]*"[^>]*aria-controls="[^"]+"[^>]*>', HTML)
+TAB_BUTTONS = re.findall(r'<button class="tab-btn[^"]*"[^>]*role="tab"[^>]*>', HTML)
 PANELS = re.findall(r'<section class="panel[^"]*"[^>]*>', HTML)
 
 #: Classes that carry a `:hover` rule and deliberately have no `:focus-visible`
@@ -82,20 +82,20 @@ def test_tab_buttons_and_panels_point_at_each_other():
         name = _attr(btn, "data-tab")
         assert _attr(btn, "id") == f"tab-{name}", f"tab {name}: id"
         assert _attr(btn, "aria-controls") == f"panel-{name}", f"tab {name}: aria-controls"
-        assert _attr(btn, "aria-current") in {"true", "false"}, (
-            f"tab {name}: no aria-current in the static markup — a reader that "
+        assert _attr(btn, "aria-selected") in {"true", "false"}, (
+            f"tab {name}: no aria-selected in the static markup — a reader that "
             f"arrives before dashboard.ui.js runs sees a tablist with no state"
         )
         panel = panels[name]
         assert _attr(panel, "id") == f"panel-{name}", f"panel {name}: id"
-        assert _attr(panel, "role") == "region", f"panel {name}: role"
+        assert _attr(panel, "role") == "tabpanel", f"panel {name}: role"
         assert _attr(panel, "aria-labelledby") == f"tab-{name}", (
             f"panel {name}: aria-labelledby"
         )
 
 
 def test_exactly_one_tab_starts_selected():
-    selected = [b for b in TAB_BUTTONS if _attr(b, "aria-current") == "true"]
+    selected = [b for b in TAB_BUTTONS if _attr(b, "aria-selected") == "true"]
     assert len(selected) == 1, f"{len(selected)} tabs start selected"
     assert _attr(selected[0], "data-tab") == "hero", "the landing tab is Overview"
 
@@ -183,8 +183,8 @@ def test_the_shared_layout_carries_the_same_site_menu_as_the_dashboard():
 
 def test_the_js_keeps_aria_selected_in_sync():
     """The static markup is only the starting state; setActiveButton owns the rest."""
-    assert 'setAttribute("aria-current"' in JS, (
-        "nothing updates aria-current when the pager moves"
+    assert 'setAttribute("aria-selected"' in JS, (
+        "nothing updates aria-selected when the pager moves"
     )
 
 
@@ -236,11 +236,13 @@ def test_refresh_is_a_mark_not_a_button_shaped_object():
 
 def test_refresh_keeps_a_finger_target_it_does_not_draw():
     """Taking the disc away must not take the 44px hit area with it."""
-    m = re.search(r'\.refresh-btn \{([^}]*)\}', CSS)
-    assert m and "--target: 44px" in CSS
+    m = re.search(r'\.refresh-btn::before \{([^}]*)\}', CSS)
+    assert m, (
+        "the refresh button has no invisible hit area; with a ~20px painted box "
+        "that leaves a finger target well under 44px")
     rule = m.group(1)
-    assert "width: var(--target)" in rule and "height: var(--target)" in rule
-    assert "background: none" in rule
+    assert "width: 44px" in rule and "height: 44px" in rule, rule
+    assert "background" not in rule, "the hit area must paint nothing"
     # `tests/dashboard_tab_runtime.spec.js` measures the reach in a browser;
     # this only pins that the mechanism is still declared.
 
@@ -252,7 +254,7 @@ def test_refresh_focus_ring_stays_close_to_the_mark():
     assert m, "refresh button lost its component-specific focus treatment"
     rule = m.group(1)
     assert "outline: var(--focus-ring)" in rule
-    assert "outline-offset: var(--hairline)" in rule
+    assert "outline-offset: 1px" in rule
 
 
 def test_every_hover_affordance_has_a_focus_twin_or_a_reason():

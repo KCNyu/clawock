@@ -58,7 +58,6 @@ belongs here.
   visual rules and the tests that enforce them.
 - [`dashboard-decisions.md`](design/dashboard-decisions.md) — decision paths, section access and layout tokens for all six dashboard views.
 - [`dashboard-workspace.md`](design/dashboard-workspace.md) — holding-level field audit, shared comparisons and interaction contracts.
-- [`dashboard-redesign-2026-12-13.md`](design/dashboard-redesign-2026-12-13.md) — the 2026-12-13 two-column workspace brief: skeleton, data-shaped presentation, interactions and acceptance gates.
 - [`design-system.md`](design/design-system.md) — the dashboard's colour layers
   (semantic vs. everything else), motion scale, component recipes and the list of
   what a new component may not do, each with the gate that checks it.
