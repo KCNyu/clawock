@@ -89,6 +89,7 @@
     --glass-card: var(--glass-float);
     --glass-pill: color-mix(in srgb, var(--surface-2) 68%, transparent);
     --glass-lens: color-mix(in srgb, var(--surface-3) 90%, var(--text-primary) 5%);
+    --dm-lens: var(--overlay);
     --glass-thin: var(--surface-1);
     --blur-topbar: blur(10px) saturate(165%);
     --blur-deck: blur(16px) saturate(175%);
@@ -227,6 +228,7 @@
       --glass-card: var(--glass-float);
       --glass-pill: color-mix(in srgb, #FFFFFF 62%, #ECE7DE);
       --glass-lens: color-mix(in srgb, #FFFFFF 95%, #FAF8F4);
+      --dm-lens: var(--surface-1);
       --glass-thin: #FFFFFF;
     }
     .muted.asof-faded { color: #263848; }
@@ -2714,13 +2716,13 @@
     .dm-controls button:hover { border-color: var(--accent); }
   }
   .dm-seg { display: inline-flex; flex: 0 0 auto; align-self: flex-start; gap: 2px;
-    background: var(--glass-pill); border: 1px solid var(--glass-border);
+    background: var(--fill-inset); border: 1px solid var(--glass-border);
     border-radius: 999px; padding: 3px; box-shadow: inset 0 1px 2px var(--shade-1); }
-  .dm-seg button { border: 1px solid transparent; border-radius: 999px; background: transparent;
+  .dm-seg button { border: 1px solid transparent; border-radius: 999px; background: var(--fill-inset);
     color: var(--text-secondary); font-family: var(--mono); padding: 5px 12px;
     transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
   .dm-seg button[aria-pressed="true"] {
-    background: var(--glass-sheen), var(--glass-lens);
+    background: var(--glass-sheen), var(--dm-lens);
     border-color: var(--glass-border);
     box-shadow: var(--shadow-lens);
     color: var(--text); font-weight: 600;
