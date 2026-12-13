@@ -314,42 +314,13 @@ fi
 launcher="${CLAWOCK_LAUNCHER:-$HOME/.local/bin/clawock}"
 [ -x "$launcher" ] && "$launcher" --version
 if command -v dsh >/dev/null; then
-  bundle="examples/dsh/packages/clawock-dsh/lib/client.js"
-  # dsh 0.1.2 retired the per-plugin URL this check used to fetch: client
-  # bundles are served only through the module loader's combo URL carrying the
-  # current graph rev (`/plugins/clawock-dsh/client.js` answers 404 now, and
-  # so does the combo shape with any other rev), and the body is the committed
-  # file plus a trailing sourceMappingURL comment. The `/plugins/events` graph
-  # is where that URL is published — and it is one of the few routes 0.1.2's
-  # new browser-session auth leaves open, so this check still needs no cookie.
-  # Both fetches land in a file: under `pipefail`, `head -c` closing the pipe
-  # early would fail the whole pipeline on SIGPIPE and read as "not serving".
-  served="$(mktemp)"
-  bundle_matches=0
-  # A restarted DSH may accept connections before its plugin graph is ready.
-  # Retry the whole graph-and-bundle probe; a failed check must still fail after
-  # the bounded readiness window.
-  for attempt in 1 2 3; do
-    graph="$(curl -sN --max-time 5 http://127.0.0.1:3081/plugins/events 2>/dev/null \
-             | grep -m1 '^data: ' || true)"
-    url="$(printf '%s' "${graph#data: }" | python3 -c 'import json, sys
-raw = sys.stdin.read().strip()
-entries = json.loads(raw)["graph"]["entries"] if raw else []
-print(next((e["url"] for e in entries if e["id"] == "clawock-dsh"), ""))' || true)"
-    # The graph may publish a path with or without a leading slash.
-    [ -n "$url" ] && curl -fs --max-time 30 -o "$served" "http://127.0.0.1:3081/${url#/}" || true
-    if [ -s "$served" ] && head -c "$(wc -c < "$bundle")" "$served" | cmp -s - "$bundle"; then
-      bundle_matches=1
-      break
-    fi
-    [ "$attempt" = 3 ] || sleep 3
-  done
-  if [ "$bundle_matches" = 1 ]; then
-    echo "dsh serves the checkout's client bundle"
-    rm -f "$served"
-  else
-    rm -f "$served"
-    echo "dsh is NOT serving $bundle — investigate before trusting the desk" >&2
-    exit 1
-  fi
+  # Where a revisioned bundle URL is published has moved twice now (0.1.2's
+  # per-plugin URL, 0.3.0-rc.1's unauthenticated `/plugins/events` graph is
+  # gone too), so the probe below owns the whole path: it mints a session from
+  # the running process's pairing token, reads the boot graph the shell inlines
+  # for the browser, fetches the `clawock-dsh` row and compares the bytes. Exit
+  # 1 means it serves something else; exit 2 means it could not be checked.
+  python3 "$CHECKOUT/ops/host/dsh_client_bundle.py" \
+    --bundle "$CHECKOUT/examples/dsh/packages/clawock-dsh/lib/client.js" \
+    --base-url "${DSH_WEB_URL:-http://127.0.0.1:3081}" || exit 1
 fi
