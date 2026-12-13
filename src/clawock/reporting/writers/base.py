@@ -26,6 +26,12 @@ class WriteRequest:
     model: str = ""
     effort: str = ""
     session: str = ""
+    #: The rendered brief (`reporting.brief`). When set, the prompt carries the
+    #: facts inline and the writer no longer mines context.json / evidence.json.
+    brief: Path | None = None
+    #: Ask for the prose as the final message instead of a file write. Adapters
+    #: that can run without tools (mcode lightweight mode) use this.
+    single_shot: bool = False
     options: dict[str, Any] = field(default_factory=dict)
 
 
@@ -36,6 +42,7 @@ class WriterDraft:
     session: str = ""
     usage: dict[str, Any] = field(default_factory=dict)
     model: str = ""
+    elapsed_s: float = 0.0
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -54,31 +61,67 @@ def build_prompt(request: WriteRequest, *, writer_name: str) -> str:
     style = request.workspace / "skills" / "_shared"
     analysis = style / f"report-analysis-{request.market}.md"
     rules = style / "report-writer-rules.md"
+    rules_text = _read(rules)
+    analysis_text = _read(analysis)
+    brief_text = _read(request.brief) if request.brief else ""
+
+    if request.single_shot:
+        transport = (
+            "- 把完整正文作为最后一条消息原文返回，不要调用任何工具。\n"
+            "- 可选：在正文后另起一行写 REFS: <用到的 ID，逗号分隔>。\n"
+        )
+    else:
+        transport = (
+            f"- 把完整正文写到 {request.prose_out.resolve()}\n"
+            f"- 可选：把用到的语义 ID 列到 {request.data_refs_out.resolve()}"
+            '（JSON 数组或 {"ids": [...]}）。\n'
+            "- 只写这两个文件；不要调用 clawock/submit，不要发消息，不要 git 操作。\n"
+            "- 完成后只回复 OK。\n"
+        )
+
+    if brief_text:
+        materials = (
+            "## 本代写作包（数值与令牌一一对应）\n"
+            "下面每一行给出的事实都带一个 `{{令牌}}`。正文的关键数据点必须逐字抄这个令牌，"
+            "不要手抄数值；英文键名只用于判断，正文不要出现。\n\n"
+            f"{brief_text}"
+        )
+    else:
+        materials = (
+            "读这些输入：\n"
+            f"- context: {request.context_file.resolve()}\n"
+            f"- 证据目录（语义 ID -> 值）: {request.evidence_file.resolve()}\n"
+        )
+
+    rules_block = f"## 写作规则（{rules.name}）\n{rules_text}\n" if rules_text else ""
+    analysis_block = (
+        f"## 本市场分析规则（{analysis.name}）\n{analysis_text}\n"
+        if analysis_text
+        else ""
+    )
     return f"""你是 Rick，kcn 的 {request.market} {request.phase} 报告写作助手。
 preflight 已经由外部 runner 完成；你只写正文，不跑 preflight/postflight。
 
-读这些输入：
-- context: {request.context_file.resolve()}
-- 证据目录（语义 ID -> 值）: {request.evidence_file.resolve()}
-- 写作规则: {rules if rules.exists() else "(见下方写作要求)"}
-- 本市场分析规则: {analysis}
+{rules_block}{analysis_block}{materials}
 
 写作要求：
-- 按规则写完整正文（▎情绪面 / ▎技术面 / ▎操作建议，必要时 ▎风险提示），写到
-  {request.prose_out.resolve()}
-- 关键数据点（价格、持仓、计划触发位、异动幅度、风控边界）必须写成
-  `{{{{语义ID}}}}`，例如 `{{{{holdings.00100.current_price}}}}`；不要写 /ctx 路径或 JSON pointer。
+- 按上面的规则写完整正文（▎情绪面 / ▎技术面 / ▎操作建议，必要时 ▎风险提示）。
+- 硬性引用清单里列出的每一类至少出现一条对应令牌；异动票、逐票资讯、板块全景、
+  技术面、操作建议、风险提示各自的最低要求以清单为准。
+- 关键数据点（价格、持仓、计划触发位、异动幅度、风控边界、排名）必须写
+  `{{{{语义ID}}}}`，令牌逐字照抄写作包；不要写 /ctx 路径、JSON pointer 或英文键名。
   叙述、判断、同业对比可以自由发挥，不需要逐句引用。
-- 不要引 `severity`、`grade`、`status` 等元数据字段；资讯用证据目录里的 `...cite` ID。
-- 情绪面要覆盖异动票的消息面/公告、同业排名和基本面；同业用 `peer_scan` 的 top_3
-  与持仓 rank/rank_size；有当前资讯或公告的票至少引一条。
-- 操作建议先对账 `plan_context`；严格按 `holding_policies` 的 `forbid_reduce_advice`，
-  不给这些票写减仓动作。
-- 外部调研可以作为叙述写进去；不要把外部来源伪装成 context，也不要编造来源。
+- 不要引 `severity`、`grade`、`status` 等元数据字段；资讯用写作包里的 `...cite` ID。
+- 严格按写作包里的禁减仓名单，不给这些票写减仓、砍仓或止损动作。
+- 外部调研可以作为叙述写进去；不要把外部来源伪装成本代数据，也不要编造来源。
 - 长度：正文 ≤ {request.budget} 字（引用展开后；5000 字是硬上限）。宁短勿长。
-- 可选：把用到的语义 ID 列到 {request.data_refs_out.resolve()}（JSON 数组或 {{"ids": [...]}}）。
-- 只写这两个文件；不要调用 clawock/submit，不要发消息，不要 git 操作。
-- 完成后只回复 OK。
-
+{transport}
 writer: {writer_name}
 """
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""

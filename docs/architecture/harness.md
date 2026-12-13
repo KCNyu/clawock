@@ -65,6 +65,33 @@ workspace. Replay has no delivery or publish step.
 Use the [frozen market authoring replay](authoring-replay.md) for executor
 experiments, runtime capture ingestion and simulated delivery receipts.
 
+### Scheduled writer turn (`clawock report-run`)
+
+`clawock report-run --job <name>` is the host-side scheduler entry (crontab, not
+an in-runtime job). One command owns prepare, the writer brief, one writer turn,
+semantic evidence binding, submit and at most one revision. The writer never
+calls `clawock` and never delivers.
+
+The brief (`clawock.reporting.brief`) is rendered per generation from the same
+catalog the binder expands: every citable fact appears as `value {{id}}`, the
+hard submit obligations (mover attribution, peer panorama, per-name cites,
+section coverage) are stated once with the token that satisfies each, and the
+reduce-advice list travels with it. The prompt inlines that brief plus
+`skills/_shared/report-writer-rules.md` and
+`skills/_shared/report-analysis-<market>.md`; the writer no longer mines
+`context.json` with shell/python probes. `--no-brief` restores the old
+path-and-catalog form for comparison.
+
+The default mcode transport is one tool-free turn: `mcode exec --mode
+lightweight --no-ptc --system-prompt-file <report persona>`, with the draft
+returned as the final message (`reporting.writers.mcode` writes it to the
+prepared path). `--no-single-shot` goes back to the tool-using turn, which runs
+in a per-job session so the revision stays cache-warm; `--mcode-ptc` keeps
+programmatic tool calling, and `--system-prompt mcode` keeps mcode's own
+identity prompt. A draft that names an id the catalog does not own, or that
+leaks a raw `/ctx` token, gets one repair turn before submit instead of a
+failed run.
+
 ## Runtime publishing on the KCNyu host
 
 Scheduled postflights call `push_with_rebase_retry`, which runs
