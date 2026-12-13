@@ -52,6 +52,12 @@ export declare function _rowDisplay(result: BalanceResult | null, t: Translate, 
     title: string;
 };
 /**
+ * Strip host filesystem paths wrapped in parentheses from user-facing balance
+ * errors (e.g. `(/root/.claude/.credentials.json)`) so neither chat replies nor
+ * browser tooltips leak machine paths while keeping the actual cause intact.
+ */
+export declare function cleanBalanceMessage(message: string): string;
+/**
  * The one line a panel row says out loud when something is wrong — stale
  * reason, unconfigured key, insufficient money balance. A healthy number
  * earns no caption at all; null means silence. An exhausted quota window
@@ -789,6 +795,28 @@ export type PatrolRhythm = {
     }>;
 };
 /**
+ * One item in the patrol round list after collapsing consecutive identical
+ * non-filing runs (length >= 3) into a single streak summary. Keeps every
+ * round range, axis, latest/oldest time and average duration without turning a
+ * stuck loop into 8 near-identical lines.
+ */
+export type PatrolRunItem = {
+    kind: 'round';
+    row: RowView;
+} | {
+    kind: 'streak';
+    state: SlotChip;
+    count: number;
+    firstRound: string;
+    lastRound: string;
+    axis: string;
+    model: string | null;
+    latestWhen: string;
+    oldestWhen: string;
+    avgTook: string | null;
+};
+export declare function patrolRuns(rounds: readonly PatrolRound[], rows: readonly RowView[], t: Translate): PatrolRunItem[];
+/**
  * Patrol: a section head (the phase as its state chip, the live status as its
  * caption), and one chronological history group. The raw supervisor journal
  * is not a task conclusion; the head already projects its useful status.
@@ -796,6 +824,7 @@ export type PatrolRhythm = {
 export declare function patrolSection(result: TaskQueueResult | null, t: Translate, now: number): {
     head: RowView;
     rounds: RowView[];
+    runs: PatrolRunItem[];
     rhythm: PatrolRhythm | null;
     progress: CoverageView | null;
     rotation: {
@@ -836,9 +865,27 @@ export declare function panelNotices(input: {
     text: string;
     bad: boolean;
 }>;
-/** The whole open panel as data: title, notices, a group per source, recent, patrol, footer. */
+/** One-line pulse of the whole panel: queue state, quota alerts, stale readings, patrol failures. */
+export type PanelDigest = {
+    parts: string[];
+    text: string;
+    hasAlert: boolean;
+};
+export declare function panelDigest(groups: readonly PanelGroup[], queue: TaskQueueResult | null, patrol: ReturnType<typeof patrolSection>, footer: ReturnType<typeof opsFooter>, t: Translate): PanelDigest;
+/** All live tasks across providers, running first then queued/waiting, with their executor label. */
+export type ActiveSection = {
+    head: RowView;
+    rows: Array<{
+        agentLabel: string;
+        task: DispatchTask;
+        row: RowView;
+    }>;
+};
+export declare function activeSection(groups: readonly PanelGroup[], t: Translate): ActiveSection | null;
+/** The whole open panel as data: title, digest, notices, active tasks, a group per source, recent, patrol, footer. */
 export type PanelModel = {
     title: string;
+    digest: PanelDigest;
     notices: Array<{
         key: string;
         text: string;
@@ -846,6 +893,7 @@ export type PanelModel = {
     }>;
     /** Nothing to show yet (or at all) — said instead of the groups. */
     empty: string | null;
+    active: ActiveSection | null;
     groups: PanelGroup[];
     recent: ReturnType<typeof recentSection>;
     patrol: ReturnType<typeof patrolSection>;

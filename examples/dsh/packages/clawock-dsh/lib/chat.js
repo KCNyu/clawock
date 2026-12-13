@@ -503,6 +503,17 @@ const dictionaries = {
 		"panel.aria": "各 provider 的额度与派发队列",
 		"panel.back": "返回侧栏",
 		"panel.refresh": "刷新额度与队列",
+		"panel.activeHeading": "进行中",
+		"panel.quotaHeading": "额度",
+		"panel.digest.idle": "空闲",
+		"panel.digest.allClear": "额度正常",
+		"panel.digest.patrolFailStreak": "巡检连败 {n} 轮",
+		"panel.digest.opsProblem": "ops 异常",
+		"panel.patrol.rhythm": "近 {n} 轮：{summary}",
+		"panel.patrol.streak": "{state} ×{n}",
+		"panel.patrol.streakLatest": "最近 {time}",
+		"panel.patrol.streakSpan": "最近 {latest}（至 {oldest}）",
+		"panel.patrol.streakAvg": "均 {time}",
 		"panel.plan.anthropic": "Anthropic 订阅",
 		"panel.plan.chatgpt": "ChatGPT 订阅",
 		"panel.plan.freePool": "无 provider · 免费池",
@@ -1186,6 +1197,17 @@ const dictionaries = {
 		"panel.aria": "Each provider's quota and the dispatch queue",
 		"panel.back": "Back to the sidebar",
 		"panel.refresh": "Refresh quotas and the queue",
+		"panel.activeHeading": "Active",
+		"panel.quotaHeading": "Quotas",
+		"panel.digest.idle": "idle",
+		"panel.digest.allClear": "quotas ok",
+		"panel.digest.patrolFailStreak": "patrol {n} fails in a row",
+		"panel.digest.opsProblem": "ops issue",
+		"panel.patrol.rhythm": "last {n}: {summary}",
+		"panel.patrol.streak": "{state} ×{n}",
+		"panel.patrol.streakLatest": "latest {time}",
+		"panel.patrol.streakSpan": "latest {latest} (since {oldest})",
+		"panel.patrol.streakAvg": "avg {time}",
 		"panel.plan.anthropic": "Anthropic subscription",
 		"panel.plan.chatgpt": "ChatGPT subscription",
 		"panel.plan.freePool": "No provider · free pool",
@@ -1561,7 +1583,7 @@ function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 		windows: [],
 		windowsText: "",
 		resets: [],
-		title: result.message ?? t("balance.unconfiguredKey")
+		title: result.message !== null ? cleanBalanceMessage(result.message) : t("balance.unconfiguredKey")
 	};
 	if (result.snapshot === null) return {
 		tone: "none",
@@ -1572,7 +1594,7 @@ function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 		windows: [],
 		windowsText: "",
 		resets: [],
-		title: result.message ?? t("balance.fetchFailed")
+		title: result.message !== null ? cleanBalanceMessage(result.message) : t("balance.fetchFailed")
 	};
 	const snapshot = result.snapshot;
 	const isPct = snapshot.unit === "pct";
@@ -1624,6 +1646,33 @@ function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 	};
 }
 /**
+* Strip host filesystem paths wrapped in parentheses from user-facing balance
+* errors (e.g. `(/root/.claude/.credentials.json)`) so neither chat replies nor
+* browser tooltips leak machine paths while keeping the actual cause intact.
+*/
+function cleanBalanceMessage(message) {
+	let out = "";
+	let i = 0;
+	while (i < message.length) {
+		const ch = message[i];
+		if (ch === "(" || ch === "（") {
+			const close = ch === "(" ? ")" : "）";
+			const end = message.indexOf(close, i + 1);
+			if (end > i + 1) {
+				const inner = message.slice(i + 1, end).trim();
+				if (!/[\s]/.test(inner) && (inner.startsWith("~/") && inner.length > 2 || inner.startsWith("/") && inner.indexOf("/", 1) > 1)) {
+					out = out.trimEnd();
+					i = end + 1;
+					continue;
+				}
+			}
+		}
+		out += ch;
+		i += 1;
+	}
+	return out.replace(/ {2,}/g, " ").trim();
+}
+/**
 * What a provider row says when its refresh failed: the reason, and when the
 * reading it still shows was taken. Without the time, a five-hour-old balance
 * and a one-minute-old one read the same on the folded row, next to a quota
@@ -1631,6 +1680,7 @@ function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 * title and the open panel, so the three cannot disagree.
 */
 function staleNote(result, t, now, relativeAge) {
+	const message = result.message !== null ? cleanBalanceMessage(result.message) : null;
 	const asOf = result.snapshot?.asOf ? Date.parse(result.snapshot.asOf) : NaN;
 	if (Number.isFinite(asOf)) {
 		if (relativeAge) return t("balance.staleMinutes", { minutes: Math.max(1, Math.round((now - asOf) / 6e4)) });
@@ -1638,12 +1688,12 @@ function staleNote(result, t, now, relativeAge) {
 			resetAt: "",
 			resetAtMs: asOf
 		}, now);
-		return result.message !== null ? t("panel.staleAt", {
-			message: result.message,
+		return message !== null && message !== "" ? t("panel.staleAt", {
+			message,
 			time
 		}) : t("balance.staleAt", { time });
 	}
-	return result.message !== null ? t("balance.staleWith", { message: result.message }) : t("balance.stale");
+	return message !== null && message !== "" ? t("balance.staleWith", { message }) : t("balance.stale");
 }
 /**
 * The one line a panel row says out loud when something is wrong — stale
@@ -1654,8 +1704,8 @@ function staleNote(result, t, now, relativeAge) {
 */
 function _balanceNote(result, t, now = Date.now(), relativeAge = false) {
 	if (result === null) return null;
-	if (!result.configured) return result.message ?? t("balance.unconfiguredKey");
-	if (result.snapshot === null) return result.message ?? t("balance.fetchFailed");
+	if (!result.configured) return result.message !== null ? cleanBalanceMessage(result.message) : t("balance.unconfiguredKey");
+	if (result.snapshot === null) return result.message !== null ? cleanBalanceMessage(result.message) : t("balance.fetchFailed");
 	if (result.status === "stale") return staleNote(result, t, now, relativeAge);
 	if (invalidMoneyBalance(result.snapshot)) return t("balance.fetchFailed");
 	if (!result.snapshot.isAvailable) return result.snapshot.unit === "pct" ? null : t("balance.insufficient");
@@ -2064,7 +2114,9 @@ function _taskState(task, t, now = Date.now(), windows) {
 function modelFact(task, live, t) {
 	const m = modelLine(task, live);
 	if (m.model === "") return null;
-	const text = _modelView(m.model).label + (m.effort ? " · " + m.effort : "");
+	const label = _modelView(m.model).label;
+	const redundantEffort = m.effort !== "" && new RegExp("(?:^|[\\s-])" + m.effort.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i").test(label);
+	const text = label + (m.effort && !redundantEffort ? " · " + m.effort : "");
 	const requested = task.modelRequested ?? "";
 	return {
 		text,
@@ -2236,7 +2288,7 @@ function roundRow(round, t, now) {
 		facts: {
 			filed: roundFiled(filed, t),
 			model: round.model === void 0 || round.model === "" ? null : {
-				text: (round.agent === void 0 || round.agent === "" ? "" : round.agent + " · ") + round.model,
+				text: (round.agent === void 0 || round.agent === "" || round.model.startsWith(round.agent + "/") ? "" : round.agent + " · ") + round.model,
 				title: round.task === void 0 || round.task === "" ? round.model : round.task
 			},
 			when: ended === null ? null : {
@@ -2546,8 +2598,6 @@ function sourceView(source, row, result, t) {
 	const reading = sourceReading(source, row, result, t);
 	const queue = source.agent === null || result === null || !result.available ? null : _queueState(t, result.active.filter((task) => task.agent === source.agent));
 	const lane = source.agent === null || result === null || !result.available ? void 0 : _slotLanes(result).find((l) => l.agent === source.agent);
-	const pool = source.join?.kind === "pool" ? _poolPosition(result) : null;
-	const poolSize = result?.opencodePool?.length ?? 0;
 	const snapshot = row?.result.snapshot;
 	return {
 		kind: "source",
@@ -2567,28 +2617,14 @@ function sourceView(source, row, result, t) {
 		},
 		state: queue?.chip ?? null,
 		facts: {},
-		caption: [
-			{ text: source.join?.plan === void 0 ? "" : t(source.join.plan) },
-			lane === void 0 ? { text: "" } : {
-				text: t("queue.slotCount", {
-					used: lane.used,
-					max: lane.max ?? "—"
-				}),
-				voice: lane.tone === "stale" ? "warn" : void 0,
-				title: t("queue.lanesTitle")
-			},
-			source.join?.kind !== "pool" ? { text: "" } : pool === null ? { text: t("panel.poolUnread") } : {
-				text: t("panel.pool", {
-					current: _modelView(pool.current).label,
-					next: pool.next === "" ? "—" : _modelView(pool.next).label
-				}) + (pool.fromOrder ? t("panel.poolOrder") : ""),
-				title: reading.title
-			},
-			poolSize > 1 && source.join?.kind === "pool" ? {
-				text: t("panel.poolSize", { n: poolSize }),
-				title: t("panel.poolSwap", { n: poolSize })
-			} : { text: "" }
-		],
+		caption: [{ text: source.join?.plan === void 0 ? "" : t(source.join.plan) }, lane === void 0 ? { text: "" } : {
+			text: t("queue.slotCount", {
+				used: lane.used,
+				max: lane.max ?? "—"
+			}),
+			voice: lane.tone === "stale" ? "warn" : void 0,
+			title: t("queue.lanesTitle")
+		}],
 		reading,
 		queue
 	};
@@ -2647,6 +2683,19 @@ function panelGroup(source, result, rows, t, now, open) {
 	}));
 	const balanceNote = row === void 0 ? null : row.note;
 	const { reading: _reading, queue: _queue, ...view } = sourceView(source, row, result, t);
+	let detail = row === void 0 ? null : allowanceDetail(row, t, now);
+	if (detail === null && source.join?.kind === "pool") {
+		const pool = _poolPosition(result);
+		const poolSize = result?.opencodePool?.length ?? 0;
+		const parts = [pool === null ? t("panel.poolUnread") : t("panel.pool", {
+			current: _modelView(pool.current).label,
+			next: pool.next === "" ? "—" : _modelView(pool.next).label
+		}) + (pool.fromOrder ? t("panel.poolOrder") : ""), poolSize > 1 ? t("panel.poolSize", { n: poolSize }) : ""].filter((part) => part !== "");
+		if (parts.length > 0) detail = {
+			kind: "text",
+			text: parts.join(" · ")
+		};
+	}
 	return {
 		source,
 		head: {
@@ -2657,7 +2706,7 @@ function panelGroup(source, result, rows, t, now, open) {
 		},
 		row,
 		balanceNote,
-		detail: row === void 0 ? null : allowanceDetail(row, t, now),
+		detail,
 		notes,
 		tasks: groupOrder(tasks, queue).map((task) => ({
 			task,
@@ -3099,6 +3148,58 @@ function patrolRhythm(rounds, t, now) {
 		}))
 	};
 }
+function patrolRuns(rounds, rows, t) {
+	const out = [];
+	let i = 0;
+	while (i < rounds.length) {
+		const r0 = rounds[i];
+		const v0 = rows[i];
+		if (!(v0.state !== null && v0.facts.filed == null)) {
+			out.push({
+				kind: "round",
+				row: v0
+			});
+			i += 1;
+			continue;
+		}
+		const sig = (round, view) => [
+			view.state?.role ?? "",
+			view.state?.text ?? "",
+			round.axis
+		].join("\0");
+		const key = sig(r0, v0);
+		let j = i + 1;
+		while (j < rounds.length) {
+			const rj = rounds[j];
+			const vj = rows[j];
+			if (vj.state === null || vj.facts.filed != null || sig(rj, vj) !== key) break;
+			j += 1;
+		}
+		const count = j - i;
+		if (count >= 3) {
+			const slice = rounds.slice(i, j);
+			const seconds = slice.map((r) => r.seconds).filter((s) => s !== null);
+			const avgSec = seconds.length === slice.length && seconds.length > 0 ? seconds.reduce((sum, s) => sum + s, 0) / seconds.length : null;
+			out.push({
+				kind: "streak",
+				state: v0.state,
+				count,
+				firstRound: r0.round,
+				lastRound: rounds[j - 1].round,
+				axis: r0.axis,
+				model: v0.facts.model?.text ?? null,
+				latestWhen: v0.facts.when?.text ?? "",
+				oldestWhen: rows[j - 1].facts.when?.text ?? "",
+				avgTook: avgSec === null ? null : durationOf(t, Math.round(avgSec) * 1e3)
+			});
+		} else for (let k = i; k < j; k += 1) out.push({
+			kind: "round",
+			row: rows[k]
+		});
+		i = j;
+	}
+	return out;
+}
 /**
 * Patrol: a section head (the phase as its state chip, the live status as its
 * caption), and one chronological history group. The raw supervisor journal
@@ -3109,7 +3210,9 @@ function patrolSection(result, t, now) {
 	const patrol = result.patrol;
 	const liveRound = result.active.find((task) => task.patrol) ?? null;
 	const pool = _poolPosition(result);
-	const lastRound = patrol.rounds[0] ?? null;
+	const rawRounds = patrol.rounds ?? [];
+	const lastRound = rawRounds[0] ?? null;
+	const roundRows = rawRounds.map((round) => roundRow(round, t, now));
 	return {
 		head: {
 			kind: "head",
@@ -3125,8 +3228,9 @@ function patrolSection(result, t, now) {
 			caption: patrolCaption(result, t, now),
 			attrs: { "data-tq-patrol": patrol.phase }
 		},
-		rounds: (patrol.rounds ?? []).map((round) => roundRow(round, t, now)),
-		rhythm: patrolRhythm(patrol.rounds ?? [], t, now),
+		rounds: roundRows,
+		runs: patrolRuns(rawRounds, roundRows, t),
+		rhythm: patrolRhythm(rawRounds, t, now),
 		progress: progressView(patrol.progress, t, now),
 		rotation: {
 			active: liveRound === null ? null : {
@@ -3201,23 +3305,101 @@ function panelNotices(input, t) {
 	});
 	return out;
 }
+function panelDigest(groups, queue, patrol, footer, t) {
+	const parts = [];
+	let hasAlert = false;
+	if (queue !== null && queue.available) parts.push(queue.active.length > 0 ? _queueState(t, queue.active).text : t("panel.digest.idle"));
+	const alerts = [];
+	const staleNames = [];
+	for (const group of groups) {
+		const row = group.row;
+		if (row === void 0) continue;
+		if (row.result.status === "stale") {
+			staleNames.push(group.source.label);
+			continue;
+		}
+		if (group.detail?.kind === "windows") {
+			for (const w of group.detail.windows) if (w.state === "low" && w.percent !== null) alerts.push(`${group.source.label} ${w.label} ${Math.round(w.percent)}%`);
+		} else if (row.view.tone === "low") alerts.push(`${group.source.label} ${row.view.value}`);
+	}
+	if (alerts.length > 0) {
+		hasAlert = true;
+		parts.push("⚠ " + alerts.join(" / "));
+	}
+	if (staleNames.length > 0) parts.push("☾" + t("balance.staleShort") + " " + staleNames.join("/"));
+	if (patrol !== null) {
+		if (patrol.head.state?.role === "fail") {
+			hasAlert = true;
+			parts.push("✕" + t("queue.patrol.stopped"));
+		} else {
+			let failStreak = 0;
+			for (const round of patrol.rounds) if (round.state?.role === "fail") failStreak += 1;
+			else break;
+			if (failStreak >= 2) {
+				hasAlert = true;
+				parts.push("✕" + t("panel.digest.patrolFailStreak", { n: failStreak }));
+			}
+		}
+	}
+	if (footer?.bad) {
+		hasAlert = true;
+		parts.push("⚠ " + t("panel.digest.opsProblem"));
+	}
+	if (!hasAlert && staleNames.length === 0 && groups.length > 0) parts.push(t("panel.digest.allClear"));
+	return {
+		parts,
+		text: parts.join(" · "),
+		hasAlert
+	};
+}
+function activeSection(groups, t) {
+	const items = [];
+	for (const group of groups) for (const entry of group.tasks) items.push({
+		agentLabel: group.source.label,
+		task: entry.task,
+		row: entry.row,
+		running: _slotOf(entry.task) !== null && entry.task.waiting === "",
+		started: entry.task.startedAtMs ?? entry.task.queuedAtMs ?? 0
+	});
+	if (items.length === 0) return null;
+	items.sort((a, b) => Number(b.running) - Number(a.running) || a.started - b.started);
+	return {
+		head: {
+			kind: "head",
+			key: "head-active",
+			name: t("panel.activeHeading"),
+			state: null,
+			facts: {}
+		},
+		rows: items.map(({ agentLabel, task, row }) => ({
+			agentLabel,
+			task,
+			row
+		}))
+	};
+}
 function panelModel(input, t, now, open = () => {}) {
 	const rows = balanceRows(input.balances, t, now);
 	const byProvider = new Map(rows.map((row) => [row.provider, row]));
 	const sources = _panelSources(input.balances?.providers ?? [], input.queue);
+	const groups = sources.map((source) => panelGroup(source, input.queue, byProvider, t, now, open));
+	const patrol = patrolSection(input.queue, t, now);
+	const footer = opsFooter(input.queue, t);
 	const stats = input.queue?.available === true ? statsView(input.stats, t) : null;
 	return {
 		title: t("panel.title"),
+		digest: panelDigest(groups, input.queue, patrol, footer, t),
 		notices: panelNotices({
 			...input,
 			rowCount: rows.length
 		}, t),
 		empty: sources.length === 0 && input.balanceError === null ? input.balances === null ? t("balance.reading") : t("panel.noSources") : null,
-		groups: sources.map((source) => panelGroup(source, input.queue, byProvider, t, now, open)),
+		active: activeSection(groups, t),
+		groups,
 		recent: recentSection(input.queue, t, now, open),
-		patrol: patrolSection(input.queue, t, now),
+		patrol,
 		stats: stats !== null && (stats.agents.length > 0 || stats.empty === "") ? stats : null,
-		footer: opsFooter(input.queue, t)
+		footer
 	};
 }
 // src/text.ts
@@ -3286,50 +3468,133 @@ function rowText(view, t, opts = {}) {
 }
 const literal = (text) => text.replace(/([\\`*_[\]<>])/g, "\\$1").replace(/[\r\n]+/g, " ");
 const prose = (lines) => lines.map(literal);
+const CHAT_ACTIVE_FACTS = [
+	"model",
+	"tries",
+	"when",
+	"took",
+	"cost"
+];
+const CHAT_ENDED_FACTS = [
+	"model",
+	"when",
+	"took",
+	"cost",
+	"receipt"
+];
+function rowFacts(view, order, t) {
+	const allowed = ROW_KINDS[view.kind].facts;
+	return order.filter((slot) => allowed.includes(slot) && view.facts[slot] != null).map((slot) => factText(view.facts[slot], t)).filter((text) => text !== "");
+}
+function taskBlock(out, view, order, t, leadMeta) {
+	const state = view.state === null ? null : ROLE_MARK[view.state.role] + view.state.text;
+	const title = (state === null ? "" : literal(state) + " · ") + "**" + literal(view.name) + "**";
+	const meta = [...leadMeta !== void 0 && leadMeta !== "" ? [leadMeta] : [], ...rowFacts(view, order, t)];
+	out.push("", title);
+	if (meta.length > 0) out.push("- " + literal(meta.join(" · ")));
+}
+function patrolRunLine(item, t) {
+	if (item.kind === "round") return "- " + literal(rowText(item.row, t)[0]);
+	const stateLabel = ROLE_MARK[item.state.role] + t("panel.patrol.streak", {
+		state: item.state.text,
+		n: item.count
+	});
+	const range = item.firstRound + "–" + item.lastRound;
+	const whenPart = item.latestWhen === "" ? "" : item.oldestWhen !== "" && item.oldestWhen !== item.latestWhen ? t("panel.patrol.streakSpan", {
+		latest: item.latestWhen,
+		oldest: item.oldestWhen
+	}) : t("panel.patrol.streakLatest", { time: item.latestWhen });
+	const tookPart = item.avgTook === null ? "" : t("panel.patrol.streakAvg", { time: item.avgTook });
+	const parts = [
+		stateLabel,
+		range,
+		item.axis,
+		whenPart,
+		tookPart
+	].filter((part) => part !== "");
+	return "- " + literal(parts.join(" · "));
+}
 /**
-* The message, top to bottom in the model's order. Three levels and no more: the title (H1); the
-* two sections that are lists of their own, what just ended and patrol (H2); a provider is a bold
-* line, not a heading, so five providers do not become five headings between the reader and the
-* rows. Under a provider: its windows, what it says about itself, then its live tasks, every one
-* a flat list item. That is the one construct that keeps one fact per line whether or not the
-* client renders Markdown: a bare line after a list item is that item's continuation.
+* The message, top to bottom in the model's order. Three levels and no more:
+* the title (H1) with a one-line pulse blockquote right underneath; the four
+* sections (H2: active tasks when any, quotas, recently ended, patrol); inside
+* each section, a bold head/title line with flat list items underneath so every
+* fact keeps its own line across WeChat, Telegram and plain Markdown.
 *
-* A source's low mark sits on the window that is at its limit, not on the headline reading: the
-* headline is the short window, and `⚠0%` read as a fault when it was the week that was spent.
-* A chat cannot unfold, so patrol prints every round the host sent (at most eight) instead of a
-* "N earlier rounds" line nobody can open. The coverage archive (lens/area tables) is the
-* sidebar's; here it speaks only when one of its sources could not be read.
+* A source's low mark sits on the window that is at its limit, not on the
+* headline reading; stale sources carry their stale badge on the headline so
+* an old reading cannot be misread as live. Consecutive zero-usage windows
+* without a reset stamp share one compact line (keeping every window label and
+* percentage); patrol uses the model's `runs` (collapsing >=3 identical
+* non-filing rounds into a single streak line) plus its `rhythm` summary.
 */
 function panelText(model, t) {
 	const out = ["# " + literal(model.title)];
+	if (model.digest.text !== "") out.push("> " + literal(model.digest.text));
 	for (const note of model.notices) out.push((note.bad ? "⚠ " : "") + literal(note.text));
 	if (model.empty !== null) out.push(literal(model.empty));
+	if (model.active !== null) {
+		out.push("", "## " + literal(model.active.head.name));
+		for (const { agentLabel, row } of model.active.rows) taskBlock(out, row, CHAT_ACTIVE_FACTS, t, agentLabel);
+	}
+	if (model.groups.length > 0) out.push("", "## " + literal(t("panel.quotaHeading")));
 	for (const group of model.groups) {
 		out.push("");
 		const windows = group.detail?.kind === "windows" ? group.detail.windows : [];
 		const [head, ...caption] = rowText(group.head, t, { warn: !windows.some((w) => w.state === "low") });
 		const name = group.head.name;
-		out.push(["**" + literal(name) + "**" + literal(head.slice(name.length).replace(/^ +/, " ")), ...prose(caption)].join(" · "));
+		const reading = "**" + literal(name) + "**" + literal(head.slice(name.length).replace(/^ +/, " "));
+		const staleMark = group.head.value?.stale ? [ROLE_MARK.sleep + literal(t("balance.staleShort"))] : [];
+		out.push([
+			reading,
+			...staleMark,
+			...prose(caption)
+		].join(" · "));
 		if (group.balanceNote !== null) out.push("- ⚠ " + literal(group.balanceNote));
-		for (const w of windows) {
+		let wi = 0;
+		while (wi < windows.length) {
+			const w = windows[wi];
+			if (w.percent === 0 && w.reset === "" && w.state !== "low") {
+				const zeroRun = [w];
+				let wj = wi + 1;
+				while (wj < windows.length) {
+					const next = windows[wj];
+					if (next.percent === 0 && next.reset === "" && next.state !== "low") {
+						zeroRun.push(next);
+						wj += 1;
+					} else break;
+				}
+				out.push("- " + zeroRun.map((item) => `**${literal(item.label)}** ${t("balance.usedValue", { percent: "0%" })}`).join(" · "));
+				wi = wj;
+				continue;
+			}
 			const pct = w.percent === null ? "—" : t("balance.usedValue", { percent: Math.round(w.percent) + "%" });
 			out.push(`- **${literal(w.label)}** ${bar(w.fill)} ${pct}` + (w.state === "low" ? " ⚠" : "") + (w.reset === "" ? "" : " ↻" + literal(w.reset)));
+			wi += 1;
 		}
 		if (group.detail?.kind === "text") out.push("- " + literal(group.detail.text));
 		for (const note of group.notes) out.push("- " + literal(note));
-		for (const { row } of group.tasks) out.push("- " + literal(rowText(row, t)[0]));
+		if (model.active === null) for (const { row } of group.tasks) out.push("- " + literal(rowText(row, t)[0]));
 	}
 	if (model.recent !== null) {
 		out.push("", "## " + literal(rowText(model.recent.head, t)[0]));
-		for (const row of model.recent.rows) out.push("- " + literal(rowText(row, t)[0]));
+		for (const row of model.recent.rows) taskBlock(out, row, CHAT_ENDED_FACTS, t);
 	}
 	if (model.patrol !== null) {
-		const [head, ...caption] = rowText(model.patrol.head, t);
-		out.push("", "## " + literal(head), ...prose(caption));
-		for (const row of model.patrol.rounds) out.push("- " + literal(rowText(row, t)[0]));
+		const patrolState = model.patrol.head.state === null ? null : ROLE_MARK[model.patrol.head.state.role] + model.patrol.head.state.text;
+		const patrolHeading = [model.patrol.head.name, patrolState].filter((part) => part !== null && part !== "").join(" · ");
+		const [, ...caption] = rowText(model.patrol.head, t);
+		const rhythmPart = model.patrol.rhythm === null ? [] : [t("panel.patrol.rhythm", {
+			n: model.patrol.rounds.length,
+			summary: model.patrol.rhythm.summary.map((s) => s.text).join(" · ")
+		})];
+		const captionLine = [...prose(caption), ...prose(rhythmPart)].filter((part) => part !== "").join(" · ");
+		out.push("", "## " + literal(patrolHeading));
+		if (captionLine !== "") out.push(captionLine);
+		for (const item of model.patrol.runs) out.push(patrolRunLine(item, t));
 		for (const alert of model.patrol.progress?.alerts ?? []) out.push("- ⚠ " + literal(alert));
 	}
-	if (model.footer !== null) out.push("", literal((model.footer.bad ? "⚠ " : "") + model.footer.text));
+	if (model.footer !== null) out.push("", "---", literal((model.footer.bad ? "⚠ " : "") + model.footer.text));
 	return out.join("\n");
 }
 /** One Markdown table cell: a literal `|` would open a column, so escape it. */

@@ -52,8 +52,8 @@ function invalidMoneyBalance(snapshot: BalanceSnapshot): boolean {
  */
 export function _rowDisplay(result: BalanceResult | null, t: Translate, now: number = Date.now(), relativeAge = false): { tone: BalanceTone; value: string; sub: string | null; reset: string | null; level: UsedLevel | null; windows: QuotaWindowView[]; windowsText: string; resets: string[]; title: string } {
   if (result === null) return { tone: 'none', value: '—', sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: t('balance.loading') }
-  if (!result.configured) return { tone: 'none', value: t('balance.unconfigured'), sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message ?? t('balance.unconfiguredKey') }
-  if (result.snapshot === null) return { tone: 'none', value: '—', sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message ?? t('balance.fetchFailed') }
+  if (!result.configured) return { tone: 'none', value: t('balance.unconfigured'), sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message !== null ? cleanBalanceMessage(result.message) : t('balance.unconfiguredKey') }
+  if (result.snapshot === null) return { tone: 'none', value: '—', sub: null, reset: null, level: null, windows: [], windowsText: '', resets: [], title: result.message !== null ? cleanBalanceMessage(result.message) : t('balance.fetchFailed') }
   const snapshot = result.snapshot
   const isPct = snapshot.unit === 'pct'
   const symbol = isPct ? '' : snapshot.currency === 'USD' ? '$' : snapshot.currency === 'CNY' ? '¥' : ''
@@ -137,6 +137,41 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
 }
 
 /**
+ * Strip host filesystem paths wrapped in parentheses from user-facing balance
+ * errors (e.g. `(/root/.claude/.credentials.json)`) so neither chat replies nor
+ * browser tooltips leak machine paths while keeping the actual cause intact.
+ */
+export function cleanBalanceMessage(message: string): string {
+  // Linear scan stripping parenthesized host paths like `(/root/.claude/.credentials.json)`
+  // or `(~/.claude/.credentials.json)` without regex backtracking.
+  let out = ''
+  let i = 0
+  while (i < message.length) {
+    const ch = message[i]!
+    if (ch === '(' || ch === '（') {
+      const close = ch === '(' ? ')' : '）'
+      const end = message.indexOf(close, i + 1)
+      if (end > i + 1) {
+        const inner = message.slice(i + 1, end).trim()
+        const hasNoSpace = !/[\s]/.test(inner)
+        const isHostPath = hasNoSpace && (
+          (inner.startsWith('~/') && inner.length > 2)
+          || (inner.startsWith('/') && inner.indexOf('/', 1) > 1)
+        )
+        if (isHostPath) {
+          out = out.trimEnd()
+          i = end + 1
+          continue
+        }
+      }
+    }
+    out += ch
+    i += 1
+  }
+  return out.replace(/ {2,}/g, ' ').trim()
+}
+
+/**
  * What a provider row says when its refresh failed: the reason, and when the
  * reading it still shows was taken. Without the time, a five-hour-old balance
  * and a one-minute-old one read the same on the folded row, next to a quota
@@ -144,6 +179,7 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
  * title and the open panel, so the three cannot disagree.
  */
 function staleNote(result: BalanceResult, t: Translate, now: number, relativeAge: boolean): string {
+  const message = result.message !== null ? cleanBalanceMessage(result.message) : null
   const asOf = result.snapshot?.asOf ? Date.parse(result.snapshot.asOf) : NaN
   if (Number.isFinite(asOf)) {
     if (relativeAge) {
@@ -151,12 +187,12 @@ function staleNote(result: BalanceResult, t: Translate, now: number, relativeAge
       return t('balance.staleMinutes', { minutes })
     }
     const time = resetStampOf(t, { resetAt: '', resetAtMs: asOf }, now)
-    return result.message !== null
-      ? t('panel.staleAt', { message: result.message, time })
+    return message !== null && message !== ''
+      ? t('panel.staleAt', { message, time })
       : t('balance.staleAt', { time })
   }
-  return result.message !== null
-    ? t('balance.staleWith', { message: result.message })
+  return message !== null && message !== ''
+    ? t('balance.staleWith', { message })
     : t('balance.stale')
 }
 
@@ -169,8 +205,8 @@ function staleNote(result: BalanceResult, t: Translate, now: number, relativeAge
  */
 export function _balanceNote(result: BalanceResult | null, t: Translate, now: number = Date.now(), relativeAge = false): string | null {
   if (result === null) return null
-  if (!result.configured) return result.message ?? t('balance.unconfiguredKey')
-  if (result.snapshot === null) return result.message ?? t('balance.fetchFailed')
+  if (!result.configured) return result.message !== null ? cleanBalanceMessage(result.message) : t('balance.unconfiguredKey')
+  if (result.snapshot === null) return result.message !== null ? cleanBalanceMessage(result.message) : t('balance.fetchFailed')
   if (result.status === 'stale') return staleNote(result, t, now, relativeAge)
   if (invalidMoneyBalance(result.snapshot)) return t('balance.fetchFailed')
   if (!result.snapshot.isAvailable) {
@@ -648,7 +684,10 @@ export function _taskState(task: DispatchTask, t: Translate, now: number = Date.
 export function modelFact(task: DispatchTask, live: boolean, t: Translate): Fact | null {
   const m = modelLine(task, live)
   if (m.model === '') return null
-  const text = _modelView(m.model).label + (m.effort ? ' · ' + m.effort : '')
+  const label = _modelView(m.model).label
+  const redundantEffort = m.effort !== ''
+    && new RegExp('(?:^|[\\s-])' + m.effort.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i').test(label)
+  const text = label + (m.effort && !redundantEffort ? ' · ' + m.effort : '')
   const requested = task.modelRequested ?? ''
   return {
     text, title: m.model,
@@ -761,7 +800,7 @@ export function roundRow(round: PatrolRound, t: Translate, now: number): RowView
     facts: {
       filed: roundFiled(filed, t),
       model: round.model === undefined || round.model === '' ? null : {
-        text: (round.agent === undefined || round.agent === '' ? '' : round.agent + ' · ') + round.model,
+        text: (round.agent === undefined || round.agent === '' || round.model.startsWith(round.agent + '/') ? '' : round.agent + ' · ') + round.model,
         title: round.task === undefined || round.task === '' ? round.model : round.task,
       },
       when: ended === null ? null : { text: agoOf(t, now - ended), title: t('queue.d.endedAt') + ' ' + round.endedAt },
@@ -992,8 +1031,6 @@ export function sourceView(source: PanelSource, row: BalanceRow | undefined, res
   const queue = source.agent === null || result === null || !result.available ? null
     : _queueState(t, result.active.filter((task) => task.agent === source.agent))
   const lane = source.agent === null || result === null || !result.available ? undefined : _slotLanes(result).find((l) => l.agent === source.agent)
-  const pool = source.join?.kind === 'pool' ? _poolPosition(result) : null
-  const poolSize = result?.opencodePool?.length ?? 0
   const snapshot = row?.result.snapshot
   return {
     kind: 'source',
@@ -1028,10 +1065,6 @@ export function sourceView(source: PanelSource, row: BalanceRow | undefined, res
       { text: source.join?.plan === undefined ? '' : t(source.join.plan) },
       lane === undefined ? { text: '' }
         : { text: t('queue.slotCount', { used: lane.used, max: lane.max ?? '—' }), voice: lane.tone === 'stale' ? 'warn' : undefined, title: t('queue.lanesTitle') },
-      // The free pool is one source for all its models: where the rotation is, and how many stand in for one another.
-      source.join?.kind !== 'pool' ? { text: '' } : pool === null ? { text: t('panel.poolUnread') }
-        : { text: t('panel.pool', { current: _modelView(pool.current).label, next: pool.next === '' ? '—' : _modelView(pool.next).label }) + (pool.fromOrder ? t('panel.poolOrder') : ''), title: reading.title },
-      poolSize > 1 && source.join?.kind === 'pool' ? { text: t('panel.poolSize', { n: poolSize }), title: t('panel.poolSwap', { n: poolSize }) } : { text: '' },
     ],
     reading,
     queue,
@@ -1132,11 +1165,25 @@ export function providerRowView(source: PanelSource, row: BalanceRow | undefined
   const isPct = row?.result.snapshot?.unit === 'pct'
   let primary = view.reading.value
   let secondary: string | null = null
+  let secondaryIdx = 1
   if (isPct && windows.length > 0) {
     const labels = windowsOf(t, row!.result, now)
+    // When a provider exposes >2 windows (e.g. Gemini + 3P), promote a 3rd/4th
+    // window that is warning/alerting into the secondary slot so the Workbench
+    // row never paints a row red while hiding the window that triggered it.
+    let tightestIdx = -1
+    let tightestPct = -1
+    for (let i = 0; i < windows.length; i += 1) {
+      const p = windows[i]?.percent
+      if (p !== null && p !== undefined && Number.isFinite(p) && p > tightestPct) {
+        tightestPct = p
+        tightestIdx = i
+      }
+    }
+    if (tightestIdx > 1 && tightestPct >= 70) secondaryIdx = tightestIdx
     const first = labels[0]
     if (first !== undefined) primary = first.percent === null ? first.label + ' —' : first.label + ' ' + Math.round(first.percent) + '%'
-    const second = labels[1]
+    const second = labels[secondaryIdx]
     if (second !== undefined) secondary = second.percent === null ? second.label + ' —' : second.label + ' ' + Math.round(second.percent) + '%'
   }
   const stale = signal === 'stale'
@@ -1148,7 +1195,8 @@ export function providerRowView(source: PanelSource, row: BalanceRow | undefined
     ? ''
     : [window.startDate, window.startDetail].filter((part) => part !== '').join(' ') + ' → '
       + [window.endDate, window.endDetail].filter((part) => part !== '').join(' ')
-  const resetWindow = windows.length > 1 && (windows[1]!.percent ?? 0) >= 90 ? windows[1]! : windows[0]
+  const secondaryWin = windows[secondaryIdx]
+  const resetWindow = secondaryWin !== undefined && (secondaryWin.percent ?? 0) >= 90 ? secondaryWin : windows[0]
   const reset = resetWindow === undefined ? null
     : resetStampPartsOf(t, { resetAt: resetWindow.resetAt, resetAtMs: resetWindow.resetAtMs }, now)
   const tone: ProviderRowView['tone'] = signal === 'alert' ? 'alert'
@@ -1167,7 +1215,7 @@ export function providerRowView(source: PanelSource, row: BalanceRow | undefined
       : signal === 'none' ? 'none'
         : isPct && windows[0] !== undefined ? windowTone(windows[0]) : (signal === 'warn' ? 'warn' : 'ok')
   const secondaryTone: ProviderRowView['secondaryTone'] = signal === 'stale' ? 'stale'
-    : isPct && windows[1] !== undefined ? (signal === 'alert' ? 'alert' : windowTone(windows[1])) : 'ok'
+    : isPct && secondaryWin !== undefined ? (signal === 'alert' ? 'alert' : windowTone(secondaryWin)) : 'ok'
   // The row state and the one bar's fill are decided here, not in the renderer:
   // every provider gets the same track, and only the colour/width changes.
   const maxUsed = Math.max(0, ...windows.map((window) => window.percent ?? 0))
@@ -1379,12 +1427,24 @@ export function panelGroup(source: PanelSource, result: TaskQueueResult | null, 
   // The row's note already carries a stale reading's time (`staleNote`).
   const balanceNote = row === undefined ? null : row.note
   const { reading: _reading, queue: _queue, ...view } = sourceView(source, row, result, t)
+  let detail: AllowanceDetail = row === undefined ? null : allowanceDetail(row, t, now)
+  if (detail === null && source.join?.kind === 'pool') {
+    const pool = _poolPosition(result)
+    const poolSize = result?.opencodePool?.length ?? 0
+    const parts = [
+      pool === null
+        ? t('panel.poolUnread')
+        : t('panel.pool', { current: _modelView(pool.current).label, next: pool.next === '' ? '—' : _modelView(pool.next).label }) + (pool.fromOrder ? t('panel.poolOrder') : ''),
+      poolSize > 1 ? t('panel.poolSize', { n: poolSize }) : '',
+    ].filter((part) => part !== '')
+    if (parts.length > 0) detail = { kind: 'text', text: parts.join(' · ') }
+  }
   return {
     source,
     head: { ...view, state: null, key: 'head-' + source.key, attrs: { 'data-pp-head': source.key } },
     row,
     balanceNote,
-    detail: row === undefined ? null : allowanceDetail(row, t, now),
+    detail,
     notes,
     tasks: groupOrder(tasks, queue).map((task) => ({ task, row: taskRow(task, t, now, open, agentWindows(rows, task.agent)) })),
   }
@@ -1891,12 +1951,85 @@ function patrolRhythm(rounds: PatrolRound[], t: Translate, now: number): PatrolR
 }
 
 /**
+ * One item in the patrol round list after collapsing consecutive identical
+ * non-filing runs (length >= 3) into a single streak summary. Keeps every
+ * round range, axis, latest/oldest time and average duration without turning a
+ * stuck loop into 8 near-identical lines.
+ */
+export type PatrolRunItem =
+  | { kind: 'round'; row: RowView }
+  | {
+    kind: 'streak'
+    state: SlotChip
+    count: number
+    firstRound: string
+    lastRound: string
+    axis: string
+    model: string | null
+    latestWhen: string
+    oldestWhen: string
+    avgTook: string | null
+  }
+
+export function patrolRuns(rounds: readonly PatrolRound[], rows: readonly RowView[], t: Translate): PatrolRunItem[] {
+  const out: PatrolRunItem[] = []
+  let i = 0
+  while (i < rounds.length) {
+    const r0 = rounds[i]!
+    const v0 = rows[i]!
+    const canGroup = v0.state !== null && v0.facts.filed == null
+    if (!canGroup) {
+      out.push({ kind: 'round', row: v0 })
+      i += 1
+      continue
+    }
+    const sig = (round: PatrolRound, view: RowView): string => [
+      view.state?.role ?? '',
+      view.state?.text ?? '',
+      round.axis,
+    ].join('\0')
+    const key = sig(r0, v0)
+    let j = i + 1
+    while (j < rounds.length) {
+      const rj = rounds[j]!
+      const vj = rows[j]!
+      if (vj.state === null || vj.facts.filed != null || sig(rj, vj) !== key) break
+      j += 1
+    }
+    const count = j - i
+    if (count >= 3) {
+      const slice = rounds.slice(i, j)
+      const seconds = slice.map((r) => r.seconds).filter((s): s is number => s !== null)
+      const avgSec = seconds.length === slice.length && seconds.length > 0
+        ? seconds.reduce((sum, s) => sum + s, 0) / seconds.length
+        : null
+      out.push({
+        kind: 'streak',
+        state: v0.state!,
+        count,
+        firstRound: r0.round,
+        lastRound: rounds[j - 1]!.round,
+        axis: r0.axis,
+        model: v0.facts.model?.text ?? null,
+        latestWhen: v0.facts.when?.text ?? '',
+        oldestWhen: rows[j - 1]!.facts.when?.text ?? '',
+        avgTook: avgSec === null ? null : durationOf(t, Math.round(avgSec) * 1000),
+      })
+    } else {
+      for (let k = i; k < j; k += 1) out.push({ kind: 'round', row: rows[k]! })
+    }
+    i = j
+  }
+  return out
+}
+
+/**
  * Patrol: a section head (the phase as its state chip, the live status as its
  * caption), and one chronological history group. The raw supervisor journal
  * is not a task conclusion; the head already projects its useful status.
  */
 export function patrolSection(result: TaskQueueResult | null, t: Translate, now: number): {
-  head: RowView; rounds: RowView[]; rhythm: PatrolRhythm | null; progress: CoverageView | null
+  head: RowView; rounds: RowView[]; runs: PatrolRunItem[]; rhythm: PatrolRhythm | null; progress: CoverageView | null
   rotation: {
     active: { agent: string; model: string; task: string } | null
     pool: string[]
@@ -1909,7 +2042,9 @@ export function patrolSection(result: TaskQueueResult | null, t: Translate, now:
   const patrol = result.patrol
   const liveRound = result.active.find((task) => task.patrol) ?? null
   const pool = _poolPosition(result)
-  const lastRound = patrol.rounds[0] ?? null
+  const rawRounds = patrol.rounds ?? []
+  const lastRound = rawRounds[0] ?? null
+  const roundRows = rawRounds.map((round) => roundRow(round, t, now))
   return {
     head: {
       kind: 'head', key: 'head-patrol', lead: { section: 'patrol' }, name: t('queue.patrolHeading'),
@@ -1918,8 +2053,9 @@ export function patrolSection(result: TaskQueueResult | null, t: Translate, now:
       caption: patrolCaption(result, t, now),
       attrs: { 'data-tq-patrol': patrol.phase },
     },
-    rounds: (patrol.rounds ?? []).map((round) => roundRow(round, t, now)),
-    rhythm: patrolRhythm(patrol.rounds ?? [], t, now),
+    rounds: roundRows,
+    runs: patrolRuns(rawRounds, roundRows, t),
+    rhythm: patrolRhythm(rawRounds, t, now),
     progress: progressView(patrol.progress, t, now),
     rotation: {
       active: liveRound === null ? null : {
@@ -1970,12 +2106,112 @@ export function panelNotices(input: { queue: TaskQueueResult | null; queueError:
   return out
 }
 
-/** The whole open panel as data: title, notices, a group per source, recent, patrol, footer. */
+/** One-line pulse of the whole panel: queue state, quota alerts, stale readings, patrol failures. */
+export type PanelDigest = {
+  parts: string[]
+  text: string
+  hasAlert: boolean
+}
+
+export function panelDigest(
+  groups: readonly PanelGroup[],
+  queue: TaskQueueResult | null,
+  patrol: ReturnType<typeof patrolSection>,
+  footer: ReturnType<typeof opsFooter>,
+  t: Translate,
+): PanelDigest {
+  const parts: string[] = []
+  let hasAlert = false
+  if (queue !== null && queue.available) {
+    parts.push(queue.active.length > 0 ? _queueState(t, queue.active).text : t('panel.digest.idle'))
+  }
+  const alerts: string[] = []
+  const staleNames: string[] = []
+  for (const group of groups) {
+    const row = group.row
+    if (row === undefined) continue
+    if (row.result.status === 'stale') {
+      staleNames.push(group.source.label)
+      continue
+    }
+    if (group.detail?.kind === 'windows') {
+      for (const w of group.detail.windows) {
+        if (w.state === 'low' && w.percent !== null) {
+          alerts.push(`${group.source.label} ${w.label} ${Math.round(w.percent)}%`)
+        }
+      }
+    } else if (row.view.tone === 'low') {
+      alerts.push(`${group.source.label} ${row.view.value}`)
+    }
+  }
+  if (alerts.length > 0) {
+    hasAlert = true
+    parts.push('⚠ ' + alerts.join(' / '))
+  }
+  if (staleNames.length > 0) {
+    parts.push('☾' + t('balance.staleShort') + ' ' + staleNames.join('/'))
+  }
+  if (patrol !== null) {
+    if (patrol.head.state?.role === 'fail') {
+      hasAlert = true
+      parts.push('✕' + t('queue.patrol.stopped'))
+    } else {
+      let failStreak = 0
+      for (const round of patrol.rounds) {
+        if (round.state?.role === 'fail') failStreak += 1
+        else break
+      }
+      if (failStreak >= 2) {
+        hasAlert = true
+        parts.push('✕' + t('panel.digest.patrolFailStreak', { n: failStreak }))
+      }
+    }
+  }
+  if (footer?.bad) {
+    hasAlert = true
+    parts.push('⚠ ' + t('panel.digest.opsProblem'))
+  }
+  if (!hasAlert && staleNames.length === 0 && groups.length > 0) {
+    parts.push(t('panel.digest.allClear'))
+  }
+  return { parts, text: parts.join(' · '), hasAlert }
+}
+
+/** All live tasks across providers, running first then queued/waiting, with their executor label. */
+export type ActiveSection = {
+  head: RowView
+  rows: Array<{ agentLabel: string; task: DispatchTask; row: RowView }>
+}
+
+export function activeSection(groups: readonly PanelGroup[], t: Translate): ActiveSection | null {
+  const items: Array<{ agentLabel: string; task: DispatchTask; row: RowView; running: boolean; started: number }> = []
+  for (const group of groups) {
+    for (const entry of group.tasks) {
+      items.push({
+        agentLabel: group.source.label,
+        task: entry.task,
+        row: entry.row,
+        running: _slotOf(entry.task) !== null && entry.task.waiting === '',
+        started: entry.task.startedAtMs ?? entry.task.queuedAtMs ?? 0,
+      })
+    }
+  }
+  if (items.length === 0) return null
+  items.sort((a, b) => Number(b.running) - Number(a.running) || a.started - b.started)
+  return {
+    head: { kind: 'head', key: 'head-active', name: t('panel.activeHeading'), state: null, facts: {} },
+    rows: items.map(({ agentLabel, task, row }) => ({ agentLabel, task, row })),
+  }
+}
+
+/** The whole open panel as data: title, digest, notices, active tasks, a group per source, recent, patrol, footer. */
 export type PanelModel = {
   title: string
+  digest: PanelDigest
   notices: Array<{ key: string; text: string; bad: boolean }>
   /** Nothing to show yet (or at all) — said instead of the groups. */
   empty: string | null
+  active: ActiveSection | null
   groups: PanelGroup[]
   recent: ReturnType<typeof recentSection>
   patrol: ReturnType<typeof patrolSection>
@@ -1999,17 +2235,22 @@ export function panelModel(input: PanelInput,
   const rows = balanceRows(input.balances, t, now)
   const byProvider = new Map(rows.map((row) => [row.provider, row] as const))
   const sources = _panelSources(input.balances?.providers ?? [], input.queue)
+  const groups = sources.map((source) => panelGroup(source, input.queue, byProvider, t, now, open))
+  const patrol = patrolSection(input.queue, t, now)
+  const footer = opsFooter(input.queue, t)
   const stats = input.queue?.available === true ? statsView(input.stats, t) : null
   return {
     title: t('panel.title'),
+    digest: panelDigest(groups, input.queue, patrol, footer, t),
     notices: panelNotices({ ...input, rowCount: rows.length }, t),
     empty: sources.length === 0 && input.balanceError === null ? (input.balances === null ? t('balance.reading') : t('panel.noSources')) : null,
-    groups: sources.map((source) => panelGroup(source, input.queue, byProvider, t, now, open)),
+    active: activeSection(groups, t),
+    groups,
     recent: recentSection(input.queue, t, now, open),
-    patrol: patrolSection(input.queue, t, now),
+    patrol,
     // An empty window is noise in the chip; a failed read is not (its notes say so).
     stats: stats !== null && (stats.agents.length > 0 || stats.empty === '') ? stats : null,
-    footer: opsFooter(input.queue, t),
+    footer,
   }
 }
 

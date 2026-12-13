@@ -26,18 +26,18 @@ export declare function rowText(view: RowView, t: Translate, opts?: {
     warn?: boolean;
 }): string[];
 /**
- * The message, top to bottom in the model's order. Three levels and no more: the title (H1); the
- * two sections that are lists of their own, what just ended and patrol (H2); a provider is a bold
- * line, not a heading, so five providers do not become five headings between the reader and the
- * rows. Under a provider: its windows, what it says about itself, then its live tasks, every one
- * a flat list item. That is the one construct that keeps one fact per line whether or not the
- * client renders Markdown: a bare line after a list item is that item's continuation.
+ * The message, top to bottom in the model's order. Three levels and no more:
+ * the title (H1) with a one-line pulse blockquote right underneath; the four
+ * sections (H2: active tasks when any, quotas, recently ended, patrol); inside
+ * each section, a bold head/title line with flat list items underneath so every
+ * fact keeps its own line across WeChat, Telegram and plain Markdown.
  *
- * A source's low mark sits on the window that is at its limit, not on the headline reading: the
- * headline is the short window, and `⚠0%` read as a fault when it was the week that was spent.
- * A chat cannot unfold, so patrol prints every round the host sent (at most eight) instead of a
- * "N earlier rounds" line nobody can open. The coverage archive (lens/area tables) is the
- * sidebar's; here it speaks only when one of its sources could not be read.
+ * A source's low mark sits on the window that is at its limit, not on the
+ * headline reading; stale sources carry their stale badge on the headline so
+ * an old reading cannot be misread as live. Consecutive zero-usage windows
+ * without a reset stamp share one compact line (keeping every window label and
+ * percentage); patrol uses the model's `runs` (collapsing >=3 identical
+ * non-filing rounds into a single streak line) plus its `rhythm` summary.
  */
 export declare function panelText(model: PanelModel, t: Translate): string;
 /**

@@ -652,7 +652,7 @@ function gaugeInPage(mode) {
       ['title-lines', a.h / line <= 2, a.h / line],
       ['title-share', a.w / outer.w >= 0.60, round(a.w / outer.w)],
       ['title-chip-disjoint', a.right <= b.x && area(a,b) === 0, {title:a,chip:b}],
-      ['title-icon-center', Math.abs(icon.y + icon.h / 2 - a.y - a.h / 2) <= 1, round(Math.abs(icon.y + icon.h / 2 - a.y - a.h / 2))],
+      ...(icon === null ? [] : [['title-icon-center', Math.abs(icon.y + icon.h / 2 - a.y - a.h / 2) <= 1, round(Math.abs(icon.y + icon.h / 2 - a.y - a.h / 2))]]),
       ['status-own-line', c.y >= Math.max(a.bottom,b.bottom), {title:a,status:c}],
       ['title-readable-lines', rows(title).slice(0,-1).every((n) => n >= 6), rows(title)],
       ['title-break-policy', /\s/u.test(title.textContent) ? getComputedStyle(title).wordBreak === 'normal' : true, getComputedStyle(title).wordBreak],
@@ -1377,6 +1377,7 @@ async function main() {
   try {
     for (const engineName of ["webkit", "chromium"]) {
       const browser = await (engineName === "webkit" ? webkit : chromium).launch();
+      try {
       const engineStates = selected.filter((state) => {
         if (engineName === "webkit") return !state.desktop;
         return state.desktop === true;
@@ -1522,11 +1523,12 @@ async function main() {
           // Prove the invariants which already passed on the incident bundle
           // are real detectors too. Each isolated mutation must be rejected;
           // do not pretend these were original screenshot defects.
+          const hasLead = await page.locator('[class*="_tq-d-hero"]>[class*="_tq-lead"]').count() > 0;
           const probes = [
             ['title-lines', '[class*="_tq-d-name"]{width:25px!important;-webkit-line-clamp:unset!important}'],
             ['title-share', '[class*="_tq-d-name"]{width:25px!important}'],
             ['title-chip-disjoint', '[class*="_tq-d-hero"]>[class*="_tq-chip"]{grid-area:1/2!important;justify-self:start!important}'],
-            ['title-icon-center', '[class*="_tq-d-hero"]>[class*="_tq-lead"]{transform:translateY(3px)!important}'],
+            ...(hasLead ? [['title-icon-center', '[class*="_tq-d-hero"]>[class*="_tq-lead"]{transform:translateY(3px)!important}']] : []),
             ['status-own-line', '[class*="_tq-d-status"]{grid-area:1/2!important}'],
             ['title-readable-lines', '[class*="_tq-d-name"]{width:15px!important}'],
             ['prose-readable-width', '[class*="_tq-d-summary"]{width:25px!important}'],
@@ -1599,7 +1601,9 @@ async function main() {
         }
         await context.close();
       }
-      await browser.close();
+      } finally {
+        await browser.close();
+      }
     }
   } finally {
     server.close();
