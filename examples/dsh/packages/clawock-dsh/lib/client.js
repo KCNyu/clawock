@@ -8932,7 +8932,26 @@ function _rowDisplay(result, t, now = Date.now(), relativeAge = false) {
 * browser tooltips leak machine paths while keeping the actual cause intact.
 */
 function cleanBalanceMessage(message) {
-	return message.replace(/\s*[（(]\s*(?:~\/|\/(?:[^()（）\s]*\/)+)[^()（）]+\s*[)）]/g, "").replace(/\s{2,}/g, " ").trim();
+	let out = "";
+	let i = 0;
+	while (i < message.length) {
+		const ch = message[i];
+		if (ch === "(" || ch === "（") {
+			const close = ch === "(" ? ")" : "）";
+			const end = message.indexOf(close, i + 1);
+			if (end > i + 1) {
+				const inner = message.slice(i + 1, end).trim();
+				if (!/[\s]/.test(inner) && (inner.startsWith("~/") && inner.length > 2 || inner.startsWith("/") && inner.indexOf("/", 1) > 1)) {
+					out = out.trimEnd();
+					i = end + 1;
+					continue;
+				}
+			}
+		}
+		out += ch;
+		i += 1;
+	}
+	return out.replace(/ {2,}/g, " ").trim();
 }
 /**
 * What a provider row says when its refresh failed: the reason, and when the

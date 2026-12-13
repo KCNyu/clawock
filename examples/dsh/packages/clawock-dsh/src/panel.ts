@@ -142,10 +142,33 @@ export function _rowDisplay(result: BalanceResult | null, t: Translate, now: num
  * browser tooltips leak machine paths while keeping the actual cause intact.
  */
 export function cleanBalanceMessage(message: string): string {
-  return message
-    .replace(/\s*[（(]\s*(?:~\/|\/(?:[^()（）\s]*\/)+)[^()（）]+\s*[)）]/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
+  // Linear scan stripping parenthesized host paths like `(/root/.claude/.credentials.json)`
+  // or `(~/.claude/.credentials.json)` without regex backtracking.
+  let out = ''
+  let i = 0
+  while (i < message.length) {
+    const ch = message[i]!
+    if (ch === '(' || ch === '（') {
+      const close = ch === '(' ? ')' : '）'
+      const end = message.indexOf(close, i + 1)
+      if (end > i + 1) {
+        const inner = message.slice(i + 1, end).trim()
+        const hasNoSpace = !/[\s]/.test(inner)
+        const isHostPath = hasNoSpace && (
+          (inner.startsWith('~/') && inner.length > 2)
+          || (inner.startsWith('/') && inner.indexOf('/', 1) > 1)
+        )
+        if (isHostPath) {
+          out = out.trimEnd()
+          i = end + 1
+          continue
+        }
+      }
+    }
+    out += ch
+    i += 1
+  }
+  return out.replace(/ {2,}/g, ' ').trim()
 }
 
 /**
