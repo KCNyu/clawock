@@ -605,6 +605,7 @@
     });
     el('dm-ticker').addEventListener('change', function () {
       state.ticker = this.value; renderTimeline();
+      syncTickerTabs();
     });
     el('dm-expand').addEventListener('click', function () {
       var kinds = (state.data.source_kind_cards || []).map(function (row) {
@@ -618,6 +619,7 @@
     el('dm-reset').addEventListener('click', function () {
       state.horizon = 't5'; state.ticker = ''; state.open = {}; state.action = '';
       el('dm-ticker').value = '';
+      syncTickerTabs();
       el('dm-expand').textContent = '展开全部';
       [].forEach.call(el('dm-horizon').querySelectorAll('button'), function (button) {
         button.setAttribute('aria-pressed', button.dataset.h === 't5' ? 'true' : 'false');
@@ -661,6 +663,25 @@
       var hit = event.target.closest('.dm-hits button');
       if (hit) openDecision(Number(hit.dataset.i));
     });
+    el('dm-ticker-chips').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-ticker]');
+      if (!button) return;
+      var select = el('dm-ticker');
+      select.value = button.dataset.ticker;
+      select.dispatchEvent(new Event('change'));
+    });
+    el('dm-ticker-chips').addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      var tabs = [].slice.call(this.querySelectorAll('[data-ticker]'));
+      var at = tabs.indexOf(document.activeElement);
+      if (at < 0) return;
+      event.preventDefault();
+      var next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      next.focus();
+      var select = el('dm-ticker');
+      select.value = next.dataset.ticker;
+      select.dispatchEvent(new Event('change'));
+    });
     el('dm-close').addEventListener('click', closeDrawer);
     el('dm-scrim').addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function (event) {
@@ -685,6 +706,18 @@
     } else {
       state.ticker = '';
     }
+    syncTickerTabs();
+  }
+
+  function syncTickerTabs() {
+    var select = el('dm-ticker');
+    var host = el('dm-ticker-chips');
+    if (!select || !host) return;
+    host.innerHTML = [].map.call(select.options, function (option) {
+      return '<button type="button" class="filter-tab" data-ticker="' + esc(option.value)
+        + '" aria-pressed="' + (select.value === option.value) + '">'
+        + esc(option.value ? option.text : '全部') + '</button>';
+    }).join('');
   }
 
   function boot(data) {

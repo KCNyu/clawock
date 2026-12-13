@@ -1470,21 +1470,6 @@ async function testDashboardGuides(browser, base) {
                 && !el.matches(".table-wrap") && !el.closest('.book-detail[data-open="0"]'))
               .map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]));
             const clipping = { book: await scan() };
-            const compare = panel.locator("#book-compare");
-            for (const [key, id] of Object.entries({ risk: "guardrail-card", market: "tape-card",
-              plan: "watch-levels-card", reflect: "decision-traces-card" })) {
-              await compare.selectOption(key);
-              assert.equal(await panel.locator("#book-context #" + id).count(), 1);
-              assert.equal(await page.locator("#" + id).count(), 1);
-              assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-              clipping[key] = await scan();
-              if (dir && key === "risk") {
-                await compare.scrollIntoViewIfNeeded();
-                await page.screenshot({ path: path.join(dir, "after-compare-" + width + ".png") });
-              }
-              await compare.selectOption("");
-              assert.equal(await page.locator("#panel-" + key + " #" + id).count(), 1);
-            }
             if (dir) fs.writeFileSync(path.join(dir, "after-clipping-" + width + ".json"),
               JSON.stringify(clipping, null, 2));
             assert.deepEqual(Object.values(clipping).flat(), []);
@@ -1494,7 +1479,7 @@ async function testDashboardGuides(browser, base) {
               .find(h => h.shares > 0 && h.is_active !== false &&
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
             if (!ticker) continue;
-            if (phase === "after") await panel.locator("#book-filter").selectOption(sign);
+            if (phase === "after") await panel.locator(`#book-filters [data-filter="${sign}"]`).click();
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
             await row.press("Enter");
             const detail = row.locator("xpath=following-sibling::tr[1]");
@@ -1536,7 +1521,7 @@ async function testDashboardGuides(browser, base) {
               path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
             await row.press("Space");
           }
-          if (phase === "after") await panel.locator("#book-filter").selectOption("all");
+          if (phase === "after") await panel.locator('#book-filters [data-filter="all"]').click();
         }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
@@ -1664,6 +1649,65 @@ async function testDashboardGuides(browser, base) {
 // The left anchor is the wordmark; the right edge is Refresh, with the site
 // menu just inside it. The tab strip is back and spans the same column, which
 // is what the old `tabLeft` assertion was for.
+async function testDashboardShellAndFilters(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce" });
+  await stubLiveOrigin(page);
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
+    await page.evaluate(t => document.querySelector(`.tab-btn[data-tab="${t}"]`).click(), tab);
+    await page.waitForTimeout(tab === "reflect" ? 700 : 300);
+    const head = await page.evaluate(t => {
+      const panel = document.getElementById("panel-" + t);
+      const h2 = panel.querySelector(":scope > h2");
+      const meta = panel.querySelector(":scope > .page-meta");
+      return { h2: h2?.textContent.trim(), visible: !!h2 && h2.getBoundingClientRect().height > 0,
+        meta: meta?.textContent.trim(), hash: location.hash };
+    }, tab);
+    assert(head.visible, `${tab}: page title is not visible`);
+    assert(head.h2, `${tab}: page title is empty`);
+    assert(head.meta, `${tab}: page meta is empty`);
+    assert.equal(head.hash, tab === "hero" ? "" : "#" + tab, `${tab}: URL did not follow the tab`);
+  }
+  await page.click("#tab-risk");
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#book-compare").count(), 0, "the cross-tab card dock is gone");
+  await page.goBack();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator(".tab-btn.active").getAttribute("data-tab"), "reflect",
+    "Back did not return to the previous tab");
+  await page.click("#tab-drill");
+  await page.waitForTimeout(400);
+  const target = await page.evaluate(() => {
+    const total = document.querySelectorAll(".book-row").length;
+    const button = [...document.querySelectorAll("#book-filters [data-filter]")]
+      .find(candidate => {
+        const count = Number(candidate.querySelector(".n").textContent);
+        return count > 0 && count < total;
+      });
+    return button?.dataset.filter || "all";
+  });
+  assert.notEqual(target, "all", "no filter narrows the current table");
+  await page.locator(`#book-filters [data-filter="${target}"]`).click();
+  await page.waitForTimeout(200);
+  const alertRows = await page.evaluate(() =>
+    [...document.querySelectorAll(".book-row")].filter(row => !row.hidden).length);
+  assert(alertRows > 0 && alertRows < 10, "the chosen filter did not narrow the table");
+  assert.equal(await page.locator(`#book-filters [data-filter="${target}"]`)
+    .getAttribute("aria-pressed"), "true");
+  await page.click("#tab-risk");
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator(`#book-filters [data-filter="${target}"]`)
+    .getAttribute("aria-pressed"), "true", "the filter reset on a round trip");
+  assert.equal(await page.evaluate(() =>
+    [...document.querySelectorAll(".book-row")].filter(row => !row.hidden).length), alertRows,
+  "the filtered rows changed on a round trip");
+  await page.close();
+}
+
 async function testHeaderSharesTheContentColumn(browser, base) {
   for (const width of [1280, 1920, 2560]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -5300,6 +5344,7 @@ async function main() {
       testNativePagerGestureSequences(browser, base));
     await run("testTopbarFitsWhenRefreshLabelSwaps", () => testTopbarFitsWhenRefreshLabelSwaps(browser, base));
     await run("testDashboardGuides", () => testDashboardGuides(browser, base));
+    await run("testDashboardShellAndFilters", () => testDashboardShellAndFilters(browser, base));
     await run("testHeaderSharesTheContentColumn", () => testHeaderSharesTheContentColumn(browser, base));
     await run("testTraceRowsFitPhoneWidths", () => testTraceRowsFitPhoneWidths(browser, base));
     await run("testHoldingsAndHeroNeverTruncate", () => testHoldingsAndHeroNeverTruncate(browser, base));
