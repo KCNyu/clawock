@@ -68,7 +68,7 @@ def build_prompt(request: WriteRequest, *, writer_name: str) -> str:
     if request.single_shot:
         transport = (
             "- 把完整正文作为最后一条消息原文返回，不要调用任何工具。\n"
-            f"- 可选：在正文后另起一行写 REFS: <用到的 ID，逗号分隔>。\n"
+            "- 可选：在正文后另起一行写 REFS: <用到的 ID，逗号分隔>。\n"
         )
     else:
         transport = (

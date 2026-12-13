@@ -220,7 +220,7 @@ def test_mcode_single_shot_runs_lightweight_and_parses_the_reply(tmp_path, monke
 
 
 def test_mcode_single_shot_revision_carries_the_draft_and_brief(tmp_path, monkeypatch):
-    calls = _fake_exec(monkeypatch, "修订稿")
+    _fake_exec(monkeypatch, "修订稿")
     (tmp_path / "packet").mkdir()
     brief = tmp_path / "packet" / "writer-brief.md"
     brief.write_text("BRIEF {{holdings.00100.current_price}}", encoding="utf-8")
