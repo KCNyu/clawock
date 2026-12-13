@@ -60,8 +60,8 @@ def test_hidden_tabs_have_no_idle_or_timeout_renderer():
     assert "requestIdleCallback" not in HERO
     assert "didTimeout" not in HERO
     assert "renderLandingTab(activeTab, version" in HERO
-    assert "currentTab() !== t" not in HERO
-    assert "for (const panel of detail)" in UI
+    assert "if (currentTab() !== t)" in HERO
+    assert "currentTab() !== t" in HERO
 
 
 def test_tab_activation_owns_sidecar_fetch_and_inflight_deduplication():

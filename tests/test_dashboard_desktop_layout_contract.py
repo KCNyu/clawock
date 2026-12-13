@@ -42,7 +42,7 @@ def test_holdings_is_one_masonry_flow_named_by_its_cards():
     # title of the card under it. The cards' own titles name the groups now, so
     # the tab has no dividers and no divider-only CSS to keep in step.
     start = HTML.index('id="panel-drill"')
-    drill = HTML[start:HTML.index('<section class="panel active"', start + 1)]
+    drill = HTML[start:HTML.index('<section class="panel"', start + 1)]
     assert "sect-divider" not in drill
     assert 'data-panel="drill"] > .sect-divider' not in CSS
     # movers / anomalies 合并成一张「今日异动」卡（#877），一段只有一个标题。
@@ -86,16 +86,16 @@ def test_desktop_row_heights_and_responsive_profit_amounts():
     assert ".overview-command > .hero-honesty-card { align-self: start; }" in block
     assert ".profit-extremes-card .ext-row .v {" not in block
     rule = CSS[nowrap:CSS.index("}", nowrap)]
-    assert "white-space: normal" in rule
-    assert "overflow-wrap: anywhere" in rule
-    assert "text-overflow: ellipsis" not in rule
+    assert "white-space: nowrap" in rule
+    assert "overflow-wrap: normal" in rule
+    assert "text-overflow: ellipsis" in rule
     assert ".desktop-wide .holdings-table th," in block
-    assert "height: var(--measure-36)" in block
+    assert "height: 36px" in block
 
 
 def test_gold_dca_uses_the_full_desktop_row_and_an_internal_grid():
     gold = CSS.index(
-        ".overview-command > .hero-gold-card {", CSS.index("min-height: var(--measure-760)")
+        ".overview-command > .hero-gold-card {", CSS.index("min-height: 760px")
     )
     block = enclosing_desktop_block(gold)
     assert "grid-column: 1 / -1" in block
@@ -123,7 +123,7 @@ def test_gold_dca_uses_the_full_desktop_row_and_an_internal_grid():
 def test_gold_dca_mobile_floor_and_single_column_rules_remain():
     mobile = CSS.split("@media (max-width: 767px)", 1)[1]
     assert ".overview-command { display: flex; flex-direction: column" in mobile
-    assert ".overview-command > .hero-gold-card { min-height: var(--measure-760); }" in mobile
+    assert ".overview-command > .hero-gold-card { min-height: 760px; }" in mobile
 
 
 def test_overview_keeps_one_owner_per_first_screen_fact():

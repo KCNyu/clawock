@@ -29,7 +29,7 @@ def test_market_switch_renders_in_place_without_forcing_echarts_fetch():
         "function renderShadowPortfolioChart", 1
     )[0]
 
-    assert 'if (_chartTabsShown.has("reflect"))' in market_block
+    assert 'if (currentTab() === "reflect")' in market_block
     assert "renderEquityChart()" in market_block
     assert "renderDailyPnlChart()" in market_block
     assert "whenEcharts" not in market_block

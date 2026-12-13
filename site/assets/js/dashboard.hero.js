@@ -499,7 +499,11 @@
     const renderers = TAB_RENDERERS[t];
     let index = 0;
     const step = () => {
-      if (version !== RENDER_VERSION) return done();
+      if (version !== RENDER_VERSION) return;
+      if (currentTab() !== t) {
+        done();
+        return;
+      }
       renderers[index++]();
       if (index < renderers.length) {
         setTimeout(step, 0);
@@ -515,7 +519,7 @@
   }
 
   function refreshTab(t) {
-    if (!DATA || !hasTabRenderer(t)) return;
+    if (!DATA || !hasTabRenderer(t) || currentTab() !== t) return;
     TAB_RENDERERS[t].forEach(fn => fn());
     _tabRenderVersion.set(t, RENDER_VERSION);
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
@@ -527,15 +531,15 @@
   function render() {
     if (!DATA) return;
     const version = ++RENDER_VERSION;
-    const activeTab = "hero";
+    const activeTab = currentTab();
     renderHeader();
     renderStatusBanner();
     syncDeskRail();
-    return new Promise(resolve => renderLandingTab(activeTab, version, () => {
+    renderLandingTab(activeTab, version, () => {
       renderBuildStatus();
       syncDeskRail();
-      resolve();
-    }));
+      ensureVisibleCharts();
+    });
   }
 
   function quoteSessionLabel(market) {

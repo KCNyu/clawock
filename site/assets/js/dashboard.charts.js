@@ -75,9 +75,12 @@
     _chartTabsShown.add(t);
     paintCharts(t);
   }
+  // Desktop and mobile now both show ONE tab at a time, so only the active tab's
+  // charts need drawing on load. Initializing a chart inside a display:none panel
+  // yields a zero-width canvas, so we defer to the tab that's actually visible;
+  // ensureTabCharts fires again on every tab switch (see setActiveButton).
   function ensureVisibleCharts() {
-    ensureTabCharts("drill");
-    ensureTabCharts("reflect");
+    ensureTabCharts(currentTab());
   }
   // ── The chart-resize nudge, without the storm ────────────────────────────
   // Every "the layout may have moved" moment used to be spelled
@@ -157,7 +160,7 @@
     // Switcher 与两张图同住 Reflect：能点到按钮，面板必然可见。深链直达 Reflect
     // 的首绘由 ensureVisibleCharts 负责，这里只处理切换本身；两个渲染函数各自
     // 兜底（native 直接画，ECharts 未就绪时内部 early-return，等懒加载完成后重画）。
-    if (_chartTabsShown.has("reflect")) {
+    if (currentTab() === "reflect") {
       renderEquityChart();
       renderDailyPnlChart();
     }
@@ -495,10 +498,7 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const sliderHeight = model.dates.length > 30 ? 26 : 0;
       const width = Math.max(280, el.clientWidth);
-      // The compressed workspace gives some equity boxes a 220px track; the
-      // slider is part of that track, so the canvas must shrink instead of
-      // painting under the next section's heading.
-      const height = Math.max(180, el.clientHeight - sliderHeight);
+      const height = Math.max(220, el.clientHeight - sliderHeight);
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
