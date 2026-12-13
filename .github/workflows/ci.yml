@@ -606,8 +606,10 @@ jobs:
     runs-on: ubuntu-24.04
     # The base-bundle pass plus the curated capability matrix; the full
     # generated release gate is a local run (the hosted WebKit process does
-    # not survive its ~250 states).
-    timeout-minutes: 15
+    # not survive its ~250 states). The base pass is bounded at 5 minutes, so
+    # this budget still leaves the gate room when the base bundle predates a
+    # page-grammar change.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - name: Set up Playwright (Chromium + WebKit)
