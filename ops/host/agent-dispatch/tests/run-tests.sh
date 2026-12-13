@@ -26,6 +26,8 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
+python3 "$T/test_resolve_model.py"
+printf '%s\n' '{"models":[{"slug":"gpt-6.1-astra"},{"slug":"gpt-6.1-sol"}]}' >"$CODEX_HOME/models_cache.json"
 
 fail=0
 expect() {  # <description> <actual> <expected>

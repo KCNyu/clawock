@@ -24,6 +24,8 @@ DEST_DIR="${AGENT_DISPATCH_DIR:-/root/tools/agent-dispatch}"
 FILES=(
   run-agent.sh
   dispatch.sh
+  resolve-model.py
+  tests/test_resolve_model.py
   read-result.py
   dispatch_json.py
   quota.mjs

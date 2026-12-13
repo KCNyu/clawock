@@ -358,6 +358,15 @@ def _family_rank(model_id):
     return len(FAMILY_PRIORITY)
 
 
+def _version(model_id):
+    return tuple(map(int, re.findall(r"\d+", model_id)))
+
+
+def _claude_choice(available, tier, effort):
+    pattern = re.compile(rf"claude-{tier}-\d+(?:[.-]\d+)*-{effort}")
+    return max((m for m in available if pattern.fullmatch(m)), key=_version, default="")
+
+
 def default_effort_map(available):
     """Map each effort to the highest-priority non-orchestrator Gemini model.
 
@@ -371,7 +380,7 @@ def default_effort_map(available):
             if not is_orchestrator(m) and not is_third_party(m) and model_effort(m) == effort
         ]
         if candidates:
-            defaults[effort] = min(candidates, key=_family_rank)
+            defaults[effort] = max(candidates, key=lambda m: (-_family_rank(m), _version(m)))
     return defaults
 
 
@@ -406,14 +415,9 @@ def _same_group_fallback(model, inferred_effort, available, defaults):
                 return False
             return True
 
-        # Prefer downgrading within Claude 5.5 (Sonnet medium/low, or Sonnet high from Opus high)
-        # before any other same-or-lower 3P model.
-        preferred = [
-            "claude-sonnet-5-5-medium" if inferred_effort != "medium" else "claude-sonnet-5-5-low",
-            "claude-sonnet-5-5-low",
-            "claude-sonnet-5-5-medium",
-            "claude-sonnet-5-5-high",
-        ]
+        preferred = [_claude_choice(available, "sonnet", effort) for effort in (
+            "medium" if inferred_effort != "medium" else "low", "low", "medium", "high"
+        )]
         for cand in preferred:
             if cand in available and _is_same_or_lower_3p(cand):
                 return cand
@@ -422,7 +426,7 @@ def _same_group_fallback(model, inferred_effort, available, defaults):
             return ""
         return max(
             eligible,
-            key=lambda m: (_third_party_tier(m) or 0, EFFORT_RANK.get(model_effort(m), -1)),
+            key=lambda m: (_third_party_tier(m) or 0, EFFORT_RANK.get(model_effort(m), -1), _version(m)),
         )
     # A light route may have a medium alternative. Higher-effort Gemini
     # routes can only fall back down. Orchestrators have no effort rank.
@@ -482,8 +486,8 @@ def route_model(task_type, available, usage=None):
 
     Task types (clawock-patrol is explicitly excluded and stays on the opencode free pool):
       - light / docs / check: non-patrol light check or documentation -> neon-low / neon-medium
-      - code / issue: issue fix or coding -> neon-high (or claude-sonnet-5-5-high when Gemini tight)
-      - review / arch: architecture or code review -> claude-opus-5-5-high (or orchestrator when 3p tight)
+      - code / issue: issue fix or coding -> neon-high (or Claude Sonnet high when Gemini tight)
+      - review / arch: architecture or code review -> Claude Opus high (or orchestrator when 3p tight)
     """
     kind = (task_type or "").strip().lower()
     if kind in ("patrol", "clawock-patrol"):
@@ -494,6 +498,7 @@ def route_model(task_type, available, usage=None):
     gemini_healthy = group_is_healthy(usage, "gemini")
     tp_healthy = group_is_healthy(usage, "3p")
 
+    sonnet_high = _claude_choice(available, "sonnet", "high")
     if kind in ("light", "docs", "check"):
         primary = _first_available(
             [defaults.get("low", ""), defaults.get("medium", "")], available
@@ -502,9 +507,9 @@ def route_model(task_type, available, usage=None):
         if gemini_tight:
             reason = "Gemini quota tight; staying on lowest Gemini tier"
     elif kind in ("code", "issue"):
-        if gemini_tight and tp_healthy and "claude-sonnet-5-5-high" in available:
-            primary = "claude-sonnet-5-5-high"
-            reason = "Gemini quota tight while 3P healthy; routed to claude-sonnet-5-5-high"
+        if gemini_tight and tp_healthy and sonnet_high:
+            primary = sonnet_high
+            reason = f"Gemini quota tight while 3P healthy; routed to {primary}"
         elif gemini_tight:
             primary = _first_available(
                 [defaults.get("medium", ""), defaults.get("low", "")], available
@@ -512,7 +517,7 @@ def route_model(task_type, available, usage=None):
             reason = "Gemini quota tight; downgraded code/issue route to medium/low"
         else:
             primary = _first_available(
-                [defaults.get("high", ""), "claude-sonnet-5-5-high", defaults.get("medium", "")],
+                [defaults.get("high", ""), sonnet_high, defaults.get("medium", "")],
                 available,
             )
             reason = "default code/issue route (Gemini high)"
@@ -525,16 +530,16 @@ def route_model(task_type, available, usage=None):
             reason = "3P quota tight while Gemini healthy; routed to orchestrator"
         elif tp_tight:
             primary = _first_available(
-                ["claude-sonnet-5-5-medium", defaults.get("medium", ""), defaults.get("low", "")],
+                [_claude_choice(available, "sonnet", "medium"), defaults.get("medium", ""), defaults.get("low", "")],
                 available,
             )
             reason = "3P quota tight; downgraded review/arch route"
         else:
             primary = _first_available(
-                ["claude-opus-5-5-high", "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator", defaults.get("high", "")],
+                [_claude_choice(available, "opus", "high"), "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator", defaults.get("high", "")],
                 available,
             )
-            reason = "default review/arch route (Claude Opus 5.5 high / orchestrator)"
+            reason = "default review/arch route (Claude Opus high / orchestrator)"
     else:
         raise ValueError("task_type must be one of: light, docs, check, code, issue, review, arch")
 
