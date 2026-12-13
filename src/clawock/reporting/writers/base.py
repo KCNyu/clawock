@@ -99,6 +99,26 @@ def build_prompt(request: WriteRequest, *, writer_name: str) -> str:
         if analysis_text
         else ""
     )
+    narrative = (
+        str(request.options.get("authoring_mode") or "strict") == "narrative"
+    )
+    if narrative:
+        requirements = f"""写作要求（narrative 模式）：
+- 卡片表格里的数字由代码生成，是权威；正文可以自由叙述、自由引用外部来源，
+  不必逐句使用令牌。需要直接引用本代数据时建议用写作包里的令牌，但不强制。
+- 仍必须：▎情绪面 / ▎技术面 / ▎操作建议（需要时加 ▎风险提示）、篇幅上限、
+  禁减仓名单；正文不要出现程序字段名、枚举或决策 ID。
+- 外部调研与新闻写清出处即可；不要把外部来源伪装成本代数据。
+- 长度：正文 ≤ {request.budget} 字（引用展开后；5000 字是硬上限）。宁短勿长。
+"""
+        return f"""你是 Rick，kcn 的 {request.market} {request.phase} 报告写作助手。
+preflight 已经由外部 runner 完成；你只写正文，不跑 preflight/postflight。
+
+{rules_block}{analysis_block}{materials}
+
+{requirements}{transport}
+writer: {writer_name}
+"""
     return f"""你是 Rick，kcn 的 {request.market} {request.phase} 报告写作助手。
 preflight 已经由外部 runner 完成；你只写正文，不跑 preflight/postflight。
 
@@ -112,6 +132,8 @@ preflight 已经由外部 runner 完成；你只写正文，不跑 preflight/pos
   `{{{{语义ID}}}}`，令牌逐字照抄写作包；不要写 /ctx 路径、JSON pointer 或英文键名。
   叙述、判断、同业对比可以自由发挥，不需要逐句引用。
 - 不要引 `severity`、`grade`、`status` 等元数据字段；资讯用写作包里的 `...cite` ID。
+- 外部研究事实整条用令牌引用：正文不要复述记录里的数字（中文数字也不行），
+  令牌前后也不要再写同一个数；引用已经自带出处。
 - 严格按写作包里的禁减仓名单，不给这些票写减仓、砍仓或止损动作。
 - 外部调研可以作为叙述写进去；不要把外部来源伪装成本代数据，也不要编造来源。
 - 长度：正文 ≤ {request.budget} 字（引用展开后；5000 字是硬上限）。宁短勿长。

@@ -679,6 +679,22 @@ def build_parser() -> argparse.ArgumentParser:
     pipeline.add_argument("--context-file", type=Path, help="saved context for replay")
     pipeline.add_argument("--prose-file", type=Path, help="saved authored prose for replay")
     pipeline.add_argument("--patch-file", type=Path, help="apply one targeted draft revision before validation")
+    pipeline.add_argument(
+        "--research-file",
+        type=Path,
+        help="agent-researched records merged into this generation before validation",
+    )
+    pipeline.add_argument(
+        "--authoring-mode",
+        choices=("strict", "narrative"),
+        default="strict",
+        help=(
+            "report submit/replay prose policy: strict binds every reading to a "
+            "same-generation source; narrative lets the prose describe the tape "
+            "in its own words (sections, length, identifiers and plan-consistency "
+            "stay enforced)"
+        ),
+    )
     pipeline.add_argument("--workspace", type=Path)
     pipeline.add_argument("--profile")
     pipeline.add_argument("--json", action="store_true", help="results are always JSON")

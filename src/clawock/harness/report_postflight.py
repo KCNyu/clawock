@@ -46,6 +46,7 @@ from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_text
+from clawock import research_records
 from clawock import sessions as trading_calendar
 
 WS = workspace_root()
@@ -414,6 +415,12 @@ def main(argv=None):
                         help='context_id echoed from preflight; must equal the '
                              'context on disk. The model supplies prose only — '
                              'the harness prepends the data block.')
+    parser.add_argument(
+        '--authoring-mode', choices=['strict', 'narrative'], default='strict',
+        help='narrative relaxes prose number/citation coverage gates')
+    parser.add_argument(
+        '--research-file', type=Path,
+        help='agent-researched records to merge into this generation before validation')
     args = parser.parse_args(argv)
     job_name = workflow_outcomes.job_for(args.market, args.phase)
     slot = workflow_outcomes.slot_for_job(job_name)
@@ -490,6 +497,20 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 2
 
+    if args.research_file is not None:
+        try:
+            ctx = research_records.merge(ctx, research_records.load(args.research_file))
+        except (OSError, ValueError) as exc:
+            result = {
+                'status': 'input_error',
+                'market': args.market, 'phase': args.phase, 'date': today,
+                'issues': [f'research file unusable: {exc}'],
+                'wechat_prefix': '', 'wechat_sent': False,
+                'commit_ok': False, 'commit_msg': 'skipped (bad research file)',
+            }
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 2
+
     # ── Generation gate ──────────────────────────────────────────────────────
     # The model echoes the context_id it wrote against. A mismatch means the
     # context on disk was replaced after the prose was written — exactly what
@@ -506,7 +527,9 @@ def main(argv=None):
         issues = [f'context_id 不匹配: 模型基于 {args.context_id}，当前 context 是 '
                   f'{ctx.get("context_id")} — 散文与数据不同代，拒绝拼装']
     else:
-        text, issues = prepare_report(ctx, text, WS, validator=validate)
+        text, issues = prepare_report(
+            ctx, text, WS, validator=validate,
+            narrative=args.authoring_mode == 'narrative')
     status = categorize(issues) if not stale_generation else 'fail'
 
     # Validation diagnostics stay in the run result and stage counters.

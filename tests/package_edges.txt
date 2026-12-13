@@ -145,8 +145,13 @@ publish -> weekly_contract
 publish -> workspace
 # report-run resolves the workspace and reads the host-trigger contract.
 # The evidence catalog must use the same display contract as postflight.
+# Research records are rendered by `reporting` and validated by `harness.report`;
+# the shared shape lives at the package root so neither subpackage imports the
+# other (that edge would close a reporting -> harness -> reporting cycle).
+harness -> research_records
 reporting -> harness
 reporting -> prose_claims
+reporting -> research_records
 reporting -> scheduling
 reporting -> workspace
 scheduling -> config

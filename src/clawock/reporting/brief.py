@@ -28,6 +28,7 @@ MAX_BRIEF_CHARS = 16000
 _META_NOTE = (
     "写作包里的英文键名、severity/grade/status 等字样只用于帮助你判断；"
     "正文写交易语言，需要数据时逐字抄写对应 {{令牌}}，不要手写数字。"
+    "同一条资讯只引一次；多只票共用同一条消息时合并成一句，不要重复引用。"
 )
 _SIGNAL_LABELS = {"alert": "预警", "watch": "观察", "stop": "止损", "trim": "减仓"}
 _COVERAGE_LABELS = {"refreshed": "已刷新", "active": "在场", "unrefreshed": "未刷新"}
@@ -245,9 +246,9 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
             parts.append(f"主题「{row['theme']}」")
         if row.get("rank") is not None and row.get("rank_size") is not None:
             parts.append(
-                f"排名 {_num(row['rank'])}/{_num(row['rank_size'])} "
-                f"{refs.token(f'/ctx/peer_scan/{ticker}/rank')}"
-                f"{refs.token(f'/ctx/peer_scan/{ticker}/rank_size')}"
+                f"排名第 {refs.token(f'/ctx/peer_scan/{ticker}/rank')} 名"
+                f"（共 {refs.token(f'/ctx/peer_scan/{ticker}/rank_size')} 只，"
+                f"本代 {_num(row['rank'])}/{_num(row['rank_size'])}）"
             )
         top = row.get("top_3") or []
         if isinstance(top, list) and top:
@@ -317,8 +318,7 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
             )
         if row.get("restated_count") is not None:
             parts.append(
-                f"已重述 {_num(row['restated_count'])} 次 "
-                f"{refs.token(base + '/restated_count')}"
+                f"已重述 {refs.token(base + '/restated_count')} 次"
             )
         out.append(_join(parts))
     if plan.get("carried_over"):
@@ -379,6 +379,33 @@ def _review(context: dict, refs: _Refs) -> list[str]:
     ]
 
 
+def _research(context: dict, refs: _Refs) -> list[str]:
+    """External facts an agent fetched, as citable records.
+
+    The generation's own context stays authoritative for the book. A research
+    record is world facts (flows, overnight moves, product mechanics) the
+    researcher brought back with a title, publisher and time; the token renders
+    the citation, so any number in it reaches the reader as a quotation with an
+    attribution instead of the writer's own digits.
+    """
+    rows = context.get("research") or {}
+    if not isinstance(rows, dict) or not rows:
+        return []
+    out = []
+    for ident, row in rows.items():
+        if not isinstance(row, dict):
+            continue
+        token = refs.token(f"/ctx/research/{ident}")
+        if not token:
+            continue
+        title = _trim(row.get("title") or row.get("claim") or ident, 90)
+        source = _trim(row.get("publisher") or row.get("source") or "", 50)
+        published = _trim(row.get("published_at") or "", 24)
+        meta = "，".join(part for part in (source, published) if part)
+        out.append(f"- 《{title}》" + (f"（{meta}）" if meta else "") + f" → {token}")
+    return out
+
+
 def _checklist(context: dict, catalog: dict, refs: _Refs) -> list[str]:
     """Hard postflight obligations, each with the token that satisfies it."""
     out = ["- ▎情绪面"]
@@ -437,15 +464,21 @@ def build_brief(
     phase: str,
     budget: int,
     news_limit: int = 2,
+    narrative: bool = False,
 ) -> str:
     """Render the writer brief. Every `{{id}}` in it resolves through `catalog`."""
     refs = _Refs(catalog)
+    checklist_title = (
+        "## 写作素材与建议引用（narrative 模式；不强制，缺了不退修）"
+        if narrative
+        else "## 硬性引用清单（submit 会逐条核；缺一条就退修）"
+    )
     lines = [
         f"# 本代写作包 · {market} {phase} · {context.get('date') or ''}".strip(),
         "",
         f"预算：正文 ≤ {budget} 字（引用展开后）；数据代 {context.get('context_id') or '—'}。",
         "",
-        "## 硬性引用清单（submit 会逐条核；缺一条就退修）",
+        checklist_title,
         *_checklist(context, catalog, refs),
         "",
         "## 本档行情与持仓（数值 → 令牌）",
@@ -464,6 +497,13 @@ def build_brief(
         "## 风险与复查（写进 ▎风险提示）",
         *_risks(context, refs),
     ]
+    research = _research(context, refs)
+    if research:
+        lines += [
+            "",
+            "## 外部研究事实（整条引用，自带出处；不要复述其中数字）",
+            *research,
+        ]
     review = _review(context, refs)
     if review:
         lines += ["", "## 会话复盘（可选用）", *review]

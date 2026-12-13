@@ -62,6 +62,7 @@ _CITE_ROOTS = {
     'active_information_candidates', 'anomaly_search', 'catalysts', 'em_news',
     'information', 'information_full',
     'known_catalysts', 'live_information', 'mover_news', 'news_evidence_graph',
+    'research',
 }
 _SOURCE_FIELDS = {
     'source', 'source_name', 'provider', 'publisher', 'data_source', 'quote_source',
@@ -542,7 +543,8 @@ class ClaimRenderer:
             return '；最近可引用字段（仅在语义相符时使用）：' + '、'.join(siblings)
         return '；请改为说明证据缺口'
 
-    def render(self, text, label, *, decision=None, ticker=None, scope=None, dense_measurements=True):
+    def render(self, text, label, *, decision=None, ticker=None, scope=None,
+               dense_measurements=True, narrative=False):
         if not isinstance(text, str):
             return text
         roots = self.roots if decision is None else {**self.roots, 'decision': decision}
@@ -591,7 +593,7 @@ class ClaimRenderer:
                 return '—'
 
         raw = TOKEN.sub('', text)
-        if bad := _UNBOUND_UNIT.search(raw):
+        if not narrative and (bad := _UNBOUND_UNIT.search(raw)):
             self.advisories.append(Advisory(f'{label}含未绑定读数「{bad[0]}」，请核同代字段'))
         if '[[' in raw or ']]' in raw:
             fragment = ''
@@ -606,7 +608,7 @@ class ClaimRenderer:
             else:
                 self.issues.append(f'{ISSUE} {label} 引用格式不完整')
         result = TOKEN.sub(replace, text)
-        if roots['ctx'].get('market') in ('hk', 'us'):
+        if not narrative and roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
             holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'
                              for index, row in enumerate(roots['ctx'].get('full_holdings') or [])
@@ -619,11 +621,12 @@ class ClaimRenderer:
                                    f'缺资料请说明（原句：{clause[:80]}）')
         owner = ticker or (decision or {}).get('ticker')
         pointers = {token.partition('|')[0] for token, _ in numerical_keys}
-        # Quoted source headlines are not the author's own decay estimates.
-        authored = TOKEN.sub(lambda match: expanded_measurements.get(match.start(), ''), text)
-        self.issues.extend(f'{ISSUE} {label} {issue}' for issue in
-                           validate_drag(authored, roots['ctx'], ticker=owner,
-                                         references=pointers, require_context=True))
+        if not narrative:
+            # Quoted source headlines are not the author's own decay estimates.
+            authored = TOKEN.sub(lambda match: expanded_measurements.get(match.start(), ''), text)
+            self.issues.extend(f'{ISSUE} {label} {issue}' for issue in
+                               validate_drag(authored, roots['ctx'], ticker=owner,
+                                             references=pointers, require_context=True))
         repeated = len(set(numerical_keys)) < len(numerical_keys)
         if scope or owner:
             prior = self.measurements_by_scope.setdefault(scope or owner, set())

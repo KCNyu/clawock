@@ -37,13 +37,20 @@ from clawock.reporting.evidence import (
     render,
     write_catalog,
 )
+from clawock import research_records
 from clawock.reporting.brief import build_brief
+from clawock.reporting.researchers import (
+    ResearchError as ResearcherError,
+    ResearchRequest,
+    get_researcher,
+)
 from clawock.reporting.writers import (
     WriterError,
     WriteRequest,
     get_writer,
-    load_builtin,
+    load_builtin as load_writers,
 )
+from clawock.reporting.researchers import load_builtin as load_researchers
 from clawock.scheduling import host_trigger, load_contract
 from clawock.workspace import workspace_root
 
@@ -57,6 +64,35 @@ REPORT_SLOTS = {
     ("us", "close"),
 }
 SUBMIT_OK = {"ok", "warn", "pass"}
+
+#: Named authoring profiles, so a crontab line picks a lane instead of six
+#: flags, and future slots can differ without code changes.
+MODES = {
+    "fast": {
+        "research": "mcode", "research_steps": 8, "research_effort": "low",
+        "research_max_records": 8, "single_shot": True,
+        "authoring_mode": "narrative",
+    },
+    "deep": {
+        "research": "mcode", "research_steps": 10, "research_effort": "default",
+        "research_max_records": 12, "single_shot": False,
+        "authoring_mode": "narrative",
+    },
+    "cheap": {
+        "research": "none", "single_shot": True, "authoring_mode": "narrative",
+    },
+    "strict": {
+        "research": "none", "single_shot": True, "authoring_mode": "strict",
+    },
+}
+
+
+def apply_mode(args) -> None:
+    """Fill unset knobs from `--mode`; an explicit flag always wins."""
+    profile = MODES.get(getattr(args, "mode", "fast"), MODES["fast"])
+    for key, value in profile.items():
+        if getattr(args, key, None) is None:
+            setattr(args, key, value)
 
 
 def _now() -> str:
@@ -177,6 +213,7 @@ def _writer_request(
             "max_steps": args.max_steps,
             "system_prompt": getattr(args, "system_prompt", "persona"),
             "ptc": bool(getattr(args, "mcode_ptc", False)),
+            "authoring_mode": getattr(args, "authoring_mode", "narrative"),
         },
     )
 
@@ -228,6 +265,8 @@ def _bind_issue(exc: Exception) -> dict:
 
 
 def _pipeline(args, job: dict, tag: str) -> int:
+    load_writers()
+    load_researchers()
     market, phase = job.get("market"), job.get("phase")
     if (market, phase) not in REPORT_SLOTS:
         print(f"report-run: unsupported report slot {market}/{phase}", file=sys.stderr)
@@ -266,16 +305,76 @@ def _pipeline(args, job: dict, tag: str) -> int:
         return 2
     catalog = build_catalog(ctx)
     write_catalog(packet / "evidence.json", catalog)
+    narrative = getattr(args, "authoring_mode", "strict") == "narrative"
+    budget = _authoring_budget(ctx, args.budget)
+    background_brief = build_brief(
+        ctx, catalog, market=market, phase=phase, budget=budget, narrative=narrative
+    )
+
+    records: dict = {}
+    research = getattr(args, "research", "none")
+    if research != "none":
+        try:
+            researcher = get_researcher(research)
+        except ResearcherError as exc:
+            _ledger(args, {"event": "research", "tag": tag, "job": args.job,
+                           "researcher": research, "status": "unavailable",
+                           "error": str(exc)})
+        else:
+            focus = tuple(
+                row["ticker"] for row in (ctx.get("anomalies") or [])
+                if isinstance(row, dict) and row.get("ticker")
+            )
+            result = researcher.run(
+                ResearchRequest(
+                    workspace=_workspace(args),
+                    context_file=context_file,
+                    market=market,
+                    phase=phase,
+                    brief=background_brief,
+                    focus=focus,
+                    timeout=getattr(args, "research_timeout", 420),
+                    max_steps=getattr(args, "research_steps", 8),
+                    effort=getattr(args, "research_effort", "low"),
+                    max_records=getattr(args, "research_max_records", 8),
+                    model=args.model,
+                    options={"mcode": args.mcode},
+                )
+            )
+            _ledger(args, {
+                "event": "research", "tag": tag, "job": args.job,
+                "researcher": research,
+                "status": "ok" if result.ok else ("empty" if not result.error else "error"),
+                "records": len(result.records),
+                "elapsed_s": result.elapsed_s,
+                "usage": result.usage,
+                "session": result.session,
+                "error": result.error[:300] if result.error else "",
+            })
+            if result.ok:
+                records = result.records
+                ctx = research_records.merge(ctx, records)
+                catalog = build_catalog(ctx)
+                write_catalog(packet / "evidence.json", catalog)
+
     brief_path = None
     brief_chars = 0
     if not getattr(args, "no_brief", False):
-        budget = _authoring_budget(ctx, args.budget)
-        brief_text = build_brief(
-            ctx, catalog, market=market, phase=phase, budget=budget
+        brief_text = (
+            build_brief(ctx, catalog, market=market, phase=phase,
+                        budget=budget, narrative=narrative)
+            if records else background_brief
         )
         brief_path = packet / "writer-brief.md"
         brief_path.write_text(brief_text, encoding="utf-8")
         brief_chars = len(brief_text)
+    research_path = None
+    if records:
+        research_path = packet / "research.json"
+        research_path.write_text(
+            json.dumps({"records": records}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
     request = _writer_request(args, packet, context_file, market, phase, brief_path)
     writer = get_writer(args.writer)
     try:
@@ -338,6 +437,8 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "elapsed_s": draft.elapsed_s,
                 "brief_chars": brief_chars,
                 "single_shot": request.single_shot,
+                "research_records": len(records),
+                "research_refs": len([item for item in used if item.startswith("research.")]),
                 "refs": used,
                 "refs_count": len(used),
             },
@@ -346,9 +447,18 @@ def _pipeline(args, job: dict, tag: str) -> int:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
         return 0
     context_id = receipt.get("context_id")
-    rc, submitted, out = _clawock(
-        args, ["report", "submit", "--context-id", str(context_id), "--json"], 600
-    )
+    submit_argv = [
+        "report",
+        "submit",
+        "--context-id",
+        str(context_id),
+        "--authoring-mode",
+        getattr(args, "authoring_mode", "strict"),
+    ]
+    if research_path is not None:
+        submit_argv += ["--research-file", str(research_path)]
+    submit_argv.append("--json")
+    rc, submitted, out = _clawock(args, submit_argv, 600)
     _ledger(
         args,
         {
@@ -395,14 +505,14 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "elapsed_s": revised.elapsed_s,
                 "brief_chars": brief_chars,
                 "single_shot": request.single_shot,
+                "research_records": len(records),
+                "research_refs": len([item for item in used if item.startswith("research.")]),
                 "refs": used,
                 "refs_count": len(used),
                 "after_revise": True,
             },
         )
-        rc, submitted, out = _clawock(
-            args, ["report", "submit", "--context-id", str(context_id), "--json"], 600
-        )
+        rc, submitted, out = _clawock(args, submit_argv, 600)
         _ledger(
             args,
             {
@@ -468,6 +578,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--budget", type=int, default=3800)
     ap.add_argument(
+        "--mode",
+        choices=tuple(MODES),
+        default="fast",
+        help=(
+            "authoring profile: fast (bounded research + one write), deep "
+            "(research + tool-using writer), cheap (no research), strict "
+            "(no research, strict prose gates). Explicit flags override it."
+        ),
+    )
+    ap.add_argument(
+        "--authoring-mode",
+        choices=("strict", "narrative"),
+        default=None,
+        help=(
+            "prose policy: narrative treats the generated card as the source of "
+            "record and only enforces sections/length/identifiers/plan consistency; "
+            "strict also binds every reading to a same-generation token"
+        ),
+    )
+    ap.add_argument(
         "--no-brief",
         action="store_true",
         help="hand the writer context/evidence paths instead of the brief",
@@ -476,7 +606,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-single-shot",
         dest="single_shot",
         action="store_false",
-        default=True,
+        default=None,
         help="use the tool-using writer instead of a tool-free lightweight turn",
     )
     ap.add_argument(
@@ -490,19 +620,31 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("persona", "mcode"),
         help="writer personality: the lean report persona, or mcode's own identity",
     )
+    ap.add_argument(
+        "--research",
+        choices=("mcode", "none"),
+        default=None,
+        help="research transport: one bounded agent pass, or none for the cheap lane",
+    )
+    ap.add_argument("--research-steps", type=int, default=None)
+    ap.add_argument("--research-effort", default=None)
+    ap.add_argument("--research-max-records", type=int, default=None)
+    ap.add_argument("--research-timeout", type=int, default=420)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--tag")
     return ap
 
 
 def _run(args) -> int:
+    apply_mode(args)
     if args.ledger is None:
         args.ledger = _workspace(args) / "logs" / "cron-runs" / "runs.jsonl"
     if args.effort is None and args.model.startswith("minimax/"):
         args.effort = "low"
     if not getattr(args, "mcode", None):
         args.mcode = os.environ.get("CLAWOCK_MCODE") or shutil.which("mcode") or ""
-    load_builtin()
+    load_writers()
+    load_researchers()
     job = _job(args)
     tag = args.tag or f"{_safe(args.job)}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     lock = Path(args.ledger).parent / "locks" / f"{_safe(args.job)}.lock"

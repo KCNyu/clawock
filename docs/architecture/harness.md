@@ -92,6 +92,18 @@ identity prompt. A draft that names an id the catalog does not own, or that
 leaks a raw `/ctx` token, gets one repair turn before submit instead of a
 failed run.
 
+`--mode` picks an authoring profile so a crontab line names a lane instead of
+six flags, and slots may differ: `fast` (bounded mcode research, at most eight
+records, one single-shot write), `deep` (research and the tool-using writer),
+`cheap` (no research), `strict` (no research, strict prose gates). The
+scheduled default is `fast`; explicit flags override the profile. Research is a
+transport behind `reporting.researchers` (`mcode`, `none`, `fake`), mirroring
+the writer registry, and fails soft: an unusable result records
+`research.error` in the ledger and the run continues from the brief alone.
+Researched records travel to submit as `--research-file`, and replay accepts
+the same flag, so an audited generation reproduces its prose with the same
+records.
+
 ## Runtime publishing on the KCNyu host
 
 Scheduled postflights call `push_with_rebase_retry`, which runs
