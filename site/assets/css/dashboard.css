@@ -5390,3 +5390,215 @@
 }
 
 .chart-hint { font-size: var(--fs-xs); line-height: 1.5 !important; color: var(--text-tertiary) !important; }
+
+/* =========================================================
+   Phone reading pass (2026-12-13)
+   A phone table is a list, not a 680px crop. The primary
+   holdings and plan tables become rows at the card inset; all
+   detail text wraps inside the same inset. 760px is the
+   breakpoint where the old table started to scroll.
+   ========================================================= */
+@media (max-width: 760px) {
+  :root { --card-inset: var(--space-5); }
+
+  /* Holdings: one row per holding, no horizontal table. */
+  #book-card > .table-wrap {
+    overflow: visible;
+    background: none;
+    overscroll-behavior-x: auto;
+  }
+  #book-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  #book-table thead { display: none; }
+  #book-table tbody { display: block; }
+  #book-table tr.book-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    gap: 2px var(--space-3);
+    height: auto;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  #book-table tr.book-row > td {
+    display: none;
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  #book-table tr.book-row > td:nth-child(1) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    grid-column: 1;
+    grid-row: 1;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  #book-table tr.book-row > td:nth-child(1) .ticker { font-size: var(--fs-md); }
+  #book-table tr.book-row > td:nth-child(2) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    grid-column: 1;
+    grid-row: 2;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+  }
+  #book-table tr.book-row > td:nth-child(3) {
+    display: block;
+    grid-column: 1;
+    grid-row: 3;
+    font-size: var(--fs-xs);
+  }
+  #book-table tr.book-row > td:nth-child(10) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right;
+  }
+  #book-table tr.book-row > td:nth-child(10) .cell-sub { font-size: var(--fs-xs); }
+  #book-table tr.book-detail { display: block; }
+  #book-table tr.book-detail > td {
+    display: block;
+    width: 100%;
+    white-space: normal;
+  }
+  #book-table .bd-inner {
+    position: static;
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+  #book-table .bd-grid {
+    padding: var(--space-2) var(--space-3) var(--space-4);
+  }
+  #book-table .bd-note { padding-inline: var(--space-3); }
+  #book-table .bd-kv { gap: var(--space-3); }
+
+  /* Plan readout: the five-column table becomes labelled rows. */
+  .add-table:has(.add-why-cell) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .add-table:has(.add-why-cell) thead { display: none; }
+  .add-table:has(.add-why-cell) tbody { display: block; }
+  .add-table:has(.add-why-cell) tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .add-table:has(.add-why-cell) td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .add-table:has(.add-why-cell) td:nth-child(1) {
+    grid-column: 1;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .add-table:has(.add-why-cell) td:nth-child(2) {
+    grid-column: 2;
+    text-align: right;
+  }
+  .add-table:has(.add-why-cell) td:nth-child(3),
+  .add-table:has(.add-why-cell) td:nth-child(4),
+  .add-table:has(.add-why-cell) td:nth-child(5) {
+    grid-column: 1 / -1;
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+  }
+  .add-table:has(.add-why-cell) td:nth-child(3)::before { content: "原因 · "; color: var(--text-faint); }
+  .add-table:has(.add-why-cell) td:nth-child(4)::before { content: "条件 · "; color: var(--text-faint); }
+  .add-table:has(.add-why-cell) td:nth-child(5)::before { content: "距 20 日高 · "; color: var(--text-faint); }
+  .add-table:has(.add-why-cell) td:nth-child(5) { text-align: right; }
+
+  /* Shape matrix: four short columns fit; no horizontal crop. */
+  .add-table:not(:has(.add-why-cell)) {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .add-table:not(:has(.add-why-cell)) th,
+  .add-table:not(:has(.add-why-cell)) td {
+    padding: var(--space-1) var(--space-1);
+    font-size: var(--fs-xs);
+    white-space: normal;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Warm-up rows: name on its own line, bar and reading below. */
+  .add-family {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name detail" "bar bar";
+    gap: var(--space-1) var(--space-3);
+    align-items: center;
+  }
+  .add-family-name { grid-area: name; }
+  .add-family-bar { grid-area: bar; }
+  .add-family-detail { grid-area: detail; text-align: right; }
+  .add-family.is-blocked {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "detail";
+  }
+  .add-family.is-blocked .add-family-detail { text-align: left; }
+}
+
+@media (max-width: 1023px) {
+  .tabs { scroll-padding-inline: var(--gutter); }
+  .tabs.is-scrolled {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--space-4),
+      #000 calc(100% - var(--gutter)), transparent);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--space-4),
+      #000 calc(100% - var(--gutter)), transparent);
+  }
+  .dbt-gist {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* Six tabs fit a 390 phone at this density; the strip only scrolls on
+     the narrowest phones, where the edge fade takes over. */
+  .tabs { gap: 2px; }
+  .tab-btn { padding-inline: 6px; }
+}
+
+@media (min-width: 361px) and (max-width: 1023px) {
+  /* Six equal targets, all visible; the 12px label keeps even Overview
+     inside a ~56px tab at 375. Below 360 the strip scrolls with the fade. */
+  .tabs { gap: 0; }
+  .tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+    text-align: center;
+    font-size: var(--fs-sm);
+  }
+}
+@media (max-width: 360px) {
+  :root { --card-inset: var(--space-4); }
+}

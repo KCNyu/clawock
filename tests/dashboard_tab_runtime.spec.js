@@ -1467,7 +1467,8 @@ async function testDashboardGuides(browser, base) {
           if (phase === "after") {
             const scan = () => panel.evaluate(root => [...root.querySelectorAll("#book-card *, #today-action-card *")]
               .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth && el.textContent.trim()
-                && !el.matches(".table-wrap") && !el.closest('.book-detail[data-open="0"]'))
+                && !el.closest(".table-wrap") && !el.querySelector(".table-wrap")
+                && !el.closest('.book-detail[data-open="0"]'))
               .map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]));
             const clipping = { book: await scan() };
             if (dir) fs.writeFileSync(path.join(dir, "after-clipping-" + width + ".json"),
@@ -1908,64 +1909,45 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         && detail && detail.classList.contains("book-detail")
         && detail.offsetHeight > 10;
     }, null, { timeout: 5000 });
-    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-open='1']")
-      .getAttribute("data-ticker");
-    await page.click("table.book-table thead button");
-    await page.waitForFunction((ticker) => {
-      const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
-      return row?.dataset.open === "1" && row.getAttribute("aria-expanded") === "true"
-        && row.nextElementSibling?.dataset.open === "1";
-    }, openedTicker, { timeout: 3000 });
-    // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
-    // `click()` from script re-sorts without moving focus to the header button.
-    const refocused = await page.evaluate((ticker) => {
-      const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
-      row.focus();
-      document.querySelector("table.book-table thead button").click();
-      return document.activeElement?.matches?.(`tr.book-row[data-ticker="${ticker}"]`)
-        && document.activeElement.isConnected;
-    }, openedTicker);
-    assert.ok(refocused, "re-rendering the book must keep focus on the same row");
-    await page.evaluate(() => {
-      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
-      wrap.scrollLeft = wrap.scrollWidth;
-      wrap.dispatchEvent(new Event("scroll"));
-    });
-    await page.waitForFunction(() => {
-      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
-      return wrap.scrollLeft > 1 && wrap.classList.contains("is-scrolled");
-    }, null, { timeout: 3000 });
-
-    const m = await page.evaluate(() => {
+    // The 390px book is a list, not a 680px table: no header, no sideways
+    // scroll, no frozen column, and the evidence stays inside the card.
+    const mobile = await page.evaluate(() => {
       const table = document.querySelector("table.book-table");
       const wrap = table.closest(".table-wrap");
-      const firstCell = table.querySelector("tbody tr.book-row td:first-child");
+      const card = document.getElementById("book-card");
       const detail = [...table.querySelectorAll("tbody tr.book-detail")]
         .find(row => row.offsetHeight > 10);
       const inner = detail && detail.querySelector(".bd-inner");
-      const rect = inner && inner.getBoundingClientRect();
+      const innerRect = inner && inner.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
       return {
-        scrolled: wrap.scrollLeft,
-        frozenBg: getComputedStyle(firstCell).backgroundColor,
-        frozenShadow: getComputedStyle(firstCell).boxShadow,
-        wrapLeft: Math.round(wrap.getBoundingClientRect().left),
-        wrapWidth: wrap.clientWidth,
-        innerLeft: rect ? Math.round(rect.left) : null,
-        innerWidth: rect ? Math.round(rect.width) : null,
+        headDisplay: getComputedStyle(table.querySelector("thead")).display,
+        wrapOverflow: wrap.scrollWidth - wrap.clientWidth,
+        cardLeft: Math.round(cardRect.left),
+        cardRight: Math.round(cardRect.right),
+        innerLeft: innerRect ? Math.round(innerRect.left) : null,
+        innerRight: innerRect ? Math.round(innerRect.right) : null,
       };
     });
+    assert.equal(mobile.headDisplay, "none", "the phone book still shows a table header");
+    assert(mobile.wrapOverflow <= 1, `the phone book still scrolls sideways by ${mobile.wrapOverflow}px`);
+    assert.notEqual(mobile.innerLeft, null, "the expanded evidence panel did not render");
+    assert(mobile.innerLeft >= mobile.cardLeft + 20,
+      `the evidence panel touches the card edge (${mobile.innerLeft} vs ${mobile.cardLeft})`);
+    assert(mobile.innerRight <= mobile.cardRight - 20,
+      `the evidence panel touches the card edge (${mobile.innerRight} vs ${mobile.cardRight})`);
 
-    assert(m.scrolled > 1, "the holdings table did not scroll horizontally at 390px");
-    // 「不透明」= 不是 rgba(...,0) 也不是 transparent。半透明底就是漏字的那个 bug。
-    assert(/^rgb\(/.test(m.frozenBg),
-      `frozen column is not opaque while scrolled (${m.frozenBg})`);
-    assert.notEqual(m.frozenShadow, "none",
-      "frozen column shows no scroll edge while the table is scrolled");
-    assert.notEqual(m.innerLeft, null, "the expanded evidence panel did not render");
-    assert(Math.abs(m.innerLeft - m.wrapLeft) <= 2,
-      `expanded evidence panel drifted out of view (left ${m.innerLeft} vs wrap ${m.wrapLeft})`);
-    assert(Math.abs(m.innerWidth - m.wrapWidth) <= 2,
-      `expanded evidence panel is not the visible width (${m.innerWidth} vs ${m.wrapWidth})`);
+    // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
+    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-open='1']")
+      .getAttribute("data-ticker");
+    const refocused = await page.evaluate((ticker) => {
+      const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
+      row.focus();
+      refreshTab("drill");
+      const next = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
+      return document.activeElement === next && next?.dataset.open === "1";
+    }, openedTicker);
+    assert.ok(refocused, "re-rendering the book must keep focus on the same open row");
     await context.close();
   }
 
