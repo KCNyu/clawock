@@ -425,7 +425,8 @@
 .providerPrimary { font-weight: 500; font-variant-numeric: tabular-nums; }
 .providerSecondary { color: var(--dsw-alias-label-tertiary); }
 .providerPrimary[data-wb-tone=bad], .providerSecondary[data-wb-tone=bad] { color: var(--dsw-alias-state-error-primary); }
-.providerPrimary[data-wb-tone=warn], .providerSecondary[data-wb-tone=warn] { color: var(--dsw-alias-state-warn-label, var(--dsw-alias-label-secondary)); }
+.providerPrimary[data-wb-tone=warn], .providerSecondary[data-wb-tone=warn],
+.providerPrimary[data-wb-tone=stale], .providerSecondary[data-wb-tone=stale] { color: var(--dsw-alias-state-warn-label, var(--dsw-alias-label-secondary)); }
 .providerPin { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
 .providerPin:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .providerPinOn { color: var(--dsw-alias-state-warn-label, var(--dsw-alias-label-secondary)); }
@@ -437,6 +438,7 @@
 .providerFill[data-role=done] { background: var(--dsw-alias-state-success-primary); }
 .providerFill[data-role=warn] { background: var(--dsw-alias-state-warn-primary); }
 .providerFill[data-role=bad] { background: var(--dsw-alias-state-error-primary); }
+.providerFill[data-role=stale] { background: var(--dsw-alias-state-warn-primary); }
 
 /* ---------- Overview layers (Patrol, Stats, History) ---------------------- */
 .layer { display: flex; flex-direction: column; min-height: 0; }
