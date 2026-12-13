@@ -218,7 +218,7 @@ def test_every_subcommand_the_parser_offers_can_actually_be_dispatched():
 
 
 FORWARDED_FLAGS = {"--market", "--phase", "--context-id", "--text-file", "--date",
-                   "--dry-run", "--result-json", "--judgment-packet", "--packet-files", "--page-url", "--cron-job", "--preview-only", "--artifact-file"}
+                   "--dry-run", "--result-json", "--judgment-packet", "--packet-files", "--page-url", "--cron-job", "--preview-only", "--artifact-file", "--authoring-mode", "--research-file"}
 
 
 def _flags_the_phase_module_declares(workflow, phase):
@@ -255,6 +255,8 @@ def test_every_flag_a_lifecycle_help_prints_is_accepted_by_a_phase_it_names(monk
     samples = {"--market": ["--market", "hk"], "--phase": ["--phase", "open"],
                "--context-id": ["--context-id", "c1"], "--text-file": ["--text-file", "p.md"],
                "--preview-only": ["--preview-only"], "--artifact-file": ["--artifact-file", "out.txt"],
+               "--authoring-mode": ["--authoring-mode", "narrative"],
+               "--research-file": ["--research-file", "research.json"],
                "--result-json": ["--result-json", "receipt.json"],
                "--date": ["--date", "2026-10-05"], "--dry-run": ["--dry-run"],
                "--judgment-packet": ["--judgment-packet"], "--packet-files": ["--packet-files"],

@@ -199,6 +199,8 @@ def _report(args) -> int:
     for flag, value in (("--market", args.market), ("--phase", args.market_phase),
                         ("--context-id", args.context_id), ("--text-file", args.text_file),
                         ("--artifact-file", args.artifact_file),
+                        ("--authoring-mode", args.authoring_mode),
+                        ("--research-file", args.research_file),
                         ("--packet-files", True if args.packet_files else None)):
         if value is not None:
             print(f"clawock report: {flag} applies to "
@@ -249,7 +251,8 @@ PHASE_FLAGS = {
     ("brief", "postflight"): ("--dry-run", "--result-json", "--preview-only"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
-    ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file", "--artifact-file"),
+    ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file", "--artifact-file",
+                               "--authoring-mode", "--research-file"),
     ("intraday", "preflight"): ("--market", "--judgment-packet", "--packet-files", "--cron-job"),
     ("intraday", "postflight"): ("--market", "--context-id", "--text-file", "--artifact-file"),
 }
@@ -275,6 +278,8 @@ def _harness(args, workflow=None) -> int:
         ("--context-id", getattr(args, "context_id", None)),
         ("--text-file", getattr(args, "text_file", None)),
         ("--artifact-file", getattr(args, "artifact_file", None)),
+        ("--authoring-mode", getattr(args, "authoring_mode", None)),
+        ("--research-file", getattr(args, "research_file", None)),
         ("--result-json", getattr(args, "result_json", None)),
         ("--date", getattr(args, "date", None)),
         ("--page-url", getattr(args, "page_url", None)),
@@ -718,6 +723,8 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--text-file", type=Path,
                         help="accepted by " + _flag_phases("report", "--text-file"))
     report.add_argument("--artifact-file", type=Path, help="postflight render output")
+    report.add_argument("--authoring-mode", choices=("strict", "narrative"), help="postflight validation mode")
+    report.add_argument("--research-file", type=Path, help="postflight research records")
     report.add_argument("--packet-files", action="store_true",
                         help="preflight: write bounded JSON parts and print their receipt")
     report.add_argument("--workspace", type=Path, default=None)
