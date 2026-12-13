@@ -1,12 +1,3 @@
-  // =========================================================
-  // Render — orchestrates all sections
-  // =========================================================
-  // Watch Levels: render latest plan's watch_levels vs current price, color by proximity.
-  // watch_levels keys are LLM-authored & free-form, so resolution is heuristic and
-  // degrades gracefully (unmappable numeric → no distance; string → shown as condition).
-  // Resolve + sort the latest plan's watch_levels into rows ordered by proximity
-  // to firing (nearest numeric trigger first; condition-only rows last). Shared by
-  // renderWatchLevels (full card) and renderTodayHighlights (Hero top strip).
   function computeWatchRows() {
     const plans = (safe(DATA, "recent_plans") || []).slice()
       .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -170,34 +161,7 @@
     };
   }
 
-  // A. Hero top "今日要点" triage strip — pure synthesis of the compiled
-  // Overview projection. Answers "what should I look at today" in 5s.
-  // 第四次迭代修正二（券商终端化）：状态/数值/档位一律徽章 chip（label+
-  // value+delta 三段式，tone ok/warn/bad），同类一排、放不下折行，不做段落；
-  // 能画的数据画微图（接近度计量条、异动零轴迷你柱），文字退为 caption。
-  // 判词句本体由 CSS 压成一行 caption —— 成段 prose 在这张卡里没有位置。
   function moversHeadLabel(DATA, movers) {
-    // The card said 今日异动 whatever the payload's age, and on a weekend those
-    // are Friday's moves — as is Monday morning before the open. About a third
-    // of the hours in a week the word 今日 is wrong.
-    //
-    // The catalyst block in this same card already refuses the browser's idea
-    // of "today" and takes the date from `last_updated`; this is the same
-    // refusal one row up. Both timestamps come out of the payload, so nothing
-    // here depends on the viewer's clock or zone: `last_updated` is HKT
-    // ("2026/09/05 04:03 HKT") and `generated_at` is the build's UTC instant.
-    //
-    // The stale label carries no date on purpose: `last_updated` is when the
-    // desk wrote, not which session the numbers are from, and the list mixes
-    // both legs. What the reader needs is that these are not today's, and that
-    // is what it says. The heading cannot say 今日 for two legs on two
-    // sessions even when the artifact is fresh (#3421).
-    //
-    // Compare the row's own session with the generation's HKT day. The old
-    // 20-hour rule compared `generated_at` with `last_updated` — both stamps of
-    // this same artifact — so it could only fire when the artifact itself was
-    // old, never when the single session was yesterday (weekend, Monday
-    // morning, every 05:40 generation).
     const sessions = [...new Set((movers || [])
       .map(x => x && x.session).filter(Boolean))];
     if (sessions.length > 1) return "异动 · 最近收盘";
@@ -205,9 +169,6 @@
     if (sessions.length === 1 && !isNaN(generated)) {
       return sessions[0] === dhHktDay(generated) ? "今日异动" : "异动 · 最近收盘";
     }
-    // A projection predating per-row sessions has nothing to compare but its
-    // own two stamps; keep the old artifact-age rule as the fallback so an
-    // un-sessioned weekend payload still does not claim 今日.
     var stamp = String(safe(DATA, "last_updated") || "");
     var match = stamp.match(/^(\d{4})[\/-](\d{2})[\/-](\d{2})\s+(\d{2}):(\d{2})/);
     var built = Date.parse(String(safe(DATA, "generated_at") || ""));
@@ -231,7 +192,6 @@
         : `<span class="hl-meter" aria-hidden="true"><i style="width:${meterPct.toFixed(1)}%"></i></span>`)
       + `</span>`;
 
-    // 0. Regime — the day's default stance (same risk_on/neutral/risk_off the brief acts on)
     const rg = safe(DATA, "regime");
     if (rg && rg.label) {
       const map = { risk_on:  { tone:"ok",   stance:"默认持有" },
@@ -242,8 +202,6 @@
         escapeHtml(rg.label.replace("_", " ")), escapeHtml(r.stance)));
     }
 
-    // What changed since the previous decision set. Counts are dynamic and come
-    // from the canonical delta payload; no live number is baked into static copy.
     const dd = decisionDeltaSummary();
     const changedN = dd.changed_count || 0;
     const newN = dd.new_count || 0;
@@ -253,10 +211,6 @@
         "决策变化·新/改/触", `${newN}/${changedN}/${triggeredN}`));
     }
 
-    // The add-side answer is a direct input to today's verdict, not another
-    // scorecard. Keep the one nearest name on the deck; the full evidence-family
-    // and entry-shape tables stay on Plan. The reason remains in title/full DOM
-    // text when the narrow chip ellipsizes it.
     const add = safe(DATA, "add_side");
     if (add) {
       const counts = add.counts || {};
@@ -278,12 +232,8 @@
       }
     }
 
-    // 1. Nearest-to-firing trigger (from the shared watch-level resolver)。
-    // 接近度画成计量条：|dist| 归一到 0~10%（10% 外一律读作「远」），条只答
-    // 「多近」，精确距离仍在 delta 文本；轨宽写死在 CSS，不随数据变。
     const near = (computeWatchRows().rows || []).find(r => r.ad != null);
     if (near) {
-      // A guard already crossed sorts first and reads as fired however far past (#2195).
       const fire = near.fired || near.ad < 2;
       const meter = near.fired ? 100 : Math.max(0, Math.min(100, 100 - near.ad * 10));
       const fmtVal = (v) => near.isPct ? fmtPct(v, 1) : fmtMoney(v, near.ccy);
@@ -295,19 +245,9 @@
         meter));
     }
 
-    // 2. Movers today (today_movers is pre-sorted by |pct| desc)：不另设
-    //    「最大波动」chip —— top3 本来就画成零轴柱（图为主），首格即最大，
-    //    同一个数说两遍是把首屏读成对账单。
     const movers = (safe(DATA, "today_movers") || []).slice(0, 3);
 
-    // 3. 异常不在这里出 chip：下面 overview-strip 的「异常」格印的是同一条
-    //    （实测两处都是「6 · SPCH weight 79.6% + pnl -31.0%」），而那格还多
-    //    一个 high 计数。同一个数在首屏出现两次就是 kcn 说的「和下面重复」。
-
-    // 4. Catalyst dated today
     const cat = safe(DATA, "catalysts") || {};
-    // last_updated is HKT-local with slashes ("2026/05/29 12:00 HKT"); catalyst
-    // dates use dashes — normalize separators so the match doesn't silently miss.
     const today = (String(safe(DATA, "last_updated") || "").slice(0,10).replace(/\//g, "-"))
       || new Date().toISOString().slice(0,10);
     const todays = [];
@@ -320,14 +260,8 @@
       chips.push(chip("flat", "今日事件", escapeHtml(head), escapeHtml(rest)));
     }
 
-    // 30d Brier is the card's scorecard rather than a cause of today's call,
-    // so it yields the fifth (last) slot when all five live decision inputs are
-    // present. On ordinary days it remains visible exactly as before.
     const dm = safe(DATA, "decision_metrics") || {};
     if (dm.brier != null) {
-      // Same sample rule as the Reflect calibration badge (#2233): the count is
-      // `calibration.active.n`, under 8 is weak, and a missing n is unknown —
-      // a score on two episodes is not a green one (#2541).
       const brierN = safe(dm, "calibration", "active", "n");
       const thin = brierN == null || brierN < 8;
       const sample = brierN == null ? "样本量未知" : `n=${brierN}${thin ? " 样本少" : ""}`;
@@ -343,16 +277,6 @@
       return;
     }
     el.style.display = "";
-    // The verdict column is intentionally compact. Movers/anomalies have their
-    // own linked strip below and catalysts live in Signals, so the first three
-    // decision-driving changes are the overview payload.
-    // No icon slot: the old 7px status dot read as AI-flavoured (kcn: 彩色圆点
-    // = AI 味). Row semantics live in position, weight and — for true alerts —
-    // the red text colour, never in a coloured dot.
-    // 异动条（第八次迭代把竖柱转成横条）：竖柱在 1144px 宽的牌上是三根
-    // 14px 的孤棍，宽度全是空的；横条一行一只（ticker | 零轴分叉条 | pct），
-    // 窄盒宽盒都填得满，且 ticker/pct 回到同一行而不是柱下 caption。
-    // 条长 = |pct| 归一后取半幅的 92%，写百分比 —— 构图随盒子变、不随数据变。
     const maxAbs = Math.max(...movers.map(x => Math.abs(x.today_change_pct || 0)), 1);
     const mvRow = x => {
       const pct = x.today_change_pct || 0;
@@ -372,15 +296,10 @@
         + movers.map(x => `${escapeHtml(x.ticker || DASH)} ${fmtPct(x.today_change_pct)}`).join("、")
         + `"><div class="hl-mv-head">${escapeHtml(moversHead)}</div>${movers.map(mvRow).join("")}</div>`
       : "";
-    // chip 与异动条各自落到自己的挂载点：≥1024 时它们是牌上左右两栏，
-    // 窄档回到上下两带（版式全在 CSS，渲染端不判断宽度）。
     el.innerHTML = chips.slice(0, 5).join("");
     if (mvEl) mvEl.innerHTML = moversRow;
   }
 
-  // Desk rail KPIs come straight from DATA so deep-linked/non-active panels never
-  // have to render just to replace a rail dash. Formatting matches their canonical
-  // cells, and the entire read/compute phase finishes before the DOM write phase.
   function syncDeskRail() {
     const us = safe(DATA, "totals", "us") || {};
     const hk = safe(DATA, "totals", "hk") || {};
@@ -389,8 +308,6 @@
     const activeExec = safe(metrics, "execution_by_kind", "active") || {};
     const totalUsd = fx && us.value_usd != null && hk.value_hkd != null
       ? us.value_usd + hk.value_hkd / fx : null;
-    // Same sample rule as the first-paint chip (#2555): the score never stands
-    // without `calibration.active.n`, on any panel the rail rides along (#2561).
     const brierN = safe(metrics, "calibration", "active", "n");
     const brierSample = brierN == null ? "样本量未知" : `n=${brierN}${brierN < 8 ? " 样本少" : ""}`;
     const brierText = metrics.brier == null ? DASH : `${fixed(metrics.brier, 3)} · ${brierSample}`;
@@ -401,9 +318,6 @@
       ["dr-followed", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%", "neutral"],
       ["dr-grade", brierText, ""],
     ];
-    // Values and semantic classes are computed first, then committed together.
-    // The old mirror alternated writes with getComputedStyle() five times, forcing
-    // layout after the entire dashboard had just been mutated.
     values.forEach(([id, text, cls]) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -417,8 +331,6 @@
     });
     const compact = document.getElementById("dr-compact");
     if (compact) {
-      // One span per reading: a narrow rail drops whole readings off the end
-      // of its single line instead of cutting a figure in half.
       const readings = [`持仓市值 ${values[0][1]}`, `US ${values[1][1]}`, `HK ${values[2][1]}`,
         `Followed ${values[3][1]}`, `Brier ${values[4][1]}`];
       compact.replaceChildren(...readings.flatMap((text, i) => {
@@ -431,8 +343,6 @@
     }
   }
 
-  // 「今日异动」那格在第七次迭代随 DOM 一起删了：它只印首位异动一个数，
-  // 而判定牌的零轴柱印的是同一份 today_movers 的 top3。这里只剩异常两格。
   function renderOverviewSummaries() {
     const anomalyCount = document.getElementById("overview-anomaly-count");
     const anomalySummary = document.getElementById("overview-anomaly-summary");
@@ -451,9 +361,6 @@
     }
   }
 
-  // Hero owns the only renderer registry that is present on the critical path.
-  // Detail renderers register after their deferred script loads; keeping the
-  // registry mutable avoids parsing 100KB+ of functions that Overview cannot call.
   const TAB_RENDERERS = {
     hero: [
       renderCommandDeck, renderDataHealth, renderSearchVisibility, renderRiskGuardrail,
@@ -485,11 +392,6 @@
       card.classList.remove("is-pending"));
   }
 
-  // Overview is the only runtime on the startup path. Its eight independent
-  // projections used to land in one multi-second mobile task; yield between
-  // them so the browser can paint and accept input while preserving the exact
-  // same final DOM. Detail activations stay synchronous after an explicit tab
-  // choice, where one atomic update is preferable to a partially refreshed tab.
   function renderLandingTab(t, version, done) {
     if (t !== "hero" || !hasTabRenderer(t)) {
       renderTab(t, version);
@@ -551,8 +453,6 @@
     return oldest === newest ? String(newest) : `${oldest} → ${newest}`;
   }
 
-  // 投递读数是否整块抄自上一代：`build_status.previous_payload.preserved` 点了
-  // `workflow_outcomes`。返回那一代折叠时刻的 HKT 文本（读不到则「时刻未知」），否则 ""。
   function workflowOutcomesCopied(wf) {
     const preserved = safe(DATA, "build_status", "previous_payload", "preserved");
     if (!Array.isArray(preserved) || !preserved.includes("workflow_outcomes")) return "";
@@ -563,9 +463,6 @@
     }) + " HKT";
   }
 
-  // ── A2 系统健康卡（页脚）──
-  // 数据新鲜度 + 体检结论（A1）的被动展示。不推送（遵 feedback_no_individual_cron_alerts），
-  // 让 stale / 体检异常一眼可见。绿=全新鲜且体检过；黄=有 stale 或 WARN；红=体检 ERROR。
   function renderBuildStatus() {
     const el = document.getElementById('build-status');
     if (!el) return;
@@ -574,9 +471,6 @@
     const wf = safe(DATA, 'workflow_outcomes') || {};
     const wfCounts = wf.counts || {};
     const degradations = wf.degradations || [];
-    // 台账是终身保留、按条数轮换的事故史；页脚这一位只数窗口内（wf.window_hours，
-    // 与成品同窗）最后发生过的那几条，否则 5~26 天前的旧行会把黄点亮死（#2058）。
-    // 窗口读不到就不参与判色，只留在 tooltip 里。
     const degWinH = Number(wf.window_hours) > 0 ? Number(wf.window_hours) : null;
     const degAsOf = Date.parse(bs && bs.generated_at) || Date.now();
     const degAgeH = row => (degAsOf - Date.parse(row.last_at)) / 3.6e6;
@@ -658,19 +552,10 @@
   }
 
   function renderHeader() {
-    // Header age label is owned by loadData() / _updateAgeLabel — they keep it
-    // synced with the relative-time formatter even between refreshes. Calling
-    // _updateAgeLabel here just covers the first render before LAST_LOADED_AT is set.
     _updateAgeLabel();
   }
 
-  // Display order for the Market Snapshot card.
   const MARKET_INDICES = ["SPX", "NDX", "DJI", "HSI", "HSTECH"];
-
-  // Which session an index quote belongs to, and whether that is behind the
-  // market's newest close, is decided by the publisher against the trading
-  // calendar (`session` / `stale`). The page does not count calendar days from
-  // its own clock: that painted Friday's close as stale every weekend.
 
   function renderMarketSnapshot() {
     const idx = safe(DATA, "indices") || {};
@@ -690,8 +575,6 @@
       const pctTxt = (pct == null) ? DASH : `${pct > 0 ? "+" : ""}${fixed(pct, 2)}%`;
       const source = r.source || "";
       const sourceLabel = source.split(/[@(]|\s+\d{4}[/-]\d{2}[/-]\d{2}\b/, 1)[0].trim();
-      // Each cell names its own session: the five indices routinely span two
-      // closes, and one max-date as-of makes 11-11 closes look like 11-12 (#3422).
       const sess = (typeof r.session === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.session))
         ? [r.session.slice(5), r.intraday === true ? "盘中" : r.intraday === false ? "收盘" : ""]
             .filter(Boolean).join(" ") : "";
@@ -706,8 +589,6 @@
     });
     grid.innerHTML = cells.length ? cells.join("") : `<div class="empty-state">No index data.</div>`;
 
-    // As-of line: a range when the cells span two sessions, not the newest one
-    // applied to all five (#3422).
     const sessions = [...new Set(MARKET_INDICES
       .map(k => idx[k] && idx[k].session)
       .filter(s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
@@ -717,7 +598,6 @@
         : `(行情 ${sessions[0].slice(5)})`;
     }
 
-    // RS: each leg's today_pct vs its index quote or ETF proxy.
     if (rsRow) {
       const delta = safe(DATA, "delta") || {};
       const parts = [["us", "SPX"], ["hk", "HSI"]].map(([leg, key]) => {
@@ -734,8 +614,6 @@
     }
   }
 
-  // 数据面的中文名。build_status.files[] 给的是机器文件名，读者不该被要求认识
-  // peer_residual.json。未登记的新文件回落到去掉后缀的原名，不留空也不报错。(#876)
   const DATA_FILE_CN = {
     "portfolio.json": "持仓与账本",
     "benchmark.json": "基准对照",
@@ -769,13 +647,11 @@
   };
   const dataFileCn = name => DATA_FILE_CN[name] || String(name || "").replace(/\.json$/, "");
 
-  // 首屏指挥台的带正号写法；负号的位置由 fmtMoney 一处决定（−$1,361）。
   function heroMoney(v, ccy) {
     if (v == null || !isFinite(v)) return DASH;
     return (v > 0 ? "+" : "") + fmtMoney(v, ccy);
   }
 
-  // 首屏指挥台：一个主数 + 一条统计轨，取代 book / today / discipline 三张卡。(#874)
   function renderCommandDeck() {
     const pnlEl = document.getElementById("hero-pnl");
     const subEl = document.getElementById("hero-sub");
@@ -791,27 +667,16 @@
 
     const has = v => v != null && isFinite(v);
     const eq = (usd, hkd) => (fx && has(usd) && has(hkd)) ? usd + hkd / fx : null;
-    // totals.pnl 是「浮动」——市值减成本，没算落袋的部分。把它当「总盈亏」摆首屏
-    // 是错的口径：总盈亏 = 已实现 + 浮动，和 Reflect 的总回报率分子同源。
     const unrealUsd = eq(us.pnl_usd, hk.pnl_hkd);
-    // 首屏第一帧吃的是精简的 overview.json，里面没有 realized_vs_unrealized；
-    // totals 两份 payload 都有，所以优先 rv、缺了就从 totals 现算，不留破折号。
     const realUsd = has(safe(rv, "combined_usd", "realized"))
       ? safe(rv, "combined_usd", "realized")
       : eq(us.realized_usd, hk.realized_hkd);
     const totalUsd = (has(realUsd) && has(unrealUsd)) ? realUsd + unrealUsd : unrealUsd;
     const bookUsd = eq(us.value_usd, hk.value_hkd);
     const todayUsd = eq(us.today_change_usd, hk.today_change_hkd);
-    // 今日百分比只读 payload 的 delta：它带场次闸（旧场次留空）和「市值 + 现金」
-    // 分母。这一行以前自己拿持仓市值当分母、也不看场次，和 Delta 卡、desk rail
-    // 对同一腿给出三个答案（#2632）。金额仍走 totals。
     const legDelta = { us: safe(DATA, "delta", "us") || {}, hk: safe(DATA, "delta", "hk") || {} };
     const usTodayPct = has(legDelta.us.today_pct) ? legDelta.us.today_pct : null;
     const hkTodayPct = has(legDelta.hk.today_pct) ? legDelta.hk.today_pct : null;
-    // Both legs carrying a percentage is not the same as both percentages
-    // being today's: on a weekend or before the first open, the snapshot is
-    // still the previous session. `session_date` is on the same leg object, so
-    // require it to match the generation's HKT day before the kicker says 今日.
     const generatedAt = new Date(safe(DATA, "generated_at") || "");
     const generatedHktDay = !isNaN(generatedAt) ? dhHktDay(generatedAt) : "";
     const legIsToday = d => !generatedHktDay || d.session_date === generatedHktDay;
@@ -823,16 +688,6 @@
 
     pnlEl.textContent = heroMoney(totalUsd, "USD");
     pnlEl.className = "hero-deck-pnl " + pnlClass(totalUsd);
-    // 首屏只回答三件事：赚亏多少、其中落袋多少、今天涨没涨。账面与 FX 降到
-    // 下面那条安静行 —— 原来它们挤在同一行，1440 宽下必折行，折行是首屏最
-    // 显眼的「乱」。(#879)
-    // 三段各自成一个 span：CSS 让段内 nowrap、段间可折行。原来整行是
-    // `nowrap + text-overflow: ellipsis`，390px 上稳定截在「今日 +$807.18…」，
-    // 今日涨跌幅从来没显示过 —— 首屏截掉一个数字就是丢信息，不是排版取舍。
-    // 「今日」从这里拿掉：它在下面统计轨里有自己的一格，而且那一格还带 14 天
-    // 的每日柱。同一个数在一屏里出现两次不是信息更全，是把首屏读成一张对账单
-    // （kcn 2026-08-24：「下面其实和中间数字信息重复」）。副行只留主数拆不出来
-    // 的那一半：落袋 vs 浮动。
     subEl.innerHTML =
       `<span class="hds-seg">已实现 <b class="${pnlClass(realUsd)}">${heroMoney(realUsd, "USD")}</b></span>`
       + `<span class="hds-sep">·</span>`
@@ -842,27 +697,15 @@
     if (fxEl) {
       if (fx) {
         const at = fxMeta.fetched_at ? new Date(fxMeta.fetched_at) : null;
-        // The page's other clocks say HKT; a bare UTC "Z" here read as local
-        // time and hid that the rate was fetched at 08:03 HKT (#3365).
         const stamp = at && !isNaN(at) ? at.toLocaleString("zh-CN", {
           year: "numeric", month: "2-digit", day: "2-digit",
           hour: "2-digit", minute: "2-digit", hour12: false,
           timeZone: "Asia/Hong_Kong",
         }) + " HKT" : "";
-        // 逐段包 span：整行以前是一个 textContent，浏览器于是在任何空格处
-        // 断行 —— 1200 档实测把时间戳劈成「2026-」+「08-24 00:03Z」，一个
-        // 值被折成两半。段内 nowrap、段间可断，和上面那行副行同一套规矩。
-        // 账面总额也拿掉了：它逐字等于统计轨里美股 + 港股两格之和（换算后），
-        // 首屏因此有两处在说同一笔钱。这一行退回它本来的职责——出处：汇率、
-        // 汇率来源、取数时刻。
         const segs = [`USDHKD ${fmtNum(fx, 4)}`];
         if (fxMeta.source) segs.push(String(fxMeta.source));
         if (stamp) segs.push(stamp);
-        // 缓存过了容忍期（fx.STALE_READ_HOURS）还在用：照用、但写明降级，
-        // 不再和新鲜汇率长得一样（#1781）。
         if (fxMeta.stale) segs.push(`⚠ 缓存 ${Math.round(fxMeta.age_hours)}h 未刷新`);
-        // 分隔点跟着前一段走、断行机会交给 <wbr>：否则折行会落在分隔点之前，
-        // 第二行以「· 」开头，读起来像少了个词。
         fxEl.innerHTML = segs
           .map((t, i) => `<span>${escapeHtml(t)}${i < segs.length - 1 ? " · " : ""}</span>`
             + (i < segs.length - 1 ? "<wbr>" : ""))
@@ -873,10 +716,7 @@
       fxEl.title = fxMeta.warning || "";
     }
 
-    // 分市场的今日涨跌幅：原来的 Today's P&L 卡有这两个数，合并后不能丢
     const ae = safe(m, "execution_by_kind", "active") || {};
-    // 一格一次视觉起停：值和「它自己的变化」并成一行，限定语进标签，
-    // 只有真正额外的信息（样本量、基线）才留副行。信息一条不少。(#879)
     const cell = (k, v, s, cls) =>
       `<div class="hero-rail-cell"><div class="hero-rail-k">${k}</div>`
       + `<div class="hero-rail-v ${cls || ""}">${v}</div>`
@@ -884,8 +724,6 @@
     const withDelta = (v, delta, cls) =>
       `${v} <span class="hero-rail-d ${cls || ""}">${delta}</span>`;
 
-    // 比例条：玻璃凹槽 + 受光的填充。条本身不带涨跌色 —— 它答的是「这笔钱有
-    // 多大一块」，不是赚还是亏，上涨跌色会把两个问题搅在一起。
     const railMeter = (pct, caption) => {
       const w = (pct == null || !isFinite(pct)) ? null : Math.max(0, Math.min(100, pct));
       return `<div class="rc-meter" aria-hidden="true">`
@@ -893,9 +731,6 @@
         + `</div><div class="rc-cap">${caption}</div>`;
     };
 
-    // 近 n 个交易日的每日盈亏柱。数据源就是 spark 那条序列的一阶差分 ——
-    // 同源同算法，不另开一条口径（首屏两处画同一件事却对不上，是这块面板
-    // 反复出过的问题）。
     const dailyBars = (n) => {
       const pts = heroProfitSeries();
       if (pts.length < 3) return `<div class="rc-bars" aria-hidden="true"></div>`;
@@ -909,10 +744,6 @@
         const h = Math.max(4, Math.abs(x.v) / maxAbs * 46);
         const cls = x.v > 0 ? "up" : x.v < 0 ? "down" : "flat";
         const pos = x.v >= 0 ? `bottom:50%` : `top:50%`;
-        // 槽位中心对齐：(i+0.5)/n 让每根柱落在自己槽位的正中，首末柱两侧
-        // 各留半个槽位。此前用 i/n 对齐，第一根柱的中心正好压在容器左缘，
-        // 9px 柱的一半（4.5px）被推出容器外 —— 疏密随宽度变、粗细不变
-        // 的规矩不动，动的只是柱在槽内的落点。
         return `<i class="${cls}" style="--i:${i};left:${((i + 0.5) * w).toFixed(2)}%;`
           + `width:${Math.max(1.2, w * 0.58).toFixed(2)}%;${pos};height:${h.toFixed(1)}%"></i>`;
       }).join("");
@@ -921,20 +752,10 @@
         + `近 ${d.length} 个交易日每日盈亏：${up} 天为正、${d.length - up} 天为负">`
         + `${bars}</div><div class="rc-cap">近 ${d.length} 日 · ${up} 涨 ${d.length - up} 跌</div>`;
     };
-    // 统计轨四格，每格自带一件图形：
-    //   · 美股 / 港股 —— 值 + 占账面比例条（比例是形状问题，不是数字问题）
-    //   · 距峰值 —— 峰→现回撤 + 自最低收复量表（同一序列的第三个参照点）
-    //   · 遵守率 30d —— 值 + 量表条
-    // 今日搬进了自己那一行（上面），自评 Brier 挪出首屏（Reflect 的 Brier 卡、
-    // 决策带 KPI、Plan 三处都在，首屏这格是全站第四份）。
     const shareUs = (has(us.value_usd) && has(bookUsd) && bookUsd > 0)
       ? us.value_usd / bookUsd * 100 : null;
     const shareHk = (has(hk.value_hkd) && has(bookUsd) && fx && bookUsd > 0)
       ? (hk.value_hkd / fx) / bookUsd * 100 : null;
-    // 距峰值：与 spark/柱图同一条序列上的「峰 → 现」。主数答「比起投点」，
-    // 今日行答「比昨天」，这一格答「比这一轮最高点」—— 三个参照点互相不可
-    // 推导，少了它，「这轮回撤收复了多少」在首屏没有答案（风控页那套回撤
-    // 闸问的是同一个问题）。量表是自最低点的收复进度，说明行给峰值本身。
     const ptsAll = heroProfitSeries();
     let peakCell = null;
     if (ptsAll.length >= 3) {
@@ -960,21 +781,14 @@
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`)),
       peakCell,
       cell("遵守率 30d", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
-        // stranded = 核验窗口关闭时仍没有答案的 call，永远不会结算。只报 known
-        // 会高估这个比率覆盖了多少记录，所以两个数一起给。
         railMeter(ae.rate == null ? null : ae.rate * 100,
           `主动 call · n=${ae.known == null ? DASH : ae.known}`
           + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
           + (ae.pending ? ` · ${ae.pending} 待核验` : ""))),
     ].filter(Boolean).join("");
 
-    // 今日行：一个 USD-eq 合计 + 美股/港股两个分项 + 一条与上方走势图同宽的
-    // 每日盈亏柱。三个数放在一起才有意义（合计回答「今天亏了多少」，分项回答
-    // 「亏在哪边」），柱子回答「这根在最近的分布里算大还是算小」。
     const todayEl = document.getElementById("hero-today");
     if (todayEl) {
-      // 没有今日百分比、或百分比不属于产物 HKT 日的腿，金额是它最近一场
-      // 的：把场次写在腿名上。只改显示，不改 totals/Delta 的口径。
       const legName = (name, d) => ((d.today_pct == null || !legIsToday(d)) && d.session_date)
         ? `${name} ${escapeHtml(String(d.session_date).slice(5))}` : name;
       const leg = (k, v, pct, cls) =>
@@ -1001,24 +815,38 @@
     renderHeroSpark(totalUsd);
     const legs = document.getElementById("portfolio-legs");
     if (legs) {
-      const ledger = (title, currency, amounts) => {
-        const labels = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"];
-        return `<div class="bd-col"><div class="bd-k">${title}</div>` +
-          amounts.map((amount, i) => `<div class="bd-kv"><span class="k">${labels[i]}</span>` +
-            `<span class="v">${fmtMoney(amount, currency)}</span></div>`).join("") + "</div>";
+      const ledgerRow = (title, currency, amounts) => {
+        const signedIdx = new Set([2, 3, 4]);
+        return `<tr><th scope="row">${title}</th>` +
+          amounts.map((amount, i) => {
+            const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
+            return `<td${cls}>${fmtMoney(amount, currency)}</td>`;
+          }).join("") + `</tr>`;
       };
-      legs.innerHTML = ledger("合计 · USD 等值", "USD", [bookUsd, eq(us.cost_usd, hk.cost_hkd),
-        unrealUsd, realUsd, todayUsd, eq(us.cash_usd, hk.cash_hkd)]) +
-        ledger("美股 · USD", "USD", [us.value_usd, us.cost_usd, us.pnl_usd, us.realized_usd,
+      legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
+        `<thead><tr><th>账户</th><th class="num">持仓市值</th><th class="num">总成本</th><th class="num">浮动盈亏</th><th class="num">已实现</th><th class="num">仓位当日</th><th class="num">现金</th></tr></thead>` +
+        `<tbody>` +
+        ledgerRow("合计 · USD 等值", "USD", [bookUsd, eq(us.cost_usd, hk.cost_hkd),
+          unrealUsd, realUsd, todayUsd, eq(us.cash_usd, hk.cash_hkd)]) +
+        ledgerRow("美股 · USD", "USD", [us.value_usd, us.cost_usd, us.pnl_usd, us.realized_usd,
           us.today_change_usd, us.cash_usd]) +
-        ledger("港股 · HKD", "HKD", [hk.value_hkd, hk.cost_hkd, hk.pnl_hkd, hk.realized_hkd,
-          hk.today_change_hkd, hk.cash_hkd]);
+        ledgerRow("港股 · HKD", "HKD", [hk.value_hkd, hk.cost_hkd, hk.pnl_hkd, hk.realized_hkd,
+          hk.today_change_hkd, hk.cash_hkd]) +
+        `</tbody></table></div>`;
       const group = (name, rows) => rows.length
         ? `<div class="bd-col"><div class="bd-k">${name}</div>${rows.join("")}</div>` : "";
-      const entry = (k, v) => `<div class="bd-kv"><span class="k">${escapeHtml(k)}</span>` +
-        `<span class="v">${escapeHtml(v)}</span></div>`;
+      const entry = (k, v, cls = "") => `<div class="bd-kv"><span class="k">${escapeHtml(k)}</span>` +
+        `<span class="v${cls ? " " + cls : ""}">${escapeHtml(v)}</span></div>`;
       const ranked = (DATA.watch_holdings || flatHoldings()).filter(h => Number.isFinite(h.pnl_percent))
         .sort((a, b) => a.pnl_percent - b.pnl_percent);
+      const maxAbsPnl = Math.max(10, ...ranked.map(h => Math.abs(h.pnl_percent)));
+      const pnlBarRow = h => {
+        const w = Math.max(4, Math.min(100, Math.round(Math.abs(h.pnl_percent) / maxAbsPnl * 100)));
+        const cls = pnlClass(h.pnl_percent);
+        return `<div class="pr-bar-row"><span class="pr-tk">${escapeHtml(h.ticker)}</span>` +
+          `<span class="pr-track" aria-hidden="true"><i class="${cls}" style="width:${w}%"></i></span>` +
+          `<span class="pr-pct ${cls}">${escapeHtml(fmtPct(h.pnl_percent))}</span></div>`;
+      };
       const dd = DATA.equity_review || DATA.drawdown?.combined;
       const activity = DATA.recent_activity || DATA;
       const events = ["recent_decisions", "decision_traces"].flatMap((key, i) =>
@@ -1029,20 +857,19 @@
         .filter(s => fx > 0 && Number.isFinite(s.us_equity) && Number.isFinite(s.hk_equity))
         .map(s => s.us_equity * fx + s.hk_equity);
       const curve = equity.length > 1 ? sparklineSVG(equity, 240, 64) : "";
-      review.innerHTML = group("持仓浮盈亏率 · 从低到高", ranked.map(h =>
-        entry(h.ticker, fmtPct(h.pnl_percent)))) +
+      review.innerHTML = group("持仓浮盈亏率", ranked.map(pnlBarRow)) +
         group("组合净值与回撤 · HKD", dd ? [curve,
-          entry("当前", fmtPct(dd.current_dd_pct)), entry("历史最深", fmtPct(dd.max_dd_pct)),
-          entry("峰值日", dd.max_dd_peak_date || DASH), entry("谷底日", dd.max_dd_trough_date || DASH),
+          `<div class="pr-dd-grid">` +
+          entry("当前", fmtPct(dd.current_dd_pct), pnlClass(dd.current_dd_pct)) +
+          entry("历史最深", fmtPct(dd.max_dd_pct), pnlClass(dd.max_dd_pct)) +
+          entry("峰值日", dd.max_dd_peak_date || DASH) +
+          entry("谷底日", dd.max_dd_trough_date || DASH) +
+          `</div>`,
         ] : [curve].filter(Boolean)) + group("近期决策与成交", events.map(r =>
-          entry(`${r.date || DASH} · ${r.kind}`, `${r.ticker || DASH} · ${r.action || DASH}`)));
+          entry(`${String(r.date || DASH).slice(5)} · ${r.kind}`, `${r.ticker || DASH} · ${r.action || DASH}`)));
     }
   }
 
-  // 首屏缩略走势：主数（总盈亏 = 已实现 + 浮动）自己的历史。
-  // Consecutive snapshots that carry the same market session on both legs (a US
-  // session straddling HK midnight, a weekend or pre-open copy of Friday) are ONE
-  // session: keep the last, most settled row. Same rule as the charts' combined view.
   function collapseSameSession(series) {
     return series.filter((s, i) => {
       const next = series[i + 1];
@@ -1054,12 +881,6 @@
     });
   }
 
-  // 口径必须和下面那张 Equity Curve 的「总利润」线**同源同算法**，否则一屏里
-  // 两条线画同一件事却形状不同 —— 所以这里照抄 charts.js 的合并视图逻辑：
-  // 同一日期只留一条、连续两条属于同一交易时段的只留后一条（美股时段跨港股
-  // 午夜会落进两个港股日期，见 openclaw-us-crossday-double-count）。
-  // 日期跟着值一起带出来：走势条要标注的「最低点在哪天」只能来自这里，
-  // 在渲染端重新对齐一次序列必然会和这里的去重逻辑漂移。
   function heroProfitSeries() {
     const fx = safe(DATA, "fx", "usdhkd");
     if (!fx) return [];
@@ -1076,8 +897,6 @@
       .filter(p => p && isFinite(p.v));
   }
 
-  // 「2026-07-24」→「07-24」：走势条的脚注要的是位置，不是完整日期，年份
-  // 已经由出处行给了。
   function heroSparkDay(iso) {
     return typeof iso === "string" && iso.length >= 10 ? iso.slice(5) : String(iso || "");
   }
@@ -1086,16 +905,9 @@
     const host = document.getElementById("hero-spark");
     if (!host) return;
     const pts = heroProfitSeries();
-    // 两点以下画不出趋势。容器高度由 CSS 占住，所以这里清空不会让页面跳。
     host.classList.remove("is-scrubbing");
     if (pts.length < 3) { heroScrub = null; host.replaceChildren(); return; }
 
-    // Historical snapshots round each currency leg to cents, so the last point
-    // must carry this generation's headline value. It must NOT get a new date
-    // for the generation's HKT day: every 05:40 generation and every weekend
-    // generation happens on a day the markets have not traded, and pushing
-    // that date invented a 91st "trading day" out of 90 snapshots (#3478).
-    // Move the tail value only; the date stays the last completed session.
     const generated = new Date(DATA.generated_at || DATA.last_updated || "");
     if (currentProfit != null && isFinite(currentProfit) && !isNaN(generated)) {
       const date = dhHktDay(generated);
@@ -1114,12 +926,9 @@
     const last = vals[vals.length - 1];
     const tone = last > 0 ? "pos" : last < 0 ? "neg" : "flat";
 
-    // 最低点：给这条线一把标尺。没有它，形状只说得出「跌过又爬回来一点」，
-    // 说不出跌到过哪、爬回来多少 —— 而那正是大数字回答不了的那半个问题。
     let li = 0;
     for (let i = 1; i < vals.length; i++) if (vals[i] < vals[li]) li = i;
     const lowest = vals[li];
-    // 最低点就在末端时没有「自最低」可说（那句会退化成 +$0）。
     const recovered = li < vals.length - 2 ? last - lowest : null;
 
     const label = `总盈亏 ${vals.length} 个交易日走势：最低 ${heroMoney(lowest, "USD")}`
@@ -1147,29 +956,19 @@
       + `</linearGradient></defs>`
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
-      // 最低点竖线把脚注里的「最低」钉在曲线上的具体位置：从画布顶垂到那个
-      // 点为止。（不能反过来从最低点垂到底：最低点就是画布底，那条线长度为
-      // 零，画了等于没画。）比零轴更淡，才不会被读成第二条坐标轴。
       + `<line class="hs-low" x1="${x(li).toFixed(1)}" y1="0"`
       + ` x2="${x(li).toFixed(1)}" y2="${y(lowest).toFixed(1)}"/>`
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
-      // 拖读层：盖在图上的一层滑块。它和 svg 是兄弟而不是父子 —— slider 的
-      // 子节点对读屏是不存在的，套上去会把 svg 那句走势摘要吃掉。
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
       + ` aria-valuemin="0" aria-valuemax="${vals.length - 1}"`
       + ` aria-valuenow="${vals.length - 1}"`
       + ` aria-valuetext="${escapeHtml(heroSparkDay(pts[pts.length - 1].date))} `
       + `${escapeHtml(heroMoney(last, "USD"))}">`
       + `<i class="hs-cursor"></i><i class="hs-dot"></i></div>`
-      // 零轴刻度已去掉（kcn 2026-08-24：「大图的 0 可以不要」）。零轴那条线
-      // 本身留着 —— 它是曲线读正负的唯一参照，标签只是给它写名字，而这条线
-      // 在一张只有一个量纲的图里不需要名字。
       + `</div>`
       + `<output class="hs-read" aria-hidden="true"></output>`
       + `<div class="hs-foot">${foot}</div>`;
-      // 端点标记已移除（kcn 2026-08-24：spark 末端涨跌色圆点没用，去掉）。
-    // 拖读用的几何与序列：和上面画线的是同一组 x()/y()，不另算一遍。
     heroScrub = {
       pts,
       fx: pts.map((_, i) => x(i) / W),
@@ -1179,12 +978,6 @@
     bindHeroScrub(host);
   }
 
-  // ── 首屏走势的拖读 ───────────────────────────────────────────────────
-  // 按住（触屏）或悬停（鼠标）在走势上，读那一天的总盈亏；左右键逐日走。
-  // 读数只落在真实的数据点上：光标吸附到最近的那一天，印的是那天的快照值，
-  // 两点之间不插值 —— 屏幕上任何时刻印的都必须是一个真的数。主数本身不动：
-  // 它下面的「已实现 / 浮动」只对今天成立，把历史值换进去会让一行里的三个
-  // 数属于两个日期。
   let heroScrub = null;
   function heroScrubShow(host, i, width) {
     const s = heroScrub;
@@ -1203,8 +996,6 @@
     layer.setAttribute("aria-valuetext", `${day} ${money}`);
     read.innerHTML = `${escapeHtml(day)} <b class="${pnlClass(p.v)}">${escapeHtml(money)}</b>`;
     host.classList.add("is-scrubbing");
-    // Transform percentages resolve against the readout itself. Clamp to
-    // the plot without measuring the newly written text or rounding its width.
     read.style.transform = `translateX(clamp(0px, ${s.fx[i] * w}px - 50%, ${w}px - 100%))`;
   }
   function heroScrubHide(host) {
@@ -1218,15 +1009,12 @@
     layer.setAttribute("aria-valuetext",
       `${heroSparkDay(s.pts[n].date)} ${heroMoney(s.pts[n].v, "USD")}`);
   }
-  // 监听挂在宿主上、只挂一次：每次换代 innerHTML 整块重画，挂在里层的
-  // 监听会跟着节点一起丢。
   function bindHeroScrub(host) {
     if (host.dataset.scrubBound) return;
     host.dataset.scrubBound = "1";
     const layerOf = e => e.target.closest && e.target.closest(".hs-scrub");
     let measuredLayer, rect;
     const showAt = (layer, clientX) => {
-      // Coalesced pointer samples share geometry until the next frame.
       if (measuredLayer !== layer) {
         measuredLayer = layer;
         rect = layer.getBoundingClientRect();
@@ -1240,15 +1028,12 @@
     host.addEventListener("pointerdown", e => {
       const layer = layerOf(e);
       if (!layer || !heroScrub) return;
-      // 手指一旦落在图上，后续移动都归这次拖读，滑出图外也不断。
-      // （捕获拿不到不影响读数，只是滑出图外会断。）
       if (e.pointerType !== "mouse") { try { layer.setPointerCapture(e.pointerId); } catch (_) {} }
       showAt(layer, e.clientX);
     });
     host.addEventListener("pointermove", e => {
       const layer = layerOf(e);
       if (!layer || !heroScrub) return;
-      // 触屏只在按住时读；鼠标悬停即读。
       if (e.pointerType !== "mouse" && !host.classList.contains("is-scrubbing")) return;
       showAt(layer, e.clientX);
     });
@@ -1273,16 +1058,6 @@
     });
   }
 
-  // ── 数据健康 ─────────────────────────────────────────────────────────
-  // 三层：总览（一句判词 + 四个领域读数）→ 定时任务监测板（每个任务一行：
-  // 状态 · 今日槽位 · 最近成功 · 下次）→ 选中后就地展开的明细。
-  // 两条老规矩仍然成立：①「某个任务没落地」和「页面上的数字不可信」是两件
-  // 事，判词下面那行只回答后者；②「你该动手的事」只有一处（需处理清单），
-  // 而且不藏在任何一次点击后面。
-  // 判过期只认 f.stale —— files[] 有 max_age 与 scheduled_fire 两种新鲜度
-  // 模式，自己再算一遍 age>sla 会造出一批假警报。颜色只是第二编码：每个
-  // 状态都有字，健康（实心蓝点「正常」）和未到点（空心圈「待跑」）永远长得
-  // 不一样（#1816）。
   const DH_SLOT = {
     ok:          ["ok",      "正常"],
     recovered:   ["warn",    "兜底补上"],
@@ -1297,7 +1072,6 @@
     unmonitored: ["idle",    "账本看不到"],
     unknown:     ["stale",   "状态未知"],
   };
-  // 有事的在上；安静的三种（运行中 / 待跑 / 正常）按时刻表原来的顺序。
   const DH_RANK = { bad: 0, warn: 1, stale: 2, idle: 3, live: 4, pending: 4, ok: 4 };
   const DH_UNMONITORED = "这个 job 没有 harness，账本本来就看不到它的记录，不代表没跑";
   const DH_RAW_URL = "https://raw.githubusercontent.com/KCNyu/clawock/data-plane/assets/data/dashboard.json";
@@ -1306,7 +1080,6 @@
     return DH_SLOT[s && s.state] ? s.state : "unknown";
   }
 
-  // 一个槽位「要不要管」：账本给了处置就用账本的，没给就按结果推。
   function dhSlotDisposition(s) {
     if (s.note && s.note.disposition && s.note.disposition !== "normal") return s.note.disposition;
     const st = dhSlotState(s);
@@ -1338,7 +1111,6 @@
     return `<span class="dh-state" data-tone="${tone}">${escapeHtml(label)}</span>`;
   }
 
-  // 每个任务的判定。先问「要不要管」，再问「发生了什么」。
   function dhJobVerdict(j, stale) {
     const slots = j.slots || [];
     const disps = slots.map(dhSlotDisposition);
@@ -1378,7 +1150,6 @@
     const slotLabel = `今天 ${slots.length} 个槽位：` + Object.keys(counts)
       .map(st => `${counts[st]} ${DH_SLOT[st][1]}`).join("、");
     const id = `dh-job-${index}`;
-    // 需处理的那一句已经在上面的清单里（连同下一步）；这里只给状态，不印第二遍。
     const why = v.why && !["ok", "pending", "live", "bad"].includes(v.tone) ? v.why : "";
     const detail = slots.map(s => {
       const [tone, cn] = DH_SLOT[dhSlotState(s)];
@@ -1408,18 +1179,11 @@
       + `</div></li>`;
   }
 
-  // 搜索可见性（Overview 的「搜索可见性」小卡）。这份读数和别的牌不同：它的输入不是我们的策略，
-  // 而是别人愿不愿意把我们排进结果页，所以这里只陈述，不评价。
-  //
-  // 一条判据贯穿整块：**数字必须带着它的窗口一起读**。曝光 26 配「上周 2」和
-  // 配「上周 19」是两件事；点击 0 配「有 5 个搜索词」和配「零个搜索词」也是。
-  // 所以每格都印对比，表头写清窗口长度。
   function renderSearchVisibility() {
     const host = document.getElementById("search-body");
     if (!host) return;
     const sv = safe(DATA, "crawl_visibility");
     if (!sv || !sv.available) {
-      // 没到第一次读数之前，这张卡不存在比印一排破折号诚实。
       host.innerHTML = '<p class="muted">还没有读数。每周一 UTC 06:30 量一次，'
         + '第一次跑完这里就有数字。</p>';
       return;
@@ -1427,15 +1191,11 @@
     const cells = [
       ["曝光 · 7 天", numText(sv.impressions), `28 天 ${numText(sv.impressions_28d)}`],
       ["点击 · 7 天", numText(sv.clicks), sv.clicks ? "有人点进来" : "没有点击"],
-      // 分母来自读数本身（sitemap 的 <loc> 数），不再手写：写死的 107 在 18 天里
-      // 落后了 14 条（#2221）。老读数没有这个字段，就不印分母。
       ["被收录的页", numText(sv.pages_with_impressions),
         sv.url_count == null ? "全站 URL 数未量" : `全站 ${numText(sv.url_count)} 条 URL`],
       ["平均排名", sv.position == null ? DASH : numText(sv.position),
         `${numText(sv.queries_reported)} 个搜索词有曝光`],
     ];
-    // sitemap 那一句留着：它是整份读数里最有用的事实——站点地图提交了一个月
-    // 一次都没被取过，比上面四个数字更能解释「为什么没人来」。
     const sitemap = sv.sitemap_fetched
       ? "sitemap 已被抓取"
       : "sitemap 提交后从未被 Google 下载";
@@ -1456,48 +1216,35 @@
     root.style.display = "";
     const now = new Date();
 
-    // ── 读数 ──────────────────────────────────────────────────────────
     const ig = bs.integrity || {};
     const igErr = ig.error_count || 0;
     const igWarn = ig.warn_count || 0;
     const igTop = ig.top || [];
     const levelOf = t => String(t.level || "").toUpperCase() || "INFO";
-    // INFO 只是读数，不是发现：「0 异常」旁边不能印一条像告警的原文。
     const igFinding = igTop.find(t => ["ERROR", "WARN"].includes(levelOf(t)));
     const files = (bs.files || []).slice();
     const late = files.filter(f => f.present === false || f.stale);
     const wf = safe(DATA, "workflow_outcomes") || {};
     const wc = wf.counts || {};
-    // 这一块不是本代算的：构建时读不到台账，整块从上一次发布抄回（#3071）。
-    // 抄来的「全部按时送达」不能当今天的读数印成正常。
     const wfCopied = workflowOutcomesCopied(wf);
     const failed = wc.failed || 0;
     const soft = (wc.recovered || 0) + (wc.degraded || 0);
     const okCount = wc.success || 0;
     const pending = wc.pending || 0;
-    // 产物在、投递没确认（artifact_only）：该投而没确认投到，进分母、不进分子（#2056）。
-    // no_change / skipped 本来就没欠一次投递，不进分母。
     const unconfirmed = wc.artifact_only || 0;
-    // 契约在同一窗口排了、账本里却一条记录都没有的槽（#2546）：只数已有记录时，
-    // 没跑的那一档既不进分子也不进分母，读数反而更好看。判定与定时任务板的
-    // missed 同源（publish/cron_schedule.due_without_record）。
     const noRecord = wf.due_no_record || 0;
-    // 没算出来不是 0：排程契约读不到时发布端写 null，这张卡不能照印「全部按时送达」（#2609）。
     const noRecordUnknown = wf.due_no_record == null;
     const noRecordNames = (wf.no_record_slots || [])
       .map(r => `${r.job} ${String(r.slot || "").slice(5, 16).replace("T", " ")}`).join("、");
     const slotTotal = okCount + soft + failed + pending + unconfirmed + noRecord;
-    // 窗口写不出来就不写 —— 「37 档」配一个猜出来的小时数比没有小时数更坏。
     const winH = Number(wf.window_hours) > 0 ? Number(wf.window_hours) : null;
     const dropped = wf.wechat_dropped_slots || [];
     const droppedTotal = wf.wechat_dropped_telegram_covered || dropped.length;
     const SOFT_CN = { recovered: "恢复", degraded: "降级", artifact_only: "仅存档", failed: "未落地" };
-    // 点名读台账自己给的 degraded_slots（全窗口、有上限），不是 recent 尾巴。
     const slotsWith = (...states) => (wf.degraded_slots || [])
       .filter(r => states.includes((r || {}).status))
       .map(r => ({ job: r.job || "未具名任务", what: SOFT_CN[r.status] || r.status || "",
                    status: r.status, fallback_only: !!r.fallback_only, reason: String(r.reason || ""), slot: String(r.slot || "").slice(0, 16).replace("T", " ") }));
-    // 同一个任务的几档合成一条：「A 降级 2 档、B 降级」，而不是把 A 念两遍。
     const nameThem = (total, rows) => {
       if (!rows.length) return "";
       const groups = [];
@@ -1546,7 +1293,6 @@
     cells.sort((a, b) => a.at.localeCompare(b.at));
     const n = st => cells.filter(c => c.state === st).length;
 
-    // ── 需处理：整块牌上唯一「你该动手」的地方 ─────────────────────────
     const todo = [];
     const crashedFallbacks = slotsWith("degraded").filter(r => r.fallback_only);
     late.forEach(f => todo.push({ name: dataFileCn(f.name), where: f.name, why: detailOf(f),
@@ -1567,16 +1313,13 @@
       next: c.state === "missed" ? "看 openclaw cron 有没有卡住" : "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
     const todoNames = new Set(todo.map(t => t.name));
 
-    // 观察：兜底生效、成品到了，只记不动。按「东西」去重，不按档数。
     const watch = new Set();
     if (!igErr && igWarn) watch.add("体检");
     slotsWith("recovered", "degraded", "artifact_only").forEach(r => watch.add(r.job));
-    // 时刻表停在旧日期是一件事，不是每个任务各一件。
     if (scheduleStale) watch.add("定时任务时刻表");
     else jobs.forEach((j, i) => { if (["warn", "stale"].includes(verdicts[i].tone)) watch.add(j.job); });
     todoNames.forEach(name => watch.delete(name));
 
-    // ── 头部：判词 + 可信度 ────────────────────────────────────────────
     const tone = todo.length ? "bad" : (watch.size ? "warn" : "ok");
     root.dataset.tone = tone;
     const title = document.getElementById("dh-title");
@@ -1593,8 +1336,6 @@
         ? `页面数字存疑：${[late.length ? `${late.length} 个数据面逾期` : "", igErr ? `体检 ${igErr} 项 ERROR` : ""]
             .filter(Boolean).join("，")}`
         : "页面数字可用";
-      // 微信单通道掉投：上游 ret=-2，已拍板不修（#771），不改 tone，但一个
-      // 窗口掉了几档必须答得上来。
       const bits = metaBits(
         bs.generated_at ? `构建 ${String(bs.generated_at).replace("T", " ").slice(5, 16)}` : "",
         droppedTotal ? `微信掉投 ${droppedTotal} 档，TG 已兜（已知不修）` : "");
@@ -1602,7 +1343,6 @@
         + bits.map(b => `<span class="dh-meta-sep" aria-hidden="true"> · </span><span class="dh-meta-bit">${escapeHtml(b)}</span>`).join("");
     }
 
-    // ── 四个领域读数：数据面 / 体检 / 成品 / 定时任务 ──────────────────
     const tightest = files.slice().sort((a, b) => usage(b) - usage(a))[0];
     const fallbackOnly = Number(wf.fallback_only) || crashedFallbacks.length;
     const deliveredCount = okCount + soft - fallbackOnly;
@@ -1673,7 +1413,6 @@
       }
     }
 
-    // ── 领域明细：选中一个读数，它的台账摊在读数下面 ───────────────────
     const item = (name, where, detail, state) => `<li class="dh-item">`
       + `<span class="dh-item-name">${escapeHtml(name)}</span>`
       + `<span class="dh-item-where">${escapeHtml(where)}</span>`
@@ -1737,7 +1476,6 @@
         : "";
     }
 
-    // ── 定时任务监测板：一个任务一行，有事的在上 ────────────────────────
     const board = document.getElementById("dh-board");
     const list = document.getElementById("dh-jobs");
     if (board && list) {
@@ -1755,7 +1493,6 @@
       }
       const sum = document.getElementById("dh-board-sum");
       if (sum) {
-        // 分项加起来必须等于总数：每个计数都带它自己的色块，图例就是读数。
         const parts = [["ok", n("ok"), "落地"], ["recovered", n("recovered"), "兜底"],
           ["degraded", n("degraded"), "降级"], ["unconfirmed", n("unconfirmed"), "仅存档·投递未确认"],
           ["failed", n("failed") + n("missed"), "没落地"],
@@ -1774,7 +1511,6 @@
       caption.textContent = "需处理＝要动手 · 观察＝兜底已生效 · 已知不修＝已拍板";
     }
 
-    // 交互只读 DOM：两个 bundle 都会渲染这张牌，监听只挂一次、挂在卡上。
     if (root.dataset.wired !== "1") {
       root.dataset.wired = "1";
       root.addEventListener("click", event => {
@@ -1807,30 +1543,6 @@
     return [...us, ...hk].filter(h => h.is_active !== false && (h.shares ?? 0) > 0);
   }
 
-  // 持仓决策矩阵优先消费 harness 编译的 versioned projection。旧 dashboard
-  // join 仅作跨版本部署期间的 fallback；Pages 不再是投资规则的 owner。
-  // ── 判定牌组（第六次迭代）──────────────────────────────────────────
-  // 形态不变（单词卡牌组：顶牌全显、下层露边、横滑/指示点/方向键换牌），
-  // 画风与配色一字未动；这一轮只修「堆叠交互诡异」的四个几何/行为来源：
-  //  1. 滑出层的位移 before 实测跑到 x=-160（牌组左缘 x=28 之外），盖住
-  //     相邻区块 —— 牌桌没有边。stage 改 overflow:clip，抽走的牌消失在
-  //     台面边缘（CSS 侧）。
-  //  2. 中间态是两套牌位拼出来的：滑出层横移 × 升起层原地缩放，而第三张
-  //     在整段过程里冻在 m=2、等 idx 一变才跳。改成单一连续模型 —— 每张
-  //     牌的位姿只由「深度 d = i - cur」推出，d<0 是正在抽走，d≥0 是台面
-  //     第 d 层。没有分支，也就没有撕裂。
-  //  3. 深度改成固定 8px 露边 + 固定 8px 单边缩进（由 scaleX 换算）。原来
-  //     的 uniform scale 让露边随宽度变，1200 档只露 4px，读作「牌没放齐」。
-  //     z-index 同时降为静态 n-i：牌只会往左抽走，压序永远是「序号小的在
-  //     上」，逐帧改 z 是多余的闪烁源。
-  //  4. 撤掉两件自我表演：7s 自动轮播（首屏不该有自己转的东西；换牌三通道
-  //     仍在）与整叠 0.97 按压缩放（1144px 的面缩 3% 读作版面抽搐，跟手
-  //     位移本身就是按压反馈）。
-  // 物理保留 Apple Fluid Interfaces 那套：手势 1:1 跟手、任意时刻可打断可
-  // 反向、释放把速度交给弹簧、落点用动量投影、边界 rubber-band 渐进抵抗；
-  // 阻尼统一临界（换牌不弹），一次只走一张。只写 transform/opacity，禁
-  // keyframes；reduced-motion 直接落位。
-  // hero 独有实现；detail bundle 不持有此引擎。
   function setupVerdictDeck() {
     const deck = document.getElementById("verdict-deck");
     const stage = document.getElementById("verdict-deck-stage");
@@ -1865,13 +1577,6 @@
       cards[i].style.zIndex = n - i;
     }
     const W = () => stage.clientWidth || 1;
-    // `pose` writes transform/opacity/visibility on a card, so a layout read
-    // inside it is a read after a write — and `paint` runs it once per card,
-    // inside the spring's requestAnimationFrame loop. Reading `stage.clientWidth`
-    // there flushed layout again for every card after the first, every frame.
-    // The width is a property of the stage, not of the card: measure once in
-    // `paint` and hand it down. Same order the equity tooltip had to learn in
-    // #1334 — measure once, then place.
     function visualIndex() {
       return Math.max(0, Math.min(n - 1, Math.round(cur)));
     }
@@ -1894,10 +1599,6 @@
       el.style.opacity = op === 1 ? "" : op.toFixed(3);
       el.style.transform =
         `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scaleX(${sx.toFixed(5)})`;
-      // `cur` owns the picture while a card is dragged or springing; `idx`
-      // remains the snap anchor until the spring settles. Accessibility and the
-      // pager must follow the picture at the same halfway boundary rather than
-      // leaving both cards hidden and the old number selected mid-transition.
       const top = i === active;
       if (el.inert !== !top) el.inert = !top;
       el.setAttribute("aria-hidden", top ? "false" : "true");
@@ -1918,8 +1619,6 @@
       const step = (t) => {
         const dt = Math.max(0, (t - t0) / 1000);
         t0 = t;
-        // Exact critical damping keeps slow frames from reversing a dot click
-        // at the halfway boundary and preserves the velocity of a drag release.
         const displacement = cur - target;
         const slope = velC + omega * displacement;
         const decay = Math.exp(-omega * dt);
@@ -1937,21 +1636,16 @@
     }
     function goTo(i) {
       i = Math.max(0, Math.min(n - 1, i));
-      // 指示点点到第 4 张不该让中间两张各飞一遍（实测 >1s，破 400ms 闸）：
-      // 先把位置瞬移到目标的邻位，只演一张牌的抽走/上浮，换牌时长有界。
       if (Math.abs(i - idx) > 1) {
         idx = i - Math.sign(i - idx); cur = idx; velC = 0; paint(); paintDots();
       }
       spring(i);
     }
-    // 牌内元素入场 stagger（30~80ms）：只在每张牌第一次成为顶牌时播一次。
     function enter() {
       const el = cards[idx];
       if (el.dataset.staggered || RM.matches) return;
       el.dataset.staggered = "1";
       el.classList.add("deck-preenter", "deck-enter");
-      // 强制 reflow 让初态落定后立即摘除 —— 不用双 rAF：落定后页面可能
-      // 不再产帧（headless/后台标签），rAF 回调会饿死，牌就永远停在初态。
       void el.offsetWidth;
       el.classList.remove("deck-preenter");
       setTimeout(() => el.classList.remove("deck-enter"), 450);
@@ -1986,10 +1680,6 @@
       drag = null;
       stage.classList.remove("is-dragging");
       if (!moved) { cur = idx; velC = 0; paint(); return; }
-      // 速度交接给弹簧；落点 = 动量投影过阈值就走一张，绝不跳两张 ——
-      // 一叠牌一次只抽一张，这是牌组的语言，也让 1:1 跟手不必拖满整张牌宽。
-      // 速度上限 4 cards/s ≈ 两倍于人手最猛的甩动：不夹的话一次抽动能
-      // 灌进十几 cards/s，弹簧被推得大幅过冲，落位要 500ms 以上。
       velC = Math.max(-4, Math.min(4, -vPxMs * 1000 / W()));
       const proj = cur + velC * HORIZON - idx;
       const step = Math.abs(proj) > SNAP ? Math.sign(proj) : 0;
@@ -1997,7 +1687,6 @@
     };
     stage.addEventListener("pointerup", release);
     stage.addEventListener("pointercancel", release);
-    // 拖过的手不触发牌内点击（capture 阶段吞掉）。
     stage.addEventListener("click", (e) => {
       if (movedFlag) { e.stopPropagation(); e.preventDefault(); movedFlag = false; }
     }, true);
@@ -2008,7 +1697,6 @@
     window.addEventListener("resize", () => { cur = idx; velC = 0; paint(); }, { passive: true });
     paint(); paintDots(); enter();
   }
-
 
   function renderRiskGuardrail() {
     const g = safe(DATA, "risk_guardrail");
@@ -2128,7 +1816,6 @@
         <td style="padding:4px 8px;text-align:right;color:${color}">${pct(upside, 1)}</td></tr>`;
     };
     const cny = (v, d = 0) => (num(v, d) === DASH ? DASH : '¥' + num(v, d));
-    // 盈亏金额的负号放在 ¥ 外面，和 fmtMoney 一致：这张卡曾印 ¥-2,766，同页别的卡印 −$7,269。
     const signedCny = (v) => (num(v) === DASH ? DASH : (Number(v) < 0 ? MINUS : '+') + '¥' + num(Math.abs(Number(v))));
     const cur = g.currency || 'CNY';
     const pnlAbs = finiteNumber(g.pnl_abs);
@@ -2138,15 +1825,11 @@
       : (pnlRef < 0 ? 'var(--negative)' : 'var(--positive)');
     const pnlPctText = pnlPct == null ? DASH
       : (pnlPct >= 0 ? '+' : '') + num(pnlPct, 2) + '%';
-    // 回本状态分档：净值在成本线上方（含打平）之后，整套「回本需涨」的话术
-    // 都要换方向 —— 需涨变负数不是「要跌」，是已经在上面了。2026-08-24 起
-    // 持仓真实越线（avg_cost 3.3538 / nav 3.3774），下面所有回本表述按此分档。
     const bePct = finiteNumber(g.breakeven_upside_pct);
     const aboveWater = bePct != null && bePct <= 0;
 
     document.getElementById('gold-sub').textContent = `${g.fund_code} · ${g.fund_name}`;
 
-    // hero: 现值 + 盈亏
     document.getElementById('gold-hero').innerHTML =
       `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 12px">
          <span style="font-size:var(--fs-xxl);font-weight:700">${cny(g.current_value)}</span>
@@ -2154,7 +1837,6 @@
          <span style="font-size:var(--fs-md);color:${pnlColor}">${signedCny(pnlAbs)}</span>
        </div>`;
 
-    // stats grid
     const navChg = finiteNumber(g.nav_change_pct);
     const navChgStr = navChg == null ? '' :
       ` <span style="color:${navChg >= 0 ? 'var(--positive)' : 'var(--negative)'};font-size:var(--fs-xs)">${navChg >= 0 ? '+' : ''}${fixed(navChg, 2)}%</span>`;
@@ -2175,7 +1857,6 @@
         ${cell('约定投', `${withUnit(g.installments_est, ' 笔')} ×${cny(dailyVal)}`)}
       </div>`;
 
-    // 国内真基准：000217 跟随上金所国内现货金，这是用户判断回本的主口径。
     const dg = g.domestic_gold;
     const goldDomestic = document.getElementById('gold-domestic');
     if (goldDomestic) {
@@ -2188,7 +1869,6 @@
         const dchg = finiteNumber(dg.change_pct);
         const dcolor = dchg == null ? 'var(--neutral)' : (dchg >= 0 ? 'var(--positive)' : 'var(--negative)');
         const retained = dg.quote_status === 'retained';
-        // 国内口径自己的回本分档（与基金口径同号，但各自算，不借用）。
         const dgBePct = finiteNumber(dg.breakeven_upside_pct);
         const dgAbove = dgBePct != null && dgBePct <= 0;
         const dgBeColor = dgAbove ? 'var(--positive)' : 'var(--warning)';
@@ -2217,8 +1897,6 @@
       }
     }
 
-    // 伦敦金类比口径：折算成克/盎司 + 国际口径现值 + 伦敦金vs你基金归一趋势线
-    // （kcn 日常看伦敦金现货趋势/新闻，这块把人民币基金翻译成他熟悉的口径）
     const ld = g.london;
     const goldLondon = document.getElementById('gold-london');
     if (goldLondon) {
@@ -2238,7 +1916,6 @@
         const fundBeTxt = fundAbove
           ? `成本线上方 <b style="color:${fundBeColor}">${num(-fundBePct, 2)}%</b>`
           : `距回本 <b style="color:${fundBeColor}">${fundBePct == null ? DASH : '+' + num(fundBePct, 2) + '%'}</b>`;
-        // 伦敦金保留为国际辅助口径，显式区分现价与真基金回本映射。
         let html =
           `<div class="inset-block" style="margin:12px 0 4px;padding:8px 12px">
              <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国际辅助 · 伦敦金 XAU/USD</div>
@@ -2262,7 +1939,6 @@
         } else if (ld.hist_summary) {
           html += `<div class="muted" style="${historyStyle}">${escapeHtml(historyLabel)}</div>`;
         }
-        // 反事实 DCA 只是模拟对照，默认折叠，不再叫「我的平均成本」。
         const de = ld.dca_equiv;
         if (de && finiteNumber(de.avg_cost_usd_oz) != null) {
           const be = finiteNumber(de.breakeven_upside_pct);
@@ -2287,9 +1963,6 @@
                  ${de.current_value_cny != null ? `· 模拟现值 <b style="color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
                </div>
              </div>`;
-          // 摊薄轨迹：继续同额定投伦敦金 → 均成本 $/oz 移动方向由数据说话
-          //（现货在均价下方时摊薄下移、上方时反而上抬 —— 回本后这句文案
-          // 曾固定写「下移」，与它自己表格里的数字打架）。
           const lproj = (de.projection || []).filter(p => p && p.avg_cost_usd_oz != null);
           if (lproj.length) {
             const lDir = de.avg_cost_usd_oz != null && lproj[lproj.length - 1].avg_cost_usd_oz >= de.avg_cost_usd_oz ? '上移' : '下移';
@@ -2303,7 +1976,6 @@
           }
           html += `</div></details>`;
         }
-        // 归一对比线：起投=100，伦敦金(USD) vs 你的基金(CNY)
         const cs = (ld.compare_series || []).filter(r => Array.isArray(r) && r[1] != null && r[2] != null);
         if (cs.length >= 2) {
           const W = 300, H = 56, P = 4;
@@ -2332,7 +2004,6 @@
       }
     }
 
-    // sparkline (净值走势 + 起投点 + 区间高低)
     const hist = (g.nav_history || []).filter(p => Array.isArray(p) && p[1] != null);
     const sp = document.getElementById('gold-spark');
     if (hist.length >= 2) {
@@ -2342,16 +2013,12 @@
       const x = i => P + i * (W - 2 * P) / (hist.length - 1);
       const y = v => P + (H - 2 * P) * (1 - (v - lo) / rng);
       const pts = hist.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
-      // 起投点位置。数组只是最近一段窗口：起投日早于窗口首日时首点只是窗口起点，
-      // 不能标「起投」（#2999）。
       let startIdx = hist.findIndex(p => p[0] >= (g.start_date || ''));
       if (startIdx < 0) startIdx = 0;
       const startInWindow = !g.start_date || hist[0][0] <= g.start_date;
       const avg = g.avg_cost;
       const avgY = (avg >= lo && avg <= hi) ? y(avg) : null;
       const lastV = hist[hist.length - 1][1];
-      // 成本线的颜色跟着回本状态走：在上方=要守的线（amber），越线之后=
-      // 已经站上去的参照（绿）。线本身语义不变，只换情绪。
       const costColor = aboveWater ? 'var(--positive)' : 'var(--warning)';
       sp.innerHTML =
         `<svg role="img" aria-label="黄金基金净值走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:4px">
@@ -2367,18 +2034,15 @@
         </div>`;
     } else { sp.innerHTML = ''; }
 
-    // 定投摊薄预测 (假设净值不动, 继续投 → 成本线移动方向由数据说话：
-    // 净值在成本线下方时定投把它往下拽，越线之后同样的机制反过来把它
-    // 抬高 —— 文案跟着数字走，不再固定写「下移」。)
     const proj = g.projection || [];
     if (proj.length) {
       const projDir = g.avg_cost != null && proj[proj.length - 1].avg_cost >= g.avg_cost ? '上移、安全垫收窄' : '下移';
       const rows = proj.map(p => projectionRow(p, num(p.avg_cost, 3), aboveWater)).join('');
       document.getElementById('gold-proj').innerHTML =
-        `<div class="muted" style="font-size:var(--fs-micro);margin:8px 0 2px;text-transform:none;letter-spacing:0">若净值原地不动、继续每日定投 → 成本线${projDir}</div>
-         <table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse">
-           <tr class="muted" style="font-size:var(--fs-micro)"><th scope="col" style="padding:4px 8px;text-align:left;font-weight:inherit">继续</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">平均成本</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">距成本线</th></tr>
-           ${rows}</table>`;
+        `<details class="fold-inline"><summary>定投摊薄测算 · 成本线${projDir}（${proj.length} 档）</summary>` +
+        `<table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse;margin-top:4px">` +
+        `<tr class="muted" style="font-size:var(--fs-micro)"><th scope="col" style="padding:4px 8px;text-align:left;font-weight:inherit">继续</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">平均成本</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">距成本线</th></tr>` +
+        `${rows}</table></details>`;
     } else { document.getElementById('gold-proj').innerHTML = ''; }
 
     const rt = g.realtime;
@@ -2393,10 +2057,6 @@
 
   function renderStatusBanner() {
     const txt = safe(DATA, "status_banner");
-    // 判词句里的数字是这句话的骨架。仓库字规是「mono 只用于数字与代码」，
-    // 但这句话此前整句 sans，数字埋在 prose 里没有排版层级 —— 层级靠字族
-    // 切换，不靠放大加重（大字报的根子就是拿字号当层级）。escapeHtml 之
-    // 后再包：正则只命中 [+-0-9.%]，包出来的 span 无注入面。
     const verdictNums = s => escapeHtml(s)
       .replace(/[+-]?\d+(?:\.\d+)?%/g, m => `<span class="sb-n">${m.replace("-", MINUS)}</span>`);
     const targets = [
@@ -2413,8 +2073,6 @@
     ].filter(t => t.banner);
     if (!targets.length) return;
     if (!txt) {
-      // 数据已经渲染过一轮了，所以这是「今天没有盘中横幅」，不是「还没加载」。
-      // 收掉高度，别在判定卡标题下留一条空带。
       targets.forEach(({ banner }) => {
         banner.classList.remove("is-pending");
         banner.classList.add("is-empty");
@@ -2436,9 +2094,9 @@
       banner.removeAttribute("aria-hidden");
       if (text) {
         text.innerHTML = verdictNums(txt);
-        // 首屏判词行单行截断（dashboard.css `.overview-status .sb-text`），全文进 title。
         text.title = txt;
       }
       if (time) time.textContent = t;
     });
   }
+

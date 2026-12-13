@@ -830,7 +830,11 @@
     const meta = d.generated_at ? new Date(d.generated_at).toLocaleString('zh-CN', {
       hour12: false, timeZone: 'Asia/Hong_Kong',
     }) + ' HKT' : '—';
-    wrap.innerHTML = `<div class="digest-meta">generated: ${meta}</div>${md}${emHtml}`;
+    const summaryLabel = hk.length
+      ? `展开 48h 摘要与东财消息（${hk.length} 标的）`
+      : `展开 48h 美股新闻摘要`;
+    wrap.innerHTML = `<div class="digest-meta">generated: ${meta}</div>`
+      + `<details class="fold-inline"><summary>${summaryLabel}</summary><div class="digest-body">${md}${emHtml}</div></details>`;
   }
 
   // A null count is "not measured", not "nobody mentioned it" (#1237). The
@@ -1009,10 +1013,7 @@
       .sort((a, b) => ((b.reddit || 0) - (a.reddit || 0)) || (b.news.length - a.news.length));
     if (!withSignal.length) { wrap.innerHTML = ''; return; }
     const regionTag = (r) => r === 'us_stocks' ? 'US' : (r === 'hk_stocks' ? 'HK' : '');
-    wrap.innerHTML = withSignal.map(t => {
-      // 标题是 Google News / Reddit 的第三方文本：完整转义，不做 `<`-only 的
-      // 半吊子处理 —— 后者只防标签注入，任何把标题挪进属性的后续改动都会
-      // 把它变成洞。与 influencer feed 的 escapeHtml 同一约定。
+    const itemsHtml = withSignal.map(t => {
       const newsLis = t.news.slice(0, 3).map(n =>
         `<li>${escapeHtml(n.title || '')}</li>`).join('');
       const redditLis = t.reddit_posts.slice(0, 3).map(p =>
@@ -1030,6 +1031,9 @@
         </div>
       </details>`;
     }).join('');
+    const totalNews = withSignal.reduce((sum, t) => sum + t.news.length, 0);
+    const totalReddit = withSignal.reduce((sum, t) => sum + (t.reddit || 0), 0);
+    wrap.innerHTML = `<details class="fold-inline sd-fold"><summary>个股情绪明细 · ${withSignal.length} 标的 · 新闻 ${totalNews} · Reddit ${totalReddit}</summary><div class="sd-list">${itemsHtml}</div></details>`;
   }
 
   // [C] Risk keyword banner — scans sentiment headlines for negative keywords
@@ -1787,23 +1791,19 @@
               <div class="campaign-blockers"><b>authority</b>${authorityBlockers.length ? authorityBlockers.map(v => `<span>${escapeHtml(blockerLabel[v] || v)}</span>`).join("") : "<span>none</span>"}<b>execution</b>${executionBlockers.length ? executionBlockers.map(v => `<span>${escapeHtml(blockerLabel[v] || v)}</span>`).join("") : "<span>none</span>"}</div>
             </div>`;
       };
-      const uniformState = (() => {
-        const states = new Set(rows.map(r => r.state || "unknown"));
-        return states.size === 1 && rows.length > 2 ? [...states][0] : null;
-      })();
       const legBlock = leg => {
         const inLeg = rows.filter(row => row.leg === leg);
-        if (uniformState) {
-          const names = inLeg.map(r => escapeHtml(r.ticker || "?")).join(" · ");
-          return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} holdings</h4>`
-            + (inLeg.length
-              ? `<details class="campaign-fold"><summary>全部 ${inLeg.length} 只同态：${escapeHtml(stateLabel[uniformState] || uniformState)}<span class="campaign-fold-names">${names}</span></summary>`
-                + inLeg.map(row => candidateRow(row)).join("") + `</details>`
-              : '<div class="empty-state">—</div>')
-            + `</section>`;
-        }
-        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} holdings</h4>` +
-          (inLeg.length ? inLeg.map(candidateRow).join("") : '<div class="empty-state">No held names.</div>') + `</section>`;
+        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 holdings</h4><div class="empty-state">No held names.</div></section>`;
+        const counts = new Map();
+        inLeg.forEach(r => {
+          const lbl = stateLabel[r.state] || r.state || "unknown";
+          counts.set(lbl, (counts.get(lbl) || 0) + 1);
+        });
+        const summaryParts = [...counts.entries()].map(([lbl, n]) => `${lbl} ${n}`).join(" · ");
+        const names = inLeg.map(r => escapeHtml(r.ticker || "?")).join(" · ");
+        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} holdings</h4>`
+          + `<details class="campaign-fold"><summary>${inLeg.length} 只：${escapeHtml(summaryParts)}<span class="campaign-fold-names">${names}</span></summary>`
+          + inLeg.map(candidateRow).join("") + `</details></section>`;
       };
       body.innerHTML = `<div class="campaign-summary">packet ${escapeHtml(campaign.packet_generated_at || "—")} · generation ${escapeHtml(campaign.context_generation_id || "—")} · early ideas ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · early exploration ideas ${d.early_exploration_ready_idea_count ?? d.early_exploration_ready_count ?? 0} · mature validated ${tiers.validated || 0} / exploration ${tiers.exploration || 0}</div><div class="add-campaign-legs">${legBlock("US")}${legBlock("HK")}</div>`;
     }
@@ -2500,11 +2500,15 @@
     card.style.display = "";
     document.getElementById("br-verdict").textContent = br.verdict;
     const tagClass = { edge: "br-edge", bias: "br-bias", warning: "br-warn" };
-    document.getElementById("br-points").innerHTML = (br.points || []).map(p => {
+    const pts = br.points || [];
+    const pointsHtml = pts.map(p => {
       const cls = tagClass[(p.tag || "").toLowerCase()] || "br-bias";
       return `<div class="br-point ${cls}"><span class="br-icon" aria-hidden="true"></span>`
            + `<span>${escLLM(p.text)}</span></div>`;
     }).join("");
+    document.getElementById("br-points").innerHTML = pts.length
+      ? `<details class="fold-inline"><summary>复盘要点（${pts.length} 条）</summary>${pointsHtml}</details>`
+      : "";
     const meta = safe(DATA, "insights_meta") || {};
     document.getElementById("br-src").textContent = insightsSource(meta);
   }
@@ -3283,8 +3287,9 @@
         + `<div class="lg-head"><span class="lg-verdict"><span class="grade-dot" data-tone="${escapeHtml(tone)}" aria-hidden="true"></span>${escapeHtml(ledgerPlain(section.verdict))}</span>`
         + `<span class="lg-title">${ledgerText(section.title)}</span></div>`
         + `<div class="lg-metabar">${sample}${source}</div>`
+        + `<details class="fold-inline lg-fold"><summary>检验项与读数（${(section.rows || []).length} 项）</summary>`
         + `<div class="lg-rows">${rows}</div>`
-        + `<p class="lg-reading">${ledgerText(section.reading)}</p>`
+        + `<p class="lg-reading">${ledgerText(section.reading)}</p></details>`
         + `</div>`;
     }).join("");
   }
