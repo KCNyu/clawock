@@ -151,6 +151,7 @@ publish -> workspace
 harness -> research_records
 reporting -> harness
 reporting -> prose_claims
+reporting -> providers
 reporting -> research_records
 reporting -> scheduling
 reporting -> workspace

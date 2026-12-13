@@ -29,6 +29,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from clawock.providers import openclaw
 from clawock.reporting.evidence import (
     RawContextToken,
     UnknownReference,
@@ -169,11 +170,18 @@ def _clawock(args, argv: list[str], timeout: int) -> tuple[int, dict, str]:
 def _job(args) -> dict:
     contract = load_contract(workspace=_workspace(args))
     jobs = [j for j in contract.get("jobs", []) if j.get("name") == args.job]
-    if not jobs:
-        raise SystemExit(f"cron job not found: {args.job}")
+    if len(jobs) != 1:
+        raise SystemExit(f"expected one cron job: {args.job}")
     job = jobs[0]
     if not host_trigger(job):
         raise SystemExit(f"{args.job}: contract does not say trigger.by=host")
+    if job.get("enabled", True) is not True:
+        raise SystemExit(f"{args.job}: disabled in contract")
+    state = openclaw.read_jobs("auto")
+    matches = [j for j in state.entries if j.get("name") == args.job]
+    if (state.source not in {"sqlite", "cli"} or len(matches) != 1
+            or matches[0].get("enabled") is not False):
+        raise SystemExit(f"{args.job}: cannot verify OpenClaw scheduler is disabled")
     return job
 
 
@@ -183,7 +191,8 @@ def _writer_request(
     context_file: Path,
     market: str,
     phase: str,
-    brief: Path | None = None,
+    brief: Path | None,
+    budget: int,
 ) -> WriteRequest:
     draft = packet / "prose.draft.md"
     refs = packet / "data_refs.json"
@@ -197,7 +206,7 @@ def _writer_request(
         market=market,
         phase=phase,
         job=args.job,
-        budget=args.budget,
+        budget=budget,
         timeout=args.timeout,
         model=args.model,
         effort=args.effort,
@@ -218,18 +227,10 @@ def _writer_request(
     )
 
 
-def _authoring_budget(ctx: dict, fallback: int) -> int:
-    """The postflight budget for rendered prose, when this context can say it."""
-    try:
-        from clawock.harness.pipeline import market_authoring
-
-        authoring = (market_authoring("report", ctx) or {}).get("authoring") or {}
-    except Exception:  # noqa: BLE001 - a missing budget must not block a run
-        return fallback
-    value = authoring.get("rendered_prose_budget_chars")
-    if isinstance(value, int) and value > 0:
-        return min(value, fallback) if fallback else value
-    return fallback
+def _authoring_budget(context: dict, fallback: int) -> int:
+    """Reuse prepare's budget for this generation without reassembling the card."""
+    value = (context.get("authoring") or {}).get("rendered_prose_budget_chars")
+    return min(value, fallback) if type(value) is int and value > 0 else fallback
 
 
 def _bind(packet: Path, final_prose: Path, catalog: dict) -> list[str]:
@@ -285,14 +286,20 @@ def _pipeline(args, job: dict, tag: str) -> int:
             "context_id": receipt.get("context_id"),
         },
     )
-    if receipt.get("status") == "market_closed":
+    if rc == 0 and receipt.get("status") == "market_closed":
         print("market_closed", file=sys.stderr)
         return 0
     if rc != 0 or receipt.get("status") not in {"ok", "warning"}:
         print(f"prepare failed rc={rc}: {out[-500:]}", file=sys.stderr)
         return rc or 2
-    prose_raw = (receipt.get("context") or {}).get("prose_path")
+    context = receipt.get("context") or {}
+    context_id = receipt.get("context_id")
+    if not isinstance(context_id, str) or not context_id.strip() or context.get("complete") is not True:
+        _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="incomplete_packet"))
+        return 2
+    prose_raw = context.get("prose_path")
     if not prose_raw:
+        _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="missing_prose_path"))
         print("prepare receipt has no prose_path", file=sys.stderr)
         return 2
     final_prose = Path(prose_raw)
@@ -301,12 +308,16 @@ def _pipeline(args, job: dict, tag: str) -> int:
     try:
         ctx = json.loads(context_file.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
+        _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="unreadable_context"))
         print(f"cannot read context: {exc}", file=sys.stderr)
+        return 2
+    if (ctx.get("context_id"), ctx.get("market"), ctx.get("phase")) != (context_id, market, phase):
+        _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="packet_mismatch"))
         return 2
     catalog = build_catalog(ctx)
     write_catalog(packet / "evidence.json", catalog)
     narrative = getattr(args, "authoring_mode", "strict") == "narrative"
-    budget = _authoring_budget(ctx, args.budget)
+    budget = _authoring_budget(context, args.budget)
     background_brief = build_brief(
         ctx, catalog, market=market, phase=phase, budget=budget, narrative=narrative
     )
@@ -375,7 +386,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             json.dumps({"records": records}, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-    request = _writer_request(args, packet, context_file, market, phase, brief_path)
+    request = _writer_request(args, packet, context_file, market, phase, brief_path, budget)
     writer = get_writer(args.writer)
     try:
         draft = writer.generate(request)
@@ -392,15 +403,19 @@ def _pipeline(args, job: dict, tag: str) -> int:
             },
         )
         return 2
+    repaired = False
     try:
         used = _bind(packet, final_prose, catalog)
     except (UnknownReference, RawContextToken) as exc:
+        repaired = True
         # One bounded repair. An invented or raw ID is exactly what the writer
         # can fix from the brief, so it must not cost the submit turn.
         _ledger(
             args,
             {
                 "event": "bind_revise",
+                "usage": draft.usage,
+                "elapsed_s": draft.elapsed_s,
                 "tag": tag,
                 "job": args.job,
                 "writer": args.writer,
@@ -436,6 +451,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "model": draft.model,
                 "elapsed_s": draft.elapsed_s,
                 "brief_chars": brief_chars,
+                "budget": budget,
                 "single_shot": request.single_shot,
                 "research_records": len(records),
                 "research_refs": len([item for item in used if item.startswith("research.")]),
@@ -446,7 +462,6 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if args.dry_run:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
         return 0
-    context_id = receipt.get("context_id")
     submit_argv = [
         "report",
         "submit",
@@ -471,7 +486,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
             "delivery": submitted.get("delivery"),
         },
     )
-    if submitted.get("status") == "revise":
+    if submitted.get("status") == "revise" and repaired:
+        _ledger(args, dict(event="revision_exhausted", tag=tag, job=args.job))
+    if rc == 0 and submitted.get("status") == "revise" and not repaired:
         issues = [
             i for i in submitted.get("issues", []) if i.get("severity") == "error"
         ]
@@ -504,6 +521,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "model": revised.model,
                 "elapsed_s": revised.elapsed_s,
                 "brief_chars": brief_chars,
+                "budget": budget,
                 "single_shot": request.single_shot,
                 "research_records": len(records),
                 "research_refs": len([item for item in used if item.startswith("research.")]),
@@ -539,7 +557,11 @@ def _pipeline(args, job: dict, tag: str) -> int:
             ensure_ascii=False,
         )
     )
-    return 0 if status in SUBMIT_OK else 2
+    delivery = submitted.get("delivery") or {}
+    confirmed = any(delivery.get(key) is True for key in ("wechat_sent", "telegram_sent"))
+    if not rc and status in SUBMIT_OK and not confirmed:
+        _ledger(args, dict(event="delivery_unconfirmed", tag=tag, job=args.job))
+    return 0 if not rc and status in SUBMIT_OK and confirmed else 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -645,9 +667,8 @@ def _run(args) -> int:
         args.mcode = os.environ.get("CLAWOCK_MCODE") or shutil.which("mcode") or ""
     load_writers()
     load_researchers()
-    job = _job(args)
-    tag = args.tag or f"{_safe(args.job)}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
-    lock = Path(args.ledger).parent / "locks" / f"{_safe(args.job)}.lock"
+    tag = args.tag or f"{_safe(args.job)}-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}"
+    lock = _workspace(args) / "logs" / "cron-runs" / "locks" / f"{_safe(args.job)}.lock"
     with _lock(lock) as (acquired, lock_path):
         _ledger(
             args,
@@ -662,15 +683,24 @@ def _run(args) -> int:
         )
         if not acquired:
             _ledger(
-                args, {"event": "skip", "tag": tag, "job": args.job, "reason": "locked"}
+                args, {"event": "skip", "tag": tag, "job": args.job, "reason": "locked", "exit": EXIT_LOCKED}
             )
             print(f"skip: {args.job} is already running", file=sys.stderr)
             return EXIT_LOCKED
-        rc = _pipeline(args, job, tag)
+        failure = {}
+        try:
+            rc = _pipeline(args, _job(args), tag)
+        except (Exception, SystemExit) as exc:
+            rc = 2
+            failure["error_type"] = type(exc).__name__
+            if isinstance(exc, SystemExit):
+                failure["reason"] = str(exc)
+            print(f"report-run failed: {exc}", file=sys.stderr)
         _ledger(
             args,
             {
                 "event": "end",
+                **failure,
                 "tag": tag,
                 "job": args.job,
                 "writer": args.writer,

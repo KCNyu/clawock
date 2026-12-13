@@ -226,6 +226,7 @@ def test_mcode_single_shot_revision_carries_the_draft_and_brief(tmp_path, monkey
     brief.write_text("BRIEF {{holdings.00100.current_price}}", encoding="utf-8")
     request = _request(tmp_path, single_shot=True, brief=brief)
     request.prose_out.write_text("旧草稿正文", encoding="utf-8")
+    request.data_refs_out.write_text('{"ids":["stale"]}')
     draft = SimpleNamespace(prose_path=request.prose_out, session="")
     mcode.McodeWriter().revise(
         request, draft, [{"severity": "error", "message": "漏引 03032", "path": "/prose"}]
@@ -235,6 +236,7 @@ def test_mcode_single_shot_revision_carries_the_draft_and_brief(tmp_path, monkey
     assert "{{holdings.00100.current_price}}" in prompt
     assert "漏引 03032" in prompt
     assert request.prose_out.read_text() == "修订稿\n"
+    assert not request.data_refs_out.exists()
 
 
 def test_bind_failure_gets_one_writer_repair(tmp_path, monkeypatch):
@@ -253,7 +255,7 @@ def test_bind_failure_gets_one_writer_repair(tmp_path, monkeypatch):
     packet = tmp_path / "packet"
     packet.mkdir()
     (packet / "context.json").write_text(
-        json.dumps({"holdings": {"00100": {"current_price": 123.4}}}),
+        json.dumps({"context_id": "c1", "market": "hk", "phase": "pm", "holdings": {"00100": {"current_price": 123.4}}}),
         encoding="utf-8",
     )
     final = packet / "prose.md"
@@ -295,10 +297,10 @@ def test_bind_failure_gets_one_writer_repair(tmp_path, monkeypatch):
         if argv[:2] == ["report", "prepare"]:
             return (
                 0,
-                {"status": "ok", "context_id": "c1", "context": {"prose_path": str(final)}},
+                {"status": "ok", "context_id": "c1", "context": {"complete": True, "prose_path": str(final)}},
                 "",
             )
-        return 0, {"status": "warn", "delivery": {"weixin": "sent"}}, ""
+        return 0, {"status": "warn", "delivery": {"wechat_sent": True}}, ""
 
     monkeypatch.setattr(run, "_clawock", fake_clawock)
     monkeypatch.setattr(run, "get_writer", lambda _name: RepairingWriter())

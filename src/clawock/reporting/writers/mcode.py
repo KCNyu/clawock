@@ -146,6 +146,9 @@ class McodeWriter:
                     json.dumps({"ids": refs}, ensure_ascii=False) + "\n",
                     encoding="utf-8",
                 )
+            else:
+                # The new draft replaces the entire previous single-shot response.
+                request.data_refs_out.unlink(missing_ok=True)
         elif not request.prose_out.exists():
             text = str(result.get("output") or "").strip()
             if not text:
