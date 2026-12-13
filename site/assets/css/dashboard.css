@@ -684,6 +684,12 @@
     body .card { background: var(--fill-card); }
     html body::before { display: none; }
     body .hero-deck-lead::before { display: none; }
+    body .panel.active > .card,
+    body .panel.active > .reading-group {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: var(--fill-card);
+    }
   }
   body {
     /* The page's own light. Frosted chrome only reads as frosted if there is
@@ -5285,3 +5291,102 @@
 @media (max-width: 1023px) {
   .page-meta { margin-block: var(--space-3); }
 }
+
+/* =========================================================
+   Subtraction pass (2026-12-13)
+   The page is the tab. Keep one 15px section title and the
+   data; drop the page header, the summary rails, the filter
+   rows, the card material and the explainer paragraphs.
+   ========================================================= */
+.panel > h2,
+.panel.active > h2 {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  margin: -1px !important; padding: 0 !important; border: 0 !important;
+  overflow: hidden !important; clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+.page-meta { display: none !important; }
+.desk-rail { display: none !important; }
+.book-tools, .book-scroll-note, .dm-ticker-row { display: none !important; }
+#guardrail-directive, #macro-freshness { display: none !important; }
+.hero-deck-pnl { font-size: var(--fs-xxl); line-height: 1.05 !important; }
+.panel:not(#panel-hero) .card h3 { font-size: var(--fs-lg); line-height: 1.4 !important; }
+.sub-block-head,
+.card h4 {
+  font-size: var(--fs-xs);
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em !important;
+  color: var(--text-tertiary) !important;
+  margin: var(--space-3) 0 var(--space-1) !important;
+}
+.status-banner,
+.risk-banner,
+.regime-badge {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* The flat document is a desktop layout. The phone keeps the card
+   flow it already had; flattening the reading group there produced
+   a wide fragmented column and a sideways-scrolling Plan. */
+@media (min-width: 1024px) {
+  .panel.active { column-count: 1 !important; column-width: auto !important; }
+  .card { column-count: 1 !important; column-width: auto !important; }
+  #guardrail-list { column-count: 1 !important; column-width: auto !important; }
+  #guardrail-list .risk-alert { width: 100% !important; }
+
+  .panel.active > .card,
+  .panel.active > .reading-group {
+    background: transparent !important;
+    border: 0 !important;
+    border-top: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    margin: var(--space-4) 0 0 !important;
+    padding: var(--space-4) 0 0 !important;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .panel.active > .card:hover {
+      transform: none !important;
+      box-shadow: none !important;
+    }
+  }
+  .panel.active:not(#panel-hero) .reading-group {
+    display: block !important;
+    column-count: 1 !important;
+    column-width: auto !important;
+  }
+  .panel.active:not(#panel-hero) .reading-group > .reading-section {
+    display: block !important; width: auto !important;
+  }
+  .panel.active:not(#panel-hero) .reading-group > .reading-section + .reading-section {
+    border-top: 1px solid var(--border-subtle) !important;
+    margin-top: var(--space-4) !important;
+    padding-top: var(--space-4) !important;
+  }
+}
+/* The flat card has no inner inset; the shadow summary still needs one. */
+#shadow-portfolio-toggle {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding-inline: var(--space-3) !important;
+}
+
+/* A zero-candidate card still has to say why; keep it to two lines. */
+.add-why {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0 0 var(--space-2) !important;
+  font-size: var(--fs-xs);
+  line-height: 1.5 !important;
+  color: var(--text-secondary) !important;
+}
+
+.chart-hint { font-size: var(--fs-xs); line-height: 1.5 !important; color: var(--text-tertiary) !important; }

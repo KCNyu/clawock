@@ -1479,7 +1479,6 @@ async function testDashboardGuides(browser, base) {
               .find(h => h.shares > 0 && h.is_active !== false &&
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
             if (!ticker) continue;
-            if (phase === "after") await panel.locator(`#book-filters [data-filter="${sign}"]`).click();
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
             await row.press("Enter");
             const detail = row.locator("xpath=following-sibling::tr[1]");
@@ -1505,7 +1504,7 @@ async function testDashboardGuides(browser, base) {
               const clipped = [...grid.querySelectorAll("*")].filter(el => el.clientWidth &&
                 el.scrollWidth > el.clientWidth && el.textContent.trim()).map(el => el.className);
               const bounds = grid.getBoundingClientRect();
-              const tools = document.querySelector(".book-tools").getBoundingClientRect();
+              const tools = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
               return { baseline: Math.max(0, ...errors), pairs: errors.length, clipped,
                 edges: [Math.abs(bounds.left - tools.left), Math.abs(bounds.right - tools.right)],
                 scrollWidth: document.documentElement.scrollWidth, innerWidth };
@@ -1521,7 +1520,6 @@ async function testDashboardGuides(browser, base) {
               path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
             await row.press("Space");
           }
-          if (phase === "after") await panel.locator('#book-filters [data-filter="all"]').click();
         }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
@@ -1557,24 +1555,20 @@ async function testDashboardGuides(browser, base) {
           const evidence = await page.evaluate(() => {
             const original = DATA.risk_guardrail;
             const ticker = document.querySelector(".book-row").dataset.ticker;
-            const filter = document.querySelector("#book-filter");
             try {
               DATA.risk_guardrail = { computed: true, breaches: [
                 { ticker, detail: "first limit" }, { ticker, detail: "second limit" },
               ], hard_stop_watch: [{ ticker, detail: "stop watch" }] };
               refreshTab("drill");
-              filter.value = "alert";
-              filter.dispatchEvent(new Event("change"));
-              return [...document.querySelectorAll(".book-row:not([hidden])")]
-                .map(row => row.nextElementSibling.textContent);
+              const row = document.querySelector(".book-row[data-ticker=\"" + ticker + "\"]");
+              return row ? row.nextElementSibling.textContent : "";
             } finally {
               DATA.risk_guardrail = original;
-              filter.value = "all";
               refreshTab("drill");
             }
           });
-          assert.equal(evidence.length, 1);
-          for (const label of ["first limit", "second limit", "stop watch"]) assert(evidence[0].includes(label));
+          assert(evidence.length > 0);
+          for (const label of ["first limit", "second limit", "stop watch"]) assert(evidence.includes(label));
         }
         if (tab === "hero") continue;
         await panel.evaluate(root => {
@@ -1658,17 +1652,27 @@ async function testDashboardShellAndFilters(browser, base) {
   for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
     await page.evaluate(t => document.querySelector(`.tab-btn[data-tab="${t}"]`).click(), tab);
     await page.waitForTimeout(tab === "reflect" ? 700 : 300);
-    const head = await page.evaluate(t => {
+    const state = await page.evaluate(t => {
       const panel = document.getElementById("panel-" + t);
       const h2 = panel.querySelector(":scope > h2");
       const meta = panel.querySelector(":scope > .page-meta");
-      return { h2: h2?.textContent.trim(), visible: !!h2 && h2.getBoundingClientRect().height > 0,
-        meta: meta?.textContent.trim(), hash: location.hash };
+      const desk = document.querySelector(".desk-rail");
+      return {
+        titleHeight: h2 ? h2.getBoundingClientRect().height : 0,
+        metaVisible: !!meta && getComputedStyle(meta).display !== "none",
+        deskVisible: !!desk && getComputedStyle(desk).display !== "none",
+        filtersVisible: [...document.querySelectorAll("#book-filters [data-filter]")]
+          .some(button => button.getBoundingClientRect().height > 0),
+        active: document.querySelector(".tab-btn.active")?.dataset.tab,
+        hash: location.hash,
+      };
     }, tab);
-    assert(head.visible, `${tab}: page title is not visible`);
-    assert(head.h2, `${tab}: page title is empty`);
-    assert(head.meta, `${tab}: page meta is empty`);
-    assert.equal(head.hash, tab === "hero" ? "" : "#" + tab, `${tab}: URL did not follow the tab`);
+    assert(state.titleHeight <= 2, `${tab}: the page title is still visible`);
+    assert.equal(state.metaVisible, false, `${tab}: the page meta is still visible`);
+    assert.equal(state.deskVisible, false, `${tab}: the desk pulse is still visible`);
+    assert.equal(state.filtersVisible, false, `${tab}: the holdings filters are still visible`);
+    assert.equal(state.active, tab, `${tab}: the active tab did not follow the click`);
+    assert.equal(state.hash, tab === "hero" ? "" : "#" + tab, `${tab}: URL did not follow the tab`);
   }
   await page.click("#tab-risk");
   await page.waitForTimeout(300);
@@ -1678,33 +1682,10 @@ async function testDashboardShellAndFilters(browser, base) {
   assert.equal(await page.locator(".tab-btn.active").getAttribute("data-tab"), "reflect",
     "Back did not return to the previous tab");
   await page.click("#tab-drill");
-  await page.waitForTimeout(400);
-  const target = await page.evaluate(() => {
-    const total = document.querySelectorAll(".book-row").length;
-    const button = [...document.querySelectorAll("#book-filters [data-filter]")]
-      .find(candidate => {
-        const count = Number(candidate.querySelector(".n").textContent);
-        return count > 0 && count < total;
-      });
-    return button?.dataset.filter || "all";
-  });
-  assert.notEqual(target, "all", "no filter narrows the current table");
-  await page.locator(`#book-filters [data-filter="${target}"]`).click();
-  await page.waitForTimeout(200);
-  const alertRows = await page.evaluate(() =>
-    [...document.querySelectorAll(".book-row")].filter(row => !row.hidden).length);
-  assert(alertRows > 0 && alertRows < 10, "the chosen filter did not narrow the table");
-  assert.equal(await page.locator(`#book-filters [data-filter="${target}"]`)
-    .getAttribute("aria-pressed"), "true");
-  await page.click("#tab-risk");
-  await page.waitForTimeout(300);
-  await page.goBack();
   await page.waitForTimeout(500);
-  assert.equal(await page.locator(`#book-filters [data-filter="${target}"]`)
-    .getAttribute("aria-pressed"), "true", "the filter reset on a round trip");
-  assert.equal(await page.evaluate(() =>
-    [...document.querySelectorAll(".book-row")].filter(row => !row.hidden).length), alertRows,
-  "the filtered rows changed on a round trip");
+  const visibleRows = await page.evaluate(() =>
+    [...document.querySelectorAll(".book-row")].filter(row => !row.hidden).length);
+  assert.equal(visibleRows, 10, "the table should show the full book without a filter");
   await page.close();
 }
 
@@ -3955,8 +3936,10 @@ async function rhythmOf(browser, base, { width, height, isMobile, tabs, settle =
     if (tab !== "hero") {
       await clickTab(page, tab);
       await waitForTab(page, tab);
-      await page.waitForTimeout(settle);
     }
+    // The first hero pass has no click to wait on; its cards still settle
+    // after the first paint, so measure the same rhythm on every tier.
+    await page.waitForTimeout(settle);
     Object.assign(seen, await page.evaluate(RHYTHM_SAMPLE, { tabs: [tab] }));
   }
   await context.close();
@@ -5072,16 +5055,6 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
       assert.ok(seen["chart-daily-pnl"].some(text => /^累计 \S+$/.test(text)), "the right-hand axis lost its title");
       assert.ok(seen["chart-weight-conf"].includes("BIG"), "the largest position lost its name");
 
-      // The desk pulse drops whole readings, never half of one.
-      const rail = await page.evaluate(() => {
-        const box = document.getElementById("dr-compact").getBoundingClientRect();
-        return [...document.querySelectorAll("#dr-compact .dr-seg")].map(seg => {
-          const r = seg.getBoundingClientRect();
-          return { text: seg.textContent, shown: r.top < box.bottom - 1, whole: r.right <= box.right + 0.5 };
-        });
-      });
-      assert.ok(rail.length >= 3 && rail[0].shown, `${width}px: the desk pulse shows ${JSON.stringify(rail)}`);
-      assert.deepEqual(rail.filter(seg => seg.shown && !seg.whole), [], `${width}px: a desk-pulse reading is cut`);
     } finally { await context.close(); }
   }
 }
@@ -5225,7 +5198,7 @@ async function testDashboardTraysKeepTheirSummariesAnchored(browser, base) {
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
 
-  for (const id of ["desk-rail-toggle", "shadow-portfolio-toggle"]) {
+  for (const id of ["shadow-portfolio-toggle"]) {
     const button = page.locator("#" + id);
     const trayId = await button.getAttribute("aria-controls");
     const tray = page.locator("#" + trayId);
