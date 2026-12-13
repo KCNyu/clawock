@@ -9,13 +9,12 @@ import json
 import os
 import subprocess
 from datetime import datetime, timezone
-from unittest.mock import Mock
 
 import pytest
 
 from clawock.automation import llm
 from clawock.market_data.gold import fetch as gold
-from clawock.market_data.gold.history_status import XAU_FALLBACK_SOURCE, XAU_PRIMARY_SOURCE
+from clawock.market_data.gold.history_status import XAU_PRIMARY_SOURCE
 from clawock.publish import dashboard
 
 
