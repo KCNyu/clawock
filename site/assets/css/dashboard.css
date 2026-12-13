@@ -5486,3 +5486,13 @@
     mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5) - var(--space-4)), transparent);
   }
 }
+
+@media (max-width: 1023px) {
+  /* The table gets one more gutter than the card text: the band's left
+     edge and the ticker both need to sit away from the card edge. */
+  #book-card > .table-wrap { margin-inline: var(--space-2); }
+  #book-table th:first-child,
+  #book-table tr.book-row > td:first-child,
+  .add-table th:first-child,
+  .add-table td:first-child { padding-left: var(--space-3); }
+}
