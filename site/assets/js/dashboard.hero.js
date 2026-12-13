@@ -510,6 +510,7 @@
     if (wf.raw_error_but_product_usable) {
       label += ` · ${wf.raw_error_but_product_usable} 执行红/成品可用`;
     }
+    // tooltip：逐文件年龄 + 体检 top + 每市场时点
     const lines = [];
     (bs.files || []).forEach(f => {
       if (!f.present) lines.push(`✗ ${f.name} 缺失`);
