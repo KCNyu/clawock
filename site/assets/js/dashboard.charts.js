@@ -495,7 +495,10 @@
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const sliderHeight = model.dates.length > 30 ? 26 : 0;
       const width = Math.max(280, el.clientWidth);
-      const height = Math.max(220, el.clientHeight - sliderHeight);
+      // The compressed workspace gives some equity boxes a 220px track; the
+      // slider is part of that track, so the canvas must shrink instead of
+      // painting under the next section's heading.
+      const height = Math.max(180, el.clientHeight - sliderHeight);
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);

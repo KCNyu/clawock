@@ -183,13 +183,11 @@ layout: null
   <div class="pager" id="pager">
 
   <section class="panel active" id="panel-hero" data-panel="hero" role="region" aria-labelledby="tab-hero">
-    <h2>组合</h2>
-
-    <div class="overview-command">
-      <!-- 首屏第一数字回答「赚还是亏」；账面市值随行情自己变，不需要判断，降为副行。
-           原来的 book / today / discipline 三张不等重的卡合并成一块指挥台。(#874 #877)
-           指挥台是整页唯一的毛玻璃面：主数 + 一行拆解 + 一条低对比统计轨。 -->
-      <div class="card hero-deck">
+<h2>组合</h2>
+<div class="overview-command">
+<div class="section-layout">
+<div class="section-main">
+<div class="card hero-deck">
         <div class="hero-deck-lead">
           <div class="hero-deck-copy">
           <div class="overview-card-kicker">总盈亏 · USD 等值</div>
@@ -215,22 +213,214 @@ layout: null
              那张走势图同宽的画布，美股/港股的当日分项也回得来 —— 那两个数在
              并成一格时被合掉了。 -->
         <div class="hero-today" id="hero-today"></div>
-        <div class="hero-rail" id="hero-rail"></div>
+
+      </div>
+<div class="card">
+<div class="reading-section" id="perf-equity-card">
+        <div class="card-head">
+          <h3 id="equity-title">Equity Curve · USD-eq</h3>
+          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
+          <div class="mkt-seg" role="group" aria-label="市场切换">
+            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
+            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
+            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+          </div>
+        </div>
+        <div id="chart-equity" class="chart-box"></div>
+      </div>
+</div>
+</div>
+<div class="section-side">
+<section class="card" id="portfolio-review">
+      <div class="card-head"><h3>组合账本</h3></div>
+      <div id="portfolio-legs"></div>
+
+    </section>
+<div class="card">
+<div class="reading-section" id="today-action-card">
+        <div class="card-head"><h3>今日异动</h3></div>
+        <div class="sub-block" id="movers-card">
+          <div class="sub-block-head">涨跌 ≥3%</div>
+        <div class="movers-scroll" id="movers-scroll">
+          <div class="empty-state">No movers ≥3% today.</div>
+        </div>
+
+        </div>
+
+      </div>
+</div>
+</div>
+</div>
+</div>
+</section>
+  <section class="panel active" id="panel-drill" data-panel="drill" role="region" aria-labelledby="tab-drill">
+<h2>持仓</h2>
+<div class="section-layout">
+<div class="section-main">
+<div class="card desktop-wide" id="book-card">
+      <div class="card-head">
+        <div>
+          <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h3>
+        </div>
+        <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
+      </div>
+      <div class="book-tools">
+        <label>筛选持仓
+          <select id="book-filter">
+            <option value="all">全部持仓</option>
+            <option value="alert">硬闸或止损盯防</option>
+            <option value="move">异动或异常</option>
+            <option value="loss">浮亏</option>
+            <option value="gain">浮盈</option>
+          </select>
+        </label>
+        <label>并看
+          <select id="book-compare">
+            <option value="">仅持仓</option>
+            <option value="risk">硬闸与制度</option>
+            <option value="market">因子与 T+0</option>
+            <option value="plan">观察与加仓</option>
+            <option value="reflect">成交轨迹</option>
+          </select>
+        </label>
+        <div class="book-columns">
+          <label><input id="book-columns" type="checkbox" checked>名称 · 股数 · 成本</label>
+        </div>
+        <span id="book-result" role="status"></span>
+      </div>
+      <div id="book-context"></div>
+      <div class="book-scroll-note">点表头排序 · 展开行查看单票依据</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细">
+        <table class="holdings-table book-table" id="book-table">
+          <thead>
+            <tr>
+              <th data-sort="ticker" aria-sort="none"><button type="button" class="sort-btn">标的</button></th>
+              <th data-sort="name" class="col-p2" aria-sort="none"><button type="button" class="sort-btn">名称</button></th>
+              <th>状态</th>
+              <th data-sort="shares" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn">股数</button></th>
+              <th data-sort="cost_basis" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn">成本</button></th>
+              <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn">现价</button></th>
+              <th data-sort="current_value" class="num" aria-sort="none"><button type="button" class="sort-btn">市值</button></th>
+              <th class="num spark-col col-p3">8 日</th>
+              <th data-sort="today_change_pct" class="num" aria-sort="none"><button type="button" class="sort-btn">场次</button></th>
+              <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn">盈亏</button></th>
+            </tr>
+          </thead>
+          <tbody id="book-tbody"></tbody>
+        </table>
+      </div>
+      <p class="chart-hint" id="book-note"></p>
+      <div class="sub-block" id="book-heat-block">
+        <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span></div>
+        <div class="table-wrap"><div class="book-heat" id="book-heat"></div></div>
+      </div>
+    </div>
+<div class="card desktop-wide reading-group">
+      <div class="reading-section" id="book-structure-card">
+        <div class="card-head"><h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3></div>
+        <div class="sub-block">
+        <div id="chart-weight-conf" class="wc-chart-box"></div>
+        <p class="chart-hint" id="wc-unlabelled" hidden></p>
+        <div class="wc-legend">
+          <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
+          <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
+          <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
+          <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
+          <span class="lg-nod">No settled decision episodes</span>
+        </div>
+
+        </div>
       </div>
 
-      <!-- 单词卡牌组：顶牌全显，后一张固定 8px 露边；横滑手势 / 指示点 /
-           方向键三通道换牌（第六次迭代撤掉 7s 自动轮播：首屏不该有自己转的
-           东西）。第七次迭代（kcn：「几张卡留白很多，切来切去其实就几个文字，
-           而且内容会和下面重复」）把四张收到两张 —— 清点见 PR：
-             · 黄金回本牌（实测高 85.5px）= 下方 #gold-dca-card 的逐字子集，
-               而后者还带金价/伦敦金/摊薄表/spark ⇒ 删牌，留完整卡。
-             · 执行纪律牌（实测高 92.4px）的「执行率 8.5% · 82 笔可核」= 正上方
-               hero-rail 第四格「遵守率 30D 8.5% · 主动 call n=82」⇒ 删牌，
-               牌上唯一独有的 Brier·30d 并进今日判定的 chip 行。
-           剩下的两张各自独有：今日判定（判词 + Regime + 决策变化 + 加仓面
-           + 最近触发 + 异动零轴柱）/ 触发中的硬闸。引擎由 dashboard.hero.js 的
-           setupVerdictDeck 单独实现。 -->
-      <section class="card verdict-deck" id="verdict-deck" aria-roledescription="轮播" aria-label="决策面板">
+    </div>
+<div class="card desktop-wide" id="add-campaign-card">
+      <div class="card-head">
+        <h3>Add Campaign <span class="badge muted" id="add-campaign-status">—</span></h3>
+      </div>
+      <div id="add-campaign-body"><div class="empty-state">等待今日 brief projection。</div></div>
+      <div id="add-campaign-evidence"></div>
+    </div>
+</div>
+<div class="section-side"><div class="card"><div class="sub-block" id="anomalies-card">
+          <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
+        <div class="anomaly-list" id="anomaly-list">
+          <div class="empty-state">No anomalies detected.</div>
+        </div>
+
+        </div></div><div class="card"><div class="hero-rail" id="hero-rail"></div></div><div class="card hero-gold-card is-pending" id="gold-dca-card">
+        <h3>Gold DCA <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <div id="gold-hero"></div>
+        <div id="gold-stats"></div>
+        <div id="gold-domestic"></div>
+        <div id="gold-london"></div>
+        <div id="gold-spark"></div>
+        <div id="gold-proj"></div>
+        <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+      </div><section class="card hero-health is-pending" id="data-health" aria-labelledby="dh-title">
+        <div class="overview-card-kicker">数据健康</div>
+        <h3 id="dh-title" class="dh-verdict">—</h3>
+        <p class="dh-meta" id="dh-meta">—</p>
+        <div class="dh-cells" id="dh-cells" role="group" aria-label="数据面、体检、成品与定时任务的读数"></div>
+        <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
+        <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
+        <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
+        <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
+        <div class="dh-todo" id="dh-todo"></div>
+        <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
+          <div class="dh-board-head">
+            <h4 id="dh-board-title">定时任务 · 今天</h4>
+            <p class="dh-board-sum" id="dh-board-sum"></p>
+          </div>
+          <div class="dh-cols" aria-hidden="true">
+            <span>任务</span><span>状态</span><span>最近成功</span><span>今日槽位</span><span>下次</span>
+          </div>
+          <ul class="dh-jobs" id="dh-jobs"></ul>
+        </div>
+        <p class="dh-caption" id="dh-caption"></p>
+      </section>
+
+<section class="card latest-brief-card" aria-labelledby="latest-brief-title">
+        <div class="latest-brief-head">
+          <h3 id="latest-brief-title">盘前简报</h3>
+          <span class="latest-brief-date" id="latest-brief-date">—</span>
+        </div>
+        <p class="latest-brief-summary" id="latest-brief-summary" hidden></p>
+        <div class="latest-brief-links">
+          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">最新一期 →</a>
+          <a href="briefs.html">全部简报</a>
+        </div>
+      </section>
+<div class="overview-strip" aria-label="Secondary overview">
+        <section class="overview-strip-cell overview-market">
+          <button class="overview-strip-link" type="button" data-jump-tab="market">
+            <span class="overview-strip-heading">
+              <span>市场快照</span>
+              <span class="muted overview-asof" id="market-asof">—</span>
+            </span>
+            <span aria-hidden="true">盘面 →</span>
+          </button>
+          <div class="market-grid" id="market-grid">
+            <div class="empty-state">No index data.</div>
+          </div>
+          <div class="rs-row muted" id="market-rs"></div>
+        </section>
+        <section class="overview-strip-cell">
+          <button class="overview-strip-link" type="button" data-jump-tab="drill">
+            <span>异常</span><span aria-hidden="true">持仓 →</span>
+          </button>
+          <div class="overview-anomaly-count" id="overview-anomaly-count">—</div>
+          <div class="overview-anomaly-summary" id="overview-anomaly-summary">—</div>
+        </section>
+      </div>
+
+
+</div>
+</div>
+</section>
+  <section class="panel active" id="panel-risk" data-panel="risk" role="region" aria-labelledby="tab-risk">
+<h2>风险</h2>
+<div class="section-layout">
+<div class="section-main"><section class="card verdict-deck" id="verdict-deck" aria-roledescription="轮播" aria-label="决策面板">
         <div class="verdict-deck-stage" id="verdict-deck-stage">
           <article class="deck-card" data-theme="今日判定" aria-labelledby="overview-verdict-title">
             <div class="overview-verdict-head">
@@ -263,95 +453,269 @@ layout: null
         </div>
         <div class="deck-dots" id="verdict-deck-dots" role="group" aria-label="换牌"></div>
       </section>
+<div class="card"><div class="reading-section" id="riskm">
+          <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
 
-      <!-- The archive used to be reachable only through two bare "Briefs"
-           links. This compact card exposes the newest brief's actual call on
-           the dashboard without turning Overview into a second brief page.
-           The archive link and fallback copy are useful before/without JS;
-           dashboard.ui.js progressively fills the current dated permalink. -->
-      <section class="card latest-brief-card" aria-labelledby="latest-brief-title">
-        <div class="latest-brief-head">
-          <h3 id="latest-brief-title">盘前简报</h3>
-          <span class="latest-brief-date" id="latest-brief-date">—</span>
-        </div>
-        <p class="latest-brief-summary" id="latest-brief-summary" hidden></p>
-        <div class="latest-brief-links">
-          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">最新一期 →</a>
-          <a href="briefs.html">全部简报</a>
-        </div>
-      </section>
-
-      <!-- 两格（第七次迭代前是三格）：「今日异动」格只印首位异动一个数
-           （实测「RKLX -11.9%」），而判定牌的零轴柱印的是 top3 同一份
-           today_movers —— 同一个数在首屏出现两次，留更全的那份。 -->
-      <div class="overview-strip" aria-label="Secondary overview">
-        <section class="overview-strip-cell overview-market">
-          <button class="overview-strip-link" type="button" data-jump-tab="market">
-            <span class="overview-strip-heading">
-              <span>市场快照</span>
-              <span class="muted overview-asof" id="market-asof">—</span>
-            </span>
-            <span aria-hidden="true">盘面 →</span>
-          </button>
-          <div class="market-grid" id="market-grid">
-            <div class="empty-state">No index data.</div>
+        <div class="risk-grid">
+          <div class="risk-cell">
+            <div class="lbl">US β (vs SPX)</div>
+            <div class="val" id="risk-beta-us">—</div>
           </div>
-          <div class="rs-row muted" id="market-rs"></div>
-        </section>
-        <section class="overview-strip-cell">
-          <button class="overview-strip-link" type="button" data-jump-tab="drill">
-            <span>异常</span><span aria-hidden="true">持仓 →</span>
-          </button>
-          <div class="overview-anomaly-count" id="overview-anomaly-count">—</div>
-          <div class="overview-anomaly-summary" id="overview-anomaly-summary">—</div>
-        </section>
+          <div class="risk-cell">
+            <div class="lbl">HK β (vs HSI)</div>
+            <div class="val" id="risk-beta-hk">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Vol (combined)</div>
+            <div class="val" id="risk-vol">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Sharpe</div>
+            <div class="val" id="risk-sharpe">—</div>
+          </div>
+          <div class="risk-cell">
+            <div class="lbl">Margin @ −10%</div>
+            <div class="val" id="risk-margin">—</div>
+          </div>
+        </div>
+        <div class="risk-alerts" id="risk-alerts"></div>
+
+        </div></div>
+<div class="card lead reading-group">
+      <div class="reading-section" id="guardrail-card">
+        <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
+        <div class="gt-trend" id="guardrail-trend" hidden></div>
+        <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
+        <div class="risk-alerts" id="guardrail-list"></div>
       </div>
 
-      <!-- 数据健康：总览（判词 + 四个领域读数）→ 定时任务监测板 → 选中后就地展开的明细。
-           领域明细与任务明细都由 renderDataHealth 填充；收起时是 hidden。 -->
-      <section class="card hero-health is-pending" id="data-health" aria-labelledby="dh-title">
-        <div class="overview-card-kicker">数据健康</div>
-        <h3 id="dh-title" class="dh-verdict">—</h3>
-        <p class="dh-meta" id="dh-meta">—</p>
-        <div class="dh-cells" id="dh-cells" role="group" aria-label="数据面、体检、成品与定时任务的读数"></div>
-        <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
-        <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
-        <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
-        <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
-        <div class="dh-todo" id="dh-todo"></div>
-        <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
-          <div class="dh-board-head">
-            <h4 id="dh-board-title">定时任务 · 今天</h4>
-            <p class="dh-board-sum" id="dh-board-sum"></p>
-          </div>
-          <div class="dh-cols" aria-hidden="true">
-            <span>任务</span><span>状态</span><span>最近成功</span><span>今日槽位</span><span>下次</span>
-          </div>
-          <ul class="dh-jobs" id="dh-jobs"></ul>
-        </div>
-        <p class="dh-caption" id="dh-caption"></p>
-      </section>
+    <div class="reading-section" id="regime-card">
+      <div class="card-head"><h3>制度与触发线</h3></div>
+      <div class="sub-block" id="lev-regime-card" style="display:none">
+        <div class="sub-block-head">杠杆刻度盘</div>
 
+      <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
+      <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
+        <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
+        <span class="rg-reasons" id="lev-regime-cap"></span>
+      </div>
+      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
+      <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
+      <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
+      <div class="risk-alerts" id="lev-regime-us"></div>
+      <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
 
-      <div class="card hero-gold-card is-pending" id="gold-dca-card">
-        <h3>Gold DCA <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
-        <div id="gold-hero"></div>
-        <div id="gold-stats"></div>
-        <div id="gold-domestic"></div>
-        <div id="gold-london"></div>
-        <div id="gold-spark"></div>
-        <div id="gold-proj"></div>
-        <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+      </div>
+      <div class="sub-block" id="reentry-card" style="display:none">
+        <div class="sub-block-head">再入场雷达</div>
+
+      <div id="reentry-powder" style="margin-bottom:8px"></div>
+      <div id="reentry-list"></div>
+
       </div>
     </div>
+    </div>
 
-    <section class="card" id="portfolio-review">
-      <div class="card-head"><h3>组合账本</h3></div>
-      <div id="portfolio-legs"></div>
-      <div id="portfolio-history"></div>
-    </section>
+</div>
+<div class="section-side"><div class="card lead desktop-wide profit-extremes-card" id="recovery-card">
+      <div class="card-head"><h3>回撤与回本</h3></div>
+      <div class="sub-block" id="breakeven-card" style="display:none">
+        <div class="sub-block-head">回本所需涨幅</div>
 
-    <div class="card desktop-wide" id="curve-card">
+      <div class="risk-alerts" id="breakeven-list"></div>
+
+      </div>
+      <div class="sub-block">
+        <div class="sub-block-head">总利润 · 最低 → 最高</div>
+
+      <div class="ext-grid" id="ext-grid">
+        <div class="ext-region" id="ext-region-combined"></div>
+        <div class="ext-region" id="ext-region-us"></div>
+        <div class="ext-region" id="ext-region-hk"></div>
+      </div>
+
+      </div>
+    </div>
+<div class="card desktop-wide reading-group">
+
+      <div class="reading-section" id="exposure-card">
+        <div class="card-head"><h3>敞口</h3></div>
+        <div class="sub-block expo-legs" id="expo-legs">
+          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
+            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
+          </section>
+          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
+            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
+            <dl class="expo-stats">
+              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
+              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
+              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
+            </dl>
+            <p class="expo-valuation muted"></p>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
+          </section>
+          <p class="expo-foot" id="expo-foot"></p>
+        </div>
+      </div>
+    </div>
+</div>
+</div>
+</section>
+  <section class="panel active" id="panel-market" data-panel="market" role="region" aria-labelledby="tab-market">
+<h2>市场</h2>
+<div class="section-layout">
+<div class="section-main">
+<div class="card desktop-wide" id="tape-card">
+      <div class="card-head"><h3>盘面</h3></div>
+      <div class="sub-block" id="quant-card" style="display:none">
+        <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
+
+      <div class="table-wrap">
+        <table class="holdings-table" id="quant-table">
+          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
+          <tbody id="quant-tbody"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="quant-edge" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
+
+      </div>
+      <div class="sub-block" id="t0-card" style="display:none">
+        <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
+
+      <div class="table-wrap">
+        <table class="holdings-table" id="t0-table">
+          <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
+          <tbody id="t0-tbody"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="t0-note" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
+
+      </div>
+    </div>
+<div class="card">
+<div class="reading-section" id="relative-market">
+        <div class="card-head"><h3>行业与同行</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
+
+        <p class="chart-hint" id="sector-narrative" style="display:none"></p>
+        <div class="sector-context" id="sector-context">
+          <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+        <div class="peer-div-list" id="peer-div-list">
+          <div class="empty-state">No peer divergence flagged.</div>
+        </div>
+
+        </div>
+      </div>
+</div>
+</div>
+<div class="section-side">
+<div class="card desktop-wide reading-group">
+      <div class="reading-section" id="macro-card">
+        <div class="card-head"><h3>宏观与情绪</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">宏观 · 情绪</div>
+
+        <div id="regime-badge" class="regime-badge" style="display:none"></div>
+        <div id="risk-banner" class="risk-banner" style="display:none"></div>
+        <p id="macro-freshness" class="chart-note" hidden></p>
+        <div id="market-holdings" class="market-links"></div>
+        <div class="macro-row" id="macro-row">
+          <div class="empty-state">No macro data.</div>
+        </div>
+        <div id="sentiment-drill" class="sentiment-drill"></div>
+
+        </div>
+      </div>
+    </div>
+<div class="card">
+<div class="reading-section" id="news-card">
+        <div class="card-head"><h3>日程与消息</h3></div>
+        <div class="sub-block">
+          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
+
+        <div class="catalysts-list" id="catalysts-list">
+          <div class="empty-state">No upcoming catalysts.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+        <div class="infl-summary" id="infl-summary"></div>
+        <div class="infl-feed" id="infl-feed">
+          <div class="empty-state">No influence signals.</div>
+        </div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
+
+        <div class="news-digest" id="news-digest">
+          <div class="empty-state">No digest yet.</div>
+        </div>
+
+        </div>
+      </div>
+</div>
+</div>
+</div>
+</section>
+  <section class="panel active" id="panel-plan" data-panel="plan" role="region" aria-labelledby="tab-plan">
+<h2>计划</h2>
+<div class="section-layout">
+<div class="section-main">
+<div class="card lead reading-group">
+      <div class="reading-section" id="watch-levels-card" style="display:none">
+        <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <div class="watch-levels" id="watch-levels-list"></div>
+      </div>
+      <div class="reading-section" id="add-side-card" style="display:none">
+        <h3>加仓面</h3>
+        <div id="add-side-body"></div>
+      </div>
+      <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
+        <h3>唱反调</h3>
+        <div id="bear-cases-body"></div>
+        <div class="llm-src" id="bear-src"></div>
+      </div>
+    </div>
+</div>
+<div class="section-side">
+<div class="card lead">
+      <h3>计划时间线</h3>
+      <div class="plan-timeline" id="plan-timeline">
+        <div class="empty-state">No timeline data yet.</div>
+      </div>
+    </div>
+<div class="card desktop-wide llm-card" id="hidden-conc-card" style="display:none">
+      <h3>隐藏集中度</h3>
+      <div id="hidden-conc-body"></div>
+      <div class="llm-src" id="hidden-conc-src"></div>
+    </div>
+</div>
+</div>
+</section>
+  <section class="panel active" id="panel-reflect" data-panel="reflect" role="region" aria-labelledby="tab-reflect">
+<h2>回顾</h2>
+<div class="section-layout">
+<div class="section-main">
+<div class="card desktop-wide" id="curve-card">
       <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
       <div class="sub-block">
       <div class="kpi-grid">
@@ -426,230 +790,158 @@ layout: null
 
       </div>
     </div>
-
-    <!-- Equity Curve 原在 Overview 首屏，和 hero-spark 是同源同算法的同一件事
-         （总盈亏历史）上下堆叠 —— kcn 反馈「首屏曲线堆叠」。挪进 Reflect 净值表现区：
-         首屏只留 spark 一条纯形状，深度曲线（总利润/总资产/成本/SPY/恒科等值 + 回撤）
-         与 Daily P&L 同区相邻、共用同一个市场切换器。id 一律不动（JS 与测试契约）。 -->
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="perf-equity-card">
-        <div class="card-head">
-          <h3 id="equity-title">Equity Curve · USD-eq</h3>
-          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
-          <div class="mkt-seg" role="group" aria-label="市场切换">
-            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
-            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
-            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
-          </div>
-        </div>
-        <div id="chart-equity" class="chart-box"></div>
-      </div>
-
-      <div class="reading-section" id="daily-performance">
+<div class="card">
+<div class="reading-section" id="daily-performance">
         <div class="card-head">
           <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
           <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
         </div>
         <div id="chart-daily-pnl" class="chart-box"></div>
       </div>
-    </div>
+</div>
+<div class="card desktop-wide" id="self-grade-card">
+      <div class="card-head"><h3>自评</h3></div>
+      <div class="sub-block" id="honesty-card">
+        <div class="sub-block-head">30 日</div>
+        <div id="honesty-body" style="font-size:var(--fs-sm)"></div>
 
-    <div class="card desktop-wide reading-group">
-        <div class="reading-section" id="riskm">
-          <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
-
-        <div class="risk-grid">
-          <div class="risk-cell">
-            <div class="lbl">US β (vs SPX)</div>
-            <div class="val" id="risk-beta-us">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">HK β (vs HSI)</div>
-            <div class="val" id="risk-beta-hk">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Vol (combined)</div>
-            <div class="val" id="risk-vol">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Sharpe</div>
-            <div class="val" id="risk-sharpe">—</div>
-          </div>
-          <div class="risk-cell">
-            <div class="lbl">Margin @ −10%</div>
-            <div class="val" id="risk-margin">—</div>
-          </div>
-        </div>
-        <div class="risk-alerts" id="risk-alerts"></div>
-
-        </div>
-      <div class="reading-section" id="exposure-card">
-        <div class="card-head"><h3>敞口</h3></div>
-        <div class="sub-block expo-legs" id="expo-legs">
-          <section class="expo-leg" id="expo-us" aria-labelledby="expo-us-title">
-            <div class="expo-leg-head"><h4 id="expo-us-title">美股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="美股板块占比"></ul>
-          </section>
-          <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
-            <div class="expo-leg-head"><h4 id="expo-hk-title">港股</h4><span class="expo-verdict">—</span></div>
-            <dl class="expo-stats">
-              <div><dt>HHI</dt><dd data-k="hhi">—</dd></div>
-              <div><dt>前两大</dt><dd data-k="top2">—</dd></div>
-              <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
-            </dl>
-            <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
-            <ul class="expo-sectors" aria-label="港股板块占比"></ul>
-          </section>
-          <p class="expo-foot" id="expo-foot"></p>
-        </div>
       </div>
-    </div>
+      <div class="sub-block" id="behavioral-review-card" style="display:none">
+        <div class="sub-block-head">行为复盘</div>
+      <div class="br-verdict" id="br-verdict"></div>
+      <div id="br-points"></div>
+      <div class="llm-src" id="br-src"></div>
 
-    <div class="card lead desktop-wide profit-extremes-card" id="recovery-card">
-      <div class="card-head"><h3>回撤与回本</h3></div>
-      <div class="sub-block" id="breakeven-card" style="display:none">
-        <div class="sub-block-head">回本所需涨幅</div>
+      </div>
+      <div class="sub-block" id="debate-card" style="display:none">
+        <div class="sub-block-head">辩论留痕</div>
+      <div id="debate-body"></div>
+      <div class="llm-src" id="debate-src"></div>
 
-      <div class="risk-alerts" id="breakeven-list"></div>
+      </div>
+      <div class="sub-block" id="decision-audit-card" style="display:none">
+        <div class="sub-block-head">成交价 vs 同日收盘<span id="audit-asof" class="muted"></span></div>
+      <div class="timing-zones" id="timing-zones"></div>
+      <div class="timing-events" id="timing-events"></div>
 
       </div>
       <div class="sub-block">
-        <div class="sub-block-head">总利润 · 最低 → 最高</div>
+        <div class="sub-block-head">校准 <span class="muted">30 日</span></div>
 
-      <div class="ext-grid" id="ext-grid">
-        <div class="ext-region" id="ext-region-combined"></div>
-        <div class="ext-region" id="ext-region-us"></div>
-        <div class="ext-region" id="ext-region-hk"></div>
-      </div>
-
-      </div>
-    </div>
-
-    <section class="card hero-search" id="search-card">
-      <div class="card-head"><h3>搜索可见性</h3></div>
-      <div id="search-body"></div>
-    </section>
-
-  </section>
-  <section class="panel active" id="panel-drill" data-panel="drill" role="region" aria-labelledby="tab-drill">
-    <h2>持仓</h2>
-
-    <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
-         合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
-         同行 / T+0 牌面 / 计划与成交 / 空头论点）。信息没有减少，只是不再要求
-         读者自己跨块 join。(#875 #877) -->
-    <div class="card desktop-wide" id="book-card">
-      <div class="card-head">
+      <div class="calib-badge" id="calib-badge">
         <div>
-          <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h3>
+          <div class="brier-val" id="brier-val">—</div>
+          <div class="meta" id="brier-meta">—</div>
         </div>
-        <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
+        <div class="tier" id="brier-tier">—</div>
       </div>
-      <div class="book-tools">
-        <label>筛选持仓
-          <select id="book-filter">
-            <option value="all">全部持仓</option>
-            <option value="alert">硬闸或止损盯防</option>
-            <option value="move">异动或异常</option>
-            <option value="loss">浮亏</option>
-            <option value="gain">浮盈</option>
-          </select>
-        </label>
-        <label>并看
-          <select id="book-compare">
-            <option value="">仅持仓</option>
-            <option value="risk">硬闸与制度</option>
-            <option value="market">因子与 T+0</option>
-            <option value="plan">观察与加仓</option>
-            <option value="reflect">成交轨迹</option>
-          </select>
-        </label>
-        <span id="book-result" role="status"></span>
-      </div>
-      <div id="book-context"></div>
-      <div class="book-scroll-note">点表头排序 · 展开行查看单票依据</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细">
-        <table class="holdings-table book-table" id="book-table">
-          <thead>
-            <tr>
-              <th data-sort="ticker" aria-sort="none"><button type="button" class="sort-btn">标的</button></th>
-              <th data-sort="name" class="col-p2" aria-sort="none"><button type="button" class="sort-btn">名称</button></th>
-              <th>状态</th>
-              <th data-sort="shares" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn">股数</button></th>
-              <th data-sort="cost_basis" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn">成本</button></th>
-              <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn">现价</button></th>
-              <th data-sort="current_value" class="num" aria-sort="none"><button type="button" class="sort-btn">市值</button></th>
-              <th class="num spark-col col-p3">8 日</th>
-              <th data-sort="today_change_pct" class="num" aria-sort="none"><button type="button" class="sort-btn">场次</button></th>
-              <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn">盈亏</button></th>
-            </tr>
-          </thead>
-          <tbody id="book-tbody"></tbody>
-        </table>
-      </div>
-      <p class="chart-hint" id="book-note"></p>
-      <div class="sub-block" id="book-heat-block">
-        <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span></div>
-        <div class="table-wrap"><div class="book-heat" id="book-heat"></div></div>
-      </div>
-    </div>
+      <div class="meta" id="alpha-line" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">—</div>
 
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="today-action-card">
-        <div class="card-head"><h3>今日异动</h3></div>
-        <div class="sub-block" id="movers-card">
-          <div class="sub-block-head">涨跌 ≥3%</div>
-        <div class="movers-scroll" id="movers-scroll">
-          <div class="empty-state">No movers ≥3% today.</div>
-        </div>
+      </div>
+      <div class="sub-block">
+        <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
 
+      <p class="chart-hint"><b>这不是什么</b>：不是收益率，也不是业绩证明。胜率的 95% 区间跨过 50% 时不着色。</p>
+      <div class="kpi-grid" style="margin-bottom:16px">
+        <div class="kpi-cell">
+          <div class="lbl">AI 出的主意</div>
+          <div class="val" id="plan-total">—</div>
+          <div class="sub muted" id="plan-total-sub">—</div>
         </div>
-        <div class="sub-block" id="anomalies-card">
-          <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
-        <div class="anomaly-list" id="anomaly-list">
-          <div class="empty-state">No anomalies detected.</div>
+        <div class="kpi-cell">
+          <div class="lbl">让你动手的，你照做了</div>
+          <div class="val" id="plan-followed">—</div>
+          <div class="sub" id="plan-followed-sub">—</div>
         </div>
+        <div class="kpi-cell">
+          <div class="lbl">AI 主动胜率</div>
+          <div class="val" id="plan-winrate">—</div>
+          <div class="sub muted" id="plan-winrate-sub">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="lbl">AI 说的把握 vs 实际</div>
+          <div class="val" id="plan-brier">—</div>
+          <div class="sub" id="plan-brier-sub">—</div>
+        </div>
+      </div>
+      <p class="chart-hint" id="plan-provenance" hidden>—</p>
+      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:4px 0 12px;font-weight:600">各类动作 · 30 日胜率</div>
+      <div id="plan-bucket-bars"></div>
+      <div class="trig-block">
+        <div class="trig-title">按触发类型</div>
+        <div id="plan-trigger-bars">
+          <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
+        </div>
+      </div>
+      <div class="trig-block">
+        <div class="trig-title">按数据源</div>
+        <div id="plan-driver-bars">
+          <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
+        </div>
+      </div>
 
-        </div>
+      </div>
+      <div class="sub-block" id="shadow-card" style="display:none">
+        <div class="sub-block-head">AI 主动建议的战绩</div>
+
+      <div class="retired-note">
+        <p>只有方向命中率，不展示金额。</p>
+      </div>
+      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:16px 0 4px;font-weight:600">累计 episode 胜率</div>
+      <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
+
       </div>
     </div>
-
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="book-structure-card">
-        <div class="card-head"><h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3></div>
-        <div class="sub-block">
-        <div id="chart-weight-conf" class="wc-chart-box"></div>
-        <p class="chart-hint" id="wc-unlabelled" hidden></p>
-        <div class="wc-legend">
-          <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
-          <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
-          <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
-          <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
-          <span class="lg-nod">No settled decision episodes</span>
-        </div>
-
-        </div>
-      </div>
-
-    </div>
-
-    <div class="card desktop-wide" id="add-campaign-card">
+<div class="card desktop-wide" id="decision-map-card">
       <div class="card-head">
-        <h3>Add Campaign <span class="badge muted" id="add-campaign-status">—</span></h3>
+        <h3>决策地图</h3>
+        <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
+          <button type="button" data-h="t1" aria-pressed="false">t1</button>
+          <button type="button" data-h="t5" aria-pressed="true">t5</button>
+          <button type="button" data-h="t20" aria-pressed="false">t20</button>
+        </span>
       </div>
-      <div id="add-campaign-body"><div class="empty-state">等待今日 brief projection。</div></div>
-      <div id="add-campaign-evidence"></div>
+      <details id="review-ledger">
+        <summary>逐笔回顾 · 已提交的决策与结算</summary>
+        <label>标的 <select id="review-filter"><option value="">全部</option></select></label>
+        <p id="review-status" role="status"></p>
+        <div id="review-entries"></div>
+        <button type="button" id="review-more" hidden>继续查看</button>
+      </details>
+      <div class="decimap" id="decimap">
+        <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
+        <div class="dm-controls">
+          <button type="button" id="dm-expand">展开全部</button>
+          <button type="button" id="dm-reset">重置</button>
+        </div>
+        <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
+        <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
+        <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
+        <div class="dm-scalenote" id="dm-scale"></div>
+        <details class="chart-note">
+          <summary>怎么读 · 为什么它不是因果</summary>
+          <p class="dm-sub" id="dm-caveat"></p>
+          <p class="dm-sub">这块板只读：它不写决策，不改账本契约，也不把任何相关性
+            提升成一条激活规则。<span id="dm-degradation"></span></p>
+        </details>
+        <details class="chart-note" id="dm-timeline-note">
+          <summary>时间线 · 每票一条</summary>
+          <div class="dm-controls">
+            <label>票 <select id="dm-ticker"><option value="">全部</option></select></label>
+          </div>
+          <div class="dm-timeline" id="dm-timeline"></div>
+          <div class="dm-legend">
+            <span><i class="dm-dot is-buy"></i>加仓</span>
+            <span><i class="dm-dot is-sell"></i>减/砍</span>
+            <span><i class="dm-dot is-hold"></i>持有/观察</span>
+            <span><i class="dm-dot is-other"></i>其他</span>
+          </div>
+          <p class="dm-sub" id="dm-undated"></p>
+        </details>
+      </div>
     </div>
-
-    <div class="card desktop-wide" id="shadow-portfolio-card">
+</div>
+<div class="section-side"><div class="card desktop-wide" id="shadow-portfolio-card">
       <button type="button" class="shadow-toggle" id="shadow-portfolio-toggle"
               aria-expanded="false" aria-controls="shadow-portfolio-expanded">
         <span class="shadow-toggle-title">政策模拟</span>
@@ -706,342 +998,16 @@ layout: null
         </div>
       </div>
     </div>
-
-  </section>
-  <section class="panel active" id="panel-risk" data-panel="risk" role="region" aria-labelledby="tab-risk">
-    <h2>风险</h2>
-
-    <div class="card lead reading-group">
-      <div class="reading-section" id="guardrail-card">
-        <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
-        <div class="gt-trend" id="guardrail-trend" hidden></div>
-        <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
-        <div class="risk-alerts" id="guardrail-list"></div>
-      </div>
-
-    <div class="reading-section" id="regime-card">
-      <div class="card-head"><h3>制度与触发线</h3></div>
-      <div class="sub-block" id="lev-regime-card" style="display:none">
-        <div class="sub-block-head">杠杆刻度盘</div>
-
-      <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
-      <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
-        <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
-        <span class="rg-reasons" id="lev-regime-cap"></span>
-      </div>
-      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
-      <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
-      <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
-      <div class="risk-alerts" id="lev-regime-us"></div>
-      <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
-
-      </div>
-      <div class="sub-block" id="reentry-card" style="display:none">
-        <div class="sub-block-head">再入场雷达</div>
-
-      <div id="reentry-powder" style="margin-bottom:8px"></div>
-      <div id="reentry-list"></div>
-
-      </div>
-    </div>
-    </div>
-
-  </section>
-  <section class="panel active" id="panel-market" data-panel="market" role="region" aria-labelledby="tab-market">
-    <h2>市场</h2>
-
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="macro-card">
-        <div class="card-head"><h3>宏观与情绪</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">宏观 · 情绪</div>
-
-        <div id="regime-badge" class="regime-badge" style="display:none"></div>
-        <div id="risk-banner" class="risk-banner" style="display:none"></div>
-        <p id="macro-freshness" class="chart-note" hidden></p>
-        <div id="market-holdings" class="market-links"></div>
-        <div class="macro-row" id="macro-row">
-          <div class="empty-state">No macro data.</div>
-        </div>
-        <div id="sentiment-drill" class="sentiment-drill"></div>
-
-        </div>
-      </div>
-    </div>
-
-    <div class="card desktop-wide" id="tape-card">
-      <div class="card-head"><h3>盘面</h3></div>
-      <div class="sub-block" id="quant-card" style="display:none">
-        <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
-
-      <div class="table-wrap">
-        <table class="holdings-table" id="quant-table">
-          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
-          <tbody id="quant-tbody"></tbody>
-        </table>
-      </div>
-      <div class="muted" id="quant-edge" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
-
-      </div>
-      <div class="sub-block" id="t0-card" style="display:none">
-        <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
-
-      <div class="table-wrap">
-        <table class="holdings-table" id="t0-table">
-          <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
-          <tbody id="t0-tbody"></tbody>
-        </table>
-      </div>
-      <div class="muted" id="t0-note" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
-
-      </div>
-    </div>
-
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="relative-market">
-        <div class="card-head"><h3>行业与同行</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
-
-        <p class="chart-hint" id="sector-narrative" style="display:none"></p>
-        <div class="sector-context" id="sector-context">
-          <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-
-        <div class="peer-div-list" id="peer-div-list">
-          <div class="empty-state">No peer divergence flagged.</div>
-        </div>
-
-        </div>
-      </div>
-      <div class="reading-section" id="news-card">
-        <div class="card-head"><h3>日程与消息</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
-
-        <div class="catalysts-list" id="catalysts-list">
-          <div class="empty-state">No upcoming catalysts.</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-
-        <div class="infl-summary" id="infl-summary"></div>
-        <div class="infl-feed" id="infl-feed">
-          <div class="empty-state">No influence signals.</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
-
-        <div class="news-digest" id="news-digest">
-          <div class="empty-state">No digest yet.</div>
-        </div>
-
-        </div>
-      </div>
-    </div>
-
-  </section>
-  <section class="panel active" id="panel-plan" data-panel="plan" role="region" aria-labelledby="tab-plan">
-    <h2>计划</h2>
-
-    <div class="card lead reading-group">
-      <div class="reading-section" id="watch-levels-card" style="display:none">
-        <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
-        <div class="watch-levels" id="watch-levels-list"></div>
-      </div>
-      <div class="reading-section" id="add-side-card" style="display:none">
-        <h3>加仓面</h3>
-        <div id="add-side-body"></div>
-      </div>
-      <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
-        <h3>唱反调</h3>
-        <div id="bear-cases-body"></div>
-        <div class="llm-src" id="bear-src"></div>
-      </div>
-    </div>
-
-    <div class="card desktop-wide llm-card" id="hidden-conc-card" style="display:none">
-      <h3>隐藏集中度</h3>
-      <div id="hidden-conc-body"></div>
-      <div class="llm-src" id="hidden-conc-src"></div>
-    </div>
-
-    <div class="card lead">
-      <h3>计划时间线</h3>
-      <div class="plan-timeline" id="plan-timeline">
-        <div class="empty-state">No timeline data yet.</div>
-      </div>
-    </div>
-
-  </section>
-  <section class="panel active" id="panel-reflect" data-panel="reflect" role="region" aria-labelledby="tab-reflect">
-    <h2>回顾</h2>
-
-    <div class="card desktop-wide" id="self-grade-card">
-      <div class="card-head"><h3>自评</h3></div>
-      <div class="sub-block" id="honesty-card">
-        <div class="sub-block-head">30 日</div>
-        <div id="honesty-body" style="font-size:var(--fs-sm)"></div>
-      
-      </div>
-      <div class="sub-block" id="behavioral-review-card" style="display:none">
-        <div class="sub-block-head">行为复盘</div>
-      <div class="br-verdict" id="br-verdict"></div>
-      <div id="br-points"></div>
-      <div class="llm-src" id="br-src"></div>
-    
-      </div>
-      <div class="sub-block" id="debate-card" style="display:none">
-        <div class="sub-block-head">辩论留痕</div>
-      <div id="debate-body"></div>
-      <div class="llm-src" id="debate-src"></div>
-    
-      </div>
-      <div class="sub-block" id="decision-audit-card" style="display:none">
-        <div class="sub-block-head">成交价 vs 同日收盘<span id="audit-asof" class="muted"></span></div>
-      <div class="timing-zones" id="timing-zones"></div>
-      <div class="timing-events" id="timing-events"></div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">校准 <span class="muted">30 日</span></div>
-      
-      <div class="calib-badge" id="calib-badge">
-        <div>
-          <div class="brier-val" id="brier-val">—</div>
-          <div class="meta" id="brier-meta">—</div>
-        </div>
-        <div class="tier" id="brier-tier">—</div>
-      </div>
-      <div class="meta" id="alpha-line" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">—</div>
-    
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
-      
-      <p class="chart-hint"><b>这不是什么</b>：不是收益率，也不是业绩证明。胜率的 95% 区间跨过 50% 时不着色。</p>
-      <div class="kpi-grid" style="margin-bottom:16px">
-        <div class="kpi-cell">
-          <div class="lbl">AI 出的主意</div>
-          <div class="val" id="plan-total">—</div>
-          <div class="sub muted" id="plan-total-sub">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">让你动手的，你照做了</div>
-          <div class="val" id="plan-followed">—</div>
-          <div class="sub" id="plan-followed-sub">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">AI 主动胜率</div>
-          <div class="val" id="plan-winrate">—</div>
-          <div class="sub muted" id="plan-winrate-sub">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">AI 说的把握 vs 实际</div>
-          <div class="val" id="plan-brier">—</div>
-          <div class="sub" id="plan-brier-sub">—</div>
-        </div>
-      </div>
-      <p class="chart-hint" id="plan-provenance" hidden>—</p>
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:4px 0 12px;font-weight:600">各类动作 · 30 日胜率</div>
-      <div id="plan-bucket-bars"></div>
-      <div class="trig-block">
-        <div class="trig-title">按触发类型</div>
-        <div id="plan-trigger-bars">
-          <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
-        </div>
-      </div>
-      <div class="trig-block">
-        <div class="trig-title">按数据源</div>
-        <div id="plan-driver-bars">
-          <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
-        </div>
-      </div>
-    
-      </div>
-      <div class="sub-block" id="shadow-card" style="display:none">
-        <div class="sub-block-head">AI 主动建议的战绩</div>
-      
-      <div class="retired-note">
-        <p>只有方向命中率，不展示金额。</p>
-      </div>
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:16px 0 4px;font-weight:600">累计 episode 胜率</div>
-      <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
-    
-      </div>
-    </div>
-
-    <div class="sect-divider">决策轨迹</div>
-
-    <div class="card desktop-wide" id="decision-traces-card">
+<div class="card">
+<div id="portfolio-history"></div>
+</div>
+<div class="sect-divider">决策轨迹</div>
+<div class="card desktop-wide" id="decision-traces-card">
       <h3>逐笔成交</h3>
       <div id="trace-stats"></div>
       <div id="trace-list"></div>
     </div>
-
-    <!-- 决策地图：原来是 /decimap/ 一张独立页（顶栏一个 Map）。它回答的是
-         「过去的决策旁边站着哪些信号、之后怎么样了」——正是 Reflect 这一栏
-         的问题，所以它搬进这里，紧挨着决策轨迹（一笔 vs 全部的两种看法）。
-         payload 走 sidecar（decision_map → reflect），代码在 Reflect 首次
-         打开时才注入，Overview 的首帧一个字节都不多下。 -->
-    <div class="card desktop-wide" id="decision-map-card">
-      <div class="card-head">
-        <h3>决策地图</h3>
-        <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
-          <button type="button" data-h="t1" aria-pressed="false">t1</button>
-          <button type="button" data-h="t5" aria-pressed="true">t5</button>
-          <button type="button" data-h="t20" aria-pressed="false">t20</button>
-        </span>
-      </div>
-      <details id="review-ledger">
-        <summary>逐笔回顾 · 已提交的决策与结算</summary>
-        <label>标的 <select id="review-filter"><option value="">全部</option></select></label>
-        <p id="review-status" role="status"></p>
-        <div id="review-entries"></div>
-        <button type="button" id="review-more" hidden>继续查看</button>
-      </details>
-      <div class="decimap" id="decimap">
-        <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
-        <div class="dm-controls">
-          <button type="button" id="dm-expand">展开全部</button>
-          <button type="button" id="dm-reset">重置</button>
-        </div>
-        <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
-        <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
-        <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
-        <div class="dm-scalenote" id="dm-scale"></div>
-        <details class="chart-note">
-          <summary>怎么读 · 为什么它不是因果</summary>
-          <p class="dm-sub" id="dm-caveat"></p>
-          <p class="dm-sub">这块板只读：它不写决策，不改账本契约，也不把任何相关性
-            提升成一条激活规则。<span id="dm-degradation"></span></p>
-        </details>
-        <details class="chart-note" id="dm-timeline-note">
-          <summary>时间线 · 每票一条</summary>
-          <div class="dm-controls">
-            <label>票 <select id="dm-ticker"><option value="">全部</option></select></label>
-          </div>
-          <div class="dm-timeline" id="dm-timeline"></div>
-          <div class="dm-legend">
-            <span><i class="dm-dot is-buy"></i>加仓</span>
-            <span><i class="dm-dot is-sell"></i>减/砍</span>
-            <span><i class="dm-dot is-hold"></i>持有/观察</span>
-            <span><i class="dm-dot is-other"></i>其他</span>
-          </div>
-          <p class="dm-sub" id="dm-undated"></p>
-        </details>
-      </div>
-    </div>
-
-  <section class="card desktop-wide" id="ledger-card">
+<section class="card desktop-wide" id="ledger-card">
     <div class="card-head"><div>
       <h3 id="ledger-title">验证台账</h3>
       <p id="ledger-asof" class="muted"></p>
@@ -1049,7 +1015,14 @@ layout: null
     <div id="ledger-body"></div>
   </section>
 
-  </section>
+
+<section class="card hero-search" id="search-card">
+      <div class="card-head"><h3>搜索可见性</h3></div>
+      <div id="search-body"></div>
+    </section>
+</div>
+</div>
+</section>
   </div><!-- /.pager -->
 
 </main>
