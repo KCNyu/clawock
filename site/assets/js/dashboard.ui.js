@@ -140,6 +140,7 @@
       const strip = btn.parentElement;
       if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return;
       btn.scrollIntoView({ block: "nearest", inline: "center", behavior: SCROLL_BEHAVIOR });
+      syncTabEdges();
     });
     // Deep-link: keep the URL hash in sync (replaceState → no history spam while
     // swiping). Refresh / bookmark / shared link then lands on the same tab
@@ -203,6 +204,7 @@
       tabStrip.scrollLeft = Math.max(0, Math.min(stripWidth - stripViewport,
         center - stripViewport / 2));
     }
+    syncTabEdges();
   }
   function scheduleMobileNav() {
     if (navFrame) return;
@@ -210,6 +212,14 @@
       navFrame = 0;
       paintMobileNav();
     });
+  }
+  function syncTabEdges() {
+    if (!tabStrip) return;
+    tabStrip.classList.toggle("is-scrolled", tabStrip.scrollLeft > 1);
+  }
+  if (tabStrip) {
+    tabStrip.addEventListener("scroll", syncTabEdges, { passive: true });
+    syncTabEdges();
   }
 
   // A page is not necessarily `index * clientWidth`: fractional CSS pixels,
