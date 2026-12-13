@@ -290,3 +290,18 @@ def test_ark_origin_gets_its_own_non_primary_source_tier():
 
     assert source_type('ark-funds') == 'ark_daily_trade'
     assert 'ark_daily_trade' not in PRIMARY_SOURCE_TYPES
+
+
+def test_serenity_blocked_rss_uses_public_index(monkeypatch):
+    cutoff = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    post = {'post_date': cutoff.isoformat(), 'title': 'Public',
+            'canonical_url': 'https://example.org/p', 'audience': 'everyone'}
+    posts = [post, dict(post, audience='paid'), dict(post, post_date='2026-12-01')]
+    for response, status in [(_Resp({'posts': posts}), 'success'),
+                             (_Resp({'posts': posts[2:]}), 'success_empty'),
+                             (_Resp(status_code=403), 'failed'), (_Resp(), 'failed')]:
+        replies = iter([_Resp(status_code=403), response])
+        monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
+        items, actual = inf.fetch_serenity(cutoff)
+        assert actual == status
+        assert [item['text'] for item in items] == (['Public'] if status == 'success' else [])

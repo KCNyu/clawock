@@ -4176,7 +4176,10 @@ def _inspect_subsource_issues(name, payload):
     if name == 'influencer_feed.json':
         llm_status = payload.get('llm_filter_status')
         if llm_status in ('failed', 'failed_kept_previous'):
-            issues.append(f'LLM 过滤失败（{llm_status}）')
+            if payload.get('llm_failure_reason') == 'minimax_quota_exhausted':
+                issues.append('LLM 过滤失败（MiniMax 额度不足）')
+            else:
+                issues.append(f'LLM 过滤失败（{llm_status}）')
         failed_sources = sorted(
             src for src, st in (payload.get('source_status') or {}).items()
             if st == 'failed'
@@ -4202,6 +4205,8 @@ def _inspect_subsource_issues(name, payload):
         if bad_reddit:
             issues.append(f'Reddit 未知/失败：{len(bad_reddit)} 只')
     elif name == 'us_news_digest.json':
+        if payload.get('llm_failure_reason') == 'minimax_quota_exhausted':
+            issues.append('摘要未更新（MiniMax 额度不足）')
         src_st = payload.get('source_status') or {}
         failed_tickers = sorted(
             ticker for ticker, routes in src_st.items()
@@ -4328,7 +4333,7 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
             status_reason = '缺少有效时间戳，无法判定新鲜度'
         elif stale:
             health_state = 'stale'
-            status_reason = '逾期未刷新'
+            status_reason = '；'.join(['逾期未刷新', *sub_issues])
         elif sub_issues:
             health_state = 'degraded'
             status_reason = '；'.join(sub_issues)

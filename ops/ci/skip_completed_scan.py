@@ -32,6 +32,10 @@ def should_skip(source, event, now):
             return False, 'no current-cycle timestamp'
         if source.name == 'macro.json':
             validate_macro(source, now=now)
+            # Minimum publishable coverage can still lack a late close.
+            coverage = doc.get('coverage', {})
+            if any(status != 'ok' for status in coverage.values()):
+                return False, 'retry incomplete macro coverage'
         else:
             validate_sentiment(source)
     except (OSError, ValueError, AttributeError, AssertionError, TypeError, KeyError) as exc:

@@ -3010,7 +3010,10 @@ function dataHealthFixture(json, { stale = false, outcomes = null, preserved = n
   if (preserved) json.build_status.previous_payload = { source: "previous.json", preserved };
   json.build_status.integrity = { error_count: 0, warn_count: 1, top: [
     { level: "WARN", code: "quote.us_stale", msg: "SKHY 报价 3 小时未更新" }] };
-  json.build_status.files = (json.build_status.files || []).map(f => ({ ...f, present: true, stale: false }));
+  // Keep real sub-source outages out of this isolated schedule scenario.
+  json.build_status.files = (json.build_status.files || []).map(f => ({
+    ...f, present: true, stale: false, health_state: "ok", status_reason: null, subsource_issues: [],
+  }));
   json.workflow_outcomes = {
     window_hours: 36,
     counts: { success: 9, recovered: 1 },
@@ -3356,6 +3359,13 @@ async function testAnOldScheduleIsOneWatchItemNotOnePerJob(browser, base) {
   // 旧时刻表上的「失败」不是今天的待办；它和其它观察项合起来也只算一件。
   assert.equal(seen.todo, 0);
   assert.equal(seen.verdict, "3 项观察中", seen.verdict);
+  await page.evaluate(() => {
+    DATA.build_status.files.push({ name: "us_news_digest.json", present: true, stale: true,
+      health_state: "stale", freshness_mode: "scheduled_fire", deadline_at: "2026-12-03T20:00:00Z",
+      subsource_issues: ["摘要未更新（MiniMax 额度不足）"] });
+    renderDataHealth();
+  });
+  assert.match(await page.locator("#dh-todo").textContent(), /应于.*前刷新.*MiniMax 额度不足/);
   await context.close();
 }
 

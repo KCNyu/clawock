@@ -1293,7 +1293,8 @@
           ? d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit",
               minute: "2-digit", hour12: false, timeZone: "Asia/Hong_Kong" }) + " HKT"
           : "未知";
-        return `${ageText(f)} · 应于 ${when} 前刷新`;
+        const issues = f.subsource_issues?.join("；");
+        return `${ageText(f)} · 应于 ${when} 前刷新${issues ? " · " + issues : ""}`;
       }
       return `${ageText(f)} / 期限 ${f.sla_hours}h`;
     };
