@@ -465,6 +465,8 @@ def _pipeline(args, job: dict, tag: str) -> int:
     submit_argv = [
         "report",
         "submit",
+        "--market", market,
+        "--phase", phase,
         "--context-id",
         str(context_id),
         "--authoring-mode",

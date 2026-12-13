@@ -520,3 +520,40 @@ def test_fake_runner_receipts(tmp_path, monkeypatch, case, expected, turns):
         assert sum(r.get("usage", {}).get("totalTokens", 0)
                    for r in rows if r["event"] != "research") == 2
         assert rows[-2]["event"] == "revision_exhausted"
+
+
+@pytest.mark.parametrize("market,phase", sorted(run.REPORT_SLOTS))
+def test_runner_through_pipeline_cli(tmp_path, monkeypatch, capsys, market, phase):
+    """Keep the CLI and packet lookup real. Stub only the phase processes."""
+    from clawock import cli
+    from clawock.harness import pipeline
+
+    args = _args(tmp_path)
+    packet = pipeline.packet_dir(tmp_path / "memory" / ".tmp", market, "g",
+                                 namespace="report-packets")
+    packet.mkdir(parents=True)
+    job = dict(market=market, phase=phase)
+    (packet / "context.json").write_text(json.dumps(dict(job, context_id="g")))
+    prose = packet / "report-prose.md"
+    stages = []
+
+    def process(_, stage, flags, root):
+        stages.append(stage)
+        assert root == tmp_path
+        assert flags[:4] == ["--market", market, "--phase", phase]
+        if stage == "preflight":
+            return 0, dict(status="ok", complete=True, context_id="g", prose_path=str(prose))
+        assert flags[flags.index("--context-id") + 1] == "g"
+        assert flags[flags.index("--text-file") + 1] == str(prose)
+        assert prose.read_text().strip() == "OK"
+        return 0, dict(status="pass", wechat_sent=True)
+
+    def invoke(_, argv, timeout):
+        rc = cli.main(["report-pipeline", *argv, "--workspace", str(tmp_path)])
+        out = capsys.readouterr().out
+        return rc, run._json_tail(out), out
+
+    monkeypatch.setattr(pipeline, "_run", process)
+    monkeypatch.setattr(run, "_clawock", invoke)
+    assert run._pipeline(args, job, "t") == 0
+    assert stages == ["preflight", "postflight"]
