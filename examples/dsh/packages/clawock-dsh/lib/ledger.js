@@ -416,7 +416,7 @@ function futureClose(byTicker, ticker, date, n, maxGapDays = 4) {
 	if (!days) return null;
 	const base = utcDay(date);
 	if (base === null) return null;
-	const hit = Object.keys(days).filter((d) => (utcDay(d) ?? -Infinity) > base).sort()[n - 1];
+	const hit = Object.keys(days).filter((d) => (utcDay(d) ?? -1e400) > base).sort()[n - 1];
 	if (hit === void 0) return null;
 	const gap = dayGap(date, hit);
 	if (gap === null || gap > maxGapDays) return null;

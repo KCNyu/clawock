@@ -1,8 +1,8 @@
 import { _usedLevel, balanceAmount } from "./levels.js";
-import { spawn } from "node:child_process";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { spawn } from "node:child_process";
 // src/balance.ts
 const DEFAULT_BALANCE_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_BALANCE_THRESHOLD = 20;
@@ -89,7 +89,7 @@ const finiteNumber = (value) => typeof value === "number" && isFinite(value) ? v
 const clampPercent = (value) => Math.round(Math.min(100, Math.max(0, value)));
 /** Epoch seconds, epoch milliseconds or an RFC3339 string → epoch ms; null when unreadable. */
 function toEpochMs(value) {
-	if (typeof value === "number" && isFinite(value) && value > 0) return value > 0xe8d4a51000 ? value : value * 1e3;
+	if (typeof value === "number" && isFinite(value) && value > 0) return value > 1e12 ? value : value * 1e3;
 	if (typeof value === "string" && value !== "") {
 		const at = new Date(value).getTime();
 		return isNaN(at) ? null : at;

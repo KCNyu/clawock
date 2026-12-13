@@ -213,8 +213,8 @@ function optionalKeys(shape) {
 }
 const NUMBER_FORMAT_RANGES = /*@__PURE__*/ (() => ({
 	safeint: [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
-	int32: [-2147483648, 2147483647],
-	uint32: [0, 4294967295],
+	int32: [-0x80000000, 0x7fffffff],
+	uint32: [0, 0xffffffff],
 	float32: [-34028234663852886e22, 34028234663852886e22],
 	float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
 }))();
@@ -587,13 +587,12 @@ function newError(Definition) {
 }
 /* @__NO_SIDE_EFFECTS__ */
 function $constructor(name, initializer, proto, params) {
-	const zodProto = {};
 	function Internals(def) {
 		this.def = def;
 		this.constr = _;
 		this.traits = /* @__PURE__ */ new Set();
 	}
-	Internals.prototype = zodProto;
+	Internals.prototype = {};
 	const protoMembers = proto;
 	const initialized = protoMembers && /* @__PURE__ */ new WeakSet();
 	function init(inst, def) {
@@ -2323,9 +2322,7 @@ function mergeValues(a, b) {
 		};
 		const newArray = [];
 		for (let index = 0; index < a.length; index++) {
-			const itemA = a[index];
-			const itemB = b[index];
-			const sharedValue = mergeValues(itemA, itemB);
+			const sharedValue = mergeValues(a[index], b[index]);
 			if (!sharedValue.valid) return {
 				valid: false,
 				mergeErrorPath: [index, ...sharedValue.mergeErrorPath]
@@ -4284,8 +4281,7 @@ const neverProcessor = (_schema, _ctx, json, _params) => {
 	json.not = {};
 };
 const enumProcessor = (schema, _ctx, json, _params) => {
-	const def = schema._zod.def;
-	const values = getEnumValues(def.entries);
+	const values = getEnumValues(schema._zod.def.entries);
 	if (values.length === 0) {
 		json.not = {};
 		return;
@@ -10276,7 +10272,7 @@ function progressView(progress, t, now) {
 	const openAreas = progress.areas.filter((a) => (a.open ?? 0) > 0).length;
 	const openLenses = progress.lenses.filter((l) => (l.open ?? 0) > 0).length;
 	const unread = progress.issuesAt === "" || [...progress.areas, ...progress.lenses].some((x) => x.open === null);
-	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -Infinity;
+	const ended = (l) => (l.last === null ? null : localStampMs(l.last.endedAt)) ?? -1e400;
 	const maxRuns = Math.max(0, ...progress.lenses.map((l) => l.rounds ?? 0));
 	const conclusion = openAreas > 0 ? t("queue.coverage.openAreas", { n: openAreas }) : openLenses > 0 ? t("queue.coverage.openLenses", { n: openLenses }) : unread ? t("queue.coverage.openUnknown") : t("queue.coverage.openNone");
 	return {
@@ -13255,7 +13251,7 @@ function WorkbenchPage(props) {
 	const openCount = patrolOpen.length === 0 || patrolOpen.some((value) => value === null || value === void 0 || !Number.isFinite(Number(value))) ? null : patrolOpen.reduce((sum, value) => sum + Number(value), 0);
 	const intro = nav.tab === "tasks" ? t("workbench.sub.tasks", {
 		n: counts.pending,
-		age: counts.pending === 0 ? "—" : waitShort(Math.min(...[...split.stuck, ...split.review].map((task) => waitedOf(task, now)), Infinity))
+		age: counts.pending === 0 ? "—" : waitShort(Math.min(...[...split.stuck, ...split.review].map((task) => waitedOf(task, now)), 1e400))
 	}) : nav.tab === "providers" ? t(alerts.length === 1 ? "workbench.sub.providersOne" : "workbench.sub.providers", {
 		n: providers.length,
 		alerts: alerts.length
