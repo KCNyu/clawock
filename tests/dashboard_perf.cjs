@@ -47,7 +47,7 @@ async function replay(browser, viewport) {
       }, true);
       function instrumentCharts() {
         const init = echarts.init;
-        echarts.init = function (element, ...args) {
+        window.echarts = { ...echarts, init: function (element, ...args) {
           if (!element.getClientRects().length) bench.hidden++;
           if (echarts.getInstanceByDom(element)) bench.repeated++;
           const start = performance.now();
@@ -55,7 +55,7 @@ async function replay(browser, viewport) {
           bench.chartMs += performance.now() - start;
           bench.charts++;
           return chart;
-        };
+        } };
       }
     });
     await page.goto(globalThis.base, { waitUntil: "domcontentloaded" });
@@ -94,12 +94,21 @@ async function replay(browser, viewport) {
       }
       const hover = await sample(move);
       plot.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
-      const distance = document.documentElement.scrollHeight - innerHeight;
+      const root = document.scrollingElement;
+      const target = root.scrollHeight > root.clientHeight ? root : plot.closest(".panel");
+      const distance = target.scrollHeight - target.clientHeight;
       if (distance <= 0) throw Error("No scroll path");
-      const scroll = await sample(i => scrollTo({ top: distance * (i + 1) / 40, behavior: "instant" }));
-      scrollTo({ top: 0, behavior: "instant" });
+      const scroll = await sample(i => target.scrollTo({ top: distance * (i + 1) / 40, behavior: "instant" }));
+      target.scrollTo({ top: 0, behavior: "instant" });
       await frame();
-      return { hover, scroll };
+      if (!document.querySelector(".hs-read").textContent) throw Error("No readout");
+      const style = document.createElement("style");
+      style.textContent = "* { backdrop-filter: none !important }";
+      document.head.append(style);
+      await frame();
+      const flat = await sample(move);
+      style.remove();
+      return { hover, scroll, flat };
     });
     const before = await metrics();
     // A single JS task isolates synchronous layout from normal frame rendering.
@@ -123,7 +132,7 @@ async function replay(browser, viewport) {
     const dropped = frames.scroll.intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
     return { ...initial, ...charts, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
       styles: cold.RecalcStyleCount, burstLayouts: after.LayoutCount - before.LayoutCount,
-      hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
+      noBlurMs: frames.flat.intervals, hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
       dropRate: dropped / (40 + dropped) };
   } finally {
     await page.close();
@@ -146,7 +155,7 @@ async function main() {
         summary[key] = [0.5, 0.95].map(p => +percentile(values, p).toFixed(4));
       }
       console.log("PERF", width, JSON.stringify(summary));
-      assert(summary.lcpMs[0] > 0);
+      assert(summary.lcpMs[0] > 0 && summary.charts[0] >= 2);
     }
   } finally {
     await browser.close();
