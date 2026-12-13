@@ -5377,9 +5377,12 @@
   padding-inline: var(--space-3) !important;
 }
 
-/* A zero-candidate card still has to say why; keep the sentence readable. */
+/* A zero-candidate card still has to say why; keep it to two lines. */
 .add-why {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin: 0 0 var(--space-2) !important;
   font-size: var(--fs-xs);
   line-height: 1.5 !important;
@@ -5387,112 +5390,3 @@
 }
 
 .chart-hint { font-size: var(--fs-xs); line-height: 1.5 !important; color: var(--text-tertiary) !important; }
-
-/* =========================================================
-   Phone reading pass (2026-12-13)
-   A phone table is a list, not a 680px crop. The primary
-   holdings and plan tables become rows at the card inset; all
-   detail text wraps inside the same inset. 760px is the
-   breakpoint where the old table started to scroll.
-   ========================================================= */
-@media (max-width: 760px) {
-  :root { --card-inset: var(--space-5); }
-
-  /* Shape matrix: four short columns fit; no horizontal crop. */
-  .add-table:not(:has(.add-why-cell)) {
-    width: 100%;
-    min-width: 0;
-    table-layout: fixed;
-  }
-  .add-table:not(:has(.add-why-cell)) th,
-  .add-table:not(:has(.add-why-cell)) td {
-    padding: var(--space-1) var(--space-1);
-    font-size: var(--fs-xs);
-    white-space: normal;
-  }
-}
-
-@media (max-width: 760px) {
-  /* Warm-up rows: name on its own line, bar and reading below. */
-  .add-family {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "name detail" "bar bar";
-    gap: var(--space-1) var(--space-3);
-    align-items: center;
-  }
-  .add-family-name { grid-area: name; }
-  .add-family-bar { grid-area: bar; }
-  .add-family-detail { grid-area: detail; text-align: right; }
-  .add-family.is-blocked {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "name" "detail";
-  }
-  .add-family.is-blocked .add-family-detail { text-align: left; }
-}
-
-@media (max-width: 1023px) {
-  .dbt-gist {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    white-space: normal;
-    overflow: hidden;
-  }
-}
-@media (max-width: 360px) {
-  :root { --card-inset: var(--space-4); }
-}
-
-@media (max-width: 760px) {
-  #book-table .bd-kv .k { flex: 0 0 auto; white-space: nowrap; }
-  #book-table .bd-kv .v { flex: 1 1 auto; }
-}
-
-@media (max-width: 760px) {
-  /* The Plan readout stays a table; five columns fit by wrapping, not by
-     scrolling a 720px grid behind the card edge. */
-  .add-table:has(.add-why-cell) {
-    width: 100%;
-    min-width: 0;
-    table-layout: fixed;
-  }
-  .add-table:has(.add-why-cell) th,
-  .add-table:has(.add-why-cell) td {
-    padding: var(--space-1) var(--space-1);
-    font-size: var(--fs-xs);
-    line-height: 1.4;
-    white-space: normal;
-    vertical-align: top;
-  }
-  .add-table:has(.add-why-cell) th { font-size: var(--fs-micro); }
-  .add-table:has(.add-why-cell) th:nth-child(1),
-  .add-table:has(.add-why-cell) td:nth-child(1) { width: 15%; }
-  .add-table:has(.add-why-cell) th:nth-child(2),
-  .add-table:has(.add-why-cell) td:nth-child(2) { width: 13%; }
-  .add-table:has(.add-why-cell) th:nth-child(3),
-  .add-table:has(.add-why-cell) td:nth-child(3) { width: 36%; }
-  .add-table:has(.add-why-cell) th:nth-child(4),
-  .add-table:has(.add-why-cell) td:nth-child(4) { width: 22%; }
-  .add-table:has(.add-why-cell) th:nth-child(5),
-  .add-table:has(.add-why-cell) td:nth-child(5) { width: 14%; }
-}
-
-@media (max-width: 1023px) {
-  /* A wide table is allowed to scroll, but its edge fades so the last
-     column reads as "more there", not a hard crop. The fade goes away at
-     the scroll end, and while a row detail is open. */
-  #book-card > .table-wrap.is-scrollable:not(.is-at-end):not(:has(.book-detail[data-open="1"])) {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5) - var(--space-4)), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5) - var(--space-4)), transparent);
-  }
-}
-
-@media (max-width: 1023px) {
-  /* The table gets one more gutter than the card text: the band's left
-     edge and the ticker both need to sit away from the card edge. */
-  #book-card > .table-wrap { margin-inline: var(--space-2); }
-  #book-table th:first-child,
-  #book-table tr.book-row > td:first-child { padding-left: var(--space-4); }
-  .add-table th:first-child,
-  .add-table td:first-child { padding-left: var(--space-3); }
-}

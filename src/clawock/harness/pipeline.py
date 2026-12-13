@@ -892,6 +892,10 @@ def _submit(args, root, flags, response):
             flags += ['--artifact-file', str(target / 'rendered.txt')]
     if args.patch_file:
         _apply_patch(args.patch_file, drafts)
+    if args.workflow == 'report' and getattr(args, 'authoring_mode', 'strict') == 'narrative':
+        flags += ['--authoring-mode', 'narrative']
+    if getattr(args, 'research_file', None):
+        flags += ['--research-file', str(args.research_file)]
     code, receipt = _run(args, 'postflight', flags, root)
     status = receipt.get('status', 'postflight_error')
     response.update(status=status, issues=findings(receipt.get('issues', ()), status, args.workflow),
@@ -952,6 +956,11 @@ def _replay(args, root, flags, response):
                             issues=[issue('market_closed', 'advisory',
                                           ctx.get('reason') or '休市', '/context')])
             return 0
+        if getattr(args, 'research_file', None):
+            from clawock import research_records
+
+            ctx = research_records.merge(
+                ctx, research_records.load(args.research_file))
         generation = ctx.get('context_id')
         if not generation:
             raise ValueError('saved context has no context_id')
@@ -970,7 +979,11 @@ def _replay(args, root, flags, response):
             if args.workflow == 'report':
                 from clawock.harness.report import categorize, prepare_report
 
-                _, issues = prepare_report(ctx, prose, root)
+                narrative = getattr(args, 'authoring_mode', 'strict') == 'narrative'
+                try:
+                    _, issues = prepare_report(ctx, prose, root, narrative=narrative)
+                except TypeError:  # a narrow stub (tests) predates the mode
+                    _, issues = prepare_report(ctx, prose, root)
                 status = categorize(issues)
             elif mode == 'review_candidate' and prose.strip() == 'SILENT':
                 status, issues = 'no_change', []

@@ -57,6 +57,12 @@ def _args(tmp_path: Path, **overrides):
         single_shot=True,
         mcode_ptc=False,
         system_prompt="persona",
+        research="none",
+        research_steps=8,
+        research_effort="low",
+        research_max_records=8,
+        research_timeout=420,
+        authoring_mode="narrative",
     )
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -355,3 +361,85 @@ def test_catalog_skips_fields_postflight_cannot_display(monkeypatch):
     assert catalog["live_information.summary.00100.0.cite"]["token"] == (
         "[[/ctx/live_information/summary/00100/0|cite]]"
     )
+
+
+def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
+    from clawock.reporting.researchers import ResearchResult
+
+    args = _args(tmp_path, research="fake", authoring_mode="narrative")
+    packet = tmp_path / "packet"
+    packet.mkdir()
+    (packet / "context.json").write_text(
+        json.dumps(
+            {
+                "market": "hk",
+                "phase": "pm",
+                "date": "2026-12-11",
+                "holdings": {"00100": {"ticker": "00100", "current_price": 123.4}},
+                "anomalies": [{"ticker": "00100", "move_pct": 5.0}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    final = packet / "prose.md"
+    submit_calls = []
+
+    def fake_clawock(_args, argv, _timeout):
+        if argv[:2] == ["report", "prepare"]:
+            return (
+                0,
+                {
+                    "status": "ok",
+                    "context_id": "c1",
+                    "context": {"prose_path": str(final)},
+                },
+                "",
+            )
+        submit_calls.append(argv)
+        return 0, {"status": "ok", "delivery": {"weixin": "sent"}}, ""
+
+    class Research:
+        name = "fake"
+
+        def run(self, request):
+            assert request.focus == ("00100",)
+            assert "00100" in request.brief
+            return ResearchResult(
+                records={
+                    "southbound": {
+                        "title": "南向资金净买入 51 亿港元",
+                        "publisher": "财联社",
+                        "published_at": "2026-12-11",
+                        "url": "https://example.invalid/northbound",
+                    }
+                },
+                usage={"totalTokens": 5},
+                elapsed_s=0.2,
+            )
+
+    class Writer(FakeWriter):
+        def generate(self, request):
+            return self._draft(
+                request,
+                "现价 {{holdings.00100.current_price}}，南向 {{research.southbound}}",
+                "s",
+            )
+
+    monkeypatch.setattr(run, "_clawock", fake_clawock)
+    monkeypatch.setattr(run, "get_researcher", lambda _name: Research())
+    monkeypatch.setattr(run, "get_writer", lambda _name: Writer())
+    assert run._pipeline(args, {"market": "hk", "phase": "pm"}, "t") == 0
+
+    assert final.read_text(encoding="utf-8").startswith("现价 [[/ctx/holdings/00100/current_price]]")
+    assert "[[/ctx/research/southbound|cite]]" in final.read_text(encoding="utf-8")
+    research_flag = submit_calls[0].index("--research-file")
+    research_path = Path(submit_calls[0][research_flag + 1])
+    assert json.loads(research_path.read_text())["records"]["southbound"]["publisher"] == "财联社"
+    lines = [
+        json.loads(line) for line in (tmp_path / "runs.jsonl").read_text().splitlines()
+    ]
+    research_rows = [line for line in lines if line["event"] == "research"]
+    assert research_rows and research_rows[0]["records"] == 1
+    write_rows = [line for line in lines if line["event"] == "write"]
+    assert write_rows[0]["research_records"] == 1
+    assert write_rows[0]["research_refs"] == 1

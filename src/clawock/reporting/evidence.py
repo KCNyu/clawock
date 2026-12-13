@@ -24,7 +24,7 @@ PLACEHOLDER = re.compile(r"\{\{([A-Za-z0-9_.\-]+)\}\}")
 CITE_ROOTS = {
     "active_information_candidates", "anomaly_search", "catalysts", "em_news",
     "information", "information_full", "known_catalysts", "live_information",
-    "mover_news", "news_evidence_graph",
+    "mover_news", "news_evidence_graph", "research",
 }
 
 # The legacy tokens carry their own unit; a model that writes `…股` after the
@@ -62,7 +62,13 @@ def build_catalog(context: dict) -> dict[str, dict]:
     by construction. Everything else is narrative: exposing it as a data ID
     would invite the writer to cite a field postflight rejects.
     """
-    modes, fields = prose_claims.reference_contract(context)
+    research = context.get("research")
+    walkable = (
+        {key: value for key, value in context.items() if key != "research"}
+        if isinstance(research, dict)
+        else context
+    )
+    modes, fields = prose_claims.reference_contract(walkable)
     special = {
         path: spec
         for path, spec in (fields or {}).items()
@@ -77,6 +83,25 @@ def build_catalog(context: dict) -> dict[str, dict]:
     status_keys = set(status.get("keys") or ())
     status_values = set(status.get("values") or ())
     out: dict[str, dict] = {}
+
+    if isinstance(research, dict):
+        for key, record in research.items():
+            if not isinstance(record, dict):
+                continue
+            if not str(record.get("publisher") or record.get("source") or "").strip():
+                # Without a publisher `citation()` fabricates "来源未取到";
+                # a record the reader cannot attribute must not be offered.
+                continue
+            try:
+                cited = prose_claims.citation(record, market=context.get("market"))
+            except (TypeError, ValueError):
+                # A record the postflight cannot cite must not reach the brief.
+                continue
+            out[f"research.{key}"] = {
+                "pointer": f"research/{key}",
+                "value": cited,
+                "token": f"[[/ctx/research/{key}|cite]]",
+            }
 
     def walk(value, keys: list[str]) -> None:
         if isinstance(value, dict):
@@ -132,7 +157,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
             "token": token,
         }
 
-    walk(context, [])
+    walk(walkable, [])
     return out
 
 

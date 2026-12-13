@@ -94,7 +94,7 @@ def fallback_block(ctx):
     return block + ('\n' + '\n'.join(extra) if extra else '')
 
 
-def validate(body, ctx, model_text):
+def validate(body, ctx, model_text, *, narrative=False):
     """Validate the delivered message.
 
     `body` is what gets sent; `model_text` is the part the MODEL wrote — the prose
@@ -128,13 +128,14 @@ def validate(body, ctx, model_text):
 
     # The generated data block already names movers. Each belongs in the
     # sentiment narrative, where the reader can see what explains the move.
-    sentiment = section_body(checked, '▎情绪面')
-    missing = [row['ticker'] for row in (ctx.get('anomalies') or [])
-               if not mentions_ticker(sentiment, row['ticker'])]
-    if missing:
-        issues.append(f'{_ANOMALY_ISSUE}（情绪面）：{"、".join(missing)}')
+    if not narrative:
+        sentiment = section_body(checked, '▎情绪面')
+        missing = [row['ticker'] for row in (ctx.get('anomalies') or [])
+                   if not mentions_ticker(sentiment, row['ticker'])]
+        if missing:
+            issues.append(f'{_ANOMALY_ISSUE}（情绪面）：{"、".join(missing)}')
 
-    if prose_claims.enabled(ctx):
+    if prose_claims.enabled(ctx) and not narrative:
         sections = [*REQUIRED_SECTIONS, '▎风险提示'] if ctx.get('needs_risk_section') else REQUIRED_SECTIONS
         for section in sections:
             prose = section_body(checked, section)
@@ -148,7 +149,10 @@ def validate(body, ctx, model_text):
     issues.extend(validate_forbidden_phrases(checked, FORBIDDEN_PHRASES))
 
     # 6. Reconcile explicit numeric fields. Legacy prose also gets a provenance advisory.
-    issues.extend(check_numeric_claims(checked, ctx))
+    # Narrative mode treats the generated card as the source of record and lets
+    # the prose describe the tape in its own words; it does not reconcile digits.
+    if not narrative:
+        issues.extend(check_numeric_claims(checked, ctx))
 
     # 7. 管线术语（模型文本）—— advisory，见 check_pipeline_self_reference
     issues.extend(check_pipeline_self_reference(checked))
@@ -243,17 +247,23 @@ def _reference_coverage(draft, rendered, ctx, renderer):
     return issues
 
 
-def prepare_report(ctx, draft, workspace, *, validator=validate):
+def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False):
     """Resolve authored references before assembling and checking the reader text."""
     ctx = with_compute_receipts(ctx, workspace)
     issues = []
     if prose_claims.enabled(ctx):
         renderer = prose_claims.ClaimRenderer(ctx, receipts=ctx.get('compute_receipts', ()))
         authored = draft
-        draft = renderer.render(authored, '报告')
-        issues = [*renderer.issues, *renderer.advisories, *_reference_coverage(authored, draft, ctx, renderer)]
+        draft = renderer.render(authored, '报告', narrative=narrative)
+        coverage = [] if narrative else _reference_coverage(authored, draft, ctx, renderer)
+        issues = [*renderer.issues, *renderer.advisories, *coverage]
     body = assemble_message(ctx, draft)
-    return body, [*issues, *validator(body, ctx, draft)]
+    if validator is validate:
+        checked = validator(body, ctx, draft, narrative=narrative)
+    else:
+        # Callers may supply a narrow validator (tests, replay stubs).
+        checked = validator(body, ctx, draft)
+    return body, [*issues, *checked]
 
 
 CRITICAL_KEYWORDS = [

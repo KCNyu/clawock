@@ -606,10 +606,8 @@ jobs:
     runs-on: ubuntu-24.04
     # The base-bundle pass plus the curated capability matrix; the full
     # generated release gate is a local run (the hosted WebKit process does
-    # not survive its ~250 states). The base pass is bounded at 5 minutes, so
-    # this budget still leaves the gate room when the base bundle predates a
-    # page-grammar change.
-    timeout-minutes: 25
+    # not survive its ~250 states).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Set up Playwright (Chromium + WebKit)
@@ -638,10 +636,7 @@ jobs:
           git fetch --depth=1 origin "$BASE_SHA"
           git show "$BASE_SHA:examples/dsh/packages/clawock-dsh/lib/client.js" > "$RUNNER_TEMP/workbench-before-client.js"
           export WORKBENCH_BUNDLE="$RUNNER_TEMP/workbench-before-client.js"
-          # Best effort: a base bundle from a different page grammar can make
-          # the current spec wait on selectors it will never find. Bound it so
-          # the evidence step cannot consume the job that must run the gate.
-          if timeout 300 node tests/workbench_overlap.spec.js > "$RUNNER_TEMP/workbench-before.log" 2>&1; then
+          if node tests/workbench_overlap.spec.js > "$RUNNER_TEMP/workbench-before.log" 2>&1; then
             echo 'Base bundle passes the current regression assertions.'
           else
             echo 'Base bundle fails; evidence saved in workbench-before.log.'
