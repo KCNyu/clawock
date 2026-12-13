@@ -277,7 +277,7 @@
         fontFamily: getCSS("--mono"),
         fontSize: 11,
       },
-      extraCssText: `border-radius:8px;box-shadow:0 12px 32px ${getCSS("--shade-2")};`,
+      extraCssText: `border-radius:6px;box-shadow:0 4px 14px ${getCSS("--shade-2")};`,
       axisPointer: {
         type: pointerType,
         lineStyle: { color: getCSS("--focus"), width: 1 },

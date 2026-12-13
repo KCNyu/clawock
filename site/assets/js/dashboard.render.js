@@ -557,7 +557,8 @@
       return "";
     };
     wrap.innerHTML = sectors.map(s => {
-      const movers = (s.top_movers || []).slice(0, 5).map(m => {
+      const moverItems = (s.top_movers || []).slice(0, 5);
+      const movers = moverItems.map(m => {
         const pct = m.pct == null ? "—" : fmtPct(m.pct, 1);
         const klass = pnlClass(m.pct);
         return `<span class="mover-inline"><span class="${klass}">${escape(m.ticker)} ${pct}</span>` +
@@ -571,10 +572,13 @@
                `${sf.attribution ? ` — <span class="attr">${escape(sf.attribution)}</span>` : ""}`;
       }).join("<br>");
       const inBook = (s.tickers_in_book || []).join(", ");
+      const moversBlock = moverItems.length
+        ? `<details class="fold-inline"><summary>板块联动股（${moverItems.length}）</summary><div class="movers">${movers}</div></details>`
+        : `<div class="movers"><span class="muted" style="font-size:var(--fs-xs)">— LLM 未填 top movers</span></div>`;
       return `<div class="sector-block">
         <div class="theme">${escape(s.theme)} ${inBook ? `<span class="in-book">持仓 ${escape(inBook)}</span>` : ""}</div>
-        <div class="movers">${movers || '<span class="muted" style="font-size:var(--fs-xs)">— LLM 未填 top movers</span>'}</div>
         ${selfRows ? `<div class="self">${selfRows}</div>` : ""}
+        ${moversBlock}
       </div>`;
     }).join("");
   }
@@ -714,7 +718,7 @@
     }
     const stanceCls = (s) => ({endorse:'up', buy:'up', attack:'down', sell:'down'}[s] || 'flat');
     const stanceTxt = (s) => ({endorse:'看多', buy:'买入', attack:'看空', sell:'卖出', neutral:'中性'}[s] || s || '');
-    wrap.innerHTML = items.map(it => {
+    const renderInflRow = it => {
       const held = it.held || [], ideas = it.new_ideas || [], sect = it.sector_holdings || [];
       const rowCls = held.length ? 'is-held' : (ideas.length ? 'is-idea' : '');
       const tags = [
@@ -740,7 +744,12 @@
         ${tags ? `<div class="infl-tags">${tags}</div>` : ''}
         <div class="infl-meta">${src}${link ? ' ' + link : ''}</div>
       </div>`;
-    }).join('');
+    };
+    const headRows = items.slice(0, 3).map(renderInflRow).join('');
+    const restRows = items.slice(3).map(renderInflRow).join('');
+    wrap.innerHTML = headRows + (restRows
+      ? `<details class="fold-inline"><summary>其余 ${items.length - 3} 条影响力信号</summary><div class="infl-more">${restRows}</div></details>`
+      : '');
   }
 
   function renderPeerDivergence() {
@@ -2551,7 +2560,7 @@
       return Array.isArray(events) ? events.filter(row => row && typeof row === "object") : [];
     });
     document.getElementById("timing-events").innerHTML = timingEvents.length
-      ? `<table class="delta-table"><thead><tr><th>标的/日</th><th>方向·股数</th><th>AI 成交</th><th>同日收盘</th><th>好多少</th></tr></thead><tbody>`
+      ? `<details class="fold-inline"><summary>逐笔配对明细（${timingEvents.length} 笔）</summary><table class="delta-table"><thead><tr><th>标的/日</th><th>方向·股数</th><th>AI 成交</th><th>同日收盘</th><th>好多少</th></tr></thead><tbody>`
         + timingEvents.map(e => `<tr>
           <td>${escapeHtml(e.ticker)}<div class="muted">${escapeHtml(e.session)} · ${["HKD", "USD"].includes(e.currency) ? e.currency : DASH}</div></td>
           <td class="num">${e.direction === "sell" ? "卖" : e.direction === "buy" ? "买" : DASH} ${reading(e.shares)}</td>
@@ -2559,7 +2568,7 @@
           <td class="num">${reading(e.same_day_close)}</td>
           <td class="num ${pnlClass(finiteNumber(e.improvement_bps))}">${bps(e.improvement_bps)}<div class="muted">${fmtMoney(e.improvement_amount, e.currency)}</div></td>
         </tr>`).join("")
-        + `</tbody></table>`
+        + `</tbody></table></details>`
       : '<div class="empty-state">暂无能按同票/同日/同方向/同股数唯一匹配的真实成交；不会拿 OHLC 假设成交冒充。</div>';
   }
 
@@ -2664,8 +2673,11 @@
       <div class="bear-case">
         <div class="bear-tk">${escLLM(c.ticker)}</div>
         <div class="bear-thesis">${escLLM(c.thesis)}</div>
-        <div class="bear-meta"><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
-        <div class="bear-meta"><span class="bear-lbl bl-watch">盯</span>${escLLM(c.watch)}</div>
+        <details class="fold-inline">
+          <summary>证伪与盯防</summary>
+          <div class="bear-meta"><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
+          <div class="bear-meta"><span class="bear-lbl bl-watch">盯</span>${escLLM(c.watch)}</div>
+        </details>
       </div>
     `).join("");
     const meta = safe(DATA, "insights_meta") || {};

@@ -946,6 +946,13 @@
         : "")
       + `</span>`;
 
+    const gridYs = [H * 0.33, H * 0.67].filter(gy => Math.abs(gy - zeroY) > 22);
+    const gridLines = gridYs.map(gy =>
+      `<line class="hs-grid" x1="0" y1="${gy.toFixed(1)}" x2="${W}" y2="${gy.toFixed(1)}"/>`
+    ).join("");
+    const endX = (x(vals.length - 1) / W * 100).toFixed(2) + "%";
+    const endY = (y(last) / H * 100).toFixed(2) + "%";
+
     host.innerHTML =
       `<div class="hs-plot">`
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
@@ -954,6 +961,7 @@
       + ` x1="0" y1="0" x2="0" y2="1">`
       + `<stop offset="0" class="hs-fade-near"/><stop offset="1" class="hs-fade-far"/>`
       + `</linearGradient></defs>`
+      + gridLines
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
       + `<line class="hs-low" x1="${x(li).toFixed(1)}" y1="0"`
@@ -965,6 +973,7 @@
       + ` aria-valuenow="${vals.length - 1}"`
       + ` aria-valuetext="${escapeHtml(heroSparkDay(pts[pts.length - 1].date))} `
       + `${escapeHtml(heroMoney(last, "USD"))}">`
+      + `<i class="hs-end" style="--ex:${endX};--ey:${endY}" aria-hidden="true"></i>`
       + `<i class="hs-cursor"></i><i class="hs-dot"></i></div>`
       + `</div>`
       + `<output class="hs-read" aria-hidden="true"></output>`
