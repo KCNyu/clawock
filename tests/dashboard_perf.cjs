@@ -47,6 +47,7 @@ async function replay(browser, viewport, base) {
       }, true);
       function instrumentCharts() {
         const init = echarts.init;
+        window.trackedCharts = [];
         window.echarts = { ...echarts, init: function (element, ...args) {
           if (!element.getClientRects().length) bench.hidden++;
           if (echarts.getInstanceByDom(element)) bench.repeated++;
@@ -54,6 +55,7 @@ async function replay(browser, viewport, base) {
           const chart = init.call(this, element, ...args);
           bench.chartMs += performance.now() - start;
           bench.charts++;
+          window.trackedCharts.push(chart);
           return chart;
         } };
       }
@@ -67,7 +69,13 @@ async function replay(browser, viewport, base) {
       const resources = performance.getEntriesByType("resource");
       const bytes = re => resources.filter(e => re.test(new URL(e.name).pathname))
         .reduce((sum, e) => sum + e.transferSize, 0);
-      return { interactiveMs, ...bench, nodes: document.querySelectorAll("*").length,
+      return { interactiveMs, ...bench, elements: document.querySelectorAll("*").length,
+        nodes: (() => {
+          const walker = document.createTreeWalker(document, NodeFilter.SHOW_ALL);
+          let count = 1;
+          while (walker.nextNode()) count++;
+          return count;
+        })(),
         cssBytes: bytes(/\.css$/), jsBytes: bytes(/\.js$/), dataBytes: bytes(/\.json$/),
         fontBytes: bytes(/\.woff2?$/), eagerDetail: bytes(/(dashboard\.render\.js|echarts\.min\.js)$/) };
     });
@@ -120,6 +128,28 @@ async function replay(browser, viewport, base) {
       }));
     });
     const after = await metrics();
+    // Replay the actual polling path against the same generation. Count
+    // work separately from the frame samples, including same-task event bursts.
+    const diagnostics = await page.evaluate(async () => {
+      const counts = { pollRenders: 0, navPaints: 0, resizeSyncs: 0 };
+      const original = { render, paintMobileNav, syncChartSizes };
+      try {
+        window.render = (...args) => { counts.pollRenders++; return original.render(...args); };
+        await loadData(false);
+        window.paintMobileNav = () => { counts.navPaints++; original.paintMobileNav(); };
+        window.syncChartSizes = () => { counts.resizeSyncs++; original.syncChartSizes(); };
+        for (let i = 0; i < 40; i++) window.dispatchEvent(new Event("resize"));
+        await new Promise(requestAnimationFrame);
+        counts.resizePaints = counts.navPaints;
+        counts.navPaints = 0;
+        const pager = document.getElementById("pager");
+        for (let i = 0; i < 40; i++) pager.dispatchEvent(new Event("scroll"));
+        await new Promise(requestAnimationFrame);
+        return counts;
+      } finally {
+        Object.assign(window, original);
+      }
+    });
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
     await page.waitForFunction(() => window.echarts &&
@@ -127,10 +157,15 @@ async function replay(browser, viewport, base) {
       echarts.getInstanceByDom(document.getElementById("chart-realized")));
     const charts = await page.evaluate(() => {
       const { charts, chartMs, hidden, repeated } = bench;
+      bench.chartsBeforeTheme = charts;
       return { charts, chartMs, hidden, repeated };
     });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    diagnostics.disposed = await page.evaluate(() => window.trackedCharts.slice(0, bench.chartsBeforeTheme)
+      .filter(chart => chart.isDisposed()).length);
     const dropped = frames.scroll.intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
-    return { ...initial, ...charts, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
+    return { ...initial, ...charts, ...diagnostics, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
       styles: cold.RecalcStyleCount, burstLayouts: after.LayoutCount - before.LayoutCount,
       noBlurMs: frames.flat.intervals, hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
       dropRate: dropped / (40 + dropped) };
