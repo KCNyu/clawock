@@ -80,6 +80,12 @@
     }
   }
 
+  // A click writes the destination before the smooth scroll starts. Until that
+  // scroll lands, the spy still sees the section we are leaving and would undo
+  // the selection (and hide the desk rail on a detail tab). Own the nav for the
+  // duration of the programmed scroll.
+  let sectionNavLockUntil = 0;
+
   function goToTab(t) {
     if (!TAB_ORDER.includes(t)) return false;
     const compare = document.getElementById("book-compare");
@@ -88,6 +94,7 @@
       compare.dispatchEvent(new Event("change"));
     }
     setActiveButton(t);
+    sectionNavLockUntil = performance.now() + 900;
     history.replaceState(null, "", t === "hero" ? location.pathname + location.search : "#" + t);
     const target = document.getElementById("panel-" + t);
     document.querySelectorAll(".native-equity-tooltip").forEach(el => { el.hidden = true; });
@@ -95,6 +102,23 @@
     else target.scrollIntoView({block: "start"});
     return true;
   }
+
+  // Scroll ownership stays with the document; the navigation follows its section.
+  let sectionFrame = 0;
+  window.addEventListener("scroll", () => {
+    if (performance.now() < sectionNavLockUntil) return;
+    if (sectionFrame) return;
+    sectionFrame = requestAnimationFrame(() => {
+      sectionFrame = 0;
+      const edge = Math.max(document.querySelector(".topbar").getBoundingClientRect().bottom,
+        parseFloat(getComputedStyle(document.getElementById("panel-drill")).scrollMarginBlockStart)) + 1;
+      let active = "hero";
+      for (const key of TAB_ORDER) {
+        if (document.getElementById("panel-" + key).getBoundingClientRect().top <= edge) active = key;
+      }
+      if (currentTab() !== active) setActiveButton(active);
+    });
+  }, { passive: true });
 
   function shiftTab(step, from = currentTab()) {
     const idx = TAB_ORDER.indexOf(from);
