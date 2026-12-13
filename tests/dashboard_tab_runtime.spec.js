@@ -1899,6 +1899,20 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await clickTab(page, "drill");
     await waitForTab(page, "drill");
     await page.waitForSelector("table.book-table tbody tr.book-row");
+    const initialEdge = await page.evaluate(() => {
+      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
+      const cs = getComputedStyle(wrap);
+      return {
+        scrollable: wrap.scrollWidth > wrap.clientWidth + 1,
+        scrollableClass: wrap.classList.contains("is-scrollable"),
+        atEnd: wrap.classList.contains("is-at-end"),
+        mask: cs.maskImage || cs.webkitMaskImage || "none",
+      };
+    });
+    assert(initialEdge.scrollable && initialEdge.scrollableClass,
+      "the phone book is not a horizontal scroller");
+    assert.equal(initialEdge.atEnd, false, "the phone book starts at its scroll end");
+    assert.notEqual(initialEdge.mask, "none", "the scroll edge has no fade");
     await page.click("table.book-table tbody tr.book-row");
     // 展开是 CSS grid-template-rows 0fr->1fr 的过渡，点完到有高度中间隔了几帧；
     // 直接量会偶发量到 0（这条断言第一版就是这么随机红的）。
@@ -1909,33 +1923,63 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         && detail && detail.classList.contains("book-detail")
         && detail.offsetHeight > 10;
     }, null, { timeout: 5000 });
-    // The 390px book is a list, not a 680px table: no header, no sideways
-    // scroll, no frozen column, and the evidence stays inside the card.
+    // The 390px book stays a table: it scrolls, its last column fades, and
+    // the expanded evidence is pinned to the visible width of the scroller.
     const mobile = await page.evaluate(() => {
       const table = document.querySelector("table.book-table");
       const wrap = table.closest(".table-wrap");
-      const card = document.getElementById("book-card");
+      const cs = getComputedStyle(wrap);
+      return {
+        headDisplay: getComputedStyle(table.querySelector("thead")).display,
+        scrollable: wrap.scrollWidth > wrap.clientWidth + 1,
+        scrollableClass: wrap.classList.contains("is-scrollable"),
+      };
+    });
+    assert.notEqual(mobile.headDisplay, "none", "the phone book lost its table header");
+    assert(mobile.scrollable && mobile.scrollableClass, "the phone book is not a horizontal scroller");
+
+    await page.evaluate(() => {
+      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
+      wrap.scrollLeft = wrap.scrollWidth;
+      wrap.dispatchEvent(new Event("scroll"));
+    });
+    await page.waitForFunction(() => {
+      const wrap = document.querySelector("table.book-table").closest(".table-wrap");
+      return wrap.scrollLeft > 1 && wrap.classList.contains("is-at-end");
+    }, null, { timeout: 3000 });
+
+    const m = await page.evaluate(() => {
+      const table = document.querySelector("table.book-table");
+      const wrap = table.closest(".table-wrap");
+      const firstCell = table.querySelector("tbody tr.book-row td:first-child");
       const detail = [...table.querySelectorAll("tbody tr.book-detail")]
         .find(row => row.offsetHeight > 10);
       const inner = detail && detail.querySelector(".bd-inner");
-      const innerRect = inner && inner.getBoundingClientRect();
-      const cardRect = card.getBoundingClientRect();
+      const rect = inner && inner.getBoundingClientRect();
+      const cs = getComputedStyle(wrap);
       return {
-        headDisplay: getComputedStyle(table.querySelector("thead")).display,
-        wrapOverflow: wrap.scrollWidth - wrap.clientWidth,
-        cardLeft: Math.round(cardRect.left),
-        cardRight: Math.round(cardRect.right),
-        innerLeft: innerRect ? Math.round(innerRect.left) : null,
-        innerRight: innerRect ? Math.round(innerRect.right) : null,
+        scrolled: wrap.scrollLeft,
+        frozenBg: getComputedStyle(firstCell).backgroundColor,
+        frozenShadow: getComputedStyle(firstCell).boxShadow,
+        wrapLeft: Math.round(wrap.getBoundingClientRect().left),
+        wrapWidth: wrap.clientWidth,
+        innerLeft: rect ? Math.round(rect.left) : null,
+        innerWidth: rect ? Math.round(rect.width) : null,
+        mask: cs.maskImage || cs.webkitMaskImage || "none",
       };
     });
-    assert.equal(mobile.headDisplay, "none", "the phone book still shows a table header");
-    assert(mobile.wrapOverflow <= 1, `the phone book still scrolls sideways by ${mobile.wrapOverflow}px`);
-    assert.notEqual(mobile.innerLeft, null, "the expanded evidence panel did not render");
-    assert(mobile.innerLeft >= mobile.cardLeft + 20,
-      `the evidence panel touches the card edge (${mobile.innerLeft} vs ${mobile.cardLeft})`);
-    assert(mobile.innerRight <= mobile.cardRight - 20,
-      `the evidence panel touches the card edge (${mobile.innerRight} vs ${mobile.cardRight})`);
+
+    assert(m.scrolled > 1, "the holdings table did not scroll horizontally at 390px");
+    assert(/^rgb\(/.test(m.frozenBg),
+      `frozen column is not opaque while scrolled (${m.frozenBg})`);
+    assert.notEqual(m.frozenShadow, "none",
+      "frozen column shows no scroll edge while the table is scrolled");
+    assert.notEqual(m.innerLeft, null, "the expanded evidence panel did not render");
+    assert(Math.abs(m.innerLeft - m.wrapLeft) <= 2,
+      `expanded evidence panel drifted out of view (left ${m.innerLeft} vs wrap ${m.wrapLeft})`);
+    assert(Math.abs(m.innerWidth - m.wrapWidth) <= 2,
+      `expanded evidence panel is not the visible width (${m.innerWidth} vs ${m.wrapWidth})`);
+    assert.equal(m.mask, "none", "the fade is still on at the scroll end");
 
     // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
     const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-open='1']")

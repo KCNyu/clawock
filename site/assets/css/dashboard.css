@@ -5398,91 +5398,6 @@
 @media (max-width: 760px) {
   :root { --card-inset: var(--space-5); }
 
-  /* Holdings: one row per holding, no horizontal table. */
-  #book-card > .table-wrap {
-    overflow: visible;
-    background: none;
-    overscroll-behavior-x: auto;
-  }
-  #book-table {
-    display: block;
-    width: 100%;
-    min-width: 0;
-  }
-  #book-table thead { display: none; }
-  #book-table tbody { display: block; }
-  #book-table tr.book-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto auto;
-    gap: 2px var(--space-3);
-    height: auto;
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  #book-table tr.book-row > td {
-    display: none;
-    height: auto;
-    padding: 0;
-    border: 0;
-    text-align: left;
-    white-space: normal;
-  }
-  #book-table tr.book-row > td:nth-child(1) {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    grid-column: 1;
-    grid-row: 1;
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  #book-table tr.book-row > td:nth-child(1) .ticker { font-size: var(--fs-md); }
-  #book-table tr.book-row > td:nth-child(2) {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    grid-column: 1;
-    grid-row: 2;
-    overflow: hidden;
-    color: var(--text-tertiary);
-    font-size: var(--fs-xs);
-    line-height: 1.4;
-  }
-  #book-table tr.book-row > td:nth-child(3) {
-    display: block;
-    grid-column: 1;
-    grid-row: 3;
-    font-size: var(--fs-xs);
-  }
-  #book-table tr.book-row > td:nth-child(10) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    text-align: right;
-  }
-  #book-table tr.book-row > td:nth-child(10) .cell-sub { font-size: var(--fs-xs); }
-  #book-table tr.book-detail { display: block; }
-  #book-table tr.book-detail > td {
-    display: block;
-    width: 100%;
-    white-space: normal;
-  }
-  #book-table .bd-inner {
-    position: static;
-    width: auto;
-    max-width: none;
-    padding: 0;
-  }
-  #book-table .bd-grid {
-    padding: var(--space-2) var(--space-3) var(--space-4);
-  }
-  #book-table .bd-note { padding-inline: var(--space-3); }
-  #book-table .bd-kv { gap: var(--space-3); }
-
   /* Shape matrix: four short columns fit; no horizontal crop. */
   .add-table:not(:has(.add-why-cell)) {
     width: 100%;
@@ -5560,4 +5475,14 @@
   .add-table:has(.add-why-cell) td:nth-child(4) { width: 22%; }
   .add-table:has(.add-why-cell) th:nth-child(5),
   .add-table:has(.add-why-cell) td:nth-child(5) { width: 14%; }
+}
+
+@media (max-width: 1023px) {
+  /* A wide table is allowed to scroll, but its edge fades so the last
+     column reads as "more there", not a hard crop. The fade goes away at
+     the scroll end, and while a row detail is open. */
+  #book-card > .table-wrap.is-scrollable:not(.is-at-end):not(:has(.book-detail[data-open="1"])) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5) - var(--space-4)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5) - var(--space-4)), transparent);
+  }
 }
