@@ -331,6 +331,7 @@ clawock run publish --request .clawock/work/request.json --artifact decision.jso
 
 - [**实时仪表盘**](https://kcnyu.github.io/clawock/) —— 持仓、风控与代码结算的战绩。
 - [**每日简报**](https://kcnyu.github.io/clawock/briefs.html) —— 已发布的早读。
+- [**常见问题 (FAQ)**](https://kcnyu.github.io/clawock/faq.html) · [**Agent 文档 (`llms.txt`)**](https://kcnyu.github.io/clawock/llms.txt) —— 新手常见问题与面向 AI Agent 的纯文本参考（`llms-full.txt`）。
 - [**决策地图**](https://kcnyu.github.io/clawock/#reflect) —— 每条决策旁边并列当时的信号快照（[阅读说明](docs/decision-map.md)）。
 - [**各 harness 示例**](examples/README.md) —— 同一条决策，六种 harness，外加 npm 上的 dsh 插件。
 - [**投研台怎么运转**](docs/how-the-desk-works.zh.md) —— 信息层、每种运行读什么、决策闸、打分规则与 12 条代码规矩。

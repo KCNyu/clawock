@@ -736,3 +736,56 @@ def test_published_docs_omit_host_absolute_paths_and_credential_files(tmp_path):
     offenders = [path.relative_to(output).as_posix() for path in docs
                  if forbidden.search(path.read_text(encoding="utf-8"))]
     assert not offenders
+
+
+def test_reconcile_sitemap_drops_verification_files_and_stamps_archive_lastmod(tmp_path):
+    """Verification/error HTML stays in the artifact but is excluded from sitemap.xml,
+    and dated brief/weekly pages receive deterministic <lastmod> dates."""
+    output = tmp_path / "_pages"
+    (output / "memory" / "weekly").mkdir(parents=True)
+    (output / "index.html").write_text("ok")
+    (output / GOOGLE_VERIFICATION).write_text("google-site-verification: " + GOOGLE_VERIFICATION)
+    (output / "404.html").write_text("not found")
+    (output / "memory" / "2026-12-11-pre-open.html").write_text("brief")
+    (output / "memory" / "2026-12-10-pre-open.html").write_text("brief-with-lastmod")
+    (output / "memory" / "weekly" / "2026-W47.html").write_text("weekly")
+    (output / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        '<url><loc>https://kcnyu.github.io/clawock/</loc></url>'
+        f'<url><loc>https://kcnyu.github.io/clawock/{GOOGLE_VERIFICATION}</loc></url>'
+        '<url><loc>https://kcnyu.github.io/clawock/404.html</loc></url>'
+        '<url><loc>https://kcnyu.github.io/clawock/memory/2026-12-11-pre-open.html</loc></url>'
+        '<url><loc>https://kcnyu.github.io/clawock/memory/2026-12-10-pre-open.html</loc>'
+        '<lastmod>2026-12-10T00:05:00+00:00</lastmod></url>'
+        '<url><loc>https://kcnyu.github.io/clawock/memory/weekly/2026-W47.html</loc></url>'
+        '</urlset>',
+        encoding="utf-8",
+    )
+
+    removed = prepare_pages_artifact.reconcile_sitemap(output, CONTRACT["site_url"])
+    assert removed == 2
+    # Verification file itself stays published on disk.
+    assert (output / GOOGLE_VERIFICATION).is_file()
+
+    root = ET.parse(output / "sitemap.xml").getroot()
+    entries = {}
+    for url in root:
+        loc = next(n.text for n in url if n.tag.rsplit("}", 1)[-1] == "loc")
+        lastmod = next((n.text for n in url if n.tag.rsplit("}", 1)[-1] == "lastmod"), None)
+        entries[loc] = lastmod
+
+    assert f"https://kcnyu.github.io/clawock/{GOOGLE_VERIFICATION}" not in entries
+    assert "https://kcnyu.github.io/clawock/404.html" not in entries
+    assert entries["https://kcnyu.github.io/clawock/"] is None
+    assert entries["https://kcnyu.github.io/clawock/memory/2026-12-11-pre-open.html"] == "2026-12-11"
+    assert entries["https://kcnyu.github.io/clawock/memory/2026-12-10-pre-open.html"] == "2026-12-10T00:05:00+00:00"
+    assert entries["https://kcnyu.github.io/clawock/memory/weekly/2026-W47.html"] == "2026-11-22"
+
+
+def test_discovery_docs_describe_code_graded_not_self_graded_scorecard():
+    """The core contract is that the model never grades itself."""
+    for rel in ("site/llms.txt", "site/faq.md"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "self-graded" not in text.lower(), f"{rel} still says 'self-graded'"
+        assert "code-graded scorecard" in text.lower(), f"{rel} should name 'code-graded scorecard'"

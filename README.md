@@ -331,6 +331,7 @@ The whole run inside Claude Code, from the [`examples/claude-code`](https://gith
 
 - [**Live dashboard**](https://kcnyu.github.io/clawock/) — positions, risk, and the code-graded scorecard.
 - [**Daily briefs**](https://kcnyu.github.io/clawock/briefs.html) — the published morning reads.
+- [**FAQ**](https://kcnyu.github.io/clawock/faq.html) · [**Agent docs (`llms.txt`)**](https://kcnyu.github.io/clawock/llms.txt) — common questions and machine-readable reference (`llms-full.txt`).
 - [**Decision Map**](https://kcnyu.github.io/clawock/#reflect) — a dated signal snapshot beside each decision ([reading guide](https://github.com/KCNyu/clawock/blob/master/docs/decision-map.md)).
 - [**Examples by harness**](https://github.com/KCNyu/clawock/blob/master/examples/README.md) — one decision run, six harnesses, plus the npm dsh plugin.
 - [**How the desk works**](https://github.com/KCNyu/clawock/blob/master/docs/how-the-desk-works.md) — the information layers, what each run reads, decision gates, grading rules and the twelve code-enforced rules.

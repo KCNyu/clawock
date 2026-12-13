@@ -3,7 +3,7 @@ layout: default
 title: clawock FAQ
 lang: en
 locale: en_US
-description: Answers to the questions new users ask about clawock — an open-source, agent-native investment decision workflow with a public self-graded scorecard on a real HK + US account.
+description: Answers to the questions new users ask about clawock — an open-source, agent-native investment decision workflow with a public code-graded scorecard on a real HK + US account.
 ---
 
 # FAQ
@@ -13,7 +13,7 @@ description: Answers to the questions new users ask about clawock — an open-so
 clawock is an open-source, **agent-native investment decision-workflow engine**
 with a verifiable harness. It is not a trading bot and not a copy-trading
 service: an external agent runtime (Claude Code, Codex, OpenClaw, DeepSeek
-Harness, or your own) owns the model and tools, while clawock owns the decision
+Harness, Antigravity, or your own) owns the model and tools, while clawock owns the decision
 contract — certified evidence, a mandatory opposing case, deterministic money
 and FX reconciliation, and a public scorecard.
 
@@ -32,7 +32,7 @@ grades itself.
 
 Three things it delivers today:
 
-1. A daily 08:03 brief with a chain of evidence, delivered to WeChat;
+1. A daily 08:03 brief with a chain of evidence, delivered to WeChat and Telegram;
 2. An audit framework where every decision can be recomputed and checked
    (`clawock audit-resettle`, `clawock reconcile`, `clawock integrity`);
 3. An honest baseline — any future strategy or agent can be compared against
@@ -53,17 +53,19 @@ Three things it delivers today:
 ## Which agent frameworks does it work with?
 
 Any harness that can read a file and write `decision.json`: Claude Code,
-Codex, OpenClaw, DeepSeek Harness, or a plain CLI. The contract is files and a
-CLI — swap harnesses and the workflow does not move. See
+Codex, OpenClaw, DeepSeek Harness, Antigravity, or a plain CLI. The contract is
+files and a CLI — swap harnesses and the workflow does not move. See
 [examples](https://github.com/KCNyu/clawock/tree/master/examples)
-for the same run driven from five harnesses.
+for the same run driven from six harnesses.
 
 ## Does it work with DeepSeek Harness?
 
-Yes. A skill package is published on npm as `clawock-dsh`; install it with
-`dsh plugin --profile web add clawock-dsh`. The agent then follows the same
-prepare → `decision.json` → publish loop, with the model call staying entirely
-in your runtime.
+Yes. A plugin and skill package is published on npm as `clawock-dsh`; install
+the plugin with `dsh plugin --profile web add clawock-dsh`, then copy its
+bundled `investment-decision` skill into `~/.dsh/skills/` (required on rc.6+)
+and restart the web profile. The agent then follows the same prepare →
+`decision.json` → publish loop, with the model call staying entirely in your
+runtime.
 
 ## How do I install it?
 
@@ -71,7 +73,10 @@ in your runtime.
 python -m pip install clawock
 clawock workflow install investment-decision --workspace ./my-decision
 clawock init ./my-decision --workflow investment-decision
-clawock run prepare --workspace ./my-decision
+cd ./my-decision && mkdir -p .clawock/work
+clawock run prepare > .clawock/work/request.json
+# your agent reads the installed skill and request.json, then writes decision.json
+clawock run publish --request .clawock/work/request.json --artifact decision.json=decision.json
 ```
 
 Or hand the repository URL to your agent and let it run
@@ -85,10 +90,10 @@ free and open source (MIT).
 48 fetch and compute modules across 8 layers: Tencent, Yahoo, Eastmoney,
 Polygon, SEC EDGAR, HKEX, Finnhub, Frankfurter, Reddit, Google News and more —
 bilingual HK + US coverage, with multi-source fallback on critical paths. The
-influencer radar scans Trump (Truth Social primary feed) and Musk (news
-aggregation) twice every trading day over a rolling 48-hour lookback window
-(so weekend statements still surface before Monday's brief), links statements
-to your holdings, and records misses as well as hits.
+influencer radar scans eight public sources twice every trading day over a
+rolling 48-hour lookback window (so weekend statements still surface before
+Monday's brief), links statements to your holdings, and records misses as well
+as hits.
 
 ## Why is it open source? What's the catch?
 

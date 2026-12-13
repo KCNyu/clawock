@@ -480,7 +480,7 @@ def main(argv=None) -> int:
         payload, stats = snapshot(report, {})
         print(f"::notice::--print: would write as_of {stats['as_of']}", file=sys.stderr)
 
-    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json
+    print(json.dumps(report, ensure_ascii=False, indent=2, default=str) if args.json
           else render(report, payload))
     return 0
 
