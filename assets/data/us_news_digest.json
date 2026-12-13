@@ -152,5 +152,6 @@
       "google_news": "not_attempted"
     }
   },
-  "no_material_news": false
+  "no_material_news": false,
+  "llm_failure_reason": "minimax_quota_exhausted"
 }
