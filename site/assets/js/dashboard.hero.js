@@ -1186,13 +1186,14 @@
   // 它下面的「已实现 / 浮动」只对今天成立，把历史值换进去会让一行里的三个
   // 数属于两个日期。
   let heroScrub = null;
-  function heroScrubShow(host, i) {
+  function heroScrubShow(host, i, width) {
     const s = heroScrub;
     const layer = host.querySelector(".hs-scrub");
     const read = host.querySelector(".hs-read");
     if (!s || !layer || !read) return;
     i = Math.max(0, Math.min(s.pts.length - 1, i));
     if (i === s.at && host.classList.contains("is-scrubbing")) return;
+    const w = width ?? layer.getBoundingClientRect().width;
     s.at = i;
     const p = s.pts[i];
     const day = heroSparkDay(p.date), money = heroMoney(p.v, "USD");
@@ -1202,11 +1203,9 @@
     layer.setAttribute("aria-valuetext", `${day} ${money}`);
     read.innerHTML = `${escapeHtml(day)} <b class="${pnlClass(p.v)}">${escapeHtml(money)}</b>`;
     host.classList.add("is-scrubbing");
-    // 读数牌跟着光标走，但整块留在图的左右缘之内。宽度取小数：offsetWidth /
-    // clientWidth 各自取整，一个舍一个入，比例字体下就能越出右缘半个像素。
-    const w = layer.getBoundingClientRect().width, rw = read.getBoundingClientRect().width;
-    const left = Math.max(0, Math.min(w - rw, s.fx[i] * w - rw / 2));
-    read.style.transform = `translateX(${(Math.floor(left * 10) / 10).toFixed(1)}px)`;
+    // Transform percentages resolve against the readout itself. Clamp to
+    // the plot without measuring the newly written text or rounding its width.
+    read.style.transform = `translateX(clamp(0px, ${s.fx[i] * w}px - 50%, ${w}px - 100%))`;
   }
   function heroScrubHide(host) {
     host.classList.remove("is-scrubbing");
@@ -1225,11 +1224,18 @@
     if (host.dataset.scrubBound) return;
     host.dataset.scrubBound = "1";
     const layerOf = e => e.target.closest && e.target.closest(".hs-scrub");
-    const indexAt = (layer, clientX) => {
-      const r = layer.getBoundingClientRect(), s = heroScrub;
+    let measuredLayer, rect;
+    const showAt = (layer, clientX) => {
+      // Coalesced pointer samples share geometry until the next frame.
+      if (measuredLayer !== layer) {
+        measuredLayer = layer;
+        rect = layer.getBoundingClientRect();
+        requestAnimationFrame(() => { measuredLayer = rect = null; });
+      }
+      const r = rect, s = heroScrub;
       const f = r.width ? (clientX - r.left) / r.width : 0;
       const first = s.fx[0], step = (s.fx[s.fx.length - 1] - first) / (s.fx.length - 1);
-      return Math.round((f - first) / step);
+      heroScrubShow(host, Math.round((f - first) / step), r.width);
     };
     host.addEventListener("pointerdown", e => {
       const layer = layerOf(e);
@@ -1237,14 +1243,14 @@
       // 手指一旦落在图上，后续移动都归这次拖读，滑出图外也不断。
       // （捕获拿不到不影响读数，只是滑出图外会断。）
       if (e.pointerType !== "mouse") { try { layer.setPointerCapture(e.pointerId); } catch (_) {} }
-      heroScrubShow(host, indexAt(layer, e.clientX));
+      showAt(layer, e.clientX);
     });
     host.addEventListener("pointermove", e => {
       const layer = layerOf(e);
       if (!layer || !heroScrub) return;
       // 触屏只在按住时读；鼠标悬停即读。
       if (e.pointerType !== "mouse" && !host.classList.contains("is-scrubbing")) return;
-      heroScrubShow(host, indexAt(layer, e.clientX));
+      showAt(layer, e.clientX);
     });
     const end = e => {
       if (e.type === "pointerleave" && e.pointerType !== "mouse") return;

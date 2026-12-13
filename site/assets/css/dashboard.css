@@ -489,9 +489,11 @@
      bar transitions). JS smooth-scrolls check the same media query. */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-      animation-duration: 0.01ms !important;
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
     }
   }
 
@@ -765,13 +767,8 @@
      ========================================================= */
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    /* Frosted chrome: translucent surface + backdrop blur + a saturate lift,
-       the same recipe the DSH plugin's filter bar and the host's own overlay
-       use. The opaque colour comes first so engines without color-mix or
-       backdrop-filter degrade to the plain band. */
-    background: var(--glass-topbar);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    /* An opaque sticky band can scroll over text without sampling it every frame. */
+    background: var(--surface-0);
     /* Scroll edge, not a divider (apple-design §12). A hard 1px rule under
        floating chrome announces "two boxes"; a short fade announces "content
        is passing underneath this". The hairline stays as a 1px gradient that
@@ -2303,8 +2300,6 @@
     margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4);
     background: color-mix(in srgb, var(--accent-soft) 82%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent) var(--tint-edge), transparent); border-radius: var(--radius-sm);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
     font-size: var(--fs-md); line-height: 1.45;
     /* 判定换档（正常 → 告警）时底和边一起换色，不是跳色。 */
     transition: background-color var(--duration-standard) var(--ease-standard),
@@ -2332,8 +2327,6 @@
     display: block; min-height: 0; margin-bottom: 18px;
     border: 1px solid var(--border); border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--surface-1) 88%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
     box-shadow: var(--shadow-card);
   }
   .desk-rail.is-overview { display: none; }
@@ -2920,15 +2913,14 @@
     grid-column: 1 / -1; padding: 0; overflow: hidden;
     display: grid; grid-template-columns: minmax(0, 1fr);
     position: relative; isolation: isolate;
-    /* The thickest material on the page: deeper blur, a wider sheen falloff
+    /* Keep depth on in-flow surfaces with sheen instead of live backdrop sampling.
+       The largest panel gets a wider sheen falloff
        (it is a tall surface — an 88px falloff would band across it) and the
        brighter of the two specular edges. Apple's rule is that a bigger
        surface reads as a thicker one, so this must be visibly heavier than
        a card, not the same recipe at the same weight. */
     background: var(--surface-1);
     background: var(--sheen-2), var(--glass-deck);
-    -webkit-backdrop-filter: var(--blur-deck);
-    backdrop-filter: var(--blur-deck);
     border-color: var(--border-strong);
     /* 比卡片更厚，但阴影下延收在台↔卡的 12px 间距内：hover 档的 52px blur
        会把整片暗影铺到判定卡顶上，「两块表面」读成「一坨」。收成 30px blur
@@ -4017,8 +4009,6 @@
     background: var(--surface-1);
     background:
       var(--glare), var(--sheen-1), var(--glass-card);
-    -webkit-backdrop-filter: var(--blur-card);
-    backdrop-filter: var(--blur-card);
     box-shadow:
       inset 0 0 0 1px var(--spec-1),
       inset 0 1px 0 var(--spec-2),
@@ -4348,8 +4338,6 @@
        次要表面本来就该退后。 */
     background: var(--surface-1);
     background: var(--sheen-1), var(--glass-thin);
-    -webkit-backdrop-filter: var(--blur-thin);
-    backdrop-filter: var(--blur-thin);
     box-shadow: inset 0 1px 0 var(--spec-1), var(--edge-bottom), var(--shadow-card);
     overflow: hidden;
   }

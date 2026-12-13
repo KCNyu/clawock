@@ -26,13 +26,13 @@ const MIME = {
   ".svg": "image/svg+xml",
 };
 
-function serveWorkspace() {
+function serveWorkspace(siteRoot = path.resolve(ROOT, "site")) {
   return http.createServer((request, response) => {
     const urlPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const relative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
     const sourceRoot = relative.startsWith("assets/data/")
       ? ROOT
-      : path.resolve(ROOT, "site");
+      : siteRoot;
     const filename = path.resolve(sourceRoot, relative);
     if (!filename.startsWith(sourceRoot + path.sep) || !fs.existsSync(filename) || fs.statSync(filename).isDirectory()) {
       response.writeHead(404).end("not found");
@@ -1385,7 +1385,7 @@ async function testDashboardGuides(browser, base) {
       fs.mkdirSync(dir, { recursive: true });
     }
   }
-  for (const width of [1920, 1600, 1440, 1280, 820, 390]) {
+  for (const width of [1920, 1600, 1440, 1280, 1180, 820, 768, 390]) {
     const height = width === 390 ? 2400 : 1200;
     let beforeSamples;
     for (const phase of dir ? ["before", "after"] : ["after"]) {

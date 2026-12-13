@@ -31,7 +31,7 @@ function observe() {
   });
 }
 
-async function replay(browser, viewport) {
+async function replay(browser, viewport, base) {
   const page = await browser.newPage({ viewport });
   try {
     const cdp = await page.context().newCDPSession(page);
@@ -58,7 +58,7 @@ async function replay(browser, viewport) {
         } };
       }
     });
-    await page.goto(globalThis.base, { waitUntil: "domcontentloaded" });
+    await page.goto(base, { waitUntil: "domcontentloaded" });
     await waitForData(page);
     const initial = await page.evaluate(async () => {
       await new Promise(requestAnimationFrame);
@@ -140,26 +140,49 @@ async function replay(browser, viewport) {
 }
 
 async function main() {
-  const server = serveWorkspace();
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  globalThis.base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
+  const servers = { after: serveWorkspace() };
+  if (process.env.BASELINE_SITE) servers.before = serveWorkspace(require("node:path").resolve(process.env.BASELINE_SITE));
   try {
+    for (const server of Object.values(servers)) {
+      await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    }
     for (const [width, height] of [[1440, 900], [390, 844]]) {
-      const runs = [];
-      for (let i = 0; i < 5; i++) runs.push(await replay(browser, { width, height }));
-      const summary = {};
-      for (const key of Object.keys(runs[0])) {
-        const values = runs.flatMap(r => r[key]);
-        assert(values.every(Number.isFinite), key);
-        summary[key] = [0.5, 0.95].map(p => +percentile(values, p).toFixed(4));
+      const results = { before: [], after: [] };
+      for (let i = 0; i < 5; i++) {
+        const order = Object.keys(servers);
+        for (const phase of i % 2 ? order : order.reverse()) {
+          const base = "http://127.0.0.1:" + servers[phase].address().port;
+          results[phase].push(await replay(browser, { width, height }, base));
+        }
       }
-      console.log("PERF", width, JSON.stringify(summary));
-      assert(summary.lcpMs[0] > 0 && summary.charts[0] >= 2);
+      for (const phase of ["before", "after"]) {
+        const runs = results[phase];
+        if (!runs.length) continue;
+        const summary = {};
+        for (const key of Object.keys(runs[0])) {
+          const values = runs.flatMap(r => r[key]);
+          assert(values.every(Number.isFinite), key);
+          summary[key] = [0.5, 0.95].map(p => +percentile(values, p).toFixed(4));
+        }
+        console.log("PERF", phase, width, JSON.stringify(summary));
+        assert(summary.lcpMs[0] > 0 && summary.charts[0] >= 2);
+        if (phase === "after") {
+          // Five runs make p95 the worst cold start. Gate noisy timings on
+          // medians and structural violations on the worst observation.
+          for (const [key, limit] of Object.entries({
+            interactiveMs: 1500, longMs: 500, cls: 0.1, dropRate: 0.15,
+            hoverMs: 16.7, scrollMs: 16.7
+          })) assert(summary[key][0] <= limit, width + " " + key + " median exceeds " + limit);
+          for (const [key, limit] of Object.entries({
+            charts: 3, hidden: 0, repeated: 0, eagerDetail: 0, burstLayouts: 2
+          })) assert(summary[key][1] <= limit, width + " " + key + " p95 exceeds " + limit);
+        }
+      }
     }
   } finally {
     await browser.close();
-    server.close();
+    for (const server of Object.values(servers)) server.close();
   }
 }
 
