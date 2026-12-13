@@ -69,6 +69,7 @@ preflight 已经由外部 runner 完成；你只写正文，不跑 preflight/pos
 - 关键数据点（价格、持仓、计划触发位、异动幅度、风控边界）必须写成
   `{{{{语义ID}}}}`，例如 `{{{{holdings.00100.current_price}}}}`；不要写 /ctx 路径或 JSON pointer。
   叙述、判断、同业对比可以自由发挥，不需要逐句引用。
+- 不要引 `severity`、`grade`、`status` 等元数据字段；资讯用证据目录里的 `...cite` ID。
 - 情绪面要覆盖异动票的消息面/公告、同业排名和基本面；同业用 `peer_scan` 的 top_3
   与持仓 rank/rank_size；有当前资讯或公告的票至少引一条。
 - 操作建议先对账 `plan_context`；严格按 `holding_policies` 的 `forbid_reduce_advice`，

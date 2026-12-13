@@ -2,8 +2,14 @@
 
 The model must not emit internal JSON pointers. It gets a catalog of
 business-shaped IDs (`holdings.00100.current_price`, `anomalies.0.move_pct`)
-and writes `{{id}}` placeholders; this module resolves them back to the
-context pointer the existing postflight already expands and validates.
+and writes `{{id}}` placeholders; this module resolves them back to the exact
+postflight token the report validator already knows.
+
+The catalog is derived from `prose_claims.reference_contract` — the same
+authority that decides which context fields are displayable and which display
+mode (`|cite`, `|status`, `|ack`, ...) each one uses. Flattening the raw
+context would advertise fields that postflight rejects (severity, action
+labels, status booleans), so that is deliberately not done here.
 """
 
 from __future__ import annotations
@@ -12,7 +18,18 @@ import json
 import re
 from pathlib import Path
 
+from clawock import prose_claims
+
 PLACEHOLDER = re.compile(r"\{\{([A-Za-z0-9_.\-]+)\}\}")
+CITE_ROOTS = {
+    "active_information_candidates", "anomaly_search", "catalysts", "em_news",
+    "information", "information_full", "known_catalysts", "live_information",
+    "mover_news", "news_evidence_graph",
+}
+
+# The legacy tokens carry their own unit; a model that writes `…股` after the
+# placeholder would expand to `123 股股`. Drop the immediate duplicate unit.
+_DUP_UNIT = re.compile(r"(\[\[/ctx/[^\]]+\]\])\s*(?:股|%|倍|港元|个百分点)")
 
 
 class UnknownReference(ValueError):
@@ -27,28 +44,93 @@ class RawContextToken(ValueError):
     """The writer leaked the old internal `/ctx` interface into the draft."""
 
 
-def build_catalog(context: dict) -> dict[str, dict]:
-    """Flatten every scalar in the context into `id -> {pointer, value}`.
+def _resolve(context, pointer: str):
+    value = context
+    for part in pointer.split("/"):
+        if isinstance(value, list):
+            value = value[int(part)]
+        else:
+            value = value[part]
+    return value
 
-    IDs are dotted business paths, not JSON pointers: the model sees
-    `holdings.00100.current_price`, never `/ctx/holdings/00100/current_price`.
+
+def build_catalog(context: dict) -> dict[str, dict]:
+    """Return `semantic id -> {pointer, value, token}` for displayable fields.
+
+    `prose_claims.reference_contract` enumerates the special tokens (cite,
+    status, dates) and the allowed text keys; plain numeric fields are displayable
+    by construction. Everything else is narrative: exposing it as a data ID
+    would invite the writer to cite a field postflight rejects.
     """
+    modes, fields = prose_claims.reference_contract(context)
+    special = {
+        path: spec
+        for path, spec in (fields or {}).items()
+        if isinstance(path, str)
+        and path.startswith("/ctx/")
+        and isinstance(spec, dict)
+        and spec.get("token")
+    }
+    text_keys = set((modes.get("text") or {}).get("keys") or ())
+    date_keys = set((modes.get("date") or {}).get("keys") or ())
+    status = modes.get("status") or {}
+    status_keys = set(status.get("keys") or ())
+    status_values = set(status.get("values") or ())
     out: dict[str, dict] = {}
 
     def walk(value, keys: list[str]) -> None:
         if isinstance(value, dict):
             for key, child in value.items():
                 walk(child, [*keys, str(key)])
-        elif isinstance(value, list):
+            return
+        if isinstance(value, list):
             for index, child in enumerate(value):
                 walk(child, [*keys, str(index)])
-        elif keys:
-            pointer = "/".join(keys)
-            out[".".join(keys)] = {
+            return
+        if not keys:
+            return
+        pointer = "/".join(keys)
+        item = special.get("/ctx/" + pointer)
+        if item is not None:
+            token = item["token"]
+            out[pointer.replace("/", ".")] = {
                 "pointer": pointer,
                 "value": value,
-                "token": f"[[/ctx/{pointer}]]",
+                "token": token,
             }
+            return
+        if keys[-1] == "cite" and any(part in CITE_ROOTS for part in keys[:-1]):
+            parent = "/".join(keys[:-1])
+            if not parent:
+                return
+            out[pointer.replace("/", ".")] = {
+                "pointer": parent,
+                "value": value,
+                "token": f"[[/ctx/{parent}|cite]]",
+            }
+            return
+        # The news/source records are cited through their parent record's |cite;
+        # their title/url/date leaves are not standalone display tokens.
+        if "live_information" in keys and "summary" in keys:
+            return
+        key = keys[-1]
+        if isinstance(value, bool):
+            return
+        if isinstance(value, (int, float)):
+            token = f"[[/ctx/{pointer}]]"
+        elif isinstance(value, str) and key in text_keys:
+            token = f"[[/ctx/{pointer}]]"
+        elif isinstance(value, str) and key in date_keys:
+            token = f"[[/ctx/{pointer}]]"
+        elif isinstance(value, str) and key in status_keys and value in status_values:
+            token = f"[[/ctx/{pointer}|status]]"
+        else:
+            return
+        out[pointer.replace("/", ".")] = {
+            "pointer": pointer,
+            "value": value,
+            "token": token,
+        }
 
     walk(context, [])
     return out
@@ -65,12 +147,7 @@ def write_catalog(path: Path, catalog: dict[str, dict]) -> None:
 
 
 def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
-    """Expand `{{semantic.id}}` to the legacy postflight token.
-
-    Returns the rendered prose and the IDs used. Unknown IDs are an error, not
-    a warning: a model that names a field the catalog does not contain is
-    guessing at evidence.
-    """
+    """Expand `{{semantic.id}}` to the postflight token; reject raw /ctx."""
     if "[[/ctx/" in prose:
         raise RawContextToken(
             "draft contains a raw [[/ctx/...]] token; use semantic {{id}} placeholders"
@@ -90,7 +167,7 @@ def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
     rendered = PLACEHOLDER.sub(replace, prose)
     if missing:
         raise UnknownReference(missing)
-    return rendered, used
+    return _DUP_UNIT.sub(r"\1", rendered), used
 
 
 def read_refs(path: Path) -> list[str]:

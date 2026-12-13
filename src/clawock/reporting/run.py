@@ -16,6 +16,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+from contextlib import contextmanager
 import os
 import shutil
 import subprocess
@@ -82,6 +83,7 @@ def _ledger(args, entry: dict) -> None:
         fh.write(json.dumps({"ts": _now(), **entry}, ensure_ascii=False) + "\n")
 
 
+@contextmanager
 def _lock(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fh = path.open("w")

@@ -58,7 +58,20 @@ def _args(tmp_path: Path, **overrides):
     return SimpleNamespace(**values)
 
 
-def test_catalog_is_semantic_and_renders_to_the_legacy_token(tmp_path):
+def test_catalog_is_semantic_and_renders_to_the_legacy_token(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        evidence.prose_claims,
+        "reference_contract",
+        lambda _ctx: (
+            {},
+            {
+                "/ctx/holdings/00100/current_price": {
+                    "token": "[[/ctx/holdings/00100/current_price]]"
+                },
+                "/ctx/anomalies/0/move_pct": {"token": "[[/ctx/anomalies/0/move_pct]]"},
+            },
+        ),
+    )
     ctx = {
         "holdings": {"00100": {"current_price": 123.4}},
         "anomalies": [{"move_pct": 7.8}],
@@ -84,6 +97,42 @@ def test_catalog_is_semantic_and_renders_to_the_legacy_token(tmp_path):
         evidence.render("{{holdings.99999.current_price}}", catalog)
     with pytest.raises(evidence.RawContextToken):
         evidence.render("现价 [[/ctx/holdings/00100/current_price]]", catalog)
+
+
+def test_news_cite_uses_the_record_and_units_are_not_repeated(monkeypatch):
+    monkeypatch.setattr(
+        evidence.prose_claims,
+        "reference_contract",
+        lambda _ctx: (
+            {},
+            {
+                "/ctx/live_information/summary/00100/0/cite": {
+                    "token": "[[/ctx/live_information/summary/00100/0|cite]]"
+                },
+                "/ctx/holdings/00100/shares": {
+                    "token": "[[/ctx/holdings/00100/shares]]"
+                },
+            },
+        ),
+    )
+    ctx = {
+        "live_information": {"summary": {"00100": [{"cite": "标题", "title": "标题"}]}},
+        "holdings": {"00100": {"shares": 100}},
+    }
+    catalog = evidence.build_catalog(ctx)
+    assert "live_information.summary.00100.0.cite" in catalog
+    assert catalog["live_information.summary.00100.0.cite"]["token"] == (
+        "[[/ctx/live_information/summary/00100/0|cite]]"
+    )
+    rendered, used = evidence.render(
+        "记录 {{live_information.summary.00100.0.cite}}；持仓 {{holdings.00100.shares}} 股",
+        catalog,
+    )
+    assert (
+        rendered
+        == "记录 [[/ctx/live_information/summary/00100/0|cite]]；持仓 [[/ctx/holdings/00100/shares]]"
+    )
+    assert used == ["live_information.summary.00100.0.cite", "holdings.00100.shares"]
 
 
 def test_mcode_writer_reuses_session_on_revision(tmp_path, monkeypatch):
@@ -145,6 +194,18 @@ def test_openclaw_writer_uses_agent_turn_without_delivery(tmp_path, monkeypatch)
 
 
 def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        evidence.prose_claims,
+        "reference_contract",
+        lambda _ctx: (
+            {},
+            {
+                "/ctx/holdings/00100/current_price": {
+                    "token": "[[/ctx/holdings/00100/current_price]]"
+                },
+            },
+        ),
+    )
     args = _args(tmp_path)
     packet = tmp_path / "packet"
     packet.mkdir()
@@ -218,6 +279,13 @@ def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
     )
 
 
+def test_lock_is_a_context_manager(tmp_path):
+    lock = tmp_path / "locks" / "job.lock"
+    with run._lock(lock) as (acquired, path):
+        assert acquired is True
+        assert path == lock
+
+
 def test_report_run_is_a_packaged_command():
     assert PACKAGED_UTILITIES["report-run"] == "clawock.reporting.run"
     args = run.build_parser().parse_args(["--job", "港股午后快报"])
@@ -245,3 +313,38 @@ def test_write_prompt_uses_semantic_ids_not_ctx_tokens(tmp_path):
     assert "report-writer-rules.md" in prompt
     assert "{{holdings.00100.current_price}}" in prompt
     assert "[[/ctx/" not in prompt
+
+
+def test_catalog_skips_fields_postflight_cannot_display(monkeypatch):
+    monkeypatch.setattr(
+        evidence.prose_claims,
+        "reference_contract",
+        lambda _ctx: (
+            {
+                "text": {"keys": ["ticker"]},
+                "date": {"keys": ["anchor_session"]},
+                "status": {"keys": ["status"], "values": ["active"]},
+            },
+            {
+                "/ctx/live_information/summary/00100/0/cite": {
+                    "token": "[[/ctx/live_information/summary/00100/0|cite]]"
+                },
+                "/ctx/risk_debts/0/decision_overdue": {},
+            },
+        ),
+    )
+    ctx = {
+        "holdings": {"00100": {"current_price": 1.0, "shares": 2, "ticker": "00100"}},
+        "anomalies": [{"move_pct": 3.0, "severity": "high"}],
+        "live_information": {"summary": {"00100": [{"cite": "标题", "title": "标题"}]}},
+        "risk_debts": [{"decision_overdue": True}],
+    }
+    catalog = evidence.build_catalog(ctx)
+    assert "holdings.00100.current_price" in catalog
+    assert "holdings.00100.shares" in catalog
+    assert "anomalies.0.severity" not in catalog
+    assert "risk_debts.0.decision_overdue" not in catalog
+    assert "live_information.summary.00100.0.title" not in catalog
+    assert catalog["live_information.summary.00100.0.cite"]["token"] == (
+        "[[/ctx/live_information/summary/00100/0|cite]]"
+    )
