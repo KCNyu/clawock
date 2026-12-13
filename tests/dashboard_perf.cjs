@@ -1,0 +1,154 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
+  require("./dashboard_tab_runtime.spec.js");
+
+function percentile(values, p) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * p) - 1];
+}
+
+function observe() {
+  const stats = window.bench = { longTasks: 0, longMs: 0, cls: 0, charts: 0,
+    chartMs: 0, hidden: 0, repeated: 0 };
+  function watch(type, record) {
+    new PerformanceObserver(list => list.getEntries().forEach(record))
+      .observe({ type, buffered: true });
+  }
+  watch("longtask", e => { stats.longTasks++; stats.longMs += e.duration; });
+  watch("largest-contentful-paint", e => { stats.lcpMs = e.startTime; });
+  let start = -Infinity, last = -Infinity, score = 0;
+  watch("layout-shift", e => {
+    if (e.hadRecentInput) return;
+    if (e.startTime - last >= 1000 || e.startTime - start >= 5000) {
+      start = e.startTime;
+      score = 0;
+    }
+    last = e.startTime;
+    stats.cls = Math.max(stats.cls, score += e.value);
+  });
+}
+
+function instrumentCharts() {
+  const init = echarts.init;
+  echarts.init = function (element, ...args) {
+    if (!element.getClientRects().length) bench.hidden++;
+    if (echarts.getInstanceByDom(element)) bench.repeated++;
+    const start = performance.now();
+    const chart = init.call(this, element, ...args);
+    bench.chartMs += performance.now() - start;
+    bench.charts++;
+    return chart;
+  };
+}
+
+async function replay(browser, viewport) {
+  const page = await browser.newPage({ viewport });
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Performance.enable");
+    const metrics = async () => Object.fromEntries(
+      (await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+    await page.addInitScript(observe);
+    await stubLiveOrigin(page);
+    await page.route("**/echarts.min.js*", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: await response.text() + "\n;(" + instrumentCharts + ")();" });
+    });
+    await page.goto(globalThis.base, { waitUntil: "domcontentloaded" });
+    await waitForData(page);
+    const initial = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      const interactiveMs = performance.now();
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const resources = performance.getEntriesByType("resource");
+      const bytes = re => resources.filter(e => re.test(new URL(e.name).pathname))
+        .reduce((sum, e) => sum + e.transferSize, 0);
+      return { interactiveMs, ...bench, nodes: document.querySelectorAll("*").length,
+        cssBytes: bytes(/\.css$/), jsBytes: bytes(/\.js$/), dataBytes: bytes(/\.json$/),
+        fontBytes: bytes(/\.woff2?$/), eagerDetail: bytes(/(dashboard\.render\.js|echarts\.min\.js)$/) };
+    });
+    const cold = await metrics();
+    const frames = await page.evaluate(async () => {
+      const plot = document.querySelector(".hs-scrub");
+      const rect = plot.getBoundingClientRect();
+      const move = i => plot.dispatchEvent(new PointerEvent("pointermove", {
+        bubbles: true, pointerType: "mouse", clientX: rect.left + rect.width * i / 40
+      }));
+      const frame = () => new Promise(requestAnimationFrame);
+      async function sample(action) {
+        const intervals = [], work = [];
+        let t = await frame();
+        for (let i = 0; i < 40; i++) {
+          const start = performance.now();
+          action(i);
+          work.push(performance.now() - start);
+          const next = await frame();
+          intervals.push(next - t);
+          t = next;
+        }
+        return { intervals, work };
+      }
+      const hover = await sample(move);
+      plot.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+      const distance = document.documentElement.scrollHeight - innerHeight;
+      if (distance <= 0) throw Error("No scroll path");
+      const scroll = await sample(i => scrollTo({ top: distance * (i + 1) / 40, behavior: "instant" }));
+      scrollTo({ top: 0, behavior: "instant" });
+      await frame();
+      return { hover, scroll };
+    });
+    const before = await metrics();
+    // A single JS task isolates synchronous layout from normal frame rendering.
+    await page.evaluate(() => {
+      const plot = document.querySelector(".hs-scrub");
+      const rect = plot.getBoundingClientRect();
+      for (let i = 0; i < 40; i++) plot.dispatchEvent(new PointerEvent("pointermove", {
+        bubbles: true, pointerType: "mouse", clientX: rect.left + rect.width * i / 40
+      }));
+    });
+    const after = await metrics();
+    await clickTab(page, "reflect");
+    await waitForTab(page, "reflect");
+    await page.waitForFunction(() => window.bench.charts >= 2);
+    const charts = await page.evaluate(() => {
+      const { charts, chartMs, hidden, repeated } = bench;
+      return { charts, chartMs, hidden, repeated };
+    });
+    const dropped = frames.scroll.intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
+    return { ...initial, ...charts, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
+      styles: cold.RecalcStyleCount, burstLayouts: after.LayoutCount - before.LayoutCount,
+      hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
+      dropRate: dropped / (40 + dropped) };
+  } finally {
+    await page.close();
+  }
+}
+
+async function main() {
+  const server = serveWorkspace();
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  globalThis.base = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch();
+  try {
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      const runs = [];
+      for (let i = 0; i < 5; i++) runs.push(await replay(browser, { width, height }));
+      const summary = {};
+      for (const key of Object.keys(runs[0])) {
+        const values = runs.flatMap(r => r[key]);
+        assert(values.every(Number.isFinite), key);
+        summary[key] = [0.5, 0.95].map(p => +percentile(values, p).toFixed(4));
+      }
+      console.log("PERF", width, JSON.stringify(summary));
+      assert(summary.lcpMs[0] > 0);
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

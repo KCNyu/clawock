@@ -5361,7 +5361,8 @@ async function main() {
   }
 }
 
-main().catch(error => {
+module.exports = { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab };
+if (require.main === module) main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
