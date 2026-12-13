@@ -1224,6 +1224,9 @@
     const igFinding = igTop.find(t => ["ERROR", "WARN"].includes(levelOf(t)));
     const files = (bs.files || []).slice();
     const late = files.filter(f => f.present === false || f.stale);
+    const degraded = files.filter(f => f.present !== false && !f.stale && f.health_state === "degraded");
+    const marketClosed = bs.market_closed === true;
+    const lastSession = bs.last_trading_session || "";
     const wf = safe(DATA, "workflow_outcomes") || {};
     const wc = wf.counts || {};
     const wfCopied = workflowOutcomesCopied(wf);
@@ -1261,6 +1264,8 @@
 
     const usage = f => {
       if (f.present === false || f.stale) return 1;
+      if (f.health_state === "degraded") return 0.92;
+      if (f.health_state === "unknown") return 0.9;
       if (f.freshness_mode === "scheduled_fire") {
         const d = f.deadline_at ? new Date(f.deadline_at) : null;
         if (!d || isNaN(d)) return 0.4;
@@ -1273,6 +1278,15 @@
     const ageText = f => (f.age_hours == null ? DASH : `${f.age_hours}h`);
     const detailOf = f => {
       if (f.present === false) return "文件缺失";
+      if (f.health_state === "degraded" && f.status_reason) {
+        return `${ageText(f)} · ${f.status_reason}`;
+      }
+      if (f.health_state === "unknown") {
+        return f.status_reason || "缺少有效时间戳，无法判定";
+      }
+      if (f.health_state === "market_closed" && f.status_reason) {
+        return `${ageText(f)} · ${f.status_reason}`;
+      }
       if (f.freshness_mode === "scheduled_fire") {
         const d = f.deadline_at ? new Date(f.deadline_at) : null;
         const when = d && !isNaN(d)
@@ -1315,6 +1329,7 @@
 
     const watch = new Set();
     if (!igErr && igWarn) watch.add("体检");
+    degraded.forEach(f => watch.add(dataFileCn(f.name)));
     slotsWith("recovered", "degraded", "artifact_only").forEach(r => watch.add(r.job));
     if (scheduleStale) watch.add("定时任务时刻表");
     else jobs.forEach((j, i) => { if (["warn", "stale"].includes(verdicts[i].tone)) watch.add(j.job); });
@@ -1359,12 +1374,21 @@
     const jobTones = verdicts.map(v => v.tone);
     const cronTone = jobTones.includes("bad") ? "bad"
       : (scheduleStale || jobTones.includes("warn") || jobTones.includes("stale")) ? "warn" : "ok";
+    const cronClosedIdle = !scheduleStale && marketClosed && due === 0 && landed === 0 && cronTone === "ok";
+    const filesTone = late.length ? "bad" : (degraded.length ? "warn" : "ok");
+    const filesState = late.length ? "需处理" : (degraded.length ? "观察" : (marketClosed ? "休市" : "正常"));
+    const filesNote = late.length
+      ? `逾期：${late.map(f => dataFileCn(f.name)).join("、")}`
+      : degraded.length
+        ? `子源降级：${degraded.map(f => dataFileCn(f.name)).join("、")}`
+        : marketClosed
+          ? (lastSession ? `休市无新数据 · 最近交易日 ${lastSession}` : "休市无新数据")
+          : (tightest ? `最紧 ${dataFileCn(tightest.name)} · ${ageText(tightest)}` : "没有登记的数据面");
     const domains = [
       { key: "files", label: "数据面",
-        tone: late.length ? "bad" : "ok", state: late.length ? "需处理" : "正常",
+        tone: filesTone, state: filesState,
         value: files.length ? `${files.length - late.length}/${files.length}` : DASH, unit: "在期",
-        note: late.length ? `逾期：${late.map(f => dataFileCn(f.name)).join("、")}`
-          : (tightest ? `最紧 ${dataFileCn(tightest.name)} · ${ageText(tightest)}` : "没有登记的数据面") },
+        note: filesNote },
       { key: "integrity", label: "体检",
         tone: igErr ? "bad" : (igWarn ? "warn" : "ok"), state: igErr ? "需处理" : (igWarn ? "观察" : "正常"),
         value: String(igErr || igWarn || 0), unit: igErr ? "ERROR" : (igWarn ? "WARN" : "异常"),
@@ -1386,9 +1410,12 @@
             ? (primary ? `主投双渠道 ${numText(primary.both)} 档 · ${numText(primary.unknown)} 档回执不全` : "全部按时送达")
             : "窗口内没有成品投递记录")) },
       { key: "cron", label: "定时任务 · 今天", static: true,
-        tone: cronTone, state: scheduleStale ? "过期" : cronTone === "bad" ? "需处理" : cronTone === "warn" ? "观察" : "正常",
-        value: jobs.length ? `${landed}/${Math.max(due, landed)}` : DASH, unit: "落地",
+        tone: cronTone,
+        state: scheduleStale ? "过期" : cronTone === "bad" ? "需处理" : cronTone === "warn" ? "观察" : (cronClosedIdle ? "休市" : "正常"),
+        value: cronClosedIdle ? "休市" : (jobs.length ? `${landed}/${Math.max(due, landed)}` : DASH),
+        unit: cronClosedIdle ? "" : "落地",
         note: scheduleStale ? `时刻表停在 ${cs.date}`
+          : cronClosedIdle ? (lastSession ? `休市无交易槽 · 最近交易日 ${lastSession}` : "休市无交易槽")
           : nextCell ? `下一槽 ${nextCell.at} ${nextCell.job}` : "今天没有待跑的槽位了" },
     ];
     const openDomain = root.dataset.open || "";
@@ -1419,8 +1446,15 @@
       + `<span class="dh-item-detail">${escapeHtml(detail)}</span>${state}</li>`;
     const filesPanel = files.slice().sort((a, b) => usage(b) - usage(a)).map(f => {
       const bad = f.present === false || f.stale;
-      return item(dataFileCn(f.name), f.name, detailOf(f),
-        dhState(bad ? "bad" : "ok", f.present === false ? "缺失" : (f.stale ? "逾期" : "在期")));
+      const isDegraded = !bad && f.health_state === "degraded";
+      const isUnknown = !bad && f.health_state === "unknown";
+      const isClosed = !bad && f.health_state === "market_closed";
+      const fTone = bad ? "bad" : (isDegraded ? "warn" : (isUnknown ? "stale" : (isClosed ? "idle" : "ok")));
+      const fLabel = f.present === false ? "缺失"
+        : (f.stale ? "逾期"
+          : (isDegraded ? "子源降级"
+            : (isUnknown ? "未知" : (isClosed ? "休市" : "在期"))));
+      return item(dataFileCn(f.name), f.name, detailOf(f), dhState(fTone, fLabel));
     }).join("");
     const integrityPanel = (igFinding ? "" : item("无异常", "", "这一轮体检没有 ERROR 也没有 WARN", dhState("ok", "正常")))
       + igTop.map(t => {
@@ -1508,7 +1542,7 @@
 
     const caption = document.getElementById("dh-caption");
     if (caption) {
-      caption.textContent = "需处理＝要动手 · 观察＝兜底已生效 · 已知不修＝已拍板";
+      caption.textContent = "需处理＝真故障 · 观察＝子源降级或兜底生效 · 休市＝正常无新数据 · 已知不修＝已拍板";
     }
 
     if (root.dataset.wired !== "1") {
@@ -1879,11 +1913,11 @@
         const dgHigh = finiteNumber(dg.high_cny_g);
         goldDomestic.innerHTML =
           `<div class="inset-block" style="margin:12px 0 4px;padding:12px">
-             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国内基准 · 上金所 Au99.99</div>
+             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国内基准 · 上金所 Au99.99 现货</div>
              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin-top:7px">
-               <div><div class="muted" style="font-size:var(--fs-micro)">当前金价</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">${cny(dg.price_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">上金所 Au99.99 收盘</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">${cny(dg.price_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
                <div class="muted" aria-hidden="true" style="padding-bottom:4px">→</div>
-               <div><div class="muted" style="font-size:var(--fs-micro)">我的回本价</div><div style="font-size:var(--fs-xl);font-weight:700;color:${dgBeColor};white-space:nowrap">${cny(dg.breakeven_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">真持仓映射回本</div><div style="font-size:var(--fs-xl);font-weight:700;color:${dgBeColor};white-space:nowrap">${cny(dg.breakeven_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
              </div>
              <div class="muted" style="font-size:var(--fs-xs);margin-top:7px;text-transform:none;letter-spacing:0">
                ${dgBeTxt}
@@ -1916,13 +1950,17 @@
         const fundBeTxt = fundAbove
           ? `成本线上方 <b style="color:${fundBeColor}">${num(-fundBePct, 2)}%</b>`
           : `距回本 <b style="color:${fundBeColor}">${fundBePct == null ? DASH : '+' + num(fundBePct, 2) + '%'}</b>`;
+        const spotSrcCn = ld.spot_source === 'swissquote_bbo_xau'
+          ? 'Swissquote BBO'
+          : (ld.spot_source === 'tencent_hf_xau' ? '腾讯 hf_XAU' : '');
+        const spotMeta = [ld.xau_date ? `${escapeHtml(ld.xau_date)}` : '', spotSrcCn].filter(Boolean).join(' · ');
         let html =
           `<div class="inset-block" style="margin:12px 0 4px;padding:8px 12px">
-             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国际辅助 · 伦敦金 XAU/USD</div>
+             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国际辅助 · 伦敦金现货 XAU/USD${spotMeta ? `（${spotMeta}）` : ''}</div>
              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin-top:7px">
-               <div><div class="muted" style="font-size:var(--fs-micro)">当前金价</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">$${num(ld.xau_usd, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">伦敦金现货 XAU/USD</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">$${num(ld.xau_usd, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
                <div class="muted" aria-hidden="true" style="padding-bottom:4px">→</div>
-               <div><div class="muted" style="font-size:var(--fs-micro)">按当前汇率回本</div><div style="font-size:var(--fs-xl);font-weight:700;color:${fundBeColor};white-space:nowrap">$${num(fundBeXau, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
+               <div><div class="muted" style="font-size:var(--fs-micro)">按当前汇率/价差回本</div><div style="font-size:var(--fs-xl);font-weight:700;color:${fundBeColor};white-space:nowrap">$${num(fundBeXau, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
              </div>
              <div class="muted" style="font-size:var(--fs-xs);margin-top:5px;text-transform:none;letter-spacing:0">
                ${fundBeTxt}${xchgStr}
@@ -1946,19 +1984,22 @@
           const beColor = be == null ? 'var(--neutral)' : be > 0 ? 'var(--negative)' : 'var(--positive)';
           const dColor = pnl == null ? 'var(--neutral)' : pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
           const dateNote = de.as_of ? `截至 ${escapeHtml(de.as_of)}` : '估值日期未记录';
-          const estimateNote = de.stale === true ? `沿用上次模拟结果（${dateNote}）`
-            : de.stale === undefined || de.as_of ? dateNote : '';
+          const isStaleDe = de.stale === true;
+          const summaryTag = isStaleDe ? ` · ⚠ 已过期（${dateNote}）` : '';
+          const estimateBlock = isStaleDe
+            ? `<div role="status" style="margin-bottom:6px;padding:6px 8px;border-radius:4px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning);font-size:var(--fs-micro)">⚠ 此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
+            : ((de.stale === undefined || de.as_of) ? `<div class="muted" style="font-size:var(--fs-micro)">${dateNote}</div>` : '');
           html +=
             `<details style="margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--warning) 28%,transparent)">
-               <summary class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;cursor:pointer">模拟对照 · 若每个基金交易日直接买伦敦金</summary>
+               <summary class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;cursor:pointer">模拟对照 · 若每个基金交易日直接买伦敦金${summaryTag}</summary>
                <div style="margin-top:6px">
-               ${estimateNote ? `<div class="muted" style="font-size:var(--fs-micro)">${estimateNote}</div>` : ''}
+               ${estimateBlock}
                <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px">
                  <span style="font-size:var(--fs-lg);font-weight:700">${usd(de.avg_cost_usd_oz)}<span style="font-size:var(--fs-xs);font-weight:600;color:var(--text-secondary)">/oz</span></span>
                  <span style="font-size:var(--fs-sm);font-weight:700;color:var(--text-secondary)">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>
                </div>
                <div class="muted" style="font-size:var(--fs-xs);margin-top:3px;text-transform:none;letter-spacing:0">
-                 模拟所用金价 <b style="color:var(--text-primary)">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b style="color:${beColor}">${pct(be)}</b>
+                 模拟所用伦敦金现货 <b style="color:var(--text-primary)">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b style="color:${beColor}">${pct(be)}</b>
                  ${de.principal_cny != null ? `· 模拟投入 ${cny(de.principal_cny)}${finiteNumber(de.days) == null ? '' : ` / ${withUnit(de.days, ' 次')}`}` : ''}
                  ${de.current_value_cny != null ? `· 模拟现值 <b style="color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
                </div>

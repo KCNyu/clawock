@@ -18,7 +18,7 @@
 
 | 层 | 模块 | 主要来源 |
 |---|---|---|
-| 1 · 行情 | 8 | 腾讯 · Yahoo · 东财 · Polygon · Nasdaq |
+| 1 · 行情 | 8 | 腾讯 · Yahoo · 东财 · Polygon · Nasdaq · 上金所 · Swissquote · 蛋卷 · 新浪 |
 | 2 · 基本面/申报 | 3 | SEC EDGAR · 东财 datacenter · 港交所 |
 | 3 · 资金面 | 1 | 东财 push2his |
 | 4 · 消息面与催化剂(双语) | 7 | 东财 · Finnhub · Google News · Yahoo · 同花顺 · 交易所公告 · DeepSeek 搜索 · Tavily |

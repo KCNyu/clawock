@@ -87,19 +87,39 @@ def test_primary_feed_recovery_replaces_fallback_reference():
 def test_primary_history_keeps_its_prices_and_source_during_a_fallback():
     primary = rows([(1, 100.0), (2, 101.0)])
     source = {"name": gold.XAU_PRIMARY_SOURCE, "points": 2}
-    previous = {"hist_series": primary, "hist_source": source}
+    previous = {"hist_series": primary, "hist_source": {"name": gold.XAU_PRIMARY_SOURCE, "points": 230}}
     futures = rows([(2, 101.2), (3, 102.0)])
     fallback = {"name": gold.XAU_FALLBACK_SOURCE, "points": 2}
 
     history, effective_source, advice = gold._select_xau_history(futures, fallback, previous, None)
     assert history == primary
-    assert effective_source == source
+    # Retained points must report actual retained count (not stale 230 from prior fetch).
+    assert effective_source == {
+        "name": gold.XAU_PRIMARY_SOURCE,
+        "points": 2,
+        "as_of": "2026-07-02",
+        "status": "retained",
+    }
     assert "沿用上次 2 个现货参考点" in advice
+    assert "2026-07-02" in advice
 
-    assert gold._select_xau_history(futures, fallback, {}, None) == (futures, fallback, None)
-    assert gold._select_xau_history(
+    # Cold start must refuse COMEX futures rather than relabeling futures as London spot.
+    cold_hist, cold_src, cold_adv = gold._select_xau_history(futures, fallback, {}, None)
+    assert cold_hist == []
+    assert cold_src == {"name": "unavailable", "points": 0, "as_of": None, "status": "unavailable"}
+    assert "期货" in cold_adv
+
+    rec_hist, rec_src, rec_adv = gold._select_xau_history(
         primary, source, {"hist_series": futures, "hist_source": fallback}, None,
-    ) == (primary, source, None)
+    )
+    assert rec_hist == primary
+    assert rec_src == {
+        "name": gold.XAU_PRIMARY_SOURCE,
+        "points": 2,
+        "as_of": "2026-07-02",
+        "status": "fresh",
+    }
+    assert rec_adv is None
 
 
 def test_empty_fetch_preserves_reference_and_emits_advisory():

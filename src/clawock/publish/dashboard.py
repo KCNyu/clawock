@@ -4159,6 +4159,95 @@ def _market_leg_freshness(portfolio_leg, market, calendar, at=None):
 
 GOLD_DCA_SLA_HOURS = 240
 
+_SUBSOURCE_INSPECTED_FILES = frozenset({
+    'influencer_feed.json',
+    'macro.json',
+    'sentiment.json',
+    'us_news_digest.json',
+    'em_news.json',
+})
+
+
+def _inspect_subsource_issues(name, payload):
+    """Per-source / per-series degradation inside a fresh artifact (zero network)."""
+    if not isinstance(payload, dict):
+        return []
+    issues = []
+    if name == 'influencer_feed.json':
+        llm_status = payload.get('llm_filter_status')
+        if llm_status in ('failed', 'failed_kept_previous'):
+            issues.append(f'LLM 过滤失败（{llm_status}）')
+        failed_sources = sorted(
+            src for src, st in (payload.get('source_status') or {}).items()
+            if st == 'failed'
+        )
+        if failed_sources:
+            issues.append('源失败：' + ', '.join(failed_sources))
+    elif name == 'macro.json':
+        cov = payload.get('coverage') or {}
+        bad = [f'{k}={v}' for k, v in sorted(cov.items()) if v != 'ok']
+        if bad:
+            issues.append('序列缺口：' + ', '.join(bad[:5]) + ('…' if len(bad) > 5 else ''))
+    elif name == 'sentiment.json':
+        src_st = payload.get('source_status') or {}
+        bad_src = [f'{k}={v}' for k, v in sorted(src_st.items()) if v != 'ok']
+        if bad_src:
+            issues.append('情绪源异常：' + ', '.join(bad_src))
+        tickers = payload.get('tickers') or []
+        bad_reddit = sorted(
+            str(row.get('ticker'))
+            for row in tickers
+            if isinstance(row, dict) and row.get('reddit_status') not in (None, 'ok')
+        )
+        if bad_reddit:
+            issues.append(f'Reddit 未知/失败：{len(bad_reddit)} 只')
+    elif name == 'us_news_digest.json':
+        src_st = payload.get('source_status') or {}
+        failed_tickers = sorted(
+            ticker for ticker, routes in src_st.items()
+            if isinstance(routes, dict)
+            and routes
+            and all(v not in ('success', 'not_attempted') for v in routes.values())
+        )
+        if failed_tickers:
+            issues.append('抓取全失败：' + ', '.join(failed_tickers))
+    elif name == 'em_news.json':
+        degraded = payload.get('degraded') or []
+        if isinstance(degraded, list) and degraded:
+            issues.append(f'东财资讯降级 {len(degraded)} 项')
+    return issues
+
+
+def _inspect_gold_subsource_issues(gold):
+    """Per-source degradation inside portfolio.json#gold_dca."""
+    if not isinstance(gold, dict):
+        return []
+    issues = []
+    dg = gold.get('domestic_gold') or {}
+    if isinstance(dg, dict) and dg.get('quote_status') == 'retained':
+        issues.append(f"上金所 Au99.99 沿用旧值（{dg.get('date') or '未知日期'}）")
+    ld = gold.get('london') or {}
+    if isinstance(ld, dict):
+        de = ld.get('dca_equiv') or {}
+        if isinstance(de, dict) and de.get('stale') is True:
+            as_of = de.get('as_of') or '未知日期'
+            issues.append(f'伦敦金模拟口径已过期（截至 {as_of}）')
+        hs = ld.get('hist_source') or {}
+        if isinstance(hs, dict):
+            from clawock.market_data.gold.history_status import XAU_FALLBACK_SOURCE
+            if hs.get('name') == XAU_FALLBACK_SOURCE:
+                issues.append('伦敦金历史曾用 COMEX 期货（非现货）')
+            elif hs.get('status') in ('retained', 'unavailable') or hs.get('name') == 'unavailable':
+                as_of = hs.get('as_of')
+                issues.append(
+                    f'伦敦金现货历史沿用旧值（截至 {as_of}）' if as_of else '伦敦金现货历史不可用'
+                )
+        elif ld.get('hist_advisory'):
+            issues.append(str(ld['hist_advisory'])[:80])
+        if not any('伦敦金历史' in x or '伦敦金现货历史' in x for x in issues) and ld.get('hist_advisory'):
+            issues.append(str(ld['hist_advisory'])[:80])
+    return issues
+
 
 def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
     """A2 健康卡数据：每个数据文件的新鲜度 + 体检结论 + 每市场 data 时点。
@@ -4174,6 +4263,35 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
         from clawock import sessions as _tc
     except Exception:
         _tc = None
+
+    # 每市场数据时点：逐只活跃持仓的报价日期 vs 最近已完成 session。
+    # 不能信 region.last_updated 或 portfolio.json mtime；两者都会被另一条写入刷新。
+    markets = {}
+    for region, mkt in (('us_stocks', 'us'), ('hk_stocks', 'hk')):
+        pf = portfolio.get('portfolios', {}).get(region, {})
+        if _tc:
+            markets[mkt] = _market_leg_freshness(pf, mkt, _tc, at=now)
+            market_date = now.astimezone(ZoneInfo(_tc.MARKET_TZ[mkt])).date()
+            markets[mkt]['closed_today'] = (
+                _tc.closed_reason(mkt, market_date) is not None
+            )
+        else:
+            markets[mkt] = {
+                'last_updated': pf.get('last_updated'),
+                'fresh': False,
+                'error': 'trading_calendar unavailable',
+            }
+    both_markets_closed = bool(
+        markets.get('hk', {}).get('closed_today')
+        and markets.get('us', {}).get('closed_today')
+    )
+    completed_sessions = [
+        m.get('expected_completed_session')
+        for m in markets.values()
+        if isinstance(m, dict) and m.get('expected_completed_session')
+    ]
+    last_trading_session = max(completed_sessions) if completed_sessions else None
+
     files = []
     targets = ['portfolio.json'] + sorted(_FRESHNESS_POLICY.keys() - {'portfolio.json'})
     for name in targets:
@@ -4185,6 +4303,7 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
         freshness_mode = 'scheduled_fire' if schedule else 'max_age'
         present = name in generated_files or path.is_file()
         age_h = None
+        payload = None
         if name in GHA_DATA_FILES and present:
             payload = load_json(path)
             if isinstance(payload, dict):
@@ -4193,13 +4312,41 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
             age_h = 0.0
         elif present:
             age_h = (now.timestamp() - path.stat().st_mtime) / 3600.0
+            if name in _SUBSOURCE_INSPECTED_FILES:
+                payload = load_json(path)
         # Permit minor clock skew, but a wildly future producer time is unusable.
         stale_hours = (now - due['scheduled_at']).total_seconds() / 3600 if due else sla
         stale = age_h is None or age_h > stale_hours or (
             name in GHA_DATA_FILES and age_h < -CLOCK_SKEW_HOURS
         )
+        sub_issues = _inspect_subsource_issues(name, payload) if present else []
+        if not present:
+            health_state = 'missing'
+            status_reason = '文件缺失'
+        elif age_h is None:
+            health_state = 'unknown'
+            status_reason = '缺少有效时间戳，无法判定新鲜度'
+        elif stale:
+            health_state = 'stale'
+            status_reason = '逾期未刷新'
+        elif sub_issues:
+            health_state = 'degraded'
+            status_reason = '；'.join(sub_issues)
+        elif both_markets_closed and freshness_mode == 'scheduled_fire':
+            health_state = 'market_closed'
+            status_reason = (
+                f'休市无新数据（最近交易日 {last_trading_session}）'
+                if last_trading_session else '休市无新数据'
+            )
+        else:
+            health_state = 'ok'
+            status_reason = None
         row = {'name': name, 'sla_hours': sla, 'stale': stale, 'present': present,
-               'freshness_mode': freshness_mode}
+               'freshness_mode': freshness_mode, 'health_state': health_state}
+        if status_reason:
+            row['status_reason'] = status_reason
+        if sub_issues:
+            row['subsource_issues'] = sub_issues
         if age_h is not None:
             row['age_hours'] = round(age_h, 1)
         if due:
@@ -4219,35 +4366,29 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
     if isinstance(gold, dict) and gold:
         row = {'name': 'portfolio.json#gold_dca', 'sla_hours': GOLD_DCA_SLA_HOURS,
                'freshness_mode': 'max_age', 'nav_date': gold.get('nav_date')}
+        gold_issues = _inspect_gold_subsource_issues(gold)
         try:
             written = datetime.fromisoformat(
                 str(gold.get('last_updated')).replace('Z', '+00:00'))
             if written.tzinfo is None:
                 written = written.replace(tzinfo=timezone.utc)
             age_h = (now.timestamp() - written.timestamp()) / 3600.0
+            gold_stale = age_h > GOLD_DCA_SLA_HOURS
             row.update({'present': True, 'age_hours': round(age_h, 1),
-                        'stale': age_h > GOLD_DCA_SLA_HOURS})
+                        'stale': gold_stale})
+            if gold_stale:
+                row['health_state'] = 'stale'
+                row['status_reason'] = '黄金定投数据逾期未刷新'
+            elif gold_issues:
+                row['health_state'] = 'degraded'
+                row['status_reason'] = '；'.join(gold_issues)
+                row['subsource_issues'] = gold_issues
+            else:
+                row['health_state'] = 'ok'
         except ValueError:
-            row.update({'present': False, 'stale': True})
+            row.update({'present': False, 'stale': True, 'health_state': 'unknown',
+                        'status_reason': '缺少有效更新时间'})
         files.append(row)
-
-    # 每市场数据时点：逐只活跃持仓的报价日期 vs 最近已完成 session。
-    # 不能信 region.last_updated 或 portfolio.json mtime；两者都会被另一条写入刷新。
-    markets = {}
-    for region, mkt in (('us_stocks', 'us'), ('hk_stocks', 'hk')):
-        pf = portfolio.get('portfolios', {}).get(region, {})
-        if _tc:
-            markets[mkt] = _market_leg_freshness(pf, mkt, _tc, at=now)
-            market_date = now.astimezone(ZoneInfo(_tc.MARKET_TZ[mkt])).date()
-            markets[mkt]['closed_today'] = (
-                _tc.closed_reason(mkt, market_date) is not None
-            )
-        else:
-            markets[mkt] = {
-                'last_updated': pf.get('last_updated'),
-                'fresh': False,
-                'error': 'trading_calendar unavailable',
-            }
 
     # 体检结论（A1）——纯文件运算，安全内联。判的是本次构建 totals/holdings 用的
     # 同一份账，不再从磁盘重读：两次读之间账本被改写，健康卡就在说另一本账（#3007）。
@@ -4270,12 +4411,15 @@ def compute_build_status(portfolio, data_dir, at=None, *, generated_files=()):
                                      f'本轮没有任何算术校验结论'}]}
 
     stale_files = [f['name'] for f in files if f.get('stale')]
+    degraded_files = [f['name'] for f in files if f.get('health_state') == 'degraded']
     stale_markets = [market for market, state in markets.items()
                      if not state.get('fresh')]
     healthy = (not stale_files) and (not stale_markets) and bool(
         integrity.get('ok')) and not integrity.get('bar_staleness')
     return {'generated_at': now.isoformat(timespec='seconds'), 'healthy': healthy,
-            'stale_files': stale_files, 'stale_markets': stale_markets,
+            'stale_files': stale_files, 'degraded_files': degraded_files,
+            'stale_markets': stale_markets, 'market_closed': both_markets_closed,
+            'last_trading_session': last_trading_session,
             'files': files, 'markets': markets,
             'integrity': integrity}
 
@@ -4788,15 +4932,26 @@ def _narrative_cards(out, presence, portfolio, us_h, hk_h, brief_ctx, fx_rate):
     # intraday insights (every 30min): status_banner + per-mover attribution.
     _intra = load_tmp_sidecar('intraday-insights', max_age_days=1)
     intra_present = bool(_intra)  # file existed in this checkout (vs. GHA-absent)
-    if intra_present and not _intra.get('_invalid'):
-        _intra['_stale'] = bool(_intra.get('_stale')) or intraday_status_outlived(
-            _intra.get('generated_at'))
+    _stale_reason = None
+    if not intra_present:
+        _stale_reason = 'missing'
+    elif _intra.get('_invalid'):
+        _stale_reason = 'invalid'
+    else:
+        _age_stale = bool(_intra.get('_stale'))
+        _session_outlived = intraday_status_outlived(_intra.get('generated_at'))
+        _intra['_stale'] = _age_stale or _session_outlived
+        if _session_outlived:
+            _stale_reason = 'session_completed'
+        elif _age_stale:
+            _stale_reason = 'age_expired'
     _intra_v = validate_intraday_insights({} if _intra.get('_stale') else _intra, known_tickers)
     out['status_banner'] = _intra_v['status_banner']
     out['status_banner_meta'] = {
         'source': _intra.get('_source'),
         'generated_at': _intra.get('generated_at') or _intra.get('_written_at'),
         'stale': _intra.get('_stale', True if not _intra else False),
+        'stale_reason': _stale_reason,
     }
     presence['status_banner'] = intra_present
     presence['status_banner_meta'] = intra_present

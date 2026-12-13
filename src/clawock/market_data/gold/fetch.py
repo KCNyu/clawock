@@ -26,10 +26,11 @@
   clawock-gold-fetch            # 刷新并写回 portfolio.json
   clawock-gold-fetch --dry-run  # 只打印，不写盘
 """
+import bisect
 import json
+import math
 import subprocess
 import sys
-import bisect
 import time
 from datetime import datetime, timezone
 
@@ -127,11 +128,8 @@ def _em_text(url, referer, *, params=None, label='gold DCA'):
     return r.text if r is not None else ''
 
 
-def fetch_nav_history(code, pages=HISTORY_PAGES, *, until=None):
-    """Page NAV rows back to until for accounting, or use a fixed chart page count.
-
-    Failed or repeated pages stop fetching; callers verify coverage before publishing.
-    """
+def _fetch_nav_eastmoney(code, pages=HISTORY_PAGES, *, until=None):
+    """Primary 000217 NAV history from Eastmoney lsjz."""
     rows = {}
     p = 1
     while p <= pages or (until and rows and min(rows) > until):
@@ -159,6 +157,114 @@ def fetch_nav_history(code, pages=HISTORY_PAGES, *, until=None):
             break
         p += 1
     return [(dt, v[0], v[1]) for dt, v in sorted(rows.items())]
+
+
+def _parse_danjuan_nav(body):
+    data = (json.loads(body) or {}).get('data') or {}
+    items = data.get('items') or []
+    out = []
+    for item in items:
+        dt = str(item.get('date') or '')[:10]
+        nav = _market_number(item.get('nav'))
+        chg = _market_number(item.get('percentage'))
+        if len(dt) == 10 and nav is not None and math.isfinite(nav) and nav > 0:
+            out.append((dt, nav, chg if (chg is not None and math.isfinite(chg)) else None))
+    return out
+
+
+def _fetch_nav_danjuan(code, *, until=None, max_pages=10):
+    """Independent backup 1: Danjuan fund NAV history (no API key)."""
+    rows = {}
+    for p in range(1, max_pages + 1):
+        previous_oldest = min(rows) if rows else None
+        batch = _curl(
+            f'https://danjuanfunds.com/djapi/fund/nav/history/{code}?page={p}&size=250',
+            'https://danjuanfunds.com/',
+            parse=_parse_danjuan_nav,
+        )
+        if not batch:
+            break
+        for dt, nav, chg in batch:
+            rows[dt] = (nav, chg)
+        if not until or min(rows) <= until:
+            break
+        if previous_oldest and min(rows) >= previous_oldest:
+            break
+    return [(dt, v[0], v[1]) for dt, v in sorted(rows.items())]
+
+
+def _parse_sina_fund_nav(body):
+    data = ((json.loads(body) or {}).get('result') or {}).get('data') or {}
+    items = data.get('data') or []
+    out = []
+    for item in items:
+        dt = str(item.get('fbrq') or '')[:10]
+        nav = _market_number(item.get('jjjz'))
+        if len(dt) == 10 and nav is not None and math.isfinite(nav) and nav > 0:
+            out.append((dt, nav))
+    return out
+
+
+def _fetch_nav_sina(code, *, until=None, max_pages=10):
+    """Independent backup 2: Sina Finance fund NAV history (no API key)."""
+    rows = {}
+    for p in range(1, max_pages + 1):
+        previous_oldest = min(rows) if rows else None
+        batch = _curl(
+            f'https://stock.finance.sina.com.cn/fundInfo/api/openapi.php/'
+            f'CaihuiFundInfoService.getNav?symbol={code}&page={p}&num=250',
+            'https://finance.sina.com.cn/',
+            parse=_parse_sina_fund_nav,
+        )
+        if not batch:
+            break
+        for dt, nav in batch:
+            rows[dt] = nav
+        if not until or min(rows) <= until:
+            break
+        if previous_oldest and min(rows) >= previous_oldest:
+            break
+    ordered = sorted(rows.items())
+    out = []
+    prev_nav = None
+    for dt, nav in ordered:
+        chg = round((nav / prev_nav - 1) * 100, 2) if prev_nav else None
+        out.append((dt, nav, chg))
+        prev_nav = nav
+    return out
+
+
+def _covers_until(history, until):
+    return bool(history) and (not until or history[0][0] <= until)
+
+
+def fetch_nav_history_with_source(code, pages=HISTORY_PAGES, *, until=None):
+    """Fetch NAV history with independent fallbacks: Eastmoney → Danjuan → Sina.
+
+    Returns (rows, source_name). Callers still enforce require_history_coverage().
+    """
+    primary = _fetch_nav_eastmoney(code, pages=pages, until=until)
+    if _covers_until(primary, until):
+        return primary, 'eastmoney_lsjz'
+    for source_name, fetcher in (
+        ('danjuan_fund_nav', _fetch_nav_danjuan),
+        ('sina_fund_nav', _fetch_nav_sina),
+    ):
+        backup = fetcher(code, until=until)
+        if _covers_until(backup, until):
+            return backup, source_name
+        if backup and not primary:
+            primary = backup
+    return primary, ('eastmoney_lsjz' if primary else 'unavailable')
+
+
+def fetch_nav_history(code, pages=HISTORY_PAGES, *, until=None):
+    """Page NAV rows back to until for accounting, or use a fixed chart page count.
+
+    Failed or repeated pages stop fetching; callers verify coverage before publishing.
+    """
+    rows, _ = fetch_nav_history_with_source(code, pages=pages, until=until)
+    return rows
 
 
 def fetch_realtime(code):
@@ -237,13 +343,67 @@ def fetch_au9999_daily(day):
 # ───────────────────────── 伦敦金（XAU）类比口径 ─────────────────────────
 # kcn 日常看的是伦敦金现货趋势 → 把这笔人民币基金折算成「等于多少克/盎司黄金」+
 # 「伦敦金 vs 你的基金」起投归一对比线。国内真基准另取上金所
-# Au99.99 每日行情。国际口径三个源（都无 key）：
-#   · 现价/涨跌/高低 = 腾讯 hf_XAU（真·伦敦金现货，稳）
-#   · USDCNY        = frankfurter（ECB 日频，带历史）
-#   · 历史日线      = 新浪 GlobalFutures XAU（真·伦敦金现货日线，回溯 2006）；东财 GC00Y 兜底
+# Au99.99 每日行情。国际口径（全部无 key）：
+#   · 现价/涨跌/高低 = 腾讯 hf_XAU（主，真·伦敦金现货）→ Swissquote BBO XAU/USD（独立备，无日内高低/涨跌则留空）
+#   · USDCNY        = Frankfurter（ECB 日频，主，带历史）→ ExchangeRate-API Open（独立现价备）
+#   · 历史日线      = 新浪 GlobalFutures XAU（真·伦敦金现货日线，回溯 2006）；停用 COMEX 期货冒充现货
 # 任一抓空 → compute_london 返回旧 london（merge-not-overwrite，绝不清空真值/旧线）。
 
-def fetch_london_spot():
+SWISSQUOTE_XAU_URL = (
+    'https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD'
+)
+OPEN_ER_API_URL = 'https://open.er-api.com/v6/latest/USD'
+OPEN_ER_API_MAX_AGE_HOURS = 96.0
+
+
+def _parse_swissquote_xau(body):
+    payload = json.loads(body)
+    if not isinstance(payload, list):
+        return None
+    preferred_profiles = ('elite', 'prime', 'premium')
+    for entry in payload:
+        if not isinstance(entry, dict):
+            continue
+        prices = entry.get('spreadProfilePrices') or []
+        by_profile = {
+            str(p.get('spreadProfile') or '').lower(): p
+            for p in prices if isinstance(p, dict)
+        }
+        chosen = None
+        for name in preferred_profiles:
+            if name in by_profile:
+                chosen = by_profile[name]
+                break
+        if chosen is None and prices and isinstance(prices[0], dict):
+            chosen = prices[0]
+        if not chosen:
+            continue
+        bid = _market_number(chosen.get('bid'))
+        ask = _market_number(chosen.get('ask'))
+        if (bid is None or ask is None or not math.isfinite(bid) or not math.isfinite(ask)
+                or bid <= 0 or ask <= 0 or ask < bid):
+            continue
+        ts_ms = entry.get('ts')
+        quote_date = None
+        if isinstance(ts_ms, (int, float)) and not isinstance(ts_ms, bool) and ts_ms > 0:
+            try:
+                quote_date = datetime.fromtimestamp(ts_ms / 1000.0, timezone.utc).date().isoformat()
+            except (OverflowError, OSError, ValueError):
+                quote_date = None
+        return {
+            'xau_usd': round((bid + ask) / 2.0, 2),
+            # BBO feed has no official prior close or session high/low; keep unknown, never 0.
+            'change_pct': None,
+            'high': None,
+            'low': None,
+            'prev_close': None,
+            'date': quote_date,
+            'source': 'swissquote_bbo_xau',
+        }
+    return None
+
+
+def _fetch_london_spot_tencent():
     """腾讯 hf_XAU 伦敦金现货。返回 dict 或 None。
     字段: v_hf_XAU="现价,涨跌%,_,_,高,低,时间,昨收,...,日期,名称" """
     raw = _curl('https://qt.gtimg.cn/q=hf_XAU', 'https://gu.qq.com')
@@ -252,20 +412,48 @@ def fetch_london_spot():
     try:
         body = raw[raw.index('"') + 1: raw.rindex('"')]
         f = body.split(',')
+        price = float(f[0])
+        if not math.isfinite(price) or price <= 0:
+            return None
         return {
-            'xau_usd': float(f[0]),
+            'xau_usd': price,
             'change_pct': float(f[1]) if f[1] not in ('', None) else None,
             'high': float(f[4]) if len(f) > 4 and f[4] else None,
             'low': float(f[5]) if len(f) > 5 and f[5] else None,
             'prev_close': float(f[7]) if len(f) > 7 and f[7] else None,
             'date': f[12] if len(f) > 12 else None,
+            'source': 'tencent_hf_xau',
         }
     except Exception:
         return None
 
 
+def _fetch_london_spot_swissquote():
+    """Independent spot XAU/USD backup from Swissquote public BBO feed."""
+    return _curl(SWISSQUOTE_XAU_URL, 'https://www.swissquote.com/', parse=_parse_swissquote_xau)
+
+
+def fetch_london_spot():
+    """London spot XAU/USD: Tencent primary → Swissquote BBO independent backup."""
+    return _fetch_london_spot_tencent() or _fetch_london_spot_swissquote()
+
+
 def _parse_usdcny_latest(body):
-    return float(json.loads(body)['rates']['CNY'])
+    val = float(json.loads(body)['rates']['CNY'])
+    return val if math.isfinite(val) and val > 0 else None
+
+
+def _parse_usdcny_open_api(body):
+    doc = json.loads(body)
+    if doc.get('result') != 'success' or doc.get('base_code') != 'USD':
+        return None
+    updated = doc.get('time_last_update_unix')
+    if isinstance(updated, (int, float)) and not isinstance(updated, bool):
+        age_h = (datetime.now(timezone.utc).timestamp() - float(updated)) / 3600.0
+        if age_h > OPEN_ER_API_MAX_AGE_HOURS or age_h < -2.0:
+            return None
+    val = float((doc.get('rates') or {})['CNY'])
+    return val if math.isfinite(val) and val > 0 else None
 
 
 def _parse_usdcny_history(body):
@@ -273,8 +461,13 @@ def _parse_usdcny_history(body):
             if rates.get('CNY')}
 
 
+def _fetch_usdcny_open_fallback():
+    """Independent USD/CNY daily reference backup via ExchangeRate-API Open."""
+    return _curl(OPEN_ER_API_URL, 'https://www.exchangerate-api.com/', parse=_parse_usdcny_open_api)
+
+
 def fetch_usdcny(start):
-    """frankfurter USD→CNY：当前值 + start..今天 历史。返回 (cur, {date: rate}) 或 (None, {})。"""
+    """frankfurter USD→CNY（主，现价+历史）→ ExchangeRate-API Open（独立现价备）。"""
     today = hkt_today().isoformat()
     cur = _curl('https://api.frankfurter.app/latest?from=USD&to=CNY',
                 'https://www.frankfurter.app/', parse=_parse_usdcny_latest)
@@ -284,6 +477,8 @@ def fetch_usdcny(start):
                      'https://www.frankfurter.app/', parse=_parse_usdcny_history) or {}
     if cur is None and hist:
         cur = hist[max(hist)]
+    if cur is None:
+        cur = _fetch_usdcny_open_fallback()
     return cur, hist
 
 
@@ -299,33 +494,21 @@ def _parse_sina_xau(body):
 def fetch_xau_history(start):
     """伦敦金现货 XAU 日线收盘，返回 ([(date, usd)], source metadata)。
 
-    主源 = 新浪全球期货（真·伦敦金现货，回溯 2006，稳）；兜底 = 东财 101.GC00Y（COMEX 连续，会限流）。"""
+    主源 = 新浪全球期货（真·伦敦金现货，回溯 2006）。
+    不再用东财 101.GC00Y（COMEX 期货）冒充伦敦金现货；主源失败显式返回 unavailable。"""
     s = start or ''
-    # ① 新浪 GlobalFutures XAU
     primary = _curl('https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var_=/'
                     'GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=XAU',
                     'https://finance.sina.com.cn', parse=_parse_sina_xau)
     out = sorted((day, value) for day, value in (primary or []) if day >= s)
     if out:
-        return out, {'name': XAU_PRIMARY_SOURCE, 'points': len(out)}
-    # ② 兜底 东财 GC00Y（限流时退避重试）
-    raw = _em_text(
-        'https://push2his.eastmoney.com/api/qt/stock/kline/get',
-        'https://quote.eastmoney.com/',
-        params={'secid': '101.GC00Y', 'fields1': 'f1', 'fields2': 'f51,f53',
-                'klt': 101, 'fqt': 1, 'end': '20991231', 'lmt': 200},
-        label='gold XAU history fallback',
-    )
-    try:
-        kl = (json.loads(raw).get('data') or {}).get('klines') or []
-    except Exception:
-        kl = []
-    if kl:
-        out = sorted((p[0], float(p[1])) for p in (r.split(',') for r in kl)
-                     if len(p) >= 2 and p[0] >= s and p[1])
-        if out:
-            return out, {'name': XAU_FALLBACK_SOURCE, 'points': len(out)}
-    return [], {'name': 'unavailable', 'points': 0}
+        return out, {
+            'name': XAU_PRIMARY_SOURCE,
+            'points': len(out),
+            'as_of': out[-1][0],
+            'status': 'fresh',
+        }
+    return [], {'name': 'unavailable', 'points': 0, 'as_of': None, 'status': 'unavailable'}
 
 
 def _london_history_coverage_start(nav_history, start):
@@ -405,13 +588,47 @@ def _select_xau_history(fresh, source, previous, coverage_start):
     prior = previous.get('hist_series') or []
     prior_source = previous.get('hist_source') or {}
     retained = _bounded_london_history(prior, coverage_start)
-    if (retained and prior_source.get('name') == XAU_PRIMARY_SOURCE
-            and source.get('name') == XAU_FALLBACK_SOURCE):
-        # A futures settlement and a spot close are different instruments.
-        return retained, prior_source, f'伦敦金历史主源抓取失败，沿用上次 {len(retained)} 个现货参考点'
+    source_name = (source or {}).get('name')
+    if source_name == XAU_FALLBACK_SOURCE:
+        # Futures (COMEX GC00Y) and London spot XAU are different instruments;
+        # never relabel futures as spot, even when no prior spot cache exists.
+        if retained and prior_source.get('name') == XAU_PRIMARY_SOURCE:
+            eff = {
+                'name': prior_source['name'],
+                'points': len(retained),
+                'as_of': retained[-1][0],
+                'status': 'retained',
+            }
+            return (
+                retained,
+                eff,
+                f'伦敦金历史主源抓取失败，沿用上次 {len(retained)} 个现货参考点（截至 {retained[-1][0]}）',
+            )
+        return (
+            [],
+            {'name': 'unavailable', 'points': 0, 'as_of': None, 'status': 'unavailable'},
+            '伦敦金现货历史抓取失败（已停用 COMEX 期货冒充现货），暂无可用参考点',
+        )
     history, advisory = stabilize_history(
         fresh, prior, source, prior_source, coverage_start=coverage_start)
-    return history, (prior_source or source) if retained and not fresh else source, advisory
+    if retained and not fresh:
+        eff_name = prior_source.get('name') or source_name or 'unavailable'
+        eff = {
+            'name': eff_name,
+            'points': len(history),
+            'as_of': history[-1][0] if history else None,
+            'status': 'retained',
+        }
+        return history, eff, advisory
+    if history:
+        eff = {
+            **(source or {}),
+            'points': len(history),
+            'as_of': history[-1][0],
+            'status': 'fresh',
+        }
+        return history, eff, advisory
+    return history, {**(source or {'name': 'unavailable'}), 'points': 0, 'as_of': None, 'status': 'unavailable'}, advisory
 
 
 def _xau_at(xau_sorted_dates, xau_vals, d):
@@ -547,8 +764,14 @@ def compute_london(derived, gold, spot, usdcny, usdcny_hist, xau_hist,
                                  float(gold.get('daily_amount', 200))) if covered else None
     # Date only a fresh calculation. A legacy cached block may already be older
     # than the previous London quote, so that quote's date cannot date the block.
-    if dca_equiv:
+    history_retained = (hist_source or {}).get('status') == 'retained'
+    if dca_equiv and not history_retained:
         dca_equiv.update(as_of=spot.get('date'), stale=False)
+    elif dca_equiv and history_retained:
+        dca_equiv.update(
+            as_of=(hist_source or {}).get('as_of') or spot.get('date'),
+            stale=True,
+        )
     else:
         dca_equiv = stale_equiv
     coverage_start = _london_history_coverage_start(
@@ -565,6 +788,7 @@ def compute_london(derived, gold, spot, usdcny, usdcny_hist, xau_hist,
         'xau_low': spot.get('low'),
         'xau_prev_close': spot.get('prev_close'),
         'xau_date': spot.get('date'),
+        'spot_source': spot.get('source'),
         'usdcny': round(usdcny, 4),
         'oz_equiv': round(oz, 3) if oz else None,
         'grams_equiv': round(grams, 1) if grams else None,
@@ -769,6 +993,8 @@ def main(argv=None):
     fx_source = {
         'name': 'frankfurter_usdcny',
         'points': len(usdcny_hist or {}),
+        'as_of': max(usdcny_hist) if usdcny_hist else None,
+        'status': 'fresh' if usdcny_hist else 'unavailable',
     }
     fx_hist, fx_advisory = stabilize_history(
         sorted((usdcny_hist or {}).items()),
@@ -778,6 +1004,13 @@ def main(argv=None):
         label='USDCNY 历史',
         coverage_start=london_coverage_start,
     )
+    if not usdcny_hist and fx_hist:
+        fx_source = {
+            'name': (old_london.get('fx_hist_source') or {}).get('name') or 'frankfurter_usdcny',
+            'points': len(fx_hist),
+            'as_of': fx_hist[-1][0],
+            'status': 'retained',
+        }
     usdcny_hist = dict(fx_hist)
     history_advisory = '；'.join(
         advisory for advisory in (xau_advisory, fx_advisory) if advisory
