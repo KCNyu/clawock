@@ -11,7 +11,9 @@ requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Shengyu Li" }]
 keywords = [
-    "agent", "llm", "decision-workflow", "harness", "portfolio", "provenance",
+    "agent", "ai-agents", "llm", "claude-code", "codex", "openclaw",
+    "decision-workflow", "harness", "investment", "portfolio", "stock-market",
+    "trading", "quantitative-finance", "risk-management", "provenance",
     "reconciliation", "evidence", "audit", "mcp", "plugins", "strategy",
     "walk-forward",
 ]

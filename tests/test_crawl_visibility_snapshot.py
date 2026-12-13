@@ -215,3 +215,23 @@ def test_the_indexed_pages_denominator_is_measured_from_the_sitemap():
     # A reading taken before the count existed says so rather than inventing one.
     old, _ = crawl_visibility.snapshot(_report(_daily("2026-09-08", 30)))
     assert crawl_visibility.summary(old)["url_count"] is None
+
+
+def test_cli_json_output_serializes_through_date(monkeypatch, tmp_path, capsys):
+    """`--json` must serialize report['through'] (a datetime.date) cleanly."""
+    import json
+
+    creds = tmp_path / "gsc-sa.json"
+    creds.write_text("{}")
+    monkeypatch.setattr(crawl_visibility, "_token", lambda _p: "tok")
+    monkeypatch.setattr(
+        crawl_visibility,
+        "collect",
+        lambda _tok, _days: _report(_daily("2026-09-08", 30)),
+    )
+
+    rc = crawl_visibility.main(["--credentials", str(creds), "--json"])
+    assert rc == 0
+    parsed = json.loads(capsys.readouterr().out)
+    assert parsed["through"] == "2026-09-08"
+    assert parsed["site"] == "https://example.test/"

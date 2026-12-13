@@ -13,12 +13,37 @@ import json
 import re
 import shutil
 import xml.etree.ElementTree as ET
+from datetime import date
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT_PATH = ROOT / "config/pages-public.json"
+
+# Static verification/error files that must stay reachable in the published
+# artifact (see `required_pages`) but are not content pages to advertise in
+# sitemap.xml or submit to IndexNow.
+_SITEMAP_EXCLUDE = frozenset({"google7be5b41525cebe9d.html", "404.html"})
+_BRIEF_SITEMAP_RE = re.compile(r"^memory/(\d{4}-\d{2}-\d{2})-pre-open\.html$")
+_WEEKLY_SITEMAP_RE = re.compile(r"^memory/weekly/(\d{4})-W(\d{2})\.html$")
+
+
+def _archive_lastmod(relative: str) -> str | None:
+    """Deterministic ISO date for dated archive pages that lack front-matter dates."""
+    brief = _BRIEF_SITEMAP_RE.match(relative)
+    if brief:
+        try:
+            return date.fromisoformat(brief.group(1)).isoformat()
+        except ValueError:
+            return None
+    weekly = _WEEKLY_SITEMAP_RE.match(relative)
+    if weekly:
+        try:
+            return date.fromisocalendar(int(weekly.group(1)), int(weekly.group(2)), 7).isoformat()
+        except ValueError:
+            return None
+    return None
 
 
 def load_contract() -> dict:
@@ -32,6 +57,8 @@ def reconcile_sitemap(output_dir: Path, site_url: str) -> int:
     root = tree.getroot()
     public = urlsplit(site_url.rstrip("/"))
     base_path = public.path.rstrip("/")
+    namespace = root.tag.partition("}")[0].removeprefix("{") if root.tag.startswith("{") else ""
+    lastmod_tag = f"{{{namespace}}}lastmod" if namespace else "lastmod"
     removed = 0
     for entry in list(root):
         loc = next(
@@ -52,13 +79,22 @@ def reconcile_sitemap(output_dir: Path, site_url: str) -> int:
             root.remove(entry)
             removed += 1
             continue
+        if relative in _SITEMAP_EXCLUDE:
+            root.remove(entry)
+            removed += 1
+            continue
         candidates = [output_dir / relative]
         if not relative or relative.endswith("/"):
             candidates.append(output_dir / relative / "index.html")
         if not any(candidate.is_file() for candidate in candidates):
             root.remove(entry)
             removed += 1
-    namespace = root.tag.partition("}")[0].removeprefix("{")
+            continue
+        has_lastmod = any(node.tag.rsplit("}", 1)[-1] == "lastmod" for node in entry)
+        if not has_lastmod:
+            inferred = _archive_lastmod(relative)
+            if inferred:
+                ET.SubElement(entry, lastmod_tag).text = inferred
     if namespace:
         ET.register_namespace("", namespace)
     tree.write(sitemap, encoding="utf-8", xml_declaration=True)
