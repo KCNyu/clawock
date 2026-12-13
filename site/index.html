@@ -416,7 +416,7 @@ layout: null
       </div>
     </div>
 
-    <div class="card desktop-wide reading-group">
+    <div class="card desktop-wide reading-group split-drill-pair">
       <div class="reading-section" id="today-action-card">
         <div class="card-head"><h3>今日异动</h3></div>
         <div class="sub-block" id="movers-card">
@@ -434,9 +434,7 @@ layout: null
 
         </div>
       </div>
-    </div>
 
-    <div class="card desktop-wide reading-group">
       <div class="reading-section" id="book-structure-card">
         <div class="card-head"><h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3></div>
         <div class="sub-block">
@@ -831,6 +829,7 @@ layout: null
       </div>
 
       </div>
+      <div class="curve-split">
       <div class="sub-block">
         <div class="sub-block-head">已实现 vs 浮动</div>
       <div id="chart-realized" class="chart-box" style="height:220px"></div>
@@ -850,6 +849,7 @@ layout: null
         </table>
       </div>
 
+      </div>
       </div>
     </div>
 
@@ -882,29 +882,11 @@ layout: null
 
     <div class="card desktop-wide" id="self-grade-card">
       <div class="card-head"><h3>自评</h3></div>
+      <div class="self-grade-grid">
       <div class="sub-block" id="honesty-card">
         <div class="sub-block-head">30 日</div>
         <div id="honesty-body" style="font-size:var(--fs-sm)"></div>
       
-      </div>
-      <div class="sub-block" id="behavioral-review-card" style="display:none">
-        <div class="sub-block-head">行为复盘</div>
-      <div class="br-verdict" id="br-verdict"></div>
-      <div id="br-points"></div>
-      <div class="llm-src" id="br-src"></div>
-    
-      </div>
-      <div class="sub-block" id="debate-card" style="display:none">
-        <div class="sub-block-head">辩论留痕</div>
-      <div id="debate-body"></div>
-      <div class="llm-src" id="debate-src"></div>
-    
-      </div>
-      <div class="sub-block" id="decision-audit-card" style="display:none">
-        <div class="sub-block-head">成交价 vs 同日收盘<span id="audit-asof" class="muted"></span></div>
-      <div class="timing-zones" id="timing-zones"></div>
-      <div class="timing-events" id="timing-events"></div>
-    
       </div>
       <div class="sub-block">
         <div class="sub-block-head">校准 <span class="muted">30 日</span></div>
@@ -919,10 +901,29 @@ layout: null
       <div class="meta" id="alpha-line" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">—</div>
     
       </div>
-      <div class="sub-block">
+      <div class="sub-block" id="behavioral-review-card" style="display:none">
+        <div class="sub-block-head">行为复盘</div>
+      <div class="br-verdict" id="br-verdict"></div>
+      <div id="br-points"></div>
+      <div class="llm-src" id="br-src"></div>
+    
+      </div>
+      <div class="sub-block" id="decision-audit-card" style="display:none">
+        <div class="sub-block-head">成交价 vs 同日收盘<span id="audit-asof" class="muted"></span></div>
+      <div class="timing-zones" id="timing-zones"></div>
+      <div class="timing-events" id="timing-events"></div>
+    
+      </div>
+      <div class="sub-block" id="debate-card" style="display:none">
+        <div class="sub-block-head">辩论留痕</div>
+      <div id="debate-body"></div>
+      <div class="llm-src" id="debate-src"></div>
+    
+      </div>
+      <div class="sub-block sub-block-plan-review">
         <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
       
-      <p class="chart-hint"><b>这不是什么</b>：不是收益率，也不是业绩证明。胜率的 95% 区间跨过 50% 时不着色。</p>
+      <details class="fold-note"><summary>口径说明</summary><p class="chart-hint"><b>这不是什么</b>：不是收益率，也不是业绩证明。胜率的 95% 区间跨过 50% 时不着色。</p></details>
       <div class="kpi-grid" style="margin-bottom:16px">
         <div class="kpi-cell">
           <div class="lbl">AI 出的主意</div>
@@ -948,29 +949,31 @@ layout: null
       <p class="chart-hint" id="plan-provenance" hidden>—</p>
       <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:4px 0 12px;font-weight:600">各类动作 · 30 日胜率</div>
       <div id="plan-bucket-bars"></div>
-      <div class="trig-block">
-        <div class="trig-title">按触发类型</div>
-        <div id="plan-trigger-bars">
-          <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
+      <details class="fold-inline">
+        <summary>按触发 / 数据源拆解</summary>
+        <div class="trig-block">
+          <div class="trig-title">按触发类型</div>
+          <div id="plan-trigger-bars">
+            <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
+          </div>
         </div>
-      </div>
-      <div class="trig-block">
-        <div class="trig-title">按数据源</div>
-        <div id="plan-driver-bars">
-          <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
+        <div class="trig-block">
+          <div class="trig-title">按数据源</div>
+          <div id="plan-driver-bars">
+            <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
+          </div>
         </div>
-      </div>
+      </details>
     
       </div>
       <div class="sub-block" id="shadow-card" style="display:none">
         <div class="sub-block-head">AI 主动建议的战绩</div>
       
-      <div class="retired-note">
-        <p>只有方向命中率，不展示金额。</p>
-      </div>
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:16px 0 4px;font-weight:600">累计 episode 胜率</div>
+      <details class="fold-note"><summary>方向命中率口径</summary><div class="retired-note"><p>只有方向命中率，不展示金额。</p></div></details>
+      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 4px;font-weight:600">累计 episode 胜率</div>
       <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
     
+      </div>
       </div>
     </div>
 
