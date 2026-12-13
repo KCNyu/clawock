@@ -44,11 +44,16 @@ That drift is cosmetic and expected; it was still read as a missing feature once
 ([#745](https://github.com/KCNyu/clawock/issues/745)), which is why the string
 now names the checkout. `git -C ~/.openclaw/workspace log --oneline -1` is
 the real answer for the Python half, and for the plugin half it is the served
-bundle: since dsh 0.1.2 a client bundle has no per-plugin URL, so read
-`clawock-dsh`'s entry out of the `/plugins/events` module graph and compare
-the served bytes against `examples/dsh/packages/clawock-dsh/lib/client.js`
-(the response carries a trailing `sourceMappingURL` comment the file does not)
-— `refresh_live.sh` runs both checks itself after it installs anything.
+bundle: since dsh 0.1.2 a client bundle has no per-plugin URL, and since
+0.3.0-rc.1 the module graph no longer has an unauthenticated route either, so
+the one place the revisioned URL is published is the boot graph the shell
+inlines for the browser (`__DSH_BOOT__`, which needs a session the local
+pairing token buys). `ops/host/dsh_client_bundle.py` reads that graph, fetches
+`clawock-dsh`'s bundle and compares the bytes against
+`examples/dsh/packages/clawock-dsh/lib/client.js` (the response carries a
+trailing `sourceMappingURL` comment the file does not); `refresh_live.sh` runs
+it, and the launcher version, after it installs anything. Exit 1 means the desk
+serves another build, exit 2 that it could not be checked.
 
 Cut a release when the outside world needs the change — a PyPI/npm user, a
 documented install line, a version a skill contract names — and batch fixes into
