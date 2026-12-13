@@ -10,6 +10,7 @@ instrument: a provider listed below does not promise every new IPO or ETF.
 | HK quotes (`analyze-hk`) | HK stocks/ETFs: price, prior close, range, volume | Tencent + Eastmoney cross-check; Stooq and Yahoo fallback | Disagreement is surfaced; OHLC-only Stooq cannot invent a previous close; new IPO coverage may effectively be Tencent-only |
 | Daily / intraday bars (`bars`, quant, intraday recommendations) | Registered equities, ETFs and underlying indices; OHLCV and sessions | Tencent daily plus asset-specific history providers; intraday provider coverage is separate | Canonical merge rejects conflicts and records them; gaps and stale sessions reported by integrity; no invented bars |
 | FX (`fx`) | USD/HKD conversion | Frankfurter (ECB), ExchangeRate-API Open, Yahoo | 4h cache; Open API checks base, success and provider age; all routes fail → explicitly stale cache, then explicitly labelled peg estimate; cached-only readers return unavailable when absent |
+| Gold DCA (`clawock-gold-fetch`) | 000217 CNY fund NAV & accounting, SGE Au99.99 domestic spot (CNY/g), London spot XAU/USD (USD/oz), USD/CNY reference FX, and counterfactual London-gold DCA simulation | 000217 NAV: Eastmoney `lsjz` → Danjuan → Sina Fund (independent operators); realtime estimate: Eastmoney `fundgz` (display-only); domestic spot: Shanghai Gold Exchange (`sge_quotation_daily_new`, exchange primary); London spot live: Tencent `hf_XAU` → Swissquote Bank public BBO (independent operator); London spot daily history: Sina `GlobalFuturesService` XAU (COMEX futures `GC00Y` retired as spot substitute); USD/CNY: Frankfurter (ECB) → ExchangeRate-API Open (live fallback) | Ground-truth ledger fields (`principal_invested`, `units_held`, `reconciled_date`) are never overwritten; incomplete NAV history refuses write; Swissquote BBO leaves unavailable day change/high/low/prior close as `null`; failed XAU spot history never substitutes COMEX futures and retains prior spot points with exact `points`, `as_of`, and `status=retained`; `dca_equiv` explicitly marks `stale=true` with `as_of` and surfaces in dashboard data-health |
 | Fund flows (`fundflow`) | Provider-covered HK/US instruments; daily classified order-size net flows | Eastmoney only (one operator) | `status=unavailable` on empty/failed response, not zero flow; source and latest data date included. This is vendor-classified order flow, not audited institutional cash movements |
 | Financial statements / fundamentals (`fundamentals`, `filings`) | HK/US issuer periods: revenue, profit, EPS, margins, balance/cash-flow items | Eastmoney for HK/US; SEC XBRL for US (independent access, issuer-reported facts) | Empty Eastmoney result is explicitly unavailable; US exchange-suffix retry is the same source; SEC needs a configured identifying contact, not an API key. ETFs require underlying look-through |
 | Disclosures / catalysts | US SEC forms, HK announcements, earnings and official event dates | SEC submissions/full-text, Nasdaq/Finnhub mirrors, HKEXnews, Tencent; mirrors do not count as new underlying facts | Source status and publication time retained; date-only mirrors cannot manufacture acceptance times |
@@ -33,9 +34,14 @@ instrument: a provider listed below does not promise every new IPO or ETF.
   then per-series filtering and coverage in the brief's macro reading.
 - `ops/system_check.py`: host/configuration, scheduled scan delivery, calendar
   horizon, benchmark freshness, read budgets and publication checks.
-- Dashboard data-health card: generated-file freshness, integrity, product
-  delivery and scheduled jobs. A recent file timestamp alone is not proof that
-  all its upstream series worked; inspect the per-source/per-series fields.
+- Dashboard data-health card: generated-file freshness, per-source/per-series
+  sub-source health (`health_state`: `ok` / `market_closed` / `degraded` /
+  `stale` / `missing` / `unknown`), integrity, product delivery and scheduled
+  jobs. A recent file timestamp alone is not proof that all its upstream series
+  worked; `compute_build_status` inspects `influencer_feed.json`, `macro.json`,
+  `sentiment.json`, `us_news_digest.json`, `em_news.json`, and
+  `portfolio.json#gold_dca` directly so sub-source failures surface as
+  `degraded` (watch) while weekend/holiday pauses read as `market_closed`.
 
 ## Source contracts and gaps
 
@@ -52,13 +58,20 @@ USD and the provider update must be no more than 96 hours old. It is a daily
 reference conversion rate, not an executable FX quote.
 
 Remaining coverage gaps include reliable HK IPO backup quotes, independent
-order-flow definitions, forward analyst consensus/revisions and publicly
-redistributable credit spreads. Private credit and historical analyst readings
-are available through the commands above; the official Treasury curve is public.
-DXY can remain unavailable during Yahoo throttling; 10Y now has an official fallback. Do not relabel futures, different indices, short interest or
-news sentiment as substitutes for those fields. A proposed paid route needs
-instrument coverage, licensing/redistribution terms and a current vendor quote;
-no subscription, registration or contractual commitment is made by this code.
+order-flow definitions, forward analyst consensus/revisions, publicly
+redistributable credit spreads, a non-Yahoo DXY backup (Stooq now requires a JS
+challenge; Eastmoney `100.UDI` intermittently 502s; Fed `DTWEXBGS` is a
+different broad trade-weighted index and must not be relabeled as ICE DXY), and
+a second independent daily-history provider for London spot XAU/USD (COMEX
+futures `GC00Y` was retired rather than relabeled as spot). Private credit and
+historical analyst readings are available through the commands above; the
+official Treasury curve is public, and the Gold DCA chain now has independent
+no-key backups for 000217 NAV (Danjuan, Sina Fund), London spot live quote
+(Swissquote BBO), and USD/CNY live rate (ExchangeRate-API Open). Do not relabel
+futures, different indices, short interest or news sentiment as substitutes for
+those fields. A proposed paid route needs instrument coverage,
+licensing/redistribution terms and a current vendor quote; no subscription,
+registration or contractual commitment is made by this code.
 
 ### Hong Kong cross-sectional factor history
 

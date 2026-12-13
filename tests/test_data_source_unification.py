@@ -116,12 +116,14 @@ def test_gold_eastmoney_legs_use_shared_client_and_keep_truth_separate(monkeypat
 
     assert gold.fetch_nav_history("000217", pages=1) == [("2026-07-15", 3.5, 0.5)]
     assert gold.fetch_realtime("000217")["est_nav"] == 3.51
+    # COMEX futures (push2his 101.GC00Y) are retired as a London spot XAU substitute.
     history, source = gold.fetch_xau_history("2026-07-01")
-    assert history == [("2026-07-15", 3300.0)]
-    assert source == {"name": gold.XAU_FALLBACK_SOURCE, "points": 1}
+    assert history == []
+    assert source == {"name": "unavailable", "points": 0, "as_of": None, "status": "unavailable"}
     assert any("api.fund.eastmoney.com" in url for url in calls)
     assert any("fundgz.1234567.com.cn" in url for url in calls)
-    assert any("push2his.eastmoney.com" in url for url in calls)
+    from urllib.parse import urlparse
+    assert not any(urlparse(url).hostname == "push2his.eastmoney.com" for url in calls)
 
     seed = {
         "principal_invested": 1000.0, "units_held": 300.0,

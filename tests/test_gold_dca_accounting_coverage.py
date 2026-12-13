@@ -44,6 +44,8 @@ def test_repeated_page_stops_and_incomplete_accounting_is_refused(monkeypatch):
         calls.append(kwargs['params']['pageIndex'])
         return json.dumps(batch)
     monkeypatch.setattr(gold, '_em_text', response)
+    monkeypatch.setattr(gold, '_fetch_nav_danjuan', lambda *a, **k: [])
+    monkeypatch.setattr(gold, '_fetch_nav_sina', lambda *a, **k: [])
     fetched = gold.fetch_nav_history('000217', until='2026-01-01')
     assert len(calls) == 2
     with pytest.raises(ValueError, match='未覆盖'):

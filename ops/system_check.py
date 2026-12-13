@@ -2383,6 +2383,38 @@ def check_free_pool_audit(r):
         r.add('patrol free pool', WARNING, f'audit unavailable: {exc}')
 
 
+def check_data_plane_health(r):
+    """Surface stale or sub-source-degraded data-plane files from build_status."""
+    path = sidecar_dir(workspace_root(WS)) / 'overview.json'
+    if not path.is_file():
+        return
+    try:
+        bs = (json.loads(path.read_text(encoding='utf-8')) or {}).get('build_status')
+    except Exception as exc:  # noqa: BLE001
+        r.add('data-plane health', WARNING, f'overview.json unreadable: {exc}')
+        return
+    if not isinstance(bs, dict):
+        return
+    files = bs.get('files') or []
+    stale = [f['name'] for f in files if isinstance(f, dict) and (f.get('present') is False or f.get('stale'))]
+    degraded = [
+        f"{f['name']} ({f.get('status_reason') or 'degraded'})"
+        for f in files
+        if isinstance(f, dict) and not f.get('stale') and f.get('present') is not False
+        and f.get('health_state') == 'degraded'
+    ]
+    if stale or degraded:
+        parts = []
+        if stale:
+            parts.append('stale: ' + ', '.join(stale))
+        if degraded:
+            parts.append('sub-source degraded: ' + '; '.join(degraded))
+        r.add('data-plane health', WARNING, ' · '.join(parts))
+    else:
+        closed_note = f" · market closed (last {bs.get('last_trading_session')})" if bs.get('market_closed') else ''
+        r.add('data-plane health', OK, f"{len(files)}/{len(files)} fresh{closed_note}")
+
+
 def main():
     r = Result()
     # GitHub Secret Scanning + Push Protection own repository-wide credential
@@ -2431,6 +2463,7 @@ def main():
         check_memory_promotion,
         check_memory_curation,
         check_benchmark_freshness,
+        check_data_plane_health,
     ]
     for c in checks:
         try:

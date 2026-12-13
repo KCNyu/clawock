@@ -10,8 +10,8 @@
         "zh": "行情"
       },
       "sources": {
-        "en": "Tencent · Yahoo · Eastmoney · Polygon · Nasdaq",
-        "zh": "腾讯 · Yahoo · 东财 · Polygon · Nasdaq"
+        "en": "Tencent · Yahoo · Eastmoney · Polygon · Nasdaq · SGE · Swissquote · Danjuan · Sina",
+        "zh": "腾讯 · Yahoo · 东财 · Polygon · Nasdaq · 上金所 · Swissquote · 蛋卷 · 新浪"
       },
       "modules": [
         {
@@ -41,7 +41,7 @@
         {
           "command": "clawock-gold-fetch",
           "registry": "standalone",
-          "note": "daily NAV for the 000217 gold DCA position from the Eastmoney fund API"
+          "note": "daily NAV for the 000217 gold DCA position (Eastmoney → Danjuan → Sina Fund), SGE Au99.99 domestic spot, London spot XAU/USD (Tencent → Swissquote BBO; Sina spot history, no COMEX futures substitution), and USD/CNY FX (Frankfurter → ExchangeRate-API Open)"
         },
         {
           "command": "discover-stocks",

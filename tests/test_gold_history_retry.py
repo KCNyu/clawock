@@ -45,7 +45,8 @@ def test_nonretryable_status_does_not_accept_even_a_parseable_body(request_scrip
     run.return_value = response('{"rates":{"CNY":7.10}}', status=404)
 
     assert gold.fetch_usdcny(None) == (None, {})
-    assert run.call_count == 1
+    # 1 attempt on Frankfurter (no retry on 404) + 1 attempt on ExchangeRate-API Open (no retry on 404).
+    assert run.call_count == 2
     sleep.assert_not_called()
 
 
@@ -57,33 +58,36 @@ def test_truncated_sina_http_200_retries_before_fallback(monkeypatch, request_sc
     monkeypatch.setattr(gold, "_em_text", fallback)
 
     assert gold.fetch_xau_history("2026-11-19") == (
-        [("2026-11-19", 1234.5)], {"name": gold.XAU_PRIMARY_SOURCE, "points": 1}
+        [("2026-11-19", 1234.5)],
+        {"name": gold.XAU_PRIMARY_SOURCE, "points": 1, "as_of": "2026-11-19", "status": "fresh"},
     )
     sleep.assert_called_once_with(0.5)
     fallback.assert_not_called()
 
 
-def test_exhausted_sina_body_retries_fall_back_once(monkeypatch, request_script):
+def test_exhausted_sina_body_retries_return_unavailable_without_futures_substitution(monkeypatch, request_script):
     run, sleep = request_script
     run.return_value = response('<html>unavailable</html>')
     fallback = Mock(return_value='{"data":{"klines":["2026-11-19,1234.5"]}}')
     monkeypatch.setattr(gold, "_em_text", fallback)
 
     assert gold.fetch_xau_history("2026-11-19") == (
-        [("2026-11-19", 1234.5)], {"name": gold.XAU_FALLBACK_SOURCE, "points": 1}
+        [],
+        {"name": "unavailable", "points": 0, "as_of": None, "status": "unavailable"},
     )
     assert run.call_count == 3
     assert sleep.call_count == 2
-    fallback.assert_called_once()
+    fallback.assert_not_called()
 
 
-def test_fallback_rows_before_requested_range_are_unavailable(monkeypatch, request_script):
+def test_sina_rows_before_requested_range_are_unavailable(monkeypatch, request_script):
     run, _ = request_script
-    run.return_value = response('<html>unavailable</html>')
-    monkeypatch.setattr(gold, "_em_text",
-                        lambda *args, **kwargs: '{"data":{"klines":["2026-11-18,1234.5"]}}')
+    run.return_value = response('var_=([{"date":"2026-11-18","close":"1234.5"}]);')
 
-    assert gold.fetch_xau_history("2026-11-19") == ([], {"name": "unavailable", "points": 0})
+    assert gold.fetch_xau_history("2026-11-19") == (
+        [],
+        {"name": "unavailable", "points": 0, "as_of": None, "status": "unavailable"},
+    )
 
 
 def test_fx_range_retry_retains_successful_latest_request(request_script):

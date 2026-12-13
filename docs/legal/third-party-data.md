@@ -57,10 +57,18 @@ them commercially.
 - **Cboe:** daily VIX/VIX9D/VIX3M/SKEW closes come from the official public
   historical CSVs. Source URLs and observation dates travel with each row;
   access does not transfer ownership of index data or trademarks.
-- **ExchangeRate-API Open:** daily FX reference rates use the no-key Open API.
+- **ExchangeRate-API Open:** daily FX reference rates (USD/HKD and USD/CNY
+  fallback) use the no-key Open API.
   Attribution: [Rates by ExchangeRate-API](https://www.exchangerate-api.com/).
   [Open API terms](https://www.exchangerate-api.com/docs/free) apply; this is not
   an executable dealing rate.
+- **Gold DCA reference providers** (`clawock.market_data.gold.fetch`): 000217
+  official NAV history uses Eastmoney with Danjuan and Sina Finance backups;
+  domestic Au99.99 uses Shanghai Gold Exchange public daily quotations; London
+  spot XAU/USD uses Tencent `hf_XAU` with Swissquote Bank's public BBO feed as
+  live backup and Sina's spot daily history. These are reference quotations for
+  personal portfolio tracking, not executable dealing quotes or redistribution
+  licenses.
 - **Other market and news providers:** availability and usage rights vary by
   provider and can change independently of this repository. Re-check their
   current terms before operating the corresponding fetcher.

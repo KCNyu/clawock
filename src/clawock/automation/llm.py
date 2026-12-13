@@ -77,6 +77,8 @@ MINIMAX_EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 ANTHROPIC_VERSION = '2023-06-01'
 TIMEOUT = 180  # 3 min per call
 MAX_RETRIES = 3
+RATE_LIMIT_MAX_RETRIES = 5
+_RATE_LIMIT_WAITS = (5.0, 15.0, 30.0, 45.0)
 
 # A total wall-clock budget for the whole call, in seconds.
 #
@@ -272,17 +274,24 @@ def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
     """Retry skeleton (C-F5).
 
     once(attempt, per_attempt) returns the assistant content string on a 200,
-    raises _RateLimited on 429 (Retry-After or linear wait, no extra generic
-    backoff), raises _NonRetryableHTTPErr on fatal 4xx (fail fast, no wasted
-    retries), and may raise anything else — that becomes this attempt's
+    raises _RateLimited on 429 (Retry-After or linear/escalating wait, no extra
+    generic backoff), raises _NonRetryableHTTPErr on fatal 4xx (fail fast, no
+    wasted retries), and may raise anything else — that becomes this attempt's
     recorded error.
+
+    When a call carries an explicit `deadline`, HTTP 429 may retry up to
+    `RATE_LIMIT_MAX_RETRIES` times so a 60-second vendor RPM window can clear
+    instead of dying in 15 seconds. Without a deadline, keep `MAX_RETRIES`.
 
     attempts_sink: optional list; receives the number of attempts actually
     run when the call settles either way (C-F3a stats).
     """
     last_err = None
     attempts_run = 0
-    for attempt in range(1, MAX_RETRIES + 1):
+    max_attempts = MAX_RETRIES
+    attempt = 0
+    while attempt < max_attempts:
+        attempt += 1
         per_attempt = _attempt_timeout(timeout, deadline, label)
         if per_attempt is None:
             last_err = last_err or 'budget exhausted before any attempt completed'
@@ -298,6 +307,10 @@ def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
             print(f'  {label}: {last_err} (attempt {attempt})', file=sys.stderr)
         except _RateLimited as rl:
             last_err = str(rl)
+            if deadline is not None and max_attempts < RATE_LIMIT_MAX_RETRIES:
+                max_attempts = RATE_LIMIT_MAX_RETRIES
+            if attempt >= max_attempts:
+                break
             print(f'  {label}: 429 rate limit, sleeping {rl.wait}s', file=sys.stderr)
             _backoff(rl.wait, deadline, label)
             continue
@@ -311,7 +324,8 @@ def _run_with_retries(label, timeout, deadline, once, attempts_sink=None):
         except Exception as e:
             last_err = f'{type(e).__name__}: {e}'
             print(f'  {label}: {last_err}', file=sys.stderr)
-        _backoff(2 * attempt, deadline, label)
+        if attempt < max_attempts:
+            _backoff(2 * attempt, deadline, label)
     if attempts_sink is not None:
         attempts_sink.append(attempts_run)
     raise RuntimeError(f'{label} failed after {attempts_run or MAX_RETRIES} attempts: {last_err}')
@@ -374,7 +388,11 @@ def _call_provider(label, base_url, api_key, model, messages, max_tokens,
         r = _SESSION.post(f'{base_url}/v1/messages',
                           json=body, headers=headers, timeout=per_attempt)
         if r.status_code == 429:
-            raise _RateLimited(_retry_after_seconds(r, 5 * attempt))
+            default_wait = (
+                _RATE_LIMIT_WAITS[min(attempt - 1, len(_RATE_LIMIT_WAITS) - 1)]
+                if deadline is not None else 5 * attempt
+            )
+            raise _RateLimited(_retry_after_seconds(r, default_wait))
         if r.status_code in _NON_RETRYABLE_STATUSES:
             raise _NonRetryableHTTPErr(f'HTTP {r.status_code}: {r.text[:300]}')
         if r.status_code != 200:

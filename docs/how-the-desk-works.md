@@ -28,7 +28,7 @@ Coverage is bilingual, but it is not symmetric, and the asymmetry is in research
 
 | Layer | Modules | Primary sources |
 |---|:---:|---|
-| 1 · Market | 8 | Tencent · Yahoo · Eastmoney · Polygon · Nasdaq |
+| 1 · Market | 8 | Tencent · Yahoo · Eastmoney · Polygon · Nasdaq · SGE · Swissquote · Danjuan · Sina |
 | 2 · Fundamentals & filings | 3 | SEC EDGAR · Eastmoney datacenter · HKEX |
 | 3 · Capital flow | 1 | Eastmoney push2his |
 | 4 · News & catalysts (bilingual) | 7 | Eastmoney · Finnhub · Google News · Yahoo · 10jqka · exchange filings · DeepSeek Search · Tavily |
