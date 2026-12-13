@@ -31,19 +31,6 @@ function observe() {
   });
 }
 
-function instrumentCharts() {
-  const init = echarts.init;
-  echarts.init = function (element, ...args) {
-    if (!element.getClientRects().length) bench.hidden++;
-    if (echarts.getInstanceByDom(element)) bench.repeated++;
-    const start = performance.now();
-    const chart = init.call(this, element, ...args);
-    bench.chartMs += performance.now() - start;
-    bench.charts++;
-    return chart;
-  };
-}
-
 async function replay(browser, viewport) {
   const page = await browser.newPage({ viewport });
   try {
@@ -53,9 +40,23 @@ async function replay(browser, viewport) {
       (await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
     await page.addInitScript(observe);
     await stubLiveOrigin(page);
-    await page.route("**/echarts.min.js*", async route => {
-      const response = await route.fetch();
-      await route.fulfill({ response, body: await response.text() + "\n;(" + instrumentCharts + ")();" });
+    page.on("pageerror", error => console.error(error.message));
+    await page.addInitScript(() => {
+      document.addEventListener("load", event => {
+        if (event.target.src?.endsWith("/echarts.min.js")) instrumentCharts();
+      }, true);
+      function instrumentCharts() {
+        const init = echarts.init;
+        echarts.init = function (element, ...args) {
+          if (!element.getClientRects().length) bench.hidden++;
+          if (echarts.getInstanceByDom(element)) bench.repeated++;
+          const start = performance.now();
+          const chart = init.call(this, element, ...args);
+          bench.chartMs += performance.now() - start;
+          bench.charts++;
+          return chart;
+        };
+      }
     });
     await page.goto(globalThis.base, { waitUntil: "domcontentloaded" });
     await waitForData(page);
@@ -112,7 +113,9 @@ async function replay(browser, viewport) {
     const after = await metrics();
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
-    await page.waitForFunction(() => window.bench.charts >= 2);
+    await page.waitForFunction(() => window.echarts &&
+      echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")) &&
+      echarts.getInstanceByDom(document.getElementById("chart-realized")));
     const charts = await page.evaluate(() => {
       const { charts, chartMs, hidden, repeated } = bench;
       return { charts, chartMs, hidden, repeated };
