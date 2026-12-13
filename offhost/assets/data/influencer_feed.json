@@ -15,7 +15,7 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "failed",
+    "serenity": "success_empty",
     "duan": "success",
     "honghao": "success",
     "burry": "success",
@@ -32,5 +32,9 @@
   "items": [],
   "held_hits": [],
   "new_ideas": [],
-  "sector_hits": []
+  "sector_hits": [],
+  "source_checked_at": {
+    "serenity": "2026-12-13T10:46:36.082475+00:00"
+  },
+  "llm_failure_reason": "minimax_quota_exhausted"
 }
