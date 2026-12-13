@@ -59,6 +59,7 @@ belongs here.
 - [`dashboard-decisions.md`](design/dashboard-decisions.md) — decision paths, section access and layout tokens for all six dashboard views.
 - [`dashboard-workspace.md`](design/dashboard-workspace.md) — holding-level field audit, shared comparisons and interaction contracts.
 - [`dashboard-design-md-redesign.md`](design/dashboard-design-md-redesign.md) — brand design-system synthesis (`stringers/design-md`), warm broadsheet & warm obsidian token spec, and rollback anchor.
+- [`dashboard-glass-and-subtraction.md`](design/dashboard-glass-and-subtraction.md) — iOS 26 Liquid Glass layered material system, performance boundaries, and same-kind board consolidation map.
 - [`design-system.md`](design/design-system.md) — the dashboard's colour layers
   (semantic vs. everything else), motion scale, component recipes and the list of
   what a new component may not do, each with the gate that checks it.

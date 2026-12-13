@@ -630,7 +630,7 @@
       return;
     }
     items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    wrap.innerHTML = items.slice(0, 15).map(x => {
+    const renderRow = x => {
       const tag = x._type === 'earnings' ? (x.ticker || '?') :
                   x._type === 'fomc' ? 'FOMC' :
                   (x.type || 'MACRO');
@@ -644,7 +644,14 @@
         <span class="ticker">${escapeHtml(tag)}</span>
         <span class="detail">${escapeHtml(detail)}</span>
       </div>`;
-    }).join('');
+    };
+    const capped = items.slice(0, 15);
+    const head = capped.slice(0, 5);
+    const tail = capped.slice(5);
+    wrap.innerHTML = head.map(renderRow).join('')
+      + (tail.length
+        ? `<details class="fold-inline"><summary>其余 ${tail.length} 项日程</summary>${tail.map(renderRow).join('')}</details>`
+        : '');
 
     // 如果只有 macro_events 没 earnings / fomc, 提示用户
     const c2 = safe(DATA, 'catalysts') || {};
@@ -756,7 +763,7 @@
     const wrap = document.getElementById('peer-div-list');
     const asOf = document.getElementById('peer-div-asof');
     if (!wrap) return;
-    const card = wrap.closest('.card');
+    const card = wrap.closest('.sub-block') || wrap.closest('.card');
     const d = safe(DATA, 'peer_divergence') || {};
     const items = d.items || [];
     // Hide the whole card when there's nothing to show (consistent with
@@ -2711,6 +2718,9 @@
     card.style.display = "";
     const pct = hc.exposure_pct != null ? hc.exposure_pct : null;
     const barW = pct != null ? Math.max(0, Math.min(100, pct)) : 0;
+    const detailHtml = hc.detail
+      ? `<details class="fold-inline"><summary>拆解说明</summary><div class="hc-detail">${escLLM(hc.detail)}</div></details>`
+      : "";
     document.getElementById("hidden-conc-body").innerHTML = `
       <div class="hc-headline">${escLLM(hc.headline)}</div>
       <div class="hc-bar-row">
@@ -2718,7 +2728,7 @@
         <div class="hc-bar"><div class="hc-bar-fill" style="width:${barW}%"></div></div>
         <div class="hc-pct">${pct != null ? pct + "%" : DASH}</div>
       </div>
-      <div class="hc-detail">${escLLM(hc.detail)}</div>
+      ${detailHtml}
     `;
     const meta = safe(DATA, "insights_meta") || {};
     document.getElementById("hidden-conc-src").textContent = insightsSource(meta);
@@ -3309,7 +3319,7 @@
   function renderDecisionTraces() {
     const wrap = document.getElementById("trace-list");
     if (!wrap) return;
-    const card = wrap.closest(".card");
+    const card = document.getElementById("decision-traces-card") || wrap.closest(".card");
     const list = trail("decision_traces") || [];
     if (!list.length) { if (card) card.style.display = "none"; return; }
     if (card) card.style.display = "";
@@ -3466,7 +3476,7 @@
     // Default fold: render the newest TRACE_FOLD_GROUPS date groups; a
     // "show all" button reveals the rest. 40 fills as one wall of text is
     // not scannable — the first screen should be the story, not the dump.
-    const TRACE_FOLD_GROUPS = 3;
+    const TRACE_FOLD_GROUPS = 2;
     const visibleDates = dates.slice(0, TRACE_FOLD_GROUPS);
     const hiddenCount = list.length - visibleDates.reduce((s, d) => s + (groups[d] || []).length, 0);
     function renderGroups(dayList) {
