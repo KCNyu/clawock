@@ -177,7 +177,7 @@
     tabStrip.append(mobileIndicator);
   }
   let tabCenters = [], pageWidth = 1, stripWidth = 0, stripViewport = 0;
-  let navFrame = 0;
+  let navFrame = 0, navNeedsMeasure = false;
   function measureMobileNav() {
     if (!pagerLive() || !tabStrip) return;
     pageWidth = pager.clientWidth || 1;
@@ -208,7 +208,12 @@
     if (navFrame) return;
     navFrame = requestAnimationFrame(() => {
       navFrame = 0;
-      paintMobileNav();
+      if (navNeedsMeasure) {
+        navNeedsMeasure = false;
+        measureMobileNav();
+      } else {
+        paintMobileNav();
+      }
     });
   }
 
@@ -402,7 +407,11 @@
     const supportsScrollEnd = "onscrollend" in pager;
 
     measureMobileNav();
-    window.addEventListener("resize", measureMobileNav, { passive: true });
+    // A resize burst and the accompanying scroll share one read/paint.
+    window.addEventListener("resize", () => {
+      navNeedsMeasure = true;
+      scheduleMobileNav();
+    }, { passive: true });
     pager.addEventListener("scroll", scheduleMobileNav, { passive: true });
 
     function settlePager() {

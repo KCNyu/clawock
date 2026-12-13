@@ -689,6 +689,15 @@ jobs:
       - name: Fetch the published generation
         # The live page's payloads are published on data-plane, not master.
         run: python3 ops/pages/fetch_data_plane.py
+      - name: Dashboard performance replay
+        if: matrix.shard == 0
+        timeout-minutes: 3
+        run: |
+          if [ -f baseline.html ]; then
+            git archive HEAD^1 site | tar -x -C "$RUNNER_TEMP"
+            export BASELINE_SITE="$RUNNER_TEMP/site"
+          fi
+          node tests/dashboard_perf.cjs
       - name: Browser contract — Hero, detail tabs, and chart gestures
         env:
           GUIDE_ARTIFACTS: ${{ github.event_name == 'pull_request' && 'dashboard-guides' || '' }}
