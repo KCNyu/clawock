@@ -1247,23 +1247,14 @@ test("client: stylesheet is loader-owned and keeps the dark-theme and tone contr
     });
     return collected;
   });
-  assert.equal(injected.length, 2, "one stylesheet tag per CSS module file");
-  const tag = injected.find((candidate) => candidate.dataset.pluginCss === "clawock-dsh/styles.module.css");
-  const wbTag = injected.find((candidate) => candidate.dataset.pluginCss === "clawock-dsh/workbench.module.css");
-  assert.ok(tag !== undefined && wbTag !== undefined, "the dashboard sheet and the Workbench sheet both load");
+  assert.equal(injected.length, 1, "exactly one stylesheet tag");
+  const [tag] = injected;
   assert.equal(tag.dataset.plugin, "clawock-dsh",
     "the tag must carry the plugin id — that attribute is the loader's unload handle (#729)");
-  assert.equal(wbTag.dataset.plugin, "clawock-dsh");
+  assert.equal(tag.dataset.pluginCss, "clawock-dsh/styles.module.css",
+    "and the per-file id that makes re-evaluation idempotent");
   const css = tag.textContent;
   assert.ok(css.length > 1000, "the factory must inject a real stylesheet");
-  const wb = wbTag.textContent;
-  assert.ok(wb.length > 1000, "the Workbench page sheet is its own file");
-  assert.doesNotMatch(wb, /--wb-/, "the plugin-owned Workbench token block is gone");
-  assert.match(wb, /_page\{/, "the Workbench page shell is on the host page grammar");
-  assert.match(wb, /_row\{[^}]*min-height:62px/, "task rows use the measured host row");
-  assert.match(wb, /_filterTab\{[^}]*height:28px/, "the filter row is the host's 28px filter tab");
-  assert.match(wb, /_detailTabsBar\{[^}]*height:44px/, "the detail uses the host's 44px tab strip");
-  assert.match(wb, /_detailTitle\{[^}]*font-size:16px/, "the detail title is the host's detail title size");
   const hashed = (...names) => new RegExp(names.map((n) => `\\.[A-Za-z0-9_-]+_${n}`).join(" ?"));
   assert.match(css, /body\[data-ds-dark-theme\] \.[A-Za-z0-9_-]+_dmt\{/, "dark-theme override block required (#704)");
   assert.match(css, hashed("t1"), "T+1 chip block required (#685)");
@@ -4168,10 +4159,10 @@ test("workbench: the signal copy, waits and first sentence are fixed", async () 
   assert.equal(api.firstSentence("a".repeat(200), 20).endsWith("…"), true);
 });
 
-test("workbench subtitle states the pending count and the oldest wait", async () => {
+test("workbench subtitle uses the same review count and age as its review group", async () => {
   const client = fs.readFileSync(path.join(PLUGIN, "lib", "client.js"), "utf8");
-  assert.match(client, /"workbench\.sub\.tasks"/, "the intro line keeps one summary key");
-  assert.match(client, /waitShort\(/, "and prints the oldest wait with the shared formatter");
+  assert.ok(/"workbench\.sub\.tasks", \{\s*n: counts\.pending,\s*age: counts\.pending === 0[^\n]+waitShort\(counts\.oldestPendingMs\)/.test(client));
+  assert.ok(/"workbench\.group\.pendingOldest", \{\s*n: counts\.pending,\s*age: waitShort\(counts\.oldestPendingMs\)/.test(client));
 });
 
 test("ledger: trace rationale hides internal breach ids and keeps the action", async () => {
@@ -4233,252 +4224,1082 @@ test("workbench host: pending is ATTENTION=person only, minus continuations and 
   assert.equal(r.recent.length, 5, "the recent list keeps its own newest-first window");
 });
 
-test("workbench page: one host page, a status filter and a flat task list", async () => {
+test("workbench client: one sidebar entry, a neutral count and an explained provider alert", async () => {
   const loaded = await loadClient();
-  const stub = makeReactStub();
   const api = loaded.factory((s) => {
     if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
-    if (s === "react") return stub;
+    if (s === "react") return makeReactStub();
     throw new Error(`unexpected require: ${s}`);
   });
+  const queue = (pending) => ({
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending, pendingTotal: pending.length,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+  });
+  const remoteFace = {
+    balance: async () => ({ ok: true, value: BALANCES_OK }),
+    taskQueue: async () => ({ ok: true, value: queue([]) }),
+  };
+  const ctx = {
+    effect() {}, locale: { register() { return () => {}; } },
+    get() { return remoteFace; }, layout: { selectPanel() {} },
+    slots: { inject(name, fn) { (this._fns ??= []).push(fn); }, register(definition, Component) { (this._regs ??= []).push({ definition, Component }); } },
+    remote: { $mount: async () => {} },
+  };
+  await api.apply(ctx);
+  for (const fn of ctx.slots._fns) fn();
+  assert.deepEqual(ctx.slots._regs.map((r) => r.definition.name).sort(),
+    ["conversation.view", "main", "sidebar.panellist"],
+    "there is no second footer action; the workbench is the only entry");
+
   const now = Date.now();
-  const task = (id, extra = {}) => ({
+  const task = (id, finished, extra = {}) => ({
     id, name: id, agent: "dsh", model: "", state: "ok", waiting: "", slot: "", attempts: 1, outcome: "DONE",
-    startedAtMs: null, updatedAtMs: now, wakeAtMs: null, patrol: false, summary: "", lastEvent: "",
-    lastEventAtMs: null, finishedAtMs: now - 60_000, needs: "需要人处理", stage: "person/review", attention: "person",
-    maxAttempts: 3, runnerApi: 4, ...extra,
+    startedAtMs: null, updatedAtMs: finished + 1, wakeAtMs: null, patrol: false, summary: "", lastEvent: "",
+    lastEventAtMs: null, finishedAtMs: finished, needs: "", stage: "person/review", attention: "person", ...extra,
   });
-  const queue = {
-    available: true, ops: { available: true }, status: "fresh", message: null, asOf: "", refreshMs: 15000,
-    maxRunning: 2, running: 1, active: [task("live-1", { stage: "working", attention: "", state: "running", startedAtMs: now - 120_000, finishedAtMs: null })],
-    recent: [], pending: [task("stuck-1", { stage: "person/blocked", state: "blocked" }), task("review-1")],
-    pendingTotal: 2,
-    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
-  };
-  const props = {
-    cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
-    cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
-    closeWorkbench: () => {},
-    runQueueAction: async () => ({ ok: true, code: 0, action: "x", id: "", message: "", detail: "" }),
-    runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
-    t: translatorFor(api),
-  };
-  const render = () => { stub._resetCursor(); return api.WorkbenchPage(props); };
-  const find = (tree, pred) => {
-    const out = [];
-    (function walk(node) {
-      if (node == null) return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
-      if (typeof node !== "object") return;
-      if (pred(node.props || {})) out.push(node);
-      (node.children || []).forEach(walk);
-    })(tree);
-    return out;
-  };
-  const textOf = (tree) => {
-    const parts = [];
-    (function walk(node) {
-      if (node == null) return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
-      if (typeof node === "string") { parts.push(node); return; }
-      (node.children || []).forEach(walk);
-    })(tree);
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-  };
-  const page = render();
-  assert.match(textOf(page), /工作台/, "the page carries the host's one title");
-  assert.equal(find(page, (p) => p["data-wb-page-tab"] !== undefined).length, 3, "Tasks | Providers | Overview");
-  assert.deepEqual(find(page, (p) => p["data-wb-page-tab"] !== undefined).map((t) => t.props["data-wb-page-tab"]),
-    ["tasks", "providers", "overview"], "the panel switcher keeps the three surfaces");
-  assert.deepEqual(find(page, (p) => p["data-wb-filter"] !== undefined).map((t) => t.props["data-wb-filter"]),
-    ["all", "pending", "live"], "the task list states its one filter row");
-  assert.equal(find(page, (p) => p.role === "tab").length, 0, "no second tab system");
-  assert.equal(find(page, (p) => p["data-wb-group"] !== undefined).length, 0, "the old folds are gone");
-  assert.deepEqual(find(page, (p) => p["data-wb-task"] !== undefined).map((r) => r.props["data-wb-task"]),
-    ["stuck-1", "review-1", "live-1"], "one flat list, stuck first, live last");
-  assert.match(textOf(find(page, (p) => p["data-wb-task"] === "stuck-1")[0]), /需要人处理/);
-
-  find(page, (p) => p["data-wb-filter"] === "pending")[0].props.onClick();
-  const pending = render();
-  assert.deepEqual(find(pending, (p) => p["data-wb-task"] !== undefined).map((r) => r.props["data-wb-task"]),
-    ["stuck-1", "review-1"], "the filter narrows the same list");
-  find(pending, (p) => p["data-wb-filter"] === "live")[0].props.onClick();
-  const live = render();
-  assert.deepEqual(find(live, (p) => p["data-wb-task"] !== undefined).map((r) => r.props["data-wb-task"]),
-    ["live-1"], "running tasks have their own filter");
-
-  // A row on a phone opens the detail page; Back returns to the list.
-  find(pending, (p) => p["data-wb-filter"] === "all")[0].props.onClick();
-  const all = render();
-  find(all, (p) => p["data-wb-task"] === "review-1")[0].props.onClick();
-  const focus = render();
-  assert.equal(focus.props["data-wb-view"], "focus", "the phone shows one detail page");
-  assert.equal(find(focus, (p) => p["data-tq-detail"] === "review-1").length, 1, "the selected task is the page");
-  find(focus, (p) => p["data-wb-back"] === "true")[0].props.onClick();
-  assert.equal(find(render(), (p) => p["data-wb-task"] !== undefined).length, 3, "Back returns to the list");
-
-  const empty = { ...queue, pending: [], active: [], pendingTotal: 0 };
-  const stub2 = makeReactStub();
-  const api2 = loaded.factory((x) => {
-    if (x === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
-    if (x === "react") return stub2;
-    throw new Error(`unexpected require: ${x}`);
-  });
-  const emptyPage = api2.WorkbenchPage({
-    ...props, cachedTaskQueue: () => empty, fetchTaskQueue: async () => empty,
-  });
-  assert.match(textOf(emptyPage), /暂无待办/, "an empty queue explains itself");
-  disposeReactEffects();
-});
-
-test("workbench page: the detail has one tab strip for summary, brief, log and progress", async () => {
-  const loaded = await loadClient();
-  const stub = makeReactStub();
-  const api = loaded.factory((s) => {
-    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
-    if (s === "react") return stub;
-    throw new Error(`unexpected require: ${s}`);
-  });
-  const now = Date.now();
-  const task = {
-    id: "done-1", name: "done-1", agent: "dsh", model: "deepseek-chat", state: "ok", waiting: "", slot: "", attempts: 1,
-    outcome: "PARTIAL", state: "partial", startedAtMs: now - 600_000, updatedAtMs: now - 60_000, wakeAtMs: null, patrol: false,
-    summary: "总结正文 NEEDS: none STATUS: DONE", lastEvent: "", lastEventAtMs: null, finishedAtMs: now - 60_000,
-    needs: "需要人处理", stage: "person/review", attention: "person", maxAttempts: 3, runnerApi: 4,
-    costUsd: "0.12", tokensTotal: 1200, tokensIn: 900, tokensOut: 300, session: "s-1",
-  };
-  const queue = {
-    available: true, ops: { available: true }, status: "fresh", message: null, asOf: "", refreshMs: 15000,
-    logDir: "/root/logs/agent-dispatch",
-    maxRunning: 2, running: 0, active: [], recent: [], pending: [task], pendingTotal: 1,
-    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
-  };
-  const answers = {
-    brief: { ok: true, code: 0, action: "brief", id: task.id, message: "", detail: JSON.stringify({
-      path: "/root/logs/t/task/prompt.md", brief: "任务书正文", brief_bytes: 2048, truncated: false,
-      appends: [{ file: "append-1.md", path: "/root/logs/t/task/inbox/append-1.md", stamp: "2026-12-13 10:00", delivered: true, bytes: 1024 }],
-    }) },
-    log: { ok: true, code: 0, action: "log", id: task.id, message: "", detail: JSON.stringify({ lines: ["line one", "line two"] }) },
-    choices: { ok: true, code: 0, action: "choices", id: task.id, message: "", detail: JSON.stringify({
-      models: ["deepseek-chat", "gpt-6"], efforts: { "deepseek-chat": ["low", "high"] }, effort_flag: "effort",
-      allowed: true, reason: "", requested: { model: "deepseek-chat", effort: "high" },
-    }) },
-    model: { ok: true, code: 0, action: "model", id: task.id, message: "", detail: "{}" },
-  };
-  const calls = [];
-  const props = {
-    cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
-    cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
-    closeWorkbench: () => {},
-    runQueueAction: async (action, id, arg) => { calls.push([action, id, arg]); return answers[action] ?? answers.log; },
-    runWorkbenchAction: async (action, id) => { calls.push(["preset", action, id]); return { ok: true, code: 0, action, id, message: "", detail: "" }; },
-    t: translatorFor(api),
-  };
-  const render = () => { stub._resetCursor(); return api.WorkbenchPage(props); };
-  const find = (tree, pred) => {
-    const out = [];
-    (function walk(node) {
-      if (node == null) return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
-      if (typeof node !== "object") return;
-      if (pred(node.props || {})) out.push(node);
-      (node.children || []).forEach(walk);
-    })(tree);
-    return out;
-  };
-  const textOf = (tree) => {
-    const parts = [];
-    (function walk(node) {
-      if (node == null) return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
-      if (typeof node === "string") { parts.push(node); return; }
-      (node.children || []).forEach(walk);
-    })(tree);
-    return parts.join(" ").replace(/\s+/g, " ").trim();
-  };
-  find(render(), (p) => p["data-wb-task"] === task.id)[0].props.onClick();
-  const focus = render();
-  assert.deepEqual(find(focus, (p) => p["data-wb-detail-tab"] !== undefined).map((t) => t.props["data-wb-detail-tab"]),
-    ["summary", "brief", "log", "timeline"], "one detail tab strip, four views");
-  assert.match(textOf(focus), /需要人处理/, "the needs block leads the summary");
-  assert.match(textOf(focus), /总结正文/, "the closing report keeps its narrative");
-  assert.doesNotMatch(textOf(focus), /STATUS: DONE/, "the runner's protocol tail is stripped");
-  const sections = find(focus, (p) => p["data-tq-section"] !== undefined).map((n) => n.props["data-tq-section"]);
-  for (const id of ["status", "summary", "run", "allowance", "time", "usage", "notify", "end", "raw"]) {
-    assert.ok(sections.includes(id), `the summary carries ${id}`);
-  }
-
-  find(focus, (p) => p["data-wb-detail-tab"] === "brief")[0].props.onClick();
-  const briefLoading = render();
-  assert.equal(find(briefLoading, (p) => p["data-wb-detail-tab"] === "brief")[0].props["aria-selected"], true,
-    "the Brief view takes the tab strip");
-  await new Promise((resolve) => setImmediate(resolve));
-  const brief = render();
-  assert.match(textOf(brief), /任务书正文/, "the brief view renders the prompt text");
-  assert.equal(find(brief, (p) => p["data-tq-append"] !== undefined).length, 1, "every append is a file row");
-  assert.ok(calls.some(([action]) => action === "brief"), "the brief is read when its view opens");
-
-  find(brief, (p) => p["data-wb-detail-tab"] === "log")[0].props.onClick();
-  render();
-  await new Promise((resolve) => setImmediate(resolve));
-  const log = render();
-  assert.match(textOf(log), /line one/, "the log view shows the ops lines");
-  assert.equal(find(log, (p) => p["data-tq-log-full"] !== undefined).length, 1,
-    "the truncated log names its full-file exit");
-  assert.ok(calls.some(([action]) => action === "log"));
-
-  find(log, (p) => p["data-wb-detail-tab"] === "timeline")[0].props.onClick();
-  render();
-  await new Promise((resolve) => setImmediate(resolve));
-  const timeline = render();
-  assert.ok(textOf(timeline).length > 0, "the progress view renders or states its fallback");
-
-  find(timeline, (p) => p["data-wb-detail-tab"] === "summary")[0].props.onClick();
-  const summaryAgain = render();
-  assert.equal(find(summaryAgain, (p) => p["data-wb-detail-tab"] === "summary")[0].props["aria-selected"], true,
-    "Summary returns without a remount");
-  disposeReactEffects();
-});
-
-test("workbench page: Providers is a host row list with the pin and the trailing alert", async () => {
-  const loaded = await loadClient();
-  const storage = new Map();
-  globalThis.window = {
-    localStorage: {
-      getItem: (key) => storage.has(key) ? storage.get(key) : null,
-      setItem: (key, value) => { storage.set(key, value); },
-      removeItem: (key) => { storage.delete(key); },
-    },
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-  };
-  const queue = {
-    available: true, ops: { available: true }, status: "fresh", message: null, asOf: "", refreshMs: 15000,
-    maxRunning: 0, running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
-    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
-  };
   const alert = {
     ...BALANCES_OK,
     providers: BALANCES_OK.providers.map((row) => row.provider === "codex" ? {
       ...row, result: { ...row.result, snapshot: { ...row.result.snapshot,
         windows: row.result.snapshot.windows.map((window, i) => i === 1 ? { ...window, percent: 100 } : window) } },
+    } : row.provider === "claude" ? {
+      ...row, result: { ...row.result, status: "stale" },
     } : row),
   };
-  const make = () => {
+  const stale = {
+    ...BALANCES_OK,
+    providers: BALANCES_OK.providers.map((row) => row.provider !== "claude" ? row
+      : { ...row, result: { ...row.result, status: "stale" } }),
+  };
+  const icon = ctx.slots._regs.find((r) => r.definition.name === "sidebar.panellist");
+  const face = icon.definition.inject();
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const renderIcon = (balances, pending = []) => {
+    const stub = makeReactStub();
+    const iconApi = loaded.factory((s) => {
+      if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+      if (s === "react") return stub;
+      throw new Error(`unexpected require: ${s}`);
+    });
+    return iconApi.WorkbenchIcon({
+      size: 16, active: false, t: translatorFor(iconApi), rememberTrigger: () => {},
+      cachedTaskQueue: () => queue(pending), fetchTaskQueue: async () => queue(pending),
+      cachedBalances: () => balances, fetchBalances: async () => balances,
+    });
+  };
+  const badgeOf = (tree) => find(tree, (p) => p["data-wb-badge"] === "true")[0];
+  const danger = renderIcon(alert, [task("s", now - 2 * 86400_000, { stage: "person/blocked", state: "quota" })]);
+  assert.equal(badgeOf(danger), undefined, "the row paints no numeric badge; the count is in the label");
+  assert.equal(find(danger, (p) => p["data-wb-provider-alert"] !== undefined)[0].props["data-wb-provider-alert"], "Codex",
+    "only the alert provider names the alert");
+  assert.equal(find(danger, (p) => p["data-wb-provider-alert"] !== undefined)[0].props["aria-label"], undefined,
+    "the icon keeps its glyph; the words are on the host row");
+  assert.equal(find(danger, (p) => p["data-wb-rail-alert"] !== undefined).length, 1,
+    "the 56px rail keeps an exclamation mark, not a colour-only dot");
+  assert.equal(find(renderIcon(stale), (p) => p["data-wb-provider-alert"] !== undefined).length, 0,
+    "stale never raises an alert");
+  const en = api.createTranslator(api.dictionaries.en);
+  const zh = api.createTranslator(api.dictionaries.zh);
+  assert.equal(en("workbench.labelAlert", { alerts: en("workbench.provider.alertCountOne") }),
+    "Workbench · 1 alert", "the host row says what the alert is, in words");
+  assert.equal(en("workbench.labelAlert", { alerts: en("workbench.provider.alertCount", { n: 2 }) }),
+    "Workbench · 2 alerts");
+  assert.equal(zh("workbench.labelAlert", { alerts: zh("workbench.provider.alertCountOne") }),
+    "工作台 · 1 个告警");
+  assert.equal(zh("workbench.labelAlert", { alerts: zh("workbench.provider.alertCount", { n: 3 }) }),
+    "工作台 · 3 个告警");
+  const hundred = Array.from({ length: 100 }, (_, i) => task("m" + i, now - i * 1000));
+  assert.equal(badgeOf(renderIcon(alert, hundred)), undefined,
+    "no badge at 100 pending either; the host label carries the count");
+  assert.equal(badgeOf(renderIcon(BALANCES_OK, [task("r", now - 60_000)])), undefined,
+    "a pending count is not duplicated on the glyph");
+  assert.equal(badgeOf(renderIcon(BALANCES_OK, [])), undefined, "zero pending renders no badge");
+  // The sidebar entry must not print a provider number: the label says the count, nothing more.
+  assert.doesNotMatch(JSON.stringify(renderIcon(alert, [])), /123\.9|5h|week/,
+    "no allowance reading is rendered in the drawer");
+  disposeReactEffects();
+});
+
+test("workbench client: Tasks | Providers tabs, rows and status", async () => {
+  const loaded = await loadClient();
+  const base = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+  };
+  const now = Date.now();
+  const task = (i, extra = {}) => ({
+    id: "t" + i, name: "任务" + i, agent: "dsh", model: "", state: "ok", waiting: "", slot: "", attempts: 1,
+    outcome: "DONE", startedAtMs: null, updatedAtMs: now, wakeAtMs: null, patrol: false, summary: "",
+    lastEvent: "", lastEventAtMs: null, finishedAtMs: now - i * 60000, needs: "需要人处理",
+    stage: "person/review", attention: "person", ...extra,
+  });
+  const alert = {
+    ...BALANCES_OK,
+    providers: BALANCES_OK.providers.map((row) => row.provider === "codex" ? {
+      ...row, result: { ...row.result, snapshot: { ...row.result.snapshot,
+        windows: row.result.snapshot.windows.map((window, i) => i === 1 ? { ...window, percent: 100 } : window) } },
+    } : row.provider === "claude" ? {
+      ...row, result: { ...row.result, status: "stale" },
+    } : row),
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  const make = (queue, balances) => {
     const stub = makeReactStub();
     const api = loaded.factory((s) => {
       if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
       if (s === "react") return stub;
       throw new Error(`unexpected require: ${s}`);
     });
-    const props = {
+    const render = () => {
+      stub._resetCursor();
+      return api.WorkbenchPage({
+        cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+        cachedBalances: () => balances, fetchBalances: async () => balances,
+        closeWorkbench: () => {},
+        runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+        t: translatorFor(api),
+      });
+    };
+    return { tree: render(), render, api };
+  };
+  const queue = { ...base, pending: [task(0), task(1)], pendingTotal: 2 };
+  const page = make(queue, alert);
+  const tabs = (tree) => find(tree, (p) => p.role === "tab");
+  assert.equal(find(page.tree, (p) => p.role === "tablist").length, 1, "one segmented control");
+  assert.equal(tabs(page.tree).length, 3, "Tasks | Providers | Overview");
+  assert.equal(tabs(page.tree)[0].props["aria-selected"], true, "Tasks is the default segment");
+  assert.equal(tabs(page.tree)[1].props["aria-selected"], false);
+  assert.equal(tabs(page.tree)[0].props.tabIndex, 0, "roving tabindex starts on Tasks");
+  assert.equal(tabs(page.tree)[1].props.tabIndex, -1);
+  assert.equal(page.tree.props["data-wb-tab"], "tasks");
+  assert.equal(find(page.tree, (p) => p["data-wb-tab-alert"] !== undefined).length, 1,
+    "the Providers tab carries an exclamation mark instead");
+  assert.equal(tabs(page.tree)[1].props["aria-label"], "提供方，1 个异常");
+
+  tabs(page.tree)[1].props.onClick();
+  const providers = page.render();
+  assert.equal(providers.props["data-wb-tab"], "providers");
+  assert.equal(tabs(providers)[0].props["aria-selected"], false);
+  assert.equal(tabs(providers)[1].props["aria-selected"], true);
+  assert.equal(tabs(providers)[1].props.tabIndex, 0);
+  assert.equal(find(providers, (p) => p.role === "tabpanel")[0].props["data-wb-panel"], "providers");
+  const rows = find(providers, (p) => p["data-wb-provider"] !== undefined);
+  assert.deepEqual(rows.map((row) => row.props["data-wb-provider"]), ["codex", "claude", "deepseek", "minimax", "opencode"],
+    "alert first, then stale, then the healthy rows by label");
+  assert.deepEqual(rows.map((row) => row.props["data-wb-provider-signal"]), ["alert", "stale", "ok", "ok", "none"]);
+  assert.equal(rows[0].props["data-wb-tone"], "alert");
+  assert.match(textOf(rows[0]), /Codex 已用尽 周 100%/, "exhausted wins over the used % headline");
+  assert.match(textOf(rows[0]), /至 /, "the reset is always on the second line");
+  assert.match(textOf(rows[1]), /旧读数/, "stale keeps its chip");
+  assert.match(textOf(rows[2]), /¥110/, "a money row leads with its balance");
+  assert.match(textOf(rows[2]), /余额 ¥110/, "money detail is always visible");
+  assert.match(textOf(rows[4]), /免费/, "the free pool has no number");
+  assert.equal(rows[0].props["data-wb-provider-state"], "exhausted");
+  assert.equal(find(rows[0], (p) => p["data-wb-provider-detail"] !== undefined).length, 0,
+    "provider detail is not a second layer");
+  assert.ok(rows[0].props["aria-label"].includes("已用尽"));
+  assert.equal(find(providers, (p) => p["data-wb-empty-providers"] !== undefined).length, 0);
+
+  // A stale-only page has no dot on either surface.
+  const stale = { ...BALANCES_OK, providers: BALANCES_OK.providers.map((row) => row.provider !== "claude" ? row
+    : { ...row, result: { ...row.result, status: "stale" } }) };
+  const stalePage = make(queue, stale);
+  assert.equal(find(stalePage.tree, (p) => p["data-wb-tab-alert"] !== undefined).length, 0);
+  tabs(stalePage.tree)[1].props.onClick();
+  assert.deepEqual(find(stalePage.render(), (p) => p["data-wb-provider"] !== undefined).map((row) => row.props["data-wb-provider-signal"]),
+    ["stale", "ok", "ok", "ok", "none"]);
+
+  // An empty/failed read says so instead of pretending every provider is healthy.
+  const quiet = make({ ...queue, available: false }, QUIET_BALANCES);
+  tabs(quiet.tree)[1].props.onClick();
+  assert.match(textOf(quiet.render()), /还没有配置 provider/);
+  disposeReactEffects();
+});
+
+test("workbench client: task groups are capped and fold with aria", async () => {
+  const loaded = await loadClient();
+  const base = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+  };
+  const now = Date.now();
+  const task = (i, extra = {}) => ({
+    id: "t" + i, name: "任务" + i, agent: "dsh", model: "", state: "ok", waiting: "", slot: "", attempts: 1,
+    outcome: "DONE", startedAtMs: null, updatedAtMs: now, wakeAtMs: null, patrol: false, summary: "",
+    lastEvent: "", lastEventAtMs: null, finishedAtMs: now - i * 60000, needs: "需要人处理",
+    stage: "person/review", attention: "person", ...extra,
+  });
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  const make = (queue, narrow = false) => {
+    const stub = makeReactStub();
+    const api = loaded.factory((s) => {
+      if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+      if (s === "react") return stub;
+      throw new Error(`unexpected require: ${s}`);
+    });
+    globalThis.window = {
+      localStorage: { getItem: () => null, setItem: () => {} },
+      matchMedia: (query) => ({ matches: narrow && query === "(max-width: 359px)", addEventListener() {}, removeEventListener() {} }),
+    };
+    const render = () => {
+      stub._resetCursor();
+      return api.WorkbenchPage({
+        cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+        cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+        closeWorkbench: () => {},
+        runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+        t: translatorFor(api),
+      });
+    };
+    return { tree: render(), render };
+  };
+  const queue = {
+    ...base,
+    pending: [
+      task(0, { state: "quota", stage: "person/blocked", finishedAtMs: now - 2 * 86400_000 }),
+      ...Array.from({ length: 8 }, (_, i) => task(i + 1, { finishedAtMs: now - (i + 1) * 60000 })),
+    ],
+    pendingTotal: 9,
+  };
+  const page = make(queue);
+  const headers = (tree) => find(tree, (p) => p["data-wb-group-button"] !== undefined);
+  const bodies = (tree) => find(tree, (p) => p["data-wb-group-body"] !== undefined);
+  const openTaskRows = (tree) => find(tree, (p) => p["data-wb-open"] === "true" && p["data-wb-group"] !== undefined)
+    .flatMap((section) => find(section, (p) => p["data-wb-task"] !== undefined));
+  assert.deepEqual(bodies(page.tree).map((b) => b.props["data-wb-group-body"]), ["stuck", "pending"],
+    "both bodies are mounted for the height transition");
+  assert.ok(headers(page.tree)[1].props["aria-controls"], "a group always points at its mounted body");
+  assert.equal(openTaskRows(page.tree).length, 7, "both default-open groups show 6 pending + the stuck row");
+  assert.equal(find(page.tree, (p) => p["data-wb-more"] !== undefined).length, 1);
+  assert.match(textOf(find(page.tree, (p) => p["data-wb-more"] !== undefined)[0]), /还有 2 条 ›/);
+  headers(page.tree)[1].props.onClick();
+  const closed = page.render();
+  assert.equal(openTaskRows(closed).length, 1, "closing pending leaves only the stuck row");
+  assert.equal(find(closed, (p) => p["data-wb-group-button"] === "pending")[0].props["aria-expanded"], false);
+  headers(closed)[1].props.onClick();
+  const open = page.render();
+  assert.equal(openTaskRows(open).length, 7, "reopening restores the capped pending list");
+  find(open, (p) => p["data-wb-more"] !== undefined)[0].props.onClick();
+  const all = page.render();
+  assert.equal(openTaskRows(all).length, 9);
+  assert.equal(find(all, (p) => p["data-wb-more"] !== undefined).length, 0, "the escape hatch disappears at the end");
+
+  const narrow = make(queue, true);
+  const narrowReady = narrow.render();
+  headers(narrowReady)[1].props.onClick();
+  const narrowOpen = narrow.render();
+  assert.equal(openTaskRows(narrowOpen).length, 4, "under 360px the cap is 4 pending; the stuck group closed behind it");
+  assert.match(textOf(find(narrowOpen, (p) => p["data-wb-more"] !== undefined)[0]), /还有 4 条 ›/);
+  headers(narrowOpen)[0].props.onClick();
+  const narrowStuck = narrow.render();
+  assert.equal(find(narrowStuck, (p) => p["data-wb-group-button"] === "pending")[0].props["aria-expanded"], false,
+    "under 360px opening another group closes the first");
+  assert.equal(find(narrowStuck, (p) => p["data-wb-group-button"] === "stuck")[0].props["aria-expanded"], true);
+  delete globalThis.window;
+  disposeReactEffects();
+});
+
+test("workbench client: Overview restores patrol/stats; Providers shows detail", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const task = (i, extra = {}) => ({
+    id: "t" + i, name: "任务" + i, agent: "dsh", model: "deepseek-flash", state: "running", waiting: "", slot: "dsh-1",
+    attempts: 1, outcome: "", startedAtMs: now - 6 * 60000, updatedAtMs: now, wakeAtMs: null, patrol: false,
+    summary: "", lastEvent: "", lastEventAtMs: null, finishedAtMs: null, needs: "需要人确认", stage: "person/review",
+    attention: "person", ...extra,
+  });
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 1, active: [task(0)], recent: [], pending: [], pendingTotal: 0,
+    slotLimits: [{ agent: "dsh", max: 1 }],
+    patrol: {
+      service: "active", phase: "waiting", round: "", detail: "", untilMs: now + 2 * 3600_000,
+      rounds: [{ endedAt: "2026-11-07 08:00:00", round: "R1", axis: "harness", result: "ok/DONE", seconds: 720 }],
+      progress: { records: 1, lensInventory: true, areaInventory: true, firstAt: "2026-11-07 08:00:00", rejected: 0, issuesAt: "",
+        lenses: [{ name: "harness", rounds: 1, last: null, open: 0 }, { name: "recent", rounds: 1, last: null, open: 0 }],
+        areas: [{ name: "dsh", open: 3 }, { name: "data", open: 0 }] },
+    },
+  };
+  const stats = {
+    available: true, error: "", since: "2026-11-01", days: 7, patrolIncluded: false, asOf: "",
+    agents: [{
+      agent: "dsh", tasks: 5, live: 2, states: [],
+      outcomes: [{ name: "DONE", count: 2 }, { name: "PARTIAL", count: 1 }],
+      tokensTotal: 1200000, tokensUnknown: 0, costUsdEstimate: 3.4, costUnpriced: 0, costFree: 0,
+    }],
+    daily: {
+      "2026-11-01": { dsh: { tasks: 1, tokens: 200000, unknown: 0 } },
+      "2026-11-02": { dsh: { tasks: 1, tokens: 400000, unknown: 0 } },
+      "2026-11-03": { dsh: { tasks: 1, tokens: 100000, unknown: 0 } },
+      "2026-11-04": { dsh: { tasks: 1, tokens: 300000, unknown: 0 } },
+      "2026-11-05": { dsh: { tasks: 1, tokens: 200000, unknown: 0 } },
+    },
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
       cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
-      cachedBalances: () => alert, fetchBalances: async () => alert,
+      cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
+      fetchTaskStats: async () => stats,
       closeWorkbench: () => {},
-      runQueueAction: async () => ({ ok: true, code: 0, action: "x", id: "", message: "", detail: "" }),
       runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
       t: translatorFor(api, "en"),
+    });
+  };
+  const tabs = (tree) => find(tree, (p) => p.role === "tab");
+  const page = render();
+  assert.equal(tabs(page).length, 3, "Tasks | Providers | Overview");
+  assert.equal(tabs(page)[2].props["aria-label"], "Overview");
+  // Live-only queue: Running opens by default and its row keeps the detail path.
+  const live = render();
+  assert.equal(find(live, (p) => p["data-wb-group-button"] === "live")[0].props["aria-expanded"], true);
+  find(live, (p) => p["data-wb-task"] !== undefined)[0].props.onClick();
+  const focus = render();
+  assert.ok(find(focus, (p) => p["data-wb-detail"] === "t0")[0], "task row -> detail");
+  find(focus, (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
+  render();
+
+  // Overview: three entries to their own layers, never folds. The old
+  // two-open-folds state is exactly what the single state machine removed.
+  tabs(page)[2].props.onClick();
+  render();
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  const overview = render();
+  assert.ok(find(overview, (p) => p["data-wb-overview"] !== undefined)[0], "Overview mounted");
+  for (const id of ["patrol", "stats", "history"]) {
+    const entry = find(overview, (p) => p["data-wb-group-button"] === "overview-" + id)[0];
+    assert.ok(entry, id + " entry present");
+    assert.equal(entry.props["aria-expanded"], undefined, id + " is an entry to its own layer, not a fold");
+    assert.equal(find(overview, (p) => p["data-wb-" + id + "-layer"] !== undefined).length, 0,
+      id + " layer is not mounted in Overview");
+  }
+  const statsHead = find(overview, (p) => p["data-wb-group-button"] === "overview-stats")[0];
+  assert.match(textOf(statsHead), /5 tasks/, "the entry keeps the totals summary");
+  statsHead.props.onClick();
+  const statsLayer = render();
+  assert.equal(find(statsLayer, (p) => p["data-wb-stats-layer"] !== undefined).length, 1,
+    "Stats opened as its own layer");
+  assert.equal(find(statsLayer, (p) => p["data-wb-overview"] !== undefined).length, 0,
+    "Stats is mutually exclusive with Overview");
+  assert.equal(find(statsLayer, (p) => p["data-wb-overview-done"] !== undefined)[0].props["data-wb-overview-done"], "2");
+  assert.match(textOf(statsLayer), /1 partial · 0 unfinished/);
+  assert.match(textOf(statsLayer), /By agent/, "the per-agent card is the completion breakdown");
+  assert.match(textOf(statsLayer), /1.2M/, "token metric");
+  assert.match(textOf(statsLayer), /\$3.40/, "the dsh-only cost metric uses the estimate's USD unit");
+  assert.equal(find(statsLayer, (p) => p["data-tq-stats-chart"] !== undefined).length, 1,
+    "the old per-provider stacked chart is restored");
+  assert.ok(find(statsLayer, (p) => p["data-tq-stats-bar"] !== undefined).length > 0,
+    "the chart still draws one bar per provider/day");
+  find(statsLayer, (p) => p["data-wb-stats-back"] !== undefined)[0].props.onClick();
+  const backToOverview = render();
+  assert.ok(find(backToOverview, (p) => p["data-wb-overview"] !== undefined)[0], "Back returns to Overview");
+  const history = find(backToOverview, (p) => p["data-wb-group-button"] === "overview-history")[0];
+  assert.match(textOf(history), /0 ended/, "the history entry counts ended tasks");
+  history.props.onClick();
+  const historyLayer = render();
+  assert.equal(find(historyLayer, (p) => p["data-wb-history-layer"] !== undefined).length, 1,
+    "History opened as its own layer");
+  assert.equal(find(historyLayer, (p) => p["data-wb-overview"] !== undefined).length, 0,
+    "History is mutually exclusive with Overview");
+  assert.equal(find(historyLayer, (p) => p["data-wb-history"] !== undefined).length, 0,
+    "an empty history mounts no rows");
+  find(historyLayer, (p) => p["data-wb-history-back"] !== undefined)[0].props.onClick();
+  const expanded = render();
+  assert.ok(find(expanded, (p) => p["data-wb-overview"] !== undefined)[0], "Back from History returns to Overview");
+
+  // Providers: both detail lines are always visible, no click/second layer.
+  tabs(expanded)[1].props.onClick();
+  const providers = render();
+  const mini = find(providers, (p) => p["data-wb-provider"] === "minimax")[0];
+  assert.match(textOf(mini), /24%/, "used percentage");
+  assert.match(textOf(mini), /to /, "window end on line 2");
+  assert.match(textOf(mini), /10%/, "week share");
+  const deep = find(providers, (p) => p["data-wb-provider"] === "deepseek")[0];
+  assert.match(textOf(deep), /balance ¥110/, "money balance on line 2");
+  assert.equal(find(deep, (p) => p["data-wb-provider-detail"] !== undefined).length, 0);
+  disposeReactEffects();
+});
+
+test("workbench client: every API cost estimate is USD, and the total is the sum of its rows", async () => {
+  const loaded = await loadClient();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const t = translatorFor(api);
+  assert.match(t("workbench.history.costNote"), /美元.*API 目录价估算/);
+  assert.match(translatorFor(api, "en")("workbench.history.costNote"), /estimated in USD using API list prices/);
+  const agent = (name, cost, extra = {}) => ({ agent: name, tasks: 1, live: 0, states: [],
+    outcomes: [{ name: "DONE", count: 1 }], tokensTotal: 1000, tokensUnknown: 0,
+    costUsdEstimate: cost, costUnpriced: 0, costFree: 0, ...extra });
+  const base = { available: true, error: "", since: null, days: 7, patrolIncluded: false, asOf: "", daily: {} };
+  const stats = { ...base, agents: [agent("dsh", 14.07), agent("codex", 86.79)] };
+  const mixed = api.statsView(stats, t);
+  // The row numbers and their `$` come from the same USD estimate.
+  assert.equal(mixed.agents.find((a) => a.agent === "dsh").costText, "$14.07");
+  assert.equal(mixed.agents.find((a) => a.agent === "codex").costText, "$86.79");
+  assert.match(mixed.agents.find((a) => a.agent === "dsh").costTitle, /≈ \$14\.07 · USD 计价/);
+  assert.equal(mixed.totals.costText, "$100.86", "the exact total is the USD sum of the rows");
+  assert.equal(mixed.totals.costCellText, "$101", "the phone cell gets the compact form of the same sum");
+  assert.match(mixed.totals.costTitle, /≈ \$100\.86 · USD 计价/);
+  assert.doesNotMatch(mixed.headline, /多币种|mixed currencies/);
+  const rowSum = mixed.agents.reduce((sum, a) => sum + Number(a.costText.replace(/[^0-9.]/g, "")), 0);
+  const exact = Number(mixed.totals.costText.replace(/[^0-9.]/g, ""));
+  assert.ok(Math.abs(rowSum - exact) / exact < 0.005, "total USD is within 0.5% of the row sum");
+  // The number kcn's screenshot showed: 100.16 + 19.51 = 119.67, all USD.
+  const live = api.statsView({ ...base, agents: [agent("dsh", 19.51), agent("codex", 100.16)] }, t);
+  assert.equal(live.totals.costText, "$119.67");
+  assert.equal(live.totals.costCellText, "$120");
+  const liveSum = live.agents.reduce((sum, a) => sum + Number(a.costText.replace(/[^0-9.]/g, "")), 0);
+  assert.ok(Math.abs(liveSum - 119.67) / 119.67 < 0.005);
+  assert.ok(Math.abs(120 - liveSum) / liveSum < 0.005, "the rounded cell is within 0.5% of the row sum");
+  // One provider is still USD; there is no CNY estimate to switch to.
+  const partial = api.statsView({ ...base, agents: [agent("dsh", 14.07, { tasks: 3, costUnpriced: 2 })] },
+    translatorFor(api, "en"));
+  assert.equal(partial.agents[0].costText, "$14.07 · +2 unpriced");
+  assert.equal(partial.totals.costText, "$14.07 · +2 unpriced");
+  assert.match(partial.totals.costTitle, /\+2 unpriced/);
+  const dshOnly = api.statsView({ ...base, agents: [agent("dsh", 14.07)] }, t);
+  assert.equal(dshOnly.totals.costText, "$14.07");
+  assert.equal(dshOnly.totals.costCellText, "$14.1");
+  assert.match(dshOnly.totals.costTitle, /≈ \$14\.07 · USD 计价/);
+  // A cancelled task with a zero record is a known zero, not a missing amount.
+  const zero = api.statsView({ ...base, agents: [{ ...agent("claude", 0), outcomes: [{ name: "-", count: 1 }], tokensTotal: 0, states: [{ name: "cancelled", count: 1 }] }] }, t);
+  assert.equal(zero.agents[0].costText, "$0");
+  assert.equal(zero.totals.costText, "$0");
+  assert.match(zero.agents[0].costTitle, /不是缺数据/);
+  // Only an unpriced model gets the dash; it is not the same fact as $0.00.
+  const unpriced = api.statsView({ ...base, agents: [{ ...agent("dsh", 0), costUnpriced: 1 }] }, t);
+  assert.equal(unpriced.agents[0].costText, "—");
+  assert.match(unpriced.agents[0].costTitle, /没有价目/);
+  const free = api.statsView({ ...base, agents: [{ ...agent("dsh", 0), costFree: 1 }] }, t);
+  assert.equal(free.agents[0].costText, "免费");
+  assert.match(free.agents[0].costTitle, /免费池/);
+  // No-run tasks (0 attempts / no tokens) are shown as 未起跑 N, never mixed into +N 未估价.
+  const noRun = api.statsView({ ...base, agents: [agent("codex", 100.5, { tasks: 6, costNoRun: 5 }), agent("agy", 15.93, { tasks: 4, costNoRun: 3 })] }, t);
+  assert.equal(noRun.agents[0].costText, "$100.50 · 未起跑 5");
+  assert.equal(noRun.totals.costNoRun, 8);
+  assert.equal(noRun.totals.costUnpriced, 0);
+  assert.equal(noRun.totals.costText, "$116.43 · 未起跑 8");
+  assert.doesNotMatch(noRun.totals.costText, /未估价/);
+  const noRunEn = api.statsView({ ...base, agents: [agent("codex", 100.5, { tasks: 6, costNoRun: 5, costUnpriced: 1 })] }, translatorFor(api, "en"));
+  assert.equal(noRunEn.totals.costText, "$100.50 · +1 unpriced · 5 no-run");
+  disposeReactEffects();
+});
+
+test("workbench client: Overview copy is pinned in Chinese", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: now + 3600_000,
+      rounds: [{ endedAt: "2026-11-07 08:00:00", round: "R1", axis: "harness", result: "ok/DONE", seconds: 60 }],
+      progress: { records: 1, lensInventory: true, areaInventory: true, firstAt: "", rejected: 0, issuesAt: "", lenses: [], areas: [] } },
+  };
+  const stats = { available: true, error: "", since: null, days: 7, patrolIncluded: false, asOf: "",
+    agents: [{ agent: "dsh", tasks: 2, live: 0, states: [], outcomes: [{ name: "DONE", count: 2 }], tokensTotal: 10, tokensUnknown: 0, costUsdEstimate: 0.1, costUnpriced: 0, costFree: 0 }] };
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+      fetchTaskStats: async () => stats,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      t: translatorFor(api),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ");
+  };
+  const page = render();
+  const tabs = find(page, (p) => p.role === "tab");
+  assert.equal(tabs[1].props["aria-label"], "提供方，无异常");
+  assert.equal(tabs[2].props["aria-label"], "概况");
+  tabs[2].props.onClick();
+  render();
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  const overview = render();
+  assert.match(textOf(overview), /巡检/);
+  assert.match(textOf(overview), /统计/);
+  find(overview, (p) => p["data-wb-group-button"] === "overview-patrol")[0].props.onClick();
+  const patrolLayer = render();
+  assert.match(textOf(patrolLayer), /最近轮次/);
+  assert.match(textOf(patrolLayer), /未决/);
+  assert.match(textOf(patrolLayer), /节奏/);
+  find(patrolLayer, (p) => p["data-wb-patrol-back"] !== undefined)[0].props.onClick();
+  const backToOverview = render();
+  find(backToOverview, (p) => p["data-wb-group-button"] === "overview-stats")[0].props.onClick();
+  const expanded = render();
+  assert.match(textOf(expanded), /完成 2/);
+  assert.match(textOf(expanded), /Token \/ API 估价/);
+  assert.match(textOf(expanded), /暂无用量数据/);
+  disposeReactEffects();
+});
+
+test("workbench client: English copy, a zero balance and a failed read", async () => {
+  const loaded = await loadClient();
+  const base = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  const zero = {
+    ...BALANCES_OK,
+    providers: BALANCES_OK.providers.map((row) => row.provider !== "deepseek" ? row : {
+      ...row, result: { ...row.result, snapshot: { ...row.result.snapshot, isAvailable: false, totalBalance: "0", grantedBalance: "0" } },
+    }),
+  };
+  const make = (balances, locale = "en", fail = false) => {
+    const stub = makeReactStub();
+    const api = loaded.factory((s) => {
+      if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+      if (s === "react") return stub;
+      throw new Error(`unexpected require: ${s}`);
+    });
+    const render = () => {
+      stub._resetCursor();
+      return api.WorkbenchPage({
+        cachedTaskQueue: () => base, fetchTaskQueue: async () => base,
+        cachedBalances: () => balances, fetchBalances: fail ? async () => { throw new Error("boom") } : async () => balances,
+        closeWorkbench: () => {},
+        runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+        t: translatorFor(api, locale),
+      });
     };
-    const render = () => { stub._resetCursor(); return api.WorkbenchPage(props); };
+    return { tree: render(), render, api };
+  };
+  const page = make(zero, "en");
+  const tabs = (tree) => find(tree, (p) => p.role === "tab");
+  assert.equal(tabs(page.tree)[1].props["aria-label"], "Providers, 1 alert",
+    "the English tab says one alert in the singular");
+  tabs(page.tree)[1].props.onClick();
+  const rows = find(page.render(), (p) => p["data-wb-provider"] !== undefined);
+  assert.deepEqual(rows.map((row) => row.props["data-wb-provider"]), ["deepseek", "claude", "codex", "minimax", "opencode"]);
+  assert.equal(rows[0].props["data-wb-provider-signal"], "alert", "a zero balance is an alert");
+  assert.match(textOf(rows[0]), /¥0/, "zero prints, not an empty cell");
+  assert.equal(rows[1].props["data-wb-provider-signal"], "ok");
+  assert.match(textOf(rows[4]), /Free|free/);
+  assert.equal(tabs(page.tree)[0].props["aria-label"], "Tasks, 0 pending");
+
+  const refusedPositiveBalance = {
+    ...zero,
+    providers: zero.providers.map((row) => row.provider !== "deepseek" ? row : {
+      ...row, result: { ...row.result, low: false,
+        snapshot: { ...row.result.snapshot, totalBalance: "119.25" } },
+    }),
+  };
+  const refused = make(refusedPositiveBalance);
+  assert.equal(tabs(refused.tree)[1].props["aria-label"], "Providers, 1 alert");
+  tabs(refused.tree)[1].props.onClick();
+  const refusedRow = find(refused.render(), (p) => p["data-wb-provider"] === "deepseek")[0];
+  assert.equal(refusedRow.props["data-wb-provider-signal"], "alert");
+  assert.match(textOf(refusedRow), /119\.25/);
+
+  const { parseCodexRateLimits } = await import(pathToFileURL(path.join(PLUGIN, "lib", "balance.js")).href);
+  const limitedSnapshot = parseCodexRateLimits({
+    ordinaryUsageAllowed: false,
+    rateLimits: {
+      primary: { usedPercent: 5, windowDurationMins: 300 },
+      secondary: { usedPercent: 44, windowDurationMins: 10080 },
+      rateLimitReachedType: "credit",
+    },
+  }, AS_OF);
+  const limitedCodex = make({
+    ...BALANCES_OK,
+    providers: BALANCES_OK.providers.map((row) => row.provider !== "codex" ? row : {
+      ...row, result: { ...row.result, snapshot: limitedSnapshot },
+    }),
+  });
+  assert.equal(tabs(limitedCodex.tree)[1].props["aria-label"], "Providers, 1 alert");
+  tabs(limitedCodex.tree)[1].props.onClick();
+  const limitedRow = find(limitedCodex.render(), (p) => p["data-wb-provider"] === "codex")[0];
+  assert.equal(limitedRow.props["data-wb-provider-signal"], "alert");
+  assert.match(textOf(limitedRow), /5%/);
+  assert.match(textOf(limitedRow), /44%/);
+
+  const unknownBalance = {
+    ...zero,
+    providers: zero.providers.map((row) => row.provider !== "deepseek" ? row : {
+      ...row, result: { ...row.result, snapshot: { ...row.result.snapshot, totalBalance: "", grantedBalance: "" } },
+    }),
+  };
+  const unknownBalancePage = make(unknownBalance);
+  assert.equal(tabs(unknownBalancePage.tree)[1].props["aria-label"], "Providers, no alerts");
+  tabs(unknownBalancePage.tree)[1].props.onClick();
+  const unknownRow = find(unknownBalancePage.render(), (p) => p["data-wb-provider"] === "deepseek")[0];
+  assert.equal(unknownRow.props["data-wb-provider-signal"], "none");
+  assert.equal(unknownRow.props["data-wb-provider-state"], "unknown");
+  assert.match(textOf(unknownRow), /—/);
+
+  // A near-limit window is amber on the reading that caused it, not on the healthy headline.
+  const warn = {
+    ...BALANCES_OK,
+    providers: BALANCES_OK.providers.map((row) => row.provider !== "minimax" ? row : {
+      ...row, result: { ...row.result, snapshot: { ...row.result.snapshot,
+        windows: row.result.snapshot.windows.map((window, i) => i === 1 ? { ...window, percent: 80 } : window) } },
+    }),
+  };
+  const warnPage = make(warn);
+  tabs(warnPage.tree)[1].props.onClick();
+  const mini = find(warnPage.render(), (p) => p["data-wb-provider"] === "minimax")[0];
+  assert.equal(find(mini, (p) => p["data-wb-tone"] === "warn" && /wb-prov-(primary|secondary)/.test(p.className || "")).length, 1,
+    "only the week reading turns amber");
+  assert.equal(find(mini, (p) => p["data-wb-tone"] === "ok" && /wb-prov-primary/.test(p.className || "")).length, 1,
+    "the healthy 5h headline stays green");
+  // A transport failure is stated in the segment, not hidden behind the empty copy.
+  const unknown = {
+    ...BALANCES_OK,
+    providers: [...BALANCES_OK.providers, {
+      provider: "mystery", label: "Unknown",
+      result: { configured: false, snapshot: null, status: "no-key", low: false, message: null, threshold: 20, refreshMs: 60000 },
+    }],
+  };
+  const unknownPage = make(unknown, "en");
+  tabs(unknownPage.tree)[1].props.onClick();
+  const mystery = find(unknownPage.render(), (p) => p["data-wb-provider"] === "mystery")[0];
+  assert.equal(mystery.props["data-wb-provider-state"], "unknown");
+  assert.match(textOf(mystery), /Unavailable/);
+  // A transport failure is stated in the segment, not hidden behind the empty copy.
+  const failed = make(null, "en", true);
+  tabs(failed.tree)[1].props.onClick();
+  failed.tree = failed.render();
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(textOf(failed.render()), /Could not read allowances/);
+  disposeReactEffects();
+});
+
+test("workbench client: the fold choice is remembered in workbench.groups", async () => {
+  const loaded = await loadClient();
+  const storage = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => storage.has(key) ? storage.get(key) : null,
+      setItem: (key, value) => { storage.set(key, value); },
+    },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  };
+  const makeApi = (stub) => loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  try {
+    const now = Date.now();
+    const task = {
+      id: "t1", name: "任务 1", agent: "dsh", model: "", state: "ok", waiting: "", slot: "", attempts: 1,
+      outcome: "DONE", startedAtMs: null, updatedAtMs: now, wakeAtMs: null, patrol: false, summary: "",
+      lastEvent: "", lastEventAtMs: null, finishedAtMs: now - 3600_000, needs: "x", stage: "person/review",
+      attention: "person",
+    };
+    const queue = {
+      available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+      running: 0, active: [], recent: [], pending: [task], pendingTotal: 1,
+      patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    };
+    const render = (api, stub) => {
+      stub._resetCursor();
+      return api.WorkbenchPage({
+        cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+        cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+        closeWorkbench: () => {},
+        runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+        t: translatorFor(api),
+      });
+    };
+    const findBy = (tree, pred) => {
+      const out = [];
+      (function walk(node) {
+        if (node == null) return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (typeof node !== "object") return;
+        if (pred(node.props || {})) out.push(node);
+        (node.children || []).forEach(walk);
+      })(tree);
+      return out;
+    };
+    const stub1 = makeReactStub();
+    const api1 = makeApi(stub1);
+    const first = render(api1, stub1);
+    findBy(first, (p) => p["data-wb-group-button"] === "pending")[0].props.onClick();
+    assert.deepEqual(JSON.parse(storage.get("workbench.groups.v2")), { stuck: true, pending: false, live: false });
+
+    const stub2 = makeReactStub();
+    const api2 = makeApi(stub2);
+    const next = render(api2, stub2);
+    assert.equal(findBy(next, (p) => p["data-wb-group-button"] === "pending")[0].props["aria-expanded"], false,
+      "a fresh mount reads the device's folded choice");
+    const openRows = findBy(next, (p) => p["data-wb-open"] === "true" && p["data-wb-group"] !== undefined)
+      .flatMap((section) => findBy(section, (p) => p["data-wb-task"] !== undefined));
+    assert.equal(openRows.length, 0);
+  } finally {
+    delete globalThis.window;
+    disposeReactEffects();
+  }
+});
+
+test("workbench client: the old task-detail capabilities are all reachable in place", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const base = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 1, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
+  };
+  const liveTask = {
+    id: "live-1", name: "live one", agent: "dsh", model: "deepseek-flash", state: "running", waiting: "", slot: "dsh-1",
+    attempts: 2, outcome: "", startedAtMs: now - 3600_000, updatedAtMs: now, wakeAtMs: null, patrol: false,
+    summary: "", lastEvent: "working", lastEventAtMs: now, finishedAtMs: null, needs: "confirm the change",
+    stage: "working", attention: "person", session: "session-1", runnerApi: 7,
+    deadlineAtMs: now + 7200_000, maxAttempts: 3, quotaResumes: 3, quotaResumesUsed: 0,
+    tokensTotal: 12000, tokensIn: 1000, tokensCacheW: 0, tokensCacheR: 10000, tokensOut: 1000,
+    costUsd: "0.12", notify: ["weixin"], notified: [], notifyFailed: [], queuedAtMs: now - 7200_000,
+  };
+  const endedTask = {
+    ...liveTask, id: "done-1", name: "done one", state: "partial", outcome: "PARTIAL", finishedAtMs: now - 60_000,
+    startedAtMs: now - 7200_000, updatedAtMs: now - 60_000, summary: "shipped half", lastEvent: "", session: "session-2",
+  };
+  const queue = { ...base, active: [liveTask], recent: [endedTask] };
+  const calls = [];
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      runQueueAction: async (action, id, arg) => {
+        calls.push([action, id, arg]);
+        return { ok: true, code: 0, action, id, message: "ok", detail: "" };
+      },
+      t: translatorFor(api),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const text = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  const tabs = (tree) => find(tree, (p) => p.role === "tab");
+
+  try {
+    // Live task: every old detail section and write control is mounted in place.
+    let tree = render();
+  find(tree, (p) => p["data-wb-task"] === "live-1")[0].props.onClick();
+  tree = render();
+  assert.ok(find(tree, (p) => p["data-tq-detail"] === "live-1")[0], "row -> in-place detail");
+  assert.deepEqual(find(tree, (p) => p["data-tq-section"] !== undefined).map((node) => node.props["data-tq-section"]),
+    ["status", "view", "run", "allowance", "time", "usage", "notify", "end", "raw"]);
+  const actions = find(tree, (p) => p["data-tq-action"] !== undefined).map((node) => node.props["data-tq-action"]);
+  for (const action of ["brief", "log", "timeline", "model", "deadline", "attempts", "resumes", "wrapup", "cancel", "raw-log"]) {
+    assert.ok(actions.includes(action), `detail action ${action} is reachable`);
+  }
+  assert.match(text(tree), /DeepSeek|deepseek-flash/i, "model is shown");
+  assert.match(text(tree), /0\.12|12k|Tokens/i, "cost and tokens are shown");
+  assert.match(text(tree), /微信|WeChat|weixin/i, "the notification channel is shown");
+  assert.equal(find(tree, (p) => p["data-tq-field"] === "tokens").length, 1);
+  assert.ok(!actions.includes("stop") && !actions.includes("continue"),
+    "the old needs-you presets are gone; the running task keeps the queue's cancel, not a Stop here");
+
+  // Ended task: the history row opens the same detail, with its result and retry.
+  find(render(), (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
+  tree = render();
+  tabs(tree)[2].props.onClick();
+  tree = render();
+  find(tree, (p) => p["data-wb-group-button"] === "overview-history")[0].props.onClick();
+  tree = render();
+  const history = find(tree, (p) => p["data-wb-history"] === "done-1");
+  assert.equal(history.length, 1, "the history row is mounted once its fold opens");
+  history[0].props.onClick();
+  tree = render();
+  assert.ok(find(tree, (p) => p["data-tq-detail"] === "done-1")[0], "history -> the same task detail");
+  assert.ok(find(tree, (p) => p["data-tq-section"] === "summary")[0], "the closing result is restored");
+  assert.ok(find(tree, (p) => p["data-tq-action"] === "retry")[0], "an ended task can be retried");
+  assert.ok(!find(tree, (p) => p["data-tq-action"] === "cancel").length, "an ended task has no dead Stop");
+  assert.equal(find(tree, (p) => p["data-tq-action"] === "cancel").length, 0,
+    "an ended task has no cancel write");
+  assert.match(text(tree), /shipped half/, "the frozen result is printed");
+  assert.equal(calls.length, 0, "opening a detail writes nothing");
+  } finally {
+    disposeReactEffects();
+  }
+});
+
+test("workbench client: approvals stay in the conversation, not the task page", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const task = {
+    id: "q-done", name: "done with an open question", agent: "dsh", model: "deepseek-flash",
+    state: "ok", waiting: "", slot: "", attempts: 1, outcome: "DONE",
+    startedAtMs: now - 7200_000, updatedAtMs: now - 60_000, wakeAtMs: null, patrol: false,
+    summary: "", lastEvent: "", lastEventAtMs: null, finishedAtMs: now - 60_000,
+    needs: "answer the question", stage: "person/review", attention: "person",
+    question: true, questionRecommend: 0, session: "session-q", runnerApi: 7,
+    deadlineAtMs: null, maxAttempts: 3, quotaResumes: 3, quotaResumesUsed: 0,
+    tokensTotal: 0, tokensIn: 0, tokensCacheW: 0, tokensCacheR: 0, tokensOut: 0,
+    costUsd: "0", notify: [], notified: [], notifyFailed: [], queuedAtMs: now - 7800_000,
+    waitMs: 600_000, priority: 0, protected: false, position: null,
+  };
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 0, active: [], recent: [], pending: [task], pendingTotal: 1,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
+  };
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+      closeWorkbench: () => {},
+      t: translatorFor(api),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  try {
+    let tree = render();
+    find(tree, (p) => p["data-wb-task"] === "q-done")[0].props.onClick();
+    tree = render();
+    assert.ok(find(tree, (p) => p["data-tq-detail"] === "q-done")[0], "the task page opens");
+    const text = textOf(tree);
+    assert.doesNotMatch(text, /需要你|Needs you/, "the NEEDS approval card is gone");
+    assert.equal(find(tree, (p) => p["data-wb-dismiss"] !== undefined).length, 0,
+      "there is no local NEEDS acknowledgement control");
+    assert.equal(find(tree, (p) => p["data-wb-recorded"] !== undefined).length, 0,
+      "there is no recorded preset state");
+    assert.equal(find(tree, (p) => typeof p.className === "string" && p.className.includes("wb-act-danger")).length, 0,
+      "the continue / modify / stop approval presets are gone");
+    // Back still leaves the detail page: the queue is the permanent view.
+    find(tree, (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
+    tree = render();
+    assert.ok(find(tree, (p) => p["data-tq-detail"] === "q-done").length === 0, "Back returns to the queue");
+  } finally {
+    disposeReactEffects();
+  }
+});
+
+test("workbench client: Full log opens the preview or says why it cannot", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const task = {
+    id: "done-1", name: "done one", agent: "dsh", model: "deepseek-flash", state: "ok",
+    waiting: "", slot: "", attempts: 1, outcome: "DONE",
+    startedAtMs: now - 7200_000, updatedAtMs: now - 60_000, wakeAtMs: null, patrol: false,
+    summary: "- shipped half\nSTATUS: DONE", lastEvent: "", lastEventAtMs: null, finishedAtMs: now - 60_000,
+    needs: "review the result", stage: "person/review", attention: "person", question: false,
+    session: "session-done", runnerApi: 7, deadlineAtMs: null, maxAttempts: 3,
+    quotaResumes: 3, quotaResumesUsed: 0, tokensTotal: 0, tokensIn: 0, tokensCacheW: 0,
+    tokensCacheR: 0, tokensOut: 0, costUsd: "0", notify: [], notified: [], notifyFailed: [],
+    queuedAtMs: now - 7800_000, waitMs: 600_000, priority: 0, protected: false, position: null,
+  };
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 0, active: [], recent: [], pending: [task], pendingTotal: 1, logDir: "/tmp/tasks",
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
+  };
+  const make = (openFile) => {
+    const calls = [];
+    const stub = makeReactStub();
+    const api = loaded.factory((s) => {
+      if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+      if (s === "react") return stub;
+      throw new Error(`unexpected require: ${s}`);
+    });
+    const render = () => {
+      stub._resetCursor();
+      return api.WorkbenchPage({
+        cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+        cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+        closeWorkbench: () => {}, openFile,
+        runQueueAction: async (action, id) => {
+          calls.push([action, id]);
+          return { ok: true, code: 0, action, id, message: "", detail: JSON.stringify({
+            lines: ["line 1", "line 2"], timeline: { events: [], omitted_bytes: 0, omitted_events: 0, audit_truncated: false, log_missing: false },
+          }) };
+        },
+        t: translatorFor(api),
+      });
+    };
     const find = (tree, pred) => {
       const out = [];
       (function walk(node) {
@@ -4490,134 +5311,127 @@ test("workbench page: Providers is a host row list with the pin and the trailing
       })(tree);
       return out;
     };
-    return { api, render, find };
+    const textOf = (tree) => {
+      const parts = [];
+      (function walk(node) {
+        if (node == null) return;
+        if (Array.isArray(node)) { node.forEach(walk); return; }
+        if (typeof node === "string") { parts.push(node); return; }
+        (node.children || []).forEach(walk);
+      })(tree);
+      return parts.join(" ").replace(/\s+/g, " ").trim();
+    };
+    return { render, calls, find, textOf };
   };
   try {
-    const { api, render, find } = make();
-    const page = render();
-    find(page, (p) => p["data-wb-page-tab"] === "providers")[0].props.onClick();
-    const providers = render();
-    const order = (tree) => find(tree, (p) => p["data-wb-provider"] !== undefined).map((row) => row.props["data-wb-provider"]);
-    assert.deepEqual(order(providers).slice(0, 2), ["codex", "claude"], "alert first, then the pinned/healthy order");
-    assert.match(JSON.stringify(providers), /data-wb-provider-state":"exhausted"/, "an exhausted quota is a state, not a colour");
-    find(providers, (p) => p["data-wb-provider-pin"] === "deepseek")[0].props.onClick();
-    const pinned = render();
-    assert.deepEqual(order(pinned).slice(0, 2), ["deepseek", "codex"], "a pinned row moves first");
-    assert.equal(storage.get("workbench.provider.pin.v2"), "deepseek");
-    const trailing = api.WorkbenchTrailing({
-      wide: true, active: false, t: translatorFor(api, "en"),
-      cachedBalances: () => alert, fetchBalances: async () => alert,
-    });
-    assert.match(JSON.stringify(trailing), /1 alert/, "the alert count is text on the host's trailing seat");
-    const quiet = api.WorkbenchTrailing({
-      wide: false, active: false, t: translatorFor(api, "en"),
-      cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
-    });
-    assert.equal(quiet, null, "no alert prints nothing");
+    // No conversation on the global main panel: no native preview is possible.
+    const absent = make(() => ({ ok: false, reason: "no-session" }));
+    let tree = absent.render();
+    absent.find(tree, (p) => p["data-wb-task"] === "done-1")[0].props.onClick();
+    tree = absent.render();
+    absent.find(tree, (p) => p["data-tq-action"] === "summary-log")[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tree = absent.render();
+    assert.deepEqual(absent.calls, [["log", "done-1"]], "the inline log is loaded");
+    const toast = absent.find(tree, (p) => p["data-wb-toast"] !== undefined)[0];
+    assert.ok(toast, "the reason is shown");
+    assert.match(absent.textOf(toast), /没有会话/);
+    assert.match(absent.textOf(toast), /内联/);
+    assert.doesNotMatch(absent.textOf(toast), /先进入任意会话|open any conversation/,
+      "no instruction that cannot be followed on this page");
+    const note = absent.find(tree, (p) => p["data-tq-log-note"] !== undefined)[0];
+    assert.ok(note, "the reason is repeated where the log sheet covers the detail");
+    assert.match(absent.textOf(note), /没有会话/);
+    assert.match(absent.textOf(note), /80 行/, "the inline view says how much of the log it is");
+    const full = absent.find(note, (p) => p["data-tq-log-full"] !== undefined)[0];
+    assert.ok(full, "the sheet carries a usable exit to the full file");
+    assert.equal(full.props.href, undefined,
+      "the exit is a button, not a direct link to the charset-less route");
+    assert.equal(typeof full.props.onClick, "function");
+
+    // The ordinary Log pill must carry the same note + full-file exit.
+    absent.find(tree, (p) => p["data-wb-sheet-back"] !== undefined)[0].props.onClick();
+    tree = absent.render();
+    absent.find(tree, (p) => p["data-tq-action"] === "log")[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tree = absent.render();
+    const ordinaryNote = absent.find(tree, (p) => p["data-tq-log-note"] !== undefined)[0];
+    assert.ok(ordinaryNote, "the plain Log entry also explains the inline truncation");
+    assert.match(absent.textOf(ordinaryNote), /80 行/);
+    const ordinaryFull = absent.find(ordinaryNote, (p) => p["data-tq-log-full"] !== undefined)[0];
+    assert.ok(ordinaryFull, "the plain Log entry also links the full file");
+    assert.equal(typeof ordinaryFull.props.onClick, "function");
+    assert.deepEqual(absent.calls, [["log", "done-1"], ["log", "done-1"]]);
+
+    // The NEEDS is information only: approvals live in the conversation, so the
+    // task page writes no local acknowledgement.
+    absent.find(tree, (p) => p["data-wb-sheet-back"] !== undefined)[0].props.onClick();
+    tree = absent.render();
+    const dismiss = absent.find(tree, (p) => p["data-wb-dismiss"] !== undefined)[0];
+    assert.equal(dismiss, undefined, "an ended task with NEEDS offers no Dismiss");
+    assert.ok(!absent.calls.some((call) => call[0] === "ack"),
+      "the task page never writes a local NEEDS acknowledgement");
+
+    // A host with a preview: the native path wins and nothing is said.
+    const native = make(() => ({ ok: true }));
+    tree = native.render();
+    native.find(tree, (p) => p["data-wb-task"] === "done-1")[0].props.onClick();
+    tree = native.render();
+    native.find(tree, (p) => p["data-tq-action"] === "summary-log")[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tree = native.render();
+    assert.deepEqual(native.calls, [], "no inline fallback when the preview opened");
+    assert.equal(native.find(tree, (p) => p["data-wb-toast"] !== undefined).length, 0,
+      "no warning when the preview opened");
+    assert.equal(native.find(tree, (p) => p["data-tq-log-note"] !== undefined).length, 0,
+      "no log sheet note when the preview opened");
   } finally {
-    delete globalThis.window;
     disposeReactEffects();
   }
 });
 
-test("workbench page: Overview entries open Patrol, Stats and History as pages", async () => {
+test("workbench client: an append shows its full text and a full-file exit", async () => {
   const loaded = await loadClient();
-  const stub = makeReactStub();
-  const api = loaded.factory((s) => {
-    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
-    if (s === "react") return stub;
-    throw new Error(`unexpected require: ${s}`);
-  });
-  const now = Date.now();
-  const queue = {
-    available: true, ops: { available: true }, status: "fresh", message: null, asOf: "", refreshMs: 15000,
-    maxRunning: 0, running: 0, active: [], recent: [{
-      id: "done-1", name: "done-1", agent: "dsh", state: "ok", outcome: "DONE", finishedAtMs: now - 3600_000,
-      updatedAtMs: now - 3600_000, patrol: false, needs: "", stage: "person/review", attention: "", attempts: 1,
-    }], pending: [], pendingTotal: 0,
-    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
-  };
-  const props = {
-    cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
-    cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
-    fetchTaskStats: async () => ({
-      available: true, error: "", since: null, days: 7, patrolIncluded: false, asOf: "",
-      agents: [{
-        agent: "dsh", tasks: 3, live: 0,
-        states: [{ name: "ok", count: 3 }],
-        outcomes: [{ name: "DONE", count: 2 }, { name: "PARTIAL", count: 1 }],
-        tokensTotal: 1_200_000_000, tokensUnknown: 0, costUsdEstimate: 1.0, costUnpriced: 0, costFree: 0,
-      }],
-    }),
-    closeWorkbench: () => {},
-    runQueueAction: async () => ({ ok: true, code: 0, action: "x", id: "", message: "", detail: "" }),
-    runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
-    t: translatorFor(api),
-  };
-  const render = () => { stub._resetCursor(); return api.WorkbenchPage(props); };
-  const find = (tree, pred) => {
-    const out = [];
-    (function walk(node) {
-      if (node == null) return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
-      if (typeof node !== "object") return;
-      if (pred(node.props || {})) out.push(node);
-      (node.children || []).forEach(walk);
-    })(tree);
-    return out;
-  };
-  find(render(), (p) => p["data-wb-page-tab"] === "overview")[0].props.onClick();
-  const overview = render();
-  assert.deepEqual(find(overview, (p) => p["data-wb-entry"] !== undefined).map((n) => n.props["data-wb-entry"]),
-    ["patrol", "stats", "history"], "Overview is three entries, not a wall of cards");
-  find(overview, (p) => p["data-wb-entry"] === "patrol")[0].props.onClick();
-  const patrol = render();
-  assert.equal(patrol.props["data-wb-view"], "patrol");
-  assert.equal(find(patrol, (p) => p["data-wb-patrol-layer"] !== undefined).length, 1);
-  find(patrol, (p) => p["data-wb-back"] === "true")[0].props.onClick();
-  const back = render();
-  assert.equal(back.props["data-wb-view"], "queue");
-  await new Promise((resolve) => setImmediate(resolve));
-  await new Promise((resolve) => setImmediate(resolve));
-  const withStats = render();
-  find(withStats, (p) => p["data-wb-entry"] === "stats")[0].props.onClick();
-  const stats = render();
-  const statsAgain = render();
-  assert.equal(stats.props["data-wb-view"], "stats");
-  assert.match(JSON.stringify(statsAgain), /1\.2B|3 tasks/, "the stats page reads the frozen summary");
-  disposeReactEffects();
-});
-
-test("workbench page: the detail's writes stay behind one confirmation", async () => {
-  const loaded = await loadClient();
-  const stub = makeReactStub();
-  const api = loaded.factory((s) => {
-    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
-    if (s === "react") return stub;
-    throw new Error(`unexpected require: ${s}`);
-  });
   const now = Date.now();
   const task = {
-    id: "live-1", name: "live-1", agent: "dsh", model: "", state: "running", waiting: "", slot: "slot-1", attempts: 1,
-    outcome: "", startedAtMs: now - 600_000, updatedAtMs: now - 60_000, wakeAtMs: null, patrol: false,
-    summary: "", lastEvent: "", lastEventAtMs: null, finishedAtMs: null, needs: "请确认是否继续",
-    stage: "working", attention: "", maxAttempts: 3, runnerApi: 4, session: "s-1",
+    id: "done-1", name: "done one", agent: "dsh", model: "deepseek-flash", state: "ok",
+    waiting: "", slot: "", attempts: 1, outcome: "DONE",
+    startedAtMs: now - 7200_000, updatedAtMs: now - 60_000, wakeAtMs: null, patrol: false,
+    summary: "", lastEvent: "", lastEventAtMs: null, finishedAtMs: now - 60_000,
+    needs: "review", stage: "person/review", attention: "person", question: false,
+    session: "session-done", runnerApi: 7, deadlineAtMs: null, maxAttempts: 3,
+    quotaResumes: 3, quotaResumesUsed: 0, tokensTotal: 0, tokensIn: 0, tokensCacheW: 0,
+    tokensCacheR: 0, tokensOut: 0, costUsd: "0", notify: [], notified: [], notifyFailed: [],
+    queuedAtMs: now - 7800_000, waitMs: 600_000, priority: 0, protected: false, position: null,
   };
   const queue = {
-    available: true, ops: { available: true }, status: "fresh", message: null, asOf: "", refreshMs: 15000,
-    maxRunning: 2, running: 1, active: [task], recent: [], pending: [], pendingTotal: 0,
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 0, active: [], recent: [], pending: [task], pendingTotal: 1, logDir: "/tmp/tasks",
     patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+    ops: { available: true, version: "abc", repoVersion: "abc", api: 7, runnerApi: 7, fairWaitSec: 30, error: "" },
   };
-  const calls = [];
-  const props = {
-    cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
-    cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
-    closeWorkbench: () => {},
-    runQueueAction: async (action, id) => { calls.push([action, id]); return { ok: true, code: 0, action, id, message: "", detail: "{}" }; },
-    runWorkbenchAction: async (action, id) => { calls.push(["preset", action, id]); return { ok: true, code: 0, action, id, message: "", detail: "" }; },
-    t: translatorFor(api),
+  const appendText = "first line\n" + "x".repeat(300);
+  const appendPath = "/tmp/tasks/done-1/inbox/append-1.md";
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+      closeWorkbench: () => {}, openFile: () => ({ ok: false, reason: "no-session" }),
+      runQueueAction: async (action, id) => ({ ok: true, code: 0, action, id, message: "", detail: JSON.stringify({
+        path: "/tmp/tasks/done-1/prompt.md", brief: "prompt body", brief_bytes: 50000, truncated: true,
+        appends: [{ file: "append-1.md", path: appendPath, stamp: "2026-11-08 10:00", delivered: true,
+          bytes: appendText.length, text: appendText, truncated: false }],
+      }) }),
+      t: translatorFor(api),
+    });
   };
-  const render = () => { stub._resetCursor(); return api.WorkbenchPage(props); };
   const find = (tree, pred) => {
     const out = [];
     (function walk(node) {
@@ -4629,14 +5443,39 @@ test("workbench page: the detail's writes stay behind one confirmation", async (
     })(tree);
     return out;
   };
-  find(render(), (p) => p["data-wb-task"] === task.id)[0].props.onClick();
-  const focus = render();
-  find(focus, (p) => p["data-tq-action"] === "cancel")[0].props.onClick();
-  assert.equal(calls.length, 0, "the first tap only arms Stop");
-  find(render(), (p) => p["data-tq-action"] === "cancel")[0].props.onClick();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(calls[0], ["cancel", task.id], "the second tap writes");
-  disposeReactEffects();
+  const textOf = (tree) => {
+    const parts = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node === "string") { parts.push(node); return; }
+      (node.children || []).forEach(walk);
+    })(tree);
+    return parts.join(" ").replace(/\s+/g, " ").trim();
+  };
+  try {
+    let tree = render();
+    find(tree, (p) => p["data-wb-task"] === "done-1")[0].props.onClick();
+    tree = render();
+    find(tree, (p) => p["data-tq-action"] === "brief")[0].props.onClick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    tree = render();
+    const full = find(tree, (p) => p["data-tq-append-full"] !== undefined)[0];
+    assert.ok(full, "the append has an inline full-text fold");
+    assert.ok(textOf(full).includes("x".repeat(300)),
+      "the full append body is rendered, not only the 160-character excerpt");
+    const link = find(tree, (p) => p["data-tq-append-link"] !== undefined)[0];
+    assert.ok(link, "the append has a full-file exit");
+    assert.equal(link.props.href, undefined,
+      "the append exit is a button, not a direct link to the charset-less route");
+    assert.equal(typeof link.props.onClick, "function");
+    const briefFull = find(tree, (p) => p["data-tq-brief-full"] !== undefined)[0];
+    assert.ok(briefFull, "a truncated prompt offers the full file");
+    assert.equal(briefFull.props.href, undefined);
+    assert.equal(typeof briefFull.props.onClick, "function");
+  } finally {
+    disposeReactEffects();
+  }
 });
 
 test("workbench client: full-file text is decoded as UTF-8", async () => {
@@ -4654,7 +5493,10 @@ test("workbench client: full-file text is decoded as UTF-8", async () => {
   });
   assert.equal(text, "追加要求：中文\n第二行", "the bytes are decoded as UTF-8, not windows-1252");
   assert.match(seen, /^api\/file\?path=/);
-  await assert.rejects(api._readUtf8("/nope", async () => new Response("", { status: 500 })), /HTTP 500/);
+  await assert.rejects(
+    api._readUtf8("/nope", async () => new Response("", { status: 500 })),
+    /HTTP 500/,
+  );
 });
 
 test("workbench client: needs and summary render minimal Markdown", async () => {
@@ -4672,9 +5514,250 @@ test("workbench client: needs and summary render minimal Markdown", async () => 
   assert.match(flat, /"type":"strong"/, "bold is rendered as <strong>");
   assert.doesNotMatch(flat, /`/, "backticks are not left in the text");
   assert.equal(nodes[1].type, "p");
-  assert.equal(api._cleanReport("done\nNEEDS: none\nSTATUS: DONE"), "done", "the closing report drops the protocol tail");
-  assert.equal(api._cleanReport("RESTART: ok NEEDS: none STATUS: DONE"), "RESTART: ok");
+  assert.equal(api._cleanReport("done\nNEEDS: none\nSTATUS: DONE"), "done",
+    "the closing report drops the runner's protocol tail");
+  assert.equal(api._cleanReport("RESTART: ok NEEDS: none STATUS: DONE"), "RESTART: ok",
+    "an appended NEEDS/STATUS tail goes too");
   assert.equal(api._cleanReport("NEEDS: only this"), "", "a report with no narrative is empty");
+  assert.equal(api._cleanReport("keep this"), "keep this");
+});
+
+test("workbench client: patrol and task are exclusive detail layers", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const task = {
+    id: "live-1", name: "图层任务", agent: "dsh", model: "", state: "running", waiting: "", slot: "dsh-1", attempts: 1,
+    outcome: "", startedAtMs: now - 60_000, updatedAtMs: now, wakeAtMs: null, patrol: false, summary: "",
+    lastEvent: "", lastEventAtMs: now, finishedAtMs: null, needs: "检查图层", stage: "machine/running",
+    attention: "person",
+  };
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 1,
+    running: 1, active: [task], recent: [], pending: [task], pendingTotal: 1,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: now + 3600_000,
+      rounds: [{ endedAt: "2026-11-07 08:00:00", round: "R1", axis: "harness", result: "ok/DONE", seconds: 60 }],
+      progress: { records: 1, lensInventory: true, areaInventory: true, firstAt: "", rejected: 0, issuesAt: "", lenses: [], areas: [] } },
+  };
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      t: translatorFor(api),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  try {
+    const page = render();
+    find(page, (p) => p.role === "tab")[2].props.onClick();
+    const overview = render();
+    find(overview, (p) => p["data-wb-group-button"] === "overview-patrol")[0].props.onClick();
+    const patrol = render();
+    assert.equal(find(patrol, (p) => p["data-wb-view"] === "patrol").length, 1, "patrol is its own view");
+    assert.equal(find(patrol, (p) => p["data-wb-patrol-layer"] !== undefined).length, 1);
+    assert.equal(find(patrol, (p) => p["data-wb-overview"] !== undefined).length, 0,
+      "opening patrol unmounts Overview");
+    assert.equal(find(patrol, (p) => p["data-wb-detail"] !== undefined).length, 0,
+      "opening patrol unmounts any task detail");
+    find(patrol, (p) => p["data-wb-patrol-back"] !== undefined)[0].props.onClick();
+    const back = render();
+    assert.equal(find(back, (p) => p["data-wb-overview"] !== undefined).length, 1, "back returns to Overview");
+    assert.equal(find(back, (p) => p["data-wb-patrol-layer"] !== undefined).length, 0);
+    find(back, (p) => p.role === "tab")[0].props.onClick();
+    const tasks = render();
+    find(tasks, (p) => p["data-wb-task"] === "live-1")[0].props.onClick();
+    const detail = render();
+    assert.equal(find(detail, (p) => p["data-wb-detail"] === "live-1").length, 1, "task detail mounted");
+    assert.equal(find(detail, (p) => p["data-wb-patrol-layer"] !== undefined).length, 0,
+      "the task layer never mounts the patrol layer");
+    assert.equal(find(detail, (p) => p["data-coverage"] !== undefined).length, 0,
+      "patrol coverage is not a block under the task detail");
+    assert.equal(find(detail, (p) => p["data-wb-fold"] === "coverage").length, 0,
+      "the old detail coverage fold is gone");
+    find(detail, (p) => p["data-wb-back"] !== undefined)[0].props.onClick();
+    const list = render();
+    assert.equal(find(list, (p) => p["data-wb-detail"] !== undefined).length, 0, "back unmounts the task detail");
+  } finally {
+    disposeReactEffects();
+  }
+});
+
+test("workbench client: a failed stats read offers a retry", async () => {
+  const loaded = await loadClient();
+  const now = Date.now();
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: now + 3600_000, rounds: [] },
+  };
+  const stats = {
+    available: true, error: "", since: "2026-11-01", days: 1, patrolIncluded: false, asOf: "",
+    agents: [{ agent: "dsh", tasks: 1, live: 0, states: [], outcomes: [{ name: "DONE", count: 1 }],
+      tokensTotal: 10, tokensUnknown: 0, costUsdEstimate: 0.1, costUnpriced: 0, costFree: 0 }],
+    daily: { "2026-11-01": { dsh: { tasks: 1, tokens: 10, unknown: 0 } } },
+  };
+  let reads = 0;
+  const fetchTaskStats = async () => {
+    reads += 1;
+    if (reads !== 2) throw new Error("stats backend down");
+    return stats;
+  };
+  const stub = makeReactStub();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = () => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => QUIET_BALANCES, fetchBalances: async () => QUIET_BALANCES,
+      fetchTaskStats,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      t: translatorFor(api, "en"),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  try {
+    const page = render();
+    find(page, (p) => p.role === "tab")[2].props.onClick();
+    render();
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    const failed = render();
+    find(failed, (p) => p["data-wb-group-button"] === "overview-stats")[0].props.onClick();
+    const open = render();
+    const retry = find(open, (p) => p["data-tq-stats-retry"] !== undefined)[0];
+    assert.ok(retry, "the unavailable branch renders the retry control");
+    assert.equal(reads, 1);
+    retry.props.onClick();
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    const recovered = render();
+    assert.equal(reads, 2, "Retry asks the host again");
+    assert.equal(find(recovered, (p) => p["data-tq-stats-chart"] !== undefined).length, 1,
+      "the recovered read paints the stats detail");
+    assert.equal(find(recovered, (p) => p["data-tq-stats-retry"] !== undefined).length, 0);
+
+    find(recovered, (p) => p["data-wb-stats-back"] !== undefined)[0].props.onClick();
+    const overview = render();
+    find(overview, (p) => p.role === "tab")[0].props.onClick();
+    const tasks = render();
+    find(tasks, (p) => p.role === "tab")[2].props.onClick();
+    render();
+    await new Promise((resolve) => setImmediate(resolve));
+    const failedRefresh = render();
+    find(failedRefresh, (p) => p["data-wb-group-button"] === "overview-stats")[0].props.onClick();
+    const stale = render();
+    assert.equal(reads, 3);
+    assert.equal(find(stale, (p) => p["data-tq-stats-chart"] !== undefined).length, 0);
+    assert.equal(find(stale, (p) => p["data-tq-stats-retry"] !== undefined).length, 1);
+  } finally {
+    disposeReactEffects();
+  }
+});
+
+test("workbench client: a provider row can be pinned to the top", async () => {
+  const loaded = await loadClient();
+  const storage = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => storage.has(key) ? storage.get(key) : null,
+      setItem: (key, value) => { storage.set(key, value); },
+      removeItem: (key) => { storage.delete(key); },
+    },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  };
+  const now = Date.now();
+  const queue = {
+    available: true, status: "fresh", message: null, asOf: "", refreshMs: 15000, maxRunning: 0,
+    running: 0, active: [], recent: [], pending: [], pendingTotal: 0,
+    patrol: { service: "active", phase: "waiting", round: "", detail: "", untilMs: null, rounds: [] },
+  };
+  const makeApi = (stub) => loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return stub;
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const render = (api, stub) => {
+    stub._resetCursor();
+    return api.WorkbenchPage({
+      cachedTaskQueue: () => queue, fetchTaskQueue: async () => queue,
+      cachedBalances: () => BALANCES_OK, fetchBalances: async () => BALANCES_OK,
+      closeWorkbench: () => {},
+      runWorkbenchAction: async () => ({ ok: true, code: 0, action: "continue", id: "", message: "", detail: "" }),
+      t: translatorFor(api, "en"),
+    });
+  };
+  const find = (tree, pred) => {
+    const out = [];
+    (function walk(node) {
+      if (node == null) return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (typeof node !== "object") return;
+      if (pred(node.props || {})) out.push(node);
+      (node.children || []).forEach(walk);
+    })(tree);
+    return out;
+  };
+  try {
+    const stub = makeReactStub();
+    const api = makeApi(stub);
+    const page = render(api, stub);
+    find(page, (p) => p.role === "tab")[1].props.onClick();
+    const providers = render(api, stub);
+    const order = (tree) => find(tree, (p) => p["data-wb-provider"] !== undefined).map((row) => row.props["data-wb-provider"]);
+    assert.deepEqual(order(providers).slice(0, 2), ["claude", "codex"]);
+    find(providers, (p) => p["data-wb-provider-pin"] === "deepseek")[0].props.onClick();
+    const pinned = render(api, stub);
+    assert.deepEqual(order(pinned).slice(0, 2), ["deepseek", "claude"], "pinned row moves first");
+    assert.equal(find(pinned, (p) => p["data-wb-provider-pin"] === "deepseek")[0].props["aria-pressed"], true);
+    assert.equal(storage.get("workbench.provider.pin.v1"), "deepseek");
+
+    const stub2 = makeReactStub();
+    const api2 = makeApi(stub2);
+    const remount = render(api2, stub2);
+    find(remount, (p) => p.role === "tab")[1].props.onClick();
+    const remembered = render(api2, stub2);
+    assert.deepEqual(order(remembered).slice(0, 2), ["deepseek", "claude"], "a fresh mount remembers the pin");
+    find(remembered, (p) => p["data-wb-provider-pin"] === "deepseek")[0].props.onClick();
+    const unpinned = render(api2, stub2);
+    assert.deepEqual(order(unpinned).slice(0, 2), ["claude", "codex"], "a second tap unpins");
+    assert.equal(storage.has("workbench.provider.pin.v1"), false);
+  } finally {
+    delete globalThis.window;
+    disposeReactEffects();
+  }
 });
 
 test("patrol filing facts include candidate counts in both locales", async () => {

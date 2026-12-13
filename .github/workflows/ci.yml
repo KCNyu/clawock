@@ -631,7 +631,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           WORKBENCH_OUT: ${{ runner.temp }}/workbench-before.json
           WORKBENCH_SHOTS: ${{ runner.temp }}/workbench-before-shots
-          WORKBENCH_STATES: tasks-390,tasks-375,tasks-320,tasks-1440,detail-390,detail-375,detail-desktop,providers-390,overview-390,patrol-390,tasks-dark
+          WORKBENCH_STATES: tasks,providers,overview,patrol,stats,history,task,desktop-tasks,desktop-providers,desktop-overview,desktop-patrol,desktop-stats,desktop-history,desktop-task,fields-320,fields-375,fields-390,wrap-320-portrait-light-partial,wrap-375-portrait-dark-partial,wrap-390-portrait-light-word,wrap-390-portrait-light-cjk,wrap-375-portrait-dark-long,error-url-320,error-url-393
         run: |
           git fetch --depth=1 origin "$BASE_SHA"
           git show "$BASE_SHA:examples/dsh/packages/clawock-dsh/lib/client.js" > "$RUNNER_TEMP/workbench-before-client.js"

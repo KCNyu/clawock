@@ -25,16 +25,10 @@ import type { Context } from '@deepseek-ai/cordis';
 import type { TypertClientRemote } from '@deepseek-ai/dsh-typert-protocol';
 import type { PropsStore } from '@deepseek-ai/dsh-client-ui-slots';
 import * as React from 'react';
-import type { EnrichedTrade, T1VerdictKind, TraceDecision, TraceT1 } from './types.ts';
+import type { BalancesResult, EnrichedTrade, QueueActionResult, T1VerdictKind, TaskQueueResult, TaskStats, TraceDecision, TraceT1 } from './types.ts';
 import { type Translate } from './copy.ts';
-import type { BalancesInjected } from './workbench/injection.ts';
 export { LOCALE_NS, type Translate, dictionaries, createTranslator, windowLabelOf, resetStampOf, windowsOf } from './copy.ts';
 export { _fmtTokens } from './panel.ts';
-export { WorkbenchPage } from './workbench/page.ts';
-export { WorkbenchIcon, WorkbenchTrailing } from './workbench/icon.ts';
-export { DETAIL_SECTIONS, DETAIL_FIELDS, DETAIL_FOLDED, DETAIL_ACTIONS, _cleanReport, _richText, _describeAction, _readUtf8, _sessionFileAddress, fileHref, } from './workbench/shared.ts';
-export { BALANCE_BADGE_MS, _balanceCadence, useProviderReadings } from './workbench/data.ts';
-export type { BalancesInjected, TaskQueueInjected } from './workbench/injection.ts';
 export { signalView, waitShort, waitLong, waitSpoken, firstSentence, splitPending, taskTitle } from './panel.ts';
 export { WORKBENCH_EFFECTS, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, effectsFor, initialWorkbenchState, isLegalWorkbenchAction, reduceWorkbench, workbenchSubscriptions, } from './workbench.ts';
 export { type BalanceTone, type UsedLevel, _usedLevel, _rowDisplay, _balanceNote, _slotOf, _slotLanes, _taskStatus, _queueHeadline, _agentLabel, _modelView, type ReceiptState, _notifyState, type StateRole, STATE_ROLES, _endedState, FACT_ORDER, type FactSlot, type RowKind, RESIDENT_CHIPS, FACT_CELL, ROW_KINDS, _taskState, type PanelSource, _panelSources, _poolPosition, _queueState, _patrolReason, _costOf, roundFiled, statsView, providerSignal, providerAlerts, providerRowsView, localStampMs } from './panel.ts';
@@ -156,6 +150,15 @@ export declare function _displayEntry(trace: EnrichedTrade): DisplayEntry;
 /** Stable row identities are derived before filtering, so switching filters
  * cannot remount the same trade and discard its expanded state (#1603). */
 export declare function _traceKeys(traces: DisplayEntry[]): Map<DisplayEntry, string>;
+/** What the header chip's `inject` factory hands the component. */
+export interface BalancesInjected {
+    /** The last multi-provider answer this registration fetched, or null cold. */
+    cachedBalances: () => BalancesResult | null;
+    /** Fetch all providers; `force` bypasses the host TTLs (the manual refresh). */
+    fetchBalances: (force: boolean) => Promise<BalancesResult>;
+    /** Hear answers fetched by a sibling surface; returns the unsubscribe. */
+    subscribeBalances?: (listener: (result: BalancesResult) => void) => () => void;
+}
 /**
  * Which provider the pill headlines. null = auto (first configured row);
  * a click on a panel row pins that provider. Registration-store state, so
@@ -175,10 +178,125 @@ export type BalanceChipProps = BalancesInjected & PropsStore<BalanceStore> & {
     /** Dictionary seat from declaring `locale: LOCALE_NS` on the registration. */
     t: Translate;
 };
+/** How often the rail's badge is checked while no reading is on screen (see `useProviderBalances`). */
+export declare const BALANCE_BADGE_MS: number;
+/** The poll interval for a surface: the host's cadence while its numbers are read, the badge's otherwise. */
+export declare function _balanceCadence(reading: boolean, refreshMs: number | undefined): number;
 export declare function ProviderBalanceChip(props: BalanceChipProps): React.ReactElement;
 /** The main panel key and the panellist id are the same id (the host contract). */
 export declare const WORKBENCH_PANEL = "clawock-workbench";
-/** Cached-first read, the mount fetch and the poll, like useProviderBalances in miniature. */
+/** What the task chip's `inject` factory hands the component. */
+export interface TaskQueueInjected {
+    /** The last answer this registration fetched, or null cold. */
+    cachedTaskQueue: () => TaskQueueResult | null;
+    /** Read the queue; `force` bypasses the short host cache (the manual refresh). */
+    fetchTaskQueue: (force: boolean) => Promise<TaskQueueResult>;
+    /**
+     * Frozen task/token totals, read only when the panel opens. Optional: a host
+     * half older than the `taskStats` method has no stats card.
+     */
+    fetchTaskStats?: (query: {
+        days: number | null;
+        since: string | null;
+        patrol: boolean;
+    }) => Promise<TaskStats>;
+    /**
+     * One write (or on-demand read) through the host's versioned ops entry.
+     * Optional: without it the panel is read-only.
+     */
+    runQueueAction?: (action: string, id: string, arg: string) => Promise<QueueActionResult>;
+}
+/** What opening a file through dsh's own preview answered. */
+type OpenFile = (path: string) => {
+    ok: true;
+} | {
+    ok: false;
+    reason: 'no-session' | 'no-service' | 'error';
+    message?: string;
+};
+/**
+ * The file-preview address of a path read through one session — dsh-util-workspace-path's
+ * `sessionFileAddress` grammar (an absolute path keeps its leading `/`, hence `…/<id>//root/…`).
+ * The preview claims only this scope: `file/absolute/…` answered "no registered tab type claims"
+ * on the live host (2026-09-27), so the brief opens in the conversation's own sidebar.
+ */
+export declare function _sessionFileAddress(sessionId: string, path: string): string;
+/**
+ * The detail layer's order (2026-09-28, kcn: 「问题在详情页……信息没有秩序」). The layer
+ * holds what the row cannot: the whole status sentence, the allowance the task
+ * burns and when it resets, where the free pool stands, the first queue wait,
+ * the budgets and the raw record. It is read top-down in SECTIONS order; a
+ * section with nothing to say is not drawn. Each section is a caption and a
+ * list of fields on THE row grid (--tq-grid): the label on the `when` track
+ * (the name's edge), the value over took…rest, and — for a fact a task can
+ * change — its control on the `aside` track, where the list keeps the state
+ * chip. So a control sits beside the number it changes, and its confirmation
+ * directly under that line.
+ *
+ *   status     glyph · name · the row's own state chip; the full sentence under it
+ *   summary    (ended) the closing report — what happened comes before how
+ *   view       read-only: the brief and the log; what they open unfolds right here
+ *   run        what the next attempt runs with — model, place in line, deadline,
+ *              retries, quota resumes — each with its control when writable
+ *   allowance  who runs it and what pays: agent and slot, the plan; while live also the
+ *              windows with their resets (the list's own window lines), the free pool's
+ *              position and a quota stop — they describe now, not an ended run
+ *   time       queued, first queue wait, started, running for / took, wakes, ended
+ *   usage      tries (when no budget says it), stalls, cost, tokens
+ *   notify     one line per channel, the list's receipt mark and its words (one field, no caption)
+ *   end        the task-ending writes (wrap up, cancel), or retry once it ended
+ *   raw        FOLDED (the list's one disclosure rule: raw source folds): the
+ *              runner's latest log line, the runner api, session and task ids
+ *
+ * DETAIL_ACTIONS says what each action is — `view` reads (a filled, quiet
+ * pill), `write` changes the queue (an outlined control beside its fact),
+ * `danger` ends work (red, last) — and where it lives. The spec checks every
+ * rendered section, field and pill against these tables.
+ */
+export type DetailSection = 'status' | 'summary' | 'view' | 'run' | 'allowance' | 'time' | 'usage' | 'notify' | 'end' | 'raw';
+export declare const DETAIL_SECTIONS: Record<'live' | 'ended', readonly DetailSection[]>;
+export declare const DETAIL_FIELDS: Partial<Record<DetailSection, readonly string[]>>;
+export declare const DETAIL_FOLDED: readonly DetailSection[];
+export type ActionKind = 'view' | 'write' | 'danger';
+export declare const DETAIL_ACTIONS: Record<string, {
+    kind: ActionKind;
+    home: string;
+}>;
+/** Read one full file as UTF-8 through dsh's session-free route. */
+export declare function _readUtf8(path: string, fetchImpl?: typeof fetch): Promise<string>;
+/** Minimal Markdown for the two prose surfaces (needs and closing report):
+ * inline code/bold, `-`/numbered lists, paragraphs, line breaks. React escapes
+ * every text node, so this never injects markup. */
+/**
+ * The closing report's protocol tail is for the runner, not the reader: NEEDS is
+ * handled in the conversation now and the status chip already shows STATUS.
+ * Keep the narrative, including the RESTART/diagnostic lines, and drop only the
+ * two machine fields (on their own line or appended to the last line).
+ */
+export declare function _cleanReport(text: string): string;
+export declare function _richText(text: string, keyPrefix: string): React.ReactNode[];
+/** What one action's answer says, in the reader's words (the ops entry's own message otherwise). */
+export declare function _describeAction(result: QueueActionResult, t: Translate): string;
+/** The panellist icon: a permanent entry; the badge exists only with pending tasks. */
+export type WorkbenchIconInjected = TaskQueueInjected & BalancesInjected & {
+    rememberTrigger: (element: HTMLElement | null) => void;
+};
+export type WorkbenchIconProps = WorkbenchIconInjected & {
+    size: number;
+    active: boolean;
+    t: Translate;
+};
+export declare function WorkbenchIcon(props: WorkbenchIconProps): React.ReactElement;
+export type WorkbenchInjected = TaskQueueInjected & BalancesInjected & {
+    /** Return to the conversation and put focus back on the control that opened the page. */
+    closeWorkbench: () => void;
+    /** Open a brief/log in dsh's own preview; absent on a host without the sidebar service. */
+    openFile?: OpenFile;
+};
+export type WorkbenchProps = WorkbenchInjected & {
+    t: Translate;
+};
+export declare function WorkbenchPage(props: WorkbenchProps): React.ReactElement;
 export declare function DecisionMind(props: DecisionMindProps): React.ReactElement;
 /**
  * `layout` is listed even though the plugin only *probes* it, and that is not

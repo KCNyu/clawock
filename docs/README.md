@@ -61,12 +61,14 @@ belongs here.
 - [`design-system.md`](design/design-system.md) — the dashboard's colour layers
   (semantic vs. everything else), motion scale, component recipes and the list of
   what a new component may not do, each with the gate that checks it.
-- [`workbench-type.md`](design/workbench-type.md) — the Workbench page's closed
-  host type set and the state/theme rule that keeps sizes fixed.
-- [`workbench-conformance.md`](design/workbench-conformance.md) — the refactor
-  onto the host page grammar, the module map, and the remaining gaps.
-- [`workbench-geometry.md`](design/workbench-geometry.md) — the page rails, row
-  and control heights the browser gate pins.
+- [`workbench-type.md`](design/workbench-type.md) — the Workbench's one type
+  table (page/row/metric/meta/chip/button/tab/badge roles), the no-literal
+  audit, and the host token gap it declares.
+- [`workbench-conformance.md`](design/workbench-conformance.md) — the host
+  control-by-control comparison, reused tokens, and the remaining gaps.
+- [`workbench-geometry.md`](design/workbench-geometry.md) — the phone sidebar,
+  closing-report and patrol-coverage geometry the overlap test pins, with
+  before/after captures.
 - [`task-chip.md`](design/task-chip.md) — the task chip's queue panel, patrol page
   (KPI grid, outcome strip, rounds and coverage) and 7-day stacked provider chart,
   plus the frozen numbers behind `/dispatch-stats`.
