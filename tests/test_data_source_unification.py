@@ -122,7 +122,8 @@ def test_gold_eastmoney_legs_use_shared_client_and_keep_truth_separate(monkeypat
     assert source == {"name": "unavailable", "points": 0, "as_of": None, "status": "unavailable"}
     assert any("api.fund.eastmoney.com" in url for url in calls)
     assert any("fundgz.1234567.com.cn" in url for url in calls)
-    assert not any("push2his.eastmoney.com" in url for url in calls)
+    from urllib.parse import urlparse
+    assert not any(urlparse(url).hostname == "push2his.eastmoney.com" for url in calls)
 
     seed = {
         "principal_invested": 1000.0, "units_held": 300.0,
