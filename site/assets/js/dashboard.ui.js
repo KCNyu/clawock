@@ -1371,7 +1371,12 @@
   // 那次 smooth scrollTo 还在飞的时候被写 scrollLeft，落点会跑到最后一页，
   // dashboard_tab_runtime.spec.js 的 "uninstrumented scroll" 断言因此变红。
   (function wireTableScrollEdge() {
-    const sync = w => w.classList.toggle("is-scrolled", w.scrollLeft > 1);
+    const sync = w => {
+      const max = w.scrollWidth - w.clientWidth;
+      w.classList.toggle("is-scrollable", max > 1);
+      w.classList.toggle("is-scrolled", w.scrollLeft > 1);
+      w.classList.toggle("is-at-end", max <= 1 || w.scrollLeft >= max - 1);
+    };
     document.querySelectorAll(".table-wrap").forEach(w => {
       let queued = false;
       w.addEventListener("scroll", () => {
