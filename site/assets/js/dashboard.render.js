@@ -1505,7 +1505,7 @@
     renderMovers();
     renderAnomalies();
     const rows = [...tbody.querySelectorAll(".book-row")];
-    for (const item of document.querySelectorAll("#today-action-card .mover-card, #today-action-card .anomaly")) {
+    for (const item of document.querySelectorAll("#movers-scroll .mover-card, #anomaly-list .anomaly")) {
       const ticker = item.querySelector(".tk, .ticker").textContent;
       const matches = rows.filter(row => row.dataset.ticker === ticker);
       if (matches.length !== 1) continue;
@@ -1522,6 +1522,14 @@
       link.type = "button";
       link.className = "event-link";
       link.textContent = ticker + " " + item.querySelector(".pct, .muted").textContent;
+      if (item.matches(".mover-card")) {
+        const magnitude = finiteNumber(item.querySelector(".pct").textContent.replace("%", ""));
+        if (magnitude !== null) {
+          link.classList.add("value-comparison", pnlClass(magnitude));
+          link.style.setProperty("--value-width", Math.min(100, Math.abs(magnitude) / 25 * 100) + "%");
+        }
+        link.title = item.textContent.replace(/\s+/g, " ").trim();
+      }
       link.onclick = () => {
         if (row.hidden) {
           const filter = document.getElementById("book-filter");
@@ -1642,6 +1650,12 @@
         .find(r => r.dataset.ticker === focusedTicker);
       if (row) row.focus({ preventScroll: true });
     }
+
+    const columns = document.getElementById("book-columns");
+    columns.onchange = () => {
+      document.getElementById("book-table").dataset.columns = columns.checked ? "all" : "compact";
+    };
+    columns.onchange();
 
     const headings = [...document.querySelectorAll("#book-table th")];
     for (const cell of tbody.querySelectorAll(".book-row > td")) {
@@ -2275,8 +2289,8 @@
         : '';
       return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(r.note)}</div>` : ''}</td>` +
         `<td style="text-align:left;font-size:var(--fs-xs)">${escapeHtml(String(r.tag || ''))}${state}</td>` +
-        `<td class="num">${num(r.rsi14)}</td>` +
-        `<td class="num">${num(r.zscore20)}</td>` +
+        `<td class="num" style="--heat:${Math.min(30, Math.abs((finiteNumber(r.rsi14) ?? 50) - 50) * .6)}%">${num(r.rsi14)}</td>` +
+        `<td class="num" style="--heat:${Math.min(30, Math.abs(finiteNumber(r.zscore20) ?? 0) * 10)}%">${num(r.zscore20)}</td>` +
         `<td class="num" ${t0Tone(r.dist_ma200_pct)}>${num(r.dist_ma200_pct, '%')}</td>` +
         `<td class="num" ${t0Tone(r.stop_distance_pct)}>${num(r.stop_distance_pct, '%')}</td>` +
         `<td class="num">${num(r.vol_target_weight)}</td></tr>`;

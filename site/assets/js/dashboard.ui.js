@@ -96,6 +96,22 @@
     return true;
   }
 
+  // Scroll ownership stays with the document; the navigation follows its section.
+  let sectionFrame = 0;
+  window.addEventListener("scroll", () => {
+    if (sectionFrame) return;
+    sectionFrame = requestAnimationFrame(() => {
+      sectionFrame = 0;
+      const edge = Math.max(document.querySelector(".topbar").getBoundingClientRect().bottom,
+        parseFloat(getComputedStyle(document.getElementById("panel-drill")).scrollMarginBlockStart)) + 1;
+      let active = "hero";
+      for (const key of TAB_ORDER) {
+        if (document.getElementById("panel-" + key).getBoundingClientRect().top <= edge) active = key;
+      }
+      if (currentTab() !== active) setActiveButton(active);
+    });
+  }, { passive: true });
+
   function shiftTab(step, from = currentTab()) {
     const idx = TAB_ORDER.indexOf(from);
     const next = idx + step;
