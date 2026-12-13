@@ -64,6 +64,8 @@ async function replay(browser, viewport, base) {
     await waitForData(page);
     const initial = await page.evaluate(async () => {
       await new Promise(requestAnimationFrame);
+      // Application readiness proxy: first frame after the existing overview
+      // readiness check. Capture initial resources before exercising controls.
       const interactiveMs = performance.now();
       await new Promise(resolve => setTimeout(resolve, 600));
       const resources = performance.getEntriesByType("resource");
@@ -164,11 +166,16 @@ async function replay(browser, viewport, base) {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     diagnostics.disposed = await page.evaluate(() => window.trackedCharts.slice(0, bench.chartsBeforeTheme)
       .filter(chart => chart.isDisposed()).length);
-    const dropped = frames.scroll.intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
+    // 60 Hz runner. A 16.8 ms timestamp delta alone is not a lost refresh.
+    function dropRate(intervals) {
+      const lost = intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
+      return lost / (intervals.length + lost);
+    }
     return { ...initial, ...charts, ...diagnostics, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
+      styleMs: cold.RecalcStyleDuration * 1000, layoutMs: cold.LayoutDuration * 1000,
       styles: cold.RecalcStyleCount, burstLayouts: after.LayoutCount - before.LayoutCount,
       noBlurMs: frames.flat.intervals, hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
-      dropRate: dropped / (40 + dropped) };
+      dropRate: dropRate(frames.scroll.intervals), hoverDropRate: dropRate(frames.hover.intervals) };
   } finally {
     await page.close();
   }
@@ -203,14 +210,16 @@ async function main() {
         console.log("PERF", phase, width, JSON.stringify(summary));
         assert(summary.lcpMs[0] > 0 && summary.charts[0] >= 2);
         if (phase === "after") {
+          assert(runs.every(run => run.disposed === run.charts), "Theme change leaked a chart");
           // Five runs make p95 the worst cold start. Gate noisy timings on
           // medians and structural violations on the worst observation.
           for (const [key, limit] of Object.entries({
-            interactiveMs: 1500, longMs: 500, cls: 0.1, dropRate: 0.15,
+            interactiveMs: 1500, longMs: 500, cls: 0.1, dropRate: 0.05, hoverDropRate: 0.05,
             hoverMs: 16.7, scrollMs: 16.7
           })) assert(summary[key][0] <= limit, width + " " + key + " median exceeds " + limit);
           for (const [key, limit] of Object.entries({
-            charts: 3, hidden: 0, repeated: 0, eagerDetail: 0, burstLayouts: 2
+            charts: 3, hidden: 0, repeated: 0, eagerDetail: 0, burstLayouts: 2,
+            pollRenders: 0, resizePaints: 1, navPaints: 1, resizeSyncs: 1
           })) assert(summary[key][1] <= limit, width + " " + key + " p95 exceeds " + limit);
         }
       }
