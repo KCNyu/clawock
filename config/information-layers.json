@@ -307,8 +307,8 @@
     "cron-trigger": {
       "reason": "fires a host-triggered OpenClaw cron job; it collects nothing and decides nothing"
     },
-    "cron-run": {
-      "reason": "produces one host-triggered report job (prepare, mcode write, submit); it collects and decides nothing"
+    "report-run": {
+      "reason": "runs one scheduled report (prepare, writer turn, evidence binding, submit); it collects and decides nothing"
     },
     "dashboard-build": {
       "reason": "publishes the dashboard projection from data the layers already produced"

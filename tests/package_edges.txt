@@ -143,6 +143,9 @@ publish -> scheduling
 publish -> sessions
 publish -> weekly_contract
 publish -> workspace
+# report-run resolves the workspace and reads the host-trigger contract.
+reporting -> scheduling
+reporting -> workspace
 scheduling -> config
 scheduling -> sessions
 scheduling -> workspace

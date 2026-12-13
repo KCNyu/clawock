@@ -160,7 +160,7 @@ These are installed commands too. They are listed here so the catalog is the who
 | Command | Module | Why it is not collection |
 |---|---|---|
 | `clawock cron-trigger` | `clawock.automation.cron_trigger` | fires a host-triggered OpenClaw cron job; it collects nothing and decides nothing |
-| `clawock cron-run` | `clawock.automation.cron_run` | produces one host-triggered report job (prepare, mcode write, submit); it collects and decides nothing |
+| `clawock report-run` | `clawock.reporting.run` | runs one scheduled report (prepare, writer turn, evidence binding, submit); it collects and decides nothing |
 | `clawock dashboard-build` | `clawock.publish.dashboard` | publishes the dashboard projection from data the layers already produced |
 | `clawock decision-map` | `clawock.publish.decision_map` | joins decisions to signal histories the layers already collected and publishes the projection; it acquires nothing and decides nothing |
 | `clawock dashboard-outputs` | `clawock.publish.outputs` | publication ownership and semantic diffs for generated write sets |
