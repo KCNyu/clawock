@@ -1,0 +1,247 @@
+"""Report-run: semantic evidence, writer adapters, one revise, ledger."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from clawock.reporting import evidence, run
+from clawock.reporting.writers import mcode, openclaw
+from clawock.reporting.writers import build_prompt
+from clawock.reporting.writers.fake import FakeWriter
+from clawock.utilities import PACKAGED_UTILITIES
+
+
+def _request(tmp_path: Path, **options):
+    packet = tmp_path / "packet"
+    packet.mkdir()
+    request = run.WriteRequest(
+        workspace=tmp_path,
+        context_file=packet / "context.json",
+        evidence_file=packet / "evidence.json",
+        prose_out=packet / "prose.draft.md",
+        data_refs_out=packet / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        options=options,
+    )
+    request.context_file.write_text("{}", encoding="utf-8")
+    request.evidence_file.write_text("{}", encoding="utf-8")
+    return request
+
+
+def _args(tmp_path: Path, **overrides):
+    values = dict(
+        job="港股午后快报",
+        writer="fake",
+        workspace=tmp_path,
+        ledger=tmp_path / "runs.jsonl",
+        mcode="mcode",
+        openclaw="openclaw",
+        openclaw_agent="rick",
+        openclaw_session_key=None,
+        model="minimax/MiniMax-M3.1-Flash",
+        effort="low",
+        prompt_mode="work",
+        permission="full",
+        timeout=30,
+        max_steps=3,
+        budget=3800,
+        dry_run=False,
+        tag="t",
+    )
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_catalog_is_semantic_and_renders_to_the_legacy_token(tmp_path):
+    ctx = {
+        "holdings": {"00100": {"current_price": 123.4}},
+        "anomalies": [{"move_pct": 7.8}],
+    }
+    catalog = evidence.build_catalog(ctx)
+    assert (
+        catalog["holdings.00100.current_price"]["pointer"]
+        == "holdings/00100/current_price"
+    )
+    assert catalog["anomalies.0.move_pct"]["value"] == 7.8
+    public = tmp_path / "evidence.json"
+    evidence.write_catalog(public, catalog)
+    text = public.read_text(encoding="utf-8")
+    assert "pointer" not in text and "/ctx/" not in text
+    rendered, used = evidence.render(
+        "现价 {{holdings.00100.current_price}}，异动 {{anomalies.0.move_pct}}", catalog
+    )
+    assert rendered == (
+        "现价 [[/ctx/holdings/00100/current_price]]，异动 [[/ctx/anomalies/0/move_pct]]"
+    )
+    assert used == ["holdings.00100.current_price", "anomalies.0.move_pct"]
+    with pytest.raises(evidence.UnknownReference):
+        evidence.render("{{holdings.99999.current_price}}", catalog)
+    with pytest.raises(evidence.RawContextToken):
+        evidence.render("现价 [[/ctx/holdings/00100/current_price]]", catalog)
+
+
+def test_mcode_writer_reuses_session_on_revision(tmp_path, monkeypatch):
+    request = _request(tmp_path, mcode="mcode")
+    calls = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps(
+                {
+                    "status": "succeeded",
+                    "sessionId": "mvs_1",
+                    "output": "现价 {{holdings.00100.current_price}}",
+                    "usage": {"totalTokens": 1},
+                }
+            ),
+            stderr="",
+        )
+
+    monkeypatch.setattr(mcode.subprocess, "run", fake_run)
+    draft = mcode.McodeWriter().generate(request)
+    assert draft.session == "mvs_1"
+    assert request.prose_out.exists()
+    rewritten = mcode.McodeWriter().revise(
+        request, draft, [{"severity": "error", "message": "漏引", "path": "/prose"}]
+    )
+    assert rewritten.session == "mvs_1"
+    assert calls[0][-1] == "-"
+    assert "--session" not in calls[0]
+    assert calls[1][calls[1].index("--session") + 1] == "mvs_1"
+
+
+def test_openclaw_writer_uses_agent_turn_without_delivery(tmp_path, monkeypatch):
+    request = _request(tmp_path, openclaw="openclaw", agent="rick")
+    calls = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps(
+                {
+                    "status": "ok",
+                    "sessionId": "s1",
+                    "result": {"payloads": [{"text": "正文"}]},
+                }
+            ),
+            stderr="",
+        )
+
+    monkeypatch.setattr(openclaw.subprocess, "run", fake_run)
+    draft = openclaw.OpenClawWriter().generate(request)
+    assert draft.session == "s1"
+    assert request.prose_out.read_text(encoding="utf-8") == "正文\n"
+    assert "--deliver" not in calls[0]
+    assert calls[0][calls[0].index("--agent") + 1] == "rick"
+
+
+def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
+    args = _args(tmp_path)
+    packet = tmp_path / "packet"
+    packet.mkdir()
+    (packet / "context.json").write_text(
+        json.dumps({"holdings": {"00100": {"current_price": 123.4}}}),
+        encoding="utf-8",
+    )
+    final = packet / "prose.md"
+    (packet / "data_refs.json").unlink(missing_ok=True)
+    submitted = 0
+
+    def fake_clawock(_args, argv, _timeout):
+        nonlocal submitted
+        if argv[:2] == ["report", "prepare"]:
+            return (
+                0,
+                {
+                    "status": "ok",
+                    "context_id": "ctx-1",
+                    "context": {"prose_path": str(final)},
+                },
+                "",
+            )
+        submitted += 1
+        if submitted == 1:
+            return (
+                0,
+                {
+                    "status": "revise",
+                    "issues": [
+                        {"severity": "error", "message": "漏引", "path": "/prose"}
+                    ],
+                },
+                "",
+            )
+        return 0, {"status": "warn", "delivery": {"weixin": "sent"}}, ""
+
+    def fake_request(_args, _context, market, phase):
+        return run.WriteRequest(
+            workspace=tmp_path,
+            context_file=packet / "context.json",
+            evidence_file=packet / "evidence.json",
+            prose_out=packet / "prose.draft.md",
+            data_refs_out=packet / "data_refs.json",
+            market=market,
+            phase=phase,
+            job=_args.job,
+            options={
+                "prose": "现价 {{holdings.00100.current_price}}",
+                "revised_prose": "现价 {{holdings.00100.current_price}}（修订）",
+            },
+        )
+
+    monkeypatch.setattr(run, "_clawock", fake_clawock)
+    monkeypatch.setattr(run, "_writer_request", fake_request)
+    monkeypatch.setattr(run, "get_writer", lambda _name: FakeWriter())
+    rc = run._pipeline(args, {"market": "hk", "phase": "pm"}, "t")
+    assert rc == 0
+    assert final.read_text(encoding="utf-8") == (
+        "现价 [[/ctx/holdings/00100/current_price]]（修订）"
+    )
+    lines = [
+        json.loads(line) for line in (tmp_path / "runs.jsonl").read_text().splitlines()
+    ]
+    submits = [line for line in lines if line["event"] == "submit"]
+    assert [line["status"] for line in submits] == ["revise", "warn"]
+    assert submits[-1]["after_revise"] is True
+    assert any(
+        line["event"] == "write" and line["refs"] == ["holdings.00100.current_price"]
+        for line in lines
+    )
+
+
+def test_report_run_is_a_packaged_command():
+    assert PACKAGED_UTILITIES["report-run"] == "clawock.reporting.run"
+    args = run.build_parser().parse_args(["--job", "港股午后快报"])
+    assert args.writer == "mcode"
+    assert args.budget == 3800
+    assert args.timeout == 1740
+
+
+def test_write_prompt_uses_semantic_ids_not_ctx_tokens(tmp_path):
+    rules = tmp_path / "skills" / "_shared"
+    rules.mkdir(parents=True)
+    (rules / "report-writer-rules.md").write_text("writer rules", encoding="utf-8")
+    request = run.WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.md",
+        data_refs_out=tmp_path / "refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+    )
+    prompt = build_prompt(request, writer_name="mcode")
+    assert "report-prose-rules.md" not in prompt
+    assert "report-writer-rules.md" in prompt
+    assert "{{holdings.00100.current_price}}" in prompt
+    assert "[[/ctx/" not in prompt

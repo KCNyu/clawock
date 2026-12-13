@@ -1,0 +1,438 @@
+"""`clawock report-run`: the one scheduled-report command.
+
+Stages are fixed here, not in a shell script or a prompt:
+
+    prepare (code) -> writer adapter -> evidence binder -> submit (code)
+                                      -> one writer revision on errors
+
+The writer only produces a draft and optional data refs. It never calls
+postflight, submit or delivery, and it never sees an internal `/ctx` pointer:
+the evidence catalog gives it business-shaped IDs and the binder resolves them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from clawock.reporting.evidence import (
+    RawContextToken,
+    UnknownReference,
+    build_catalog,
+    read_refs,
+    render,
+    write_catalog,
+)
+from clawock.reporting.writers import (
+    WriterError,
+    WriteRequest,
+    get_writer,
+    load_builtin,
+)
+from clawock.scheduling import host_trigger, load_contract
+from clawock.workspace import workspace_root
+
+EXIT_LOCKED = 75
+REPORT_SLOTS = {
+    ("hk", "open"),
+    ("hk", "mid"),
+    ("hk", "pm"),
+    ("hk", "close"),
+    ("us", "open"),
+    ("us", "close"),
+}
+SUBMIT_OK = {"ok", "warn", "pass"}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _safe(value: str) -> str:
+    return "".join(c if c.isalnum() or c in "-_." else "_" for c in value)
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _json_tail(text: str) -> dict:
+    for line in reversed((text or "").strip().splitlines()):
+        try:
+            value = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return {}
+
+
+def _ledger(args, entry: dict) -> None:
+    path = Path(args.ledger)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"ts": _now(), **entry}, ensure_ascii=False) + "\n")
+
+
+def _lock(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fh = path.open("w")
+    try:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False, path
+            return
+        yield True, path
+    finally:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+        finally:
+            fh.close()
+
+
+def _workspace(args) -> Path:
+    return Path(args.workspace or workspace_root()).resolve()
+
+
+def _clawock_argv(*argv: str) -> list[str]:
+    return [sys.executable, "-m", "clawock", "report-pipeline", *argv]
+
+
+def _clawock(args, argv: list[str], timeout: int) -> tuple[int, dict, str]:
+    try:
+        done = subprocess.run(
+            _clawock_argv(*argv),
+            cwd=str(_workspace(args)),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return 124, {}, f"clawock {' '.join(argv)} timed out after {timeout}s"
+    out = (done.stdout or "") + (done.stderr or "")
+    return done.returncode, _json_tail(done.stdout or ""), out
+
+
+def _job(args) -> dict:
+    contract = load_contract(workspace=_workspace(args))
+    jobs = [j for j in contract.get("jobs", []) if j.get("name") == args.job]
+    if not jobs:
+        raise SystemExit(f"cron job not found: {args.job}")
+    job = jobs[0]
+    if not host_trigger(job):
+        raise SystemExit(f"{args.job}: contract does not say trigger.by=host")
+    return job
+
+
+def _writer_request(
+    args, packet: Path, context_file: Path, market: str, phase: str
+) -> WriteRequest:
+    draft = packet / "prose.draft.md"
+    refs = packet / "data_refs.json"
+    evidence = packet / "evidence.json"
+    return WriteRequest(
+        workspace=_workspace(args),
+        context_file=context_file,
+        evidence_file=evidence,
+        prose_out=draft,
+        data_refs_out=refs,
+        market=market,
+        phase=phase,
+        job=args.job,
+        budget=args.budget,
+        timeout=args.timeout,
+        model=args.model,
+        effort=args.effort,
+        options={
+            "mcode": args.mcode,
+            "openclaw": args.openclaw,
+            "agent": args.openclaw_agent,
+            "session_key": args.openclaw_session_key,
+            "permission": args.permission,
+            "prompt_mode": args.prompt_mode,
+            "max_steps": args.max_steps,
+        },
+    )
+
+
+def _bind(packet: Path, final_prose: Path, catalog: dict) -> list[str]:
+    draft = packet / "prose.draft.md"
+    source = draft if draft.exists() else final_prose
+    if not source.exists():
+        raise UnknownReference([])
+    prose = source.read_text(encoding="utf-8")
+    rendered, used = render(prose, catalog)
+    final_prose.write_text(rendered, encoding="utf-8")
+    refs = read_refs(packet / "data_refs.json")
+    missing = [ref for ref in refs if ref not in catalog]
+    if missing:
+        raise UnknownReference(missing)
+    return sorted(set(used) | set(refs))
+
+
+def _pipeline(args, job: dict, tag: str) -> int:
+    market, phase = job.get("market"), job.get("phase")
+    if (market, phase) not in REPORT_SLOTS:
+        print(f"report-run: unsupported report slot {market}/{phase}", file=sys.stderr)
+        return 2
+    rc, receipt, out = _clawock(
+        args, ["report", "prepare", "--market", market, "--phase", phase, "--json"], 900
+    )
+    _ledger(
+        args,
+        {
+            "event": "prepare",
+            "tag": tag,
+            "job": args.job,
+            "status": receipt.get("status"),
+            "exit": rc,
+            "context_id": receipt.get("context_id"),
+        },
+    )
+    if receipt.get("status") == "market_closed":
+        print("market_closed", file=sys.stderr)
+        return 0
+    if rc != 0 or receipt.get("status") not in {"ok", "warning"}:
+        print(f"prepare failed rc={rc}: {out[-500:]}", file=sys.stderr)
+        return rc or 2
+    prose_raw = (receipt.get("context") or {}).get("prose_path")
+    if not prose_raw:
+        print("prepare receipt has no prose_path", file=sys.stderr)
+        return 2
+    final_prose = Path(prose_raw)
+    context_file = final_prose.parent / "context.json"
+    packet = context_file.parent
+    try:
+        ctx = json.loads(context_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"cannot read context: {exc}", file=sys.stderr)
+        return 2
+    catalog = build_catalog(ctx)
+    write_catalog(packet / "evidence.json", catalog)
+    request = _writer_request(args, context_file, market, phase)
+    writer = get_writer(args.writer)
+    try:
+        draft = writer.generate(request)
+    except WriterError as exc:
+        print(f"writer {args.writer} failed: {exc}", file=sys.stderr)
+        _ledger(
+            args,
+            {
+                "event": "writer_error",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "error": str(exc),
+            },
+        )
+        return 2
+    try:
+        used = _bind(packet, final_prose, catalog)
+    except (UnknownReference, RawContextToken) as exc:
+        print(f"evidence binding failed: {exc}", file=sys.stderr)
+        _ledger(
+            args,
+            {
+                "event": "bind_error",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "error": str(exc),
+            },
+        )
+        return 2
+    _ledger(
+        args,
+        {
+            "event": "write",
+            "tag": tag,
+            "job": args.job,
+            "writer": args.writer,
+            "session": draft.session,
+            "usage": draft.usage,
+            "model": draft.model,
+            "refs": used,
+            "refs_count": len(used),
+        },
+    )
+    if args.dry_run:
+        print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
+        return 0
+    context_id = receipt.get("context_id")
+    rc, submitted, out = _clawock(
+        args, ["report", "submit", "--context-id", str(context_id), "--json"], 600
+    )
+    _ledger(
+        args,
+        {
+            "event": "submit",
+            "tag": tag,
+            "job": args.job,
+            "status": submitted.get("status"),
+            "exit": rc,
+            "context_id": context_id,
+            "delivery": submitted.get("delivery"),
+        },
+    )
+    if submitted.get("status") == "revise":
+        issues = [
+            i for i in submitted.get("issues", []) if i.get("severity") == "error"
+        ]
+        try:
+            writer.revise(request, draft, issues)
+            used = _bind(packet, final_prose, catalog)
+        except (WriterError, UnknownReference, RawContextToken) as exc:
+            print(f"revision failed: {exc}", file=sys.stderr)
+            _ledger(
+                args,
+                {
+                    "event": "writer_error",
+                    "tag": tag,
+                    "job": args.job,
+                    "writer": args.writer,
+                    "error": str(exc),
+                    "after_revise": True,
+                },
+            )
+            return 2
+        _ledger(
+            args,
+            {
+                "event": "write",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "session": draft.session,
+                "usage": draft.usage,
+                "model": draft.model,
+                "refs": used,
+                "refs_count": len(used),
+                "after_revise": True,
+            },
+        )
+        rc, submitted, out = _clawock(
+            args, ["report", "submit", "--context-id", str(context_id), "--json"], 600
+        )
+        _ledger(
+            args,
+            {
+                "event": "submit",
+                "tag": tag,
+                "job": args.job,
+                "status": submitted.get("status"),
+                "exit": rc,
+                "context_id": context_id,
+                "delivery": submitted.get("delivery"),
+                "after_revise": True,
+            },
+        )
+    status = submitted.get("status")
+    print(
+        json.dumps(
+            {
+                "tag": tag,
+                "writer": args.writer,
+                "status": status,
+                "context_id": context_id,
+                "delivery": submitted.get("delivery"),
+            },
+            ensure_ascii=False,
+        )
+    )
+    return 0 if status in SUBMIT_OK else 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        prog="clawock report-run", description=__doc__.splitlines()[0]
+    )
+    ap.add_argument("--job", required=True)
+    ap.add_argument(
+        "--writer",
+        default="mcode",
+        help="writer adapter (mcode, openclaw; fake for tests)",
+    )
+    ap.add_argument("--workspace", type=Path)
+    ap.add_argument(
+        "--ledger",
+        type=Path,
+        default=None,
+        help="JSONL ledger (default <workspace>/logs/cron-runs/runs.jsonl)",
+    )
+    ap.add_argument("--mcode", default=None, help="mcode executable")
+    ap.add_argument("--openclaw", default=None, help="openclaw executable")
+    ap.add_argument(
+        "--openclaw-agent", default=None, help="OpenClaw agent id for the writer turn"
+    )
+    ap.add_argument("--openclaw-session-key", default=None)
+    ap.add_argument("--model", default="minimax/MiniMax-M3.1-Flash")
+    ap.add_argument("--effort", default=None)
+    ap.add_argument("--prompt-mode", default="work")
+    ap.add_argument("--permission", default="full", choices=("smart", "full", "off"))
+    ap.add_argument("--timeout", type=int, default=1740)
+    ap.add_argument("--max-steps", type=int, default=80)
+    ap.add_argument("--budget", type=int, default=3800)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--tag")
+    return ap
+
+
+def _run(args) -> int:
+    if args.ledger is None:
+        args.ledger = _workspace(args) / "logs" / "cron-runs" / "runs.jsonl"
+    if args.effort is None and args.model.startswith("minimax/"):
+        args.effort = "low"
+    if not getattr(args, "mcode", None):
+        args.mcode = os.environ.get("CLAWOCK_MCODE") or shutil.which("mcode") or ""
+    load_builtin()
+    job = _job(args)
+    tag = args.tag or f"{_safe(args.job)}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+    lock = Path(args.ledger).parent / "locks" / f"{_safe(args.job)}.lock"
+    with _lock(lock) as (acquired, lock_path):
+        _ledger(
+            args,
+            {
+                "event": "start",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "slot": _now(),
+                "lock": str(lock_path),
+            },
+        )
+        if not acquired:
+            _ledger(
+                args, {"event": "skip", "tag": tag, "job": args.job, "reason": "locked"}
+            )
+            print(f"skip: {args.job} is already running", file=sys.stderr)
+            return EXIT_LOCKED
+        rc = _pipeline(args, job, tag)
+        _ledger(
+            args,
+            {
+                "event": "end",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "status": "succeeded" if rc == 0 else "failed",
+                "exit": rc,
+            },
+        )
+        return rc
+
+
+def main(argv=None) -> int:
+    return _run(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
