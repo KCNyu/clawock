@@ -51,7 +51,7 @@ Workspace, run and harness lifecycle commands; details are in the hand-written s
 
 ### Layer 1 · Market / 行情
 
-Sources: Tencent · Yahoo · Eastmoney · Polygon · Nasdaq
+Sources: Tencent · Yahoo · Eastmoney · Polygon · Nasdaq · SGE · Swissquote · Danjuan · Sina
 
 | Command | Module | What it collects or computes |
 |---|---|---|
@@ -61,7 +61,7 @@ Sources: Tencent · Yahoo · Eastmoney · Polygon · Nasdaq
 | `clawock fetch-peers` | `clawock.market_data.peer_quotes` | current price and 5-day P&L for peer tickers |
 | `clawock daily-bars` | `clawock.market_data.bars` | canonical unadjusted daily OHLC store the ledger settles against |
 | `clawock benchmark` | `clawock.market_data.benchmarks` | SPY / HSI / HSTECH daily-close history for the equity-curve overlay |
-| `clawock-gold-fetch` | `clawock.market_data.gold.fetch` | daily NAV for the 000217 gold DCA position from the Eastmoney fund API |
+| `clawock-gold-fetch` | `clawock.market_data.gold.fetch` | daily NAV for the 000217 gold DCA position (Eastmoney → Danjuan → Sina Fund), SGE Au99.99 domestic spot, London spot XAU/USD (Tencent → Swissquote BBO; Sina spot history, no COMEX futures substitution), and USD/CNY FX (Frankfurter → ExchangeRate-API Open) |
 | `clawock discover-stocks` | `clawock.market_data.stock_discovery` | free Nasdaq US-listed snapshot, sector-diverse research candidates outside held exposures; time unverified, no trade authority |
 
 ### Layer 2 · Fundamentals & filings / 基本面/申报
