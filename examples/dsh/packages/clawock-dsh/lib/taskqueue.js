@@ -1,9 +1,9 @@
+import { expandHome } from "./balance.js";
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { expandHome } from "./balance.js";
+import { createHash } from "node:crypto";
 // src/taskqueue.ts
 /**
 * The dispatch queue behind the sidebar-foot task chip: which agent-dispatch

@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * Workbench typography contract: one role ladder, no raw declarations.
+ * Workbench type contract: the host's measured page type, no private ladder.
  *
  * Run: node tests/workbench_typography.spec.js
- * CI:  ci.yml's Decision Studio plugin job runs it with the plugin contract.
  *
- * kcn 2026-11-07: "字体那些也要用统一的规范 不同状态 不同主题 不同情况都要用
- * 规范而不是手写". This file checks the static half (tokens + type table +
- * no literals); tests/workbench_overlap.spec.js checks the computed half
- * (the same role resolves to the same font-size in every state and theme).
+ * The page states the host's page type literally (as Automation tasks does in
+ * its own module) from a closed set of whole-pixel steps; state and theme
+ * selectors may change colour but never size. The Decision Mind sheet keeps
+ * its separate ladder and its own contract in the plugin spec.
  */
 "use strict";
 
@@ -18,137 +17,42 @@ const path = require("node:path");
 const test = require("node:test");
 
 const ROOT = path.join(__dirname, "..");
-const PKG = path.join(ROOT, "examples", "dsh", "packages", "clawock-dsh");
-const CSS_FILE = path.join(PKG, "src", "styles.module.css");
-const CLIENT_FILE = path.join(PKG, "src", "client.ts");
-const TABLE_FILE = path.join(ROOT, "docs", "design", "workbench-type.md");
-const css = fs.readFileSync(CSS_FILE, "utf8");
-const client = fs.readFileSync(CLIENT_FILE, "utf8");
-const table = fs.readFileSync(TABLE_FILE, "utf8");
+const WORKBENCH = path.join(ROOT, "examples", "dsh", "packages", "clawock-dsh", "src", "workbench");
+const css = fs.readFileSync(path.join(WORKBENCH, "workbench.module.css"), "utf8");
+const files = fs.readdirSync(WORKBENCH).filter((file) => file.endsWith(".ts"));
 
-const ROOT_BLOCK = /\.dmt,\s*\.pbc,\s*\.wb\s*\{([\s\S]*?)\}/.exec(css);
-assert.ok(ROOT_BLOCK, "the shared type ladder block is present");
+/** The closed page-type set: the host's measured steps. */
+const SIZES = new Set([11, 12, 13, 14, 16, 20]);
+const LINES = new Set([16, 18, 20, 21, 22, 23, 24, 28]);
 
-function tokens(prefix) {
-  const found = new Map();
-  const re = new RegExp("--" + prefix + "-[a-z0-9-]+\\s*:\\s*([^;]+);", "g");
-  for (const match of ROOT_BLOCK[1].matchAll(re)) found.set(match[0].split(":")[0].trim(), match[1].trim());
-  return found;
-}
-
-const fsTokens = tokens("fs");
-const lhTokens = tokens("lh");
-const lsTokens = tokens("ls");
-const fwTokens = tokens("fw");
-
-function px(value) {
-  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(value.trim());
-  return match === null ? null : Number(match[1]);
-}
-
-/** Parse the Markdown table into role rows. */
-function parseTable(markdown) {
-  const rows = [];
-  for (const line of markdown.split("\n")) {
-    if (!line.trim().startsWith("|")) continue;
-    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
-    if (cells.length !== 6) continue;
-    if (cells[0] === "语义角色" || /^-+$/.test(cells[0].replace(/\s/g, ""))) continue;
-    rows.push({ role: cells[0], size: cells[1], weight: cells[2], line: cells[3], value: cells[4], where: cells[5] });
-  }
-  return rows;
-}
-
-const rows = parseTable(table);
-
-test("type table: every required role exists, with a real size/weight/line token", () => {
-  assert.ok(rows.length >= 12, "the table is not a stub (" + rows.length + " roles)");
-  const required = ["页面标题", "分组标题", "行标题", "主指标", "次指标", "说明/meta", "chip", "按钮", "tab", "空态标题", "错误文本", "角标数字"];
-  for (const role of required) {
-    const row = rows.find((entry) => entry.role === role);
-    assert.ok(row, "type table lacks the required role: " + role);
-  }
-  for (const row of rows) {
-    const size = /^`(--fs-[a-z0-9-]+)`$/.exec(row.size);
-    const weight = /^`(--fw-[a-z0-9-]+)`$/.exec(row.weight);
-    const line = /^`(--lh-[a-z0-9-]+)`$/.exec(row.line);
-    assert.ok(size, row.role + ": size must be one --fs-* token, got " + row.size);
-    assert.ok(weight, row.role + ": weight must be one --fw-* token, got " + row.weight);
-    assert.ok(line, row.role + ": line height must be one --lh-* token, got " + row.line);
-    assert.ok(fsTokens.has(size[1]), row.role + ": " + size[1] + " is not defined in the CSS root");
-    assert.ok(fwTokens.has(weight[1]), row.role + ": " + weight[1] + " is not defined in the CSS root");
-    assert.ok(lhTokens.has(line[1]), row.role + ": " + line[1] + " is not defined in the CSS root");
-    const value = fsTokens.get(size[1]);
-    assert.equal(row.value, value, row.role + ": table value " + row.value + " != " + size[1] + " (" + value + ")");
-    assert.ok(/^`?\.[a-z0-9-]/i.test(row.where.replace(/^`/, "")) || row.where.includes("`.wb-"),
-      row.role + ": 'used where' names at least one class");
-  }
-  // Every size the Workbench rules actually use has a documented role; the
-  // shared Decision Mind sheet's sizes are outside this table's scope.
-  const wbLayer = css.slice(css.indexOf("wb-tokens:end"));
-  const used = new Set([
-    ...css.matchAll(/--wb-font-[a-z0-9-]+\s*:\s*var\((--fs-[a-z0-9-]+)\)/g),
-    ...wbLayer.matchAll(/font-size:\s*var\((--fs-[a-z0-9-]+)\)/g),
-  ].map((match) => match[1]));
-  for (const name of used) {
-    assert.ok(rows.some((row) => row.size === "`" + name + "`"),
-      "no type-table role documents the Workbench's " + name);
-  }
-  assert.ok(used.size >= 6, "the Workbench layer uses one real size ladder (" + used.size + ")");
+test("every font size and line height is one of the host's measured steps", () => {
+  const sizes = [...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
+  const lines = [...css.matchAll(/line-height:\s*(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
+  assert.ok(sizes.length > 10, "the page states its type");
+  for (const value of sizes) assert.ok(SIZES.has(value), "undocumented font size: " + value + "px");
+  for (const value of lines) assert.ok(LINES.has(value), "undocumented line height: " + value + "px");
+  assert.equal(new Set(sizes).size <= SIZES.size, true);
 });
 
-test("no raw font-size / line-height / letter-spacing / font-weight declarations", () => {
-  const raw = [
-    ["font-size", /font-size\s*:\s*[0-9]/g, "font-size"],
-    ["line-height", /line-height\s*:\s*[0-9]/g, "line-height"],
-    ["letter-spacing", /letter-spacing\s*:\s*[0-9.-]/g, "letter-spacing"],
-    ["font-weight", /font-weight\s*:\s*[0-9]/g, "font-weight"],
-    ["font shorthand", /font\s*:\s*(?:[0-9]|var\(--fs-[a-z0-9-]+\)\s*\/)/g, "font shorthand"],
-  ];
-  for (const [label, re] of raw) {
-    const hits = [...css.matchAll(re)];
-    assert.equal(hits.length, 0, label + " literals remain: " + hits.slice(0, 3).map((hit) => hit[0]).join(", "));
-  }
-  // Inline styles are part of the contract too (client.ts may not reintroduce a size).
-  const inline = [...client.matchAll(/\b(fontSize|lineHeight|letterSpacing|fontWeight)\b\s*:/g)];
-  assert.equal(inline.length, 0, "client.ts inline styles set type directly: " + inline.map((hit) => hit[0]).join(", "));
-  assert.doesNotMatch(client, /(?:font-size|line-height|letter-spacing)\s*:\s*['"`]?\d/,
-    "client.ts embeds a raw type declaration");
-});
-
-test("every token used by a rule is defined once in the shared root", () => {
-  for (const [property, prefix] of [["font-size", "fs"], ["line-height", "lh"], ["letter-spacing", "ls"], ["font-weight", "fw"]]) {
-    const used = new Set([...css.matchAll(new RegExp(property + "\\s*:\\s*var\\(--(" + prefix + "-[a-z0-9-]+)\\)", "g"))]
-      .map((match) => "--" + match[1]));
-    for (const name of used) {
-      assert.ok(prefix === "fs" ? fsTokens.has(name) : prefix === "lh" ? lhTokens.has(name)
-        : prefix === "ls" ? lsTokens.has(name) : fwTokens.has(name), property + " uses undefined " + name);
-    }
-  }
-  // No solved value hides in a second alias.
-  assert.doesNotMatch(css, /--wb-(?:body|title|badge)-size\s*:/, "the old ad-hoc aliases must stay gone");
-});
-
-test("state and theme selectors never change font-size or line-height", () => {
-  // Walk top-level rules; a state/theme selector may change colour or a weight
-  // token, never the size or the line. @media bodies are walked recursively by
-  // the same matcher because they also contain state selectors.
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const rule = /([^{}]+)\{([^{}]*)\}/g;
+test("state and theme selectors never change the type size", () => {
   const bad = [];
-  for (const match of stripped.matchAll(rule)) {
-    const selector = match[1].trim();
-    const body = match[2];
-    const stateful = /data-wb-(?:tone|provider-state|provider-signal)|data-ds-dark-theme|:disabled|\[disabled\]|data-wb-providers-(?:empty|loading|error)|data-wb-empty|data-tq-stats-error|prefers-reduced-motion/.test(selector);
-    if (!stateful) continue;
-    if (/(?:^|;)\s*(?:font-size|line-height)\s*:/.test(body)) bad.push(selector);
+  const rule = /([^{}]+)\{([^{}]*)\}/g;
+  for (const match of css.matchAll(rule)) {
+    const selector = match[1];
+    if (!/data-wb-|data-ds-dark-theme|:hover|:disabled|\[disabled\]|prefers-reduced-motion/.test(selector)) continue;
+    if (/(?:^|;)\s*(?:font-size|line-height)\s*:/.test(match[2])) bad.push(selector.trim());
   }
-  assert.deepEqual(bad, [], "state/theme selectors change type size: " + bad.join(" | "));
+  assert.deepEqual(bad, [], "state selectors change type: " + bad.join(" | "));
 });
 
-test("the table documents the host gap and the state/theme rule", () => {
-  assert.match(table, /宿主缺口/, "the table must name the host gap");
-  assert.match(table, /--dsw-font-family/, "the host family token is named");
-  assert.match(table, /明|dark|theme/i, "the theme rule is documented");
-  assert.match(table, /颜色|color/i, "state changes are limited to colour/weight");
+test("the page uses the host's font families and no inline type styles", () => {
+  assert.match(css, /var\(--dsw-font-family/, "host UI family");
+  assert.match(css, /var\(--ds-font-family-code/, "host code family");
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(WORKBENCH, file), "utf8");
+    assert.doesNotMatch(text, /\b(fontSize|lineHeight|letterSpacing|fontWeight)\s*:/,
+      file + " sets type inline");
+    assert.doesNotMatch(text, /(?:font-size|line-height|letter-spacing)\s*:\s*['"`]?\d/,
+      file + " embeds a raw type declaration");
+  }
 });

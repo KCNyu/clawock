@@ -9,10 +9,10 @@ Repeated summaries serve as navigation to the full record.
 | Decision Mind header and filters | DecisionMind, filter, visibleDateCount, open | Keep headline totals above dates. Wrap filters, provide full-height targets even with a mouse. |
 | Daily fills and trade detail | ledger(), portfolio(), get(), list() in index.ts, .main, .qty, .pnl, .trace | Remove the date's negative offset. Retain ticker and result over tag and fill. Expand evidence vertically within the same list. |
 | Sidebar and header | sidebar.panellist, conversation.session.header.utilities, balance(), taskQueue() | Keep compact availability and queue counts as entry points. Repeat the full readings in Providers and Tasks. |
-| Tasks and history | WorkbenchRow, task.id, task.needs, taskTitle, waitedOf | Keep summary and wait time, open full text on click or Enter/Space. Keep arrow navigation. Align content to heading. |
-| Task detail and actions | WorkbenchDetail, queueAction | Wrap long identifiers in the existing scroll region. Keep the action sheet, safe area and Escape. Approvals are conversation-native: the page writes no acknowledgement and carries no continue/modify/stop preset; a bare NEEDS `none` is not printed as row context. |
+| Tasks and history | workbench/page.ts, task.id, task.needs, taskTitle, waitedOf | One flat list under a status filter (all / pending / running); a row opens the detail (phone) or selects it in the right pane (desktop). No folds, no group-by. |
+| Task detail and actions | workbench/detail.ts, queueAction | The detail is one pane with a 44px view-tab strip (summary / brief / log / progress) and one 24px scroller; the model picker is the only dialog. Keep the safe area and Escape. Approvals are conversation-native: the page writes no acknowledgement and carries no continue/modify/stop preset; a bare NEEDS `none` is not printed as row context. |
 | Providers | WorkbenchProviderRow, balance, .wb-prov-metrics | Replace name truncation with wrapping. Let metrics take the next line when necessary. |
-| Overview, stats and patrol | .wb-ov-metrics, taskStats, .tq-cov | Keep aggregate counts above history, retain existing expandable coverage rows and independently scrollable sheet. |
+| Overview, stats and patrol | workbench/overview.ts, taskStats, .tq-cov | Overview is three host rows (Patrol / Stats / History); each opens a page with a back crumb, and the bodies keep the existing `.pbc/.tq` sheet. |
 | Chat | chat.ts dispatch-list and dispatch-stats | Native text commands outside the browser surface. Preserve both. |
 
 ## Layout

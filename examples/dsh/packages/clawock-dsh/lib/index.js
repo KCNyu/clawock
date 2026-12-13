@@ -1,9 +1,9 @@
-import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import { n as taskQueueConfig, t as createBalanceReader } from "./desk.js";
 import { getRun, listRuns } from "./scan.js";
 import { createQueueActionRunner, createTaskQueueService } from "./taskqueue.js";
 import { readLedger, readPlans, readPortfolio, readTraces } from "./ledger.js";
 import { createTraceCache, workspaceKeyOf, workspaceSignature } from "./freshness.js";
+import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 // src/index.ts
 /**
 * Read-only Typert Remote gateway over a clawock workspace, powering the
@@ -15,12 +15,12 @@ import { createTraceCache, workspaceKeyOf, workspaceSignature } from "./freshnes
 * reflection + client Remote contribution at build time. The workspace root
 * is `$CLAWOCK_WORKSPACE` when set, otherwise the dsh process cwd.
 */
-var __runInitializers = (0, function(thisArg, initializers, value) {
+var __runInitializers = function(thisArg, initializers, value) {
 	var useValue = arguments.length > 2;
 	for (var i = 0; i < initializers.length; i++) value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
 	return useValue ? value : void 0;
-});
-var __esDecorate = (0, function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+};
+var __esDecorate = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
 	function accept(f) {
 		if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
 		return f;
@@ -54,7 +54,7 @@ var __esDecorate = (0, function(ctor, descriptorIn, decorators, contextIn, initi
 	}
 	if (target) Object.defineProperty(target, contextIn.name, descriptor);
 	done = true;
-});
+};
 const workspaceOf = () => process.env.CLAWOCK_WORKSPACE || process.cwd();
 let ClawockStudioGateway = (() => {
 	let _classSuper = TypertRemoteService;
