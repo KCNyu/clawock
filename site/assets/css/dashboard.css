@@ -3250,7 +3250,7 @@
     .overview-command > .hero-gold-card { width: 100%; min-width: 0; }
     .hero-deck { grid-template-columns: minmax(0, 1fr); }
     .hero-deck-lead { border-right: 0; }
-    .hero-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 224px; }
+    .hero-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 248px; }
     .verdict-deck { min-height: 386px; }
     .verdict-deck .deck-card:first-child {
       grid-template-columns: minmax(0, 1fr);
