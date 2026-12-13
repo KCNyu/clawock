@@ -72,6 +72,17 @@ an in-runtime job). One command owns prepare, the writer brief, one writer turn,
 semantic evidence binding, submit and at most one revision. The writer never
 calls `clawock` and never delivers.
 
+The job must be enabled and host-triggered in the contract, with exactly
+one explicitly disabled OpenClaw entry in live storage. Alternate ledgers
+share the workspace job lock. A locked attempt ends with `skip` (75).
+Prepare must return a complete packet matching the generation, market and phase
+before research starts. Its positive prose allowance also caps the writer prompt.
+Binding and submit share one repair. Count both `bind_revise` and `write` usage
+for writer cost, and track research separately. A successful submission needs
+zero exit, an accepted status and a positive channel flag. A flag may describe
+an earlier send. Consult the delivery marker before considering a retry.
+Market closure and dry runs do not attest delivery.
+
 The brief (`clawock.reporting.brief`) is rendered per generation from the same
 catalog the binder expands: every citable fact appears as `value {{id}}`, the
 hard submit obligations (mover attribution, peer panorama, per-name cites,
