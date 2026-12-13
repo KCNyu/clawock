@@ -606,8 +606,10 @@ jobs:
     runs-on: ubuntu-24.04
     # The base-bundle pass plus the curated capability matrix; the full
     # generated release gate is a local run (the hosted WebKit process does
-    # not survive its ~250 states).
-    timeout-minutes: 15
+    # not survive its ~250 states). The base pass is bounded at 5 minutes, so
+    # this budget still leaves the gate room when the base bundle predates a
+    # page-grammar change.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - name: Set up Playwright (Chromium + WebKit)
@@ -631,12 +633,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           WORKBENCH_OUT: ${{ runner.temp }}/workbench-before.json
           WORKBENCH_SHOTS: ${{ runner.temp }}/workbench-before-shots
-          WORKBENCH_STATES: tasks-390,tasks-375,tasks-320,tasks-1440,detail-390,detail-375,detail-desktop,providers-390,overview-390,patrol-390,tasks-dark
+          WORKBENCH_STATES: tasks,providers,overview,patrol,stats,history,task,desktop-tasks,desktop-providers,desktop-overview,desktop-patrol,desktop-stats,desktop-history,desktop-task,fields-320,fields-375,fields-390,wrap-320-portrait-light-partial,wrap-375-portrait-dark-partial,wrap-390-portrait-light-word,wrap-390-portrait-light-cjk,wrap-375-portrait-dark-long,error-url-320,error-url-393
         run: |
           git fetch --depth=1 origin "$BASE_SHA"
           git show "$BASE_SHA:examples/dsh/packages/clawock-dsh/lib/client.js" > "$RUNNER_TEMP/workbench-before-client.js"
           export WORKBENCH_BUNDLE="$RUNNER_TEMP/workbench-before-client.js"
-          if node tests/workbench_overlap.spec.js > "$RUNNER_TEMP/workbench-before.log" 2>&1; then
+          # Best effort: a base bundle from a different page grammar can make
+          # the current spec wait on selectors it will never find. Bound it so
+          # the evidence step cannot consume the job that must run the gate.
+          if timeout 300 node tests/workbench_overlap.spec.js > "$RUNNER_TEMP/workbench-before.log" 2>&1; then
             echo 'Base bundle passes the current regression assertions.'
           else
             echo 'Base bundle fails; evidence saved in workbench-before.log.'
