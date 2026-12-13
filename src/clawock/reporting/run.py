@@ -2,8 +2,13 @@
 
 Stages are fixed here, not in a shell script or a prompt:
 
-    prepare (code) -> writer adapter -> evidence binder -> submit (code)
-                                      -> one writer revision on errors
+    prepare (code) -> writer brief (code) -> writer adapter -> evidence binder
+                  -> submit (code) -> one writer revision on errors
+
+The writer no longer receives file paths to mine. `brief.build_brief` renders
+one compact brief — each fact beside the `{{id}}` the binder will expand — so a
+report turn is a few tool calls instead of a dozen, and the numbers it may cite
+are exactly the ones this generation owns.
 
 The writer only produces a draft and optional data refs. It never calls
 postflight, submit or delivery, and it never sees an internal `/ctx` pointer:
@@ -32,6 +37,7 @@ from clawock.reporting.evidence import (
     render,
     write_catalog,
 )
+from clawock.reporting.brief import build_brief
 from clawock.reporting.writers import (
     WriterError,
     WriteRequest,
@@ -136,7 +142,12 @@ def _job(args) -> dict:
 
 
 def _writer_request(
-    args, packet: Path, context_file: Path, market: str, phase: str
+    args,
+    packet: Path,
+    context_file: Path,
+    market: str,
+    phase: str,
+    brief: Path | None = None,
 ) -> WriteRequest:
     draft = packet / "prose.draft.md"
     refs = packet / "data_refs.json"
@@ -154,6 +165,8 @@ def _writer_request(
         timeout=args.timeout,
         model=args.model,
         effort=args.effort,
+        brief=brief,
+        single_shot=bool(getattr(args, "single_shot", False)),
         options={
             "mcode": args.mcode,
             "openclaw": args.openclaw,
@@ -162,8 +175,24 @@ def _writer_request(
             "permission": args.permission,
             "prompt_mode": args.prompt_mode,
             "max_steps": args.max_steps,
+            "system_prompt": getattr(args, "system_prompt", "persona"),
+            "ptc": bool(getattr(args, "mcode_ptc", False)),
         },
     )
+
+
+def _authoring_budget(ctx: dict, fallback: int) -> int:
+    """The postflight budget for rendered prose, when this context can say it."""
+    try:
+        from clawock.harness.pipeline import market_authoring
+
+        authoring = (market_authoring("report", ctx) or {}).get("authoring") or {}
+    except Exception:  # noqa: BLE001 - a missing budget must not block a run
+        return fallback
+    value = authoring.get("rendered_prose_budget_chars")
+    if isinstance(value, int) and value > 0:
+        return min(value, fallback) if fallback else value
+    return fallback
 
 
 def _bind(packet: Path, final_prose: Path, catalog: dict) -> list[str]:
@@ -179,6 +208,23 @@ def _bind(packet: Path, final_prose: Path, catalog: dict) -> list[str]:
     if missing:
         raise UnknownReference(missing)
     return sorted(set(used) | set(refs))
+
+
+def _bind_issue(exc: Exception) -> dict:
+    """The one repair instruction a binding failure can ask the writer for."""
+    if isinstance(exc, UnknownReference):
+        ids = ", ".join(getattr(exc, "ids", ())[:12])
+        return {
+            "severity": "error",
+            "path": "/prose",
+            "message": f"正文引用了不存在的证据 ID：{ids}；"
+            "只能逐字照抄写作包里列出的令牌。",
+        }
+    return {
+        "severity": "error",
+        "path": "/prose",
+        "message": "正文出现 [[/ctx/...]] 原始路径；改成写作包里的 {{语义ID}}。",
+    }
 
 
 def _pipeline(args, job: dict, tag: str) -> int:
@@ -220,7 +266,17 @@ def _pipeline(args, job: dict, tag: str) -> int:
         return 2
     catalog = build_catalog(ctx)
     write_catalog(packet / "evidence.json", catalog)
-    request = _writer_request(args, context_file, market, phase)
+    brief_path = None
+    brief_chars = 0
+    if not getattr(args, "no_brief", False):
+        budget = _authoring_budget(ctx, args.budget)
+        brief_text = build_brief(
+            ctx, catalog, market=market, phase=phase, budget=budget
+        )
+        brief_path = packet / "writer-brief.md"
+        brief_path.write_text(brief_text, encoding="utf-8")
+        brief_chars = len(brief_text)
+    request = _writer_request(args, packet, context_file, market, phase, brief_path)
     writer = get_writer(args.writer)
     try:
         draft = writer.generate(request)
@@ -240,31 +296,51 @@ def _pipeline(args, job: dict, tag: str) -> int:
     try:
         used = _bind(packet, final_prose, catalog)
     except (UnknownReference, RawContextToken) as exc:
-        print(f"evidence binding failed: {exc}", file=sys.stderr)
+        # One bounded repair. An invented or raw ID is exactly what the writer
+        # can fix from the brief, so it must not cost the submit turn.
         _ledger(
             args,
             {
-                "event": "bind_error",
+                "event": "bind_revise",
                 "tag": tag,
                 "job": args.job,
                 "writer": args.writer,
-                "error": str(exc),
+                "error": str(exc)[:300],
             },
         )
-        return 2
+        try:
+            revised = writer.revise(request, draft, [_bind_issue(exc)])
+            used = _bind(packet, final_prose, catalog)
+        except (WriterError, UnknownReference, RawContextToken) as again:
+            print(f"evidence binding failed: {again}", file=sys.stderr)
+            _ledger(
+                args,
+                {
+                    "event": "bind_error",
+                    "tag": tag,
+                    "job": args.job,
+                    "writer": args.writer,
+                    "error": str(again),
+                },
+            )
+            return 2
+        draft = revised
     _ledger(
         args,
         {
             "event": "write",
             "tag": tag,
             "job": args.job,
-            "writer": args.writer,
-            "session": draft.session,
-            "usage": draft.usage,
-            "model": draft.model,
-            "refs": used,
-            "refs_count": len(used),
-        },
+                "writer": args.writer,
+                "session": draft.session,
+                "usage": draft.usage,
+                "model": draft.model,
+                "elapsed_s": draft.elapsed_s,
+                "brief_chars": brief_chars,
+                "single_shot": request.single_shot,
+                "refs": used,
+                "refs_count": len(used),
+            },
     )
     if args.dry_run:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
@@ -290,7 +366,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             i for i in submitted.get("issues", []) if i.get("severity") == "error"
         ]
         try:
-            writer.revise(request, draft, issues)
+            revised = writer.revise(request, draft, issues)
             used = _bind(packet, final_prose, catalog)
         except (WriterError, UnknownReference, RawContextToken) as exc:
             print(f"revision failed: {exc}", file=sys.stderr)
@@ -313,9 +389,12 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "tag": tag,
                 "job": args.job,
                 "writer": args.writer,
-                "session": draft.session,
-                "usage": draft.usage,
-                "model": draft.model,
+                "session": revised.session,
+                "usage": revised.usage,
+                "model": revised.model,
+                "elapsed_s": revised.elapsed_s,
+                "brief_chars": brief_chars,
+                "single_shot": request.single_shot,
                 "refs": used,
                 "refs_count": len(used),
                 "after_revise": True,
@@ -381,8 +460,36 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--prompt-mode", default="work")
     ap.add_argument("--permission", default="full", choices=("smart", "full", "off"))
     ap.add_argument("--timeout", type=int, default=1740)
-    ap.add_argument("--max-steps", type=int, default=80)
+    ap.add_argument(
+        "--max-steps",
+        type=int,
+        default=24,
+        help="cap on writer steps; the brief needs a handful, not a survey",
+    )
     ap.add_argument("--budget", type=int, default=3800)
+    ap.add_argument(
+        "--no-brief",
+        action="store_true",
+        help="hand the writer context/evidence paths instead of the brief",
+    )
+    ap.add_argument(
+        "--no-single-shot",
+        dest="single_shot",
+        action="store_false",
+        default=True,
+        help="use the tool-using writer instead of a tool-free lightweight turn",
+    )
+    ap.add_argument(
+        "--mcode-ptc",
+        action="store_true",
+        help="keep mcode programmatic tool calling (adds a 25 KiB tool description)",
+    )
+    ap.add_argument(
+        "--system-prompt",
+        default="persona",
+        choices=("persona", "mcode"),
+        help="writer personality: the lean report persona, or mcode's own identity",
+    )
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--tag")
     return ap

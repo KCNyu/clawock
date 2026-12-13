@@ -53,6 +53,10 @@ def _args(tmp_path: Path, **overrides):
         budget=3800,
         dry_run=False,
         tag="t",
+        no_brief=False,
+        single_shot=True,
+        mcode_ptc=False,
+        system_prompt="persona",
     )
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -243,25 +247,23 @@ def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
             )
         return 0, {"status": "warn", "delivery": {"weixin": "sent"}}, ""
 
-    def fake_request(_args, _context, market, phase):
-        return run.WriteRequest(
-            workspace=tmp_path,
-            context_file=packet / "context.json",
-            evidence_file=packet / "evidence.json",
-            prose_out=packet / "prose.draft.md",
-            data_refs_out=packet / "data_refs.json",
-            market=market,
-            phase=phase,
-            job=_args.job,
-            options={
-                "prose": "现价 {{holdings.00100.current_price}}",
-                "revised_prose": "现价 {{holdings.00100.current_price}}（修订）",
-            },
-        )
+    class PipelineWriter(FakeWriter):
+        """Same contract as FakeWriter, fixed text so the real request passes through."""
+
+        def generate(self, request):
+            return self._draft(
+                request, "现价 {{holdings.00100.current_price}}", "fake-1"
+            )
+
+        def revise(self, request, draft, issues):
+            return self._draft(
+                request, "现价 {{holdings.00100.current_price}}（修订）", draft.session
+            )
 
     monkeypatch.setattr(run, "_clawock", fake_clawock)
-    monkeypatch.setattr(run, "_writer_request", fake_request)
-    monkeypatch.setattr(run, "get_writer", lambda _name: FakeWriter())
+    # No _writer_request stub: the pipeline must call the real builder with the
+    # full signature, and the brief has to exist before the writer runs.
+    monkeypatch.setattr(run, "get_writer", lambda _name: PipelineWriter())
     rc = run._pipeline(args, {"market": "hk", "phase": "pm"}, "t")
     assert rc == 0
     assert final.read_text(encoding="utf-8") == (
@@ -277,6 +279,8 @@ def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
         line["event"] == "write" and line["refs"] == ["holdings.00100.current_price"]
         for line in lines
     )
+    assert (packet / "writer-brief.md").exists()
+    assert any(line["event"] == "write" and line["brief_chars"] > 0 for line in lines)
 
 
 def test_lock_is_a_context_manager(tmp_path):
@@ -311,7 +315,10 @@ def test_write_prompt_uses_semantic_ids_not_ctx_tokens(tmp_path):
     prompt = build_prompt(request, writer_name="mcode")
     assert "report-prose-rules.md" not in prompt
     assert "report-writer-rules.md" in prompt
-    assert "{{holdings.00100.current_price}}" in prompt
+    # Without a brief the prompt is the old file-path form; the holdings example
+    # now lives in the brief, which `test_report_writer_brief` covers.
+    assert str(request.context_file) in prompt
+    assert "{{语义ID}}" in prompt
     assert "[[/ctx/" not in prompt
 
 

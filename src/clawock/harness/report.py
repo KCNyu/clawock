@@ -196,6 +196,25 @@ def _live_news_coverage(refs, ctx):
     return [f'{_NEWS_ISSUE}（情绪面）：{"、".join(missing)}'] if missing else []
 
 
+def section_reference_requirements(ctx):
+    """Sections that must carry a same-generation reference, and the roots that count.
+
+    One owner for the draft-side obligation: `_reference_coverage` judges a draft
+    with it, and the writer brief states it to the writer before the draft exists.
+    Sections whose first root is absent from the context carry no obligation
+    (older generations and narrow CLI fixtures), and the risk section only
+    applies when this slot asks for it.
+    """
+    requirements = {}
+    for section, fields in _SECTION_SOURCES.items():
+        if section == '▎风险提示' and not ctx.get('needs_risk_section'):
+            continue
+        if fields[0] not in ctx:
+            continue
+        requirements[section] = fields
+    return requirements
+
+
 def _reference_coverage(draft, rendered, ctx, renderer):
     sentiment = prose_claims.resolved_in(section_body(draft, '▎情绪面'), renderer)
     issues = _live_news_coverage(sentiment, ctx)
@@ -212,14 +231,10 @@ def _reference_coverage(draft, rendered, ctx, renderer):
               and f"/ctx/holdings/{row['ticker']}/ticker" not in sentiment]
     if movers:
         issues.append(f'{_ANOMALY_ISSUE}（情绪面缺异动标的引用）：{"、".join(movers)}')
-    for section, fields in _SECTION_SOURCES.items():
-        if section == '▎风险提示' and not ctx.get('needs_risk_section'):
-            continue
+    for section, fields in section_reference_requirements(ctx).items():
         # Generations preceding this contract and narrow CLI fixtures may lack
-        # these roots. Choose obligations from actual data availability.
+        # these roots; the helper already filtered those out.
         required = fields[0]
-        if required not in ctx:
-            continue
         rendered = prose_claims.resolved_in(section_body(draft, section), renderer)
         roots = {token.split('|', 1)[0].split('/')[2] for token in rendered
                  if token.startswith('/ctx/')}
