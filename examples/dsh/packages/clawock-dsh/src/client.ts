@@ -51,7 +51,7 @@ export {
   WORKBENCH_EFFECTS, WORKBENCH_SHEETS, WORKBENCH_TABS, WORKBENCH_TRANSITIONS, effectsFor,
   initialWorkbenchState, isLegalWorkbenchAction, reduceWorkbench, workbenchSubscriptions,
 } from './workbench.ts'
-export { type BalanceTone, type UsedLevel, _usedLevel, _rowDisplay, _balanceNote, _slotOf, _slotLanes, _taskStatus, _queueHeadline, _agentLabel, _modelView, type ReceiptState, _notifyState, type StateRole, STATE_ROLES, _endedState, FACT_ORDER, type FactSlot, type RowKind, RESIDENT_CHIPS, FACT_CELL, ROW_KINDS, _taskState, type PanelSource, _panelSources, _poolPosition, _queueState, _patrolReason, _costOf, roundFiled, statsView, providerSignal, providerAlerts, providerRowsView, localStampMs } from './panel.ts'
+export { type BalanceTone, type UsedLevel, _usedLevel, _rowDisplay, _balanceNote, cleanBalanceMessage, _slotOf, _slotLanes, _taskStatus, _queueHeadline, _agentLabel, _modelView, modelFact, type ReceiptState, _notifyState, type StateRole, STATE_ROLES, _endedState, FACT_ORDER, type FactSlot, type RowKind, RESIDENT_CHIPS, FACT_CELL, ROW_KINDS, _taskState, type PanelSource, _panelSources, _poolPosition, _queueState, _patrolReason, _costOf, roundFiled, patrolRuns, panelDigest, panelModel, statsView, providerSignal, providerAlerts, providerRowView, providerRowsView, localStampMs } from './panel.ts'
 
 const { createElement, useEffect, useId, useRef, useState } = React
 

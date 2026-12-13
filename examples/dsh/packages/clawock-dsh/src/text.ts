@@ -7,7 +7,7 @@
  * hairline, and nothing relies on colour or on a monospaced font (WeChat has
  * neither).
  */
-import { FACT_ORDER, ROW_KINDS, type Fact, type PanelModel, type ReceiptState, type RowView, type StateRole, type StatsView } from './panel.ts'
+import { FACT_ORDER, ROW_KINDS, type Fact, type FactSlot, type PanelModel, type PatrolRunItem, type ReceiptState, type RowView, type StateRole, type StatsView } from './panel.ts'
 import type { Translate } from './copy.ts'
 
 /** A role's glyph as one character, in the shape the chip draws (panel.ts STATE_ROLES). */
@@ -69,50 +69,128 @@ export function rowText(view: RowView, t: Translate, opts: { warn?: boolean } = 
 const literal = (text: string): string => text.replace(/([\\`*_[\]<>])/g, '\\$1').replace(/[\r\n]+/g, ' ')
 const prose = (lines: string[]): string[] => lines.map(literal)
 
+const CHAT_ACTIVE_FACTS: readonly FactSlot[] = ['model', 'tries', 'when', 'took', 'cost']
+const CHAT_ENDED_FACTS: readonly FactSlot[] = ['model', 'when', 'took', 'cost', 'receipt']
+
+function rowFacts(view: RowView, order: readonly FactSlot[], t: Translate): string[] {
+  const allowed = ROW_KINDS[view.kind].facts
+  return order
+    .filter((slot) => allowed.includes(slot) && view.facts[slot] != null)
+    .map((slot) => factText(view.facts[slot]!, t))
+    .filter((text) => text !== '')
+}
+
+function taskBlock(out: string[], view: RowView, order: readonly FactSlot[], t: Translate, leadMeta?: string): void {
+  const state = view.state === null ? null : ROLE_MARK[view.state.role] + view.state.text
+  const title = (state === null ? '' : literal(state) + ' · ') + '**' + literal(view.name) + '**'
+  const meta = [
+    ...(leadMeta !== undefined && leadMeta !== '' ? [leadMeta] : []),
+    ...rowFacts(view, order, t),
+  ]
+  out.push('', title)
+  if (meta.length > 0) out.push('- ' + literal(meta.join(' · ')))
+}
+
+function patrolRunLine(item: PatrolRunItem, t: Translate): string {
+  if (item.kind === 'round') return '- ' + literal(rowText(item.row, t)[0]!)
+  const stateLabel = ROLE_MARK[item.state.role] + t('panel.patrol.streak', { state: item.state.text, n: item.count })
+  const range = item.firstRound + '–' + item.lastRound
+  const whenPart = item.latestWhen === '' ? ''
+    : item.oldestWhen !== '' && item.oldestWhen !== item.latestWhen
+      ? t('panel.patrol.streakSpan', { latest: item.latestWhen, oldest: item.oldestWhen })
+      : t('panel.patrol.streakLatest', { time: item.latestWhen })
+  const tookPart = item.avgTook === null ? '' : t('panel.patrol.streakAvg', { time: item.avgTook })
+  const parts = [stateLabel, range, item.axis, whenPart, tookPart].filter((part) => part !== '')
+  return '- ' + literal(parts.join(' · '))
+}
+
 /**
- * The message, top to bottom in the model's order. Three levels and no more: the title (H1); the
- * two sections that are lists of their own, what just ended and patrol (H2); a provider is a bold
- * line, not a heading, so five providers do not become five headings between the reader and the
- * rows. Under a provider: its windows, what it says about itself, then its live tasks, every one
- * a flat list item. That is the one construct that keeps one fact per line whether or not the
- * client renders Markdown: a bare line after a list item is that item's continuation.
+ * The message, top to bottom in the model's order. Three levels and no more:
+ * the title (H1) with a one-line pulse blockquote right underneath; the four
+ * sections (H2: active tasks when any, quotas, recently ended, patrol); inside
+ * each section, a bold head/title line with flat list items underneath so every
+ * fact keeps its own line across WeChat, Telegram and plain Markdown.
  *
- * A source's low mark sits on the window that is at its limit, not on the headline reading: the
- * headline is the short window, and `⚠0%` read as a fault when it was the week that was spent.
- * A chat cannot unfold, so patrol prints every round the host sent (at most eight) instead of a
- * "N earlier rounds" line nobody can open. The coverage archive (lens/area tables) is the
- * sidebar's; here it speaks only when one of its sources could not be read.
+ * A source's low mark sits on the window that is at its limit, not on the
+ * headline reading; stale sources carry their stale badge on the headline so
+ * an old reading cannot be misread as live. Consecutive zero-usage windows
+ * without a reset stamp share one compact line (keeping every window label and
+ * percentage); patrol uses the model's `runs` (collapsing >=3 identical
+ * non-filing rounds into a single streak line) plus its `rhythm` summary.
  */
 export function panelText(model: PanelModel, t: Translate): string {
   const out: string[] = ['# ' + literal(model.title)]
+  if (model.digest.text !== '') out.push('> ' + literal(model.digest.text))
   for (const note of model.notices) out.push((note.bad ? '⚠ ' : '') + literal(note.text))
   if (model.empty !== null) out.push(literal(model.empty))
+  if (model.active !== null) {
+    out.push('', '## ' + literal(model.active.head.name))
+    for (const { agentLabel, row } of model.active.rows) {
+      taskBlock(out, row, CHAT_ACTIVE_FACTS, t, agentLabel)
+    }
+  }
+  if (model.groups.length > 0) {
+    out.push('', '## ' + literal(t('panel.quotaHeading')))
+  }
   for (const group of model.groups) {
     out.push('')
     const windows = group.detail?.kind === 'windows' ? group.detail.windows : []
     const [head, ...caption] = rowText(group.head, t, { warn: !windows.some((w) => w.state === 'low') })
     const name = group.head.name
-    out.push(['**' + literal(name) + '**' + literal(head!.slice(name.length).replace(/^ +/, ' ')), ...prose(caption)].join(' · '))
+    const reading = '**' + literal(name) + '**' + literal(head!.slice(name.length).replace(/^ +/, ' '))
+    const staleMark = group.head.value?.stale ? [ROLE_MARK.sleep + literal(t('balance.staleShort'))] : []
+    out.push([reading, ...staleMark, ...prose(caption)].join(' · '))
     if (group.balanceNote !== null) out.push('- ⚠ ' + literal(group.balanceNote))
-    for (const w of windows) {
+    let wi = 0
+    while (wi < windows.length) {
+      const w = windows[wi]!
+      const isQuietZero = w.percent === 0 && w.reset === '' && w.state !== 'low'
+      if (isQuietZero) {
+        const zeroRun: typeof windows = [w]
+        let wj = wi + 1
+        while (wj < windows.length) {
+          const next = windows[wj]!
+          if (next.percent === 0 && next.reset === '' && next.state !== 'low') {
+            zeroRun.push(next)
+            wj += 1
+          } else {
+            break
+          }
+        }
+        out.push('- ' + zeroRun.map((item) => `**${literal(item.label)}** ${t('balance.usedValue', { percent: '0%' })}`).join(' · '))
+        wi = wj
+        continue
+      }
       const pct = w.percent === null ? '—' : t('balance.usedValue', { percent: Math.round(w.percent) + '%' })
       out.push(`- **${literal(w.label)}** ${bar(w.fill)} ${pct}` + (w.state === 'low' ? ' ⚠' : '') + (w.reset === '' ? '' : ' ↻' + literal(w.reset)))
+      wi += 1
     }
     if (group.detail?.kind === 'text') out.push('- ' + literal(group.detail.text))
     for (const note of group.notes) out.push('- ' + literal(note))
-    for (const { row } of group.tasks) out.push('- ' + literal(rowText(row, t)[0]!))
+    if (model.active === null) {
+      for (const { row } of group.tasks) out.push('- ' + literal(rowText(row, t)[0]!))
+    }
   }
   if (model.recent !== null) {
     out.push('', '## ' + literal(rowText(model.recent.head, t)[0]!))
-    for (const row of model.recent.rows) out.push('- ' + literal(rowText(row, t)[0]!))
+    for (const row of model.recent.rows) {
+      taskBlock(out, row, CHAT_ENDED_FACTS, t)
+    }
   }
   if (model.patrol !== null) {
-    const [head, ...caption] = rowText(model.patrol.head, t)
-    out.push('', '## ' + literal(head!), ...prose(caption))
-    for (const row of model.patrol.rounds) out.push('- ' + literal(rowText(row, t)[0]!))
+    const patrolState = model.patrol.head.state === null ? null
+      : ROLE_MARK[model.patrol.head.state.role] + model.patrol.head.state.text
+    const patrolHeading = [model.patrol.head.name, patrolState].filter((part): part is string => part !== null && part !== '').join(' · ')
+    const [, ...caption] = rowText(model.patrol.head, t)
+    const rhythmPart = model.patrol.rhythm === null ? []
+      : [t('panel.patrol.rhythm', { n: model.patrol.rounds.length, summary: model.patrol.rhythm.summary.map((s) => s.text).join(' · ') })]
+    const captionLine = [...prose(caption), ...prose(rhythmPart)].filter((part) => part !== '').join(' · ')
+    out.push('', '## ' + literal(patrolHeading))
+    if (captionLine !== '') out.push(captionLine)
+    for (const item of model.patrol.runs) out.push(patrolRunLine(item, t))
     for (const alert of model.patrol.progress?.alerts ?? []) out.push('- ⚠ ' + literal(alert))
   }
-  if (model.footer !== null) out.push('', literal((model.footer.bad ? '⚠ ' : '') + model.footer.text))
+  if (model.footer !== null) out.push('', '---', literal((model.footer.bad ? '⚠ ' : '') + model.footer.text))
   return out.join('\n')
 }
 

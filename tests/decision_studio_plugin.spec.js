@@ -6071,3 +6071,202 @@ test("provider panel: mcode's queue hangs under the MiniMax Token Plan row", asy
   assert.ok(!sources.some((source) => source.key === "mcode"),
     "mcode must not get a second, duplicate row");
 });
+
+test("panel projections: path sanitization, effort dedupe and multi-window bottleneck promotion", async () => {
+  const loaded = await loadClient();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const zh = api.createTranslator(api.dictionaries.zh);
+
+  assert.equal(
+    api.cleanBalanceMessage("Claude 登录文件里没有可用 accessToken(/root/.claude/.credentials.json)"),
+    "Claude 登录文件里没有可用 accessToken",
+    "absolute host path in parentheses is stripped from balance errors",
+  );
+  assert.equal(
+    api.cleanBalanceMessage("未找到 Claude 登录(~/.claude/.credentials.json)"),
+    "未找到 Claude 登录",
+    "home-relative credentials path is stripped too",
+  );
+  assert.equal(
+    api.cleanBalanceMessage("未配置 DeepSeek API Key(设置 → 模型 → DeepSeek)"),
+    "未配置 DeepSeek API Key(设置 → 模型 → DeepSeek)",
+    "non-path parenthetical hints stay intact",
+  );
+
+  const taskBase = {
+    id: "t1", name: "demo", agent: "agy", slot: "agy-1", waiting: "", position: 0,
+    attempts: 1, stalls: 0, state: "running", outcome: "", model: "gemini-4-neon-high",
+    modelRequested: "gemini-4-neon-high", modelUsed: "gemini-4-neon-high",
+    effortRequested: "high", effortUsed: "high", queuedAtMs: null, startedAtMs: null,
+    updatedAtMs: null, wakeAtMs: null, cancelling: false,
+  };
+  assert.equal(api.modelFact(taskBase, true, zh).text, "Gemini 4 Neon High",
+    "trailing effort already present in model label is not repeated");
+  assert.equal(
+    api.modelFact({ ...taskBase, model: "gpt-6.3-astra", modelRequested: "gpt-6.3-astra", modelUsed: "gpt-6.3-astra", effortRequested: "low", effortUsed: "low" }, true, zh).text,
+    "GPT-6.3 Astra · low",
+    "distinct effort stays visible",
+  );
+
+  // A 4-window provider (Antigravity Gemini + 3P) with 3P 周 at 97% must surface 3P 周 in secondary and reset.
+  const now = Date.UTC(2026, 11, 13, 10, 0, 0);
+  const reset3p = Date.UTC(2026, 11, 13, 10, 23, 0);
+  const agyProvider = {
+    provider: "agy",
+    label: "Antigravity",
+    result: {
+      configured: true,
+      status: "fresh",
+      low: true,
+      message: null,
+      threshold: 20,
+      refreshMs: 60000,
+      snapshot: {
+        isAvailable: true,
+        unit: "pct",
+        currency: "",
+        totalBalance: "25",
+        grantedBalance: "",
+        toppedUpBalance: "",
+        asOf: new Date(now).toISOString(),
+        note: "",
+        windows: [
+          { label: "Gemini 5h", percent: 25, resetAt: "今天 21:48", resetAtMs: now + 3 * 3600_000, durationMins: null },
+          { label: "Gemini 周", percent: 7, resetAt: "12/20 周日 16:41", resetAtMs: now + 7 * 86400_000, durationMins: null },
+          { label: "3P 5h", percent: 0, resetAt: "", resetAtMs: null, durationMins: null },
+          { label: "3P 周", percent: 97, resetAt: "今天 18:23", resetAtMs: reset3p, durationMins: null },
+        ],
+      },
+    },
+  };
+  const rows = new Map([[agyProvider.provider, { ...agyProvider, view: api._rowDisplay(agyProvider.result, zh, now), note: api._balanceNote(agyProvider.result, zh, now) }]]);
+  const [source] = api._panelSources([agyProvider], null);
+  const pv = api.providerRowView(source, rows.get("agy"), null, zh, now);
+  assert.equal(pv.signal, "alert");
+  assert.equal(pv.primary, "Gemini 5h 25%");
+  assert.equal(pv.secondary, "3P 周 97%", "bottleneck window beyond index 1 is promoted into secondary");
+  assert.equal(pv.secondaryTone, "alert");
+  assert.equal(pv.bar.pct, 97);
+  assert.ok(pv.reset && pv.reset.detail.includes(":23"), "reset clock tracks the promoted alerting window");
+});
+
+test("dispatch-list UI: digest, hoisted active tasks, stale badge, zero-window grouping, patrol streaks (zh & en)", async () => {
+  const { dispatchListText } = await import(pathToFileURL(path.join(PLUGIN, "lib", "chat.js")).href);
+  const loaded = await loadClient();
+  const api = loaded.factory((s) => {
+    if (s === "@deepseek-ai/dsh-client-store") return makeRuntimeStub();
+    if (s === "react") return makeReactStub();
+    throw new Error(`unexpected require: ${s}`);
+  });
+  const now = new Date(2026, 11, 13, 18, 45, 0).getTime();
+  const input = {
+    balances: {
+      refreshMs: 60000,
+      providers: [
+        {
+          provider: "claude", label: "Claude",
+          result: {
+            configured: true, status: "stale", low: false, threshold: 20, refreshMs: 60000,
+            message: "Claude 登录文件里没有可用 accessToken(/root/.claude/.credentials.json)",
+            snapshot: {
+              isAvailable: true, unit: "pct", currency: "", totalBalance: "21", grantedBalance: "", toppedUpBalance: "",
+              asOf: new Date(2026, 9, 27, 0, 33, 0).toISOString(), note: "",
+              windows: [{ label: "5h", percent: 21, resetAt: "10/27 周二 03:00", resetAtMs: null, durationMins: 300 }],
+            },
+          },
+        },
+        {
+          provider: "minimax", label: "MiniMax",
+          result: {
+            configured: true, status: "fresh", low: true, threshold: 20, refreshMs: 60000, message: null,
+            snapshot: {
+              isAvailable: false, unit: "pct", currency: "", totalBalance: "100", grantedBalance: "", toppedUpBalance: "",
+              asOf: new Date(now).toISOString(), note: "",
+              windows: [
+                { label: "5h", percent: 100, resetAt: "今天 20:00", resetAtMs: now + 75 * 60_000, durationMins: 300 },
+                { label: "周", percent: 11, resetAt: "明天 00:00", resetAtMs: now + 315 * 60_000, durationMins: 10080 },
+              ],
+            },
+          },
+        },
+        {
+          provider: "agy", label: "Antigravity",
+          result: {
+            configured: true, status: "fresh", low: false, threshold: 20, refreshMs: 60000, message: null,
+            snapshot: {
+              isAvailable: true, unit: "pct", currency: "", totalBalance: "52", grantedBalance: "", toppedUpBalance: "",
+              asOf: new Date(now).toISOString(), note: "",
+              windows: [
+                { label: "Gemini 5h", percent: 52, resetAt: "今天 21:48", resetAtMs: now + 183 * 60_000, durationMins: null },
+                { label: "3P 5h", percent: 0, resetAt: "", resetAtMs: null, durationMins: null },
+                { label: "3P 周", percent: 0, resetAt: "", resetAtMs: null, durationMins: null },
+              ],
+            },
+          },
+        },
+      ],
+    },
+    balanceError: null,
+    queueError: null,
+    queue: {
+      available: true, status: "fresh", message: null, asOf: new Date(now).toISOString(),
+      slotLimits: [{ agent: "claude", max: 1 }, { agent: "mcode", max: 1 }, { agent: "agy", max: 1 }, { agent: "opencode", max: 1 }],
+      queues: [],
+      opencodePool: ["opencode/mimo-v2.6-flash", "opencode/deepseek-v4.1-flash", "opencode/qwen-3-free"],
+      active: [{
+        id: "live-1", name: "ui-pass-20261213", agent: "agy", slot: "agy-1", waiting: "", position: 0,
+        attempts: 1, stalls: 0, state: "running", outcome: "", model: "gemini-4-neon-high",
+        modelRequested: "gemini-4-neon-high", modelUsed: "gemini-4-neon-high", effortRequested: "high", effortUsed: "high",
+        queuedAtMs: now - 20 * 60_000, startedAtMs: now - 20 * 60_000, updatedAtMs: now, wakeAtMs: null, cancelling: false,
+      }],
+      recent: [{
+        id: "rec-1", name: "done-task-20261213", agent: "agy", slot: "", waiting: "", position: 0,
+        attempts: 1, stalls: 0, state: "ok", outcome: "DONE", model: "gemini-4-neon-high",
+        modelRequested: "gemini-4-neon-high", modelUsed: "gemini-4-neon-high", effortRequested: "high", effortUsed: "high",
+        queuedAtMs: now - 60 * 60_000, startedAtMs: now - 60 * 60_000, updatedAtMs: now - 10 * 60_000, wakeAtMs: null,
+        cancelling: false, notify: ["weixin", "telegram"], notified: ["weixin", "telegram"], notifyFailed: [],
+        tokensTotal: 120000, costUsd: "6.53",
+      }],
+      patrol: {
+        phase: "waiting", detail: "", round: "", untilMs: now + 15 * 60_000,
+        rounds: [
+          { round: "R3212", axis: "render", result: "failed/", endedAt: "2026-12-13 18:30:00", seconds: 60, agent: "opencode", model: "opencode/big-pickle" },
+          { round: "R3211", axis: "render", result: "failed/", endedAt: "2026-12-13 18:00:00", seconds: 60, agent: "opencode", model: "opencode/mimo-v2.6-flash" },
+          { round: "R3210", axis: "render", result: "failed/", endedAt: "2026-12-13 17:30:00", seconds: 60, agent: "opencode", model: "opencode/big-pickle" },
+          { round: "R3209", axis: "render", result: "failed/", endedAt: "2026-12-13 17:00:00", seconds: 60, agent: "opencode", model: "opencode/big-pickle" },
+          { round: "R3208", axis: "dsh", result: "ok/DONE/P1#4200", endedAt: "2026-12-13 16:00:00", seconds: 300, agent: "codex", model: "gpt-6.3-astra" },
+        ],
+      },
+      ops: { available: true, version: "d5518c1f7941", repoVersion: "d5518c1f7941", runnerApi: 7, error: "" },
+    },
+  };
+
+  const zhOut = dispatchListText(input, api.createTranslator(api.dictionaries.zh), now);
+  assert.match(zhOut, /^# 额度 · 队列\n> 运行 1 · ⚠ MiniMax 5h 100% · ☾旧读数 Claude · ✕巡检连败 4 轮/m);
+  assert.ok(zhOut.indexOf("## 进行中") < zhOut.indexOf("## 额度"), "active tasks appear before provider quotas");
+  assert.match(zhOut, /●运行中 · \*\*ui-pass-20261213\*\*\n- Antigravity · Gemini 4 Neon High · /);
+  assert.doesNotMatch(zhOut, /Gemini 4 Neon High · high/, "redundant effort suffix is omitted");
+  assert.equal((zhOut.match(/ui-pass-20261213/g) || []).length, 1, "active task is not duplicated under its provider");
+  assert.match(zhOut, /\*\*Claude\*\* 已用 21% · ☾旧读数 · Anthropic 订阅 · 槽 0\/1/);
+  assert.doesNotMatch(zhOut, /\/root\/\.claude\/\.credentials\.json/, "host credentials path is stripped");
+  assert.match(zhOut, /- \*\*3P 5h\*\* 已用 0% · \*\*3P 周\*\* 已用 0%/, "consecutive quiet zero windows share one line");
+  assert.match(zhOut, /\*\*OpenCode\*\* 免费 · 无 provider · 免费池 · 槽 0\/1\n- 池 /);
+  assert.match(zhOut, /✓完成 · \*\*done-task-20261213\*\*\n- Gemini 4 Neon High · 10 分钟前 · 50 分 · \$6\.53 · 微信✓ Telegram✓/);
+  assert.match(zhOut, /## 巡检 · ⊖等下一轮/);
+  assert.match(zhOut, /近 5 轮：失败 4 · 完成 1/);
+  assert.match(zhOut, /- ✕失败 ×4 · R3212–R3209 · render · 最近 15 分钟前（至 1 小时前） · 均 1 分/,
+    "identical consecutive non-filing rounds collapse even across model rotation");
+  assert.match(zhOut, /- ✓完成 · R3208 · dsh · 提报 1 · P1 #4200/, "filing rounds stay individual");
+  assert.match(zhOut, /\n---\nops d5518c1f7941 · runner api 7$/);
+
+  const enOut = dispatchListText(input, api.createTranslator(api.dictionaries.en), now);
+  assert.match(enOut, /^# Quota · queue\n> 1 running · ⚠ MiniMax 5h 100% · ☾stale Claude · ✕patrol 4 fails in a row/m);
+  assert.match(enOut, /## Active\n\n●running · \*\*ui-pass-20261213\*\*/);
+  assert.match(enOut, /\*\*Claude\*\* used 21% · ☾stale · Anthropic subscription · slot 0\/1/);
+  assert.match(enOut, /- \*\*3P 5h\*\* 0% used · \*\*3P 周\*\* 0% used/);
+  assert.match(enOut, /- ✕failed ×4 · R3212–R3209 · render · latest 15m ago \(since 1h ago\) · avg 1m/);
+});
