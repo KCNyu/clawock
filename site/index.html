@@ -320,30 +320,37 @@ layout: null
         </section>
       </div>
 
-      <!-- 数据健康：总览（判词 + 四个领域读数）→ 定时任务监测板 → 选中后就地展开的明细。
-           领域明细与任务明细都由 renderDataHealth 填充；收起时是 hidden。 -->
-      <section class="card hero-health is-pending" id="data-health" aria-labelledby="dh-title">
-        <div class="overview-card-kicker">数据健康</div>
-        <h3 id="dh-title" class="dh-verdict">—</h3>
-        <p class="dh-meta" id="dh-meta">—</p>
-        <div class="dh-cells" id="dh-cells" role="group" aria-label="数据面、体检、成品与定时任务的读数"></div>
-        <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
-        <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
-        <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
-        <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
-        <div class="dh-todo" id="dh-todo"></div>
-        <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
-          <div class="dh-board-head">
-            <h4 id="dh-board-title">定时任务 · 今天</h4>
-            <p class="dh-board-sum" id="dh-board-sum"></p>
+      <!-- 系统与站点健康：数据健康（数据面/体检/成品/定时任务）与搜索可见性同属运行可观测面，
+           合为一张卡上下分节，保留原 ID 与四列/两列栅格。 -->
+      <div class="card hero-ops-group reading-group is-pending">
+        <section class="reading-section hero-health" id="data-health" aria-labelledby="dh-title">
+          <div class="overview-card-kicker">数据健康</div>
+          <h3 id="dh-title" class="dh-verdict">—</h3>
+          <p class="dh-meta" id="dh-meta">—</p>
+          <div class="dh-cells" id="dh-cells" role="group" aria-label="数据面、体检、成品与定时任务的读数"></div>
+          <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
+          <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
+          <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
+          <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
+          <div class="dh-todo" id="dh-todo"></div>
+          <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
+            <div class="dh-board-head">
+              <h4 id="dh-board-title">定时任务 · 今天</h4>
+              <p class="dh-board-sum" id="dh-board-sum"></p>
+            </div>
+            <div class="dh-cols" aria-hidden="true">
+              <span>任务</span><span>状态</span><span>最近成功</span><span>今日槽位</span><span>下次</span>
+            </div>
+            <ul class="dh-jobs" id="dh-jobs"></ul>
           </div>
-          <div class="dh-cols" aria-hidden="true">
-            <span>任务</span><span>状态</span><span>最近成功</span><span>今日槽位</span><span>下次</span>
-          </div>
-          <ul class="dh-jobs" id="dh-jobs"></ul>
-        </div>
-        <p class="dh-caption" id="dh-caption"></p>
-      </section>
+          <p class="dh-caption" id="dh-caption"></p>
+        </section>
+
+        <section class="reading-section hero-search" id="search-card">
+          <div class="card-head"><h3>搜索可见性</h3></div>
+          <div id="search-body"></div>
+        </section>
+      </div>
 
 
       <div class="card hero-gold-card is-pending" id="gold-dca-card">
@@ -362,11 +369,6 @@ layout: null
       <div class="card-head"><h3>组合账本</h3></div>
       <div id="portfolio-legs"></div>
       <div id="portfolio-history"></div>
-    </section>
-
-    <section class="card hero-search" id="search-card">
-      <div class="card-head"><h3>搜索可见性</h3></div>
-      <div id="search-body"></div>
     </section>
 
   </section>
@@ -459,67 +461,71 @@ layout: null
 
     </div>
 
-    <div class="card desktop-wide" id="add-campaign-card">
-      <div class="card-head">
-        <h3>Add Campaign <span class="badge muted" id="add-campaign-status">—</span></h3>
-      </div>
-      <div id="add-campaign-body"><div class="empty-state">等待今日 brief projection。</div></div>
-      <div id="add-campaign-evidence"></div>
-    </div>
-
+    <!-- Add Campaign 与政策模拟同属策略回放与实验追踪，合并为一张联合卡，
+         外层保留 `#shadow-portfolio-card` 布局契约，上段常显加仓活动、下段发丝线接政策模拟折叠。 -->
     <div class="card desktop-wide" id="shadow-portfolio-card">
-      <button type="button" class="shadow-toggle" id="shadow-portfolio-toggle"
-              aria-expanded="false" aria-controls="shadow-portfolio-expanded">
-        <span class="shadow-toggle-title">政策模拟</span>
-        <span class="shadow-summary" id="shadow-portfolio-summary">模拟·非实盘 · USD差 — · HKD差 — · real — / assumed — / skipped —</span>
-      </button>
-      <div class="shadow-expanded disclosure-tray" id="shadow-portfolio-expanded" hidden inert>
-        <div class="shadow-sim-label">模拟·非实盘</div>
-        <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
-        <p class="shadow-estimand">毛额按 qty×price 成交，不含任何成本。「净」是同一条回放扣掉预注册的佣金与半点差假设后的结果——假设写在 <code>config/cost-model.json</code>，随每一个净值一起发布，冲击成本未建模。</p>
-        <div class="empty-state" id="shadow-portfolio-empty">数据不足</div>
-        <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
-        <div id="shadow-portfolio-content" style="display:none">
-          <div class="shadow-diff-grid">
-            <div class="shadow-stat">
-              <div class="lbl">累计差 · USD</div>
-              <div class="val neutral" id="shadow-diff-usd">—</div>
+      <div class="reading-section" id="add-campaign-card">
+        <div class="card-head">
+          <h3>Add Campaign <span class="badge muted" id="add-campaign-status">—</span></h3>
+        </div>
+        <div id="add-campaign-body"><div class="empty-state">等待今日 brief projection。</div></div>
+        <div id="add-campaign-evidence"></div>
+      </div>
+
+      <div class="reading-section shadow-replay-section" id="shadow-replay-section">
+        <button type="button" class="shadow-toggle" id="shadow-portfolio-toggle"
+                aria-expanded="false" aria-controls="shadow-portfolio-expanded">
+          <span class="shadow-toggle-title">政策模拟</span>
+          <span class="shadow-summary" id="shadow-portfolio-summary">模拟·非实盘 · USD差 — · HKD差 — · real — / assumed — / skipped —</span>
+        </button>
+        <div class="shadow-expanded disclosure-tray" id="shadow-portfolio-expanded" hidden inert>
+          <div class="shadow-sim-label">模拟·非实盘</div>
+          <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
+          <p class="shadow-estimand">毛额按 qty×price 成交，不含任何成本。「净」是同一条回放扣掉预注册的佣金与半点差假设后的结果——假设写在 <code>config/cost-model.json</code>，随每一个净值一起发布，冲击成本未建模。</p>
+          <div class="empty-state" id="shadow-portfolio-empty">数据不足</div>
+          <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
+          <div id="shadow-portfolio-content" style="display:none">
+            <div class="shadow-diff-grid">
+              <div class="shadow-stat">
+                <div class="lbl">累计差 · USD</div>
+                <div class="val neutral" id="shadow-diff-usd">—</div>
+              </div>
+              <div class="shadow-stat">
+                <div class="lbl">累计差 · HKD</div>
+                <div class="val neutral" id="shadow-diff-hkd">—</div>
+              </div>
             </div>
-            <div class="shadow-stat">
-              <div class="lbl">累计差 · HKD</div>
-              <div class="val neutral" id="shadow-diff-hkd">—</div>
+            <div class="shadow-chart-unit">
+              <div class="shadow-chart-title">USD · 独立净值轴</div>
+              <div id="chart-shadow-usd" class="shadow-chart-box"></div>
             </div>
-          </div>
-          <div class="shadow-chart-unit">
-            <div class="shadow-chart-title">USD · 独立净值轴</div>
-            <div id="chart-shadow-usd" class="shadow-chart-box"></div>
-          </div>
-          <div class="shadow-chart-unit">
-            <div class="shadow-chart-title">HKD · 独立净值轴</div>
-            <div id="chart-shadow-hkd" class="shadow-chart-box"></div>
-          </div>
-          <div class="shadow-fill-grid">
-            <div class="shadow-stat">
-              <div class="lbl">real_trade</div>
-              <div class="val" id="shadow-fill-real">0</div>
+            <div class="shadow-chart-unit">
+              <div class="shadow-chart-title">HKD · 独立净值轴</div>
+              <div id="chart-shadow-hkd" class="shadow-chart-box"></div>
             </div>
-            <div class="shadow-stat">
-              <div class="lbl">ohlc_assumption</div>
-              <div class="val" id="shadow-fill-ohlc">0</div>
+            <div class="shadow-fill-grid">
+              <div class="shadow-stat">
+                <div class="lbl">real_trade</div>
+                <div class="val" id="shadow-fill-real">0</div>
+              </div>
+              <div class="shadow-stat">
+                <div class="lbl">ohlc_assumption</div>
+                <div class="val" id="shadow-fill-ohlc">0</div>
+              </div>
+              <div class="shadow-stat">
+                <div class="lbl">canonical_close_fallback</div>
+                <div class="val" id="shadow-fill-close">0</div>
+              </div>
+              <div class="shadow-stat skipped">
+                <div class="lbl">skipped</div>
+                <div class="val" id="shadow-fill-skipped">0</div>
+              </div>
             </div>
-            <div class="shadow-stat">
-              <div class="lbl">canonical_close_fallback</div>
-              <div class="val" id="shadow-fill-close">0</div>
+            <div class="shadow-constraint-note" id="shadow-constraint-note"></div>
+            <div class="shadow-limitations">
+              USD 与 HKD 分图展示，不合并、不做跨币种裸加。政策模拟并非真实账户业绩；未执行建议也会按库存、现金和成交价约束进入模拟。Canonical 行情为不复权，缺少权威拆股/股息调整，长期买入持有基线可能有偏。
+              <span id="shadow-asof"></span>
             </div>
-            <div class="shadow-stat skipped">
-              <div class="lbl">skipped</div>
-              <div class="val" id="shadow-fill-skipped">0</div>
-            </div>
-          </div>
-          <div class="shadow-constraint-note" id="shadow-constraint-note"></div>
-          <div class="shadow-limitations">
-            USD 与 HKD 分图展示，不合并、不做跨币种裸加。政策模拟并非真实账户业绩；未执行建议也会按库存、现金和成交价约束进入模拟。Canonical 行情为不复权，缺少权威拆股/股息调整，长期买入持有基线可能有偏。
-            <span id="shadow-asof"></span>
           </div>
         </div>
       </div>
@@ -647,11 +653,12 @@ layout: null
   <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
     <h2>Signals</h2>
 
-    <div class="card desktop-wide reading-group">
+    <!-- 市场语境与消息面联合卡：宏观情绪、行业同行与日程消息同属外部市场输入，
+         合体为一张联合板；下方 `#tape-card` 专注逐票量化与 T+0 盘面信号。 -->
+    <div class="card desktop-wide reading-group market-context-group">
       <div class="reading-section" id="macro-card">
         <div class="card-head"><h3>宏观与情绪</h3></div>
         <div class="sub-block">
-          <div class="sub-block-head">宏观 · 情绪</div>
 
         <div id="regime-badge" class="regime-badge" style="display:none"></div>
         <div id="risk-banner" class="risk-banner" style="display:none"></div>
@@ -661,6 +668,56 @@ layout: null
         </div>
         <div id="sentiment-drill" class="sentiment-drill"></div>
 
+        </div>
+      </div>
+      <div class="market-context-split">
+        <div class="reading-section" id="relative-market">
+          <div class="card-head"><h3>行业与同行</h3></div>
+          <div class="sub-block">
+            <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
+
+          <p class="chart-hint" id="sector-narrative" style="display:none"></p>
+          <div class="sector-context" id="sector-context">
+            <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
+          </div>
+
+          </div>
+          <div class="sub-block">
+            <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+          <div class="peer-div-list" id="peer-div-list">
+            <div class="empty-state">No peer divergence flagged.</div>
+          </div>
+
+          </div>
+        </div>
+        <div class="reading-section" id="news-card">
+          <div class="card-head"><h3>日程与消息</h3></div>
+          <div class="sub-block">
+            <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
+
+          <div class="catalysts-list" id="catalysts-list">
+            <div class="empty-state">No upcoming catalysts.</div>
+          </div>
+
+          </div>
+          <div class="sub-block">
+            <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+
+          <div class="infl-summary" id="infl-summary"></div>
+          <div class="infl-feed" id="infl-feed">
+            <div class="empty-state">No influence signals.</div>
+          </div>
+
+          </div>
+          <div class="sub-block">
+            <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
+
+          <div class="news-digest" id="news-digest">
+            <div class="empty-state">No digest yet.</div>
+          </div>
+
+          </div>
         </div>
       </div>
     </div>
@@ -693,57 +750,6 @@ layout: null
       </div>
     </div>
 
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="relative-market">
-        <div class="card-head"><h3>行业与同行</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
-
-        <p class="chart-hint" id="sector-narrative" style="display:none"></p>
-        <div class="sector-context" id="sector-context">
-          <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-
-        <div class="peer-div-list" id="peer-div-list">
-          <div class="empty-state">No peer divergence flagged.</div>
-        </div>
-
-        </div>
-      </div>
-      <div class="reading-section" id="news-card">
-        <div class="card-head"><h3>日程与消息</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
-
-        <div class="catalysts-list" id="catalysts-list">
-          <div class="empty-state">No upcoming catalysts.</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-
-        <div class="infl-summary" id="infl-summary"></div>
-        <div class="infl-feed" id="infl-feed">
-          <div class="empty-state">No influence signals.</div>
-        </div>
-
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
-
-        <div class="news-digest" id="news-digest">
-          <div class="empty-state">No digest yet.</div>
-        </div>
-
-        </div>
-      </div>
-    </div>
-
   </section>
   <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
     <h2>Plan</h2>
@@ -762,12 +768,11 @@ layout: null
         <div id="bear-cases-body"></div>
         <div class="llm-src" id="bear-src"></div>
       </div>
-    </div>
-
-    <div class="card desktop-wide llm-card" id="hidden-conc-card" style="display:none">
-      <h3>隐藏集中度</h3>
-      <div id="hidden-conc-body"></div>
-      <div class="llm-src" id="hidden-conc-src"></div>
+      <div class="reading-section llm-card" id="hidden-conc-card" style="display:none">
+        <h3>隐藏集中度</h3>
+        <div id="hidden-conc-body"></div>
+        <div class="llm-src" id="hidden-conc-src"></div>
+      </div>
     </div>
 
     <div class="card lead">
@@ -781,108 +786,109 @@ layout: null
   <section class="panel" id="panel-reflect" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
     <h2>Reflect</h2>
 
-    <div class="card desktop-wide" id="curve-card">
-      <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
-      <div class="sub-block">
-      <div class="kpi-grid">
-        <div class="kpi-cell">
-          <div class="lbl">当前浮动率</div>
-          <div class="val" id="kpi-floatpct">—</div>
-          <div class="sub" id="kpi-floatpct-abs">现持仓账面</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">总回报率</div>
-          <div class="val" id="kpi-totalret">—</div>
-          <div class="sub" id="kpi-totalret-abs">(浮+已实现) ÷ 累计投入</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">净本金回报率</div>
-          <div class="val" id="kpi-netret">—</div>
-          <div class="sub" id="kpi-netret-abs">(浮+已实现) ÷ 净投入本金</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">已实现 (合计)</div>
-          <div class="val" id="kpi-realized">—</div>
-          <div class="sub muted">USD-eq</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">赚钱日</div>
-          <div class="val" id="kpi-windays">—</div>
-          <div class="sub" id="kpi-windays-sub">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">最佳日</div>
-          <div class="val" id="kpi-bestday">—</div>
-          <div class="sub" id="kpi-bestday-date">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">最差日</div>
-          <div class="val" id="kpi-worstday">—</div>
-          <div class="sub" id="kpi-worstday-date">—</div>
-        </div>
-        <div class="kpi-cell">
-          <div class="lbl">峰值回撤</div>
-          <div class="val" id="kpi-maxdd">—</div>
-          <div class="sub" id="kpi-maxdd-sub">自峰值</div>
-        </div>
-      </div>
-
-      <div class="mkt-breakdown">
-        <div class="mkt-breakdown-head">分市场</div>
-        <div class="mkt-cards" id="mkt-cards">
-          <div class="mkt-card-skel">—</div>
-        </div>
-      </div>
-
-      </div>
-      <div class="curve-split">
-      <div class="sub-block">
-        <div class="sub-block-head">已实现 vs 浮动</div>
-      <div id="chart-realized" class="chart-box" style="height:220px"></div>
-
-      </div>
-      <div class="sub-block">
-        <div class="sub-block-head">Delta <span class="muted">US / HK</span></div>
-
-      <div class="table-wrap">
-        <table class="delta-table">
-          <thead>
-            <tr><th>Period</th><th>US</th><th>HK</th></tr>
-          </thead>
-          <tbody id="delta-tbody">
-            <tr><td colspan="3" class="muted">—</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      </div>
-      </div>
-    </div>
-
-    <!-- Equity Curve 原在 Overview 首屏，和 hero-spark 是同源同算法的同一件事
-         （总盈亏历史）上下堆叠 —— kcn 反馈「首屏曲线堆叠」。挪进 Reflect 净值表现区：
-         首屏只留 spark 一条纯形状，深度曲线（总利润/总资产/成本/SPY/恒科等值 + 回撤）
-         与 Daily P&L 同区相邻、共用同一个市场切换器。id 一律不动（JS 与测试契约）。 -->
-    <div class="card desktop-wide reading-group">
-      <div class="reading-section" id="perf-equity-card">
-        <div class="card-head">
-          <h3 id="equity-title">Equity Curve · USD-eq</h3>
-          <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
-          <div class="mkt-seg" role="group" aria-label="市场切换">
-            <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
-            <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
-            <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+    <!-- 组合绩效与走势联合卡：回报 KPI / 分市场 / 已实现 vs 浮动 / Delta 与
+         Equity Curve / Daily P&L 同源全期快照，合为一张连续绩效板，原 ID 全部保留。 -->
+    <div class="card desktop-wide reading-group perf-unified">
+      <div class="reading-section" id="curve-card">
+        <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
+        <div class="sub-block">
+        <div class="kpi-grid">
+          <div class="kpi-cell">
+            <div class="lbl">当前浮动率</div>
+            <div class="val" id="kpi-floatpct">—</div>
+            <div class="sub" id="kpi-floatpct-abs">现持仓账面</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">总回报率</div>
+            <div class="val" id="kpi-totalret">—</div>
+            <div class="sub" id="kpi-totalret-abs">(浮+已实现) ÷ 累计投入</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">净本金回报率</div>
+            <div class="val" id="kpi-netret">—</div>
+            <div class="sub" id="kpi-netret-abs">(浮+已实现) ÷ 净投入本金</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">已实现 (合计)</div>
+            <div class="val" id="kpi-realized">—</div>
+            <div class="sub muted">USD-eq</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">赚钱日</div>
+            <div class="val" id="kpi-windays">—</div>
+            <div class="sub" id="kpi-windays-sub">—</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">最佳日</div>
+            <div class="val" id="kpi-bestday">—</div>
+            <div class="sub" id="kpi-bestday-date">—</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">最差日</div>
+            <div class="val" id="kpi-worstday">—</div>
+            <div class="sub" id="kpi-worstday-date">—</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="lbl">峰值回撤</div>
+            <div class="val" id="kpi-maxdd">—</div>
+            <div class="sub" id="kpi-maxdd-sub">自峰值</div>
           </div>
         </div>
-        <div id="chart-equity" class="chart-box"></div>
+
+        <div class="mkt-breakdown">
+          <div class="mkt-breakdown-head">分市场</div>
+          <div class="mkt-cards" id="mkt-cards">
+            <div class="mkt-card-skel">—</div>
+          </div>
+        </div>
+
+        </div>
+        <div class="curve-split">
+        <div class="sub-block">
+          <div class="sub-block-head">已实现 vs 浮动</div>
+        <div id="chart-realized" class="chart-box" style="height:220px"></div>
+
+        </div>
+        <div class="sub-block">
+          <div class="sub-block-head">Delta <span class="muted">US / HK</span></div>
+
+        <div class="table-wrap">
+          <table class="delta-table">
+            <thead>
+              <tr><th>Period</th><th>US</th><th>HK</th></tr>
+            </thead>
+            <tbody id="delta-tbody">
+              <tr><td colspan="3" class="muted">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        </div>
+        </div>
       </div>
 
-      <div class="reading-section" id="daily-performance">
-        <div class="card-head">
-          <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
-          <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
+      <!-- Equity Curve 与 Daily P&L 同区相邻、共用市场切换器，id 一律不动。 -->
+      <div class="perf-charts-split">
+        <div class="reading-section" id="perf-equity-card">
+          <div class="card-head">
+            <h3 id="equity-title">Equity Curve · USD-eq</h3>
+            <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
+            <div class="mkt-seg" role="group" aria-label="市场切换">
+              <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
+              <button class="mkt-seg-btn" data-mkt="us"><span class="seg-dot us"></span>美股</button>
+              <button class="mkt-seg-btn" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+            </div>
+          </div>
+          <div id="chart-equity" class="chart-box"></div>
         </div>
-        <div id="chart-daily-pnl" class="chart-box"></div>
+
+        <div class="reading-section" id="daily-performance">
+          <div class="card-head">
+            <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
+            <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
+          </div>
+          <div id="chart-daily-pnl" class="chart-box"></div>
+        </div>
       </div>
     </div>
 
@@ -985,58 +991,56 @@ layout: null
 
     <div class="sect-divider">决策轨迹</div>
 
-    <div class="card desktop-wide" id="decision-traces-card">
-      <h3>逐笔成交</h3>
-      <div id="trace-stats"></div>
-      <div id="trace-list"></div>
-    </div>
-
-    <!-- 决策地图：原来是 /decimap/ 一张独立页（顶栏一个 Map）。它回答的是
-         「过去的决策旁边站着哪些信号、之后怎么样了」——正是 Reflect 这一栏
-         的问题，所以它搬进这里，紧挨着决策轨迹（一笔 vs 全部的两种看法）。
-         payload 走 sidecar（decision_map → reflect），代码在 Reflect 首次
-         打开时才注入，Overview 的首帧一个字节都不多下。 -->
-    <div class="card desktop-wide" id="decision-map-card">
-      <div class="card-head">
-        <h3>决策地图</h3>
-        <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
-          <button type="button" data-h="t1" aria-pressed="false">t1</button>
-          <button type="button" data-h="t5" aria-pressed="true">t5</button>
-          <button type="button" data-h="t20" aria-pressed="false">t20</button>
-        </span>
+    <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
+    <div class="card desktop-wide reading-group traces-unified">
+      <div class="reading-section" id="decision-traces-card">
+        <h3>逐笔成交</h3>
+        <div id="trace-stats"></div>
+        <div id="trace-list"></div>
       </div>
-      <div class="decimap" id="decimap">
-        <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
-        <div class="dm-controls">
-          <button type="button" id="dm-expand">展开全部</button>
-          <button type="button" id="dm-reset">重置</button>
+
+      <div class="reading-section" id="decision-map-card">
+        <div class="card-head">
+          <h3>决策地图</h3>
+          <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
+            <button type="button" data-h="t1" aria-pressed="false">t1</button>
+            <button type="button" data-h="t5" aria-pressed="true">t5</button>
+            <button type="button" data-h="t20" aria-pressed="false">t20</button>
+          </span>
         </div>
-        <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
-        <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
-        <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
-        <div class="dm-scalenote" id="dm-scale"></div>
-        <details class="chart-note">
-          <summary>怎么读 · 为什么它不是因果</summary>
-          <p class="dm-sub" id="dm-caveat"></p>
-          <p class="dm-sub">这块板只读：它不写决策，不改账本契约，也不把任何相关性
-            提升成一条激活规则。<span id="dm-degradation"></span></p>
-        </details>
-        <details class="chart-note" id="dm-timeline-note">
-          <summary>时间线 · 每票一条</summary>
-          <div class="dm-controls dm-ticker-row">
-            <span class="dm-filter-label">票</span>
-            <div class="filter-tabs" id="dm-ticker-chips" role="group" aria-label="按票筛选时间线"></div>
-            <select id="dm-ticker" class="sr-only" aria-label="按票筛选时间线"><option value="">全部</option></select>
+        <div class="decimap" id="decimap">
+          <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
+          <div class="dm-controls">
+            <button type="button" id="dm-expand">展开全部</button>
+            <button type="button" id="dm-reset">重置</button>
           </div>
-          <div class="dm-timeline" id="dm-timeline"></div>
-          <div class="dm-legend">
-            <span><i class="dm-dot is-buy"></i>加仓</span>
-            <span><i class="dm-dot is-sell"></i>减/砍</span>
-            <span><i class="dm-dot is-hold"></i>持有/观察</span>
-            <span><i class="dm-dot is-other"></i>其他</span>
-          </div>
-          <p class="dm-sub" id="dm-undated"></p>
-        </details>
+          <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
+          <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
+          <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
+          <div class="dm-scalenote" id="dm-scale"></div>
+          <details class="chart-note">
+            <summary>怎么读 · 为什么它不是因果</summary>
+            <p class="dm-sub" id="dm-caveat"></p>
+            <p class="dm-sub">这块板只读：它不写决策，不改账本契约，也不把任何相关性
+              提升成一条激活规则。<span id="dm-degradation"></span></p>
+          </details>
+          <details class="chart-note" id="dm-timeline-note">
+            <summary>时间线 · 每票一条</summary>
+            <div class="dm-controls dm-ticker-row">
+              <span class="dm-filter-label">票</span>
+              <div class="filter-tabs" id="dm-ticker-chips" role="group" aria-label="按票筛选时间线"></div>
+              <select id="dm-ticker" class="sr-only" aria-label="按票筛选时间线"><option value="">全部</option></select>
+            </div>
+            <div class="dm-timeline" id="dm-timeline"></div>
+            <div class="dm-legend">
+              <span><i class="dm-dot is-buy"></i>加仓</span>
+              <span><i class="dm-dot is-sell"></i>减/砍</span>
+              <span><i class="dm-dot is-hold"></i>持有/观察</span>
+              <span><i class="dm-dot is-other"></i>其他</span>
+            </div>
+            <p class="dm-sub" id="dm-undated"></p>
+          </details>
+        </div>
       </div>
     </div>
 

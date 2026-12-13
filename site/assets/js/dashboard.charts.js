@@ -404,7 +404,7 @@
     // right often and being right when it is worth something are not the same
     // claim. The 50% line is a directional-hit reference, not P&L.
     const wrEl = document.getElementById("chart-ai-winrate");
-    if (wrEl) {
+    if (hasRecord && wrEl) {
       if (!charts.aiWinRate) charts.aiWinRate = echarts.init(wrEl, null, { renderer: "canvas" });
       const t1 = safe(episodeBacktest(), "horizons", "t1") || {};
       const allWrCurve = t1.all_win_rate_curve || [];
