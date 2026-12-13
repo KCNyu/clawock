@@ -377,7 +377,7 @@
 
   const TAB_RENDERERS = {
     drill: [
-      renderBook, renderBookContext, renderAddCampaign, renderShadowPortfolioCard,
+      renderBook, renderAddCampaign, renderShadowPortfolioCard,
     ],
     risk: [
       renderRiskGuardrail, renderExposure, renderRiskMetrics, renderLevRegime,
@@ -1426,41 +1426,6 @@
     el.innerHTML = head + body;
   }
 
-  // These four cards depend only on the full book and decision_trail,
-  // already loaded for drill. Keep one instance, including its controls.
-  function renderBookContext() {
-    const select = document.getElementById("book-compare");
-    const dock = document.getElementById("book-context");
-    if (!select || !dock) return;
-    const sources = {
-      risk: ["guardrail-card", renderRiskGuardrail, renderLevRegime, renderReentryRadar],
-      market: ["tape-card", renderQuantSignals, renderT0Setups],
-      plan: ["watch-levels-card", renderWatchLevels, renderAddSide, renderBearCases],
-      reflect: ["decision-traces-card", renderDecisionTraces],
-    };
-    const update = () => {
-      const prior = dock.querySelector(".card");
-      if (prior) document.getElementById("book-origin").replaceWith(prior);
-      dock.replaceChildren();
-      if (!select.value) return;
-      const [id, ...paint] = sources[select.value];
-      const card = document.getElementById(id).closest(".card");
-      const origin = document.createElement("template");
-      origin.id = "book-origin";
-      card.replaceWith(origin);
-      dock.append(card);
-      card.classList.remove("is-pending");
-      for (const draw of paint) draw();
-      if (!card.offsetHeight || ![...card.children].some(el => el.offsetHeight)) {
-        const empty = document.createElement("p");
-        empty.textContent = "本期暂无对照数据";
-        dock.append(empty);
-      }
-    };
-    select.onchange = update;
-    update();
-  }
-
   // Rebuild on sort as well as refresh. Each event keeps its original renderer
   // and order. Ambiguous and off-book names stay readable in the index.
   function indexBookEvents(tbody) {
@@ -1606,21 +1571,62 @@
     }
 
     const filter = document.getElementById("book-filter");
+    const filterHost = document.getElementById("book-filters");
     if (filter) {
+      const FILTERS = [
+        ["all", "全部"], ["alert", "需处理"], ["move", "异动"],
+        ["loss", "浮亏"], ["gain", "浮盈"],
+      ];
+      const matchOf = (h, e, value) => Boolean({
+        all: true, alert: e.gates?.length || e.stops?.length,
+        move: e.move || e.alerts?.length, loss: h.pnl_abs < 0, gain: h.pnl_abs > 0,
+      }[value]);
+      const counts = Object.fromEntries(FILTERS.map(([value]) =>
+        [value, rows.filter(({ h, e }) => matchOf(h, e, value)).length]));
+      if (filterHost) {
+        filterHost.dataset.counts = JSON.stringify(counts);
+        filterHost.dataset.meta =
+          `${rows.length} 持仓 · ${counts.alert} 需处理 · ${counts.move} 异动`;
+        filterHost.innerHTML = FILTERS.map(([value, label]) =>
+          `<button type="button" class="filter-tab" data-filter="${value}"`
+          + ` aria-pressed="${filter.value === value}">${label}`
+          + `<span class="n">${counts[value]}</span></button>`).join("");
+        if (filterHost.dataset.wired !== "1") {
+          filterHost.dataset.wired = "1";
+          filterHost.addEventListener("click", event => {
+            const button = event.target.closest("[data-filter]");
+            if (!button) return;
+            filter.value = button.dataset.filter;
+            filter.dispatchEvent(new Event("change"));
+          });
+          filterHost.addEventListener("keydown", event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            const tabs = [...filterHost.querySelectorAll("[data-filter]")];
+            const at = tabs.indexOf(document.activeElement);
+            if (at < 0) return;
+            event.preventDefault();
+            const next = tabs[(at + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+            next.focus();
+            filter.value = next.dataset.filter;
+            filter.dispatchEvent(new Event("change"));
+          });
+        }
+      }
       const apply = () => {
         let count = 0;
         tbody.querySelectorAll(".book-row").forEach((row, i) => {
           const { h, e } = rows[i];
-          const match = {
-            all: true, alert: e.gates?.length || e.stops?.length,
-            move: e.move || e.alerts?.length, loss: h.pnl_abs < 0, gain: h.pnl_abs > 0,
-          }[filter.value];
+          const match = matchOf(h, e, filter.value);
           row.hidden = row.nextElementSibling.hidden = !match;
           if (match) count++;
         });
         document.getElementById("book-result").textContent =
           filter.value === "alert" && rows.length && !rows[0].e.computed
             ? "硬闸数据不可用" : `${count} / ${rows.length} · 展开查看依据`;
+        if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
+        });
+        window.updatePageMeta?.();
       };
       filter.onchange = apply;
       apply();

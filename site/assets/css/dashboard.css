@@ -5178,3 +5178,110 @@
   column-gap: var(--space-5);
 }
 #book-table .bd-wrap { transition: none; }
+
+/* =========================================================
+   Dashboard shell (2026-12-13)
+   One page header, one filter control, one page inset. The old
+   layout hid the page h2 and let every card set its own scale;
+   the right and left edges were only 28px from the viewport and
+   the detail pages read as a stack of posters.
+   ========================================================= */
+:root {
+  --page-limit: 1440px;
+  --gutter: 48px;
+}
+@media (max-width: 1279px) { :root { --gutter: 40px; } }
+@media (max-width: 1023px) { :root { --gutter: 20px; } }
+@media (max-width: 360px) { :root { --gutter: 16px; } }
+
+/* The page title is a page title again: one per tab, above the cards. */
+.panel > h2,
+.panel.active > h2 {
+  width: auto; height: auto; overflow: visible; clip-path: none;
+  white-space: normal; margin: var(--space-3) 0 0; padding: 0;
+  font-size: var(--fs-xl); line-height: 1.4; font-weight: 600;
+  letter-spacing: -0.01em; color: var(--text);
+}
+.page-meta {
+  column-span: all; margin: var(--space-4) 0 var(--space-4);
+  font-size: var(--fs-md); line-height: 1.5; color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.page-meta:empty { display: none; }
+
+/* A detail page's cards are sections, not posters. */
+@media (min-width: 1024px) {
+  .panel:not(#panel-hero) .card h3 {
+    font-size: var(--fs-lg); line-height: 1.4;
+  }
+}
+.status-banner { font-size: var(--fs-sm); padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+.risk-banner .rb-row { font-size: var(--fs-sm); line-height: 1.5; }
+.br-verdict, .hc-headline { font-size: var(--fs-md); line-height: 1.5; }
+.news-digest { font-size: var(--fs-sm); }
+
+/* One filter control for the whole dashboard. */
+.book-tools {
+  display: flex; align-items: center; gap: var(--space-3);
+  flex-wrap: wrap; justify-content: flex-start;
+  margin-bottom: var(--space-3);
+}
+.book-tools #book-result { margin-left: auto; white-space: nowrap; }
+.filter-tabs {
+  display: flex; align-items: center; gap: var(--space-1);
+  flex-wrap: wrap; min-width: 0;
+}
+.filter-tab {
+  appearance: none; height: 28px; padding: 0 var(--space-3);
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--text-secondary); font: 500 var(--fs-md)/1.55 var(--font);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  cursor: pointer; white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) {
+  .filter-tab:hover { background: var(--fill-inset); color: var(--text); }
+}
+.filter-tab[aria-pressed="true"] { background: var(--fill-inset); color: var(--text); }
+.filter-tab:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.filter-tab .n {
+  color: var(--text-tertiary); font-size: var(--fs-xs); line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.filter-tab[aria-pressed="true"] .n { color: var(--text-secondary); }
+
+/* A wide table is a scroller with a visible edge, not a crop. */
+.table-wrap { scrollbar-width: thin; }
+@media (max-width: 1023px) {
+  .table-wrap {
+    background-size: 24px 100%, 11px 100%;
+  }
+  .holdings-table { min-width: 680px; }
+}
+/* Native selects are implementation details of the two filter surfaces. */
+#book-filter, #dm-ticker { display: none; }
+.dm-ticker-row {
+  display: flex; align-items: center; gap: var(--space-2);
+  flex-wrap: wrap; margin-bottom: var(--space-2);
+}
+.dm-filter-label {
+  color: var(--text-secondary); font-size: var(--fs-xs);
+  text-transform: none; letter-spacing: 0;
+}
+/* The page header already names Holdings; a second 持仓 heading is noise. */
+#book-card > .card-head { display: none; }
+@media (max-width: 1023px) {
+  .book-tools .filter-tabs {
+    flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+    scrollbar-width: none;
+  }
+  .book-tools .filter-tabs::-webkit-scrollbar { display: none; }
+  .book-tools #book-result {
+    flex: 0 0 100%; margin-left: 0; text-align: right;
+  }
+}
+@media (min-width: 1280px) {
+  .book-scroll-note { display: none; }
+}
+@media (max-width: 1023px) {
+  .page-meta { margin-block: var(--space-3); }
+}

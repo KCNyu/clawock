@@ -94,12 +94,6 @@
   // the pager (the scroll position is the source of truth on mobile).
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
-    // Return borrowed cards before their home panel becomes active.
-    const compare = document.getElementById("book-compare");
-    if (t !== "drill" && compare?.value) {
-      compare.value = "";
-      compare.dispatchEvent(new Event("change"));
-    }
     setDeskRailTab(t);
     document.querySelectorAll(".tab-btn").forEach(b => {
       const on = b.dataset.tab === t;
@@ -154,6 +148,8 @@
     if ((location.hash || "") !== want) {
       history.replaceState(null, "", want || location.pathname + location.search);
     }
+    clearTimeout(setActiveButton._metaTimer);
+    setActiveButton._metaTimer = setTimeout(updatePageMeta, 80);
   }
 
   // Which page the pager is on, without asking the layout engine.
@@ -238,8 +234,13 @@
 
   // Native scroll-snap does the gesture, preview, momentum & easing for free.
   // We just drive scrollLeft for button/keyboard nav and read it back for the indicator.
-  function goToTab(t) {
+  function goToTab(t, push = true) {
     if (!TAB_ORDER.includes(t)) return false;
+    const from = currentTab();
+    if (push && from !== t) {
+      const want = t === TAB_ORDER[0] ? location.pathname + location.search : "#" + t;
+      history.pushState({ tab: t }, "", want);
+    }
     const idx = TAB_ORDER.indexOf(t);
     pagerIndex = idx;                          // keep the cache ahead of the scroll
     if (pagerLive()) {
@@ -467,6 +468,54 @@
   // back-compat alias (older call sites used activateTab)
   function activateTab(t) { return goToTab(t); }
 
+  function ensurePageMeta() {
+    PANELS.forEach(panel => {
+      const h2 = panel.querySelector(":scope > h2");
+      if (!h2) return;
+      h2.setAttribute("tabindex", "-1");
+      if (h2.nextElementSibling?.classList.contains("page-meta")) return;
+      const meta = document.createElement("p");
+      meta.className = "page-meta";
+      meta.id = "page-meta-" + panel.dataset.panel;
+      h2.after(meta);
+    });
+  }
+
+  function updatePageMeta() {
+    ensurePageMeta();
+    const text = selector =>
+      document.querySelector(selector)?.textContent.replace(/\s+/g, " ").trim() || "";
+    const set = (tab, value) => {
+      const el = document.getElementById("page-meta-" + tab);
+      if (el) el.textContent = value;
+    };
+    const filters = document.getElementById("book-filters");
+    set("hero", [
+      text("#hero-pnl") ? `总盈亏 ${text("#hero-pnl")}` : "",
+      text("#dr-book") ? `持仓 ${text("#dr-book")}` : "",
+    ].filter(Boolean).join(" · ") || "组合 · 今日异动");
+    set("drill", filters?.dataset.meta || "持仓 · 今日异动");
+    set("risk", [
+      document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length
+        ? `触发 ${document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length}` : "",
+      text("#lev-regime-label"),
+    ].filter(Boolean).join(" · ") || "硬闸 · 制度 · 再入场");
+    set("market", [
+      text("#market-asof"),
+      "宏观与情绪 · 盘面",
+    ].filter(Boolean).join(" · "));
+    set("plan", [
+      document.querySelectorAll("#panel-plan .pt-row").length
+        ? `${document.querySelectorAll("#panel-plan .pt-row").length} 条计划` : "",
+      "触发位 · 加仓面 · 时间线",
+    ].filter(Boolean).join(" · "));
+    set("reflect", [
+      text("#kpi-totalret") ? `总回报 ${text("#kpi-totalret")}` : "",
+      text("#brier-val") ? `Brier ${text("#brier-val")}` : "",
+    ].filter(Boolean).join(" · ") || "回报 · 自评 · 决策 · 账本");
+  }
+  window.updatePageMeta = updatePageMeta;
+
   // Deep-link IN: land on the tab named in the URL hash (e.g. /#gold), and follow
   // browser back/forward across tab switches (hashchange fires on those since we
   // only write the hash via replaceState while swiping).
@@ -475,8 +524,12 @@
     return TAB_ORDER.includes(t) ? t : null;
   }
   window.addEventListener("hashchange", () => {
+    if (!location.hash) {
+      if (currentTab() !== TAB_ORDER[0]) goToTab(TAB_ORDER[0], false);
+      return;
+    }
     const t = tabFromHash();
-    if (t && t !== currentTab()) goToTab(t);
+    if (t && t !== currentTab()) goToTab(t, false);
   });
 
   DESKTOP_MQ.addEventListener("change", () => { if (DATA) ensureVisibleCharts(); });
@@ -883,6 +936,7 @@
     if (force && typeof refreshTab === "function") refreshTab(t);
     else renderTab(t);
     ensureTabCharts(t);
+    updatePageMeta();
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
     if (panel) panel.removeAttribute("aria-busy");
     _syncPanelSidecarError(t, panel);
@@ -1135,6 +1189,7 @@
         const livePanel = document.querySelector(`.panel[data-panel="${landing}"]`);
         const figuresBefore = firstLoad ? null : _snapshotFigures(livePanel);
         render();
+        updatePageMeta();
         if (figuresBefore) _markWhenPainted(livePanel, figuresBefore);
         if (firstLoad) {
           // The placeholders give way to figures once; ease that one swap.
@@ -1332,11 +1387,12 @@
   // Boot — text and native Hero chart paint without waiting for ECharts
   // =========================================================
   function boot() {
+    ensurePageMeta();
     // Hero uses a lightweight native Canvas. The ECharts bundle is fetched only
     // after a user enters a detail tab that owns an analytical chart.
     // Land on the deep-linked tab BEFORE first paint of data (instant, no animation).
     const t0 = tabFromHash();
-    if (t0) goToTab(t0);
+    if (t0) goToTab(t0, false);
     else setActiveButton(TAB_ORDER[0]);
     loadData().then(loadLatestBriefCard).then(_scheduleDetailWarmup);
     _scheduleAutoRefresh();

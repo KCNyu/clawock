@@ -6,7 +6,7 @@ layout: null
      horizontal scroll-snap pager, which is a body that must NOT scroll.
      `_layouts/default.html` loads the same stylesheet for the tokens and the
      chrome, so the shell rules in it are scoped to this class. -->
-<html lang="zh-CN" class="app">
+<html lang="zh-CN" class="app dashboard">
 <head>
 <meta charset="UTF-8">
 <meta name="google-site-verification" content="neixTRcwr9jnEawr7sbi5QoKvfxJwD2EO1rVqY3VbHw">
@@ -379,27 +379,16 @@ layout: null
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
       </div>
       <div class="book-tools">
-        <label>筛选持仓
-          <select id="book-filter">
-            <option value="all">全部持仓</option>
-            <option value="alert">硬闸或止损盯防</option>
-            <option value="move">异动或异常</option>
-            <option value="loss">浮亏</option>
-            <option value="gain">浮盈</option>
-          </select>
-        </label>
-        <label>并看
-          <select id="book-compare">
-            <option value="">仅持仓</option>
-            <option value="risk">硬闸与制度</option>
-            <option value="market">因子与 T+0</option>
-            <option value="plan">观察与加仓</option>
-            <option value="reflect">成交轨迹</option>
-          </select>
-        </label>
+        <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
+        <select id="book-filter" class="sr-only" aria-label="筛选持仓">
+          <option value="all">全部持仓</option>
+          <option value="alert">硬闸或止损盯防</option>
+          <option value="move">异动或异常</option>
+          <option value="loss">浮亏</option>
+          <option value="gain">浮盈</option>
+        </select>
         <span id="book-result" role="status"></span>
       </div>
-      <div id="book-context"></div>
       <div class="book-scroll-note">表内左右滑动查看更多列 · 展开行查看单票依据</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，可横向滚动">
         <table class="holdings-table book-table" id="book-table">
@@ -1025,8 +1014,10 @@ layout: null
         </details>
         <details class="chart-note" id="dm-timeline-note">
           <summary>时间线 · 每票一条</summary>
-          <div class="dm-controls">
-            <label>票 <select id="dm-ticker"><option value="">全部</option></select></label>
+          <div class="dm-controls dm-ticker-row">
+            <span class="dm-filter-label">票</span>
+            <div class="filter-tabs" id="dm-ticker-chips" role="group" aria-label="按票筛选时间线"></div>
+            <select id="dm-ticker" class="sr-only" aria-label="按票筛选时间线"><option value="">全部</option></select>
           </div>
           <div class="dm-timeline" id="dm-timeline"></div>
           <div class="dm-legend">
