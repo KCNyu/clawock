@@ -5377,12 +5377,9 @@
   padding-inline: var(--space-3) !important;
 }
 
-/* A zero-candidate card still has to say why; keep it to two lines. */
+/* A zero-candidate card still has to say why; keep the sentence readable. */
 .add-why {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   margin: 0 0 var(--space-2) !important;
   font-size: var(--fs-xs);
   line-height: 1.5 !important;
@@ -5601,4 +5598,9 @@
 }
 @media (max-width: 360px) {
   :root { --card-inset: var(--space-4); }
+}
+
+@media (max-width: 760px) {
+  #book-table .bd-kv .k { flex: 0 0 auto; white-space: nowrap; }
+  #book-table .bd-kv .v { flex: 1 1 auto; }
 }
