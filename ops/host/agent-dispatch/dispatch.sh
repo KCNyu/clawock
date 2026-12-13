@@ -41,7 +41,9 @@
 #                          a re-review is a new task quoting the earlier findings, not a resume)
 #   --cwd <dir>            only with --resume, for a session recorded under another project dir;
 #                          new tasks always run in /root (AGENTS/CLAUDE.md + shared memory load from there)
-#   --model <m>            default: claude-opus-5-5 / gpt-6.2-sol (gpt-6-astra costs several times the quota)
+#   --model <m>            Claude Opus / Codex: dynamically newest sol (medium).
+#                          Codex: sol|astra|luna|terra or a listed ID (upgrades within family).
+#                          --model astra selects the latest, strongest and expensive option (5h quota).
 #                          / opencode: the pool file's first model (see --fallback-models)
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
 #                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
@@ -50,9 +52,10 @@
 #                          neon -> carbon -> hydrogen; orchestrator IDs take no --effort)
 #                          / mcode: minimax/MiniMax-M3.1-Flash by default; the provider id must
 #                          be `minimax` (not minimax_api) when --effort is used
+#   --model-exact          Codex only: pin a full ID supplied with --model.
 #   --task-type <kind>     agy only: route by work type with quota-aware downgrade protection:
 #                          light|docs|check -> neon-low/medium; code|issue -> neon-high or
-#                          claude-sonnet-5-5-high; review|arch -> claude-opus-5-5-high or
+#                          Claude Sonnet high; review|arch -> Claude Opus high or
 #                          orchestrator. patrol is rejected (patrol stays on opencode free pool).
 #   --fallback-models a,b  opencode or agy: after a failed attempt continue the same session on the next
 #                          model (wraps around). agy accepts available model IDs from `agy models`.
@@ -202,6 +205,7 @@ case "$cmd" in
       cargs=("$AGENT" --name "$newname" --prompt-file "$ANSWER_PROMPT_FILE" --notify "$NOTIFY")
       [ -z "$SESSION" ] || cargs+=(--resume "$SESSION" --cwd "$CWD")
       [ -z "$MODEL" ] || cargs+=(--model "$MODEL")
+      if [ "$AGENT" = codex ] && [ -n "$MODEL" ]; then cargs+=(--model-exact); fi
       [ -z "$EFFORT" ] || cargs+=(--effort "$EFFORT")
       [ -z "$FALLBACK_MODELS" ] || cargs+=(--fallback-models "$FALLBACK_MODELS")
       # The continuation is the parent's task, not a new authorization: mandate.py --from keeps
@@ -306,6 +310,7 @@ case "$cmd" in
       # patrol- prefix was reserved (e.g. patrol-source-sync-*), continues under a manual name.
       if [[ "$NAME" == patrol-* ]] && [ "${AGENT_DISPATCH_PATROL:-}" != 1 ]; then NAME=task-$NAME; NAME=${NAME:0:40}; fi
       args=("$AGENT" --name "$NAME" --cwd "$CWD" --resume "$SESSION" --model "$MODEL" --notify "$NOTIFY" --prompt-file "$tmp")
+      if [ "$AGENT" = codex ] && [ -n "$MODEL" ]; then args+=(--model-exact); fi
       # Whoever continues the task hears about it; continued from outside a chat turn, the
       # session that dispatched it still does.
       export AGENT_DISPATCH_ORIGIN_FALLBACK="${ORIGIN_SESSION:-}"
@@ -366,7 +371,7 @@ if [ -n "${AGENT_DISPATCH_TASK_ID:-}" ]; then
 fi
 
 FREE_POOL_REPORT="" POOL_SELECTION=""
-FALLBACK_MODELS="" NAME="" PROMPT_FILE="" CWD=/root RESUME="" MODEL="" EFFORT="" TASK_TYPE="" TIMEOUT=21600 NOTIFY=weixin,telegram DEADLINE=""
+MODEL_EXACT=0 FALLBACK_MODELS="" NAME="" PROMPT_FILE="" CWD=/root RESUME="" MODEL="" EFFORT="" TASK_TYPE="" TIMEOUT=21600 NOTIFY=weixin,telegram DEADLINE=""
 RESTART_ALLOWED=1   # kcn 2026-11-01: making a task's change effective may restart the gateway;
                     # the default contract records it and --no-restart is the explicit denial
 KEY="" KEY_FORCE=0 KEY_FILE=""  # optional idempotency key for automated callers (see docs § Idempotency key)
@@ -384,7 +389,8 @@ while [ $# -gt 0 ]; do
     --cwd) CWD=$2; shift 2 ;;
     --resume) RESUME=$2; shift 2 ;;
     --quota-resumes) QUOTA_RESUMES=$2; shift 2 ;;
-    --model) MODEL=$2; shift 2 ;;
+    --model-exact) MODEL_EXACT=1; shift ;;
+    --model) [ -n "${2:-}" ] || { echo "--model requires a model" >&2; exit 2; }; MODEL=$2; shift 2 ;;
     --task-type) TASK_TYPE=$2; shift 2 ;;
     --fallback-models) FALLBACK_MODELS=$2; shift 2 ;;
     --effort) EFFORT=$2; shift 2 ;;
@@ -454,6 +460,9 @@ if [ "$NOTIFY" != none ]; then
   done
   [ -n "$NOTIFY" ] || { echo "--notify takes weixin, telegram, weixin,telegram or none" >&2; exit 2; }
 fi
+if [ "$MODEL_EXACT" = 1 ] && { [ "$AGENT" != codex ] || [ -z "$MODEL" ]; }; then
+  echo "--model-exact requires codex --model <full-id>" >&2; exit 2
+fi
 # Codex defaults to sol/medium: astra/high spent 42 of 100 five-hour points in 8.5 minutes on a
 # docs/version check (codex token audit, 2026-09-15). Pass --model/--effort for harder work.
 # opencode: automatically selected free Zen models only, with no effort unless one is passed
@@ -463,8 +472,10 @@ fi
 if [ -n "$FALLBACK_MODELS" ] && [[ "$AGENT" != opencode && "$AGENT" != agy ]]; then echo "--fallback-models is for opencode or agy" >&2; exit 2; fi
 if [ -n "$TASK_TYPE" ] && [ "$AGENT" != agy ]; then echo "--task-type is for agy" >&2; exit 2; fi
 case "$AGENT" in
-  claude) MODEL=${MODEL:-claude-opus-5-5} EFFORT=${EFFORT:-high} ;;
-  codex) MODEL=${MODEL:-gpt-6.2-sol} EFFORT=${EFFORT:-medium} ;;
+  claude) MODEL=${MODEL:-claude-opus-5-5} EFFORT=${EFFORT:-high}
+    if [ -z "$RESUME" ]; then MODEL=$(python3 "$HELPER_DIR/resolve-model.py" claude "$MODEL" 0) || exit 2; fi ;;
+  codex) EFFORT=${EFFORT:-medium}
+    MODEL=$(python3 "$HELPER_DIR/resolve-model.py" codex "$MODEL" "$MODEL_EXACT") || exit 2 ;;
   # dsh headless (0.2.1+) runs one task per process like `claude -p`; the runner turns MODEL and
   # EFFORT into a patch overlay for the headless profile, so they must name a dsh route.
   dsh) MODEL=${MODEL:-deepseek-official/deepseek-flash} EFFORT=${EFFORT:-max}

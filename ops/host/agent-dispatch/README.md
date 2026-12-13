@@ -5,6 +5,38 @@ The host runner supervises Claude Code (`claude`), Codex (`codex`), OpenCode
 MiniMax Code (`mcode`). The [queue contract](../../../docs/architecture/task-queue.md)
 covers task ordering, deadlines, mandates, appends, notification receipts and overrides.
 
+## Model selection
+
+Codex reads `$CODEX_HOME/models_cache.json` (normally `/root/.codex/models_cache.json`).
+Only listed models participate. Versions compare by numeric components. The unit line
+and task metadata use the resolved ID and effort. Changes are logged to stderr.
+
+| Codex request | Result |
+| --- | --- |
+| No model | Latest available sol, medium effort by default |
+| `--model sol`, `astra`, `luna` or `terra` | Latest in that family. Astra is the strongest and spends more of the five-hour quota. |
+| Listed family ID, including one without a minor version | Latest in that family |
+| `--model ID --model-exact` | Keep that listed ID. Append and answer preserve the original selection. |
+| Other listed ID | Use unchanged |
+| Unknown, hidden or missing family | Fail and list available IDs |
+
+A missing, unreadable or stale catalog (no listed Astra with a minor release
+beyond GPT-6 or a newer major) triggers a warning. Only an explicit full
+`gpt-<version>-<family>` passes unverified. Refresh the Codex cache to restore discovery.
+
+Claude uses the newest enabled version in the requested tier for numeric IDs
+when a single fresh Claude Code account catalog is available. Otherwise the
+configured choice stands. Use `--model` manually when discovery is unavailable.
+MiniMax Code's `provider list --json` currently supplies no MiniMax model IDs.
+The dsh headless profile lists configured routes only. Neither provides a reliable
+available-version catalog here. Both retain their defaults and require manual
+`--model` selection for changes.
+
+Edit `ops/host/agent-dispatch/` in the repository. After merge, `refresh_live.sh`
+runs `ops/host/install_agent_dispatch.sh` to back up changed files as
+`.before-update` and install them under `/root/tools/agent-dispatch/`.
+Verify with `ops/host/install_agent_dispatch.sh --check`.
+
 ## MiniMax Code
 
 Install `@minimax-ai/code` and configure its MiniMax Token Plan/API key first.
@@ -58,21 +90,22 @@ to the next family that provides it):
 | high (default) | Highest-priority available `*-high` (e.g. `gemini-4-neon-high`) |
 | xhigh or max | Highest-priority available `*-xhigh` (e.g. `gemini-4-neon-xhigh`) |
 
+Within a family and effort, automatic routing prefers the highest numeric version.
 Work-type routing (`dispatch.sh agy --task-type <kind>`, or `agy-stream.py route <kind>`)
 selects a family and applies per-group quota downgrade protection (5h remaining ≤ 25% or
 weekly remaining ≤ 20%). `clawock-patrol` is explicitly rejected and stays on `opencode`:
 
 | `--task-type` | Default model | Quota group | Tight-quota fallback / downgrade |
 | --- | --- | --- | --- |
-| `light` / `docs` / `check` | `gemini-4-neon-low` (or `medium`) | `gemini` | Stay on lowest Gemini tier |
-| `code` / `issue` | `gemini-4-neon-high` | `gemini` | Switch to `claude-sonnet-5-5-high` if 3P ≥ 50%, else downgrade to `medium`/`low` |
-| `review` / `arch` | `claude-opus-5-5-high` | `3p` | Switch to `gemini-pro-orchestrator-neon` if Gemini ≥ 50%, else downgrade to `claude-sonnet-5-5-medium` |
+| `light` / `docs` / `check` | `Gemini Neon low` (or `medium`) | `gemini` | Stay on lowest Gemini tier |
+| `code` / `issue` | `Gemini Neon high` | `gemini` | Switch to `Claude Sonnet high` if 3P ≥ 50%, else downgrade to `medium`/`low` |
+| `review` / `arch` | `Claude Opus high` | `3p` | Switch to `gemini-pro-orchestrator-neon` if Gemini ≥ 50%, else downgrade to `Claude Sonnet medium` |
 
 `--model` accepts any available model ID reported by `agy models` across all three
 families. For models with an effort suffix (`gemini-4`, `claude-5.5`), an explicit
 `--effort` must agree with the ID; `orchestrator` IDs reject `--effort`. Ordinary retries
 stay within the same quota group (`gemini` rotates to default `medium`/`low`; `3p`
-downgrades to `claude-sonnet-5-5-medium`/`low`). Use `--fallback-models` to supply an
+downgrades to `Claude Sonnet medium`/`low`). Use `--fallback-models` to supply an
 explicit list of available `agy` model IDs.
 
 Example `agy models` and `agy usage --json` lines:
