@@ -2568,7 +2568,7 @@
   }
   .dh-job-row::after {
     content: ""; grid-column: 6; grid-row: 1; justify-self: end;
-    width: 5px; height: 5px; margin-top: -3px;
+    width: 5px; height: 5px; margin-top: -3px; margin-right: 2px;
     border-right: 1.5px solid var(--text-tertiary); border-bottom: 1.5px solid var(--text-tertiary);
     transform: rotate(45deg);
     transition: transform var(--duration-fast) var(--ease-out);
