@@ -5492,7 +5492,7 @@
      edge and the ticker both need to sit away from the card edge. */
   #book-card > .table-wrap { margin-inline: var(--space-2); }
   #book-table th:first-child,
-  #book-table tr.book-row > td:first-child,
+  #book-table tr.book-row > td:first-child { padding-left: var(--space-4); }
   .add-table th:first-child,
   .add-table td:first-child { padding-left: var(--space-3); }
 }
