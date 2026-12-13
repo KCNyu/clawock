@@ -214,20 +214,36 @@ def fetch_musk():
 # surfaces only when she drops a fresh public idea. Pure-finance source, so unlike
 # Trump we skip the market-keyword gate (every post is a candidate).
 SERENITY_FEED = 'https://aleabitoreddit.substack.com/feed'
-# DORMANT ON GHA BY DESIGN (confirmed 2026-06-07): Substack/Cloudflare IP-blocks the
-# GitHub-Actions datacenter ranges → 403 regardless of UA (browser UA tested, still 403;
-# free proxies allorigins/corsproxy/jina all failed too). Same wall as the X-RSS dead-end.
-# So in the GHA influencer-scan this fetch returns [] and Serenity never appears — kcn
-# accepted this (the serenity-skill methodology is the kept deliverable, not this feed).
-# The code stays because it WORKS from a non-blocked IP (e.g. the local host returns 200),
-# so it self-activates if ever run off-GHA. Browser UA + RSS Accept kept for that path.
-# Don't re-debug the 403 — it's the IP, not the code.
+# Some hosted runners receive 403 for RSS. Try the same publication's
+# public post index once, without using a proxy or fetching article bodies.
+SERENITY_POSTS = 'https://aleabitoreddit.substack.com/api/v1/posts?limit=10'
 SERENITY_HEADERS = {
     'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
                    '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36'),
     'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
     'Accept-Language': 'en-US,en;q=0.9',
 }
+
+
+def _serenity_public_posts(cutoff):
+    response = requests.get(SERENITY_POSTS, timeout=TIMEOUT)
+    if response.status_code != 200:
+        return [], 'failed'
+    posts = response.json()['posts']
+    if not isinstance(posts, list) or not posts:
+        return [], 'failed'
+    out = []
+    for post in posts:
+        pub = _parse_published(post.get('post_date'))
+        if not pub or not post.get('title') or not post.get('canonical_url'):
+            return [], 'failed'
+        if pub < cutoff or post.get('audience') != 'everyone':
+            continue
+        text = '. '.join(filter(None, [post['title'], post.get('subtitle')]))
+        out.append({'author': 'Serenity', 'text': text[:600],
+                    'url': post['canonical_url'], 'published': pub.isoformat(),
+                    'origin': 'substack'})
+    return out, _source_status(out)
 
 
 def fetch_serenity(cutoff):
@@ -243,6 +259,8 @@ def fetch_serenity(cutoff):
         r = requests.get(SERENITY_FEED, headers=SERENITY_HEADERS, timeout=TIMEOUT)
         if r.status_code != 200:
             print(f'  ⚠️ serenity feed HTTP {r.status_code}', file=sys.stderr)
+            if r.status_code == 403:
+                return _serenity_public_posts(cutoff)
             return out, 'failed'
         root = ET.fromstring(r.text)
         for it in root.findall('.//item'):
@@ -618,7 +636,7 @@ def _sources():
         {'key': 'ark', 'author': 'Cathie Wood', 'cap': ARK_MAX_ITEMS, 'retain': True,
          'desc': 'arkfunds.io/api/v2/etf/trades (ARK 日度调仓, 一手)'},
         {'key': 'serenity', 'author': 'Serenity', 'cap': 4, 'retain': False,
-         'desc': 'aleabitoreddit.substack.com/feed (public posts)'},
+         'desc': 'aleabitoreddit.substack.com (RSS or public post index)'},
     ] + [
         {'key': spec['key'], 'author': spec['author'], 'cap': spec['cap'],
          'retain': True,

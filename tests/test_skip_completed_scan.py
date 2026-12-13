@@ -77,3 +77,13 @@ def test_queued_runs_read_latest_master_and_gate_every_side_effect(kind):
     for name in names[index + 1:]:
         assert "if: steps.cycle.outputs.skip != 'true'" in step_block(path, name)
     assert 'Fetch' in names[index + 1] or 'Scan' in names[index + 1]
+
+
+def test_retry_missing_series_despite_publishable_macro(tmp_path):
+    source = macro(tmp_path)
+    doc = json.loads(source.read_text())
+    doc['dxy']['as_of'] = '2026-10-28'
+    for status in ('unavailable', 'ok'):
+        doc['coverage'] = {'dxy': 'ok', 'skew': status}
+        source.write_text(json.dumps(doc))
+        assert gate.should_skip(source, 'schedule', NOW)[0] == (status == 'ok')

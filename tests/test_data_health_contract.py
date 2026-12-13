@@ -109,7 +109,7 @@ def test_build_status_distinguishes_market_closed_stale_missing_unknown_and_degr
     portfolio = _minimal_portfolio(gold_dca=gold_block)
     data_dir = _seed_data_dir(tmp_path, at=sunday, overrides={
         "us_news_digest.json": {
-            # Before Friday 13:00Z fire -> genuinely stale!
+            "llm_failure_reason": "minimax_quota_exhausted",
             "generated_at": "2026-12-11T06:17:32+00:00",
             "source_status": {"CRCL": {"finnhub": "success"}},
         },
@@ -142,6 +142,8 @@ def test_build_status_distinguishes_market_closed_stale_missing_unknown_and_degr
     # Genuine overdue refresh
     assert by_name["us_news_digest.json"]["health_state"] == "stale"
     assert "us_news_digest.json" in bs["stale_files"]
+    assert "MiniMax 额度不足" in by_name["us_news_digest.json"]["status_reason"]
+    assert "额度不足" not in by_name["influencer_feed.json"]["status_reason"]
     # Missing file
     assert by_name["catalysts.json"]["health_state"] == "missing"
     assert by_name["catalysts.json"]["present"] is False
@@ -340,3 +342,10 @@ def test_gold_surface_is_documented_and_registered():
     market_layer = next(layer for layer in layers["layers"] if layer["id"] == 1)
     gold_entry = next(m for m in market_layer["modules"] if m["command"] == "clawock-gold-fetch")
     assert "Swissquote" in gold_entry["note"]
+
+
+def test_confirmed_filter_quota_is_distinct_from_generic_failure():
+    issues = dashboard._inspect_subsource_issues("influencer_feed.json", {
+        "llm_filter_status": "failed", "llm_failure_reason": "minimax_quota_exhausted",
+    })
+    assert issues == ["LLM 过滤失败（MiniMax 额度不足）"]
