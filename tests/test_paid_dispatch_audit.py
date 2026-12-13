@@ -35,7 +35,7 @@ def sandbox(tmp_path):
     tools.mkdir()
     (tools / 'limits.env').write_text('MAX_RUNNING_CODEX=1\n')
     (tools / 'resource-pressure.sh').write_text((RUNNER / 'resource-pressure.sh').read_text())
-    for name in ('run-agent.sh', 'dispatch.sh', 'mandate.py'):
+    for name in ('run-agent.sh', 'dispatch.sh', 'mandate.py', 'resolve-model.py'):
         (tools / name).write_text((RUNNER / name).read_text().replace('/root/tools/agent-dispatch', str(tools))
                                  .replace('/root/logs/agent-dispatch', str(task.parent)))
     for name, text in {
@@ -322,9 +322,16 @@ def test_status_shows_lineage_and_runs_and_a_continuation_returns_a_receipt(sand
     (tools / 'systemd-run').chmod(0o755)
     (tools / 'quota').write_text('#!/bin/sh\necho "额度：fixture"\n')
     (tools / 'dispatch.sh').chmod(0o755)   # the continuation re-runs "$0"
+    cache = Path(env['CODEX_HOME'])
+    cache.mkdir()
+    (cache / 'models_cache.json').write_text(json.dumps({'models': [
+        {'slug': 'gpt-6-astra'}, {'slug': 'gpt-6.1-astra'}]}))
+    meta = task / 'meta.env'
+    meta.write_text(meta.read_text().replace('MODEL=fake', 'MODEL=gpt-6-astra'))
     r = run('append', 'example', input='more')
     assert r.returncode == 0, r.stderr
     receipt = json.loads(next(line for line in r.stdout.splitlines() if line.startswith('receipt: '))[9:])
     assert receipt['requested_task_id'] == 'example' and receipt['disposition'] == 'continued_as_new_task'
     assert receipt['actual_task_id'] != 'example' and (task.parent / receipt['actual_task_id'] / 'meta.env').is_file()
+    assert 'MODEL=gpt-6-astra\n' in (task.parent / receipt['actual_task_id'] / 'meta.env').read_text()
     assert 'quota:    额度：fixture (informational' in r.stdout
