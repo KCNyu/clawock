@@ -3,11 +3,12 @@
   "generated_at": "2026-12-14T08:04:40.410997+08:00",
   "as_of": "2026-12-14",
   "context_generation_id": "0fa23bb58cb27e32",
-  "judgment_status": "invalid",
-  "judgment_issues": [
-    "judgment narrative macro_read must be non-empty text"
-  ],
-  "portfolio_judgment": null,
+  "judgment_status": "valid",
+  "judgment_issues": [],
+  "portfolio_judgment": {
+    "assessment": "今天的重点是纪律而不是方向判断。两条杠杆腿已经越过硬止损线并且连续多期零执行，我不重复喊砍，而是把维持的代价和处置的口径障碍摆清楚；真正动手的只有两处借强势分批减仓，港股最大单名已经占住这条腿的大头并贡献了更高的风险份额，另一条存储杠杆腿单日重挫、浮亏贴近处置线，先减一档把风险降下来。组合仍是双币分散、杠杆集中的老结构，短期利润靠一只大模型标的的反弹撑着，所以任何追涨加仓都不做。",
+    "counterargument": "反方最强的一条是：把两条已触发硬止损的杠杆腿维持住，本身就是在为每月的杠杆衰减持续付费，等于用纪律的名义替拖延背书；标的仍在长期均线下方，一旦继续下杀，换仓窗口只会比现在更差。次强的一条是减仓过早：港股最大单名的反弹同时被南向连续净买入和放量突破确认，过去在这只票上按反弹减仓就吃过一次大亏，这次可能砍在趋势启动的第一段。"
+  },
   "tickers": [
     {
       "ticker": "RKLX",
@@ -57,7 +58,21 @@
         "rank": 0,
         "state": "critical"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "RKLX",
+        "verdict": "bearish",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "标的在长期均线下方、波动率过热，两条硬止损同时挂着；整条腿只有三十股、绝对金额小，换成现货最多只能买四股，处置口径不成立，今天维持。",
+        "counterargument": "它是三条杠杆腿里单位持有成本最高的一条，维持就是持续付费；而且它在本账上清仓桶胜率不低，真到制度点还在，先走的应该是它。",
+        "rationale": "绝对金额小意味着维持成本也小，而换仓只能换出零头，等于用整条腿换一个无效动作；这个判断在制度处置日到来前都成立。",
+        "falsifier": "标的收复长期均线且波动率回落到阈值以下，或账户被明确要求处置而不再允许维持。",
+        "next_evidence": "发射与合同消息的一手来源，以及标的自身对长期均线的收复。",
+        "fundamentals": "二倍做多航天标的的杠杆产品，标的是上市火箭公司；公司层面有一手披露，但产品只是映射。",
+        "cross_market": "与美股科技整体同向，标的公司消息面偏正面而价格没有跟随，属于价与消息背离。",
+        "sentiment_read": "名人表态与承销商观点类报道属于软情绪，没有一手文件，不作为动作依据。",
+        "peer_read": "与标的公司同步下跌，属于正常跟随，杠杆腿放大的是幅度而不是方向。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": false,
         "effective": "wait",
@@ -112,7 +127,21 @@
         "rank": 0,
         "state": "critical"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "07226",
+        "verdict": "bearish",
+        "confidence": 0.55,
+        "disposition": "wait",
+        "assessment": "浮亏已经越过硬止损线，标的离年内高点回撤很远、趋势关闭；但处置口径上换仓目标的可买额度远不足以承接这一整条腿，所以今天维持而不是硬换。",
+        "counterargument": "维持本身有价：横盘每月白付杠杆衰减是真的，而且它已连续多期零执行，再拖下去制度会把处置日排到本月下旬。",
+        "rationale": "这条腿的清仓桶历史胜率不低，但既定打法是二倍换一倍而不是清仓；在换仓额度不足的前提下先砍掉敞口，会同时失去保护和敞口，所以维持是代价更小的选择。",
+        "falsifier": "换仓目标的可买额度被证实长期不足，或浮亏越过账本里的重触发线，就不能再拿额度不足当理由。",
+        "next_evidence": "恒生科技指数能否收复长期均线，以及制度处置日到来前是否有明确的例外记录。",
+        "fundamentals": "二倍做多恒生科技指数的杠杆产品，标的是指数；没有公司层基本面，只有成分股盈利与政策。",
+        "cross_market": "与美股科技背离：恒生科技自身弱于美股，杠杆腿承受的是双重落后。",
+        "sentiment_read": "海外融资担忧与南向净卖出属于软情绪、方向偏负面，对一只已经在深亏的杠杆腿不构成新信息。",
+        "peer_read": "权重股当日大涨而它几乎不动，二倍结构没有放大强势反而放大落后，属于同标的下显著背离。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": false,
         "effective": "wait",
@@ -162,7 +191,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "02208",
+        "verdict": "neutral",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "同业近几日转强、它的相对残差转正，但价格结构仍在长期均线下方、波动率偏高；在这只票的账本上主动动作历史胜率偏低，今天不新开仓也不减。",
+        "counterargument": "主要股东减持好仓比例是披露事实，机构在减；同时风电设备的中期需求叙事没有一手证据支撑。",
+        "rationale": "它的持有桶与加仓桶历史胜率都低，最稳的是不动；同业转强只说明它不再是板块最差，不构成买入理由。",
+        "falsifier": "收复长期均线并站稳，或公司给出装机与在手订单的一手数据，才重新评估。",
+        "next_evidence": "公司层面的风电装机与在手订单一手披露，以及主要股东持股变动的后续披露。",
+        "fundamentals": "风电设备公司；本代无新财报或一手订单披露，可用口径主要来自股东持仓变动与同业价格。",
+        "cross_market": "与宏观周期弱相关、与内地电力设备需求更相关，跨市场层面没有直接联动证据。",
+        "sentiment_read": "股东持仓变动属于披露型信息但不是公司经营信号，权重低；近期没有可用的散户热度数据，不据此判断。",
+        "peer_read": "同业当日普涨、板块由跌转涨，它自身当日几乎持平，属于跟随但明显落后；近五个交易日的相对残差转正，说明它正从板块内部最差的一组回补。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -212,7 +255,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "00100",
+        "verdict": "bullish",
+        "confidence": 0.55,
+        "disposition": "wait",
+        "assessment": "基本面没有变坏，价格从深跌里反弹回一半以上；问题是它同时踩在超买极端和单名集中度复核线上，今天不追、不砍，把浮盈的一部分借强势落袋。",
+        "counterargument": "南向连续净买入加放量突破说明这不是情绪脉冲；这只票历史上按反弹减仓吃过一次大亏，这次也可能砍在趋势第一段。",
+        "rationale": "它自己的账上持有桶偏弱、减仓桶偏强，但最近一次反弹减仓是亏的，所以信心只给到中等偏上；反方不成立的地方在于风险份额已经超过资金份额，而趋势关掉时回避是唯一通过检验的规则。",
+        "falsifier": "回落到前高之下并放量，说明突破失败，减仓触发位作废；若放量继续突破并伴随南向净买入不停，节奏改成只减不加。",
+        "next_evidence": "模型内测之后有没有一手披露（收入、算力订单），以及南向资金的连续性，下一份财报口径而不是二手标题。",
+        "fundamentals": "港股大模型公司，一手来源只能是交易所公告与公司披露；本代没有新的公司级一手披露，盈利与算力订单口径仍缺。",
+        "cross_market": "跟随而非背离：美股科技与纳指同期上行，但港股大模型这一段的涨由本地资金与叙事驱动，跨市场链路在恒生科技指数这一层没有同步走强。",
+        "sentiment_read": "南向连续净买入与放量大涨属于硬资金证据，权重高；同时也是情绪过热信号，两者互相抵消，倾向确认而不是新理由。",
+        "peer_read": "同业当日分化，领涨的只有少数几只，龙头涨幅明显高于板块中位，属于板块内最强但不是板块共振。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -262,7 +319,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "CRCL",
+        "verdict": "mixed",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "超卖但没有转折证据：跌破长期均线与吊灯止损位，同业随板块普跌；仓位很小，今天只看不动。",
+        "counterargument": "超卖反弹的历史样本并不差，若加密资产情绪回暖修复空间不小；最近一次触发型加仓也是赚的。",
+        "rationale": "超卖反弹那条规则的前瞻检验并不通过，不能拿它当买入理由；小仓位加一股东说不清意义。",
+        "falsifier": "重新站上短中期均线并伴随加密资产板块同步回暖，才考虑加仓。",
+        "next_evidence": "公司一季报的储备与流通量口径，以及稳定币监管的正式落地文件。",
+        "fundamentals": "稳定币发行方，本代财报窗口内无新披露，可用口径是同业与监管进程。",
+        "cross_market": "与美股风险偏好背离，加密相关标的整体回落，它跟随板块。",
+        "sentiment_read": "没有可用的散户热度数据；板块普跌本身就是情绪读数。",
+        "peer_read": "跑输稳定币同业，差距来自整个板块回落而非个股独有消息，属于随板块走弱。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -312,7 +383,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "03032",
+        "verdict": "neutral",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "恒生科技的一倍腿，敞口小、持有成本几乎为零；指数仍在长期均线下方、权重股分化，今天不动。",
+        "counterargument": "海外融资担忧与算力订单兑现这类叙事一旦被证伪，指数还有下探空间，而它比两倍腿先受损的是流动性而不是价格。",
+        "rationale": "持有桶胜率中等，没有触发任何制度闸，没有理由主动出手；也正因为它是一倍腿，它才是硬止损处置时真正想要的那种敞口。",
+        "falsifier": "指数收复长期均线并伴随波动率回落，才把这条腿当作加仓对象。",
+        "next_evidence": "恒生科技成分股的一手业绩与政策落地，本代指数层面仍只有价格与新闻。",
+        "fundamentals": "指数基金，底层是恒生科技成分股；本代没有成分股层面的新一手财务更新可用。",
+        "cross_market": "与美股科技背离：美股同向上行而恒生科技几乎不走，跨市场链路在港股这一侧没有传导。",
+        "sentiment_read": "南向资金当日净卖出、盈富基金遭大额净卖出属于软情绪，偏负面但不是硬催化，不作为动作依据。",
+        "peer_read": "与另一只同跟踪指数的一倍产品当日几乎一致，属于同源复制，没有相对强弱信息。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -362,7 +447,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "03033",
+        "verdict": "neutral",
+        "confidence": 0.55,
+        "disposition": "wait",
+        "assessment": "这是两条硬止损处置指定的换仓目标：一倍、成本几乎为零、敞口小；今天不新开加仓，把这条通道留给处置决定。",
+        "counterargument": "如果一直不处置，这条腿就永远只是零头，等于把一倍化的保护机会白白放着。",
+        "rationale": "它的加仓桶历史胜率低，而真正的决策权在硬止损的处置口径上，不在这里单开一笔。",
+        "falsifier": "换仓目标的可买额度限制若被证实无解，这条腿只能按自身节奏持有，处置另说。",
+        "next_evidence": "港股通持股与成分股的一手数据，以及处置口径本身是否允许分批换。",
+        "fundamentals": "指数基金，底层是恒生科技成分股；无成分股层面的新一手财务。",
+        "cross_market": "与美股科技背离，同 03032。",
+        "sentiment_read": "南向净卖出偏软情绪，权重低。",
+        "peer_read": "与同指数产品基本同步，无相对强弱信息。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -412,7 +511,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "SPCH",
+        "verdict": "mixed",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "正股在近月高点附近、两倍腿跟随走强，是今天美股腿唯一的正贡献；但这条腿占住了整条美股腿的大头，所以今天只观察、不动作。",
+        "counterargument": "按复核线要砍掉九成仓位，比例失衡到不像策略；近几个月这只票的持有与减仓记录都不差，急着减容易砍在趋势中段。",
+        "rationale": "它没有触发任何制度闸，标的结构也没有走坏；同时这条腿是既定摊本打法的一部分，处置权不在今天的简报。",
+        "falsifier": "正股跌破短中期均线或单日跌幅触发既定升级条件，才把这条腿从观察升级为动作。",
+        "next_evidence": "正股解禁与上市后供给的一手披露，以及发射与合同进度。",
+        "fundamentals": "二倍做多商业航天标的的杠杆产品，标的是上市航天公司；可用口径是标的的公开披露与上市后供给。",
+        "cross_market": "跟随美股风险偏好，不背离。",
+        "sentiment_read": "解禁与供给相关的报道属于软情绪、方向偏负面但无一手文件，对一只正在反弹的杠杆腿不构成新减仓理由。",
+        "peer_read": "与正股同步，杠杆腿放大了幅度；相对航天同业它并不落后，属于板块内跟随。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": false,
         "effective": "wait",
@@ -462,7 +575,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "07709",
+        "verdict": "bearish",
+        "confidence": 0.55,
+        "disposition": "wait",
+        "assessment": "上一场单日重挫，浮亏已贴近处置线；标的本身仍在震荡区间、缺少长期均线可参照；今天趁反弹减一档，把一档敞口先降下来。",
+        "counterargument": "它的持有桶与清仓桶历史胜率都弱，最差的其实是继续持有；如果存储周期在下一段继续走强，减掉的又会落在启动那一格。",
+        "rationale": "它在本账上的胜率最低，被动等到制度触发比自己先减一档更差；但杠杆产品不能当反向信号去加仓，所以只有减、没有加。",
+        "falsifier": "标的重新站上短中期均线并有量能配合，减仓触发位取消，转为观察。",
+        "next_evidence": "海力士与美光的存储价格与订单一手数据，以及韩股同市场两倍产品的资金流。",
+        "fundamentals": "二倍做多海力士的港股杠杆产品，标的是存储芯片龙头；本代没有公司层面的一手披露更新。",
+        "cross_market": "与美股存储板块同向但更弱：基础标的当日上涨，而它当日大跌，差异来自杠杆与产品结构。",
+        "sentiment_read": "可用的散户热度数据不足；近几日的连续下跌本身就是情绪读数，不需要额外叙事。",
+        "peer_read": "同市场的另一只两倍三星产品当日同样大跌，说明这是板块性的高波动，而不是这只产品的孤立问题。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": true,
         "effective": "wait",
@@ -512,7 +639,21 @@
         "rank": 3,
         "state": "neutral"
       },
-      "judgment": null,
+      "judgment": {
+        "ticker": "SPCX",
+        "verdict": "neutral",
+        "confidence": 0.5,
+        "disposition": "wait",
+        "assessment": "一手标的，浮亏极小，近月高点附近震荡；仓位只有一股，作为两倍腿的对照物继续持有。",
+        "counterargument": "它的上市后供给已经落地过一次，若再来一次，同样的下跌会被两倍腿放大。",
+        "rationale": "仓位小到几乎不影响组合，保留它的价值是对照与敞口，不需要为它单独做决策。",
+        "falsifier": "跌破近期区间低点则先处理两倍腿，对照腿不动。",
+        "next_evidence": "标的的发射与合同进度的一手披露。",
+        "fundamentals": "上市航天公司，本代可用口径是上市后披露与公开合同。",
+        "cross_market": "跟随美股风险偏好。",
+        "sentiment_read": "没有可用的热度数据，不引用。",
+        "peer_read": "与航天同业相比并不落后，属于板块内跟随。"
+      },
       "candidate_disposition": {
         "deterministic_candidate": false,
         "effective": "wait",
