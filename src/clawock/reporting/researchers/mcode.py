@@ -54,8 +54,8 @@ def _prompt(request: ResearchRequest) -> str:
 用 web_search / web_fetch 只查三件事，**只输出 JSON 数组**，最多 {request.max_records} 条，不要解释：
 1. {focus} 今天异动的原因（公告/新闻/大行观点），逐条给来源。
 2. 影响本档判断的外部事实：南向资金、HIBOR/港元汇率、隔夜美股/海外同业映射。
-3. 每条：{{"key":"英文 id","title":"原始标题","publisher":"出处","published_at":"时间","url":"可选"}}；
-   title 保留原文数字，不要自己总结或换算。
+3. 每条：{{"key":"英文 id","title":"原始标题","publisher":"出处","published_at":"YYYY-MM-DD HH:MM（须与来源页一致，找不到时刻才写 YYYY-MM-DD，禁止把旧文写成今天日期）","url":"原文链接"}}；
+   title 保留原文数字，不要自己总结或换算；**严禁收录非当日旧文或标题涨跌幅与上面写作包实测行情明显冲突的异动解读**。
 只读；不要写文件；不要调用 clawock。"""
 
 

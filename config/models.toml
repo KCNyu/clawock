@@ -86,17 +86,19 @@ params = { thinking = "medium", maxTokens = 32768 }
 
 [models.deepseek]
 ref = "deepseek/deepseek-flash"
-name = "DeepSeek V4.1 Flash 1017 (direct)"
+name = "DeepSeek V4.1 Flash (direct)"
 reasoning = true
 input = ["text", "image"]
 contextWindow = 1048576
 maxTokens = 393216
-# Peak-hour list price (kcn 2026-10-31 asked for the official 2026-08-17
-# peak/off-peak schedule): cache-miss input 2 CNY, cache hit 0.04 CNY,
-# output 8 CNY per 1M, converted at ~7.1 CNY/USD. Off-peak is half, so a
-# footer estimate off-peak overstates by up to 2x. DeepSeek bills no cache
-# write and no cache storage, so cacheWrite stays 0.
-cost = { input = 0.28, output = 1.13, cacheRead = 0.0056, cacheWrite = 0 }
+# Conservative peak USD list price (https://api-docs.deepseek.com/quick_start/pricing,
+# verified 2026-12-14; `deepseek-flash` alias serves DeepSeek-V4.1-Flash-1214,
+# 1M ctx / 384K max output, API usage & pricing unchanged): cache-miss input
+# $0.30, cache hit $0.006, output $1.20 per 1M tokens (off-peak is half:
+# $0.15 / $0.003 / $0.60, so off-peak estimates overstate by up to 2x, never
+# understate). DeepSeek bills no cache write and no cache storage, so
+# cacheWrite stays 0.
+cost = { input = 0.30, output = 1.20, cacheRead = 0.006, cacheWrite = 0 }
 compat = { supportsUsageInStreaming = true, supportsReasoningEffort = true, maxTokensField = "max_tokens" }
 params = { contextTokens = 1048576, maxTokens = 393216 }
 

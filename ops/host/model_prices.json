@@ -1,7 +1,7 @@
 {
   "what": "API list prices per million tokens, used by task_queue_ops.py `usage` and `summary` to ESTIMATE what a dispatched task would cost at API rates. An API-equivalent estimate, not a bill: claude, codex and agy run on subscriptions here (Anthropic / ChatGPT / Google AI Pro plans), so nothing is charged per token and no subscription price enters this table.",
   "source": "claude-*: Anthropic first-party API pricing page (Claude 5.5 verified 2026-12-06; earlier models from Claude API skill cached 2026-06-24). gpt-*: see sources.openai. gemini-4-*: see sources.google. deepseek-*: see sources.deepseek.",
-  "as_of": "2026-12-06",
+  "as_of": "2026-12-14",
   "sources": {
     "minimax": {
       "models": "MiniMax-M4",
@@ -12,13 +12,13 @@
     "anthropic": {
       "models": "claude-*",
       "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "as_of": "2026-12-06",
+      "as_of": "2026-12-14",
       "source": "Anthropic first-party API pricing page (Claude Opus 5.5 and Claude Sonnet 5.5 verified 2026-12-06; earlier models from Claude API skill cached 2026-06-24)"
     },
     "google": {
       "models": "gemini-4-*",
       "url": "https://cloud.google.com/model-garden/pricing",
-      "as_of": "2026-12-06",
+      "as_of": "2026-12-14",
       "tier": "Global standard rates (Gemini 4 Carbon standard rate effective 2026-12-01; Neon and Hydrogen Global rates). Antigravity (agy) runs on a Google AI Pro subscription, so these are API-equivalent estimates, not billed per token.",
       "cache": "`cache_read` is the page's implicit context-caching read rate (95% discount off standard input)."
     },
@@ -35,8 +35,8 @@
     "deepseek": {
       "models": "deepseek-*",
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
-      "as_of": "2026-10-17",
-      "tier": "Peak rates (01:00-04:00 and 06:00-10:00 UTC, Monday-Friday); every other hour bills half. dsh tasks are the only ones here DeepSeek bills per token, and this estimate of them can read high, never low.",
+      "as_of": "2026-12-14",
+      "tier": "Conservative peak USD list rates (https://api-docs.deepseek.com/quick_start/pricing: deepseek-flash currently serves DeepSeek-V4.1-Flash-1214, off-peak $0.15 in / $0.60 out / $0.003 cache hit, peak $0.30 in / $1.20 out / $0.006 cache hit per 1M tokens). dsh tasks are the only ones here DeepSeek bills per token, and this estimate of them can read high, never low.",
       "cache": "`cache_read` is the page's 'input tokens (cache hit)'. DeepSeek's context cache has no write charge and reports no cache writes."
     }
   },
@@ -66,7 +66,7 @@
     "gpt-6-sol": {"in": 2.0, "out": 10.0, "cache_read": 0.2},
     "gpt-6-luna": {"in": 0.1, "out": 0.5, "cache_read": 0.01},
     "gpt-5.6-sol": {"in": 4.0, "out": 20.0, "cache_read": 0.4},
-    "deepseek-flash": {"in": 0.28, "out": 1.13, "cache_read": 0.0056},
+    "deepseek-flash": {"in": 0.30, "out": 1.20, "cache_read": 0.006},
     "deepseek-v4-pro": {"in": 1.27, "out": 3.8, "cache_read": 0.042}
   },
   "unpriced": "Models not listed show tokens but no amount (with an explicit reason). Add a row with its official source and date instead of guessing.",

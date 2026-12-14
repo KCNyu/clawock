@@ -66,6 +66,24 @@ def _pct(value, *, signed: bool = True) -> str:
     return f"{number:+.6g}%" if signed else f"{number:.6g}%"
 
 
+def _confidence_label(value) -> str:
+    """Render a [0, 1] model confidence as reader-facing Chinese with unit, never a bare float."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if not (0 <= number <= 1):
+        return ""
+    pct = round(number * 100)
+    if number >= 0.70:
+        band = "信心较高"
+    elif number >= 0.50:
+        band = "信心中等"
+    else:
+        band = "信心偏低"
+    return f"{band}（{pct}%）"
+
+
 def _trim(text, limit: int = 120) -> str:
     text = str(text or "").strip()
     return text if len(text) <= limit else text[: limit - 1] + "…"
@@ -95,12 +113,21 @@ class _Refs:
 
 
 def _first_id(refs: _Refs, catalog: dict, root: str) -> str:
-    """One representative ID under `root`, or '' when this generation has none."""
+    """One representative reader-facing ID under `root`, or '' when this generation has none."""
     prefix = root + "/"
+    fallback = ""
     for ident, item in catalog.items():
-        if str(item.get("pointer") or "").startswith(prefix):
+        pointer = str(item.get("pointer") or "")
+        if not pointer.startswith(prefix):
+            continue
+        leaf = pointer.rsplit("/", 1)[-1]
+        if leaf in {"decision_id", "breach_id", "episode_id", "confidence"} or leaf.endswith("_confidence"):
+            continue
+        if leaf in {"condition_price", "shares", "carried_over", "ticker", "days_open", "refreshed"}:
             return "{{" + ident + "}}"
-    return ""
+        if not fallback:
+            fallback = "{{" + ident + "}}"
+    return fallback
 
 
 def _join(parts) -> str:
@@ -295,9 +322,9 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
             parts.append(f"{_pct(row['pct'], signed=False)} 仓位 "
                          f"{refs.token(base + '/pct')}")
         if row.get("confidence") is not None:
-            parts.append(
-                f"置信 {_num(row['confidence'])} {refs.token(base + '/confidence')}"
-            )
+            conf = _confidence_label(row["confidence"])
+            if conf:
+                parts.append(conf)
         parts.append(_DRIVER_LABELS.get(row.get("driven_by"), "模型判断"))
         parts.append(
             "执行状态未回填" if row.get("execution_status") in (None, "", "unknown")
@@ -406,7 +433,26 @@ def _research(context: dict, refs: _Refs) -> list[str]:
     return out
 
 
-def _checklist(context: dict, catalog: dict, refs: _Refs) -> list[str]:
+def _news_dedup_key(context: dict, pointer: str) -> str:
+    parts = pointer.removeprefix("/ctx/").split("/")
+    node = context
+    for part in parts:
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return ""
+    if not isinstance(node, dict):
+        return ""
+    url = str(node.get("url") or "").strip()
+    if url:
+        return "url:" + url
+    title = str(node.get("title") or node.get("cite") or "").strip()
+    return ("title:" + title) if title else ""
+
+
+def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = False) -> list[str]:
     """Hard postflight obligations, each with the token that satisfies it."""
     out = ["- ▎情绪面"]
     movers = []
@@ -435,11 +481,31 @@ def _checklist(context: dict, catalog: dict, refs: _Refs) -> list[str]:
         out.append("  - 板块全景（top_3）至少一条：" + "；".join(peers))
     news = report_contract.live_news_references(context)
     if news:
-        lines = [
-            f"{ticker} → {refs.token(pointers[0])}"
-            for ticker, pointers in news.items()
-            if refs.token(pointers[0])
-        ]
+        if narrative:
+            grouped: dict[str, tuple[list[str], str]] = {}
+            order: list[str] = []
+            for ticker, pointers in news.items():
+                tok = refs.token(pointers[0])
+                if not tok:
+                    continue
+                dkey = _news_dedup_key(context, pointers[0]) or f"ticker:{ticker}"
+                if dkey not in grouped:
+                    grouped[dkey] = ([ticker], tok)
+                    order.append(dkey)
+                else:
+                    grouped[dkey][0].append(ticker)
+            lines = [
+                (f"{'/'.join(tickers)}（共用同条，只引一次） → {tok}"
+                 if len(tickers) > 1 else f"{tickers[0]} → {tok}")
+                for dkey in order
+                for tickers, tok in (grouped[dkey],)
+            ]
+        else:
+            lines = [
+                f"{ticker} → {refs.token(pointers[0])}"
+                for ticker, pointers in news.items()
+                if refs.token(pointers[0])
+            ]
         if lines:
             out.append("  - 逐票资讯至少一条（有当前资讯的票都要引）：" + "；".join(lines))
     for section, fields in report_contract.section_reference_requirements(context).items():
@@ -479,7 +545,7 @@ def build_brief(
         f"预算：正文 ≤ {budget} 字（引用展开后）；数据代 {context.get('context_id') or '—'}。",
         "",
         checklist_title,
-        *_checklist(context, catalog, refs),
+        *_checklist(context, catalog, refs, narrative=narrative),
         "",
         "## 本档行情与持仓（数值 → 令牌）",
         *_market(context, refs),

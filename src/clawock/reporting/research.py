@@ -7,6 +7,22 @@ subpackage the other would have to import.
 
 from __future__ import annotations
 
-from clawock.research_records import ResearchError, dump, load, merge, normalise
+from clawock.research_records import (
+    ResearchError,
+    dump,
+    filter_for_context,
+    load,
+    merge,
+    normalise,
+    record_conflicts,
+)
 
-__all__ = ["ResearchError", "dump", "load", "merge", "normalise"]
+__all__ = [
+    "ResearchError",
+    "dump",
+    "filter_for_context",
+    "load",
+    "merge",
+    "normalise",
+    "record_conflicts",
+]

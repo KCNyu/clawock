@@ -679,8 +679,8 @@ def test_dsh_usage_comes_from_the_tasks_own_attempt_events_priced_per_attempt_mo
     assert code == 0, out
     assert out["tokens"] == {"in": 2_000_000, "cache_w": 0, "cache_r": 2_000_000, "out": 1_100_000, "total": 5_100_000}
     assert out["models"] == ["deepseek-official/deepseek-flash", "deepseek-official/deepseek-v4-pro"]
-    # DeepSeek's peak list prices: v4-pro 1M x 1.27 + 2M cached x 0.042 + 0.1M x 3.8; flash 1M x 0.28 + 1M x 1.13
-    assert (out["cost_usd"], out["cost_kind"]) == (f"{1.27 + 0.084 + 0.38 + 0.28 + 1.13:.2f}", "estimate")
+    # DeepSeek's peak list prices: v4-pro 1M x 1.27 + 2M cached x 0.042 + 0.1M x 3.8; flash 1M x 0.30 + 1M x 1.20
+    assert (out["cost_usd"], out["cost_kind"]) == (f"{1.27 + 0.084 + 0.38 + 0.30 + 1.20:.2f}", "estimate")
 
 
 def test_usage_of_the_free_opencode_pool_says_free(q, tmp_path):

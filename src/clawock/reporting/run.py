@@ -352,18 +352,27 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     options={"mcode": args.mcode},
                 )
             )
+            rejected_research: list[dict] = []
+            if result.ok:
+                records, rejected_research = research_records.filter_for_context(
+                    result.records, ctx
+                )
             _ledger(args, {
                 "event": "research", "tag": tag, "job": args.job,
                 "researcher": research,
-                "status": "ok" if result.ok else ("empty" if not result.error else "error"),
-                "records": len(result.records),
+                "status": "ok" if records else ("filtered_empty" if result.ok else ("empty" if not result.error else "error")),
+                "records": len(records),
+                "rejected_records": len(rejected_research),
+                "rejected_reasons": [
+                    f"{item['key']}: {'; '.join(item['reasons'])}"
+                    for item in rejected_research[:8]
+                ],
                 "elapsed_s": result.elapsed_s,
                 "usage": result.usage,
                 "session": result.session,
                 "error": result.error[:300] if result.error else "",
             })
-            if result.ok:
-                records = result.records
+            if records:
                 ctx = research_records.merge(ctx, records)
                 catalog = build_catalog(ctx)
                 write_catalog(packet / "evidence.json", catalog)

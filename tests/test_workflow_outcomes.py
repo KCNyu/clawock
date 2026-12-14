@@ -312,6 +312,95 @@ def test_heartbeat_bridge_maps_completed_and_watchdog_to_separate_stages(
     assert record["final_product"]["status"] == "recovered"
 
 
+def test_heartbeat_bridge_records_watchdog_not_required_on_completed_ok(
+    tmp_path, monkeypatch
+):
+    _isolate(tmp_path, monkeypatch)
+    slot = "2026-12-14T15:30:00+08:00"
+    job = "盘中盯盘"
+    outcomes.record_from_heartbeat(
+        {"job": job, "market": "hk", "slot": slot, "state": "preflight_ok"}
+    )
+    outcomes.record_from_heartbeat(
+        {
+            "job": job,
+            "market": "hk",
+            "slot": slot,
+            "state": "completed",
+            "postflight_status": "pass",
+            "data_plane_status": "published",
+            "wechat_sent": True,
+            "telegram_sent": True,
+        }
+    )
+    assert outcomes.load_ledger()["records"][0]["stages"]["watchdog_delivery"]["status"] == "unknown"
+
+    # Intraday watchdog confirms delivery is already covered (state=completed, watchdog_state=ok).
+    outcomes.record_from_heartbeat(
+        {
+            "job": job,
+            "market": "hk",
+            "slot": slot,
+            "state": "completed",
+            "postflight_status": "pass",
+            "data_plane_status": "published",
+            "wechat_sent": True,
+            "telegram_sent": True,
+            "watchdog_state": "ok",
+        }
+    )
+    record = outcomes.load_ledger()["records"][0]
+    assert record["stages"]["watchdog_delivery"]["status"] == "not_required"
+    assert record["stages"]["watchdog_delivery"]["action"] == "ok"
+    assert record["final_product"]["status"] == "success"
+
+    # A publish_failed slot whose watchdog confirms TG delivery also records not_required.
+    pub_slot = "2026-12-14T15:00:00+08:00"
+    outcomes.record_from_heartbeat(
+        {
+            "job": job,
+            "market": "hk",
+            "slot": pub_slot,
+            "state": "publish_failed",
+            "postflight_status": "pass",
+            "data_plane_status": "committed_local",
+            "wechat_sent": True,
+            "telegram_sent": True,
+            "watchdog_state": "ok",
+        }
+    )
+    pub_rec = next(r for r in outcomes.load_ledger()["records"] if r["slot"] == pub_slot)
+    assert pub_rec["stages"]["watchdog_delivery"]["status"] == "not_required"
+    assert pub_rec["final_product"]["status"] == "degraded"
+
+    # An ok watchdog pass must never overwrite an earlier watchdog recovery.
+    rec_slot = "2026-12-14T14:30:00+08:00"
+    outcomes.record_from_heartbeat(
+        {
+            "job": job,
+            "market": "hk",
+            "slot": rec_slot,
+            "state": "watchdog_backstop",
+            "telegram_sent": True,
+        }
+    )
+    outcomes.record_from_heartbeat(
+        {
+            "job": job,
+            "market": "hk",
+            "slot": rec_slot,
+            "state": "completed",
+            "postflight_status": "pass",
+            "wechat_sent": True,
+            "telegram_sent": True,
+            "watchdog_state": "ok",
+        }
+    )
+    rec = next(r for r in outcomes.load_ledger()["records"] if r["slot"] == rec_slot)
+    assert rec["stages"]["watchdog_delivery"]["status"] == "success"
+    assert rec["final_product"]["status"] == "recovered"
+
+
 def test_heartbeat_bridge_preserves_data_only_fallback_as_degraded(
     tmp_path, monkeypatch
 ):

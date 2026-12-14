@@ -11,7 +11,9 @@ twenty-odd regression tests keep exercising exactly this code.
 """
 from __future__ import annotations
 
-from clawock import prose_claims
+import re
+
+from clawock import prose_claims, research_records
 from clawock.prose_validation import has_han_narrative
 from clawock.harness.validation import (
     FORBIDDEN_PHRASES,
@@ -39,6 +41,268 @@ _SECTION_SOURCES = {
 _COVERAGE_ISSUE = '正文覆盖不足'
 _ANOMALY_ISSUE = '异动归因漏写'
 _NEWS_ISSUE = '逐票资讯漏引'
+HARD_DEFECT = '正文硬伤'
+
+_URL_RE = re.compile(r'https?://[^\s<>()，。！？；：（）「」《》]+', re.IGNORECASE)
+_QUOTED_CITE_RE = re.compile(r'《[^》\n]*》(?:[ \t]*（[^）\n]*）)?')
+_INTERNAL_ID_RE = re.compile(
+    r'(?<![A-Za-z0-9_-])(?:(?:dec|risk|breach|ctx)-[0-9a-f]{4,}|ep-\d{6,8}-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])',
+    re.IGNORECASE,
+)
+_BARE_CONFIDENCE_RE = re.compile(r'(?:置信度?|信心)\s*(?:为|是|:|：)?\s*0\.\d+(?!\s*[%％\d.])')
+_BARE_TRAILING_FLOAT_RE = re.compile(
+    r'(?P<ctx>[\u4e00-\u9fff]{1,6})\s*(?P<num>0\.\d+)(?=\s*(?:[，,。；;！？!?\n]|$))'
+)
+_METRIC_PREFIX_RE = re.compile(
+    r'(?:报|现价|均价|股价|价格|收于|收报|跌至|升至|涨至|降至|反弹至|回落至|冲高至|'
+    r'跌破|站上|突破|上破|下破|失守|逼近|接近|高于|低于|大于|小于|超过|不足|约|约为|为|至|到|在|于|'
+    r'条件价|条件位|条件|止损价|止损位|止损线|纪律位|纪律线|目标价|目标位|成本价|成本|支撑位|支撑|阻力位|阻力|压力位|压力|'
+    r'触发价|触发位|挂单价|委托价|买入价|卖出价|成交价|开盘价|收盘价|最高价|最低价|前收|'
+    r'净值|溢价|折价|估值|市盈率|市净率|股息|分红|派息|拆息|利率|汇率|权重|占比|仓位|比例|'
+    r'相关系数|相关性|贝塔|波动率|振幅|换手|量比|回撤|偏离|幅度|差值|斜率|分位|得分|评分|因子)$'
+)
+_MISSING_DAYS_UNIT_RE = re.compile(
+    r'((?:硬止损|软止损|止损|纪律|风险)?(?:已)?(?:逾期|未决达)\s*\d+)(?=\s*(?:[，,。；;！？!?\n]|$))'
+)
+_CITE_SPAN_RE = re.compile(r'《[^》\n]{4,}》（[^）\n]{2,}）')
+_HK_5DIGIT_RE = re.compile(r'(?<![A-Za-z0-9.])(0\d{4})(?![A-Za-z0-9.])')
+_US_TOKEN_RE = re.compile(r'(?<![A-Za-z0-9])([A-Z]{3,5})(?![A-Za-z0-9])')
+_COMMON_ACRONYMS = frozenset({
+    'ETF', 'HBM', 'HKD', 'USD', 'HKT', 'CPI', 'FOMC', 'FED', 'GDP', 'PMI', 'PCE',
+    'RSI', 'ATR', 'SEC', 'API', 'LLM', 'GPU', 'CPU', 'RAM', 'URL', 'IPO', 'EPS',
+    'NAV', 'AUM', 'YTD', 'QOQ', 'YOY', 'MOM', 'TTM', 'ROE', 'ROA', 'FCF', 'WACC',
+    'DCF', 'VIX', 'SPX', 'NDX', 'DJI', 'HSI', 'SPY', 'QQQ', 'IWM', 'TLT', 'GLD',
+    'SLV', 'BTC', 'ETH', 'CNY', 'RMB', 'EUR', 'JPY', 'GBP', 'UTC', 'EDT', 'EST',
+    'PST', 'CST', 'PDT', 'HKEX', 'NYSE', 'OTM', 'ITM', 'ATM', 'DTE', 'EMA', 'SMA',
+    'MACD', 'BOLL', 'KDJ', 'VWAP', 'TWAP', 'STOP', 'WARN', 'PASS', 'FAIL', 'HOLD',
+    'BUY', 'SELL', 'TRIM', 'CUT', 'ADD', 'WAIT', 'NONE', 'NULL', 'TRUE', 'FALSE',
+    'MAX', 'MIN', 'AVG', 'STD', 'PCT', 'BPS', 'TBD', 'TODO', 'SKHY', 'HBM4E',
+    'HSCEI', 'HIBOR', 'SOFR', 'LIBOR', 'REFS',
+})
+
+
+def _damerau_distance(a: str, b: str) -> int:
+    la, lb = len(a), len(b)
+    dp = [[0] * (lb + 1) for _ in range(la + 1)]
+    for i in range(la + 1):
+        dp[i][0] = i
+    for j in range(lb + 1):
+        dp[0][j] = j
+    for i in range(1, la + 1):
+        for j in range(1, lb + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            best = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                best = min(best, dp[i - 2][j - 2] + 1)
+            dp[i][j] = best
+    return dp[la][lb]
+
+
+def _grounded_codes(ctx: dict) -> tuple[set[str], set[str]]:
+    """Collect (all_grounded_codes, active_holding_codes) from `ctx`."""
+    grounded: set[str] = set()
+    holdings: set[str] = set()
+
+    def _add(code, *, is_holding: bool = False):
+        if isinstance(code, str) and code.strip():
+            clean = code.strip()
+            grounded.add(clean)
+            if is_holding:
+                holdings.add(clean)
+
+    for ticker, row in (ctx.get('holdings') or {}).items():
+        _add(ticker, is_holding=True)
+        if isinstance(row, dict):
+            _add(row.get('ticker'), is_holding=True)
+    for row in ctx.get('full_holdings') or []:
+        if isinstance(row, dict):
+            _add(row.get('ticker'), is_holding=True)
+    for row in ctx.get('anomalies') or []:
+        if isinstance(row, dict):
+            _add(row.get('ticker'), is_holding=True)
+    for ticker, row in (ctx.get('peer_scan') or {}).items():
+        _add(ticker)
+        if isinstance(row, dict):
+            for key in ('top_3', 'peers'):
+                for item in row.get(key) or []:
+                    if isinstance(item, dict):
+                        _add(item.get('ticker'))
+            if isinstance(row.get('self'), dict):
+                _add(row['self'].get('ticker'))
+            for m in _HK_5DIGIT_RE.findall(str(row.get('divergence_signal') or '')):
+                grounded.add(m)
+    plan = ctx.get('plan_context') or {}
+    if isinstance(plan, dict):
+        for row in plan.get('open') or []:
+            if isinstance(row, dict):
+                _add(row.get('ticker'))
+    for row in ctx.get('plan_triggers') or []:
+        if isinstance(row, dict):
+            _add(row.get('ticker'))
+    for row in ctx.get('risk_debts') or []:
+        if isinstance(row, dict):
+            _add(row.get('ticker'))
+            for target in row.get('targets') or []:
+                _add(target)
+    followups = ctx.get('risk_followups') or {}
+    if isinstance(followups, dict):
+        for row in followups.get('rows') or []:
+            if isinstance(row, dict):
+                _add(row.get('ticker'))
+    for mapping_key in ('holding_policies', 'mover_thesis', 'trigger_prices'):
+        mapping = ctx.get(mapping_key) or {}
+        if isinstance(mapping, dict):
+            for ticker in mapping:
+                _add(ticker)
+    mover_tickers = (ctx.get('mover_news') or {}).get('tickers') or {}
+    if isinstance(mover_tickers, dict):
+        for ticker in mover_tickers:
+            _add(ticker)
+    summary = (ctx.get('live_information') or {}).get('summary') or {}
+    if isinstance(summary, dict):
+        for ticker, rows in summary.items():
+            _add(ticker)
+            if isinstance(rows, list):
+                for row in rows:
+                    if isinstance(row, dict):
+                        blob = f"{row.get('title') or ''} {row.get('cite') or ''}"
+                        for m in _HK_5DIGIT_RE.findall(blob):
+                            grounded.add(m)
+                        for m in _US_TOKEN_RE.findall(blob):
+                            grounded.add(m)
+    research = ctx.get('research') or {}
+    if isinstance(research, dict):
+        for row in research.values():
+            if isinstance(row, dict):
+                blob = str(row.get('title') or row.get('claim') or '')
+                for m in _HK_5DIGIT_RE.findall(blob):
+                    grounded.add(m)
+                for m in _US_TOKEN_RE.findall(blob):
+                    grounded.add(m)
+    raw_block = str(ctx.get('raw_wechat_block') or '')
+    for m in _HK_5DIGIT_RE.findall(raw_block):
+        grounded.add(m)
+    for m in _US_TOKEN_RE.findall(raw_block):
+        grounded.add(m)
+    return grounded, holdings
+
+
+def check_prose_hard_defects(text: str, ctx: dict) -> list[str]:
+    """Catch unambiguous prose defects that stay critical in BOTH strict and narrative mode.
+
+    Unlike semantic gates (numeric reconciliation, coverage quotas, external
+    reading bindings), these patterns are never valid trading prose: leaked
+    internal ledger IDs, bare trailing confidence floats, typoed stock codes,
+    missing day units on overdue counts, duplicate citations in one paragraph,
+    and research records that conflict with today's audited tape.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return []
+    issues: list[str] = []
+    no_url = _URL_RE.sub(' ', text)
+    plain = _QUOTED_CITE_RE.sub(' ', no_url)
+
+    # 1. Bare internal ledger / decision / risk IDs
+    raw_ids = list(dict.fromkeys(_INTERNAL_ID_RE.findall(no_url)))
+    if raw_ids:
+        issues.append(
+            f'{HARD_DEFECT}：出现裸露内部 ID（{"、".join(raw_ids[:4])}）—— 删除内部 ID，改用可读交易表述'
+        )
+
+    # 2. Bare trailing [0, 1] floats (e.g. 处置结论0.55、挂起安排0.55、置信 0.55)
+    bad_floats: list[str] = []
+    for match in _BARE_CONFIDENCE_RE.finditer(plain):
+        frag = match.group(0).strip()
+        if frag not in bad_floats:
+            bad_floats.append(frag)
+    for match in _BARE_TRAILING_FLOAT_RE.finditer(plain):
+        prefix = match.group('ctx')
+        if _METRIC_PREFIX_RE.search(prefix):
+            continue
+        frag = f"{prefix}{match.group('num')}"
+        if frag not in bad_floats:
+            bad_floats.append(frag)
+    if bad_floats:
+        issues.append(
+            f'{HARD_DEFECT}：出现无单位裸浮点尾缀（{"、".join(bad_floats[:4])}）—— 补全单位/语境或改写成中文信心表述'
+        )
+
+    # 3. Missing day unit on overdue counts (e.g. 硬止损已逾期123)
+    missing_units = list(dict.fromkeys(m.group(1) for m in _MISSING_DAYS_UNIT_RE.finditer(plain)))
+    if missing_units:
+        issues.append(
+            f'{HARD_DEFECT}：天数缺少单位「天」（{"、".join(missing_units[:4])}）—— 补全「天」'
+        )
+
+    # 4. Stock code typos / ungrounded 5-digit HK codes
+    grounded, holdings = _grounded_codes(ctx or {})
+    bad_codes: list[str] = []
+    hk_holdings = sorted(h for h in holdings if _HK_5DIGIT_RE.fullmatch(h))
+    if hk_holdings:
+        for code in dict.fromkeys(_HK_5DIGIT_RE.findall(plain)):
+            if code in grounded:
+                continue
+            close = [
+                h for h in hk_holdings
+                if _damerau_distance(code, h) <= 2 or sorted(code) == sorted(h)
+            ]
+            if close:
+                best = min(close, key=lambda h: (_damerau_distance(code, h), h))
+                bad_codes.append(f'{code}（疑似 {best} 笔误）')
+            else:
+                bad_codes.append(f'{code}（本代无此标的）')
+    us_holdings = sorted(
+        h for h in holdings if h.isascii() and h.isalpha() and 3 <= len(h) <= 5
+    )
+    if us_holdings:
+        for tok in dict.fromkeys(_US_TOKEN_RE.findall(plain)):
+            if tok in grounded or tok in _COMMON_ACRONYMS:
+                continue
+            close = [
+                h for h in us_holdings
+                if len(tok) == len(h) and _damerau_distance(tok, h) == 1
+            ]
+            if close:
+                bad_codes.append(f'{tok}（疑似 {close[0]} 笔误）')
+    if bad_codes:
+        issues.append(
+            f'{HARD_DEFECT}：疑似股票代码错误（{"、".join(bad_codes[:4])}）—— 核对本代持仓与同业代码'
+        )
+
+    # 5. Duplicate identical citations within the same paragraph
+    dup_cites: list[str] = []
+    for para in re.split(r'\n\s*\n', text):
+        seen_para: set[str] = set()
+        for match in _CITE_SPAN_RE.finditer(para):
+            cite = match.group(0)
+            if cite in seen_para and cite not in dup_cites:
+                dup_cites.append(cite[:48] + ('…' if len(cite) > 48 else ''))
+            seen_para.add(cite)
+    if dup_cites:
+        issues.append(
+            f'{HARD_DEFECT}：同段重复引用同一资讯（{"；".join(dup_cites[:2])}）—— 同一条资讯在段内只引一次'
+        )
+
+    # 6. Cited research records that conflict with today's audited tape or date
+    research = (ctx or {}).get('research') or {}
+    if isinstance(research, dict):
+        bad_research: list[str] = []
+        norm_text = ' '.join(text.split()).replace('|', '｜')
+        for key, row in research.items():
+            if not isinstance(row, dict):
+                continue
+            title = ' '.join(str(row.get('title') or row.get('claim') or '').split()).replace('|', '｜')
+            if not title or title[:30] not in norm_text:
+                continue
+            conflicts = research_records.record_conflicts(key, row, ctx)
+            if conflicts:
+                bad_research.append(f'{key}（{conflicts[0]}）')
+        if bad_research:
+            issues.append(
+                f'{HARD_DEFECT}：引用了错日或与当日盘面冲突的研究记录（{"；".join(bad_research[:3])}）—— 删除该条研究引用'
+            )
+
+    return issues
 
 def _unusable_context(ctx):
     """Reason string if the context can't back a report, else None.
@@ -166,6 +430,11 @@ def validate(body, ctx, model_text, *, narrative=False):
     # 一条聚合，见 check_plan_consistency（2026-10-26 港股收盘 / 美股开盘）。
     issues.extend(check_plan_consistency(checked, ctx))
 
+    # 10. 硬伤闸（裸内部 ID / 无单位裸浮点尾缀 / 明显错误的股票代码 / 逾期缺单位 /
+    # 同段重复引用 / 错日或冲突研究引用）—— 无论 strict 还是 narrative 模式一律拦，
+    # 触发一次 revise（不属于 #4291 放宽的语义闸）。
+    issues.extend(check_prose_hard_defects(checked, ctx))
+
     return issues
 
 
@@ -268,7 +537,7 @@ def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False
 
 CRITICAL_KEYWORDS = [
     '缺段标记', '敷衍词', 'needs_risk_section=true', prose_claims.ISSUE,
-    PLAN_CONSISTENCY, '仓位支配度不符', _COVERAGE_ISSUE, _ANOMALY_ISSUE, _NEWS_ISSUE,
+    PLAN_CONSISTENCY, HARD_DEFECT, '仓位支配度不符', _COVERAGE_ISSUE, _ANOMALY_ISSUE, _NEWS_ISSUE,
 ]
 
 

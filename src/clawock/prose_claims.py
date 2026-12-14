@@ -5,6 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from itertools import islice
 from math import isfinite
+from urllib.parse import urlsplit, urlunsplit
 
 from clawock.portfolio.breakeven_claims import validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
@@ -169,6 +170,10 @@ def _numeric_display(value, path, roots):
     name = next((part.lower() for part in reversed(path) if not part.isdecimal()), '')
     if name == 'shares' or name.endswith('_shares') or name.startswith('shares_'):
         return text + ' 股'
+    if name in {'days_open', 'overdue_days'}:
+        return text + ' 天'
+    if (name == 'confidence' or name.endswith('_confidence')) and 0 <= float(value) <= 1:
+        return f'信心 {round(float(value) * 100)}%'
     if name == 'pct' or name.endswith('_pct') or '_pct_' in name or name.startswith('pct_'):
         return text + '%'
     if name in {'pp', 'value_pp'} or name.endswith('_pp'):
@@ -195,6 +200,8 @@ def _measurement_edit(before, after, value, pointer):
     if not number:
         return None
     unit = _REFERENCE_SCALE.match(after)
+    if not unit and value.endswith(' 天'):
+        unit = re.match(r'\s*天', after)
     if not unit and number.end() < len(value):
         unit = _REFERENCE_UNIT.match(after)
     if unit:
@@ -238,10 +245,15 @@ def _citation(row):
         ('date', '来源日期'), ('as_of', '截至'), ('asOf', '截至'),
     )
     published = (row.get('publication_time') or {}).get('iso')
-    when = next((f'{kind} {row[key]}' for key, kind in clocks
-                 if isinstance(row.get(key), str) and _TIME_VALUE.fullmatch(row[key])),
-                f'发布 {published}' if isinstance(published, str) and _TIME_VALUE.fullmatch(published)
-                else '时间未知')
+    when_raw = next(((kind, row[key]) for key, kind in clocks
+                     if isinstance(row.get(key), str) and _TIME_VALUE.fullmatch(row[key])),
+                    ('发布', published) if isinstance(published, str) and _TIME_VALUE.fullmatch(published)
+                    else None)
+    if when_raw is None:
+        when = '时间未知'
+    else:
+        kind, stamp = when_raw
+        when = f'{kind} {stamp}（时刻未知）' if len(stamp) == 10 else f'{kind} {stamp}'
     return f'《{title[:60]}》（{source}，{when}）'
 
 
@@ -493,8 +505,7 @@ class ClaimRenderer:
         if field in _SOURCE_FIELDS:
             return _inline(value), False
         if isinstance(value, str) and (
-                (field == 'decision_id' and _DECISION_ID.fullmatch(value))
-                or (field in _ID_FIELDS and _ID_VALUE.fullmatch(value))
+                (field in _ID_FIELDS and _ID_VALUE.fullmatch(value))
                 or (field in _TIME_FIELDS and _TIME_VALUE.fullmatch(value))):
             return value, False
         try:
@@ -554,6 +565,28 @@ class ClaimRenderer:
         expanded_measurements = {}
         subjects = {}
         numerical_keys = []
+        seen_cites_by_para: dict[int, set[tuple[str, str]]] = {}
+        dup_cite_sentinel = '\uFFF2'
+
+        def _cite_keys(pointer: str, rendered_value: str) -> list[tuple[str, str]]:
+            keys = [('text', rendered_value.strip())]
+            try:
+                node = _resolve(roots, _segments(pointer))
+            except ValueError:
+                node = None
+            if isinstance(node, dict):
+                raw_url = str(node.get('url') or node.get('source_url') or '').strip()
+                if raw_url:
+                    try:
+                        parts = urlsplit(raw_url)
+                        norm_url = urlunsplit((
+                            parts.scheme.lower(), parts.netloc.lower(),
+                            parts.path.rstrip('/'), parts.query, '',
+                        ))
+                    except ValueError:
+                        norm_url = raw_url
+                    keys.append(('url', norm_url))
+            return keys
 
         def replace(match):
             try:
@@ -584,6 +617,12 @@ class ClaimRenderer:
                     subjects[match.start()] = value
                 if mode == 'cite' or pointer.endswith('/cite'):
                     citations.add(match.start())
+                    para_idx = len(re.findall(r'\n\s*\n', text[:match.start()]))
+                    seen = seen_cites_by_para.setdefault(para_idx, set())
+                    cite_keys = _cite_keys(pointer, value)
+                    if any(key in seen for key in cite_keys):
+                        return dup_cite_sentinel
+                    seen.update(cite_keys)
                 if match[1].startswith(('/decision/trim_at_mark/', '/decision/trim_at_trigger/')):
                     self.references.append(match[1].partition('|')[0])
                 return value
@@ -608,6 +647,8 @@ class ClaimRenderer:
             else:
                 self.issues.append(f'{ISSUE} {label} 引用格式不完整')
         result = TOKEN.sub(replace, text)
+        if dup_cite_sentinel in result:
+            result = re.sub(rf'[、，,;；/ \t]*{dup_cite_sentinel}', '', result)
         if not narrative and roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
             holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'
@@ -690,7 +731,7 @@ def reference_contract(context):
     modes = {
         'number': {'display': [''], 'rule': '数值字段属于路径：[[/ctx/full_holdings/0/pct_1d]]，不加竖线；触发价行加 /price'},
         'date': {'display': [''], 'keys': sorted(_TIME_FIELDS), 'rule': '仅有效日期、时刻'},
-        'text': {'display': [''], 'keys': sorted(_SOURCE_FIELDS | _ID_FIELDS | {'decision_id'}),
+        'text': {'display': [''], 'keys': sorted(_SOURCE_FIELDS | _ID_FIELDS),
                  'rule': '仅列出的标识和来源；其余文字从证据转述，无显示令牌'},
         'status': {'display': ['status'], 'keys': list(_STATUS_FIELDS),
                    'values': sorted(_STATUS_WORDS), 'rule': '仅登记值或 reference_fields 明示的路径'},

@@ -46,7 +46,9 @@
 #                          --model astra selects the latest, strongest and expensive option (5h quota).
 #                          / opencode: the pool file's first model (see --fallback-models)
 #                          / dsh: <provider>/<model> of a dsh route, deepseek-official/deepseek-flash
-#                          (DeepSeek-V4.1-Flash-1017); paid per token from the DeepSeek balance
+#                          (alias currently served by DeepSeek API as DeepSeek-V4.1-Flash-1214;
+#                          1M ctx / 384K max output, API usage & pricing unchanged); paid per token
+#                          from the DeepSeek balance
 #                          / agy: dynamically discovered from `agy models` across gemini-4,
 #                          orchestrator, and claude-5.5 (default effort high maps to Gemini
 #                          neon -> carbon -> hydrogen; orchestrator IDs take no --effort)

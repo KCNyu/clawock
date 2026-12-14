@@ -44,8 +44,20 @@ def audit(lines, job, since, now):
         except (ValueError, TypeError, KeyError):
             invalid += 1
     states = [outcome(events) for events in attempts.values()]
-    return dict(job=job, slot=since.isoformat(), states=states, invalid=invalid,
-                ok=not invalid and states in (["closed"], ["channel_confirmed"]))
+    effective = [state for state in states if state != "locked"]
+    prior_failures = [
+        state for state in effective[:-1]
+        if state not in {"closed", "channel_confirmed"}
+    ]
+    last_ok = bool(effective) and effective[-1] in {"closed", "channel_confirmed"}
+    return dict(
+        job=job,
+        slot=since.isoformat(),
+        states=states,
+        prior_failures=prior_failures,
+        invalid=invalid,
+        ok=not invalid and last_ok,
+    )
 
 
 def main():
