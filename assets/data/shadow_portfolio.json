@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-14T00:38:09+08:00",
+  "as_of": "2026-12-14T08:10:30+08:00",
   "label": "模拟·非实盘",
   "estimand": "跟随全部已触发主动建议的政策模拟净值，相对同起点、同日收盘计价的买入持有基线；累计差为模拟 timing alpha（毛，不含成本）。net_cumulative_diff 是同一条回放扣掉 cost_assumptions 里账户情景佣金、适用税费与半点差后的同一个量；未覆盖币种净值不可用。",
   "curves": {
@@ -9,7 +9,7 @@
       "currency": "USD",
       "cost_unavailable_reason": null,
       "start_date": "2026-05-18",
-      "end_date": "2026-12-10",
+      "end_date": "2026-12-11",
       "initial": {
         "cash": 135.205,
         "cash_known": true,
@@ -894,13 +894,12 @@
         },
         {
           "date": "2026-12-11",
-          "followed_sim": null,
-          "buy_and_hold": null,
-          "cumulative_diff": null,
-          "gap_reason": "no_bar"
+          "followed_sim": 3046.09,
+          "buy_and_hold": 2275.24,
+          "cumulative_diff": 770.86
         }
       ],
-      "cumulative_diff": 687.77,
+      "cumulative_diff": 770.86,
       "net": {
         "curve": [
           {
@@ -1769,14 +1768,13 @@
           },
           {
             "date": "2026-12-11",
-            "followed_sim": null,
-            "buy_and_hold": null,
-            "cumulative_diff": null,
-            "gap_reason": "no_bar"
+            "followed_sim": 3045.03,
+            "buy_and_hold": 2275.24,
+            "cumulative_diff": 769.8
           }
         ],
-        "cumulative_diff": 686.71,
-        "followed_sim": 2992.14,
+        "cumulative_diff": 769.8,
+        "followed_sim": 3045.03,
         "charges": [
           {
             "date": "2026-05-20",
@@ -2230,81 +2228,81 @@
       "attribution": {
         "basis": "per-fill contribution to the final gap, marked to the same canonical closes both books are marked to",
         "filled_legs": 16,
-        "total_contribution": 687.77,
+        "total_contribution": 770.86,
         "by_driver": {
-          "catalyst": -49.12,
-          "risk_rule": 151.74,
-          "technical": 585.15
+          "catalyst": -50.92,
+          "risk_rule": 199.84,
+          "technical": 621.94
         },
         "by_direction": {
-          "buy": 102.62,
-          "sell": 585.15
+          "buy": 148.92,
+          "sell": 621.94
         },
         "by_execution_status": {
-          "followed": 108.23,
-          "not_followed": 386.15,
-          "unknown": 193.39
+          "followed": 108.63,
+          "not_followed": 473.65,
+          "unknown": 188.58
         },
         "by_ticker": [
           {
             "ticker": "ROBN",
-            "contribution": 318.8,
+            "contribution": 345.2,
             "fills": 2,
             "gross_notional": 745.6
           },
           {
             "ticker": "SOXL",
-            "contribution": 180.82,
+            "contribution": 177.65,
             "fills": 1,
             "gross_notional": 211.38
           },
           {
             "ticker": "PLTU",
-            "contribution": -162.75,
+            "contribution": -155.61,
             "fills": 2,
             "gross_notional": 507.43
           },
           {
             "ticker": "PLTR",
-            "contribution": 139.59,
+            "contribution": 136.47,
             "fills": 1,
             "gross_notional": 403.02
           },
           {
             "ticker": "RKLB",
-            "contribution": 88.23,
+            "contribution": 87.4,
             "fills": 3,
             "gross_notional": 494.08
           },
           {
-            "ticker": "MSFT",
-            "contribution": 53.8,
-            "fills": 1,
-            "gross_notional": 387.8
+            "ticker": "SPCX",
+            "contribution": 75.0,
+            "fills": 2,
+            "gross_notional": 1372.6
           },
           {
             "ticker": "MSFU",
-            "contribution": 50.9,
+            "contribution": 55.1,
             "fills": 2,
             "gross_notional": 578.3
           },
           {
+            "ticker": "MSFT",
+            "contribution": 52.11,
+            "fills": 1,
+            "gross_notional": 387.8
+          },
+          {
             "ticker": "CRCL",
-            "contribution": -49.12,
+            "contribution": -50.92,
             "fills": 1,
             "gross_notional": 95.0
           },
           {
             "ticker": "RKLX",
-            "contribution": 47.9,
+            "contribution": 48.46,
             "fills": 1,
             "gross_notional": 65.84
-          },
-          {
-            "ticker": "SPCX",
-            "contribution": 19.6,
-            "fills": 2,
-            "gross_notional": 1372.6
           }
         ],
         "turnover": {
@@ -2313,18 +2311,18 @@
           "gross_notional": 4861.05
         },
         "unpriced_tickers": [],
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-11",
         "identity": {
-          "cumulative_diff": 687.77,
-          "sum_of_contributions": 687.77,
+          "cumulative_diff": 770.86,
+          "sum_of_contributions": 770.86,
           "residual": 0.0,
           "tolerance": 1.0,
           "closes": true
         }
       },
       "final": {
-        "followed_sim": 2993.2,
-        "buy_and_hold": 2305.43
+        "followed_sim": 3046.09,
+        "buy_and_hold": 2275.24
       },
       "events": [
         {
@@ -9356,25 +9354,8 @@
       },
       "mark_coverage": {
         "expected_sessions": 145,
-        "published_points": 144,
-        "skipped_dates": [
-          {
-            "date": "2026-12-11",
-            "reason": "no_bar",
-            "tickers": [
-              "CRCL",
-              "MSFT",
-              "MSFU",
-              "PLTR",
-              "PLTU",
-              "RKLB",
-              "RKLX",
-              "ROBN",
-              "SOXL",
-              "SPCX"
-            ]
-          }
-        ],
+        "published_points": 145,
+        "skipped_dates": [],
         "rule": "publish only when both books can be marked to exact same-date canonical closes"
       },
       "corporate_actions": {
@@ -9395,7 +9376,7 @@
       "currency": "HKD",
       "cost_unavailable_reason": null,
       "start_date": "2026-05-18",
-      "end_date": "2026-12-10",
+      "end_date": "2026-12-11",
       "initial": {
         "cash": 4597.0,
         "cash_known": true,
@@ -10278,10 +10259,9 @@
         },
         {
           "date": "2026-12-11",
-          "followed_sim": null,
-          "buy_and_hold": null,
-          "cumulative_diff": null,
-          "gap_reason": "no_bar"
+          "followed_sim": 94179.16,
+          "buy_and_hold": 66579.4,
+          "cumulative_diff": 27599.76
         },
         {
           "date": "2026-12-14",
@@ -10291,7 +10271,7 @@
           "gap_reason": "no_bar"
         }
       ],
-      "cumulative_diff": 30033.67,
+      "cumulative_diff": 27599.76,
       "net": {
         "curve": [
           {
@@ -11160,10 +11140,9 @@
           },
           {
             "date": "2026-12-11",
-            "followed_sim": null,
-            "buy_and_hold": null,
-            "cumulative_diff": null,
-            "gap_reason": "no_bar"
+            "followed_sim": 93973.41,
+            "buy_and_hold": 66579.4,
+            "cumulative_diff": 27394.01
           },
           {
             "date": "2026-12-14",
@@ -11173,8 +11152,8 @@
             "gap_reason": "no_bar"
           }
         ],
-        "cumulative_diff": 29827.91,
-        "followed_sim": 93883.31,
+        "cumulative_diff": 27394.01,
+        "followed_sim": 93973.41,
         "charges": [
           {
             "date": "2026-05-19",
@@ -11702,42 +11681,42 @@
       "attribution": {
         "basis": "per-fill contribution to the final gap, marked to the same canonical closes both books are marked to",
         "filled_legs": 16,
-        "total_contribution": 30033.67,
+        "total_contribution": 27599.76,
         "by_driver": {
-          "catalyst": 8354.0,
-          "peer": 9572.0,
-          "risk_rule": -11403.13,
-          "technical": 23510.8
+          "catalyst": 7532.0,
+          "peer": 8748.0,
+          "risk_rule": -12159.44,
+          "technical": 23479.2
         },
         "by_direction": {
-          "buy": -9857.13,
-          "sell": 39890.8
+          "buy": -8957.84,
+          "sell": 36557.6
         },
         "by_execution_status": {
-          "not_followed": 30033.67
+          "not_followed": 27599.76
         },
         "by_ticker": [
           {
             "ticker": "00100",
-            "contribution": 29564.0,
+            "contribution": 27092.0,
             "fills": 5,
             "gross_notional": 45152.0
           },
           {
             "ticker": "07226",
-            "contribution": 11852.8,
+            "contribution": 11815.6,
             "fills": 3,
             "gross_notional": 23298.0
           },
           {
             "ticker": "03033",
-            "contribution": -9917.13,
+            "contribution": -9847.84,
             "fills": 5,
             "gross_notional": 40026.24
           },
           {
             "ticker": "02208",
-            "contribution": -1466.0,
+            "contribution": -1460.0,
             "fills": 3,
             "gross_notional": 5432.0
           }
@@ -11748,18 +11727,18 @@
           "gross_notional": 113908.24
         },
         "unpriced_tickers": [],
-        "as_of": "2026-12-10",
+        "as_of": "2026-12-11",
         "identity": {
-          "cumulative_diff": 30033.67,
-          "sum_of_contributions": 30033.67,
+          "cumulative_diff": 27599.76,
+          "sum_of_contributions": 27599.76,
           "residual": 0.0,
           "tolerance": 1.0,
           "closes": true
         }
       },
       "final": {
-        "followed_sim": 94089.07,
-        "buy_and_hold": 64055.4
+        "followed_sim": 94179.16,
+        "buy_and_hold": 66579.4
       },
       "events": [
         {
@@ -15647,37 +15626,56 @@
             "buy_and_hold": 63223.8,
             "cumulative_diff": 30418.41
           }
+        },
+        {
+          "date": "2026-12-11",
+          "decision_group_id": "2026-12-11:00100",
+          "kind": "decision_group",
+          "simulated": true,
+          "execution_statuses": [
+            "unknown"
+          ],
+          "status": "skipped",
+          "legs": [
+            {
+              "ticker": "00100",
+              "direction": "sell",
+              "requested_shares": 20,
+              "filled_shares": 0,
+              "price": 195.8,
+              "status": "skipped_no_inventory",
+              "fill_type": "ohlc_assumption",
+              "fill_model": "daily_ohlc_gap_aware_v1",
+              "driven_by": "risk_rule",
+              "execution_status": "unknown"
+            }
+          ],
+          "mark": {
+            "date": "2026-12-11",
+            "followed_sim": 94179.16,
+            "buy_and_hold": 66579.4,
+            "cumulative_diff": 27599.76
+          }
         }
       ],
       "counts": {
-        "triggered_active_decisions": 141,
-        "decision_groups": 135,
+        "triggered_active_decisions": 142,
+        "decision_groups": 136,
         "paired_swap_groups": 5,
         "unpaired_swap_like_groups": 64,
         "fill_types": {
           "real_trade": 0,
           "ohlc_assumption": 16,
           "canonical_close_fallback": 0,
-          "skipped": 125,
+          "skipped": 126,
           "skipped:skipped_no_cash": 6,
-          "skipped:skipped_no_inventory": 119
+          "skipped:skipped_no_inventory": 120
         }
       },
       "mark_coverage": {
         "expected_sessions": 146,
-        "published_points": 144,
+        "published_points": 145,
         "skipped_dates": [
-          {
-            "date": "2026-12-11",
-            "reason": "no_bar",
-            "tickers": [
-              "00100",
-              "02208",
-              "03032",
-              "03033",
-              "07226"
-            ]
-          },
           {
             "date": "2026-12-14",
             "reason": "no_bar",
@@ -15699,12 +15697,12 @@
     }
   },
   "cumulative_diff": {
-    "USD": 687.77,
-    "HKD": 30033.67
+    "USD": 770.86,
+    "HKD": 27599.76
   },
   "net_cumulative_diff": {
-    "USD": 686.71,
-    "HKD": 29827.91
+    "USD": 769.8,
+    "HKD": 27394.01
   },
   "cost_assumptions": {
     "assumed_commission_bps": {},
@@ -15825,8 +15823,8 @@
   },
   "coverage": {
     "filled_legs": 32,
-    "skipped_legs": 380,
-    "fill_rate": 0.0777,
+    "skipped_legs": 381,
+    "fill_rate": 0.0775,
     "minimum_representative_fill_rate": 0.5,
     "representative": false
   },
@@ -15834,9 +15832,9 @@
     "canonical_close_fallback": 0,
     "ohlc_assumption": 32,
     "real_trade": 0,
-    "skipped": 380,
+    "skipped": 381,
     "skipped:skipped_no_cash": 43,
-    "skipped:skipped_no_inventory": 337
+    "skipped:skipped_no_inventory": 338
   },
   "fx_policy": {
     "combined_curve": false,
