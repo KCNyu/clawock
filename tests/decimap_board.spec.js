@@ -523,7 +523,47 @@ async function theSwitchersReadInBothThemes(browser, base) {
     await page.goto(base + "#reflect", { waitUntil: "networkidle" });
     await page.waitForSelector("#dm-board tbody tr", { timeout: 20000 });
     const readings = await page.evaluate(() => {
-      const rgb = value => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const parseColor = value => {
+        const srgb = value.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+        if (srgb) {
+          return [
+            Number(srgb[1]) * 255,
+            Number(srgb[2]) * 255,
+            Number(srgb[3]) * 255,
+            srgb[4] === undefined ? 1 : Number(srgb[4]),
+          ];
+        }
+        const rgba = value.match(/^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/);
+        if (rgba) {
+          return [
+            Number(rgba[1]),
+            Number(rgba[2]),
+            Number(rgba[3]),
+            rgba[4] === undefined ? 1 : Number(rgba[4]),
+          ];
+        }
+        return [0, 0, 0, 0];
+      };
+      const blend = (fg, bg) => {
+        const a = fg[3];
+        return [
+          a * fg[0] + (1 - a) * bg[0],
+          a * fg[1] + (1 - a) * bg[1],
+          a * fg[2] + (1 - a) * bg[2],
+          a + bg[3] * (1 - a),
+        ];
+      };
+      const effectiveBg = el => {
+        const layers = [];
+        for (let cur = el; cur; cur = cur.parentElement) {
+          const c = parseColor(getComputedStyle(cur).backgroundColor);
+          if (c[3] > 0) layers.push(c);
+          if (c[3] >= 1) break;
+        }
+        let acc = [255, 255, 255, 1];
+        for (let i = layers.length - 1; i >= 0; i--) acc = blend(layers[i], acc);
+        return acc;
+      };
       const lum = ([r, g, b]) => {
         const c = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
         return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
@@ -533,9 +573,10 @@ async function theSwitchersReadInBothThemes(browser, base) {
         return (hi + 0.05) / (lo + 0.05);
       };
       const read = (label, button, text = button) => {
-        const bg = getComputedStyle(button).backgroundColor;
-        const fg = getComputedStyle(text).color;
-        return { label, fg, bg, ratio: Math.round(ratio(rgb(fg), rgb(bg)) * 100) / 100 };
+        const bgRaw = getComputedStyle(button).backgroundColor;
+        const bg = effectiveBg(button);
+        const fg = blend(parseColor(getComputedStyle(text).color), bg);
+        return { label, fg: getComputedStyle(text).color, bg: bgRaw, ratio: Math.round(ratio(fg, bg) * 100) / 100 };
       };
       const out = [];
       const horizon = [...document.querySelectorAll("#dm-horizon button")];
