@@ -45,7 +45,10 @@ from clawock.portfolio.math import (
 )
 from clawock.automation.output_validate import escape_raw_html
 from clawock.prose_validation import check_identifier_leak, check_pipeline_self_reference
-from clawock.safe_io import carried_value, safe_write_json, safe_write_text, to_finite_number
+from clawock.safe_io import (
+    carried_value, safe_write_json, safe_write_text,
+    to_finite_number, to_strict_finite_number,
+)
 from clawock.scheduling import BRIEF_SLOT_HKT
 from clawock.publish.brief_archive import is_google_news_redirect, strip_google_news_redirects
 
@@ -1472,10 +1475,32 @@ _DRIVER_WORDS = {"risk_rule": "风控纪律", "technical": "技术面", "catalys
                  "sentiment": "情绪", "peer": "同行"}
 
 
-def _card_leg(context, leg, *, date=None):
+def _card_leg_session(book, brief_date, leg):
+    """Label and fail-closed session P&L for the brief card's first column.
+
+    The 08:03 HKT pre-open brief always runs before either market opens on
+    ``brief_date``. Showing a prior session under ``今日`` mislabels it (#4187),
+    while forcing every prior session to ``—`` under ``今日`` leaves both legs
+    permanently blank on every scheduled morning brief. Match
+    ``holdings_section``: keep ``今日`` for ``brief_date``, label a verified
+    earlier session with its ``MM/DD`` date, and fail closed (``今日``, None)
+    when undated or ahead of ``brief_date``.
+    """
+    has_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
+    if not has_date:
+        return "今日", today_pnl_for_session(book, brief_date, leg)
+    leg_asof = book_session_asof(book, brief_date, leg)
+    if leg_asof is None or leg_asof == brief_date:
+        return "今日", today_pnl_for_session(book, brief_date, leg)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", leg_asof) and leg_asof < brief_date:
+        return leg_asof[5:].replace("-", "/"), to_strict_finite_number(book.get("today_total_change"))
+    return "今日", None
+
+
+def _card_leg_summary(context, leg, *, date=None):
     book, held = _holdings(context, leg)
     if 'holdings' not in book:
-        return (MISSING,) * 6
+        return '今日', (MISSING,) * 6
     market_value = to_finite_number(book.get('total_current_value'))
     leverage = None if market_value is None else 0
     if market_value:
@@ -1485,10 +1510,16 @@ def _card_leg(context, leg, *, date=None):
     standing = money(book.get('total_pnl'))
     if to_finite_number(book.get('total_pnl_percent')) is not None:
         standing += f"（{pct(book['total_pnl_percent'], 1)}）"
-    today_chg = today_pnl_for_session(book, date or context.get('date'), leg)
-    return (money(today_chg), money(market_value), standing,
-            money(book.get('realized_pnl')), f'{losses}/{len(held)}',
-            pct(leverage, 0, sign=False))
+    day_label, today_chg = _card_leg_session(book, date or context.get('date'), leg)
+    return day_label, (
+        money(today_chg), money(market_value), standing,
+        money(book.get('realized_pnl')), f'{losses}/{len(held)}',
+        pct(leverage, 0, sign=False),
+    )
+
+
+def _card_leg(context, leg, *, date=None):
+    return _card_leg_summary(context, leg, date=date)[1]
 
 
 def _card_levels(context):
@@ -1548,10 +1579,12 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     book = context.get("book_totals") or {}
     fx = context.get("fx") or {}
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
+    hk_label, hk_values = _card_leg_summary(context, 'hk', date=date)
+    us_label, us_values = _card_leg_summary(context, 'us', date=date)
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
              f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
-             *leg_summary_lines('HKD', _card_leg(context, 'hk', date=date)),
-             *leg_summary_lines('USD', _card_leg(context, 'us', date=date)),
+             *leg_summary_lines('HKD', hk_values, day_label=hk_label),
+             *leg_summary_lines('USD', us_values, day_label=us_label),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
     if gold_notice:
