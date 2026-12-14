@@ -3783,14 +3783,14 @@
           taLine = `
             <div class="ext-row"><span class="k">　持仓市值</span><span class="v">${money(mv, "USD")}</span></div>
             <div class="ext-row"><span class="k">　＋现金</span><span class="v">${cash != null ? money(cash, "USD") : "<span class='muted'>未跟踪</span>"}</span></div>
-            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent)">${total != null ? money(total, "USD") : DASH}</span></div>`;
+            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent-ink)">${total != null ? money(total, "USD") : DASH}</span></div>`;
         }
       } else if (r.key === "hk") {
         const mv = safe(tot, "hk", "value_hkd"), cash = safe(tot, "hk", "cash_hkd");
         taLine = `
             <div class="ext-row"><span class="k">　持仓市值</span><span class="v">${money(mv, "HKD")}</span></div>
             <div class="ext-row"><span class="k">　＋现金</span><span class="v">${cash != null ? money(cash, "HKD") : "<span class='muted'>未跟踪</span>"}</span></div>
-            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent)">${mv == null ? DASH : cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
+            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent-ink)">${mv == null ? DASH : cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
       } else { // combined: US(市值+现金)折美元 + HK(市值+现金)折美元
         const um = safe(tot, "us", "value_usd"), uc = safe(tot, "us", "cash_usd");
         const hm = safe(tot, "hk", "value_hkd"), hc = safe(tot, "hk", "cash_hkd");
@@ -3803,7 +3803,7 @@
           taLine = `
             <div class="ext-row"><span class="k">美股总资产</span><span class="v">${money(usTot, "USD")}${uc == null ? "<small>无现金</small>" : ""}</span></div>
             <div class="ext-row"><span class="k">港股总资产≈</span><span class="v">${money(hkTotUsd, "USD")}${hc == null ? "<small>无现金</small>" : ""}</span></div>
-            <div class="ext-row"><span class="k">＝合计(USD)</span><span class="v" style="color:var(--accent)">${money(usTot + hkTotUsd, "USD")}${partial ? "<small>偏低·缺现金</small>" : ""}</span></div>`;
+            <div class="ext-row"><span class="k">＝合计(USD)</span><span class="v" style="color:var(--accent-ink)">${money(usTot + hkTotUsd, "USD")}${partial ? "<small>偏低·缺现金</small>" : ""}</span></div>`;
         }
       }
       // 尺上读不出来的那几个数收在一处折叠里，默认不占版面。

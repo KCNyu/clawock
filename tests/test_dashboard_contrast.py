@@ -303,6 +303,45 @@ def test_plain_negative_text_meets_aa_on_the_light_inset_layers():
     assert not failures, "light --negative is below AA on " + ", ".join(failures)
 
 
+def test_light_accent_meets_aa_on_primary_surfaces_buttons_and_banner():
+    """Light brand blue stays readable on cards, topbar/active buttons, canvas,
+    table headers, and the status banner; inset rows use --accent-ink; focus
+    rings stay above WCAG 1.4.11 non-text 3:1 across light surfaces."""
+    css = CSS.read_text(encoding="utf-8")
+    tokens = _theme_tokens(css)["light"]
+    accent = _hex(tokens["--accent"])
+    accent_ink = _hex(tokens["--accent-ink"])
+    focus = _hex(tokens["--focus"])
+
+    failures = []
+    # --surface-1 doubles as white text (--on-accent) on accent buttons;
+    # --surface-0 doubles as .dm-actionbar button[aria-pressed="true"] text.
+    for surface in ("--surface-1", "--surface-0", "--bg", "--surface-2"):
+        ratio = _contrast(accent, _hex(tokens[surface]))
+        if ratio < AA_NORMAL_TEXT:
+            failures.append(f"--accent on {surface}: {ratio:.2f}")
+
+    banner_bg = _paint(_rule_value(css, ".status-banner", "background"), tokens, _hex(tokens["--bg"]))
+    for label, fg in (("--text-primary", _hex(tokens["--text-primary"])),
+                      ("--accent", accent),
+                      ("--accent-ink", accent_ink)):
+        ratio = _contrast(fg, banner_bg)
+        if ratio < AA_NORMAL_TEXT:
+            failures.append(f"{label} on .status-banner: {ratio:.2f}")
+
+    for surface in ("--surface-1", "--surface-2", "--surface-3"):
+        ratio = _contrast(accent_ink, _hex(tokens[surface]))
+        if ratio < AA_NORMAL_TEXT:
+            failures.append(f"--accent-ink on {surface}: {ratio:.2f}")
+
+    for surface in ("--surface-1", "--bg", "--surface-3"):
+        ratio = _contrast(focus, _hex(tokens[surface]))
+        if ratio < 3.0:
+            failures.append(f"--focus on {surface}: {ratio:.2f} (< 3.0)")
+
+    assert not failures, "light accent contrast below WCAG threshold:\n  " + "\n  ".join(failures)
+
+
 def test_informational_rows_and_badges_are_not_dimmed_below_aa():
     """Low sample/idle are states, not disabled controls.
 
