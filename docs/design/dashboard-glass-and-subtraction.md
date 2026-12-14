@@ -1,6 +1,6 @@
 # Clawock Dashboard — iOS 26 Liquid Glass 光学层级与同类看板合体设计说明
 
-> 设计评审入口与回滚锚点。基于 Apple iOS 26 HIG **Liquid Glass** 双层光学规范（`komako-workshop/stringers/design-md/apple/DESIGN.md`）与流体交互原则，在保留 #4304 暖纸面（Light `#F5F2EC`）/ 暖黑曜石（Dark `#0B0B0D`）色彩纪律与全部性能门禁的前提下，补齐高级光学玻璃质感，并对六个视图中的同类看板做结构减法（**零删除字段、只换承载形式**）。
+> 设计评审入口与回滚锚点。基于 Apple iOS 26 HIG **Liquid Glass** 双层光学规范（`komako-workshop/stringers/design-md/apple/DESIGN.md`）与流体交互原则，浅色采用冷中性画布（Light `#F3F6F9` + 局部冷色静态光池）与柔和品牌蓝（`#1E71B3`），深色保留暖黑曜石（Dark `#0B0B0D`）色彩纪律，在守住全部性能门禁的前提下补齐高度玻璃化透明按钮与分档光学玻璃质感，并对六个视图中的同类看板做结构减法（**零删除字段、只换承载形式**）。
 
 ---
 
@@ -26,14 +26,15 @@
 
 | 表面 / 组件 | 所属层级 | 材质配方 | 真 `backdrop-filter` | 性能与无障碍约束 |
 |---|---|---|---|---|
-| `body` 画布 | 0 · Air（空气底） | 暖纸空气光（Light `#F5F2EC` + 极淡冰暖微光渐变）/ 暖黑曜石空气光（Dark `#0B0B0D` + 极淡石墨顶光），静态无动画 | 否 | 0ms 帧开销；无漂移光斑 |
-| `.card` / `.hero-deck` / `.verdict-deck` / `.reading-group` | 1 · Content（内容层） | 不透明 `--fill-card` + 1px 发丝边 `--border-subtle` + 顶缘高光 `--rim-top` + 轻环境投影 `--shadow-card` + 同心圆角 `14px` | **严禁** | 遵守 *"content never becomes glass"*，保证 `hoverMs` / `scrollMs` ≤ 16.7ms |
-| `.topbar`（吸顶主栏） | 2 · Floating Glass（顶栏玻璃） | 半透明 `--glass-topbar` + 顶/底镜面细边 + 底部极轻滚动过渡柔影，内容滚至其下方可见微弱折射 | 是（`--blur-topbar`，实测过门禁；`prefers-reduced-transparency` 下转实色 `--surface-0`） | 仅边缘条带（≤12% 视口）；不与 `.hs-scrub` 重叠 |
-| `.site-menu-btn` / `.tabs` 选中透镜 / `.desk-rail` / `.mkt-seg` / `.dm-seg` / `.filter-tabs` / `.deck-dots` | 2 · Optical Chrome（功能件胶囊） | 胶囊几何（`999px`）+ 半透明玻璃槽 `--glass-track` + 抬升选中透镜 `--glass-lens` + 镜面顶光边 `--spec-rim` + `--press-scale` 按压回弹 | 否（静态光学模拟，0 合成器模糊开销） | 零流内 blur；`.refresh-btn` 维持无外圈纯图标契约 |
-| `.site-menu-panel` / `.dm-drawer` / `.native-equity-tooltip` | 2 · Floating Glass（浮层/抽屉/读数） | 光学半透明 `--glass-float` + 顶光渐变 `--glass-sheen` + 镜面高光环 `--spec-rim` + 悬浮深投影 `--shadow-float` | 是（`--blur-card`） | 按需出现；全部在 `@media (prefers-reduced-transparency: reduce)` 下转实色去模糊 |
+| `body` / `body::before` 画布 | 0 · Air（空气底） | Light：非白冷中性画布 `#F3F6F9` + 中性光池（`--bg-glow*`）+ 局部冷蓝/靛/天青静态光池（`--aura-1..3`，仅光团处带色、不整页染蓝）；Dark：暖黑曜石 `#0B0B0D` + 极淡顶光，全部静态无动画 | 否 | 0ms 帧开销；无漂移光斑；`prefers-reduced-transparency` 下隐藏光池 |
+| `.card` / `.hero-deck` / `.verdict-deck` / `.overview-strip` | 1 · Clear Glass / Content（内容层） | Light：按厚度分档半透明白玻璃（`--glass-deck` 64% → `--glass-panel` 60% → `--glass-card` 50% → `--glass-thin` 42%）+ `--sheen-1/2` + 1px 顶缘高光 `--spec-1` + 冷墨轻影；Dark：保持不透明 `--surface-1` | **严禁** | 卡片背后仅平滑光池，不加流内 `backdrop-filter`，保证 `hoverMs` / `scrollMs` ≤ 16.7ms；卡内明细井用不透明 `--fill-inset` 防止透叠降对比 |
+| `.topbar`（吸顶主栏） | 2 · Floating Glass（顶栏玻璃） | Light：`rgba(248,250,252,.56)` + 轻量 `--glass-sheen`；Dark：`var(--surface-0) 76%`；顶/底镜面细边 + 柔和底部冷影 | 是（`--blur-topbar`，实测过门禁；`prefers-reduced-transparency` 下转实色 `--surface-0`） | 仅边缘条带（≤12% 视口）；`contain: layout style`；不与 `.hs-scrub` 重叠 |
+| `.tab-btn.active` / `.site-menu-btn` / `.mkt-seg` / `.mkt-seg-btn.active` / `.dm-seg` / `.dm-seg button[aria-pressed="true"]` / `.dm-controls button` / `.dm-actionbar button` / `.filter-tab[aria-pressed="true"]` / `.deck-dots` / `.panel-load-retry` | 2 · Translucent Glass Controls（高通透玻璃按钮与胶囊） | Light：高通透半透明白（`--glass-pill` 16% / `--glass-lens` 22%）+ 轻量 `--glass-sheen` + 1px 镜面顶边/内高光环（`--spec-2` / `--gloss-1`）+ 1px `--glass-border` + 极淡冷影；Dark：保持暖黑曜石胶囊 | 是（`--blur-thin`：`blur(10px) saturate(160%)`；全部在 `prefers-reduced-transparency` 下关模糊转实色） | 总面积极小（首屏 <0.5% 视口），不拖累帧率；文字在 `--bg` 与峰值光池上实测 14.0–16.8:1（远超 AA）；`.refresh-btn` 维持无外圈纯图标契约 |
+| `.site-menu-panel` / `.dm-drawer` / `.native-equity-tooltip` | 2 · Floating Glass（浮层/抽屉/读数） | Light：`--glass-float`（52% 白）+ `--glass-sheen` + 1px 镜面内环 + `--shadow-float`；Dark：`var(--surface-1) 76%` | 是（`--blur-card`：`blur(16px) saturate(175%)`） | 按需出现；全部在 `@media (prefers-reduced-transparency: reduce)` 下转实色去模糊；`--accent` 在峰值光池上仍 ≥ 4.52:1 |
 
-色彩与无障碍纪律：
-- 保留 #4304 的暖纸面（Light）与暖黑曜石（Dark）双主题基底与全部语义色阶（`--accent` Oxford 蓝、`--positive` 翡翠绿、`--negative` 绯红、`--warning` 琥珀）；不引入高饱和廉价霓虹或蓝底实色按钮。
+色彩、实色例外与无障碍纪律：
+- Light 基底为冷中性 `#F3F6F9` + 局部冷色光池，强调色沿用 #4306 的柔和品牌蓝（`--accent: #1E71B3` / `--accent-ink: #13568F` / `--focus: #2B82C6`）；Dark 暖黑曜石基底与全部语义色阶（`--positive` / `--negative` / `--warning`）保持不动。
+- **保留实色/无底框的极少数控件与理由**：`.skip-link`（焦点时浮在任意顶栏文字上方，需实色 `--surface-0` 保 AAA 可读）、`.dm-actionbar button[aria-pressed="true"]`（移动端决策地图激活筛选态，用实色 `--accent` 配浅字保 4.93:1 AA）、`.status-banner`（高优先告警条保留 82% `--accent-soft` 保 4.55:1 AA）、`.inset-block`/表格表头等卡内数据井（用不透明 `--fill-inset` 避免透叠降对比）、以及 `.refresh-btn`/`.overview-jump`/`.shadow-toggle` 等无框纯文字/图标动作控件。
 - 所有新增颜色/透明混合均以 `:root` token 声明（零规则内硬编码字面量），全部带色芯片在 5 级表面满足 WCAG AA ≥ 4.5:1。
 - 所有交互动效严格使用既有 `--duration-*` / `--ease-*` 与 `--press-scale`，`:hover` 全部包在 `@media (hover: hover) and (pointer: fine)`，每个 `:hover` 配对 `:focus-visible`。
 

@@ -342,6 +342,65 @@ def test_light_accent_meets_aa_on_primary_surfaces_buttons_and_banner():
     assert not failures, "light accent contrast below WCAG threshold:\n  " + "\n  ".join(failures)
 
 
+def test_light_cool_canvas_and_translucent_glass_buttons_meet_aa():
+    """Light canvas stays cool-neutral (non-warm, non-white), glass buttons/tiers
+    stay genuinely translucent rather than opaque white blocks, and text/accent
+    over translucent glass clears WCAG AA even atop peak cool aura pools."""
+    css = CSS.read_text(encoding="utf-8")
+    tokens = _theme_tokens(css)["light"]
+    clean = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    light_block = re.search(
+        r"@media \(prefers-color-scheme: light\)\s*\{\s*:root\s*\{([^{}]*)\}", clean
+    ).group(1)
+
+    bg_rgb = _hex(tokens["--bg"])
+    assert bg_rgb != (255, 255, 255), "light canvas must stay non-white so white glass reads"
+    assert bg_rgb[2] >= bg_rgb[0], (
+        f"light --bg {tokens['--bg']} drifted warm (R={bg_rgb[0]} > B={bg_rgb[2]})"
+    )
+
+    raw_props = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", light_block))
+    for glass_token in ("--glass-topbar", "--glass-deck", "--glass-panel",
+                        "--glass-card", "--glass-thin", "--glass-float",
+                        "--glass-pill", "--glass-lens"):
+        val = raw_props.get(glass_token, "").strip()
+        assert val, f"light theme missing {glass_token}"
+        assert "transparent" in val or val.startswith("rgba("), (
+            f"light {glass_token} ({val!r}) became opaque — glass must stay translucent"
+        )
+
+    # Resolve glass button fills over --bg and over peak cool aura pools (--aura-1..3).
+    aura_backdrops = {"--bg": bg_rgb}
+    for aura_key in ("--aura-1", "--aura-2", "--aura-3"):
+        aura_val = raw_props[aura_key].strip()
+        aura_backdrops[aura_key] = _paint(aura_val, tokens, bg_rgb)
+
+    text_primary = _hex(tokens["--text-primary"])
+    text_secondary = _hex(tokens["--text-secondary"])
+    accent = _hex(tokens["--accent"])
+
+    failures = []
+    for glass_key in ("--glass-pill", "--glass-lens", "--glass-float", "--glass-panel"):
+        glass_val = raw_props[glass_key].strip()
+        for backdrop_name, backdrop_rgb in aura_backdrops.items():
+            surface = _paint(glass_val, tokens, backdrop_rgb)
+            for label, fg in (("--text-primary", text_primary),
+                              ("--text-secondary", text_secondary)):
+                ratio = _contrast(fg, surface)
+                if ratio < AA_NORMAL_TEXT:
+                    failures.append(
+                        f"{label} on {glass_key} over {backdrop_name}: {ratio:.2f}"
+                    )
+            if glass_key in ("--glass-float", "--glass-panel"):
+                ratio = _contrast(accent, surface)
+                if ratio < AA_NORMAL_TEXT:
+                    failures.append(
+                        f"--accent on {glass_key} over {backdrop_name}: {ratio:.2f}"
+                    )
+
+    assert not failures, "light glass contrast below WCAG AA:\n  " + "\n  ".join(failures)
+
+
 def test_informational_rows_and_badges_are_not_dimmed_below_aa():
     """Low sample/idle are states, not disabled controls.
 

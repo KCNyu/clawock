@@ -35,21 +35,29 @@
 
 ### 3.1 色彩与表面层级（Light / Dark 双主题）
 
-| 角色 Token | Light（暖纸大报） | Dark（暖黑曜石仪器） | 用途与对比度约束 |
+> 浅色主题返工说明：#4304 的暖纸色系（`#F5F2EC` / `#ECE7DE`）在实屏下整体偏棕黄，且将玻璃分档改为实心白块；后续已回调为**冷中性画布 + 局部冷色光池 + 高度玻璃化透明按钮与分档玻璃面**，同时完整保留 #4306 的柔和品牌蓝（`#1E71B3` 家族）与深色模式暖黑曜石基底。
+
+| 角色 Token | Light（冷中性画布 × 透明玻璃） | Dark（暖黑曜石仪器） | 用途与对比度约束 |
 |---|---|---|---|
-| `--bg` | `#F5F2EC` | `#0B0B0D` | 全局纯哑光画布（无光晕、无旋转渐变）；同步写入 `index.html`、`_layouts/default.html`、`manifest.webmanifest` |
-| `--surface-0` | `#FAF8F4` | `#121215` | 实色吸顶主栏（无模糊、无拖尾雾影，底缘 1px `--border-subtle`） |
-| `--surface-1` | `#FFFFFF` | `#18181C` | 主版面纸面（`--fill-card`）；与 `--bg` 对比度 ≥ 1.05 |
-| `--surface-2` | `#F4F1EA` | `#1F1F25` | 表头吸顶条、次级分段槽 |
-| `--surface-3` | `#ECE7DE` | `#27272E` | 嵌套明细井（`--fill-inset`）、表格行悬停态 |
-| `--overlay` | `#E1DBD0` | `#303038` | 浮层/抽屉/次级内嵌（`--fill-inset-2`）；全 6 阶相邻对比度 ≥ 1.05 |
-| `--border-subtle` / `--border-strong` | `#DDD6CB` / `#BFB6A7` | `#2A2A32` / `#42424E` | 1px 精密发丝线与强调分隔线 |
-| `--text-primary` / `secondary` / `tertiary` | `#1C1917` / `#4E4944` / `#6E6760` | `#F2F0EB` / `#B2AFA8` / `#87847E` | 三级文字对比阶梯均 ≥ 1.60:1（高于门禁 1.50:1） |
-| `--accent` / `--accent-strong` / `--accent-ink` | `#1E71B3` / `#155D99` / `#13568F` | `#5CA4E8` / `#3B8AD9` / `#74B4F0` | 柔和品牌蓝（以 `#006EB8` 为基准降饱和、提明度）：交互链接、当前 tab 指示线、主走势线、数据健康「正常」态 |
-| `--positive` / `--positive-ink` | `#0B6E4F` / `#085B41` | `#30BF87` / `#3DD097` | 盈利/看多信号（全表面 15% tint 芯片 WCAG AA ≥ 5.0:1） |
-| `--negative` / `--negative-ink` | `#A6202B` / `#911B25` | `#F0646E` / `#F78790` | 亏损/硬闸信号（浅色 `--negative` 在四级表面 AA ≥ 4.9:1） |
-| `--warning` / `--warning-ink` | `#7D4C00` / `#6F4300` | `#E5A83B` / `#EEBA5B` | 预警/观察态（全表面 AA ≥ 5.1:1） |
+| `--bg` | `#F3F6F9` | `#0B0B0D` | 非白冷中性画布（不整页染蓝，仅在光池处带冷色）；同步写入 `index.html`、`_layouts/default.html`、`manifest.webmanifest` |
+| `--aura-1` / `2` / `3` | `rgba(96,165,250,.26)` / `rgba(129,140,248,.20)` / `rgba(56,189,248,.18)` | `rgba(92,164,232,.0)` | 浅色静态冷色光池（`body::before`，无动画零帧开销），为半透明玻璃提供可折射的基底 |
+| `--surface-0` | `#F8FAFC` | `#121215` | 浅色冷白（`--glass-topbar` 退化实色、`skip-link` 与高对比实底） |
+| `--surface-1` | `#FFFFFF` | `#18181C` | 实色卡片回退与图表画布（`--fill-card`）；与 `--bg` 对比度 ≥ 1.04 |
+| `--surface-2` | `#F2F5F8` | `#1F1F25` | 表头吸顶条、次级冷中性分段面 |
+| `--surface-3` | `#E9EEF3` | `#27272E` | 嵌套明细井（`--fill-inset`）、表格行悬停态 |
+| `--overlay` | `#DFE7EF` | `#303038` | 次级内嵌（`--fill-inset-2`）；全 6 阶相邻对比度 1.037–1.094（≥ 1.02） |
+| `--border-subtle` / `--border-strong` | `#D8E0E8` / `#B9C6D3` | `#2A2A32` / `#42424E` | 1px 冷中性发丝线与强调分隔线 |
+| `--text-primary` / `secondary` / `tertiary` | `#101821` / `#374554` / `#596878` | `#F2F0EB` / `#B2AFA8` / `#87847E` | 三级文字对比阶梯 1.82 / 1.72（高于门禁 1.50:1），全表面过 AA（4.57–17.88:1） |
+| `--accent` / `--accent-strong` / `--accent-ink` | `#1E71B3` / `#155D99` / `#13568F` | `#5CA4E8` / `#3B8AD9` / `#74B4F0` | 柔和品牌蓝（#4306 成果保持不变）：交互链接、当前 tab 指示线、主走势线、数据健康「正常」态 |
+| `--accent-soft` / `--focus` | `#E6F1FA` / `#2B82C6` | `#14273C` / `#8AC3F7` | 状态横幅淡蓝底；焦点环全表面 3.29–4.11:1（≥ 3.0:1） |
+| `--positive` / `--positive-ink` | `#0B6E4F` / `#085B41` | `#30BF87` / `#3DD097` | 盈利/看多信号（全表面 15% tint 芯片 WCAG AA ≥ 5.65:1） |
+| `--negative` / `--negative-ink` | `#A6202B` / `#911B25` | `#F0646E` / `#F78790` | 亏损/硬闸信号（浅色 `--negative` 在四级表面 AA ≥ 5.87:1） |
+| `--warning` / `--warning-ink` | `#7D4C00` / `#6F4300` | `#E5A83B` / `#EEBA5B` | 预警/观察态（全表面 AA ≥ 5.79:1） |
+| `--neutral` | `#66788D` | `#87847E` | 冷中性类别芯片色 |
 | `--viz-1` ~ `--viz-6` | `#1E71B3` `#8A4F9E` `#0D7680` `#B36222` `#5E6AD2` `#5B6470` | `#5CA4E8` `#D480B8` `#3EA895` `#DF9653` `#938AE8` `#7A8494` | 图表分类六色，OKLab 任意两色 ΔE ≥ 0.081 |
+| `--glass-topbar` / `--glass-float` | `rgba(248,250,252,.56)` / `#FFFFFF 52%` | `var(--surface-0) 76%` / `var(--surface-1) 76%` | 吸顶顶栏与浮层抽屉/菜单/提示框（真 `backdrop-filter`） |
+| `--glass-deck` / `--glass-panel` / `--glass-card` / `--glass-thin` | `#FFFFFF 64%` / `60%` / `50%` / `42%` | `var(--surface-1)`（实色不动） | 浅色分档透明玻璃面（零流内 blur，透出冷色光池）；`prefers-reduced-transparency` 回退实色 |
+| `--glass-pill` / `--glass-lens` | `#FFFFFF 16%` / `#FFFFFF 22%` | `var(--surface-2) 68%` / `var(--surface-3) 90%` | 浅色高度玻璃化透明按钮与选中胶囊（配 `--blur-thin`、1px 镜面内高光与极淡冷影） |
 
 ### 3.2 字阶、数字与混排纪律
 
