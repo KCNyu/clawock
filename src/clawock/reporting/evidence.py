@@ -18,7 +18,7 @@ import json
 import re
 from pathlib import Path
 
-from clawock import prose_claims
+from clawock import prose_claims, research_records
 
 PLACEHOLDER = re.compile(r"\{\{([A-Za-z0-9_.\-]+)\}\}")
 CITE_ROOTS = {
@@ -30,6 +30,11 @@ CITE_ROOTS = {
 # The legacy tokens carry their own unit; a model that writes `…股` after the
 # placeholder would expand to `123 股股`. Drop the immediate duplicate unit.
 _DUP_UNIT = re.compile(r"(\[\[/ctx/[^\]]+\]\])\s*(?:股|%|倍|港元|个百分点)")
+_DUP_DAYS_UNIT = re.compile(r"(\[\[/ctx/[^\]]+/(?:days_open|overdue_days)\]\])\s*天")
+# Internal ledger identifiers and bare model confidence floats are never
+# reader-facing display tokens: exposing them in the catalog invites writers
+# to drop `dec-*` or trailing `0.55` straight into visible prose.
+_NON_DISPLAY_KEYS = {"decision_id", "breach_id", "episode_id", "confidence"}
 
 
 class UnknownReference(ValueError):
@@ -92,6 +97,10 @@ def build_catalog(context: dict) -> dict[str, dict]:
                 # Without a publisher `citation()` fabricates "来源未取到";
                 # a record the reader cannot attribute must not be offered.
                 continue
+            if research_records.record_conflicts(key, record, context):
+                # Off-day or tape-conflicting records must not be offered as
+                # today's citable facts.
+                continue
             try:
                 cited = prose_claims.citation(record, market=context.get("market"))
             except (TypeError, ValueError):
@@ -139,6 +148,8 @@ def build_catalog(context: dict) -> dict[str, dict]:
         if "live_information" in keys and "summary" in keys:
             return
         key = keys[-1]
+        if key in _NON_DISPLAY_KEYS or key.endswith("_confidence"):
+            return
         if isinstance(value, bool):
             return
         if isinstance(value, (int, float)):
@@ -192,7 +203,8 @@ def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
     rendered = PLACEHOLDER.sub(replace, prose)
     if missing:
         raise UnknownReference(missing)
-    return _DUP_UNIT.sub(r"\1", rendered), used
+    rendered = _DUP_UNIT.sub(r"\1", rendered)
+    return _DUP_DAYS_UNIT.sub(r"\1", rendered), used
 
 
 def read_refs(path: Path) -> list[str]:

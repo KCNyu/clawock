@@ -720,7 +720,8 @@ other CLIs:
 
 - The model and effort are a patch overlay the runner writes per attempt (`agent-default-model`:
   `provider`/`model` from `MODEL=<provider>/<model>`, `reasoningEffort` from `EFFORT`). The
-  default is `deepseek-official/deepseek-flash` (DeepSeek-V4.1-Flash-1017) at `max`, the
+  default is `deepseek-official/deepseek-flash` (currently served by API as DeepSeek-V4.1-Flash-1214;
+  1M ctx / 384K max output, API usage & pricing unchanged) at `max`, the
   headless profile's own default.
 - The headless profile does not read dsh's credential store; the attempt's subshell exports
   the configured DSH credentials that are missing from its environment.

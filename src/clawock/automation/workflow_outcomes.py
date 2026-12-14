@@ -563,6 +563,11 @@ def _stage_write_blocked(current, stage, status, previous, *,
             or (unless_terminal_since is not None
                 and _terminal_since(previous, unless_terminal_since))):
         return True
+    if (stage == "watchdog_delivery" and status == "not_required"
+            and previous.get("status") in {"success", "failed"}):
+        # An `ok` watchdog pass confirms delivery is already covered; it must
+        # never erase an earlier watchdog recovery or failure on the same slot.
+        return True
     if (stage == "preflight" and previous.get("status") == "failed"
             and previous.get("reason") == "preflight_crashed"
             and status in {"success", "warning", "skipped"}):
@@ -819,6 +824,14 @@ def record_from_heartbeat(event, *, recorder=None):
                    "channel": delivery_channel(wechat_ok, telegram_ok),
                    "wechat_ok": wechat_ok,
                    "telegram_ok": telegram_ok},
+            )
+        if event.get("watchdog_state") == "ok":
+            record(
+                job,
+                "watchdog_delivery",
+                "not_required",
+                slot=slot,
+                **{**details, "action": "ok"},
             )
     elif state == "no_change":
         # A healthy unchanged slot is silent by contract (#1843): postflight
