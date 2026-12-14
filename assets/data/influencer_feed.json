@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T23:25:40.759483+00:00",
+  "generated_at": "2026-12-14T09:39:31.349685+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -13,154 +13,23 @@
   },
   "source_status": {
     "trump": "success",
-    "musk": "success",
+    "musk": "failed",
     "ark": "success",
     "serenity": "success_empty",
-    "duan": "success",
-    "honghao": "success_empty",
-    "burry": "success",
-    "pelosi": "success"
+    "duan": "failed",
+    "honghao": "failed",
+    "burry": "failed",
+    "pelosi": "failed"
   },
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 17,
+    "total": 7,
     "held_hits": 0,
-    "new_ideas": 11,
-    "sector_hits": 4
+    "new_ideas": 6,
+    "sector_hits": 0
   },
   "items": [
-    {
-      "author": "段永平",
-      "text": "今年 3 月底到 9 月底，段永平把手裏的英偉達賣掉了 83%。不到一週，英偉達就見了頂，從 239 美元一路跌到這周的 125 美元，幾乎腰斬。 賣掉的這 1152 萬股要是留到這周，按 9 月底的價格算，市值會少將近 12 億美元。 這…",
-      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE44ODZuRmJPdXZvRFV3Q01VM3NtU0FtWEJqRHByWUwyN3BsZUV1ZWhvZW5vNDQ3VmRMcG1CYTV6WU9RV3lmem5naWhyVnk3UlJLQkxxcEQtdw?oc=5",
-      "published": "2026-12-12T11:30:03+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "AI算力"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "sell",
-      "relevance": 92,
-      "summary_cn": "据报道，段永平在3月底至9月底期间卖出了手中约83%的英伟达股份，被视为对英伟达阶段性看空。"
-    },
-    {
-      "author": "Burry",
-      "text": "Palo Alto’s CEO Sees “$1 Trillion Tech Debt” Paid Down in the Next Few Years. Michael Burry Is Short. Who’s Right?",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQLWVBOGFXM0dpM1B2bHREQUdubURfN3R2UmlQTGRVLXJRdzhDRVIzLVpBOTdSSURlMmk3TUFNUUJaTHowUWs1dTltODlKOGtHMWFaQVZQWmtyRHVNeEMyaFBhcWVSdUVqaHVUS3NLRGV0X2w2YTl2RFhTYWtmNEtrdHZrUHNEWjlpak9LNW9odTF1YmxGRTcwckR3WElSTmNJd0ZRamtlbEVlZFFCTS1wT2p4bDJhdnRQdU9WalFqV3JKNWo0RHdOZ1Z0eUg2akgtQ1hSdTZkY09iLUlHSlE?oc=5",
-      "published": "2026-12-12T11:37:30+00:00",
-      "origin": "gnews-rss",
-      "source": "TIKR.com",
-      "tickers": [
-        "PANW"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PANW"
-      ],
-      "sectors": [
-        "网络安全",
-        "企业软件"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "据媒体报道，Michael Burry做空Palo Alto Networks，理由包括估值过高及企业技术债务风险。"
-    },
-    {
-      "author": "Burry",
-      "text": "Nebius Stock Flashes a Death Cross as Neocloud Risks Mount and Michael Burry’s Short Thesis Plays Out",
-      "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxQb1ZuTmhTU3Y0TmcyMWFxWk1PMTNvb05pbl9jTjdVYkZmeGgtZndKa0kxQXp3aTJleXo5OVBKeWFIV1Jic0laRTZUVVI2MjQtOHk2cHBESkVFc08wV25FOXJRY3luVmZHanRXVWJTeWlVRmE0b3ctTWlLVVZjTF9QZXF2N0lXcTJwRDJzUkxSaDk4OEJQdUEtZmpZQW9hOV9BZUNPYktZY2ptd2czZXRyUXh0elJNcFZ5cmNCRFVBS1A1dkhkRGJxN1ZUai1SU2NOU19JaW51T1BMclMyOXpORnJ4bEVuNWJobWdJOW9n?oc=5",
-      "published": "2026-12-12T22:20:06+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "NBIS"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NBIS"
-      ],
-      "sectors": [
-        "AI算力",
-        "新型云服务"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 87,
-      "summary_cn": "据媒体报道，Michael Burry做空Nebius的逻辑随股价形成死亡交叉而得到验证，市场担忧其新型云业务风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "'More fake news': Elon Musk rips Miami Cybercab crash coverage, defends Tesla",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 22:40:30 GMT",
-      "origin": "gnews-rss",
-      "source": "WPEC",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "机器人出租车"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Elon Musk 斥责迈阿密Cybercab事故相关报道为假新闻，并为Tesla辩护。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk debunks Tesla-SpaceX merger rumors: ‘Fake news’",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 09:49:14 GMT",
-      "origin": "gnews-rss",
-      "source": "Teslarati",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据媒体报道，Elon Musk 否认Tesla与SpaceX合并传闻，称相关消息是假新闻。"
-    },
     {
       "author": "Cathie Wood",
       "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
@@ -180,10 +49,14 @@
         "航空航天",
         "国防"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKX中的L3Harris共2535股，单只ETF占比0.11%。"
+      "relevance": 65,
+      "summary_cn": "ARK Invest 卖出 ARKX 中 2,535 股 L3Harris（LHX），单只 ETF 占比 0.11%，属于较明显的机构减仓动作。"
     },
     {
       "author": "Cathie Wood",
@@ -204,10 +77,14 @@
         "航空航天",
         "国防"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "buy",
-      "relevance": 62,
-      "summary_cn": "ARK Invest于2026年12月11日买入ARKX中的Kratos Defense & Security共12984股，单只ETF占比0.07%。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest 买入 ARKX 中 12,984 股 Kratos Defense & Security Solutions（KTOS），单只 ETF 占比 0.07%，属于常规规模的机构加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -226,12 +103,12 @@
       ],
       "sectors": [
         "电商",
-        "金融科技"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 56,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKK中的Shopify共18098股，单只ETF占比0.05%。"
+      "relevance": 48,
+      "summary_cn": "ARK Invest 卖出 ARKK 中 18,098 股 Shopify（SHOP），单只 ETF 占比 0.05%，属于常规规模减仓，不代表机构看空 Shopify。"
     },
     {
       "author": "Cathie Wood",
@@ -250,13 +127,12 @@
       ],
       "sectors": [
         "生物科技",
-        "制药",
-        "AI制药"
+        "制药"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 56,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKG中的Schrodinger共32517股，单只ETF占比0.05%。"
+      "relevance": 48,
+      "summary_cn": "ARK Invest 卖出 ARKG 中 32,517 股 Schrodinger（SDGR），单只 ETF 占比 0.05%，属于常规规模减仓，不代表机构看空 Schrodinger。"
     },
     {
       "author": "Cathie Wood",
@@ -279,8 +155,8 @@
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest于2026年12月11日买入ARKK中的X-Energy共280180股，单只ETF占比0.04%。"
+      "relevance": 46,
+      "summary_cn": "ARK Invest 买入 ARKK 中 280,180 股 X-Energy（XE），单只 ETF 占比 0.04%，属于较低规模的常规加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -299,129 +175,12 @@
       ],
       "sectors": [
         "生物科技",
-        "基因治疗"
+        "制药"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月11日买入ARKG中的Arcturus Therapeutics共63318股，单只ETF占比0.03%。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s SpaceX Unveils $164 Billion Supercomputer Expansion Plan, Promises 7,000 Jobs and Up to 40% Lower Power Bills",
-      "url": "",
-      "published": "Sat, 12 Dec 2026 19:00:08 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "AI算力",
-        "数据中心"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，SpaceX公布规模达1640亿美元的超级计算机扩张计划，预计创造7000个就业并降低最高40%的电费。"
-    },
-    {
-      "author": "Musk",
-      "text": "SpaceX Stock Faces Top IPO Risk As Elon Musk's First Florida Starship Booster Arrives",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 21:29:15 GMT",
-      "origin": "gnews-rss",
-      "source": "BeInCrypto",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "IPO",
-        "Starship"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据媒体报道，SpaceX在首枚佛罗里达Starship助推器抵达之际面临IPO风险，报道对其上市前景偏谨慎。"
-    },
-    {
-      "author": "Musk",
-      "text": "Can Europe create a rival to Elon Musk’s Starlink?",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 20:52:00 GMT",
-      "origin": "gnews-rss",
-      "source": "The Guardian",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星互联网"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据媒体报道，报道讨论欧洲能否建立Starlink的竞争者，反映欧洲卫星互联网市场竞争升温。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Is Building a 64-Foot Wall Around His Data Center to Stop the Noise",
-      "url": "",
-      "published": "Fri, 11 Dec 2026 10:30:00 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI算力",
-        "数据中心"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据媒体报道，Elon Musk 正在为数据中心修建64英尺围墙以隔绝噪声，属于AI算力基础设施扩张动作。"
-    },
-    {
-      "author": "Burry",
-      "text": "Cybersecurity stocks climb while the rest of AI sells off, and Burry says it's too much",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPakIwazIwNFhCclJjZVhyaFZ1STJhY2licy0xcFVDa19DY0NqNDJPbExENlI2VWpfRlZFV0VlUEY5RFo2TFIzLVh3UklzZVBPT0FhdXlYSjNHR0d1ZnRUWHFWM2c4WGZSWnltREYtZlJHY05NS21WWEdxeUtPZndUdFFZek5vVTZXaktHcWxpRXo4Y1Bnb01pdnVHM2NidTZpRDEzb0FlM3NwS2FEZTdhYWtiNA?oc=5",
-      "published": "2026-12-13T05:28:26+00:00",
-      "origin": "gnews-rss",
-      "source": "Startup Fortune",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "网络安全",
-        "AI"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据媒体报道，Michael Burry认为网络安全股在AI板块下跌时逆势上涨的估值表现“过头了”，对网络安全板块持谨慎态度。"
+      "relevance": 45,
+      "summary_cn": "ARK Invest 买入 ARKG 中 63,318 股 Arcturus Therapeutics（ARCT），单只 ETF 占比 0.03%，属于常规规模的机构加仓。"
     },
     {
       "author": "Trump",
@@ -438,143 +197,12 @@
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "特朗普称美国经济繁荣、通胀正在缓解，整体基调偏乐观。"
+      "relevance": 70,
+      "summary_cn": "特朗普宣称美国经济正在繁荣、通胀正在缓解，释放利好宏观增长与通胀回落的政策信号。"
     }
   ],
   "held_hits": [],
   "new_ideas": [
-    {
-      "author": "段永平",
-      "text": "今年 3 月底到 9 月底，段永平把手裏的英偉達賣掉了 83%。不到一週，英偉達就見了頂，從 239 美元一路跌到這周的 125 美元，幾乎腰斬。 賣掉的這 1152 萬股要是留到這周，按 9 月底的價格算，市值會少將近 12 億美元。 這…",
-      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE44ODZuRmJPdXZvRFV3Q01VM3NtU0FtWEJqRHByWUwyN3BsZUV1ZWhvZW5vNDQ3VmRMcG1CYTV6WU9RV3lmem5naWhyVnk3UlJLQkxxcEQtdw?oc=5",
-      "published": "2026-12-12T11:30:03+00:00",
-      "origin": "gnews-rss",
-      "source": "Longbridge",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "AI算力"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "sell",
-      "relevance": 92,
-      "summary_cn": "据报道，段永平在3月底至9月底期间卖出了手中约83%的英伟达股份，被视为对英伟达阶段性看空。"
-    },
-    {
-      "author": "Burry",
-      "text": "Palo Alto’s CEO Sees “$1 Trillion Tech Debt” Paid Down in the Next Few Years. Michael Burry Is Short. Who’s Right?",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQLWVBOGFXM0dpM1B2bHREQUdubURfN3R2UmlQTGRVLXJRdzhDRVIzLVpBOTdSSURlMmk3TUFNUUJaTHowUWs1dTltODlKOGtHMWFaQVZQWmtyRHVNeEMyaFBhcWVSdUVqaHVUS3NLRGV0X2w2YTl2RFhTYWtmNEtrdHZrUHNEWjlpak9LNW9odTF1YmxGRTcwckR3WElSTmNJd0ZRamtlbEVlZFFCTS1wT2p4bDJhdnRQdU9WalFqV3JKNWo0RHdOZ1Z0eUg2akgtQ1hSdTZkY09iLUlHSlE?oc=5",
-      "published": "2026-12-12T11:37:30+00:00",
-      "origin": "gnews-rss",
-      "source": "TIKR.com",
-      "tickers": [
-        "PANW"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PANW"
-      ],
-      "sectors": [
-        "网络安全",
-        "企业软件"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "据媒体报道，Michael Burry做空Palo Alto Networks，理由包括估值过高及企业技术债务风险。"
-    },
-    {
-      "author": "Burry",
-      "text": "Nebius Stock Flashes a Death Cross as Neocloud Risks Mount and Michael Burry’s Short Thesis Plays Out",
-      "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxQb1ZuTmhTU3Y0TmcyMWFxWk1PMTNvb05pbl9jTjdVYkZmeGgtZndKa0kxQXp3aTJleXo5OVBKeWFIV1Jic0laRTZUVVI2MjQtOHk2cHBESkVFc08wV25FOXJRY3luVmZHanRXVWJTeWlVRmE0b3ctTWlLVVZjTF9QZXF2N0lXcTJwRDJzUkxSaDk4OEJQdUEtZmpZQW9hOV9BZUNPYktZY2ptd2czZXRyUXh0elJNcFZ5cmNCRFVBS1A1dkhkRGJxN1ZUai1SU2NOU19JaW51T1BMclMyOXpORnJ4bEVuNWJobWdJOW9n?oc=5",
-      "published": "2026-12-12T22:20:06+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "NBIS"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NBIS"
-      ],
-      "sectors": [
-        "AI算力",
-        "新型云服务"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 87,
-      "summary_cn": "据媒体报道，Michael Burry做空Nebius的逻辑随股价形成死亡交叉而得到验证，市场担忧其新型云业务风险。"
-    },
-    {
-      "author": "Musk",
-      "text": "'More fake news': Elon Musk rips Miami Cybercab crash coverage, defends Tesla",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 22:40:30 GMT",
-      "origin": "gnews-rss",
-      "source": "WPEC",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "机器人出租车"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Elon Musk 斥责迈阿密Cybercab事故相关报道为假新闻，并为Tesla辩护。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk debunks Tesla-SpaceX merger rumors: ‘Fake news’",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 09:49:14 GMT",
-      "origin": "gnews-rss",
-      "source": "Teslarati",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据媒体报道，Elon Musk 否认Tesla与SpaceX合并传闻，称相关消息是假新闻。"
-    },
     {
       "author": "Cathie Wood",
       "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
@@ -594,10 +222,14 @@
         "航空航天",
         "国防"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKX中的L3Harris共2535股，单只ETF占比0.11%。"
+      "relevance": 65,
+      "summary_cn": "ARK Invest 卖出 ARKX 中 2,535 股 L3Harris（LHX），单只 ETF 占比 0.11%，属于较明显的机构减仓动作。"
     },
     {
       "author": "Cathie Wood",
@@ -618,10 +250,14 @@
         "航空航天",
         "国防"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "buy",
-      "relevance": 62,
-      "summary_cn": "ARK Invest于2026年12月11日买入ARKX中的Kratos Defense & Security共12984股，单只ETF占比0.07%。"
+      "relevance": 52,
+      "summary_cn": "ARK Invest 买入 ARKX 中 12,984 股 Kratos Defense & Security Solutions（KTOS），单只 ETF 占比 0.07%，属于常规规模的机构加仓。"
     },
     {
       "author": "Cathie Wood",
@@ -640,12 +276,12 @@
       ],
       "sectors": [
         "电商",
-        "金融科技"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 56,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKK中的Shopify共18098股，单只ETF占比0.05%。"
+      "relevance": 48,
+      "summary_cn": "ARK Invest 卖出 ARKK 中 18,098 股 Shopify（SHOP），单只 ETF 占比 0.05%，属于常规规模减仓，不代表机构看空 Shopify。"
     },
     {
       "author": "Cathie Wood",
@@ -664,13 +300,12 @@
       ],
       "sectors": [
         "生物科技",
-        "制药",
-        "AI制药"
+        "制药"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 56,
-      "summary_cn": "ARK Invest于2026年12月11日卖出ARKG中的Schrodinger共32517股，单只ETF占比0.05%。"
+      "relevance": 48,
+      "summary_cn": "ARK Invest 卖出 ARKG 中 32,517 股 Schrodinger（SDGR），单只 ETF 占比 0.05%，属于常规规模减仓，不代表机构看空 Schrodinger。"
     },
     {
       "author": "Cathie Wood",
@@ -693,108 +328,33 @@
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest于2026年12月11日买入ARKK中的X-Energy共280180股，单只ETF占比0.04%。"
+      "relevance": 46,
+      "summary_cn": "ARK Invest 买入 ARKK 中 280,180 股 X-Energy（XE），单只 ETF 占比 0.04%，属于较低规模的常规加仓。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Arcturus Therapeutics Holdings Inc(ARCT) 买入 ARKG 63,318 股（最大单只 ETF 占比 0.03%）",
+      "url": "https://www.ark-funds.com/funds/arkg/",
+      "published": "2026-12-11T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0342,
+      "tickers": [
+        "ARCT"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ARCT"
+      ],
+      "sectors": [
+        "生物科技",
+        "制药"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 45,
+      "summary_cn": "ARK Invest 买入 ARKG 中 63,318 股 Arcturus Therapeutics（ARCT），单只 ETF 占比 0.03%，属于常规规模的机构加仓。"
     }
   ],
-  "sector_hits": [
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s SpaceX Unveils $164 Billion Supercomputer Expansion Plan, Promises 7,000 Jobs and Up to 40% Lower Power Bills",
-      "url": "",
-      "published": "Sat, 12 Dec 2026 19:00:08 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "AI算力",
-        "数据中心"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709",
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，SpaceX公布规模达1640亿美元的超级计算机扩张计划，预计创造7000个就业并降低最高40%的电费。"
-    },
-    {
-      "author": "Musk",
-      "text": "SpaceX Stock Faces Top IPO Risk As Elon Musk's First Florida Starship Booster Arrives",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 21:29:15 GMT",
-      "origin": "gnews-rss",
-      "source": "BeInCrypto",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "IPO",
-        "Starship"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据媒体报道，SpaceX在首枚佛罗里达Starship助推器抵达之际面临IPO风险，报道对其上市前景偏谨慎。"
-    },
-    {
-      "author": "Musk",
-      "text": "Can Europe create a rival to Elon Musk’s Starlink?",
-      "url": "",
-      "published": "Sun, 13 Dec 2026 20:52:00 GMT",
-      "origin": "gnews-rss",
-      "source": "The Guardian",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星互联网"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据媒体报道，报道讨论欧洲能否建立Starlink的竞争者，反映欧洲卫星互联网市场竞争升温。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Is Building a 64-Foot Wall Around His Data Center to Stop the Noise",
-      "url": "",
-      "published": "Fri, 11 Dec 2026 10:30:00 GMT",
-      "origin": "gnews-rss",
-      "source": "WSJ",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI算力",
-        "数据中心"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据媒体报道，Elon Musk 正在为数据中心修建64英尺围墙以隔绝噪声，属于AI算力基础设施扩张动作。"
-    }
-  ]
+  "sector_hits": []
 }
