@@ -12,13 +12,13 @@
     "anthropic": {
       "models": "claude-*",
       "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-      "as_of": "2026-12-14",
+      "as_of": "2026-12-06",
       "source": "Anthropic first-party API pricing page (Claude Opus 5.5 and Claude Sonnet 5.5 verified 2026-12-06; earlier models from Claude API skill cached 2026-06-24)"
     },
     "google": {
       "models": "gemini-4-*",
       "url": "https://cloud.google.com/model-garden/pricing",
-      "as_of": "2026-12-14",
+      "as_of": "2026-12-06",
       "tier": "Global standard rates (Gemini 4 Carbon standard rate effective 2026-12-01; Neon and Hydrogen Global rates). Antigravity (agy) runs on a Google AI Pro subscription, so these are API-equivalent estimates, not billed per token.",
       "cache": "`cache_read` is the page's implicit context-caching read rate (95% discount off standard input)."
     },

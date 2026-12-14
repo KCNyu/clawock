@@ -240,11 +240,11 @@ def _bind(packet: Path, final_prose: Path, catalog: dict) -> list[str]:
         raise UnknownReference([])
     prose = source.read_text(encoding="utf-8")
     rendered, used = render(prose, catalog)
-    final_prose.write_text(rendered, encoding="utf-8")
     refs = read_refs(packet / "data_refs.json")
     missing = [ref for ref in refs if ref not in catalog]
     if missing:
         raise UnknownReference(missing)
+    final_prose.write_text(rendered, encoding="utf-8")
     return sorted(set(used) | set(refs))
 
 
@@ -494,15 +494,35 @@ def _pipeline(args, job: dict, tag: str) -> int:
             "delivery": submitted.get("delivery"),
         },
     )
-    if submitted.get("status") == "revise" and repaired:
+    if rc == 0 and submitted.get("status") == "revise" and repaired:
         _ledger(args, dict(event="revision_exhausted", tag=tag, job=args.job))
-    if rc == 0 and submitted.get("status") == "revise" and not repaired:
+        # Postflight claimed the one-shot revision lock on the first submit and
+        # delivered nothing. Re-submitting once without another writer turn lets
+        # postflight see the lock is taken and execute its canonical fail-closed
+        # data-block delivery instead of leaving the slot silently empty.
+        rc, submitted, out = _clawock(args, submit_argv, 600)
+        _ledger(
+            args,
+            {
+                "event": "submit",
+                "tag": tag,
+                "job": args.job,
+                "status": submitted.get("status"),
+                "exit": rc,
+                "context_id": context_id,
+                "delivery": submitted.get("delivery"),
+                "after_exhausted": True,
+            },
+        )
+    elif rc == 0 and submitted.get("status") == "revise" and not repaired:
         issues = [
             i for i in submitted.get("issues", []) if i.get("severity") == "error"
         ]
+        revise_ok = False
         try:
             revised = writer.revise(request, draft, issues)
             used = _bind(packet, final_prose, catalog)
+            revise_ok = True
         except (WriterError, UnknownReference, RawContextToken) as exc:
             print(f"revision failed: {exc}", file=sys.stderr)
             _ledger(
@@ -516,42 +536,59 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     "after_revise": True,
                 },
             )
-            return 2
-        _ledger(
-            args,
-            {
-                "event": "write",
-                "tag": tag,
-                "job": args.job,
-                "writer": args.writer,
-                "session": revised.session,
-                "usage": revised.usage,
-                "model": revised.model,
-                "elapsed_s": revised.elapsed_s,
-                "brief_chars": brief_chars,
-                "budget": budget,
-                "single_shot": request.single_shot,
-                "research_records": len(records),
-                "research_refs": len([item for item in used if item.startswith("research.")]),
-                "refs": used,
-                "refs_count": len(used),
-                "after_revise": True,
-            },
-        )
-        rc, submitted, out = _clawock(args, submit_argv, 600)
-        _ledger(
-            args,
-            {
-                "event": "submit",
-                "tag": tag,
-                "job": args.job,
-                "status": submitted.get("status"),
-                "exit": rc,
-                "context_id": context_id,
-                "delivery": submitted.get("delivery"),
-                "after_revise": True,
-            },
-        )
+            # The first submit already claimed the one-shot revision lock and
+            # delivered nothing; re-submitting lets postflight fail-closed to
+            # the deterministic data block rather than exiting with zero send.
+            rc, submitted, out = _clawock(args, submit_argv, 600)
+            _ledger(
+                args,
+                {
+                    "event": "submit",
+                    "tag": tag,
+                    "job": args.job,
+                    "status": submitted.get("status"),
+                    "exit": rc,
+                    "context_id": context_id,
+                    "delivery": submitted.get("delivery"),
+                    "after_revise_error": True,
+                },
+            )
+        if revise_ok:
+            _ledger(
+                args,
+                {
+                    "event": "write",
+                    "tag": tag,
+                    "job": args.job,
+                    "writer": args.writer,
+                    "session": revised.session,
+                    "usage": revised.usage,
+                    "model": revised.model,
+                    "elapsed_s": revised.elapsed_s,
+                    "brief_chars": brief_chars,
+                    "budget": budget,
+                    "single_shot": request.single_shot,
+                    "research_records": len(records),
+                    "research_refs": len([item for item in used if item.startswith("research.")]),
+                    "refs": used,
+                    "refs_count": len(used),
+                    "after_revise": True,
+                },
+            )
+            rc, submitted, out = _clawock(args, submit_argv, 600)
+            _ledger(
+                args,
+                {
+                    "event": "submit",
+                    "tag": tag,
+                    "job": args.job,
+                    "status": submitted.get("status"),
+                    "exit": rc,
+                    "context_id": context_id,
+                    "delivery": submitted.get("delivery"),
+                    "after_revise": True,
+                },
+            )
     status = submitted.get("status")
     print(
         json.dumps(

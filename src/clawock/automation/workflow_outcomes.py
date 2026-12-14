@@ -848,6 +848,11 @@ def record_from_heartbeat(event, *, recorder=None):
                      slot=slot, **details)
         record(job, "primary_delivery", "not_required", slot=slot,
                      **{**details, "reason": "healthy semantic no_change"})
+        watchdog_details = {**details, "reason": "healthy semantic no_change"}
+        if event.get("watchdog_state") == "ok":
+            watchdog_details["action"] = "ok"
+        record(job, "watchdog_delivery", "not_required", slot=slot,
+                     **watchdog_details)
     elif state == "watchdog_backstop":
         record(job, "watchdog_delivery", "success", slot=slot, **details)
     elif state in {"watchdog_failed", "watchdog_rejected"}:

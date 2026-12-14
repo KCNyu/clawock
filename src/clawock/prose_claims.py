@@ -230,7 +230,14 @@ _NEWS_SOURCE_LABELS = {
 }
 
 
-def _citation(row):
+def _stamp_is_prior_day(stamp: str, session_date: str | None) -> bool:
+    if not (isinstance(session_date, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', session_date)):
+        return False
+    m = re.match(r'(\d{4}-\d{2}-\d{2})', str(stamp or ''))
+    return bool(m and m.group(1) < session_date)
+
+
+def _citation(row, *, session_date=None):
     if not isinstance(row, dict):
         raise ValueError('需要一条来源记录')
     if row.get('cite'):
@@ -250,10 +257,16 @@ def _citation(row):
                     ('发布', published) if isinstance(published, str) and _TIME_VALUE.fullmatch(published)
                     else None)
     if when_raw is None:
-        when = '时间未知'
+        when = '时间未知（未核对当日盘面）' if session_date else '时间未知'
     else:
         kind, stamp = when_raw
-        when = f'{kind} {stamp}（时刻未知）' if len(stamp) == 10 else f'{kind} {stamp}'
+        notes = []
+        if len(stamp) == 10:
+            notes.append('时刻未知')
+        if _stamp_is_prior_day(stamp, session_date):
+            notes.append('非当日')
+        suffix = f'（{"，".join(notes)}）' if notes else ''
+        when = f'{kind} {stamp}{suffix}'
     return f'《{title[:60]}》（{source}，{when}）'
 
 
@@ -262,7 +275,7 @@ def _has_market_reading(text):
     return isinstance(text, str) and _MARKET_TOPIC.search(text) and _MARKET_NUMBER.search(text)
 
 
-def _source_citation(row, title, *, advise=None):
+def _source_citation(row, title, *, advise=None, session_date=None):
     # kcn 2026-12-01: the reader sees the headline, source and time. The raw
     # article URL stays in the context record (row['url']), not in the message
     # — a 200-char Google News redirect adds noise, not provenance, on WeChat.
@@ -282,20 +295,25 @@ def _source_citation(row, title, *, advise=None):
     display_source = display_source or source
     display_source = _inline(display_source) if display_source else '来源未取到'
     display_source = _NEWS_SOURCE_LABELS.get(display_source, display_source)
-    clock = timestamp if has_time else '时间未取到'
+    clock = timestamp if has_time else ('时间未取到（未核对当日盘面）' if session_date else '时间未取到')
     if has_time and len(clock) == 10:
-        clock += '（时刻未知）'
+        notes = ['时刻未知']
+        if _stamp_is_prior_day(timestamp, session_date):
+            notes.append('非当日')
+        clock += f'（{"，".join(notes)}）'
     elif has_time and row.get('time_precision') == 'date':
         # An old evidence projection may have kept the graph's normalized
         # timestamp for a date. The clock in that timestamp is artificial.
-        clock = '发布时刻未知'
+        clock = '发布时刻未知（非当日）' if _stamp_is_prior_day(timestamp, session_date) else '发布时刻未知'
+    elif has_time and _stamp_is_prior_day(timestamp, session_date):
+        clock += '（非当日）'
     fields = [display_source, clock]
     if row.get('stale') is True or '开盘前旧闻' in (row.get('cite') or ''):
         fields.append('旧闻')
     return f'《{_inline(title)}》（{"，".join(fields)}）'
 
 
-def citation(row, *, market=None, advise=None):
+def citation(row, *, market=None, advise=None, session_date=None):
     if isinstance(row, dict) and row.get('deduped') and row.get('inherited_from') and not (
             row.get('cite') or row.get('title') or row.get('headline')):
         parent = _inline(row['inherited_from'])
@@ -303,14 +321,14 @@ def citation(row, *, market=None, advise=None):
         if canonical and canonical != parent:
             return f'同 {parent} 消息（见 {canonical}）'
         return f'同 {parent} 消息'
-    value = _citation(row)
+    value = _citation(row, session_date=session_date)
     title = row.get('title') or row.get('headline') or ''
     external_reading = market in ('hk', 'us') and (
         _has_market_reading(title) or _has_market_reading(value))
     if external_reading and not _has_market_reading(title):
         raise ValueError('外部市场读数需要同代原始标题中的数值')
     if external_reading or (row.get('grade') and title):
-        value = _source_citation(row, title, advise=advise)
+        value = _source_citation(row, title, advise=advise, session_date=session_date)
     if row.get('inherited_from'):
         value = f"{_inline(row['inherited_from'])} 的消息：{value}"
     return value
@@ -444,6 +462,7 @@ class ClaimRenderer:
             return citation(
                 _resolve(roots, path), market=roots['ctx'].get('market'),
                 advise=lambda issue: self.advisories.append(Advisory(f'{pointer}：{issue}')),
+                session_date=roots['ctx'].get('date') if path[0] == 'ctx' and len(path) >= 2 and path[1] == 'research' else None,
             ), False
         value = _resolve(roots, path)
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
@@ -570,8 +589,9 @@ class ClaimRenderer:
 
         def _cite_keys(pointer: str, rendered_value: str) -> list[tuple[str, str]]:
             keys = [('text', rendered_value.strip())]
+            target = pointer[:-len('/cite')] if pointer.endswith('/cite') else pointer
             try:
-                node = _resolve(roots, _segments(pointer))
+                node = _resolve(roots, _segments(target))
             except ValueError:
                 node = None
             if isinstance(node, dict):

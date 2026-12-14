@@ -1782,3 +1782,58 @@ def test_stage_write_blocked_pure_predicate_covers_all_four_guards():
         crashed, "preflight", "failed", crashed["stages"]["preflight"],
         finish_report_upgrade=False, unless_terminal_since=None, details={},
     ) is False
+
+
+def test_no_change_heartbeat_sets_watchdog_not_required_and_protects_terminal_verdict(
+    tmp_path, monkeypatch
+):
+    _isolate(tmp_path, monkeypatch)
+    slot = "2026-12-14T10:30:00+08:00"
+    outcomes.record_from_heartbeat({
+        "job": "盘中盯盘",
+        "slot": slot,
+        "state": "no_change",
+        "reasoning_invoked": False,
+        "data_plane_status": "published",
+    })
+    row = outcomes.load_ledger()["records"][0]
+    assert row["stages"]["primary_delivery"]["status"] == "not_required"
+    assert row["stages"]["watchdog_delivery"]["status"] == "not_required"
+    assert row["final_product"]["status"] == "no_change"
+
+    # Watchdog confirmation adds action=ok without changing status.
+    outcomes.record_from_heartbeat({
+        "job": "盘中盯盘",
+        "slot": slot,
+        "state": "no_change",
+        "watchdog_state": "ok",
+        "data_plane_status": "published",
+    })
+    row = outcomes.load_ledger()["records"][0]
+    assert row["stages"]["watchdog_delivery"]["status"] == "not_required"
+    assert row["stages"]["watchdog_delivery"]["action"] == "ok"
+
+    # Guardrail: an existing terminal watchdog verdict (success/failed) must never be overwritten.
+    slot2 = "2026-12-14T11:00:00+08:00"
+    outcomes.record_stage("盘中盯盘", "watchdog_delivery", "success", slot=slot2)
+    outcomes.record_from_heartbeat({
+        "job": "盘中盯盘",
+        "slot": slot2,
+        "state": "no_change",
+        "watchdog_state": "ok",
+        "data_plane_status": "published",
+    })
+    row2 = next(r for r in outcomes.load_ledger()["records"] if r["slot"] == slot2)
+    assert row2["stages"]["watchdog_delivery"]["status"] == "success"
+
+    slot3 = "2026-12-14T11:30:00+08:00"
+    outcomes.record_stage("盘中盯盘", "watchdog_delivery", "failed", slot=slot3)
+    outcomes.record_from_heartbeat({
+        "job": "盘中盯盘",
+        "slot": slot3,
+        "state": "no_change",
+        "watchdog_state": "ok",
+        "data_plane_status": "published",
+    })
+    row3 = next(r for r in outcomes.load_ledger()["records"] if r["slot"] == slot3)
+    assert row3["stages"]["watchdog_delivery"]["status"] == "failed"

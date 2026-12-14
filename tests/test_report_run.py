@@ -499,7 +499,10 @@ def test_fake_runner_receipts(tmp_path, monkeypatch, case, expected, turns):
             calls.append("repair")
             return self._draft(request, "fixed", draft.session)
 
+    submit_calls = 0
+
     def command(_, argv, timeout):
+        nonlocal submit_calls
         if case == "timeout":
             raise TimeoutError
         if argv[1] == "prepare":
@@ -507,8 +510,13 @@ def test_fake_runner_receipts(tmp_path, monkeypatch, case, expected, turns):
                            authoring={"rendered_prose_budget_chars": 3100})
             generation = {"missing": None, "stale": "old"}.get(case, "g")
             return 0, dict(status="ok", context=context, context_id=generation), ""
-        status = "revise" if case == "two_repairs" else "pass"
-        delivery = dict(wechat_sent=case not in ("unsent", "two_repairs"))
+        submit_calls += 1
+        if case == "two_repairs":
+            if submit_calls == 1:
+                return 0, dict(status="revise", delivery=dict(wechat_sent=False)), ""
+            return 2, dict(status="fail", delivery=dict(wechat_sent=True, telegram_sent=True)), ""
+        status = "pass"
+        delivery = dict(wechat_sent=case != "unsent")
         return 2 if case == "bad_exit" else 0, dict(status=status, delivery=delivery), ""
 
     monkeypatch.setattr(run, "_clawock", command)
@@ -521,7 +529,13 @@ def test_fake_runner_receipts(tmp_path, monkeypatch, case, expected, turns):
     if case == "two_repairs":
         assert sum(r.get("usage", {}).get("totalTokens", 0)
                    for r in rows if r["event"] != "research") == 2
-        assert rows[-2]["event"] == "revision_exhausted"
+        assert any(r["event"] == "revision_exhausted" for r in rows)
+        submits = [r for r in rows if r["event"] == "submit"]
+        assert len(submits) == 2
+        assert submits[0]["status"] == "revise"
+        assert submits[1]["status"] == "fail"
+        assert submits[1]["after_exhausted"] is True
+        assert submits[1]["delivery"]["wechat_sent"] is True
 
 
 @pytest.mark.parametrize("market,phase", sorted(run.REPORT_SLOTS))

@@ -90,6 +90,57 @@ def test_quiet_marker_requires_the_exact_slot_and_context():
         '美股盘中盯盘-overnight', slot, 1_000_100)
 
 
+def test_watchdog_no_change_early_return_records_heartbeat_watchdog_ok(tmp_path, monkeypatch):
+    from clawock.harness import intraday_watchdog as watchdog
+
+    now = datetime(2026, 12, 14, 10, 50, tzinfo=HKT)
+    slot = '2026-12-14T10:30:00+08:00'
+    tmp_dir = tmp_path / 'memory' / '.tmp'
+    tmp_dir.mkdir(parents=True)
+    (tmp_dir / 'intraday-context-hk-latest.json').write_text(json.dumps({
+        'status': 'ok',
+        'context_id': 'ctx-nc-1',
+        'generated_at': '2026-12-14T10:33:00+08:00',
+        'delivery_mode': 'no_change',
+        'raw_wechat_block': '🇭🇰 港股盯盘\n✓ no change',
+        'heartbeat': {'job': '盘中盯盘', 'slot': slot},
+    }), encoding='utf-8')
+    (tmp_dir / 'intraday-sent-hk.json').write_text(json.dumps({
+        'delivery_state': 'no_change',
+        'job': '盘中盯盘',
+        'slot': slot,
+        'context_id': 'ctx-nc-1',
+        'ts': int(datetime(2026, 12, 14, 10, 35, tzinfo=HKT).timestamp() * 1000),
+        'first_line': '🇭🇰 港股盯盘',
+    }), encoding='utf-8')
+
+    recorded = []
+    events = []
+    monkeypatch.setattr(watchdog, 'WS', tmp_path)
+    monkeypatch.setattr(watchdog, 'watchdog_target', lambda _m: (now, '盘中盯盘', slot))
+    monkeypatch.setattr(watchdog, 'find_job_id', lambda _n: 'j1')
+    monkeypatch.setattr(watchdog, 'today_runs', lambda _id: [_run(datetime(2026, 12, 14, 10, 33, tzinfo=HKT))])
+    monkeypatch.setattr(watchdog, 'log', events.append)
+    monkeypatch.setattr(watchdog.cron_heartbeat, 'record', lambda *a, **kw: recorded.append((a, kw)))
+    monkeypatch.setattr(sys, 'argv', ['intraday_watchdog.py', '--job-name', '盘中盯盘', '--market', 'hk'])
+
+    assert watchdog.main() == 0
+    assert len(recorded) == 1
+    assert recorded[0][0] == ('hk', 'no_change')
+    assert recorded[0][1]['watchdog_state'] == 'ok'
+    assert recorded[0][1]['slot'] == slot
+    assert events[-1]['action'] == 'no_change'
+
+    # Dry-run does not mutate the heartbeat ledger.
+    recorded.clear()
+    monkeypatch.setattr(
+        sys, 'argv',
+        ['intraday_watchdog.py', '--job-name', '盘中盯盘', '--market', 'hk', '--dry-run'],
+    )
+    assert watchdog.main() == 0
+    assert recorded == []
+
+
 def test_postflight_delivery_marker_carries_preflight_slot_identity():
     from clawock.harness import intraday_postflight as postflight
 

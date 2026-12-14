@@ -19,6 +19,7 @@ cannot see the raw key cannot leak it into the prose.
 
 from __future__ import annotations
 
+from clawock import research_records
 from clawock.harness import report as report_contract
 
 #: Keep the brief comfortably below the old 40 KiB context read. The cold
@@ -429,7 +430,9 @@ def _research(context: dict, refs: _Refs) -> list[str]:
         source = _trim(row.get("publisher") or row.get("source") or "", 50)
         published = _trim(row.get("published_at") or "", 24)
         meta = "，".join(part for part in (source, published) if part)
-        out.append(f"- 《{title}》" + (f"（{meta}）" if meta else "") + f" → {token}")
+        disclosures = research_records.record_disclosures(row, context)
+        caveat = f" [⚠️ {'；'.join(disclosures)}]" if disclosures else ""
+        out.append(f"- 《{title}》" + (f"（{meta}）" if meta else "") + f"{caveat} → {token}")
     return out
 
 
@@ -568,6 +571,7 @@ def build_brief(
         lines += [
             "",
             "## 外部研究事实（整条引用，自带出处；不要复述其中数字）",
+            "（规则仅过滤明显日期/百分比冲突；无百分比的定性标题或带 ⚠️ 时效提示的记录须对照上方本档实测自查，冲突则不采用。）",
             *research,
         ]
     review = _review(context, refs)

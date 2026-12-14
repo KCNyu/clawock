@@ -511,6 +511,12 @@ def main():
             WS / 'memory' / '.tmp', 'intraday', market=args.market))
         if quiet_marker_covers_slot(
                 quiet_marker, context, expected_job, expected_slot, judge_ms):
+            if not args.dry_run:
+                cron_heartbeat.record(
+                    args.market, 'no_change', at=watchdog_now,
+                    job_name=expected_job, slot=expected_slot,
+                    watchdog_state='ok',
+                )
             log({'tag': tag, 'action': 'no_change',
                  'reason': 'postflight recorded healthy semantic repeat',
                  'expected_slot': expected_slot, 'run_at': run_at})

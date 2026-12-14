@@ -1007,7 +1007,7 @@ def categorize(issues):
     return categorize_issues(issues, CRITICAL_KEYWORDS, warn_max=4)
 
 
-from clawock.prose_validation import peer_style_issues
+from clawock.prose_validation import check_universal_hard_defects, peer_style_issues
 from clawock.harness.validation import (
     Advisory,
     FORBIDDEN_PHRASES,  # one table for all three entries
@@ -1607,7 +1607,7 @@ JUDGMENT_ROW_PROSE = ('fundamentals', 'sentiment_read', 'cross_market',
                       'assessment', 'counterargument', 'next_evidence')
 
 
-def _judgment_text(overlay):
+def _judgment_fields(overlay):
     narrative = overlay.get('narrative') or {}
     texts = [overlay.get('portfolio_assessment'),
              overlay.get('portfolio_counterargument')]
@@ -1622,7 +1622,16 @@ def _judgment_text(overlay):
     for row in overlay.get('ticker_judgments') or []:
         if isinstance(row, dict):
             texts.extend(row.get(key) for key in JUDGMENT_ROW_PROSE)
-    return '\n'.join(value for value in texts if isinstance(value, str))
+    return [value for value in texts if isinstance(value, str)]
+
+
+def _judgment_text(overlay):
+    return '\n'.join(_judgment_fields(overlay))
+
+
+def _judgment_blocks(overlay):
+    """Join independent JSON fields with blank lines so separate rows are distinct paragraphs."""
+    return '\n\n'.join(_judgment_fields(overlay))
 
 
 def _peer_divergence_issues(judgment_path, context, *, overlay=None):
@@ -1650,7 +1659,7 @@ def _peer_divergence_issues(judgment_path, context, *, overlay=None):
 
 
 def _judgment_identifier_issues(judgment_path):
-    """Flag internal field names in model prose that the brief publishes."""
+    """Flag internal field names and universal hard defects in published brief prose."""
     try:
         overlay = json.loads(Path(judgment_path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
@@ -1658,7 +1667,9 @@ def _judgment_identifier_issues(judgment_path):
     if not isinstance(overlay, dict):
         return []
     prose = _judgment_text(overlay)
-    return check_identifier_leak(prose, label='简报判断正文')
+    blocks = _judgment_blocks(overlay)
+    return (check_identifier_leak(prose, label='简报判断正文')
+            + check_universal_hard_defects(blocks, label='简报判断正文'))
 
 
 # Published plan prose: rationale/condition also flow through `decision.plans._entry`
@@ -1683,8 +1694,10 @@ def _plan_self_reference_issues(plan):
             if isinstance(node, str):
                 texts.append(node)
     prose = '\n'.join(texts)
+    blocks = '\n\n'.join(texts)
     return (check_pipeline_self_reference(prose, label='plan 理由/触发条件')
-            + check_identifier_leak(prose, label='plan 理由/触发条件'))
+            + check_identifier_leak(prose, label='plan 理由/触发条件')
+            + check_universal_hard_defects(blocks, label='plan 理由/触发条件'))
 
 
 def _brief_numeric_issues(judgment_path, plan, context, *, overlay=None):
@@ -1835,6 +1848,7 @@ def _read_brief_draft(today, plan_path, ctx_path, context, context_issue, *, dry
         issues.extend(check_pipeline_self_reference(
             resolved_judgment.get('portfolio_assessment') or '', label='微信卡核心结论'))
         issues.extend(check_identifier_leak(_judgment_text(resolved_judgment), label='简报判断正文'))
+        issues.extend(check_universal_hard_defects(_judgment_blocks(resolved_judgment), label='简报判断正文'))
         issues.extend(_peer_divergence_issues(judgment_path, context, overlay=resolved_judgment))
     elif not structured:
         issues.extend(_judgment_gap_issues(judgment_path, decision_packet))

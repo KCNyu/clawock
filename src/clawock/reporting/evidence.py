@@ -102,7 +102,11 @@ def build_catalog(context: dict) -> dict[str, dict]:
                 # today's citable facts.
                 continue
             try:
-                cited = prose_claims.citation(record, market=context.get("market"))
+                cited = prose_claims.citation(
+                    record,
+                    market=context.get("market"),
+                    session_date=context.get("date"),
+                )
             except (TypeError, ValueError):
                 # A record the postflight cannot cite must not reach the brief.
                 continue

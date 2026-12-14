@@ -603,7 +603,6 @@ def breakeven_section(context):
 def holdings_section(context, *, date=None):
     out = ["### 仓位明细"]
     brief_date = date or context.get("date")
-    has_brief_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
     for leg, currency in (("hk", "HKD"), ("us", "USD")):
         book, held = _holdings(context, leg)
         if not held:
@@ -619,12 +618,12 @@ def holdings_section(context, *, date=None):
                 pct(row.get("pnl_percent")),
                 money(row.get("pnl_abs"), digits=0),
             ])
-        leg_asof = book_session_asof(book, brief_date, leg)
-        day_change = money(book.get("today_total_change"), digits=0)
-        if has_brief_date and leg_asof == brief_date:
+        session_kind, leg_asof, leg_pnl = _leg_session_state(book, brief_date, leg)
+        day_change = money(leg_pnl, digits=0)
+        if session_kind == "today":
             day_cell = (f"仓位当日 {day_change} {currency}"
                         if day_change != MISSING else f"仓位当日 {MISSING}")
-        elif leg_asof:
+        elif session_kind == "prior":
             day_cell = (f"上一场({leg_asof[5:]}) {day_change} {currency}"
                         if day_change != MISSING else f"上一场({leg_asof[5:]}) {MISSING}")
         else:
@@ -1475,26 +1474,45 @@ _DRIVER_WORDS = {"risk_rule": "风控纪律", "technical": "技术面", "catalys
                  "sentiment": "情绪", "peer": "同行"}
 
 
+def _leg_session_state(book, brief_date, leg):
+    """Single owner of fail-closed session classification for both page and card.
+
+    Returns ``(kind, session_date, pnl)`` where ``kind`` is:
+    - ``"today"`` when ``brief_date`` is a valid YYYY-MM-DD and ``leg_asof == brief_date``;
+    - ``"prior"`` when ``brief_date`` is valid and ``leg_asof`` is a valid YYYY-MM-DD
+      strictly earlier than ``brief_date``;
+    - ``"unknown"`` (fail-closed, ``pnl`` from ``today_pnl_for_session`` or ``None``)
+      whenever ``brief_date`` is invalid, ``leg_asof`` is missing/malformed, or
+      ``leg_asof > brief_date``.
+    """
+    has_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
+    if not has_date:
+        return "unknown", None, today_pnl_for_session(book, brief_date, leg)
+    leg_asof = book_session_asof(book, brief_date, leg)
+    if leg_asof is None:
+        return "unknown", None, today_pnl_for_session(book, brief_date, leg)
+    if leg_asof == brief_date:
+        return "today", leg_asof, today_pnl_for_session(book, brief_date, leg)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", leg_asof) and leg_asof < brief_date:
+        return "prior", leg_asof, to_strict_finite_number(book.get("today_total_change"))
+    return "unknown", None, None
+
+
 def _card_leg_session(book, brief_date, leg):
     """Label and fail-closed session P&L for the brief card's first column.
 
     The 08:03 HKT pre-open brief always runs before either market opens on
     ``brief_date``. Showing a prior session under ``今日`` mislabels it (#4187),
     while forcing every prior session to ``—`` under ``今日`` leaves both legs
-    permanently blank on every scheduled morning brief. Match
-    ``holdings_section``: keep ``今日`` for ``brief_date``, label a verified
+    permanently blank on every scheduled morning brief. Share ``_leg_session_state``
+    with ``holdings_section``: keep ``今日`` for ``brief_date``, label a verified
     earlier session with its ``MM/DD`` date, and fail closed (``今日``, None)
-    when undated or ahead of ``brief_date``.
+    when undated, invalid, or ahead of ``brief_date``.
     """
-    has_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
-    if not has_date:
-        return "今日", today_pnl_for_session(book, brief_date, leg)
-    leg_asof = book_session_asof(book, brief_date, leg)
-    if leg_asof is None or leg_asof == brief_date:
-        return "今日", today_pnl_for_session(book, brief_date, leg)
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", leg_asof) and leg_asof < brief_date:
-        return leg_asof[5:].replace("-", "/"), to_strict_finite_number(book.get("today_total_change"))
-    return "今日", None
+    kind, leg_asof, pnl = _leg_session_state(book, brief_date, leg)
+    if kind == "prior" and leg_asof:
+        return leg_asof[5:].replace("-", "/"), pnl
+    return "今日", pnl
 
 
 def _card_leg_summary(context, leg, *, date=None):
