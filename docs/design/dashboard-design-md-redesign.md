@@ -40,7 +40,9 @@
 | 角色 Token | Light（冷中性画布 × 透明玻璃） | Dark（暖黑曜石仪器） | 用途与对比度约束 |
 |---|---|---|---|
 | `--bg` | `#F3F6F9` | `#0B0B0D` | 非白冷中性画布（不整页染蓝，仅在光池处带冷色）；同步写入 `index.html`、`_layouts/default.html`、`manifest.webmanifest` |
-| `--aura-1` / `2` / `3` | `rgba(96,165,250,.26)` / `rgba(129,140,248,.20)` / `rgba(56,189,248,.18)` | `rgba(92,164,232,.0)` | 浅色静态冷色光池（`body::before`，无动画零帧开销），为半透明玻璃提供可折射的基底 |
+| `--air-top` / `--air-side` | `rgba(96,165,250,.18)` / `rgba(56,189,248,.14)` | `rgba(132,174,224,.065)` / `rgba(212,198,176,.032)` | 浅色顶栏后方静态冷蓝/天青光池，避免下方漂移光场逐帧触发顶栏模糊重算 |
+| `--aura-1` / `2` / `3` | `rgba(96,165,250,.26)` / `rgba(108,162,252,.20)` / `rgba(56,189,248,.20)` | `rgba(92,164,232,.0)` | 浅色冷蓝/冰蓝/天青浮光（`body::before` 位于 `top: 120px` 下方，桌面细指针 60s `aura-drift` 缓漂，移动与 `prefers-reduced-motion` 静止） |
+| `--glint` | `rgba(96,165,250,.18)` | `rgba(255,255,255,.0)` | 浅色开屏首帧掠过 `.hero-deck` 的一次性冷蓝浮光（`glass-glint` 900ms，`prefers-reduced-motion` / `prefers-reduced-transparency` 下隐藏） |
 | `--surface-0` | `#F8FAFC` | `#121215` | 浅色冷白（`--glass-topbar` 退化实色、`skip-link` 与高对比实底） |
 | `--surface-1` | `#FFFFFF` | `#18181C` | 实色卡片回退与图表画布（`--fill-card`）；与 `--bg` 对比度 ≥ 1.04 |
 | `--surface-2` | `#F2F5F8` | `#1F1F25` | 表头吸顶条、次级冷中性分段面 |
@@ -55,9 +57,9 @@
 | `--warning` / `--warning-ink` | `#7D4C00` / `#6F4300` | `#E5A83B` / `#EEBA5B` | 预警/观察态（全表面 AA ≥ 5.79:1） |
 | `--neutral` | `#66788D` | `#87847E` | 冷中性类别芯片色 |
 | `--viz-1` ~ `--viz-6` | `#1E71B3` `#8A4F9E` `#0D7680` `#B36222` `#5E6AD2` `#5B6470` | `#5CA4E8` `#D480B8` `#3EA895` `#DF9653` `#938AE8` `#7A8494` | 图表分类六色，OKLab 任意两色 ΔE ≥ 0.081 |
-| `--glass-topbar` / `--glass-float` | `rgba(248,250,252,.56)` / `#FFFFFF 52%` | `var(--surface-0) 76%` / `var(--surface-1) 76%` | 吸顶顶栏与浮层抽屉/菜单/提示框（真 `backdrop-filter`） |
+| `--glass-topbar` / `--glass-float` | `rgba(248,250,252,.64)` / `#FFFFFF 76%` | `var(--surface-0) 76%` / `var(--surface-1) 76%` | 吸顶顶栏与浮层抽屉/菜单/提示框（真 `backdrop-filter`；浅色无深色外框，以顶缘微光与漫射浮影分离） |
 | `--glass-deck` / `--glass-panel` / `--glass-card` / `--glass-thin` | `#FFFFFF 64%` / `60%` / `50%` / `42%` | `var(--surface-1)`（实色不动） | 浅色分档透明玻璃面（零流内 blur，透出冷色光池）；`prefers-reduced-transparency` 回退实色 |
-| `--glass-pill` / `--glass-lens` | `#FFFFFF 16%` / `#FFFFFF 22%` | `var(--surface-2) 68%` / `var(--surface-3) 90%` | 浅色高度玻璃化透明按钮与选中胶囊（配 `--blur-thin`、1px 镜面内高光与极淡冷影） |
+| `--glass-pill` / `--glass-track` / `--glass-lens` | `#FFFFFF 24%` / `rgba(18,33,48,.045)` / `#FFFFFF 46%` | `var(--surface-2) 68%` / `var(--glass-pill)` / `var(--surface-3) 90%` | 浅色无边框光学玻璃控件（`--glass-border: transparent`、`--glass-menu-bg: transparent`、零嵌套 blur）；靠柔和明度差、微影与字重区分选中态 |
 
 ### 3.2 字阶、数字与混排纪律
 
