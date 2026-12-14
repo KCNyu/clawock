@@ -436,6 +436,8 @@ def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
     research_flag = submit_calls[0].index("--research-file")
     research_path = Path(submit_calls[0][research_flag + 1])
     assert json.loads(research_path.read_text())["records"]["southbound"]["publisher"] == "财联社"
+    from clawock import research_records
+    assert research_records.load(research_path)["southbound"]["publisher"] == "财联社"
     lines = [
         json.loads(line) for line in (tmp_path / "runs.jsonl").read_text().splitlines()
     ]

@@ -382,10 +382,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
     research_path = None
     if records:
         research_path = packet / "research.json"
-        research_path.write_text(
-            json.dumps({"records": records}, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        research_records.dump(research_path, records)
     request = _writer_request(args, packet, context_file, market, phase, brief_path, budget)
     writer = get_writer(args.writer)
     try:

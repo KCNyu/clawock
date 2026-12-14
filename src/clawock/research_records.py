@@ -28,18 +28,47 @@ def _slug(value: str) -> str:
     return slug[:48]
 
 
+def _is_records_envelope(payload: dict) -> bool:
+    if "records" not in payload:
+        return False
+    inner = payload["records"]
+    # A bare mapping could conceivably contain a record keyed literally
+    # "records"; a single record carries string metadata fields rather than
+    # nested record dicts or a list.
+    if isinstance(inner, dict) and any(
+        isinstance(inner.get(field), str)
+        for field in ("title", "claim", "publisher", "source", "outlet")
+    ):
+        return False
+    return True
+
+
 def normalise(payload) -> dict[str, dict]:
     """`{key: {title, publisher, published_at, url}}` from a findings payload.
 
-    Accepts a list of records or `{"records": [...]}`. A record without a
-    title or a publisher is dropped: postflight cannot cite it, and a record
-    the validator will not accept must not reach the brief.
+    Accepts a list of records, a `{key: record}` mapping, or
+    `{"records": [...] | {...}}`. Mapping keys are preserved as semantic slugs
+    so `normalise()` is idempotent and `research.json` written by the runner
+    round-trips through `load()`. A record without a title or a publisher is
+    dropped: postflight cannot cite it, and a record the validator will not
+    accept must not reach the brief.
     """
-    rows = payload.get("records") if isinstance(payload, dict) else payload
-    if not isinstance(rows, list):
-        raise ResearchError("findings must be a list or {'records': [...]}")
+    rows = (
+        payload["records"]
+        if isinstance(payload, dict) and _is_records_envelope(payload)
+        else payload
+    )
+    if isinstance(rows, list):
+        items = [
+            (row.get("key") if isinstance(row, dict) else None, row)
+            for row in rows
+        ]
+    elif isinstance(rows, dict):
+        items = list(rows.items())
+    else:
+        raise ResearchError("findings must be a list, a mapping, or {'records': ...}")
     records: dict[str, dict] = {}
-    for index, row in enumerate(rows):
+    for index, (raw_key, row) in enumerate(items):
         if not isinstance(row, dict):
             continue
         title = str(row.get("title") or row.get("claim") or "").strip()
@@ -48,7 +77,7 @@ def normalise(payload) -> dict[str, dict]:
         ).strip()
         if not title or not source:
             continue
-        key = _slug(row.get("key")) if row.get("key") else f"record_{index + 1}"
+        key = _slug(raw_key) or _slug(row.get("key")) or f"record_{index + 1}"
         while key in records:
             key = f"{key}_{index}"
         records[key] = {
@@ -61,6 +90,16 @@ def normalise(payload) -> dict[str, dict]:
         }
     if not records:
         raise ResearchError("no citable record (title and publisher are required)")
+    return records
+
+
+def dump(path: Path | str, payload) -> dict[str, dict]:
+    """Normalise and write citable research records as `{"records": {...}}`."""
+    records = normalise(payload)
+    Path(path).write_text(
+        json.dumps({"records": records}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     return records
 
 
