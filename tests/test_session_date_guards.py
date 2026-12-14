@@ -100,11 +100,12 @@ def test_brief_card_and_holdings_section_label_prior_session_instead_of_today():
         ctx, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-07"
     ).splitlines()
     hk_idx = next(i for i, l in enumerate(card_lines) if l.startswith("| 今日 HKD"))
-    us_idx = next(i for i, l in enumerate(card_lines) if l.startswith("| 今日 USD"))
+    us_idx = next(i for i, l in enumerate(card_lines) if l.startswith("| 12/04 USD"))
+    assert not any(l.startswith("| 今日 USD") for l in card_lines)
     hk_first = card_lines[hk_idx + 2].strip("|").split("|")[0].strip()
     us_first = card_lines[us_idx + 2].strip("|").split("|")[0].strip()
     assert hk_first == "2,760"
-    assert us_first == "—"
+    assert us_first == "-290"
 
     # Same-day session with None today_total_change renders em-dash too.
     ctx_none = copy.deepcopy(ctx)
@@ -115,12 +116,143 @@ def test_brief_card_and_holdings_section_label_prior_session_instead_of_today():
     hk_none_idx = next(i for i, l in enumerate(card_none) if l.startswith("| 今日 HKD"))
     assert card_none[hk_none_idx + 2].strip("|").split("|")[0].strip() == "—"
 
+    # Prior session with None today_total_change keeps its session date label and renders em-dash.
+    ctx_prior_none = copy.deepcopy(ctx)
+    ctx_prior_none["portfolio"]["portfolios"]["us_stocks"]["today_total_change"] = None
+    card_prior_none = brief_render.render_card(
+        ctx_prior_none, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-07"
+    ).splitlines()
+    us_none_idx = next(i for i, l in enumerate(card_prior_none) if l.startswith("| 12/04 USD"))
+    assert card_prior_none[us_none_idx + 2].strip("|").split("|")[0].strip() == "—"
+
     # Holdings page table: same-day HK keeps 仓位当日; prior-session US labels 上一场(12-04).
     section = brief_render.holdings_section(ctx)
     hk_part, us_part = section.split("**US leg**")
     assert "仓位当日 2,760 HKD" in hk_part
     assert "上一场(12-04) -290 USD" in us_part
     assert "仓位当日" not in us_part
+
+
+def test_brief_card_preopen_labels_prior_sessions_and_stays_fail_closed():
+    """Scheduled 08:03 HKT briefs run before either market opens on brief_date.
+
+    Both legs carry the previous trading session's P&L; labeling them with
+    their verified session date (`12/11 HKD` / `12/11 USD`) avoids permanently
+    rendering `—` without mislabeling a prior session as `今日`, while undated
+    or future-dated books still fail closed to `—`.
+    """
+    ctx = {
+        "date": "2026-12-14",
+        "portfolio": {
+            "portfolios": {
+                "hk_stocks": {
+                    "holdings": [{
+                        "ticker": "00100", "name": "MINIMAX-W", "shares": 160,
+                        "cost_basis": 459.51, "current_price": 227.60, "prev_close": 186.40,
+                        "pnl_percent": -50.47, "pnl_abs": -37106.0,
+                        "day_session_date": "2026-12-11",
+                        "data_source": "Tencent Dec 14 08:03 HKT",
+                    }],
+                    "today_total_change": 6180.0,
+                    "total_current_value": 61176.0,
+                    "total_pnl": -59307.0,
+                    "total_pnl_percent": -49.22,
+                    "realized_pnl": 7259.0,
+                },
+                "us_stocks": {
+                    "holdings": [{
+                        "ticker": "SPCH", "name": "SPCH", "shares": 320,
+                        "cost_basis": 11.75, "current_price": 8.16, "prev_close": 7.57,
+                        "pnl_percent": -30.55, "pnl_abs": -1148.0,
+                        "day_session_date": "2026-12-11",
+                        "data_source": "Finnhub Dec 13, 2026 19:03 ET",
+                    }],
+                    "today_total_change": 182.34,
+                    "total_current_value": 3105.0,
+                    "total_pnl": -1637.0,
+                    "total_pnl_percent": -34.52,
+                    "realized_pnl": 2398.0,
+                },
+            }
+        },
+        "book_totals": {"usd_base_total": -9208.0},
+        "fx": {"rate": 7.8328},
+        "concentration": {},
+        "quant_signals": {},
+    }
+
+    card_lines = brief_render.render_card(
+        ctx, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-14"
+    ).splitlines()
+    assert "| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in card_lines
+    assert "| 12/11 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |" in card_lines
+    assert not any(l.startswith(("| 今日 HKD", "| 今日 USD")) for l in card_lines)
+    hk_idx = card_lines.index("| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    us_idx = card_lines.index("| 12/11 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    hk_row = card_lines[hk_idx + 2]
+    us_row = card_lines[us_idx + 2]
+    assert hk_row.strip("|").split("|")[0].strip() == "6,180"
+    assert us_row.strip("|").split("|")[0].strip() == "182"
+    # Currency stays only in each leg's own header, never in cells or the other leg.
+    assert "USD" not in card_lines[hk_idx] and "HKD" not in card_lines[us_idx]
+    assert not any(token in hk_row + us_row for token in ("HKD", "USD", "$"))
+
+    # Legacy row without day_session_date fetched on Sunday Dec 13 folds to Fri 12/11.
+    ctx_legacy = copy.deepcopy(ctx)
+    ctx_legacy["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0].pop("day_session_date")
+    ctx_legacy["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0]["data_source"] = "Tencent Dec 13 08:03 HKT"
+    legacy_lines = brief_render.render_card(
+        ctx_legacy, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-14"
+    ).splitlines()
+    leg_idx = legacy_lines.index("| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    assert legacy_lines[leg_idx + 2].strip("|").split("|")[0].strip() == "6,180"
+
+    # Undated active book fails closed to `今日 HKD` + `—`.
+    ctx_undated = copy.deepcopy(ctx)
+    ctx_undated["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0].pop("day_session_date")
+    ctx_undated["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0]["data_source"] = "Tencent"
+    undated_lines = brief_render.render_card(
+        ctx_undated, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-14"
+    ).splitlines()
+    u_idx = undated_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    assert undated_lines[u_idx + 2].strip("|").split("|")[0].strip() == "—"
+
+    # Future-dated session (> brief_date) fails closed to `今日 HKD` + `—`.
+    ctx_future = copy.deepcopy(ctx)
+    ctx_future["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0]["day_session_date"] = "2026-12-15"
+    future_lines = brief_render.render_card(
+        ctx_future, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-14"
+    ).splitlines()
+    f_idx = future_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    assert future_lines[f_idx + 2].strip("|").split("|")[0].strip() == "—"
+
+    # Non-finite / bool today_total_change fails closed to `—`.
+    for bad in (True, float("nan"), float("inf")):
+        ctx_bad = copy.deepcopy(ctx)
+        ctx_bad["portfolio"]["portfolios"]["hk_stocks"]["today_total_change"] = bad
+        bad_lines = brief_render.render_card(
+            ctx_bad, {"portfolio_assessment": ""}, {"decisions": []}, date="2026-12-14"
+        ).splitlines()
+        b_idx = bad_lines.index("| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+        assert bad_lines[b_idx + 2].strip("|").split("|")[0].strip() == "—"
+
+    # Malformed brief_date fails closed.
+    malformed_lines = brief_render.render_card(
+        ctx, {"portfolio_assessment": ""}, {"decisions": []}, date="bad-date"
+    ).splitlines()
+    m_idx = malformed_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
+    assert malformed_lines[m_idx + 2].strip("|").split("|")[0].strip() == "—"
+
+    # leg_summary_lines defaults to `今日` and accepts an explicit day_label.
+    assert chat_card.leg_summary_lines("HKD", ("1", "2", "3", "4", "5", "6"))[1] == (
+        "| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |"
+    )
+    assert chat_card.leg_summary_lines("HKD", ("1", "2", "3", "4", "5", "6"), day_label="12/11")[1] == (
+        "| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |"
+    )
+    assert chat_card.leg_summary_lines("HKD", ("1", "2", "3", "4", "5", "6"), day_label="")[1] == (
+        "| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |"
+    )
 
 
 @pytest.mark.parametrize("session_day, expect_today_text", [
