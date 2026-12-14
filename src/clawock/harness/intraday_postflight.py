@@ -91,7 +91,12 @@ from ._watchdog_common import (  # noqa: E402
 
 from clawock.workspace import data_plane_only, workspace_root
 from clawock import sessions as trading_calendar
-from clawock.prose_validation import has_han_narrative, section_prose_lines
+from clawock.prose_validation import (
+    HARD_DEFECT,
+    check_universal_hard_defects,
+    has_han_narrative,
+    section_prose_lines,
+)
 from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_json, safe_write_text
 
@@ -411,7 +416,7 @@ def check_stale_citation(prose, ctx):
 # Issue classes the model can fix in one rewrite (contract §7). Kept to the
 # unambiguous ones: an identifier, the missing/unverifiable 下一触发 line, a
 # stale headline without its time, a ▎我的看法 marker that does not open a line.
-REVISABLE = ('字段名/内部标识', '下一触发', '开盘前旧闻', '缺段标记', PLAN_CONSISTENCY, prose_claims.ISSUE)
+REVISABLE = ('字段名/内部标识', HARD_DEFECT, '下一触发', '开盘前旧闻', '缺段标记', PLAN_CONSISTENCY, prose_claims.ISSUE)
 
 
 def claim_revise(market, context_id, issues):
@@ -664,6 +669,8 @@ def validate(text, ctx, model_text):
     # 字段名/枚举值 —— escalating，见 check_identifier_leak (2026-09-25 14:33
     # 「semantic_unchanged」原样印进正文、上面那条词表没拦住)
     issues.extend(check_identifier_leak(checked))
+    # 跨入口通用硬伤（裸内部 ID / 逾期缺「天」 / 同段重复引用）—— escalating + revisable
+    issues.extend(check_universal_hard_defects(checked, label='判断段'))
 
     for ticker, policy in (ctx.get('holding_policies') or {}).items():
         if not policy.get('forbid_reduce_advice'):

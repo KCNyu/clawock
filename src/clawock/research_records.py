@@ -25,20 +25,60 @@ _URL_DATE = re.compile(
     r"|/(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:/|\b|\D)"
     r"|/(20\d{2})/(0[1-9]|1[0-2])/(0[1-9]|[12]\d|3[01])\d{4,}"
 )
-_MOVE_CLAUSE_SPLIT = re.compile(r"[，,。；;｜|\n]+")
+_MOVE_CLAUSE_SPLIT = re.compile(r"[，。；;｜|\n]+|,(?!\d{3}\b)")
 _UP_VERBS = r"大涨|暴涨|飙升|大升|急升|急涨|拉升|涨逾|涨超|涨近|升逾|升超|升近|上涨|上升|走高|收涨|涨|升"
 _DOWN_VERBS = r"大跌|暴跌|重挫|急跌|跳水|跌逾|跌超|跌近|下跌|下降|走低|收跌|跌|挫"
 _MOVE_CLAIM = re.compile(
     rf"(?P<verb>{_UP_VERBS}|{_DOWN_VERBS})\s*(?:约|近|超|逾)?\s*(?P<pct>\d+(?:\.\d+)?)\s*[%％]"
 )
 _UP_VERB_RE = re.compile(rf"^(?:{_UP_VERBS})$")
+_EN_UP_VERBS = (
+    r"up|rises?|rose|gains?|gained|jumps?|jumped|surges?|surged|soars?|soared|"
+    r"rallies|rallied|rally|climbs?|climbed|advances?|advanced|adds?|added|"
+    r"pops?|popped|edges?\s+up|ticks?\s+up|rebounds?|rebounded"
+)
+_EN_DOWN_VERBS = (
+    r"down|falls?|fell|drops?|dropped|slips?|slipped|slides?|slid|sinks?|sank|"
+    r"plunges?|plunged|tumbles?|tumbled|declines?|declined|loses?|lost|"
+    r"retreats?|retreated|sheds?|shed|dips?|dipped|edges?\s+down|ticks?\s+down|"
+    r"tanks?|tanked|slumps?|slumped"
+)
+_EN_MOVE_CLAIM = re.compile(
+    rf"\b(?P<verb>{_EN_UP_VERBS}|{_EN_DOWN_VERBS})\b\s*"
+    rf"(?:by\s+|about\s+|nearly\s+|over\s+|more\s+than\s+|around\s+|as\s+much\s+as\s+)?"
+    rf"(?P<pct>\d+(?:\.\d+)?)\s*%",
+    re.IGNORECASE,
+)
+_EN_UP_VERB_RE = re.compile(rf"^(?:{_EN_UP_VERBS})$", re.IGNORECASE)
+_SIGNED_PCT_CLAIM = re.compile(r"(?<![A-Za-z0-9.])(?P<sign>[+-])\s*(?P<pct>\d+(?:\.\d+)?)\s*[%％]")
+# Multi-day / non-session horizon markers: a YTD or weekly statistic must not
+# be rejected as a conflict against today's single-session tape.
+_NON_SESSION_HORIZON = re.compile(
+    r"this\s+week|weekly|this\s+month|monthly|this\s+year|year-to-date|\bytd\b|"
+    r"month-to-date|\bmtd\b|in\s+20\d{2}|past\s+\d+\s+(?:days?|weeks?|months?)|"
+    r"52-week|5-day|10-day|本周|本月|今年以来|年内|近一周|近一月|近五日|累计|过去\s*\d+\s*[天周月]",
+    re.IGNORECASE,
+)
+_CLOCK_RE = re.compile(r"\d{1,2}:\d{2}")
 _HK_CODE = re.compile(r"(?<![A-Za-z0-9])(0\d{4})(?![A-Za-z0-9])")
 _CN_CODE = re.compile(r"\((\d{5,6})\)")
+_PAREN_US_CODE = re.compile(r"\((?:(?:NASDAQ|NYSE|AMEX)\s*:\s*)?([A-Z]{2,5})\)")
 _HSTECH_INDEX = re.compile(
-    r"恒生科技指数|(?<!两倍做多)(?<!2倍做多)(?<!兩倍做多)恒生科技(?!ETF)|恒科指数|(?<!做多)恒科(?![\dA-Za-z]|ETF)|标的指数"
+    r"恒生科技指数|(?<!两倍做多)(?<!2倍做多)(?<!兩倍做多)恒生科技(?!ETF)|"
+    r"恒科指数|(?<!做多)恒科(?![\dA-Za-z]|ETF)|标的指数|\bHSTECH\b|Hang\s+Seng\s+Tech",
+    re.IGNORECASE,
 )
-_HSI_INDEX = re.compile(r"恒生指数|恒指")
-_LEVERAGED_2X_HINT = re.compile(r"(?:两倍|兩倍|2倍|2x)\s*(?:做多)?(?:恒科|恒生科技|海力士|SK海力士|ETF)", re.I)
+_HSI_INDEX = re.compile(r"恒生指数|恒指|\bHSI\b|Hang\s+Seng(?!\s+Tech)", re.IGNORECASE)
+_SPX_INDEX = re.compile(r"S&P\s*500|S&P500|\bSPX\b|标普\s*500|标普", re.IGNORECASE)
+_NDX_INDEX = re.compile(
+    r"Nasdaq[\s-]*100|\bNasdaq\b(?!\s*:)|\bNDX\b|\bIXIC\b|纳斯达克\s*100|纳斯达克|纳指",
+    re.IGNORECASE,
+)
+_DJI_INDEX = re.compile(r"Dow\s+Jones(?:\s+Industrial\s+Average)?|\bDJIA\b|\bDJI\b|\bDow\b|道琼斯|道指", re.IGNORECASE)
+_LEVERAGED_2X_HINT = re.compile(
+    r"(?:两倍|兩倍|2倍|2x|3x)\s*(?:做多|leveraged|long|bull)?\s*(?:恒科|恒生科技|海力士|SK海力士|ETF)?",
+    re.IGNORECASE,
+)
 
 
 def _norm_url(url: str) -> str:
@@ -139,10 +179,93 @@ def _ctx_tape_subjects(ctx: dict) -> tuple[dict[str, float], dict[str, dict]]:
     return indices, holdings
 
 
+def _clause_move_claims(clause: str) -> list[tuple[int, float]]:
+    """Extract explicit numeric `%` move claims `(start_offset, signed_pct)` from `clause`.
+
+    Covers Chinese move verbs, English move verbs, and explicit signed `%` moves
+    (`+3.5%` / `-2.4%`), deduplicated by span so a verb + signed percentage is
+    counted once. Qualitative headlines without `%` are intentionally outside
+    rule scope (see `record_disclosures` and writer-brief self-check guidance).
+    """
+    claims: list[tuple[int, int, float]] = []
+    for match in _MOVE_CLAIM.finditer(clause):
+        pct_val = float(match.group("pct"))
+        claimed = pct_val if _UP_VERB_RE.match(match.group("verb")) else -pct_val
+        claims.append((match.start(), match.end(), claimed))
+    for match in _EN_MOVE_CLAIM.finditer(clause):
+        pct_val = float(match.group("pct"))
+        claimed = pct_val if _EN_UP_VERB_RE.match(match.group("verb")) else -pct_val
+        claims.append((match.start(), match.end(), claimed))
+    for match in _SIGNED_PCT_CLAIM.finditer(clause):
+        if any(start <= match.start() < end for start, end, _ in claims):
+            continue
+        pct_val = float(match.group("pct"))
+        claimed = pct_val if match.group("sign") == "+" else -pct_val
+        claims.append((match.start(), match.end(), claimed))
+    claims.sort(key=lambda item: item[0])
+    return [(start, claimed) for start, _end, claimed in claims]
+
+
+def _ticker_in_text(ticker: str, text: str) -> bool:
+    if ticker.isascii() and ticker.isalpha():
+        return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(ticker)}(?![A-Za-z0-9])", text))
+    return ticker in text
+
+
+def _name_in_text(name: str, text: str) -> bool:
+    clean = name.strip()
+    if not clean:
+        return False
+    if clean.isascii():
+        return len(clean) >= 3 and bool(
+            re.search(rf"(?<![A-Za-z0-9]){re.escape(clean)}(?![A-Za-z0-9])", text, re.IGNORECASE)
+        )
+    return len(clean) >= 2 and clean in text
+
+
 def _target_tickers(key: str, title: str, holdings: dict[str, dict]) -> list[str]:
     key_upper = str(key or "").upper()
-    hits = [t for t in holdings if t.upper() in key_upper or t in title]
+    hits = [
+        t for t in holdings
+        if (t.upper() in key_upper if not (t.isascii() and t.isalpha())
+            else bool(re.search(rf"(?<![A-Z0-9]){re.escape(t.upper())}(?![A-Z0-9])", key_upper)))
+        or _ticker_in_text(t, title)
+    ]
     return hits
+
+
+def record_disclosures(record: dict, ctx: dict) -> list[str]:
+    """Return reader/writer disclosure notes for freshness gaps rules cannot resolve.
+
+    Records with unverifiable timestamps or prior-day dates may still carry
+    legitimate background context, so they are NOT silently dropped unless they
+    fail objective date integrity or explicit `%` tape checks — instead, their
+    freshness gap is disclosed explicitly to both the writer and the reader.
+    """
+    if not isinstance(record, dict):
+        return []
+    session_date = _parse_date((ctx or {}).get("date") or "")
+    raw_pub = str(record.get("published_at") or "").strip()
+    pub_date = _parse_date(raw_pub)
+    u_date = _url_date(record.get("url") or "")
+    effective_date = u_date or pub_date
+    if effective_date is None:
+        return ["发布时间未知，未核对当日盘面"]
+    notes: list[str] = []
+    if session_date and effective_date < session_date:
+        notes.append(f"非当日（{effective_date.isoformat()}），仅作背景参考")
+    if not _CLOCK_RE.search(raw_pub):
+        notes.append("发布时刻未知")
+    return notes
+
+
+_INDEX_CHECKS = (
+    ("hstech_pct", _HSTECH_INDEX, "恒生科技指数", True),
+    ("hsi_pct", _HSI_INDEX, "恒指", False),
+    ("spx_pct", _SPX_INDEX, "标普500", False),
+    ("ndx_pct", _NDX_INDEX, "纳指", False),
+    ("dji_pct", _DJI_INDEX, "道指", False),
+)
 
 
 def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
@@ -173,50 +296,54 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
     indices, holdings = _ctx_tape_subjects(ctx)
     targets = _target_tickers(key, title, holdings)
     for clause in _MOVE_CLAUSE_SPLIT.split(title):
-        if not clause.strip():
+        if not clause.strip() or _NON_SESSION_HORIZON.search(clause):
             continue
-        for match in _MOVE_CLAIM.finditer(clause):
-            verb = match.group("verb")
-            pct_val = float(match.group("pct"))
-            claimed = pct_val if _UP_VERB_RE.match(verb) else -pct_val
-            prefix = clause[: match.start()]
+        for start, claimed in _clause_move_claims(clause):
+            prefix = clause[:start]
             # If the clause explicitly attributes this move to a DIFFERENT stock code
-            # (e.g. 兆易创新(03986)涨逾8%), do not compare it against a holding's move.
-            explicit_codes = set(_HK_CODE.findall(prefix)) | set(_CN_CODE.findall(prefix))
+            # (e.g. 兆易创新(03986)涨逾8% or AMD (NASDAQ: AMD) jumps 9%), do not
+            # compare it against a holding's move.
+            explicit_codes = (
+                set(_HK_CODE.findall(prefix))
+                | set(_CN_CODE.findall(prefix))
+                | set(_PAREN_US_CODE.findall(prefix))
+            )
             other_codes = {c for c in explicit_codes if c not in holdings}
 
-            # 1. Index move checks (HSTECH / HSI)
+            # 1. Index move checks (HK: HSTECH / HSI; US: SPX / NDX / DJI)
             checked_subject = False
-            if "hstech_pct" in indices and _HSTECH_INDEX.search(prefix) and not _LEVERAGED_2X_HINT.search(prefix):
+            for idx_key, pattern, label, skip_lev in _INDEX_CHECKS:
+                if idx_key not in indices or not pattern.search(prefix):
+                    continue
+                if skip_lev and _LEVERAGED_2X_HINT.search(prefix):
+                    continue
                 checked_subject = True
-                actual = indices["hstech_pct"]
+                actual = indices[idx_key]
                 if stale_prior_day or _pct_conflict(claimed, actual):
                     reasons.append(
-                        f"tape_conflict: 标题称恒生科技指数 {claimed:+.2f}%，与本代实测 {actual:+.2f}% 冲突"
+                        f"tape_conflict: 标题称{label} {claimed:+.2f}%，与本代实测 {actual:+.2f}% 冲突"
                     )
-            elif "hsi_pct" in indices and _HSI_INDEX.search(prefix):
-                checked_subject = True
-                actual = indices["hsi_pct"]
-                if stale_prior_day or _pct_conflict(claimed, actual):
-                    reasons.append(
-                        f"tape_conflict: 标题称恒指 {claimed:+.2f}%，与本代实测 {actual:+.2f}% 冲突"
-                    )
+                break
 
             if checked_subject or other_codes:
                 continue
 
             # 2. Holding / leveraged-ETF move checks
-            matched_ticker = next((t for t in holdings if t in prefix), None)
+            matched_ticker = next((t for t in holdings if _ticker_in_text(t, prefix)), None)
             if matched_ticker is None and _LEVERAGED_2X_HINT.search(prefix):
                 lev_targets = [t for t in targets if holdings[t].get("leveraged")]
                 if len(lev_targets) == 1:
                     matched_ticker = lev_targets[0]
             if matched_ticker is None:
                 for t in targets:
-                    name = holdings[t].get("name") or ""
-                    if name and len(name) >= 2 and name in prefix:
+                    if _name_in_text(holdings[t].get("name") or "", prefix):
                         matched_ticker = t
                         break
+            if matched_ticker is None:
+                # Also match a unique holding name in prefix even if key didn't name the ticker.
+                named = [t for t, info in holdings.items() if _name_in_text(info.get("name") or "", prefix)]
+                if len(named) == 1:
+                    matched_ticker = named[0]
             if matched_ticker is not None:
                 actual = holdings[matched_ticker]["pct"]
                 if stale_prior_day or _pct_conflict(claimed, actual):

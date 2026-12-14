@@ -217,7 +217,8 @@ def test_brief_card_preopen_labels_prior_sessions_and_stays_fail_closed():
     u_idx = undated_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
     assert undated_lines[u_idx + 2].strip("|").split("|")[0].strip() == "—"
 
-    # Future-dated session (> brief_date) fails closed to `今日 HKD` + `—`.
+    # Future-dated session (> brief_date) fails closed to `今日 HKD` + `—` on card
+    # and `仓位场次 —` in holdings_section (same guard).
     ctx_future = copy.deepcopy(ctx)
     ctx_future["portfolio"]["portfolios"]["hk_stocks"]["holdings"][0]["day_session_date"] = "2026-12-15"
     future_lines = brief_render.render_card(
@@ -225,8 +226,11 @@ def test_brief_card_preopen_labels_prior_sessions_and_stays_fail_closed():
     ).splitlines()
     f_idx = future_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
     assert future_lines[f_idx + 2].strip("|").split("|")[0].strip() == "—"
+    future_hk, _ = brief_render.holdings_section(ctx_future, date="2026-12-14").split("**US leg**")
+    assert "仓位场次 —" in future_hk
+    assert "上一场(" not in future_hk
 
-    # Non-finite / bool today_total_change fails closed to `—`.
+    # Non-finite / bool today_total_change fails closed to `—` on both card and table.
     for bad in (True, float("nan"), float("inf")):
         ctx_bad = copy.deepcopy(ctx)
         ctx_bad["portfolio"]["portfolios"]["hk_stocks"]["today_total_change"] = bad
@@ -235,13 +239,18 @@ def test_brief_card_preopen_labels_prior_sessions_and_stays_fail_closed():
         ).splitlines()
         b_idx = bad_lines.index("| 12/11 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
         assert bad_lines[b_idx + 2].strip("|").split("|")[0].strip() == "—"
+        bad_hk, _ = brief_render.holdings_section(ctx_bad, date="2026-12-14").split("**US leg**")
+        assert "上一场(12-11) —" in bad_hk
 
-    # Malformed brief_date fails closed.
+    # Malformed brief_date fails closed on both card and holdings_section.
     malformed_lines = brief_render.render_card(
         ctx, {"portfolio_assessment": ""}, {"decisions": []}, date="bad-date"
     ).splitlines()
     m_idx = malformed_lines.index("| 今日 HKD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |")
     assert malformed_lines[m_idx + 2].strip("|").split("|")[0].strip() == "—"
+    malformed_section = brief_render.holdings_section(ctx, date="bad-date")
+    assert "上一场(" not in malformed_section
+    assert malformed_section.count("仓位场次 —") == 2
 
     # leg_summary_lines defaults to `今日` and accepts an explicit day_label.
     assert chat_card.leg_summary_lines("HKD", ("1", "2", "3", "4", "5", "6"))[1] == (

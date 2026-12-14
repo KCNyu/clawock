@@ -89,6 +89,63 @@ def check_identifier_leak(text, label='判断段'):
             f'改写成交易语言']
 
 
+# Context-free hard defects that are never valid trading prose in ANY surface
+# (report, intraday, or brief):
+# 1. Opaque internal ledger IDs (`dec-*`, `risk-*`, `breach-*`, `ctx-*`, `ep-*`)
+# 2. Missing day unit on overdue counts (`硬止损已逾期123`, `未决达100`)
+# 3. Verbatim duplicate citations (`《...》（...）`) inside the same paragraph
+#
+# Deliberately NOT placed here: heuristic bare-float allowlists (empirically
+# false-positive on valid brief prose like 「胜率 0.48」/「命中率是 0.61」) or
+# context-dependent ticker typo / research tape-conflict checks (owned by
+# report-specific validation with context grounding).
+HARD_DEFECT = '正文硬伤'
+_QUOTED_CITE_STRIP = re.compile(r'《[^》\n]*》(?:[ \t]*（[^）\n]*）)?')
+_OPAQUE_INTERNAL_ID = re.compile(
+    r'(?<![A-Za-z0-9_-])(?:(?:dec|risk|breach|ctx)-[0-9a-f]{4,}|ep-\d{6,8}-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])',
+    re.IGNORECASE,
+)
+_MISSING_DAYS_UNIT = re.compile(
+    r'((?:硬止损|软止损|止损|纪律|风险)?(?:已)?(?:逾期|未决达)\s*\d+)(?=\s*(?:[，,。；;！？!?\n]|$))'
+)
+_CITE_SPAN = re.compile(r'《[^》\n]{4,}》（[^）\n]{2,}）')
+
+
+def check_universal_hard_defects(text, *, label='散文'):
+    """Catch unambiguous, style-independent prose hard defects across report/intraday/brief."""
+    if not isinstance(text, str) or not text.strip():
+        return []
+    issues = []
+    no_url = _CITATION_URL.sub(' ', text)
+    plain = _QUOTED_CITE_STRIP.sub(' ', no_url)
+
+    raw_ids = list(dict.fromkeys(_OPAQUE_INTERNAL_ID.findall(no_url)))
+    if raw_ids:
+        issues.append(
+            f'{HARD_DEFECT}（{label}）：出现裸露内部 ID（{"、".join(raw_ids[:4])}）—— 删除内部 ID，改用可读交易表述'
+        )
+
+    missing_units = list(dict.fromkeys(m.group(1) for m in _MISSING_DAYS_UNIT.finditer(plain)))
+    if missing_units:
+        issues.append(
+            f'{HARD_DEFECT}（{label}）：天数缺少单位「天」（{"、".join(missing_units[:4])}）—— 补全「天」'
+        )
+
+    dup_cites = []
+    for para in re.split(r'\n\s*\n', text):
+        seen_para = set()
+        for match in _CITE_SPAN.finditer(para):
+            cite = match.group(0)
+            if cite in seen_para and cite not in dup_cites:
+                dup_cites.append(cite[:48] + ('…' if len(cite) > 48 else ''))
+            seen_para.add(cite)
+    if dup_cites:
+        issues.append(
+            f'{HARD_DEFECT}（{label}）：同段重复引用同一资讯（{"；".join(dup_cites[:2])}）—— 同一条资讯在段内只引一次'
+        )
+    return issues
+
+
 # These are editorial hints. They must never make an otherwise correct report
 # drop its judgment or make the editor touch the source data.
 _VAGUE_AUTHORITY = re.compile(r'业内普遍认为|业内认为|市场普遍认为|专家普遍认为')

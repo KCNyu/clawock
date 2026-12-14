@@ -15,6 +15,7 @@ from clawock.research_records import (
     merge,
     normalise,
     record_conflicts,
+    record_disclosures,
 )
 
 __all__ = [
@@ -25,4 +26,5 @@ __all__ = [
     "merge",
     "normalise",
     "record_conflicts",
+    "record_disclosures",
 ]
