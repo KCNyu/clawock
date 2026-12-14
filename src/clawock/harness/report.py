@@ -238,7 +238,7 @@ def check_prose_hard_defects(text: str, ctx: dict) -> list[str]:
     grounded, holdings = _grounded_codes(ctx or {})
     bad_codes: list[str] = []
     hk_holdings = sorted(h for h in holdings if _HK_5DIGIT_RE.fullmatch(h))
-    if (ctx or {}).get('market') == 'hk' or hk_holdings:
+    if hk_holdings:
         for code in dict.fromkeys(_HK_5DIGIT_RE.findall(plain)):
             if code in grounded:
                 continue
