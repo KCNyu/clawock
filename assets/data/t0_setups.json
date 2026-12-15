@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-16T01:03:18+08:00",
+  "as_of": "2026-12-16T01:33:32+08:00",
   "market_closed": {
     "us": false,
     "hk": true
@@ -16,12 +16,12 @@
       "quant_as_of": "2026-12-14",
       "quant_status": "fresh",
       "name": "Circle Internet Group Inc-A",
-      "current": 40.571,
-      "today_change_pct": -6.41,
-      "session_change_pct": -6.41,
-      "position_day_pct": -6.41,
+      "current": 40.46,
+      "today_change_pct": -6.67,
+      "session_change_pct": -6.67,
+      "position_day_pct": -6.67,
       "gap_pct": -0.2,
-      "range_pos": 14.9,
+      "range_pos": 11.4,
       "day_range_pct": 7.31,
       "range_used_atr": 0.79,
       "rsi14": 30.7,
@@ -29,19 +29,19 @@
       "atr14_pct": 9.24,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 15% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 11% 低位；均值回归候选，但有接刀风险"
     },
     "RKLX": {
       "market": "us",
       "quant_as_of": "2026-12-14",
       "quant_status": "fresh",
       "name": "Defiance Daily Target 2X Long R",
-      "current": 9.88,
-      "today_change_pct": 9.41,
-      "session_change_pct": 9.41,
-      "position_day_pct": 9.41,
+      "current": 9.759,
+      "today_change_pct": 8.07,
+      "session_change_pct": 8.07,
+      "position_day_pct": 8.07,
       "gap_pct": 0.78,
-      "range_pos": 70.8,
+      "range_pos": 60.8,
       "day_range_pct": 13.46,
       "range_used_atr": 1.8,
       "rsi14": 51.5,
@@ -50,20 +50,20 @@
       "leveraged": "2x RKLB",
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🟡",
-      "grade_label": "偏高位（追高风险）",
-      "grade_reason": "现价在当日区间 71% 偏高位，追买性价比差，等回踩"
+      "grade_label": "中性",
+      "grade_reason": "区间 61% 中段，无明显边缘"
     },
     "SPCX": {
       "market": "us",
       "quant_as_of": "2026-12-14",
       "quant_status": "fresh",
       "name": "SpaceX",
-      "current": 148.29,
-      "today_change_pct": 0.91,
-      "session_change_pct": 0.91,
-      "position_day_pct": 0.91,
+      "current": 148.346,
+      "today_change_pct": 0.95,
+      "session_change_pct": 0.95,
+      "position_day_pct": 0.95,
       "gap_pct": -0.01,
-      "range_pos": 62.2,
+      "range_pos": 63.6,
       "day_range_pct": 2.72,
       "range_used_atr": 0.52,
       "rsi14": 58.0,
@@ -71,7 +71,7 @@
       "atr14_pct": 5.21,
       "grade": "🟡",
       "grade_label": "中性",
-      "grade_reason": "区间 62% 中段，无明显边缘"
+      "grade_reason": "区间 64% 中段，无明显边缘"
     },
     "SPCH": {
       "market": "us",
