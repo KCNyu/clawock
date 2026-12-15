@@ -91,9 +91,13 @@ MODES = {
 def apply_mode(args) -> None:
     """Fill unset knobs from `--mode`; an explicit flag always wins."""
     profile = MODES.get(getattr(args, "mode", "fast"), MODES["fast"])
+    research_model = getattr(args, "research_model", None) or getattr(args, "model", "")
     for key, value in profile.items():
         if getattr(args, key, None) is None:
-            setattr(args, key, value)
+            if key == "research_effort" and not str(research_model).startswith("minimax/"):
+                setattr(args, key, "")
+            else:
+                setattr(args, key, value)
 
 
 def _now() -> str:
@@ -336,6 +340,10 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 row["ticker"] for row in (ctx.get("anomalies") or [])
                 if isinstance(row, dict) and row.get("ticker")
             )
+            research_model = getattr(args, "research_model", None) or args.model
+            research_effort = getattr(args, "research_effort", None)
+            if research_effort is None:
+                research_effort = "low" if str(research_model).startswith("minimax/") else ""
             result = researcher.run(
                 ResearchRequest(
                     workspace=_workspace(args),
@@ -346,9 +354,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     focus=focus,
                     timeout=getattr(args, "research_timeout", 420),
                     max_steps=getattr(args, "research_steps", 8),
-                    effort=getattr(args, "research_effort", "low"),
+                    effort=research_effort,
                     max_records=getattr(args, "research_max_records", 8),
-                    model=args.model,
+                    model=research_model,
                     options={"mcode": args.mcode},
                 )
             )
@@ -695,6 +703,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--research-steps", type=int, default=None)
     ap.add_argument("--research-effort", default=None)
+    ap.add_argument("--research-model", default=None)
     ap.add_argument("--research-max-records", type=int, default=None)
     ap.add_argument("--research-timeout", type=int, default=420)
     ap.add_argument("--dry-run", action="store_true")
