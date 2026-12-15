@@ -1,0 +1,1988 @@
+{
+  "schema_version": 2,
+  "date": "2026-12-15",
+  "context_generation_id": "b433ed747b91d40b",
+  "fx_rate_usdhkd": 7.833,
+  "fx_source": "Frankfurter",
+  "regime": {
+    "us": "trending-down",
+    "hk": "range-bound"
+  },
+  "book": {
+    "usd_total_pnl": -9188.85,
+    "hkd_total_pnl": -71976.25,
+    "hk_leg_hkd": -59842.7,
+    "us_leg_usd": -1549.03
+  },
+  "decisions": [
+    {
+      "schema_version": 2,
+      "decision_id": "dec-95ee5ad0adbd",
+      "episode_id": "ep-f8b4fb9131b3",
+      "decision_group_id": "2026-12-15:00100",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "00100",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "risk_rebalance",
+      "thesis_id": "minimax-concentration-review",
+      "action": "trim_on_rebound",
+      "condition": {
+        "type": "price_above",
+        "price": 240.0,
+        "description": "反弹回到上一场盘中给过的那一档就减一档，不主动砸盘",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": 20,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.55,
+      "driven_by": "risk_rule",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "这是组合政策型再平衡，不是看空这只票。它占住港股腿的大半，贡献的风险份额比它的资金份额还大，是整个组合最重的一枚单点。今天它在放量冲高、南向资金连续净买入，属于借强势处理集中度的窗口，不在情绪最热那天硬砸。加仓通道本来就是关着的。",
+      "contested": true,
+      "thesis_invalidation": "若南向净买入中断并且价格跌回短期均线下方，这笔减仓就从借强势处理集中度变成趋势走坏时的被动砍仓，那时不该再等反弹价。",
+      "debate": {
+        "bull": "南向连续净买入与模型端改善是真实买盘，若趋势真被扭转，减在这里就是卖在启动位。",
+        "bear": "长期均线仍远在头顶、趋势关闭，价格处在二十日分布的极端位置，反弹是减仓窗口不是加仓窗口。",
+        "attacked_consensus": "热门 AI 标的应该让它跑完，集中度可以先不管。",
+        "judge": "借反弹处理集中度，不预测方向；真正要等的是价格而不是消息。",
+        "frames": [
+          "relative_strength",
+          "technical_breakdown"
+        ],
+        "evidence_ids": [
+          "quant:00100:dist_ma200_pct",
+          "quant:00100:rsi14"
+        ]
+      },
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": "在这只票的重心远低于长期均线、账面亏损已经超过一半的状态下，反弹到前期高位附近是唯一一次能在不追价的前提下把单一标的敞口压下来的窗口。",
+      "hypothesis_id": "hyp-581735b6446e",
+      "method": "按单名复核线的情景尺寸，以重新触及前期盘中高位作为反弹确认，不估公司目标价。",
+      "method_version": "mv-4847696ae037",
+      "forecast": null,
+      "alternatives": [
+        {
+          "option": "hold_and_watch",
+          "why_not": "单名复核已经站了很久，账本读起来像没人做决定，挂着不动的代价是继续让一只票决定整条腿"
+        }
+      ],
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": false,
+        "objections": [
+          {
+            "code": "STRAT_SELL_WITHOUT_ESCALATED_EVENT",
+            "message": "decision[0] 00100: the registered policy opens a discretionary trim_on_rebound only on an escalated event; none is escalated for this name"
+          }
+        ],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.6322,
+          "attention_event_count": 6,
+          "attention_rank": 0.5,
+          "attention_score": 0.114821,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "cite": "《MiniMax推出M4高速版：智能水平不变，输出速度达原版2至3倍，API价格翻倍》（Google新闻·富途牛牛，12-15 07:26 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T23:26:00+00:00",
+              "publisher": "富途牛牛",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "MiniMax推出M4高速版：智能水平不变，输出速度达原版2至3倍，API价格翻倍",
+              "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNdC1tanM4ME5aS0RaX3FwMGV0LXp2V1dyNzdDbzlmVjM2cVFFdG5YcFJvVFpab3pabldUa0ljWHJlWHV0NmUyVHJacEZKcTdMZG5FemQwOXo5a2duVkctTU03REQ5Z0JTSmQ3bFFPX3Y4S3NDNU9OYjVrb3U0SWZiSWZiNGNHZ2picUFZR2J5ckFIS05xZS1VVnNzU1kyOTFwbTZlUk9nNGNjYWpmOXVVWUdB?oc=5"
+            },
+            {
+              "cite": "《Kling 4.5 Preview 对比 MiniMax H3：45 秒 vs 三个片段》（Google新闻·OrcaRouter，12-15 05:06 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T21:06:33+00:00",
+              "publisher": "OrcaRouter",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "Kling 4.5 Preview 对比 MiniMax H3：45 秒 vs 三个片段",
+              "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE1LUHQxQUJLV2dGRE1BQmVLT2dncHdqblQwREM3TEhaWUY0M3VyYS0xUi00WThJRldMaDFsZGQzSnFETXdEdWlTS0ljUl9fNmJoWkR6Vkc3cmk1YmhhaUM2MktVUVZpWXh4c2hXeWNNMlFPV1RUcjhr?oc=5"
+            },
+            {
+              "cite": "《MiniMax订阅上线DeepSeek Flash：比M4单独运行节省约72-77%》（Google新闻·EXPREVIEW，12-14 16:37 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T08:37:20+00:00",
+              "publisher": "EXPREVIEW",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "MiniMax订阅上线DeepSeek Flash：比M4单独运行节省约72-77%",
+              "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1mZkJrWkNjZ1dPeFVVVTh2VUdUUjE5Vk9uLW45cDlNX0ZpTHNGYThYREpZa3NKTk1pMTFPMk1pcFc1eDdnWERpV01Dcy1vdw?oc=5"
+            },
+            {
+              "cite": "《突发，MiniMax开源黑科技，AI PC能让SSD跑大模型了？-36氪》（Google新闻·36Kr，12-14 16:33 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T08:33:27+00:00",
+              "publisher": "36Kr",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "突发，MiniMax开源黑科技，AI PC能让SSD跑大模型了？-36氪",
+              "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE55UkxMZjJJZ1o3ZjBtQkFGYmRqbHJMdFlpTFVJeFdXTEZUa0c0ckRTalQyZ0QtMGtpZmJqYlNCSUZLYmxJUnRzV0JsR01wN0U?oc=5"
+            }
+          ],
+          "own_surprise_z": -0.1634,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "00100",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 0,
+          "position_room_shares": 0,
+          "lot_size": 20,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      },
+      "calibration": {
+        "matched": false,
+        "evidence_sufficient": false,
+        "edge_supported": false,
+        "signal_size_multiplier": 0.0,
+        "sizing_status": "abstain_insufficient_evidence"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-aa468833b77b",
+      "episode_id": "ep-8e7df8b520e9",
+      "decision_group_id": "2026-12-15:07709",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "07709",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "risk_rebalance",
+      "thesis_id": "hskynix-2x-pre-stop-trim",
+      "action": "trim_on_rebound",
+      "condition": {
+        "type": "price_above",
+        "price": 14.5,
+        "description": "反弹回到上一轮减仓触发价就减一档",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": 100,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.55,
+      "driven_by": "risk_rule",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "这是处置前的预减，不是清仓。这条腿上一场单日重挫，浮亏已经贴近硬止损线；与其等制度自己把它推到处置档，不如趁反弹先减一档，把敞口降下来。加仓通道对这类每日重置的杠杆产品关闭，今天只有减、没有买。",
+      "contested": true,
+      "thesis_invalidation": "若正股重新站回长期均线并且产品不再贴近硬止损线，这张减仓单可以撤掉。",
+      "debate": {
+        "bull": "存储同业仍在走强，内存周期的需求叙事没破，产品已经反弹，砍早了可能砍在板块轮动起点。",
+        "bear": "浮亏已接近硬止损线，而这只票在本账上的主动动作基础率很差，回避触发线的赔率更差。",
+        "attacked_consensus": "存储周期继续走强，这笔腿可以一直等。",
+        "judge": "反弹是减仓窗口，不是继续加码的理由；主动动作基础率差，所以用挂单而不是追价。",
+        "frames": [
+          "technical_breakdown",
+          "mean_reversion"
+        ],
+        "evidence_ids": [
+          "quant:SKHY:rsi14",
+          "quant:SKHY:mom_3m"
+        ]
+      },
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": "浮亏离硬止损线只差几个点、而产品已经在反弹，抢在处置线之前自己减一档，比事后被动处理成本低。",
+      "hypothesis_id": "hyp-7a98fde324f4",
+      "method": "以反弹回到上一轮减仓触发价作为确认，按整手的最小单位减一档。",
+      "method_version": "mv-97b4687ade65",
+      "forecast": null,
+      "alternatives": [
+        {
+          "option": "hold_and_watch",
+          "why_not": "离处置线越近，等制度替我决定越被动，这条腿的动作基础率本来就差"
+        }
+      ],
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": false,
+        "objections": [
+          {
+            "code": "STRAT_SELL_WITHOUT_ESCALATED_EVENT",
+            "message": "decision[1] 07709: the registered policy opens a discretionary trim_on_rebound only on an escalated event; none is escalated for this name"
+          }
+        ],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.8983,
+          "attention_event_count": 1,
+          "attention_rank": 0.1,
+          "attention_score": 0.018603,
+          "attention_source_type_count": 1,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "affected_tickers": [
+                "07709"
+              ],
+              "cite": "《存储与AI应用谁撑韩股盈利修复》（Google新闻·同花顺，12-15 07:38 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "SKHY",
+              "published_at": "2026-12-14T23:38:20+00:00",
+              "publisher": "同花顺",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "存储与AI应用谁撑韩股盈利修复",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE16QXR1Yi1ONTdzeWh2RXZpeXpQM3J1MV8tUFZnYkFuRjJJZUUwM2FfVklJX25aMzhoYjJyY25SVHQwWVJGanpsNXpvd2tSZmtMY001am1DeF93MEUyMnJoOA?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "07709"
+              ],
+              "cite": "《市场传闻：SK海力士拟在日本建设半导体后端芯片工厂》（Google新闻·Moomoo，12-15 07:24 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "SKHY",
+              "published_at": "2026-12-14T23:24:32+00:00",
+              "publisher": "Moomoo",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "市场传闻：SK海力士拟在日本建设半导体后端芯片工厂",
+              "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPaU5Sa0pwUUt3SjY2Y2g5dmEzV0E5ZFJYdVBPajlGZ3h5X2o4TjhnMlh5ckdxZkg2Z3U5YldPMy1Gc1Iya20xOUxJYUZEeFRUbEFtSURxRzU2UWlaY09XNGN6bHJSUk1fR1hXaGJ0bWh1ZGhaRjg0dXctcld4cE1JUE1wM1BnU0pFYm5ER1NUaHR3bFNqWUc3UUJwN0hoZzk3M3c?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "07709"
+              ],
+              "cite": "《SK海力士拟建首座日本晶圆厂 规模将达到数千亿日元》（Google新闻·富途牛牛，12-15 06:50 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "SKHY",
+              "published_at": "2026-12-14T22:50:08+00:00",
+              "publisher": "富途牛牛",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "SK海力士拟建首座日本晶圆厂 规模将达到数千亿日元",
+              "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQb0lkZTJBNGVGeVUyLWFLVTJMa1ZQSFlvZDU4eFVURGhxWnd5c2tPSEJtMlFZbGJiY0tubFJCMTF6T2FmaXBxeGd5SkpkM2owYjFoTXNIUVp2THBiMnFqMlhrNXVWZXVQa1VhM0dhbUtVM2J6Q19naDBWRS1lSGVTYTZhRjZpVlJqMUl2Q3pIT1R3ei04dnJvN0FB?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "07709"
+              ],
+              "cite": "《内存订单排至未来一年！SK海力士合作伙伴季度内存营收同比增158%》（Google新闻·财联社，12-15 05:23 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "SKHY",
+              "published_at": "2026-12-14T21:23:35+00:00",
+              "publisher": "财联社",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "内存订单排至未来一年！SK海力士合作伙伴季度内存营收同比增158%",
+              "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTFBFdnpFMG1vbmNkdzQtWmNCM3hDRS1CR0VZRTlHWEZEalZxQWVvSVkxaWZSbEo4UDM5WDJ0Mzg0ZXN3ZHZIR0F3Ug?oc=5"
+            }
+          ],
+          "own_surprise_z": null,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "SKHY",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": {
+          "authority_sources": [
+            "explicit_user_authorization"
+          ],
+          "authority_tier": "user_experiment",
+          "campaign_id": "HK:07709:preposition:kcn-20261011-v1",
+          "detail": "每档按当前持仓比例×已激活 sizing_tilt；现金/整手/未成交单/硬止损优先。两档成交后耗尽，不因换日重置；无择时优势声明。",
+          "entry_price": 14.23,
+          "entry_type": "price_below",
+          "evidence_families": [
+            "technical_weakness"
+          ],
+          "evidence_strength": {
+            "does_not_support": "Leveraged return per deployed unit was negative in both halves. Below-MA200 and information-selected entries are unvalidated; historical results do not validate these new terms.",
+            "historical_unleveraged_oos_campaigns": 141,
+            "live_sized_samples_at_registration": 0,
+            "reference": "docs/research/run-cards/add_campaigns-20260927-12aa143a.json",
+            "status": "user_authorized_prospective_experiment",
+            "supports": "Historical unleveraged, above-MA200 campaigns had positive mean; no established timing advantage over the baseline."
+          },
+          "invalidation_price": 13.5095,
+          "label": "提前埋点/左侧分档（前瞻试验）",
+          "max_tranches": 2,
+          "next_tranche_number": 1,
+          "remaining_tranches": 2,
+          "setup_id": "preposition_scale_in",
+          "signal_date": "2026-12-14",
+          "target_tranche_level": 0.25,
+          "tranche_pct_of_position": 0.1,
+          "used_tranches": 0,
+          "valid_for_sessions": 1
+        },
+        "authority": {
+          "max_add_shares": 100,
+          "position_room_shares": 100,
+          "lot_size": 100,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      },
+      "calibration": {
+        "matched": false,
+        "evidence_sufficient": false,
+        "edge_supported": false,
+        "signal_size_multiplier": 0.0,
+        "sizing_status": "abstain_insufficient_evidence"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-2b175c5f0786",
+      "episode_id": "ep-3a8fe3552b69",
+      "decision_group_id": "2026-12-15:07226",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "07226",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "risk_rebalance",
+      "thesis_id": "hstech-2x-hard-stop-07226",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "盯制度处置日与浮亏重新触发的阈值",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.55,
+      "driven_by": "risk_rule",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "维持。今天与上次重提相比没有实质变化：没有新的一手催化，浮亏也没有跌到重新触发的阈值以下。这条腿横盘时每月白付的杠杆衰减是 0.99%，在三条杠杆腿里最便宜；而整仓换成现货的通道一次最多只能买到目标产品允许的额度，硬换等于砍掉敞口而不是保护敞口。真正要盯的是制度处置日：那天要么执行，要么留下明确的例外记录，不能再靠口头维持。加仓仍然冻结。",
+      "contested": true,
+      "thesis_invalidation": "若处置日到期仍未执行、也没有留下例外记录，维持就不再成立。",
+      "debate": {
+        "bull": "衰减是三条杠杆腿里最便宜的一档，硬换等于把敞口砍掉而不是保护敞口。",
+        "bear": "硬止损已经站了一百多天，规则本身要求动作，靠维持拖下去只是把决定推给制度。",
+        "attacked_consensus": "杠杆腿先躺着不动，等反弹自然解套。",
+        "judge": "维持是算过账的取舍而不是遗忘，但处置日一到就必须给出执行或例外记录。",
+        "frames": [
+          "technical_breakdown"
+        ],
+        "evidence_ids": [
+          "quant:HSTECH:dist_ma200_pct",
+          "quant:HSTECH:rsi14"
+        ]
+      },
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": null,
+          "attention_event_count": 0,
+          "attention_rank": null,
+          "attention_score": null,
+          "attention_source_type_count": 0,
+          "cross_section_rank": null,
+          "event_count": 0,
+          "live": [
+            {
+              "canonical_index": 0,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 1,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 2,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 3,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            }
+          ],
+          "own_surprise_z": null,
+          "signed_score": null,
+          "sizing_tilt": "inactive",
+          "source_ticker": "HSTECH",
+          "status": "active",
+          "usable_for_decisions": false
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": false,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 400,
+          "position_room_shares": 1200,
+          "lot_size": 100,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-089d67c1eda8",
+      "episode_id": "ep-8f6bd8f2c521",
+      "decision_group_id": "2026-12-15:RKLX",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "RKLX",
+      "name": "",
+      "leg": "US",
+      "strategy_id": "risk_rebalance",
+      "thesis_id": "rklx-hard-stop-and-regime-delever",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "盯正股能否收复长期均线，以及处置是否执行",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.5,
+      "driven_by": "risk_rule",
+      "evidence_event_id": null,
+      "regime": "risk_off",
+      "rationale": "维持。今天与上次重提相比没有实质变化：正股仍在长期均线下方、波动仍高，硬止损与制度降杠杆两条都还挂着。这条腿每月白付的杠杆衰减是 6.84%，在三条杠杆腿里最贵，但摊到绝对金额上仍是组合里最小的一笔支出。账户在这只票上的历史立场是反向加仓、从未减过，所以今天要的不是我重复第 N 遍砍单，而是把这件事挑明：要么执行换仓，要么用例外记录写明为什么今天不做。它每天最该盯的位是正股能否收复长期均线。",
+      "contested": true,
+      "thesis_invalidation": "若正股收复长期均线且波动回到可接受区间，制度降杠杆条件解除，处置应改为换回两倍而不是继续维持。",
+      "debate": {
+        "bull": "正股一周反弹，两倍腿的浮亏在收窄，换仓而不是清仓的通道一直开着。",
+        "bear": "硬止损与制度降杠杆同时触发，而这条腿每月付的是最贵的一笔衰减，继续挂着就是继续付费。",
+        "attacked_consensus": "正股强势就该让两倍腿继续跑，处置可以一直往后推。",
+        "judge": "维持可以接受，但必须把执行或例外记录挑明，否则账本永远显示没人决定。",
+        "frames": [
+          "technical_breakdown",
+          "relative_strength"
+        ],
+        "evidence_ids": [
+          "quant:RKLB:dist_ma200_pct",
+          "quant:RKLB:rsi14"
+        ]
+      },
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.2425,
+          "attention_event_count": 8,
+          "attention_rank": 0.6111,
+          "attention_score": 0.085346,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "affected_tickers": [
+                "RKLX"
+              ],
+              "cite": "《AST SpaceMobile vs. Rocket Lab: Which Space Stock Is a Bette》（Google新闻·The Motley Fool，12-15 04:45 HKT 发布，上次收盘前旧闻）",
+              "grade": "soft",
+              "inherited_from": "RKLB",
+              "published_at": "2026-12-14T20:45:01+00:00",
+              "publisher": "The Motley Fool",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": true,
+              "title": "AST SpaceMobile vs. Rocket Lab: Which Space Stock Is a Better Buy for 2027?",
+              "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNUnFmSVZULXBIUWVZQTd1dGNSMjZ4VGE2bmozMnd0R3NCbWJhc3g2WDN1dXE0RTE3Qndqa3ROd1lQODA3czUtZ1dsN0dwdS1NaVdrSnhEbTJyY1hLM05OdEV3QzB4NEM0VFdXcUxESzVOdVpRRG5wVkpfUlpLVHd4R2R0d0l1Y3hjeWYweDU1NDBSZUx0clNrNkVtMU83azA3ZmhUZFRnR0tPM2EzdGs1cDNMRXZ3blR5cEYyb3pTLUtSMzA?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "RKLX"
+              ],
+              "cite": "《Intuitive Machines Just Dropped 29% in a Month. Is It Time t》（Yahoo财经，12-15 02:53 HKT 发布，上次收盘前旧闻）",
+              "grade": "soft",
+              "inherited_from": "RKLB",
+              "published_at": "2026-12-14T18:53:59+00:00",
+              "source": "yahoo_rss",
+              "source_label": "Yahoo财经",
+              "stale": true,
+              "title": "Intuitive Machines Just Dropped 29% in a Month. Is It Time to Sell, or Load Up?",
+              "url": "https://www.tikr.com/blog/intuitive-machines-just-dropped-29-in-a-month-is-it-time-to-sell-or-load-up?ref=yahoofinance&tlnk=yf-261214-7c8mmw58&.tsrc=rss"
+            },
+            {
+              "affected_tickers": [
+                "RKLX"
+              ],
+              "cite": "《Wells Fargo’s Ken Gawrelski Just Cut His SpaceX Target to $2》（Yahoo财经，12-15 02:52 HKT 发布，上次收盘前旧闻）",
+              "grade": "soft",
+              "inherited_from": "RKLB",
+              "published_at": "2026-12-14T18:52:48+00:00",
+              "source": "yahoo_rss",
+              "source_label": "Yahoo财经",
+              "stale": true,
+              "title": "Wells Fargo’s Ken Gawrelski Just Cut His SpaceX Target to $240. The Stock Is Up 11% in a Week Anyway as Goldman Sachs Sees Trillion-Dollar Opportunities",
+              "url": "https://247wallst.com/investing/2026/12/14/wells-fargos-ken-gawrelski-just-cut-his-spacex-target-to-240-the-stock-is-up-11-in-a-week-anyway-as-goldman-sachs-sees-trillion-dollar-opportunities/?.tsrc=rss"
+            },
+            {
+              "affected_tickers": [
+                "RKLX"
+              ],
+              "cite": "《Redwire Lost 18% in a Month. Roth Sees 137% Upside From Here》（Yahoo财经，12-15 02:32 HKT 发布，上次收盘前旧闻）",
+              "grade": "soft",
+              "inherited_from": "RKLB",
+              "published_at": "2026-12-14T18:32:42+00:00",
+              "source": "yahoo_rss",
+              "source_label": "Yahoo财经",
+              "stale": true,
+              "title": "Redwire Lost 18% in a Month. Roth Sees 137% Upside From Here",
+              "url": "https://www.tikr.com/blog/redwire-lost-18-in-a-month-roth-sees-137-upside-from-here?ref=yahoofinance&tlnk=yf-261214-9m5vr5pw&.tsrc=rss"
+            }
+          ],
+          "own_surprise_z": -0.2976,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "RKLB",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 1,
+          "position_room_shares": 19,
+          "lot_size": 1,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-5433a65ad34a",
+      "episode_id": "ep-4621a3f5b303",
+      "decision_group_id": "2026-12-15:SPCH",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "SPCH",
+      "name": "",
+      "leg": "US",
+      "strategy_id": "risk_rebalance",
+      "thesis_id": "spch-spacex-concentration-review",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "正股跌回短期均线下方或单日跌幅触发升级条件时，转为动作",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.5,
+      "driven_by": "risk_rule",
+      "evidence_event_id": null,
+      "regime": "risk_off",
+      "rationale": "这是对单名复核的回应，不是默认不动。按复核线要卖掉这条腿的大半，这个比例失衡到不像策略，所以今天不减，但把条件写死：正股一旦跌回短期均线下方，或者单日跌幅触发既定的升级条件，就把它从观察升级为动作。这条腿每月白付的杠杆衰减是 2.84%，摊到绝对金额上仍然是组合最小的一笔支出。加仓通道关闭。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": {
+        "bull": "正股强势且产品一路跟着涨，此刻不动等于放弃这一段 beta。",
+        "bear": "它占住美股腿的大半，账户在这只票上的历史立场从来没有减过，账本读起来像没人看。",
+        "attacked_consensus": "美股腿的集中度先放着，正股强就拿着。",
+        "judge": "维持加仓冻结，把升级条件写死，让这条腿的集中度有明确的下一步。",
+        "frames": [
+          "relative_strength",
+          "technical_breakdown"
+        ],
+        "evidence_ids": [
+          "quant:SPCX:rsi14"
+        ]
+      },
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.3101,
+          "attention_event_count": 13,
+          "attention_rank": 0.9444,
+          "attention_score": 0.338097,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.9643,
+          "event_count": 1,
+          "live": [
+            {
+              "canonical_index": 0,
+              "canonical_ticker": "SPCX",
+              "deduped": true,
+              "inherited_from": "SPCX"
+            },
+            {
+              "canonical_index": 1,
+              "canonical_ticker": "SPCX",
+              "deduped": true,
+              "inherited_from": "SPCX"
+            },
+            {
+              "canonical_index": 2,
+              "canonical_ticker": "SPCX",
+              "deduped": true,
+              "inherited_from": "SPCX"
+            },
+            {
+              "canonical_index": 3,
+              "canonical_ticker": "SPCX",
+              "deduped": true,
+              "inherited_from": "SPCX"
+            }
+          ],
+          "own_surprise_z": 0.2569,
+          "signed_score": 0.049045,
+          "sizing_tilt": "positive",
+          "source_ticker": "SPCX",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [
+            "information_positive_surprise"
+          ],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.2
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 19,
+          "position_room_shares": 21,
+          "lot_size": 1,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-f4591b590dfd",
+      "episode_id": "ep-a33c5de8e7b8",
+      "decision_group_id": "2026-12-15:03033",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "03033",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "core_position",
+      "thesis_id": "hstech-1x-leg-03033",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "等指数方向给出新证据再决定",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.55,
+      "driven_by": "technical",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "这是一倍腿，持有成本几乎为零，也是两条杠杆腿处置时唯一能用的换仓通道；今天不新开加仓，把这条通道完整留着。登记策略今天给了它一个低频确认形态，但同日两倍腿的硬止损仍未处置，在敞口没有降下来之前不能新增同因子暴露，所以今天不写加仓腿。它自身的趋势仍在关闭状态，指数权重股分化，没有新的触发。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": null,
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 1.741,
+          "attention_event_count": 9,
+          "attention_rank": 0.9,
+          "attention_score": 0.269827,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "canonical_index": 0,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 1,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 2,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            },
+            {
+              "canonical_index": 3,
+              "canonical_ticker": "03032",
+              "deduped": true,
+              "inherited_from": "HSTECH"
+            }
+          ],
+          "own_surprise_z": -0.1,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "03033",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 200,
+          "position_room_shares": 600,
+          "lot_size": 200,
+          "tier": "exploration_cold_start"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-0ae929f437d0",
+      "episode_id": "ep-893f6ebc825c",
+      "decision_group_id": "2026-12-15:03032",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "03032",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "core_position",
+      "thesis_id": "hstech-index-1x-03032",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "等指数方向给出新证据再决定",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.55,
+      "driven_by": "technical",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "敞口小、持有成本接近零，指数在长期均线下方而权重股分化，一倍腿没有触发任何制度闸，今天不动作；它和另一只同指数产品高度同步，也不提供额外的相对强弱信息。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": null,
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.8408,
+          "attention_event_count": 3,
+          "attention_rank": 0.7,
+          "attention_score": 0.14514,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "affected_tickers": [
+                "03032",
+                "03033",
+                "07226"
+              ],
+              "cite": "《港股科技板块表现强势，恒生科技指数涨超2%，恒生科技ETF易方达（513010）近一月合计获超4亿元净流入》（Google新闻·财联社，12-14 19:35 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "HSTECH",
+              "published_at": "2026-12-14T11:35:55+00:00",
+              "publisher": "财联社",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "港股科技板块表现强势，恒生科技指数涨超2%，恒生科技ETF易方达（513010）近一月合计获超4亿元净流入",
+              "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE9NMDczUFBfREtKSHpSMWVxc3UyRU1haHZfTHc0WGZkbVdsekY3cnZScHB6TGRvcjJNdTh4ODJQNTFRaWhrWFRKMA?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "03032",
+                "03033",
+                "07226"
+              ],
+              "cite": "《【12.14 ETF综述】长城40亿补贴引爆汽车链！恒生科技爆拉2%！小盘与红利质量双线吸金！》（Google新闻·Jiemian.com，12-14 17:53 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "HSTECH",
+              "published_at": "2026-12-14T09:53:59+00:00",
+              "publisher": "Jiemian.com",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "【12.14 ETF综述】长城40亿补贴引爆汽车链！恒生科技爆拉2%！小盘与红利质量双线吸金！",
+              "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5Fc3UtUk5yTTBNbnNtVkJDTU1NQVdOZmUtcUc0Sms1U2FDdklfaV9OdVJaX050VWZpVnJkc2ZINWZ0Q0dPUlZtcU1nQThSazBqVzhGSHE1dTU?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "03032",
+                "03033",
+                "07226"
+              ],
+              "cite": "《港股三大指数集体上涨，恒生科技指数大涨超2%！汽车股、AI应用股、新消费概念股强势》（Google新闻·中国基金报，12-14 17:44 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "HSTECH",
+              "published_at": "2026-12-14T09:44:00+00:00",
+              "publisher": "中国基金报",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "港股三大指数集体上涨，恒生科技指数大涨超2%！汽车股、AI应用股、新消费概念股强势",
+              "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kNmhENGJmUlc2aDlndGZPWkkzcXZRRVJRdGJ2eDlVRkE2MjhvNW1keG10cXpubzVBTGVpOFRaRGtCRkJ2ZU4yZ0p3TEowLW5DMnV4Wk1vMUEtdVlENlZmVkVXSTVVRnJuc19ESGpOV1VmeExxdDBDUF9R?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "03032",
+                "03033",
+                "07226"
+              ],
+              "cite": "《南方财经全媒体集团》（Google新闻·南方财经，12-14 16:29 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "inherited_from": "HSTECH",
+              "published_at": "2026-12-14T08:29:24+00:00",
+              "publisher": "南方财经",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "南方财经全媒体集团",
+              "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBHOFRjRnRkLWZfSUpRSzlwMjRsbDNmRElPTzhDdklBZ2xFbkZOZVFVSzczSU9qZ1ZzdWMwa1dQV0EwdEY0SVFacmVLaVBSNlh1SkNQWTZkNzBxcWNkQTl0bktsVERPMXZwVXc?oc=5"
+            }
+          ],
+          "own_surprise_z": -0.1077,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "03032",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": null,
+        "authority": {
+          "max_add_shares": 200,
+          "position_room_shares": 600,
+          "lot_size": 200,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-e93d2ea9a677",
+      "episode_id": "ep-bf75a7fce137",
+      "decision_group_id": "2026-12-15:02208",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "02208",
+      "name": "",
+      "leg": "HK",
+      "strategy_id": "core_position",
+      "thesis_id": "goldwind-core-hold",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "等同业转强延续到第三周再重新评估",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.5,
+      "driven_by": "technical",
+      "evidence_event_id": null,
+      "regime": "neutral",
+      "rationale": "同业近几日由跌转涨，它的相对残差转正，说明不再是板块最差的一只；但长期均线仍在头顶、波动率偏高，而它在本账上的主动动作历史胜率偏低，唯一稳的动作就是不动。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": null,
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.6692,
+          "attention_event_count": 3,
+          "attention_rank": 0.3,
+          "attention_score": 0.038258,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "cite": "《金风科技（02208.HK）：12月14日南向资金增持148.14万股》（Google新闻·Sohu，12-15 03:22 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T19:22:20+00:00",
+              "publisher": "Sohu",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "金风科技（02208.HK）：12月14日南向资金增持148.14万股",
+              "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOeFRlTU5FYzVzTDN1WE9nT01FZ0lMbHRJZ2Y3UXo1ZENBdDM1bXFOUHdyMVEtbXZmZG1QYlQwX3BLb2x0QWlSWDJVYmo0NmVHMFgxcUxxLW5uMWtSQWZmeW54dXVIbDBYU194X2xGUFRmSjJFZXZsWFl4aVE2UDU1MHc5RG5RMVJlenBBaw?oc=5"
+            },
+            {
+              "cite": "《三个车间里的山东“绿色账单” 前11个月，山东“新三样”产品出口增长50.1%，绿色品类同步快跑-新闻中心》（Google新闻·东营日报，12-14 18:33 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T10:33:00+00:00",
+              "publisher": "东营日报",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "三个车间里的山东“绿色账单” 前11个月，山东“新三样”产品出口增长50.1%，绿色品类同步快跑-新闻中心",
+              "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFByNXBPSktaY3Jwc2xqQ3pLaDBTWEN6Ymo3WkxNZmhHcnpicElrckJDY1FrNnllcHl6a1dWY3dLTmYtREphcGhBaW1GLVpIeGlNTXlDMkNHakxNU0hHV0w1SEx3UUcwaVBLZl8zS3VwSQ?oc=5"
+            },
+            {
+              "cite": "《【券商聚焦】国盛证券：2027年风电海风招标起量维持增持评级_滚动新闻_财经》（Google新闻·证券之星，12-14 17:43 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T09:43:06+00:00",
+              "publisher": "证券之星",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "【券商聚焦】国盛证券：2027年风电海风招标起量维持增持评级_滚动新闻_财经",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1FeWd2Wm95WnEtNG5uLXNfTmxNaHhWT1pHVm9pdDFpZmlfbXZybUdQcG8yOTZMaDllcmZwNUtRMldnczJCa1dWVDZNRF9kVlo1ZzU2ajh0QVdod0taRkdyaw?oc=5"
+            },
+            {
+              "cite": "《【券商聚焦】国盛证券：风电设备维持增持关注海风招标起量_滚动新闻_财经》（Google新闻·证券之星，12-14 17:36 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T09:36:21+00:00",
+              "publisher": "证券之星",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "【券商聚焦】国盛证券：风电设备维持增持关注海风招标起量_滚动新闻_财经",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBFRWc2WUFjdU1xaDNFUElLZHRySFpZV2t5UFBlWUs5N3FnQno3eGdEV2RVRHE0SW1qcTlmMFdpX3ZSbEZpb1FGWVZiWXlac25ZYWR4SjhLQllISU5PczRUUw?oc=5"
+            }
+          ],
+          "own_surprise_z": -0.1013,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "02208",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": {
+          "authority_sources": [
+            "explicit_user_authorization"
+          ],
+          "authority_tier": "user_experiment",
+          "campaign_id": "HK:02208:preposition:kcn-20261011-v1",
+          "detail": "每档按当前持仓比例×已激活 sizing_tilt；现金/整手/未成交单/硬止损优先。两档成交后耗尽，不因换日重置；无择时优势声明。",
+          "entry_price": 6.66,
+          "entry_type": "price_below",
+          "evidence_families": [
+            "technical_weakness"
+          ],
+          "evidence_strength": {
+            "does_not_support": "Leveraged return per deployed unit was negative in both halves. Below-MA200 and information-selected entries are unvalidated; historical results do not validate these new terms.",
+            "historical_unleveraged_oos_campaigns": 141,
+            "live_sized_samples_at_registration": 0,
+            "reference": "docs/research/run-cards/add_campaigns-20260927-12aa143a.json",
+            "status": "user_authorized_prospective_experiment",
+            "supports": "Historical unleveraged, above-MA200 campaigns had positive mean; no established timing advantage over the baseline."
+          },
+          "invalidation_price": 5.8508,
+          "label": "提前埋点/左侧分档（前瞻试验）",
+          "max_tranches": 2,
+          "next_tranche_number": 1,
+          "remaining_tranches": 2,
+          "setup_id": "preposition_scale_in",
+          "signal_date": "2026-12-14",
+          "target_tranche_level": 0.25,
+          "tranche_pct_of_position": 0.1,
+          "used_tranches": 0,
+          "valid_for_sessions": 1
+        },
+        "authority": {
+          "max_add_shares": 200,
+          "position_room_shares": 200,
+          "lot_size": 200,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-ead6088a1f7d",
+      "episode_id": "ep-c7471b23a341",
+      "decision_group_id": "2026-12-15:CRCL",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "CRCL",
+      "name": "",
+      "leg": "US",
+      "strategy_id": "core_position",
+      "thesis_id": "circle-stablecoin-hold",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "等止跌结构出现再重新评估",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.5,
+      "driven_by": "technical",
+      "evidence_event_id": null,
+      "regime": "risk_off",
+      "rationale": "超卖但没有转折证据，同业随整个板块普跌；超卖反弹那条规则的前瞻检验并不通过，不能拿它当买入理由，而仓位小到加一股东说不清意义。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": null,
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.2105,
+          "attention_event_count": 7,
+          "attention_rank": 0.5,
+          "attention_score": 0.072104,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.4643,
+          "event_count": 0,
+          "live": [
+            {
+              "cite": "《VASP Application Submitted and New Sǎo Paulo Office Announce》（DeepSeek搜索·Circle Internet Group，2026-12-14 发布，今日发布、时刻未知）",
+              "filed_date": "2026-12-14",
+              "grade": "soft",
+              "publisher": "Circle Internet Group",
+              "source": "deepseek_search",
+              "source_label": "DeepSeek搜索",
+              "stale": null,
+              "title": "VASP Application Submitted and New Sǎo Paulo Office Announced | Circle",
+              "url": "https://www.circle.com/pressroom/circle-deepens-its-presence-and-institutional-commitment-to-brazil"
+            },
+            {
+              "cite": "《Fintech giant Circle seeks Brazil license and opens local of》（DeepSeek搜索·MarketScreener India，2026-12-14 发布，今日发布、时刻未知）",
+              "filed_date": "2026-12-14",
+              "grade": "soft",
+              "publisher": "MarketScreener India",
+              "source": "deepseek_search",
+              "source_label": "DeepSeek搜索",
+              "stale": null,
+              "title": "Fintech giant Circle seeks Brazil license and opens local office",
+              "url": "https://in.marketscreener.com/news/fintech-giant-circle-seeks-brazil-license-and-opens-local-office-ce7850deda8bf720"
+            },
+            {
+              "cite": "《Circle Internet Group (CRCL) Stock Forecast & Price Targets》（DeepSeek搜索·Stock Analysis，2026-12-14 发布，今日发布、时刻未知）",
+              "filed_date": "2026-12-14",
+              "grade": "soft",
+              "publisher": "Stock Analysis",
+              "source": "deepseek_search",
+              "source_label": "DeepSeek搜索",
+              "stale": null,
+              "title": "Circle Internet Group (CRCL) Stock Forecast & Price Targets",
+              "url": "https://stockanalysis.com/stocks/crcl/forecast/"
+            },
+            {
+              "cite": "《Circle's March 2027 Quantum Deadline Covers the Mint, Not th》（DeepSeek搜索·AInvest，2026-12-14 发布，今日发布、时刻未知）",
+              "filed_date": "2026-12-14",
+              "grade": "soft",
+              "publisher": "AInvest",
+              "source": "deepseek_search",
+              "source_label": "DeepSeek搜索",
+              "stale": null,
+              "title": "Circle's March 2027 Quantum Deadline Covers the Mint, Not the Money",
+              "url": "https://www.ainvest.com/news/circles-march-2027-quantum-deadline-covers-the-mint-not-the-money-2612/"
+            }
+          ],
+          "own_surprise_z": -0.201,
+          "signed_score": 0.0,
+          "sizing_tilt": "neutral",
+          "source_ticker": "CRCL",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.0
+        },
+        "preposition": {
+          "authority_sources": [
+            "explicit_user_authorization"
+          ],
+          "authority_tier": "user_experiment",
+          "campaign_id": "US:CRCL:preposition:kcn-20261011-v1",
+          "detail": "每档按当前持仓比例×已激活 sizing_tilt；现金/整手/未成交单/硬止损优先。两档成交后耗尽，不因换日重置；无择时优势声明。",
+          "entry_price": 43.35,
+          "entry_type": "price_below",
+          "evidence_families": [
+            "technical_weakness"
+          ],
+          "evidence_strength": {
+            "does_not_support": "Leveraged return per deployed unit was negative in both halves. Below-MA200 and information-selected entries are unvalidated; historical results do not validate these new terms.",
+            "historical_unleveraged_oos_campaigns": 141,
+            "live_sized_samples_at_registration": 0,
+            "reference": "docs/research/run-cards/add_campaigns-20260927-12aa143a.json",
+            "status": "user_authorized_prospective_experiment",
+            "supports": "Historical unleveraged, above-MA200 campaigns had positive mean; no established timing advantage over the baseline."
+          },
+          "invalidation_price": 31.3334,
+          "label": "提前埋点/左侧分档（前瞻试验）",
+          "max_tranches": 2,
+          "next_tranche_number": 1,
+          "remaining_tranches": 2,
+          "setup_id": "preposition_scale_in",
+          "signal_date": "2026-12-14",
+          "target_tranche_level": 0.25,
+          "tranche_pct_of_position": 0.1,
+          "used_tranches": 0,
+          "valid_for_sessions": 1
+        },
+        "authority": {
+          "max_add_shares": 1,
+          "position_room_shares": 4,
+          "lot_size": 1,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    },
+    {
+      "schema_version": 2,
+      "decision_id": "dec-1124261ecc78",
+      "episode_id": "ep-b346afec313a",
+      "decision_group_id": "2026-12-15:SPCX",
+      "plan_date": "2026-12-15",
+      "created_at": "2026-12-15T08:00:00+08:00",
+      "ticker": "SPCX",
+      "name": "",
+      "leg": "US",
+      "strategy_id": "core_position",
+      "thesis_id": "spacex-1x-reference",
+      "action": "hold_and_watch",
+      "condition": {
+        "type": "manual",
+        "price": null,
+        "description": "等两倍腿的持有逻辑变化再重新评估",
+        "valid_for_sessions": 1
+      },
+      "size": {
+        "shares": null,
+        "pct": null,
+        "note": ""
+      },
+      "confidence": 0.5,
+      "driven_by": "technical",
+      "evidence_event_id": null,
+      "regime": "risk_off",
+      "rationale": "只有一股，浮亏极小，近月高点附近震荡，保留它的价值是作为两倍腿的对照与敞口，不需要为它单独做决策。",
+      "contested": false,
+      "thesis_invalidation": null,
+      "debate": null,
+      "technical_setup_id": null,
+      "technical_campaign_id": null,
+      "invalidation_price": null,
+      "expected_move_pct": null,
+      "tranche_number": null,
+      "hypothesis": null,
+      "hypothesis_id": null,
+      "method": null,
+      "method_version": "unknown",
+      "forecast": null,
+      "alternatives": null,
+      "tool_receipts": null,
+      "policy_review": {
+        "agrees_with_policy": true,
+        "objections": [],
+        "authorization_version": "auth-08f68d56cd2b"
+      },
+      "technical_trace_version": 1,
+      "signal_provenance": {
+        "schema_version": 1,
+        "context_generation_id": "b433ed747b91d40b",
+        "observed_at": "2026-12-15T08:04:38.864565+08:00",
+        "information": {
+          "activation_blockers": [],
+          "activation_progress": {
+            "cross_section_tickers": [
+              14,
+              8
+            ],
+            "history_dates": [
+              88,
+              24
+            ]
+          },
+          "as_of": "2026-12-15T00:04:26.934740+00:00",
+          "attention_acceleration": 0.3101,
+          "attention_event_count": 13,
+          "attention_rank": 0.9444,
+          "attention_score": 0.338097,
+          "attention_source_type_count": 2,
+          "cross_section_rank": 0.9643,
+          "event_count": 1,
+          "live": [
+            {
+              "affected_tickers": [
+                "SPCX",
+                "SPCH"
+              ],
+              "cite": "《Dow Jones Futures: S&P 500, Nasdaq, Nvidia Sell Off But Anth》（Yahoo财经，12-15 07:08 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T23:08:58+00:00",
+              "source": "yahoo_rss",
+              "source_label": "Yahoo财经",
+              "stale": false,
+              "title": "Dow Jones Futures: S&P 500, Nasdaq, Nvidia Sell Off But Anthropic, SpaceX, Tesla Rally; Oracle Climbs On Earnings",
+              "url": "https://finance.yahoo.com/m/168e3edf-639c-3715-b2fe-d64f7a61200e/dow-jones-futures%3A-s%26p-500%2C.html?.tsrc=rss"
+            },
+            {
+              "affected_tickers": [
+                "SPCX",
+                "SPCH"
+              ],
+              "cite": "《SPCX Stock Forecast: Starlink’s Subscriber Growth Slows Down》（Google新闻·TipRanks，12-15 06:36 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T22:36:19+00:00",
+              "publisher": "TipRanks",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "SPCX Stock Forecast: Starlink’s Subscriber Growth Slows Down Despite Discounts",
+              "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPRFNWbXA5aGZtWDBjZlEtQXJzTUZBaXFGWUF3MEZ2ZmFpdElhX3BYNkRlQWxyVC1vSld1YnpWY0szWlI3N3lONTJnd2ZtZDJ1ZFVJel9vQ1kxODcxSGpkZTJxVHJOdHhZNVI5WEs5cFVxN1NqQWxmR1VJaHAzc2pTMUVlU01kckRtTWN1X2VlYUkxeEpxRUhsMC0xbV8ydkxnc2tBOWtZZGh4dw?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "SPCX",
+                "SPCH"
+              ],
+              "cite": "《- SpaceX Stock: Could Millions of Free Shares Dilute Existin》（Google新闻·Coinpaper，12-15 06:32 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T22:32:03+00:00",
+              "publisher": "Coinpaper",
+              "source": "google_news",
+              "source_label": "Google新闻",
+              "stale": false,
+              "title": "- SpaceX Stock: Could Millions of Free Shares Dilute Existing SPCX Shareholders?",
+              "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNMHBXTnZMcFNkQ2xrWmNZcDg1RVdVRXRzNlpEenBsWlZ5Ni1CTFNjMTN0WEFqaTNKNkRCdFJwUjVFQUR5Nl9US3hiZlhjNWptdjhnUWFILUo4YjJBNUlKcVp0UVQ5ek5EZUxmVHdqRTR6TnpNRXN4NDN2QlRhVWVkSm9hX0c0X3dUa3N4WG43Wk02OU9fZWZBSVJ6UGZEa21wc3JqbHk3azQ?oc=5"
+            },
+            {
+              "affected_tickers": [
+                "SPCX",
+                "SPCH"
+              ],
+              "cite": "《Why SpaceX’s Latest Starship Stunt Is a High Stakes Gamble》（Yahoo财经，12-15 05:34 HKT 发布，上次收盘后）",
+              "grade": "soft",
+              "published_at": "2026-12-14T21:34:00+00:00",
+              "source": "yahoo_rss",
+              "source_label": "Yahoo财经",
+              "stale": false,
+              "title": "Why SpaceX’s Latest Starship Stunt Is a High Stakes Gamble",
+              "url": "https://finance.yahoo.com/m/95b04719-352c-38db-9c84-152b73fb0639/why-spacex%E2%80%99s-latest-starship.html?.tsrc=rss"
+            }
+          ],
+          "own_surprise_z": 0.2569,
+          "signed_score": 0.049045,
+          "sizing_tilt": "positive",
+          "source_ticker": "SPCX",
+          "status": "active",
+          "usable_for_decisions": true
+        },
+        "sizing": {
+          "contributors": [
+            "information_positive_surprise"
+          ],
+          "discipline": "resizes an approved technical tranche; never creates add authority",
+          "sizing_active": true,
+          "sizing_multiplier": 1.2
+        },
+        "preposition": {
+          "authority_sources": [
+            "explicit_user_authorization"
+          ],
+          "authority_tier": "user_experiment",
+          "campaign_id": "US:SPCX:preposition:kcn-20261011-v1",
+          "detail": "每档按当前持仓比例×已激活 sizing_tilt；现金/整手/未成交单/硬止损优先。两档成交后耗尽，不因换日重置；无择时优势声明。",
+          "entry_price": 146.95,
+          "entry_type": "price_below",
+          "evidence_families": [
+            "information_surprise"
+          ],
+          "evidence_strength": {
+            "does_not_support": "Leveraged return per deployed unit was negative in both halves. Below-MA200 and information-selected entries are unvalidated; historical results do not validate these new terms.",
+            "historical_unleveraged_oos_campaigns": 141,
+            "live_sized_samples_at_registration": 0,
+            "reference": "docs/research/run-cards/add_campaigns-20260927-12aa143a.json",
+            "status": "user_authorized_prospective_experiment",
+            "supports": "Historical unleveraged, above-MA200 campaigns had positive mean; no established timing advantage over the baseline."
+          },
+          "invalidation_price": 124.0258,
+          "label": "提前埋点/左侧分档（前瞻试验）",
+          "max_tranches": 2,
+          "next_tranche_number": 1,
+          "remaining_tranches": 2,
+          "setup_id": "preposition_scale_in",
+          "signal_date": "2026-12-14",
+          "target_tranche_level": 0.25,
+          "tranche_pct_of_position": 0.1,
+          "used_tranches": 0,
+          "valid_for_sessions": 1
+        },
+        "authority": {
+          "max_add_shares": 1,
+          "position_room_shares": 1,
+          "lot_size": 1,
+          "tier": "none"
+        }
+      },
+      "prose_claims": {
+        "version": 1,
+        "trim": {}
+      },
+      "simulated_entry_price": null,
+      "horizon_sessions": 1,
+      "override": {
+        "status": "none",
+        "reason": "",
+        "expires_on": null,
+        "revisit_condition": ""
+      },
+      "evaluation": {
+        "status": "pending",
+        "triggered": null,
+        "trigger_session": null,
+        "execution_price": null,
+        "underlying_return_t1_pct": null,
+        "benefit_t1_pct": null,
+        "benefit_t5_pct": null,
+        "outcome": "pending",
+        "capital": null
+      },
+      "execution": {
+        "status": "unknown",
+        "detected_at": null,
+        "source": null
+      },
+      "migration": {
+        "source": "plan_v1"
+      }
+    }
+  ],
+  "watch_levels": {
+    "00100_trim_trigger": 240,
+    "00100_chandelier_stop": 170.85,
+    "07709_trim_trigger": 14.5,
+    "03033_chandelier_stop": 3.523,
+    "rkLB_ma200": 76.479
+  }
+}
