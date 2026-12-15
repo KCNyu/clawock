@@ -54,6 +54,7 @@ import argparse
 import json
 import subprocess
 import sys
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -90,6 +91,104 @@ REGEN_BACKWARD_S = 60              # tolerance for a context timestamped just be
 # The deterministic preflight this watchdog runs itself when attempts failed without a
 # context (see `chain_exhausted`). Same order as one report attempt's preflight.
 PREFLIGHT_TIMEOUT_S = 600
+# Maximum age of a runner-ledger `start` without `end`/`skip` treated as in-flight.
+# Covers the 29-minute run budget while ensuring a SIGKILL'd entry from earlier
+# cannot hold the slot forever.
+RUNNER_INFLIGHT_MAX_AGE_S = 60 * 60
+
+
+def _runner_ledger_runs_today(ws, tag, job_name, today, *, now=None):
+    """Read finished attempts and in-flight state from `logs/cron-runs/{tag}.jsonl`.
+
+    Host-triggered `clawock report-run` jobs are disabled in OpenClaw, so
+    `today_runs(job_id)` is empty. Reading the runner's own JSONL ledger lets
+    the watchdog distinguish an in-flight run, a failed chain without context,
+    and a silent miss without adding a second watchdog implementation.
+    """
+    ledger = ws / 'logs' / 'cron-runs' / f'{tag}.jsonl'
+    if not ledger.exists():
+        return [], False
+    try:
+        lines = ledger.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return [], False
+    now_dt = (now or datetime.now(HKT)).astimezone(HKT)
+    attempts = {}
+    order = []
+    for raw in lines:
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            row = json.loads(raw)
+            if row.get('job') != job_name:
+                continue
+            ts = datetime.fromisoformat(row['ts']).astimezone(HKT)
+        except (ValueError, TypeError, KeyError):
+            continue
+        if ts.date().isoformat() != today:
+            continue
+        attempt_tag = row.get('tag')
+        if not attempt_tag:
+            continue
+        if attempt_tag not in attempts:
+            attempts[attempt_tag] = []
+            order.append(attempt_tag)
+        attempts[attempt_tag].append((ts, row))
+
+    runs = []
+    inflight = False
+    for attempt_tag in order:
+        events = attempts[attempt_tag]
+        if events[-1][1].get('event') == 'skip':
+            continue
+        start_ts = next((ts for ts, e in events if e.get('event') == 'start'), events[0][0])
+        end_pair = next(((ts, e) for ts, e in reversed(events) if e.get('event') == 'end'), None)
+        start_ms = int(start_ts.timestamp() * 1000)
+        if end_pair is None:
+            age_s = (now_dt - start_ts).total_seconds()
+            if 0 <= age_s <= RUNNER_INFLIGHT_MAX_AGE_S:
+                inflight = True
+            else:
+                runs.append({
+                    'status': 'error',
+                    'runAtMs': start_ms,
+                    'ts': start_ms,
+                    'source': 'runner-ledger',
+                })
+            continue
+        end_ts, end_event = end_pair
+        runs.append({
+            'status': 'ok' if end_event.get('exit') == 0 else 'error',
+            'runAtMs': start_ms,
+            'ts': int(end_ts.timestamp() * 1000),
+            'source': 'runner-ledger',
+        })
+    return runs, inflight
+
+
+def _wait_runner_inflight(ws, tag, job_name, today, *, budget_s, poll_s,
+                          sleep=None):
+    """Hold the slot while a host `report-run` attempt is still executing."""
+    sleep = sleep or time.sleep
+    waited = 0
+    runs, inflight = _runner_ledger_runs_today(ws, tag, job_name, today)
+    while inflight and budget_s > 0 and waited < budget_s:
+        log({'tag': tag, 'action': 'wait-inflight',
+             'reason': 'host report-run ledger shows an active attempt',
+             'waited_s': waited, 'budget_s': budget_s})
+        delay = min(poll_s, budget_s - waited)
+        sleep(delay)
+        waited += delay
+        runs, inflight = _runner_ledger_runs_today(ws, tag, job_name, today)
+    if waited:
+        log({'tag': tag,
+             'action': 'proceed-after-wait' if inflight else 'attempt-finished',
+             'reason': ('in-flight budget exhausted — judging on the evidence that exists'
+                        if inflight else
+                        'the in-flight host report-run attempt finished; judging on its ledger'),
+             'waited_s': waited, 'budget_s': budget_s})
+    return runs, inflight
 
 
 def build_context(market, phase):
@@ -257,6 +356,14 @@ def main():
     runs_today = today_runs(job_id)
     if evidence.cron_evidence_unreadable(evidence.LAST_RUNS_SOURCE, tag=tag, dry_run=args.dry_run):
         return 0
+    runner_inflight = False
+    if not runs_today:
+        runs_today, runner_inflight = _runner_ledger_runs_today(
+            WS, tag, args.job_name, today)
+        if runner_inflight and inflight_wait_s > 0:
+            runs_today, runner_inflight = _wait_runner_inflight(
+                WS, tag, args.job_name, today,
+                budget_s=inflight_wait_s, poll_s=INFLIGHT_POLL_S)
     ctx_path = WS / 'memory' / '.tmp' / f'report-context-{args.market}-{args.phase}-{today}.json'
     # One read, one generation: a cron retry rewrites this file mid-flight, so
     # re-reading it per field could mix two generations' block and id.
@@ -267,7 +374,9 @@ def main():
         # the slot's only one: when preflight already wrote today's report
         # block, hold the slot at the in-flight gate below instead of returning
         # above it (#2646). Without a block there is nothing to back up.
-        if not (ctx.get('raw_wechat_block') or '').strip() and ctx.get('status') != 'preflight_failed':
+        if (not runner_inflight
+                and not (ctx.get('raw_wechat_block') or '').strip()
+                and ctx.get('status') != 'preflight_failed'):
             if not ctx and _note_unobserved_report(args, tag, today, ctx_path.parent):
                 return 0
             log({'tag': tag, 'action': 'skip', 'reason': 'no completed run recorded today'})

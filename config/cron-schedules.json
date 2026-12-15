@@ -417,7 +417,7 @@
       "enabled": true,
       "trigger": {
         "by": "host",
-        "command": "/root/.local/bin/clawock cron-trigger --job-name \"港股午后快报\" >> /root/.openclaw/workspace/logs/cron-trigger.log 2>&1"
+        "command": "/root/tools/clawock-report-run/run.sh --job '港股午后快报' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/hk-pm.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
       },
       "market": "hk",
       "phase": "pm",

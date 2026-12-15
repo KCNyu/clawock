@@ -573,3 +573,72 @@ def test_runner_through_pipeline_cli(tmp_path, monkeypatch, capsys, market, phas
     monkeypatch.setattr(run, "_clawock", invoke)
     assert run._pipeline(args, job, "t") == 0
     assert stages == ["preflight", "postflight"]
+
+
+def test_mcode_researcher_omits_effort_for_non_minimax_models(tmp_path, monkeypatch):
+    from clawock.reporting.researchers import mcode as research_mcode
+    from clawock.reporting.researchers.base import ResearchRequest
+
+    args = run.build_parser().parse_args(
+        ["--job", "港股午后快报", "--model", "custom_provider:deepseek/deepseek-flash"]
+    )
+    run.apply_mode(args)
+    assert args.research == "mcode"
+    assert args.research_effort == ""
+
+    explicit = run.build_parser().parse_args(
+        [
+            "--job",
+            "港股午后快报",
+            "--model",
+            "custom_provider:deepseek/deepseek-flash",
+            "--research-effort",
+            "low",
+        ]
+    )
+    run.apply_mode(explicit)
+    assert explicit.research_effort == "low"
+
+    minimax_args = run.build_parser().parse_args(
+        ["--job", "港股午后快报", "--model", "minimax/MiniMax-M3.1-Flash"]
+    )
+    run.apply_mode(minimax_args)
+    assert minimax_args.research_effort == "low"
+
+    calls = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(cmd)
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"status": "succeeded", "output": "[]", "sessionId": "s1"}),
+            stderr="",
+        )
+
+    monkeypatch.setattr(research_mcode.subprocess, "run", fake_run)
+    req = ResearchRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        market="hk",
+        phase="pm",
+        brief="brief",
+        effort="",
+        model="custom_provider:deepseek/deepseek-flash",
+        options={"mcode": "mcode"},
+    )
+    research_mcode.McodeResearcher().run(req)
+    assert "--effort" not in calls[0]
+    assert calls[0][calls[0].index("--model") + 1] == "custom_provider:deepseek/deepseek-flash"
+
+    req_with_effort = ResearchRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        market="hk",
+        phase="pm",
+        brief="brief",
+        effort="low",
+        model="minimax/MiniMax-M3.1-Flash",
+        options={"mcode": "mcode"},
+    )
+    research_mcode.McodeResearcher().run(req_with_effort)
+    assert calls[1][calls[1].index("--effort") + 1] == "low"

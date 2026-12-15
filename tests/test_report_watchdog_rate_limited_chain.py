@@ -182,3 +182,89 @@ def test_failed_preflight_sentinel_alerts_without_marking_a_report_delivered(
     assert not list(directory.glob('watchdog-hk-open-*.done'))
     assert watchdog.main() == 0
     assert len(sent) == 1
+
+
+def test_runner_ledger_failed_without_context_rebuilds_and_alerts(tmp_path, monkeypatch):
+    watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [])
+    now_iso = datetime.now(HKT).isoformat()
+    ledger = tmp_path / 'logs' / 'cron-runs' / 'hk-pm.jsonl'
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(
+        '\n'.join([
+            json.dumps({'ts': now_iso, 'event': 'start', 'tag': 't1', 'job': '港股午后快报'}),
+            json.dumps({'ts': now_iso, 'event': 'end', 'tag': 't1', 'job': '港股午后快报',
+                        'status': 'failed', 'exit': 2}),
+        ]) + '\n',
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(sys, 'argv', ['report_watchdog.py', '--market', 'hk', '--phase', 'pm',
+                                      '--job-name', '港股午后快报'])
+    assert watchdog.main() == 0
+    assert built == [('hk', 'pm')]
+    assert len(sent) == 1 and '确定性兜底' in sent[0]
+    assert events[-1]['action'] == 'deterministic-fallback'
+
+
+def test_runner_ledger_writer_failure_with_context_sends_deterministic_fallback(tmp_path, monkeypatch):
+    watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [])
+    today = datetime.now(HKT).strftime('%Y-%m-%d')
+    now_iso = datetime.now(HKT).isoformat()
+    (tmp_path / 'memory' / '.tmp' / f'report-context-hk-pm-{today}.json').write_text(
+        json.dumps({'status': 'ok', 'context_id': 'c1', 'raw_wechat_block': '📊 港股午后 · 恒指 22,000'}),
+        encoding='utf-8',
+    )
+    ledger = tmp_path / 'logs' / 'cron-runs' / 'hk-pm.jsonl'
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(
+        '\n'.join([
+            json.dumps({'ts': now_iso, 'event': 'start', 'tag': 't1', 'job': '港股午后快报'}),
+            json.dumps({'ts': now_iso, 'event': 'writer_error', 'tag': 't1', 'job': '港股午后快报',
+                        'error': '400 input new_sensitive (1026)'}),
+            json.dumps({'ts': now_iso, 'event': 'end', 'tag': 't1', 'job': '港股午后快报',
+                        'status': 'failed', 'exit': 2}),
+        ]) + '\n',
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(sys, 'argv', ['report_watchdog.py', '--market', 'hk', '--phase', 'pm',
+                                      '--job-name', '港股午后快报'])
+    assert watchdog.main() == 0
+    assert built == []
+    assert len(sent) == 1 and '确定性兜底' in sent[0] and '恒指 22,000' in sent[0]
+    assert events[-1]['action'] == 'deterministic-fallback'
+
+
+def test_runner_ledger_inflight_waits_for_completion_before_judging(tmp_path, monkeypatch):
+    watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [])
+    today = datetime.now(HKT).strftime('%Y-%m-%d')
+    now_iso = datetime.now(HKT).isoformat()
+    ledger = tmp_path / 'logs' / 'cron-runs' / 'hk-pm.jsonl'
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(
+        json.dumps({'ts': now_iso, 'event': 'start', 'tag': 't1', 'job': '港股午后快报'}) + '\n',
+        encoding='utf-8',
+    )
+    sleeps = []
+
+    def finish_on_sleep(seconds):
+        sleeps.append(seconds)
+        (tmp_path / 'memory' / '.tmp' / f'report-context-hk-pm-{today}.json').write_text(
+            json.dumps({'status': 'ok', 'context_id': 'c2', 'raw_wechat_block': '📊 港股午后'}),
+            encoding='utf-8',
+        )
+        (tmp_path / 'memory' / '.tmp' / f'report-sent-hk-pm-{today}.json').write_text(
+            json.dumps({'ts': int(datetime.now(HKT).timestamp() * 1000), 'sent_ok': True,
+                        'tg_ok': True, 'context_id': 'c2'}),
+            encoding='utf-8',
+        )
+        with ledger.open('a', encoding='utf-8') as fh:
+            fh.write(json.dumps({'ts': now_iso, 'event': 'end', 'tag': 't1', 'job': '港股午后快报',
+                                 'status': 'succeeded', 'exit': 0}) + '\n')
+
+    monkeypatch.setattr(watchdog.time, 'sleep', finish_on_sleep)
+    monkeypatch.setattr(sys, 'argv', ['report_watchdog.py', '--market', 'hk', '--phase', 'pm',
+                                      '--job-name', '港股午后快报', '--inflight-wait-s', '60'])
+    assert watchdog.main() == 0
+    assert sleeps == [30]
+    assert sent == [] and built == []
+    assert any(e.get('action') == 'wait-inflight' for e in events)
+    assert events[-1]['action'] == 'ok'

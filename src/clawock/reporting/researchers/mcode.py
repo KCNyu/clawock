@@ -92,11 +92,11 @@ class McodeResearcher:
             "--max-steps",
             str(request.max_steps),
             "--no-ptc",
-            "--effort",
-            request.effort,
             "--prompt-mode",
             "work",
         ]
+        if request.effort:
+            cmd += ["--effort", request.effort]
         if request.model:
             cmd += ["--model", request.model]
         cmd += ["--input", "-"]
