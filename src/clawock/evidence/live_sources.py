@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 
+from clawock.research_records import blocked_outlet_reason
 from clawock.safe_io import safe_write_json
 from clawock.sessions import ET, HKT
 
@@ -331,6 +332,24 @@ def plan(market, tickers, *, targets, names, sources=None):
 
 # ── Layer 2: normalisation ────────────────────────────────────────────────────
 
+def _filter_blocked(rows):
+    """Drop rows from non-financial blocked outlets; return `(kept, suppressed)`."""
+    kept, suppressed = [], []
+    for row in rows or ():
+        if not isinstance(row, dict):
+            continue
+        reason = blocked_outlet_reason(
+            publisher=str(row.get('publisher') or ''),
+            title=str(row.get('title') or ''),
+            url=str(row.get('url') or row.get('source_url') or ''),
+        )
+        if reason:
+            suppressed.append(reason)
+        else:
+            kept.append(row)
+    return kept, suppressed
+
+
 def triage(rows, source, market):
     """Exchange/regulator rows minus routine noise, with their triage class."""
     if SOURCES[source].grade != 'primary':
@@ -553,8 +572,10 @@ def collect(market, tickers, *, targets=None, names=None, window_minutes=24 * 60
     for index, request in enumerate(to_fetch):
         status, rows, error, elapsed = results[index]
         suppressed = []
+        suppressed_blocked = []
         if status == 'ok':
             rows, suppressed = triage(rows, request['source'], market)
+            rows, suppressed_blocked = _filter_blocked(rows)
         if request['source'] == 'em_724':
             raw['em_724'] = {'rows': rows, 'status': status, 'error': error}
         else:
@@ -567,6 +588,7 @@ def collect(market, tickers, *, targets=None, names=None, window_minutes=24 * 60
             'source': request['source'], 'key': request['key'], 'status': status,
             'items': len(rows), 'elapsed_s': elapsed,
             **({'suppressed_noise': len(suppressed)} if suppressed else {}),
+            **({'suppressed_blocked': len(suppressed_blocked)} if suppressed_blocked else {}),
             **({'error': error} if error else {})}
     log = [log[position] for position in sorted(log)]
     if cache_path:
@@ -585,6 +607,12 @@ def collect(market, tickers, *, targets=None, names=None, window_minutes=24 * 60
             continue
         for row in (entries.get(request['entry']) or {}).get('items') or []:
             if not in_window(row, now, window_minutes):
+                continue
+            if blocked_outlet_reason(
+                publisher=str(row.get('publisher') or ''),
+                title=str(row.get('title') or ''),
+                url=str(row.get('url') or row.get('source_url') or ''),
+            ):
                 continue
             item = normalize(row, request['source'], market, now,
                              fresh_since=fresh_since, labels=labels)

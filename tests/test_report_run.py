@@ -642,3 +642,60 @@ def test_mcode_researcher_omits_effort_for_non_minimax_models(tmp_path, monkeypa
     )
     research_mcode.McodeResearcher().run(req_with_effort)
     assert calls[1][calls[1].index("--effort") + 1] == "low"
+
+
+def test_mcode_writer_retries_in_standard_mode_on_minimax_1026(tmp_path, monkeypatch):
+    args = _args(tmp_path, writer="mcode", model="minimax/MiniMax-M3.1-Flash", single_shot=True)
+    packet = tmp_path / "packet"
+    packet.mkdir()
+    (packet / "context.json").write_text(
+        json.dumps({"context_id": "ctx-1026", "market": "hk", "phase": "pm"}),
+        encoding="utf-8",
+    )
+    final = packet / "report-prose.md"
+    cmds = []
+
+    def fake_clawock(_args, argv, _timeout):
+        if argv[:2] == ["report", "prepare"]:
+            return 0, {"status": "ok", "context_id": "ctx-1026", "context": {"complete": True, "prose_path": str(final)}}, ""
+        return 0, {"status": "pass", "delivery": {"wechat_sent": True, "telegram_sent": True}}, ""
+
+    def fake_run(cmd, **_kwargs):
+        cmds.append(cmd)
+        if len(cmds) == 1:
+            return SimpleNamespace(
+                returncode=4,
+                stdout=json.dumps({
+                    "status": "failed",
+                    "error": {"message": "BYOK provider minimax_api upstream error: 400 input new_sensitive (1026)"},
+                }),
+                stderr="",
+            )
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "status": "succeeded",
+                "sessionId": "mvs_retry",
+                "output": "▎情绪面\n正文恢复成功。",
+                "model": "minimax/MiniMax-M3.1-Flash",
+                "usage": {"totalTokens": 200},
+            }),
+            stderr="",
+        )
+
+    monkeypatch.setattr(run, "_clawock", fake_clawock)
+    monkeypatch.setattr(mcode.subprocess, "run", fake_run)
+    rc = run._pipeline(args, {"market": "hk", "phase": "pm"}, "t-1026")
+    assert rc == 0
+    assert len(cmds) == 2
+    assert "--mode" in cmds[0] and cmds[0][cmds[0].index("--mode") + 1] == "lightweight"
+    assert "--system-prompt-file" in cmds[0]
+    assert "--mode" not in cmds[1]
+    assert "--system-prompt-file" not in cmds[1]
+    assert cmds[1][cmds[1].index("--permission") + 1] == "off"
+    assert cmds[1][cmds[1].index("--model") + 1] == "minimax/MiniMax-M3.1-Flash"
+    rows = [json.loads(line) for line in args.ledger.read_text(encoding="utf-8").splitlines()]
+    assert any(r["event"] == "writer_sensitive_retry" and r["strategy"] == "standard_mode" for r in rows)
+    write_row = next(r for r in rows if r["event"] == "write")
+    assert write_row["sensitive_retry"] is True
+    assert final.read_text(encoding="utf-8").strip() == "▎情绪面\n正文恢复成功。"

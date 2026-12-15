@@ -220,3 +220,48 @@ def test_parse_time_treats_invalid_epochs_as_unknown():
     assert live.parse_time(0) == datetime(1970, 1, 1, tzinfo=timezone.utc)
     assert live.parse_time('2026-09-28T11:33:00+08:00') == NOW
     assert live.parse_time('invalid') is None
+
+
+def test_collect_filters_blocked_non_financial_outlets_fresh_and_cached(tmp_path):
+    rss = """<rss><channel>
+<item><title>SK海力士拟赴日建厂 - 大紀元新聞網</title><link>https://news.google.com/u1</link>
+<pubDate>Mon, 28 Sep 2026 03:27:00 GMT</pubDate><source>大紀元新聞網</source></item>
+<item><title>SK海力士逆势加码HBM - Sohu</title><link>https://news.google.com/u2</link>
+<pubDate>Mon, 28 Sep 2026 02:05:00 GMT</pubDate><source>Sohu</source></item>
+</channel></rss>"""
+    cache = tmp_path / 'live-cache.json'
+    out = live.collect(
+        'hk', ['07709'],
+        targets=lambda t: {'kind': 'issuer', 'issuer': t},
+        names={'07709': 'SK海力士'},
+        now=NOW,
+        http=lambda url, **_: rss,
+        sources=('google_news',),
+        cache_path=cache,
+        session='2026-09-28',
+    )
+    rows = out['tickers']['07709']
+    assert [r['publisher'] for r in rows] == ['Sohu']
+    assert [r.get('suppressed_blocked') for r in out['requests']] == [1]
+
+    # Pre-existing cached entries containing a blocked publisher are also dropped on read.
+    cached_doc = json.loads(cache.read_text(encoding='utf-8'))
+    entry = next(iter(cached_doc['entries'].values()))
+    entry['items'].append({
+        'title': '旧缓存条目',
+        'publisher': '大纪元新闻网',
+        'published_at': '2026-09-28T03:00:00+00:00',
+        'url': 'https://www.epochtimes.com/a',
+    })
+    cache.write_text(json.dumps(cached_doc, ensure_ascii=False), encoding='utf-8')
+    out_cached = live.collect(
+        'hk', ['07709'],
+        targets=lambda t: {'kind': 'issuer', 'issuer': t},
+        names={'07709': 'SK海力士'},
+        now=NOW,
+        http=lambda url, **_: (_ for _ in ()).throw(AssertionError('should use cache')),
+        sources=('google_news',),
+        cache_path=cache,
+        session='2026-09-28',
+    )
+    assert [r['publisher'] for r in out_cached['tickers']['07709']] == ['Sohu']

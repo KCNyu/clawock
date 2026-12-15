@@ -23,6 +23,12 @@ WRITER_PERSONA = """你是 Rick 的报告写作引擎，只负责把给定写作
 """
 
 _REFS_LINE = re.compile(r"(?m)^\s*REFS\s*[:：]\s*(.+)$")
+_SENSITIVE_ERROR = re.compile(r"new_sensitive|\(1026\)", re.IGNORECASE)
+
+
+def is_sensitive_input_error(error: str) -> bool:
+    """True when upstream rejected the prompt with MiniMax input safety 1026."""
+    return bool(_SENSITIVE_ERROR.search(str(error or "")))
 
 
 def _split_output(text: str) -> tuple[str, list[str]]:
@@ -100,7 +106,7 @@ class McodeWriter:
         # its 25 KiB description is paid on every call of the run.
         if not request.options.get("ptc"):
             cmd += ["--no-ptc"]
-        if request.single_shot:
+        if request.single_shot and request.options.get("lightweight", True):
             cmd += ["--mode", "lightweight"]
         if str(request.options.get("system_prompt") or "persona") != "mcode":
             persona = prompt_path.parent / "mcode-persona.md"

@@ -22,6 +22,7 @@ import fcntl
 import hashlib
 import json
 from contextlib import contextmanager
+from dataclasses import replace
 import os
 import shutil
 import subprocess
@@ -51,6 +52,7 @@ from clawock.reporting.writers import (
     get_writer,
     load_builtin as load_writers,
 )
+from clawock.reporting.writers.mcode import is_sensitive_input_error
 from clawock.reporting.researchers import load_builtin as load_researchers
 from clawock.scheduling import host_trigger, load_contract
 from clawock.workspace import workspace_root
@@ -269,6 +271,27 @@ def _bind_issue(exc: Exception) -> dict:
     }
 
 
+def _mcode_standard_retry_request(request: WriteRequest) -> WriteRequest:
+    """Retry single-shot mcode in standard mode (default system prompt, tools off).
+
+    MiniMax's `minimax_api` BYOK input safety filter (`400 input new_sensitive
+    (1026)`) applies a stricter short-prefix screen to `--mode lightweight`
+    than to mcode's standard coding-agent context. Retrying once in standard
+    mode with `--permission off` keeps the exact same MiniMax model, disables
+    all tool execution, and recovers from unexpected third-party headline words.
+    """
+    return replace(
+        request,
+        options={
+            **request.options,
+            "lightweight": False,
+            "system_prompt": "mcode",
+            "permission": "off",
+            "max_steps": 2,
+        },
+    )
+
+
 def _pipeline(args, job: dict, tag: str) -> int:
     load_writers()
     load_researchers()
@@ -402,21 +425,58 @@ def _pipeline(args, job: dict, tag: str) -> int:
         research_records.dump(research_path, records)
     request = _writer_request(args, packet, context_file, market, phase, brief_path, budget)
     writer = get_writer(args.writer)
+    sensitive_retried = False
     try:
         draft = writer.generate(request)
     except WriterError as exc:
-        print(f"writer {args.writer} failed: {exc}", file=sys.stderr)
-        _ledger(
-            args,
-            {
-                "event": "writer_error",
-                "tag": tag,
-                "job": args.job,
-                "writer": args.writer,
-                "error": str(exc),
-            },
-        )
-        return 2
+        if (
+            args.writer == "mcode"
+            and request.single_shot
+            and request.options.get("lightweight", True)
+            and is_sensitive_input_error(str(exc))
+        ):
+            sensitive_retried = True
+            _ledger(
+                args,
+                {
+                    "event": "writer_sensitive_retry",
+                    "tag": tag,
+                    "job": args.job,
+                    "writer": args.writer,
+                    "strategy": "standard_mode",
+                    "error": str(exc)[:300],
+                },
+            )
+            request = _mcode_standard_retry_request(request)
+            try:
+                draft = writer.generate(request)
+            except WriterError as again:
+                print(f"writer {args.writer} failed after sensitive retry: {again}", file=sys.stderr)
+                _ledger(
+                    args,
+                    {
+                        "event": "writer_error",
+                        "tag": tag,
+                        "job": args.job,
+                        "writer": args.writer,
+                        "after_sensitive_retry": True,
+                        "error": str(again),
+                    },
+                )
+                return 2
+        else:
+            print(f"writer {args.writer} failed: {exc}", file=sys.stderr)
+            _ledger(
+                args,
+                {
+                    "event": "writer_error",
+                    "tag": tag,
+                    "job": args.job,
+                    "writer": args.writer,
+                    "error": str(exc),
+                },
+            )
+            return 2
     repaired = False
     try:
         used = _bind(packet, final_prose, catalog)
@@ -471,6 +531,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "research_refs": len([item for item in used if item.startswith("research.")]),
                 "refs": used,
                 "refs_count": len(used),
+                **({"sensitive_retry": True} if sensitive_retried else {}),
             },
     )
     if args.dry_run:
