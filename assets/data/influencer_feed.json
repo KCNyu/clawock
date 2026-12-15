@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T23:25:36.072149+00:00",
+  "generated_at": "2026-12-15T10:21:48.761181+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -24,144 +24,39 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 19,
-    "held_hits": 3,
-    "new_ideas": 11,
-    "sector_hits": 2
+    "total": 13,
+    "held_hits": 0,
+    "new_ideas": 8,
+    "sector_hits": 4
   },
   "items": [
     {
-      "author": "Musk",
-      "text": "'Tesla Makes Great Cars,' Says Elon Musk. The Stock Just Climbed 4%, but It's Still Down 11% in a Week After the SpaceX Merger Talks Collapsed",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 20:02:00 GMT",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "TSLA",
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据报道，马斯克称特斯拉生产优质汽车，消息推动其股价上涨4%，但SpaceX合并谈判破裂也令市场重新评估相关资产。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. Here's how to get them.",
-      "url": "",
-      "published": "Fri, 11 Dec 2026 15:15:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据报道，马斯克正让儿童获得SpaceX股份并介绍参与方式，扩大了SpaceX股份面向年轻持有人的曝光。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk promised Tesla shareholders an AWS. He built it at SpaceX instead",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 14:28:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Electrek",
-      "tickers": [
-        "TSLA",
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "云计算"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道，马斯克曾承诺向特斯拉股东提供AWS方案，但相关能力最终在SpaceX构建，凸显其此前承诺与实际落地之间的落差。"
-    },
-    {
       "author": "Burry",
-      "text": "Michael Burry Hails Tesla Rival BYD As World’s ‘Most Advantaged’ Carmaker — Sees ‘Tremendous Upside’ In His Top HK Bet",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNUkhkRDJHSklWaG1CRUpRNk5sa041Nml5OHNiWGVUUnE4SENUX1NCRFRjMWpzc0NQaTVRV0pRN2hydGtDeFN2T2dsNlZYT01kNmFnNTB3S2dRNXdReF9vNzBEMHBKWVczOG5FWVFCMHVvbVZRQ29vNG9oU1IzVF9xeVQwUGdFTXRPd2ozRC1XTWFVRXk5X01wTGp0ZXY?oc=5",
-      "published": "2026-12-14T07:38:00+00:00",
+      "text": "Michael Burry steps up buying in Hong Kong stocks (JD)",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQY3NReWR6b2xLbnFsOE96WmZzSk12RzFqa0dPVi1abnFWWHkxUTRYSmFJcWladmlIdl9odGNPM29LaG5saHpmZUFWUmZFXzlKamRKcGRScVhWWVAyeFN2UEtrZ0FNSnVMMGRqbG1nRERwWVFwSHZVemF6VXhlbG9TVl9TQmxTbHBPaklWSkdadEo?oc=5",
+      "published": "2026-12-15T10:10:09+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Seeking Alpha",
       "tickers": [
-        "1211.HK"
+        "JD"
       ],
       "held": [],
       "new_ideas": [
-        "1211.HK"
+        "JD"
       ],
       "sectors": [
-        "电动车",
-        "中国汽车",
+        "中国电商",
         "港股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry称特斯拉竞争对手比亚迪是全球最具优势的汽车制造商之一，并认为其核心港股投资拥有巨大上涨空间。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Calls Nvidia's Chips \"the Best.\" So Why Is He Building His Own?",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 20:51:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "芯片"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
-      "stance": "endorse",
-      "relevance": 80,
-      "summary_cn": "据报道，马斯克称英伟达芯片是同类产品中最好的，但同时正在开发自己的芯片，显示其对英伟达产品的高度认可及自研替代倾向。"
+      "stance": "buy",
+      "relevance": 91,
+      "summary_cn": "据媒体报道，Michael Burry增加对港股京东的买入敞口，显示其看好京东股票。"
     },
     {
       "author": "Burry",
@@ -183,8 +78,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry正在做空CrowdStrike（CRWD），并讨论进一步参与该股下跌机会，释放明确看空信号。"
+      "relevance": 90,
+      "summary_cn": "据媒体报道，Michael Burry正在做空CrowdStrike，并给出围绕CRWD的做空交易思路，构成明确的看空信号。"
     },
     {
       "author": "Burry",
@@ -201,15 +96,41 @@
         "CRBG"
       ],
       "sectors": [
-        "AI",
-        "数据中心"
+        "AI数据中心",
+        "数据中心REIT"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 88,
+      "summary_cn": "据媒体报道，Michael Burry做空数据中心REIT CRBG，同时认为美国企业与中国联系密切却未获得估值折价。"
+    },
+    {
+      "author": "Musk",
+      "text": "'Tesla Makes Great Cars,' Says Elon Musk. The Stock Just Climbed 4%, but It's Still Down 11% in a Week After the SpaceX Merger Talks Collapsed",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 20:02:00 GMT",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "商业航天"
       ],
       "sector_holdings": [
-        "00100"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry做空CRBG，理由是其AI数据中心敞口，同时称美国企业与中国关系密切却未承受估值惩罚。"
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，马斯克称赞特斯拉汽车制造能力，相关表态带动股价当日上涨4%，但SpaceX合并谈判破裂仍压制周度表现。"
     },
     {
       "author": "段永平",
@@ -226,77 +147,24 @@
         "PDD"
       ],
       "sectors": [
-        "电商",
-        "中国互联网"
+        "中国电商",
+        "中国科技"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "据报道，拼多多创始人黄峥计划减持所持股份，减持价值约6.8亿元，构成对PDD持股的直接供给压力信号。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1097,
-      "tickers": [
-        "LHX"
-      ],
-      "held": [],
-      "new_ideas": [
-        "LHX"
-      ],
-      "sectors": [
-        "国防",
-        "航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCX"
-      ],
-      "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest于12月11日卖出L3Harris（LHX）2,535股，该股占ARKX约0.11%，属于达到显著仓位的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Kratos Defense & Security Solutions, Inc.(KTOS) 买入 ARKX 12,984 股（最大单只 ETF 占比 0.07%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0697,
-      "tickers": [
-        "KTOS"
-      ],
-      "held": [],
-      "new_ideas": [
-        "KTOS"
-      ],
-      "sectors": [
-        "国防",
-        "航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 60,
-      "summary_cn": "ARK Invest于12月11日买入Kratos Defense & Security Solutions（KTOS）12,984股，占ARKX约0.07%。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，拼多多创始人黄峥拟减持约6.8亿元股份，形成对拼多多股票的供给与情绪压力。"
     },
     {
       "author": "Musk",
       "text": "Elon Musk says when Tesla Full Self-Driving v15.1 will release wide",
       "url": "",
-      "published": "Mon, 14 Dec 2026 16:05:42 GMT",
+      "published": "Mon, 14 Dec 2026 17:05:42 GMT",
       "origin": "gnews-rss",
       "source": "Teslarati",
       "tickers": [
@@ -312,122 +180,150 @@
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，马斯克谈及特斯拉完全自动驾驶驾驶系统v15.1的广泛发布时间，属于产品进度信号。"
+      "relevance": 72,
+      "summary_cn": "据媒体报道，马斯克谈及其全自动驾驶软件FSD v15.1的广泛推送时间，属于特斯拉自动驾驶进展信号。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Shopify Inc.(SHOP) 卖出 ARKK 18,098 股（最大单只 ETF 占比 0.05%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
       "published": "2026-12-11T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0529,
+      "etf_percent": 0.1097,
       "tickers": [
-        "SHOP"
+        "LHX",
+        "SHOP",
+        "SDGR"
       ],
       "held": [],
       "new_ideas": [
+        "LHX",
+        "SDGR",
         "SHOP"
       ],
       "sectors": [
+        "国防军工",
         "电商",
-        "软件"
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于12月11日卖出Shopify（SHOP）18,098股，占ARKK约0.05%，属于常规规模的机构减仓。"
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月11日减持L3Harris、Shopify和Schrodinger，其中LHX减持占ARKX权重0.11%，其余单只ETF占比均低于0.1%。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Schrodinger Inc(SDGR) 卖出 ARKG 32,517 股（最大单只 ETF 占比 0.05%）",
-      "url": "https://www.ark-funds.com/funds/arkg/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Kratos Defense & Security Solutions, Inc.(KTOS) 买入 ARKX 12,984 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
       "published": "2026-12-11T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0455,
+      "etf_percent": 0.0697,
       "tickers": [
-        "SDGR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "SDGR"
-      ],
-      "sectors": [
-        "AI",
-        "软件",
-        "生物医药"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于12月11日卖出Schrodinger（SDGR）32,517股，占ARKG约0.05%，属于常规规模的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Arcturus Therapeutics Holdings Inc(ARCT) 买入 ARKG 63,318 股（最大单只 ETF 占比 0.03%）",
-      "url": "https://www.ark-funds.com/funds/arkg/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0342,
-      "tickers": [
+        "KTOS",
+        "XE",
         "ARCT"
       ],
       "held": [],
       "new_ideas": [
-        "ARCT"
+        "ARCT",
+        "KTOS",
+        "XE"
       ],
       "sectors": [
-        "生物医药",
-        "基因治疗"
+        "国防军工",
+        "核能",
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 48,
-      "summary_cn": "ARK Invest于12月11日买入Arcturus Therapeutics（ARCT）63,318股，占ARKG约0.03%，属于规模较小的日常加仓。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Picks His Hong Kong Delivery War Winners",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQMXJYNVBnU0ZuR3FEYThpWE55M2ZhRVJDa1VSMllvdVZLbGJKeC1ZMV9tSUN2SlViUjU4SGoyaUNMcmMwV0ZWSDFKeElDS0FfTWtOSWtFMDkxWTE0NHZ3NG5RQzZyUWJEejZ4RHdFQWY1TzVoangxTjlJQlR6MmEzV3VQMjQ3aXE1bTg3Mks5WnRFcWc3WEhRM1lB?oc=5",
-      "published": "2026-12-14T20:23:20+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "电商",
-        "本地生活",
-        "香港市场"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 67,
-      "summary_cn": "据报道，Michael Burry在其香港外卖大战投资组合中挑选出受益标的，看多本地生活与外卖行业中的竞争赢家。"
+      "relevance": 56,
+      "summary_cn": "ARK Invest在2026年12月11日增持Kratos、X-Energy和Arcturus Therapeutics，各单只ETF权重均低于0.1%，属于规模较小的常规调仓。"
     },
     {
       "author": "洪灏",
-      "text": "智通決策參考︱利空均在上週集中釋放 本週觀察反彈力度 作者 智通財經 - Investing.com 香港",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE54UnZSb1dwNHZsRFh1TWxDbHpvNnNiUDFNRDlVRDQ0MWlTUGZDUWcxcmVMRWM5YThxeEhrbm05X3lvMGpfXzRRNXVaMnR6ai1rMWprQlRKWWljRE5ZVkRUZWN6QzBHUjI3c3U4ZkRqZUY?oc=5",
-      "published": "2026-12-14T01:47:48+00:00",
+      "text": "洪灝：六類資產一年內相繼見頂，恆科大概率 2027 年一二季度最先見底 作者 智通財經 - Investing.com 香港",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1UNEJpRlNVWTFvaVN0LVgxNk85VVNkcVZqN05WWGJCLUNIZ0VnZ09qOXZsUlljYjNheDdicUxWMXhBVkdYYk92SG1DbnduSE5nZ3FXdDVaVHZVOVlBaHQxVVI5Q2JBVG5kWW5fQ2ZhN3A?oc=5",
+      "published": "2026-12-15T07:36:35+00:00",
       "origin": "gnews-rss",
       "source": "Investing.com 香港 - 股市報價& 財經新聞",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "港股",
-        "A股",
-        "市场反弹"
+        "中国科技",
+        "港股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，洪灏判断六类资产可能在一年内相继见顶，并认为恒生科技指数大概率于2027年一至二季度率先触底，港股科技板块偏空。"
+    },
+    {
+      "author": "Musk",
+      "text": "SpaceX shares are hitting kids' Trump Accounts. Here's what to know.",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 17:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CBS News",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，SpaceX正通过面向儿童的特朗普账户分发股份，显示其尝试扩大股东基础，但SpaceX仍为未上市公司。"
+    },
+    {
+      "author": "Musk",
+      "text": "Texas gave Musk's companies $1.9 billion. Democrats have questions",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 17:50:13 GMT",
+      "origin": "gnews-rss",
+      "source": "Reuters",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "电动车",
+        "商业航天",
+        "政府补贴"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据媒体报道，得州向马斯克旗下公司提供19亿美元，引发民主党对补贴安排的质疑，潜在影响相关企业的政府支持与监管环境。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk's election loss may not be China's gain",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 21:05:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Daily Sabah",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国科技",
+        "中美关系"
       ],
       "sector_holdings": [
         "00100",
@@ -436,8 +332,8 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 56,
-      "summary_cn": "据报道，洪灏认为此前利空集中释放，本周应观察市场反弹力度，释放出对后续修复行情保持观察的中性信号。"
+      "relevance": 53,
+      "summary_cn": "据媒体报道，马斯克认为其美国选举失败未必会让中国获益，涉及中美关系与中国科技资产的间接影响。"
     },
     {
       "author": "Trump",
@@ -454,184 +350,39 @@
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "特朗普宣称美国经济正在繁荣、通胀正在缓解，并称其施政势头依然强劲。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：X-Energy Inc(XE) 买入 ARKK 280,180 股（最大单只 ETF 占比 0.04%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0406,
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "核能",
-        "能源"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 55,
-      "summary_cn": "ARK Invest于12月11日买入未上市的X-Energy共280,180股，占ARKK约0.04%，体现其对核能相关资产的配置兴趣。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Nancy Pelosi buys 1635 Chestnut Street condo investment By Investing.com",
-      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQYkhfWjdZUEFXdFFkMGItZzVLSGVsLVZjdGtnNXNsM3JXWFlfTXJ0aExnMXE3YmFXMXE5SG9xaUZTckZQNF9oZG93SWdSTS15OHVTSzdqVzBwempFQWxRckRMQUxmOVJOSGlVcG1fUGhPVHBvd1dDc2JpVGFSSXVuX3FBbXhCY1RBVDBhUzFxYVlQTzB6WHozRzN5VGE3dXBCNE82NXAyajh6OVBPbmFrUGpackVlLWs?oc=5",
-      "published": "2026-12-14T19:24:47+00:00",
-      "origin": "gnews-rss",
-      "source": "Investing.com Australia",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "房地产",
-        "美国住宅市场"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 52,
-      "summary_cn": "据报道，Nancy Pelosi买入了位于Chestnut Street的一处公寓投资，属于其房地产资产配置动作。"
+      "relevance": 60,
+      "summary_cn": "特朗普宣称美国经济繁荣、通胀正在缓解，整体口径偏利好风险资产。"
     }
   ],
-  "held_hits": [
-    {
-      "author": "Musk",
-      "text": "'Tesla Makes Great Cars,' Says Elon Musk. The Stock Just Climbed 4%, but It's Still Down 11% in a Week After the SpaceX Merger Talks Collapsed",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 20:02:00 GMT",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "TSLA",
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据报道，马斯克称特斯拉生产优质汽车，消息推动其股价上涨4%，但SpaceX合并谈判破裂也令市场重新评估相关资产。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. Here's how to get them.",
-      "url": "",
-      "published": "Fri, 11 Dec 2026 15:15:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据报道，马斯克正让儿童获得SpaceX股份并介绍参与方式，扩大了SpaceX股份面向年轻持有人的曝光。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk promised Tesla shareholders an AWS. He built it at SpaceX instead",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 14:28:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Electrek",
-      "tickers": [
-        "TSLA",
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "航天",
-        "云计算"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道，马斯克曾承诺向特斯拉股东提供AWS方案，但相关能力最终在SpaceX构建，凸显其此前承诺与实际落地之间的落差。"
-    }
-  ],
+  "held_hits": [],
   "new_ideas": [
     {
       "author": "Burry",
-      "text": "Michael Burry Hails Tesla Rival BYD As World’s ‘Most Advantaged’ Carmaker — Sees ‘Tremendous Upside’ In His Top HK Bet",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNUkhkRDJHSklWaG1CRUpRNk5sa041Nml5OHNiWGVUUnE4SENUX1NCRFRjMWpzc0NQaTVRV0pRN2hydGtDeFN2T2dsNlZYT01kNmFnNTB3S2dRNXdReF9vNzBEMHBKWVczOG5FWVFCMHVvbVZRQ29vNG9oU1IzVF9xeVQwUGdFTXRPd2ozRC1XTWFVRXk5X01wTGp0ZXY?oc=5",
-      "published": "2026-12-14T07:38:00+00:00",
+      "text": "Michael Burry steps up buying in Hong Kong stocks (JD)",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQY3NReWR6b2xLbnFsOE96WmZzSk12RzFqa0dPVi1abnFWWHkxUTRYSmFJcWladmlIdl9odGNPM29LaG5saHpmZUFWUmZFXzlKamRKcGRScVhWWVAyeFN2UEtrZ0FNSnVMMGRqbG1nRERwWVFwSHZVemF6VXhlbG9TVl9TQmxTbHBPaklWSkdadEo?oc=5",
+      "published": "2026-12-15T10:10:09+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Seeking Alpha",
       "tickers": [
-        "1211.HK"
+        "JD"
       ],
       "held": [],
       "new_ideas": [
-        "1211.HK"
+        "JD"
       ],
       "sectors": [
-        "电动车",
-        "中国汽车",
+        "中国电商",
         "港股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry称特斯拉竞争对手比亚迪是全球最具优势的汽车制造商之一，并认为其核心港股投资拥有巨大上涨空间。"
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Calls Nvidia's Chips \"the Best.\" So Why Is He Building His Own?",
-      "url": "",
-      "published": "Mon, 14 Dec 2026 20:51:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "芯片"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
-      "stance": "endorse",
-      "relevance": 80,
-      "summary_cn": "据报道，马斯克称英伟达芯片是同类产品中最好的，但同时正在开发自己的芯片，显示其对英伟达产品的高度认可及自研替代倾向。"
+      "stance": "buy",
+      "relevance": 91,
+      "summary_cn": "据媒体报道，Michael Burry增加对港股京东的买入敞口，显示其看好京东股票。"
     },
     {
       "author": "Burry",
@@ -653,8 +404,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry正在做空CrowdStrike（CRWD），并讨论进一步参与该股下跌机会，释放明确看空信号。"
+      "relevance": 90,
+      "summary_cn": "据媒体报道，Michael Burry正在做空CrowdStrike，并给出围绕CRWD的做空交易思路，构成明确的看空信号。"
     },
     {
       "author": "Burry",
@@ -671,15 +422,41 @@
         "CRBG"
       ],
       "sectors": [
-        "AI",
-        "数据中心"
+        "AI数据中心",
+        "数据中心REIT"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 88,
+      "summary_cn": "据媒体报道，Michael Burry做空数据中心REIT CRBG，同时认为美国企业与中国联系密切却未获得估值折价。"
+    },
+    {
+      "author": "Musk",
+      "text": "'Tesla Makes Great Cars,' Says Elon Musk. The Stock Just Climbed 4%, but It's Still Down 11% in a Week After the SpaceX Merger Talks Collapsed",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 20:02:00 GMT",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "商业航天"
       ],
       "sector_holdings": [
-        "00100"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry做空CRBG，理由是其AI数据中心敞口，同时称美国企业与中国关系密切却未承受估值惩罚。"
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，马斯克称赞特斯拉汽车制造能力，相关表态带动股价当日上涨4%，但SpaceX合并谈判破裂仍压制周度表现。"
     },
     {
       "author": "段永平",
@@ -696,77 +473,24 @@
         "PDD"
       ],
       "sectors": [
-        "电商",
-        "中国互联网"
+        "中国电商",
+        "中国科技"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "sell",
-      "relevance": 78,
-      "summary_cn": "据报道，拼多多创始人黄峥计划减持所持股份，减持价值约6.8亿元，构成对PDD持股的直接供给压力信号。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1097,
-      "tickers": [
-        "LHX"
-      ],
-      "held": [],
-      "new_ideas": [
-        "LHX"
-      ],
-      "sectors": [
-        "国防",
-        "航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCX"
-      ],
-      "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest于12月11日卖出L3Harris（LHX）2,535股，该股占ARKX约0.11%，属于达到显著仓位的机构减仓。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Kratos Defense & Security Solutions, Inc.(KTOS) 买入 ARKX 12,984 股（最大单只 ETF 占比 0.07%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-11T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0697,
-      "tickers": [
-        "KTOS"
-      ],
-      "held": [],
-      "new_ideas": [
-        "KTOS"
-      ],
-      "sectors": [
-        "国防",
-        "航天"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 60,
-      "summary_cn": "ARK Invest于12月11日买入Kratos Defense & Security Solutions（KTOS）12,984股，占ARKX约0.07%。"
+      "relevance": 82,
+      "summary_cn": "据媒体报道，拼多多创始人黄峥拟减持约6.8亿元股份，形成对拼多多股票的供给与情绪压力。"
     },
     {
       "author": "Musk",
       "text": "Elon Musk says when Tesla Full Self-Driving v15.1 will release wide",
       "url": "",
-      "published": "Mon, 14 Dec 2026 16:05:42 GMT",
+      "published": "Mon, 14 Dec 2026 17:05:42 GMT",
       "origin": "gnews-rss",
       "source": "Teslarati",
       "tickers": [
@@ -782,100 +506,152 @@
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，马斯克谈及特斯拉完全自动驾驶驾驶系统v15.1的广泛发布时间，属于产品进度信号。"
+      "relevance": 72,
+      "summary_cn": "据媒体报道，马斯克谈及其全自动驾驶软件FSD v15.1的广泛推送时间，属于特斯拉自动驾驶进展信号。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Shopify Inc.(SHOP) 卖出 ARKK 18,098 股（最大单只 ETF 占比 0.05%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：L3Harris Technologies, Inc.(LHX) 卖出 ARKX 2,535 股（最大单只 ETF 占比 0.11%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
       "published": "2026-12-11T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0529,
+      "etf_percent": 0.1097,
       "tickers": [
-        "SHOP"
+        "LHX",
+        "SHOP",
+        "SDGR"
       ],
       "held": [],
       "new_ideas": [
+        "LHX",
+        "SDGR",
         "SHOP"
       ],
       "sectors": [
+        "国防军工",
         "电商",
-        "软件"
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于12月11日卖出Shopify（SHOP）18,098股，占ARKK约0.05%，属于常规规模的机构减仓。"
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月11日减持L3Harris、Shopify和Schrodinger，其中LHX减持占ARKX权重0.11%，其余单只ETF占比均低于0.1%。"
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Schrodinger Inc(SDGR) 卖出 ARKG 32,517 股（最大单只 ETF 占比 0.05%）",
-      "url": "https://www.ark-funds.com/funds/arkg/",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-11 调仓：Kratos Defense & Security Solutions, Inc.(KTOS) 买入 ARKX 12,984 股（最大单只 ETF 占比 0.07%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
       "published": "2026-12-11T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0455,
+      "etf_percent": 0.0697,
       "tickers": [
-        "SDGR"
+        "KTOS",
+        "XE",
+        "ARCT"
       ],
       "held": [],
       "new_ideas": [
-        "SDGR"
+        "ARCT",
+        "KTOS",
+        "XE"
       ],
       "sectors": [
-        "AI",
-        "软件",
-        "生物医药"
+        "国防军工",
+        "核能",
+        "生物科技"
       ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于12月11日卖出Schrodinger（SDGR）32,517股，占ARKG约0.05%，属于常规规模的机构减仓。"
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 56,
+      "summary_cn": "ARK Invest在2026年12月11日增持Kratos、X-Energy和Arcturus Therapeutics，各单只ETF权重均低于0.1%，属于规模较小的常规调仓。"
     }
   ],
   "sector_hits": [
     {
-      "author": "Burry",
-      "text": "Michael Burry Picks His Hong Kong Delivery War Winners",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQMXJYNVBnU0ZuR3FEYThpWE55M2ZhRVJDa1VSMllvdVZLbGJKeC1ZMV9tSUN2SlViUjU4SGoyaUNMcmMwV0ZWSDFKeElDS0FfTWtOSWtFMDkxWTE0NHZ3NG5RQzZyUWJEejZ4RHdFQWY1TzVoangxTjlJQlR6MmEzV3VQMjQ3aXE1bTg3Mks5WnRFcWc3WEhRM1lB?oc=5",
-      "published": "2026-12-14T20:23:20+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "电商",
-        "本地生活",
-        "香港市场"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "endorse",
-      "relevance": 67,
-      "summary_cn": "据报道，Michael Burry在其香港外卖大战投资组合中挑选出受益标的，看多本地生活与外卖行业中的竞争赢家。"
-    },
-    {
       "author": "洪灏",
-      "text": "智通決策參考︱利空均在上週集中釋放 本週觀察反彈力度 作者 智通財經 - Investing.com 香港",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE54UnZSb1dwNHZsRFh1TWxDbHpvNnNiUDFNRDlVRDQ0MWlTUGZDUWcxcmVMRWM5YThxeEhrbm05X3lvMGpfXzRRNXVaMnR6ai1rMWprQlRKWWljRE5ZVkRUZWN6QzBHUjI3c3U4ZkRqZUY?oc=5",
-      "published": "2026-12-14T01:47:48+00:00",
+      "text": "洪灝：六類資產一年內相繼見頂，恆科大概率 2027 年一二季度最先見底 作者 智通財經 - Investing.com 香港",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1UNEJpRlNVWTFvaVN0LVgxNk85VVNkcVZqN05WWGJCLUNIZ0VnZ09qOXZsUlljYjNheDdicUxWMXhBVkdYYk92SG1DbnduSE5nZ3FXdDVaVHZVOVlBaHQxVVI5Q2JBVG5kWW5fQ2ZhN3A?oc=5",
+      "published": "2026-12-15T07:36:35+00:00",
       "origin": "gnews-rss",
       "source": "Investing.com 香港 - 股市報價& 財經新聞",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "港股",
-        "A股",
-        "市场反弹"
+        "中国科技",
+        "港股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 84,
+      "summary_cn": "据媒体报道，洪灏判断六类资产可能在一年内相继见顶，并认为恒生科技指数大概率于2027年一至二季度率先触底，港股科技板块偏空。"
+    },
+    {
+      "author": "Musk",
+      "text": "SpaceX shares are hitting kids' Trump Accounts. Here's what to know.",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 17:20:00 GMT",
+      "origin": "gnews-rss",
+      "source": "CBS News",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，SpaceX正通过面向儿童的特朗普账户分发股份，显示其尝试扩大股东基础，但SpaceX仍为未上市公司。"
+    },
+    {
+      "author": "Musk",
+      "text": "Texas gave Musk's companies $1.9 billion. Democrats have questions",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 17:50:13 GMT",
+      "origin": "gnews-rss",
+      "source": "Reuters",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "电动车",
+        "商业航天",
+        "政府补贴"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据媒体报道，得州向马斯克旗下公司提供19亿美元，引发民主党对补贴安排的质疑，潜在影响相关企业的政府支持与监管环境。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk's election loss may not be China's gain",
+      "url": "",
+      "published": "Mon, 14 Dec 2026 21:05:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Daily Sabah",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国科技",
+        "中美关系"
       ],
       "sector_holdings": [
         "00100",
@@ -884,8 +660,8 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 56,
-      "summary_cn": "据报道，洪灏认为此前利空集中释放，本周应观察市场反弹力度，释放出对后续修复行情保持观察的中性信号。"
+      "relevance": 53,
+      "summary_cn": "据媒体报道，马斯克认为其美国选举失败未必会让中国获益，涉及中美关系与中国科技资产的间接影响。"
     }
   ]
 }
