@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T00:04:28.512589Z",
+  "generated_at": "2026-12-15T19:43:25.937613Z",
   "window_days": 60,
   "series": {
     "SPY": [
@@ -409,6 +409,11 @@
         "date": "2026-12-14",
         "close": 22332.37,
         "open": 22388.17
+      },
+      {
+        "date": "2026-12-15",
+        "close": 22126.36,
+        "open": 22050.17
       }
     ],
     "HSTECH": [
@@ -616,6 +621,11 @@
         "date": "2026-12-14",
         "close": 3632.82,
         "open": 3609.31
+      },
+      {
+        "date": "2026-12-15",
+        "close": 3596.52,
+        "open": 3580.45
       }
     ]
   },
@@ -628,13 +638,13 @@
     },
     "HSI": {
       "market": "hk",
-      "last_session": "2026-12-14",
+      "last_session": "2026-12-15",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     },
     "HSTECH": {
       "market": "hk",
-      "last_session": "2026-12-14",
+      "last_session": "2026-12-15",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     }
