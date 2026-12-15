@@ -356,3 +356,28 @@ def test_end_to_end_researcher_write_postflight_load_and_replay(tmp_path, monkey
     assert replay_rc == 0
     assert replay_receipt["status"] == "pass"
     assert replay_receipt["issues"] == []
+
+
+def test_filter_for_context_rejects_blocked_non_financial_outlets():
+    from clawock import research_records
+
+    ctx = {"date": "2026-12-15", "index_direction": {"hsi_pct": -1.17}}
+    records = {
+        "epoch_row": {
+            "title": "鎖定半導體後段製程 SK海力士擬赴日建首座設廠",
+            "publisher": "大紀元新聞網",
+            "published_at": "2026-12-15 12:27",
+            "url": "https://www.epochtimes.com/gb/26/12/15/n1.htm",
+        },
+        "financial_row": {
+            "title": "SK海力士逆势加码HBM",
+            "publisher": "新浪财经",
+            "published_at": "2026-12-15 10:05",
+            "url": "https://finance.sina.com.cn/a/2026-12-15/1.shtml",
+        },
+    }
+    kept, rejected = research_records.filter_for_context(records, ctx)
+    assert list(kept) == ["financial_row"]
+    assert len(rejected) == 1
+    assert rejected[0]["key"] == "epoch_row"
+    assert any("blocked_outlet" in reason for reason in rejected[0]["reasons"])

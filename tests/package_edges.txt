@@ -71,6 +71,7 @@ evidence -> instruments
 evidence -> market_data
 evidence -> plugin_host
 evidence -> portfolio
+evidence -> research_records
 evidence -> safe_io
 evidence -> scorecard_provenance
 evidence -> seeds

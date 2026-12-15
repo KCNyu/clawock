@@ -79,6 +79,29 @@ _LEVERAGED_2X_HINT = re.compile(
     r"(?:两倍|兩倍|2倍|2x|3x)\s*(?:做多|leveraged|long|bull)?\s*(?:恒科|恒生科技|海力士|SK海力士|ETF)?",
     re.IGNORECASE,
 )
+# Non-financial political/tabloid outlets that occasionally surface in Google
+# News RSS or web search. They carry zero exchange/institutional authority for
+# equity reports and trigger upstream provider input-safety blocks (HTTP 400
+# `input new_sensitive (1026)`) as well as downstream messaging risk.
+_BLOCKED_OUTLET_PATTERNS = (
+    ("大纪元/Epoch Times", re.compile(r"大[紀纪]元|epoch\s*times|epochtimes\.com", re.IGNORECASE)),
+    ("新唐人/NTD", re.compile(r"新唐人|\bntdtv\b|ntdtv\.com", re.IGNORECASE)),
+    ("希望之声", re.compile(r"希望之[聲声]|soundofhope\.org", re.IGNORECASE)),
+    ("自由亚洲电台/RFA", re.compile(r"自由[亞亚]洲[電电]台|\brfa\.org\b", re.IGNORECASE)),
+    ("美国之音/VOA", re.compile(r"美[國国]之音|voachinese\.com|voanews\.com", re.IGNORECASE)),
+    ("看中国/Vision Times", re.compile(r"看中[國国]|secretchina\.com|visiontimes\.com", re.IGNORECASE)),
+)
+
+
+def blocked_outlet_reason(*, publisher: str = "", title: str = "", url: str = "") -> str:
+    """Return a non-empty reason when a news item comes from a blocked non-financial outlet."""
+    haystack = " ".join(part for part in (publisher, title, url) if part)
+    if not haystack:
+        return ""
+    for label, pattern in _BLOCKED_OUTLET_PATTERNS:
+        if pattern.search(haystack):
+            return f"blocked_outlet: 非财经受限来源（{label}）"
+    return ""
 
 
 def _norm_url(url: str) -> str:
@@ -273,6 +296,13 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
     if not isinstance(record, dict) or not isinstance(ctx, dict):
         return []
     reasons: list[str] = []
+    blocked = blocked_outlet_reason(
+        publisher=str(record.get("publisher") or record.get("source") or ""),
+        title=str(record.get("title") or record.get("claim") or ""),
+        url=str(record.get("url") or ""),
+    )
+    if blocked:
+        reasons.append(blocked)
     session_date = _parse_date(ctx.get("date") or "")
     pub_date = _parse_date(record.get("published_at") or "")
     u_date = _url_date(record.get("url") or "")
