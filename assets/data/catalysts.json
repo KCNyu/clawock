@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-14T08:03:37.024408+08:00",
+  "generated_at": "2026-12-15T08:03:35.361368+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-14",
-  "window_end": "2026-12-28",
+  "window_start": "2026-12-15",
+  "window_end": "2026-12-29",
   "earnings_queried": [
     "CRCL",
     "RKLB",
@@ -30,6 +30,6 @@
     "macro_count": 2,
     "scheduled_count": 0,
     "scheduled_undated": 0,
-    "highest_impact_within_7d": null
+    "highest_impact_within_7d": "PCE 2026-12-22"
   }
 }
