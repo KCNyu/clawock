@@ -406,6 +406,13 @@ def _bind_issue(exc: Exception) -> dict:
     }
 
 
+def _execute_turn(args, tag, writer, request, policy):
+    def record(transition):
+        _ledger(args, transition.to_ledger_event(tag=tag, job=args.job))
+
+    return execute_writer_with_policy(writer, request, policy, on_transition=record)
+
+
 def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
     """One receipt and timer per invocation, including retries."""
     start = time.monotonic()
@@ -458,6 +465,8 @@ def _deliver_deterministic_fallback(
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
     submit_argv.extend([*workspace_flags, "--json"])
+    _ledger(args, dict(event="author", tag=tag, job=args.job,
+                       status=RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value))
     started = time.monotonic()
     rc, submitted, _out = _clawock(args, submit_argv, 600)
     if rc == 0 and submitted.get("status") == "revise":
@@ -794,12 +803,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
     writer = get_writer(args.writer)
     policy = get_policy(getattr(args, "fallback_policy", None))
 
-    def _log_transition(transition) -> None:
-        _ledger(args, transition.to_ledger_event(tag=tag, job=args.job))
-
-    outcome = execute_writer_with_policy(
-        writer, request, policy, on_transition=_log_transition
-    )
+    outcome = _execute_turn(args, tag, writer, request, policy)
     request = outcome.request
     if not outcome.ok or outcome.draft is None:
         err = outcome.last_error or WriterError("writer produced no draft")
@@ -854,6 +858,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             args,
             {
                 "event": "bind_revise",
+                "normalized_usage": draft.normalized_usage.to_dict() if draft.normalized_usage else {},
                 "usage": draft.usage,
                 "elapsed_s": draft.elapsed_s,
                 "tag": tag,
@@ -912,6 +917,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             transitions_count=len(outcome.transitions),
         ),
     )
+    _ledger(args, dict(event="author", tag=tag, job=args.job, status="authored"))
     if args.dry_run:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
         return 0
@@ -1203,9 +1209,7 @@ def _packet_pipeline(args, job, tag):
     )
     start = time.monotonic()
     try:
-        outcome = execute_writer_with_policy(
-            writer, request, policy, on_transition=lambda t: _ledger(args, t.to_ledger_event(tag=tag, job=args.job))
-        )
+        outcome = _execute_turn(args, tag, writer, request, policy)
         draft = outcome.draft
         record("write", writer=args.writer, model=draft.model if draft else args.model,
                normalized_usage=draft.normalized_usage.to_dict() if draft and draft.normalized_usage else {},
@@ -1225,6 +1229,7 @@ def _packet_pipeline(args, job, tag):
     if fallback_flags and result.get("status") in {"revise", "fail"} and not any(
         result.get("delivery", {}).get(key) for key in ("wechat_sent", "telegram_sent")
     ):
+        record("author", status=RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value, after_submit=True)
         rc, result = phase("submit", submit + fallback_flags, 900)
     return rc or _submission_result(result)
 
