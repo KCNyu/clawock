@@ -156,6 +156,7 @@ include = ["clawock*"]
 
 [tool.setuptools.package-data]
 clawock = [
+    "providers/gateway_send.mjs",
     "context/manifest.json",
     "trading-prose.md",
     "config/*.schema.json",

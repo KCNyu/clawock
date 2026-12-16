@@ -106,12 +106,12 @@ class DeliveryProvider(Protocol):
 
 
 class OpenClawDelivery:
-    """Today's path: `openclaw message send --json`, unchanged."""
+    """CLI by default. Reports can opt into local RPC with a fallback callback."""
 
     name = "openclaw"
 
     def __init__(self, binary: str | None = None, account: str | None = None,
-                 timeout: int = 60, runner=None) -> None:
+                 timeout: int = 60, runner=None, gateway_fallback=None) -> None:
         # Resolve at construction time so one installed wheel can target a
         # non-default runtime without importing host constants.
         from clawock.providers.openclaw import runtime_paths
@@ -119,6 +119,7 @@ class OpenClawDelivery:
         self.account = account
         self.timeout = timeout
         self._runner = runner or self._run
+        self.gateway_fallback = gateway_fallback
 
     def rpc_ceiling_ms(self) -> int:
         """How long the CLI may wait for its gateway, in ms — see #1405.
@@ -159,7 +160,17 @@ class OpenClawDelivery:
             cmd.append("--dry-run")
 
         try:
-            code, output = self._runner(cmd)
+            outcome = None
+            if self.gateway_fallback and not dry_run:
+                from .gateway_send import send_local
+
+                params = {"channel": channel, "to": str(target), "message": message}
+                if self.account:
+                    params["accountId"] = self.account
+                outcome, fallback = send_local(params, self.timeout)
+                if fallback:
+                    self.gateway_fallback(fallback)
+            code, output = outcome if outcome is not None else self._runner(cmd)
         except FileNotFoundError:
             return DeliveryResult("failed", channel, str(target),
                                   detail=f"{self.binary} is not installed",
