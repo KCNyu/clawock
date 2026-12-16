@@ -36,12 +36,15 @@ Outputs JSON to stdout:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
+from clawock.paths import portfolio_path as book_path
 from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness.artifacts import save_rendered
@@ -392,6 +395,38 @@ def _skip_delivered_slot(args, today, failure, issue):
     return 0
 
 
+def _portfolio_sha256(ws: Path) -> str | None:
+    try:
+        return hashlib.sha256(book_path(ws).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def _verified_prepublish(market: str, context_id: str) -> tuple[bool, str] | None:
+    """Reuse an overlapped data-plane publish only when it matches this exact generation & book."""
+    try:
+        receipt_path = (
+            packet_dir(TMP, market, context_id, namespace='report-packets')
+            / 'prepublish.json'
+        )
+        if not receipt_path.is_file():
+            return None
+        rec = json.loads(receipt_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(rec, dict):
+        return None
+    if rec.get('context_id') != context_id or rec.get('ok') is not True:
+        return None
+    expected_sha = rec.get('portfolio_sha256')
+    current_sha = _portfolio_sha256(WS)
+    if not expected_sha or not current_sha or expected_sha != current_sha:
+        return None
+    if dashboard_publication_state(WS) != 'published':
+        return None
+    return True, 'data-plane only (dashboard=published; overlapped)'
+
+
 def _claim_packet_revision(market, context_id, text_file):
     if not text_file:
         return False
@@ -585,7 +620,14 @@ def main(argv=None):
     blocked = already_delivered(report_marker)
     _, telegram_done = delivered_channels(report_marker)
 
-    publication = maybe_commit(product, ctx['commit_msg']) if data_plane_only() else None
+    t_pub = time.monotonic()
+    if data_plane_only():
+        publication = _verified_prepublish(args.market, ctx['context_id']) or maybe_commit(
+            product, ctx['commit_msg']
+        )
+    else:
+        publication = None
+    pub_s = round(time.monotonic() - t_pub, 2)
     publication_blocked = publication is not None and not publication[0]
 
     # One exception to the idempotency lock: the slot's only delivery so far was a
@@ -616,6 +658,7 @@ def main(argv=None):
     elif not upgrading:
         workflow_outcomes.record_stage(job_name, 'llm', llm_status, slot=slot, **llm_details)
 
+    t_deliv = time.monotonic()
     send_claim = 'not-required'
     # True when claim_send refused this process the send right: it then holds no
     # delivery evidence and must not file a primary_delivery verdict over the
@@ -684,6 +727,7 @@ def main(argv=None):
     # A declined claim process records nothing: the concurrent holder owns this
     # verdict, and a late false `failed` would stand forever because receipt
     # reconciliation only fills unknown stages (#1006).
+    delivery_s = round(time.monotonic() - t_deliv, 2)
     receipt = delivery_receipts.read_receipt(report_marker)
     _, telegram_ok = delivery_receipts.channels(receipt)
     if upgrading and (receipt or {}).get('delivery_state') != 'delivered':
@@ -731,6 +775,7 @@ def main(argv=None):
             'pass': 'success', 'warn': 'warning', 'fail': 'failed',
         }[product],
         'n_chars':       len(body),
+        'timings_s':     {'publication_s': pub_s, 'delivery_s': delivery_s},
     }
     # Even a rejected prose report can have a successful postflight: the harness
     # deliberately delivers its deterministic data block. Preserve that degraded
@@ -748,8 +793,9 @@ def main(argv=None):
             delivered=result['delivered'],
             data_plane_status=data_plane_status,
             reason=commit_msg if data_plane_status == 'committed_local' else None,
-            unpushed_commits=cron_heartbeat.unpushed_commits(refresh=True),
+            unpushed_commits=cron_heartbeat.unpushed_commits(refresh=not data_plane_only()),
             unpushed_oldest_h=cron_heartbeat.unpushed_oldest_hours(),
+            timings_s={'publication_s': pub_s, 'delivery_s': delivery_s},
             issue_count=len(issues),
             escalating_count=len(escalating),
             advisory_count=len(advisories),

@@ -110,6 +110,9 @@ fi
 
 # Failure here leaves the build without a fresh recovery source. The store
 # still fetches and compares its own parent before deciding whether to publish.
+_now_ms() { date +%s%3N; }
+t_total_0=$(_now_ms)
+t_fetch_0=$(_now_ms)
 sync_scan_sidecars=()
 if [ "${CLAWOCK_DATA_PLANE_ONLY:-}" = 1 ]; then
   sync_scan_sidecars=(--sync-scan-sidecars "$WS")
@@ -118,6 +121,7 @@ if ! "${fetch_timeout[@]}" "$python_bin" ops/pages/fetch_data_plane.py --into "$
   echo "⚠ publish_dashboard: could not read the published generation — this tick" >&2
   echo "  builds workspace-only and may republish without a real change" >&2
 fi
+fetch_ms=$(( $(_now_ms) - t_fetch_0 ))
 
 # Preserve the last real build/push verdict for the independent receipt uploader.
 # Record it under the same lock as the build and publication.
@@ -125,33 +129,60 @@ mkdir -p "$WS/logs"
 output=$(mktemp "$WS/logs/.dashboard-publish.XXXXXX")
 build_status=0
 publish_status=none
+outcomes_ms=0
+build_ms=0
+map_ms=0
+publish_ms=0
 
 # Capture the newest workflow evidence for the generation being built.
-{
-  "${outcomes[@]}" --publish &&
-  "${build_timeout[@]}" "${cli[@]}" dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged
-} >"$output" 2>&1 || build_status=$?
+t_outcomes_0=$(_now_ms)
+if "${outcomes[@]}" --publish >"$output" 2>&1; then
+  outcomes_ms=$(( $(_now_ms) - t_outcomes_0 ))
+  t_build_0=$(_now_ms)
+  "${build_timeout[@]}" "${cli[@]}" dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged >>"$output" 2>&1 || build_status=$?
+  build_ms=$(( $(_now_ms) - t_build_0 ))
+else
+  build_status=$?
+  outcomes_ms=$(( $(_now_ms) - t_outcomes_0 ))
+fi
 
 if [ "$build_status" = 0 ]; then
   # Decision-map diagnostics are best effort. The dashboard generation owns
   # the commit and its matching monetary inputs.
+  t_map_0=$(_now_ms)
   if ! "${map_timeout[@]}" "${cli[@]}" decision-map >>"$output" 2>&1; then
     echo "warn: decision-map refresh failed" >>"$output"
   fi
+  map_ms=$(( $(_now_ms) - t_map_0 ))
   publish_status=0
+  t_pub_0=$(_now_ms)
   bash ops/publish/publish_generation.sh "${publish_args[@]}" >>"$output" 2>&1 || publish_status=$?
+  publish_ms=$(( $(_now_ms) - t_pub_0 ))
 fi
+total_ms=$(( $(_now_ms) - t_total_0 ))
 
 "$python_bin" -c '
 import sys
 from pathlib import Path
 from clawock.harness._harness_common import _record_dashboard_build
 
-build, publish, output, workspace, trigger = sys.argv[1:]
+build, publish, output, workspace, trigger, f_ms, o_ms, b_ms, m_ms, p_ms, t_ms = sys.argv[1:]
+text = Path(output).read_text(errors="replace")
+timings = {
+    "fetch_data_plane": round(int(f_ms) / 1000.0, 3),
+    "workflow_outcomes": round(int(o_ms) / 1000.0, 3),
+    "dashboard_build": round(int(b_ms) / 1000.0, 3),
+    "decision_map": round(int(m_ms) / 1000.0, 3),
+    "publish_generation": round(int(p_ms) / 1000.0, 3),
+    "total": round(int(t_ms) / 1000.0, 3),
+    "skipped": "skipping rebuild" in text,
+}
 _record_dashboard_build(build == "0", None if publish == "none" else publish == "0",
-                        Path(output).read_text(errors="replace"), Path(workspace),
+                        text, Path(workspace),
+                        timings=timings,
                         publication_trigger=trigger)
-' "$build_status" "$publish_status" "$output" "$WS" "$publication_trigger" || health_failed=1
+' "$build_status" "$publish_status" "$output" "$WS" "$publication_trigger" \
+  "$fetch_ms" "$outcomes_ms" "$build_ms" "$map_ms" "$publish_ms" "$total_ms" || health_failed=1
 cat "$output"
 rm -f "$output"
 if [ "$build_status" != 0 ] || [ "$publish_status" != 0 ] || [ "$health_failed" != 0 ]; then

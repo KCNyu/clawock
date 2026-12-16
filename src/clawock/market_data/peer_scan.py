@@ -145,27 +145,7 @@ def _order_by_move(row):
     return row['pct_1d'] if row.get('pct_1d') is not None else float('-inf')
 
 
-def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
-    """For each active holding with a peer entry in peer-map.json, fetch peer
-    prices and flag divergence (peer up significantly while holding flat/down).
-
-    `legs` optionally limits which declared portfolio books are scanned. A
-    single-market caller must pass its own leg: filtering the *result* instead
-    would still pay the full cross-market network fan-out first.
-
-    The brief also feeds the dashboard’s existing leg-based divergence card.
-    Preserve that projection while deriving its panorama from the same quotes.
-    """
-    peer_map_path = WS / 'memory' / 'peer-map.json'
-    if not peer_map_path.exists():
-        return {}
-    try:
-        pmap = json.loads(peer_map_path.read_text()).get('holdings', {})
-    except Exception as e:
-        log(f'   ⚠️  peer-map.json parse failed: {e}')
-        return {}
-
-    # Index holdings by ticker for self-pct lookup
+def _index_holdings(portfolio, legs=None):
     h_by_ticker = {}
     books = portfolio.get('portfolios') or {}
     for book_key in (legs or tuple(books)):
@@ -179,15 +159,77 @@ def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
                     'pnl_pct': h.get('pnl_percent', 0),
                     'region': market,
                 }
+    return h_by_ticker
 
+
+def prefetch_quotes(portfolio, log=print, legs=None, *, preserve_divergence=False):
+    """Run network peer discovery + quote fetch ahead of fresh holding prices.
+
+    Only the active holding tickers (and peer-map.json) are needed for the
+    network fan-out; the final self_pct_1d / divergence merge happens in
+    `finalize_rows` once the current quote refresh lands.
+    """
+    peer_map_path = WS / 'memory' / 'peer-map.json'
+    if not peer_map_path.exists():
+        return None
+    try:
+        pmap = json.loads(peer_map_path.read_text()).get('holdings', {})
+    except Exception as e:
+        log(f'   ⚠️  peer-map.json parse failed: {e}')
+        return None
+    h_by_ticker = _index_holdings(portfolio, legs=legs)
     comparison = _peer_comparison_set(pmap, h_by_ticker)
     auto_by_anchor = _discover_peers(comparison, log)
     legacy = {ticker: pmap[ticker] for ticker in comparison
               if preserve_divergence and ticker in pmap}
     fetched = _fetch_peer_quotes(comparison, auto_by_anchor, legacy, log)
     if fetched is None:
+        return None
+    return {
+        'tickers': frozenset(h_by_ticker),
+        'comparison': comparison,
+        'auto_by_anchor': auto_by_anchor,
+        'legacy': legacy,
+        'fetched': fetched,
+    }
+
+
+def finalize_rows(prefetched, portfolio, log=print, legs=None, *, preserve_divergence=False):
+    """Merge prefetched peer quotes with freshly updated holding prices."""
+    if not prefetched:
+        return collect(portfolio, log=log, legs=legs, preserve_divergence=preserve_divergence)
+    h_by_ticker = _index_holdings(portfolio, legs=legs)
+    if frozenset(h_by_ticker) != prefetched['tickers']:
+        return collect(portfolio, log=log, legs=legs, preserve_divergence=preserve_divergence)
+    return _peer_scan_rows(
+        prefetched['comparison'],
+        h_by_ticker,
+        prefetched['auto_by_anchor'],
+        prefetched['legacy'],
+        prefetched['fetched'],
+        log,
+    )
+
+
+def collect(portfolio, log=print, legs=None, *, preserve_divergence=False):
+    """For each active holding with a peer entry in peer-map.json, fetch peer
+    prices and flag divergence (peer up significantly while holding flat/down).
+
+    `legs` optionally limits which declared portfolio books are scanned. A
+    single-market caller must pass its own leg: filtering the *result* instead
+    would still pay the full cross-market network fan-out first.
+
+    The brief also feeds the dashboard’s existing leg-based divergence card.
+    Preserve that projection while deriving its panorama from the same quotes.
+    """
+    prefetched = prefetch_quotes(
+        portfolio, log=log, legs=legs, preserve_divergence=preserve_divergence
+    )
+    if prefetched is None:
         return {}
-    return _peer_scan_rows(comparison, h_by_ticker, auto_by_anchor, legacy, fetched, log)
+    return finalize_rows(
+        prefetched, portfolio, log=log, legs=legs, preserve_divergence=preserve_divergence
+    )
 
 
 def _peer_comparison_set(pmap, h_by_ticker):

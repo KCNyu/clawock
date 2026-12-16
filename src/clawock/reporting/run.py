@@ -19,6 +19,7 @@ the evidence catalog gives it business-shaped IDs and the binder resolves them.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -31,6 +32,7 @@ import sys
 import time
 
 from clawock import research_records
+from clawock.harness import _harness_common, report_postflight
 from clawock.providers import openclaw
 from clawock.reporting.brief import build_brief
 from clawock.reporting.evidence import (
@@ -60,7 +62,7 @@ from clawock.reporting.writers import (
     load_builtin as load_writers,
 )
 from clawock.scheduling import host_trigger, load_contract, report_execution_for_slot
-from clawock.workspace import workspace_root
+from clawock.workspace import data_plane_only, workspace_root
 
 EXIT_LOCKED = 75
 REPORT_SLOTS = {
@@ -509,6 +511,78 @@ def _write_ledger_row(
     return row
 
 
+def _start_overlapped_prepublish(
+    ws: Path, packet: Path, context_id: str
+) -> tuple[ThreadPoolExecutor, Future] | None:
+    """Overlap data-plane dashboard publication with research+write after prepare.
+
+    `report_preflight` has already updated `portfolio.json`, and neither
+    `research` nor `write` changes any input read by `dashboard-build` or
+    `publish_data_branch`. Writing a generation- and book-SHA-bound receipt
+    lets `report_postflight` verify and skip the redundant synchronous build
+    while staying strictly fail-closed under #4022.
+    """
+    if not data_plane_only():
+        return None
+    before_sha = report_postflight._portfolio_sha256(ws)
+    if not before_sha:
+        return None
+
+    def _run_prepublish() -> dict:
+        started = time.monotonic()
+        try:
+            ok, detail = _harness_common.rebuild_dashboard(ws)
+        except Exception as exc:  # noqa: BLE001 — fail-closed; postflight retries synchronously
+            ok, detail = False, f"{type(exc).__name__}: {exc}"
+        after_sha = report_postflight._portfolio_sha256(ws)
+        unchanged = bool(after_sha and after_sha == before_sha)
+        elapsed_s = round(time.monotonic() - started, 2)
+        receipt = {
+            "context_id": context_id,
+            "portfolio_sha256": before_sha,
+            "ok": bool(ok and unchanged),
+            "book_unchanged": unchanged,
+            "elapsed_s": elapsed_s,
+            "detail": str(detail or "")[:400],
+        }
+        try:
+            (packet / "prepublish.json").write_text(
+                json.dumps(receipt, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+        return receipt
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    return pool, pool.submit(_run_prepublish)
+
+
+def _join_overlapped_prepublish(
+    args, handle: tuple[ThreadPoolExecutor, Future] | None, *, tag: str, context_id: str
+) -> None:
+    if handle is None:
+        return
+    pool, future = handle
+    try:
+        receipt = future.result(timeout=240)
+    except Exception as exc:  # noqa: BLE001
+        receipt = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+    finally:
+        pool.shutdown(wait=False)
+    _ledger(
+        args,
+        {
+            "event": "prepublish",
+            "tag": tag,
+            "job": args.job,
+            "context_id": context_id,
+            "ok": bool(receipt.get("ok")),
+            "elapsed_s": receipt.get("elapsed_s"),
+        },
+    )
+
+
 def _pipeline(args, job: dict, tag: str) -> int:
     load_writers()
     load_researchers()
@@ -565,6 +639,11 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if (ctx.get("context_id"), ctx.get("market"), ctx.get("phase")) != (context_id, market, phase):
         _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="packet_mismatch"))
         return 2
+    prepublish_handle = (
+        None
+        if args.dry_run
+        else _start_overlapped_prepublish(_workspace(args), packet, str(context_id))
+    )
     catalog = build_catalog(ctx)
     write_catalog(packet / "evidence.json", catalog)
     narrative = getattr(args, "authoring_mode", "strict") == "narrative"
@@ -738,6 +817,10 @@ def _pipeline(args, job: dict, tag: str) -> int:
             outcome.terminal_action == RecoveryAction.FALLBACK_DETERMINISTIC_CARD
             and not args.dry_run
         ):
+            _join_overlapped_prepublish(
+                args, prepublish_handle, tag=tag, context_id=str(context_id)
+            )
+            prepublish_handle = None
             _deliver_deterministic_fallback(
                 args,
                 tag=tag,
@@ -787,6 +870,10 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 },
             )
             if not args.dry_run:
+                _join_overlapped_prepublish(
+                    args, prepublish_handle, tag=tag, context_id=str(context_id)
+                )
+                prepublish_handle = None
                 _deliver_deterministic_fallback(
                     args,
                     tag=tag,
@@ -819,6 +906,10 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if args.dry_run:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
         return 0
+    _join_overlapped_prepublish(
+        args, prepublish_handle, tag=tag, context_id=str(context_id)
+    )
+    prepublish_handle = None
     submit_argv = [
         "report",
         "submit",
