@@ -1,0 +1,147 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 23.77,
+    "prev": 24.61,
+    "change_pct": -3.41,
+    "source": "yahoo",
+    "as_of": 1797455701
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.895,
+    "prev": 4.839,
+    "change_pct": 1.16,
+    "source": "yahoo",
+    "as_of": 1797451195,
+    "yield_pct": 4.895
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.586,
+    "prev": 105.721,
+    "change_pct": 0.82,
+    "source": "yahoo",
+    "as_of": 1797462298
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 21956.81,
+    "prev": 22126.36,
+    "change_pct": -0.77,
+    "source": "tencent",
+    "as_of": "2026-12-16"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3556.93,
+    "prev": 3596.52,
+    "change_pct": -1.1,
+    "source": "tencent",
+    "as_of": "2026-12-16"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 6974.08,
+    "prev": 6893.46,
+    "change_pct": 1.17,
+    "source": "tencent",
+    "as_of": "2026-12-16"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 23448.5,
+    "prev": 23106.43,
+    "change_pct": 1.48,
+    "source": "tencent",
+    "as_of": "2026-12-16"
+  },
+  "fear_greed": {
+    "score": 22.6,
+    "rating": "extreme fear",
+    "prev_close": 22.1,
+    "prev_1_week": 27.9,
+    "as_of": "2026-12-16T23:02:20+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-11",
+      "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm"
+    },
+    {
+      "date": "2026-12-10",
+      "title": "Agencies issue final rules to modernize the regulatory capital framework and maintain the strength of the banking system",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-16",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.3,
+      "1.5m": 4.34,
+      "2m": 4.4,
+      "3m": 4.39,
+      "4m": 4.5,
+      "6m": 4.58,
+      "1y": 4.69,
+      "2y": 4.71,
+      "3y": 4.7,
+      "5y": 4.73,
+      "7y": 4.8,
+      "10y": 4.9,
+      "20y": 5.33,
+      "30y": 5.3
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 19.0,
+    "spread_10y_3m_bps": 51.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 23.25,
+      "prev": 26.04,
+      "change_pct": -10.71,
+      "source": "cboe",
+      "as_of": "2026-12-16",
+      "previous_as_of": "2026-12-15",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 24.51,
+      "prev": 25.83,
+      "change_pct": -5.11,
+      "source": "cboe",
+      "as_of": "2026-12-16",
+      "previous_as_of": "2026-12-15",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-16T23:20:29.496489+00:00"
+}
