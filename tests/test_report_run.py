@@ -281,6 +281,8 @@ def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
     submits = [line for line in lines if line["event"] == "submit"]
     assert [line["status"] for line in submits] == ["revise", "warn"]
     assert submits[-1]["after_revise"] is True
+    assert [row["status"] for row in lines if row["event"] == "author"] == ["authored"]
+    assert all("elapsed_s" in row for row in submits)
     assert any(
         line["event"] == "write" and line["refs"] == ["holdings.00100.current_price"]
         for line in lines
