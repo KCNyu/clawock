@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T06:13:30.385272+00:00",
+  "generated_at": "2026-12-16T21:28:30.923877+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,7 +14,7 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: FCC 已批准约 **$8B 收购 Iridium**，覆盖 8 MHz L-band 牌照、66 颗卫星及地面设施，清除重大监管障碍。  \n  **kcn 仓位影响：** 持有 **RKLX（2x ETF）**，审批利好会被 2 倍放大，但交易交割、整合及 Neutron 进度仍压制估值。\n- **RKLB**: 获 Viasat **$591M 卫星订单**，提升空间系统业务的收入与积压能见度。  \n  **kcn 仓位影响：** **RKLX（2x）** 将放大订单带来的上修弹性；若市场质疑利润率或交付节奏，回撤同样放大。\n- **SPCX**: 报道称 SpaceX 与 Tesla 的合并已告吹，可能削弱原有协同与重估逻辑。  \n  **kcn 仓位影响：** 持有 **SPCH（2x ETF）**，失败事件可能放大折价，但报道未提供完整交易细节。\n- **CRCL**: Circle 随加密市场走弱下跌约 **6.6%–7%**；Bitcoin 跌破 $45,000，USDC 流通量降至约 $68.8B。  \n  **kcn 仓位影响：** 对 CRCL 仓位偏负面：币价与 USDC 规模拖累情绪，但加息预期可部分支撑 USDC 储备利息收入。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 加密走弱及 USDC 供应收缩压制股价，储备利息收入构成部分对冲；另设 2027-03-31 量子安全目标。\n- **RKLB**: FCC 批准 Iridium 收购叠加 $591M Viasat 订单，监管去风险与订单催化均偏正面。\n- **SPCX**: SpaceX–Tesla 合并告吹构成主要负面信号；ARK 销售情景及份额推广缺乏公司级财务细节，未纳入基本面催化。\n\n### 风险 watch (若有)\n- **CRCL**: USDC铸造与托管的量子安全迁移目标带来长期执行风险；币价、USDC 供应及利率敏感度仍可能放大波动。\n- **RKLB**: Neutron 尚未飞行，$591M 合同的利润率、交付节点及 Iridium 交割/整合执行值得警惕。\n- **SPCX**: 合并失败已削弱估值逻辑；**SPCH 的 2x 结构会放大相关回撤**，且报道缺少官方交易细节。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: FCC 已清除约 **$8B Iridium 收购**的最后监管障碍，预计约 **12 月 17 日**交割；获批当日股价仍跌约 **6%**。  \n  **Implication**：kcn 持有 **RKLX（2x）**；2x 会同时放大并购里程碑与利好后回撤，交割前事件风险突出。\n- **CRCL**: Bitcoin 跌破 **$45,000**、USDC 流通量降至约 **$68.8B**且低于 9 月水平，CRCL 同日跌约 **7%**。  \n  **Implication**：对 CRCL 直接持仓短线偏空；加密风险偏好与 USDC 扩张承压，储备利息收入只能部分缓冲。\n- **SPCX**: Musk 称 SpaceX **80% 年收入增长**都会令人失望；分析师预计收入 2027 年接近四倍、2028 年再增 **85%**。  \n  **Implication**：kcn 持有 **SPCH（2x）**；2x 会放大增长预期和估值重定价，未达极高预期时的回撤也会被放大。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 加密抛售、USDC 供应收缩令股价承压；加息虽提升储备收益，但同时打击风险资产需求。\n- **RKLB**: $8B Iridium 交易获 FCC 最终放行、预计近期交割，但市场仍以约 6% 跌幅回应。\n- **SPCX**: SpaceX 增长预期极高，属于管理层态度与分析师预测，并非正式财务指引。\n\n### 风险 watch (若有)\n- **RKLB**: 交易获批但尚未交割；若交割延迟或失败，**RKLX 2x** 将放大损失。\n- **SPCX**: “80% 增长仍失望”抬高兑现门槛；若增长或估值不达预期，**SPCH 2x** 下行风险突出。\n- **CRCL**: 利率影响双向——更高利率利好储备收入，却可能继续压制加密资产与 USDC 需求。",
   "raw_news_counts": {
     "CRCL": 5,
     "RKLB": 5,
@@ -23,11 +23,25 @@
   "raw_news_evidence": {
     "CRCL": [
       {
+        "headline": "Cathie Wood Dumps $42.2 Million in Nvidia Stock as Smuggling Allegations Surface, Doubles Down on Crypto Stocks as Bitcoin Slides Below $45,000",
+        "datetime": 1797373248,
+        "source": "Benzinga",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=9a8c31a18d7194ac58f16c7d7066e526063ddf369749a032519b9b5d9ec0c9f3"
+      },
+      {
         "headline": "Circle Stocks Fall 6.57% as Crypto Selloff Deepens and USDC Supply Shrinks",
         "datetime": 1797364282,
         "source": "Yahoo",
         "origin": "finnhub",
         "url": "https://finnhub.io/api/news?id=f3c3464eb3b4fc286931b291986b1124e9cf5bc72756c52068a7efa356a2b1bd"
+      },
+      {
+        "headline": "Dow Jones, Nasdaq Flip Red on the Year: Nvidia Slump Deepens, Oracle Rips 10%",
+        "datetime": 1797360964,
+        "source": "Benzinga",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=3288c60f84e99a5ae150ebc759aab531bee0f1acc21f31a14f63dcbf51330751"
       },
       {
         "headline": "Circle Sinks 7%, Coinbase Down 6% as Bitcoin Slides on Rate-Rise Expectations",
@@ -37,99 +51,85 @@
         "url": "https://finnhub.io/api/news?id=a8a13292e8d190af5cacd7f890970d13f62b3fdbce3a3c46dbc9f4d97e9e135b"
       },
       {
-        "headline": "Circle Sets March 31, 2027 Target for Post-Quantum Keys Behind USDC Minting and Custody",
-        "datetime": 1797345040,
-        "source": "Yahoo",
+        "headline": "Circle Stock Tumbles as Bitcoin Dips Below $45,000",
+        "datetime": 1797348945,
+        "source": "Benzinga",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ed63426b7d964b01cee692bfc600f079a52b21e8eaa437684ce63f78de3bcedb"
-      },
-      {
-        "headline": "Circle Sets March 2027 Deadline To Make Stablecoin Quantum Safe",
-        "datetime": 1797343800,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5a41c05a788e3f93e2c0bf131acdf49183b8b13916714ba533232a07a5dafdd6"
-      },
-      {
-        "headline": "Cathie Wood of Ark Invest Is Buying Anthropic and Selling Crypto ETFs. Here's What Crypto Investors Need to Know.",
-        "datetime": 1797333062,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=596debb1563b740cde0790c18094934eb3f6dc63711f2a8696883d7c6091b82c"
+        "url": "https://finnhub.io/api/news?id=80062ba89ebf3f09f7dc96969f632e087866f44bf051b69b092e4034497085ec"
       }
     ],
     "RKLB": [
       {
-        "headline": "A Rocket Maker, a Conglomerate, and a Snack Giant: The Best 3 Stocks to Buy for 2027 Outside of Tech",
-        "datetime": 1797383462,
+        "headline": "Rocket Lab Sinks 6% as FCC Clears $8 Billion Iridium Deal: Beck Says It’s “All-Systems-Go”",
+        "datetime": 1797449717,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0146a7241aef33eb776533cab7200c8371e6e915f26ba2bc85d4fe86f015e421"
+        "url": "https://finnhub.io/api/news?id=16b601c35d7e1f195d5e5d0913d0a793c323bfd46439f8df41f64dd2952e30e7"
       },
       {
-        "headline": "3 Dates in 2027 That Will Decide Where Rocket Lab Stock Goes Next",
-        "datetime": 1797371521,
+        "headline": "Why RocketLab Stock Is Down Today",
+        "datetime": 1797449101,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=8b402da670641b7d8aa1ff80d8387f7bace19c6daf38ec02df236125d1e394e2"
+        "url": "https://finnhub.io/api/news?id=ff1ae2da71d2e38e2696b3084ff9a1c61838eb1e1c10054298fde4a642f109fd"
       },
       {
-        "headline": "RKLB, IRDM Stocks Edge Higher After FCC Clears Rocket Lab's $8B Iridium Takeover",
-        "datetime": 1797370476,
+        "headline": "Investor Alert: Rocket Lab's $8 Billion Acquisition of Iridium Communications Just Received FCC Approval",
+        "datetime": 1797449101,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5b58b9f2a4300f56d954d4eb58dcdb9d11547be4f9b573d3abb1c4ba87454610"
+        "url": "https://finnhub.io/api/news?id=064c99ff366fd1952eed58f9fcddbad14260564af33aefdefcb3f244125fa8fd"
       },
       {
-        "headline": "Rocket Lab Lands $591 Million Viasat Deal",
-        "datetime": 1797369301,
+        "headline": "Nvidia, Micron, GE Vernova, Caterpillar, Jabil, Rocket Lab, and More Stocks That Explain Today’s Market",
+        "datetime": 1797443520,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=b72f2101940b774d3ae529e06aa9ce872bb7fd7c8e5ce2488e9419d718c7697f"
+        "url": "https://finnhub.io/api/news?id=7ded866927ea83ef5d81c234fb88dec077646c819ee20fdb5f9ab8f42ef938bd"
       },
       {
-        "headline": "FCC Approves Rocket Lab’s Acquisition of Iridium Communications",
-        "datetime": 1797369000,
+        "headline": "Stock Market Midday, Dec. 16: Markets Muted, Micron Gains 6%",
+        "datetime": 1797442709,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=f755127a46f2e21f82be97e3c9d6c467bb3b010615f9f93c51e4d8069fb9b278"
+        "url": "https://finnhub.io/api/news?id=48fa5fe9c46bda9a894489309385ca3bda580e89994908e35443ac2dd455310e"
       }
     ],
     "SPCX": [
       {
-        "headline": "Dow Jones Futures Rise, Techs Jump After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Lead",
-        "datetime": 1797393504,
+        "headline": "Musk: AI Builders With No Investment-Grade Rating or Other Income Have “Little Hope.” Alphabet’s Cash Flow Is a Moat",
+        "datetime": 1797450057,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=80ca3d8baf8e9ff80071939edd9537ac19771efff5fd465dd60e508e54ca7531"
+        "url": "https://finnhub.io/api/news?id=342f45fff0f9d4528305dfd4c0e33cf465404c24a099b6ce57587190dfebb171"
       },
       {
-        "headline": "Cathie Wood’s ARK Sees Musk’s SpaceX Beat OpenAI, Anthropic And Google In 80 Of 81 AI Scenarios — SPCX Could Generate $42 Trillion In Sales",
-        "datetime": 1797385599,
+        "headline": "Rocket Lab Sinks 6% as FCC Clears $8 Billion Iridium Deal: Beck Says It’s “All-Systems-Go”",
+        "datetime": 1797449717,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c0339539c1a24db93073172e888cb617a8fd2b4b91a433fa4b61e01c9beda79c"
+        "url": "https://finnhub.io/api/news?id=16b601c35d7e1f195d5e5d0913d0a793c323bfd46439f8df41f64dd2952e30e7"
       },
       {
-        "headline": "The SpaceX and Tesla Merger Is No More. Which Is the Better Buy for 2027?",
-        "datetime": 1797383462,
+        "headline": "Musk: If SpaceX “Only Achieved 80% Growth, That Would Be a Disappointment.” Here’s What That Takes",
+        "datetime": 1797449517,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=a6c09a31cbab22927a7bf1f22a95888f4c5a6e47bbd20ac1d0ab086bed538595"
+        "url": "https://finnhub.io/api/news?id=6fa4a36ef8622b72f32d4551d1095acecb12758a7a48c4a5aa405a77be518e4d"
       },
       {
-        "headline": "Dow Jones Futures Fall After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Rise",
-        "datetime": 1797382769,
+        "headline": "Jensen Huang has lost over $100 billion in 2 months. See where he now ranks among the richest Americans in history.",
+        "datetime": 1797449361,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0f1b6b37c6b66975a4eba55e48789c5708edb8bd8934321400ba3acc34010163"
+        "url": "https://finnhub.io/api/news?id=49d0fff91587247c86233829cbb44f98c0eeb4fae99967a0685cc357d2b7b1e9"
       },
       {
-        "headline": "Elon Musk gives update on SpaceX Trump account shares — here’s how to sign your kids up",
-        "datetime": 1797381638,
+        "headline": "Musk: Agents Will Use “1000X More Tokens Than Humans” Within 2 to 3 Years. That’s Great News for Nvidia",
+        "datetime": 1797448711,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ecc26e953a8dd0e679b5b58c9bf9023a1b7f15f8febdb7434ea2c21fa198d242"
+        "url": "https://finnhub.io/api/news?id=1d6e2a71a4199a71a53a24771ba0187c99d51de93ed0e2e1606de55f84552457"
       }
     ]
   },
