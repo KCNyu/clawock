@@ -128,3 +128,33 @@ def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
     )
     assert status == "fallback_deterministic_card"
     assert not (tmp_path / "side").exists()
+
+
+def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
+    from clawock.reporting.writers.fake import FakeWriter
+
+    job = {"name": "盘中盯盘", "market": "hk"}
+    job["_execution_profile"] = execution_for_job(load_contract(), job)
+    args = run.build_parser().parse_args(
+        ["--job", job["name"], "--workspace", str(tmp_path)]
+    )
+    args.ledger = tmp_path / "ledger"
+    run._apply_slot_profile(args, job)
+    (tmp_path / "context.json").write_text("{}")
+    calls = []
+
+    def phase(args, argv, timeout):
+        calls.append(argv[1])
+        if argv[1] == "prepare":
+            context = dict(complete=True, prose_path=str(tmp_path / "prose"))
+            return 0, dict(context=context, context_id="gen", status="ok"), ""
+        assert argv[argv.index("--context-id") + 1] == "gen"
+        return 0, dict(status="pass"), ""
+
+    monkeypatch.setattr(run, "_clawock", phase)
+    monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
+    monkeypatch.setattr(run, "_start_overlapped_prepublish", lambda *a: pytest.fail("early build"))
+    monkeypatch.setattr(intraday, "prompt", lambda *a: "fixture")
+    monkeypatch.setattr(intraday, "save", lambda *a: calls.append("save") or "authored")
+    assert run._packet_pipeline(args, job, "test") == 0
+    assert calls == ["prepare", "save", "submit"]
