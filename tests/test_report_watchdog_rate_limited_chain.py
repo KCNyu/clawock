@@ -160,7 +160,7 @@ def test_host_crontab_report_is_expected_even_with_openclaw_job_disabled(monkeyp
             tag=tag, log_event=events.append, dry_run=True)
         assert events[-1]["action"] == "scheduled-slot-unobserved"
     intraday_slot = datetime(2026, 11, 25, 10, 3, tzinfo=HKT)
-    assert not common.note_unobserved_slot(
+    assert common.note_unobserved_slot(
         {"name": "盘中盯盘", "enabled": False}, intraday_slot,
         now=intraday_slot + timedelta(minutes=20),
         tag="hk-intraday", log_event=events.append, dry_run=True)

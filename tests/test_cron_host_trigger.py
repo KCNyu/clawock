@@ -163,15 +163,13 @@ def test_the_health_check_still_owes_a_host_triggered_job_its_slots(monkeypatch)
 
 
 def test_all_mode6_report_jobs_are_host_triggered():
-    """All six Mode 6 report jobs run via host crontab (`clawock report-run`);
-    Mode 7 intraday monitors, brief, memory dreaming, and maintenance remain
-    OpenClaw-scheduled."""
     contract = scheduling.load_contract()
     hosted = [job["name"] for job in contract["jobs"] if scheduling.host_trigger(job)]
     expected_mode6 = [
         job["name"] for job in contract["jobs"] if job.get("mode") == "Mode 6"
     ]
     assert set(hosted) == {
+        "盘中盯盘", "美股盘中盯盘", "美股盘中盯盘-overnight",
         "港股开盘报告",
         "港股午盘报告",
         "港股午后快报",
@@ -179,13 +177,16 @@ def test_all_mode6_report_jobs_are_host_triggered():
         "美股开盘报告",
         "美股收盘报告",
     }
-    assert hosted == expected_mode6
+    assert len(expected_mode6) == 6
     for job in contract["jobs"]:
         if job.get("mode") == "Mode 6":
             trigger = scheduling.host_trigger(job)
             assert trigger is not None
             slot = f"{job['market']}-{job['phase']}"
             assert f"/logs/cron-runs/{slot}.jsonl" in trigger["command"]
+        elif job["name"] in hosted:
+            profile = scheduling.execution_for_job(contract, job)
+            assert profile["ledger"] in job["trigger"]["command"]
         else:
             assert scheduling.host_trigger(job) is None
 

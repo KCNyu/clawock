@@ -61,7 +61,7 @@ from clawock.reporting.writers import (
     get_writer,
     load_builtin as load_writers,
 )
-from clawock.scheduling import host_trigger, load_contract, report_execution_for_slot
+from clawock.scheduling import host_trigger, load_contract, execution_for_job
 from clawock.workspace import data_plane_only, workspace_root
 
 EXIT_LOCKED = 75
@@ -224,11 +224,8 @@ def _job(args) -> dict:
     ):
         raise SystemExit(f"{args.job}: cannot verify OpenClaw scheduler is disabled")
     # Attach resolved declarative execution profile (if declared in contract).
-    market, phase = job.get("market"), job.get("phase")
-    if market and phase:
-        slot_cfg = report_execution_for_slot(contract, market, phase)
-        if slot_cfg:
-            job = {**job, "_execution_profile": slot_cfg}
+    if slot_cfg := execution_for_job(contract, job):
+        job = {**job, "_execution_profile": slot_cfg}
     return job
 
 
@@ -1204,6 +1201,79 @@ def _apply_slot_profile(args, job: dict, explicit: set[str] | None = None) -> No
         args.effort = "low"
 
 
+def _packet_pipeline(args, job, tag):
+    """Use the existing prepare/submit CLI and policy for structured author packets."""
+    from clawock.reporting import intraday
+
+    adapters = {"intraday": intraday}
+    workflow = job["_execution_profile"]["pipeline"]
+    adapter = adapters[workflow]
+    code = _workspace(args)
+    root = workspace_root(code) if data_plane_only() else code
+    common, prepare_flags = adapter.flags(job)
+    common += ["--workspace", str(root), "--json"]
+
+    def record(event, **fields):
+        _ledger(args, dict(event=event, tag=tag, job=args.job, **fields))
+
+    def phase(stage, extra, timeout):
+        start = time.monotonic()
+        rc, row, _ = _clawock(args, [workflow, stage, *common, *extra], timeout)
+        record(stage, status=row.get("status"), exit=rc, context_id=row.get("context_id"),
+               elapsed_s=round(time.monotonic() - start, 2), delivery=row.get("delivery"))
+        return rc, row
+
+    if args.dry_run or not args.single_shot:
+        raise ValueError("scheduled packet jobs require single-shot production mode; use pipeline replay offline")
+    rc, receipt = phase("prepare", prepare_flags, 900)
+    if rc or receipt.get("status") == "market_closed":
+        return rc
+    if receipt.get("stage") == "submit":
+        return _submission_result(receipt)
+    generation = receipt.get("context_id")
+    if not generation or receipt.get("status") != "ok" or receipt["context"].get("complete") is not True:
+        return 2
+    directory, source = adapter.packet(root, receipt)
+    ctx = json.loads(source.read_text(encoding="utf-8"))
+    prompt = adapter.prompt(code, receipt, ctx)
+    brief = directory / "writer-brief.md"
+    brief.write_text(prompt, encoding="utf-8")
+    request = _writer_request(args, directory, source, job.get("market", ""), workflow, brief, 6000)
+    request.options["packet_prompt"] = True
+    policy = get_policy(args.fallback_policy)
+    writer = get_writer(args.writer)
+    if not writer.capabilities.single_shot:
+        raise ValueError("packet writer requires single-shot capability")
+    record("research", status="preflight", brief_chars=len(prompt))
+    handle = _start_overlapped_prepublish(root, directory, generation)
+    start = time.monotonic()
+    try:
+        outcome = execute_writer_with_policy(
+            writer, request, policy, on_transition=lambda t: _ledger(args, t.to_ledger_event(tag=tag, job=args.job))
+        )
+        draft = outcome.draft
+        record("write", writer=args.writer, model=draft.model if draft else args.model,
+               normalized_usage=draft.normalized_usage.to_dict() if draft and draft.normalized_usage else {},
+               elapsed_s=round(time.monotonic() - start, 2), fallback_policy=policy.name,
+               policy_transitions=len(outcome.transitions), single_shot=True,
+               terminal_action=outcome.terminal_action.value if outcome.terminal_action else None)
+        if not draft and outcome.terminal_action != RecoveryAction.FALLBACK_DETERMINISTIC_CARD:
+            return 2
+        text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
+        record("author", status=adapter.save(root, receipt, ctx, text))
+    finally:
+        _join_overlapped_prepublish(args, handle, tag=tag, context_id=generation)
+    rc, result = phase("submit", ["--context-id", generation], 900)
+    return rc or _submission_result(result)
+
+
+def _submission_result(row):
+    return 0 if row.get("status") in {"pass", "warn", "already_delivered", "no_change", "ok"} else 2
+
+
+RUNNERS = {"report": _pipeline, "intraday": _packet_pipeline}
+
+
 def _run(args, *, explicit: set[str] | None = None) -> int:
     if args.ledger is None:
         args.ledger = _workspace(args) / "logs" / "cron-runs" / "runs.jsonl"
@@ -1242,7 +1312,9 @@ def _run(args, *, explicit: set[str] | None = None) -> int:
         try:
             job = _job(args)
             _apply_slot_profile(args, job, explicit=explicit)
-            rc = _pipeline(args, job, tag)
+            profile = job.get("_execution_profile", {})
+            pipeline = profile.get("pipeline", "report")
+            rc = RUNNERS[pipeline](args, job, tag)
         except (Exception, SystemExit) as exc:
             rc = 2
             failure["error_type"] = type(exc).__name__

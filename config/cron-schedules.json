@@ -314,6 +314,10 @@
           "tz": "Asia/Hong_Kong"
         },
         "command": "/root/.local/bin/clawock-intraday-watchdog --job-name \"美股盘中盯盘-overnight\" --market us >> /root/.openclaw/workspace/logs/watchdog.cron.log 2>&1"
+      },
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '美股盘中盯盘-overnight' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/us-intraday-overnight.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
       }
     },
     {
@@ -387,14 +391,14 @@
       "watchdog": {
         "schedule": {
           "kind": "cron",
-        "expr": "46 8 * * 1-5",
+          "expr": "46 8 * * 1-5",
           "tz": "Asia/Hong_Kong"
         },
         "command": "/root/.local/bin/clawock-brief-watchdog >> /root/.openclaw/workspace/logs/watchdog.cron.log 2>&1"
       },
       "extra_watchdogs": [
         {
-        "purpose": "miss-detector: brief never written (08:46 is inside the landing window)",
+          "purpose": "miss-detector: brief never written (08:46 is inside the landing window)",
           "schedule": {
             "kind": "cron",
             "expr": "5 9 * * 1-5",
@@ -470,6 +474,10 @@
           "tz": "Asia/Hong_Kong"
         },
         "command": "/root/.local/bin/clawock-intraday-watchdog --job-name \"盘中盯盘\" --market hk >> /root/.openclaw/workspace/logs/watchdog.cron.log 2>&1"
+      },
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '盘中盯盘' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/hk-intraday.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
       }
     },
     {
@@ -653,6 +661,10 @@
           }
         },
         "command": "/root/.local/bin/clawock-intraday-watchdog --job-name \"美股盘中盯盘\" --market us >> /root/.openclaw/workspace/logs/watchdog.cron.log 2>&1"
+      },
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '美股盘中盯盘' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/us-intraday.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
       }
     },
     {
@@ -667,5 +679,38 @@
         "tz": "Asia/Hong_Kong"
       }
     }
-  ]
+  ],
+  "intraday_execution": {
+    "default_profile": "mcode-minimax-cheap",
+    "profiles": {
+      "mcode-minimax-cheap": {
+        "writer": "mcode",
+        "chain": "clawock-llm",
+        "effort": "low",
+        "single_shot": true,
+        "authoring_mode": "strict",
+        "research": "none",
+        "research_policy": "none",
+        "fallback_policy": "minimax_strict_v1",
+        "call_timeout": 50
+      }
+    },
+    "slots": {
+      "us-intraday-overnight": {
+        "job": "美股盘中盯盘-overnight",
+        "runner": "host",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-intraday-overnight.jsonl"
+      },
+      "hk-intraday": {
+        "job": "盘中盯盘",
+        "runner": "host",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-intraday.jsonl"
+      },
+      "us-intraday": {
+        "job": "美股盘中盯盘",
+        "runner": "host",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-intraday.jsonl"
+      }
+    }
+  }
 }

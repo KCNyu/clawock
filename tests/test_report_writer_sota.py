@@ -65,9 +65,10 @@ def test_sync_report_schedules_plans_add_and_remove_cleanly():
         '--market us --phase open --job-name "美股开盘报告" >> /tmp/wd.log 2>&1\n'
     )
     diffs, rendered = mod.plan_crontab_changes(contract, watchdog_line, at=at)
-    assert len(diffs) == 6
+    assert len(diffs) == 9
     assert all(d["action"] == "add" for d in diffs)
     assert {d["job"] for d in diffs} == {
+        "盘中盯盘", "美股盘中盯盘", "美股盘中盯盘-overnight",
         "港股开盘报告",
         "港股午盘报告",
         "港股午后快报",
