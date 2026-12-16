@@ -265,7 +265,7 @@ def main():
             WS, tag, args.job_name, today)
         if runner_inflight and inflight_wait_s > 0:
             runs_today, runner_inflight = _wait_runner_inflight(
-                WS, tag, args.job_name, today, log_event=log,
+                WS, tag, args.job_name, today, log_event=log, sleep=time.sleep,
                 budget_s=inflight_wait_s, poll_s=INFLIGHT_POLL_S)
     ctx_path = WS / 'memory' / '.tmp' / f'report-context-{args.market}-{args.phase}-{today}.json'
     # One read, one generation: a cron retry rewrites this file mid-flight, so
