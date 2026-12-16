@@ -888,8 +888,8 @@ _PLAN_PENDING = re.compile(
     rf'(?:待|未)执行的?(?=\s*(?:{_REDUCE})\s*(?:计划|旧单))', re.IGNORECASE)
 _NEGATED_REDUCE = re.compile(
     rf'(?<!并非)(?<!不是)(?:不|无需|无须)\s*'
-    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|{_DIRECTIVE_ADVERBS}|先|必|对\s*[A-Z0-9]+)\s*)*'
-    rf'(?:{_REDUCE})(?:\s*建议)?', re.IGNORECASE)
+    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|设置|涉及|新增|增加|安排|进行|做|任何|{_DIRECTIVE_ADVERBS}|先|必|对\s*[A-Z0-9]+)\s*)*'
+    rf'(?:{_REDUCE})(?:\s*(?:建议|动作))?', re.IGNORECASE)
 # A plan that holds a name usually names the line that would change that
 # (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
 _CONDITIONAL_REDUCE_PREFIX = re.compile(

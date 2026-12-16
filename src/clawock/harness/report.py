@@ -57,6 +57,11 @@ _QUOTED_CITE_RE = re.compile(r'《[^》\n]*》(?:[ \t]*（[^）\n]*）)?')
 _BARE_CONFIDENCE_RE = re.compile(r'(?:置信度?|信心)\s*(?:为|是|:|：)?\s*0\.\d+(?!\s*[%％\d.])')
 _HK_5DIGIT_RE = re.compile(r'(?<![A-Za-z0-9.])(0\d{4})(?![A-Za-z0-9.])')
 _US_TOKEN_RE = re.compile(r'(?<![A-Za-z0-9])([A-Z]{3,5})(?![A-Za-z0-9])')
+# Garbled ticker-as-time-window phrasing when a model puts {{anomalies.i.ticker}}
+# right after "近" ("近 00100 暂无新公告" / "近 CRCL 报价为").
+_GARBLED_NEAR_TICKER_RE = re.compile(
+    r'近\s*(0\d{4}|[A-Z]{3,5})\s*(?:暂无|无新|未见|相关|公告|的观察|报价)'
+)
 _COMMON_ACRONYMS = frozenset({
     'ETF', 'HBM', 'HKD', 'USD', 'HKT', 'CPI', 'FOMC', 'FED', 'GDP', 'PMI', 'PCE',
     'RSI', 'ATR', 'SEC', 'API', 'LLM', 'GPU', 'CPU', 'RAM', 'URL', 'IPO', 'EPS',
@@ -199,8 +204,18 @@ def check_prose_hard_defects(text: str, ctx: dict) -> list[str]:
             f'{HARD_DEFECT}：出现无单位信心浮点（{"、".join(bad_floats[:4])}）—— 改写成百分比或中文信心表述'
         )
 
-    # 2. Stock code typos / ungrounded 5-digit HK codes
+    # 1b. Garbled ticker placed after "近" (e.g. "近 00100 暂无新公告")
     grounded, holdings = _grounded_codes(ctx or {})
+    garbled_near = [
+        m.group(0).strip() for m in _GARBLED_NEAR_TICKER_RE.finditer(plain)
+        if m.group(1) in holdings
+    ]
+    if garbled_near:
+        issues.append(
+            f'{HARD_DEFECT}：股票代码误置于「近」字后形成语病（{"、".join(list(dict.fromkeys(garbled_near))[:4])}）—— 改写为「<代码> 近 240 分钟暂无新公告」'
+        )
+
+    # 2. Stock code typos / ungrounded 5-digit HK codes
     bad_codes: list[str] = []
     hk_holdings = sorted(h for h in holdings if _HK_5DIGIT_RE.fullmatch(h))
     if hk_holdings:
@@ -414,9 +429,41 @@ def live_news_references(ctx):
     return references
 
 
+def _live_news_item_key(ctx, pointer: str) -> str:
+    """Identity key (URL or title) for a `/ctx/live_information/summary/<t>/<i>` pointer."""
+    parts = pointer.removeprefix('/ctx/').split('/')
+    node = ctx
+    for part in parts:
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return ''
+    if not isinstance(node, dict):
+        return ''
+    url = str(node.get('url') or '').strip()
+    if url:
+        return f'url:{url}'
+    title = str(node.get('title') or node.get('cite') or '').strip()
+    return f'title:{title}' if title else ''
+
+
 def _live_news_coverage(refs, ctx):
-    missing = [ticker for ticker, paths in live_news_references(ctx).items()
-               if not any(path + '|cite' in refs for path in paths)]
+    cited_keys = {
+        key
+        for ref in refs
+        if isinstance(ref, str) and ref.startswith('/ctx/live_information/summary/') and ref.endswith('|cite')
+        for key in (_live_news_item_key(ctx, ref[:-5]),)
+        if key
+    }
+    missing = []
+    for ticker, paths in live_news_references(ctx).items():
+        if any(path + '|cite' in refs for path in paths):
+            continue
+        if any(_live_news_item_key(ctx, path) in cited_keys for path in paths):
+            continue
+        missing.append(ticker)
     return [f'{_NEWS_ISSUE}（情绪面）：{"、".join(missing)}'] if missing else []
 
 
