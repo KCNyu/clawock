@@ -110,7 +110,15 @@ fi
 
 # Failure here leaves the build without a fresh recovery source. The store
 # still fetches and compares its own parent before deciding whether to publish.
-_now_ms() { date +%s%3N; }
+_now_ms() {
+  local raw="${EPOCHREALTIME:-}"
+  if [ -n "$raw" ]; then
+    local sec="${raw%%.*}" frac="${raw#*.}"
+    printf '%s%s\n' "$sec" "${frac:0:3}"
+  else
+    printf '%d\n' $(( SECONDS * 1000 ))
+  fi
+}
 t_total_0=$(_now_ms)
 t_fetch_0=$(_now_ms)
 sync_scan_sidecars=()
