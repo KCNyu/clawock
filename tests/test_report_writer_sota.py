@@ -508,3 +508,427 @@ def test_workflow_outcomes_reconciles_host_runner_ledger(tmp_path, monkeypatch):
     assert rec["raw_execution"]["source"] == "runner_ledger"
     assert rec["raw_execution"]["run_id"] == "港股午后快报-20261216-133302-140353"
     assert rec["raw_execution"]["error_present"] is False
+
+
+@pytest.mark.parametrize(
+    "slot_id,job_name,slot_iso,start_utc,end_utc",
+    [
+        ("hk-open", "港股开盘报告", "2026-12-16T09:33:00+08:00", "2026-12-16T01:33:02+00:00", "2026-12-16T01:34:10+00:00"),
+        ("hk-mid", "港股午盘报告", "2026-12-16T12:03:00+08:00", "2026-12-16T04:03:02+00:00", "2026-12-16T04:04:10+00:00"),
+        ("hk-pm", "港股午后快报", "2026-12-16T13:33:00+08:00", "2026-12-16T05:33:02+00:00", "2026-12-16T05:34:10+00:00"),
+        ("hk-close", "港股收盘报告", "2026-12-16T16:10:00+08:00", "2026-12-16T08:10:02+00:00", "2026-12-16T08:11:10+00:00"),
+        ("us-open", "美股开盘报告", "2026-12-16T22:33:00+08:00", "2026-12-16T14:33:02+00:00", "2026-12-16T14:34:10+00:00"),
+        ("us-close", "美股收盘报告", "2026-12-16T05:03:00+08:00", "2026-12-15T21:03:02+00:00", "2026-12-15T21:04:10+00:00"),
+    ],
+)
+def test_workflow_outcomes_reconciles_all_six_mode6_host_slots(
+    tmp_path, monkeypatch, slot_id, job_name, slot_iso, start_utc, end_utc
+):
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    (tmp_path / "memory" / ".tmp").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "logs" / "cron-runs").mkdir(parents=True, exist_ok=True)
+    workflow_outcomes.record_stage(
+        job_name,
+        "preflight",
+        "success",
+        slot=slot_iso,
+        at=datetime.fromisoformat(start_utc),
+    )
+    tag = f"{job_name}-{slot_id}-tag"
+    (tmp_path / "logs" / "cron-runs" / f"{slot_id}.jsonl").write_text(
+        "\n".join([
+            json.dumps({"ts": start_utc, "event": "start", "tag": tag, "job": job_name, "writer": "mcode"}),
+            json.dumps({"ts": end_utc, "event": "end", "tag": tag, "job": job_name, "writer": "mcode", "status": "succeeded", "exit": 0}),
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        openclaw_provider,
+        "read_jobs",
+        lambda *_a, **_kw: SimpleNamespace(
+            source="sqlite",
+            entries=[{"id": f"j-{slot_id}", "name": job_name, "enabled": False}],
+        ),
+    )
+    monkeypatch.setattr(
+        openclaw_provider,
+        "read_runs",
+        lambda *_a, **_kw: SimpleNamespace(source="sqlite", entries=[]),
+    )
+    repo_contract = load_contract(
+        Path(__file__).resolve().parents[1] / "config" / "cron-schedules.json"
+    )
+    monkeypatch.setattr(workflow_outcomes.schedule, "load_contract", lambda *_a, **_kw: repo_contract)
+
+    assert workflow_outcomes.reconcile_raw_execution() is True
+    loaded = workflow_outcomes.load_ledger()
+    rec = next(r for r in loaded["records"] if r["job"] == job_name and r["slot"] == slot_iso)
+    assert rec["raw_execution"]["status"] == "ok"
+    assert rec["raw_execution"]["source"] == "runner_ledger"
+    assert rec["raw_execution"]["run_id"] == tag
+
+
+def test_mcode_writer_1027_end_to_end_through_policy(tmp_path, monkeypatch):
+    brief_path = tmp_path / "writer-brief.md"
+    brief_path.write_text(
+        "# 本代写作包\n"
+        "  - [1] 《敏感标题》（某源，12-16 12:00） → {{live_information.summary.00100.0.cite}}\n",
+        encoding="utf-8",
+    )
+    req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.draft.md",
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        model="minimax/MiniMax-M3.1-Flash",
+        effort="low",
+        brief=brief_path,
+        single_shot=True,
+        options={"mcode": "mcode"},
+    )
+    cmds = []
+
+    def fake_run(cmd, **_kwargs):
+        cmds.append(cmd)
+        if len(cmds) == 1:
+            return SimpleNamespace(
+                returncode=4,
+                stdout=json.dumps({
+                    "status": "failed",
+                    "error": {"message": "upstream 400 output new_sensitive (1027)"},
+                }),
+                stderr="",
+            )
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "status": "succeeded",
+                "sessionId": "mvs-1027-ok",
+                "output": "▎情绪面\n1027 脱敏恢复成功。",
+                "model": "minimax/MiniMax-M3.1-Flash",
+                "usage": {"inputTokens": 3000, "outputTokens": 500, "totalTokens": 3500},
+            }),
+            stderr="",
+        )
+
+    monkeypatch.setattr("clawock.reporting.writers.mcode.subprocess.run", fake_run)
+    outcome = policy.execute_writer_with_policy(
+        McodeWriter(), req, policy.get_policy("minimax_strict_v1")
+    )
+    assert outcome.ok
+    assert outcome.sensitive_retried is True
+    assert len(cmds) == 2
+    assert outcome.transitions[0].error_class == ErrorClass.SENSITIVE_OUTPUT.value
+    assert outcome.transitions[0].action == policy.RecoveryAction.SANITIZE_BRIEF_RETRY.value
+    assert outcome.transitions[0].model == "minimax/MiniMax-M3.1-Flash"
+
+
+def test_policy_covers_full_three_step_chain_config_abort_and_default_actions(tmp_path):
+    brief_path = tmp_path / "writer-brief.md"
+    brief_path.write_text(
+        "# 本代写作包\n"
+        "  - [1] 《敏感标题》（某源，12-16 12:00） → {{live_information.summary.00100.0.cite}}\n",
+        encoding="utf-8",
+    )
+    base_req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.draft.md",
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        model="minimax/MiniMax-M3.1-Flash",
+        brief=brief_path,
+        single_shot=True,
+    )
+
+    # 1. Full 3-step chain: sanitize_brief_retry -> standard_mode_retry -> fallback_deterministic_card
+    class Always1026Writer:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+        calls = 0
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            self.calls += 1
+            raise WriterError("input new_sensitive (1026)", error_class=ErrorClass.SENSITIVE_INPUT, elapsed_s=5.0)
+
+    w_1026 = Always1026Writer()
+    out_3 = policy.execute_writer_with_policy(w_1026, base_req, policy.get_policy("minimax_strict_v1"))
+    assert not out_3.ok and w_1026.calls == 3
+    assert out_3.terminal_action == policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD
+    assert [t.action for t in out_3.transitions] == [
+        policy.RecoveryAction.SANITIZE_BRIEF_RETRY.value,
+        policy.RecoveryAction.STANDARD_MODE_RETRY.value,
+        policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value,
+    ]
+
+    # 2. CONFIG_ERROR aborts immediately with 0 retries
+    class ConfigErrWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+        calls = 0
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            self.calls += 1
+            raise WriterError("mcode is not installed", error_class=ErrorClass.CONFIG_ERROR)
+
+    w_cfg = ConfigErrWriter()
+    out_cfg = policy.execute_writer_with_policy(w_cfg, base_req, policy.get_policy("minimax_strict_v1"))
+    assert not out_cfg.ok and w_cfg.calls == 1
+    assert out_cfg.terminal_action == policy.RecoveryAction.ABORT
+
+    # 3. RATE_LIMIT retries once on same model then falls back to deterministic card
+    class RateLimitWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+        calls = 0
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            self.calls += 1
+            raise WriterError("HTTP 429 rate limit", error_class=ErrorClass.RATE_LIMIT)
+
+    w_rl = RateLimitWriter()
+    out_rl = policy.execute_writer_with_policy(w_rl, base_req, policy.get_policy("minimax_strict_v1"))
+    assert not out_rl.ok and w_rl.calls == 2
+    assert [t.action for t in out_rl.transitions] == [
+        policy.RecoveryAction.SAME_MODEL_RETRY.value,
+        policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value,
+    ]
+
+    # 4. UNKNOWN falls through to default_actions (FALLBACK_DETERMINISTIC_CARD) without retry
+    class UnknownErrWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+        calls = 0
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            self.calls += 1
+            raise WriterError("weird upstream 599", error_class=ErrorClass.UNKNOWN)
+
+    w_unk = UnknownErrWriter()
+    out_unk = policy.execute_writer_with_policy(w_unk, base_req, policy.get_policy("minimax_strict_v1"))
+    assert not out_unk.ok and w_unk.calls == 1
+    assert out_unk.terminal_action == policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD
+
+
+def test_writer_draft_field_and_null_semantics_parity(tmp_path, monkeypatch):
+    from clawock.reporting.writers.fake import FakeWriter
+
+    def make_req(sub: str, **options) -> WriteRequest:
+        d = tmp_path / sub
+        d.mkdir()
+        return WriteRequest(
+            workspace=tmp_path,
+            context_file=d / "context.json",
+            evidence_file=d / "evidence.json",
+            prose_out=d / "prose.draft.md",
+            data_refs_out=d / "data_refs.json",
+            market="hk",
+            phase="pm",
+            job="港股午后快报",
+            model="minimax/MiniMax-M3.1-Flash",
+            single_shot=True,
+            options=options,
+        )
+
+    def fake_run(cmd, **_kwargs):
+        if cmd[0] == "mcode":
+            return SimpleNamespace(
+                returncode=0,
+                stdout=json.dumps({
+                    "status": "succeeded",
+                    "sessionId": "m-1",
+                    "output": "▎情绪面\n正文。",
+                    "model": "minimax/MiniMax-M3.1-Flash",
+                    "usage": {"inputTokens": 100, "outputTokens": 50, "totalTokens": 150},
+                }),
+                stderr="",
+            )
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "status": "ok",
+                "result": {
+                    "payloads": [{"text": "▎情绪面\n正文。"}],
+                    "meta": {
+                        "agentMeta": {
+                            "sessionId": "o-1",
+                            "provider": "minimax",
+                            "model": "MiniMax-M3.1-Flash",
+                            "usage": {"input": 100, "output": 50, "total": 150},
+                        }
+                    },
+                },
+            }),
+            stderr="",
+        )
+
+    monkeypatch.setattr("clawock.reporting.writers.mcode.subprocess.run", fake_run)
+
+    drafts = [
+        McodeWriter().generate(make_req("mc", mcode="mcode")),
+        OpenClawWriter().generate(make_req("oc", openclaw="openclaw", agent="main")),
+        FakeWriter().generate(make_req("fk", prose="▎情绪面\n正文。\n")),
+    ]
+    for d in drafts:
+        assert isinstance(d.prose_path, Path) and d.prose_path.exists()
+        assert d.data_refs_path is None  # no REFS emitted -> None across all adapters
+        assert isinstance(d.session, str) and d.session
+        assert isinstance(d.usage, dict) and d.usage
+        assert isinstance(d.model, str) and d.model
+        assert isinstance(d.elapsed_s, float) and d.elapsed_s >= 0.0
+        assert isinstance(d.raw, dict)
+        assert isinstance(d.normalized_usage, NormalizedUsage)
+        assert d.capabilities is not None
+
+
+def test_contract_list_prices_match_models_toml():
+    import tomllib
+    from clawock.reporting.writers.contract import _LIST_PRICES_USD_PER_M
+
+    models = tomllib.loads(
+        (Path(__file__).resolve().parents[1] / "config" / "models.toml").read_text(encoding="utf-8")
+    )["models"]
+    by_norm = {
+        str(m.get("ref") or "").lower(): m.get("cost") or {}
+        for m in models.values()
+        if isinstance(m, dict)
+    }
+    for key, (p_in, p_out, p_cr) in _LIST_PRICES_USD_PER_M.items():
+        matched = next((cost for ref, cost in by_norm.items() if key in ref), None)
+        assert matched is not None, f"{key} missing from config/models.toml"
+        assert (matched["input"], matched["output"], matched["cacheRead"]) == (p_in, p_out, p_cr)
+
+
+def test_validate_report_execution_rejects_ledger_and_profile_drift():
+    import copy
+    from clawock.scheduling import _validate_report_execution
+
+    root = Path(__file__).resolve().parents[1]
+    base = json.loads((root / "config" / "cron-schedules.json").read_text(encoding="utf-8"))
+
+    bad_ledger = copy.deepcopy(base)
+    bad_ledger["report_execution"]["slots"]["us-open"]["ledger"] = "/tmp/wrong.jsonl"
+    with pytest.raises(ValueError, match="disagrees with.*--ledger"):
+        _validate_report_execution(bad_ledger, root)
+
+    bad_timeout = copy.deepcopy(base)
+    bad_timeout["report_execution"]["profiles"]["mcode-minimax-strict"]["call_timeout"] = 0
+    with pytest.raises(ValueError, match="call_timeout"):
+        _validate_report_execution(bad_timeout, root)
+
+    bad_research = copy.deepcopy(base)
+    bad_research["report_execution"]["profiles"]["mcode-minimax-strict"]["research"] = "bogus"
+    with pytest.raises(ValueError, match="research invalid"):
+        _validate_report_execution(bad_research, root)
+
+
+def test_deterministic_fallback_sentinel_passes_postflight_fail_closed_delivery(tmp_path, monkeypatch):
+    from clawock.harness import report_postflight as rp
+    from clawock.reporting import run
+
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    today = "2026-12-16"
+    tmp_dir = tmp_path / "memory" / ".tmp"
+    packet = tmp_dir / "report-packets" / "hk" / "ctx-fb-1"
+    packet.mkdir(parents=True)
+    ctx = {
+        "status": "ok",
+        "context_id": "ctx-fb-1",
+        "market": "hk",
+        "phase": "pm",
+        "date": today,
+        "generated_at": "2026-12-16T13:33:05+08:00",
+        "title": "港股午后快报",
+        "raw_wechat_block": "📊 港股持仓数据块\n00100 204.0 (+5.7%)",
+        "commit_msg": "report: hk pm 2026-12-16",
+        "holdings": {"00100": {"ticker": "00100", "current_price": 204.0}},
+        "anomalies": [],
+        "needs_risk_section": False,
+        "prose_claims_version": 1,
+    }
+    (tmp_dir / f"report-context-hk-pm-{today}.json").write_text(json.dumps(ctx), encoding="utf-8")
+    (packet / "context.json").write_text(json.dumps(ctx), encoding="utf-8")
+    final_prose = packet / "report-prose.md"
+
+    monkeypatch.setattr(rp, "WS", tmp_path)
+    monkeypatch.setattr(rp, "TMP", tmp_dir)
+    monkeypatch.setattr(rp.trading_calendar, "closed_reason", lambda *_a, **_kw: None)
+    monkeypatch.setattr(rp.trading_calendar, "hkt_today", lambda: datetime(2026, 12, 16).date())
+    monkeypatch.setattr(rp, "maybe_commit", lambda *_a, **_kw: (True, "nothing to commit"))
+    monkeypatch.setattr(rp, "run_usage_append", lambda body, **_kw: body)
+    monkeypatch.setattr(rp.workflow_outcomes, "slot_for_job", lambda *_a, **_kw: "2026-12-16T13:33:00+08:00")
+    monkeypatch.setattr(rp.workflow_outcomes, "record_stage", lambda *_a, **_kw: None)
+    monkeypatch.setattr(rp.workflow_outcomes, "record_primary_delivery", lambda *_a, **_kw: None)
+
+    sent_bodies = []
+
+    def fake_deliver(market, phase, date, prefix, body, **kwargs):
+        sent_bodies.append((prefix, body, kwargs.get("delivery_state")))
+        marker = rp.delivery_receipts.receipt_path(tmp_dir, "report", market=market, phase=phase, date=date)
+        marker.write_text(
+            json.dumps({"sent_ok": True, "tg_ok": True, "delivery_state": kwargs.get("delivery_state")}),
+            encoding="utf-8",
+        )
+        return True, "ok"
+
+    monkeypatch.setattr(rp, "deliver_wechat", fake_deliver)
+
+    def invoke_postflight(_args, argv, _timeout):
+        import io
+        from contextlib import redirect_stdout
+
+        buf = io.StringIO()
+        pf_argv = [
+            "--market", "hk",
+            "--phase", "pm",
+            "--context-id", "ctx-fb-1",
+            "--text-file", str(final_prose),
+            "--authoring-mode", "strict",
+        ]
+        with redirect_stdout(buf):
+            rc = rp.main(pf_argv)
+        out = buf.getvalue()
+        payload = json.loads(out)
+        if payload.get("status") != "revise":
+            payload = {
+                **payload,
+                "delivery": {
+                    "wechat_sent": payload.get("wechat_sent"),
+                    "telegram_sent": payload.get("telegram_sent"),
+                },
+            }
+        return rc, payload, out
+
+    monkeypatch.setattr(run, "_clawock", invoke_postflight)
+    args = SimpleNamespace(
+        job="港股午后快报",
+        ledger=tmp_path / "runs.jsonl",
+        authoring_mode="strict",
+    )
+    rc, submitted = run._deliver_deterministic_fallback(
+        args,
+        tag="fb-tag",
+        market="hk",
+        phase="pm",
+        context_id="ctx-fb-1",
+        final_prose=final_prose,
+        research_path=None,
+        reason="1026 exhausted",
+    )
+    assert submitted["status"] == "fail"
+    assert len(sent_bodies) == 1
+    prefix, body, state = sent_bodies[0]
+    assert state == "failed"
+    assert "仅发布数据块" in prefix
+    assert "港股持仓数据块" in body
+    assert "00100 204.0 (+5.7%)" in body
+    assert "writer 策略链已耗尽" not in body  # sentinel prose discarded; only trusted data block sent
+    assert submitted["delivery"]["wechat_sent"] is True
+    assert submitted["delivery"]["telegram_sent"] is True

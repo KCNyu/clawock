@@ -49,16 +49,6 @@ class RawContextToken(ValueError):
     """The writer leaked the old internal `/ctx` interface into the draft."""
 
 
-def _resolve(context, pointer: str):
-    value = context
-    for part in pointer.split("/"):
-        if isinstance(value, list):
-            value = value[int(part)]
-        else:
-            value = value[part]
-    return value
-
-
 def build_catalog(context: dict) -> dict[str, dict]:
     """Return `semantic id -> {pointer, value, token}` for displayable fields.
 
