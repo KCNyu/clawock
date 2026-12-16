@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+from time import monotonic
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime
@@ -2117,11 +2118,20 @@ class _BriefDelivery:
     claim_declined: bool
     revision: dict | None
     publication: tuple[bool, str]
+    timings_s: dict[str, float]
 
 
 def _deliver_brief(today, job_name, md_path, status, publication_status, decision_packet,
                    brief_version, *, dry_run, data_only=False):
     """Release the brief and bind channel evidence under the slot's send claim."""
+    timings = {}
+
+    def timed(key, function, *args, **kwargs):
+        start = monotonic()
+        result = function(*args, **kwargs)
+        timings[key] = round(monotonic() - start, 3)
+        return result
+
     # ── WeChat delivery (decoupled from the cron's announce) ──────────────────
     # The cron now runs delivery=none. The announce used to fire at the END of a
     # long agent turn with a token captured at turn START → expired mid-turn
@@ -2188,7 +2198,7 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
         # brief_watchdog mirrors to (WeChat is re-sent only on a recorded failure,
         # once), so it needs to know if TG got this card.
         def send():
-            return send_per_policy(
+            return timed('delivery_s', send_per_policy,
                 'brief', message, tag='brief', dry_run=dry_run,
                 wechat=send_wechat, telegram=cosend_telegram,
                 resolve=resolve_wechat_target, telegram_done=telegram_done)
@@ -2223,7 +2233,7 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                     claim_declined = True
                 else:
                     if not data_only and data_plane_only() and not dry_run:
-                        publication = maybe_commit(
+                        publication = timed('publication_s', maybe_commit,
                             publication_status, today, after_delivery=after_delivery)
                     if not data_only and publication is not None and not publication[0]:
                         claim_path.unlink(missing_ok=True)
@@ -2240,10 +2250,10 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                   file=sys.stderr)
 
     if publication is None:
-        publication = maybe_commit(
+        publication = timed('publication_s', maybe_commit,
             publication_status, today, dry_run=dry_run, after_delivery=after_delivery)
     commit_ok, commit_msg = publication
-    return _BriefDelivery(wechat_sent, tg_ok, send_out, claim_declined, revision, publication)
+    return _BriefDelivery(wechat_sent, tg_ok, send_out, claim_declined, revision, publication, timings)
 
 
 def _record_delivery_outcome(result, delivery, projection, product, job_name, slot, *,
@@ -2360,7 +2370,7 @@ def main(argv=None):
         packet = brief_decision_packet.read_packet(manifest)
         delivery = _deliver_brief(today, job_name, md_path, 'data_only', 'fail', packet,
                                   None, dry_run=args.dry_run, data_only=True)
-        emit({'status': 'data_only', 'context_id': args.context_id,
+        emit({'status': 'data_only', 'context_id': args.context_id, 'timings_s': delivery.timings_s,
               'wechat_sent': delivery.wechat_sent, 'telegram_sent': delivery.telegram_sent,
               'commit_ok': False})
         return 2  # The watchdog must still recover the missing full brief.
@@ -2441,6 +2451,7 @@ def main(argv=None):
         'date':          today,
         'issues':        issues,
         'wechat_prefix': wechat_prefix,
+        'timings_s':     delivery.timings_s,
         'wechat_sent':   delivery.wechat_sent,
         'telegram_sent': delivery.telegram_sent,
         'content_revised_after_delivery': delivery.revision,

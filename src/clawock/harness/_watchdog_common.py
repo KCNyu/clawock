@@ -29,7 +29,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from clawock.automation import delivery_receipts
+from clawock.automation import delivery_receipts, runner_ledger
 from clawock.automation.delivery_receipts import (
     brief_delivered_channels as brief_delivered_channels,
     brief_telegram_flag as brief_telegram_flag,
@@ -1912,44 +1912,10 @@ def _runner_ledger_runs_today(ws, tag, job_name, today, *, now=None, include_run
     and a silent miss without adding a second watchdog implementation.
     """
     ledger = ws / 'logs' / 'cron-runs' / f'{tag}.jsonl'
-    if not ledger.exists():
-        return [], False
-    try:
-        lines = ledger.read_text(encoding='utf-8').splitlines()
-    except OSError:
-        return [], False
     now_dt = (now or datetime.now(HKT)).astimezone(HKT)
-    attempts = {}
-    order = []
-    for raw in lines:
-        raw = raw.strip()
-        if not raw:
-            continue
-        try:
-            row = json.loads(raw)
-            if row.get('job') != job_name:
-                continue
-            ts = datetime.fromisoformat(row['ts']).astimezone(HKT)
-        except (ValueError, TypeError, KeyError):
-            continue
-        if ts.date().isoformat() != today:
-            continue
-        attempt_tag = row.get('tag')
-        if not attempt_tag:
-            continue
-        if attempt_tag not in attempts:
-            attempts[attempt_tag] = []
-            order.append(attempt_tag)
-        attempts[attempt_tag].append((ts, row))
-
     runs = []
     inflight = False
-    for attempt_tag in order:
-        events = attempts[attempt_tag]
-        if events[-1][1].get('event') == 'skip':
-            continue
-        start_ts = next((ts for ts, e in events if e.get('event') == 'start'), events[0][0])
-        end_pair = next(((ts, e) for ts, e in reversed(events) if e.get('event') == 'end'), None)
+    for _, start_ts, end_pair, _ in runner_ledger.attempts(ledger, job_name, day=today):
         start_ms = int(start_ts.timestamp() * 1000)
         if end_pair is None:
             age_s = (now_dt - start_ts).total_seconds()

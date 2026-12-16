@@ -143,10 +143,44 @@ and their report watchdogs reconcile each slot via
 `logs/cron-runs/{market}-{phase}.jsonl`. Seasonal US report host triggers
 (`us-open`, `us-close`) are kept aligned across DST transitions by
 `ops/host/sync_us_cron_dst.py` using the same `clawock.scheduling.effective_schedule`
-truth. Mode 7 intraday monitors, `盘前深度简报`, and memory dreaming remain
-OpenClaw-scheduled. Rolling back all five newly cut-over slots is a single
-reversible operation: revert the cutover commit on `master`, run
-`ops/host/refresh_live.sh`, and run `python3 ops/host/sync_report_schedules.py --apply`.
+truth. The three intraday schedules and the morning brief now also use
+host triggers. Memory dreaming remains OpenClaw-scheduled.
+
+### Scheduled pipeline ownership
+
+1. Scheduling resolves a job name through the slots in each execution manifest.
+   Use the declared slot ID for the ledger. Report IDs follow `{market}-{phase}`.
+   The two US watch schedules have distinct IDs and the morning ID has no market.
+   `report-run` owns the lock, disabled-scheduler check, profile and phase calls.
+2. Each adapter prepares evidence for the writer contract. Reports bind semantic
+   IDs and can request bounded research. Intraday uses context references and
+   a separate dashboard narrative. Morning drafts bind to a single generation.
+3. The shared writer policy logs each recovery transition. Report postflight can
+   reuse an overlapped publication receipt when the generation and book hash
+   still match. Intraday and morning publish in postflight; the morning product
+   retains its projection gate and data-only recovery.
+4. Delivery claims and channel receipts stay in postflight. Watchdogs and
+   workflow reconciliation share `automation.runner_ledger.attempts`. Only
+   watchdogs decide how to handle an unfinished attempt. An `author` event
+   describes draft preparation, and delivery evidence determines the final product.
+
+### Compare frozen runs
+
+Use two JSONL files for the same job and the same ordered input set with at
+least four complete writer runs each. Keep closed markets, no-change shortcuts
+and dry runs separate. The check never invokes a writer or sends a message.
+
+```sh
+PYTHONPATH=src python3 -m ops.host.report_run_benchmark --job "$JOB" before.jsonl after.jsonl
+```
+
+The frozen baseline sets the ceiling for mean elapsed time by stage, wall time,
+list cost, fallback fraction and revision fraction. Weighted cache hit percentage
+sets the floor. Exit 1 reports regressions and exit 2 indicates insufficient
+measurements. Check channel and publication clocks separately when present.
+Overlapped publication time cannot be added to end-to-end time. The command
+assesses recorded calls only. Unknown charges for failed requests require
+provider reconciliation. Inspect contract scores and protected bytes separately.
 
 ## Runtime publishing on the KCNyu host
 
