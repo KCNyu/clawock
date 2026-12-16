@@ -106,14 +106,32 @@ failed run.
 `--mode` picks an authoring profile so a crontab line names a lane instead of
 six flags, and slots may differ: `fast` (bounded mcode research, at most eight
 records, one single-shot write), `deep` (research and the tool-using writer),
-`cheap` (no research), `strict` (no research, strict prose gates). The
-scheduled default is `fast`; explicit flags override the profile. Research is a
-transport behind `reporting.researchers` (`mcode`, `none`, `fake`), mirroring
-the writer registry, and fails soft: an unusable result records
-`research.error` in the ledger and the run continues from the brief alone.
-Researched records travel to submit as `--research-file`, and replay accepts
-the same flag, so an audited generation reproduces its prose with the same
-records.
+`cheap` (no research), `strict` (no research, strict prose gates), and
+`strict-research` (anomaly-only research with strict prose gates). Explicit CLI
+flags always override profile defaults. Research is a transport behind
+`reporting.researchers` (`mcode`, `none`, `fake`), mirroring the writer
+registry, and fails soft: an unusable result records `research.error` in the
+ledger and the run continues from the brief alone. Researched records travel to
+submit as `--research-file`, and replay accepts the same flag, so an audited
+generation reproduces its prose with the same records.
+
+#### Four-layer writer architecture, boundaries and trade-offs
+
+Mode 6 report authoring is split into four layers so adding or swapping a writer
+never edits the orchestrator (`reporting/run.py`) or adds ad-hoc retry branches:
+
+| Layer | Owner | Responsibility | Boundary |
+|---|---|---|---|
+| 1. Declarative slot manifest | `config/cron-schedules.json` (`report_execution`) + `scheduling.report_execution_for_slot` + `ops/host/sync_report_schedules.py` | Declares named profiles (`writer`, `model`, `effort`, `authoring_mode`, `research_policy`, `fallback_policy`, `call_timeout`) and maps each Mode 6 slot (`hk-open`, `hk-mid`, `hk-pm`, `hk-close`, `us-open`, `us-close`) to `runner: host|openclaw`. | One-shot cutover and single-commit rollback; `brief` (`盘前深度简报`) stays outside this contract because it authors multi-artifact structured JSON plans. |
+| 2. Writer capability contract & registry | `reporting/writers/contract.py` + `writers/__init__.py` | Declares `WriterCapabilities`, `ErrorClass`, `NormalizedUsage`, and the shared `normalize_single_shot_output` cleaner (strips fences, strips `REFS:` trailers and accidental `{{id}}` braces, rejects upstream error sentinels). | Adapters (`mcode`, `openclaw`, `fake`) implement transport only; both `mcode` and `openclaw` honor `single_shot_revise` so a repair turn stays tool-free. |
+| 3. Declarative fallback policy engine | `reporting/policy.py` (`POLICIES["minimax_strict_v1"]`) | Maps `ErrorClass` to bounded, auditable recovery hops (`sanitize_brief_retry` -> `standard_mode_retry` -> `fallback_deterministic_card`), emitting `policy_transition` events to the JSONL ledger. | Enforces the same-model invariant mechanically (never switches vendor or model silently); `sanitize_brief_retry` redacts untrusted third-party headline literals while keeping every audited number and `{{token}}` intact, preventing both `1026` input and `1027` output rejections. |
+| 4. Quality & observability alignment | `reporting/evidence.py`, `reporting/brief.py`, `harness/report.py`, `harness/chat_card.py`, `harness/validation.py`, `automation/workflow_outcomes.py` | Exposes `{{plan_context.ack}}` for empty-plan strict coverage, ranks high-signal filings/ratings/pricing ahead of generic notices and hoists matched `research.*` records under movers, disambiguates cross-session `peer_scan` anchors, enforces shared-URL news coverage without duplicate citations, catches garbled `近 <ticker>` phrasing, and reconciles host runner JSONL ledgers into `workflow-outcomes.json` (`raw_execution.source = "runner_ledger"`). | Validation remains deterministic and harness-owned; `automation` reads runner ledgers through `scheduling`, preserving the acyclic package edge ledger. |
+
+**Adding a new writer adapter** touches three narrow places and zero orchestrator
+code: (1) implement `ReportWriter` with a `capabilities = WriterCapabilities(...)`
+declaration in `src/clawock/reporting/writers/<name>.py`, (2) register it in
+`src/clawock/reporting/writers/__init__.py`, and (3) add one profile entry under
+`report_execution.profiles` in `config/cron-schedules.json`.
 
 ## Runtime publishing on the KCNyu host
 

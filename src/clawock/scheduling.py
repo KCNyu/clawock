@@ -234,7 +234,93 @@ def load_contract(path: str | Path | None = None, *, workspace: str | Path | Non
     sync = data.get("dst_sync") or {}
     if not sync.get("schedule") or not isinstance(sync.get("command"), str):
         raise ValueError("dst_sync schedule and command are required")
+    _validate_report_execution(data, root)
     return data
+
+
+def _validate_report_execution(contract: dict, root: Path) -> None:
+    """Validate optional declarative `report_execution` manifest when present."""
+    spec = contract.get("report_execution")
+    if spec is None:
+        return
+    if not isinstance(spec, dict):
+        raise ValueError("report_execution must be an object")
+    profiles = spec.get("profiles")
+    if not isinstance(profiles, dict) or not profiles:
+        raise ValueError("report_execution.profiles must be a non-empty object")
+    resolve_model_chains(profiles, root)
+    for pname, prof in profiles.items():
+        if not isinstance(prof, dict):
+            raise ValueError(f"report_execution.profiles.{pname} must be an object")
+        if not isinstance(prof.get("writer"), str) or not prof["writer"].strip():
+            raise ValueError(f"report_execution.profiles.{pname}.writer is required")
+        if not isinstance(prof.get("model"), str) or not prof["model"].strip():
+            raise ValueError(f"report_execution.profiles.{pname}.model is required")
+        mode = prof.get("authoring_mode")
+        if mode is not None and mode not in {"strict", "narrative"}:
+            raise ValueError(f"report_execution.profiles.{pname}.authoring_mode invalid: {mode!r}")
+        rpol = prof.get("research_policy")
+        if rpol is not None and rpol not in {"always", "anomaly_only", "none"}:
+            raise ValueError(f"report_execution.profiles.{pname}.research_policy invalid: {rpol!r}")
+    default_profile = spec.get("default_profile")
+    if not isinstance(default_profile, str) or default_profile not in profiles:
+        raise ValueError(f"report_execution.default_profile unknown: {default_profile!r}")
+    slots = spec.get("slots")
+    if not isinstance(slots, dict) or not slots:
+        raise ValueError("report_execution.slots must be a non-empty object")
+    jobs_by_name = {j["name"]: j for j in contract.get("jobs", [])}
+    for slot_id, slot_cfg in slots.items():
+        if not isinstance(slot_cfg, dict):
+            raise ValueError(f"report_execution.slots.{slot_id} must be an object")
+        job_name = slot_cfg.get("job")
+        if job_name not in jobs_by_name:
+            raise ValueError(f"report_execution.slots.{slot_id}: unknown job {job_name!r}")
+        job = jobs_by_name[job_name]
+        expected_slot = f"{job.get('market')}-{job.get('phase')}"
+        if slot_id != expected_slot:
+            raise ValueError(
+                f"report_execution.slots.{slot_id}: job {job_name!r} maps to {expected_slot!r}"
+            )
+        prof_name = slot_cfg.get("profile") or default_profile
+        if prof_name not in profiles:
+            raise ValueError(
+                f"report_execution.slots.{slot_id}: unknown profile {prof_name!r}"
+            )
+        runner = slot_cfg.get("runner")
+        if runner not in {"host", "openclaw"}:
+            raise ValueError(
+                f"report_execution.slots.{slot_id}: runner must be 'host' or 'openclaw', got {runner!r}"
+            )
+        is_host = host_trigger(job) is not None
+        if (runner == "host") != is_host:
+            raise ValueError(
+                f"report_execution.slots.{slot_id}: runner={runner!r} disagrees with "
+                f"job {job_name!r} trigger.by={'host' if is_host else 'openclaw'!r}"
+            )
+
+
+def report_execution_for_slot(contract: dict, market: str, phase: str) -> dict | None:
+    """Resolve the merged declarative execution profile for one Mode 6 report slot."""
+    spec = contract.get("report_execution")
+    if not isinstance(spec, dict):
+        return None
+    slot_id = f"{market}-{phase}"
+    slots = spec.get("slots") or {}
+    slot_cfg = slots.get(slot_id)
+    if not isinstance(slot_cfg, dict):
+        return None
+    profiles = spec.get("profiles") or {}
+    prof_name = slot_cfg.get("profile") or spec.get("default_profile")
+    base = dict(profiles.get(prof_name) or {})
+    overrides = slot_cfg.get("overrides") or {}
+    if isinstance(overrides, dict):
+        base.update(overrides)
+    base["slot_id"] = slot_id
+    base["profile_name"] = prof_name
+    base["runner"] = slot_cfg.get("runner")
+    if slot_cfg.get("ledger"):
+        base["ledger"] = slot_cfg["ledger"]
+    return base
 
 
 def _daily_utc_minutes(schedule: dict, label: str) -> list[int]:

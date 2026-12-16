@@ -4,7 +4,20 @@ from __future__ import annotations
 
 from typing import Callable
 
-from .base import ReportWriter, WriteRequest, WriterDraft, WriterError, build_prompt
+from .base import (
+    ErrorClass,
+    NormalizedUsage,
+    ReportWriter,
+    WriteRequest,
+    WriterCapabilities,
+    WriterDraft,
+    WriterError,
+    build_prompt,
+    classify_error,
+    is_sensitive_error,
+    is_upstream_sentinel,
+    normalize_single_shot_output,
+)
 
 WRITERS: dict[str, Callable[[], ReportWriter]] = {}
 
@@ -18,8 +31,20 @@ def get_writer(name: str) -> ReportWriter:
         return WRITERS[name]()
     except KeyError:
         raise WriterError(
-            f"unknown report writer: {name} (known: {', '.join(sorted(WRITERS))})"
+            f"unknown report writer: {name} (known: {', '.join(sorted(WRITERS))})",
+            error_class=ErrorClass.CONFIG_ERROR,
         ) from None
+
+
+def get_capabilities(name: str) -> WriterCapabilities:
+    writer = get_writer(name)
+    caps = getattr(writer, "capabilities", None)
+    return caps if isinstance(caps, WriterCapabilities) else WriterCapabilities()
+
+
+def describe_writers() -> dict[str, dict]:
+    load_builtin()
+    return {name: get_capabilities(name).to_dict() for name in sorted(WRITERS)}
 
 
 def load_builtin() -> None:
@@ -35,13 +60,22 @@ def load_builtin() -> None:
 
 
 __all__ = [
+    "ErrorClass",
+    "NormalizedUsage",
     "ReportWriter",
     "WriteRequest",
+    "WriterCapabilities",
     "WriterDraft",
     "WriterError",
     "build_prompt",
-    "register",
+    "classify_error",
+    "describe_writers",
+    "get_capabilities",
     "get_writer",
+    "is_sensitive_error",
+    "is_upstream_sentinel",
     "load_builtin",
+    "normalize_single_shot_output",
+    "register",
     "WRITERS",
 ]

@@ -18,6 +18,86 @@
     },
     "command": "/usr/bin/env CLAWOCK_WORKSPACE=/root/.local/share/clawock/runtime CLAWOCK_DATA_PLANE_ONLY=1 /bin/bash /root/.openclaw/workspace/ops/publish/publish_dashboard.sh >> /root/.openclaw/workspace/logs/publish_dashboard.log 2>&1"
   },
+  "report_execution": {
+    "description": "Declarative Mode 6 report slot manifest: writer family, authoring mode, research policy, fallback policy, and runner ownership. Flipping slots between openclaw and host is a single declarative change reconciled by ops/host/sync_report_schedules.py.",
+    "default_profile": "mcode-minimax-strict",
+    "host_wrapper": "/root/tools/clawock-report-run/run.sh",
+    "host_log": "/root/.openclaw/workspace/logs/cron-run.log",
+    "profiles": {
+      "mcode-minimax-strict": {
+        "writer": "mcode",
+        "chain": "clawock-llm",
+        "effort": "low",
+        "single_shot": true,
+        "authoring_mode": "strict",
+        "research": "mcode",
+        "research_policy": "anomaly_only",
+        "research_steps": 8,
+        "research_max_records": 8,
+        "fallback_policy": "minimax_strict_v1",
+        "call_timeout": 50
+      },
+      "mcode-minimax-cheap": {
+        "writer": "mcode",
+        "chain": "clawock-llm",
+        "effort": "low",
+        "single_shot": true,
+        "authoring_mode": "strict",
+        "research": "none",
+        "research_policy": "none",
+        "fallback_policy": "minimax_strict_v1",
+        "call_timeout": 50
+      },
+      "openclaw-minimax-strict": {
+        "writer": "openclaw",
+        "chain": "clawock-llm",
+        "effort": "low",
+        "single_shot": true,
+        "authoring_mode": "strict",
+        "research": "none",
+        "research_policy": "none",
+        "fallback_policy": "minimax_strict_v1"
+      }
+    },
+    "slots": {
+      "hk-open": {
+        "job": "港股开盘报告",
+        "runner": "openclaw",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-open.jsonl"
+      },
+      "hk-mid": {
+        "job": "港股午盘报告",
+        "runner": "openclaw",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-mid.jsonl"
+      },
+      "hk-pm": {
+        "job": "港股午后快报",
+        "runner": "host",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-pm.jsonl"
+      },
+      "hk-close": {
+        "job": "港股收盘报告",
+        "runner": "openclaw",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-close.jsonl"
+      },
+      "us-open": {
+        "job": "美股开盘报告",
+        "runner": "openclaw",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-open.jsonl"
+      },
+      "us-close": {
+        "job": "美股收盘报告",
+        "runner": "openclaw",
+        "profile": "mcode-minimax-strict",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-close.jsonl"
+      }
+    }
+  },
   "payload_profiles": {
     "report": {
       "timeout_seconds": 1740,

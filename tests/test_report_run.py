@@ -695,7 +695,12 @@ def test_mcode_writer_retries_in_standard_mode_on_minimax_1026(tmp_path, monkeyp
     assert cmds[1][cmds[1].index("--permission") + 1] == "off"
     assert cmds[1][cmds[1].index("--model") + 1] == "minimax/MiniMax-M3.1-Flash"
     rows = [json.loads(line) for line in args.ledger.read_text(encoding="utf-8").splitlines()]
-    assert any(r["event"] == "writer_sensitive_retry" and r["strategy"] == "standard_mode" for r in rows)
+    assert any(
+        r["event"] == "policy_transition"
+        and r["action"] == "standard_mode_retry"
+        and r["error_class"] == "sensitive_input"
+        for r in rows
+    )
     write_row = next(r for r in rows if r["event"] == "write")
     assert write_row["sensitive_retry"] is True
     assert final.read_text(encoding="utf-8").strip() == "▎情绪面\n正文恢复成功。"

@@ -2,13 +2,14 @@
 
 Stages are fixed here, not in a shell script or a prompt:
 
-    prepare (code) -> writer brief (code) -> writer adapter -> evidence binder
-                  -> submit (code) -> one writer revision on errors
+    prepare (code) -> optional bounded research -> writer brief (code)
+                   -> writer adapter (via declarative fallback policy)
+                   -> evidence binder -> submit (code) -> one bounded revision
 
 The writer no longer receives file paths to mine. `brief.build_brief` renders
 one compact brief — each fact beside the `{{id}}` the binder will expand — so a
-report turn is a few tool calls instead of a dozen, and the numbers it may cite
-are exactly the ones this generation owns.
+report turn is one tool-free call instead of a dozen, and the numbers it may
+cite are exactly the ones this generation owns.
 
 The writer only produces a draft and optional data refs. It never calls
 postflight, submit or delivery, and it never sees an internal `/ctx` pointer:
@@ -18,19 +19,20 @@ the evidence catalog gives it business-shaped IDs and the binder resolves them.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
 import fcntl
 import hashlib
 import json
-from contextlib import contextmanager
-from dataclasses import replace
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
 
+from clawock import research_records
 from clawock.providers import openclaw
+from clawock.reporting.brief import build_brief
 from clawock.reporting.evidence import (
     RawContextToken,
     UnknownReference,
@@ -39,12 +41,16 @@ from clawock.reporting.evidence import (
     render,
     write_catalog,
 )
-from clawock import research_records
-from clawock.reporting.brief import build_brief
+from clawock.reporting.policy import (
+    RecoveryAction,
+    execute_writer_with_policy,
+    get_policy,
+)
 from clawock.reporting.researchers import (
     ResearchError as ResearcherError,
     ResearchRequest,
     get_researcher,
+    load_builtin as load_researchers,
 )
 from clawock.reporting.writers import (
     WriterError,
@@ -52,9 +58,7 @@ from clawock.reporting.writers import (
     get_writer,
     load_builtin as load_writers,
 )
-from clawock.reporting.writers.mcode import is_sensitive_input_error
-from clawock.reporting.researchers import load_builtin as load_researchers
-from clawock.scheduling import host_trigger, load_contract
+from clawock.scheduling import host_trigger, load_contract, report_execution_for_slot
 from clawock.workspace import workspace_root
 
 EXIT_LOCKED = 75
@@ -72,27 +76,59 @@ SUBMIT_OK = {"ok", "warn", "pass"}
 #: flags, and future slots can differ without code changes.
 MODES = {
     "fast": {
-        "research": "mcode", "research_steps": 8, "research_effort": "low",
-        "research_max_records": 8, "single_shot": True,
+        "research": "mcode",
+        "research_policy": "always",
+        "research_steps": 8,
+        "research_effort": "low",
+        "research_max_records": 8,
+        "single_shot": True,
         "authoring_mode": "narrative",
+        "fallback_policy": "minimax_strict_v1",
     },
     "deep": {
-        "research": "mcode", "research_steps": 10, "research_effort": "default",
-        "research_max_records": 12, "single_shot": False,
+        "research": "mcode",
+        "research_policy": "always",
+        "research_steps": 10,
+        "research_effort": "default",
+        "research_max_records": 12,
+        "single_shot": False,
         "authoring_mode": "narrative",
+        "fallback_policy": "minimax_strict_v1",
     },
     "cheap": {
-        "research": "none", "single_shot": True, "authoring_mode": "narrative",
+        "research": "none",
+        "research_policy": "none",
+        "single_shot": True,
+        "authoring_mode": "narrative",
+        "fallback_policy": "minimax_strict_v1",
     },
     "strict": {
-        "research": "none", "single_shot": True, "authoring_mode": "strict",
+        "research": "none",
+        "research_policy": "none",
+        "single_shot": True,
+        "authoring_mode": "strict",
+        "fallback_policy": "minimax_strict_v1",
+    },
+    "strict-research": {
+        "research": "mcode",
+        "research_policy": "anomaly_only",
+        "research_steps": 8,
+        "research_effort": "low",
+        "research_max_records": 8,
+        "single_shot": True,
+        "authoring_mode": "strict",
+        "fallback_policy": "minimax_strict_v1",
     },
 }
 
 
-def apply_mode(args) -> None:
-    """Fill unset knobs from `--mode`; an explicit flag always wins."""
-    profile = MODES.get(getattr(args, "mode", "fast"), MODES["fast"])
+def apply_mode(args, *, slot_profile: dict | None = None) -> None:
+    """Fill unset knobs from slot profile / `--mode`; explicit flags always win."""
+    profile = dict(MODES.get(getattr(args, "mode", "fast"), MODES["fast"]))
+    if isinstance(slot_profile, dict):
+        for key, value in slot_profile.items():
+            if value is not None:
+                profile[key] = value
     research_model = getattr(args, "research_model", None) or getattr(args, "model", "")
     for key, value in profile.items():
         if getattr(args, key, None) is None:
@@ -185,10 +221,35 @@ def _job(args) -> dict:
         raise SystemExit(f"{args.job}: disabled in contract")
     state = openclaw.read_jobs("auto")
     matches = [j for j in state.entries if j.get("name") == args.job]
-    if (state.source not in {"sqlite", "cli"} or len(matches) != 1
-            or matches[0].get("enabled") is not False):
+    if (
+        state.source not in {"sqlite", "cli"}
+        or len(matches) != 1
+        or matches[0].get("enabled") is not False
+    ):
         raise SystemExit(f"{args.job}: cannot verify OpenClaw scheduler is disabled")
+    # Attach resolved declarative execution profile (if declared in contract).
+    market, phase = job.get("market"), job.get("phase")
+    if market and phase:
+        slot_cfg = report_execution_for_slot(contract, market, phase)
+        if slot_cfg:
+            job = {**job, "_execution_profile": slot_cfg}
     return job
+
+
+def _should_run_research(args, ctx: dict) -> tuple[bool, str]:
+    research = getattr(args, "research", "none")
+    policy = str(getattr(args, "research_policy", None) or "always")
+    if research == "none" or policy == "none":
+        return False, "disabled"
+    if policy == "anomaly_only":
+        anomalies = [
+            row
+            for row in (ctx.get("anomalies") or [])
+            if isinstance(row, dict) and row.get("ticker")
+        ]
+        if not anomalies:
+            return False, "no_anomalies"
+    return True, "enabled"
 
 
 def _writer_request(
@@ -203,6 +264,21 @@ def _writer_request(
     draft = packet / "prose.draft.md"
     refs = packet / "data_refs.json"
     evidence = packet / "evidence.json"
+    options = {
+        "mcode": args.mcode,
+        "openclaw": args.openclaw,
+        "agent": args.openclaw_agent,
+        "session_key": args.openclaw_session_key,
+        "permission": args.permission,
+        "prompt_mode": args.prompt_mode,
+        "max_steps": args.max_steps,
+        "system_prompt": getattr(args, "system_prompt", "persona"),
+        "ptc": bool(getattr(args, "mcode_ptc", False)),
+        "authoring_mode": getattr(args, "authoring_mode", "narrative"),
+    }
+    call_timeout = getattr(args, "call_timeout", None)
+    if isinstance(call_timeout, int) and call_timeout > 0:
+        options["call_timeout"] = call_timeout
     return WriteRequest(
         workspace=_workspace(args),
         context_file=context_file,
@@ -218,18 +294,7 @@ def _writer_request(
         effort=args.effort,
         brief=brief,
         single_shot=bool(getattr(args, "single_shot", False)),
-        options={
-            "mcode": args.mcode,
-            "openclaw": args.openclaw,
-            "agent": args.openclaw_agent,
-            "session_key": args.openclaw_session_key,
-            "permission": args.permission,
-            "prompt_mode": args.prompt_mode,
-            "max_steps": args.max_steps,
-            "system_prompt": getattr(args, "system_prompt", "persona"),
-            "ptc": bool(getattr(args, "mcode_ptc", False)),
-            "authoring_mode": getattr(args, "authoring_mode", "narrative"),
-        },
+        options=options,
     )
 
 
@@ -271,25 +336,107 @@ def _bind_issue(exc: Exception) -> dict:
     }
 
 
-def _mcode_standard_retry_request(request: WriteRequest) -> WriteRequest:
-    """Retry single-shot mcode in standard mode (default system prompt, tools off).
+def _deliver_deterministic_fallback(
+    args,
+    *,
+    tag: str,
+    market: str,
+    phase: str,
+    context_id: str,
+    final_prose: Path,
+    research_path: Path | None,
+    reason: str,
+) -> tuple[int, dict]:
+    """Fail-closed to postflight's canonical deterministic data-only block.
 
-    MiniMax's `minimax_api` BYOK input safety filter (`400 input new_sensitive
-    (1026)`) applies a stricter short-prefix screen to `--mode lightweight`
-    than to mcode's standard coding-agent context. Retrying once in standard
-    mode with `--permission off` keeps the exact same MiniMax model, disables
-    all tool execution, and recovers from unexpected third-party headline words.
+    Writes an explicit validation-failing sentinel (>=50 chars so postflight's
+    empty-pipe guard does not abort before delivery) and submits through the
+    same claim/marker/watchdog path as a normal run.
     """
-    return replace(
-        request,
-        options={
-            **request.options,
-            "lightweight": False,
-            "system_prompt": "mcode",
-            "permission": "off",
-            "max_steps": 2,
+    final_prose.write_text(
+        "▎情绪面\n数据待获取：writer 策略链已耗尽，本档切换确定性纯数据块兜底投递。\n"
+        f"原因：{reason[:180]}\n",
+        encoding="utf-8",
+    )
+    submit_argv = [
+        "report",
+        "submit",
+        "--market",
+        market,
+        "--phase",
+        phase,
+        "--context-id",
+        str(context_id),
+        "--authoring-mode",
+        getattr(args, "authoring_mode", "strict"),
+    ]
+    if research_path is not None:
+        submit_argv += ["--research-file", str(research_path)]
+    submit_argv.append("--json")
+    rc, submitted, _out = _clawock(args, submit_argv, 600)
+    if rc == 0 and submitted.get("status") == "revise":
+        # First submit claimed the one-shot revision lock; second executes
+        # postflight's canonical fail-closed deterministic data-only delivery.
+        rc, submitted, _out = _clawock(args, submit_argv, 600)
+    _ledger(
+        args,
+        {
+            "event": "deterministic_fallback",
+            "tag": tag,
+            "job": args.job,
+            "status": submitted.get("status"),
+            "exit": rc,
+            "context_id": context_id,
+            "delivery": submitted.get("delivery"),
+            "reason": reason[:300],
         },
     )
+    return rc, submitted
+
+
+def _write_ledger_row(
+    args,
+    *,
+    tag: str,
+    draft,
+    request: WriteRequest,
+    brief_chars: int,
+    budget: int,
+    records: dict,
+    used: list[str],
+    sensitive_retried: bool = False,
+    policy_name: str = "",
+    transitions_count: int = 0,
+    after_revise: bool = False,
+) -> dict:
+    row = {
+        "event": "write",
+        "tag": tag,
+        "job": args.job,
+        "writer": args.writer,
+        "session": draft.session,
+        "usage": draft.usage,
+        "model": draft.model,
+        "elapsed_s": draft.elapsed_s,
+        "brief_chars": brief_chars,
+        "budget": budget,
+        "single_shot": request.single_shot,
+        "research_records": len(records),
+        "research_refs": len([item for item in used if item.startswith("research.")]),
+        "refs": used,
+        "refs_count": len(used),
+    }
+    if draft.normalized_usage is not None:
+        row["normalized_usage"] = draft.normalized_usage.to_dict()
+    if policy_name:
+        row["fallback_policy"] = policy_name
+    if transitions_count:
+        row["policy_transitions"] = transitions_count
+    if sensitive_retried:
+        row["sensitive_retry"] = True
+    if after_revise:
+        row["after_revise"] = True
+    return row
 
 
 def _pipeline(args, job: dict, tag: str) -> int:
@@ -321,7 +468,11 @@ def _pipeline(args, job: dict, tag: str) -> int:
         return rc or 2
     context = receipt.get("context") or {}
     context_id = receipt.get("context_id")
-    if not isinstance(context_id, str) or not context_id.strip() or context.get("complete") is not True:
+    if (
+        not isinstance(context_id, str)
+        or not context_id.strip()
+        or context.get("complete") is not True
+    ):
         _ledger(args, dict(event="prepare_error", tag=tag, job=args.job, reason="incomplete_packet"))
         return 2
     prose_raw = context.get("prose_path")
@@ -350,17 +501,40 @@ def _pipeline(args, job: dict, tag: str) -> int:
     )
 
     records: dict = {}
+    run_research, research_reason = _should_run_research(args, ctx)
     research = getattr(args, "research", "none")
-    if research != "none":
+    if not run_research and research != "none":
+        _ledger(
+            args,
+            {
+                "event": "research",
+                "tag": tag,
+                "job": args.job,
+                "researcher": research,
+                "status": "skipped",
+                "reason": research_reason,
+                "records": 0,
+            },
+        )
+    if run_research:
         try:
             researcher = get_researcher(research)
         except ResearcherError as exc:
-            _ledger(args, {"event": "research", "tag": tag, "job": args.job,
-                           "researcher": research, "status": "unavailable",
-                           "error": str(exc)})
+            _ledger(
+                args,
+                {
+                    "event": "research",
+                    "tag": tag,
+                    "job": args.job,
+                    "researcher": research,
+                    "status": "unavailable",
+                    "error": str(exc),
+                },
+            )
         else:
             focus = tuple(
-                row["ticker"] for row in (ctx.get("anomalies") or [])
+                row["ticker"]
+                for row in (ctx.get("anomalies") or [])
                 if isinstance(row, dict) and row.get("ticker")
             )
             research_model = getattr(args, "research_model", None) or args.model
@@ -388,21 +562,34 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 records, rejected_research = research_records.filter_for_context(
                     result.records, ctx
                 )
-            _ledger(args, {
-                "event": "research", "tag": tag, "job": args.job,
-                "researcher": research,
-                "status": "ok" if records else ("filtered_empty" if result.ok else ("empty" if not result.error else "error")),
-                "records": len(records),
-                "rejected_records": len(rejected_research),
-                "rejected_reasons": [
-                    f"{item['key']}: {'; '.join(item['reasons'])}"
-                    for item in rejected_research[:8]
-                ],
-                "elapsed_s": result.elapsed_s,
-                "usage": result.usage,
-                "session": result.session,
-                "error": result.error[:300] if result.error else "",
-            })
+            _ledger(
+                args,
+                {
+                    "event": "research",
+                    "tag": tag,
+                    "job": args.job,
+                    "researcher": research,
+                    "status": (
+                        "ok"
+                        if records
+                        else (
+                            "filtered_empty"
+                            if result.ok
+                            else ("empty" if not result.error else "error")
+                        )
+                    ),
+                    "records": len(records),
+                    "rejected_records": len(rejected_research),
+                    "rejected_reasons": [
+                        f"{item['key']}: {'; '.join(item['reasons'])}"
+                        for item in rejected_research[:8]
+                    ],
+                    "elapsed_s": result.elapsed_s,
+                    "usage": result.usage,
+                    "session": result.session,
+                    "error": result.error[:300] if result.error else "",
+                },
+            )
             if records:
                 ctx = research_records.merge(ctx, records)
                 catalog = build_catalog(ctx)
@@ -412,9 +599,11 @@ def _pipeline(args, job: dict, tag: str) -> int:
     brief_chars = 0
     if not getattr(args, "no_brief", False):
         brief_text = (
-            build_brief(ctx, catalog, market=market, phase=phase,
-                        budget=budget, narrative=narrative)
-            if records else background_brief
+            build_brief(
+                ctx, catalog, market=market, phase=phase, budget=budget, narrative=narrative
+            )
+            if records
+            else background_brief
         )
         brief_path = packet / "writer-brief.md"
         brief_path.write_text(brief_text, encoding="utf-8")
@@ -423,60 +612,55 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if records:
         research_path = packet / "research.json"
         research_records.dump(research_path, records)
+
     request = _writer_request(args, packet, context_file, market, phase, brief_path, budget)
     writer = get_writer(args.writer)
-    sensitive_retried = False
-    try:
-        draft = writer.generate(request)
-    except WriterError as exc:
+    policy = get_policy(getattr(args, "fallback_policy", None))
+
+    def _log_transition(transition) -> None:
+        _ledger(args, transition.to_ledger_event(tag=tag, job=args.job))
+
+    outcome = execute_writer_with_policy(
+        writer, request, policy, on_transition=_log_transition
+    )
+    request = outcome.request
+    if not outcome.ok or outcome.draft is None:
+        err = outcome.last_error or WriterError("writer produced no draft")
+        print(f"writer {args.writer} failed: {err}", file=sys.stderr)
+        _ledger(
+            args,
+            {
+                "event": "writer_error",
+                "tag": tag,
+                "job": args.job,
+                "writer": args.writer,
+                "error_class": err.error_class.value,
+                "policy": policy.name,
+                "terminal_action": (
+                    outcome.terminal_action.value if outcome.terminal_action else "abort"
+                ),
+                "transitions": len(outcome.transitions),
+                "error": str(err),
+            },
+        )
         if (
-            args.writer == "mcode"
-            and request.single_shot
-            and request.options.get("lightweight", True)
-            and is_sensitive_input_error(str(exc))
+            outcome.terminal_action == RecoveryAction.FALLBACK_DETERMINISTIC_CARD
+            and not args.dry_run
         ):
-            sensitive_retried = True
-            _ledger(
+            _deliver_deterministic_fallback(
                 args,
-                {
-                    "event": "writer_sensitive_retry",
-                    "tag": tag,
-                    "job": args.job,
-                    "writer": args.writer,
-                    "strategy": "standard_mode",
-                    "error": str(exc)[:300],
-                },
+                tag=tag,
+                market=market,
+                phase=phase,
+                context_id=str(context_id),
+                final_prose=final_prose,
+                research_path=research_path,
+                reason=str(err),
             )
-            request = _mcode_standard_retry_request(request)
-            try:
-                draft = writer.generate(request)
-            except WriterError as again:
-                print(f"writer {args.writer} failed after sensitive retry: {again}", file=sys.stderr)
-                _ledger(
-                    args,
-                    {
-                        "event": "writer_error",
-                        "tag": tag,
-                        "job": args.job,
-                        "writer": args.writer,
-                        "after_sensitive_retry": True,
-                        "error": str(again),
-                    },
-                )
-                return 2
-        else:
-            print(f"writer {args.writer} failed: {exc}", file=sys.stderr)
-            _ledger(
-                args,
-                {
-                    "event": "writer_error",
-                    "tag": tag,
-                    "job": args.job,
-                    "writer": args.writer,
-                    "error": str(exc),
-                },
-            )
-            return 2
+        return 2
+
+    draft = outcome.draft
+    sensitive_retried = outcome.sensitive_retried
     repaired = False
     try:
         used = _bind(packet, final_prose, catalog)
@@ -511,28 +695,35 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     "error": str(again),
                 },
             )
+            if not args.dry_run:
+                _deliver_deterministic_fallback(
+                    args,
+                    tag=tag,
+                    market=market,
+                    phase=phase,
+                    context_id=str(context_id),
+                    final_prose=final_prose,
+                    research_path=research_path,
+                    reason=f"bind_error: {again}",
+                )
             return 2
         draft = revised
+
     _ledger(
         args,
-        {
-            "event": "write",
-            "tag": tag,
-            "job": args.job,
-                "writer": args.writer,
-                "session": draft.session,
-                "usage": draft.usage,
-                "model": draft.model,
-                "elapsed_s": draft.elapsed_s,
-                "brief_chars": brief_chars,
-                "budget": budget,
-                "single_shot": request.single_shot,
-                "research_records": len(records),
-                "research_refs": len([item for item in used if item.startswith("research.")]),
-                "refs": used,
-                "refs_count": len(used),
-                **({"sensitive_retry": True} if sensitive_retried else {}),
-            },
+        _write_ledger_row(
+            args,
+            tag=tag,
+            draft=draft,
+            request=request,
+            brief_chars=brief_chars,
+            budget=budget,
+            records=records,
+            used=used,
+            sensitive_retried=sensitive_retried,
+            policy_name=policy.name,
+            transitions_count=len(outcome.transitions),
+        ),
     )
     if args.dry_run:
         print(f"dry-run: wrote {request.prose_out} and {final_prose}", file=sys.stderr)
@@ -540,8 +731,10 @@ def _pipeline(args, job: dict, tag: str) -> int:
     submit_argv = [
         "report",
         "submit",
-        "--market", market,
-        "--phase", phase,
+        "--market",
+        market,
+        "--phase",
+        phase,
         "--context-id",
         str(context_id),
         "--authoring-mode",
@@ -565,10 +758,6 @@ def _pipeline(args, job: dict, tag: str) -> int:
     )
     if rc == 0 and submitted.get("status") == "revise" and repaired:
         _ledger(args, dict(event="revision_exhausted", tag=tag, job=args.job))
-        # Postflight claimed the one-shot revision lock on the first submit and
-        # delivered nothing. Re-submitting once without another writer turn lets
-        # postflight see the lock is taken and execute its canonical fail-closed
-        # data-block delivery instead of leaving the slot silently empty.
         rc, submitted, out = _clawock(args, submit_argv, 600)
         _ledger(
             args,
@@ -605,9 +794,6 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     "after_revise": True,
                 },
             )
-            # The first submit already claimed the one-shot revision lock and
-            # delivered nothing; re-submitting lets postflight fail-closed to
-            # the deterministic data block rather than exiting with zero send.
             rc, submitted, out = _clawock(args, submit_argv, 600)
             _ledger(
                 args,
@@ -625,24 +811,18 @@ def _pipeline(args, job: dict, tag: str) -> int:
         if revise_ok:
             _ledger(
                 args,
-                {
-                    "event": "write",
-                    "tag": tag,
-                    "job": args.job,
-                    "writer": args.writer,
-                    "session": revised.session,
-                    "usage": revised.usage,
-                    "model": revised.model,
-                    "elapsed_s": revised.elapsed_s,
-                    "brief_chars": brief_chars,
-                    "budget": budget,
-                    "single_shot": request.single_shot,
-                    "research_records": len(records),
-                    "research_refs": len([item for item in used if item.startswith("research.")]),
-                    "refs": used,
-                    "refs_count": len(used),
-                    "after_revise": True,
-                },
+                _write_ledger_row(
+                    args,
+                    tag=tag,
+                    draft=revised,
+                    request=request,
+                    brief_chars=brief_chars,
+                    budget=budget,
+                    records=records,
+                    used=used,
+                    policy_name=policy.name,
+                    after_revise=True,
+                ),
             )
             rc, submitted, out = _clawock(args, submit_argv, 600)
             _ledger(
@@ -707,6 +887,12 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--permission", default="full", choices=("smart", "full", "off"))
     ap.add_argument("--timeout", type=int, default=1740)
     ap.add_argument(
+        "--call-timeout",
+        type=int,
+        default=None,
+        help="per-turn writer timeout cap (seconds); overrides adapter default",
+    )
+    ap.add_argument(
         "--max-steps",
         type=int,
         default=24,
@@ -720,8 +906,14 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "authoring profile: fast (bounded research + one write), deep "
             "(research + tool-using writer), cheap (no research), strict "
-            "(no research, strict prose gates). Explicit flags override it."
+            "(no research, strict prose gates), strict-research (anomaly-only "
+            "research + strict prose gates). Explicit flags override it."
         ),
+    )
+    ap.add_argument(
+        "--fallback-policy",
+        default=None,
+        help="declarative fallback policy (default: minimax_strict_v1)",
     )
     ap.add_argument(
         "--authoring-mode",
@@ -762,6 +954,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="research transport: one bounded agent pass, or none for the cheap lane",
     )
+    ap.add_argument(
+        "--research-policy",
+        choices=("always", "anomaly_only", "none"),
+        default=None,
+        help="when to run bounded research (always, anomaly_only, or none)",
+    )
     ap.add_argument("--research-steps", type=int, default=None)
     ap.add_argument("--research-effort", default=None)
     ap.add_argument("--research-model", default=None)
@@ -772,11 +970,35 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def _run(args) -> int:
+def _apply_slot_profile(args, job: dict, explicit: set[str] | None = None) -> None:
+    """Apply declarative slot defaults from `config/cron-schedules.json` without overriding explicit CLI flags."""
+    slot_profile = job.get("_execution_profile") if isinstance(job, dict) else None
+    if not isinstance(slot_profile, dict):
+        return
+    explicit = explicit or set()
+    for key in (
+        "writer",
+        "model",
+        "effort",
+        "single_shot",
+        "authoring_mode",
+        "research",
+        "research_policy",
+        "research_steps",
+        "research_effort",
+        "research_max_records",
+        "fallback_policy",
+        "call_timeout",
+    ):
+        if key in slot_profile and key not in explicit:
+            setattr(args, key, slot_profile[key])
+
+
+def _run(args, *, explicit: set[str] | None = None) -> int:
     apply_mode(args)
     if args.ledger is None:
         args.ledger = _workspace(args) / "logs" / "cron-runs" / "runs.jsonl"
-    if args.effort is None and args.model.startswith("minimax/"):
+    if args.effort is None and str(args.model).startswith("minimax/"):
         args.effort = "low"
     if not getattr(args, "mcode", None):
         args.mcode = os.environ.get("CLAWOCK_MCODE") or shutil.which("mcode") or ""
@@ -798,13 +1020,22 @@ def _run(args) -> int:
         )
         if not acquired:
             _ledger(
-                args, {"event": "skip", "tag": tag, "job": args.job, "reason": "locked", "exit": EXIT_LOCKED}
+                args,
+                {
+                    "event": "skip",
+                    "tag": tag,
+                    "job": args.job,
+                    "reason": "locked",
+                    "exit": EXIT_LOCKED,
+                },
             )
             print(f"skip: {args.job} is already running", file=sys.stderr)
             return EXIT_LOCKED
         failure = {}
         try:
-            rc = _pipeline(args, _job(args), tag)
+            job = _job(args)
+            _apply_slot_profile(args, job, explicit=explicit)
+            rc = _pipeline(args, job, tag)
         except (Exception, SystemExit) as exc:
             rc = 2
             failure["error_type"] = type(exc).__name__
@@ -826,8 +1057,33 @@ def _run(args) -> int:
         return rc
 
 
-def main(argv=None) -> int:
-    return _run(build_parser().parse_args(argv))
+def _explicit_flags(argv: list[str] | None) -> set[str]:
+    raw = sys.argv[1:] if argv is None else list(argv)
+    flag_map = {
+        "--writer": "writer",
+        "--model": "model",
+        "--effort": "effort",
+        "--mode": "mode",
+        "--authoring-mode": "authoring_mode",
+        "--no-single-shot": "single_shot",
+        "--research": "research",
+        "--research-policy": "research_policy",
+        "--research-steps": "research_steps",
+        "--research-effort": "research_effort",
+        "--research-max-records": "research_max_records",
+        "--fallback-policy": "fallback_policy",
+        "--call-timeout": "call_timeout",
+    }
+    out: set[str] = set()
+    for tok in raw:
+        key = tok.split("=", 1)[0]
+        if key in flag_map:
+            out.add(flag_map[key])
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    return _run(build_parser().parse_args(argv), explicit=_explicit_flags(argv))
 
 
 if __name__ == "__main__":

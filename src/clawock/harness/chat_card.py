@@ -571,8 +571,10 @@ def prose_markdown(prose: str) -> str:
     out = []
     for line in (prose or '').strip().split('\n'):
         stripped = line.strip()
-        if stripped.startswith('▎'):
-            match = _PROSE_LABEL.match(stripped)
+        heading_clean = re.sub(r'^(?:#{1,6}\s+|\*\*)', '', stripped)
+        if heading_clean.startswith('▎'):
+            heading_clean = heading_clean.rstrip('*').strip()
+            match = _PROSE_LABEL.match(heading_clean)
             if match:
                 out += ['', f'**{match.group(1)}**'] + ([match.group(2)] if match.group(2) else [])
             continue

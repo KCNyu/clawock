@@ -13,6 +13,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The newest heading here has to match the version in `pyproject.toml` — CI fails
 otherwise, so a release cannot ship an entry that was never written.
 
+## [Unreleased]
+
+### Added
+
+- Declarative four-layer Mode 6 report authoring architecture: `report_execution` slot/profile manifest in `config/cron-schedules.json` with `ops/host/sync_report_schedules.py` reconciler, typed `WriterCapabilities` / `ErrorClass` / `NormalizedUsage` contract in `clawock.reporting.writers.contract`, and declarative auditable same-model fallback policy engine in `clawock.reporting.policy` (`sanitize_brief_retry` → `standard_mode_retry` → fail-closed deterministic card on `1026`/`1027`/timeout).
+
+### Changed
+
+- `clawock.reporting.brief` and `clawock.reporting.evidence` expose `{{plan_context.ack}}` for strict empty-plan reconciliation, rank high-signal filings/ratings/pricing ahead of generic notices while hoisting matched `research.*` records under movers, disambiguate cross-session `peer_scan` divergence anchors, and separate `{{anomalies.i.ticker}}` from time-window phrasing.
+- `clawock.reporting.writers.openclaw` and `clawock.reporting.writers.mcode` share `normalize_single_shot_output`, isolate writer sessions, stay single-shot on revision, detect upstream error sentinels, and emit normalized usage telemetry; `clawock.automation.workflow_outcomes` reconciles host runner JSONL ledgers into `raw_execution`.
+
+### Fixed
+
+- `clawock.harness.report` deduplicates shared-URL `live_information` news coverage across sibling tickers and catches garbled `近 <ticker>` phrasing; `clawock.harness.chat_card` normalizes markdown-prefixed `▎` section headers; `clawock.harness.validation` accepts explicit negated reduce refusals (`不设置任何减仓动作`, `不涉及减仓建议`).
+
 ## [0.5.1] — 2026-12-13
 
 ### Added

@@ -87,7 +87,16 @@ def build_catalog(context: dict) -> dict[str, dict]:
     status = modes.get("status") or {}
     status_keys = set(status.get("keys") or ())
     status_values = set(status.get("values") or ())
+    ack_keys = set((modes.get("ack") or {}).get("keys") or ())
     out: dict[str, dict] = {}
+
+    for ack_key in sorted(ack_keys):
+        if ack_key in walkable:
+            out[f"{ack_key}.ack"] = {
+                "pointer": f"{ack_key}|ack",
+                "value": "(确认标记)",
+                "token": f"[[/ctx/{ack_key}|ack]]",
+            }
 
     if isinstance(research, dict):
         for key, record in research.items():

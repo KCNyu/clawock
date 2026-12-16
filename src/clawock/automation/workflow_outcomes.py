@@ -884,8 +884,90 @@ def _match_run(record, entries):
     return entry, run_at
 
 
+def _runner_ledger_entries(job_name: str, contract: dict | None) -> list[dict]:
+    """Read finished `clawock report-run` attempts from the job's JSONL ledger.
+
+    Host-triggered report jobs are intentionally disabled in OpenClaw, so
+    OpenClaw SQLite has no runs for them. Parsing the runner JSONL ledger into
+    the same entry shape lets `reconcile_raw_execution` populate `raw_execution`
+    without leaving host-scheduled slots permanently `unknown`.
+    """
+    if not isinstance(contract, dict):
+        return []
+    spec = next((j for j in contract.get("jobs", []) if j.get("name") == job_name), None)
+    if not spec or not schedule.host_trigger(spec):
+        return []
+    candidates: list[Path] = []
+    market, phase = spec.get("market"), spec.get("phase")
+    if market and phase:
+        candidates.append(_ws() / "logs" / "cron-runs" / f"{market}-{phase}.jsonl")
+    slot_cfg = (
+        schedule.report_execution_for_slot(contract, market, phase)
+        if market and phase
+        else None
+    )
+    if slot_cfg and slot_cfg.get("ledger"):
+        candidates.append(Path(str(slot_cfg["ledger"])))
+    cmd = str((schedule.host_trigger(spec) or {}).get("command") or "")
+    parts = cmd.split()
+    for idx, tok in enumerate(parts[:-1]):
+        if tok == "--ledger":
+            candidates.append(Path(parts[idx + 1].strip("'\"")))
+    ledger_path = next((p for p in candidates if p.exists()), None)
+    if ledger_path is None:
+        return []
+    try:
+        lines = ledger_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+
+    attempts: dict[str, list[tuple[datetime, dict]]] = {}
+    order: list[str] = []
+    for raw in lines:
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            row = json.loads(raw)
+            if row.get("job") != job_name:
+                continue
+            ts = datetime.fromisoformat(str(row["ts"]))
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError, KeyError):
+            continue
+        tag = row.get("tag")
+        if not tag:
+            continue
+        if tag not in attempts:
+            attempts[tag] = []
+            order.append(tag)
+        attempts[tag].append((ts, row))
+
+    entries: list[dict] = []
+    for tag in order:
+        events = attempts[tag]
+        if events[-1][1].get("event") == "skip":
+            continue
+        start_ts = next((t for t, e in events if e.get("event") == "start"), events[0][0])
+        end_pair = next(((t, e) for t, e in reversed(events) if e.get("event") == "end"), None)
+        if end_pair is None:
+            continue
+        end_ts, end_ev = end_pair
+        ok = end_ev.get("exit") == 0 or end_ev.get("status") == "succeeded"
+        entries.append({
+            "status": "ok" if ok else "error",
+            "runAtMs": int(start_ts.timestamp() * 1000),
+            "ts": int(end_ts.timestamp() * 1000),
+            "runId": str(tag),
+            "error": None if ok else (end_ev.get("error") or end_ev.get("status") or "failed"),
+            "source": "runner_ledger",
+        })
+    return entries
+
+
 def reconcile_raw_execution():
-    """Overlay raw run status from live SQLite without changing final product."""
+    """Overlay raw run status from live SQLite and host runner ledgers without changing final product."""
     try:
         jobs_result = openclaw.read_jobs("sqlite")
         jobs = jobs_result.entries
@@ -894,19 +976,32 @@ def reconcile_raw_execution():
         if not jobs:
             raise OSError("cron jobs SQLite returned no jobs")
         job_ids = {job.get("name"): job.get("id") for job in jobs}
+        try:
+            contract = schedule.load_contract()
+        except (OSError, ValueError):
+            contract = None
         ledger = load_ledger()
         run_cache = {}
+        runner_cache: dict[str, list[dict]] = {}
         changed = False
         for record in ledger.get("records", []):
-            job_id = job_ids.get(record.get("job"))
-            if not job_id:
-                continue
-            if job_id not in run_cache:
-                runs_result = openclaw.read_runs(job_id, "sqlite")
-                if runs_result.source != "sqlite":
-                    raise OSError("cron runs SQLite unavailable")
-                run_cache[job_id] = runs_result.entries
-            matched = _match_run(record, run_cache[job_id])
+            job_name = record.get("job")
+            matched = None
+            if job_name:
+                if job_name not in runner_cache:
+                    runner_cache[job_name] = _runner_ledger_entries(job_name, contract)
+                if runner_cache[job_name]:
+                    matched = _match_run(record, runner_cache[job_name])
+            if matched is None:
+                job_id = job_ids.get(job_name)
+                if not job_id:
+                    continue
+                if job_id not in run_cache:
+                    runs_result = openclaw.read_runs(job_id, "sqlite")
+                    if runs_result.source != "sqlite":
+                        raise OSError("cron runs SQLite unavailable")
+                    run_cache[job_id] = runs_result.entries
+                matched = _match_run(record, run_cache[job_id])
             if not matched:
                 continue
             entry, run_at = matched
@@ -919,6 +1014,8 @@ def reconcile_raw_execution():
                 # provider/tool error text that may contain private paths or inputs.
                 "error_present": bool(entry.get("error")),
             }
+            if entry.get("source") == "runner_ledger":
+                raw["source"] = "runner_ledger"
             if record.get("raw_execution") != raw:
                 record["raw_execution"] = raw
                 changed = True
