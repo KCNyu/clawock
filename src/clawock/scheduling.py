@@ -235,13 +235,27 @@ def load_contract(path: str | Path | None = None, *, workspace: str | Path | Non
     sync = data.get("dst_sync") or {}
     if not sync.get("schedule") or not isinstance(sync.get("command"), str):
         raise ValueError("dst_sync schedule and command are required")
-    _validate_report_execution(data, root)
+    for pipeline in EXECUTION_PIPELINES:
+        _validate_report_execution(data, root, pipeline)
     return data
 
 
-def _validate_report_execution(contract: dict, root: Path) -> None:
+EXECUTION_PIPELINES = ("report", "intraday")
+
+
+def execution_for_job(contract: dict, job: dict) -> dict | None:
+    """Resolve by job identity, including slots sharing a market and phase."""
+    for pipeline in EXECUTION_PIPELINES:
+        spec = contract.get(f"{pipeline}_execution") or {}
+        for key, slot in spec.get("slots", {}).items():
+            if slot["job"] == job["name"]:
+                return dict(_execution_profile(spec, key), pipeline=pipeline)
+    return None
+
+
+def _validate_report_execution(contract: dict, root: Path, pipeline="report") -> None:
     """Validate optional declarative `report_execution` manifest when present."""
-    spec = contract.get("report_execution")
+    spec = contract.get(f"{pipeline}_execution")
     if spec is None:
         return
     if not isinstance(spec, dict):
@@ -291,7 +305,12 @@ def _validate_report_execution(contract: dict, root: Path) -> None:
             raise ValueError(f"report_execution.slots.{slot_id}: unknown job {job_name!r}")
         job = jobs_by_name[job_name]
         expected_slot = f"{job.get('market')}-{job.get('phase')}"
-        if slot_id != expected_slot:
+        if pipeline != "report":
+            if job.get("payload_profile") != pipeline or not slot_cfg.get("ledger"):
+                raise ValueError(f"{pipeline} slot {slot_id}: invalid job or missing ledger")
+            if sum(row.get("job") == job_name for row in slots.values()) != 1:
+                raise ValueError(f"duplicate slot for {job_name}")
+        elif slot_id != expected_slot:
             raise ValueError(
                 f"report_execution.slots.{slot_id}: job {job_name!r} maps to {expected_slot!r}"
             )
@@ -335,7 +354,10 @@ def report_execution_for_slot(contract: dict, market: str, phase: str) -> dict |
     spec = contract.get("report_execution")
     if not isinstance(spec, dict):
         return None
-    slot_id = f"{market}-{phase}"
+    return _execution_profile(spec, f"{market}-{phase}")
+
+
+def _execution_profile(spec, slot_id):
     slots = spec.get("slots") or {}
     slot_cfg = slots.get(slot_id)
     if not isinstance(slot_cfg, dict):

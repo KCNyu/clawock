@@ -343,19 +343,30 @@ def main():
         return 0
 
     from clawock.harness import _watchdog_common as evidence
-    evidence.LAST_LOAD_SOURCE = None
-    job_id = find_job_id(args.job_name)
-    if evidence.cron_evidence_unreadable(evidence.LAST_LOAD_SOURCE, tag=tag, dry_run=args.dry_run):
-        return 0
-    if not job_id:
-        evidence.note_missing_job(args.job_name, evidence.LAST_LOAD_SOURCE,
-                                  tag=tag, dry_run=args.dry_run)
-        return 0
+    from clawock.scheduling import execution_for_job
+    spec = execution_for_job(evidence.load_contract(), {"name": args.job_name})
+    ledger = spec and spec["runner"] == "host" and (
+        WS / "logs" / "cron-runs" / (spec["slot_id"] + ".jsonl")).is_file()
+    if ledger:
+        runs_today, active = evidence._wait_runner_inflight(
+            WS, spec["slot_id"], args.job_name, expected_slot[:10],
+            budget_s=inflight_wait_s, poll_s=INFLIGHT_POLL_S)
+        if active:
+            inflight_wait_s = 0
+    else:
+        evidence.LAST_LOAD_SOURCE = None
+        job_id = find_job_id(args.job_name)
+        if evidence.cron_evidence_unreadable(evidence.LAST_LOAD_SOURCE, tag=tag, dry_run=args.dry_run):
+            return 0
+        if not job_id:
+            evidence.note_missing_job(args.job_name, evidence.LAST_LOAD_SOURCE,
+                                      tag=tag, dry_run=args.dry_run)
+            return 0
 
-    evidence.LAST_RUNS_SOURCE = None
-    runs_today = today_runs(job_id)
-    if evidence.cron_evidence_unreadable(evidence.LAST_RUNS_SOURCE, tag=tag, dry_run=args.dry_run):
-        return 0
+        evidence.LAST_RUNS_SOURCE = None
+        runs_today = today_runs(job_id)
+        if evidence.cron_evidence_unreadable(evidence.LAST_RUNS_SOURCE, tag=tag, dry_run=args.dry_run):
+            return 0
     ctx_path = WS / 'memory' / '.tmp' / f'intraday-context-{args.market}-latest.json'
     scheduler_job = live_cron_job(args.job_name)
     last = run_for_slot(runs_today or [], args.market, expected_job, expected_slot,
@@ -405,7 +416,11 @@ def main():
 
     def refresh(context, last):
         nonlocal runs_today
-        runs_today = today_runs(job_id) or runs_today
+        if ledger:
+            runs_today, _ = evidence._runner_ledger_runs_today(
+                WS, spec["slot_id"], args.job_name, expected_slot[:10])
+        else:
+            runs_today = today_runs(job_id) or runs_today
         last = run_for_slot(runs_today or [], args.market, expected_job,
                             expected_slot, job=scheduler_job) or last
         # A context that no longer names this slot is not evidence about it;

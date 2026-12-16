@@ -85,6 +85,8 @@ class ReportWriter(Protocol):
 
 def build_prompt(request: WriteRequest, *, writer_name: str) -> str:
     """The shared write-only prompt; static rules first (cache-friendly), dynamic brief last."""
+    if request.options.get("packet_prompt") and request.single_shot and request.brief:
+        return request.brief.read_text(encoding="utf-8")
     style = request.workspace / "skills" / "_shared"
     analysis = style / f"report-analysis-{request.market}.md"
     rules = style / "report-writer-rules.md"

@@ -151,6 +151,8 @@ publish -> workspace
 # other (that edge would close a reporting -> harness -> reporting cycle).
 harness -> research_records
 reporting -> harness
+reporting -> intraday_status
+reporting -> safe_io
 reporting -> prose_claims
 reporting -> providers
 reporting -> research_records

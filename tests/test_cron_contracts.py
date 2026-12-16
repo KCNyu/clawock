@@ -251,7 +251,7 @@ def test_watchdog_contract_and_dst_change_plan_cover_both_schedulers():
         for change in watchdogs
         if change['kind'] == 'host-trigger'
     }
-    assert set(host_trigger_changes) == {'美股开盘报告', '美股收盘报告'}
+    assert set(host_trigger_changes) == {'美股开盘报告', '美股收盘报告', '美股盘中盯盘'}
     assert host_trigger_changes['美股开盘报告']['from']['expr'] == '33 21 * * 1-5'
     assert host_trigger_changes['美股开盘报告']['to']['expr'] == '33 22 * * 1-5'
     assert host_trigger_changes['美股收盘报告']['from']['expr'] == '3 4 * * 2-6'

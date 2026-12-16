@@ -901,11 +901,9 @@ def _runner_ledger_entries(job_name: str, contract: dict | None) -> list[dict]:
     market, phase = spec.get("market"), spec.get("phase")
     if market and phase:
         candidates.append(_ws() / "logs" / "cron-runs" / f"{market}-{phase}.jsonl")
-    slot_cfg = (
-        schedule.report_execution_for_slot(contract, market, phase)
-        if market and phase
-        else None
-    )
+    slot_cfg = schedule.execution_for_job(contract, spec)
+    if slot_cfg and not phase:
+        candidates.append(_ws() / "logs" / "cron-runs" / (slot_cfg["slot_id"] + ".jsonl"))
     if slot_cfg and slot_cfg.get("ledger"):
         candidates.append(Path(str(slot_cfg["ledger"])))
     cmd = str((schedule.host_trigger(spec) or {}).get("command") or "")

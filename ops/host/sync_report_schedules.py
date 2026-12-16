@@ -23,6 +23,7 @@ sys.path.insert(0, str(_CHECKOUT / "src"))
 from clawock.scheduling import (  # noqa: E402
     HOST_TRIGGER_TZ,
     effective_schedule,
+    EXECUTION_PIPELINES,
     host_trigger,
     load_contract,
     parse_at,
@@ -59,8 +60,8 @@ def plan_crontab_changes(
     """Return planned host-trigger crontab diffs and the resulting crontab text."""
     lines = crontab_text.splitlines()
     parsed = parse_crontab_lines(crontab_text)
-    spec = contract.get("report_execution") or {}
-    slots = spec.get("slots") or {}
+    slots = {key: slot for pipe in EXECUTION_PIPELINES
+             for key, slot in contract.get(f"{pipe}_execution", {}).get("slots", {}).items()}
     jobs_by_name = {j["name"]: j for j in contract.get("jobs", [])}
 
     desired_by_job: dict[str, tuple[str, str]] = {}

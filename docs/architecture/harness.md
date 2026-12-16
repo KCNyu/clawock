@@ -799,3 +799,17 @@ This metadata changes neither valuation nor risk thresholds and never asserts
 quote freshness. Brief concentration/risk sections and dashboard exposure cards
 show counts and mixed/incomplete-basis warnings. The dashboard keeps
 `valuation_basis` before trimming a missing mark into a carried numeric value.
+
+### Host intraday slots
+
+The three Mode 7 jobs resolve by job name in `intraday_execution`. The existing
+host wrapper checks that OpenClaw scheduling is disabled and serializes attempts.
+Prepare owns quiet receipts. For an authoring turn the writer returns prose and
+banner commentary together so the attribution comes from the same evidence.
+Only a soft review can return literal `SILENT`. Path claims remain native to
+intraday postflight. A rejected draft or exhausted recoverable writer uses a
+short, non-actionable judgment and same-generation trigger references.
+The runner starts the book build during writing. The final postflight build
+is still required because it includes newly authored dashboard commentary.
+Runner events live in the configured per-slot JSONL ledger. Watchdogs retain
+the original delivery and slot gates.
