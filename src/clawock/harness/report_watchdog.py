@@ -423,7 +423,11 @@ def main():
     # attempt that lands during the wait is recognised as delivered, not doubled.
     def refresh(_ctx, _last):
         nonlocal runs_today
-        runs_today = today_runs(job_id) or runs_today
+        fresh = today_runs(job_id)
+        if not fresh:
+            fresh, _ = _runner_ledger_runs_today(WS, tag, args.job_name, today)
+        if fresh:
+            runs_today = fresh
         return _read_json(ctx_path), (runs_today[-1] if runs_today else _last)
 
     ctx, last, waited = wait_out_inflight(
