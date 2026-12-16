@@ -71,8 +71,9 @@ REPORT_SLOTS = {
 }
 SUBMIT_OK = {"ok", "warn", "pass"}
 
-#: Named authoring profiles, so a crontab line picks a lane instead of six
-#: flags, and future slots can differ without code changes.
+#: Named CLI override presets for manual runs and offline comparisons.
+#: Scheduled slots resolve their profile declaratively from
+#: `config/cron-schedules.json` (`report_execution`).
 MODES = {
     "fast": {
         "research": "mcode",
@@ -121,13 +122,9 @@ MODES = {
 }
 
 
-def apply_mode(args, *, slot_profile: dict | None = None) -> None:
-    """Fill unset knobs from slot profile / `--mode`; explicit flags always win."""
+def apply_mode(args) -> None:
+    """Fill unset knobs from `--mode`; explicit flags always win."""
     profile = dict(MODES.get(getattr(args, "mode", "fast"), MODES["fast"]))
-    if isinstance(slot_profile, dict):
-        for key, value in slot_profile.items():
-            if value is not None:
-                profile[key] = value
     research_model = getattr(args, "research_model", None) or getattr(args, "model", "")
     for key, value in profile.items():
         if getattr(args, key, None) is None:
@@ -349,8 +346,7 @@ def _deliver_deterministic_fallback(
     same claim/marker/watchdog path as a normal run.
     """
     final_prose.write_text(
-        "▎情绪面\n数据待获取：writer 策略链已耗尽，本档切换确定性纯数据块兜底投递。\n"
-        f"原因：{reason[:180]}\n",
+        "▎情绪面\n数据待获取：writer 策略链已耗尽，本档切换确定性纯数据块兜底投递。\n",
         encoding="utf-8",
     )
     submit_argv = [
@@ -966,35 +962,47 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _apply_slot_profile(args, job: dict, explicit: set[str] | None = None) -> None:
-    """Apply declarative slot defaults from `config/cron-schedules.json` without overriding explicit CLI flags."""
+    """Resolve final execution knobs with strict single-truth precedence.
+
+    Precedence (highest to lowest):
+      1. Explicit per-knob CLI flags (`--writer`, `--model`, `--authoring-mode`, ...)
+      2. Explicit `--mode <preset>` CLI override (only when `--mode` was passed)
+      3. Declarative slot profile from `config/cron-schedules.json` (`report_execution`)
+      4. Fallback `MODES[args.mode]` defaults for any remaining unset knobs
+    """
+    explicit = set(explicit or ())
     slot_profile = job.get("_execution_profile") if isinstance(job, dict) else None
-    if not isinstance(slot_profile, dict):
-        return
-    explicit = explicit or set()
-    for key in (
-        "writer",
-        "model",
-        "effort",
-        "single_shot",
-        "authoring_mode",
-        "research",
-        "research_policy",
-        "research_steps",
-        "research_effort",
-        "research_max_records",
-        "fallback_policy",
-        "call_timeout",
-    ):
-        if key in slot_profile and key not in explicit:
-            setattr(args, key, slot_profile[key])
+    mode_preset = MODES.get(getattr(args, "mode", "fast"), MODES["fast"])
+    mode_explicit = "mode" in explicit
+
+    if isinstance(slot_profile, dict):
+        for key in (
+            "writer",
+            "model",
+            "effort",
+            "single_shot",
+            "authoring_mode",
+            "research",
+            "research_policy",
+            "research_steps",
+            "research_effort",
+            "research_max_records",
+            "fallback_policy",
+            "call_timeout",
+        ):
+            if key in slot_profile and key not in explicit:
+                if mode_explicit and key in mode_preset:
+                    continue
+                setattr(args, key, slot_profile[key])
+
+    apply_mode(args)
+    if args.effort is None and str(args.model).startswith("minimax/"):
+        args.effort = "low"
 
 
 def _run(args, *, explicit: set[str] | None = None) -> int:
-    apply_mode(args)
     if args.ledger is None:
         args.ledger = _workspace(args) / "logs" / "cron-runs" / "runs.jsonl"
-    if args.effort is None and str(args.model).startswith("minimax/"):
-        args.effort = "low"
     if not getattr(args, "mcode", None):
         args.mcode = os.environ.get("CLAWOCK_MCODE") or shutil.which("mcode") or ""
     load_writers()

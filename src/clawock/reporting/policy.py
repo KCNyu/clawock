@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass, replace
 from enum import Enum
 import re
 from pathlib import Path
+import time
 from typing import Callable
 
 from .writers.base import (
@@ -54,6 +55,8 @@ class FallbackPolicy:
         RecoveryAction.FALLBACK_DETERMINISTIC_CARD,
     )
     max_writer_attempts: int = 3
+    total_timeout_s: int | None = None
+    min_retry_timeout_s: int = 15
 
 
 @dataclass(frozen=True)
@@ -155,6 +158,8 @@ POLICIES: dict[str, FallbackPolicy] = {
             ErrorClass.CONFIG_ERROR: (RecoveryAction.ABORT,),
         },
         max_writer_attempts=3,
+        total_timeout_s=90,
+        min_retry_timeout_s=15,
     ),
     "no_fallback": FallbackPolicy(
         name="no_fallback",
@@ -246,6 +251,28 @@ def _sanitized_brief_request(
     )
 
 
+def _terminal_action(
+    actions: tuple[RecoveryAction, ...],
+    default_actions: tuple[RecoveryAction, ...],
+) -> RecoveryAction:
+    for seq in (actions, default_actions):
+        for action in seq:
+            if action in (
+                RecoveryAction.FALLBACK_DETERMINISTIC_CARD,
+                RecoveryAction.ABORT,
+            ):
+                return action
+    return RecoveryAction.ABORT
+
+
+def _clamp_call_timeout(request: WriteRequest, remaining_s: float) -> WriteRequest:
+    cap = max(1, int(remaining_s))
+    existing = request.options.get("call_timeout")
+    if isinstance(existing, int) and not isinstance(existing, bool) and existing > 0:
+        cap = min(existing, cap)
+    return replace(request, options={**request.options, "call_timeout": cap})
+
+
 def execute_writer_with_policy(
     writer: ReportWriter,
     initial_request: WriteRequest,
@@ -263,6 +290,38 @@ def execute_writer_with_policy(
     tried_actions: set[RecoveryAction] = set()
     attempts = 0
     last_error: WriterError | None = None
+    started = time.monotonic()
+    cumulative_elapsed_s = 0.0
+
+    def _emit_terminal(
+        action: RecoveryAction,
+        *,
+        err_cls: ErrorClass,
+        exc: WriterError,
+        error_text: str | None = None,
+    ) -> ExecutionOutcome:
+        transition = PolicyTransition(
+            policy=policy.name,
+            step=len(transitions) + 1,
+            error_class=err_cls.value,
+            action=action.value,
+            writer=writer.name,
+            model=request.model,
+            from_mode=_mode_label(request),
+            to_mode=action.value,
+            elapsed_s=exc.elapsed_s,
+            error=(error_text if error_text is not None else str(exc))[:300],
+        )
+        transitions.append(transition)
+        if on_transition:
+            on_transition(transition)
+        return ExecutionOutcome(
+            draft=None,
+            request=request,
+            transitions=transitions,
+            terminal_action=action,
+            last_error=exc,
+        )
 
     while attempts < policy.max_writer_attempts:
         attempts += 1
@@ -275,8 +334,33 @@ def execute_writer_with_policy(
             )
         except WriterError as exc:
             last_error = exc
+            cumulative_elapsed_s += max(0.0, float(exc.elapsed_s or 0.0))
             err_cls = exc.error_class
             actions = policy.rules.get(err_cls, policy.default_actions)
+            terminal = _terminal_action(actions, policy.default_actions)
+
+            # No retry budget left: emit the declared terminal action immediately
+            # instead of logging a phantom retry transition that will never run.
+            if attempts >= policy.max_writer_attempts:
+                return _emit_terminal(terminal, err_cls=err_cls, exc=exc)
+
+            # Whole-chain timeout budget check (uses wall clock or adapter-reported
+            # elapsed_s, whichever is larger, so both live runs and fast tests obey it).
+            remaining_s: float | None = None
+            if policy.total_timeout_s is not None:
+                used_s = max(time.monotonic() - started, cumulative_elapsed_s)
+                remaining_s = policy.total_timeout_s - used_s
+                if remaining_s < policy.min_retry_timeout_s:
+                    return _emit_terminal(
+                        terminal,
+                        err_cls=err_cls,
+                        exc=exc,
+                        error_text=(
+                            f"chain timeout budget exhausted "
+                            f"({used_s:.1f}s/{policy.total_timeout_s}s): {exc}"
+                        ),
+                    )
+
             next_request: WriteRequest | None = None
             chosen_action: RecoveryAction | None = None
             redacted = 0
@@ -286,28 +370,7 @@ def execute_writer_with_policy(
                     RecoveryAction.FALLBACK_DETERMINISTIC_CARD,
                     RecoveryAction.ABORT,
                 ):
-                    transition = PolicyTransition(
-                        policy=policy.name,
-                        step=len(transitions) + 1,
-                        error_class=err_cls.value,
-                        action=action.value,
-                        writer=writer.name,
-                        model=request.model,
-                        from_mode=_mode_label(request),
-                        to_mode=action.value,
-                        elapsed_s=exc.elapsed_s,
-                        error=str(exc)[:300],
-                    )
-                    transitions.append(transition)
-                    if on_transition:
-                        on_transition(transition)
-                    return ExecutionOutcome(
-                        draft=None,
-                        request=request,
-                        transitions=transitions,
-                        terminal_action=action,
-                        last_error=exc,
-                    )
+                    return _emit_terminal(action, err_cls=err_cls, exc=exc)
 
                 if action in tried_actions:
                     continue
@@ -337,41 +400,10 @@ def execute_writer_with_policy(
                     break
 
             if next_request is None or chosen_action is None:
-                # No remaining retryable action — apply terminal action if declared.
-                terminal = next(
-                    (
-                        a
-                        for a in actions
-                        if a
-                        in (
-                            RecoveryAction.FALLBACK_DETERMINISTIC_CARD,
-                            RecoveryAction.ABORT,
-                        )
-                    ),
-                    RecoveryAction.ABORT,
-                )
-                transition = PolicyTransition(
-                    policy=policy.name,
-                    step=len(transitions) + 1,
-                    error_class=err_cls.value,
-                    action=terminal.value,
-                    writer=writer.name,
-                    model=request.model,
-                    from_mode=_mode_label(request),
-                    to_mode=terminal.value,
-                    elapsed_s=exc.elapsed_s,
-                    error=str(exc)[:300],
-                )
-                transitions.append(transition)
-                if on_transition:
-                    on_transition(transition)
-                return ExecutionOutcome(
-                    draft=None,
-                    request=request,
-                    transitions=transitions,
-                    terminal_action=terminal,
-                    last_error=exc,
-                )
+                return _emit_terminal(terminal, err_cls=err_cls, exc=exc)
+
+            if remaining_s is not None:
+                next_request = _clamp_call_timeout(next_request, remaining_s)
 
             # Mechanical MiniMax-only / no-silent-vendor-swap invariant.
             if next_request.model != initial_request.model:
@@ -403,6 +435,6 @@ def execute_writer_with_policy(
         draft=None,
         request=request,
         transitions=transitions,
-        terminal_action=RecoveryAction.FALLBACK_DETERMINISTIC_CARD,
+        terminal_action=_terminal_action((), policy.default_actions),
         last_error=last_error,
     )

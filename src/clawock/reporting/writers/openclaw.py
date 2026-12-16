@@ -138,6 +138,14 @@ class OpenClawWriter:
             )
         return str(path)
 
+    def _call_timeout(self, request: WriteRequest) -> int:
+        explicit = request.options.get("call_timeout")
+        if isinstance(explicit, int) and not isinstance(explicit, bool) and explicit > 0:
+            return min(request.timeout, explicit)
+        if request.single_shot:
+            return min(request.timeout, self.capabilities.default_call_timeout_s)
+        return request.timeout
+
     def _exec(
         self, request: WriteRequest, prompt: str, session: str = ""
     ) -> WriterDraft:
@@ -154,6 +162,7 @@ class OpenClawWriter:
         prompt_path = request.prose_out.parent / "writer-prompt.txt"
         prompt_path.parent.mkdir(parents=True, exist_ok=True)
         prompt_path.write_text(prompt, encoding="utf-8")
+        call_timeout = self._call_timeout(request)
         cmd = [
             self._binary(request),
             "agent",
@@ -163,7 +172,7 @@ class OpenClawWriter:
             str(prompt_path),
             "--json",
             "--timeout",
-            str(request.timeout),
+            str(call_timeout),
         ]
         if request.model:
             cmd += ["--model", request.model]
@@ -186,13 +195,13 @@ class OpenClawWriter:
                 cmd,
                 capture_output=True,
                 text=True,
-                timeout=request.timeout + 60,
+                timeout=call_timeout + 60,
                 env={**os.environ},
             )
         except subprocess.TimeoutExpired:
             elapsed = round(time.monotonic() - started, 2)
             raise WriterError(
-                f"openclaw agent timed out after {request.timeout}s",
+                f"openclaw agent timed out after {call_timeout}s",
                 error_class=ErrorClass.TIMEOUT,
                 elapsed_s=elapsed,
             ) from None
@@ -212,8 +221,6 @@ class OpenClawWriter:
             )
         if request.single_shot:
             raw_text = _payload_text(response)
-            if not raw_text and request.prose_out.exists():
-                raw_text = request.prose_out.read_text(encoding="utf-8")
             if is_upstream_sentinel(raw_text):
                 raise WriterError(
                     f"openclaw agent returned upstream error sentinel: {raw_text.strip()}",
@@ -223,7 +230,7 @@ class OpenClawWriter:
             prose, refs = normalize_single_shot_output(raw_text)
             if not prose:
                 raise WriterError(
-                    "openclaw agent returned no prose and wrote no prose file",
+                    "openclaw agent returned no prose text",
                     error_class=ErrorClass.EMPTY_OUTPUT,
                     elapsed_s=elapsed,
                 )

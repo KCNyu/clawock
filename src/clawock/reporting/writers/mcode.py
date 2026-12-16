@@ -43,6 +43,26 @@ DEFAULT_LIGHTWEIGHT_CALL_TIMEOUT_S = 50
 DEFAULT_STANDARD_CALL_TIMEOUT_S = 75
 
 
+def _as_text(value: str | bytes | None) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value or ""
+
+
+def _extract_model(result: dict, fallback: str) -> str:
+    raw = result.get("model")
+    if isinstance(raw, dict):
+        provider = str(raw.get("providerId") or raw.get("provider") or "").strip()
+        model_id = str(raw.get("modelId") or raw.get("id") or raw.get("model") or "").strip()
+        if provider and model_id:
+            return f"{provider}/{model_id}"
+        if model_id:
+            return model_id
+    elif isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    return str(fallback or "")
+
+
 def _json_tail(text: str) -> dict:
     try:
         whole = json.loads((text or "").strip())
@@ -154,7 +174,7 @@ class McodeWriter:
             elapsed = round(time.monotonic() - started, 2)
             # Surface any 1026/1027 text printed before the bounded timeout
             # killed mcode's internal backoff loop.
-            partial = f"{exc.stdout or ''}\n{exc.stderr or ''}"
+            partial = f"{_as_text(exc.stdout)}\n{_as_text(exc.stderr)}"
             err_cls = (
                 classify_error(partial)
                 if is_sensitive_error(partial)
@@ -168,9 +188,17 @@ class McodeWriter:
         elapsed = round(time.monotonic() - started, 2)
         result = _json_tail(done.stdout or "")
         if done.returncode != 0 or result.get("status") != "succeeded":
-            detail = (result.get("error") or {}).get("message") or (
-                done.stderr or ""
-            ).strip()[-500:]
+            err_obj = result.get("error")
+            err_msg = (
+                err_obj.get("message")
+                if isinstance(err_obj, dict)
+                else (str(err_obj) if err_obj else "")
+            )
+            detail = (
+                err_msg
+                or (done.stderr or "").strip()[-500:]
+                or (done.stdout or "").strip()[-500:]
+            )
             msg = f"mcode failed (exit {done.returncode}): {detail or 'no detail'}"
             raise WriterError(
                 msg,
@@ -203,6 +231,12 @@ class McodeWriter:
                 request.data_refs_out.unlink(missing_ok=True)
         elif not request.prose_out.exists():
             text = str(result.get("output") or "").strip()
+            if is_upstream_sentinel(text):
+                raise WriterError(
+                    f"mcode returned upstream error sentinel: {text}",
+                    error_class=ErrorClass.UPSTREAM_SENTINEL,
+                    elapsed_s=elapsed,
+                )
             if not text:
                 raise WriterError(
                     "mcode succeeded but wrote no prose and returned no text",
@@ -211,7 +245,7 @@ class McodeWriter:
                 )
             request.prose_out.write_text(text + "\n", encoding="utf-8")
         usage = result.get("usage") or {}
-        model_str = str(result.get("model") or request.model)
+        model_str = _extract_model(result, request.model)
         turns = result.get("steps") or result.get("turns") or 1
         norm_usage = NormalizedUsage.from_raw(
             usage,

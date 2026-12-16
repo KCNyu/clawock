@@ -932,3 +932,330 @@ def test_deterministic_fallback_sentinel_passes_postflight_fail_closed_delivery(
     assert "writer 策略链已耗尽" not in body  # sentinel prose discarded; only trusted data block sent
     assert submitted["delivery"]["wechat_sent"] is True
     assert submitted["delivery"]["telegram_sent"] is True
+
+
+def test_profile_resolution_precedence_and_non_minimax_effort_safety():
+    from clawock.reporting import run
+
+    slot_profile = {
+        "writer": "mcode",
+        "model": "minimax/MiniMax-M3.1-Flash",
+        "effort": "low",
+        "single_shot": True,
+        "authoring_mode": "strict",
+        "research": "mcode",
+        "research_policy": "anomaly_only",
+        "research_steps": 8,
+        "research_max_records": 8,
+        "fallback_policy": "minimax_strict_v1",
+        "call_timeout": 50,
+    }
+    job = {"market": "us", "phase": "open", "_execution_profile": slot_profile}
+
+    # 1. Crontab call (no explicit flags): declarative slot profile wins over MODES["fast"]
+    argv_cron = ["--job", "美股开盘报告"]
+    args_cron = run.build_parser().parse_args(argv_cron)
+    run._apply_slot_profile(args_cron, job, explicit=run._explicit_flags(argv_cron))
+    assert args_cron.authoring_mode == "strict"
+    assert args_cron.research_policy == "anomaly_only"
+    assert args_cron.call_timeout == 50
+    assert args_cron.research_effort == "low"
+
+    # 2. Explicit --mode cheap overrides slot profile's mode knobs while keeping model/call_timeout
+    argv_mode = ["--job", "美股开盘报告", "--mode", "cheap"]
+    args_mode = run.build_parser().parse_args(argv_mode)
+    run._apply_slot_profile(args_mode, job, explicit=run._explicit_flags(argv_mode))
+    assert args_mode.research == "none"
+    assert args_mode.research_policy == "none"
+    assert args_mode.authoring_mode == "narrative"
+    assert args_mode.call_timeout == 50
+
+    # 3. Explicit per-knob flag wins over --mode
+    argv_both = ["--job", "美股开盘报告", "--mode", "cheap", "--no-single-shot"]
+    args_both = run.build_parser().parse_args(argv_both)
+    run._apply_slot_profile(args_both, job, explicit=run._explicit_flags(argv_both))
+    assert args_both.research == "none"
+    assert args_both.single_shot is False
+
+    # 4. Non-MiniMax slot profile without effort/research_effort must NOT leak "low"
+    non_mm_job = {
+        "market": "us",
+        "phase": "open",
+        "_execution_profile": {
+            "writer": "mcode",
+            "model": "deepseek/deepseek-flash",
+            "single_shot": True,
+            "authoring_mode": "strict",
+            "research": "mcode",
+            "research_policy": "anomaly_only",
+        },
+    }
+    args_ds = run.build_parser().parse_args(argv_cron)
+    run._apply_slot_profile(args_ds, non_mm_job, explicit=run._explicit_flags(argv_cron))
+    assert args_ds.model == "deepseek/deepseek-flash"
+    assert args_ds.effort is None
+    assert args_ds.research_effort == ""
+
+
+def test_policy_max_attempts_mixed_errors_never_emits_phantom_retry_and_honors_abort(tmp_path):
+    brief_path = tmp_path / "writer-brief.md"
+    brief_path.write_text(
+        "# 本代写作包\n"
+        "  - [1] 《敏感标题》（某源，12-16 12:00） → {{live_information.summary.00100.0.cite}}\n",
+        encoding="utf-8",
+    )
+    req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.draft.md",
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        model="minimax/MiniMax-M3.1-Flash",
+        brief=brief_path,
+        single_shot=True,
+    )
+
+    class MixedErrorWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+        seq = [
+            WriterError("timed out", error_class=ErrorClass.TIMEOUT, elapsed_s=10.0),
+            WriterError("429 rate limit", error_class=ErrorClass.RATE_LIMIT, elapsed_s=10.0),
+            WriterError("1026 sensitive", error_class=ErrorClass.SENSITIVE_INPUT, elapsed_s=10.0),
+        ]
+        calls = 0
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            err = self.seq[self.calls]
+            self.calls += 1
+            raise err
+
+    w = MixedErrorWriter()
+    out = policy.execute_writer_with_policy(w, req, policy.get_policy("minimax_strict_v1"))
+    assert not out.ok and w.calls == 3
+    assert out.terminal_action == policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD
+    # Attempt 3 must emit terminal action directly, NOT a phantom standard_mode_retry!
+    assert [t.action for t in out.transitions] == [
+        policy.RecoveryAction.SANITIZE_BRIEF_RETRY.value,
+        policy.RecoveryAction.SAME_MODEL_RETRY.value,
+        policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value,
+    ]
+
+    # A policy with max_writer_attempts=1 and ABORT must emit ABORT (not hardcoded fallback)
+    abort_pol = policy.FallbackPolicy(
+        name="abort_test",
+        rules={ErrorClass.RATE_LIMIT: (policy.RecoveryAction.SAME_MODEL_RETRY, policy.RecoveryAction.ABORT)},
+        default_actions=(policy.RecoveryAction.ABORT,),
+        max_writer_attempts=1,
+    )
+
+    class OneFailWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            raise WriterError("429", error_class=ErrorClass.RATE_LIMIT, elapsed_s=2.0)
+
+    out_abort = policy.execute_writer_with_policy(OneFailWriter(), req, abort_pol)
+    assert not out_abort.ok
+    assert out_abort.terminal_action == policy.RecoveryAction.ABORT
+    assert [t.action for t in out_abort.transitions] == [policy.RecoveryAction.ABORT.value]
+
+
+def test_policy_enforces_whole_chain_total_timeout_budget(tmp_path):
+    brief_path = tmp_path / "writer-brief.md"
+    brief_path.write_text(
+        "# 本代写作包\n"
+        "  - [1] 《敏感标题》（某源，12-16 12:00） → {{live_information.summary.00100.0.cite}}\n",
+        encoding="utf-8",
+    )
+    req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.draft.md",
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        model="minimax/MiniMax-M3.1-Flash",
+        brief=brief_path,
+        single_shot=True,
+        options={"call_timeout": 50},
+    )
+    seen_timeouts = []
+
+    class SlowTimeoutWriter:
+        name = "mcode"
+        capabilities = McodeWriter.capabilities
+
+        def generate(self, r: WriteRequest) -> WriterDraft:
+            seen_timeouts.append(r.options.get("call_timeout"))
+            elapsed = 50.0 if len(seen_timeouts) == 1 else 40.0
+            raise WriterError("timed out", error_class=ErrorClass.TIMEOUT, elapsed_s=elapsed)
+
+    out = policy.execute_writer_with_policy(
+        SlowTimeoutWriter(), req, policy.get_policy("minimax_strict_v1")
+    )
+    assert not out.ok
+    # Attempt 1 used 50s -> attempt 2 clamped to <=40s -> used 90s -> short-circuited before attempt 3!
+    assert seen_timeouts == [50, 40]
+    assert out.terminal_action == policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD
+    assert [t.action for t in out.transitions] == [
+        policy.RecoveryAction.SANITIZE_BRIEF_RETRY.value,
+        policy.RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value,
+    ]
+    assert "budget exhausted" in out.transitions[-1].error
+
+
+def test_openclaw_writer_rejects_empty_single_shot_with_stale_draft_and_caps_timeout(
+    tmp_path, monkeypatch
+):
+    prose_out = tmp_path / "prose.draft.md"
+    prose_out.write_text("stale draft from previous turn\n", encoding="utf-8")
+    req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=prose_out,
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        timeout=1740,
+        single_shot=True,
+        options={"openclaw": "openclaw", "agent": "main", "call_timeout": 75},
+    )
+    seen_cmds = []
+
+    def fake_run(cmd, **_kwargs):
+        seen_cmds.append(cmd)
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"status": "ok", "result": {"payloads": []}}),
+            stderr="",
+        )
+
+    monkeypatch.setattr("clawock.reporting.writers.openclaw.subprocess.run", fake_run)
+    with pytest.raises(WriterError) as exc_info:
+        OpenClawWriter().generate(req)
+    assert exc_info.value.error_class == ErrorClass.EMPTY_OUTPUT
+    assert seen_cmds[0][seen_cmds[0].index("--timeout") + 1] == "75"
+
+
+def test_mcode_writer_normalizes_dict_model_bytes_timeout_and_non_dict_error(
+    tmp_path, monkeypatch
+):
+    import subprocess
+
+    req = WriteRequest(
+        workspace=tmp_path,
+        context_file=tmp_path / "context.json",
+        evidence_file=tmp_path / "evidence.json",
+        prose_out=tmp_path / "prose.draft.md",
+        data_refs_out=tmp_path / "data_refs.json",
+        market="hk",
+        phase="pm",
+        job="港股午后快报",
+        model="minimax/MiniMax-M3.1-Flash",
+        single_shot=True,
+        options={"mcode": "mcode"},
+    )
+    monkeypatch.setattr(
+        "clawock.reporting.writers.mcode.subprocess.run",
+        lambda *_a, **_kw: SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({
+                "status": "succeeded",
+                "sessionId": "mvs-dict",
+                "output": "▎情绪面\n正常正文。",
+                "model": {"providerId": "minimax_api", "modelId": "MiniMax-M3.1-Flash"},
+                "usage": {"inputTokens": 100, "outputTokens": 50, "totalTokens": 150},
+            }),
+            stderr="",
+        ),
+    )
+    draft = McodeWriter().generate(req)
+    assert draft.model == "minimax_api/MiniMax-M3.1-Flash"
+
+    def raise_timeout(*_a, **_kw):
+        raise subprocess.TimeoutExpired(
+            cmd=["mcode"], timeout=50, output=b"", stderr=b"400 output new_sensitive (1027)"
+        )
+
+    monkeypatch.setattr("clawock.reporting.writers.mcode.subprocess.run", raise_timeout)
+    with pytest.raises(WriterError) as exc_timeout:
+        McodeWriter().generate(req)
+    assert exc_timeout.value.error_class == ErrorClass.SENSITIVE_OUTPUT
+
+    monkeypatch.setattr(
+        "clawock.reporting.writers.mcode.subprocess.run",
+        lambda *_a, **_kw: SimpleNamespace(
+            returncode=4,
+            stdout=json.dumps({"status": "failed", "error": "output new_sensitive (1027)"}),
+            stderr="",
+        ),
+    )
+    with pytest.raises(WriterError) as exc_str:
+        McodeWriter().generate(req)
+    assert exc_str.value.error_class == ErrorClass.SENSITIVE_OUTPUT
+
+
+def test_report_watchdog_inflight_refresh_reads_runner_ledger(tmp_path, monkeypatch):
+    from clawock.harness import report_watchdog as rw
+
+    today = "2026-12-16"
+    tmp_dir = tmp_path / "memory" / ".tmp"
+    tmp_dir.mkdir(parents=True)
+    ledger_dir = tmp_path / "logs" / "cron-runs"
+    ledger_dir.mkdir(parents=True)
+    ledger = ledger_dir / "us-open.jsonl"
+    # Attempt 1 failed; attempt 2 starts during inflight wait and completes on refresh.
+    ledger.write_text(
+        "\n".join([
+            json.dumps({"ts": "2026-12-16T14:33:02+00:00", "event": "start", "tag": "t1", "job": "美股开盘报告"}),
+            json.dumps({"ts": "2026-12-16T14:33:40+00:00", "event": "end", "tag": "t1", "job": "美股开盘报告", "exit": 2}),
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    ctx_path = tmp_dir / f"report-context-us-open-{today}.json"
+    ctx_path.write_text(
+        json.dumps({
+            "context_id": "ctx-us-2",
+            "generated_at": "2026-12-16T22:35:00+08:00",
+            "raw_wechat_block": "📊 美股持仓",
+        }),
+        encoding="utf-8",
+    )
+    marker = rw.delivery_receipts.receipt_path(tmp_dir, "report", market="us", phase="open", date=today)
+
+    monkeypatch.setattr(rw, "WS", tmp_path)
+    monkeypatch.setattr(rw, "hkt_today", lambda: datetime(2026, 12, 16).date())
+    monkeypatch.setattr(rw, "find_job_id", lambda _name: "j-us-open")
+    monkeypatch.setattr(rw, "today_runs", lambda _jid: [])
+    monkeypatch.setattr(rw, "log", lambda *_a, **_kw: None)
+    monkeypatch.setattr("clawock.harness._watchdog_common.cron_evidence_unreadable", lambda *_a, **_kw: False)
+
+    seen_last = []
+
+    def fake_wait(ctx, last, *, refresh, **_kwargs):
+        # Simulate retry finishing in runner ledger before refresh()
+        with ledger.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"ts": "2026-12-16T14:35:01+00:00", "event": "start", "tag": "t2", "job": "美股开盘报告"}) + "\n")
+            fh.write(json.dumps({"ts": "2026-12-16T14:35:30+00:00", "event": "end", "tag": "t2", "job": "美股开盘报告", "exit": 0}) + "\n")
+        marker.write_text(
+            json.dumps({"sent_ok": True, "tg_ok": True, "context_id": "ctx-us-2"}),
+            encoding="utf-8",
+        )
+        new_ctx, new_last = refresh(ctx, last)
+        seen_last.append(new_last)
+        return new_ctx, new_last, 30
+
+    monkeypatch.setattr(rw, "wait_out_inflight", fake_wait)
+    monkeypatch.setattr(rw, "log_after_wait", lambda *_a, **_kw: None)
+    monkeypatch.setattr("sys.argv", ["report_watchdog", "--market", "us", "--phase", "open", "--job-name", "美股开盘报告"])
+    assert rw.main() == 0
+    assert seen_last and seen_last[0]["status"] == "ok" and seen_last[0]["source"] == "runner-ledger"
