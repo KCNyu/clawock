@@ -419,6 +419,7 @@ def _deliver_deterministic_fallback(
     final_prose: Path,
     research_path: Path | None,
     reason: str,
+    workspace_flags: tuple[str, ...] = (),
 ) -> tuple[int, dict]:
     """Fail-closed to postflight's canonical deterministic data-only block.
 
@@ -444,7 +445,7 @@ def _deliver_deterministic_fallback(
     ]
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
-    submit_argv.append("--json")
+    submit_argv.extend([*workspace_flags, "--json"])
     rc, submitted, _out = _clawock(args, submit_argv, 600)
     if rc == 0 and submitted.get("status") == "revise":
         # First submit claimed the one-shot revision lock; second executes
@@ -590,9 +591,14 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if (market, phase) not in REPORT_SLOTS:
         print(f"report-run: unsupported report slot {market}/{phase}", file=sys.stderr)
         return 2
+    # The launcher runs from a code checkout. In split mode the environment
+    # (or checkout configuration) selects the book, with --workspace as the
+    # standalone default. Pin the same root for both children and the worker.
+    report_ws = workspace_root(_workspace(args)) if data_plane_only() else None
+    workspace_flags = ("--workspace", str(report_ws)) if report_ws else ()
     t_prep = time.monotonic()
     rc, receipt, out = _clawock(
-        args, ["report", "prepare", "--market", market, "--phase", phase, "--json"], 900
+        args, ["report", "prepare", "--market", market, "--phase", phase, *workspace_flags, "--json"], 900
     )
     prepare_elapsed_s = round(time.monotonic() - t_prep, 2)
     _ledger(
@@ -641,8 +647,8 @@ def _pipeline(args, job: dict, tag: str) -> int:
         return 2
     prepublish_handle = (
         None
-        if args.dry_run
-        else _start_overlapped_prepublish(_workspace(args), packet, str(context_id))
+        if args.dry_run or report_ws is None
+        else _start_overlapped_prepublish(report_ws, packet, str(context_id))
     )
     catalog = build_catalog(ctx)
     write_catalog(packet / "evidence.json", catalog)
@@ -830,6 +836,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 final_prose=final_prose,
                 research_path=research_path,
                 reason=str(err),
+                workspace_flags=workspace_flags,
             )
         return 2
 
@@ -883,6 +890,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     final_prose=final_prose,
                     research_path=research_path,
                     reason=f"bind_error: {again}",
+                    workspace_flags=workspace_flags,
                 )
             return 2
         draft = revised
@@ -924,7 +932,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
     ]
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
-    submit_argv.append("--json")
+    submit_argv.extend([*workspace_flags, "--json"])
     t_sub = time.monotonic()
     rc, submitted, out = _clawock(args, submit_argv, 600)
     _ledger(
