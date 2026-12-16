@@ -236,7 +236,7 @@ def _host_brief_state(read):
     if not profile or profile["runner"] != "host":
         return read
     name = read.job["name"]
-    today = datetime.now(HKT).date().isoformat()
+    today = trading_calendar.hkt_today().isoformat()
     rows, _ = _runner_ledger_runs_today(
         WS, profile["slot_id"], name, today, include_running=True)
     state = {}
