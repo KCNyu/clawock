@@ -28,6 +28,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 
 from clawock import research_records
 from clawock.providers import openclaw
@@ -52,6 +53,7 @@ from clawock.reporting.researchers import (
     load_builtin as load_researchers,
 )
 from clawock.reporting.writers import (
+    NormalizedUsage,
     WriterError,
     WriteRequest,
     get_writer,
@@ -226,6 +228,83 @@ def _job(args) -> dict:
         if slot_cfg:
             job = {**job, "_execution_profile": slot_cfg}
     return job
+
+
+def _scaled_research_budget(
+    anomaly_count: int,
+    *,
+    configured_steps: int,
+    configured_max_records: int,
+    explicit_steps: bool = False,
+    explicit_records: bool = False,
+) -> tuple[int, int]:
+    """Scale research steps and record cap by anomaly count unless explicitly pinned."""
+    if anomaly_count <= 0:
+        return (configured_steps if explicit_steps else 0), (
+            configured_max_records if explicit_records else 0
+        )
+    if anomaly_count == 1:
+        cap_steps, cap_records = 4, 4
+    elif anomaly_count == 2:
+        cap_steps, cap_records = 6, 6
+    else:
+        cap_steps, cap_records = configured_steps, configured_max_records
+    steps = configured_steps if explicit_steps else min(configured_steps, cap_steps)
+    records = (
+        configured_max_records
+        if explicit_records
+        else min(configured_max_records, cap_records)
+    )
+    return max(1, steps), max(1, records)
+
+
+def _research_digest(ctx: dict) -> str:
+    """Compact factual digest for the researcher (~500 chars vs 5 KiB writer brief)."""
+    market = str(ctx.get("market") or "")
+    phase = str(ctx.get("phase") or "")
+    day = str(ctx.get("date") or "")
+    lines = [f"市场：{market} {phase}｜日期：{day}"]
+    idx = ctx.get("index_direction") or {}
+    if isinstance(idx, dict):
+        bits = []
+        if idx.get("hsi_pct") is not None:
+            bits.append(f"恒指 {idx['hsi_pct']:+.2f}%")
+        if idx.get("hstech_pct") is not None:
+            bits.append(f"恒科 {idx['hstech_pct']:+.2f}%")
+        if bits:
+            lines.append("指数：" + "；".join(bits))
+    peers = ctx.get("peer_scan") or {}
+    anomalies = [
+        row
+        for row in (ctx.get("anomalies") or [])
+        if isinstance(row, dict) and row.get("ticker")
+    ]
+    if anomalies:
+        lines.append("异动标的：")
+        for row in anomalies:
+            tk = str(row["ticker"])
+            move = row.get("move_pct")
+            move_s = f"{float(move):+.2f}%" if isinstance(move, (int, float)) else ""
+            pinfo = peers.get(tk) if isinstance(peers, dict) else None
+            theme = (pinfo or {}).get("theme") or ""
+            anchor = (pinfo or {}).get("anchor_ticker") or ""
+            extra = " / ".join(x for x in (anchor, theme) if x)
+            suffix = f"（{extra}）" if extra else ""
+            lines.append(f"- {tk} {move_s}{suffix}")
+    summary = (ctx.get("live_information") or {}).get("summary") or {}
+    if isinstance(summary, dict):
+        seen_titles: list[str] = []
+        focus_set = {str(row["ticker"]) for row in anomalies} or set(summary)
+        for tk in focus_set:
+            for item in (summary.get(tk) or [])[:3]:
+                if isinstance(item, dict):
+                    title = str(item.get("title") or item.get("cite") or "").strip()
+                    if title:
+                        seen_titles.append(f"- [{tk}] {title[:90]}")
+        if seen_titles:
+            lines.append("已有资讯（请勿重复收录）：")
+            lines.extend(seen_titles[:8])
+    return "\n".join(lines) + "\n"
 
 
 def _should_run_research(args, ctx: dict) -> tuple[bool, str]:
@@ -437,9 +516,11 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if (market, phase) not in REPORT_SLOTS:
         print(f"report-run: unsupported report slot {market}/{phase}", file=sys.stderr)
         return 2
+    t_prep = time.monotonic()
     rc, receipt, out = _clawock(
         args, ["report", "prepare", "--market", market, "--phase", phase, "--json"], 900
     )
+    prepare_elapsed_s = round(time.monotonic() - t_prep, 2)
     _ledger(
         args,
         {
@@ -449,6 +530,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             "status": receipt.get("status"),
             "exit": rc,
             "context_id": receipt.get("context_id"),
+            "elapsed_s": prepare_elapsed_s,
         },
     )
     if rc == 0 and receipt.get("status") == "market_closed":
@@ -532,18 +614,30 @@ def _pipeline(args, job: dict, tag: str) -> int:
             research_effort = getattr(args, "research_effort", None)
             if research_effort is None:
                 research_effort = "low" if str(research_model).startswith("minimax/") else ""
+            explicit_flags = set(getattr(args, "_explicit_flags", ()) or ())
+            cfg_steps = int(getattr(args, "research_steps", 8) or 8)
+            cfg_max_records = int(getattr(args, "research_max_records", 8) or 8)
+            eff_steps, eff_max_records = _scaled_research_budget(
+                len(focus),
+                configured_steps=cfg_steps,
+                configured_max_records=cfg_max_records,
+                explicit_steps="research_steps" in explicit_flags,
+                explicit_records="research_max_records" in explicit_flags,
+            )
+            if eff_steps <= 0 or eff_max_records <= 0:
+                eff_steps, eff_max_records = cfg_steps, cfg_max_records
             result = researcher.run(
                 ResearchRequest(
                     workspace=_workspace(args),
                     context_file=context_file,
                     market=market,
                     phase=phase,
-                    brief=background_brief,
+                    brief=_research_digest(ctx),
                     focus=focus,
                     timeout=getattr(args, "research_timeout", 420),
-                    max_steps=getattr(args, "research_steps", 8),
+                    max_steps=eff_steps,
                     effort=research_effort,
-                    max_records=getattr(args, "research_max_records", 8),
+                    max_records=eff_max_records,
                     model=research_model,
                     options={"mcode": args.mcode},
                 )
@@ -553,6 +647,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 records, rejected_research = research_records.filter_for_context(
                     result.records, ctx
                 )
+            res_norm_usage = NormalizedUsage.from_raw(
+                result.usage, model=str(research_model or "")
+            )
             _ledger(
                 args,
                 {
@@ -570,6 +667,8 @@ def _pipeline(args, job: dict, tag: str) -> int:
                         )
                     ),
                     "records": len(records),
+                    "steps_budget": eff_steps,
+                    "max_records_budget": eff_max_records,
                     "rejected_records": len(rejected_research),
                     "rejected_reasons": [
                         f"{item['key']}: {'; '.join(item['reasons'])}"
@@ -577,6 +676,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     ],
                     "elapsed_s": result.elapsed_s,
                     "usage": result.usage,
+                    "normalized_usage": res_norm_usage.to_dict(),
                     "session": result.session,
                     "error": result.error[:300] if result.error else "",
                 },
@@ -734,6 +834,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
     submit_argv.append("--json")
+    t_sub = time.monotonic()
     rc, submitted, out = _clawock(args, submit_argv, 600)
     _ledger(
         args,
@@ -744,6 +845,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
             "status": submitted.get("status"),
             "exit": rc,
             "context_id": context_id,
+            "elapsed_s": round(time.monotonic() - t_sub, 2),
             "delivery": submitted.get("delivery"),
         },
     )
@@ -815,6 +917,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     after_revise=True,
                 ),
             )
+            t_sub2 = time.monotonic()
             rc, submitted, out = _clawock(args, submit_argv, 600)
             _ledger(
                 args,
@@ -825,6 +928,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     "status": submitted.get("status"),
                     "exit": rc,
                     "context_id": context_id,
+                    "elapsed_s": round(time.monotonic() - t_sub2, 2),
                     "delivery": submitted.get("delivery"),
                     "after_revise": True,
                 },
@@ -971,6 +1075,7 @@ def _apply_slot_profile(args, job: dict, explicit: set[str] | None = None) -> No
       4. Fallback `MODES[args.mode]` defaults for any remaining unset knobs
     """
     explicit = set(explicit or ())
+    args._explicit_flags = explicit
     slot_profile = job.get("_execution_profile") if isinstance(job, dict) else None
     mode_preset = MODES.get(getattr(args, "mode", "fast"), MODES["fast"])
     mode_explicit = "mode" in explicit

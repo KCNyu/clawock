@@ -91,6 +91,7 @@ class NormalizedUsage:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
     total_tokens: int = 0
+    cache_hit_pct: float = 0.0
     cost_usd_list: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -113,6 +114,8 @@ class NormalizedUsage:
         cr = _int(usage.get("cacheReadTokens") or usage.get("cacheRead"))
         cw = _int(usage.get("cacheWriteTokens") or usage.get("cacheWrite"))
         tot = _int(usage.get("totalTokens") or usage.get("total")) or (inp + out + cr + cw)
+        denom = inp + cr
+        hit_pct = round(100.0 * cr / denom, 1) if denom > 0 else 0.0
         cost = _estimate_list_cost(model, inp, out, cr)
         if cost is None and isinstance(usage.get("cost"), dict):
             reported = usage["cost"].get("total")
@@ -126,6 +129,7 @@ class NormalizedUsage:
             cache_read_tokens=cr,
             cache_write_tokens=cw,
             total_tokens=tot,
+            cache_hit_pct=hit_pct,
             cost_usd_list=cost,
         )
 
