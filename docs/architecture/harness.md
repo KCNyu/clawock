@@ -155,10 +155,10 @@ host triggers. Memory dreaming remains OpenClaw-scheduled.
 2. Each adapter prepares evidence for the writer contract. Reports bind semantic
    IDs and can request bounded research. Intraday uses context references and
    a separate dashboard narrative. Morning drafts bind to a single generation.
-3. The shared writer policy logs each recovery transition. Only report postflight
-   consumes an early publication receipt. Intraday publishes once after checking
-   the narrative. Its dashboard build must see the current generation's insights.
-   The morning product retains its projection gate and data-only recovery.
+3. The shared writer policy logs each recovery transition. Report postflight can
+   reuse an overlapped publication receipt when the generation and book hash
+   still match. Intraday and morning publish in postflight; the morning product
+   retains its projection gate and data-only recovery.
 4. Delivery claims and channel receipts stay in postflight. Watchdogs and
    workflow reconciliation share `automation.runner_ledger.attempts`. Only
    watchdogs decide how to handle an unfinished attempt. An `author` event
