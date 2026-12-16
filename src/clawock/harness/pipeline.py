@@ -858,6 +858,20 @@ def _claim_brief_revision(context_path, generation):
     return True
 
 
+def _phase_timings(receipt):
+    """Avoid counting intraday's inclusive delivery clock as channel time."""
+    timings = receipt.get('timings_s') or {}
+    stages = receipt.get('timings_seconds') or {}
+    result = {k: timings[k] for k in ('publication_s', 'delivery_s') if k in timings}
+    publication = [stages[k] for k in ('dashboard_build', 'runtime_commit', 'runtime_push')
+                   if k in stages]
+    if publication:
+        result['publication_s'] = round(sum(publication), 3)
+    if 'channel_send' in stages:
+        result['delivery_s'] = stages['channel_send']
+    return result
+
+
 def _submit(args, root, flags, response):
     if not args.context_id:
         raise ValueError('submit requires --context-id')
@@ -899,6 +913,8 @@ def _submit(args, root, flags, response):
     if getattr(args, 'research_file', None):
         flags += ['--research-file', str(args.research_file)]
     code, receipt = _run(args, 'postflight', flags, root)
+    if timings := _phase_timings(receipt):
+        response['timings_s'] = timings
     status = receipt.get('status', 'postflight_error')
     response.update(status=status, issues=findings(receipt.get('issues', ()), status, args.workflow),
                     artifacts=receipt.get('files_checked', {}),
