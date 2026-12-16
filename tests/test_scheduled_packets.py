@@ -59,3 +59,23 @@ def test_review_and_unchanged(tmp_path):
     )
     assert "本档无实质变化" in prose.read_text()
     assert "下一触发：[[/ctx/trigger_prices/A/0|above]]" in prose.read_text()
+
+
+def test_authored_ticker_is_bound_and_sidecar_stays_narrative(tmp_path, monkeypatch):
+    path = tmp_path / "prose"
+    side = tmp_path / "side"
+    context = {"prose_path": str(path), "sidecar_path": str(side)}
+    ctx = {"delivery_mode": "full_delta", "full_holdings": [{"ticker": "ABC"}]}
+    monkeypatch.setattr(intraday.post, "prepare_prose", lambda *a: ("", "", [], ()))
+    data = {"status_banner": "等待确认", "movers": {"ABC": "未有归因"}}
+    draft = {
+        "prose": "▎我的看法\nABC等待确认。\n下一触发：[[/ctx/trigger_prices/ABC/0|above]]",
+        "sidecar": data,
+    }
+    assert (
+        intraday.save(tmp_path, {"context": context}, ctx, json.dumps(draft))
+        == "authored"
+    )
+    assert "[[/ctx/full_holdings/0/ticker]]" in path.read_text()
+    assert "[[/ctx/trigger_prices/ABC/0|above]]" in path.read_text()
+    assert json.loads(side.read_text()) == data

@@ -80,7 +80,12 @@ def minimum(ctx, context):
             "本档归因暂缺，先核对行情覆盖与持仓变化，等待条件确认。[[/ctx/quote_coverage|ack]]"
         )
     )
-    levels = next(iter(refs.values()), {})
+    focus = next(
+        (r["ticker"] for r in ctx.get("anomalies", []) if r.get("ticker")), None
+    )
+    if focus and not ctx.get("semantic_unchanged"):
+        line = focus + " " + line
+    levels = refs.get(focus) or next(iter(refs.values()), {})
     return "▎我的看法\n" + line + "\n下一触发：" + "；".join(levels.values())
 
 
@@ -100,9 +105,25 @@ def save(root, receipt, ctx, text):
             prose = minimum(ctx, context)
         # A status leaf has no numeric display. Revalidate the completed token below.
         prose = re.sub(r"(\[\[/ctx/[^\]|]+/status)\]\]", r"\1|status]]", prose)
+        # A literal holding code can be grounded without modifying rendered text.
+        if "[[/ctx/" not in post.split_next_trigger(prose)[1]:
+            for index, row in enumerate(ctx.get("full_holdings", [])):
+                ticker = row.get("ticker")
+                if not ticker:
+                    continue
+                prose, count = re.subn(
+                    rf"(?<![A-Za-z0-9./]){re.escape(ticker)}(?![A-Za-z0-9.])",
+                    f"[[/ctx/full_holdings/{index}/ticker]]",
+                    prose,
+                    count=1,
+                )
+                if count:
+                    break
         _, _, issues, _ = post.prepare_prose(ctx, prose, root)
         if post.categorize(issues) == "fail" or any(
-            key in issue for issue in post.split_advisory(issues)[0] for key in post.REVISABLE
+            key in issue
+            for issue in post.split_advisory(issues)[0]
+            for key in post.REVISABLE
         ):
             raise ValueError("invalid claims")
     except (ValueError, TypeError, AttributeError, KeyError):
