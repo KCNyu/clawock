@@ -246,6 +246,32 @@ def test_watchdog_contract_and_dst_change_plan_cover_both_schedulers():
     assert {change['name'] for change in watchdogs} == {
         '美股开盘报告', '美股收盘报告', '美股盘中盯盘'
     }
+    host_trigger_changes = {
+        change['name']: change
+        for change in watchdogs
+        if change['kind'] == 'host-trigger'
+    }
+    assert set(host_trigger_changes) == {'美股开盘报告', '美股收盘报告'}
+    assert host_trigger_changes['美股开盘报告']['from']['expr'] == '33 21 * * 1-5'
+    assert host_trigger_changes['美股开盘报告']['to']['expr'] == '33 22 * * 1-5'
+    assert host_trigger_changes['美股收盘报告']['from']['expr'] == '3 4 * * 2-6'
+    assert host_trigger_changes['美股收盘报告']['to']['expr'] == '3 5 * * 2-6'
+
+    # Applying the planned crontab edits brings the July crontab cleanly onto
+    # the January (standard-time) contract, including both US report host triggers.
+    lines = july_crontab.splitlines()
+    for change in watchdogs:
+        lines[change['line_index']] = f"{change['to']['expr']} {change['to']['command']}"
+    january_crontab = '\n'.join(lines) + '\n'
+    assert cron_contract.validate_watchdogs(data, january_crontab, january) == []
+    # Reverse transition (standard -> daylight) shifts both host triggers back.
+    _oc_back, back_changes, back_errors = sync_us_cron_dst.desired_changes(
+        data, live, january_crontab, july
+    )
+    assert back_errors == []
+    back_host = {c['name']: c for c in back_changes if c['kind'] == 'host-trigger'}
+    assert back_host['美股开盘报告']['to']['expr'] == '33 21 * * 1-5'
+    assert back_host['美股收盘报告']['to']['expr'] == '3 4 * * 2-6'
 
 
 def test_contract_has_no_retired_host_command_migrations():

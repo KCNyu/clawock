@@ -133,6 +133,21 @@ declaration in `src/clawock/reporting/writers/<name>.py`, (2) register it in
 `src/clawock/reporting/writers/__init__.py`, and (3) add one profile entry under
 `report_execution.profiles` in `config/cron-schedules.json`.
 
+**Production cutover (2026-12-16) and rollback**: All six Mode 6 report slots
+(`hk-open`, `hk-mid`, `hk-pm`, `hk-close`, `us-open`, `us-close`) run through
+the host crontab runner (`runner: "host"`, `trigger.by: "host"`,
+`clawock report-run` via `/root/tools/clawock-report-run/run.sh`) using the
+`mcode` writer (`mcode-minimax-strict` profile, `minimax_strict_v1` fallback
+policy), while their OpenClaw entries remain disabled (`runtime_enabled = false`)
+and their report watchdogs reconcile each slot via
+`logs/cron-runs/{market}-{phase}.jsonl`. Seasonal US report host triggers
+(`us-open`, `us-close`) are kept aligned across DST transitions by
+`ops/host/sync_us_cron_dst.py` using the same `clawock.scheduling.effective_schedule`
+truth. Mode 7 intraday monitors, `盘前深度简报`, and memory dreaming remain
+OpenClaw-scheduled. Rolling back all five newly cut-over slots is a single
+reversible operation: revert the cutover commit on `master`, run
+`ops/host/refresh_live.sh`, and run `python3 ops/host/sync_report_schedules.py --apply`.
+
 ## Runtime publishing on the KCNyu host
 
 Scheduled postflights call `push_with_rebase_retry`, which runs

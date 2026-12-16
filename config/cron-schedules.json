@@ -62,13 +62,13 @@
     "slots": {
       "hk-open": {
         "job": "港股开盘报告",
-        "runner": "openclaw",
+        "runner": "host",
         "profile": "mcode-minimax-strict",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-open.jsonl"
       },
       "hk-mid": {
         "job": "港股午盘报告",
-        "runner": "openclaw",
+        "runner": "host",
         "profile": "mcode-minimax-strict",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-mid.jsonl"
       },
@@ -80,19 +80,19 @@
       },
       "hk-close": {
         "job": "港股收盘报告",
-        "runner": "openclaw",
+        "runner": "host",
         "profile": "mcode-minimax-strict",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/hk-close.jsonl"
       },
       "us-open": {
         "job": "美股开盘报告",
-        "runner": "openclaw",
+        "runner": "host",
         "profile": "mcode-minimax-strict",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-open.jsonl"
       },
       "us-close": {
         "job": "美股收盘报告",
-        "runner": "openclaw",
+        "runner": "host",
         "profile": "mcode-minimax-strict",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-close.jsonl"
       }
@@ -330,6 +330,10 @@
     {
       "name": "美股收盘报告",
       "enabled": true,
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '美股收盘报告' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/us-close.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      },
       "market": "us",
       "phase": "close",
       "mode": "Mode 6",
@@ -412,6 +416,10 @@
     {
       "name": "港股开盘报告",
       "enabled": true,
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '港股开盘报告' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/hk-open.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      },
       "market": "hk",
       "phase": "open",
       "mode": "Mode 6",
@@ -467,6 +475,10 @@
     {
       "name": "港股午盘报告",
       "enabled": true,
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '港股午盘报告' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/hk-mid.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      },
       "market": "hk",
       "phase": "mid",
       "mode": "Mode 6",
@@ -527,6 +539,10 @@
     {
       "name": "港股收盘报告",
       "enabled": true,
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '港股收盘报告' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/hk-close.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      },
       "market": "hk",
       "phase": "close",
       "mode": "Mode 6",
@@ -555,6 +571,10 @@
     {
       "name": "美股开盘报告",
       "enabled": true,
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '美股开盘报告' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/us-open.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      },
       "market": "us",
       "phase": "open",
       "mode": "Mode 6",

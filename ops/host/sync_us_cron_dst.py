@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Reconcile host watchdog commands and US schedules with the cron contract.
+"""Reconcile host watchdog/trigger commands and US schedules with the cron contract.
 
 The daemon's America/New_York cron parsing has regressed before, so the runtime
 jobs stay in HKT. This tool derives the correct HKT expressions from the tracked
 seasonal contract and applies them daily at 06:20 HKT, safely before market jobs.
-It also owns the exact system-crontab command for every watchdog, including the
-installed command used after the source-tree alias cutover.
+It owns the exact system-crontab schedules for every watchdog and every
+host-triggered job (`trigger.by=host`, including seasonal US report runners)
+from the same `clawock.scheduling.effective_schedule` truth.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ WS = workspace_root(_CHECKOUT)
 from clawock.scheduling import parse_at
 from clawock.scheduling import (  # noqa: E402
     effective_schedule,
+    host_trigger,
     load_contract,
     next_us_dst_transition,
     parse_crontab_lines,
@@ -107,6 +109,19 @@ def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
                         "from": {"expr": current.get("expr"), "tz": current.get("tz")},
                         "to": {"expr": desired.get("expr"), "tz": desired.get("tz")},
                     })
+        trigger = host_trigger(job)
+        if trigger:
+            trigger_spec = {"command": trigger.get("command")}
+            if "seasonal_schedules" in job:
+                trigger_spec["seasonal_schedules"] = job["seasonal_schedules"]
+            if "schedule" in job:
+                trigger_spec["schedule"] = job["schedule"]
+            change, error = _crontab_change(
+                job["name"], trigger_spec, cron_rows, at, kind="host-trigger")
+            if error:
+                errors.append(error)
+            elif change:
+                watchdog_changes.append(change)
         watchdogs = [("watchdog", job.get("watchdog"))]
         watchdogs.extend(
             (f"extra-watchdog-{index}", watchdog)

@@ -21,6 +21,7 @@ otherwise, so a release cannot ship an entry that was never written.
 
 ### Changed
 
+- All six Mode 6 market report slots (`hk-open`, `hk-mid`, `hk-pm`, `hk-close`, `us-open`, `us-close`) are cut over in `config/cron-schedules.json` from OpenClaw agent-turn sessions to the host `clawock report-run` runner (`mcode` writer + four-layer SOTA engine), with `ops/host/sync_us_cron_dst.py` reconciling seasonal US host-trigger crontab expressions from the same `clawock.scheduling.effective_schedule` truth. Rollback: revert the cutover commit on `master`, then run `ops/host/refresh_live.sh && python3 ops/host/sync_report_schedules.py --apply`.
 - `clawock.reporting.brief` and `clawock.reporting.evidence` expose `{{plan_context.ack}}` for strict empty-plan reconciliation, rank high-signal filings/ratings/pricing ahead of generic notices while hoisting matched `research.*` records under movers, disambiguate cross-session `peer_scan` divergence anchors, and separate `{{anomalies.i.ticker}}` from time-window phrasing.
 - `clawock.reporting.writers.openclaw` and `clawock.reporting.writers.mcode` share `normalize_single_shot_output`, isolate writer sessions, stay single-shot on revision, detect upstream error sentinels, and emit normalized usage telemetry; `clawock.automation.workflow_outcomes` reconciles host runner JSONL ledgers into `raw_execution`.
 
