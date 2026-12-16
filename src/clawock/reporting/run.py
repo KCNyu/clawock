@@ -406,6 +406,21 @@ def _bind_issue(exc: Exception) -> dict:
     }
 
 
+def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
+    """One receipt and timer per invocation, including retries."""
+    start = time.monotonic()
+    rc, row, output = _clawock(args, argv, timeout)
+    entry = dict(event=stage, tag=tag, job=args.job, status=row.get("status"),
+                 exit=rc, context_id=context_id or row.get("context_id"),
+                 elapsed_s=round(time.monotonic() - start, 2), **details)
+    if "delivery" in row:
+        entry["delivery"] = row["delivery"]
+    if row.get("timings_s"):
+        entry["timings_s"] = row["timings_s"]
+    _ledger(args, entry)
+    return rc, row, output
+
+
 def _deliver_deterministic_fallback(
     args,
     *,
@@ -443,6 +458,7 @@ def _deliver_deterministic_fallback(
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
     submit_argv.extend([*workspace_flags, "--json"])
+    started = time.monotonic()
     rc, submitted, _out = _clawock(args, submit_argv, 600)
     if rc == 0 and submitted.get("status") == "revise":
         # First submit claimed the one-shot revision lock; second executes
@@ -459,6 +475,8 @@ def _deliver_deterministic_fallback(
             "context_id": context_id,
             "delivery": submitted.get("delivery"),
             "reason": reason[:300],
+            "elapsed_s": round(time.monotonic() - started, 2),
+            "timings_s": submitted.get("timings_s", {}),
         },
     )
     return rc, submitted
@@ -500,8 +518,7 @@ def _write_ledger_row(
         row["normalized_usage"] = draft.normalized_usage.to_dict()
     if policy_name:
         row["fallback_policy"] = policy_name
-    if transitions_count:
-        row["policy_transitions"] = transitions_count
+    row["policy_transitions"] = transitions_count
     if sensitive_retried:
         row["sensitive_retry"] = True
     if after_revise:
@@ -593,22 +610,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
     # standalone default. Pin the same root for both children and the worker.
     report_ws = workspace_root(_workspace(args)) if data_plane_only() else None
     workspace_flags = ("--workspace", str(report_ws)) if report_ws else ()
-    t_prep = time.monotonic()
-    rc, receipt, out = _clawock(
-        args, ["report", "prepare", "--market", market, "--phase", phase, *workspace_flags, "--json"], 900
-    )
-    prepare_elapsed_s = round(time.monotonic() - t_prep, 2)
-    _ledger(
-        args,
-        {
-            "event": "prepare",
-            "tag": tag,
-            "job": args.job,
-            "status": receipt.get("status"),
-            "exit": rc,
-            "context_id": receipt.get("context_id"),
-            "elapsed_s": prepare_elapsed_s,
-        },
+    rc, receipt, out = _run_phase(
+        args, tag, "prepare",
+        ["report", "prepare", "--market", market, "--phase", phase, *workspace_flags, "--json"], 900
     )
     if rc == 0 and receipt.get("status") == "market_closed":
         print("market_closed", file=sys.stderr)
@@ -930,37 +934,14 @@ def _pipeline(args, job: dict, tag: str) -> int:
     if research_path is not None:
         submit_argv += ["--research-file", str(research_path)]
     submit_argv.extend([*workspace_flags, "--json"])
-    t_sub = time.monotonic()
-    rc, submitted, out = _clawock(args, submit_argv, 600)
-    _ledger(
-        args,
-        {
-            "event": "submit",
-            "tag": tag,
-            "job": args.job,
-            "status": submitted.get("status"),
-            "exit": rc,
-            "context_id": context_id,
-            "elapsed_s": round(time.monotonic() - t_sub, 2),
-            "delivery": submitted.get("delivery"),
-        },
-    )
+    def submit(**details):
+        return _run_phase(args, tag, "submit", submit_argv, 600,
+                          context_id=context_id, **details)
+
+    rc, submitted, out = submit()
     if rc == 0 and submitted.get("status") == "revise" and repaired:
         _ledger(args, dict(event="revision_exhausted", tag=tag, job=args.job))
-        rc, submitted, out = _clawock(args, submit_argv, 600)
-        _ledger(
-            args,
-            {
-                "event": "submit",
-                "tag": tag,
-                "job": args.job,
-                "status": submitted.get("status"),
-                "exit": rc,
-                "context_id": context_id,
-                "delivery": submitted.get("delivery"),
-                "after_exhausted": True,
-            },
-        )
+        rc, submitted, out = submit(after_exhausted=True)
     elif rc == 0 and submitted.get("status") == "revise" and not repaired:
         issues = [
             i for i in submitted.get("issues", []) if i.get("severity") == "error"
@@ -983,20 +964,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     "after_revise": True,
                 },
             )
-            rc, submitted, out = _clawock(args, submit_argv, 600)
-            _ledger(
-                args,
-                {
-                    "event": "submit",
-                    "tag": tag,
-                    "job": args.job,
-                    "status": submitted.get("status"),
-                    "exit": rc,
-                    "context_id": context_id,
-                    "delivery": submitted.get("delivery"),
-                    "after_revise_error": True,
-                },
-            )
+            rc, submitted, out = submit(after_revise_error=True)
         if revise_ok:
             _ledger(
                 args,
@@ -1013,22 +981,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     after_revise=True,
                 ),
             )
-            t_sub2 = time.monotonic()
-            rc, submitted, out = _clawock(args, submit_argv, 600)
-            _ledger(
-                args,
-                {
-                    "event": "submit",
-                    "tag": tag,
-                    "job": args.job,
-                    "status": submitted.get("status"),
-                    "exit": rc,
-                    "context_id": context_id,
-                    "elapsed_s": round(time.monotonic() - t_sub2, 2),
-                    "delivery": submitted.get("delivery"),
-                    "after_revise": True,
-                },
-            )
+            rc, submitted, out = submit(after_revise=True)
     status = submitted.get("status")
     print(
         json.dumps(
@@ -1217,10 +1170,7 @@ def _packet_pipeline(args, job, tag):
         _ledger(args, dict(event=event, tag=tag, job=args.job, **fields))
 
     def phase(stage, extra, timeout):
-        start = time.monotonic()
-        rc, row, _ = _clawock(args, [workflow, stage, *common, *extra], timeout)
-        record(stage, status=row.get("status"), exit=rc, context_id=row.get("context_id"),
-               elapsed_s=round(time.monotonic() - start, 2), delivery=row.get("delivery"))
+        rc, row, _ = _run_phase(args, tag, stage, [workflow, stage, *common, *extra], timeout)
         return rc, row
 
     if args.dry_run or not args.single_shot:
