@@ -1195,7 +1195,12 @@ def _packet_pipeline(args, job, tag):
     if not writer.capabilities.single_shot:
         raise ValueError("packet writer requires single-shot capability")
     record("research", status="preflight", brief_chars=len(prompt))
-    handle = _start_overlapped_prepublish(root, directory, generation)
+    # Intraday postflight publishes after installing this generation's insights.
+    # An earlier dashboard cannot include those and its receipt is never consumed.
+    handle = (
+        _start_overlapped_prepublish(root, directory, generation)
+        if workflow == "brief" else None
+    )
     start = time.monotonic()
     try:
         outcome = execute_writer_with_policy(
