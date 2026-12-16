@@ -562,13 +562,34 @@ def parse_report_block(block: str) -> dict:
 _PROSE_LABEL = re.compile(r'▎\s*([^｜|：:\s]+)[｜|：:\s]*(.*)$')
 
 
+_STRAY_ACK_SPACE = re.compile(r'([。；，：！？])\s+(?=[\u4e00-\u9fff])')
+_EMPTY_PARENS_CLEAN = re.compile(r'（\s*）|\(\s*\)')
+_DOUBLE_COLON_INHERITED = re.compile(r'：\s*([A-Z0-9]{2,6})\s*的消息：(?=《)')
+
+
+def _clean_prose_line(line: str) -> str:
+    """Remove residual spacing/punctuation glitches left after token expansion."""
+    cleaned = re.sub(r'^(\s*)(\d+)\)\s*', r'\1\2. ', line)
+    cleaned = _EMPTY_PARENS_CLEAN.sub('', cleaned)
+    cleaned = _DOUBLE_COLON_INHERITED.sub(r'：（\1）', cleaned)
+    cleaned = _STRAY_ACK_SPACE.sub(r'\1', cleaned)
+    # Collapse accidental double spaces inside prose (preserve leading indent).
+    lead = len(cleaned) - len(cleaned.lstrip(' '))
+    body = re.sub(r' {2,}', ' ', cleaned[lead:]).rstrip()
+    return (' ' * lead) + body
+
+
 def prose_markdown(prose: str) -> str:
     """The model's report prose: each ▎ marker becomes a small bold label on
     its own line with the paragraph under it plain, and `1)` lists become `1.`.
 
     kcn 2026-10-20 「太多加粗了」: bolding the whole ▎ line turned four
-    paragraphs of the close report into solid bold."""
-    out = []
+    paragraphs of the close report into solid bold.
+    Keep spacing identical to `section()` (one blank line before each bold
+    heading, zero blank lines between heading and first content line, no
+    consecutive blank lines)."""
+    out: list[str] = []
+    just_headed = False
     for line in (prose or '').strip().split('\n'):
         stripped = line.strip()
         heading_clean = re.sub(r'^(?:#{1,6}\s+|\*\*)', '', stripped)
@@ -576,9 +597,27 @@ def prose_markdown(prose: str) -> str:
             heading_clean = heading_clean.rstrip('*').strip()
             match = _PROSE_LABEL.match(heading_clean)
             if match:
-                out += ['', f'**{match.group(1)}**'] + ([match.group(2)] if match.group(2) else [])
+                while out and not out[-1].strip():
+                    out.pop()
+                if out:
+                    out.append('')
+                out.append(f'**{match.group(1)}**')
+                inline = _clean_prose_line(match.group(2)) if match.group(2) else ''
+                if inline:
+                    out.append(inline)
+                    just_headed = False
+                else:
+                    just_headed = True
             continue
-        out.append(re.sub(r'^(\s*)(\d+)\)\s*', r'\1\2. ', line))
+        if not stripped:
+            if just_headed or not out or not out[-1].strip():
+                continue
+            out.append('')
+            continue
+        just_headed = False
+        cleaned = _clean_prose_line(line)
+        if cleaned.strip():
+            out.append(cleaned)
     return '\n'.join(out).strip()
 
 

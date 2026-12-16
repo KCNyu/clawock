@@ -766,3 +766,45 @@ def test_submit_revise_writer_error_still_triggers_fail_closed_delivery(tmp_path
     submits = [r for r in rows if r["event"] == "submit"]
     assert submits[-1]["after_revise_error"] is True
     assert submits[-1]["delivery"]["wechat_sent"] is True
+
+
+def test_prose_markdown_collapses_blank_lines_and_cleans_token_glitches():
+    from clawock.harness import chat_card
+
+    raw = (
+        "▎情绪面\n\n"
+        "第一段：RKLB 的消息：《8-K》（SEC，2026-12-15）。\n\n\n"
+        "▎技术面\n\n"
+        "已对账。  当前信号正常（）。\n\n"
+        "▎操作建议\n"
+        "1) 保持观望。\n"
+    )
+    rendered = chat_card.prose_markdown(raw)
+    assert "\n\n\n" not in rendered
+    assert "**情绪面**\n第一段：（RKLB）《8-K》（SEC，2026-12-15）。" in rendered
+    assert "**技术面**\n已对账。当前信号正常。" in rendered
+    assert "**操作建议**\n1. 保持观望。" in rendered
+    assert "（）" not in rendered
+
+
+def test_prose_claims_rounds_raw_pct_floats_and_adds_recurrence_count_unit():
+    ctx = {
+        "prose_claims_version": 1,
+        "holdings": {
+            "RKLX": {"ticker": "RKLX", "today_change_pct": -14.4592},
+            "SPCH": {"ticker": "SPCH", "today_change_pct": 0.2304},
+        },
+        "risk_followups": {"rows": [{"ticker": "RKLX", "review_at": "2026-12-31", "recurrence_count": 6}]},
+    }
+    catalog = evidence.build_catalog(ctx)
+    bound, _ = evidence.render(
+        "RKLX {{holdings.RKLX.today_change_pct}}，SPCH {{holdings.SPCH.today_change_pct}}，"
+        "累计 {{risk_followups.rows.0.recurrence_count}}次。",
+        catalog,
+    )
+    assert bound.endswith("[[/ctx/risk_followups/rows/0/recurrence_count]]。")
+    renderer = prose_claims.ClaimRenderer(ctx)
+    out = renderer.render(bound, "报告")
+    assert out == "RKLX -14.46%，SPCH 0.23%，累计 6 次。"
+    assert renderer.issues == []
+

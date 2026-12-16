@@ -31,6 +31,7 @@ CITE_ROOTS = {
 # placeholder would expand to `123 股股`. Drop the immediate duplicate unit.
 _DUP_UNIT = re.compile(r"(\[\[/ctx/[^\]]+\]\])\s*(?:股|%|倍|港元|个百分点)")
 _DUP_DAYS_UNIT = re.compile(r"(\[\[/ctx/[^\]]+/(?:days_open|overdue_days)\]\])\s*天")
+_DUP_COUNT_UNIT = re.compile(r"(\[\[/ctx/[^\]]+/recurrence_count\]\])\s*次")
 # Internal ledger identifiers and bare model confidence floats are never
 # reader-facing display tokens: exposing them in the catalog invites writers
 # to drop `dec-*` or trailing `0.55` straight into visible prose.
@@ -207,7 +208,8 @@ def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
     if missing:
         raise UnknownReference(missing)
     rendered = _DUP_UNIT.sub(r"\1", rendered)
-    return _DUP_DAYS_UNIT.sub(r"\1", rendered), used
+    rendered = _DUP_DAYS_UNIT.sub(r"\1", rendered)
+    return _DUP_COUNT_UNIT.sub(r"\1", rendered), used
 
 
 def read_refs(path: Path) -> list[str]:
