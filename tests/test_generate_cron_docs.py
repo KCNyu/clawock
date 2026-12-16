@@ -50,8 +50,8 @@ def test_the_job_count_invariant_is_counted_from_the_contract():
     page = render(contract)
     assert f"exactly {enabled} enabled in OpenClaw's own scheduler" in page
 
-    report = next(job for job in contract['jobs'] if job['name'] == '港股开盘报告')
-    report['enabled'] = False
+    scheduled = next(job for job in contract['jobs'] if runtime_enabled(job))
+    scheduled['enabled'] = False
     changed = render(contract)
     assert f"exactly {enabled - 1} enabled in OpenClaw's own scheduler" in changed
     assert '<br>disabled |' in changed and '<br>disabled |' not in page

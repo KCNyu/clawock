@@ -60,14 +60,37 @@ def test_sync_report_schedules_plans_add_and_remove_cleanly():
 
     contract = load_contract()
     at = datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc)
-    diffs, rendered = mod.plan_crontab_changes(contract, "", at=at)
-    assert len(diffs) == 1
-    assert diffs[0]["action"] == "add"
-    assert diffs[0]["job"] == "港股午后快报"
+    watchdog_line = (
+        '53 22 * * 1-5 /root/.local/bin/clawock-report-watchdog '
+        '--market us --phase open --job-name "美股开盘报告" >> /tmp/wd.log 2>&1\n'
+    )
+    diffs, rendered = mod.plan_crontab_changes(contract, watchdog_line, at=at)
+    assert len(diffs) == 6
+    assert all(d["action"] == "add" for d in diffs)
+    assert {d["job"] for d in diffs} == {
+        "港股开盘报告",
+        "港股午盘报告",
+        "港股午后快报",
+        "港股收盘报告",
+        "美股开盘报告",
+        "美股收盘报告",
+    }
     assert "33 13 * * 1-5" in rendered
+    assert "33 22 * * 1-5" in rendered
+    assert "3 5 * * 2-6" in rendered
+    assert watchdog_line.strip() in rendered
     # Re-planning against the rendered crontab yields zero drift.
     diffs2, _ = mod.plan_crontab_changes(contract, rendered, at=at)
     assert diffs2 == []
+    # Rolling one slot back to openclaw removes only its host-trigger row.
+    import copy
+    rolled = copy.deepcopy(contract)
+    rolled["report_execution"]["slots"]["us-open"]["runner"] = "openclaw"
+    diffs3, rendered3 = mod.plan_crontab_changes(rolled, rendered, at=at)
+    assert len(diffs3) == 1
+    assert diffs3[0]["action"] == "remove"
+    assert diffs3[0]["job"] == "美股开盘报告"
+    assert watchdog_line.strip() in rendered3
 
 
 # ── Layer 2: Writer capability contract, normalized usage & adapter parity ───

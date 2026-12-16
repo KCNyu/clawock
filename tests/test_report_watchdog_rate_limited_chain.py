@@ -141,18 +141,29 @@ def test_host_crontab_report_is_expected_even_with_openclaw_job_disabled(monkeyp
     from clawock.automation import workflow_outcomes
     from clawock.harness import _watchdog_common as common
 
-    slot = datetime(2026, 11, 25, 13, 33, tzinfo=HKT)
-    now = datetime(2026, 11, 25, 13, 53, tzinfo=HKT)
     events = []
     monkeypatch.setattr(workflow_outcomes, "note_degradation",
                         lambda *a, **kw: pytest.fail("dry-run wrote a degradation"))
-    assert common.note_unobserved_slot(
-        {"name": "港股午后快报", "enabled": False}, slot, now=now,
-        tag="hk-pm", log_event=events.append, dry_run=True)
-    assert events[-1]["action"] == "scheduled-slot-unobserved"
+    # 2026-11-25 is a Wednesday in US standard time (EST).
+    for name, tag, hour, minute in (
+        ("港股开盘报告", "hk-open", 9, 33),
+        ("港股午盘报告", "hk-mid", 12, 3),
+        ("港股午后快报", "hk-pm", 13, 33),
+        ("港股收盘报告", "hk-close", 16, 10),
+        ("美股开盘报告", "us-open", 22, 33),
+        ("美股收盘报告", "us-close", 5, 3),
+    ):
+        slot = datetime(2026, 11, 25, hour, minute, tzinfo=HKT)
+        now = slot + timedelta(minutes=20)
+        assert common.note_unobserved_slot(
+            {"name": name, "enabled": False}, slot, now=now,
+            tag=tag, log_event=events.append, dry_run=True)
+        assert events[-1]["action"] == "scheduled-slot-unobserved"
+    intraday_slot = datetime(2026, 11, 25, 10, 3, tzinfo=HKT)
     assert not common.note_unobserved_slot(
-        {"name": "港股开盘报告", "enabled": False}, slot, now=now,
-        tag="hk-open", log_event=events.append, dry_run=True)
+        {"name": "盘中盯盘", "enabled": False}, intraday_slot,
+        now=intraday_slot + timedelta(minutes=20),
+        tag="hk-intraday", log_event=events.append, dry_run=True)
 
 
 @pytest.mark.parametrize('context', ['{"status":"preflight_failed"}', '{', 'null', '[]'])
@@ -268,3 +279,41 @@ def test_runner_ledger_inflight_waits_for_completion_before_judging(tmp_path, mo
     assert sent == [] and built == []
     assert any(e.get('action') == 'wait-inflight' for e in events)
     assert events[-1]['action'] == 'ok'
+
+
+@pytest.mark.parametrize('market,phase,job_name', [
+    ('hk', 'open', '港股开盘报告'),
+    ('hk', 'mid', '港股午盘报告'),
+    ('hk', 'close', '港股收盘报告'),
+    ('us', 'open', '美股开盘报告'),
+    ('us', 'close', '美股收盘报告'),
+])
+def test_runner_ledger_fallback_covers_all_five_cutover_slots(
+    tmp_path, monkeypatch, market, phase, job_name,
+):
+    watchdog, events, sent, built = _wire(monkeypatch, tmp_path, [])
+    today = datetime.now(HKT).strftime('%Y-%m-%d')
+    now_iso = datetime.now(HKT).isoformat()
+    tag = f'{market}-{phase}'
+    (tmp_path / 'memory' / '.tmp' / f'report-context-{tag}-{today}.json').write_text(
+        json.dumps({'status': 'ok', 'context_id': f'c-{tag}', 'raw_wechat_block': f'📊 {job_name}'}),
+        encoding='utf-8',
+    )
+    ledger = tmp_path / 'logs' / 'cron-runs' / f'{tag}.jsonl'
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(
+        '\n'.join([
+            json.dumps({'ts': now_iso, 'event': 'start', 'tag': 't1', 'job': job_name}),
+            json.dumps({'ts': now_iso, 'event': 'end', 'tag': 't1', 'job': job_name,
+                        'status': 'failed', 'exit': 2}),
+        ]) + '\n',
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(sys, 'argv', [
+        'report_watchdog.py', '--market', market, '--phase', phase, '--job-name', job_name,
+    ])
+    assert watchdog.main() == 0
+    assert built == []
+    assert len(sent) == 1 and '确定性兜底' in sent[0] and job_name in sent[0]
+    assert events[-1]['action'] == 'deterministic-fallback'
+    assert events[-1]['tag'] == tag
