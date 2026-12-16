@@ -83,7 +83,7 @@ from ._watchdog_common import (
     send_wechat, resolve_wechat_target, wechat_backstop,
     dispatch_brief_fallback, await_brief_fallback_outcome,
     BRIEF_FALLBACK_POLL_INTERVAL_S,
-    BriefCronRead, brief_cron_job_state, cron_run_ended_in_failure,
+    BriefCronRead, brief_cron_job_state, cron_run_ended_in_failure, _runner_ledger_runs_today,
     cron_evidence_unreadable, note_missing_job,
     rerun_cron_job, cron_retry_budget,
     CRON_MAX_ALLOWED_ATTEMPTS,
@@ -194,7 +194,10 @@ def _rerun_once(today, dry_run, attempt, job=None, *, evidence=None):
             return None
         write_missing_state(today, {**previous, 'rerun_inflight': True,
                                     'local_rerun_after_ms': queued_after})
-    ok, out = rerun_cron_job(job.get('id'), dry_run)
+    if job.get('runner_argv'):
+        ok, out = _start_host_attempt(job['runner_argv'], dry_run)
+    else:
+        ok, out = rerun_cron_job(job.get('id'), dry_run)
     if not dry_run:
         if ok is False:
             write_missing_state(today, previous)
@@ -224,10 +227,52 @@ def _rerun_once(today, dry_run, attempt, job=None, *, evidence=None):
     return ok
 
 
+def _host_brief_state(read):
+    """Retain the scheduler identity, replace stale scheduler timestamps."""
+    from clawock.scheduling import execution_for_job, load_contract
+
+    contract = load_contract()
+    profile = execution_for_job(contract, read.job)
+    if not profile or profile["runner"] != "host":
+        return read
+    name = read.job["name"]
+    today = trading_calendar.hkt_today().isoformat()
+    rows, _ = _runner_ledger_runs_today(
+        WS, profile["slot_id"], name, today, include_running=True)
+    state = {}
+    if rows:
+        latest = rows[-1]
+        if latest["status"] == "running":
+            state["runningAtMs"] = latest["runAtMs"]
+        else:
+            state.update(lastRunAtMs=latest["runAtMs"], lastStatus=latest["status"])
+    argv = [contract["report_execution"]["host_wrapper"], "--job", name,
+            "--ledger", profile["ledger"]]
+    job = dict(read.job, state=state, status="running" if "runningAtMs" in state else "idle",
+               runner_argv=argv)
+    return BriefCronRead(job, "runner_ledger", read.names)
+
+
+def _start_host_attempt(argv, dry_run):
+    """Queue the same locked runner as the morning cron, never a disabled agentTurn."""
+    if dry_run:
+        return True, "dry-run"
+    try:
+        with (WS / "logs" / "brief-recovery.log").open("ab") as stream:
+            process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=stream,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+    except OSError as exc:
+        return False, str(exc)
+    return True, f"host runner pid={process.pid}"
+
+
 def _safe_brief_cron_job_state():
     """Read authoritative local cron state without letting recovery crash."""
     try:
-        return brief_cron_job_state()
+        read = brief_cron_job_state()
+        if read.job and read.job.get("enabled") is False:
+            return _host_brief_state(read)
+        return read
     except Exception as exc:
         log({'tag': 'brief', 'action': 'cron-state-unreadable', 'error': str(exc)})
         return BriefCronRead(None, 'empty')
@@ -238,7 +283,7 @@ def _brief_retry_evidence(job, today):
     failed = cron_run_ended_in_failure(job, today)
     if failed is True:
         started_ms = (job.get('state') or {}).get('lastRunAtMs')
-        if job.get('id') and isinstance(started_ms, int) and openclaw.ended_with_thinking_limit(
+        if not job.get("runner_argv") and job.get('id') and isinstance(started_ms, int) and openclaw.ended_with_thinking_limit(
                 job['id'], started_ms):
             return False, 'thinking-only output limit'
         return True, 'last run failed'

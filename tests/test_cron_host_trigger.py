@@ -170,6 +170,7 @@ def test_all_mode6_report_jobs_are_host_triggered():
     ]
     assert set(hosted) == {
         "盘中盯盘", "美股盘中盯盘", "美股盘中盯盘-overnight",
+        "盘前深度简报",
         "港股开盘报告",
         "港股午盘报告",
         "港股午后快报",

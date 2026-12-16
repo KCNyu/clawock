@@ -240,7 +240,7 @@ def load_contract(path: str | Path | None = None, *, workspace: str | Path | Non
     return data
 
 
-EXECUTION_PIPELINES = ("report", "intraday")
+EXECUTION_PIPELINES = ("report", "intraday", "brief")
 
 
 def execution_for_job(contract: dict, job: dict) -> dict | None:
