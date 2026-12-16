@@ -29,10 +29,7 @@ from clawock.harness import report as report_contract
 MAX_BRIEF_CHARS = 16000
 
 _META_NOTE = (
-    "写作包里的英文键名、severity/grade/status 等字样只用于帮助你判断；"
-    "正文写交易语言，需要数据时逐字抄写对应 {{令牌}}，不要手写数字。"
-    "`...cite` 与 `research.*` 令牌会原位展开为完整《标题》（出处，时间），令牌前不要重复手写标题。"
-    "同一条资讯只引一次；多只票共用同一条消息时合并成一句，不要重复引用。"
+    "数据点逐字抄写 {{令牌}}，勿手写数字或英文键名；`...cite`/`research.*` 原位展开完整出处，令牌前勿重复标题；同条资讯只引一次。"
 )
 _SIGNAL_LABELS = {"alert": "预警", "watch": "观察", "stop": "止损", "trim": "减仓"}
 _COVERAGE_LABELS = {"refreshed": "已刷新", "active": "在场", "unrefreshed": "未刷新"}
@@ -211,29 +208,37 @@ def _holdings(context: dict, refs: _Refs) -> list[str]:
     rows = context.get("holdings") or {}
     if not isinstance(rows, dict) or not rows:
         return []
-    out = ["| 代码 | 股数 | 现价 | 今日 | 来源 |", "|---|---|---|---|---|"]
+    unrefreshed = set((context.get("quote_coverage") or {}).get("unrefreshed") or ())
+    mover_tickers = {
+        row.get("ticker")
+        for row in (context.get("anomalies") or [])
+        if isinstance(row, dict) and row.get("ticker")
+    }
+    out = [
+        "（上方持仓表已展示股数/现价/今日涨跌；正文仅在归因或风控分析需要时引用，勿逐一复述平稳持仓价格）",
+        "| 代码 | 现价 | 今日 |" + (" 备注 |" if unrefreshed else ""),
+        "|---|---|---|" + ("---|" if unrefreshed else ""),
+    ]
     for ticker, row in rows.items():
         if not isinstance(row, dict):
             continue
         base = f"/ctx/holdings/{ticker}"
-        out.append(
-            "| {ticker} | {shares} | {price} | {change} | {source} |".format(
-                ticker=refs.fact(base + "/ticker", ticker),
-                shares=(
-                    f"{_num(row['shares'])} 股 {refs.token(base + '/shares')}"
-                    if row.get("shares") is not None
-                    else "—"
-                ),
-                price=refs.fact(base + "/current_price", row.get("current_price", "—")),
-                change=(
-                    f"{_pct(row['today_change_pct'])} "
-                    f"{refs.token(base + '/today_change_pct')}"
-                )
-                if row.get("today_change_pct") is not None
-                else "—",
-                source=_trim(row.get("data_source") or "—", 60),
-            )
+        tag = f"{ticker}（异动）" if ticker in mover_tickers else ticker
+        price = refs.fact(base + "/current_price", row.get("current_price", "—"))
+        change = (
+            f"{_pct(row['today_change_pct'])} {refs.token(base + '/today_change_pct')}"
+            if row.get("today_change_pct") is not None
+            else "—"
         )
+        if unrefreshed:
+            note = (
+                f"未刷新（{_trim(row.get('data_source') or '沿用旧价', 36)}）"
+                if ticker in unrefreshed
+                else "本场已刷新"
+            )
+            out.append(f"| {tag} | {price} | {change} | {note} |")
+        else:
+            out.append(f"| {tag} | {price} | {change} |")
     return out
 
 
@@ -281,9 +286,9 @@ def _format_research_line(ident: str, row: dict, refs: _Refs, context: dict, *, 
     token = refs.token(f"/ctx/research/{ident}")
     if not token:
         return ""
-    title = _trim(row.get("title") or row.get("claim") or ident, 90)
-    source = _trim(row.get("publisher") or row.get("source") or "", 50)
-    published = _trim(row.get("published_at") or "", 24)
+    title = _trim(row.get("title") or row.get("claim") or ident, 64)
+    source = _trim(row.get("publisher") or row.get("source") or "", 28)
+    published = _trim(row.get("published_at") or "", 16)
     meta = "，".join(part for part in (source, published) if part)
     disclosures = research_records.record_disclosures(row, context)
     caveat = f" [⚠️ {'；'.join(disclosures)}]" if disclosures else ""
@@ -308,38 +313,77 @@ def _news(context: dict, refs: _Refs, ticker: str, limit: int) -> list[str]:
         label = row.get("cite") or row.get("title") or ""
         token = refs.token(f"/ctx/live_information/summary/{ticker}/{orig_idx}")
         out.append(
-            f"  - [{rank}] {_trim(label)}" + (f" → {token}" if token else "")
+            f"  - [{rank}] {_trim(label, 84)}" + (f" → {token}" if token else "")
         )
     return out
 
 
-def _hoisted_ticker_research(context: dict, refs: _Refs, ticker: str, limit: int = 2) -> list[str]:
+def _live_news_dedup_keys(context: dict) -> set[str]:
+    """Normalized URL/title keys already covered by `live_information.summary`."""
+    keys: set[str] = set()
+    summary = (context.get("live_information") or {}).get("summary") or {}
+    if not isinstance(summary, dict):
+        return keys
+    for rows in summary.values():
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            url = str(row.get("url") or "").strip().lower().rstrip("/")
+            if url:
+                keys.add("url:" + url)
+            title = " ".join(str(row.get("title") or "").split()).lower()
+            if len(title) >= 18:
+                keys.add("title:" + title[:48])
+    return keys
+
+
+def _research_dedup_hit(row: dict, live_keys: set[str]) -> bool:
+    url = str(row.get("url") or "").strip().lower().rstrip("/")
+    if url and ("url:" + url) in live_keys:
+        return True
+    title = " ".join(str(row.get("title") or row.get("claim") or "").split()).lower()
+    if len(title) >= 18 and ("title:" + title[:48]) in live_keys:
+        return True
+    return False
+
+
+def _hoisted_ticker_research(
+    context: dict, refs: _Refs, ticker: str, *, live_keys: set[str], limit: int = 2
+) -> tuple[list[str], set[str]]:
     rows = context.get("research") or {}
     if not isinstance(rows, dict) or not rows:
-        return []
+        return [], set()
     matched = [
         (ident, row)
         for ident, row in rows.items()
         if isinstance(row, dict)
         and refs.token(f"/ctx/research/{ident}")
         and _research_matches_ticker(ident, row, ticker)
+        and not _research_dedup_hit(row, live_keys)
     ]
     matched.sort(key=lambda pair: -_research_signal_score(pair[0], pair[1], context))
-    out = []
+    out: list[str] = []
+    used_ids: set[str] = set()
     for ident, row in matched[:limit]:
         line = _format_research_line(ident, row, refs, context, priority=True)
         if line:
             out.append(f"  - {line}")
-    return out
+            used_ids.add(ident)
+    return out, used_ids
 
 
-def _anomalies(context: dict, refs: _Refs, news_limit: int) -> list[str]:
+def _anomalies(
+    context: dict, refs: _Refs, news_limit: int, *, live_keys: set[str]
+) -> tuple[list[str], set[str]]:
     rows = context.get("anomalies") or []
     if not isinstance(rows, list) or not rows:
-        return ["- 本档无异动。"]
+        return ["- 本档无异动。"], set()
     news = (context.get("mover_news") or {}).get("tickers") or {}
     thesis = context.get("mover_thesis") or {}
-    out = []
+    out: list[str] = []
+    hoisted_ids: set[str] = set()
     for index, row in enumerate(rows):
         if not isinstance(row, dict) or not row.get("ticker"):
             continue
@@ -347,11 +391,10 @@ def _anomalies(context: dict, refs: _Refs, news_limit: int) -> list[str]:
         status = (news.get(ticker) or {}).get("status")
         thesis_status = (thesis.get(ticker) or {}).get("status")
         ticker_tok = refs.token(f"/ctx/anomalies/{index}/ticker")
-        # Keep the ticker token anchored on the subject, never adjacent to
-        # "近 240 分钟无新公告" (which previously caused writers to emit
-        # garbled Chinese like "近 00100 暂无新公告").
+        # Keep the ticker token anchored on the subject and avoid placing "近"
+        # anywhere near it (eliminates "近 00100 暂无新公告" syntactic traps).
         subject = (
-            f"标的 {ticker_tok}（展开为代码 {ticker}，勿写在「近」字后）"
+            f"标的 {ticker_tok}（展开为代码 {ticker}）"
             if ticker_tok
             else f"标的 {ticker}"
         )
@@ -363,7 +406,7 @@ def _anomalies(context: dict, refs: _Refs, news_limit: int) -> list[str]:
         notes = []
         if status:
             notes.append(
-                "公告状态：近 240 分钟无新公告" if status == "no_recent_filing"
+                "公告状态：本窗口无新公告" if status == "no_recent_filing"
                 else f"公告状态：{_scalar(status)}"
             )
         if thesis_status:
@@ -376,42 +419,61 @@ def _anomalies(context: dict, refs: _Refs, news_limit: int) -> list[str]:
         out.append(head)
         # Hoist high-signal ticker-matched research records right under the mover
         # so writers prioritize broker ratings / product launches over weak noise.
-        out.extend(_hoisted_ticker_research(context, refs, ticker, limit=2))
+        hoisted_lines, used = _hoisted_ticker_research(
+            context, refs, ticker, live_keys=live_keys, limit=2
+        )
+        out.extend(hoisted_lines)
+        hoisted_ids.update(used)
         out.extend(_news(context, refs, ticker, news_limit))
     halted = ((context.get("mover_news") or {}).get("halts") or {}).get("halted")
     if halted:
         out.append(f"- 停牌：{', '.join(map(str, halted))}")
-    return out
+    return out, hoisted_ids
 
 
 def _peers(context: dict, refs: _Refs) -> list[str]:
     rows = context.get("peer_scan") or {}
     if not isinstance(rows, dict):
         return []
+    movers = {
+        row.get("ticker")
+        for row in (context.get("anomalies") or [])
+        if isinstance(row, dict) and row.get("ticker")
+    }
     out = []
+    seen_top3_sig: dict[tuple, str] = {}
     for ticker, row in rows.items():
         if not isinstance(row, dict):
             continue
         parts = [f"- {ticker}"]
         if row.get("theme"):
-            parts.append(f"主题「{row['theme']}」")
+            parts.append(f"主题「{_trim(row['theme'], 24)}」")
         if row.get("rank") is not None and row.get("rank_size") is not None:
             parts.append(
-                f"排名第 {refs.token(f'/ctx/peer_scan/{ticker}/rank')} 名"
-                f"（共 {refs.token(f'/ctx/peer_scan/{ticker}/rank_size')} 只，"
-                f"本代 {_num(row['rank'])}/{_num(row['rank_size'])}）"
+                f"排 {refs.token(f'/ctx/peer_scan/{ticker}/rank')}/"
+                f"{refs.token(f'/ctx/peer_scan/{ticker}/rank_size')}"
+                f"（{_num(row['rank'])}/{_num(row['rank_size'])}）"
             )
         top = row.get("top_3") or []
         if isinstance(top, list) and top:
-            parts.append(
-                "板块前三："
-                + "、".join(
-                    f"{_scalar(item.get('ticker'))} {_pct(item.get('pct_1d'))} "
-                    f"{refs.token(f'/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d')}"
-                    for index, item in enumerate(top[:3])
-                    if isinstance(item, dict)
-                )
+            sig = tuple(
+                (item.get("ticker"), item.get("pct_1d"))
+                for item in top[:3]
+                if isinstance(item, dict)
             )
+            if ticker not in movers and sig in seen_top3_sig:
+                parts.append(f"同 {seen_top3_sig[sig]} 板块前三")
+            else:
+                seen_top3_sig.setdefault(sig, ticker)
+                parts.append(
+                    "前三："
+                    + "、".join(
+                        f"{_scalar(item.get('ticker'))} {_pct(item.get('pct_1d'))} "
+                        f"{refs.token(f'/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d')}"
+                        for index, item in enumerate(top[:3])
+                        if isinstance(item, dict)
+                    )
+                )
         out.append(_join(parts))
         if row.get("divergence_signal"):
             anchor_session = row.get("anchor_session")
@@ -427,7 +489,7 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
                     f"（注意：self 为锚定标的上一场 {anchor_desc} 表现，"
                     f"并非本场 {ticker} 涨跌，切勿把同向涨跌误写为背离）"
                 )
-            out.append(f"  背离提示{anchor_note}：{_trim(row['divergence_signal'])}")
+            out.append(f"  背离提示{anchor_note}：{_trim(row['divergence_signal'], 80)}")
     return out
 
 
@@ -516,8 +578,10 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
     for index, row in enumerate(followups.get("rows") or []):
         if not isinstance(row, dict):
             continue
+        reason = _trim(row.get("reason") or "", 36)
+        why = f"（{reason}）" if reason else ""
         out.append(
-            f"- 复查 {_scalar(row.get('ticker') or '—')}："
+            f"- 复查 {_scalar(row.get('ticker') or '—')}{why}："
             f"{_scalar(row.get('review_at') or '未定')} "
             f"{refs.token(f'/ctx/risk_followups/rows/{index}/review_at')}，累计 "
             f"{_num(row.get('recurrence_count', '—'))} 次 "
@@ -545,19 +609,30 @@ def _review(context: dict, refs: _Refs) -> list[str]:
     ]
 
 
-def _research(context: dict, refs: _Refs) -> list[str]:
-    """External facts an agent fetched, ranked by signal tier as citable records."""
+def _research(
+    context: dict,
+    refs: _Refs,
+    *,
+    exclude_ids: set[str] | None = None,
+    live_keys: set[str] | None = None,
+) -> list[str]:
+    """External facts an agent fetched, deduplicated and ranked by signal tier."""
     rows = context.get("research") or {}
     if not isinstance(rows, dict) or not rows:
         return []
+    skip = exclude_ids or set()
+    seen_live = live_keys or set()
     ranked = [
         (ident, row)
         for ident, row in rows.items()
-        if isinstance(row, dict) and refs.token(f"/ctx/research/{ident}")
+        if isinstance(row, dict)
+        and ident not in skip
+        and refs.token(f"/ctx/research/{ident}")
+        and not _research_dedup_hit(row, seen_live)
     ]
     ranked.sort(key=lambda pair: -_research_signal_score(pair[0], pair[1], context))
     out = []
-    for ident, row in ranked:
+    for ident, row in ranked[:4]:
         line = _format_research_line(ident, row, refs, context)
         if line:
             out.append(f"- {line}")
@@ -612,7 +687,12 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
                 f"{row['ticker']} → {refs.token(f'/ctx/anomalies/{index}/ticker')}"
             )
     if movers:
-        out.append("  - 异动标的各引一次：" + "；".join(movers))
+        mover_label = (
+            "  - 异动标的各引一次："
+            if narrative
+            else "  - 异动标的各引一次（硬性必引，必须在 ▎情绪面 正文原样出现令牌，不可只写纯文本代码）："
+        )
+        out.append(mover_label + "；".join(movers))
     peers = []
     ordered = [*(row.get("ticker") for row in context.get("anomalies") or []
                   if isinstance(row, dict)), *(context.get("peer_scan") or {})]
@@ -667,7 +747,14 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         for ticker, policy in (policies.items() if isinstance(policies, dict) else ())
         if isinstance(policy, dict) and policy.get("forbid_reduce_advice")
     )
-    out.append("- 禁减仓名单：" + ("、".join(forbidden) if forbidden else "无"))
+    if forbidden:
+        out.append(
+            "- 禁减仓名单："
+            + "、".join(forbidden)
+            + "（直接写「按现行策略持有」，勿提减仓/砍仓/止损字样）"
+        )
+    else:
+        out.append("- 禁减仓名单：无")
     return out
 
 
@@ -683,6 +770,10 @@ def build_brief(
 ) -> str:
     """Render the writer brief. Every `{{id}}` in it resolves through `catalog`."""
     refs = _Refs(catalog)
+    live_keys = _live_news_dedup_keys(context)
+    anomaly_lines, hoisted_research_ids = _anomalies(
+        context, refs, news_limit, live_keys=live_keys
+    )
     checklist_title = (
         "## 写作素材与建议引用（narrative 模式；不强制，缺了不退修）"
         if narrative
@@ -701,7 +792,7 @@ def build_brief(
         *_holdings(context, refs),
         "",
         "## 异动与逐票消息（写进 ▎情绪面；优先引用标 ★ 的高信号外部催化）",
-        *_anomalies(context, refs, news_limit),
+        *anomaly_lines,
         "",
         "## 同业与板块全景（写进 ▎情绪面）",
         *_peers(context, refs),
@@ -712,12 +803,14 @@ def build_brief(
         "## 风险与复查（写进 ▎风险提示）",
         *_risks(context, refs),
     ]
-    research = _research(context, refs)
+    research = _research(
+        context, refs, exclude_ids=hoisted_research_ids, live_keys=live_keys
+    )
     if research:
         lines += [
             "",
-            "## 外部研究事实（已按信号优先级排序；整条用 {{research.*}} 引用，禁止无出处转述或复述其中数字）",
-            "（规则仅过滤明显日期/百分比冲突；无百分比的定性标题或带 ⚠️ 时效提示的记录须对照上方本档实测自查，冲突则不采用。）",
+            "## 外部研究事实与宏观背景（写进 ▎情绪面，建议选用 1–2 条宏观/流动性与标的催化；整条用 {{research.*}} 引用，勿复述其中数字）",
+            "（无百分比定性标题或带 ⚠️ 时效提示须对照上方实测自查，冲突勿用。）",
             *research,
         ]
     review = _review(context, refs)

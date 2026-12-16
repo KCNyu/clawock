@@ -165,6 +165,16 @@ def _number(value):
     return str(value)
 
 
+def _pct_text(value) -> str:
+    """Render percentage floats cleanly (at most 2 decimal places, matching tables)."""
+    if isinstance(value, float):
+        rounded = round(value, 2)
+        if rounded == 0:
+            rounded = 0.0
+        return str(rounded)
+    return _number(value)
+
+
 def _numeric_display(value, path, roots):
     text = _number(value)
     name = next((part.lower() for part in reversed(path) if not part.isdecimal()), '')
@@ -172,10 +182,12 @@ def _numeric_display(value, path, roots):
         return text + ' 股'
     if name in {'days_open', 'overdue_days'}:
         return text + ' 天'
+    if name == 'recurrence_count':
+        return text + ' 次'
     if (name == 'confidence' or name.endswith('_confidence')) and 0 <= float(value) <= 1:
         return f'信心 {round(float(value) * 100)}%'
     if name == 'pct' or name.endswith('_pct') or '_pct_' in name or name.startswith('pct_'):
-        return text + '%'
+        return _pct_text(value) + '%'
     if name in {'pp', 'value_pp'} or name.endswith('_pp'):
         return text + ' 个百分点'
     if name in {'value_multiple', 'range_used_atr', 'leverage_multiple'}:
@@ -202,6 +214,8 @@ def _measurement_edit(before, after, value, pointer):
     unit = _REFERENCE_SCALE.match(after)
     if not unit and value.endswith(' 天'):
         unit = re.match(r'\s*天', after)
+    if not unit and value.endswith(' 次'):
+        unit = re.match(r'\s*次', after)
     if not unit and number.end() < len(value):
         unit = _REFERENCE_UNIT.match(after)
     if unit:

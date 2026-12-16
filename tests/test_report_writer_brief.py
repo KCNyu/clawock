@@ -145,6 +145,16 @@ def test_prompt_inlines_rules_brief_and_output_contract(tmp_path):
     )
     assert "最后一条消息" in single
     assert str(base["prose_out"]) not in single
+    # Static prefix stays byte-identical across phases/budgets/briefs for cacheability.
+    other_brief = tmp_path / "packet" / "writer-brief-2.md"
+    other_brief.write_text("## 硬性引用清单\n- 现价 {{holdings.00100.current_price}} 变更", encoding="utf-8")
+    single_other = build_prompt(
+        run.WriteRequest(**{**base, "phase": "close", "budget": 3200, "brief": other_brief}, single_shot=True),
+        writer_name="mcode",
+    )
+    marker = "## 当前任务\n"
+    assert marker in single and marker in single_other
+    assert single.split(marker, 1)[0] == single_other.split(marker, 1)[0]
 
 
 def _fake_exec(monkeypatch, output: str = "正文 {{holdings.00100.current_price}}"):
