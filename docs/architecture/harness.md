@@ -136,7 +136,7 @@ declaration in `src/clawock/reporting/writers/<name>.py`, (2) register it in
 **Production cutover (2026-12-16) and rollback**: All six Mode 6 report slots
 (`hk-open`, `hk-mid`, `hk-pm`, `hk-close`, `us-open`, `us-close`) run through
 the host crontab runner (`runner: "host"`, `trigger.by: "host"`,
-`clawock report-run` via `/root/tools/clawock-report-run/run.sh`) using the
+`clawock report-run` via the wrapper declared in `report_execution.host_wrapper`) using the
 `mcode` writer (`mcode-minimax-strict` profile, `minimax_strict_v1` fallback
 policy), while their OpenClaw entries remain disabled (`runtime_enabled = false`)
 and their report watchdogs reconcile each slot via
