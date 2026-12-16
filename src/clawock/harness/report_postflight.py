@@ -42,6 +42,7 @@ import os
 import sys
 import time
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from clawock.paths import portfolio_path as book_path
@@ -105,12 +106,16 @@ from ._harness_common import (  # noqa: E402
     snapshot_date_for_now,
 )
 from ._watchdog_common import (  # noqa: E402
-    resolve_wechat_target, send_postflight_wechat as send_wechat,
-    cosend_telegram, already_delivered,
+    resolve_wechat_target, send_postflight_wechat,
+    cosend_telegram as _cosend_telegram, already_delivered,
     delivered_channels, slot_shipped,
     claim_send, log, send_per_policy, send_under_claim,
 )
 from .run_usage import append as run_usage_append  # noqa: E402
+
+
+send_wechat = partial(send_postflight_wechat, report_gateway=True)
+cosend_telegram = partial(_cosend_telegram, report_gateway=True)
 
 
 def read_prose_text(market, phase, text_file):
@@ -183,7 +188,7 @@ def claim_upgrade(market, phase, date):
 def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='delivered',
                    context_id=None, context_generated_at=None, claim_path=None,
                    telegram_done=False, upgrading=False):
-    """Primary WeChat send for staged reports — fresh-token `openclaw message send`,
+    """Primary WeChat send for staged reports — local RPC with CLI fallback,
     decoupled from the cron's announce.
 
     WHY (2026-06-08): a staged report's cron `announce` fires at the END of a long
@@ -191,7 +196,7 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
     captured at turn START; Tencent expires it server-side after ~160s (#61174) →
     silent drop, run-record `delivered` still true. The 6-08 美股开盘报告 (133s turn)
     landed delivered=true but never reached kcn's WeChat. Mirroring the intraday fix:
-    we send HERE in a short-lived fresh-token call (the path kcn confirmed lands),
+    we send HERE through the notification provider,
     the staged crons run --no-deliver so this is the SOLE send (no double), and we
     record the real result to a marker so report_watchdog only re-sends on a
     CONFIRMED failure (never doubles a report that went out here).

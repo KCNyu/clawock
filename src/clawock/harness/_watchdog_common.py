@@ -332,9 +332,10 @@ def send_wechat(channel, to, account, message, dry_run):
     return _send_wechat(channel, to, account, message, dry_run)
 
 
-def send_postflight_wechat(channel, to, account, message, dry_run):
+def send_postflight_wechat(channel, to, account, message, dry_run, *, report_gateway=False):
     return _send_wechat(channel, to, account, message, dry_run,
-                        notifier=Notifier(tag='postflight-wechat', log=log))
+                        notifier=Notifier(tag='postflight-wechat', log=log,
+                                          report_gateway=report_gateway))
 
 
 def _send_wechat(channel, to, account, message, dry_run, *, notifier=None, event_id=None):
@@ -1112,7 +1113,8 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
     return wechat_ok, wechat_out, telegram_ok
 
 
-def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None):
+def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None,
+                    report_gateway=False):
     """Unconditional Telegram co-send for high-value cron reports (brief / staged
     report / intraday). Called from each postflight RIGHT AFTER the WeChat send.
 
@@ -1125,7 +1127,7 @@ def cosend_telegram(message, tag, dry_run=False, *, notifier=None, event_id=None
     never raises; logs the outcome to watchdog.jsonl. Returns (ok, tail_of_output)."""
     status, message_id = 'failed', None
     try:
-        notifier = notifier or Notifier(tag=tag, log=log)
+        notifier = notifier or Notifier(tag=tag, log=log, report_gateway=report_gateway)
         result = telegram_result(telegram_target(), message, dry_run,
                                  notifier=notifier, event_id=event_id)
         ok = _telegram_confirmed(result, dry_run)

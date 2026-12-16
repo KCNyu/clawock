@@ -52,7 +52,8 @@ _SECRET = re.compile(r'(token|api[_-]?key|secret|password)=[^\s&"]+'
 
 class Notifier:
     def __init__(self, *, tag, log, state=None, priority="normal", timeout=None,
-                 health_wait=None, retry_delay=5):
+                 health_wait=None, retry_delay=5, report_gateway=False):
+        self.report_gateway = report_gateway
         self.tag = tag
         self.log = log
         self.state = state
@@ -111,7 +112,21 @@ class Notifier:
 
     def _send(self, recipient, message, event, path):
         channel, target = recipient.channel, recipient.target
-        health_budget = self.health_wait
+        report = (self.report_gateway and channel in {"openclaw-weixin", "telegram"}
+                  and os.getenv("CLAWOCK_REPORT_TRANSPORT") != "cli")
+        use_gateway = report
+
+        def fallback(reason):
+            # Pin this leg to CLI for any existing retry. Count one event per switch.
+            nonlocal use_gateway
+            use_gateway = False
+            try:
+                self.log({"action": "report-gateway-fallback", "count": 1, "tag": self.tag,
+                          "channel": channel, "reason": reason, "event_id": event})
+            except OSError:
+                print("notify: report gateway fallback log unavailable", file=sys.stderr)
+
+        health_budget = min(2, self.health_wait) if report else self.health_wait
         # Stop handlers share 80s with agent teardown and usage collection.
         # Keep the original 30s first-send budget and cap time used by retries.
         urgent_deadline = time.monotonic() + 46 if self.priority == "urgent" else None
@@ -133,6 +148,10 @@ class Notifier:
                                         failure_reason="gateway_unready")
             waited = time.monotonic() - start
             health_budget = max(0, health_budget - waited)
+            if report and target and channel and not ready:
+                if use_gateway:
+                    fallback("gateway_unready")
+                ready = True  # allow direct CLI transport even with a stopped gateway
             if ready:
                 time_left = self.timeout
                 if urgent_deadline is not None:
@@ -143,7 +162,8 @@ class Notifier:
                                                 failure_reason="timeout")
                         self._record(recipient, event, result, start, attempt=attempt, waited=waited)
                         return result
-                provider = OpenClawDelivery(account=recipient.account, timeout=time_left)
+                provider = OpenClawDelivery(account=recipient.account, timeout=time_left,
+                                            gateway_fallback=fallback if use_gateway else None)
                 _save(path, {"status": "unknown", "failure_reason": "interrupted",
                              "detail": "previous send ended without a receipt"})
                 try:
