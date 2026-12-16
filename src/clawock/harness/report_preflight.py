@@ -65,6 +65,7 @@ import os
 import json
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
@@ -303,6 +304,33 @@ def collect_peers(market):
         return {}
 
 
+_DEFAULT_COLLECT_PEERS = collect_peers
+
+
+def _prefetch_peers(market):
+    leg = 'hk_stocks' if market == 'hk' else 'us_stocks'
+    try:
+        portfolio = json.loads((book_path(WS)).read_text())
+        return peer_scan.prefetch_quotes(
+            portfolio, log=lambda m: print(m, file=sys.stderr), legs=(leg,)
+        )
+    except Exception as e:
+        print(f'   ⚠️  peer prefetch skipped: {e}', file=sys.stderr)
+        return None
+
+
+def _finalize_peers(prefetched, market):
+    leg = 'hk_stocks' if market == 'hk' else 'us_stocks'
+    try:
+        portfolio = json.loads((book_path(WS)).read_text())
+        return peer_scan.finalize_rows(
+            prefetched, portfolio, log=lambda m: print(m, file=sys.stderr), legs=(leg,)
+        )
+    except Exception as e:
+        print(f'   ⚠️  peer finalize skipped: {e}', file=sys.stderr)
+        return {}
+
+
 #: The live sources a report reads (docs/architecture/harness.md § Live
 #: information sources) — the brief's set: per-name filings and news. The
 #: market-level 7×24 feeds are the intraday slot's instrument.
@@ -378,14 +406,22 @@ def _collect(argv=None):
         return 0
 
     started_at = datetime.now(trading_calendar.HKT)
-    # Start live news/disclosures before the quote refresh (matching intraday):
-    # they depend only on the holdings list, not refreshed prices, so their
-    # network waits overlap with run_analyze() instead of running serially.
-    live_pool = ThreadPoolExecutor(max_workers=1)
-    live_lane = live_pool.submit(live_information, args.market)
-    live_pool.shutdown(wait=False)
+    t_total = time.monotonic()
+    # Start live news/disclosures AND peer quote prefetch before the quote
+    # refresh: both depend only on the active holdings list, not refreshed
+    # prices, so their network waits overlap with run_analyze() instead of
+    # running serially. Respect monkeypatched collect_peers in tests.
+    use_peer_prefetch = collect_peers is _DEFAULT_COLLECT_PEERS
+    early_pool = ThreadPoolExecutor(max_workers=2 if use_peer_prefetch else 1)
+    live_lane = early_pool.submit(live_information, args.market)
+    peer_prefetch_lane = (
+        early_pool.submit(_prefetch_peers, args.market) if use_peer_prefetch else None
+    )
+    early_pool.shutdown(wait=False)
 
+    t_analyze = time.monotonic()
     rc, stdout, stderr = run_analyze(args.market)
+    analyze_s = round(time.monotonic() - t_analyze, 2)
 
     if rc != 0:
         record_preflight('failed', return_code=rc)
@@ -410,10 +446,10 @@ def _collect(argv=None):
     movers = [a['ticker'] for a in anomalies]
     indices = parse_hk_indices(stdout) if args.market == 'hk' else None
 
-    # Peer scan and mover news are independent network probes; run them
-    # concurrently alongside local context preparation (matching intraday).
+    # Mover news probe runs concurrently alongside local context preparation;
+    # peer scan was already prefetched concurrently with run_analyze() above.
     lanes = ThreadPoolExecutor(max_workers=2)
-    peer_lane = lanes.submit(collect_peers, args.market)
+    peer_lane = None if peer_prefetch_lane is not None else lanes.submit(collect_peers, args.market)
     mover_news_lane = lanes.submit(mover_news.probe, movers, market=args.market)
 
     title = TITLE_TEMPLATES[(args.market, args.phase)].format(date=today)
@@ -431,11 +467,16 @@ def _collect(argv=None):
     mover_thesis = research_surface.movers_thesis_context(movers)
 
     # Join independent peer/mover lanes started above.
+    t_join = time.monotonic()
     try:
-        peers = peer_lane.result()
+        if peer_prefetch_lane is not None:
+            peers = _finalize_peers(peer_prefetch_lane.result(), args.market)
+        else:
+            peers = peer_lane.result()
         mover_news_ctx = mover_news_lane.result()
     finally:
         lanes.shutdown(wait=False)
+    lanes_join_s = round(time.monotonic() - t_join, 2)
 
     # What the 08:00 brief already decided for this leg and has not filled yet.
     # Without it the prose re-derives the day from prices and can contradict the
@@ -557,7 +598,12 @@ def _collect(argv=None):
             return 2
     else:
         model_output = result
-    record_preflight('success', context_id=result['context_id'])
+    timings_s = {
+        'analyze_s': analyze_s,
+        'lanes_join_s': lanes_join_s,
+        'total_s': round(time.monotonic() - t_total, 2),
+    }
+    record_preflight('success', context_id=result['context_id'], timings_s=timings_s)
 
     print(json.dumps(model_output, ensure_ascii=False, indent=2))
     announce_context_path(out_path)

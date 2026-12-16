@@ -21,6 +21,17 @@ from .base import ResearchError, ResearchRequest, ResearchResult
 
 _JSON_ARRAY = re.compile(r"\[.*\]", re.S)
 
+#: Byte-stable static system prompt for `mcode exec` researcher runs.
+#: Replaces mcode's dynamic 25 KiB coding-agent identity prompt so MiniMax's
+#: KV prefix cache hits (~98%) across steps and consecutive research calls.
+RESEARCHER_SYSTEM_PROMPT = """你是 Rick 的独立财经研究员，只负责用 web_search / web_fetch 检索当日异动催化与宏观流动性事实，最终只输出纯 JSON 数组。
+- 严格只读：不要写文件、不要执行 shell、不要调用 clawock。
+- 每条记录格式固定：{"key":"英文id","title":"原始标题","publisher":"出处","published_at":"YYYY-MM-DD HH:MM（须与来源页一致，找不到时刻才写 YYYY-MM-DD，禁止把旧文写成今天日期）","url":"原文链接"}。
+- title 保留原文数字，不要自己总结或换算；严禁收录非当日旧文、缺日期依据的旧闻，或涨跌方向/幅度与实测行情明显冲突的解读（含无百分比定性标题）。
+- 摘要里列出的「已有资讯」不要重复收录；优先补全当日新公告/券商评级/公司催化与宏观流动性读数。
+- 尽量在 1–2 轮内合并并行搜索，拿到足够高信号记录后立即输出最终 JSON 数组，不要解释过程。
+"""
+
 
 def _json_tail(text: str) -> dict:
     for line in reversed((text or "").strip().splitlines()):
@@ -47,21 +58,20 @@ def _payload(text: str) -> list:
 
 
 def _prompt(request: ResearchRequest) -> str:
-    focus = "、".join(request.focus) if request.focus else "写作包里点名的异动票"
+    """Static instructions first (prefix-cache-friendly), dynamic digest last."""
+    focus = "、".join(request.focus) if request.focus else "摘要里点名的异动票"
     macro_items = (
         "美债收益率/美元指数、联邦基金利率与宏观数据（CPI/PCE/就业）、板块与海外同业映射。"
         if request.market == "us"
         else "南向资金、HIBOR/港元汇率、隔夜美股/海外同业映射。"
     )
-    return f"""你是 Rick 的独立研究员。背景（数据由代码固定，不要重算）：
-{request.brief}
-
-用 web_search / web_fetch 只查三件事，**只输出 JSON 数组**，最多 {request.max_records} 条，不要解释：
-1. {focus} 今天异动的原因（公告/新闻/大行观点），逐条给来源。
-2. 影响本档判断的外部事实：{macro_items}
-3. 每条：{{"key":"英文 id","title":"原始标题","publisher":"出处","published_at":"YYYY-MM-DD HH:MM（须与来源页一致，找不到时刻才写 YYYY-MM-DD，禁止把旧文写成今天日期）","url":"原文链接"}}；
-   title 保留原文数字，不要自己总结或换算；**严禁收录非当日旧文、缺日期依据的旧闻，或涨跌方向/幅度与上面写作包实测行情明显冲突的异动解读（含无百分比的定性标题）**。
-只读；不要写文件；不要调用 clawock。"""
+    return (
+        "用 web_search / web_fetch 检索以下两类高信号事实，**只输出 JSON 数组**，不要解释：\n"
+        f"1. 重点异动标的（{focus}）今天的异动原因（当日公告/新闻/大行评级），排除下方「已有资讯」重复条目。\n"
+        f"2. 影响本档判断的外部宏观/流动性事实：{macro_items}\n"
+        f"3. 最多输出 {request.max_records} 条，按信号价值排序；严格核对 published_at 与来源页一致。\n\n"
+        f"## 本档摘要（数据由代码固定，不要重算）\n{request.brief}"
+    )
 
 
 class McodeResearcher:
@@ -78,6 +88,9 @@ class McodeResearcher:
         return str(path)
 
     def run(self, request: ResearchRequest) -> ResearchResult:
+        persona_path = request.context_file.parent / "mcode-researcher-persona.md"
+        persona_path.parent.mkdir(parents=True, exist_ok=True)
+        persona_path.write_text(RESEARCHER_SYSTEM_PROMPT, encoding="utf-8")
         cmd = [
             self._binary(request),
             "exec",
@@ -94,6 +107,8 @@ class McodeResearcher:
             "--no-ptc",
             "--prompt-mode",
             "work",
+            "--system-prompt-file",
+            str(persona_path),
         ]
         if request.effort:
             cmd += ["--effort", request.effort]
