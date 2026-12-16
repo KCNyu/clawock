@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from clawock.harness import chat_card, report_postflight, validation
 from clawock.market_data import peer_scan
 from clawock.reporting import brief, evidence, run
@@ -307,10 +309,21 @@ def test_peer_scan_prefetch_and_finalize_matches_collect(tmp_path, monkeypatch):
     assert finalized["RKLX"]["self_pct_1d"] == -14.46
 
 
-def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch):
-    packet = tmp_path / "packet"
-    packet.mkdir()
-    book = tmp_path / "portfolio.json"
+@pytest.mark.parametrize("split", [True, False], ids=["runtime", "standalone"])
+def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch, split):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    root = tmp_path / "runtime" if split else checkout
+    if split:
+        monkeypatch.setenv("CLAWOCK_WORKSPACE", str(root))
+    else:
+        monkeypatch.delenv("CLAWOCK_WORKSPACE", raising=False)
+    monkeypatch.delenv("CLAWOCK_DATA_DIR", raising=False)
+    monkeypatch.setenv("CLAWOCK_DATA_PLANE_ONLY", "1")
+    tmp = root / "memory" / ".tmp"
+    packet = tmp / "report-packets" / "us-cid123456789"
+    packet.mkdir(parents=True)
+    book = root / "portfolio.json"
     book.write_bytes(b'{"portfolios": {}}')
     final = packet / "report-prose.md"
     (packet / "context.json").write_text(
@@ -326,11 +339,21 @@ def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(run, "data_plane_only", lambda: True)
-    monkeypatch.setattr(report_postflight, "book_path", lambda _ws: book)
-    monkeypatch.setattr(run._harness_common, "rebuild_dashboard", lambda _ws: (True, "ok"))
+    builds = []
+
+    def publish(ws):
+        builds.append(ws)
+        status = ws / run._harness_common.DASHBOARD_BUILD_STATUS
+        status.parent.mkdir(exist_ok=True)
+        status.write_text(json.dumps({"build_ok": True, "publish_ok": True}))
+        return True, "ok"
+
+    monkeypatch.setattr(run._harness_common, "rebuild_dashboard", publish)
 
     def fake_clawock(_args, argv, _timeout):
+        assert run._workspace(_args) == checkout
+        child_root = Path(argv[argv.index("--workspace") + 1])
+        assert child_root == root
         if argv[:2] == ["report", "prepare"]:
             return (
                 0,
@@ -341,6 +364,12 @@ def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch
                 },
                 "",
             )
+        # Postflight imports these once inside the selected child workspace.
+        monkeypatch.setattr(report_postflight, "WS", child_root)
+        monkeypatch.setattr(report_postflight, "TMP", child_root / "memory" / ".tmp")
+        assert report_postflight._verified_prepublish("us", "cid123456789") == (
+            True, "data-plane only (dashboard=published; overlapped)"
+        )
         return 0, {"status": "warn", "delivery": {"wechat_sent": True}}, ""
 
     class OkWriter(FakeWriter):
@@ -352,7 +381,7 @@ def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch
     args = SimpleNamespace(
         job="美股开盘报告",
         writer="fake",
-        workspace=tmp_path,
+        workspace=checkout,
         ledger=tmp_path / "runs.jsonl",
         mcode="mcode",
         openclaw="openclaw",
@@ -381,6 +410,7 @@ def test_pipeline_emits_stage_timings_and_prepublish_event(tmp_path, monkeypatch
     assert "elapsed_s" in events["prepare"]
     assert "elapsed_s" in events["submit"]
     assert events["prepublish"]["ok"] is True
+    assert builds == [root]
     assert (packet / "prepublish.json").is_file()
     assert json.loads((packet / "prepublish.json").read_text())["ok"] is True
 
