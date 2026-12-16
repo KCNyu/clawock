@@ -97,3 +97,34 @@ def test_inline_proxy_and_status_preserve_trigger_and_direction():
         bad = fragment + token + "\n" + line
         assert intraday._inline_fields(bad, ctx) == bad
     assert intraday._inline_fields(draft, {}) == draft
+
+
+def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
+    data = {"prose": "完整", "sidecar": {"status_banner": "等待确认", "movers": {}}}
+    raw = json.dumps(data, ensure_ascii=False)
+    assert intraday._draft(raw[:-1]) == data
+    for bad in (
+        raw[:-2],
+        raw[:-4],
+        raw + "junk",
+        '{"prose":"重复",' + raw[1:-1],
+        '{"prose":"完整","sidecar":{}',
+        '{"prose":"完整","sidecar":{"status_banner":"等待","movers":[]}',
+    ):
+        with pytest.raises(ValueError):
+            intraday._draft(bad)
+
+
+def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
+    context = {
+        "prose_path": str(tmp_path / "prose"),
+        "sidecar_path": str(tmp_path / "side"),
+        "authoring": {"next_trigger_refs": {}},
+    }
+    draft = {"prose": "错误判断", "sidecar": {"status_banner": "等待", "movers": {}}}
+    monkeypatch.setattr(intraday.post, "prepare_prose", lambda *a: ("", "", ["下一触发"], ()))
+    status = intraday.save(
+        tmp_path, {"context": context}, {}, json.dumps(draft)[:-1]
+    )
+    assert status == "fallback_deterministic_card"
+    assert not (tmp_path / "side").exists()
