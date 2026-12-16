@@ -26,7 +26,7 @@
     "profiles": {
       "mcode-minimax-strict": {
         "writer": "mcode",
-        "model": "minimax/MiniMax-M3.1-Flash",
+        "chain": "clawock-llm",
         "effort": "low",
         "single_shot": true,
         "authoring_mode": "strict",
@@ -39,7 +39,7 @@
       },
       "mcode-minimax-cheap": {
         "writer": "mcode",
-        "model": "minimax/MiniMax-M3.1-Flash",
+        "chain": "clawock-llm",
         "effort": "low",
         "single_shot": true,
         "authoring_mode": "strict",
@@ -50,7 +50,7 @@
       },
       "openclaw-minimax-strict": {
         "writer": "openclaw",
-        "model": "minimax/MiniMax-M3.1-Flash",
+        "chain": "clawock-llm",
         "effort": "low",
         "single_shot": true,
         "authoring_mode": "strict",

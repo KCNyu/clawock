@@ -234,11 +234,11 @@ def load_contract(path: str | Path | None = None, *, workspace: str | Path | Non
     sync = data.get("dst_sync") or {}
     if not sync.get("schedule") or not isinstance(sync.get("command"), str):
         raise ValueError("dst_sync schedule and command are required")
-    _validate_report_execution(data)
+    _validate_report_execution(data, root)
     return data
 
 
-def _validate_report_execution(contract: dict) -> None:
+def _validate_report_execution(contract: dict, root: Path) -> None:
     """Validate optional declarative `report_execution` manifest when present."""
     spec = contract.get("report_execution")
     if spec is None:
@@ -248,6 +248,7 @@ def _validate_report_execution(contract: dict) -> None:
     profiles = spec.get("profiles")
     if not isinstance(profiles, dict) or not profiles:
         raise ValueError("report_execution.profiles must be a non-empty object")
+    resolve_model_chains(profiles, root)
     for pname, prof in profiles.items():
         if not isinstance(prof, dict):
             raise ValueError(f"report_execution.profiles.{pname} must be an object")

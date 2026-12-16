@@ -40,7 +40,7 @@ def host_trigger_command(contract: dict, job: dict) -> str:
         return str(explicit)
     spec = contract.get("report_execution") or {}
     wrapper = str(spec.get("host_wrapper") or "/root/tools/clawock-report-run/run.sh")
-    log_path = str(spec.get("host_log") or "/root/.openclaw/workspace/logs/cron-run.log")
+    log_path = str(spec.get("host_log") or (WS / "logs" / "cron-run.log"))
     slot_id = f"{job.get('market')}-{job.get('phase')}"
     slot_cfg = (spec.get("slots") or {}).get(slot_id) or {}
     ledger = str(
