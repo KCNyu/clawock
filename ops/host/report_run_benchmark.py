@@ -5,8 +5,13 @@ import json
 import math
 from pathlib import Path
 from statistics import mean
+import sys
 
-from clawock.automation.runner_ledger import attempts
+_CHECKOUT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_CHECKOUT))
+sys.path.insert(0, str(_CHECKOUT / "src"))
+
+from clawock.automation.runner_ledger import attempts  # noqa: E402
 
 
 def number(value):
