@@ -79,3 +79,21 @@ def test_authored_ticker_is_bound_and_sidecar_stays_narrative(tmp_path, monkeypa
     assert "[[/ctx/full_holdings/0/ticker]]" in path.read_text()
     assert "[[/ctx/trigger_prices/ABC/0|above]]" in path.read_text()
     assert json.loads(side.read_text()) == data
+
+
+def test_inline_proxy_and_status_preserve_trigger_and_direction():
+    token = "[[/ctx/trigger_prices/BASE/2|above]]"
+    ctx = {
+        "strategy_checks": [{"ticker": "LEV", "status": "clear"}],
+        "peer_scan": {"LEV": {"anchor_ticker": "BASE"}},
+    }
+    line = "下一触发：" + token
+    draft = "LEV 策略检查仍为 clear，等代理标的站上 " + token + "。\n" + line
+    fixed = intraday._inline_fields(draft, ctx)
+    assert "代理标的 BASE 站上[[/ctx/trigger_prices/BASE/2/price]]" in fixed
+    assert "[[/ctx/strategy_checks/0/status|status]]" in fixed
+    assert fixed.endswith(line)
+    for fragment in ("LEV站上", "BASE跌破", "代理标的跌破"):
+        bad = fragment + token + "\n" + line
+        assert intraday._inline_fields(bad, ctx) == bad
+    assert intraday._inline_fields(draft, {}) == draft
