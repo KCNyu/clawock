@@ -103,17 +103,17 @@ identity prompt. A draft that names an id the catalog does not own, or that
 leaks a raw `/ctx` token, gets one repair turn before submit instead of a
 failed run.
 
-`--mode` picks an authoring profile so a crontab line names a lane instead of
-six flags, and slots may differ: `fast` (bounded mcode research, at most eight
-records, one single-shot write), `deep` (research and the tool-using writer),
-`cheap` (no research), `strict` (no research, strict prose gates), and
-`strict-research` (anomaly-only research with strict prose gates). Explicit CLI
-flags always override profile defaults. Research is a transport behind
-`reporting.researchers` (`mcode`, `none`, `fake`), mirroring the writer
-registry, and fails soft: an unusable result records `research.error` in the
-ledger and the run continues from the brief alone. Researched records travel to
-submit as `--research-file`, and replay accepts the same flag, so an audited
-generation reproduces its prose with the same records.
+Scheduled crontab slots resolve their authoring profile declaratively from
+`config/cron-schedules.json` (`report_execution.slots.<slot>.profile`, e.g.
+`mcode-minimax-strict`). For manual CLI runs and offline comparisons, `--mode`
+provides shorthand presets (`fast`, `deep`, `cheap`, `strict`, and
+`strict-research`), and explicit CLI flags override defaults. Research is a
+transport behind `reporting.researchers` (`mcode`, `none`, `fake`), mirroring
+the writer registry, and fails soft: an unusable result records
+`research.error` in the ledger and the run continues from the brief alone.
+Researched records travel to submit as `--research-file`, and replay accepts
+the same flag, so an audited generation reproduces its prose with the same
+records.
 
 #### Four-layer writer architecture, boundaries and trade-offs
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -262,6 +263,19 @@ def _validate_report_execution(contract: dict, root: Path) -> None:
         rpol = prof.get("research_policy")
         if rpol is not None and rpol not in {"always", "anomaly_only", "none"}:
             raise ValueError(f"report_execution.profiles.{pname}.research_policy invalid: {rpol!r}")
+        research = prof.get("research")
+        if research is not None and research not in {"mcode", "none", "fake"}:
+            raise ValueError(f"report_execution.profiles.{pname}.research invalid: {research!r}")
+        fpol = prof.get("fallback_policy")
+        if fpol is not None and (not isinstance(fpol, str) or not fpol.strip()):
+            raise ValueError(f"report_execution.profiles.{pname}.fallback_policy invalid: {fpol!r}")
+        call_timeout = prof.get("call_timeout")
+        if call_timeout is not None and (
+            isinstance(call_timeout, bool)
+            or not isinstance(call_timeout, int)
+            or call_timeout <= 0
+        ):
+            raise ValueError(f"report_execution.profiles.{pname}.call_timeout must be a positive int: {call_timeout!r}")
     default_profile = spec.get("default_profile")
     if not isinstance(default_profile, str) or default_profile not in profiles:
         raise ValueError(f"report_execution.default_profile unknown: {default_profile!r}")
@@ -291,12 +305,29 @@ def _validate_report_execution(contract: dict, root: Path) -> None:
             raise ValueError(
                 f"report_execution.slots.{slot_id}: runner must be 'host' or 'openclaw', got {runner!r}"
             )
-        is_host = host_trigger(job) is not None
+        trigger = host_trigger(job)
+        is_host = trigger is not None
         if (runner == "host") != is_host:
             raise ValueError(
                 f"report_execution.slots.{slot_id}: runner={runner!r} disagrees with "
                 f"job {job_name!r} trigger.by={'host' if is_host else 'openclaw'!r}"
             )
+        slot_ledger = slot_cfg.get("ledger")
+        if is_host and slot_ledger:
+            cmd = str(trigger.get("command") or "")
+            try:
+                tokens = shlex.split(cmd)
+            except ValueError:
+                tokens = cmd.split()
+            cmd_ledger = next(
+                (tokens[idx + 1] for idx in range(len(tokens) - 1) if tokens[idx] == "--ledger"),
+                None,
+            )
+            if cmd_ledger and cmd_ledger != str(slot_ledger):
+                raise ValueError(
+                    f"report_execution.slots.{slot_id}: ledger {slot_ledger!r} disagrees with "
+                    f"job {job_name!r} trigger command --ledger {cmd_ledger!r}"
+                )
 
 
 def report_execution_for_slot(contract: dict, market: str, phase: str) -> dict | None:

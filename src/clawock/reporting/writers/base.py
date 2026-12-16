@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -173,6 +174,55 @@ writer: {writer_name}
 """
 
 
+def build_revise_prompt(
+    request: WriteRequest, draft: WriterDraft, issues: list[dict]
+) -> str:
+    """Shared single-shot revision prompt; inlines draft & brief without tools."""
+    issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
+    if request.single_shot:
+        return f"""这是 postflight 退回后的定向修订，不是重写。
+
+## 当前草稿（全文）
+{_read(draft.prose_path)}
+
+## 本代写作包（令牌只能从这里取）
+{_read(request.brief) if request.brief else ""}
+
+## postflight issues（只处理 severity=error；advisory 可顺手改）
+{issues_text}
+
+只修被点名的 error（补引用/改字段/改措辞），把完整修订稿作为最后一条消息原文返回。
+关键数据点仍用 {{{{语义ID}}}}，逐字照抄写作包；段标题直接用 `▎情绪面` 等开头，不要加 `##`；不要写 /ctx 路径，不要调用任何工具，不要发消息。
+完成后只回复修订后的完整正文。
+"""
+    if request.brief:
+        return f"""这是 postflight 退回后的定向修订，不是重写。
+
+草稿：{draft.prose_path.resolve()}
+写作包：{request.brief.resolve()}
+
+postflight issues（只处理 severity=error；advisory 可顺手改，不要重写全文）：
+{issues_text}
+
+只修被点名的 error（补语义占位符/改字段/改措辞），把完整修订稿写回同一路径。
+关键数据点仍用 {{{{语义ID}}}}；不要写 /ctx 路径，不要调用 clawock，不要发消息。
+完成后只回复 OK。
+"""
+    return f"""这是 postflight 退回后的定向修订，不是重写。
+
+草稿：{draft.prose_path.resolve()}
+context：{request.context_file.resolve()}
+证据目录：{request.evidence_file.resolve()}
+
+postflight issues（只处理 severity=error；advisory 可顺手改，不要重写全文）：
+{issues_text}
+
+只修被点名的 error（补语义占位符/改字段/改措辞），把完整修订稿写回同一路径。
+关键数据点仍用 {{{{语义ID}}}}；不要写 /ctx 路径，不要调用 clawock，不要发消息。
+完成后只回复 OK。
+"""
+
+
 def _read(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8").strip()
@@ -189,6 +239,7 @@ __all__ = [
     "WriterDraft",
     "WriterError",
     "build_prompt",
+    "build_revise_prompt",
     "classify_error",
     "is_sensitive_error",
     "is_upstream_sentinel",
