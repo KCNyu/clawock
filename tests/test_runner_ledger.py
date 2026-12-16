@@ -13,10 +13,17 @@ def test_attempts_interleaved_midnight_and_inflight(tmp_path):
         ("c", "start", 16),
         ("a", "end", 16),
     ]
-    path.write_text("null\n" + "".join(
-        json.dumps(dict(job="job", tag=tag, event=event, ts=f"2026-12-11T{h}:00:00Z")) + "\n"
-        for tag, event, h in rows
-    ) + '{"partial":')
+    path.write_text(
+        "null\n"
+        + "".join(
+            json.dumps(
+                dict(job="job", tag=tag, event=event, ts=f"2026-12-11T{h}:00:00Z")
+            )
+            + "\n"
+            for tag, event, h in rows
+        )
+        + '{"partial":'
+    )
     assert not list(attempts(path, "other"))
     a, c = attempts(path, "job")
     assert a[0] == "a" and a[2][0].hour == 16
@@ -33,7 +40,16 @@ def test_submit_timings_keep_publication_out_of_channel_time(tmp_path, monkeypat
 
     cases = [
         ({"timings_s": {"publication_s": 3, "delivery_s": 0}}, (3, 0)),
-        ({"timings_seconds": {"dashboard_build": 4, "delivery": 9, "channel_send": 5}}, (4, 5)),
+        (
+            {
+                "timings_seconds": {
+                    "dashboard_build": 4,
+                    "delivery": 9,
+                    "channel_send": 5,
+                }
+            },
+            (4, 5),
+        ),
         ({"timings_seconds": {"dashboard_build": 4, "runtime_push": 2}}, (6, None)),
         ({}, (None, None)),
     ]
@@ -47,3 +63,46 @@ def test_submit_timings_keep_publication_out_of_channel_time(tmp_path, monkeypat
         event = json.loads(args.ledger.read_text().splitlines()[-1])
         assert event.get("timings_s", {}) == timings
         assert event["after_revise"] and event["elapsed_s"] >= 0
+
+
+def test_benchmark_uses_weighted_hit_and_counts_revisions_once(tmp_path):
+    import pytest
+
+    from ops.host.report_run_benchmark import regressions, summarize
+
+    path = tmp_path / "ledger"
+    for i in range(4):
+        usage = dict(cost_usd_list=0.01, input_tokens=1, cache_read_tokens=i)
+        with path.open("a") as f:
+            for stage in (
+                "start",
+                "prepare",
+                "write",
+                "submit",
+                "write",
+                "submit",
+                "end",
+            ):
+                row = dict(
+                    tag=str(i),
+                    job="job",
+                    event=stage,
+                    exit=0,
+                    elapsed_s=1,
+                    normalized_usage=usage,
+                    ts="2026-12-01T12:00:00Z",
+                    after_revise=stage == "write",
+                    status="revise" if stage == "submit" else "ok",
+                )
+                f.write(json.dumps(row) + "\n")
+        if i < 3:
+            with pytest.raises(ValueError):
+                summarize(path, "job")
+    before = summarize(path, "job")
+    assert before["hit_pct"] == 60 and before["revise"] == 1
+    assert before["cost_usd"] == 0.02 and before["write_s"] == 2
+    assert not regressions(before, before)
+    for k in ("cost_usd", "fallback", "submit_s", "hit_pct"):
+        assert regressions(before, dict(before, **{k: 0 if k == "hit_pct" else 9})) == [
+            k
+        ]
