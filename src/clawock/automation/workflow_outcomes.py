@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from clawock.automation import delivery_receipts
+from clawock.automation import delivery_receipts, runner_ledger
 from clawock.providers import openclaw
 from clawock.publish.outcomes import (
     REPORT_UPGRADE_CONFLICT, ProductStatus, report_upgrade_stage_conflict, summarize_records,
@@ -914,41 +914,8 @@ def _runner_ledger_entries(job_name: str, contract: dict | None) -> list[dict]:
     ledger_path = next((p for p in candidates if p.exists()), None)
     if ledger_path is None:
         return []
-    try:
-        lines = ledger_path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-
-    attempts: dict[str, list[tuple[datetime, dict]]] = {}
-    order: list[str] = []
-    for raw in lines:
-        raw = raw.strip()
-        if not raw:
-            continue
-        try:
-            row = json.loads(raw)
-            if row.get("job") != job_name:
-                continue
-            ts = datetime.fromisoformat(str(row["ts"]))
-            if ts.tzinfo is None:
-                ts = ts.replace(tzinfo=timezone.utc)
-        except (ValueError, TypeError, KeyError):
-            continue
-        tag = row.get("tag")
-        if not tag:
-            continue
-        if tag not in attempts:
-            attempts[tag] = []
-            order.append(tag)
-        attempts[tag].append((ts, row))
-
     entries: list[dict] = []
-    for tag in order:
-        events = attempts[tag]
-        if events[-1][1].get("event") == "skip":
-            continue
-        start_ts = next((t for t, e in events if e.get("event") == "start"), events[0][0])
-        end_pair = next(((t, e) for t, e in reversed(events) if e.get("event") == "end"), None)
+    for tag, start_ts, end_pair, _ in runner_ledger.attempts(ledger_path, job_name):
         if end_pair is None:
             continue
         end_ts, end_ev = end_pair
