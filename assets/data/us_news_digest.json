@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T10:29:00.887595+00:00",
+  "generated_at": "2026-12-16T06:13:30.385272+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,7 +14,7 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: Viasat 授予 Rocket Lab **5.91 亿美元卫星合同**，卫星业务订单可见度增强；但订单不足公司市值 2%，对 RKLX（2x）仅构成有限利好，杠杆会放大利好后的回撤。\n- **SPCX**: 报道称 SpaceX 借款 **320 亿美元**、同时 Nvidia 芯片租赁成本超过 8%，资本密集与现金消耗压力上升；SPCH（2x）将放大相关利空。\n- **SPCX**: Amazon 向 Eric Schmidt 的 Relativity Space 订购 **28 次发射**，直接加剧发射市场竞争；对 SPCH（2x）偏利空，2x 会放大竞争预期带来的跌幅。\n- **SPCX**: 首枚 Starship 助推器已运抵 NASA 肯尼迪航天中心，为未来佛州发射运营铺路；属执行里程碑，但 SPCH（2x）会同步放大进展与延期风险。\n- **CRCL**: Circle 高管称稳定币技术将在 2027 年趋于“成熟 boring”，背景是 GENIUS Act 临近；显示行业正转向监管落地，但对 CRCL 持仓仅偏中性，尚无量化业绩催化。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: GENIUS Act 临近推动行业聚焦稳定币基础设施成熟化，但本次仅为管理层观点，无合同或财务指引增量。\n- **RKLB**: Viasat 5.91 亿美元合同利好订单与卫星业务，但相对市值有限；另面临 Relativity 等发射商竞争。\n- **SPCX**: 320 亿美元借款、28 次 Amazon 发射订单流向竞品及 Starship 佛州推进构成“融资压力—竞争加剧—执行进展”组合。\n\n### 风险 watch (若有)\n- **CRCL**: GENIUS Act 的实施时间与监管口径仍是关键变量；当前没有财务指引更新。\n- **RKLB**: 约 **36 倍远期市销率**且 Neutron 发射存在执行风险，5.91 亿美元合同相对估值并不算大。\n- **SPCX**: 320 亿美元借款与超过 8% 的芯片租赁成本加重财务负担；Starship 开发延期已被列为主要风险，Amazon 订单进一步强化竞争压力。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: FCC 已批准约 **$8B 收购 Iridium**，覆盖 8 MHz L-band 牌照、66 颗卫星及地面设施，清除重大监管障碍。  \n  **kcn 仓位影响：** 持有 **RKLX（2x ETF）**，审批利好会被 2 倍放大，但交易交割、整合及 Neutron 进度仍压制估值。\n- **RKLB**: 获 Viasat **$591M 卫星订单**，提升空间系统业务的收入与积压能见度。  \n  **kcn 仓位影响：** **RKLX（2x）** 将放大订单带来的上修弹性；若市场质疑利润率或交付节奏，回撤同样放大。\n- **SPCX**: 报道称 SpaceX 与 Tesla 的合并已告吹，可能削弱原有协同与重估逻辑。  \n  **kcn 仓位影响：** 持有 **SPCH（2x ETF）**，失败事件可能放大折价，但报道未提供完整交易细节。\n- **CRCL**: Circle 随加密市场走弱下跌约 **6.6%–7%**；Bitcoin 跌破 $45,000，USDC 流通量降至约 $68.8B。  \n  **kcn 仓位影响：** 对 CRCL 仓位偏负面：币价与 USDC 规模拖累情绪，但加息预期可部分支撑 USDC 储备利息收入。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: 加密走弱及 USDC 供应收缩压制股价，储备利息收入构成部分对冲；另设 2027-03-31 量子安全目标。\n- **RKLB**: FCC 批准 Iridium 收购叠加 $591M Viasat 订单，监管去风险与订单催化均偏正面。\n- **SPCX**: SpaceX–Tesla 合并告吹构成主要负面信号；ARK 销售情景及份额推广缺乏公司级财务细节，未纳入基本面催化。\n\n### 风险 watch (若有)\n- **CRCL**: USDC铸造与托管的量子安全迁移目标带来长期执行风险；币价、USDC 供应及利率敏感度仍可能放大波动。\n- **RKLB**: Neutron 尚未飞行，$591M 合同的利润率、交付节点及 Iridium 交割/整合执行值得警惕。\n- **SPCX**: 合并失败已削弱估值逻辑；**SPCH 的 2x 结构会放大相关回撤**，且报道缺少官方交易细节。",
   "raw_news_counts": {
     "CRCL": 5,
     "RKLB": 5,
@@ -23,113 +23,113 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "Crypto Acquisitions Set to Rise in 2027 as IPOs Struggle",
-        "datetime": 1797264240,
+        "headline": "Circle Stocks Fall 6.57% as Crypto Selloff Deepens and USDC Supply Shrinks",
+        "datetime": 1797364282,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=67d268ddafc4b52e71f402fd65da3a43e905bc838471bf4bdba3b6717732da85"
+        "url": "https://finnhub.io/api/news?id=f3c3464eb3b4fc286931b291986b1124e9cf5bc72756c52068a7efa356a2b1bd"
       },
       {
-        "headline": "Here’s What Happened the Last Time Cathie Wood Bought the Crypto Crash",
-        "datetime": 1797257325,
+        "headline": "Circle Sinks 7%, Coinbase Down 6% as Bitcoin Slides on Rate-Rise Expectations",
+        "datetime": 1797353836,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9c095d5712fc7708536cecb59b4229f71d11ad3ca1cd44c5ab3c1f399f833048"
+        "url": "https://finnhub.io/api/news?id=a8a13292e8d190af5cacd7f890970d13f62b3fdbce3a3c46dbc9f4d97e9e135b"
       },
       {
-        "headline": "Cathie Wood Is Pulling Millions From Palantir and Cloudflare Stocks. Here’s Why.",
-        "datetime": 1797256803,
+        "headline": "Circle Sets March 31, 2027 Target for Post-Quantum Keys Behind USDC Minting and Custody",
+        "datetime": 1797345040,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=7e5e0b975d3f22f9d10944af8a21a0829baeeaa9d14da9c8b78eb06b2fd7f2aa"
+        "url": "https://finnhub.io/api/news?id=ed63426b7d964b01cee692bfc600f079a52b21e8eaa437684ce63f78de3bcedb"
       },
       {
-        "headline": "Health In Tech Completes HitChain's Core Blockchain Infrastructure, Advancing Privacy-Preserving Healthcare Claims and Payment Solutions Platform Toward Commercialization",
-        "datetime": 1797251400,
+        "headline": "Circle Sets March 2027 Deadline To Make Stablecoin Quantum Safe",
+        "datetime": 1797343800,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=363b5edf6fda7c06337b565646191ff338ec1c2f0d1c4d2407933b20c656a93b"
+        "url": "https://finnhub.io/api/news?id=5a41c05a788e3f93e2c0bf131acdf49183b8b13916714ba533232a07a5dafdd6"
       },
       {
-        "headline": "Circle Executive Wants Stablecoin Tech To Get 'Really Boring' In 2027 As GENIUS Act Nears",
-        "datetime": 1797155535,
+        "headline": "Cathie Wood of Ark Invest Is Buying Anthropic and Selling Crypto ETFs. Here's What Crypto Investors Need to Know.",
+        "datetime": 1797333062,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=12166a1f9af97f4a169ef20d0eeb98b66b5f05bbb2bec8aec9fa75bc8b0d22fd"
+        "url": "https://finnhub.io/api/news?id=596debb1563b740cde0790c18094934eb3f6dc63711f2a8696883d7c6091b82c"
       }
     ],
     "RKLB": [
       {
-        "headline": "Rocket Lab Just Landed a $591 Million Satellite Contract From Viasat. Here's What I Think of the Stock Now.",
-        "datetime": 1797323641,
+        "headline": "A Rocket Maker, a Conglomerate, and a Snack Giant: The Best 3 Stocks to Buy for 2027 Outside of Tech",
+        "datetime": 1797383462,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=00f9797bda35ed0ee81285409d7da969521d48f8dbe961a5a7d6a5b77f9aba0f"
+        "url": "https://finnhub.io/api/news?id=0146a7241aef33eb776533cab7200c8371e6e915f26ba2bc85d4fe86f015e421"
       },
       {
-        "headline": "SpaceX Faces Fresh Competition as Ex-Google CEO Eric Schmidt Lands Massive Amazon Rocket Deal",
-        "datetime": 1797309006,
+        "headline": "3 Dates in 2027 That Will Decide Where Rocket Lab Stock Goes Next",
+        "datetime": 1797371521,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=7981f17c4b86f689a1554aa652f32a37dffe44944332f8975be20e44f28d5409"
+        "url": "https://finnhub.io/api/news?id=8b402da670641b7d8aa1ff80d8387f7bace19c6daf38ec02df236125d1e394e2"
       },
       {
-        "headline": "Rocket Lab: Valuation Is Still Not Cheap",
-        "datetime": 1797306040,
-        "source": "SeekingAlpha",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e522e222bf51c0d813ce8a09310cde3fdecc8769dfaa8a783a7ead841c6bb691"
-      },
-      {
-        "headline": "AST SpaceMobile vs. Rocket Lab: Which Space Stock Is a Better Buy for 2027?",
-        "datetime": 1797282301,
+        "headline": "RKLB, IRDM Stocks Edge Higher After FCC Clears Rocket Lab's $8B Iridium Takeover",
+        "datetime": 1797370476,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d75ec8ef1ce50da0d98dc168b0b304d9f26ef2f59ca9da8efdcbc73510dea0ce"
+        "url": "https://finnhub.io/api/news?id=5b58b9f2a4300f56d954d4eb58dcdb9d11547be4f9b573d3abb1c4ba87454610"
       },
       {
-        "headline": "Intuitive Machines Just Dropped 29% in a Month. Is It Time to Sell, or Load Up?",
-        "datetime": 1797274439,
+        "headline": "Rocket Lab Lands $591 Million Viasat Deal",
+        "datetime": 1797369301,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=8bb63e431ed818a49563d692e2ed5e987a3ae8a7651a72b744d4db1e0d894ff7"
+        "url": "https://finnhub.io/api/news?id=b72f2101940b774d3ae529e06aa9ce872bb7fd7c8e5ce2488e9419d718c7697f"
+      },
+      {
+        "headline": "FCC Approves Rocket Lab’s Acquisition of Iridium Communications",
+        "datetime": 1797369000,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=f755127a46f2e21f82be97e3c9d6c467bb3b010615f9f93c51e4d8069fb9b278"
       }
     ],
     "SPCX": [
       {
-        "headline": "SpaceX Just Borrowed $32 Billion, and It's Not for Rockets",
-        "datetime": 1797321002,
+        "headline": "Dow Jones Futures Rise, Techs Jump After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Lead",
+        "datetime": 1797393504,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=eb721a92c94bdc073b8cae3f600156a80e076a1d9c3978b063c347a3ae8b8b41"
+        "url": "https://finnhub.io/api/news?id=80ca3d8baf8e9ff80071939edd9537ac19771efff5fd465dd60e508e54ca7531"
       },
       {
-        "headline": "Stifel Cut Its Tesla Target to $426 From $491. It Still Sees 17% Upside",
-        "datetime": 1797314435,
+        "headline": "Cathie Wood’s ARK Sees Musk’s SpaceX Beat OpenAI, Anthropic And Google In 80 Of 81 AI Scenarios — SPCX Could Generate $42 Trillion In Sales",
+        "datetime": 1797385599,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d98f99a48d355a26ecc22b8310e2231ff29cadae4c5312b4d73289206c75ab49"
+        "url": "https://finnhub.io/api/news?id=c0339539c1a24db93073172e888cb617a8fd2b4b91a433fa4b61e01c9beda79c"
       },
       {
-        "headline": "T Mobile (TMUS) Stock Looks About Right At This Price",
-        "datetime": 1797311437,
+        "headline": "The SpaceX and Tesla Merger Is No More. Which Is the Better Buy for 2027?",
+        "datetime": 1797383462,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c760ae5c5e26179ca05d09b602d512098bcde44495b9b59ab5538287e929abb4"
+        "url": "https://finnhub.io/api/news?id=a6c09a31cbab22927a7bf1f22a95888f4c5a6e47bbd20ac1d0ab086bed538595"
       },
       {
-        "headline": "SpaceX Faces Fresh Competition as Ex-Google CEO Eric Schmidt Lands Massive Amazon Rocket Deal",
-        "datetime": 1797309006,
+        "headline": "Dow Jones Futures Fall After Dow, Nvidia Hit New Lows; Anthropic, SpaceX, Cloudflare Rise",
+        "datetime": 1797382769,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=7981f17c4b86f689a1554aa652f32a37dffe44944332f8975be20e44f28d5409"
+        "url": "https://finnhub.io/api/news?id=0f1b6b37c6b66975a4eba55e48789c5708edb8bd8934321400ba3acc34010163"
       },
       {
-        "headline": "SpaceX (SPCX) Moves First Starship Booster To Florida",
-        "datetime": 1797308414,
+        "headline": "Elon Musk gives update on SpaceX Trump account shares — here’s how to sign your kids up",
+        "datetime": 1797381638,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=56bc539382987105864e46e5c3a4ce13e9372fe005567644440390122c520b69"
+        "url": "https://finnhub.io/api/news?id=ecc26e953a8dd0e679b5b58c9bf9023a1b7f15f8febdb7434ea2c21fa198d242"
       }
     ]
   },
