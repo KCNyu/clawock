@@ -687,7 +687,12 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
                 f"{row['ticker']} → {refs.token(f'/ctx/anomalies/{index}/ticker')}"
             )
     if movers:
-        out.append("  - 异动标的各引一次：" + "；".join(movers))
+        mover_label = (
+            "  - 异动标的各引一次："
+            if narrative
+            else "  - 异动标的各引一次（硬性必引，必须在 ▎情绪面 正文原样出现令牌，不可只写纯文本代码）："
+        )
+        out.append(mover_label + "；".join(movers))
     peers = []
     ordered = [*(row.get("ticker") for row in context.get("anomalies") or []
                   if isinstance(row, dict)), *(context.get("peer_scan") or {})]
