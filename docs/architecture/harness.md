@@ -813,3 +813,19 @@ The runner starts the book build during writing. The final postflight build
 is still required because it includes newly authored dashboard commentary.
 Runner events live in the configured per-slot JSONL ledger. Watchdogs retain
 the original delivery and slot gates.
+
+### Host daily deep brief
+
+The `brief_execution` profile selects a single writer turn on the host. The
+writer sees the skill, market writing rules, decision summary, judgment template
+and generation-bound sizing and risk facts. The three draft objects go only to
+the paths returned by prepare. The original validators, renderer, publication
+gate and channel claims remain in brief postflight. The parallel book build
+does not stand in for publishing the final brief.
+
+If the chain is exhausted or the draft cannot be used, the runner requests
+`report-pipeline brief submit --context-id <generation> --data-only`. Postflight
+checks the bundle and sends the existing data-only card under the ordinary
+delivery claim. It creates no plan or completed page. The attempt exits with
+failure so recovery still checks for a full brief. The 08:46, 09:05 and 09:50
+checks use the host ledger and any local retry invokes the same locked runner.

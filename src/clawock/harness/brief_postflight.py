@@ -2051,7 +2051,7 @@ def _write_brief_projection(today, context, draft, status, product, render_faile
 
 def _write_brief_delivery_receipt(
     sent, *, dry_run, today, brief_marker, md_path, brief_version, message, card_footer,
-    telegram_done, prior_receipt, receipt_delivered,
+    telegram_done, prior_receipt, receipt_delivered, data_only=False,
 ):
     """Persist the send result while preserving any previously delivered version."""
     # Dry-run transport returns success without sending. Keep its result
@@ -2091,7 +2091,7 @@ def _write_brief_delivery_receipt(
             # Reused verbatim by brief_watchdog's backstop card.
             **({'usage_footer': card_footer} if card_footer else {}),
             # What the card's link showed when it went out (#3105).
-            report_sha256=previous_sha or (report_sha256(md_path) if delivered else None),
+            report_sha256=previous_sha or (report_sha256(md_path) if delivered and not data_only else None),
             **version_fields,
             # The exact bytes a failed WeChat send tried to deliver
             # (#3443), same field the report/intraday receipts keep.
@@ -2120,7 +2120,7 @@ class _BriefDelivery:
 
 
 def _deliver_brief(today, job_name, md_path, status, publication_status, decision_packet,
-                   brief_version, *, dry_run):
+                   brief_version, *, dry_run, data_only=False):
     """Release the brief and bind channel evidence under the slot's send claim."""
     # ── WeChat delivery (decoupled from the cron's announce) ──────────────────
     # The cron now runs delivery=none. The announce used to fire at the END of a
@@ -2148,7 +2148,10 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
     revision = None
     publication = None
     after_delivery = False
-    if status in ('pass', 'warn'):
+    if data_only:
+        # No authored page exists. Never publish or stamp it as a completed brief.
+        publication = (False, 'data only')
+    if status in ('pass', 'warn') and not data_only:
         with brief_delivery_lock(brief_marker, dry_run):
             after_delivery = any(brief_delivered_channels(brief_marker, today))
             # A rerender can change the page behind an already delivered card
@@ -2163,17 +2166,18 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                         None, 'content_revised_after_delivery',
                         f'{today} 修订核对失败: {type(exc).__name__}: {exc}',
                         group=f'{job_name}/check_failed')
-    if status in ('pass', 'warn') and already_delivered(brief_marker):
+    if (data_only or status in ('pass', 'warn')) and already_delivered(brief_marker):
         print('idempotency: brief already delivered today — skip re-send', file=sys.stderr)
         wechat_sent = True
         _, tg_ok = brief_delivered_channels(brief_marker, today)
-    elif status in ('pass', 'warn'):
+    elif data_only or status in ('pass', 'warn'):
         # Same two-line footer as direct chat. The watchdog reads it back from
         # the receipt and reuses it on a backstop send.
         card_footer = run_usage_footer(job=job_name)
         risk_view = risk_notices.review(WS)
         message = build_brief_card(today, decision_packet=decision_packet,
-                                   footer=card_footer, version=brief_version, risk_view=risk_view)
+                                   footer=card_footer, version=brief_version, risk_view=risk_view,
+                                   **({"data_only": True} if data_only else {}))
         # Take the send right before sending, not after (#508). The marker below
         # is written only once both channels have returned, so two postflights
         # racing on the same day would both read "not delivered yet" and both
@@ -2194,7 +2198,7 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                 sent, dry_run=dry_run, today=today, brief_marker=brief_marker, md_path=md_path,
                 brief_version=brief_version, message=message, card_footer=card_footer,
                 telegram_done=telegram_done, prior_receipt=prior_receipt,
-                receipt_delivered=receipt_delivered)
+                receipt_delivered=receipt_delivered, data_only=data_only)
 
         with brief_delivery_lock(brief_marker, dry_run):
             # Re-read delivery evidence inside the lock, before taking the
@@ -2218,10 +2222,10 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                     wechat_sent, send_out = False, f'send-claim-declined: {claim_reason}'
                     claim_declined = True
                 else:
-                    if data_plane_only() and not dry_run:
+                    if not data_only and data_plane_only() and not dry_run:
                         publication = maybe_commit(
                             publication_status, today, after_delivery=after_delivery)
-                    if publication is not None and not publication[0]:
+                    if not data_only and publication is not None and not publication[0]:
                         claim_path.unlink(missing_ok=True)
                         wechat_sent, send_out = False, publication[1]
                     else:
@@ -2295,6 +2299,8 @@ def main(argv=None):
                          'ledger writes, dashboard rebuild/commit, push, message delivery, '
                          'or delivery-marker writes; validates the rendered preview and still '
                          'writes the publish-gate status')
+    ap.add_argument('--data-only', action='store_true')
+    ap.add_argument('--context-id')
     ap.add_argument('--preview-only', action='store_true', help='validate without publish-gate or outcome writes')
     ap.add_argument('--result-json', type=Path, help='write the machine receipt to this file')
     args = ap.parse_args(argv)
@@ -2341,6 +2347,23 @@ def main(argv=None):
         dry_run=args.dry_run, preview_only=args.preview_only)
     if failed_preflight is not None:
         return failed_preflight
+
+    if args.data_only:
+        if (context_issue or not args.context_id or not context
+                or args.context_id != context.get('generation_id')):
+            emit({'status': 'input_error'})
+            return 2
+        manifest = ctx_path.with_suffix('') / 'manifest.json'
+        if brief_context.validate_run_bundle(ctx_path, manifest):
+            emit({'status': 'input_error'})
+            return 2
+        packet = brief_decision_packet.read_packet(manifest)
+        delivery = _deliver_brief(today, job_name, md_path, 'data_only', 'fail', packet,
+                                  None, dry_run=args.dry_run, data_only=True)
+        emit({'status': 'data_only', 'context_id': args.context_id,
+              'wechat_sent': delivery.wechat_sent, 'telegram_sent': delivery.telegram_sent,
+              'commit_ok': False})
+        return 2  # The watchdog must still recover the missing full brief.
 
     draft = _read_brief_draft(today, plan_path, ctx_path, context, context_issue, dry_run=args.dry_run)
     issues = draft.issues

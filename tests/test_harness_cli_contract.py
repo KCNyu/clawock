@@ -217,7 +217,7 @@ def test_every_subcommand_the_parser_offers_can_actually_be_dispatched():
     assert all(cli.UTILITY_HELP.values()), "a utility ships an empty help line"
 
 
-FORWARDED_FLAGS = {"--market", "--phase", "--context-id", "--text-file", "--date",
+FORWARDED_FLAGS = {"--data-only", "--market", "--phase", "--context-id", "--text-file", "--date",
                    "--dry-run", "--result-json", "--judgment-packet", "--packet-files", "--page-url", "--cron-job", "--preview-only", "--artifact-file", "--authoring-mode", "--research-file"}
 
 
@@ -252,7 +252,7 @@ def test_every_flag_a_lifecycle_help_prints_is_accepted_by_a_phase_it_names(monk
     ran = []
     monkeypatch.setattr(runner, "run_phase",
                         lambda *args, **kwargs: ran.append(args) or 0)
-    samples = {"--market": ["--market", "hk"], "--phase": ["--phase", "open"],
+    samples = {"--data-only": ["--data-only"], "--market": ["--market", "hk"], "--phase": ["--phase", "open"],
                "--context-id": ["--context-id", "c1"], "--text-file": ["--text-file", "p.md"],
                "--preview-only": ["--preview-only"], "--artifact-file": ["--artifact-file", "out.txt"],
                "--authoring-mode": ["--authoring-mode", "narrative"],

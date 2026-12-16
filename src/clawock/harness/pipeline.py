@@ -870,6 +870,8 @@ def _submit(args, root, flags, response):
             response.update(status='input_error', issues=[
                 issue('generation_mismatch', 'error', '当前简报属于另一代', '/context_id')])
             return 2
+        if getattr(args, 'data_only', False):
+            flags += ['--data-only', '--context-id', args.context_id]
         drafts = _brief_drafts(root, response['date'], ctx)
     else:
         flags += ['--context-id', args.context_id]
@@ -1003,6 +1005,9 @@ def main(args):
                     status='input_error', context_id=None, generation=None, issues=[], context={},
                     artifacts={}, delivery={}, artifact_version=None)
     try:
+        if getattr(args, 'data_only', False) and (
+                args.workflow != 'brief' or args.stage != 'submit' or args.patch_file):
+            raise ValueError('--data-only requires brief submit without patches')
         if args.stage != 'submit' and args.patch_file:
             raise ValueError('--patch-file requires submit')
         if args.stage != 'replay' and (args.context_file or args.prose_file):

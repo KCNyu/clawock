@@ -1203,9 +1203,9 @@ def _apply_slot_profile(args, job: dict, explicit: set[str] | None = None) -> No
 
 def _packet_pipeline(args, job, tag):
     """Use the existing prepare/submit CLI and policy for structured author packets."""
-    from clawock.reporting import intraday
+    from clawock.reporting import intraday, morning
 
-    adapters = {"intraday": intraday}
+    adapters = {"intraday": intraday, "brief": morning}
     workflow = job["_execution_profile"]["pipeline"]
     adapter = adapters[workflow]
     code = _workspace(args)
@@ -1260,10 +1260,17 @@ def _packet_pipeline(args, job, tag):
         if not draft and outcome.terminal_action != RecoveryAction.FALLBACK_DETERMINISTIC_CARD:
             return 2
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
-        record("author", status=adapter.save(root, receipt, ctx, text))
+        status = adapter.save(root, receipt, ctx, text)
+        record("author", status=status)
     finally:
         _join_overlapped_prepublish(args, handle, tag=tag, context_id=generation)
-    rc, result = phase("submit", ["--context-id", generation], 900)
+    submit = ["--context-id", generation]
+    rc, result = phase("submit", submit + adapter.submission_flags(status), 900)
+    fallback_flags = adapter.submission_flags(RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value)
+    if fallback_flags and result.get("status") in {"revise", "fail"} and not any(
+        result.get("delivery", {}).get(key) for key in ("wechat_sent", "telegram_sent")
+    ):
+        rc, result = phase("submit", submit + fallback_flags, 900)
     return rc or _submission_result(result)
 
 
@@ -1271,7 +1278,7 @@ def _submission_result(row):
     return 0 if row.get("status") in {"pass", "warn", "already_delivered", "no_change", "ok"} else 2
 
 
-RUNNERS = {"report": _pipeline, "intraday": _packet_pipeline}
+RUNNERS = {"report": _pipeline, "intraday": _packet_pipeline, "brief": _packet_pipeline}
 
 
 def _run(args, *, explicit: set[str] | None = None) -> int:

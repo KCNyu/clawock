@@ -415,7 +415,11 @@
           },
           "command": "/root/.local/bin/clawock-brief-watchdog --check-recovery >> /root/.openclaw/workspace/logs/watchdog.cron.log 2>&1"
         }
-      ]
+      ],
+      "trigger": {
+        "by": "host",
+        "command": "/root/tools/clawock-report-run/run.sh --job '盘前深度简报' --ledger /root/.local/share/clawock/runtime/logs/cron-runs/daily-deep-brief.jsonl >> /root/.openclaw/workspace/logs/cron-run.log 2>&1"
+      }
     },
     {
       "name": "港股开盘报告",
@@ -710,6 +714,29 @@
         "job": "美股盘中盯盘",
         "runner": "host",
         "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/us-intraday.jsonl"
+      }
+    }
+  },
+  "brief_execution": {
+    "default_profile": "mcode-minimax-cheap",
+    "profiles": {
+      "mcode-minimax-cheap": {
+        "writer": "mcode",
+        "chain": "clawock-llm",
+        "effort": "low",
+        "single_shot": true,
+        "authoring_mode": "strict",
+        "research": "none",
+        "research_policy": "none",
+        "fallback_policy": "minimax_strict_v1",
+        "call_timeout": 88
+      }
+    },
+    "slots": {
+      "daily-deep-brief": {
+        "job": "盘前深度简报",
+        "runner": "host",
+        "ledger": "/root/.local/share/clawock/runtime/logs/cron-runs/daily-deep-brief.jsonl"
       }
     }
   }

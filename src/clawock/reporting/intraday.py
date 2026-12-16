@@ -139,3 +139,7 @@ def save(root, receipt, ctx, text):
         return "sidecar_invalid"
     safe_write_json(str(side), data)
     return "authored"
+
+
+def submission_flags(status):
+    return []

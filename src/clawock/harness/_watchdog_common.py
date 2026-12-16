@@ -1903,7 +1903,7 @@ def deterministic_fallback(raw_block, tag, reason):
 RUNNER_INFLIGHT_MAX_AGE_S = 60 * 60
 
 
-def _runner_ledger_runs_today(ws, tag, job_name, today, *, now=None):
+def _runner_ledger_runs_today(ws, tag, job_name, today, *, now=None, include_running=False):
     """Read finished attempts and in-flight state from `logs/cron-runs/{tag}.jsonl`.
 
     Host-triggered `clawock report-run` jobs are disabled in OpenClaw, so
@@ -1955,6 +1955,8 @@ def _runner_ledger_runs_today(ws, tag, job_name, today, *, now=None):
             age_s = (now_dt - start_ts).total_seconds()
             if 0 <= age_s <= RUNNER_INFLIGHT_MAX_AGE_S:
                 inflight = True
+                if include_running:
+                    runs.append(dict(status='running', runAtMs=start_ms, ts=start_ms))
             else:
                 runs.append({
                     'status': 'error',

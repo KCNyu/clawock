@@ -248,7 +248,7 @@ def _report(args) -> int:
 # parser.
 PHASE_FLAGS = {
     ("brief", "preflight"): (),
-    ("brief", "postflight"): ("--dry-run", "--result-json", "--preview-only"),
+    ("brief", "postflight"): ("--dry-run", "--result-json", "--preview-only", "--data-only", "--context-id"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
     ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file", "--artifact-file",
@@ -291,7 +291,7 @@ def _harness(args, workflow=None) -> int:
     if getattr(args, "dry_run", False):
         given.append("--dry-run")
         forwarded.append("--dry-run")
-    for flag in ("--judgment-packet", "--packet-files", "--preview-only"):
+    for flag in ("--judgment-packet", "--packet-files", "--preview-only", "--data-only"):
         if getattr(args, flag[2:].replace("-", "_"), False):
             given.append(flag)
             forwarded.append(flag)
@@ -681,6 +681,7 @@ def build_parser() -> argparse.ArgumentParser:
     pipeline.add_argument("--cron-job", help="OpenClaw intraday job name")
     pipeline.add_argument("--date", help="HKT date, default today")
     pipeline.add_argument("--context-id")
+    pipeline.add_argument("--data-only", action="store_true", help="brief submit: deliver the fallback card")
     pipeline.add_argument("--context-file", type=Path, help="saved context for replay")
     pipeline.add_argument("--prose-file", type=Path, help="saved authored prose for replay")
     pipeline.add_argument("--patch-file", type=Path, help="apply one targeted draft revision before validation")
@@ -752,6 +753,7 @@ def build_parser() -> argparse.ArgumentParser:
             ("--page-url", {"help": "URL printed at the foot of the card"}),
             ("--dry-run", {"action": "store_true"}),
             ("--preview-only", {"action": "store_true"}),
+            ("--data-only", {"action": "store_true"}),
             ("--cron-job", {"help": "OpenClaw job name for scheduled slot attribution"}),
             ("--packet-files", {"action": "store_true",
                                 "help": "write bounded core JSON files and print their receipt"}),
