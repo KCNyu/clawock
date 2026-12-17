@@ -49,6 +49,32 @@ restart=0
 test -f "$PKG/package.json" || { echo "no plugin at $PKG" >&2; exit 1; }
 command -v dsh >/dev/null || { echo "dsh CLI not on PATH" >&2; exit 1; }
 
+# Where dsh itself is installed. A plugin's peerDependencies are resolved against
+# this installation at runtime (profile/node_modules intentionally do not carry
+# them: pnpm-workspace.yaml sets autoInstallPeers: false), so the export check
+# below must do the same instead of relying on plain Node's upward lookup.
+dsh_host_node_modules() {
+  local bin real probe found
+  bin="$(command -v dsh)" || return 1
+  real="$(readlink -f "$bin" 2>/dev/null || printf '%s' "$bin")"
+  for probe in "$real" "$bin"; do
+    case "$probe" in
+      */node_modules/@deepseek-ai/dsh/*)
+        printf '%s\n' "${probe%%/node_modules/@deepseek-ai/dsh/*}/node_modules"
+        return 0
+        ;;
+    esac
+  done
+  # The launcher can be a shell wrapper (this host's /root/.local/bin/dsh)
+  # pointing at node plus the installed entry point.
+  found="$(grep -oE '/[^ "]*node_modules/@deepseek-ai/dsh/' "$bin" 2>/dev/null | head -n 1 || true)"
+  if [ -n "$found" ]; then
+    printf '%s\n' "${found%/node_modules/@deepseek-ai/dsh/}/node_modules"
+    return 0
+  fi
+  return 1
+}
+
 # The generated lib/ artifacts are committed, so a checkout is installable as
 # is. Verify rather than assume: shipping a stale or partial lib/ is exactly
 # how the last two live incidents started.
@@ -139,12 +165,33 @@ console.log("  profile bundles: " + bundles.join(", "));
   # Prove the install can actually be loaded before handing it to dsh. Every
   # export entry gets imported from the *installed* copy, so a missing runtime
   # dependency fails here — loudly, in a script someone is watching — instead of
-  # in a restart loop.
+  # in a restart loop. Peer dependencies are supplied by the dsh installation
+  # at runtime; the check mirrors that resolution (see dsh_host_node_modules).
+  local host_modules
+  host_modules="$(dsh_host_node_modules || true)"
+  [ -n "$host_modules" ] || echo "  warning: could not locate the dsh installation for peer resolution" >&2
   echo "verifying export entries resolve"
-  ( cd "$installed" && node -e '
+  ( cd "$installed" && DSH_HOST_NODE_MODULES="$host_modules" node -e '
+const { registerHooks } = require("node:module");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
 const pkg = require("./package.json");
+const hostModules = process.env.DSH_HOST_NODE_MODULES || "";
+const peers = new Set(Object.keys(pkg.peerDependencies || {}));
+if (hostModules && typeof registerHooks === "function") {
+  const hostBase = pathToFileURL(path.join(hostModules, "resolve-from-here.js")).href;
+  registerHooks({
+    resolve(specifier, context, nextResolve) {
+      try { return nextResolve(specifier, context); }
+      catch (err) {
+        if (peers.has(specifier)) {
+          return nextResolve(specifier, { ...context, parentURL: hostBase });
+        }
+        throw err;
+      }
+    }
+  });
+}
 // Import the file each export entry actually maps to. A bare path import
 // would bypass the exports map and prove nothing; these are the same modules
 // dsh loads through "./typert" and friends.
