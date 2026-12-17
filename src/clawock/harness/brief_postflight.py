@@ -1236,7 +1236,7 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False, timings=
     def run_strategy_lab():
         lab_started = monotonic()
         try:
-            return record_strategy_lab()
+            record_strategy_lab()
         finally:
             lab_timing['s'] = round(monotonic() - lab_started, 3)
 
