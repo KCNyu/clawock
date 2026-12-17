@@ -61,6 +61,7 @@ def test_mode7_named_context_fields_reach_model():
                   'review_candidate',
                   'index',  # the core packet's own index (`index.rule_outputs`)
                   'context',  # prepare receipt; checked in test_report_pipeline
+                  'new_signal_claim',  # writer JSON self-report, not a context field
                   'no_recent_filing', 'index_fund_no_issuer', 'suppressed_noise'}
     assert named - non_fields <= produced
     # Reachable: in the core packet, or listed in its index (reference layer).
@@ -491,10 +492,11 @@ def test_a_number_from_a_folded_signal_reason_still_has_its_source():
     assert not any('+25.7%' in issue for issue in issues), issues
 
 
-def test_an_unchanged_slot_may_say_so_in_one_line_but_not_invent_a_move():
+def test_an_unchanged_slot_may_say_so_in_one_line():
     """always_full (kcn 2026-09-25): an unchanged slot still gets a judgment.
     A short honest line passes the 60-char floor; a short line that does not
-    say 'no change' still warns, and a claimed new move is flagged."""
+    say 'no change' still warns. New-move claims are self-reported by the
+    writer now, so validate() no longer text-matches them."""
     ctx = {'market': 'hk', 'should_alert': False, 'semantic_unchanged': True,
            'raw_wechat_block': '🇭🇰 港股盯盘'}
     honest = '▎我的看法\n本档无实质变化，继续观察 07226，下一触发 3.0。'
@@ -507,9 +509,8 @@ def test_an_unchanged_slot_may_say_so_in_one_line_but_not_invent_a_move():
     assert any('太敷衍' in i for i in post.validate(
         post.assemble_message(ctx, vague), ctx, vague))
     invented = '▎我的看法\n本档无实质变化，但 07226 出现新异动，下一触发 3.0。'
-    flagged = [i for i in post.validate(post.assemble_message(ctx, invented), ctx, invented)
-               if '新异动' in i]
-    assert flagged and flagged[0].endswith('(advisory)')
+    assert not any('新异动' in i for i in post.validate(
+        post.assemble_message(ctx, invented), ctx, invented))
     changed = {**ctx, 'semantic_unchanged': False}
     assert any('太敷衍' in i for i in post.validate(
         post.assemble_message(changed, honest), changed, honest))

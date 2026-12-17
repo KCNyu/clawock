@@ -18,6 +18,23 @@ TOKEN = re.compile(r'\[\[([^\[\]\r\n]+)\]\]')
 # publication are detected by the reference grammar, not by this pattern.
 _UNBOUND_UNIT = re.compile(
     r'(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*\s*(?:[%％]|港元|美元|HKD|USD|股(?!票|东))')
+# Stronger check when an unchanged-slot judgment has no /ctx token at all:
+# concrete readings and sourced claims must not bypass reference rendering.
+_UNBOUND_READING = re.compile(
+    r'(?<![A-Za-z0-9_.])\d+(?:,\d{3})*(?:\.\d+)?\s*'
+    r'(?:[%％]|倍|个?百分点|基点|bp|港元|港币|美元|元|HKD|USD|股(?!票|东))'
+    r'|(?<![A-Za-z0-9_.])\d+\.\d+(?![A-Za-z0-9_.])'
+    r'|(?<![A-Za-z0-9_.])\d{1,3}(?:,\d{3})+(?![A-Za-z0-9_.])'
+    r'|(?:站上|跌破|现价|报价|价位|目标价|支撑位?|阻力位?)\s*[:：]?\s*\d+(?:\.\d+)?',
+    re.I,
+)
+_UNBOUND_SOURCE = re.compile(
+    r'https?://\S+|www\.\S+|《[^》\n]{2,}》|'
+    r'(?:来源|出处)\s*[:：]|'
+    r'(?:据|根据)[^，。；;,\n]{0,20}'
+    r'(?:公告|披露|财报|年报|季报|报道|新闻|快讯|文章|媒体|网站|交易所|SEC|港交所|联交所)',
+    re.I,
+)
 _REFERENCE_SIGN = re.compile(r'[+＋\-−－负負]\s*$')
 _REFERENCE_NUMBER = re.compile(r'[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?')
 _REFERENCE_SCALE = re.compile(r'\s*(?:[万萬](?!一)|[亿億兆]|[千百](?!分位))')
@@ -818,3 +835,16 @@ def reference_contract(context):
 def resolved_in(text, renderer):
     """Reference tokens successfully resolved in this authored section."""
     return {match[1] for match in TOKEN.finditer(text) if match[1] in renderer.resolved_tokens}
+
+
+def unbound_claims(text):
+    """Uncited numeric readings or source claims in authored prose."""
+    raw = TOKEN.sub(' ', text or '')
+    found = []
+    for pattern in (_UNBOUND_UNIT, _UNBOUND_READING):
+        if bad := pattern.search(raw):
+            found.append(f'未绑定读数「{bad[0]}」')
+            raw = pattern.sub(' ', raw)
+    if bad := _UNBOUND_SOURCE.search(raw):
+        found.append(f'未绑定来源「{bad[0]}」')
+    return found

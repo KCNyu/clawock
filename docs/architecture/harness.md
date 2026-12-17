@@ -505,11 +505,13 @@ across a bucket edge back to a state already delivered today stays quiet. The fi
 evidence gets a full card. **The 2026-09-24 silence contract was overturned by kcn on 2026-09-25 (「全部都正常发」, as in the 2026-07-27 removal of the intraday delta gate); `always_full` is on and is final, and the silence code below runs only when that config is explicitly set to false:
 every slot sends the full card; an unchanged one says `变化：无…` and its
 judgment is delivered as written. A short honest line (`本档无实质变化…`, under
-the 60-character floor) stays exempt from the floor and the citation
-requirement; a longer unchanged judgment must cite this generation like any
-other, and claiming a new move (`新异动`/`新触发`/`本档新`) falls back to the
+the 60-character floor) stays exempt from the floor. Unchanged-slot prose may
+keep the prior view without citing a field, but any concrete reading or external
+source in it still needs a same-generation reference. The writer self-reports
+`new_signal_claim` in its JSON; `true` on an unchanged slot falls back to the
 minimum card with `semantic_unchanged_new_signal` recorded in the author ledger
-while still delivering normally.** With the
+while still delivering normally. There is no text-matching gate for new-move
+claims.** With the
 switch off, a healthy unchanged slot records a `no_change`
 heartbeat and exact-slot marker without sending to WeChat or Telegram. A slot
 with only a new soft candidate asks the model to choose whether to speak; an

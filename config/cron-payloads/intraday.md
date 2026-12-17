@@ -15,7 +15,7 @@ Step 2：读完核心包，按 Mode 7 的取证顺序判断。先列本档要说
 
 `delivery_mode=review_candidate`：只有软候选首次出现。不值得叫醒时只向 `prose_path` 写精确字面值 `SILENT`，然后进入 Step 4。值得说时走完整卡流程。
 
-语义未变的 full_delta（每档必发开关打开时的无变化档，context 里 `semantic_unchanged` 为 true）：可以照常写你的判断（点名在动的票、理由、不追/等什么），也可如实写「本档无实质变化」加下一触发；但不得宣称新异动/新触发/本档新，违反会被替换成最小稿。
+语义未变的 full_delta（每档必发开关打开时的无变化档，context 里 `semantic_unchanged` 为 true）：可以照常写你的判断（点名在动的票、理由、不追/等什么），也可如实写「本档无实质变化」加下一触发；没有具体读数或来源时可以不用同代引用，但不得写裸数字或来源名。不得宣称新异动/新触发/本档新：JSON 的 `new_signal_claim` 由你按正文自报，确实这样宣称时写 true（程序会替换成最小稿），否则写 false。
 
 正文是给 kcn 看的交易语言：context 的字段名与枚举值（任何带下划线的英文标识，如语义未变标记、risk_rule、near_breakout，以及 verdict=wait 这类“键=值”）一律不写进正文，翻译成中文说法；postflight 记录这类问题，并可退回一次改写。
 
