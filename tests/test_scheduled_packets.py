@@ -97,3 +97,64 @@ def test_inline_proxy_and_status_preserve_trigger_and_direction():
         bad = fragment + token + "\n" + line
         assert intraday._inline_fields(bad, ctx) == bad
     assert intraday._inline_fields(draft, {}) == draft
+
+
+def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
+    data = {"prose": "完整", "sidecar": {"status_banner": "等待确认", "movers": {}}}
+    raw = json.dumps(data, ensure_ascii=False)
+    assert intraday._draft(raw[:-1]) == data
+    for bad in (
+        raw[:-2],
+        raw[:-4],
+        raw + "junk",
+        '{"prose":"重复",' + raw[1:-1],
+        '{"prose":"完整","sidecar":{}',
+        '{"prose":"完整","sidecar":{"status_banner":"等待","movers":[]}',
+    ):
+        with pytest.raises(ValueError):
+            intraday._draft(bad)
+
+
+def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
+    context = {
+        "prose_path": str(tmp_path / "prose"),
+        "sidecar_path": str(tmp_path / "side"),
+        "authoring": {"next_trigger_refs": {}},
+    }
+    draft = {"prose": "错误判断", "sidecar": {"status_banner": "等待", "movers": {}}}
+    monkeypatch.setattr(intraday.post, "prepare_prose", lambda *a: ("", "", ["下一触发"], ()))
+    status = intraday.save(
+        tmp_path, {"context": context}, {}, json.dumps(draft)[:-1]
+    )
+    assert status == "fallback_deterministic_card"
+    assert not (tmp_path / "side").exists()
+
+
+def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
+    from clawock.reporting.writers.fake import FakeWriter
+
+    job = {"name": "盘中盯盘", "market": "hk"}
+    job["_execution_profile"] = execution_for_job(load_contract(), job)
+    args = run.build_parser().parse_args(
+        ["--job", job["name"], "--workspace", str(tmp_path)]
+    )
+    args.ledger = tmp_path / "ledger"
+    run._apply_slot_profile(args, job)
+    (tmp_path / "context.json").write_text("{}")
+    calls = []
+
+    def phase(args, argv, timeout):
+        calls.append(argv[1])
+        if argv[1] == "prepare":
+            context = dict(complete=True, prose_path=str(tmp_path / "prose"))
+            return 0, dict(context=context, context_id="gen", status="ok"), ""
+        assert argv[argv.index("--context-id") + 1] == "gen"
+        return 0, dict(status="pass"), ""
+
+    monkeypatch.setattr(run, "_clawock", phase)
+    monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
+    monkeypatch.setattr(run, "_start_overlapped_prepublish", lambda *a: pytest.fail("early build"))
+    monkeypatch.setattr(intraday, "prompt", lambda *a: "fixture")
+    monkeypatch.setattr(intraday, "save", lambda *a: calls.append("save") or "authored")
+    assert run._packet_pipeline(args, job, "test") == 0
+    assert calls == ["prepare", "save", "submit"]

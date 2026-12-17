@@ -136,6 +136,30 @@ def _inline_fields(prose, ctx):
     return body + "\n" + trigger
 
 
+def _draft(text):
+    """Recover only a missing outer brace after a complete final sidecar."""
+    try:
+        return json.loads(text or "{}")
+    except json.JSONDecodeError as error:
+        if error.pos != len(text) or not text.endswith("}"):
+            raise
+
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("ambiguous draft")
+        return fields
+
+    result = json.loads(text + "}", object_pairs_hook=unique)
+    if not isinstance(result, dict) or list(result) != ["prose", "sidecar"]:
+        raise ValueError("incomplete draft")
+    data = result["sidecar"]
+    if not isinstance(data, dict) or set(data) != {"status_banner", "movers"}:
+        raise ValueError("incomplete sidecar")
+    normalize_status(data)
+    return result
+
+
 def save(root, receipt, ctx, text):
     context = receipt["context"]
     path = Path(context["prose_path"])
@@ -144,7 +168,7 @@ def save(root, receipt, ctx, text):
         safe_write_text(str(path), text)
         return "silent"
     try:
-        result = json.loads(text or "{}")
+        result = _draft(text)
         prose = result["prose"].strip()
         if not prose or prose == "SILENT":
             raise ValueError("invalid prose")
