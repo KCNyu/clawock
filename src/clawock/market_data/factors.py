@@ -388,7 +388,8 @@ def _percentile_ranks(values):
     return {ticker: value + 0.5 for ticker, value in centered.items()}
 
 
-def rank_snapshot(config, fetched, as_of, quality=None, region=None):
+def rank_snapshot(config, fetched, as_of, quality=None, region=None, *,
+                  include_bar_signals=True):
     quality = quality or {}
     specs = [row for row in config['symbols']
              if region is None or row['region'] == region]
@@ -522,18 +523,20 @@ def rank_snapshot(config, fetched, as_of, quality=None, region=None):
             raw[ticker]['market_percentile'] = round(percentile, 4)
     for ticker, row in raw.items():
         row['sector_universe_size'] = len(by_sector.get(row['sector']) or [])
-        # Bar-derived liquidity and volatility estimators (#1172/#1173). They do
-        # not enter `composite_score`: `factor_weights` must exactly match
-        # `RAW_FACTORS` and sum to one, so adding a constituent is a
-        # re-registration and a research decision. They ride along in the
-        # registered history so `clawock signal-panel` can score them
-        # point-in-time, which is the order this repository does things in.
-        bars = (fetched.get(ticker) or {}).get('bars') or []
-        index = _last_index(bars, as_of)
-        row['bar_signals'] = {
-            key: (round(value, 6) if isinstance(value, float) else value)
-            for key, value in bar_signals.bar_signal_row(bars, index).items()
-        }
+    if include_bar_signals:
+        for ticker, row in raw.items():
+            # Bar-derived liquidity and volatility estimators (#1172/#1173). They
+            # do not enter `composite_score`: `factor_weights` must exactly match
+            # `RAW_FACTORS` and sum to one, so adding a constituent is a
+            # re-registration and a research decision. They ride along in the
+            # registered history so `clawock signal-panel` can score them
+            # point-in-time, which is the order this repository does things in.
+            bars = (fetched.get(ticker) or {}).get('bars') or []
+            index = _last_index(bars, as_of)
+            row['bar_signals'] = {
+                key: (round(value, 6) if isinstance(value, float) else value)
+                for key, value in bar_signals.bar_signal_row(bars, index).items()
+            }
     return raw
 
 
@@ -641,7 +644,8 @@ def retrospective_walk_forward(config, fetched):
     ]
     observations = []
     for signal_date in signal_dates:
-        rows = rank_snapshot(config, fetched, signal_date, quality={})
+        rows = rank_snapshot(config, fetched, signal_date, quality={},
+                             include_bar_signals=False)
         for ticker, row in rows.items():
             score = row.get('composite_score')
             if score in (None, 0):

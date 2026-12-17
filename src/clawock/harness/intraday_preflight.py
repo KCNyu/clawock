@@ -38,6 +38,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -1630,14 +1631,27 @@ def _collect(argv=None):
     # output: started here, its requests wait alongside the quote refresh and
     # are joined where the information lane is read. Bounded by its own
     # wall-clock budget; a failure is a ⛔ line, never a failed slot.
+    preflight_timings = {}
+    collect_started = time.monotonic()
+
+    def _timed_lane(name, function, *lane_args, **lane_kwargs):
+        started = time.monotonic()
+        try:
+            return function(*lane_args, **lane_kwargs)
+        finally:
+            preflight_timings[f'{name}_s'] = round(time.monotonic() - started, 3)
+
     live_pool = ThreadPoolExecutor(max_workers=1)
     live_lane = live_pool.submit(
-        intraday_information.collect_live, WS, args.market, now=now,
+        _timed_lane, 'live_information', intraday_information.collect_live,
+        WS, args.market, now=now,
         session=intraday_delta.market_session_date(args.market, now),
         cache_path=TMP / f'intraday-live-news-{args.market}.json')
     live_pool.shutdown(wait=False)
 
+    analyze_started = time.monotonic()
     rc, stdout, stderr = run_analyze(args.market)
+    preflight_timings['analyze_s'] = round(time.monotonic() - analyze_started, 3)
 
     if rc != 0:
         if not shipped:
@@ -1675,21 +1689,26 @@ def _collect(argv=None):
     # → 4.3 s).
     lanes = ThreadPoolExecutor(max_workers=4)
     active_information_lane = lanes.submit(
+        _timed_lane, 'active_information',
         active_information.scan_workspace, WS, args.market)
     # Mover-scoped, bounded by a wall-clock budget, and fails soft — a news
     # endpoint must never slow or red a reporting cron.
-    mover_news_lane = lanes.submit(mover_news.probe, movers, market=args.market)
+    mover_news_lane = lanes.submit(
+        _timed_lane, 'mover_news', mover_news.probe, movers, market=args.market)
     def _search_movers():
         return anomaly_search.search_anomalies(
             WS, args.market, intraday_delta.market_session_date(args.market, now),
             anomalies, names=mover_news.holding_names(movers),
             targets={t: mover_news.probe_targets(t, args.market) for t in movers})
-    anomaly_search_lane = lanes.submit(_search_movers) if anomalies else None
-    peer_lane = lanes.submit(collect_peers, args.market)
+    anomaly_search_lane = (
+        lanes.submit(_timed_lane, 'anomaly_search', _search_movers)
+        if anomalies else None)
+    peer_lane = lanes.submit(_timed_lane, 'peer_scan', collect_peers, args.market)
 
     # T+0 牌面评级 — analyze_*_stocks 刚刷过价，此处用实时区间位算追高检测。
     # 零额外请求（T0_INTRADAY 默认关）。失败不阻断盯盘。
     t0_setups = {}
+    t0_started = time.monotonic()
     try:
         # Same interpreter, not a bare name: under cron PATH is /usr/bin:/bin and
         # the launcher lives in ~/.local/bin, so `clawock` does not resolve (#438,
@@ -1706,6 +1725,7 @@ def _collect(argv=None):
             t0_setups = {'error': 'T+0 result missing'}
     except Exception as exc:
         t0_setups = {'error': f'T+0 collector {type(exc).__name__}: {exc}'[:200]}
+    preflight_timings['t0_s'] = round(time.monotonic() - t0_started, 3)
 
     should_alert, alert_reasons = decide_alert(signals, anomalies)
 
@@ -2133,11 +2153,13 @@ def _collect(argv=None):
     elif args.judgment_packet:
         model_output = judgment_packet(result)
 
+    preflight_timings['total_s'] = round(time.monotonic() - collect_started, 3)
     if not shipped:
         cron_heartbeat.record(
             args.market, 'preflight_ok', job_name=heartbeat['job'],
             slot=heartbeat['slot'], should_alert=should_alert,
             anomaly_count=len(anomalies), actionable_changes=actionable_changes,
+            timings_s=preflight_timings,
         )
     print(json.dumps(model_output, ensure_ascii=False, indent=2))
     return 0

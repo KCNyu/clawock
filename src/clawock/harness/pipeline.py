@@ -867,7 +867,12 @@ def _phase_timings(receipt):
     """Avoid counting intraday's inclusive delivery clock as channel time."""
     timings = receipt.get('timings_s') or {}
     stages = receipt.get('timings_seconds') or {}
-    result = {k: timings[k] for k in ('publication_s', 'delivery_s') if k in timings}
+    result = {
+        k: timings[k]
+        for k in ('publication_s', 'delivery_s', 'decisions_s', 'risk_stances_s',
+                  'strategy_lab_s', 'dashboard_s')
+        if k in timings
+    }
     publication = [stages[k] for k in ('dashboard_build', 'runtime_commit', 'runtime_push')
                    if k in stages]
     if publication:

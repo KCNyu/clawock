@@ -34,6 +34,8 @@ of source changed the input at all.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from clawock.evidence import run_card
 from clawock.market_data import bars as bar_store
 from clawock.market_data import tencent_daily
@@ -68,6 +70,7 @@ class AdjustedBars:
         if self._loaded is not None:
             return self._loaded
         self._loaded = {}
+        eligible = []
         for path in sorted(bar_store.bar_directory().glob('*.json')):
             ticker = path.stem
             if self._only is not None and ticker not in self._only:
@@ -77,10 +80,23 @@ class AdjustedBars:
             if doc.get('retired') or not doc.get('tencent') or not settled:
                 self._left_out[ticker] = 'retired or not in the settled store'
                 continue
+            eligible.append((ticker, doc, settled))
+
+        def fetch_one(item):
+            ticker, doc, _ = item
             try:
                 rows, basis = self._fetch(doc['tencent'], self._sessions)
+                return ticker, rows, basis, None
             except Exception as exc:  # one name's outage must not pass as coverage
-                self._left_out[ticker] = f'fetch failed: {type(exc).__name__}'
+                return ticker, None, None, type(exc).__name__
+
+        # The adjusted series are independent per name; overlap the waits, then
+        # apply answers in the same sorted name order as the serial loop.
+        with ThreadPoolExecutor(max_workers=min(8, len(eligible) or 1)) as pool:
+            answers = list(pool.map(fetch_one, eligible))
+        for (ticker, doc, settled), (_, rows, basis, error) in zip(eligible, answers):
+            if error is not None:
+                self._left_out[ticker] = f'fetch failed: {error}'
                 continue
             if basis not in SERVED:
                 self._left_out[ticker] = 'answered raw without an empty action record'

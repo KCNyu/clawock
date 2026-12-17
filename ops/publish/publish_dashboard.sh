@@ -146,22 +146,50 @@ publish_ms=0
 t_outcomes_0=$(_now_ms)
 if "${outcomes[@]}" --publish >"$output" 2>&1; then
   outcomes_ms=$(( $(_now_ms) - t_outcomes_0 ))
+  # Decision-map diagnostics are best effort and read only inputs the build
+  # does not write. Build it beside dashboard-build into a temporary path and
+  # swap it in only when both succeed, so a failed build publishes/leaves the
+  # previous map exactly as before while the two cheap views overlap.
+  mkdir -p "$WS/assets/data"
+  map_output=$(mktemp "$WS/logs/.decision-map-out.XXXXXX")
+  map_meta=$(mktemp "$WS/logs/.decision-map-meta.XXXXXX")
+  map_tmp=$(mktemp "$WS/assets/data/.decision-map.XXXXXX")
+  map_pid=""
+  t_map_0=$(_now_ms)
+  (
+    if "${map_timeout[@]}" "${cli[@]}" decision-map --out "$map_tmp" >"$map_output" 2>&1; then
+      rc=0
+    else
+      rc=$?
+    fi
+    printf '%s %s\n' "$rc" "$(( $(_now_ms) - t_map_0 ))" >"$map_meta"
+  ) &
+  map_pid=$!
   t_build_0=$(_now_ms)
   "${build_timeout[@]}" "${cli[@]}" dashboard-build --previous "$PREVIOUS_DIR/assets/data/dashboard.json" --skip-if-unchanged >>"$output" 2>&1 || build_status=$?
   build_ms=$(( $(_now_ms) - t_build_0 ))
+  wait "$map_pid" || true
+  map_pid=""
+  map_rc=1
+  map_elapsed=0
+  if [ -s "$map_meta" ]; then
+    read -r map_rc map_elapsed <"$map_meta" || true
+  fi
+  map_ms=$map_elapsed
+  cat "$map_output" >>"$output"
+  if [ "$map_rc" != 0 ]; then
+    echo "warn: decision-map refresh failed" >>"$output"
+  fi
+  if [ "$build_status" = 0 ] && [ "$map_rc" = 0 ]; then
+    mv -f "$map_tmp" "$WS/assets/data/decision_map.json"
+  fi
+  rm -f "$map_tmp" "$map_output" "$map_meta"
 else
   build_status=$?
   outcomes_ms=$(( $(_now_ms) - t_outcomes_0 ))
 fi
 
 if [ "$build_status" = 0 ]; then
-  # Decision-map diagnostics are best effort. The dashboard generation owns
-  # the commit and its matching monetary inputs.
-  t_map_0=$(_now_ms)
-  if ! "${map_timeout[@]}" "${cli[@]}" decision-map >>"$output" 2>&1; then
-    echo "warn: decision-map refresh failed" >>"$output"
-  fi
-  map_ms=$(( $(_now_ms) - t_map_0 ))
   publish_status=0
   t_pub_0=$(_now_ms)
   bash ops/publish/publish_generation.sh "${publish_args[@]}" >>"$output" 2>&1 || publish_status=$?
