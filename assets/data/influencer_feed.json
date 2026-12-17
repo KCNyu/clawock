@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T23:26:01.121087+00:00",
+  "generated_at": "2026-12-17T01:54:00.631832+00:00",
   "lookback_hours": 48,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
@@ -12,10 +12,10 @@
     "pelosi": "google-news-rss en-US (Pelosi 报道, 二手)"
   },
   "source_status": {
-    "trump": "success_empty",
+    "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "success_empty",
+    "serenity": "failed",
     "duan": "success_empty",
     "honghao": "success",
     "burry": "success",
@@ -24,12 +24,75 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 16,
+    "total": 18,
     "held_hits": 0,
     "new_ideas": 12,
-    "sector_hits": 3
+    "sector_hits": 5
   },
   "items": [
+    {
+      "author": "Trump",
+      "text": "The Historic White House Accord on Super Intelligence, which was signed by me and the leaders of the World’s most important Technology Companies in September, has been a resounding success. Working in conjunction with my Super Intelligence Force (SIF), Anthropic, Google, Meta, NVIDIA, OpenAI, and SpaceXSI, have been quickly and efficiently delivering on their Commitments to protect the interests, and improve the lives, of all Americans. This very critical coordination among the Super Intelligence Force and the Super Intelligence Companies, as well as with Consumers, Public Interest Groups, Cri",
+      "url": "https://www.trumpstruth.org/statuses/43965",
+      "published": "2026-12-16T23:49:13+00:00",
+      "origin": "truthsocial",
+      "tickers": [
+        "GOOGL",
+        "META",
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "GOOGL",
+        "META",
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体",
+        "科技监管"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "Trump在一手帖文中称，白宫超级智能协议取得成功，并点名Google、Meta、NVIDIA等公司正在有效履行保护美国用户利益等承诺。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Absci Corp(ABSI) 买入 ARKK 5,597,595 股 / ARKG 1,666,635 股（最大单只 ETF 占比 0.73%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.7348,
+      "tickers": [
+        "ABSI"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ABSI"
+      ],
+      "sectors": [
+        "人工智能",
+        "生成式AI",
+        "生物科技"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 79,
+      "summary_cn": "ARK Invest在2026年12月15日买入5,597,595股ABSI并同步增持ARGK仓位，最大单只ETF占比0.73%，构成明确的AI生成式药物加仓信号。"
+    },
     {
       "author": "Cathie Wood",
       "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：NVIDIA Corporation(NVDA) 卖出 ARKK 353,619 股（最大单只 ETF 占比 0.81%）",
@@ -50,61 +113,15 @@
         "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "sell",
-      "relevance": 74,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKK 持有的 353,619 股英伟达，单只 ETF 占比 0.81%，显示机构在减持英伟达仓位。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Absci Corp(ABSI) 买入 ARKK 5,597,595 股 / ARKG 1,666,635 股（最大单只 ETF 占比 0.73%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.7348,
-      "tickers": [
-        "ABSI"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ABSI"
-      ],
-      "sectors": [
-        "人工智能",
-        "生物科技"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest 2026年12月15日买入 Absci，最大单只 ETF 占比 0.73%，机构加仓该人工智能相关小盘股。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKQ 50,600 股（最大单只 ETF 占比 0.60%）",
-      "url": "https://www.ark-funds.com/funds/arkq/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.5969,
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "人工智能",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKQ 持有的 50,600 股 Palantir，最大单只 ETF 占比 0.60%，机构在减持该人工智能软件股。"
+      "relevance": 78,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKK卖出353,619股NVDA，单只ETF占比0.81%，显示其当日明显减持英伟达。"
     },
     {
       "author": "Burry",
@@ -121,171 +138,21 @@
         "NVDA"
       ],
       "sectors": [
-        "人工智能",
         "半导体",
-        "期权",
-        "美股"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry 将英伟达最后一批看跌期权转换为长期看涨期权，释放看多信号，但同时警告市场可能经历延长熊市。"
-    },
-    {
-      "author": "Musk",
-      "text": "Tesla Stock Wavers As Elon Musk Endorses Optimus Cleaning Crews For Cybercabs",
-      "url": "",
-      "published": "Wed, 16 Dec 2026 15:34:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
         "人工智能",
-        "机器人"
+        "期权交易",
+        "熊市风险"
       ],
       "sector_holdings": [
-        "00100"
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "据媒体报道，马斯克支持 Optimus 清洁团队参与 Cybercab 运营，释放看好特斯拉机器人和自动驾驶业务的信号。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Taiwan Semiconductor Manufacturing Company Limited(TSM) 买入 ARKK 33,515 股（最大单只 ETF 占比 0.20%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.2016,
-      "tickers": [
-        "TSM"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSM"
-      ],
-      "sectors": [
-        "半导体",
-        "晶圆代工"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 68,
-      "summary_cn": "ARK Invest 2026年12月15日买入 ARKK 持有的 33,515 股台积电，最大单只 ETF 占比 0.20%，机构加仓晶圆代工龙头。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Flips On Nvidia With Long Calls While Doubling Down On Beaten-Down Value Stocks",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNUmxaZUp2TTRFekFUT01ITFM1SzlycmRFQmpYcHA5NUMyejllbUlsNVlocHBEMU5uNmJfWEY3VTZYNTN3XzFUaUZocEwyWndrc3ZGNGIwTEJpbTNIamQyUy0yRG9KZWxlTFNHZ3VkcS05MHRVYndjRm5ZVUhDcUV5cVNra3ZOMGdzOWoyQXNuZFJRNTAtMS04U3V2VUV5UQ?oc=5",
-      "published": "2026-12-16T18:58:45+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体",
-        "期权"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 66,
-      "summary_cn": "据媒体报道，Michael Burry 转为持有英伟达看涨期权，同时押注遭遇重创的价值股，显示其由看跌转向对英伟达的谨慎看多。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Illumina, Inc.(ILMN) 卖出 ARKG 28,182 股（最大单只 ETF 占比 0.37%）",
-      "url": "https://www.ark-funds.com/funds/arkg/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3674,
-      "tickers": [
-        "ILMN"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ILMN"
-      ],
-      "sectors": [
-        "生物科技",
-        "基因测序"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 65,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKG 持有的 28,182 股 Illumina，最大单只 ETF 占比 0.37%，机构在减持基因测序公司。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Caterpillar Inc(CAT) 买入 ARKQ 8,621 股（最大单只 ETF 占比 0.30%）",
-      "url": "https://www.ark-funds.com/funds/arkq/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3008,
-      "tickers": [
-        "CAT"
-      ],
-      "held": [],
-      "new_ideas": [
-        "CAT"
-      ],
-      "sectors": [
-        "工业设备",
-        "工程机械",
-        "基础设施"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 65,
-      "summary_cn": "ARK Invest 2026年12月15日买入 ARKQ 持有的 8,621 股 Caterpillar，最大单只 ETF 占比 0.30%，机构加仓工程机械股。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Finds a 'Contrarian Value Play' in Cheap Nvidia Calls",
-      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxONmI5ekdoYnhFeDZGWlQtX2NMaWswUHF6Y0hlRzdPU0hQcDZjNzlOamxvWV9IaU5xQ1lhT25zTXVoa21rQlNNSVAyekl0cXp4UmcySFNLcFFHdngzZV9HSlJmQUllSU5QWTM0RGJPNGtwUU1fTlhJbGhpNU9aelplSlJ0SmpRblQzX21IZGVmWmhrLU1zd05nb1FySlpaSkctbV80SWd6Z0Fidzh0UXQ5TTdXR2MtVTlCWEZRcHlCVDEzTVRs?oc=5",
-      "published": "2026-12-16T19:46:52+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体",
-        "期权"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Michael Burry 将便宜的英伟达看涨期权视为逆向价值机会，表达对英伟达的看涨但偏逆向的投资立场。"
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry将最后一批NVDA看跌期权换成长期看涨期权，转为看多英伟达，同时警告市场可能进入延长熊市。"
     },
     {
       "author": "Musk",
@@ -302,8 +169,9 @@
         "TSLA"
       ],
       "sectors": [
+        "电动车",
         "航天",
-        "电动车"
+        "并购"
       ],
       "sector_holdings": [
         "RKLX",
@@ -311,178 +179,8 @@
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "据媒体报道，特斯拉与 SpaceX 暂停超级合并谈判，涉及特斯拉上市股票及 SpaceX 私有股权的潜在资本运作。"
-    },
-    {
-      "author": "Pelosi",
-      "text": "Nancy Pelosi Announces New Investment, But It's Not Stock - Tesla (NASDAQ:TSLA), Intel (NASDAQ:INTC)",
-      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxPZ3pvZUlKNkhDQ3lVdjJWYkhVSDhETUN6eXZkZXhhYm1EdTkxaVpVOUQ3ZTlyRDJ4dHNWNng1OEJnMk1tRnVjZmgxOE5QX09qRE1UdjQyMHlDcE0xR1JHN3dtV1Q1WFpBX29hdEtXaGdyOXNheEMxbDV1dzlKdkpMYUlhdUtxNDYyWDBQUHlHaDdnU0RVUVdfbWhFNnJYbDRHZkV4Z0M1YzVWLXoyd2gxQWU1MVFQZk93WU94Zk5xdXZXMl9tX1hKY3FXejZuMUNaSkw0U1FVRkM4MkU?oc=5",
-      "published": "2026-12-15T18:44:37+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "TSLA",
-        "INTC"
-      ],
-      "held": [],
-      "new_ideas": [
-        "INTC",
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "半导体",
-        "国会交易披露"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 52,
-      "summary_cn": "据国会披露报道，Pelosi 的新投资涉及特斯拉和英特尔，但标题称该投资并非直接买入股票，具体资产结构仍需核实。"
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：六類資產一年內相繼見頂，恆科大概率 2027 年一二季度最先見底 作者 智通財經 - Investing.com 香港",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1UNEJpRlNVWTFvaVN0LVgxNk85VVNkcVZqN05WWGJCLUNIZ0VnZ09qOXZsUlljYjNheDdicUxWMXhBVkdYYk92SG1DbnduSE5nZ3FXdDVaVHZVOVlBaHQxVVI5Q2JBVG5kWW5fQ2ZhN3A?oc=5",
-      "published": "2026-12-15T07:36:35+00:00",
-      "origin": "gnews-rss",
-      "source": "Investing.com 香港 - 股市報價& 財經新聞",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "恒生科技",
-        "港股",
-        "科技股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据媒体报道，洪灏判断六类资产已相继见顶，并认为恒生科技指数大概率在 2027 年一、二季度率先见底，偏空港股科技板块。"
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：美股調整遠未結束，2027上半年或從“殺估值”轉向“殺盈利”",
-      "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQMTM5aU9EV1p6MjU1QWlPcHAwc1B0ZzdqZ1FieEpNWFhOUEcwbnhMUk1jNlkwRHVfcDJicGhCVWlsRFRoWEliekRSeFNiZkNCT1BiMVY4SkEtaXRwT25wN01JcVBXRXprOWpOTENPNkt1RjAwTEp2VTBTejZDQ0ZlQjNhcFpySm02b0E?oc=5",
-      "published": "2026-12-16T06:54:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AAstocks",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美股",
-        "宏观",
-        "估值",
-        "盈利"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，洪灏认为美股调整远未结束，并警告 2027 年上半年可能从杀估值转向杀盈利，整体偏空风险资产。"
-    },
-    {
-      "author": "Burry",
-      "text": "'Big Short' Investor Michael Burry Called the 2008 Crash. Now He's Betting the AI Boom's Next Problem Is Hiding in Life Insurance",
-      "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxQWXAtSjZob3RDUFlTRVFEY21Xd3V6N2MydzlVWXJsM3ZNNi1JcjJDRWFXZjdfYllQV3A1UTFDaUdqOEpJUlBPSktGNm50alJXcDZHX3VRZnZ3WU9RQjByd2ZDdkM1QTJQR1Byd3JOeDNZbWxERzJISXhLV1dVWVhQYXViSjRMNW9wWGhFcHlYOWhXeHNCNTduUFVQQm5ldUxaS3VDeHo0eThkRDJmVC1KYU9fTEFIYzNyVEZvV0hsSndUeHd4R1VUZ2M3UWotcVBNQU9qd20yQ3lTTVVZbjVfUHRMczM1cEFpa2pnei1vNThqemFTQ3pELUJ1NFdFZw?oc=5",
-      "published": "2026-12-16T16:35:14+00:00",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "保险",
-        "金融风险"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据媒体报道，Michael Burry 认为人工智能繁荣的潜在风险可能集中在寿险行业，提示 AI 资产和保险金融体系之间的尾部风险。"
-    },
-    {
-      "author": "洪灏",
-      "text": "內地汽車消費稅改制 車廠現金流望改善",
-      "url": "https://news.google.com/rss/articles/CBMirwJBVV95cUxPR1ZxSG9DOGEydmRtekRMamROa1FFVHY3VlFTcFdpVTI5ckZYYm0tS2ppdlBlV3VWM3oxZXhIbEI3YS1hZnl0c191Nmp3czlRblVHczlkeDVZSW1jd0xYMjh3am5TbXYtX2xKSDdDdlJmeXJhVUxmVGJJSUJXcHZtQ3pOTDVHR290YTd5dzFCRlIyYkE2czgxTmJjN2VpTHFlNV9ITVVSc29Id0ZITnhoT2lWcnpseXVSTE51ZFk4R25mTU9BY1pzT1dLYWRnZUR3dE9KUnhERmk4Nml2VWJtTUpfcjZLODNhTk9DRmxHYlluUVk1WDFfVDExWC1YU0ZXYkNnR2lLRHRjZlpnQ25tTFFVcWhId2ZQMk5uVjBRX2JIRElGVkJpN2dhZUR1cGM?oc=5",
-      "published": "2026-12-16T16:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "汽车",
-        "电动车",
-        "消费税"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "据媒体报道，内地汽车消费税改制有望改善车厂现金流，释放对汽车行业盈利和经营质量改善的积极判断。"
-    }
-  ],
-  "held_hits": [],
-  "new_ideas": [
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：NVIDIA Corporation(NVDA) 卖出 ARKK 353,619 股（最大单只 ETF 占比 0.81%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.8086,
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "半导体",
-        "人工智能"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "sell",
       "relevance": 74,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKK 持有的 353,619 股英伟达，单只 ETF 占比 0.81%，显示机构在减持英伟达仓位。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Absci Corp(ABSI) 买入 ARKK 5,597,595 股 / ARKG 1,666,635 股（最大单只 ETF 占比 0.73%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.7348,
-      "tickers": [
-        "ABSI"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ABSI"
-      ],
-      "sectors": [
-        "人工智能",
-        "生物科技"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest 2026年12月15日买入 Absci，最大单只 ETF 占比 0.73%，机构加仓该人工智能相关小盘股。"
+      "summary_cn": "据媒体报道，Tesla与SpaceX取消超级合并谈判，消除了两家公司潜在整合带来的估值与资本结构想象空间。"
     },
     {
       "author": "Cathie Wood",
@@ -501,144 +199,18 @@
       ],
       "sectors": [
         "人工智能",
+        "数据分析",
         "软件"
       ],
       "sector_holdings": [
-        "00100"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKQ 持有的 50,600 股 Palantir，最大单只 ETF 占比 0.60%，机构在减持该人工智能软件股。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Swapped His Last NVIDIA Puts for Long-Dated Calls. Today NVDA Stock Is Up 4%, Even as Burry Warns of an 'Extended Bear Market'",
-      "url": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxQbWZXeHlMYjdZMDYyS2c4cnV3NWFTcWp0cG83Z3VUSHdsbS1KRWItUkFGZl9EcFVIR21Yd1RweVpGRWNEUXdXQzRlQThuQVhKVEF4LTRodjZxbmdDRFcyclNleFo0cXBPck1vSkJzRkI0YTQwcTUzQ0JLWmtuUnZRb0R3MkIyZmZ5NnZ6dmR6NUJ5QkYtOHA3NUVEekM0SklLdGU5MGJvTjZJa2l3TVQ2ZWlscG0zSmN3NXdnSmZ5eE9qWGI1NXJ6TmFmQlkxd1dmUGtoSUt2RjJraXlURng5cEJTbzJyUFAwUVgwcnNfT0tnejNWbkhtdEhnOGlFUDB1S3E2cUhQa056OVE?oc=5",
-      "published": "2026-12-16T20:40:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体",
-        "期权",
-        "美股"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry 将英伟达最后一批看跌期权转换为长期看涨期权，释放看多信号，但同时警告市场可能经历延长熊市。"
-    },
-    {
-      "author": "Musk",
-      "text": "Tesla Stock Wavers As Elon Musk Endorses Optimus Cleaning Crews For Cybercabs",
-      "url": "",
-      "published": "Wed, 16 Dec 2026 15:34:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "人工智能",
-        "机器人"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "据媒体报道，马斯克支持 Optimus 清洁团队参与 Cybercab 运营，释放看好特斯拉机器人和自动驾驶业务的信号。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Taiwan Semiconductor Manufacturing Company Limited(TSM) 买入 ARKK 33,515 股（最大单只 ETF 占比 0.20%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.2016,
-      "tickers": [
-        "TSM"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSM"
-      ],
-      "sectors": [
-        "半导体",
-        "晶圆代工"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 68,
-      "summary_cn": "ARK Invest 2026年12月15日买入 ARKK 持有的 33,515 股台积电，最大单只 ETF 占比 0.20%，机构加仓晶圆代工龙头。"
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Flips On Nvidia With Long Calls While Doubling Down On Beaten-Down Value Stocks",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNUmxaZUp2TTRFekFUT01ITFM1SzlycmRFQmpYcHA5NUMyejllbUlsNVlocHBEMU5uNmJfWEY3VTZYNTN3XzFUaUZocEwyWndrc3ZGNGIwTEJpbTNIamQyUy0yRG9KZWxlTFNHZ3VkcS05MHRVYndjRm5ZVUhDcUV5cVNra3ZOMGdzOWoyQXNuZFJRNTAtMS04U3V2VUV5UQ?oc=5",
-      "published": "2026-12-16T18:58:45+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体",
-        "期权"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 66,
-      "summary_cn": "据媒体报道，Michael Burry 转为持有英伟达看涨期权，同时押注遭遇重创的价值股，显示其由看跌转向对英伟达的谨慎看多。"
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Illumina, Inc.(ILMN) 卖出 ARKG 28,182 股（最大单只 ETF 占比 0.37%）",
-      "url": "https://www.ark-funds.com/funds/arkg/",
-      "published": "2026-12-15T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.3674,
-      "tickers": [
-        "ILMN"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ILMN"
-      ],
-      "sectors": [
-        "生物科技",
-        "基因测序"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 65,
-      "summary_cn": "ARK Invest 2026年12月15日卖出 ARKG 持有的 28,182 股 Illumina，最大单只 ETF 占比 0.37%，机构在减持基因测序公司。"
+      "relevance": 73,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKQ卖出50,600股PLTR，单只ETF占比0.60%，反映其降低Palantir仓位。"
     },
     {
       "author": "Cathie Wood",
@@ -660,18 +232,360 @@
         "工程机械",
         "基础设施"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "02208"
+      ],
       "stance": "buy",
-      "relevance": 65,
-      "summary_cn": "ARK Invest 2026年12月15日买入 ARKQ 持有的 8,621 股 Caterpillar，最大单只 ETF 占比 0.30%，机构加仓工程机械股。"
+      "relevance": 71,
+      "summary_cn": "ARK Invest在2026年12月15日买入8,621股CAT，单只ETF占比0.30%，显示其增加对工程机械龙头的配置。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Taiwan Semiconductor Manufacturing Company Limited(TSM) 买入 ARKK 33,515 股（最大单只 ETF 占比 0.20%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2016,
+      "tickers": [
+        "TSM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSM"
+      ],
+      "sectors": [
+        "半导体",
+        "晶圆代工",
+        "人工智能基础设施"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 70,
+      "summary_cn": "ARK Invest在2026年12月15日买入33,515股TSM，单只ETF占比0.20%，显示其增持台积电这一半导体制造龙头。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla Stock Wavers As Elon Musk Endorses Optimus Cleaning Crews For Cybercabs",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 15:34:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "人形机器人",
+        "自动驾驶"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据媒体报道，Musk支持为Cybercab配置Optimus清洁机器人团队，强化市场对特斯拉机器人和自动驾驶业务的预期。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Illumina, Inc.(ILMN) 卖出 ARKG 28,182 股（最大单只 ETF 占比 0.37%）",
+      "url": "https://www.ark-funds.com/funds/arkg/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.3674,
+      "tickers": [
+        "ILMN"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ILMN"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因测序",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKG卖出28,182股ILMN，单只ETF占比0.37%，显示其机构仓位有所下降。"
+    },
+    {
+      "author": "Musk",
+      "text": "Even Tesla owners are now turning against Elon Musk, survey says",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 22:54:04 GMT",
+      "origin": "gnews-rss",
+      "source": "Mashable",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 55,
+      "summary_cn": "据媒体报道的调查显示，部分特斯拉车主也开始反对Musk，对TSLA的品牌与用户关系构成负面舆情信号。"
+    },
+    {
+      "author": "Musk",
+      "text": "What a Democratic Congress Means for Tesla and SpaceX Stock",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 12:29:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Barron's",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "美国政治"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 48,
+      "summary_cn": "据媒体报道，相关分析讨论民主党掌控国会可能对Tesla和SpaceX股票产生的影响，但未给出明确方向。"
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：六類資產一年內相繼見頂，恆科大概率 2027 年一二季度最先見底 作者 智通財經 - Investing.com 香港",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1UNEJpRlNVWTFvaVN0LVgxNk85VVNkcVZqN05WWGJCLUNIZ0VnZ09qOXZsUlljYjNheDdicUxWMXhBVkdYYk92SG1DbnduSE5nZ3FXdDVaVHZVOVlBaHQxVVI5Q2JBVG5kWW5fQ2ZhN3A?oc=5",
+      "published": "2026-12-15T07:36:35+00:00",
+      "origin": "gnews-rss",
+      "source": "Investing.com 香港 - 股市報價& 財經新聞",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "恒生科技",
+        "港股科技",
+        "资产周期"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据媒体转述，洪灏认为恒生科技大概率在2027年一至二季度率先见底，对港股科技板块形成中期转暖预期。"
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：美股調整遠未結束，2027上半年或從“殺估值”轉向“殺盈利”",
+      "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQMTM5aU9EV1p6MjU1QWlPcHAwc1B0ZzdqZ1FieEpNWFhOUEcwbnhMUk1jNlkwRHVfcDJicGhCVWlsRFRoWEliekRSeFNiZkNCT1BiMVY4SkEtaXRwT25wN01JcVBXRXprOWpOTENPNkt1RjAwTEp2VTBTejZDQ0ZlQjNhcFpySm02b0E?oc=5",
+      "published": "2026-12-16T06:54:00+00:00",
+      "origin": "gnews-rss",
+      "source": "AAstocks",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "美股",
+        "科技股",
+        "估值调整",
+        "盈利周期"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 66,
+      "summary_cn": "据媒体转述，洪灏认为美股调整远未结束，并警告2027年上半年可能从杀估值转向杀盈利。"
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Finds a 'Contrarian Value Play' in Cheap Nvidia Calls",
-      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxONmI5ekdoYnhFeDZGWlQtX2NMaWswUHF6Y0hlRzdPU0hQcDZjNzlOamxvWV9IaU5xQ1lhT25zTXVoa21rQlNNSVAyekl0cXp4UmcySFNLcFFHdngzZV9HSlJmQUllSU5QWTM0RGJPNGtwUU1fTlhJbGhpNU9aelplSlJ0SmpRblQzX21IZGVmWmhrLU1zd05nb1FySlpaSkctbV80SWd6Z0Fidzh0UXQ5TTdXR2MtVTlCWEZRcHlCVDEzTVRs?oc=5",
-      "published": "2026-12-16T19:46:52+00:00",
+      "text": "'Big Short' Investor Michael Burry Called the 2008 Crash. Now He's Betting the AI Boom's Next Problem Is Hiding in Life Insurance",
+      "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxQWXAtSjZob3RDUFlTRVFEY21Xd3V6N2MydzlVWXJsM3ZNNi1JcjJDRWFXZjdfYllQV3A1UTFDaUdqOEpJUlBPSktGNm50alJXcDZHX3VRZnZ3WU9RQjByd2ZDdkM1QTJQR1Byd3JOeDNZbWxERzJISXhLV1dVWVhQYXViSjRMNW9wWGhFcHlYOWhXeHNCNTduUFVQQm5ldUxaS3VDeHo0eThkRDJmVC1KYU9fTEFIYzNyVEZvV0hsSndUeHd4R1VUZ2M3UWotcVBNQU9qd20yQ3lTTVVZbjVfUHRMczM1cEFpa2pnei1vNThqemFTQ3pELUJ1NFdFZw?oc=5",
+      "published": "2026-12-16T16:35:14+00:00",
       "origin": "gnews-rss",
-      "source": "Benzinga",
+      "source": "The Motley Fool",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "保险业",
+        "金融风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 61,
+      "summary_cn": "据媒体转述，Michael Burry认为AI热潮的下一项潜在问题可能隐藏在寿险业风险中，并对AI资产估值发出警示。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk gives update on SpaceX shares for Trump Accounts",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 19:54:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fox Business",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人资本市场"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，Musk更新了SpaceX股票面向Trump Accounts的安排，反映其正在推进SpaceX面向大众的持股渠道建设。"
+    },
+    {
+      "author": "Musk",
+      "text": "Boca Chica State Park should not be rushed into Elon Musk’s hands",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 11:34:19 GMT",
+      "origin": "gnews-rss",
+      "source": "Dallas News",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "基础设施"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 50,
+      "summary_cn": "据媒体报道，Boca Chica州立公园不应仓促转交给Musk，可能影响SpaceX扩大发射基础设施的计划。"
+    },
+    {
+      "author": "洪灏",
+      "text": "港元定存大比拼！加息周期點揀好？3個月最高7.88厘，128天特別存期3.35厘兼送現金獎賞| 財智Go",
+      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE1CcjkyZEU1Vjd3TFpaRlpNVUlmeldLMzY5M2xBdTF5M2ZlMkJMOEFSZzNRaTdvYTZFOUZ1dkU5QXZMQ3FHdXZmaDV3TWFkYjRVQUdsTXZrZ1ZxNkJT?oc=5",
+      "published": "2026-12-15T08:23:00+00:00",
+      "origin": "gnews-rss",
+      "source": "etnet 經濟通",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "利率",
+        "银行存款",
+        "香港金融"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 50,
+      "summary_cn": "据媒体转述，香港港元定存产品以最高7.88厘等利率吸引资金，反映市场处于加息周期及高息资产受关注的环境。"
+    }
+  ],
+  "held_hits": [],
+  "new_ideas": [
+    {
+      "author": "Trump",
+      "text": "The Historic White House Accord on Super Intelligence, which was signed by me and the leaders of the World’s most important Technology Companies in September, has been a resounding success. Working in conjunction with my Super Intelligence Force (SIF), Anthropic, Google, Meta, NVIDIA, OpenAI, and SpaceXSI, have been quickly and efficiently delivering on their Commitments to protect the interests, and improve the lives, of all Americans. This very critical coordination among the Super Intelligence Force and the Super Intelligence Companies, as well as with Consumers, Public Interest Groups, Cri",
+      "url": "https://www.trumpstruth.org/statuses/43965",
+      "published": "2026-12-16T23:49:13+00:00",
+      "origin": "truthsocial",
+      "tickers": [
+        "GOOGL",
+        "META",
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "GOOGL",
+        "META",
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体",
+        "科技监管"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "Trump在一手帖文中称，白宫超级智能协议取得成功，并点名Google、Meta、NVIDIA等公司正在有效履行保护美国用户利益等承诺。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Absci Corp(ABSI) 买入 ARKK 5,597,595 股 / ARKG 1,666,635 股（最大单只 ETF 占比 0.73%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.7348,
+      "tickers": [
+        "ABSI"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ABSI"
+      ],
+      "sectors": [
+        "人工智能",
+        "生成式AI",
+        "生物科技"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "buy",
+      "relevance": 79,
+      "summary_cn": "ARK Invest在2026年12月15日买入5,597,595股ABSI并同步增持ARGK仓位，最大单只ETF占比0.73%，构成明确的AI生成式药物加仓信号。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：NVIDIA Corporation(NVDA) 卖出 ARKK 353,619 股（最大单只 ETF 占比 0.81%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.8086,
       "tickers": [
         "NVDA"
       ],
@@ -680,16 +594,215 @@
         "NVDA"
       ],
       "sectors": [
-        "人工智能",
         "半导体",
-        "期权"
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 78,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKK卖出353,619股NVDA，单只ETF占比0.81%，显示其当日明显减持英伟达。"
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Swapped His Last NVIDIA Puts for Long-Dated Calls. Today NVDA Stock Is Up 4%, Even as Burry Warns of an 'Extended Bear Market'",
+      "url": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxQbWZXeHlMYjdZMDYyS2c4cnV3NWFTcWp0cG83Z3VUSHdsbS1KRWItUkFGZl9EcFVIR21Yd1RweVpGRWNEUXdXQzRlQThuQVhKVEF4LTRodjZxbmdDRFcyclNleFo0cXBPck1vSkJzRkI0YTQwcTUzQ0JLWmtuUnZRb0R3MkIyZmZ5NnZ6dmR6NUJ5QkYtOHA3NUVEekM0SklLdGU5MGJvTjZJa2l3TVQ2ZWlscG0zSmN3NXdnSmZ5eE9qWGI1NXJ6TmFmQlkxd1dmUGtoSUt2RjJraXlURng5cEJTbzJyUFAwUVgwcnNfT0tnejNWbkhtdEhnOGlFUDB1S3E2cUhQa056OVE?oc=5",
+      "published": "2026-12-16T20:40:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "人工智能",
+        "期权交易",
+        "熊市风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "endorse",
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry将最后一批NVDA看跌期权换成长期看涨期权，转为看多英伟达，同时警告市场可能进入延长熊市。"
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
+      "url": "",
+      "published": "Mon, 07 Dec 2026 08:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "BBC",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "航天",
+        "并购"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 74,
+      "summary_cn": "据媒体报道，Tesla与SpaceX取消超级合并谈判，消除了两家公司潜在整合带来的估值与资本结构想象空间。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKQ 50,600 股（最大单只 ETF 占比 0.60%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.5969,
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "人工智能",
+        "数据分析",
+        "软件"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "sell",
+      "relevance": 73,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKQ卖出50,600股PLTR，单只ETF占比0.60%，反映其降低Palantir仓位。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Caterpillar Inc(CAT) 买入 ARKQ 8,621 股（最大单只 ETF 占比 0.30%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.3008,
+      "tickers": [
+        "CAT"
+      ],
+      "held": [],
+      "new_ideas": [
+        "CAT"
+      ],
+      "sectors": [
+        "工业设备",
+        "工程机械",
+        "基础设施"
+      ],
+      "sector_holdings": [
+        "02208"
+      ],
+      "stance": "buy",
+      "relevance": 71,
+      "summary_cn": "ARK Invest在2026年12月15日买入8,621股CAT，单只ETF占比0.30%，显示其增加对工程机械龙头的配置。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Taiwan Semiconductor Manufacturing Company Limited(TSM) 买入 ARKK 33,515 股（最大单只 ETF 占比 0.20%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2016,
+      "tickers": [
+        "TSM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSM"
+      ],
+      "sectors": [
+        "半导体",
+        "晶圆代工",
+        "人工智能基础设施"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Michael Burry 将便宜的英伟达看涨期权视为逆向价值机会，表达对英伟达的看涨但偏逆向的投资立场。"
+      "relevance": 70,
+      "summary_cn": "ARK Invest在2026年12月15日买入33,515股TSM，单只ETF占比0.20%，显示其增持台积电这一半导体制造龙头。"
+    },
+    {
+      "author": "Musk",
+      "text": "Tesla Stock Wavers As Elon Musk Endorses Optimus Cleaning Crews For Cybercabs",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 15:34:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Investor's Business Daily",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "人形机器人",
+        "自动驾驶"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据媒体报道，Musk支持为Cybercab配置Optimus清洁机器人团队，强化市场对特斯拉机器人和自动驾驶业务的预期。"
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-15 调仓：Illumina, Inc.(ILMN) 卖出 ARKG 28,182 股（最大单只 ETF 占比 0.37%）",
+      "url": "https://www.ark-funds.com/funds/arkg/",
+      "published": "2026-12-15T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.3674,
+      "tickers": [
+        "ILMN"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ILMN"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因测序",
+        "医疗科技"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月15日从ARKG卖出28,182股ILMN，单只ETF占比0.37%，显示其机构仓位有所下降。"
     }
   ],
   "sector_hits": [
@@ -705,17 +818,18 @@
       "new_ideas": [],
       "sectors": [
         "恒生科技",
-        "港股",
-        "科技股"
+        "港股科技",
+        "资产周期"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据媒体报道，洪灏判断六类资产已相继见顶，并认为恒生科技指数大概率在 2027 年一、二季度率先见底，偏空港股科技板块。"
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据媒体转述，洪灏认为恒生科技大概率在2027年一至二季度率先见底，对港股科技板块形成中期转暖预期。"
     },
     {
       "author": "洪灏",
@@ -729,18 +843,20 @@
       "new_ideas": [],
       "sectors": [
         "美股",
-        "宏观",
-        "估值",
-        "盈利"
+        "科技股",
+        "估值调整",
+        "盈利周期"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "attack",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，洪灏认为美股调整远未结束，并警告 2027 年上半年可能从杀估值转向杀盈利，整体偏空风险资产。"
+      "relevance": 66,
+      "summary_cn": "据媒体转述，洪灏认为美股调整远未结束，并警告2027年上半年可能从杀估值转向杀盈利。"
     },
     {
       "author": "Burry",
@@ -754,15 +870,64 @@
       "new_ideas": [],
       "sectors": [
         "人工智能",
-        "保险",
+        "保险业",
         "金融风险"
       ],
       "sector_holdings": [
-        "00100"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据媒体报道，Michael Burry 认为人工智能繁荣的潜在风险可能集中在寿险行业，提示 AI 资产和保险金融体系之间的尾部风险。"
+      "relevance": 61,
+      "summary_cn": "据媒体转述，Michael Burry认为AI热潮的下一项潜在问题可能隐藏在寿险业风险中，并对AI资产估值发出警示。"
+    },
+    {
+      "author": "Musk",
+      "text": "Musk gives update on SpaceX shares for Trump Accounts",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 19:54:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Fox Business",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人资本市场"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，Musk更新了SpaceX股票面向Trump Accounts的安排，反映其正在推进SpaceX面向大众的持股渠道建设。"
+    },
+    {
+      "author": "Musk",
+      "text": "Boca Chica State Park should not be rushed into Elon Musk’s hands",
+      "url": "",
+      "published": "Wed, 16 Dec 2026 11:34:19 GMT",
+      "origin": "gnews-rss",
+      "source": "Dallas News",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "基础设施"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 50,
+      "summary_cn": "据媒体报道，Boca Chica州立公园不应仓促转交给Musk，可能影响SpaceX扩大发射基础设施的计划。"
     }
   ]
 }
