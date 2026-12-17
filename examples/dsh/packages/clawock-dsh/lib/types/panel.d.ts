@@ -491,6 +491,8 @@ export type ProviderRowView = {
         pct: number;
         state: 'ok' | 'warn' | 'alert' | 'stale';
     } | null;
+    /** The same abnormal-state reason the panel row prints, so a phone can read it without hover. */
+    note: string | null;
     title: string;
     aria: string;
 };

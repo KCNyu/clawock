@@ -2784,6 +2784,7 @@ body[data-ds-dark-theme] :is(.wb, .wb-icon) {
 .wb-prov-stale { flex: none; margin-right: var(--wb-space-1); color: var(--wb-warn); }
 .wb-prov-left, .wb-prov-right { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-prov-right { flex: none; margin-left: auto; text-align: right; }
+.wb-prov-note { margin-top: var(--wb-space-1); color: var(--wb-text-2); font-size: var(--wb-font-small); line-height: var(--wb-line-small); overflow-wrap: anywhere; }
 .wb-prov-track { width: 100%; height: var(--wb-track-h); margin-top: var(--wb-space-1); overflow: hidden; border-radius: var(--wb-pill); background: var(--wb-rule); }
 .wb-prov-fill { display: block; height: 100%; border-radius: var(--wb-pill); background: var(--wb-ok); }
 .wb-prov-fill[data-role=warn], .wb-prov-fill[data-role=stale] { background: var(--wb-warn); }
@@ -3286,7 +3287,7 @@ body[data-ds-dark-theme] :is(.wb, .wb-icon) {
 
 /* Reading contract: prose keeps natural break opportunities; only an
    overlong unbroken segment gets an emergency break. Width comes first. */
-.wb :is(.tq-d-name, .tq-d-status, .tq-d-v, .tq-d-sub, .tq-d-summary, .tq-file-excerpt, .tq-log, .wb-advice) {
+.wb :is(.tq-d-name, .tq-d-status, .tq-d-v, .tq-d-sub, .tq-d-summary, .tq-file-excerpt, .tq-log, .wb-advice, .wb-prov-note) {
   word-break: var(--wb-readable-word);
   overflow-wrap: var(--wb-readable-wrap);
   hyphens: none;

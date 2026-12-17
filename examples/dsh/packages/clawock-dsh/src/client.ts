@@ -2775,7 +2775,10 @@ function WorkbenchProviderRow(props: {
       h('span', {
         className: cx('wb-prov-fill'), 'data-wb-provider-fill': String(row.bar.pct), 'data-role': row.bar.state,
         style: { width: row.bar.pct + '%' },
-      })))
+      })),
+    row.note === null ? null : h('div', {
+      className: cx('wb-prov-note'), 'data-wb-provider-note': state,
+    }, row.note))
 }
 
 /** The focus view's body, shared by the phone page and the desktop right column. */

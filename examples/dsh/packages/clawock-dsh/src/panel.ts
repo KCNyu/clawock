@@ -1100,6 +1100,8 @@ export type ProviderRowView = {
    * pool, unreadable). `state` is the colour role; stale is amber.
    */
   bar: { pct: number; state: 'ok' | 'warn' | 'alert' | 'stale' } | null
+  /** The same abnormal-state reason the panel row prints, so a phone can read it without hover. */
+  note: string | null
   title: string
   aria: string
 }
@@ -1256,6 +1258,7 @@ export function providerRowView(source: PanelSource, row: BalanceRow | undefined
     window,
     reset,
     bar,
+    note: row?.note ?? null,
     title: view.reading.title,
     aria,
   }
