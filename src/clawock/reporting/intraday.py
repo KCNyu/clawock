@@ -186,7 +186,7 @@ _STATUS_PATH = re.compile(r"\[\[(/ctx/[^\]|]+/status)(?:\|status)?\]\]")
 
 
 def _repair_status_paths(prose, ctx, repairs):
-    """Upgrade registered status paths; drop unregistered ones as point repairs."""
+    """Upgrade registered status paths; leave unregistered tokens untouched."""
     parts = []
     last = 0
     for match in _STATUS_PATH.finditer(prose):
@@ -197,10 +197,7 @@ def _repair_status_paths(prose, ctx, repairs):
             if not match.group(0).endswith("|status]]") and "status_path" not in repairs:
                 repairs.append("status_path")
         else:
-            if parts and parts[-1].endswith((" ", "\t")):
-                parts[-1] = parts[-1].rstrip(" \t")
-            if "status_token_removed" not in repairs:
-                repairs.append("status_token_removed")
+            parts.append(match.group(0))
         last = match.end()
     parts.append(prose[last:])
     return "".join(parts)
@@ -253,9 +250,9 @@ def save(root, receipt, ctx, text, detail=None):
             reason = "invalid_prose"
             raise ValueError("invalid prose")
         prose = _inline_fields(prose, ctx)
-        # A status leaf has no numeric display. Only a registered status value
-        # becomes a display token; an unregistered status token is dropped so a
-        # registry gap cannot void the rest of the judgment.
+        # A status leaf has no numeric display. Upgrade a registered bare path
+        # to a display token; leave an unregistered status token untouched and
+        # let the renderer show its readable fallback without voiding the prose.
         prose = _repair_status_paths(prose, ctx, repairs)
         # A /cite pseudo-field is unambiguous only when the parent record resolves
         # through the registered cite display; prepare_prose still validates it fully.

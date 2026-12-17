@@ -338,7 +338,36 @@ def test_mover_news_status_registry_matches_both_producers_without_dead_entries(
         body = renderer.render(
             '公告 [[/ctx/mover_news/tickers/00100/status|status]]', '报告'
         )
-        assert not renderer.issues and body != '—', status
+        assert not renderer.issues, status
+        assert body == '公告 ' + registry[status], status
         assert prose_claims.status_display(ctx, '/ctx/mover_news/tickers/00100/status')
     missing = {'market': 'hk', 'mover_news': {'tickers': {'00100': {'status': 'future_state'}}}}
     assert prose_claims.status_display(missing, '/ctx/mover_news/tickers/00100/status') is None
+    renderer = prose_claims.ClaimRenderer(missing)
+    body = renderer.render(
+        '公告 [[/ctx/mover_news/tickers/00100/status|status]]，后续判断保留。', '报告'
+    )
+    assert body == '公告 状态未登记，后续判断保留。'
+    assert not renderer.issues
+
+
+@pytest.mark.parametrize('token', [
+    '[[/ctx/mover_news/tickers/00100/status]]',
+    '[[/ctx/mover_news/tickers/00100/status|status]]',
+])
+def test_unregistered_status_token_renders_readable_fallback(token):
+    ctx = {'market': 'hk', 'mover_news': {'tickers': {'00100': {'status': 'future_state'}}}}
+    renderer = prose_claims.ClaimRenderer(ctx)
+    body = renderer.render(f'公告{token}，后续判断保留。', '报告')
+    assert body == '公告状态未登记，后续判断保留。'
+    assert not renderer.issues
+
+
+def test_unregistered_generic_status_value_renders_readable_fallback():
+    ctx = {'market': 'hk', 'session_review': {'status': 'future_state'}}
+    renderer = prose_claims.ClaimRenderer(ctx)
+    body = renderer.render(
+        '本档资讯[[/ctx/session_review/status|status]]，其余照旧。', '报告'
+    )
+    assert body == '本档资讯状态未登记，其余照旧。'
+    assert not renderer.issues

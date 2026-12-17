@@ -335,10 +335,11 @@ Producer-specific status values are registered per field: for
 `mover_news.tickers.*.status` the registry equals the union emitted by
 `mover_evidence.probe` and `primary_disclosures.probe` (both directions are
 pinned by `test_prose_claims.py`). Intraday authoring upgrades a bare `/status`
-path only when that value is registered and drops an unregistered status
-display token as a point repair recorded in the author ledger's `repairs`
-(`status_path`, `status_token_removed`); numeric, source and other invalid
-references still fail the prose closed.
+path only when that value is registered and records `status_path` in the author
+ledger's `repairs`; an unregistered status display token is kept intact and
+rendered as the readable fallback `状态未登记`, so a registry gap cannot void
+the rest of the judgment and never leaks a raw `[[/ctx/...]]` marker. Numeric,
+source and other invalid references still fail the prose closed.
 
 | Assertion | Authority | Consumer |
 |---|---|---|
