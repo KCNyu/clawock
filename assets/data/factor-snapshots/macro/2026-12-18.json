@@ -1,0 +1,157 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 20.38,
+    "prev": 23.77,
+    "change_pct": -14.26,
+    "source": "yahoo",
+    "as_of": 1797542101
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 4.971,
+    "prev": 4.895,
+    "change_pct": 1.55,
+    "source": "yahoo",
+    "as_of": 1797537595,
+    "yield_pct": 4.971
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.031,
+    "prev": 106.618,
+    "change_pct": -0.55,
+    "source": "yahoo",
+    "as_of": 1797548698
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 21872.67,
+    "prev": 21956.81,
+    "change_pct": -0.38,
+    "source": "tencent",
+    "as_of": "2026-12-17"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3553.97,
+    "prev": 3556.93,
+    "change_pct": -0.08,
+    "source": "tencent",
+    "as_of": "2026-12-17"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7196.6,
+    "prev": 6974.08,
+    "change_pct": 3.19,
+    "source": "tencent",
+    "as_of": "2026-12-17"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24420.18,
+    "prev": 23448.5,
+    "change_pct": 4.14,
+    "source": "tencent",
+    "as_of": "2026-12-17"
+  },
+  "fear_greed": {
+    "score": 32.0,
+    "rating": "fear",
+    "prev_close": 22.6,
+    "prev_1_week": 24.5,
+    "as_of": "2026-12-17T23:04:13+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board issues enforcement action with former employee of Heritage State Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm"
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-17",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.31,
+      "1.5m": 4.34,
+      "2m": 4.44,
+      "3m": 4.4,
+      "4m": 4.52,
+      "6m": 4.6,
+      "1y": 4.73,
+      "2y": 4.81,
+      "3y": 4.81,
+      "5y": 4.82,
+      "7y": 4.89,
+      "10y": 4.99,
+      "20y": 5.41,
+      "30y": 5.38
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 18.0,
+    "spread_10y_3m_bps": 59.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 19.48,
+      "prev": 23.25,
+      "change_pct": -16.22,
+      "source": "cboe",
+      "as_of": "2026-12-17",
+      "previous_as_of": "2026-12-16",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 22.01,
+      "prev": 24.51,
+      "change_pct": -10.2,
+      "source": "cboe",
+      "as_of": "2026-12-17",
+      "previous_as_of": "2026-12-16",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-17T23:20:38.165573+00:00"
+}
