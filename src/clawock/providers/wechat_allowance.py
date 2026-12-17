@@ -10,16 +10,20 @@ and every later push failing — the bot's own chat reply spends the tenth. With
 and 08:03 dropped most: the overnight monitor and the US close spend the
 allowance first.
 
-Nothing on this side can raise the allowance; a keep-alive was declined, and
-sending without a context token (what `openclaw message send` does anyway — the
-CLI loads the plugin fresh and never restores its token map) is refused the same
-way. What this module does is count, so the last messages that can still land say
-so: kcn 2026-09-12:「提醒我刷新」.
+Nothing on this side can raise the allowance; a keep-alive was declined. A missing
+context token is not the failure by itself: re-measured 2026-12-17 on plugin
+2.4.10, `openclaw message send` logs `contextToken missing` and still lands while
+the allowance has room, while the message tool (which carries the gateway's
+context token) gets the same `ret=-2 prepare failed` once the allowance is spent.
+What this module does is count, so the last messages that can still land say so:
+kcn 2026-09-12:「提醒我刷新」.
 
-The count is local: pushes that this desk sent successfully since the user's last
-inbound, whose time is the mtime of the plugin's context-token file (the gateway
-rewrites it on every inbound). When that file is missing or does not name the
-recipient, nothing is annotated — an unknown count is not guessed.
+The count is local: pushes recorded in the shared ledger as sent successfully
+since the user's last inbound, whose time is the mtime of the plugin's
+context-token file (the gateway rewrites it on every inbound). Postflight and
+dispatch notifications share that ledger; the bot's own chat replies are outside
+it and covered by RESERVED_FOR_REPLY. When that file is missing or does not name
+the recipient, nothing is annotated — an unknown count is not guessed.
 """
 from __future__ import annotations
 
