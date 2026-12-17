@@ -15,8 +15,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from . import wechat_allowance
 from .delivery import DeliveryResult, OpenClawDelivery, delivery_disabled
-from .openclaw import gateway_ready
+from .openclaw import gateway_ready, runtime_paths
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,19 @@ _SECRET = re.compile(r'(token|api[_-]?key|secret|password)=[^\s&"]+'
                      r'|\b(sk|ghp|gho|github_pat|xox[bp])[-_][\w-]{12,}', re.I)
 
 
+def _wechat_sends_ledger():
+    return runtime_paths().workspace_memory_tmp / "wechat-sends.json"
+
+
+def _dispatch_wechat_remaining(recipient, message, ledger):
+    if recipient.channel != "openclaw-weixin" or not recipient.target:
+        return None
+    try:
+        return wechat_allowance.remaining_after(recipient.target, message, ledger=ledger)
+    except Exception:  # noqa: BLE001 — counting must never cost the send
+        return None
+
+
 class Notifier:
     def __init__(self, *, tag, log, state=None, priority="normal", timeout=None,
                  health_wait=None, retry_delay=5, report_gateway=False):
@@ -65,21 +79,30 @@ class Notifier:
         self.retry_delay = retry_delay
 
     def _record(self, recipient, event_id, result, start, *, attempt, waited=0,
-                deduplicated=False):
+                deduplicated=False, extra=None):
         try:
-            self.log({
+            entry = {
                 "action": "notification-send", "tag": self.tag, "event_id": event_id,
                 "priority": self.priority, "channel": recipient.channel, "attempt": attempt,
                 "health_wait_s": round(waited, 3), "elapsed_s": round(time.monotonic() - start, 3),
                 "sent_ok": result.status != "failed" and result.failure_reason is None,
                 "status": result.status, "message_id": result.receipt,
                 "reason": result.failure_reason, "deduplicated": deduplicated,
-            })
+            }
+            if result.status == "failed" or result.failure_reason is not None:
+                entry["detail"] = _SECRET.sub(
+                    "<redacted>", str(result.detail or ""))[-400:]
+            if recipient.channel == "openclaw-weixin" and (
+                    result.status == "failed" or result.failure_reason is not None):
+                entry["wechat_failure_kind"] = wechat_allowance.failure_kind(result.detail)
+            if extra:
+                entry.update(extra)
+            self.log(entry)
         except OSError as exc:
             print(f"notify: could not write delivery log: {exc}", file=sys.stderr)
 
     def send(self, recipient, message, *, event_id=None, dry_run=False,
-             prepare=None, on_result=None, retry_unknown=False):
+             prepare=None, on_result=None, retry_unknown=False, meta=None):
         """Retry definitive failures. A send timeout leaves delivery uncertain."""
         channel, target = recipient.channel, recipient.target
         if dry_run or delivery_disabled():
@@ -93,11 +116,12 @@ class Notifier:
                     result = DeliveryResult(channel=channel, target=target,
                                             **json.loads(path.read_text()))
                     if not (retry_unknown and result.status == "unknown"):
-                        self._record(recipient, event, result, start, attempt=0, deduplicated=True)
+                        self._record(recipient, event, result, start, attempt=0,
+                                     deduplicated=True, extra=meta)
                         return result
                 if prepare is not None:
                     message = prepare(message)
-                result = self._send(recipient, message, event, path)
+                result = self._send(recipient, message, event, path, meta=meta)
                 if retry_unknown and result.status == "unknown" and path is not None:
                     path.unlink(missing_ok=True)
                 if on_result is not None:
@@ -107,10 +131,10 @@ class Notifier:
             result = DeliveryResult("failed", channel, target,
                                     detail="could not read or persist notification state",
                                     failure_reason="state_error")
-            self._record(recipient, event, result, start, attempt=0)
+            self._record(recipient, event, result, start, attempt=0, extra=meta)
             return result
 
-    def _send(self, recipient, message, event, path):
+    def _send(self, recipient, message, event, path, *, meta=None):
         channel, target = recipient.channel, recipient.target
         report = (self.report_gateway and channel in {"openclaw-weixin", "telegram"}
                   and os.getenv("CLAWOCK_REPORT_TRANSPORT") != "cli")
@@ -160,7 +184,8 @@ class Notifier:
                         result = DeliveryResult("failed", channel, target,
                                                 detail="notification budget expired",
                                                 failure_reason="timeout")
-                        self._record(recipient, event, result, start, attempt=attempt, waited=waited)
+                        self._record(recipient, event, result, start, attempt=attempt,
+                                     waited=waited, extra=meta)
                         return result
                 provider = OpenClawDelivery(account=recipient.account, timeout=time_left,
                                             gateway_fallback=fallback if use_gateway else None)
@@ -181,7 +206,8 @@ class Notifier:
             if result.status == "failed" and result.failure_reason is None:
                 result = DeliveryResult("failed", channel, target, detail=result.detail,
                                         returncode=result.returncode, failure_reason="channel_error")
-            self._record(recipient, event, result, start, attempt=attempt, waited=waited)
+            self._record(recipient, event, result, start, attempt=attempt, waited=waited,
+                         extra=meta)
             if result.status != "failed" or not target or not channel:
                 return result
             if attempt == 1:
@@ -190,10 +216,17 @@ class Notifier:
                 time.sleep(self.retry_delay)
         return result
 
-    def fanout(self, message, recipients, *, event_id=None):
+    def fanout(self, message, recipients, *, event_id=None, prepares=None,
+               on_results=None, metas=None):
         """Run independent legs concurrently and return results in caller order."""
+        prepares = prepares or {}
+        on_results = on_results or {}
+        metas = metas or {}
         with ThreadPoolExecutor(max_workers=len(recipients) or 1) as pool:
-            futures = {label: pool.submit(self.send, recipient, message, event_id=event_id)
+            futures = {label: pool.submit(
+                self.send, recipient, message, event_id=event_id,
+                prepare=prepares.get(label), on_result=on_results.get(label),
+                meta=metas.get(label))
                        for label, recipient in recipients.items()}
             return {label: future.result() for label, future in futures.items()}
 
@@ -221,8 +254,29 @@ def _dispatch_main():
     notifier = Notifier(tag="agent-dispatch", state=args.state / "notification-receipts",
                         log=log, priority=args.priority, timeout=args.timeout)
     message = sys.stdin.read()
-    results = notifier.fanout(message, {label: configured[label] for label in labels
-                                       if label in configured}, event_id=args.event)
+    recipients = {label: configured[label] for label in labels if label in configured}
+    ledger = _wechat_sends_ledger()
+    prepares, on_results, metas = {}, {}, {}
+    weixin = recipients.get("weixin")
+    if weixin is not None:
+        remaining = _dispatch_wechat_remaining(weixin, message, ledger)
+        if remaining is not None:
+            metas["weixin"] = {"wechat_allowance_remaining": remaining}
+        if weixin.channel == "openclaw-weixin" and weixin.target:
+            def prepare(body, target=weixin.target):
+                try:
+                    return wechat_allowance.annotate(target, body, ledger=ledger)[0]
+                except Exception:  # noqa: BLE001 — counting must never cost the send
+                    return body
+
+            def record(body, result, target=weixin.target):
+                wechat_allowance.record(
+                    target, body, result.status != "failed", ledger=ledger)
+
+            prepares["weixin"] = prepare
+            on_results["weixin"] = record
+    results = notifier.fanout(message, recipients, event_id=args.event,
+                              prepares=prepares, on_results=on_results, metas=metas)
     ok, failed = [], []
     for label in labels:
         result = results.get(label)

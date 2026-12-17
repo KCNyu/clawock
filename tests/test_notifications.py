@@ -1,9 +1,51 @@
+import io
 import json
+import os
 import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from clawock.providers import notifications as notice
+
+KCN = "fixture-user@im.wechat"
+INBOUND = 1_789_100_000.0
+
+
+def _inbound_accounts(tmp_path, at=INBOUND, target=KCN):
+    accounts = tmp_path / "accounts"
+    accounts.mkdir(exist_ok=True)
+    path = accounts / "bot.context-tokens.json"
+    path.write_text(json.dumps({target: "token"}))
+    os.utime(path, (at, at))
+    return accounts
+
+
+def _dispatch(monkeypatch, tmp_path, *, reply):
+    state = tmp_path / "state"
+    state.mkdir()
+    sends = []
+
+    def run(cmd):
+        channel = cmd[cmd.index("--channel") + 1]
+        message = cmd[cmd.index("-m") + 1]
+        sends.append((channel, message))
+        return reply(channel)
+
+    monkeypatch.delenv("CLAWOCK_DELIVERY_DISABLED", raising=False)
+    monkeypatch.setattr(notice.OpenClawDelivery, "_run", lambda self, cmd: run(cmd))
+    monkeypatch.setattr(notice, "gateway_ready", lambda **_: True)
+    monkeypatch.setattr(notice.time, "sleep", lambda _: None)
+    monkeypatch.setenv("NOTIFY_CHANNEL", "openclaw-weixin")
+    monkeypatch.setenv("NOTIFY_TARGET", KCN)
+    monkeypatch.setenv("TELEGRAM_CHANNEL", "telegram")
+    monkeypatch.setenv("TELEGRAM_TARGET", "tg")
+    monkeypatch.setattr(sys, "argv", [
+        "notifications", "--state", str(state), "--event", "event-1",
+        "--channels", "weixin,telegram",
+    ])
+    monkeypatch.setattr(sys, "stdin", io.StringIO("正文"))
+    return state, sends
 
 
 def setup_notifier(monkeypatch, tmp_path, runner):
@@ -80,3 +122,53 @@ def test_unready_gateway_leaves_event_retryable(monkeypatch, tmp_path):
     assert [row["attempt"] for row in events] == [1, 2]
     monkeypatch.setattr(notice, "gateway_ready", lambda **_: True)
     assert notifier.send(target, "body").receipt == "456"
+
+
+def test_dispatch_wechat_leg_annotates_and_records_allowance(monkeypatch, tmp_path):
+    accounts = _inbound_accounts(tmp_path)
+    ledger = tmp_path / "sends.json"
+    for index in range(7):
+        notice.wechat_allowance.record(
+            KCN, "x", True, ledger=ledger, now=INBOUND + index)
+    monkeypatch.setattr(notice, "_wechat_sends_ledger", lambda: ledger)
+    monkeypatch.setattr(notice.wechat_allowance, "_accounts_dir", lambda: accounts)
+    state, sends = _dispatch(
+        monkeypatch, tmp_path, reply=lambda channel: (0, '{"messageId":"1"}'))
+
+    notice._dispatch_main()
+
+    sent = dict(sends)
+    assert "📮 微信本轮还能再推 1 条" in sent["openclaw-weixin"]
+    assert sent["telegram"] == "正文"
+    assert json.loads(ledger.read_text())[-1]["ok"] is True
+    events = [json.loads(line) for line in
+              (state / "notifications.jsonl").read_text().splitlines()]
+    wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
+    assert wechat and wechat[-1]["sent_ok"] is True
+    assert wechat[-1]["wechat_allowance_remaining"] == 1
+
+
+def test_dispatch_wechat_failure_is_classified_with_the_detail(monkeypatch, tmp_path):
+    accounts = _inbound_accounts(tmp_path)
+    ledger = tmp_path / "sends.json"
+    monkeypatch.setattr(notice, "_wechat_sends_ledger", lambda: ledger)
+    monkeypatch.setattr(notice.wechat_allowance, "_accounts_dir", lambda: accounts)
+    state, sends = _dispatch(
+        monkeypatch, tmp_path,
+        reply=lambda channel: ((1, "sendMessage ret=-2 errmsg=prepare failed")
+                               if channel == "openclaw-weixin"
+                               else (0, '{"messageId":"1"}')),
+    )
+
+    notice._dispatch_main()
+
+    assert [channel for channel, _ in sends].count("openclaw-weixin") == 2
+    events = [json.loads(line) for line in
+              (state / "notifications.jsonl").read_text().splitlines()]
+    wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
+    assert len(wechat) == 2
+    assert all(event["sent_ok"] is False for event in wechat)
+    assert all(event["wechat_failure_kind"] == "allowance_exhausted"
+               for event in wechat)
+    assert all("prepare failed" in event["detail"] for event in wechat)
+    assert json.loads(ledger.read_text())[-1]["ok"] is False
