@@ -265,3 +265,51 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
     )
     assert run._packet_pipeline(args, job, "test") == 0
     assert calls == ["prepare", "save", "submit"]
+
+
+def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch):
+    from clawock.reporting import morning
+    from clawock.reporting.writers.fake import FakeWriter
+
+    job = {"name": "盘前深度简报"}
+    job["_execution_profile"] = execution_for_job(load_contract(), job)
+    args = run.build_parser().parse_args(
+        ["--job", job["name"], "--workspace", str(tmp_path)]
+    )
+    args.ledger = tmp_path / "ledger"
+    run._apply_slot_profile(args, job)
+    source = tmp_path / "context.json"
+    source.write_text("{}")
+    author_paths = {key: tmp_path / key for key in ("plan", "judgment", "insights")}
+    payload = json.dumps({key: {"value": key} for key in author_paths}, ensure_ascii=False)
+
+    def phase(args, argv, timeout):
+        if argv[1] == "prepare":
+            context = dict(complete=True, author_paths=author_paths)
+            return 0, dict(context=context, context_id="gen", status="ok"), ""
+        assert argv[1] == "submit"
+        assert argv[argv.index("--context-id") + 1] == "gen"
+        return 0, dict(status="pass"), ""
+
+    monkeypatch.setattr(run, "_clawock", phase)
+    monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
+    monkeypatch.setattr(morning, "packet", lambda root, receipt: (tmp_path, source))
+    monkeypatch.setattr(morning, "prompt", lambda *a: "fixture")
+    monkeypatch.setattr(
+        FakeWriter,
+        "generate",
+        lambda self, request: self._draft(request, payload, "fake-1"),
+    )
+    assert run._packet_pipeline(args, job, "test") == 0
+    events = [json.loads(line) for line in args.ledger.read_text().splitlines()]
+    author = [event for event in events if event["event"] == "author"][-1]
+    assert author["status"] == "authored"
+    assert author["writer_draft"] is True
+    assert author["draft_chars"] == len(payload)
+    assert author["fallback_reason"] is None
+    assert author["repairs"] == []
+    for key, path in author_paths.items():
+        assert json.loads(path.read_text()) == {
+            "value": key,
+            "context_generation_id": "gen",
+        }

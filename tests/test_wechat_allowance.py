@@ -153,6 +153,7 @@ def test_wechat_failure_kind_separates_allowance_from_other_errors():
     assert receipts.wechat_failure_kind("permission denied") == "other"
     assert receipts.wechat_failure_kind("") == "unknown"
     assert receipts.failed_wechat_failure(True, "ret=-2 prepare failed") == {}
+    assert receipts.failed_wechat_failure(False, "") == {"wechat_failure_kind": "unknown"}
     assert receipts.failed_wechat_failure(
         False, "sendMessage ret=-2 errmsg=prepare failed"
     ) == {"wechat_failure_kind": "allowance_exhausted"}
