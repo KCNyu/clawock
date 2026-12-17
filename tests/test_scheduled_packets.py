@@ -103,6 +103,7 @@ def _unchanged_receipt(tmp_path, ctx):
 def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    # Two-key drafts from older writers stay valid; the self-report defaults false.
     draft = {
         "prose": (
             "▎我的看法\n本档整体判断不变，00100 涨[[/ctx/full_holdings/0/pct_1d]]，"
@@ -119,24 +120,24 @@ def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     assert prose.read_text() == draft["prose"]
     assert detail["fallback_reason"] is None
     assert not detail.get("minimum_applied")
+    assert detail["semantic_unchanged"] is True
+    assert detail["new_signal_claim"] is False
     assert detail["prose_chars"] == len(draft["prose"])
     assert json.loads(side.read_text()) == draft["sidecar"]
     _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
     assert intraday.post.categorize(issues) == "pass", issues
 
 
-@pytest.mark.parametrize(
-    "claim", ["00100 出现新异动", "00100 形成新触发", "本档新增 00100 催化"]
-)
-def test_unchanged_slot_rolls_back_a_claimed_new_move(tmp_path, claim):
+def test_unchanged_slot_rolls_back_when_writer_reports_a_new_signal(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
     draft = {
         "prose": (
-            f"▎我的看法\n本档无实质变化，但{claim}[[/ctx/full_holdings/0/pct_1d]]，"
-            "先观望不追。\n"
+            "▎我的看法\n本档整体判断不变，00100 涨[[/ctx/full_holdings/0/pct_1d]]，"
+            "先观望不追，继续等突破。\n"
             "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
         ),
+        "new_signal_claim": True,
         "sidecar": {"status_banner": "等待突破", "movers": {"00100": "先观望不追"}},
     }
     detail = {}
@@ -149,11 +150,59 @@ def test_unchanged_slot_rolls_back_a_claimed_new_move(tmp_path, claim):
     assert "本档无实质变化" in expected
     assert detail["minimum_applied"] is True
     assert detail["fallback_reason"] == "semantic_unchanged_new_signal"
+    assert detail["new_signal_claim"] is True
+    assert detail["semantic_unchanged"] is True
     assert detail["prose_chars"] == len(expected)
     assert json.loads(side.read_text()) == draft["sidecar"]
     # The minimum card is a valid fallback body, never a fail-closed data block.
     _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
     assert intraday.post.categorize(issues) == "pass", issues
+
+
+def test_unchanged_slot_does_not_text_match_new_signal_words(tmp_path):
+    ctx = _unchanged_ctx()
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n本档无实质变化，但 00100 出现新异动[[/ctx/full_holdings/0/pct_1d]]，"
+            "先观望不追。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "new_signal_claim": False,
+        "sidecar": {"status_banner": "等待突破", "movers": {"00100": "先观望不追"}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "authored"
+    )
+    assert prose.read_text() == draft["prose"]
+    assert detail["fallback_reason"] is None
+    assert detail["new_signal_claim"] is False
+    assert not detail.get("minimum_applied")
+    assert json.loads(side.read_text()) == draft["sidecar"]
+
+
+def test_changed_slot_ignores_new_signal_self_report(tmp_path):
+    ctx = _unchanged_ctx(semantic_unchanged=False)
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n00100 涨[[/ctx/full_holdings/0/pct_1d]]，先观望不追，继续等突破。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "new_signal_claim": True,
+        "sidecar": {"status_banner": "等待突破", "movers": {"00100": "先观望不追"}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "authored"
+    )
+    assert prose.read_text() == draft["prose"]
+    assert detail["fallback_reason"] is None
+    assert detail["semantic_unchanged"] is False
+    assert json.loads(side.read_text()) == draft["sidecar"]
 
 
 def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
@@ -179,7 +228,7 @@ def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
-def test_unchanged_long_judgment_still_needs_a_reference(tmp_path):
+def test_unchanged_long_judgment_without_reference_is_delivered(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
     draft = {
@@ -188,6 +237,39 @@ def test_unchanged_long_judgment_still_needs_a_reference(tmp_path):
             "不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。\n"
             "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
         ),
+        "new_signal_claim": False,
+        "sidecar": {"status_banner": "等待", "movers": {}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "authored"
+    )
+    assert prose.read_text() == draft["prose"]
+    assert detail["fallback_reason"] is None
+    assert not detail.get("minimum_applied")
+    assert json.loads(side.read_text()) == draft["sidecar"]
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
+    assert not any("盘中判断需引用" in str(i) for i in issues), issues
+    assert intraday.post.categorize(issues) == "pass", issues
+
+
+@pytest.mark.parametrize(
+    "fabricated",
+    [
+        "组合今日上涨 5.0%，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
+        "现价 215.6 附近震荡，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
+        "据公告业绩大增，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
+        "详见 https://example.com/a ，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
+    ],
+)
+def test_unchanged_judgment_without_reference_rejects_unbound_claims(tmp_path, fabricated):
+    ctx = _unchanged_ctx()
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": "▎我的看法\n本档无实质变化，" + fabricated + "\n"
+        "下一触发：[[/ctx/trigger_prices/00100/0|above]]",
+        "new_signal_claim": False,
         "sidecar": {"status_banner": "等待", "movers": {}},
     }
     detail = {}
@@ -197,6 +279,28 @@ def test_unchanged_long_judgment_still_needs_a_reference(tmp_path):
     )
     assert detail["fallback_reason"] == "claim_failure"
     assert "本档无实质变化" in prose.read_text()
+    assert not side.exists()
+
+
+def test_changed_judgment_still_needs_a_reference(tmp_path):
+    ctx = _unchanged_ctx(semantic_unchanged=False)
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n本档无实质变化，今日持仓整体走势偏强，先继续观察等待突破，"
+            "不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "new_signal_claim": False,
+        "sidecar": {"status_banner": "等待", "movers": {}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "fallback_deterministic_card"
+    )
+    assert detail["fallback_reason"] == "claim_failure"
+    assert "本档归因暂缺" in prose.read_text()
     assert not side.exists()
 
 
@@ -239,9 +343,17 @@ def test_inline_proxy_and_status_preserve_trigger_and_direction():
 
 
 def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
-    data = {"prose": "完整", "sidecar": {"status_banner": "等待确认", "movers": {}}}
+    data = {
+        "prose": "完整",
+        "new_signal_claim": False,
+        "sidecar": {"status_banner": "等待确认", "movers": {}},
+    }
     raw = json.dumps(data, ensure_ascii=False)
     assert intraday._draft(raw[:-1]) == data
+    legacy = {"prose": "完整", "sidecar": {"status_banner": "等待确认", "movers": {}}}
+    assert intraday._draft(json.dumps(legacy, ensure_ascii=False)[:-1]) == legacy
+    after_sidecar = {**legacy, "new_signal_claim": False}
+    assert intraday._draft(json.dumps(after_sidecar, ensure_ascii=False)) == after_sidecar
     for bad in (
         raw[:-2],
         raw[:-4],
@@ -249,6 +361,9 @@ def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
         '{"prose":"重复",' + raw[1:-1],
         '{"prose":"完整","sidecar":{}',
         '{"prose":"完整","sidecar":{"status_banner":"等待","movers":[]}',
+        json.dumps({**legacy, "extra": True}, ensure_ascii=False),
+        json.dumps({**legacy, "new_signal_claim": "false"}, ensure_ascii=False),
+        json.dumps(after_sidecar, ensure_ascii=False)[:-1],
     ):
         with pytest.raises(ValueError):
             intraday._draft(bad)

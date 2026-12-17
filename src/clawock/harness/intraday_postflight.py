@@ -258,7 +258,6 @@ def normalize_intraday_insights(path, generated_at=None, *, written_after=None, 
 # (「…下一触发：恒科 4,300 / 07226 3.0 / 02208 8.84（已破，待收线对账）」,
 # 2026-09-25 14:33), where nothing could check it and kcn had to find it.
 NEXT_TRIGGER = '下一触发：'
-NEW_SIGNAL_CLAIM = re.compile(r'新异动|新触发|本档新')
 QUIET_JUDGMENT = re.compile(
     r'无实质性?变化|没(?:有)?(?:实质性?|新)?变化|无新变化|无变化|与上次一致|无新增(?:变化|异动)'
 )
@@ -267,11 +266,6 @@ JUDGMENT_FLOOR_CHARS = 60
 
 def _honest_quiet(ctx, prose):
     return bool(ctx.get('semantic_unchanged')) and bool(QUIET_JUDGMENT.search(prose or ''))
-
-
-def _quiet_short(ctx, prose):
-    body = prose or ''
-    return _honest_quiet(ctx, body) and len(body) < JUDGMENT_FLOOR_CHARS
 
 
 # Paired bold may wrap the label or the whole standalone line.
@@ -629,9 +623,6 @@ def validate(text, ctx, model_text):
                 f'(< {JUDGMENT_FLOOR_CHARS} 软下限)；需引用具体票 + 一行判断'
             )
 
-    if ctx.get('semantic_unchanged') and NEW_SIGNAL_CLAIM.search(checked):
-        issues.append(Advisory('语义未变的档位，判断却写了新异动/新触发'))
-
     # Judgment length measures the model slot. The channel limit measures
     # the complete card, including the harness-owned table.
     for kind, warning in _length_warnings(text, checked).items():
@@ -748,12 +739,21 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
         authored = judgment
         judgment = renderer.render(authored, '盘中判断')
         body = section_body(authored, REQUIRED_SECTION)
-        # Only a short honest quiet line is exempt; an unchanged slot's longer
-        # judgment is delivered now, so it must ground itself like any other.
-        if ctx.get('full_holdings') and not _quiet_short(ctx, body):
+        # A changed judgment must ground itself in this generation. An unchanged
+        # slot may keep the prior view without a token, but it still cannot carry
+        # unbound numbers or sourced claims: those need a same-generation reference.
+        if ctx.get('full_holdings'):
             refs = prose_claims.resolved_in(body, renderer)
             if not refs:
-                issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
+                if ctx.get('semantic_unchanged'):
+                    unbound = prose_claims.unbound_claims(body)
+                    if unbound:
+                        issues.append(
+                            f'{prose_claims.ISSUE} 语义未变且无引用的判断含'
+                            f'{unbound[0]}，请改用本代引用或删去具体读数/来源'
+                        )
+                else:
+                    issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
         model_text = '\n'.join(part for part in (judgment, trigger) if part)
         issues.extend([*renderer.issues, *renderer.advisories])
     text = assemble_message(ctx, model_text)
