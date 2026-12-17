@@ -123,6 +123,7 @@ _SPECIAL_DISPLAYS = {
             '旧减仓计划与现行持仓策略冲突，待复核',
     },
 }
+_UNREGISTERED_STATUS_DISPLAY = '状态未登记'
 _TEXT_EVIDENCE = (
     ('peer_scan', '*', 'divergence_signal'),
     ('holding_policies', '*', 'strategy_note'),
@@ -133,6 +134,30 @@ def _matches(pattern, path):
     return len(path) == len(pattern) and all(
         expected == '*' or expected == actual for expected, actual in zip(pattern, path)
     )
+
+
+def _status_display(path, value):
+    """Return ``(matched, display)`` for a status field and value.
+
+    ``display`` is None when the path is a registered status field but the
+    value has no registered rendering. Callers choose between strict rejection
+    (reference advertising, bare-path hints) and the lenient author rendering.
+    """
+    field = path[-1].lower()
+    if len(path) >= 2 and path[0] == 'ctx':
+        for pattern, displays in _SPECIAL_DISPLAYS.items():
+            if _matches(pattern, path[1:]):
+                # Equality of bool and integer is not policy evidence.
+                if type(value) in (bool, str) and value in displays:
+                    return True, displays[value]
+                if field in _STATUS_FIELDS and isinstance(value, str) and value in _STATUS_WORDS:
+                    return True, _STATUS_WORDS[value]
+                return True, None
+    if field in _STATUS_FIELDS:
+        if isinstance(value, str) and value in _STATUS_WORDS:
+            return True, _STATUS_WORDS[value]
+        return True, None
+    return False, None
 
 
 _TIME_VALUE = re.compile(
@@ -481,7 +506,7 @@ class ClaimRenderer:
         self.resolved_tokens = set()
         self.measurements_by_scope = {}
 
-    def _claim(self, token, roots, *, _allow_hint=True):
+    def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
         pointer, _, mode = token.partition('|')
         path = _segments(pointer)
         if len(path) < 2:
@@ -506,18 +531,20 @@ class ClaimRenderer:
             if isinstance(value, list):
                 return str(len(value)), True
             raise ValueError('计数需要一个结构化列表')
-        if mode == 'status' and path[0] == 'ctx':
-            for pattern, displays in _SPECIAL_DISPLAYS.items():
-                if _matches(pattern, path[1:]):
-                    # Equality of bool and integer is not policy evidence.
-                    if type(value) in (bool, str) and value in displays:
-                        return displays[value], False
-                    if field != 'status':
-                        raise ValueError('缺已登记的状态')
-        if mode == 'status' and field in _STATUS_FIELDS:
-            if isinstance(value, str) and value in _STATUS_WORDS:
-                return _STATUS_WORDS[value], False
-            raise ValueError('缺已登记的状态')
+        if mode == 'status':
+            matched, display = _status_display(path, value)
+            if matched:
+                if display is not None:
+                    return display, False
+                if _lenient_status:
+                    return _UNREGISTERED_STATUS_DISPLAY, False
+                raise ValueError('缺已登记的状态')
+        elif not mode and _lenient_status and field in _STATUS_FIELDS:
+            # Intraday keeps an unregistered bare /status path untouched; render
+            # it without voiding the surrounding prose.
+            matched, display = _status_display(path, value)
+            if matched and display is None:
+                return _UNREGISTERED_STATUS_DISPLAY, False
         if mode:
             if _allow_hint:
                 if mode.startswith('cite|'):
@@ -643,7 +670,7 @@ class ClaimRenderer:
 
         def replace(match):
             try:
-                value, measurement = self._claim(match[1], roots)
+                value, measurement = self._claim(match[1], roots, _lenient_status=True)
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]
@@ -761,9 +788,13 @@ class ClaimRenderer:
 
 def status_display(context, pointer):
     """Return the registered display for ``[[pointer|status]]``, else None."""
-    renderer = ClaimRenderer(context)
-    rendered = renderer.render(f'[[{pointer}|status]]', '校验')
-    return None if renderer.issues else rendered
+    try:
+        path = _segments(pointer)
+        value = _resolve({'ctx': context}, path)
+    except (ValueError, TypeError, KeyError):
+        return None
+    matched, display = _status_display(path, value)
+    return display if matched and display is not None else None
 
 
 def trigger_references(context):

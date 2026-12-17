@@ -406,7 +406,7 @@ def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
     "[[/ctx/mover_news/tickers/RKLX/status]]",
     "[[/ctx/mover_news/tickers/RKLX/status|status]]",
 ])
-def test_unregistered_status_token_is_removed_without_voiding_the_prose(
+def test_unregistered_status_token_is_kept_and_rendered_readably(
     tmp_path, token
 ):
     receipt, ctx = _status_receipt(tmp_path, "future_state")
@@ -415,14 +415,18 @@ def test_unregistered_status_token_is_removed_without_voiding_the_prose(
         tmp_path, receipt, ctx, json.dumps(_status_draft(token)), detail=detail
     ) == "authored"
     assert detail["fallback_reason"] is None
-    assert detail["repairs"] == ["status_token_removed"]
+    assert detail["repairs"] == []
     saved = (tmp_path / "prose").read_text()
-    assert "mover_news" not in saved
+    assert token in saved
     assert "RKLX 涨[[/ctx/full_holdings/0/pct_1d]]" in saved
-    assert "不能直接解释上涨方向。" in saved
+    assert "不能直接解释上涨方向" in saved
+    assert "我先观察执行状态" in saved
     assert (tmp_path / "side").exists()
-    _, _, issues, _ = intraday.post.prepare_prose(ctx, saved, tmp_path)
+    rendered, model_text, issues, _ = intraday.post.prepare_prose(ctx, saved, tmp_path)
     assert intraday.post.categorize(issues) != "fail", issues
+    assert "状态未登记" in model_text
+    assert "[[/ctx/" not in model_text
+    assert "[[/ctx/" not in rendered
 
 
 def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
