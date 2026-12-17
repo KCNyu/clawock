@@ -56,6 +56,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from functools import partial
 from zoneinfo import ZoneInfo
 
 from clawock import prose_claims
@@ -69,14 +70,17 @@ from ._watchdog_common import (
     _runner_ledger_runs_today, _wait_runner_inflight,
     deterministic_fallback, telegram_with_receipt,
     WS, HKT, log, find_job_id, today_runs,
-    transcript_loop_score, last_report_text, send_telegram, telegram_target,
+    transcript_loop_score, last_report_text, send_telegram as _send_telegram, telegram_target,
     same_generation_window, wait_out_inflight, log_after_wait, UNFINISHED_RUN,
     attempt_still_running,  # noqa: F401  re-export; tests learned the rule here
-    send_wechat, resolve_wechat_target, wechat_backstop,
+    send_postflight_wechat, resolve_wechat_target, wechat_backstop,
     wechat_gap_reason, chain_exhausted, marker_is_fresh, slot_shipped, note_unobserved_slot,
     send_preflight_failure_alert,
     live_cron_job,
 )
+
+send_wechat = partial(send_postflight_wechat, report_gateway=True)
+send_telegram = partial(_send_telegram, report_gateway=True)
 
 LOOP_THRESHOLD = 5                 # transcript loop_score ≥ this ⇒ mimo repeat-loop ⇒ garbage
 # How long an in-flight attempt may hold this watchdog before it judges anyway.
