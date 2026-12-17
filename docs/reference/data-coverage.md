@@ -174,7 +174,7 @@ DeepSeek Search 与 Tavily 是**并列**的两个 web 搜索源（kcn 2026-10-18
 | 盘中 cron 模型自己补查 | `--providers deepseek` | 禁止 |
 
 **取 key**：`DEEPSEEK_API_KEY` 环境变量（OpenClaw 配置的 `env` 段导出给 cron 与会话）→ DSH 凭据存储（可用 `CLAWOCK_DSH_CREDENTIALS` 指定）。key 不进日志与卡片。
-Tavily 用 `TAVILY_API_KEY`（OpenClaw `env`）。
+Tavily 用 `TAVILY_API_KEY`（OpenClaw `env`；host cron 没有 env 时同 DeepSeek 一样回退宿主 dsh 凭据 `refs:` 段）。
 
 **结果怎么读**：DeepSeek 的 `date` 只有日精度时落在北京时间 00:00（UTC 16:00），归一化为 `filed_date`，卡片写「今日发布、时刻未知」而不是盘中实时；
 `date` 为 null 的结果在 live sources 里丢弃（无法判新旧）。`authority`(0–4，−1 未知) 与 `rerank_score`(0–3) 原样保留在行上，

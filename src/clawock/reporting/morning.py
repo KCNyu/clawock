@@ -87,36 +87,115 @@ def prompt(code, receipt, ctx):
     )
 
 
+def _unique_object(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("ambiguous brief draft")
+    return fields
+
+
+def _recover_missing_closes(text, error):
+    """Recover only a compact draft whose object closes were omitted.
+
+    The writer can omit the `}` that closes one decision object before the comma
+    of the next object, and the final `}` closing the envelope. Each insertion
+    is forced by the parser's own error position immediately before `,{` after a
+    completed object; no scalar is edited, no other character is removed, and
+    the complete repaired text must parse with unique keys and exactly the three
+    brief top-level keys. Anything else still fails closed.
+    """
+    if "\n" in text or "\r" in text:
+        raise error
+    candidate = text
+    repairs = []
+    result = None
+    for _ in range(4):
+        try:
+            result = json.loads(candidate, object_pairs_hook=_unique_object)
+            break
+        except json.JSONDecodeError as exc:
+            if (
+                exc.msg == "Expecting property name enclosed in double quotes"
+                and candidate[exc.pos : exc.pos + 1] == "{"
+                and candidate[exc.pos - 1 : exc.pos] == ","
+                and candidate[exc.pos - 2 : exc.pos - 1] == "}"
+            ):
+                candidate = candidate[: exc.pos - 1] + "}" + candidate[exc.pos - 1 :]
+                repairs.append("missing_object_close")
+                continue
+            if exc.pos == len(candidate) and candidate.endswith("}"):
+                candidate = candidate + "}"
+                repairs.append("missing_outer_close")
+                result = json.loads(candidate, object_pairs_hook=_unique_object)
+                break
+            raise
+    if result is None:
+        raise ValueError("too many malformed braces")
+    if not isinstance(result, dict) or set(result) != {"plan", "judgment", "insights"}:
+        raise ValueError("incomplete brief envelope")
+    return result, repairs
+
+
+def _envelope_with_repairs(text):
+    try:
+        return json.loads(text), []
+    except json.JSONDecodeError as exc:
+        if exc.msg == "Expecting ',' delimiter" and text[exc.pos : exc.pos + 1] == "]":
+            return json.loads(text[: exc.pos] + "}" + text[exc.pos :]), [
+                "missing_object_brace"
+            ]
+        return _recover_missing_closes(text, exc)
+
+
 def _envelope(text):
     """Accept a missing final object brace immediately before an array close.
 
     Only this mismatched delimiter is unambiguous. Never rescue fragments,
     infer action fields, or edit any scalar. Require a complete second parse.
     """
+    return _envelope_with_repairs(text)[0]
+
+
+def save(root, receipt, ctx, text, detail=None):
+    detail = detail if detail is not None else {}
+    reason = None
     try:
-        return json.loads(text)
-    except json.JSONDecodeError as exc:
-        if exc.msg != "Expecting ',' delimiter" or text[exc.pos : exc.pos + 1] != "]":
+        if not (text or "").strip():
+            reason = "no_writer_output"
+            raise ValueError("missing brief output")
+        try:
+            result, repairs = _envelope_with_repairs(text)
+        except json.JSONDecodeError:
+            reason = "invalid_json"
             raise
-        return json.loads(text[: exc.pos] + "}" + text[exc.pos :])
-
-
-def save(root, receipt, ctx, text):
-    try:
-        result = _envelope(text)
+        except ValueError:
+            reason = "invalid_draft"
+            raise
         drafts = {}
         for key in ("plan", "judgment", "insights"):
             draft = result[key]
             if not isinstance(draft, dict) or not draft:
+                reason = f"missing_{key}_draft"
                 raise ValueError("missing brief draft")
             if (
                 draft.setdefault("context_generation_id", receipt["context_id"])
                 != receipt["context_id"]
             ):
+                reason = f"stale_{key}_draft"
                 raise ValueError("stale brief draft")
             drafts[key] = draft
     except (KeyError, ValueError, TypeError):
+        detail.update(
+            fallback_reason=reason or "invalid_draft",
+            repairs=[],
+            draft_chars=len(text or ""),
+        )
         return "fallback_deterministic_card"
+    detail.update(
+        fallback_reason=None,
+        repairs=repairs,
+        draft_chars=len(text or ""),
+    )
     narrative = drafts["judgment"].get("narrative")
     if isinstance(narrative, dict) and isinstance(narrative.get("data_holes"), list):
         narrative["data_holes"] = [

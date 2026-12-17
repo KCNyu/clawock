@@ -141,3 +141,18 @@ def test_a_counting_failure_never_costs_the_send(monkeypatch):
     monkeypatch.setattr(allowance, "record", lambda *a, **k: None)
     assert common.send_wechat("openclaw-weixin", KCN, None, "简报", dry_run=False)[0]
     assert sent == ["简报"]
+
+
+def test_wechat_failure_kind_separates_allowance_from_other_errors():
+    from clawock.automation import delivery_receipts as receipts
+
+    assert receipts.wechat_failure_kind(
+        "OutboundDeliveryError: sendMessage ret=-2 errmsg=prepare failed"
+    ) == "allowance_exhausted"
+    assert receipts.wechat_failure_kind("gateway timeout after 60000 ms") == "timeout"
+    assert receipts.wechat_failure_kind("permission denied") == "other"
+    assert receipts.wechat_failure_kind("") == "unknown"
+    assert receipts.failed_wechat_failure(True, "ret=-2 prepare failed") == {}
+    assert receipts.failed_wechat_failure(
+        False, "sendMessage ret=-2 errmsg=prepare failed"
+    ) == {"wechat_failure_kind": "allowance_exhausted"}

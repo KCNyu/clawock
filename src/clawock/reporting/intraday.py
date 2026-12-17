@@ -160,23 +160,61 @@ def _draft(text):
     return result
 
 
-def save(root, receipt, ctx, text):
+_CITE_PATH = re.compile(r"\[\[(/ctx/[^\]|]+)/cite\]\]")
+
+
+def _failure_reason(issues):
+    """Ledger-friendly reason for a prose rejection; never changes validation."""
+    text = " ".join(issues)
+    for needle, reason in (
+        ("本代没有该字段", "reference_missing_field"),
+        ("未知显示方式", "reference_display_mode"),
+        ("缺有限数值", "reference_value"),
+        ("缺段标记", "missing_section_marker"),
+        ("下一触发", "next_trigger"),
+        ("should_alert=true", "signal_attribution"),
+        ("事实引用", "claim_failure"),
+    ):
+        if needle in text:
+            return reason
+    return "claim_failure"
+
+
+def save(root, receipt, ctx, text, detail=None):
+    detail = detail if detail is not None else {}
     context = receipt["context"]
     path = Path(context["prose_path"])
     side = Path(context["sidecar_path"])
     if text == "SILENT" and ctx["delivery_mode"] == "review_candidate":
         safe_write_text(str(path), text)
+        detail.update(fallback_reason=None, repairs=[], sidecar_valid=None)
         return "silent"
+    repairs = []
+    reason = None
     try:
-        result = _draft(text)
+        if not (text or "").strip():
+            reason = "no_writer_output"
+            raise ValueError("missing writer output")
+        try:
+            result = _draft(text)
+        except (json.JSONDecodeError, ValueError) as error:
+            reason = "invalid_json" if isinstance(error, json.JSONDecodeError) else "invalid_draft"
+            raise
         prose = result["prose"].strip()
         if not prose or prose == "SILENT":
+            reason = "invalid_prose"
             raise ValueError("invalid prose")
         if ctx.get("semantic_unchanged"):
             prose = minimum(ctx, context)
+            detail["minimum_applied"] = True
         prose = _inline_fields(prose, ctx)
         # A status leaf has no numeric display. Revalidate the completed token below.
         prose = re.sub(r"(\[\[/ctx/[^\]|]+/status)\]\]", r"\1|status]]", prose)
+        # A /cite pseudo-field is unambiguous only when the parent record resolves
+        # through the registered cite display; prepare_prose still validates it fully.
+        prose, cite_repairs = _CITE_PATH.subn(r"[[\1|cite]]", prose)
+        if cite_repairs:
+            repairs.append("cite_path")
         # A literal holding code can be grounded without modifying rendered text.
         if "[[/ctx/" not in post.split_next_trigger(prose)[1]:
             for index, row in enumerate(ctx.get("full_holdings", [])):
@@ -197,19 +235,35 @@ def save(root, receipt, ctx, text):
             for issue in post.split_advisory(issues)[0]
             for key in post.REVISABLE
         ):
+            reason = _failure_reason(issues)
+            detail["issue_count"] = len(issues)
+            detail["issue_sample"] = [str(issue)[:160] for issue in issues[:2]]
             raise ValueError("invalid claims")
     except (ValueError, TypeError, AttributeError, KeyError):
+        detail.update(
+            fallback_reason=reason or "invalid_claims",
+            repairs=repairs,
+            prose_chars=len(minimum(ctx, context)),
+        )
         safe_write_text(str(path), minimum(ctx, context))
         return "fallback_deterministic_card"
     safe_write_text(str(path), prose)
+    detail.update(
+        fallback_reason=None,
+        repairs=repairs,
+        prose_chars=len(prose),
+        sidecar_valid=None,
+    )
     try:
         data = result["sidecar"]
         normalize_status(data)
         if set(data) != {"status_banner", "movers"}:
             raise ValueError("unexpected sidecar metadata")
     except (KeyError, TypeError, ValueError):
+        detail.update(sidecar_valid=False, fallback_reason="sidecar_invalid")
         return "sidecar_invalid"
     safe_write_json(str(side), data)
+    detail.update(sidecar_valid=True)
     return "authored"
 
 

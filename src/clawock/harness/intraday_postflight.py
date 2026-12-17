@@ -543,6 +543,30 @@ def _length_warnings(text, model_text):
     return warnings
 
 
+def required_signal_tickers(ctx):
+    """Signal tickers the alert contract asks this generation's prose to name.
+
+    Shared by validate() and the writer authoring hint so the model sees the same
+    requirement the gate enforces.
+    """
+    seen_signals = intraday_delta.seen_signal_identities(
+        ctx.get('semantic_state') or {}, ctx.get('prior_semantic_state') or {})
+    # A STOP on a name today's plan holds is not one of today's questions
+    # (`chat_card.stop_is_action`): the card prints it 「计划持有」 and any
+    # owed hard stop under 欠着的账, and Mode 7 tells the model not to
+    # restate either. Demanding it in prose put 🟠 on 25 cards in two weeks,
+    # all but one for RKLX's 100-day hard stop on the first US slot.
+    held = plan_holds(ctx.get('plan_context'))
+    return [
+        row.get('ticker') for row in (ctx.get('signals_detail') or [])
+        if row.get('ticker') and str(row.get('level', '')).upper()
+        in SIGNAL_LEVELS
+        and (row.get('level'), row.get('ticker')) not in seen_signals
+        and not (str(row.get('level', '')).upper() == 'STOP'
+                 and row.get('ticker') in held)
+    ]
+
+
 def validate(text, ctx, model_text):
     """Validate the delivered check-in.
 
@@ -613,22 +637,7 @@ def validate(text, ctx, model_text):
         mentioned = [t for t in anomaly_tickers if mentions_ticker(prose_only, t)]
         if anomaly_tickers and not mentioned:
             issues.append(f'should_alert=true 但报告未提任何异动票 ({", ".join(anomaly_tickers)})')
-        seen_signals = intraday_delta.seen_signal_identities(
-            ctx.get('semantic_state') or {}, ctx.get('prior_semantic_state') or {})
-        # A STOP on a name today's plan holds is not one of today's questions
-        # (`chat_card.stop_is_action`): the card prints it 「计划持有」 and any
-        # owed hard stop under 欠着的账, and Mode 7 tells the model not to
-        # restate either. Demanding it in prose put 🟠 on 25 cards in two weeks,
-        # all but one for RKLX's 100-day hard stop on the first US slot.
-        held = plan_holds(ctx.get('plan_context'))
-        signal_tickers = [
-            row.get('ticker') for row in (ctx.get('signals_detail') or [])
-            if row.get('ticker') and str(row.get('level', '')).upper()
-            in SIGNAL_LEVELS
-            and (row.get('level'), row.get('ticker')) not in seen_signals
-            and not (str(row.get('level', '')).upper() == 'STOP'
-                     and row.get('ticker') in held)
-        ]
+        signal_tickers = required_signal_tickers(ctx)
         if signal_tickers and not any(
                 mentions_ticker(prose_only, ticker) for ticker in signal_tickers):
             issues.append(
@@ -768,6 +777,7 @@ def delivery_marker_payload(ctx, *, ts, sent_ok, tg_ok, first_line, market, out,
         context_generated_at=ctx.get('generated_at'),
         delivery_state=delivery_state,
         **delivery_receipts.failed_wechat_body(sent_ok, wechat_message),
+        **delivery_receipts.failed_wechat_failure(sent_ok, out),
         **delivery_receipts.failed_telegram_body(tg_ok, telegram_message),
     )
 
@@ -1265,6 +1275,7 @@ def main(argv=None):
         'n_chars_model': len(model_text) if model_text is not None else len(text),
         'wechat_sent':   wechat_sent,
         'telegram_sent': tg_ok,
+        **delivery_receipts.failed_wechat_failure(wechat_sent, send_out),
         'dashboard_published': dashboard_published,
         'data_plane_status': data_plane_status,
         'files_checked':    rendered,
@@ -1302,6 +1313,8 @@ def main(argv=None):
             # a record read by eye, and the same rule the co-send log follows.
             wechat_detail=(send_out or 'no output from the transport')[-200:]
             if wechat_sent is False else None,
+            wechat_failure_kind=(delivery_receipts.wechat_failure_kind(send_out)
+                                 if wechat_sent is False else None),
             telegram_sent=tg_ok, dashboard_published=dashboard_published,
             data_plane_status=data_plane_status,
             reason=push_detail,

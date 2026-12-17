@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from clawock.automation.runner_ledger import attempts
 
 
@@ -106,3 +108,21 @@ def test_benchmark_uses_weighted_hit_and_counts_revisions_once(tmp_path):
         assert regressions(before, dict(before, **{k: 0 if k == "hit_pct" else 9})) == [
             k
         ]
+
+
+def test_benchmark_thresholds_cover_wall_stage_fallback_revise_cost_and_hit():
+    from ops.host.report_run_benchmark import select_thresholds, threshold_violations
+
+    doc = {
+        "default": {"max_wall_s": 100, "min_hit_pct": 50, "max_cost_usd": 0.02},
+        "jobs": {"job": {"max_fallback": 0.0, "max_revise": 0.25}},
+    }
+    thresholds = select_thresholds(doc, "job")
+    metrics = dict(wall_s=90, hit_pct=60, cost_usd=0.01, fallback=0, revise=0)
+    assert threshold_violations(metrics, thresholds) == []
+    bad = dict(wall_s=101, hit_pct=49, cost_usd=0.03, fallback=1, revise=1)
+    assert set(threshold_violations(bad, thresholds)) == {
+        "max_wall_s", "min_hit_pct", "max_cost_usd", "max_fallback", "max_revise"
+    }
+    with pytest.raises(ValueError):
+        threshold_violations(metrics, {"unknown": 1})

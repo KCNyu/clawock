@@ -21,6 +21,7 @@ only when DeepSeek fails".
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -98,6 +99,22 @@ def parse_tavily(text, limit=5):
     return ('ok' if items else 'empty'), None, items
 
 
+def tavily_api_key(path=None):
+    """Tavily's key, or None: the environment first, then the dsh seam.
+
+    Host cron has no OpenClaw env block, while the same host keeps its provider
+    keys in the dsh credential refs (DeepSeek already resolves that way). The
+    script is still the only place that decides "unavailable" — passing no key
+    leaves its graceful notice unchanged.
+    """
+    value = (os.environ.get('TAVILY_API_KEY') or '').strip()
+    if value:
+        return value
+    from clawock.providers import dsh  # noqa: PLC0415
+
+    return (dsh.ref('TAVILY_API_KEY', path) or '').strip() or None
+
+
 def run_tavily(query, *, bucket, workspace=None, count=5, days=None, topic='news',
                timeout=TAVILY_TIMEOUT_S, **_k):
     """One `search.mjs` call charged to `bucket` (its ledger refuses past the
@@ -112,8 +129,13 @@ def run_tavily(query, *, bucket, workspace=None, count=5, days=None, topic='news
     argv = ['node', str(script), query, '-n', str(count), '--topic', topic, '--bucket', bucket]
     if days and topic == 'news':
         argv += ['--days', str(days)]
+    env = None
+    key = tavily_api_key()
+    if key:
+        env = {**os.environ, 'TAVILY_API_KEY': key}
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=False)
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
+                              check=False, env=env)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 'unavailable', type(exc).__name__, []
     return parse_tavily(done.stdout, limit=count)

@@ -79,3 +79,78 @@ def test_single_missing_brace_still_requires_a_complete_envelope():
     assert morning._envelope('{"rows":[{"a":1]}') == {"rows": [{"a": 1}]}
     with pytest.raises(ValueError):
         morning._envelope('{"rows":[{"a":1]')
+
+
+def test_missing_object_closes_recover_only_a_compact_brief_envelope(tmp_path):
+    import pytest
+
+    data = {
+        "plan": {
+            "schema_version": 2,
+            "decisions": [
+                {"ticker": "A", "debate": {"x": 1}},
+                {"ticker": "B", "debate": {"y": 2}},
+            ],
+        },
+        "judgment": {"portfolio_assessment": "判断"},
+        "insights": {"behavioral_review": {"verdict": "检查"}},
+    }
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # Omit the decision close before the next sibling object and the outer close.
+    broken = raw.replace('{"x":1}},{"ticker":"B"', '{"x":1},{"ticker":"B"')
+    assert broken != raw
+    broken = broken[:-1]
+    result, repairs = morning._envelope_with_repairs(broken)
+    assert result == data
+    assert repairs == ["missing_object_close", "missing_outer_close"]
+    assert morning._envelope_with_repairs(raw) == (data, [])
+
+    receipt = {
+        "context_id": "gen",
+        "context": {
+            "author_paths": {k: tmp_path / k for k in ("plan", "judgment", "insights")}
+        },
+    }
+    detail = {}
+    assert morning.save(tmp_path, receipt, {}, broken, detail=detail) == "authored"
+    assert detail["repairs"] == ["missing_object_close", "missing_outer_close"]
+    saved = json.loads((tmp_path / "plan").read_text())
+    assert saved == {**data["plan"], "context_generation_id": "gen"}
+
+    # Anything ambiguous or not matching the brief envelope still fails closed.
+    for bad in (
+        broken.replace("\n", "").replace(":", ":\n", 1),  # multi-line repair shape
+        raw.replace('"judgment":', '"judgment": ' * 2),
+        raw.replace('{"x":1}},{"ticker":"B"', '{"x":1,}{"ticker":"B"')[:-1],
+        raw.replace('"plan"', '"other"', 1)[:-1],
+        raw[:-2],
+        raw.replace('"ticker":"A"', '"ticker":"A","ticker":"C"')[:-1],
+    ):
+        with pytest.raises(ValueError):
+            morning._envelope(bad)
+
+
+def test_brief_save_records_ledger_reason_without_changing_valid_output(tmp_path):
+    data = {k: {"context_generation_id": "gen"} for k in ("plan", "judgment", "insights")}
+    receipt = {
+        "context_id": "gen",
+        "context": {
+            "author_paths": {k: tmp_path / k for k in ("plan", "judgment", "insights")}
+        },
+    }
+    detail = {}
+    raw = json.dumps(data, ensure_ascii=False)
+    assert morning.save(tmp_path, receipt, {}, raw, detail=detail) == "authored"
+    assert detail["repairs"] == [] and detail["fallback_reason"] is None
+    assert {k: json.loads((tmp_path / k).read_text()) for k in data} == data
+
+    stale = {k: {"context_generation_id": "old"} for k in data}
+    detail = {}
+    assert (
+        morning.save(tmp_path, receipt, {}, json.dumps(stale), detail=detail)
+        == "fallback_deterministic_card"
+    )
+    assert detail["fallback_reason"].startswith("stale_")
+    detail = {}
+    assert morning.save(tmp_path, receipt, {}, "", detail=detail) == "fallback_deterministic_card"
+    assert detail["fallback_reason"] == "no_writer_output"

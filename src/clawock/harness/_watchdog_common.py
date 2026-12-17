@@ -1476,6 +1476,7 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
     first_failure = (marker.get('out') or '')[-200:]
     entry = {'tag': tag, 'action': 'wechat-backstop', 'dry_run': bool(dry_run),
              'sent_ok': bool(ok), 'postflight_wechat_detail': first_failure,
+             'postflight_wechat_failure_kind': marker.get('wechat_failure_kind'),
              'slot': marker.get('slot'), 'context_id': marker.get('context_id'),
              'body_source': body_source or 'unspecified',
              'body_chars': len(message),

@@ -78,6 +78,45 @@ def summarize(path, job):
     return {"n": len(rows), **metrics}
 
 
+THRESHOLD_METRICS = {
+    "max_wall_s": ("wall_s", "max"),
+    "max_prepare_s": ("prepare_s", "max"),
+    "max_research_s": ("research_s", "max"),
+    "max_write_s": ("write_s", "max"),
+    "max_submit_s": ("submit_s", "max"),
+    "max_publication_s": ("publication_s", "max"),
+    "max_delivery_s": ("delivery_s", "max"),
+    "max_cost_usd": ("cost_usd", "max"),
+    "max_fallback": ("fallback", "max"),
+    "max_revise": ("revise", "max"),
+    "min_hit_pct": ("hit_pct", "min"),
+}
+
+
+def select_thresholds(document, job):
+    """Pick a job's entry, inheriting default keys from the document."""
+    default = dict(document.get("default") or {})
+    specific = dict((document.get("jobs") or {}).get(job) or {})
+    return {**default, **specific}
+
+
+def threshold_violations(metrics, thresholds):
+    """Names of configured ceilings/floors the measured cohort violates."""
+    violations = []
+    for key, limit in thresholds.items():
+        if key not in THRESHOLD_METRICS:
+            raise ValueError(f"unknown threshold {key!r}")
+        metric, direction = THRESHOLD_METRICS[key]
+        if metric not in metrics:
+            continue  # a pipeline that does not run this stage has no value to bound
+        value = number(metrics[metric])
+        if direction == "max" and value > limit:
+            violations.append(key)
+        elif direction == "min" and value < limit:
+            violations.append(key)
+    return violations
+
+
 def regressions(before, after):
     # Paired frozen cohorts: use measured means as ceilings and weighted hit as floor.
     if before["n"] != after["n"]:
@@ -93,15 +132,28 @@ def regressions(before, after):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--job", required=True)
+    parser.add_argument(
+        "--thresholds",
+        type=Path,
+        help="JSON ceilings/floors; selected by --job with a default block",
+    )
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     args = parser.parse_args()
     try:
         before, after = (summarize(p, args.job) for p in (args.before, args.after))
         failed = regressions(before, after)
-    except (ValueError, KeyError, TypeError) as exc:
+        violations = []
+        if args.thresholds:
+            thresholds = select_thresholds(
+                json.loads(args.thresholds.read_text(encoding="utf-8")), args.job
+            )
+            violations = threshold_violations(after, thresholds)
+            failed = failed + [key for key in violations if key not in failed]
+    except (ValueError, KeyError, TypeError, OSError) as exc:
         parser.error(str(exc))
-    print(json.dumps(dict(before=before, after=after, regressions=failed)))
+    print(json.dumps(dict(before=before, after=after, regressions=failed,
+                          threshold_violations=violations)))
     return int(bool(failed))
 
 

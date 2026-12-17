@@ -809,6 +809,9 @@ def reference_contract(context):
     for pattern in _TEXT_EVIDENCE:
         visit(context, [], pattern, 'text', None)
     visit(context, [], ('risk_followups', 'rows', '*', 'review_at'), 'date', '')
+    # Citation-only evidence records (e.g. anomaly_search items) have no cite
+    # leaf: the token is the record itself with the registered |cite display.
+    visit(context, [], ('anomaly_search', '*', 'items', '*'), 'cite', 'cite')
     return modes, fields
 
 

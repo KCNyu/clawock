@@ -1219,8 +1219,10 @@ def _packet_pipeline(args, job, tag):
         if not draft and outcome.terminal_action != RecoveryAction.FALLBACK_DETERMINISTIC_CARD:
             return 2
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
-        status = adapter.save(root, receipt, ctx, text)
-        record("author", status=status)
+        detail = {}
+        status = adapter.save(root, receipt, ctx, text, detail=detail)
+        record("author", status=status, writer_draft=bool(draft),
+               draft_chars=len(text), **detail)
     finally:
         _join_overlapped_prepublish(args, handle, tag=tag, context_id=generation)
     submit = ["--context-id", generation]

@@ -2096,7 +2096,8 @@ def _write_brief_delivery_receipt(
             **version_fields,
             # The exact bytes a failed WeChat send tried to deliver
             # (#3443), same field the report/intraday receipts keep.
-            **delivery_receipts.failed_wechat_body(wechat_ok, message)),
+            **delivery_receipts.failed_wechat_body(wechat_ok, message),
+            **delivery_receipts.failed_wechat_failure(wechat_ok, out)),
         ensure_ascii=False))
     if delivered and brief_version and not previous_sha:
         try:
@@ -2454,6 +2455,7 @@ def main(argv=None):
         'timings_s':     delivery.timings_s,
         'wechat_sent':   delivery.wechat_sent,
         'telegram_sent': delivery.telegram_sent,
+        **delivery_receipts.failed_wechat_failure(delivery.wechat_sent, delivery.send_out),
         'content_revised_after_delivery': delivery.revision,
         'brief_version': (brief_version or {}).get('id'),
         'brief_version_path': (brief_version or {}).get('path'),

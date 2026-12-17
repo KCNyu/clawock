@@ -1048,6 +1048,9 @@ def record_primary_delivery(job_name, *, slot, wechat_ok, telegram_ok, dry_run=F
     wechat_ok, telegram_ok = bool(wechat_ok), bool(telegram_ok)
     if not wechat_ok and wechat_detail:
         details["wechat_detail"] = str(wechat_detail)[-200:]
+        details.setdefault(
+            "wechat_failure_kind", delivery_receipts.wechat_failure_kind(wechat_detail)
+        )
     return record_stage(
         job_name,
         "primary_delivery",

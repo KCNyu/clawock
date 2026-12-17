@@ -70,6 +70,9 @@ evidence -> history_store
 evidence -> instruments
 evidence -> market_data
 evidence -> plugin_host
+# Cron Tavily calls resolve the host credential seam (`providers.dsh.ref`), the
+# same sink `market_data` already uses for DeepSeek; providers imports no subpackage.
+evidence -> providers
 evidence -> portfolio
 evidence -> research_records
 evidence -> safe_io

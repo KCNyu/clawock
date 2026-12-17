@@ -24,8 +24,8 @@ from clawock.safe_io import safe_write_json, safe_write_text, temp_dir_lock
 from clawock.workspace import workspace_root
 
 VERSION = 1
-RECEIPT_KEYS = ('wechat_sent', 'telegram_sent', 'delivered', 'send_claim',
-                'commit_ok', 'data_plane_status', 'narrative_status',
+RECEIPT_KEYS = ('wechat_sent', 'telegram_sent', 'wechat_failure_kind', 'delivered',
+                'send_claim', 'commit_ok', 'data_plane_status', 'narrative_status',
                 'dashboard_published', 'heartbeat', 'projection_status', 'publication_ready')
 CONTEXT_KEYS = ('parts', 'complete', 'slot', 'delivery_mode', 'coverage_refs',
                 'news_cites', 'mover_tickers', 'prose_path', 'sidecar_path', 'reference_modes')
@@ -212,6 +212,11 @@ def market_authoring(workflow, ctx):
             '下一触发：[[/ctx/trigger_prices/代码/行号|above|below]]；…'
             '（每项仅写纯令牌，令牌外不加代码、中文动词或括号）'
         )
+        if workflow == 'intraday':
+            from clawock.harness.intraday_postflight import required_signal_tickers
+            required = required_signal_tickers(ctx)
+            if required:
+                authoring['required_signal_tickers'] = list(dict.fromkeys(required))
     return {'reference_modes': modes, 'reference_fields': fields, 'authoring': authoring}
 
 

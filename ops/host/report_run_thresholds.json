@@ -1,0 +1,127 @@
+{
+  "default": {
+    "max_wall_s": 360,
+    "max_prepare_s": 140,
+    "max_research_s": 120,
+    "max_write_s": 80,
+    "max_submit_s": 220,
+    "max_publication_s": 140,
+    "max_delivery_s": 60,
+    "max_cost_usd": 0.03,
+    "max_fallback": 0.0,
+    "max_revise": 0.5,
+    "min_hit_pct": 0.0
+  },
+  "jobs": {
+    "港股开盘报告": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 20,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 0.5
+    },
+    "港股午盘报告": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 30,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 1.0
+    },
+    "港股收盘报告": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 30,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 0.5
+    },
+    "美股开盘报告": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 30,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 0.5
+    },
+    "美股收盘报告": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 30,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 0.5
+    },
+    "港股午后快报": {
+      "max_wall_s": 180,
+      "max_prepare_s": 30,
+      "max_write_s": 50,
+      "max_submit_s": 60,
+      "max_publication_s": 40,
+      "max_delivery_s": 30,
+      "max_cost_usd": 0.03,
+      "max_fallback": 0.0,
+      "max_revise": 0.5
+    },
+    "盘中盯盘": {
+      "max_wall_s": 130,
+      "max_prepare_s": 25,
+      "max_write_s": 35,
+      "max_submit_s": 75,
+      "max_publication_s": 35,
+      "max_delivery_s": 45,
+      "max_cost_usd": 0.01,
+      "max_fallback": 0.0,
+      "max_revise": 0.0
+    },
+    "美股盘中盯盘": {
+      "max_wall_s": 130,
+      "max_prepare_s": 35,
+      "max_write_s": 35,
+      "max_submit_s": 75,
+      "max_publication_s": 35,
+      "max_delivery_s": 45,
+      "max_cost_usd": 0.01,
+      "max_fallback": 0.0,
+      "max_revise": 0.0
+    },
+    "美股盘中盯盘-overnight": {
+      "max_wall_s": 150,
+      "max_prepare_s": 35,
+      "max_write_s": 40,
+      "max_submit_s": 85,
+      "max_publication_s": 35,
+      "max_delivery_s": 45,
+      "max_cost_usd": 0.01,
+      "max_fallback": 0.0,
+      "max_revise": 0.0
+    },
+    "盘前深度简报": {
+      "max_wall_s": 360,
+      "max_prepare_s": 140,
+      "max_write_s": 60,
+      "max_submit_s": 220,
+      "max_publication_s": 140,
+      "max_delivery_s": 50,
+      "max_cost_usd": 0.02,
+      "max_fallback": 0.0,
+      "max_revise": 0.0
+    }
+  }
+}

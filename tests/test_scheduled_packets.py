@@ -130,6 +130,111 @@ def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
     assert not (tmp_path / "side").exists()
 
 
+def test_cite_pseudo_field_is_repaired_through_registered_display(tmp_path, monkeypatch):
+    path = tmp_path / "prose"
+    side = tmp_path / "side"
+    context = {
+        "prose_path": str(path),
+        "sidecar_path": str(side),
+        "authoring": {"next_trigger_refs": {}},
+    }
+    ctx = {"delivery_mode": "full_delta"}
+    seen = []
+    monkeypatch.setattr(
+        intraday.post,
+        "prepare_prose",
+        lambda _ctx, prose, _root: (seen.append(prose) or (prose, prose, [], ())),
+    )
+    data = {"status_banner": "等待", "movers": {}}
+    draft = {
+        "prose": "▎我的看法\n消息见 [[/ctx/anomaly_search/00100/items/0/cite]]。",
+        "sidecar": data,
+    }
+    detail = {}
+    status = intraday.save(
+        tmp_path, {"context": context}, ctx, json.dumps(draft), detail=detail
+    )
+    assert status == "authored"
+    assert "[[/ctx/anomaly_search/00100/items/0|cite]]" in seen[0]
+    assert detail["repairs"] == ["cite_path"]
+    assert detail["fallback_reason"] is None
+
+
+def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft(
+    tmp_path, monkeypatch
+):
+    context = {
+        "prose_path": str(tmp_path / "prose"),
+        "sidecar_path": str(tmp_path / "side"),
+        "authoring": {"next_trigger_refs": {}},
+    }
+    detail = {}
+    assert (
+        intraday.save(
+            tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "", detail=detail
+        )
+        == "fallback_deterministic_card"
+    )
+    assert detail["fallback_reason"] == "no_writer_output"
+    detail = {}
+    intraday.save(
+        tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "{bad", detail=detail
+    )
+    assert detail["fallback_reason"] == "invalid_json"
+    draft = {"prose": "正文", "sidecar": {"status_banner": "等待", "movers": {}}}
+    monkeypatch.setattr(
+        intraday.post,
+        "prepare_prose",
+        lambda *a: (
+            "",
+            "",
+            ["事实引用 盘中判断 /ctx/anomaly_search/00100/items/0/cite：本代没有该字段"],
+            (),
+        ),
+    )
+    detail = {}
+    assert (
+        intraday.save(
+            tmp_path,
+            {"context": context},
+            {"delivery_mode": "full_delta"},
+            json.dumps(draft),
+            detail=detail,
+        )
+        == "fallback_deterministic_card"
+    )
+    assert detail["fallback_reason"] == "reference_missing_field"
+    assert detail["issue_count"] == 1
+    assert "本档归因暂缺" in (tmp_path / "prose").read_text()
+    assert not (tmp_path / "side").exists()
+
+
+def test_reference_fields_expose_exact_anomaly_cite_tokens():
+    from clawock import prose_claims
+
+    context = {
+        "market": "hk",
+        "date": "2026-12-17",
+        "prose_claims_version": 1,
+        "anomaly_search": {
+            "00100": {
+                "items": [
+                    {
+                        "title": "标题",
+                        "url": "https://example.com/a",
+                        "publisher": "来源",
+                        "filed_date": "2026-12-17",
+                    }
+                ]
+            }
+        },
+    }
+    _, fields = prose_claims.reference_contract(context)
+    entry = fields["/ctx/anomaly_search/00100/items/0"]
+    assert entry["display"] == ["cite"]
+    assert entry["token"] == "[[/ctx/anomaly_search/00100/items/0|cite]]"
+
+
 def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
     from clawock.reporting.writers.fake import FakeWriter
 
@@ -155,6 +260,8 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
     monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
     monkeypatch.setattr(run, "_start_overlapped_prepublish", lambda *a: pytest.fail("early build"))
     monkeypatch.setattr(intraday, "prompt", lambda *a: "fixture")
-    monkeypatch.setattr(intraday, "save", lambda *a: calls.append("save") or "authored")
+    monkeypatch.setattr(
+        intraday, "save", lambda *a, **k: calls.append("save") or "authored"
+    )
     assert run._packet_pipeline(args, job, "test") == 0
     assert calls == ["prepare", "save", "submit"]
