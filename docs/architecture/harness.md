@@ -181,6 +181,15 @@ measurements. Check channel and publication clocks separately when present.
 Overlapped publication time cannot be added to end-to-end time. The command
 assesses recorded calls only. Unknown charges for failed requests require
 provider reconciliation. Inspect contract scores and protected bytes separately.
+Add `--thresholds ops/host/report_run_thresholds.json` to enforce the same
+metrics as absolute ceilings/floors after a frozen comparison (`max_wall_s`,
+`max_prepare_s`, `max_research_s`, `max_write_s`, `max_submit_s`,
+`max_publication_s`, `max_delivery_s`, `max_cost_usd`, `max_fallback`,
+`max_revise`, `min_hit_pct`; per-job entries inherit `default`). The checked-in
+thresholds come from the 2026-12-10..17 host ledger sample and are intentionally
+conservative where a job had fewer than four samples; `min_hit_pct` is 0 because
+lightweight single-shot writers have no cross-call cache and the cost ceiling
+is the real target. Regenerate the sample before tightening any bound.
 
 ## Runtime publishing on the KCNyu host
 
