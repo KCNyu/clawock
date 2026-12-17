@@ -405,10 +405,14 @@ def _anomalies(
         )
         notes = []
         if status:
-            notes.append(
-                "公告状态：本窗口无新公告" if status == "no_recent_filing"
-                else f"公告状态：{_scalar(status)}"
-            )
+            label = {
+                "found": "本窗口查到近期公告",
+                "no_recent_filing": "本窗口无新公告",
+                "no_recent_disclosure": "本窗口无新披露",
+                "index_fund_no_issuer": "指数基金无独立发行人公告",
+                "degraded": "公告资料未取全",
+            }.get(status, _scalar(status))
+            notes.append(f"公告状态：{label}")
         if thesis_status:
             notes.append(
                 "候选逻辑：未确认" if thesis_status == "unknown"

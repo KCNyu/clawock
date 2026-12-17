@@ -106,9 +106,11 @@ _STATUS_WORDS = {
 # Free-form producer notes stay evidence for paraphrase, not publication text.
 _SPECIAL_DISPLAYS = {
     ('mover_news', 'tickers', '*', 'status'): {
+        # Union of mover_evidence.probe and primary_disclosures.probe statuses;
+        # tests/test_prose_claims.py scans both producers and keeps this exact.
+        'found': '查到近期公告',
         'no_recent_filing': '本窗口未查到近期公告',
         'no_recent_disclosure': '本窗口未查到近期披露',
-        'has_recent_filing': '查到近期公告',
         'index_fund_no_issuer': '指数基金无独立发行人公告',
         'degraded': '公告资料未取全',
     },
@@ -755,6 +757,13 @@ class ClaimRenderer:
                 # patch then made a fifth).
                 self.issues.append(f'{ISSUE} 下一触发：{exc}（当前项：{item.strip()[:60]}）')
         return prefix + '；'.join(rows) if rows else ''
+
+
+def status_display(context, pointer):
+    """Return the registered display for ``[[pointer|status]]``, else None."""
+    renderer = ClaimRenderer(context)
+    rendered = renderer.render(f'[[{pointer}|status]]', '校验')
+    return None if renderer.issues else rendered
 
 
 def trigger_references(context):

@@ -331,6 +331,15 @@ assertions. The renderer uses JSON Pointer with zero-based list indices.
 a calculation receipt available since preflight. The brief's draft plan stays
 in `memory/.tmp`. The public plan and Pages overlay contain materialized prose.
 
+Producer-specific status values are registered per field: for
+`mover_news.tickers.*.status` the registry equals the union emitted by
+`mover_evidence.probe` and `primary_disclosures.probe` (both directions are
+pinned by `test_prose_claims.py`). Intraday authoring upgrades a bare `/status`
+path only when that value is registered and drops an unregistered status
+display token as a point repair recorded in the author ledger's `repairs`
+(`status_path`, `status_token_removed`); numeric, source and other invalid
+references still fail the prose closed.
+
 | Assertion | Authority | Consumer |
 |---|---|---|
 | Price, shares, amount, weight, P&L, factor and performance measurements | The exact ticker/metric field in the generation, or the result field of a compute receipt | Brief, report, intraday, weekly review, and their narrative sidecars |
