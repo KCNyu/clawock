@@ -258,6 +258,22 @@ def normalize_intraday_insights(path, generated_at=None, *, written_after=None, 
 # (「…下一触发：恒科 4,300 / 07226 3.0 / 02208 8.84（已破，待收线对账）」,
 # 2026-09-25 14:33), where nothing could check it and kcn had to find it.
 NEXT_TRIGGER = '下一触发：'
+NEW_SIGNAL_CLAIM = re.compile(r'新异动|新触发|本档新')
+QUIET_JUDGMENT = re.compile(
+    r'无实质性?变化|没(?:有)?(?:实质性?|新)?变化|无新变化|无变化|与上次一致|无新增(?:变化|异动)'
+)
+JUDGMENT_FLOOR_CHARS = 60
+
+
+def _honest_quiet(ctx, prose):
+    return bool(ctx.get('semantic_unchanged')) and bool(QUIET_JUDGMENT.search(prose or ''))
+
+
+def _quiet_short(ctx, prose):
+    body = prose or ''
+    return _honest_quiet(ctx, body) and len(body) < JUDGMENT_FLOOR_CHARS
+
+
 # Paired bold may wrap the label or the whole standalone line.
 _NEXT_TRIGGER_LINE = re.compile(
     r'^[ \t]*(?:\*\*下一触发[ \t]*[:：]\*\*[ \t]*(\S.*?)'
@@ -603,18 +619,17 @@ def validate(text, ctx, model_text):
         issues.append(f'缺段标记 "{REQUIRED_SECTION}"')
     else:
         prose = section_body(judgment, REQUIRED_SECTION)
-        honest_quiet = bool(ctx.get('semantic_unchanged')) and re.search(
-            r'无实质性?变化|没(?:有)?(?:实质性?|新)?变化|无新变化|无变化|与上次一致|无新增(?:变化|异动)', prose)
+        honest_quiet = _honest_quiet(ctx, prose)
         if prose_claims.enabled(ctx):
             if not honest_quiet and not has_han_narrative(prose):
                 issues.append(f'缺段标记 "{REQUIRED_SECTION}" 的正文须说明本档变化、关注条件或数据缺口')
-        elif len(prose) < 60 and not honest_quiet:
+        elif len(prose) < JUDGMENT_FLOOR_CHARS and not honest_quiet:
             issues.append(
                 f'"{REQUIRED_SECTION}" 段仅 {len(prose)} 字，太敷衍 '
-                f'(< 60 软下限)；需引用具体票 + 一行判断'
+                f'(< {JUDGMENT_FLOOR_CHARS} 软下限)；需引用具体票 + 一行判断'
             )
 
-    if ctx.get('semantic_unchanged') and re.search(r'新异动|新触发|本档新', checked):
+    if ctx.get('semantic_unchanged') and NEW_SIGNAL_CLAIM.search(checked):
         issues.append(Advisory('语义未变的档位，判断却写了新异动/新触发'))
 
     # Judgment length measures the model slot. The channel limit measures
@@ -732,8 +747,11 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
         trigger = renderer.triggers(trigger, NEXT_TRIGGER)
         authored = judgment
         judgment = renderer.render(authored, '盘中判断')
-        if ctx.get('full_holdings') and not ctx.get('semantic_unchanged'):
-            refs = prose_claims.resolved_in(section_body(authored, REQUIRED_SECTION), renderer)
+        body = section_body(authored, REQUIRED_SECTION)
+        # Only a short honest quiet line is exempt; an unchanged slot's longer
+        # judgment is delivered now, so it must ground itself like any other.
+        if ctx.get('full_holdings') and not _quiet_short(ctx, body):
+            refs = prose_claims.resolved_in(body, renderer)
             if not refs:
                 issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
         model_text = '\n'.join(part for part in (judgment, trigger) if part)
