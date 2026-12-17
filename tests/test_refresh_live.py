@@ -66,6 +66,25 @@ def _advance(upstream, relative, body):
     _git(upstream, "commit", "-qm", f"touch {relative}")
 
 
+@pytest.mark.parametrize("args", [["--check-q"], ["--check", "--check-q"], ["--unknown"]])
+def test_unknown_arguments_are_refused_instead_of_running_a_refresh(desk, args):
+    """A typo in a read-only check must not turn into a live refresh."""
+    upstream, checkout = desk
+    _advance(upstream, "src/thing.py", "x = 2\n")
+    before = _git(checkout, "rev-parse", "HEAD").stdout
+    done = subprocess.run(
+        ["bash", str(SCRIPT), *args], capture_output=True, text=True,
+        env={"PATH": "/usr/bin:/bin", "HOME": str(checkout),
+             "LIVE_CHECKOUT": str(checkout)},
+    )
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert "unknown argument:" in done.stderr
+    assert "usage: ops/host/refresh_live.sh [--check]" in done.stderr
+    assert "(--check: nothing written)" not in done.stdout
+    assert _git(checkout, "rev-parse", "HEAD").stdout == before
+    assert (checkout / "src" / "thing.py").read_text() == "x = 1\n"
+
+
 def test_it_is_quiet_and_exits_zero_when_the_desk_is_current(desk):
     _upstream, checkout = desk
     done = _check(checkout)
