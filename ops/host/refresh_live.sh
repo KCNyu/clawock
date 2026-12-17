@@ -47,8 +47,25 @@ set -euo pipefail
 CHECKOUT="${LIVE_CHECKOUT:-/root/.openclaw/workspace}"
 REMOTE="${LIVE_REMOTE:-origin}"
 BRANCH="${LIVE_BRANCH:-master}"
+usage() {
+  echo "usage: ops/host/refresh_live.sh [--check]" >&2
+}
 check_only=0
-[ "${1:-}" = "--check" ] && check_only=1
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    --check) check_only=1; shift ;;
+    *)
+      echo "unknown argument: $1" >&2
+      usage
+      exit 2
+      ;;
+  esac
+fi
+if [ "$#" -gt 0 ]; then
+  echo "unknown argument: $1" >&2
+  usage
+  exit 2
+fi
 
 test -d "$CHECKOUT/.git" || { echo "not a git checkout: $CHECKOUT" >&2; exit 2; }
 cd "$CHECKOUT"
