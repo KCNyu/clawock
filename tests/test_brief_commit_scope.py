@@ -50,3 +50,24 @@ def test_brief_commit_is_limited_to_this_generations_paths(tmp_path, monkeypatch
     commit = next(args for args in calls if args[0] == 'commit')
     assert '--' in commit
     assert list(commit[commit.index('--') + 1:]) == list(add[1:])
+
+
+def test_brief_publication_overlaps_strategy_lab_and_records_timings(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(brief_postflight, 'WS', tmp_path)
+    monkeypatch.setattr(brief_postflight, 'log_decisions',
+                        lambda _today: calls.append('decisions') or True)
+    monkeypatch.setattr(brief_postflight, 'record_risk_stances',
+                        lambda _today: calls.append('stances'))
+    monkeypatch.setattr(brief_postflight, 'record_strategy_lab',
+                        lambda: calls.append('lab') or True)
+    monkeypatch.setattr(brief_postflight, 'rebuild_dashboard',
+                        lambda *, brief_path: calls.append('dashboard') or (True, 'ok'))
+    monkeypatch.setattr(brief_postflight, 'data_plane_only', lambda: True)
+    timings = {}
+
+    assert brief_postflight.maybe_commit('pass', '2026-07-30', timings=timings) == (True, 'ok')
+
+    assert set(calls) == {'decisions', 'stances', 'lab', 'dashboard'}
+    assert set(timings) >= {'decisions_s', 'risk_stances_s',
+                            'strategy_lab_s', 'dashboard_s'}

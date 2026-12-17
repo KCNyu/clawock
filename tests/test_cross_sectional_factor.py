@@ -293,3 +293,19 @@ def test_cross_sectional_prices_use_the_market_endpoint_and_require_adjusted_bar
     else:
         assert result['error'] == 'empty_history'
         assert result['bars'] == []
+
+
+def test_retrospective_walk_forward_does_not_compute_unused_bar_signals(monkeypatch):
+    config = _small_config()
+    fetched = {
+        ticker: {'bars': _bars(0.001 + index * 0.0001, count=140)}
+        for index, ticker in enumerate(('A1', 'A2', 'A3', 'B1', 'B2', 'B3'))
+    }
+    expected = factor.retrospective_walk_forward(config, fetched)
+    assert expected['n_observations'] > 0
+
+    def fail(*_args, **_kwargs):
+        raise AssertionError('retrospective read an unused bar signal field')
+
+    monkeypatch.setattr(factor.bar_signals, 'bar_signal_row', fail)
+    assert factor.retrospective_walk_forward(config, fetched) == expected

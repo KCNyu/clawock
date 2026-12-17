@@ -25,6 +25,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import time
 from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -86,6 +87,13 @@ DASHBOARD_INPUTS = {
 # own text (a sha, a hostname, git's wording) is already on stderr, one line
 # above, and this row is published.
 PUBLISH_FAILED = "data_plane_publish_failed"
+
+
+_TIMINGS: dict[str, float] = {}
+
+
+def _timed(label: str, started: float) -> None:
+    _TIMINGS[label] = round(time.monotonic() - started, 3)
 
 
 def note_failure(kind: str, reason: str) -> None:
@@ -317,6 +325,8 @@ def main() -> int:
     parser.add_argument("--join-audit", action="store_true",
                         help="carry verified inputs already ready from the concurrent host audit")
     args = parser.parse_args()
+    _TIMINGS.clear()
+    _started_read = time.monotonic()
 
     root = Path(args.root)
     files = {}
@@ -355,6 +365,8 @@ def main() -> int:
             note_failure(PUBLISH_FAILED, "an output file could not be read")
             return 1
 
+    _timed("read_inputs", _started_read)
+    _started_validate = time.monotonic()
     if data_plane_only():
         from clawock.publish.artifacts import validate_dashboard
 
@@ -425,12 +437,15 @@ def main() -> int:
             note_failure(PUBLISH_FAILED, "invalid generation completion")
             return 1
 
+    _timed("validate", _started_validate)
+    _started_scan = time.monotonic()
     try:
         findings = credential_findings({**files, **briefs})
     except Exception as exc:  # no verdict is not a pass
         print(f"✗ data-plane: credential scan did not run: {exc}", file=sys.stderr)
         note_failure(PUBLISH_FAILED, "the credential scan did not run")
         return 5
+    _timed("credential_scan", _started_scan)
     if findings:
         print("✗ data-plane: credential-shaped value in the generation, not "
               "published:\n  " + "\n  ".join(findings), file=sys.stderr)
@@ -463,6 +478,7 @@ def main() -> int:
                 print(f"data-plane: audit handoff scan failed ({type(exc).__name__})", file=sys.stderr)
         return {}
 
+    _started_store = time.monotonic()
     try:
         result = store.publish(
             {**files, **briefs}, label=generation_label(root), overlay=True,
@@ -496,6 +512,7 @@ def main() -> int:
         print(f"✗ data-plane: {exc}", file=sys.stderr)
         note_failure(PUBLISH_FAILED, "the generation was rejected before publishing")
         return 1
+    _timed("store_publish", _started_store)
     if not result.changed and not briefs:
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
               f"generation ({result.receipt[:12]}, including bookkeeping-only differences)")
@@ -505,10 +522,12 @@ def main() -> int:
 
     if not args.deploy:
         return 0
+    _started_deploy = time.monotonic()
     needs_deploy = bool(briefs) or (result.changed and
                                     deploy_relevant(store, result.previous, {
                                         **files, **carry_newer_projection(store, result.previous, files),
                                     }, root))
+    _timed("deploy_prepare", _started_deploy)
     if result.changed and not needs_deploy:
         print(f"· data-plane: {result.receipt[:12]} differs from "
               f"{(result.previous or '')[:12]} only in automation status — "
@@ -525,8 +544,10 @@ def main() -> int:
         requests = list(pending.iterdir()) if pending.is_dir() else []
         if not requests:
             return 0
+        _started_request = time.monotonic()
         receipt = GitHubDispatchDeployer(REPOSITORY).request(
             reason=f"data-plane {result.receipt[:12]}")
+        _timed("deploy_request", _started_request)
         for request in requests:
             request.unlink(missing_ok=True)
     except (subprocess.SubprocessError, OSError) as exc:
@@ -550,4 +571,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    _code = main()
+    print("publish_data_branch timings_s: "
+          + json.dumps(_TIMINGS, sort_keys=True), file=sys.stderr)
+    raise SystemExit(_code)

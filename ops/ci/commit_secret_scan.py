@@ -133,24 +133,90 @@ def _unfilled(value: str) -> bool:
     return bool(re.search(r"[${}<>]", value) or _PLACEHOLDER.search(value))
 
 
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+_CONTROL = re.compile(r"[\x00-\x1f]")
+
+#: Literal substrings that every match of some pattern must contain, lowercased
+#: for the case-insensitive shapes. Used only to skip work on lines/views where
+#: no pattern can possibly match; matching itself stays the patterns below.
+_MARKER_STRINGS = (
+    "api_key", "apikey", "token", "secret", "**", "sk-", "tp-", "tvly-",
+    "private key", "private_key_id", "aiza", ":aa", "ghp_", "gho_", "ghu_",
+    "ghs_", "ghr_", "github_pat_", "akia", "xox", "nsec1", "://",
+    "?token=", "&token=", "?api_key=", "&api_key=", "?apikey=", "&apikey=",
+    "?access_key=", "&access_key=", "?accesskey=", "&accesskey=",
+    "?key=", "&key=",
+)
+
+_URL_PARAM_MARKERS = (
+    "?token=", "&token=", "?api_key=", "&api_key=", "?apikey=", "&apikey=",
+    "?access_key=", "&access_key=", "?accesskey=", "&accesskey=",
+    "?key=", "&key=",
+)
+_GH_MARKERS = ("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_")
+
+
+def _guards(text: str, low: str) -> tuple[bool, ...]:
+    """Necessary conditions for each pattern, in PATTERNS + STRUCTURAL order."""
+    return (
+        any(x in low for x in ("api_key", "apikey", "token", "secret")),
+        any(x in low for x in ("api_key", "apikey", "token", "secret")),
+        any(x in low for x in _URL_PARAM_MARKERS),
+        "**" in text and (":" in text or "：" in text),
+        "sk-" in text or "tp-" in text or "tvly-" in text,
+        "PRIVATE KEY" in text,
+        '"private_key_id"' in text,
+        "AIza" in text,
+        ":AA" in text,
+        any(x in text for x in _GH_MARKERS),
+        "AKIA" in text,
+        "xox" in text,
+        "nsec1" in text,
+        "://" in text and "@" in text,
+    )
+
+
 def scan_line(line: str) -> list[tuple[str, str, str]]:
     # Decode JSON string values too: tracked build logs embed assignments and
     # Markdown in a JSON string, including escaped quotes and line breaks.
+    # With no backslash in the line, every decoded string is a literal substring
+    # of the line, so a line carrying no marker cannot yield a finding at all.
+    has_escape = "\\" in line
+    if not has_escape:
+        low = line.lower()
+        if not any(marker in low for marker in _MARKER_STRINGS):
+            return []
     decoded = []
-    for match in re.finditer(r'"(?:[^"\\]|\\.)*"', line):
-        try:
-            decoded.append(json.loads(match.group()))
-        except (ValueError, TypeError):
-            pass
+    for match in _JSON_STRING.finditer(line):
+        token = match.group()
+        if "\\" not in token:
+            # A JSON string without escapes decodes to its inner text; reject raw
+            # control characters exactly as json.loads would.
+            inner = token[1:-1]
+            if not _CONTROL.search(inner):
+                decoded.append(inner)
+        else:
+            try:
+                decoded.append(json.loads(token))
+            except (ValueError, TypeError):
+                pass
     line = "\n".join([line, *decoded])
+    low = line.lower()
+    guards = _guards(line, low)
     hits, seen = [], set()
-    for kind, pattern in PATTERNS:
+    for index, (kind, pattern) in enumerate(PATTERNS):
+        if not guards[index]:
+            continue
         for match in pattern.finditer(line):
             name, value = match.group(1), match.group(2)
             if looks_like_secret(value) and value not in seen:
                 seen.add(value)
                 hits.append((kind, name, value))
-    for kind, pattern in STRUCTURAL:
+    if not any(guards[len(PATTERNS):]):
+        return hits
+    for offset, (kind, pattern) in enumerate(STRUCTURAL):
+        if not guards[len(PATTERNS) + offset]:
+            continue
         for match in pattern.finditer(line):
             name, value = match.group(1), match.group(2)
             if value not in seen and not (kind == _URL_PASSWORD and _unfilled(value)):

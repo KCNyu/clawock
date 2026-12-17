@@ -81,6 +81,7 @@ def _patch(path: str, *added: str) -> str:
     (".env.example", f"TAVILY_API_KEY={KEY40}"),
     ("check_ai_stocks.py", f"api_key = '{KEY40}'"),
     ("fetch.py", f"url = f'https://finnhub.io/api/v1/quote?symbol=X&token={KEY40}'"),
+    ("fetch.py", f"url = f'https://example.com/api?symbol=X&key={KEY40}'"),
     ("notes.md", f"used sk-{KEY40} for the probe"),
     ("bot.py", f'TELEGRAM_BOT_TOKEN = "{str(12345) * 2}:{KEY40}"'),
 ])

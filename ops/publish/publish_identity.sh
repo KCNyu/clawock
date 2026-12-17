@@ -38,7 +38,19 @@ elif [ "$(git rev-parse --show-toplevel 2>/dev/null)" = "/root/.openclaw/workspa
 fi
 
 if [ -n "$PUBLISH_SSH_KEY" ]; then
-  export GIT_SSH_COMMAND="ssh -i $PUBLISH_SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+  # One publish makes three remote git calls (default-branch lookup, fetch of the
+  # data branch, push). Each fresh ssh handshake measured ~3.0s on the host; with
+  # a short-lived control master the follow-up calls reuse it (~0.9s each). The
+  # socket directory is private to the current user; a stale socket is discarded
+  # by ssh and falls back to a fresh connection.
+  _publish_ssh_ctl_dir="/tmp/clawock-ssh-$(id -u)"
+  _publish_ssh_ctl=""
+  if mkdir -p "$_publish_ssh_ctl_dir" 2>/dev/null; then
+    chmod 700 "$_publish_ssh_ctl_dir" 2>/dev/null || true
+    _publish_ssh_ctl="-o ControlMaster=auto -o ControlPath=$_publish_ssh_ctl_dir/%C -o ControlPersist=30"
+  fi
+  export GIT_SSH_COMMAND="ssh -i $PUBLISH_SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new ${_publish_ssh_ctl}"
+  unset _publish_ssh_ctl_dir _publish_ssh_ctl
   PUBLISH_REMOTE="${CLAWOCK_PUBLISH_REMOTE:-git@github.com:KCNyu/clawock.git}"
 fi
 

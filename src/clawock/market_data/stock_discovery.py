@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 import math
@@ -180,8 +181,13 @@ def collect(workspace: Path, *, fetcher=None, market="US"):
     if market == "HK":
         return hk_discovery.collect(workspace)
     if market == "all":
-        us = collect(workspace, fetcher=fetcher, market="US")
-        hk = hk_discovery.collect(workspace)
+        # US (Nasdaq snapshot) and HK (HKEX roster + dual-source quotes) are
+        # independent networks; run both at once and combine in the same order.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            us_future = pool.submit(collect, workspace, fetcher=fetcher, market="US")
+            hk_future = pool.submit(hk_discovery.collect, workspace)
+            us = us_future.result()
+            hk = hk_future.result()
         candidates = (us.get("candidates") or []) + hk["candidates"]
         statuses = {us["status"], hk["status"]}
         status = ("ok" if candidates else "unavailable" if "unavailable" in statuses

@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 from time import monotonic
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime
@@ -1199,7 +1200,7 @@ def record_strategy_lab():
     return done.returncode == 0
 
 
-def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
+def maybe_commit(status, today, dry_run=False, *, after_delivery=False, timings=None):
     if status == 'fail':
         return False, 'skipped (status=fail)'
     # --dry-run used to reach ONLY send_wechat/cosend_telegram, so `postflight --dry-run`
@@ -1215,11 +1216,54 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False):
     # those decisions permanently disappear because no later job backfills old
     # plan files. A retry after the model fixes the authored semantic error skips
     # duplicate delivery via its marker, normalizes the plan, and books it.
-    if not log_decisions(today):
+    started = monotonic()
+    booked = log_decisions(today)
+    if timings is not None:
+        timings['decisions_s'] = round(monotonic() - started, 3)
+    if not booked:
         return False, 'ledger booking blocked: plan.json decisions were not booked (see stderr)'
+    started = monotonic()
     record_risk_stances(today)
-    record_strategy_lab()
-    publication = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    if timings is not None:
+        timings['risk_stances_s'] = round(monotonic() - started, 3)
+    # The strategy lab reads settled memory/bars and writes its own ledger; the
+    # dashboard build reads neither. Run both so the daily brief's publication
+    # wait is the slower step instead of their sum, joining both before any
+    # commit add so the committed set still contains the lab's row.
+    pool = ThreadPoolExecutor(max_workers=1)
+    lab_timing = {}
+
+    def run_strategy_lab():
+        lab_started = monotonic()
+        try:
+            record_strategy_lab()
+        finally:
+            lab_timing['s'] = round(monotonic() - lab_started, 3)
+
+    lab_future = pool.submit(run_strategy_lab)
+    dashboard_started = monotonic()
+    dashboard_error = None
+    try:
+        publication = rebuild_dashboard(brief_path=f'memory/{today}-pre-open.md')
+    except BaseException as exc:  # preserve the dashboard error after joining
+        dashboard_error = exc
+        publication = None
+    finally:
+        if timings is not None:
+            timings['dashboard_s'] = round(monotonic() - dashboard_started, 3)
+        try:
+            lab_future.result()
+            lab_error = None
+        except BaseException as exc:
+            lab_error = exc
+        finally:
+            pool.shutdown(wait=True)
+            if timings is not None and 's' in lab_timing:
+                timings['strategy_lab_s'] = lab_timing['s']
+    if dashboard_error is not None:
+        raise dashboard_error
+    if lab_error is not None:
+        raise lab_error
     if data_plane_only():
         archive_ok, archive_detail = publication
         return archive_ok, archive_detail
@@ -2239,7 +2283,8 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
                 else:
                     if not data_only and data_plane_only() and not dry_run:
                         publication = timed('publication_s', maybe_commit,
-                            publication_status, today, after_delivery=after_delivery)
+                            publication_status, today, after_delivery=after_delivery,
+                            timings=timings)
                     if not data_only and publication is not None and not publication[0]:
                         claim_path.unlink(missing_ok=True)
                         wechat_sent, send_out = False, publication[1]
@@ -2256,7 +2301,8 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
 
     if publication is None:
         publication = timed('publication_s', maybe_commit,
-            publication_status, today, dry_run=dry_run, after_delivery=after_delivery)
+            publication_status, today, dry_run=dry_run, after_delivery=after_delivery,
+            timings=timings)
     commit_ok, commit_msg = publication
     return _BriefDelivery(wechat_sent, tg_ok, send_out, claim_declined, revision, publication, timings)
 
