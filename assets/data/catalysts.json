@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-16T08:46:42.227171+08:00",
+  "generated_at": "2026-12-17T08:03:32.668790+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-16",
-  "window_end": "2026-12-30",
+  "window_start": "2026-12-17",
+  "window_end": "2026-12-31",
   "earnings_queried": [
     "CRCL",
     "RKLB",
