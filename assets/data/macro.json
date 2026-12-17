@@ -18,25 +18,25 @@
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.491,
+    "price": 106.493,
     "prev": 106.618,
     "change_pct": -0.12,
     "source": "yahoo",
-    "as_of": 1797471933
+    "as_of": 1797472019
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 21784.05,
+    "price": 21770.92,
     "prev": 21956.81,
-    "change_pct": -0.79,
+    "change_pct": -0.85,
     "source": "tencent",
     "as_of": "2026-12-17"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3543.38,
+    "price": 3541.95,
     "prev": 3556.93,
-    "change_pct": -0.38,
+    "change_pct": -0.42,
     "source": "tencent",
     "as_of": "2026-12-17"
   },
@@ -143,5 +143,5 @@
     "skew": "unavailable",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-17T01:55:35.327341+00:00"
+  "generated_at": "2026-12-17T01:57:01.192420+00:00"
 }
