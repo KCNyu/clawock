@@ -342,6 +342,89 @@ def test_inline_proxy_and_status_preserve_trigger_and_direction():
     assert intraday._inline_fields(draft, {}) == draft
 
 
+def _status_receipt(tmp_path, status, **over):
+    ctx = {
+        "market": "us",
+        "date": "2026-12-18",
+        "delivery_mode": "full_delta",
+        "semantic_unchanged": False,
+        "prose_claims_version": 1,
+        "full_holdings": [{"ticker": "RKLX", "pct_1d": 7.97}],
+        "mover_news": {"tickers": {"RKLX": {"status": status}}},
+        "trigger_prices": {"RKLX": [{"price": "8.67", "current": True}]},
+        "raw_wechat_block": "US intraday fixture",
+    }
+    ctx.update(over)
+    receipt = {
+        "context": {
+            **ctx,
+            "prose_path": str(tmp_path / "prose"),
+            "sidecar_path": str(tmp_path / "side"),
+            "authoring": {
+                "next_trigger_refs": {
+                    "RKLX": {"below": "[[/ctx/trigger_prices/RKLX/0|below]]"}
+                }
+            },
+        }
+    }
+    return receipt, ctx
+
+
+def _status_draft(token):
+    return {
+        "prose": (
+            "▎我的看法\nRKLX 涨[[/ctx/full_holdings/0/pct_1d]]，SEC 今日提交的 8-K "
+            "是当前硬信息，但披露细节尚未提取，不能直接解释上涨方向 "
+            f"{token}。这笔反弹没有消除仍未结的纪律项，我先观察执行状态。\n"
+            "下一触发：[[/ctx/trigger_prices/RKLX/0|below]]"
+        ),
+        "sidecar": {"status_banner": "观察", "movers": {"RKLX": "观察"}},
+    }
+
+
+@pytest.mark.parametrize("token, repairs", [
+    ("[[/ctx/mover_news/tickers/RKLX/status]]", ["status_path"]),
+    ("[[/ctx/mover_news/tickers/RKLX/status|status]]", []),
+])
+def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
+    tmp_path, token, repairs
+):
+    receipt, ctx = _status_receipt(tmp_path, "found")
+    detail = {}
+    assert intraday.save(
+        tmp_path, receipt, ctx, json.dumps(_status_draft(token)), detail=detail
+    ) == "authored"
+    assert detail["fallback_reason"] is None
+    assert detail["repairs"] == repairs
+    saved = (tmp_path / "prose").read_text()
+    assert "[[/ctx/mover_news/tickers/RKLX/status|status]]" in saved
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, saved, tmp_path)
+    assert intraday.post.categorize(issues) != "fail", issues
+
+
+@pytest.mark.parametrize("token", [
+    "[[/ctx/mover_news/tickers/RKLX/status]]",
+    "[[/ctx/mover_news/tickers/RKLX/status|status]]",
+])
+def test_unregistered_status_token_is_removed_without_voiding_the_prose(
+    tmp_path, token
+):
+    receipt, ctx = _status_receipt(tmp_path, "future_state")
+    detail = {}
+    assert intraday.save(
+        tmp_path, receipt, ctx, json.dumps(_status_draft(token)), detail=detail
+    ) == "authored"
+    assert detail["fallback_reason"] is None
+    assert detail["repairs"] == ["status_token_removed"]
+    saved = (tmp_path / "prose").read_text()
+    assert "mover_news" not in saved
+    assert "RKLX 涨[[/ctx/full_holdings/0/pct_1d]]" in saved
+    assert "不能直接解释上涨方向。" in saved
+    assert (tmp_path / "side").exists()
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, saved, tmp_path)
+    assert intraday.post.categorize(issues) != "fail", issues
+
+
 def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
     data = {
         "prose": "完整",
@@ -350,6 +433,8 @@ def test_missing_outer_brace_preserves_validation_and_rejects_partial_data():
     }
     raw = json.dumps(data, ensure_ascii=False)
     assert intraday._draft(raw[:-1]) == data
+    assert intraday._draft(raw[:-1] + "\n") == data
+    assert intraday._draft(raw[:-1] + "\n\n") == data
     legacy = {"prose": "完整", "sidecar": {"status_banner": "等待确认", "movers": {}}}
     assert intraday._draft(json.dumps(legacy, ensure_ascii=False)[:-1]) == legacy
     after_sidecar = {**legacy, "new_signal_claim": False}

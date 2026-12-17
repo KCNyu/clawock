@@ -78,6 +78,16 @@ def test_brief_prints_only_ids_the_binder_can_expand():
     assert "跳空/异动" in brief
 
 
+def test_brief_translates_mover_news_status_instead_of_leaking_enums():
+    ctx = _context()
+    ctx["mover_news"]["tickers"]["00100"]["status"] = "found"
+    brief = build_brief(
+        ctx, evidence.build_catalog(ctx), market="hk", phase="pm", budget=3800
+    )
+    assert "公告状态：本窗口查到近期公告" in brief
+    assert "公告状态：found" not in brief
+
+
 def test_brief_states_the_news_and_mover_obligations():
     ctx = _context()
     ctx["live_information"] = {

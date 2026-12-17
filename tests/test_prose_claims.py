@@ -296,3 +296,49 @@ def test_claim_renderer_flags_duplicated_ticker_and_suggests_slash_or_status_fix
     r5 = prose_claims.ClaimRenderer(ctx)
     r5.render('消息 [[/ctx/information/live/00100/0|cite|cite]]', '盘中判断')
     assert any('未知显示方式；请改为 [[/ctx/information/live/00100/0|cite]]' in m for m in r5.issues)
+
+
+def test_mover_news_status_registry_matches_both_producers_without_dead_entries():
+    import ast
+    from pathlib import Path
+
+    from clawock.market_data import mover_evidence, primary_disclosures
+
+    def producer_statuses(module):
+        tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
+        values = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Assign):
+                continue
+            for target in node.targets:
+                if isinstance(target, ast.Name) and isinstance(node.value, ast.Dict):
+                    for key, value in zip(node.value.keys, node.value.values):
+                        if (isinstance(key, ast.Constant) and key.value == 'status'
+                                and isinstance(value, ast.Constant)
+                                and isinstance(value.value, str)):
+                            values.add(value.value)
+                if (isinstance(target, ast.Subscript)
+                        and isinstance(target.slice, ast.Constant)
+                        and target.slice.value == 'status'
+                        and isinstance(node.value, ast.Constant)
+                        and isinstance(node.value.value, str)):
+                    values.add(node.value.value)
+        return values
+
+    produced = producer_statuses(mover_evidence) | producer_statuses(primary_disclosures)
+    registry = prose_claims._SPECIAL_DISPLAYS[
+        ('mover_news', 'tickers', '*', 'status')
+    ]
+    assert produced == set(registry), (
+        f'producer values {sorted(produced)} != registry {sorted(registry)}'
+    )
+    for status in sorted(produced):
+        ctx = {'market': 'hk', 'mover_news': {'tickers': {'00100': {'status': status}}}}
+        renderer = prose_claims.ClaimRenderer(ctx)
+        body = renderer.render(
+            '公告 [[/ctx/mover_news/tickers/00100/status|status]]', '报告'
+        )
+        assert not renderer.issues and body != '—', status
+        assert prose_claims.status_display(ctx, '/ctx/mover_news/tickers/00100/status')
+    missing = {'market': 'hk', 'mover_news': {'tickers': {'00100': {'status': 'future_state'}}}}
+    assert prose_claims.status_display(missing, '/ctx/mover_news/tickers/00100/status') is None

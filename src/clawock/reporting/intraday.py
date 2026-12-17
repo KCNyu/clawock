@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+from clawock import prose_claims
 from clawock.harness import intraday_postflight as post
 from clawock.intraday_status import normalize_status
 from clawock.safe_io import safe_write_json, safe_write_text
@@ -145,7 +146,8 @@ def _draft(text):
     try:
         result = json.loads(text or "{}")
     except json.JSONDecodeError as error:
-        if error.pos != len(text) or not text.endswith("}"):
+        trimmed = text.rstrip()
+        if error.pos not in (len(text), len(trimmed)) or not trimmed.endswith("}"):
             raise
 
         def unique(pairs):
@@ -154,7 +156,7 @@ def _draft(text):
                 raise ValueError("ambiguous draft")
             return fields
 
-        result = json.loads(text + "}", object_pairs_hook=unique)
+        result = json.loads(trimmed + "}", object_pairs_hook=unique)
         if not isinstance(result, dict) or list(result) not in (
             ["prose", "sidecar"],
             ["prose", "new_signal_claim", "sidecar"],
@@ -180,6 +182,28 @@ def _draft(text):
 
 
 _CITE_PATH = re.compile(r"\[\[(/ctx/[^\]|]+)/cite\]\]")
+_STATUS_PATH = re.compile(r"\[\[(/ctx/[^\]|]+/status)(?:\|status)?\]\]")
+
+
+def _repair_status_paths(prose, ctx, repairs):
+    """Upgrade registered status paths; drop unregistered ones as point repairs."""
+    parts = []
+    last = 0
+    for match in _STATUS_PATH.finditer(prose):
+        parts.append(prose[last:match.start()])
+        pointer = match.group(1)
+        if prose_claims.status_display(ctx, pointer) is not None:
+            parts.append(f"[[{pointer}|status]]")
+            if not match.group(0).endswith("|status]]") and "status_path" not in repairs:
+                repairs.append("status_path")
+        else:
+            if parts and parts[-1].endswith((" ", "\t")):
+                parts[-1] = parts[-1].rstrip(" \t")
+            if "status_token_removed" not in repairs:
+                repairs.append("status_token_removed")
+        last = match.end()
+    parts.append(prose[last:])
+    return "".join(parts)
 
 
 def _failure_reason(issues):
@@ -229,8 +253,10 @@ def save(root, receipt, ctx, text, detail=None):
             reason = "invalid_prose"
             raise ValueError("invalid prose")
         prose = _inline_fields(prose, ctx)
-        # A status leaf has no numeric display. Revalidate the completed token below.
-        prose = re.sub(r"(\[\[/ctx/[^\]|]+/status)\]\]", r"\1|status]]", prose)
+        # A status leaf has no numeric display. Only a registered status value
+        # becomes a display token; an unregistered status token is dropped so a
+        # registry gap cannot void the rest of the judgment.
+        prose = _repair_status_paths(prose, ctx, repairs)
         # A /cite pseudo-field is unambiguous only when the parent record resolves
         # through the registered cite display; prepare_prose still validates it fully.
         prose, cite_repairs = _CITE_PATH.subn(r"[[\1|cite]]", prose)

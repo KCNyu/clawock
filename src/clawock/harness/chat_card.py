@@ -273,7 +273,7 @@ def mover_rows(movers, legs, news) -> list[str]:
         status = ((news or {}).get(name) or {}).get('status')
         if status in ('no_recent_filing', 'no_recent_disclosure'):
             bits.append('无公告')
-        elif status == 'has_recent_filing':
+        elif status == 'found':
             bits.append('**有公告**')
         rows.append(bullet(' · '.join(bits)))
     return rows

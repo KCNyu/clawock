@@ -150,6 +150,16 @@ def test_mover_row_keeps_missing_underlying_move_explicit(name, underlying):
     assert rows[0] in chat_card.render(analyzer=HK, changes=rows).splitlines()
 
 
+
+def test_mover_row_marks_a_found_filing_as_news():
+    assert chat_card.mover_rows(
+        [('RKLX', 7.9)], [], {'RKLX': {'status': 'found'}}
+    ) == ['- **RKLX +7.9%** · **有公告**']
+    assert chat_card.mover_rows(
+        [('RKLX', 7.9)], [], {'RKLX': {'status': 'degraded'}}
+    ) == ['- **RKLX +7.9%**']
+
+
 @pytest.mark.parametrize('gap, suffix', [(None, ''), (0.3, ''), (1.5, '（偏离 +1.5pp）')])
 def test_mover_row_with_underlying_move_and_optional_gap(gap, suffix):
     legs = [{'ticker': '07226', 'underlying': 'HSTECH', 'underlying_pct': 1.23,
