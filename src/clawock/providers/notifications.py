@@ -94,7 +94,10 @@ class Notifier:
                     "<redacted>", str(result.detail or ""))[-400:]
             if recipient.channel == "openclaw-weixin" and (
                     result.status == "failed" or result.failure_reason is not None):
-                entry["wechat_failure_kind"] = wechat_allowance.failure_kind(result.detail)
+                entry["wechat_failure_kind"] = (
+                    "allowance_exhausted"
+                    if result.failure_reason == "allowance_exhausted"
+                    else wechat_allowance.failure_kind(result.detail))
             if extra:
                 entry.update(extra)
             self.log(entry)
@@ -230,6 +233,11 @@ class Notifier:
                        for label, recipient in recipients.items()}
             return {label: future.result() for label, future in futures.items()}
 
+    def record_skipped(self, recipient, event_id, result, *, extra=None):
+        """Log a leg that was not attempted (the caller has already decided)."""
+        self._record(recipient, event_id, result, time.monotonic(),
+                     attempt=0, extra=extra)
+
 
 def _dispatch_main():
     parser = argparse.ArgumentParser(description="Send a dispatch notice from stdin")
@@ -257,12 +265,24 @@ def _dispatch_main():
     recipients = {label: configured[label] for label in labels if label in configured}
     ledger = _wechat_sends_ledger()
     prepares, on_results, metas = {}, {}, {}
+    skipped = {}
     weixin = recipients.get("weixin")
     if weixin is not None:
         remaining = _dispatch_wechat_remaining(weixin, message, ledger)
         if remaining is not None:
             metas["weixin"] = {"wechat_allowance_remaining": remaining}
-        if weixin.channel == "openclaw-weixin" and weixin.target:
+        if remaining is not None and remaining < 0:
+            meta = {**metas.get("weixin", {}), "wechat_allowance_skipped": True}
+            skipped["weixin"] = (
+                DeliveryResult("failed", weixin.channel, weixin.target,
+                               detail=wechat_allowance.EXHAUSTED_NOTE,
+                               failure_reason="allowance_exhausted"),
+                meta,
+            )
+            recipients.pop("weixin")
+            if recipients:
+                message = f"{message.rstrip()}\n\n{wechat_allowance.EXHAUSTED_NOTE}"
+        elif weixin.channel == "openclaw-weixin" and weixin.target:
             def prepare(body, target=weixin.target):
                 try:
                     return wechat_allowance.annotate(target, body, ledger=ledger)[0]
@@ -277,6 +297,9 @@ def _dispatch_main():
             on_results["weixin"] = record
     results = notifier.fanout(message, recipients, event_id=args.event,
                               prepares=prepares, on_results=on_results, metas=metas)
+    for label, (result, meta) in skipped.items():
+        notifier.record_skipped(configured[label], args.event, result, extra=meta)
+        results[label] = result
     ok, failed = [], []
     for label in labels:
         result = results.get(label)

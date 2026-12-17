@@ -146,6 +146,8 @@ def test_a_counting_failure_never_costs_the_send(monkeypatch):
 def test_wechat_failure_kind_separates_allowance_from_other_errors():
     from clawock.automation import delivery_receipts as receipts
 
+    assert allowance.failure_kind("sendMessage ret=-2 errmsg=prepare failed") == "allowance_exhausted"
+    assert allowance.failure_kind("微信额度已用尽") == "allowance_exhausted"
     assert receipts.wechat_failure_kind(
         "OutboundDeliveryError: sendMessage ret=-2 errmsg=prepare failed"
     ) == "allowance_exhausted"

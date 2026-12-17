@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import os
@@ -172,3 +173,63 @@ def test_dispatch_wechat_failure_is_classified_with_the_detail(monkeypatch, tmp_
                for event in wechat)
     assert all("prepare failed" in event["detail"] for event in wechat)
     assert json.loads(ledger.read_text())[-1]["ok"] is False
+
+
+def test_dispatch_skips_exhausted_wechat_leg_and_explains_on_telegram(
+        monkeypatch, tmp_path, capsys):
+    accounts = _inbound_accounts(tmp_path)
+    ledger = tmp_path / "sends.json"
+    for index in range(9):
+        notice.wechat_allowance.record(
+            KCN, "x", True, ledger=ledger, now=INBOUND + index)
+    before = ledger.read_text()
+    monkeypatch.setattr(notice, "_wechat_sends_ledger", lambda: ledger)
+    monkeypatch.setattr(notice.wechat_allowance, "_accounts_dir", lambda: accounts)
+    state, sends = _dispatch(
+        monkeypatch, tmp_path, reply=lambda channel: (0, '{"messageId":"1"}'))
+
+    notice._dispatch_main()
+
+    assert len(sends) == 1 and sends[0][0] == "telegram"
+    assert sends[0][1].startswith("正文")
+    assert notice.wechat_allowance.EXHAUSTED_NOTE in sends[0][1]
+    assert capsys.readouterr().out.strip() == "telegram|weixin"
+    assert ledger.read_text() == before
+    events = [json.loads(line) for line in
+              (state / "notifications.jsonl").read_text().splitlines()]
+    wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
+    assert len(wechat) == 1
+    event = wechat[0]
+    assert event["status"] == "failed" and event["reason"] == "allowance_exhausted"
+    assert event["wechat_failure_kind"] == "allowance_exhausted"
+    assert event["wechat_allowance_skipped"] is True
+    assert event["wechat_allowance_remaining"] == -1
+    receipts = state / "notification-receipts"
+    key = json.dumps(["event-1", "openclaw-weixin", KCN, None])
+    wechat_receipt = receipts / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+    assert not wechat_receipt.exists()
+
+
+def test_dispatch_sends_the_last_allowed_wechat_push_with_the_note(
+        monkeypatch, tmp_path):
+    accounts = _inbound_accounts(tmp_path)
+    ledger = tmp_path / "sends.json"
+    for index in range(8):
+        notice.wechat_allowance.record(
+            KCN, "x", True, ledger=ledger, now=INBOUND + index)
+    monkeypatch.setattr(notice, "_wechat_sends_ledger", lambda: ledger)
+    monkeypatch.setattr(notice.wechat_allowance, "_accounts_dir", lambda: accounts)
+    state, sends = _dispatch(
+        monkeypatch, tmp_path, reply=lambda channel: (0, '{"messageId":"1"}'))
+
+    notice._dispatch_main()
+
+    sent = dict(sends)
+    assert "这是本轮最后一条微信推送" in sent["openclaw-weixin"]
+    assert sent["telegram"] == "正文"
+    assert len(json.loads(ledger.read_text())) == 9
+    events = [json.loads(line) for line in
+              (state / "notifications.jsonl").read_text().splitlines()]
+    wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
+    assert wechat[-1]["wechat_allowance_remaining"] == 0
+    assert "wechat_allowance_skipped" not in wechat[-1]
