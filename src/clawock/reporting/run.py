@@ -1221,8 +1221,10 @@ def _packet_pipeline(args, job, tag):
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
         detail = {}
         status = adapter.save(root, receipt, ctx, text, detail=detail)
-        record("author", status=status, writer_draft=bool(draft),
-               draft_chars=len(text), **detail)
+        # Adapter details may carry draft_chars (the brief save does); merge so
+        # the explicit ledger fields and the adapter's never collide as kwargs.
+        record("author", **{**detail, "status": status,
+                            "writer_draft": bool(draft), "draft_chars": len(text)})
     finally:
         _join_overlapped_prepublish(args, handle, tag=tag, context_id=generation)
     submit = ["--context-id", generation]

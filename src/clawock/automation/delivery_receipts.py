@@ -162,7 +162,7 @@ def wechat_failure_kind(detail) -> str:
 
 def failed_wechat_failure(sent_ok, out) -> dict:
     """Receipt/result field carrying the classified WeChat failure reason."""
-    if sent_ok is not False or not str(out or "").strip():
+    if sent_ok is not False:
         return {}
     return {"wechat_failure_kind": wechat_failure_kind(out)}
 
