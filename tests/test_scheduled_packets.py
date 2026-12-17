@@ -61,6 +61,145 @@ def test_review_and_unchanged(tmp_path):
     assert "下一触发：[[/ctx/trigger_prices/A/0|above]]" in prose.read_text()
 
 
+def _unchanged_ctx(**over):
+    ctx = {
+        "market": "hk",
+        "date": "2026-12-17",
+        "delivery_mode": "full_delta",
+        "semantic_unchanged": True,
+        "prose_claims_version": 1,
+        "full_holdings": [{"ticker": "00100", "pct_1d": 5.0}],
+        "trigger_prices": {"00100": [{"price": "215.6", "current": True}]},
+        "raw_wechat_block": (
+            "🇭🇰 港股盯盘 | 12/17 14:33 HKT\n\n"
+            "| 代码 | 股 |\n|:--|--:|\n| 00100 | 1 |"
+        ),
+    }
+    ctx.update(over)
+    return ctx
+
+
+def _unchanged_receipt(tmp_path, ctx):
+    prose = tmp_path / "prose"
+    side = tmp_path / "side"
+    receipt = {
+        "context": {
+            **ctx,
+            "prose_path": str(prose),
+            "sidecar_path": str(side),
+            "authoring": {
+                "next_trigger_refs": {
+                    "00100": {
+                        "above": "[[/ctx/trigger_prices/00100/0|above]]",
+                        "below": "[[/ctx/trigger_prices/00100/0|below]]",
+                    }
+                }
+            },
+        }
+    }
+    return receipt, prose, side
+
+
+def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
+    ctx = _unchanged_ctx()
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n本档整体判断不变，00100 涨[[/ctx/full_holdings/0/pct_1d]]，"
+            "先观望不追，继续等突破。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "sidecar": {"status_banner": "等待突破", "movers": {"00100": "先观望不追"}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "authored"
+    )
+    assert prose.read_text() == draft["prose"]
+    assert detail["fallback_reason"] is None
+    assert not detail.get("minimum_applied")
+    assert detail["prose_chars"] == len(draft["prose"])
+    assert json.loads(side.read_text()) == draft["sidecar"]
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
+    assert intraday.post.categorize(issues) == "pass", issues
+
+
+@pytest.mark.parametrize(
+    "claim", ["00100 出现新异动", "00100 形成新触发", "本档新增 00100 催化"]
+)
+def test_unchanged_slot_rolls_back_a_claimed_new_move(tmp_path, claim):
+    ctx = _unchanged_ctx()
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            f"▎我的看法\n本档无实质变化，但{claim}[[/ctx/full_holdings/0/pct_1d]]，"
+            "先观望不追。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "sidecar": {"status_banner": "等待突破", "movers": {"00100": "先观望不追"}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "fallback_deterministic_card"
+    )
+    expected = intraday.minimum(ctx, receipt["context"])
+    assert prose.read_text() == expected
+    assert "本档无实质变化" in expected
+    assert detail["minimum_applied"] is True
+    assert detail["fallback_reason"] == "semantic_unchanged_new_signal"
+    assert detail["prose_chars"] == len(expected)
+    assert json.loads(side.read_text()) == draft["sidecar"]
+    # The minimum card is a valid fallback body, never a fail-closed data block.
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
+    assert intraday.post.categorize(issues) == "pass", issues
+
+
+def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
+    ctx = _unchanged_ctx()
+    receipt, prose, _ = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n本档无实质变化。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "sidecar": {"status_banner": "等待", "movers": {}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "authored"
+    )
+    assert prose.read_text() == draft["prose"]
+    assert detail["fallback_reason"] is None
+    _, _, issues, _ = intraday.post.prepare_prose(ctx, prose.read_text(), tmp_path)
+    assert not any("太敷衍" in str(i) for i in issues), issues
+    assert not any("盘中判断需引用" in str(i) for i in issues), issues
+    assert intraday.post.categorize(issues) == "pass", issues
+
+
+def test_unchanged_long_judgment_still_needs_a_reference(tmp_path):
+    ctx = _unchanged_ctx()
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {
+        "prose": (
+            "▎我的看法\n本档无实质变化，今日持仓整体走势偏强，先继续观察等待突破，"
+            "不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。\n"
+            "下一触发：[[/ctx/trigger_prices/00100/0|above]]"
+        ),
+        "sidecar": {"status_banner": "等待", "movers": {}},
+    }
+    detail = {}
+    assert (
+        intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail=detail)
+        == "fallback_deterministic_card"
+    )
+    assert detail["fallback_reason"] == "claim_failure"
+    assert "本档无实质变化" in prose.read_text()
+    assert not side.exists()
+
+
 def test_authored_ticker_is_bound_and_sidecar_stays_narrative(tmp_path, monkeypatch):
     path = tmp_path / "prose"
     side = tmp_path / "side"
