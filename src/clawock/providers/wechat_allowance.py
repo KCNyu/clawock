@@ -44,7 +44,10 @@ NOTE_AT_REMAINING = 2
 #: The plugin splits text at this many characters, and every chunk is a message.
 CHUNK_CHARS = 4000
 _KEEP = 200
-_ALLOWANCE_ERROR = re.compile(r"ret\s*=\s*-2\b.*prepare failed", re.I)
+_ALLOWANCE_ERROR = re.compile(
+    r"ret\s*=\s*-2\b.*prepare failed|allowance[_\s-]*exhausted|微信额度已用尽", re.I)
+#: Says why the WeChat leg was skipped when the allowance is already spent.
+EXHAUSTED_NOTE = "📮 微信额度已用尽，下一条入站后恢复；这条通知只在 Telegram。"
 
 
 def _accounts_dir() -> Path:
