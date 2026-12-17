@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from pathlib import Path
 
@@ -39,6 +40,7 @@ NOTE_AT_REMAINING = 2
 #: The plugin splits text at this many characters, and every chunk is a message.
 CHUNK_CHARS = 4000
 _KEEP = 200
+_ALLOWANCE_ERROR = re.compile(r"ret\s*=\s*-2\b.*prepare failed", re.I)
 
 
 def _accounts_dir() -> Path:
@@ -94,6 +96,19 @@ def note(remaining) -> str:
             else f"📮 微信本轮还能再推 {remaining} 条")
     return (f"{head}（腾讯规定你每发一条消息，bot 最多推约 10 条）。"
             "回我任意一个字就续满；不回的话，之后的推送只在 Telegram。")
+
+
+def failure_kind(detail) -> str:
+    """Classify a WeChat send failure for logs and receipts."""
+    text = str(detail or "")
+    if _ALLOWANCE_ERROR.search(text):
+        return "allowance_exhausted"
+    if not text.strip():
+        return "unknown"
+    lowered = text.lower()
+    if "timed out" in lowered or "timeout" in lowered:
+        return "timeout"
+    return "other"
 
 
 def annotate(target, message, *, ledger: Path, accounts_dir=None):

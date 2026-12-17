@@ -20,9 +20,10 @@ postflights.
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime
 from pathlib import Path
+
+from clawock.providers import wechat_allowance
 
 KINDS = ("brief", "report", "intraday")
 
@@ -144,20 +145,9 @@ def failed_wechat_body(sent_ok, message) -> dict:
     return {} if sent_ok or not (message or "").strip() else {"wechat_body": message}
 
 
-_WECHAT_ALLOWANCE_ERROR = re.compile(r"ret\s*=\s*-2\b.*prepare failed", re.I)
-
-
 def wechat_failure_kind(detail) -> str:
     """Classify a WeChat failure for ledgers: allowance exhausted vs other."""
-    text = str(detail or "")
-    if _WECHAT_ALLOWANCE_ERROR.search(text):
-        return "allowance_exhausted"
-    if not text.strip():
-        return "unknown"
-    lowered = text.lower()
-    if "timed out" in lowered or "timeout" in lowered:
-        return "timeout"
-    return "other"
+    return wechat_allowance.failure_kind(detail)
 
 
 def failed_wechat_failure(sent_ok, out) -> dict:
