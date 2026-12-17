@@ -1032,7 +1032,10 @@ const STATS_DAYS = 7
 function useTaskQueue(props: TaskQueueInjected & { t: Translate }) {
   const mountedRef = useRef(true)
   const [data, setData] = useState<{ result: TaskQueueResult | null; loading: boolean; error: string | null }>(
-    () => ({ result: props.cachedTaskQueue(), loading: false, error: null }),
+    () => {
+      const result = props.cachedTaskQueue()
+      return { result, loading: result === null, error: null }
+    },
   )
   const read = (force: boolean): void => {
     props.fetchTaskQueue(force).then((result) => {
@@ -2772,7 +2775,10 @@ function WorkbenchProviderRow(props: {
       h('span', {
         className: cx('wb-prov-fill'), 'data-wb-provider-fill': String(row.bar.pct), 'data-role': row.bar.state,
         style: { width: row.bar.pct + '%' },
-      })))
+      })),
+    row.note === null ? null : h('div', {
+      className: cx('wb-prov-note'), 'data-wb-provider-note': state,
+    }, row.note))
 }
 
 /** The focus view's body, shared by the phone page and the desktop right column. */
@@ -3446,20 +3452,56 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   }
   const sheetNode = renderSheet()
 
+  const retryButton = (onRetry: () => void, attrs: Record<string, unknown> = {}): React.ReactElement =>
+    h(Button, {
+      plain: true,
+      attrs: {
+        className: cx('wb-empty-link'), ...attrs,
+        onClick: onRetry,
+      },
+    }, t('workbench.retry'))
+
   const renderQueue = (): React.ReactElement => {
     if (pending.length === 0 && live.length === 0) {
+      const providersLink = h(Button, {
+        plain: true,
+        attrs: {
+          className: cx('wb-empty-link'), 'data-wb-empty-providers': 'true',
+          onClick: () => { selectTab('providers') },
+        },
+      }, t('workbench.tab.providers') + ' ›')
+      const queueProblem = queue.data.error
+        ?? (result !== null && (result.status === 'failed' || result.status === 'stale')
+          ? (result.message ?? '') : null)
+      const queueError = queueProblem === null ? null
+        : queueProblem !== '' ? queueProblem : t('balance.unknownError')
+      if (queue.data.loading || (result === null && queueError === null)) {
+        return h(EmptyState, {
+          attrs: { 'data-wb-empty': 'true', 'data-wb-queue-state': 'loading', role: 'status' },
+          title: t('panel.queueLoading'),
+        })
+      }
+      if (queueError !== null) {
+        return h(EmptyState, {
+          attrs: { 'data-wb-empty': 'true', 'data-wb-queue-state': 'error', role: 'alert' },
+          title: t('queue.readFailed', { message: queueError }),
+          body: t('workbench.retryAdvice'),
+          action: retryButton(() => { queue.refresh() }, { 'data-wb-queue-retry': 'true' }),
+        })
+      }
+      if (result !== null && !result.available) {
+        return h(EmptyState, {
+          attrs: { 'data-wb-empty': 'true', 'data-wb-queue-state': 'unavailable' },
+          title: t('panel.queueUnavailable'),
+          action: providersLink,
+        })
+      }
       return h(EmptyState, {
-        attrs: { 'data-wb-empty': 'true' },
+        attrs: { 'data-wb-empty': 'true', 'data-wb-queue-state': 'empty' },
         title: t('workbench.empty.title'),
         body: t('workbench.empty.body'),
-        meta: t('workbench.empty.meta', { time: stamp }),
-        action: h(Button, {
-          plain: true,
-          attrs: {
-            className: cx('wb-empty-link'), 'data-wb-empty-providers': 'true',
-            onClick: () => { selectTab('providers') },
-          },
-        }, t('workbench.tab.providers') + ' ›'),
+        meta: patrolAt === null ? t('workbench.empty.metaUnknown') : t('workbench.empty.meta', { time: stamp }),
+        action: providersLink,
       })
     }
     const bodyId = (id: WorkbenchGroup): string => groupId + '-' + id
@@ -3547,7 +3589,10 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
       notices.length === 0 ? null : h('div', { className: cx('wb-notices'), 'data-wb-notices': 'true' },
         ...notices.map((notice) => h('p', {
           key: notice.key, className: cx('wb-notice', notice.bad && 'wb-notice-bad'), role: notice.bad ? 'status' : undefined,
-        }, notice.text))),
+        }, notice.text)),
+        notices.some((notice) => notice.bad)
+          ? h('p', { className: cx('wb-advice'), 'data-wb-notices-advice': 'true' }, t('workbench.retryAdvice'))
+          : null),
       headline === null ? null : h('div', {
         className: cx('wb-headline'), 'data-wb-headline': 'true', 'data-wb-tone': headline.tone, title: headline.title,
       },
@@ -3627,13 +3672,14 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   const statsError = statsFailed || (statsData === null && stats.error !== null)
   const statsBody = statsError
     ? h('div', { className: cx('wb-ov-body', 'pbc') },
-      h('div', { className: cx('tq-stats-error'), 'data-tq-stats-error': 'true', role: 'status' },
+      h('div', { className: cx('tq-stats-error'), 'data-tq-stats-error': 'true', role: 'alert' },
         h('span', { className: cx('tq-stats-error-text') }, statsMessage ?? ''),
         h('button', {
           type: 'button', className: cx('tq-pill', 'tq-stats-retry'), 'data-tq-stats-retry': 'true',
           disabled: stats.loading,
           onClick: () => { stats.refresh() },
-        }, t('stats.retry'))))
+        }, t('stats.retry'))),
+      h('p', { className: cx('wb-advice'), 'data-tq-stats-advice': 'true' }, t('workbench.retryAdvice')))
     : statsMessage !== null
       ? h('div', { className: cx('wb-ov-body', 'pbc') }, h('p', { className: cx('wb-ov-note') }, statsMessage))
       : h('div', null, statsTop, statsData === null ? null : renderStatsBody(statsData, t))
@@ -3668,22 +3714,28 @@ export function WorkbenchPage(props: WorkbenchProps): React.ReactElement {
   }
   const renderProviders = (): React.ReactElement => {
     if (providers.length === 0) {
-      if (balances.data.result === null && balances.data.error === null) {
+      if (balances.data.loading || (balances.data.result === null && balances.data.error === null)) {
         return h('div', { className: cx('wb-providers-empty'), 'data-wb-providers-loading': 'true' },
-          h('div', { className: cx('wb-empty-body') }, t('balance.loading')))
+          h('div', { className: cx('wb-empty-body'), role: 'status' }, t('balance.loading')))
       }
       const failed = balances.data.error !== null && !balances.data.loading
       return h(EmptyState, {
-        attrs: { className: cx('wb-providers-empty'), 'data-wb-providers-empty': 'true' },
+        attrs: {
+          className: cx('wb-providers-empty'), 'data-wb-providers-empty': 'true',
+          ...(failed ? { role: 'alert' } : {}),
+        },
         glyph: renderWorkbenchGlyph(24),
         title: failed ? t('workbench.provider.readFailed', { message: balances.data.error }) : t('workbench.provider.empty'),
-        body: failed ? undefined : t('workbench.provider.emptyHint'),
+        body: failed ? t('workbench.retryAdvice') : t('workbench.provider.emptyHint'),
+        action: failed ? retryButton(() => { balances.refresh() }, { 'data-wb-providers-retry': 'true' }) : undefined,
       })
     }
     return h('div', { className: cx('wb-providers', 'pbc'), role: 'list', 'aria-label': t('workbench.tab.providers'), 'data-wb-providers': 'true' },
       balances.data.error !== null && !balances.data.loading
-        ? h('div', { className: cx('wb-providers-error'), role: 'status', 'data-wb-providers-error': 'true' },
-          t('workbench.provider.readFailed', { message: balances.data.error }))
+        ? h('div', { className: cx('wb-providers-error'), role: 'alert', 'data-wb-providers-error': 'true' },
+          h('span', null, t('workbench.provider.readFailed', { message: balances.data.error })),
+          h('div', { className: cx('wb-advice'), 'data-wb-providers-advice': 'true' }, t('workbench.retryAdvice')),
+          retryButton(() => { balances.refresh() }, { 'data-wb-providers-retry': 'true' }))
         : null,
       ...providers.map((row) => h(WorkbenchProviderRow, {
         key: row.key, row, t, now,

@@ -71,6 +71,9 @@ belongs here.
 - [`workbench-geometry.md`](design/workbench-geometry.md) — the phone sidebar,
   closing-report and patrol-coverage geometry the overlap test pins, with
   before/after captures.
+- [`dsh-plugin-benchmark.md`](design/dsh-plugin-benchmark.md) — the dsh plugin
+  benchmark against AutoWaterSimu Lite: structure, UI, error and copy gaps,
+  with before/after WebKit captures and the next-step follow-ups.
 - [`task-chip.md`](design/task-chip.md) — the task chip's queue panel, patrol page
   (KPI grid, outcome strip, rounds and coverage) and 7-day stacked provider chart,
   plus the frozen numbers behind `/dispatch-stats`.
