@@ -66,6 +66,7 @@ import json
 import subprocess
 import sys
 from datetime import datetime
+from functools import partial
 
 from clawock import prose_claims
 from clawock.automation import delivery_receipts
@@ -79,8 +80,8 @@ from .brief_card import build_brief_card
 from . import brief_versions, risk_notices
 from ._harness_common import dashboard_ready_for_backstop
 from ._watchdog_common import (
-    WS, HKT, log, send_telegram, telegram_target,
-    send_wechat, resolve_wechat_target, wechat_backstop,
+    WS, HKT, log, send_telegram as _send_telegram, telegram_target,
+    send_postflight_wechat, resolve_wechat_target, wechat_backstop,
     dispatch_brief_fallback, await_brief_fallback_outcome,
     BRIEF_FALLBACK_POLL_INTERVAL_S,
     BriefCronRead, brief_cron_job_state, cron_run_ended_in_failure, _runner_ledger_runs_today,
@@ -89,6 +90,9 @@ from ._watchdog_common import (
     CRON_MAX_ALLOWED_ATTEMPTS,
     wechat_gap_reason, brief_delivered_channels, brief_delivery_lock, brief_telegram_flag,
 )
+
+send_wechat = partial(send_postflight_wechat, report_gateway=True)
+send_telegram = partial(_send_telegram, report_gateway=True)
 
 MISSING_STATE_VERSION = 1
 NOTIFICATION_ATTEMPTS_PER_RUN = 2

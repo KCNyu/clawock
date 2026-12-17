@@ -47,6 +47,7 @@ import sys
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from time import monotonic
 
@@ -83,8 +84,8 @@ from ._harness_common import (  # noqa: E402
     snapshot_date_for_now,
 )
 from ._watchdog_common import (  # noqa: E402
-    resolve_wechat_target, send_postflight_wechat as send_wechat,
-    cosend_telegram, already_delivered,
+    resolve_wechat_target, send_postflight_wechat,
+    cosend_telegram as _cosend_telegram, already_delivered,
     delivered_channels, slot_shipped,
     claim_send, log, send_per_policy, send_under_claim,
 )
@@ -112,6 +113,9 @@ from clawock.decision.plans import plan_holds  # noqa: E402
 from clawock.harness import intraday_delta  # noqa: E402
 from clawock.harness.intraday_preflight import can_silence  # noqa: E402
 from clawock.harness.run_usage import append as run_usage_append  # noqa: E402
+
+send_wechat = partial(send_postflight_wechat, report_gateway=True)
+cosend_telegram = partial(_cosend_telegram, report_gateway=True)
 
 # A report file older than this is assumed to be a previous slot's leftover. Kept
 # below the 30min slot cadence (and aligned with the already_delivered window) so a

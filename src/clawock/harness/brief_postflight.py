@@ -35,6 +35,7 @@ from time import monotonic
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -1039,13 +1040,16 @@ from .brief_card import brief_url, build_brief_card  # noqa: E402
 from . import risk_notices  # noqa: E402
 from .run_usage import footer as run_usage_footer  # noqa: E402
 from ._watchdog_common import (  # noqa: E402
-    resolve_wechat_target, send_postflight_wechat as send_wechat,
-    cosend_telegram, already_delivered,
+    resolve_wechat_target, send_postflight_wechat,
+    cosend_telegram as _cosend_telegram, already_delivered,
     delivered_channels, slot_shipped,
     claim_send, log, send_per_policy, send_under_claim,
     brief_delivered_channels, brief_delivery_lock,
 )
 from clawock.harness import brief_render, brief_sidecars  # noqa: E402
+
+send_wechat = partial(send_postflight_wechat, report_gateway=True)
+cosend_telegram = partial(_cosend_telegram, report_gateway=True)
 
 
 def log_decisions(today):

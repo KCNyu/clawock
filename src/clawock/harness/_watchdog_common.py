@@ -369,13 +369,22 @@ def wechat_sends_ledger():
     return workspace_root() / 'memory' / '.tmp' / 'wechat-sends.json'
 
 
-def send_telegram(target, message, dry_run):
+def send_telegram(target, message, dry_run, *, report_gateway=False):
     """Deliver to Telegram through the delivery provider. Returns (ok, tail).
 
     Telegram is the cold-session-proof backup channel: unlike WeChat it has no
     idle-session silent-drop (the #81096/#81316 wontfix), so when the intraday
-    watchdog judges a WeChat push probably dropped it mirrors here instead."""
-    result = _telegram_result(target, message, dry_run)
+    watchdog judges a WeChat push probably dropped it mirrors here instead.
+
+    With `report_gateway`, the transport uses the same local gateway fast path
+    as the postflight co-send, falling back to CLI only on a proven pre-dispatch
+    failure."""
+    if report_gateway and target:
+        result = _telegram_result(
+            target, message, dry_run,
+            Notifier(tag='telegram', log=log, report_gateway=True))
+    else:
+        result = _telegram_result(target, message, dry_run)
     return _telegram_confirmed(result, dry_run), result.detail
 
 
@@ -390,7 +399,7 @@ def telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
                             event_id=event_id)
 
 
-def _telegram_result(target, message, dry_run, *, notifier=None, event_id=None):
+def _telegram_result(target, message, dry_run, notifier=None, event_id=None):
     """Return the transport result before applying Telegram confirmation policy."""
     if notifier:
         return notifier.send(Recipient('telegram', str(target or '')), message,
