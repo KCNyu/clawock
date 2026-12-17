@@ -45,7 +45,7 @@ v0.2.1 的 `engines.dsh` 是 `^0.3.0-rc.2`，没有安装、没有运行，只�
 ### 改前 / 改后截图
 
 方法：用本仓 `tests/workbench_overlap.spec.js` 的同一套 React 18 + 真实
-`lib/client.js` 渲染夹具，在 `/root/scratch/dsh-plugin-benchmark/` 的临时副本上
+`lib/client.js` 渲染夹具，在本机临时 scratch 目录的副本上
 只增加了任务读取失败/加载/空态几个 state（不提交测试改动）。浏览器为
 Playwright WebKit `2311`（与本机 `~/.cache/ms-playwright/webkit-2311`、
 `playwright-core 1.61.1` 修订号匹配），窄屏 390×844、宽屏 1440×900；
@@ -88,18 +88,17 @@ Playwright WebKit `2311`（与本机 `~/.cache/ms-playwright/webkit-2311`、
 
 ### 本机验证记录（本次执行）
 
-- `npm ci --include=dev --no-audit --no-fund` → `npm run build`：通过（worktree
-  `/root/worktrees/dsh-plugin-benchmark`，node 24.22.2）。
+- `npm ci --include=dev --no-audit --no-fund` → `npm run build`：通过（独立 worktree，node 24.22.2）。
 - `node tests/decision_studio_plugin.spec.js`：95/95 通过。
 - `node tests/workbench_fsm.spec.js`：6/6 通过。
 - `node tests/workbench_typography.spec.js`：5/5 通过。
 - `node tests/workbench_tokens.spec.js`：11/11 通过。
-- `NODE_PATH=/root/node_modules node tests/workbench_overlap.spec.js`：
+- `NODE_PATH=<含 playwright 的目录> node tests/workbench_overlap.spec.js`：
   `tasks,providers,overview,stats,empty,read-failed,loading,desktop-*` 11 个状态
   全部 `overlaps=0 gaugeFailures=0 typographyFailures=0 pageErrors=0`；
   `HOSTDIFF` 仍在允许误差内（390px 0.31%，1280px 0.41%）。
 - 截图：WebKit 2311，390×844 与 1440×900，改前/改后各 10 个状态，无 pageerror，
-  截图目录 `/root/scratch/dsh-plugin-benchmark/webkit-{before,after}/`。
+  截图保存在本机 scratch 目录的 `webkit-{before,after}/`。
 - 未做的验证：未跑整套 CI（按任务约定交 CI）；未把本分支装进本机 profile
   （dsh 0.3.0-rc.1 / node 24.22.2 约束）；未改真机 Safari 安全区（属于设备复核）。
 
