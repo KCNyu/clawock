@@ -289,6 +289,7 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
             phase=phase,
             **prior_backstop,
             **delivery_receipts.failed_wechat_body(sent_ok, message),
+            **delivery_receipts.failed_wechat_failure(sent_ok, out),
             **delivery_receipts.failed_telegram_body(tg_ok, message),
         ), ensure_ascii=False))
         return True
@@ -781,6 +782,7 @@ def main(argv=None):
         }[product],
         'n_chars':       len(body),
         'timings_s':     {'publication_s': pub_s, 'delivery_s': delivery_s},
+        **delivery_receipts.failed_wechat_failure(wechat_sent, send_out),
     }
     # Even a rejected prose report can have a successful postflight: the harness
     # deliberately delivers its deterministic data block. Preserve that degraded
