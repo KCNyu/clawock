@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-17T00:46:33.433287+00:00",
-  "as_of": "2026-12-17",
-  "valuation_book_last_updated": "2026/12/17 08:46 HKT",
+  "generated_at": "2026-12-18T00:46:41.883016+00:00",
+  "as_of": "2026-12-18",
+  "valuation_book_last_updated": "2026/12/18 08:46 HKT",
   "us": {
-    "beta_spx": 2.6849,
+    "beta_spx": 2.8293,
     "n_returns": 30,
     "n_returns_observed": 30,
     "actual_window": {
-      "first": "2026-11-04",
-      "last": "2026-12-16",
+      "first": "2026-11-05",
+      "last": "2026-12-17",
       "target_returns": 30,
       "observed_returns": 30,
       "used_returns": 30
@@ -20,7 +20,6 @@
       "excluded_low_coverage_dates": [],
       "excluded_non_finite_dates": [],
       "per_date_value_coverage_pct": {
-        "2026-11-04": 100.0,
         "2026-11-05": 100.0,
         "2026-11-06": 100.0,
         "2026-11-09": 100.0,
@@ -49,20 +48,21 @@
         "2026-12-11": 100.0,
         "2026-12-14": 100.0,
         "2026-12-15": 100.0,
-        "2026-12-16": 100.0
+        "2026-12-16": 100.0,
+        "2026-12-17": 100.0
       }
     },
-    "vol_30d_annualized": 1.2228,
-    "ewma_vol_annualized": 1.0405,
+    "vol_30d_annualized": 1.2205,
+    "ewma_vol_annualized": 1.0363,
     "max_dd_30d": -0.2676,
-    "sharpe_30d": 0.3872,
+    "sharpe_30d": 1.3753,
     "expected_shortfall_95": -0.1631,
     "threshold_eligible": true,
     "threshold_min_returns": 20,
     "regime_basis": "dynamic_historical_weights",
     "benchmark_n_returns": 30,
     "beta_threshold_eligible": true,
-    "ewma_benchmark_correlation": 0.5295,
+    "ewma_benchmark_correlation": 0.5939,
     "sleeves": {
       "established": {
         "tickers": [
@@ -74,8 +74,8 @@
         "n_returns": 30,
         "n_returns_observed": 30,
         "actual_window": {
-          "first": "2026-11-04",
-          "last": "2026-12-16",
+          "first": "2026-11-05",
+          "last": "2026-12-17",
           "target_returns": 30,
           "observed_returns": 30,
           "used_returns": 30
@@ -87,7 +87,6 @@
           "excluded_low_coverage_dates": [],
           "excluded_non_finite_dates": [],
           "per_date_value_coverage_pct": {
-            "2026-11-04": 100.0,
             "2026-11-05": 100.0,
             "2026-11-06": 100.0,
             "2026-11-09": 100.0,
@@ -116,13 +115,14 @@
             "2026-12-11": 100.0,
             "2026-12-14": 100.0,
             "2026-12-15": 100.0,
-            "2026-12-16": 100.0
+            "2026-12-16": 100.0,
+            "2026-12-17": 100.0
           }
         },
-        "vol_30d_annualized": 1.2228,
-        "ewma_vol_annualized": 1.0405,
+        "vol_30d_annualized": 1.2205,
+        "ewma_vol_annualized": 1.0363,
         "max_dd_30d": -0.2676,
-        "sharpe_30d": 0.3872,
+        "sharpe_30d": 1.3753,
         "expected_shortfall_95": -0.1631,
         "threshold_eligible": true,
         "threshold_min_returns": 20,
@@ -138,15 +138,15 @@
     },
     "weight_method": "date_varying_shares_x_previous_close",
     "weight_reconstruction": "current shares reversed through dated trade ledger",
-    "value_usd_at_risk_build": 3163.93
+    "value_usd_at_risk_build": 3397.83
   },
   "hk": {
-    "beta_hsi": 2.4948,
+    "beta_hsi": 3.3683,
     "n_returns": 30,
     "n_returns_observed": 30,
     "actual_window": {
-      "first": "2026-11-05",
-      "last": "2026-12-16",
+      "first": "2026-11-06",
+      "last": "2026-12-17",
       "target_returns": 30,
       "observed_returns": 30,
       "used_returns": 30
@@ -158,7 +158,6 @@
       "excluded_low_coverage_dates": [],
       "excluded_non_finite_dates": [],
       "per_date_value_coverage_pct": {
-        "2026-11-05": 100.0,
         "2026-11-06": 100.0,
         "2026-11-09": 100.0,
         "2026-11-10": 100.0,
@@ -187,20 +186,21 @@
         "2026-12-11": 100.0,
         "2026-12-14": 100.0,
         "2026-12-15": 100.0,
-        "2026-12-16": 100.0
+        "2026-12-16": 100.0,
+        "2026-12-17": 100.0
       }
     },
-    "vol_30d_annualized": 0.9449,
-    "ewma_vol_annualized": 0.9237,
+    "vol_30d_annualized": 0.9409,
+    "ewma_vol_annualized": 0.899,
     "max_dd_30d": -0.3909,
-    "sharpe_30d": 0.465,
+    "sharpe_30d": 0.3646,
     "expected_shortfall_95": -0.0941,
     "threshold_eligible": true,
     "threshold_min_returns": 20,
     "regime_basis": "dynamic_historical_weights",
     "benchmark_n_returns": 30,
     "beta_threshold_eligible": true,
-    "ewma_benchmark_correlation": 0.4122,
+    "ewma_benchmark_correlation": 0.4234,
     "sleeves": {
       "established": {
         "tickers": [
@@ -214,8 +214,8 @@
         "n_returns": 30,
         "n_returns_observed": 30,
         "actual_window": {
-          "first": "2026-11-05",
-          "last": "2026-12-16",
+          "first": "2026-11-06",
+          "last": "2026-12-17",
           "target_returns": 30,
           "observed_returns": 30,
           "used_returns": 30
@@ -227,7 +227,6 @@
           "excluded_low_coverage_dates": [],
           "excluded_non_finite_dates": [],
           "per_date_value_coverage_pct": {
-            "2026-11-05": 100.0,
             "2026-11-06": 100.0,
             "2026-11-09": 100.0,
             "2026-11-10": 100.0,
@@ -256,13 +255,14 @@
             "2026-12-11": 100.0,
             "2026-12-14": 100.0,
             "2026-12-15": 100.0,
-            "2026-12-16": 100.0
+            "2026-12-16": 100.0,
+            "2026-12-17": 100.0
           }
         },
-        "vol_30d_annualized": 0.9449,
-        "ewma_vol_annualized": 0.9237,
+        "vol_30d_annualized": 0.9409,
+        "ewma_vol_annualized": 0.899,
         "max_dd_30d": -0.3909,
-        "sharpe_30d": 0.465,
+        "sharpe_30d": 0.3646,
         "expected_shortfall_95": -0.0941,
         "threshold_eligible": true,
         "threshold_min_returns": 20,
@@ -278,14 +278,14 @@
     },
     "weight_method": "date_varying_shares_x_previous_close",
     "weight_reconstruction": "current shares reversed through dated trade ledger",
-    "value_hkd_at_risk_build": 57381.6
+    "value_hkd_at_risk_build": 59346.0
   },
   "combined": {
     "n_returns": 30,
     "n_returns_observed": 30,
     "actual_window": {
-      "first": "2026-11-05",
-      "last": "2026-12-16",
+      "first": "2026-11-06",
+      "last": "2026-12-17",
       "target_returns": 30,
       "observed_returns": 30,
       "used_returns": 30
@@ -297,7 +297,6 @@
       "excluded_low_coverage_dates": [],
       "excluded_non_finite_dates": [],
       "per_date_value_coverage_pct": {
-        "2026-11-05": 100.0,
         "2026-11-06": 100.0,
         "2026-11-09": 100.0,
         "2026-11-10": 100.0,
@@ -326,13 +325,14 @@
         "2026-12-11": 100.0,
         "2026-12-14": 100.0,
         "2026-12-15": 100.0,
-        "2026-12-16": 100.0
+        "2026-12-16": 100.0,
+        "2026-12-17": 100.0
       }
     },
-    "vol_30d_annualized": 0.7785,
-    "ewma_vol_annualized": 0.743,
+    "vol_30d_annualized": 0.7861,
+    "ewma_vol_annualized": 0.7345,
     "max_dd_30d": -0.3399,
-    "sharpe_30d": 0.5967,
+    "sharpe_30d": 1.2891,
     "expected_shortfall_95": -0.0911,
     "threshold_eligible": true,
     "threshold_min_returns": 20,
@@ -341,8 +341,8 @@
     "closed_market_return_treatment": "zero"
   },
   "correlation": {
-    "effective_names": 3.81,
-    "effective_bets": 2.05,
+    "effective_names": 3.77,
+    "effective_bets": 2.04,
     "deep_risk": {
       "status": "measured",
       "conditioning": {
@@ -353,119 +353,119 @@
           0.3502,
           1.9832
         ],
-        "condition_number": 9790.94,
-        "variance_share_of_top_eigenvalue": 0.4341
+        "condition_number": 9474.08,
+        "variance_share_of_top_eigenvalue": 0.4353
       },
       "shrinkage": {
-        "intensity": 0.487076,
-        "target_average_correlation": 0.34581,
+        "intensity": 0.478108,
+        "target_average_correlation": 0.349362,
         "method": "Ledoit & Wolf (2004), constant-correlation target",
-        "effective_bets": 1.9895,
-        "diversification_ratio": 1.3744
+        "effective_bets": 1.9774,
+        "diversification_ratio": 1.3697
       },
       "risk_contributions": [
         {
           "name": "00100",
-          "weight_share": 0.397231,
-          "risk_contribution": 0.02836213,
-          "risk_share": 0.570058,
-          "risk_share_minus_weight_share": 0.172826,
-          "marginal_risk": 0.07139956
+          "weight_share": 0.400546,
+          "risk_contribution": 0.02866827,
+          "risk_share": 0.567144,
+          "risk_share_minus_weight_share": 0.166598,
+          "marginal_risk": 0.07157288
         },
         {
           "name": "SPCH",
-          "weight_share": 0.256895,
-          "risk_contribution": 0.01281087,
-          "risk_share": 0.257489,
-          "risk_share_minus_weight_share": 0.000594,
-          "marginal_risk": 0.04986814
+          "weight_share": 0.263317,
+          "risk_contribution": 0.01340115,
+          "risk_share": 0.265115,
+          "risk_share_minus_weight_share": 0.001798,
+          "marginal_risk": 0.05089364
         },
         {
           "name": "07226",
-          "weight_share": 0.183822,
-          "risk_contribution": 0.00417543,
-          "risk_share": 0.083923,
-          "risk_share_minus_weight_share": -0.099899,
-          "marginal_risk": 0.02271456
+          "weight_share": 0.176091,
+          "risk_contribution": 0.00396016,
+          "risk_share": 0.078344,
+          "risk_share_minus_weight_share": -0.097747,
+          "marginal_risk": 0.02248935
         },
         {
           "name": "07709",
-          "weight_share": 0.033638,
-          "risk_contribution": 0.00173314,
-          "risk_share": 0.034835,
-          "risk_share_minus_weight_share": 0.001197,
-          "marginal_risk": 0.05152305
+          "weight_share": 0.034224,
+          "risk_contribution": 0.00178847,
+          "risk_share": 0.035381,
+          "risk_share_minus_weight_share": 0.001157,
+          "marginal_risk": 0.05225741
         },
         {
           "name": "RKLX",
-          "weight_share": 0.022968,
-          "risk_contribution": 0.00126002,
-          "risk_share": 0.025326,
-          "risk_share_minus_weight_share": 0.002357,
-          "marginal_risk": 0.05485911
+          "weight_share": 0.024249,
+          "risk_contribution": 0.00135477,
+          "risk_share": 0.026801,
+          "risk_share_minus_weight_share": 0.002553,
+          "marginal_risk": 0.05587019
         },
         {
           "name": "02208",
-          "weight_share": 0.032591,
-          "risk_contribution": 0.00046859,
-          "risk_share": 0.009418,
-          "risk_share_minus_weight_share": -0.023173,
-          "marginal_risk": 0.01437763
+          "weight_share": 0.030688,
+          "risk_contribution": 0.00043659,
+          "risk_share": 0.008637,
+          "risk_share_minus_weight_share": -0.022051,
+          "marginal_risk": 0.01422681
         },
         {
           "name": "03033",
-          "weight_share": 0.042401,
-          "risk_contribution": 0.00045155,
-          "risk_share": 0.009076,
-          "risk_share_minus_weight_share": -0.033325,
-          "marginal_risk": 0.01064957
+          "weight_share": 0.040553,
+          "risk_contribution": 0.00042979,
+          "risk_share": 0.008503,
+          "risk_share_minus_weight_share": -0.03205,
+          "marginal_risk": 0.01059836
         },
         {
           "name": "SPCX",
-          "weight_share": 0.014036,
-          "risk_contribution": 0.00028519,
-          "risk_share": 0.005732,
-          "risk_share_minus_weight_share": -0.008304,
-          "marginal_risk": 0.020319
+          "weight_share": 0.013888,
+          "risk_contribution": 0.00028914,
+          "risk_share": 0.00572,
+          "risk_share_minus_weight_share": -0.008168,
+          "marginal_risk": 0.02081847
         },
         {
           "name": "CRCL",
-          "weight_share": 0.007763,
-          "risk_contribution": 0.00011426,
-          "risk_share": 0.002297,
-          "risk_share_minus_weight_share": -0.005466,
-          "marginal_risk": 0.01471864
+          "weight_share": 0.008176,
+          "risk_contribution": 0.00013273,
+          "risk_share": 0.002626,
+          "risk_share_minus_weight_share": -0.00555,
+          "marginal_risk": 0.01623506
         },
         {
           "name": "03032",
-          "weight_share": 0.008655,
-          "risk_contribution": 9.192e-05,
-          "risk_share": 0.001848,
-          "risk_share_minus_weight_share": -0.006808,
-          "marginal_risk": 0.01062031
+          "weight_share": 0.008269,
+          "risk_contribution": 8.737e-05,
+          "risk_share": 0.001728,
+          "risk_share_minus_weight_share": -0.00654,
+          "marginal_risk": 0.0105659
         }
       ],
       "largest_risk_overweight": {
         "name": "00100",
-        "weight_share": 0.397231,
-        "risk_contribution": 0.02836213,
-        "risk_share": 0.570058,
-        "risk_share_minus_weight_share": 0.172826,
-        "marginal_risk": 0.07139956
+        "weight_share": 0.400546,
+        "risk_contribution": 0.02866827,
+        "risk_share": 0.567144,
+        "risk_share_minus_weight_share": 0.166598,
+        "marginal_risk": 0.07157288
       },
       "reference_allocation": {
         "status": "measured",
         "weights": {
-          "00100": 0.024864,
-          "02208": 0.226814,
-          "03032": 0.229432,
-          "03033": 0.236178,
-          "07226": 0.095095,
-          "07709": 0.016251,
-          "CRCL": 0.085482,
-          "RKLX": 0.010901,
-          "SPCH": 0.01512,
-          "SPCX": 0.059862
+          "00100": 0.024934,
+          "02208": 0.229336,
+          "03032": 0.231703,
+          "03033": 0.238756,
+          "07226": 0.096197,
+          "07709": 0.016303,
+          "CRCL": 0.077933,
+          "RKLX": 0.011141,
+          "SPCH": 0.01485,
+          "SPCX": 0.058848
         },
         "leaf_order": [
           "07709",
@@ -485,26 +485,26 @@
       },
       "stress": {
         "top_position": "00100",
-        "top_position_weight": 0.397231,
+        "top_position_weight": 0.400546,
         "correlated_shock": {
           "status": "measured",
           "shocked": {
             "00100": -0.2
           },
           "implied": {
-            "02208": -0.027599,
-            "03032": -0.020305,
-            "03033": -0.020305,
-            "07226": -0.04021,
-            "07709": -0.091602,
-            "CRCL": -0.020277,
-            "RKLX": -0.066783,
-            "SPCH": -0.043199,
-            "SPCX": -0.02172
+            "02208": -0.027484,
+            "03032": -0.020375,
+            "03033": -0.020399,
+            "07226": -0.040417,
+            "07709": -0.093006,
+            "CRCL": -0.022822,
+            "RKLX": -0.068103,
+            "SPCH": -0.044172,
+            "SPCX": -0.022183
           },
-          "portfolio_return": -0.104949,
-          "portfolio_return_if_others_held_still": -0.079446,
-          "contagion_share": 0.243,
+          "portfolio_return": -0.106026,
+          "portfolio_return_if_others_held_still": -0.080109,
+          "contagion_share": 0.2444,
           "method": "conditional expectation under the supplied covariance"
         },
         "reverse_stress": {
@@ -512,38 +512,38 @@
             "status": "measured",
             "target_loss": -0.1,
             "moves": {
-              "00100": -0.143508,
-              "02208": -0.028898,
-              "03032": -0.021346,
-              "03033": -0.021405,
-              "07226": -0.045655,
-              "07709": -0.103557,
-              "CRCL": -0.029583,
-              "RKLX": -0.110263,
-              "SPCH": -0.100231,
-              "SPCX": -0.04084
+              "00100": -0.141593,
+              "02208": -0.028145,
+              "03032": -0.020903,
+              "03033": -0.020967,
+              "07226": -0.044491,
+              "07709": -0.103381,
+              "CRCL": -0.032118,
+              "RKLX": -0.110528,
+              "SPCH": -0.100683,
+              "SPCX": -0.041185
             },
             "largest_mover": "00100",
-            "sigmas_away": 2.01,
+            "sigmas_away": 1.978,
             "method": "minimum-Mahalanobis scenario reaching the loss; the least improbable shape, not the worst one"
           },
           "loss_20pct": {
             "status": "measured",
             "target_loss": -0.2,
             "moves": {
-              "00100": -0.287016,
-              "02208": -0.057796,
-              "03032": -0.042692,
-              "03033": -0.04281,
-              "07226": -0.091309,
-              "07709": -0.207115,
-              "CRCL": -0.059167,
-              "RKLX": -0.220525,
-              "SPCH": -0.200462,
-              "SPCX": -0.081679
+              "00100": -0.283185,
+              "02208": -0.05629,
+              "03032": -0.041805,
+              "03033": -0.041933,
+              "07226": -0.088981,
+              "07709": -0.206762,
+              "CRCL": -0.064236,
+              "RKLX": -0.221056,
+              "SPCH": -0.201366,
+              "SPCX": -0.08237
             },
             "largest_mover": "00100",
-            "sigmas_away": 4.02,
+            "sigmas_away": 3.957,
             "method": "minimum-Mahalanobis scenario reaching the loss; the least improbable shape, not the worst one"
           }
         },
@@ -553,51 +553,51 @@
           "basis": "current weights held fixed through past returns; not a rebalancing replay",
           "worst_1_session": [
             {
-              "return": -0.110668,
+              "return": -0.111648,
               "from": "2026-11-20",
               "to": "2026-11-20"
             },
             {
-              "return": -0.104042,
+              "return": -0.104644,
               "from": "2026-10-22",
               "to": "2026-10-22"
             },
             {
-              "return": -0.094708,
+              "return": -0.095228,
               "from": "2026-10-08",
               "to": "2026-10-08"
             }
           ],
           "worst_5_session": [
             {
-              "return": -0.229653,
+              "return": -0.231062,
               "from": "2026-11-16",
               "to": "2026-11-20"
             },
             {
-              "return": -0.224956,
+              "return": -0.225808,
               "from": "2026-11-19",
               "to": "2026-11-25"
             },
             {
-              "return": -0.190857,
+              "return": -0.191124,
               "from": "2026-11-11",
               "to": "2026-11-17"
             }
           ],
           "worst_20_session": [
             {
-              "return": -0.358456,
+              "return": -0.360182,
               "from": "2026-10-29",
               "to": "2026-11-25"
             },
             {
-              "return": -0.318198,
+              "return": -0.318965,
               "from": "2026-09-23",
               "to": "2026-10-22"
             },
             {
-              "return": -0.308746,
+              "return": -0.310572,
               "from": "2026-10-26",
               "to": "2026-11-20"
             }
@@ -605,22 +605,22 @@
         }
       }
     },
-    "diversification_ratio": 1.413,
-    "var_95": -0.0881,
-    "expected_shortfall_95": -0.1031,
+    "diversification_ratio": 1.407,
+    "var_95": -0.089,
+    "expected_shortfall_95": -0.1038,
     "clusters": [
       {
         "tickers": [
           "00100"
         ],
-        "weight_pct": 39.72
+        "weight_pct": 40.05
       },
       {
         "tickers": [
           "SPCH",
           "SPCX"
         ],
-        "weight_pct": 27.09
+        "weight_pct": 27.72
       },
       {
         "tickers": [
@@ -628,31 +628,31 @@
           "03033",
           "07226"
         ],
-        "weight_pct": 23.49
+        "weight_pct": 22.49
       },
       {
         "tickers": [
           "07709"
         ],
-        "weight_pct": 3.36
+        "weight_pct": 3.42
       },
       {
         "tickers": [
           "02208"
         ],
-        "weight_pct": 3.26
+        "weight_pct": 3.07
       },
       {
         "tickers": [
           "RKLX"
         ],
-        "weight_pct": 2.3
+        "weight_pct": 2.42
       },
       {
         "tickers": [
           "CRCL"
         ],
-        "weight_pct": 0.78
+        "weight_pct": 0.82
       }
     ],
     "top_pairs": [
@@ -662,7 +662,7 @@
           "SPCX"
         ],
         "rho": 0.999,
-        "combined_weight_pct": 27.09
+        "combined_weight_pct": 27.72
       },
       {
         "pair": [
@@ -670,7 +670,7 @@
           "07226"
         ],
         "rho": 0.995,
-        "combined_weight_pct": 22.62
+        "combined_weight_pct": 21.66
       },
       {
         "pair": [
@@ -678,7 +678,7 @@
           "07226"
         ],
         "rho": 0.994,
-        "combined_weight_pct": 19.25
+        "combined_weight_pct": 18.44
       },
       {
         "pair": [
@@ -686,20 +686,20 @@
           "03033"
         ],
         "rho": 0.99,
-        "combined_weight_pct": 5.11
+        "combined_weight_pct": 4.88
       },
       {
         "pair": [
-          "02208",
-          "07226"
+          "RKLX",
+          "SPCH"
         ],
-        "rho": 0.71,
-        "combined_weight_pct": 21.64
+        "rho": 0.718,
+        "combined_weight_pct": 28.76
       }
     ],
     "n_common_sessions": 60,
-    "first_session": "2026-09-21",
-    "last_session": "2026-12-16",
+    "first_session": "2026-09-22",
+    "last_session": "2026-12-17",
     "tickers": [
       "00100",
       "02208",
@@ -719,16 +719,16 @@
     "basis": "USD-converted current weights over sessions both legs traded"
   },
   "leveraged_exposure": {
-    "us_leverage_factor_avg": 1.9277,
-    "hk_leverage_factor_avg": 1.3114,
-    "combined_avg": 1.4973,
-    "margin_at_risk_pct": 14.9732
+    "us_leverage_factor_avg": 1.9287,
+    "hk_leverage_factor_avg": 1.3046,
+    "combined_avg": 1.4979,
+    "margin_at_risk_pct": 14.9788
   },
   "alerts": [
     {
       "type": "high_vol",
       "severity": "high",
-      "detail": "Combined 30d annualised vol = 77.8% (> 50%)"
+      "detail": "Combined 30d annualised vol = 78.6% (> 50%)"
     },
     {
       "type": "deep_dd",
@@ -737,15 +737,15 @@
     }
   ],
   "meta": {
-    "fx_hkd_to_usd_used": 0.127644,
+    "fx_hkd_to_usd_used": 0.127658,
     "fx": {
       "pair": "USDHKD",
-      "rate": 7.8343,
+      "rate": 7.8334,
       "source": "Frankfurter",
-      "fetched_at": "2026-12-17T00:03:17.620696+00:00",
+      "fetched_at": "2026-12-18T00:03:21.650046+00:00",
       "fallback_used": false,
       "warning": null,
-      "hkd_to_usd": 0.12764382
+      "hkd_to_usd": 0.12765849
     },
     "risk_free_annual": 0.045,
     "window_days": 30,
@@ -763,8 +763,8 @@
       ],
       "failed": [],
       "n_returns": 30,
-      "dates_first": "2026-11-04",
-      "dates_last": "2026-12-16",
+      "dates_first": "2026-11-05",
+      "dates_last": "2026-12-17",
       "stale": false
     },
     "hk_fetch": {
@@ -778,8 +778,8 @@
       ],
       "failed": [],
       "n_returns": 30,
-      "dates_first": "2026-11-05",
-      "dates_last": "2026-12-16",
+      "dates_first": "2026-11-06",
+      "dates_last": "2026-12-17",
       "stale": false
     }
   }
