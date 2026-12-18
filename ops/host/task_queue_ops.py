@@ -680,6 +680,12 @@ def cmd_reap(args) -> dict:
                                    "NOTICE": "none" if not ok and not bad else "attempted"})
                 row |= {"notified": ok, "notify_failed": bad, "reaped_at": stamp}
                 reaped.append(row)
+        except FileNotFoundError as exc:
+            # Retention can move a task after the glob. Never recreate it or
+            # swallow a missing dependency during a real write/notification.
+            if exc.filename != str(d / ".ops.lock") or d.exists():
+                raise
+            skip("task_disappeared", d)
         except OpsError as exc:
             if exc.code == 6:
                 skip("busy", d)

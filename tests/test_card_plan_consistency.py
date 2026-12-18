@@ -324,7 +324,7 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
         assert _issues(conditional_adverb, HK_PLAN) == [], conditional_adverb
     assert _issues('07226 已跌破2.156建议立刻减仓。', HK_PLAN) != []
 
-    # #4205: directive adverbs stay synced across _DIRECTIVE, _NEGATED_REDUCE,
+    # #4205: directive adverbs stay synced across _DIRECTIVE, _NON_ACTIONABLE_REDUCE,
     # and _CONDITIONAL_REDUCE_PREFIX.
     for bare_directive in ('立即减仓', '立刻减仓', '马上减仓', '及时止损'):
         assert is_reduce_directive(bare_directive), bare_directive
@@ -337,3 +337,17 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
     assert check_plan_consistency('02208 不应该马上减持。', strat_ctx) == []
     assert check_plan_consistency('02208 马上减持。', strat_ctx) != []
 
+
+
+def test_observing_stop_status_does_not_hide_an_action_or_a_denial():
+    from clawock.decision import risk
+
+    debts = risk.open_debts([_ledger_record()], leg='HK')
+    for text in ('维持仓位，继续观察硬止损状态', '维持仓位并继续观察硬止损状态与后续安排',
+                 '建议核对硬止损状态', '继续复核止损状态'):
+        assert not _issues(f'07226 {text}', HK_PLAN, risk_debts=debts)
+    for text in ('继续执行硬止损', '建议观察后止损', '继续观察硬止损状态并立即止损',
+                 '继续观察硬止损状态并减仓', '建议减半后观察硬止损状态',
+                 '继续观察硬止损状态，必须清仓', '继续观察硬止损状态，硬止损未触发'):
+        assert _issues(f'07226 {text}', HK_PLAN, risk_debts=debts), text
+    assert _issues('SPCH 继续观察硬止损状态', US_PLAN, holding_policies=SPCH_POLICY)

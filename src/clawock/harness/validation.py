@@ -886,7 +886,12 @@ _DIRECTIVE = rf'建议|应当|应该|必须|{_DIRECTIVE_ADVERBS}|执行|先砍|�
 # clause still count, including a separate instruction to execute that plan.
 _PLAN_PENDING = re.compile(
     rf'(?:待|未)执行的?(?=\s*(?:{_REDUCE})\s*(?:计划|旧单))', re.IGNORECASE)
-_NEGATED_REDUCE = re.compile(
+# A plan may say 继续观察硬止损状态. Mask only the observation, leaving
+# 继续 and any actual action in this clause visible to the directive gate.
+_REDUCTION = re.compile(_REDUCE, re.IGNORECASE)
+_DIRECTIVE_WORD = re.compile(_DIRECTIVE)
+_NON_ACTIONABLE_REDUCE = re.compile(
+    r'(?:观察|核对|复核)硬?止损状态|'
     rf'(?<!并非)(?<!不是)(?:不|无需|无须)\s*'
     rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|设置|涉及|新增|增加|安排|进行|做|任何|{_DIRECTIVE_ADVERBS}|先|必|对\s*[A-Z0-9]+)\s*)*'
     rf'(?:{_REDUCE})(?:\s*[、/或与及和]\s*(?:{_REDUCE}))*(?:\s*(?:建议|动作|指令))?',
@@ -983,9 +988,9 @@ def is_reduce_directive(sentence, *, allow_conditional=False):
         if clause in ('；', ';', '。', '\n'):
             previous_condition = False
             continue
-        actionable = _NEGATED_REDUCE.sub(' ', clause)
-        reduction = re.search(_REDUCE, actionable, re.IGNORECASE)
-        if reduction and re.search(_DIRECTIVE, _PLAN_PENDING.sub(' ', actionable)):
+        actionable = _NON_ACTIONABLE_REDUCE.sub(' ', clause)
+        reduction = _REDUCTION.search(actionable)
+        if reduction and _DIRECTIVE_WORD.search(_PLAN_PENDING.sub(' ', actionable)):
             if not allow_conditional or not (
                 previous_condition or _CONDITIONAL_REDUCE_PREFIX.search(actionable[:reduction.start()])
             ):
@@ -993,7 +998,7 @@ def is_reduce_directive(sentence, *, allow_conditional=False):
         # A comma can connect an explicit condition to the very next clause
         # (「若跌破前低，建议减半」). An action never supplies this condition.
         previous_condition = bool(allow_conditional and _CONDITIONAL_CLAUSE.search(actionable)
-                                  and not reduction and not re.search(_DIRECTIVE, actionable)
+                                  and not reduction and not _DIRECTIVE_WORD.search(actionable)
                                   and not re.search(r'再谈|再说|再聊', actionable))
     return False
 
