@@ -49,6 +49,7 @@ from clawock.context.intraday_packet import packet_dir
 from clawock.harness import risk_notices
 from clawock.harness.intraday_trigger_prices import price_number, subject_code, trigger_prices
 from clawock.harness.validation import (
+    revision_issues,
     Advisory,
     FORBIDDEN_PHRASES,
     PLAN_CONSISTENCY,
@@ -906,7 +907,13 @@ def main(argv=None):
     authoring = ctx and ctx.get('delivery_mode') not in {'no_change', 'unchanged_receipt'}
     scoped = scoped or bool(authoring and generation and generation.is_dir())
     if args.data_only:
-        if (not active_id or args.context_id != active_id or ctx.get('status') != 'ok'
+        if not active_id or args.context_id != active_id:
+            # Never file a stale attempt's failure against the replacement slot.
+            print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
+                              'issues': ['data-only generation mismatch'],
+                              'wechat_sent': None, 'telegram_sent': None}))
+            return 2
+        if (ctx.get('status') != 'ok'
                 or not (ctx.get('raw_wechat_block') or '').strip()
                 or ctx.get('delivery_mode') not in ('full_delta', 'review_candidate')
                 or ctx.get('market') != args.market):
@@ -1026,6 +1033,7 @@ def main(argv=None):
             and claim_revise(args.market, ctx.get('context_id'), revisable)):
         print(json.dumps({
             'status': 'revise', 'market': args.market, 'issues': revisable,
+            'revision_issues': revision_issues(revisable),
             'wechat_sent': None, 'telegram_sent': None,
             'timings_seconds': timings,
             'instruction': ('按 issues 改写 prose 文件（只改被指出的地方），再用同一条 postflight '

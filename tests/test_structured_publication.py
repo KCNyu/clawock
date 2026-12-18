@@ -80,3 +80,52 @@ def test_signal_boolean_cannot_be_overridden():
         intraday._draft('{"prose":"x","new_signal_claim":false,"new_signal_claim":true,"sidecar":{}}')
     with pytest.raises(ValueError):
         intraday._draft(json.dumps(dict(prose='x', new_signal_claim=1, sidecar={})))
+
+
+def test_revision_uses_receipt_location_even_if_message_mentions_another_code():
+    from clawock.harness import pipeline
+
+    ctx = packet()
+    ctx['full_holdings'].append(dict(ticker='ABC', price=10, pct_1d=0))
+    text = 'ABC\nSPCH context_generation_id ABC 下一触发\nSPCH'
+    issues = validation.check_plan_consistency(text, ctx)
+    rows = json.loads(json.dumps(validation.revision_issues(issues)))
+    findings = pipeline.findings(rows, 'revise', 'report')
+    result, = pipeline._enrich_prose_issues(findings, text, ctx)
+    assert result['code'] == 'missing_declaration'
+    assert result['locations'] == [{'line': n, 'ticker': 'SPCH'} for n in (2, 3)]
+    assert 'full_holdings.0.snapshot' in result['line_choices']
+    assert 'full_holdings.1.snapshot' not in result['line_choices']
+
+
+def test_leverage_fact_binds_leg_and_underlying():
+    ctx = dict(packet(), leverage_legs=[dict(ticker='SPCH', underlying='SPCX', multiple=2)])
+    item = validation.line_catalog(ctx)['leverage_legs.0.snapshot']
+    assert item['display'] == 'SPCH 跟踪 SPCX，杠杆 2 倍'
+    renderer = claims.ClaimRenderer(ctx)
+    assert renderer.render(item['token'], 'test') == item['display']
+    assert not renderer.blocking_issues
+    ctx['leverage_legs'][0]['underlying'] = 'OTHER'
+    renderer = claims.ClaimRenderer(ctx)
+    renderer.render(item['token'], 'test')
+    assert renderer.blocking_issues
+
+
+def test_drag_is_bound_to_measured_owner_and_period():
+    row = dict(ticker='XYZ', chop_drag_pct_per_month=1.5)
+    ctx = dict(packet(), breakeven_math=dict(rows=[row], priced_chop_drag_sum_pct_per_month=1.5))
+    item = '[[/ctx/breakeven_math/rows/0/chop_drag_pct_per_month]]'
+    total = '[[/ctx/breakeven_math/priced_chop_drag_sum_pct_per_month]]'
+    renderer = claims.ClaimRenderer(ctx)
+    assert 'XYZ 每月' in renderer.render(item, 'row', ticker='XYZ')
+    assert '算术和' in renderer.render(total, 'portfolio')
+    assert not renderer.blocking_issues
+    for raw, ticker in [(item, 'OTHER'), ('当日' + item, 'XYZ'), (total, 'XYZ')]:
+        renderer = claims.ClaimRenderer(ctx)
+        renderer.render(raw, 'invalid', ticker=ticker)
+        assert renderer.blocking_issues and not renderer.resolved_tokens
+    row['vol_unavailable_reason'] = 'no data'
+    for raw in (item, total):
+        renderer = claims.ClaimRenderer(ctx)
+        renderer.render(raw, 'unavailable')
+        assert renderer.blocking_issues

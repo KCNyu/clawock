@@ -635,6 +635,17 @@ def report_facts(context):
             offer(f'{root}.{index}.snapshot', f'/ctx/{root}/{index}', ticker,
                   f'{ticker} 报价 {price}，当日涨跌 {_pct_text(move)}%', [price, move])
 
+    if typed(context):
+        for index, leg in enumerate(context.get('leverage_legs') or []):
+            if not isinstance(leg, dict):
+                continue
+            ticker, underlying, multiple = (leg.get(field) for field in ('ticker', 'underlying', 'multiple'))
+            if (all(isinstance(code, str) and _ID_VALUE.fullmatch(code) and code not in stale
+                    for code in (ticker, underlying)) and ticker != underlying
+                    and type(multiple) in (int, float) and 0 < abs(multiple) <= 100):
+                offer(f'leverage_legs.{index}.snapshot', f'/ctx/leverage_legs/{index}', ticker,
+                      f'{ticker} 跟踪 {underlying}，杠杆 {multiple:g} 倍', [ticker, underlying, multiple])
+
     for ticker, row in (context.get('peer_scan') or {}).items():
         if not isinstance(row, dict) or not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
             continue
@@ -768,7 +779,7 @@ def action_catalog(context, held):
 
 
 LINE_SECTIONS = {
-    'reflections': '技术面', 'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
+    'leverage_legs': '技术面', 'reflections': '技术面', 'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
     'plan_context': '操作建议', 'holding_policies': '操作建议', 'decision_metrics': '操作建议',
     'risk_debts': '风险提示', 'risk_followups': '风险提示', 'strategy_checks': '风险提示',
 }
@@ -781,6 +792,38 @@ _MEASURE_ROLES = {
     'post_trim_weight_pct': '剩余权重', 'chop_drag_pct_per_month': '每月横盘衰减',
     'priced_chop_drag_sum_pct_per_month': '已计价标的每月横盘衰减算术和',
 }
+
+
+def _bound_measurement(roots, parts, owner, text, match, value):
+    """Resolve subject and basis before granting a receipt for a numeric token."""
+    if (owner and parts[:2] in (['ctx', 'holdings'], ['packet', 'tickers'])
+            and (len(parts) < 3 or parts[2] != owner)):
+        raise ValueError('数值引用与当前标的不符')
+    field = parts[-1]
+    if parts[0] != 'decision' and field not in (DRAG_FIELD, DRAG_SUM_FIELD):
+        return value
+    role = _MEASURE_ROLES.get(field)
+    if not role:
+        raise ValueError('未登记的计划数值角色')
+    row = _resolve(roots, parts[:-1])
+    if not isinstance(row, dict):
+        raise ValueError('数值引用缺来源记录')
+    subject = row.get('ticker')
+    if field == DRAG_FIELD:
+        if len(parts) != 5 or parts[:3] != ['ctx', 'breakeven_math', 'rows'] or not subject:
+            raise ValueError('衰减需要同代逐票测算行')
+        if row.get('vol_unavailable_reason'):
+            raise ValueError('未测量的标的不能引用衰减')
+    elif field == DRAG_SUM_FIELD:
+        if parts[:-1] != ['ctx', 'breakeven_math'] or owner or row[field] != priced_drag_total(row.get('rows') or []):
+            raise ValueError('合计仅能在组合层使用实测算术和')
+    if subject and owner and subject != owner:
+        raise ValueError('数值引用与当前标的不符')
+    line = text[text.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0]
+    if line.strip().removesuffix('。').rstrip() != match[0]:
+        raise ValueError('计划和周期数值须独立填写，不能改写口径')
+    basis = {'trim_at_trigger': '触发价', 'trim_at_mark': '现价'}.get(parts[1], '')
+    return f'{subject or owner or ""} {basis}{role} {value}'.strip()
 
 
 def restricted_field(path):
@@ -1022,32 +1065,11 @@ class ClaimRenderer:
                     if before.strip() or after.strip() not in ('', '。'):
                         name = '整行事实' if mode.startswith('snapshot.') else '计划或风险声明'
                         raise ValueError(name + LINE_REQUIRED)
+                if measurement and typed(roots['ctx']):
+                    owner = ticker or (decision or {}).get('ticker')
+                    value = _bound_measurement(roots, _segments(pointer), owner, text, match, value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
-                    if typed(roots['ctx']):
-                        parts = _segments(pointer)
-                        owner = ticker or (decision or {}).get('ticker')
-                        if owner and parts[:2] in (['ctx', 'holdings'], ['packet', 'tickers']) and (len(parts) < 3 or parts[2] != owner):
-                            raise ValueError('数值引用与当前标的不符')
-                        if parts[0] == 'decision' or parts[-1] in (DRAG_FIELD, DRAG_SUM_FIELD):
-                            if parts[-1] == DRAG_SUM_FIELD:
-                                rows = (roots['ctx'].get('breakeven_math') or {}).get('rows') or []
-                                if owner or _resolve(roots, parts) != priced_drag_total(rows):
-                                    raise ValueError('合计仅能在组合层使用实测算术和')
-                            if parts[-1] == DRAG_FIELD and _resolve(roots, parts[:-1]).get('vol_unavailable_reason'):
-                                raise ValueError('未测量的标的不能引用衰减')
-                            role = _MEASURE_ROLES.get(parts[-1])
-                            if not role:
-                                raise ValueError('未登记的计划数值角色')
-                            basis = {'trim_at_trigger': '触发价', 'trim_at_mark': '现价'}.get(parts[1], '')
-                            row = _resolve(roots, parts[:-1])
-                            subject = row.get('ticker') if isinstance(row, dict) else None
-                            if subject and owner and subject != owner:
-                                raise ValueError('数值引用与当前标的不符')
-                            line = text[text.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0]
-                            if line.strip().removesuffix('。').rstrip() != match[0]:
-                                raise ValueError('计划和周期数值须独立填写，不能改写口径')
-                            value = f'{subject or owner or ""} {basis}{role} {value}'.strip()
                     measurements[match.start()] = match[1]
                     numerical_keys.append((match[1], value))
                     before = text[:match.start()].rsplit('\n', 1)[-1]

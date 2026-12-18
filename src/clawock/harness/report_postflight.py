@@ -86,6 +86,7 @@ def load_context(market, phase, date):
 
 from clawock.harness import risk_notices
 from clawock.harness.validation import (
+    revision_issues,
     REPORT_CHAR_LIMITS as CHAR_LIMITS,  # noqa: F401 — re-exported, tests read rp.CHAR_LIMITS
     postflight_exit_code,
     product_status,
@@ -581,7 +582,7 @@ def main(argv=None):
             and _claim_packet_revision(args.market, ctx['context_id'], args.text_file)):
         print(json.dumps({
             'status': 'revise', 'context_id': ctx['context_id'], 'issues': escalating[:10],
-            'revision_issues': escalating,
+            'revision_issues': revision_issues(escalating),
             'wechat_sent': None, 'telegram_sent': None, 'commit_ok': False,
             'instruction': '按 issues 修订同一正文一次，使用同一条 postflight 命令。未送达。',
         }, ensure_ascii=False, indent=2))

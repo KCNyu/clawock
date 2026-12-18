@@ -1708,7 +1708,12 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
         return ([f"简报渲染跳过（输入不可读: {exc}）；保留现有 pre-open.md"], None)
 
     from clawock.decision.plan_prose import judgment_plan_share_conflicts
-    conflicts = [] if prose_claims.typed(context) else judgment_plan_share_conflicts(plan, judgment)
+    if prose_claims.typed(context):
+        if claims is None or claims.roots['ctx'].get('generation_id') != context.get('generation_id'):
+            return ['简报缺少同代事实回执'], None
+        conflicts = claims.blocking_issues
+    else:
+        conflicts = judgment_plan_share_conflicts(plan, judgment)
     if conflicts:
         # Do not overwrite today's files with contradictory trade sizes, even
         # when the renderer is invoked without postflight's publication gate.

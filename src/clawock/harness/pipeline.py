@@ -46,6 +46,10 @@ def issue(code, severity, message, path, **details):
 def findings(messages, status, workflow):
     result = []
     for message in messages:
+        if isinstance(message, dict) and message.get('code') == 'missing_declaration':
+            result.append(issue('missing_declaration', 'error', message['message'], '/prose',
+                                locations=message['locations']))
+            continue
         message = str(message)
         severity = ('advisory' if message.endswith('(advisory)') else
                     'warning' if is_soft_char_limit(message) else
@@ -506,6 +510,12 @@ def _enrich_prose_issues(issues, prose, ctx):
         message = row.get('message', '')
         reference = row.get('reference')
 
+        if row.get('code') == 'missing_declaration':
+            tickers = {loc['ticker'] for loc in row['locations']}
+            row['line_choices'] = [key for key, item in line_catalog(ctx).items() if item['value'] in tickers]
+            row['fix'] = prose_claims.LINE_RULE
+            enriched.append(row)
+            continue
         if row.get('path') == '/prose/next_trigger':
             from clawock.harness.intraday_postflight import split_next_trigger
 

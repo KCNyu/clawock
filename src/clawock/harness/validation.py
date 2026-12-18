@@ -933,12 +933,28 @@ def unbound_action_lines(text, ctx, action_lines=()):
                 yield number, ticker, line
 
 
+class MissingDeclaration(str):
+    """Keep plain diagnostics for old receipts and exact locations for revision."""
+
+    def __new__(cls, message, locations):
+        result = super().__new__(cls, message)
+        result.locations = locations
+        return result
+
+
+def revision_issues(issues):
+    return [{'code': 'missing_declaration', 'message': str(i), 'locations': i.locations}
+            if isinstance(i, MissingDeclaration) else i for i in issues]
+
+
 def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
     policies = ctx.get('holding_policies') or {}
     unavailable = prose_claims.unavailable_subjects(ctx)
     found = {}
     additional = {}
+    locations = []
     for number, ticker, line in unbound_action_lines(text, ctx, action_lines):
+        locations.append({'line': number, 'ticker': ticker})
         if ticker in found and not intraday:
             additional.setdefault(ticker, []).append(number)
             continue
@@ -949,7 +965,10 @@ def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
         found.setdefault(ticker, f'{ticker} {label}第{number}行缺本代独立声明（原句：{line.strip()[:60]}）')
     for ticker, numbers in additional.items():
         found[ticker] += '；另查第' + '、'.join(map(str, numbers[:20])) + '行'
-    return [f'{PLAN_CONSISTENCY}：' + '；'.join(found.values())] if found else []
+    if not found:
+        return []
+    message = f'{PLAN_CONSISTENCY}：' + '；'.join(found.values())
+    return [MissingDeclaration(message, locations) if prose_claims.typed(ctx) else message]
 
 
 # The only length numbers in the system. One pair, shared by Mode 6 (open /
