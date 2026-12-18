@@ -63,7 +63,6 @@ from clawock.harness.validation import (
     check_identifier_leak,
     check_numeric_claims,
     check_plan_consistency,
-    is_reduce_directive,
     with_compute_receipts,
     check_pipeline_self_reference,
     has_section_marker,
@@ -581,7 +580,7 @@ def required_signal_tickers(ctx):
     ]
 
 
-def validate(text, ctx, model_text):
+def validate(text, ctx, model_text, *, action_lines=()):
     """Validate the delivered check-in.
 
     `text` is what gets sent; `model_text` is the part the MODEL wrote — the prose
@@ -691,24 +690,7 @@ def validate(text, ctx, model_text):
     # 跨入口通用硬伤（裸内部 ID / 逾期缺「天」 / 同段重复引用）—— escalating + revisable
     issues.extend(check_universal_hard_defects(checked, label='判断段'))
 
-    for ticker, policy in (ctx.get('holding_policies') or {}).items():
-        if not policy.get('forbid_reduce_advice'):
-            continue
-        # `\b` never fires between a code and CJK ("建议00100立即减仓"),
-        # which is ordinary Chinese prose; `mentions_ticker` handles it (#1852).
-        # A factual mention of the old open order is necessary to explain a
-        # strategy conflict; only prescriptive copy breaches the policy
-        # (`is_reduce_directive` reads clause by clause).
-        if any(mentions_ticker(sentence, ticker) and is_reduce_directive(sentence)
-               for sentence in re.split(r'[。；\n]', checked)):
-            offender = next(sentence for sentence in re.split(r'[。；\n]', checked)
-                            if mentions_ticker(sentence, ticker) and is_reduce_directive(sentence))
-            issues.append(f'{ticker} 策略冲突：盘中判断建议了砍仓/减仓/止损'
-                          f'（原句：{offender.strip()[:60]}）')
-
-    # The judgment against today's plan, the risk ledger and the strategies'
-    # hard-stop exemption — escalating and revisable, see check_plan_consistency.
-    issues.extend(check_plan_consistency(checked, ctx, strategy_reduce=False))
+    issues.extend(check_plan_consistency(checked, ctx, intraday=True, action_lines=action_lines))
 
     unavailable_checks = [row for row in (ctx.get('strategy_checks') or [])
                           if row.get('status') == 'unavailable']
@@ -734,14 +716,16 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
     """Resolve and validate the author's prose using its own context."""
     if validator is None:
         validator = validate
-    issues, receipts = [], ()
+    issues, receipts, action_lines = [], (), ()
     if prose_claims.enabled(ctx):
         receipts = with_compute_receipts(ctx, workspace).get('compute_receipts', ())
-        renderer = prose_claims.ClaimRenderer(ctx, receipts=receipts)
+        renderer = prose_claims.ClaimRenderer(
+            ctx, receipts=receipts, plan_holds=plan_holds(ctx.get('plan_context')))
         trigger, judgment = split_next_trigger(model_text)
         trigger = renderer.triggers(trigger, NEXT_TRIGGER)
         authored = judgment
         judgment = renderer.render(authored, '盘中判断')
+        action_lines = renderer.action_lines
         body = section_body(authored, REQUIRED_SECTION)
         # A changed judgment must ground itself in this generation. An unchanged
         # slot may keep the prior view without a token, but it still cannot carry
@@ -761,7 +745,10 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
         model_text = '\n'.join(part for part in (judgment, trigger) if part)
         issues.extend([*renderer.issues, *renderer.advisories])
     text = assemble_message(ctx, model_text)
-    issues.extend(validator(text, ctx, model_text))
+    if action_lines and validator is validate:
+        issues.extend(validator(text, ctx, model_text, action_lines=action_lines))
+    else:
+        issues.extend(validator(text, ctx, model_text))
     return text, model_text, issues, receipts
 
 

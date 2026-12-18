@@ -517,6 +517,10 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
         hold = refs.token(base + "/ticker|hold")
         if hold:
             parts.append(f"持有结论单独一行用 {hold}（含代码），勿改写")
+        for kind, label in (("reduce", "计划减仓"), ("stop", "硬止损已触发及计划减仓")):
+            action = refs.token(base + "/ticker|" + kind)
+            if action:
+                parts.append(f"{label}声明 {action}")
         if row.get("condition_price") is not None:
             parts.append(
                 f"条件价 {_num(row['condition_price'])} "
@@ -809,6 +813,7 @@ def build_brief(
         *_peers(context, refs),
         "",
         "## 计划对账（写进 ▎操作建议）",
+        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；无声明仅作叙述。",
         *_plans(context, refs),
         "",
         "## 风险与复查（写进 ▎风险提示）",

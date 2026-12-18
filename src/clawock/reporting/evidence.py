@@ -175,25 +175,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
     from clawock.decision.plans import plan_holds
 
     walk(walkable, [])
-    for index, debt in enumerate(walkable.get("risk_debts") or []):
-        if (not isinstance(debt, dict) or debt.get("type") not in prose_claims.FORCED_DEBT_RULE
-                or not isinstance(debt.get("targets"), list)):
-            continue
-        for target, ticker in enumerate(debt["targets"]):
-            pointer = f"risk_debts/{index}/targets/{target}|breach"
-            out[f"risk_debts.{index}.targets.{target}.breach"] = {
-                "pointer": pointer, "value": ticker, "token": f"[[/ctx/{pointer}]]",
-            }
-    plan = walkable.get("plan_context")
-    if isinstance(plan, dict) and isinstance(plan.get("open"), list):
-        held = plan_holds(plan)
-        for index, row in enumerate(plan["open"]):
-            ticker = row.get("ticker")
-            if isinstance(ticker, str) and ticker in held:
-                pointer = f"plan_context/open/{index}/ticker|hold"
-                out[f"plan_context.open.{index}.hold"] = {
-                    "pointer": pointer, "value": ticker, "token": f"[[/ctx/{pointer}]]",
-                }
+    out.update(prose_claims.action_catalog(walkable, plan_holds(walkable.get("plan_context"))))
     return out
 
 
