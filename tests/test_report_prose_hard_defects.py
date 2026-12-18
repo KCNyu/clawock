@@ -391,7 +391,11 @@ def test_narrative_hard_defect_triggers_one_revise_in_report_run(tmp_path, monke
 
         def revise(self, request, draft, issues):
             revise_calls.append(issues)
-            return self._draft(request, _CLEAN_PROSE, draft.session)
+            token = "{{risk_debts.0.targets.0.breach}}"
+            revised = (_CLEAN_PROSE.replace("07226 与 07709", "07709")
+                       .replace("07226 与 02208", "02208")
+                       .replace("07226 的硬止损已逾期 123 天，仍未决，不应因盘中反弹延后处置。", token))
+            return self._draft(request, revised, draft.session)
 
     submit_count = {"n": 0}
 

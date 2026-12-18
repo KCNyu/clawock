@@ -413,9 +413,10 @@ def test_chat_card_normalizes_markdown_prefixed_section_markers():
 
 
 def test_validation_negated_reduce_accepts_explicit_refusal_phrases():
+    from action_examples import refusal
     ctx = {"holding_policies": {"SPCH": {"forbid_reduce_advice": True}}}
-    assert validation.check_plan_consistency("SPCH 不设置任何减仓动作。", ctx) == []
-    assert validation.check_plan_consistency("SPCH 波动较大，但本场不涉及减仓建议。", ctx) == []
+    assert refusal("SPCH 不设置任何减仓动作。") == []
+    assert refusal("SPCH 波动较大，但本场不涉及减仓建议。") == []
     # Affirmative reduce advice must still be caught!
     assert validation.check_plan_consistency("建议对 SPCH 减仓一半。", ctx) != []
 

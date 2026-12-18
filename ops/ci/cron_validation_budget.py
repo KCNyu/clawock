@@ -21,8 +21,11 @@ def sample(checkout):
     if not Path(clawock.__file__).resolve().is_relative_to(_CHECKOUT / "src"):
         raise RuntimeError("wrong clawock checkout")
     plan = {"open": [{"ticker": "TEST", "action": "hold_and_watch"}]}
-    context = {"plan_context": plan}
-    prose = "TEST 维持仓位，继续观察硬止损状态。TEST 暂不减仓。TEST 走势有待确认。\n" * 12
+    context = {"plan_context": plan, "risk_debts": [{"type": "hard_stop", "targets": ["BBB"]}],
+               "holding_policies": {"CCC": {"forbid_reduce_advice": True}}}
+    # Synthetic smoke budget only. Never report this as retained-prose latency.
+    bound = "TEST 今日计划持有观察"
+    prose = "\n".join([bound, "BBB 未绑定", "CCC 未绑定", "TEST 未绑定", "其他段落"])
     decision = {"ticker": "TEST", "debate": {"judge": "观察后再评估" * 50}}
     draft = json.dumps(
         {"plan": {"decisions": [decision] * 12}, "judgment": {"text": "观察" * 3200},
@@ -30,7 +33,7 @@ def sample(checkout):
     )
     broken = draft[:-1]
     cases = {
-        "plan": lambda: check_plan_consistency(prose, context),
+        "plan": lambda: check_plan_consistency(prose, context, action_lines=[bound]),
         "brief": lambda: _envelope(draft),
         "brief_repair": lambda: _envelope(broken),
     }

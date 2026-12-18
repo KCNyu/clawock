@@ -231,29 +231,40 @@ def test_the_prose_is_held_to_the_plan_the_ledger_and_the_strategy():
     from clawock.decision import risk
     debts = risk.open_debts([_ledger_record()], leg='HK')
     assert _issues(HK_PROSE, HK_PLAN, risk_debts=debts) == [
-        '与计划/账本不一致：07226 账本里硬止损已破 74 天未结，正文却说纪律/止损未触发或写成一条没破的价位']
+        f'与计划/账本不一致：07226 第2行缺本代独立声明（原句：{HK_PROSE.splitlines()[1][:60]}）']
     assert _issues(US_PROSE, US_PLAN, holding_policies=SPCH_POLICY) == [
-        '与计划/账本不一致：SPCH 持仓策略不设硬止损，正文却按硬止损在说']
+        f'与计划/账本不一致：SPCH 第2行缺本代独立声明（原句：{US_PROSE.splitlines()[1][:60]}）']
     # A held name told to cut is flagged; the plan's own re-evaluation line is not.
     assert _issues('03032 建议现在清仓。', HK_PLAN) == [
-        '与计划/账本不一致：03032 今日计划持有，正文却给了砍仓/减仓/止损指令']
+        '与计划/账本不一致：03032 第1行缺本代独立声明（原句：03032 建议现在清仓。）']
     # The same denial as a price still ahead (that morning's three reports).
     for said in ('07226 现价 2.228 对硬止损 2.156，空间只剩三个点。',
                  '07226 现价 2.198，离纪律线 2.156 只剩一点。',
                  '盯 07226 的收盘，收盘若压在 2.156 之下，才是纪律触发的时刻。'):
         assert _issues(said, HK_PLAN, risk_debts=debts), said
-    for fine in ('07226 收盘失守 2.156 再执行止损换仓。', '港股腿今天不加不减，全部等信号。',
+    from action_examples import conditional, declared, refusal
+    for index, fine in enumerate(('07226 收盘失守 2.156 再执行止损换仓。', '港股腿今天不加不减，全部等信号。',
                  '07226 的硬止损还欠着出口，今天不重复砍单。', 'SPCH 豁免硬止损，继续按定投走。',
                  '00100 反弹到 191.7 就执行减仓。', '07226 的硬止损 -18% 早已破线。',
-                 '07226 收盘失守 2.156 是计划写的重评线。'):
-        assert _issues(fine, HK_PLAN, risk_debts=debts, holding_policies=SPCH_POLICY) == [], fine
+                 '07226 收盘失守 2.156 是计划写的重评线。')):
+        ctx = dict(plan_context=HK_PLAN, risk_debts=debts, holding_policies=SPCH_POLICY)
+        if index == 1:
+            assert _issues(fine, HK_PLAN, risk_debts=debts, holding_policies=SPCH_POLICY) == [], fine
+        elif index == 3:
+            assert refusal(fine) == [], fine
+        elif index == 0:
+            assert conditional(fine) == [], fine
+        else:
+            name = {4: 'plan_context.open.0.reduce', 6: 'plan_context.open.1.hold'}.get(
+                index, 'risk_debts.0.targets.0.breach')
+            assert declared(fine, ctx, name) == [], fine
     # #3475: an honest acknowledgement of the breach is not the denial the gate
     # targets, even when it names the stop as a price.
     for honest in ('07226 硬止损 2.156 早已破线，账上欠着。',
                    '07226 硬止损价 2.156，早在上月破了。',
                    '07226 现价 2.3 已收回硬止损 2.156 上方。',
                    '07226 已经跌破硬止损 2.156，出口还欠着。'):
-        assert _issues(honest, HK_PLAN, risk_debts=debts) == [], honest
+        assert declared(honest, dict(plan_context=HK_PLAN, risk_debts=debts), 'risk_debts.0.targets.0.breach') == [], honest
     # #3493: an acknowledgement in a neighbouring clause does not belong to the
     # owed holding. A different ticker, a subjectless recovery, or a mixed
     # breach-and-recovery phrase is not the honest 「早已破线」 shape #3475
@@ -263,8 +274,7 @@ def test_the_prose_is_held_to_the_plan_the_ledger_and_the_strategy():
                   '07226 硬止损 2.156 是纪律位，我看破了又收回',
                   '07226 硬止损 2.156 是纪律位，SPCH 跌破了'):
         assert _issues(cross, HK_PLAN, risk_debts=debts), cross
-    assert _issues('SPCH 硬止损 53.59（策略豁免），继续按定投走。',
-                   US_PLAN, holding_policies=SPCH_POLICY) == []
+    assert refusal('SPCH 硬止损 53.59（策略豁免），继续按定投走。') == []
     # A negation still wins over the acknowledgement words: this is a denial.
     assert _issues('07226 硬止损 2.156 未破，纪律未触发。', HK_PLAN, risk_debts=debts)
 
@@ -281,10 +291,11 @@ def test_hold_gate_binds_the_condition_to_each_reduce_directive():
             '07226 如果有疑问之后再谈建议现在减仓。',
     ):
         assert _issues(text, HK_PLAN), text
-    for text in ('07226 收盘失守 2.156 再执行止损换仓。',
+    from action_examples import conditional
+    for index, text in enumerate(('07226 收盘失守 2.156 再执行止损换仓。',
                  '07226 若跌破 2.156 就建议止损。',
-                 '07226 反弹到 2.156 就执行减仓。'):
-        assert _issues(text, HK_PLAN) == [], text
+                 '07226 反弹到 2.156 就执行减仓。')):
+        assert conditional(text, 'price_above' if index == 2 else 'price_below') == [], text
 
 
 def test_a_consistency_finding_blocks_the_report_and_is_revised_once_intraday():
@@ -299,42 +310,43 @@ def test_a_consistency_finding_blocks_the_report_and_is_revised_once_intraday():
     found = [i for i in post.validate(post.assemble_message(ctx, judgment), ctx, judgment)
              if '不一致' in i]
     assert found and all(any(key in i for key in post.REVISABLE) for i in found)
-    assert post.categorize(found) == 'warn'
+    assert post.categorize(found) == 'fail'
 
 
 def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_action():
-    from clawock.harness.validation import is_reduce_directive
+    from action_examples import conditional, declared, refusal
+    from clawock.harness.validation import check_plan_consistency
+    ctx = dict(plan_context=HK_PLAN)
 
     for text in ('建议减半', '建议减持', '建议减 100 股', '现在砍 1/2',
                  '减两股', '建议减20%', '建议减二成', '建议降仓', '建议不减仓但现在卖掉一半'):
-        assert is_reduce_directive(text), text
+        assert check_plan_consistency('03032 ' + text, ctx), text
         assert _issues(f'03032 {text}。', HK_PLAN), text
     for text in ('建议不减仓', '建议不砍仓', '不建议减持', '不再减仓',
                  '现在无需减仓', '不重复减仓建议', '待执行的减仓计划',
                  '建议先不减 100 股', '建议不减半', '建议继续持有不减仓', '建议减小滑点'):
-        assert not is_reduce_directive(text), text
-        assert _issues(f'03032 {text}。', HK_PLAN) == [], text
-    assert _issues('03032 若跌破前低，建议减半。', HK_PLAN) == []
+        assert not declared('03032 ' + text, ctx, 'plan_context.open.5.hold'), text
+        assert declared(f'03032 {text}。', ctx, 'plan_context.open.5.hold') == [], text
+    assert declared('03032 若跌破前低，建议减半。', dict(plan_context={'open': [
+        _row('03032', 'cut', 100, 'price_below', 3.85)]}), 'plan_context.open.0.reduce') == []
     for conditional_adverb in (
         '07226 若跌破2.156就立刻建议止损。',
         '07226 若跌破2.156则应当立即减仓。',
         '07226 收盘失守2.156后建议立刻减仓。',
         '07226 若跌破2.156必须减仓。',
     ):
-        assert _issues(conditional_adverb, HK_PLAN) == [], conditional_adverb
+        assert conditional(conditional_adverb) == [], conditional_adverb
     assert _issues('07226 已跌破2.156建议立刻减仓。', HK_PLAN) != []
 
-    # #4205: directive adverbs stay synced across _DIRECTIVE, _NON_ACTIONABLE_REDUCE,
-    # and _CONDITIONAL_REDUCE_PREFIX.
+    # Every spelling must require the same independent declaration.
     for bare_directive in ('立即减仓', '立刻减仓', '马上减仓', '及时止损'):
-        assert is_reduce_directive(bare_directive), bare_directive
+        assert check_plan_consistency('07226 ' + bare_directive, ctx), bare_directive
         assert _issues(f'07226 {bare_directive}。', HK_PLAN), bare_directive
     for negated in ('不应该立即减仓', '不应该立刻减仓', '不应该马上减仓', '不应该及时止损'):
-        assert not is_reduce_directive(negated), negated
-        assert _issues(f'07226 波动大，{negated}。', HK_PLAN) == [], negated
-    from clawock.harness.validation import check_plan_consistency
+        assert not declared('07226 ' + negated, ctx, 'plan_context.open.1.hold'), negated
+        assert declared(f'07226 波动大，{negated}。', ctx, 'plan_context.open.1.hold') == [], negated
     strat_ctx = {'holding_policies': {'02208': {'forbid_reduce_advice': True}}}
-    assert check_plan_consistency('02208 不应该马上减持。', strat_ctx) == []
+    assert refusal('02208 不应该马上减持。', '02208') == []
     assert check_plan_consistency('02208 马上减持。', strat_ctx) != []
 
 
@@ -345,7 +357,9 @@ def test_observing_stop_status_does_not_hide_an_action_or_a_denial():
     debts = risk.open_debts([_ledger_record()], leg='HK')
     for text in ('维持仓位，继续观察硬止损状态', '维持仓位并继续观察硬止损状态与后续安排',
                  '建议核对硬止损状态', '继续复核止损状态'):
-        assert not _issues(f'07226 {text}', HK_PLAN, risk_debts=debts)
+        from action_examples import declared
+        assert not declared(f'07226 {text}', dict(plan_context=HK_PLAN, risk_debts=debts),
+                            'plan_context.open.1.hold')
     for text in ('继续执行硬止损', '建议观察后止损', '继续观察硬止损状态并立即止损',
                  '继续观察硬止损状态并减仓', '建议减半后观察硬止损状态',
                  '继续观察硬止损状态，必须清仓', '继续观察硬止损状态，硬止损未触发'):

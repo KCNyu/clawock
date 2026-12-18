@@ -14,7 +14,6 @@ from clawock.context.intraday_packet import packet_dir
 from clawock.harness.artifacts import clawock_argv
 from clawock.harness.validation import (
     REPORT_CHAR_LIMITS,
-    is_reduce_directive,
     is_soft_char_limit,
     mentions_ticker,
     section_body,
@@ -694,14 +693,13 @@ def _enrich_prose_issues(issues, prose, ctx):
                 tickers = re.findall(r'\b(?:[0-9]{5}|[A-Z]{2,5})\b', message)
                 for sent in re.split(r'(?<=[。；\n])', prose):
                     s = sent.strip()
-                    if any(mentions_ticker(s, t) for t in tickers) and is_reduce_directive(s):
+                    if any(mentions_ticker(s, t) for t in tickers):
                         excerpt = s
                         break
             if excerpt:
                 row['excerpt'] = excerpt
             row['fix'] = (
-                '改写该句：对持仓策略禁减仓或计划持有的标的，不要给减仓/砍仓/止损建议；'
-                '若存在旧减仓计划，仅陈述「旧减仓计划与现行策略冲突，待复核」'
+                '逐行替换为本代对应声明，令牌单独成行，无匹配记录删除该行'
             )
         elif '报告长度' in message and '上限' in message and '软上限' not in message:
             m = re.search(r'报告长度\s*(\d+)\s*字\s*>\s*(\d+)\s*上限', message)

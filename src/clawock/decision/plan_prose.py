@@ -49,9 +49,8 @@ def judgment_plan_share_conflicts(plan, overlay):
             for sentence in re.split(r'[。！？!?\n]', text):
                 for match in _TARGET.finditer(sentence):
                     prefix = sentence[:match.start()]
-                    clause = re.split(r'[，,；;]', prefix)[-1]
-                    if re.search(r'不是|并非|不要|不应|不能|无需', clause):
-                        continue
+                    # A printed target is a numeric assertion regardless of
+                    # nearby wording. State the actual balance once.
                     mentioned = list(code.finditer(prefix))
                     ticker = mentioned[-1][1] if mentioned else default
                     expected = references.get(ticker, set())

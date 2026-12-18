@@ -497,7 +497,7 @@ def _trigger(roots, path, spec):
     return f'{path[2]} {verb}{result}'
 
 
-_ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
+ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
 _CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触发',
                'index_breakdown': '指数破位', 'price_above': '价格≥', 'price_below': '价格≤'}
 
@@ -505,6 +505,10 @@ _CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触�
 def _action(context, held, pointer, kind):
     """Resolve the referenced ledger row, never an author-supplied verdict."""
     path = _segments(pointer)
+    if (len(path) == 4 and path[:2] == ['ctx', 'holding_policies']
+            and path[3] == 'forbid_reduce_advice' and kind == 'hold'
+            and _ID_VALUE.fullmatch(path[2]) and _resolve(context, path[1:]) is True):
+        return path[2], f'{path[2]} 按策略不提供减仓建议', [path[1:], True]
     if len(path) != 5 or path[0] != 'ctx':
         raise ValueError('动作需要本代计划或风险目标')
     ticker = _resolve(context, path[1:])
@@ -528,6 +532,7 @@ def _action(context, held, pointer, kind):
         raise ValueError('计划不完整或已处置')
     identity = [row.get('decision_id'), row.get('action'), row.get('condition'), row.get('condition_price')]
     if kind == 'hold' and ticker in held:
+        identity.extend([row.get('shares'), row.get('condition_detail')])
         return ticker, f'{ticker} 今日计划持有观察', identity
     if forbidden:
         raise ValueError('策略冲突：不允许减仓或止损')
@@ -577,6 +582,9 @@ def action_catalog(context, held):
         except ValueError:
             pass  # The submitted token is always verified again by ClaimRenderer.
 
+    for ticker, policy in (context.get('holding_policies') or {}).items():
+        if (policy or {}).get('forbid_reduce_advice') is True:
+            offer(f'holding_policies.{ticker}', f'/ctx/holding_policies/{ticker}/forbid_reduce_advice', 'hold')
     for i, row in enumerate((context.get('plan_context') or {}).get('open') or []):
         base = f'/ctx/plan_context/open/{i}/ticker'
         ident = f'plan_context.open.{i}'
@@ -606,7 +614,7 @@ class ClaimRenderer:
         self.advisories = []
         self.references = []
         self.resolved_tokens = set()
-        self.action_lines = set()
+        self.action_lines = []
         self.measurements_by_scope = {}
 
     def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
@@ -627,11 +635,9 @@ class ClaimRenderer:
             ), False
         value = _resolve(roots, path)
         kind = mode.partition('.')[0]
-        if kind in _ACTION_MODES:
+        if kind in ACTION_MODES:
             claim = action_claim(roots['ctx'], self.plan_holds, pointer, kind)
-            # v1 hold/breach tokens refer to a current row by index. They
-            # still go through the same complete ledger and policy checks.
-            if mode not in ('hold', 'breach') and claim['token'] != f'[[{token}]]':
+            if claim['token'] != f'[[{token}]]':
                 raise ValueError('动作引用已过期或被改写')
             return claim['display'], False
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
@@ -783,12 +789,12 @@ class ClaimRenderer:
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
                 pointer, _, mode = match[1].partition('|')
-                if mode.partition('.')[0] in _ACTION_MODES:
+                if mode.partition('.')[0] in ACTION_MODES:
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if before.strip() or after.strip() not in ('', '。'):
                         raise ValueError('计划或风险声明须单独一行，不可改写')
-                    self.action_lines.add(value)
+                    self.action_lines.append(value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]
@@ -877,6 +883,17 @@ class ClaimRenderer:
         self.advisories.extend(check_storytelling(
             draft, label, dense_measurements=dense_measurements,
             repeated_measurement=repeated))
+        # A whole line composed exclusively of resolved evidence references
+        # carries no author-supplied predicate. Never exempt surrounding words.
+        if '[[' in text and text.count('\n') == result.count('\n'):
+            for source, display in zip(text.split('\n'), result.split('\n')):
+                if '[[' not in source or TOKEN.sub('', source).strip(' \t，、：。'):
+                    continue
+                tokens = TOKEN.findall(source)
+                if tokens and all(t in self.resolved_tokens and
+                                  t.partition('|')[2].partition('.')[0] not in ACTION_MODES
+                                  for t in tokens):
+                    self.action_lines.append(display.strip().removesuffix('。').rstrip())
         return result
 
     def triggers(self, line, prefix):

@@ -411,9 +411,14 @@ def test_configured_no_reduce_advice_fails_closed():
         'AAA 建议不减仓。',
         'AAA 建议不砍仓。',
     ):
-        factual = '▎我的看法\n' + sentence + '其他票照常检查。' * 5
+        from clawock import prose_claims
+        from action_examples import refusal
+        assert refusal(sentence, 'AAA') == []
+        renderer = prose_claims.ClaimRenderer(ctx)
+        token = prose_claims.action_catalog(ctx, set())['holding_policies.AAA.hold']['token']
+        factual = '▎我的看法\n' + renderer.render(token, 'test') + '\n' + '其他票照常检查。' * 5
         assert not any('策略冲突' in issue for issue in post.validate(
-            post.assemble_message(ctx, factual), ctx, factual))
+            post.assemble_message(ctx, factual), ctx, factual, action_lines=renderer.action_lines))
     for sentence in (
         'AAA 旧计划仍挂 cut，但建议现在减仓。',
         '建议执行 AAA 待执行的减仓计划。',
