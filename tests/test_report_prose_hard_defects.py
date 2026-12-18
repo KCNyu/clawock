@@ -14,7 +14,7 @@ from clawock.reporting.writers.fake import FakeWriter
 
 def _hk_ctx(*, research: dict | None = None) -> dict:
     ctx = {
-        prose_claims.FIELD: prose_claims.VERSION,
+        prose_claims.FIELD: 1,  # archived writer contract
         "status": "ok",
         "market": "hk",
         "phase": "pm",
@@ -259,7 +259,7 @@ def test_narrative_hard_defect_gate_catches_hk_and_us_ticker_typos(tmp_path):
 
     # US ticker transposition typo (PLUT for PLTU) is caught, while ETF/HBM acronyms pass.
     us_ctx = {
-        prose_claims.FIELD: prose_claims.VERSION,
+        prose_claims.FIELD: 1,  # archived writer contract
         "status": "ok",
         "market": "us",
         "phase": "close",

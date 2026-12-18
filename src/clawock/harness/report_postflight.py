@@ -444,6 +444,7 @@ def main(argv=None):
     parser.add_argument('--market', choices=['hk', 'us'], required=True)
     parser.add_argument('--phase', choices=['open', 'mid', 'pm', 'close'], required=True)
     parser.add_argument('--text-file', help='briefing text file (default: stdin)')
+    parser.add_argument('--data-only', action='store_true')
     parser.add_argument('--artifact-file', type=Path)
     parser.add_argument('--context-id', required=True,
                         help='context_id echoed from preflight; must equal the '
@@ -480,7 +481,7 @@ def main(argv=None):
     # Asked before this run can send: see slot_shipped.
     shipped = slot_shipped(TMP, 'report', market=args.market, phase=args.phase, date=today)
 
-    text, in_err = read_prose_text(args.market, args.phase, args.text_file)
+    text, in_err = ('', None) if args.data_only else read_prose_text(args.market, args.phase, args.text_file)
     if in_err and shipped:
         return _skip_delivered_slot(args, today, 'input_error', in_err)
     if in_err:
@@ -531,7 +532,7 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 2
 
-    if args.research_file is not None:
+    if not args.data_only and args.research_file is not None:
         try:
             ctx = research_records.merge(ctx, research_records.load(args.research_file))
         except (OSError, ValueError) as exc:
@@ -557,21 +558,26 @@ def main(argv=None):
     # Keep the model's own text for the content rules; assemble the delivered body
     # separately. Validating the assembled body would let the prepended data block
     # satisfy the anomaly/section rules on the model's behalf. (2026-07-24 review.)
-    if stale_generation:
+    if args.data_only and stale_generation:
+        print(json.dumps({'status': 'input_error', 'issues': ['data-only generation mismatch']}))
+        return 2
+    if args.data_only:
+        issues = ['本代作者未提供合格正文']
+    elif stale_generation:
         issues = [f'context_id 不匹配: 模型基于 {args.context_id}，当前 context 是 '
                   f'{ctx.get("context_id")} — 散文与数据不同代，拒绝拼装']
     else:
         text, issues = prepare_report(
             ctx, text, WS, validator=validate,
             narrative=args.authoring_mode == 'narrative')
-    status = categorize(issues) if not stale_generation else 'fail'
+    status = 'fail' if stale_generation or args.data_only else categorize(issues)
 
     # Validation diagnostics stay in the run result and stage counters.
     # The split happens before the stage record because the ledger needs the same
     # distinction: an advisory-only slot delivers a clean report and must not be
     # filed as a degraded product (#764).
     escalating, advisories = split_advisory(issues)
-    if (status == 'fail' and not stale_generation and not shipped
+    if (status == 'fail' and not args.data_only and not stale_generation and not shipped
             and _claim_packet_revision(args.market, ctx['context_id'], args.text_file)):
         print(json.dumps({
             'status': 'revise', 'context_id': ctx['context_id'], 'issues': escalating[:10],

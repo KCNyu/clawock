@@ -29,7 +29,7 @@ _DRAFT = (
 
 
 def test_strict_mode_rejects_the_reading_narrative_mode_accepts_it(tmp_path):
-    ctx = _ctx()
+    ctx = {**_ctx(), prose_claims.FIELD: 1}  # archived narrative exemption
     _, strict = prepare_report(ctx, _DRAFT, tmp_path)
     assert any("外部市场读数" in issue for issue in strict)
 

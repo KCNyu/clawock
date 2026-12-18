@@ -256,12 +256,13 @@ def _prepare(args, root, flags, response):
             response['context']['author_paths'] = {key: str(path) for key, path in
                                                    _brief_drafts(root, response['date'], ctx).items()}
             brief_authoring = {
+                'fact_rule': prose_claims.FIELD_RULE,
                 'inline_placeholder_rule': _INLINE_PLACEHOLDER_RULE,
                 'watch_level_rule': 'watch_levels 仅放价格位（不放股数/金额，避免触发 10x 量级闸），正文与计划字段禁写带下划线内部标识',
             }
             brief_authoring['execution_refs'] = {
                 name: item['token'] for name, item in prose_claims.report_facts(ctx).items()
-                if name.startswith('decision_metrics.execution_by_kind.')
+                if name.startswith(('decision_metrics.', 'reflections.'))
             }
             if drag_refs := _brief_drag_refs(ctx):
                 brief_authoring['drag_refs'] = drag_refs
@@ -906,6 +907,8 @@ def _submit(args, root, flags, response):
         drafts = _brief_drafts(root, response['date'], ctx)
     else:
         flags += ['--context-id', args.context_id]
+        if getattr(args, 'data_only', False):
+            flags.append('--data-only')
         if args.workflow == 'report':
             target = packet_dir(tmp, args.market, args.context_id, namespace='report-packets')
             text = target / 'report-prose.md'
@@ -1036,8 +1039,8 @@ def main(args):
                     artifacts={}, delivery={}, artifact_version=None)
     try:
         if getattr(args, 'data_only', False) and (
-                args.workflow != 'brief' or args.stage != 'submit' or args.patch_file):
-            raise ValueError('--data-only requires brief submit without patches')
+                args.stage != 'submit' or args.patch_file):
+            raise ValueError('--data-only requires submit without patches')
         if args.stage != 'submit' and args.patch_file:
             raise ValueError('--patch-file requires submit')
         if args.stage != 'replay' and (args.context_file or args.prose_file):

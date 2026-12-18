@@ -441,19 +441,11 @@ def _deliver_deterministic_fallback(
     reason: str,
     workspace_flags: tuple[str, ...] = (),
 ) -> tuple[int, dict]:
-    """Fail-closed to postflight's canonical deterministic data-only block.
-
-    Writes an explicit validation-failing sentinel (>=50 chars so postflight's
-    empty-pipe guard does not abort before delivery) and submits through the
-    same claim/marker/watchdog path as a normal run.
-    """
-    final_prose.write_text(
-        "▎情绪面\n数据待获取：writer 策略链已耗尽，本档切换确定性纯数据块兜底投递。\n",
-        encoding="utf-8",
-    )
+    """Explicit fallback preserves the rejected draft and existing channel claims."""
     submit_argv = [
         "report",
         "submit",
+        "--data-only",
         "--market",
         market,
         "--phase",
@@ -1252,9 +1244,15 @@ def _packet_pipeline(args, job, tag):
     finally:
         _join_overlapped_prepublish(args, handle, tag=tag, context_id=generation)
     submit = ["--context-id", generation]
-    rc, result = phase("submit", submit + adapter.submission_flags(status), 900)
+    initial_flags = adapter.submission_flags(status)
+    rc, result = phase("submit", submit + initial_flags, 900)
     fallback_flags = adapter.submission_flags(RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value)
-    if fallback_flags and result.get("status") in {"revise", "fail"} and not any(
+    # A revise receipt precedes transport. A failed intraday submit may
+    # already own a channel claim, so never retry an ambiguous delivery.
+    retryable = {"revise"} if workflow == "intraday" else {"revise", "fail"}
+    if workflow == "intraday" and initial_flags:
+        return rc or _submission_result(result)
+    if fallback_flags and result.get("status") in retryable and not any(
         result.get("delivery", {}).get(key) for key in ("wechat_sent", "telegram_sent")
     ):
         record("author", status=RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value, after_submit=True)

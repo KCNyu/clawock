@@ -832,7 +832,7 @@ def test_validate_report_execution_rejects_ledger_and_profile_drift():
         _validate_report_execution(bad_research, root)
 
 
-def test_deterministic_fallback_sentinel_passes_postflight_fail_closed_delivery(tmp_path, monkeypatch):
+def test_deterministic_fallback_flag_passes_postflight_fail_closed_delivery(tmp_path, monkeypatch):
     from clawock.harness import report_postflight as rp
     from clawock.reporting import run
 
@@ -888,7 +888,10 @@ def test_deterministic_fallback_sentinel_passes_postflight_fail_closed_delivery(
         from contextlib import redirect_stdout
 
         buf = io.StringIO()
+        assert "--data-only" in argv
+        assert not final_prose.exists()
         pf_argv = [
+            "--data-only",
             "--market", "hk",
             "--phase", "pm",
             "--context-id", "ctx-fb-1",

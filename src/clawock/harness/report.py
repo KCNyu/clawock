@@ -193,7 +193,9 @@ def check_prose_hard_defects(text: str, ctx: dict) -> list[str]:
     """
     if not isinstance(text, str) or not text.strip():
         return []
-    issues: list[str] = list(check_universal_hard_defects(text, label='散文'))
+    issues: list[str] = list(check_universal_hard_defects(text, label='散文', structured=prose_claims.typed(ctx)))
+    if prose_claims.typed(ctx):
+        return issues
     no_url = _URL_RE.sub(' ', text)
     plain = _QUOTED_CITE_RE.sub(' ', no_url)
 
@@ -369,14 +371,15 @@ def validate(body, ctx, model_text, *, narrative=False, action_lines=()):
         sections = [*REQUIRED_SECTIONS, '▎风险提示'] if ctx.get('needs_risk_section') else REQUIRED_SECTIONS
         for section in sections:
             prose = section_body(checked, section)
-            if has_section_marker(checked, section) and not has_han_narrative(prose):
+            if has_section_marker(checked, section) and not has_han_narrative(prose, structured=prose_claims.typed(ctx)):
                 issues.append(f'{_COVERAGE_ISSUE}：{section}')
         for extra in ('▎异动归因', '▎证据'):
             if has_section_marker(checked, extra):
                 issues.append(f'{_COVERAGE_ISSUE}：把 {extra} 写入对应段落')
 
     # 5. 敷衍 phrases（模型文本）
-    issues.extend(validate_forbidden_phrases(checked, FORBIDDEN_PHRASES))
+    if not prose_claims.typed(ctx):
+        issues.extend(validate_forbidden_phrases(checked, FORBIDDEN_PHRASES))
 
     # 6. Reconcile explicit numeric fields. Legacy prose also gets a provenance advisory.
     # Narrative mode treats the generated card as the source of record and lets
@@ -494,8 +497,8 @@ def _reference_coverage(draft, rendered, ctx, renderer):
             for token in sentiment):
         issues.append(f'{_COVERAGE_ISSUE}：▎情绪面需要本代 peer_scan 板块全景引用')
     for section in (*REQUIRED_SECTIONS, '▎风险提示'):
-        if (has_han_narrative(section_body(rendered, section))
-                and not has_han_narrative(section_body(draft, section))):
+        if (has_han_narrative(section_body(rendered, section), structured=prose_claims.typed(ctx))
+                and not has_han_narrative(section_body(draft, section), structured=prose_claims.typed(ctx))):
             issues.append(f'{_COVERAGE_ISSUE}：{section} 需有自己的判断')
     # Successful ticker refs bind the visible subject to its same-generation row.
     movers = [row['ticker'] for i, row in enumerate(ctx.get('anomalies') or [])

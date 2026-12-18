@@ -699,6 +699,10 @@ def check_numeric_claims(text, ctx, *, scoped_prose=()):
     Structured drafts check external market readings while resolving their
     citations, before this rendered-text check.
     """
+    if prose_claims.typed(ctx):
+        # The renderer already validated the typed source. Reinterpreting the
+        # rendered string here would lose its owner and projection basis.
+        return []
     concentration_issues = _concentration_claim_issues(text, ctx or {}, scoped_prose)
     if scoped_prose:
         text = '\n'.join([text, *(f"- **{ticker or ''}** ·\n{prose}"

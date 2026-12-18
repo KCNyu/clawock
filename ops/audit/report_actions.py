@@ -27,7 +27,12 @@ def inspect_packet(path, reviews):
         if not raw.strip():
             continue
         renderer = prose_claims.ClaimRenderer(ctx, plan_holds=held)
-        line = renderer.render(raw, "audit")
+        if path.name.startswith("intraday-prose-") and raw.startswith("下一触发："):
+            line = renderer.triggers(raw, "下一触发：")
+            if line and not renderer.blocking_issues:
+                renderer.action_lines.append(line)
+        else:
+            line = renderer.render(raw, "audit")
         key = hashlib.sha256(json.dumps([path.parent.name, number, raw]).encode()).hexdigest()
         declared = tokens.get(raw.strip().removesuffix("。").rstrip())
         uncovered = sorted({t for _, t, _ in unbound_action_lines(line, ctx, renderer.action_lines)})
@@ -67,7 +72,7 @@ def main():
     parser.add_argument("--reviews", type=Path)
     args = parser.parse_args()
     reviews = json.loads(args.reviews.read_text()) if args.reviews else {}
-    paths = sorted(args.packets.glob("*/report-prose.md"))
+    paths = sorted([*args.packets.glob("*/report-prose.md"), *args.packets.glob("*/intraday-prose-*.md")])
     if not paths:
         parser.error("no retained prose")
     for path in paths:

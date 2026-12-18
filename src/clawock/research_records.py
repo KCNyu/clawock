@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import re
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -291,6 +292,33 @@ _INDEX_CHECKS = (
 )
 
 
+def reading_conflicts(record, ctx):
+    """Reported session changes, keyed by audited field, never inferred from a headline."""
+    readings = record.get("readings")
+    if not isinstance(readings, list):
+        return ["missing_readings: research.readings must be an array"]
+    tape = {f"index_direction/{k}": v for k, v in (ctx.get("index_direction") or {}).items()
+            if k.endswith("_pct")}
+    for ticker, row in (ctx.get("holdings") or {}).items():
+        if isinstance(row, dict) and row.get("ticker", ticker) == ticker and row.get("quote_fresh") is not False:
+            tape[f"holdings/{ticker}/today_change_pct"] = row.get("today_change_pct")
+    seen = set()
+    for reading in readings:
+        if not isinstance(reading, dict) or set(reading) != {"field", "session", "value_pct"}:
+            return ["invalid_reading: expected field, session and value_pct"]
+        field = reading["field"]
+        if not isinstance(field, str) or field not in tape or field in seen:
+            return ["invalid_reading: unknown or duplicate tape field"]
+        seen.add(field)
+        actual, value = tape[field], reading["value_pct"]
+        if (not ctx.get("date") or reading["session"] != ctx["date"]
+                or any(type(x) not in (float, int) or abs(x) > 1e12 or not math.isfinite(x)
+                       for x in (actual, value))
+                or abs(actual - value) > 0.005 or actual * value < 0):
+            return [f"tape_conflict: {field} 与同场读数不符"]
+    return []
+
+
 def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
     """Return concrete reasons a research record must not be cited as today's fact."""
     if not isinstance(record, dict) or not isinstance(ctx, dict):
@@ -321,6 +349,11 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
             )
         elif age_days >= 1:
             stale_prior_day = True
+
+    if ctx.get("prose_claims_version") == 2:
+        if record.get("readings") and (not session_date or effective_date != session_date):
+            reasons.append("stale_date: session reading requires same-day publication")
+        return reasons + reading_conflicts(record, ctx)
 
     title = str(record.get("title") or record.get("claim") or "")
     indices, holdings = _ctx_tape_subjects(ctx)
@@ -468,6 +501,7 @@ def normalise(payload) -> dict[str, dict]:
         while key in records:
             key = f"{key}_{index}"
         records[key] = {
+            **({"readings": row["readings"]} if "readings" in row else {}),
             "title": title,
             "publisher": source,
             "published_at": str(

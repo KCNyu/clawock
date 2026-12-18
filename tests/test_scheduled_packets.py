@@ -330,16 +330,19 @@ def test_inline_proxy_and_status_preserve_trigger_and_direction():
         "strategy_checks": [{"ticker": "LEV", "status": "clear"}],
         "peer_scan": {"LEV": {"anchor_ticker": "BASE"}},
     }
+    from clawock import prose_claims
+
+    ctx.update(prose_claims_version=2, trigger_prices={"BASE": [{}, {}, {"price": 11}]})
     line = "下一触发：" + token
-    draft = "LEV 策略检查仍为 clear，等代理标的站上 " + token + "。\n" + line
-    fixed = intraday._inline_fields(draft, ctx)
-    assert "代理标的 BASE 站上[[/ctx/trigger_prices/BASE/2/price]]" in fixed
-    assert "[[/ctx/strategy_checks/0/status|status]]" in fixed
-    assert fixed.endswith(line)
+    renderer = prose_claims.ClaimRenderer(ctx)
+    assert renderer.render("[[/ctx/strategy_checks/0/status|status]]", "status") == "未触发"
+    assert renderer.triggers(line, "下一触发：") == "下一触发：BASE 站上11"
+    assert not renderer.blocking_issues
     for fragment in ("LEV站上", "BASE跌破", "代理标的跌破"):
-        bad = fragment + token + "\n" + line
-        assert intraday._inline_fields(bad, ctx) == bad
-    assert intraday._inline_fields(draft, {}) == draft
+        invalid = prose_claims.ClaimRenderer(ctx)
+        assert not invalid.triggers("下一触发：" + fragment + token, "下一触发：")
+        assert invalid.blocking_issues
+    assert not prose_claims.ClaimRenderer({}).triggers(line, "下一触发：")
 
 
 def _status_receipt(tmp_path, status, **over):
@@ -578,7 +581,8 @@ def test_reference_fields_expose_exact_anomaly_cite_tokens():
     assert entry["token"] == "[[/ctx/anomaly_search/00100/items/0|cite]]"
 
 
-def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
+@pytest.mark.parametrize("scenario", ["pass", "author_error", "revise", "fail", "delivered"])
+def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario):
     from clawock.reporting.writers.fake import FakeWriter
 
     job = {"name": "盘中盯盘", "market": "hk"}
@@ -597,17 +601,22 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
             context = dict(complete=True, prose_path=str(tmp_path / "prose"))
             return 0, dict(context=context, context_id="gen", status="ok"), ""
         assert argv[argv.index("--context-id") + 1] == "gen"
+        assert ("--data-only" in argv) == (scenario == "author_error" or calls.count("submit") == 2)
+        if scenario in ("revise", "delivered", "fail") and calls.count("submit") == 1:
+            return 0, dict(status="fail" if scenario == "fail" else "revise",
+                           delivery={"telegram_sent": scenario == "delivered"}), ""
         return 0, dict(status="pass"), ""
 
     monkeypatch.setattr(run, "_clawock", phase)
     monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
     monkeypatch.setattr(run, "_start_overlapped_prepublish", lambda *a: pytest.fail("early build"))
     monkeypatch.setattr(intraday, "prompt", lambda *a: "fixture")
+    outcome = "fallback_deterministic_card" if scenario == "author_error" else "authored"
     monkeypatch.setattr(
-        intraday, "save", lambda *a, **k: calls.append("save") or "authored"
+        intraday, "save", lambda *a, **k: calls.append("save") or outcome
     )
-    assert run._packet_pipeline(args, job, "test") == 0
-    assert calls == ["prepare", "save", "submit"]
+    assert run._packet_pipeline(args, job, "test") == (2 if scenario in ("fail", "delivered") else 0)
+    assert calls == ["prepare", "save", "submit"] + (["submit"] if scenario == "revise" else [])
 
 
 @pytest.mark.parametrize("retry", [False, True, "timeout"])

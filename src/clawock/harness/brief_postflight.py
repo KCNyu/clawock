@@ -767,7 +767,16 @@ def validate_plan_json(path, context=None, decision_packet=None, *,
         ]
         issues += _watch_level_scale_issues(plan, decision_packet)
     decisions = plan.get('decisions', []) if isinstance(plan.get('decisions'), list) else []
-    if decision_packet:
+    if decision_packet and prose_claims.typed(context):
+        for row in decisions:
+            if not isinstance(row, dict) or not isinstance(row.get('condition'), dict):
+                continue
+            ticker = row.get('ticker')
+            value = to_strict_finite_number(row['condition'].get('price'))
+            comparison = _price_scale_ratio(decision_packet.get('tickers') or {}, ticker, value)
+            if comparison and comparison[0] >= WATCH_LEVEL_MAX_RATIO:
+                issues.append(f'plan.json {ticker} condition.price 价格量级错误 [WATCH_LEVEL_SCALE]（critical）')
+    if decision_packet and not prose_claims.typed(context):
         issues += _rationale_stop_scale_issues(decisions, decision_packet)
     issues += [f'plan.json harness: {x}'
                for x in tool_receipt_issues(decisions, plan.get('date'))]
@@ -955,8 +964,8 @@ def validate_markdown(path, context=None):
     # 敷衍词 —— 与 report/intraday 同一张表、同一档（critical）。简报的模型文本
     # 自 2026-08-31 起是 judgment JSON + plan，`brief_render` 原样渲染进这份
     # markdown 与微信卡 ▎核心结论，所以占位符只有在成品文件上才拦得住。
-    issues.extend(validate_forbidden_phrases(text, FORBIDDEN_PHRASES,
-                                             label='pre-open.md'))
+    if not prose_claims.typed(context):
+        issues.extend(validate_forbidden_phrases(text, FORBIDDEN_PHRASES, label='pre-open.md'))
 
     return issues
 
@@ -1732,7 +1741,7 @@ PLAN_DOWNSTREAM_TEXT = (('rationale',), ('condition', 'description'),
                         ('hypothesis',), ('method',))
 
 
-def _plan_self_reference_issues(plan):
+def _plan_self_reference_issues(plan, *, structured=False):
     rows = plan.get('decisions') if isinstance(plan, dict) else None
     texts = []
     for row in rows or []:
@@ -1746,11 +1755,13 @@ def _plan_self_reference_issues(plan):
     blocks = '\n\n'.join(texts)
     return (check_pipeline_self_reference(prose, label='plan 理由/触发条件')
             + check_identifier_leak(prose, label='plan 理由/触发条件')
-            + check_universal_hard_defects(blocks, label='plan 理由/触发条件'))
+            + check_universal_hard_defects(blocks, label='plan 理由/触发条件', structured=structured))
 
 
 def _brief_numeric_issues(judgment_path, plan, context, *, overlay=None):
     """Check all published model prose, with each ticker row's identity intact."""
+    if prose_claims.typed(context):
+        return []
     from clawock.portfolio.guardrail import plan_trim_projections
     context = {**(context or {}), 'plan_trim_projections': [], 'plan_book_trim_projections': []}
     if overlay is None:
@@ -1897,7 +1908,8 @@ def _read_brief_draft(today, plan_path, ctx_path, context, context_issue, *, dry
         issues.extend(check_pipeline_self_reference(
             resolved_judgment.get('portfolio_assessment') or '', label='微信卡核心结论'))
         issues.extend(check_identifier_leak(_judgment_text(resolved_judgment), label='简报判断正文'))
-        issues.extend(check_universal_hard_defects(_judgment_blocks(resolved_judgment), label='简报判断正文'))
+        issues.extend(check_universal_hard_defects(_judgment_blocks(resolved_judgment), label='简报判断正文',
+                                                   structured=prose_claims.typed(context)))
         issues.extend(_peer_divergence_issues(judgment_path, context, overlay=resolved_judgment))
     elif not structured:
         issues.extend(_judgment_gap_issues(judgment_path, decision_packet))
@@ -1905,7 +1917,7 @@ def _read_brief_draft(today, plan_path, ctx_path, context, context_issue, *, dry
         issues.extend(_judgment_identifier_issues(judgment_path))
         issues.extend(_peer_divergence_issues(judgment_path, context or {}))
         issues.extend(_brief_numeric_issues(judgment_path, normalized_plan, context))
-    issues.extend(_plan_self_reference_issues(normalized_plan))
+    issues.extend(_plan_self_reference_issues(normalized_plan, structured=prose_claims.typed(context)))
     peer_overlay = resolved_judgment if structured else None
     if peer_overlay is None:
         try:

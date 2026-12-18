@@ -1,5 +1,7 @@
 # Mode 7 — 盘中盯盘正文（cron，每 30 分钟；hk + us 共用，单一来源）
 
+使用本代字段写金额、价格、比例、份额和次数。行情与判断分行，中性提及受检标的时也单独复制本代报价或同业排名令牌。没有可用记录就单独说明资料缺口，禁止用其他标的或其他口径代替。 盘中 JSON 必填布尔值 new_signal_claim。方向只在 next_trigger_refs 选择，状态用对应字段的 status 显示。
+
 > 两个市场共用这份说明。cron 任务正文（`config/cron-payloads/intraday.md`）给出本档 Step 1 命令。
 > 下文 `{market}` 取该命令中的 `hk` 或 `us`。`hk-stock-analysis` / `us-stock-analysis` 的
 > Mode 7 只是指回这里的路由，规则只改这一份。
