@@ -94,9 +94,17 @@ def test_only_exact_bound_lines_skip_the_legacy_guard(monkeypatch):
 @pytest.mark.parametrize('text', [
     '当前计划为维持现有杠杆仓，并继续盯住止损线', '继续盯紧止损位，等待纪律触发',
     '继续观察硬止损状态与账户处置选择', '留意硬止损确认', '继续留意止损线',
-    '继续跟踪止损线', '继续监控止损线', '继续等待确认止损状态', '继续在观察止损状态',
+    '继续等硬止损确认', '继续等待止损确认', '继续跟踪止损线', '继续监控止损线', '继续等待确认止损状态', '继续在观察止损状态',
 ])
 def test_observation_is_not_an_action(text):
     assert not validation.is_reduce_directive('07226：' + text)
     for action in ('并立即止损', '并减仓', '，必须执行硬止损', '，建议减半'):
         assert validation.is_reduce_directive('07226：' + text + action)
+
+
+@pytest.mark.parametrize('text', [
+    '建议按止损线卖出', '继续按止损线卖出', '必须按止损位卖出',
+    '立即按止损位卖出', '执行硬止损', '建议执行止损线', '继续按止损状态卖出',
+])
+def test_level_cannot_hide_a_following_predicate(text):
+    assert validation.is_reduce_directive('XYZ ' + text)

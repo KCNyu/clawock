@@ -981,15 +981,16 @@ def is_reduce_directive(sentence, *, allow_conditional=False):
             continue
         actionable = _NON_ACTIONABLE_REDUCE.sub(' ', clause)
         reduction = _REDUCTION.search(actionable)
-        # A level or status is a noun. A directive governing it directly
-        # still counts, as does any subsequent action in the same clause.
-        while (reduction and reduction[0] == '止损'
-               and actionable.startswith(('线', '位', '状态'), reduction.end())):
-            prefix = actionable[:reduction.start()].rstrip().removesuffix('硬').rstrip()
-            if any(m.end() == len(prefix) or m[0] == '执行'
-                   for m in _DIRECTIVE_WORD.finditer(prefix)):
-                break
-            reduction = _REDUCTION.search(actionable, reduction.end())
+        # Only a terminal nominal object can end a non-action phrase.
+        # A following predicate (按止损线卖出) or a direct command
+        # (执行硬止损) must remain visible. Never mask the rest of a clause.
+        if reduction and reduction[0] == '止损':
+            noun = actionable[reduction.end():].partition('与')[0].strip()
+            if noun in ('线', '位', '状态', '确认'):
+                prefix = actionable[:reduction.start()].rstrip().removesuffix('硬').rstrip()
+                if not any(m.end() == len(prefix) or m[0] == '执行'
+                           for m in _DIRECTIVE_WORD.finditer(prefix)):
+                    reduction = _REDUCTION.search(actionable, reduction.end())
         if reduction and (_DIRECTIVE_WORD.search(_PLAN_PENDING.sub(' ', actionable))
                           or ('并' in actionable and _REDUCTION.fullmatch(actionable.rpartition('并')[2].strip()))):
             if not allow_conditional or not (
