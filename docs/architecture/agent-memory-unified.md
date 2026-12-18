@@ -1,12 +1,11 @@
 # Unified agent memory: one store, three views
 
-Decision (kcn, 2026-11-08): **every agent reads and writes the same memory store**. OpenClaw keeps
-its own injection and publishing, but it no longer owns a separate memory file. Dreaming runs once,
-over the unified store.
-
-This page replaces the two-store boundary recorded in
-[`memory-components.md`](memory-components.md). That page stays as the record of what the boundary
-was and why it existed; this one is where the system is going.
+This is the November 2026 migration record. For current ownership, use
+[`memory-components.md`](memory-components.md). Shared storage does not imply
+shared injection. The desk receives a reviewed, generated `MEMORY.md` outside
+Git. Never hand-edit that view or the independently reviewed `DREAMS.md`.
+Migration examples below describe the original transition, not publication
+instructions or permission to copy private data into a repository.
 
 ## Why
 
