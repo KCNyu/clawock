@@ -127,10 +127,12 @@ def test_dynamic_research_scaling_and_compact_digest():
 
 
 def test_coordinated_negated_reduce_avoids_false_positive_without_weakening_gate():
-    assert not validation.is_reduce_directive("SPCH 属于禁减仓名单，不提出减仓、砍仓或止损建议。")
-    assert not validation.is_reduce_directive("SPCH 按策略无需减仓或止损动作。")
-    assert validation.is_reduce_directive("SPCH 建议减仓、砍仓或止损。")
-    assert validation.is_reduce_directive("SPCH 不再观望，建议止损。")
+    from action_examples import refusal
+    ctx = {"holding_policies": {"SPCH": {"forbid_reduce_advice": True}}}
+    assert not refusal("SPCH 属于禁减仓名单，不提出减仓、砍仓或止损建议。")
+    assert not refusal("SPCH 按策略无需减仓或止损动作。")
+    assert validation.check_plan_consistency("SPCH 建议减仓、砍仓或止损。", ctx)
+    assert validation.check_plan_consistency("SPCH 不再观望，建议止损。", ctx)
 
 
 def test_brief_deduplicates_research_and_avoids_near_ticker_trap():

@@ -327,11 +327,27 @@ same catalog as token/display pairs. Each new token binds the generation,
 ticker, kind and row identity. Reduce needs a sized, open sell decision
 with its recorded condition. Stop additionally requires a risk-driven cut
 and a matching open hard-stop debt. A strategy prohibition blocks both.
-A debt can only be reported as outstanding. Historical hold and breach
-pointers still resolve against the current rows with all policy checks.
-The renderer checks the complete open plan or the outstanding forced rule
-and supplies both subject and verdict. Mixed text is rejected. Free prose
-retains the existing conflict checks. A malformed morning JSON draft can
+A debt can only be reported as outstanding. Every action pointer requires a current stamp.
+A policy-only refusal uses `holding_policies.TICKER.hold`. The checked set
+includes open cuts and trims, held names, outstanding forced debts and
+no-reduction policies. Every line mentioning these codes requires its own
+renderer receipt, including neutral mentions. A line entirely rendered from
+evidence tokens or a validated intraday trigger also has a receipt. A copied
+display, mixed assertion or adjacent line has none. Reports and intraday
+reject uncovered lines. Conditional instructions use the recorded price and
+direction. No runtime classifier interprets denial or intent. Unnamed prose
+and a writer's omissions require independent review.
+
+Run `PYTHONPATH=src python3 ops/audit/report_actions.py PACKET_DIR` locally
+to produce private JSONL. Review each line against its choices, including
+lines without a code. Pass `--reviews FILE` with a JSON object mapping each
+key to a list of intended catalog IDs, an empty list for no action or an
+out-of-catalog ID for a conflict. Missing reviews remain pending. Keep both
+files out of version control. No model or delivery endpoint is invoked.
+
+The morning packet lists the two legs and one shared group per swap and
+the valid event IDs per ticker. Catalyst attribution requires a matching
+event even for a passive decision. A malformed morning JSON draft can
 receive one same-generation rewrite before submission. It cannot trigger
 a second prepare or delivery. Duplicate keys are never resolved by order.
 

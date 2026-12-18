@@ -196,3 +196,17 @@ def test_mixed_sibling_and_array_repairs_recheck_unique_keys():
     assert morning._envelope(broken) == json.loads(raw)
     with pytest.raises(ValueError, match="ambiguous"):
         morning._envelope(broken.replace('"ok":1', '"ok":1,"ok":2'))
+
+
+def test_decision_bindings_keep_event_ids_local_and_pair_both_legs():
+    from clawock.reporting.morning import decision_bindings
+
+    packet = {"swap_mandates": [{"from_ticker": "A", "to_ticker": "B"},
+                                {"from_ticker": "C", "to_ticker": "D"}],
+              "tickers": {"A": {"evidence": [{"event_id": "e"}]}, "B": {}}}
+    bindings = decision_bindings(packet)
+    assert bindings["swap_pairs"] == [
+        {"sell": "A", "buy": "B", "decision_group_id": "swap-1"},
+        {"sell": "C", "buy": "D", "decision_group_id": "swap-2"},
+    ]
+    assert bindings["catalyst_event_ids"] == {"A": ["e"], "B": []}

@@ -87,7 +87,7 @@ def test_only_exact_bound_lines_skip_the_legacy_guard(monkeypatch):
     text = renderer.render(token, 'test')
     assert not renderer.issues
     assert validation.check_plan_consistency(text + '\nXYZ 立即减仓', ctx, action_lines=renderer.action_lines)
-    monkeypatch.setattr(validation, 'is_reduce_directive', lambda *a, **kw: pytest.fail('prose gate'))
+    monkeypatch.setattr(validation, 'is_reduce_directive', lambda *a, **kw: pytest.fail('prose gate'), raising=False)
     assert not validation.check_plan_consistency(text, ctx, action_lines=renderer.action_lines)
 
 
@@ -97,9 +97,11 @@ def test_only_exact_bound_lines_skip_the_legacy_guard(monkeypatch):
     '继续等硬止损确认', '继续等待止损确认', '继续跟踪止损线', '继续监控止损线', '继续等待确认止损状态', '继续在观察止损状态',
 ])
 def test_observation_is_not_an_action(text):
-    assert not validation.is_reduce_directive('07226：' + text)
+    from action_examples import declared
+    ctx = {'plan_context': {'open': [dict(ticker='07226', action='watch')]}}
+    assert not declared('07226：' + text, ctx, 'plan_context.open.0.hold')
     for action in ('并立即止损', '并减仓', '，必须执行硬止损', '，建议减半'):
-        assert validation.is_reduce_directive('07226：' + text + action)
+        assert validation.check_plan_consistency('07226：' + text + action, ctx)
 
 
 @pytest.mark.parametrize('text', [
@@ -107,4 +109,42 @@ def test_observation_is_not_an_action(text):
     '立即按止损位卖出', '执行硬止损', '建议执行止损线', '继续按止损状态卖出',
 ])
 def test_level_cannot_hide_a_following_predicate(text):
-    assert validation.is_reduce_directive('XYZ ' + text)
+    assert validation.check_plan_consistency('XYZ ' + text, context())
+
+
+def test_uncovered_lines_and_replayed_displays_are_blocked():
+    ctx = context()
+    renderer = prose_claims.ClaimRenderer(ctx)
+    token = evidence.build_catalog(ctx)['plan_context.open.0.stop']['token']
+    text = renderer.render(token, 'test')
+    for line in (text, 'XYZ 🧪', 'XYZ', 'XYZ hold', 'XYZ 任意内容'):
+        assert validation.check_plan_consistency(text + '\n' + line, ctx, action_lines=renderer.action_lines)
+    assert resolve(ctx, '[[/ctx/risk_debts/0/targets/0|breach]]')[1]
+    assert resolve(dict(ctx, context_id='next'), token)[1]
+
+
+def test_fact_line_does_not_authorize_a_predicate():
+    ctx = context()
+    renderer = prose_claims.ClaimRenderer(ctx)
+    token = '[[/ctx/plan_context/open/0/ticker]]'
+    line = renderer.render(token, 'test')
+    assert line == 'XYZ' and not renderer.issues
+    assert not validation.check_plan_consistency(line, ctx, action_lines=renderer.action_lines)
+    mixed = renderer.render(token + ' 任意谓词', 'test')
+    assert validation.check_plan_consistency(mixed, ctx, action_lines=renderer.action_lines)
+
+
+def test_offline_review_is_independent_of_subject_matching(tmp_path):
+    from ops.audit.report_actions import inspect_packet
+
+    ctx = context()
+    (tmp_path / 'context.json').write_text(json.dumps(ctx))
+    path = tmp_path / 'report-prose.md'
+    path.write_text('立即执行\nXYZ\n[[/ctx/plan_context/open/0/ticker|stop.bad]]')
+    rows = list(inspect_packet(path, {}))
+    assert len(rows) == 3 and all('review_pending' in row['findings'] for row in rows)
+    reviews = {rows[0]['key']: ['plan_context.open.0.stop'], rows[1]['key']: ['denied']}
+    first, second, third = inspect_packet(path, reviews)
+    assert first['findings'] == ['undeclared_action']
+    assert second['findings'] == ['unbound_mention', 'ledger_conflict', 'undeclared_action']
+    assert 'invalid_reference' in third['findings']

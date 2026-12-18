@@ -865,202 +865,39 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
 
 # ── prose against the plan, the risk ledger and the holding strategy ──────────
 #
-# 2026-10-26: the close card listed 07226 under 「止损线已破」, its prose said
-# 「纪律不触发，维持不动」, and the risk ledger had the hard stop open 74 days;
-# the 21:33 open report wrote 「SPCH 硬止损信号挂着」 about a holding whose
-# strategy is exempt from the hard stop. The card is fixed in code
-# (chat_card.stop_is_action / debt_rows); these rules hold the model's prose to
-# the same three records instead of asking it to read them right every time.
-# They flag; the model keeps the judgment and the wording.
-
-_REDUCE_SIZE = (
-    r'(?:减|砍)\s*(?:到|至)?\s*(?:'
-    r'\d+(?:\.\d+)?\s*(?:股|[%％]|成)|\d+\s*/\s*\d+(?!\d)'
-    r'|[零〇一二两兩三四五六七八九十百千万萬]+\s*(?:股|成))')
-_REDUCTION = re.compile(r'砍仓|砍掉|清仓|减仓|减持|减半|减一半|降仓|降低仓位|'
-           r'卖出一部分|卖掉一半|卖掉部分|止损|'
-           r'(?<![A-Za-z])(?:cut|trim)(?![A-Za-z])|' + _REDUCE_SIZE, re.IGNORECASE)
-_DIRECTIVE_ADVERBS = r'立即|立刻|马上|及时|现在|继续'
-_DIRECTIVE_WORD = re.compile(rf'建议|应当|应该|必须|{_DIRECTIVE_ADVERBS}|执行|先砍|先减|' + _REDUCE_SIZE)
-# Here 执行 describes a plan's status. Other directive words in the same
-# clause still count, including a separate instruction to execute that plan.
-_PLAN_PENDING = re.compile(
-    rf'(?:待|未)执行的?(?=\s*(?:{_REDUCTION.pattern})\s*(?:计划|旧单))', re.IGNORECASE)
-_NON_ACTIONABLE_REDUCE = re.compile(
-    rf'(?<!并非)(?<!不是)(?:不|无需|无须)\s*'
-    rf'(?:(?:再|要|应当|应该|应|建议|重复|考虑|执行|提出|给出|设置|涉及|新增|增加|安排|进行|做|任何|{_DIRECTIVE_ADVERBS}|先|必|对\s*[A-Z0-9]+)\s*)*'
-    rf'(?:{_REDUCTION.pattern})(?:\s*[、/或与及和]\s*(?:{_REDUCTION.pattern}))*(?:\s*(?:建议|动作|指令))?',
-    re.IGNORECASE)
-# A plan that holds a name usually names the line that would change that
-# (「收盘失守 2.156 后重评换仓」); prose restating the condition is the plan.
-_CONDITIONAL_REDUCE_PREFIX = re.compile(
-    r'(?!.*(?:再谈|再说|再聊))'
-    r'(?:(?:若|如果|假如|一旦|假设).+?\s*(?:则|就|才|再|后)?'
-    r'|(?:失守|跌破|破位|反弹到|回升到|涨到|跌到)\s*\d+(?:\.\d+)?\s*(?:则|就|才|再|后))'
-    rf'\s*(?:(?:建议|应当|应该|必须|{_DIRECTIVE_ADVERBS}|执行|考虑|先|分批)\s*)*$')
-_CONDITIONAL_CLAUSE = re.compile(r'若|如果|假如|一旦|假设')
-_DENIED_STOP = re.compile(
-    r'(?:纪律|硬止损|止损|风控)[^。；，,\n]{0,6}(?:不触发|未触发|没触发|没有触发|不成立|已解除|未破|没破)'
-    r'|(?:未|没|没有|不)(?:触发|破)[^。；，,\n]{0,4}(?:纪律|硬止损|止损)')
-# The same denial said as a price still ahead: 「对硬止损 2.156」「离纪律线 2.156
-# 只剩」「收盘压在 2.156 之下才是纪律触发」(2026-10-26 open, midday, afternoon).
-# A percentage rule (「硬止损 -18%」) is the rule itself and passes.
-_STOP_AS_LEVEL = re.compile(
-    r'(?:硬止损|纪律线|纪律位|止损价|止损位|止损线)(?:价|位|线)?\s*(?:在|是|为)?\s*'
-    r'\d+\.\d+(?![\d.]|\s*[%％])'
-    r'|(?:才|再)(?:是|算|会)?[^。；，,\n]{0,4}(?:纪律|硬止损|止损)[^。；，,\n]{0,3}触发')
-# An honest sentence says the level is already behind us: 「硬止损 2.156 早已
-# 破线」「现价已收回…上方」. Those are exactly the facts the risk ledger wants,
-# not the denial the gate targets; without this guard the price-shaped check
-# read them as 「写成一条没破的价位」 (#3475).
-_STOP_BREACH_ACK = re.compile(
-    r'(?:已(?:经)?|早已|早于|此前|之前|当时|上月|昨天|上周)[^。；，,\n]{0,10}'
-    r'(?:跌破|破线?|失守|击穿|穿破)'
-    r'|(?:跌破|破线?|失守|击穿|穿破)了')
-_STOP_RECOVERY_ACK = re.compile(
-    r'(?:收(?:回|复)|站上|回到|重新站上|升破)(?:[^。；，,\n]{0,12}(?:上方|之上))?')
-# A second ticker in the acknowledging clause makes it another holding's story
-# (`...，RKLX 昨天跌破了`). The prose spells tickers in capitals; the owed
-# tickers themselves are handled by `mentions_ticker` before this pattern.
-_OTHER_SUBJECT = re.compile(r'(?<![A-Za-z])[A-Z]{2,6}(?![A-Za-z])')
-
-
-def _acknowledges_owed_stop(sentence, ticker):
-    """Is the acknowledgement about *this* owed holding, not a neighbour's move?
-
-    #3475 admitted an honest 「早已破线」 so the price-shaped denial check would
-    not fire on it. The first cut tested any acknowledgement anywhere in the
-    sentence, so a cross-ticker clause (「…，RKLX 昨天跌破了」) or a subjectless
-    recovery (「…，虽然收回上方了」) silenced the whole debt gate (#3493).
-    Binding it per clause keeps the honest shapes:
-    - same clause as the owed ticker or the stop level;
-    - subjectless pure breach acknowledgement (「早在上月破了」);
-    and refuses:
-    - a clause naming another ticker;
-    - a subjectless *recovery* claim, which says the level was reclaimed
-      rather than that the breach happened.
-    """
-    for clause in re.split(r'[，,]', sentence):
-        recovered = _STOP_RECOVERY_ACK.search(clause)
-        if not recovered and not _STOP_BREACH_ACK.search(clause):
-            continue
-        if mentions_ticker(clause, ticker) or _STOP_AS_LEVEL.search(clause):
-            return True
-        if _OTHER_SUBJECT.search(clause):
-            continue
-        if recovered:
-            continue
-        return True
-    return False
-
-
-_HARD_STOP_EXEMPT = re.compile(
-    r'(?:豁免|不适用|不受|免于|没有|无|不设|不走|不按)[^。；，,\n]{0,6}硬止损'
-    r'|硬止损[^。；，,\n]{0,20}(?<![不未])(?:策略)?豁免'
-    r'|硬止损[^。；，,\n]{0,20}不适用')
 PLAN_CONSISTENCY = '与计划/账本不一致'
 
 
-def _sentences(text):
-    return [s for s in re.split(r'[。；\n]', text or '') if s.strip()]
+def unbound_action_lines(text, ctx, action_lines=()):
+    """Consume one verified renderer receipt per whole line, including repeats.
 
-
-def is_reduce_directive(sentence, *, allow_conditional=False):
-    """Does some clause of `sentence` tell the reader to cut, trim or stop out?
-
-    A clause that only names the old order (「旧计划仍挂 cut」) or refuses it
-    (「不重复减仓建议」) is not one; each clause is read on its own so a factual
-    first half cannot exempt a directive second half.
+    Fail closed on *any* uncovered mention, even a neutral observation.
+    A neighbouring claim cannot authorize arbitrary prose or a copied display.
     """
-    previous_condition = False
-    for clause in re.split(r'([，,；;。\n])', sentence):
-        if clause in ('，', ','):
+    from collections import Counter
+
+    remaining = Counter(action_lines)
+    scope = prose_claims.action_scope(ctx)
+    if not scope:
+        return
+    for number, line in enumerate(text.splitlines(), 1):
+        display = line.strip().removesuffix('。').rstrip()
+        if remaining[display]:
+            remaining[display] -= 1
             continue
-        if clause in ('；', ';', '。', '\n'):
-            previous_condition = False
-            continue
-        actionable = _NON_ACTIONABLE_REDUCE.sub(' ', clause)
-        reduction = _REDUCTION.search(actionable)
-        # Only a terminal nominal object can end a non-action phrase.
-        # A following predicate (按止损线卖出) or a direct command
-        # (执行硬止损) must remain visible. Never mask the rest of a clause.
-        if reduction and reduction[0] == '止损':
-            noun = actionable[reduction.end():].partition('与')[0].strip()
-            if noun in ('线', '位', '状态', '确认'):
-                prefix = actionable[:reduction.start()].rstrip().removesuffix('硬').rstrip()
-                if not any(m.end() == len(prefix) or m[0] == '执行'
-                           for m in _DIRECTIVE_WORD.finditer(prefix)):
-                    reduction = _REDUCTION.search(actionable, reduction.end())
-        if reduction and (_DIRECTIVE_WORD.search(_PLAN_PENDING.sub(' ', actionable))
-                          or ('并' in actionable and _REDUCTION.fullmatch(actionable.rpartition('并')[2].strip()))):
-            if not allow_conditional or not (
-                previous_condition or _CONDITIONAL_REDUCE_PREFIX.search(actionable[:reduction.start()])
-            ):
-                return True
-        # A comma can connect an explicit condition to the very next clause
-        # (「若跌破前低，建议减半」). An action never supplies this condition.
-        previous_condition = bool(allow_conditional and _CONDITIONAL_CLAUSE.search(actionable)
-                                  and not reduction and not _DIRECTIVE_WORD.search(actionable)
-                                  and not re.search(r'再谈|再说|再聊', actionable))
-    return False
+        for ticker in scope:
+            if mentions_ticker(line, ticker):
+                yield number, ticker, line
 
 
 def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
-    """One finding naming every place the prose says the opposite of the record.
-
-    - a name today's plan holds (`plans.plan_holds`) told to cut or stop out,
-      outside a sentence that states the plan's own re-evaluation condition;
-    - a breach the risk ledger still owes (`risk_debts`, hard stop or regime
-      de-lever) called 「纪律/止损未触发」, or written as a price not yet broken;
-    - a holding whose strategy forbids reduce advice described as under a hard
-      stop, or told to reduce. Intraday keeps its stricter 策略冲突 severity.
-
-    Program-rendered declarations were checked at resolution. Only exact
-    whole lines are excluded from the legacy unbound-prose checks.
-    Reports aggregate findings. Intraday also names each strategy conflict.
-    """
-    from clawock.decision.plans import plan_holds
-
     policies = ctx.get('holding_policies') or {}
-    exempt = {t for t, policy in policies.items() if (policy or {}).get('forbid_reduce_advice')}
-    held = plan_holds(ctx.get('plan_context')) - exempt
-    owed = {}
-    for debt in ctx.get('risk_debts') or []:
-        rule = prose_claims.FORCED_DEBT_RULE.get(debt.get('type'))
-        for target in (debt.get('targets') or []) if rule else []:
-            owed.setdefault(target, (rule, debt.get('days_open') or 0))
-    if action_lines:
-        text = '\n'.join(line for line in text.split('\n')
-                         if line.strip().removesuffix('。').rstrip() not in action_lines)
     found = {}
-    conflicts = {} if intraday else None
-    # The issue retains only the first offender per ticker. Repeated
-    # sentences in the summary and the plan cannot add a finding.
-    for sentence in dict.fromkeys(_sentences(text)):
-        for ticker in held:
-            if mentions_ticker(sentence, ticker) and is_reduce_directive(sentence, allow_conditional=True):
-                found.setdefault(ticker, f'{ticker} 今日计划持有，正文却给了砍仓/减仓/止损指令')
-        for ticker, (rule, days) in owed.items():
-            if mentions_ticker(sentence, ticker) and (
-                    _DENIED_STOP.search(sentence)
-                    or (_STOP_AS_LEVEL.search(sentence)
-                        and not _acknowledges_owed_stop(sentence, ticker))):
-                found.setdefault(ticker, f'{ticker} 账本里{rule}已破 {days} 天未结，'
-                                         '正文却说纪律/止损未触发或写成一条没破的价位')
-        for ticker in exempt:
-            if not mentions_ticker(sentence, ticker):
-                continue
-            if conflicts is not None and ticker not in conflicts and is_reduce_directive(sentence):
-                conflicts[ticker] = (f'{ticker} 策略冲突：盘中判断建议了砍仓/减仓/止损'
-                                     f'（原句：{sentence.strip()[:60]}）')
-            if prose_claims.FORCED_DEBT_RULE['hard_stop'] in sentence and not _HARD_STOP_EXEMPT.search(sentence):
-                found.setdefault(ticker, f'{ticker} 持仓策略不设硬止损，正文却按硬止损在说')
-            elif not intraday and is_reduce_directive(sentence):
-                found.setdefault(ticker, f'{ticker} 持仓策略不给减仓建议，正文却建议了砍仓/减仓/止损')
-    issues = [conflicts[t] for t in policies if t in conflicts] if conflicts else []
-    if found:
-        issues.append(f'{PLAN_CONSISTENCY}：' + '；'.join(found[t] for t in sorted(found)))
-    return issues
+    for number, ticker, line in unbound_action_lines(text, ctx, action_lines):
+        conflict = intraday and (policies.get(ticker) or {}).get('forbid_reduce_advice')
+        label = '策略冲突：' if conflict else ''
+        found.setdefault(ticker, f'{ticker} {label}第{number}行缺本代独立声明（原句：{line.strip()[:60]}）')
+    return [f'{PLAN_CONSISTENCY}：' + '；'.join(found.values())] if found else []
 
 
 # The only length numbers in the system. One pair, shared by Mode 6 (open /

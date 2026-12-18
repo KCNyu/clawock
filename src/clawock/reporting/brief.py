@@ -784,6 +784,8 @@ def build_brief(
     narrative: bool = False,
 ) -> str:
     """Render the writer brief. Every `{{id}}` in it resolves through `catalog`."""
+    from clawock import prose_claims
+
     refs = _Refs(catalog)
     live_keys = _live_news_dedup_keys(context)
     anomaly_lines, hoisted_research_ids = _anomalies(
@@ -813,7 +815,9 @@ def build_brief(
         *_peers(context, refs),
         "",
         "## 计划对账（写进 ▎操作建议）",
-        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；无声明仅作叙述。",
+        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；涉及下列受检标的的每行只能写对应令牌，否定用持有或策略声明，条件用匹配计划。事实行只用同代字段令牌和中文逗号，不混入散文。无匹配请删行。",
+        "受检标的：" + "、".join(prose_claims.action_scope(context)),
+        *(f"策略声明 {{{{{key}}}}}" for key in catalog if key.startswith("holding_policies.") and key.endswith(".hold")),
         *_plans(context, refs),
         "",
         "## 风险与复查（写进 ▎风险提示）",

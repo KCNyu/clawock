@@ -125,7 +125,7 @@ REQUIRED_SECTION = '▎我的看法'
 # FORBIDDEN_PHRASES is the one table in `validation`: this file used to carry
 # its own copy, which never gained '数据缺失（占位）' and let that placeholder
 # ship intraday (#1776).
-CRITICAL_KEYWORDS = ['缺段标记', '敷衍词', '策略冲突', '策略证据不足', prose_claims.ISSUE]
+CRITICAL_KEYWORDS = [PLAN_CONSISTENCY, '缺段标记', '敷衍词', '策略冲突', '策略证据不足', prose_claims.ISSUE]
 JUDGMENT_SOFT_LIMIT = 600
 JUDGMENT_REVIEW_LIMIT = 900
 
@@ -725,7 +725,7 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
         trigger = renderer.triggers(trigger, NEXT_TRIGGER)
         authored = judgment
         judgment = renderer.render(authored, '盘中判断')
-        action_lines = renderer.action_lines
+        action_lines = [*renderer.action_lines, *([trigger] if trigger else [])]
         body = section_body(authored, REQUIRED_SECTION)
         # A changed judgment must ground itself in this generation. An unchanged
         # slot may keep the prior view without a token, but it still cannot carry
