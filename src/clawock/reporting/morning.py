@@ -36,7 +36,7 @@ def decision_bindings(facts):
 
 
 BINDING_RULE = (
-    "交稿前逐行复核 decision_bindings。若写换仓买腿，先在对应卖腿顶层写入配对表的 decision_group_id，"
+    "剩余股数只写计划实际目标，否定句也勿引入其他目标数字。交稿前逐行复核 decision_bindings。若写换仓买腿，先在对应卖腿顶层写入配对表的 decision_group_id，"
     "再在买腿顶层重复该值，禁止单边标组。即使持有观察，driven_by=catalyst 也必须同时填写本票"
     "催化证据 evidence_event_id（仅可从本票 catalyst_event_ids 选相关事件）。无对应事件时按真实依据归因。"
 )

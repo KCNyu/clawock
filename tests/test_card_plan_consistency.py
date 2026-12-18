@@ -236,7 +236,7 @@ def test_the_prose_is_held_to_the_plan_the_ledger_and_the_strategy():
         f'与计划/账本不一致：SPCH 第2行缺本代独立声明（原句：{US_PROSE.splitlines()[1][:60]}）']
     # A held name told to cut is flagged; the plan's own re-evaluation line is not.
     assert _issues('03032 建议现在清仓。', HK_PLAN) == [
-        f'与计划/账本不一致：03032 第1行缺本代独立声明（原句：{"03032 建议现在清仓。"}）']
+        '与计划/账本不一致：03032 第1行缺本代独立声明（原句：03032 建议现在清仓。）']
     # The same denial as a price still ahead (that morning's three reports).
     for said in ('07226 现价 2.228 对硬止损 2.156，空间只剩三个点。',
                  '07226 现价 2.198，离纪律线 2.156 只剩一点。',
@@ -325,7 +325,7 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
     for text in ('建议不减仓', '建议不砍仓', '不建议减持', '不再减仓',
                  '现在无需减仓', '不重复减仓建议', '待执行的减仓计划',
                  '建议先不减 100 股', '建议不减半', '建议继续持有不减仓', '建议减小滑点'):
-        assert not declared('''03032 ''' + text, ctx, 'plan_context.open.5.hold'), text
+        assert not declared('03032 ' + text, ctx, 'plan_context.open.5.hold'), text
         assert declared(f'03032 {text}。', ctx, 'plan_context.open.5.hold') == [], text
     assert declared('03032 若跌破前低，建议减半。', dict(plan_context={'open': [
         _row('03032', 'cut', 100, 'price_below', 3.85)]}), 'plan_context.open.0.reduce') == []
@@ -343,7 +343,7 @@ def test_reduce_directives_recognize_sized_cuts_and_negate_only_the_matching_act
         assert check_plan_consistency('07226 ' + bare_directive, ctx), bare_directive
         assert _issues(f'07226 {bare_directive}。', HK_PLAN), bare_directive
     for negated in ('不应该立即减仓', '不应该立刻减仓', '不应该马上减仓', '不应该及时止损'):
-        assert not declared('''07226 ''' + negated, ctx, 'plan_context.open.1.hold'), negated
+        assert not declared('07226 ' + negated, ctx, 'plan_context.open.1.hold'), negated
         assert declared(f'07226 波动大，{negated}。', ctx, 'plan_context.open.1.hold') == [], negated
     strat_ctx = {'holding_policies': {'02208': {'forbid_reduce_advice': True}}}
     assert refusal('02208 不应该马上减持。', '02208') == []

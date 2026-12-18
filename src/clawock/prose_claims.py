@@ -502,22 +502,6 @@ _CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触�
                'index_breakdown': '指数破位', 'price_above': '价格≥', 'price_below': '价格≤'}
 
 
-def action_scope(context):
-    """Preserve the historical hold and forced-debt protections too."""
-    from clawock.decision.plans import plan_holds
-
-    plan = context.get('plan_context') or {}
-    names = plan_holds(plan)
-    names.update(row['ticker'] for row in plan.get('open') or []
-                 if row.get('ticker') and row.get('action') in ('cut', 'trim_on_rebound'))
-    names.update(t for t, policy in (context.get('holding_policies') or {}).items()
-                 if (policy or {}).get('forbid_reduce_advice'))
-    for debt in context.get('risk_debts') or []:
-        if debt.get('type') in FORCED_DEBT_RULE:
-            names.update(debt.get('targets') or [])
-    return sorted(names)
-
-
 def _action(context, held, pointer, kind):
     """Resolve the referenced ledger row, never an author-supplied verdict."""
     path = _segments(pointer)

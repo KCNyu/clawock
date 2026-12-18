@@ -8,6 +8,7 @@ from pathlib import Path
 from clawock import prose_claims
 from clawock.decision.plans import plan_holds
 from clawock.harness import intraday_postflight as post
+from clawock.harness.validation import action_scope
 from clawock.intraday_status import normalize_status
 from clawock.safe_io import safe_write_json, safe_write_text
 
@@ -50,7 +51,7 @@ def prompt(code, receipt, ctx):
         k: context[k] for k in ("authoring", "reference_modes", "reference_fields")
     }
     payload["fields"] = fields
-    payload["protected_tickers"] = prose_claims.action_scope(ctx)
+    payload["protected_tickers"] = action_scope(ctx)
     payload["action_claims"] = [
         [item["token"], item["display"]]
         for item in prose_claims.action_catalog(ctx, plan_holds(ctx.get("plan_context"))).values()

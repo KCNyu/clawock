@@ -15,8 +15,12 @@ def test_targets_are_compared_with_the_plan_not_sold_shares():
         {'ticker': 'SPCH', 'falsifier': '立刻减到 282 股。卖出 38 股。'}]})
     assert not judgment_plan_share_conflicts(_plan(), {'ticker_judgments': [
         {'ticker': 'OTHER', 'falsifier': '减到 279 股。'}]})
+    # Refusals state the plan's actual target. A negation cannot mask a
+    # conflicting number or exempt another target in the same clause.
+    assert judgment_plan_share_conflicts(_plan(), {'portfolio_assessment':
+                                                   'SPCH 不是减到 279 股。'})
     assert not judgment_plan_share_conflicts(_plan(), {'portfolio_assessment':
-                                                       'SPCH 不是减到 279 股。'})
+                                                       'SPCH 维持原目标，减到 282 股。'})
 
 
 def test_cross_ticker_and_portfolio_prose_is_checked():

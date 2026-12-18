@@ -127,6 +127,10 @@ def _table_cell_count(line):
     return len(re.findall(r'(?<!\\)\|', text)) + 1
 
 
+_WIDE_DIGIT = re.compile('[０-９]')
+_FULLWIDTH_DIGITS = str.maketrans('０１２３４５６７８９', '0123456789')
+
+
 def mentions_ticker(text, ticker):
     """True when `ticker` stands in `text` as its own code, not inside another.
 
@@ -139,12 +143,18 @@ def mentions_ticker(text, ticker):
     ticker = str(ticker or '')
     if not ticker:
         return False
+    if ticker.isascii() and ticker.isdigit():
+        text = (text or '').translate(_FULLWIDTH_DIGITS)
+    return _ticker_pattern(ticker).search(text or '') is not None
+
+
+@lru_cache(maxsize=512)
+def _ticker_pattern(ticker):
     code = re.escape(ticker)
     if ticker.isascii() and ticker.isdigit():
         kind = r'0-9'
         # HKEX's five-digit spelling permits omitted padding zeros. Normalize
         # only fullwidth digits, keeping the existing neighbouring-code rule.
-        text = (text or '').translate(str.maketrans('０１２３４５６７８９', '0123456789'))
         if len(ticker) == 5 and ticker.startswith('0') and ticker.strip('0'):
             bare = ticker.lstrip('0')
             padding = len(ticker) - len(bare)
@@ -161,7 +171,7 @@ def mentions_ticker(text, ticker):
     else:
         kind = r'A-Za-z0-9'
     pattern = rf'(?<![{kind}]){code}(?![{kind}])'
-    return re.search(pattern, text or '') is not None
+    return re.compile(pattern)
 
 
 def section_marker_end(text, marker):
@@ -868,6 +878,22 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
 PLAN_CONSISTENCY = '与计划/账本不一致'
 
 
+def action_scope(context):
+    """Preserve the historical hold and forced-debt protections too."""
+    from clawock.decision.plans import plan_holds
+
+    plan = context.get('plan_context') or {}
+    names = plan_holds(plan)
+    names.update(row['ticker'] for row in plan.get('open') or []
+                 if row.get('ticker') and row.get('action') in ('cut', 'trim_on_rebound'))
+    names.update(t for t, policy in (context.get('holding_policies') or {}).items()
+                 if (policy or {}).get('forbid_reduce_advice'))
+    for debt in context.get('risk_debts') or []:
+        if debt.get('type') in prose_claims.FORCED_DEBT_RULE:
+            names.update(debt.get('targets') or [])
+    return sorted(names)
+
+
 def unbound_action_lines(text, ctx, action_lines=()):
     """Consume one verified renderer receipt per whole line, including repeats.
 
@@ -876,17 +902,19 @@ def unbound_action_lines(text, ctx, action_lines=()):
     """
     from collections import Counter
 
-    remaining = Counter(action_lines)
-    scope = prose_claims.action_scope(ctx)
+    scope = action_scope(ctx)
     if not scope:
         return
+    remaining = Counter(action_lines)
+    patterns = [(ticker, _ticker_pattern(ticker)) for ticker in scope]
     for number, line in enumerate(text.splitlines(), 1):
         display = line.strip().removesuffix('。').rstrip()
         if remaining[display]:
             remaining[display] -= 1
             continue
-        for ticker in scope:
-            if mentions_ticker(line, ticker):
+        normalized = line.translate(_FULLWIDTH_DIGITS) if _WIDE_DIGIT.search(line) else line
+        for ticker, pattern in patterns:
+            if pattern.search(normalized):
                 yield number, ticker, line
 
 

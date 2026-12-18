@@ -2,7 +2,12 @@
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 
 from clawock import prose_claims
 from clawock.decision.plans import plan_holds
@@ -41,7 +46,8 @@ def inspect_packet(path, reviews):
                 findings.append("undeclared_action")
             if declared and declared not in labels:
                 findings.append("declaration_mismatch")
-        yield dict(packet=path.parent.name, line=number, key=key, text=line, declaration=declared,
+        yield dict(packet=path.parent.name, date=ctx.get("date"), line=number, key=key,
+                   source=raw, text=line, declaration=declared,
                    uncovered=uncovered, issues=renderer.issues, findings=findings,
                    choices={k: v["display"] for k, v in catalog.items()})
 
