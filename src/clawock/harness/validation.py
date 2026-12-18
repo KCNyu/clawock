@@ -906,15 +906,18 @@ def unbound_action_lines(text, ctx, action_lines=()):
     if not scope:
         return
     remaining = Counter(action_lines)
-    patterns = [(ticker, _ticker_pattern(ticker)) for ticker in scope]
+    # Even an abbreviated HK code must contain its non-padding digits.
+    # The existing boundary matcher remains authoritative for every candidate.
+    patterns = [(ticker, ticker.lstrip('0') or ticker, _ticker_pattern(ticker))
+                for ticker in scope]
     for number, line in enumerate(text.splitlines(), 1):
         display = line.strip().removesuffix('。').rstrip()
         if remaining[display]:
             remaining[display] -= 1
             continue
         normalized = line.translate(_FULLWIDTH_DIGITS) if _WIDE_DIGIT.search(line) else line
-        for ticker, pattern in patterns:
-            if pattern.search(normalized):
+        for ticker, literal, pattern in patterns:
+            if literal in normalized and pattern.search(normalized):
                 yield number, ticker, line
 
 

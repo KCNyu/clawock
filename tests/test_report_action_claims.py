@@ -149,3 +149,15 @@ def test_offline_review_is_independent_of_subject_matching(tmp_path):
     assert second['findings'] == ['unbound_mention', 'ledger_conflict', 'undeclared_action']
     assert 'invalid_reference' in third['findings']
     assert 'invalid_declaration' in third['findings']
+
+
+def test_unbound_lines_keep_code_boundaries_aliases_and_receipt_multiplicity():
+    ctx = {'holding_policies': {code: {'forbid_reduce_advice': True}
+                                for code in ('00700', '07226', 'QQQ', 'BRK.B', '00000')}}
+    lines = ['TQQQ 1700 107226 BRKxB', 'HK:７００', '７００.hk', '７２２６', 'QQQ', 'QQQ',
+             'BRK.B ０００００', '00700']
+    assert list(validation.unbound_action_lines('\n'.join(lines), ctx, ['QQQ'])) == [
+        (2, '00700', lines[1]), (3, '00700', lines[2]), (4, '07226', lines[3]),
+        (6, 'QQQ', lines[5]), (7, '00000', lines[6]), (7, 'BRK.B', lines[6]),
+        (8, '00700', lines[7]),
+    ]

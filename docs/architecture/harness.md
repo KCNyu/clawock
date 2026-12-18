@@ -345,7 +345,9 @@ key to a list of intended catalog IDs, an empty list for no action or an
 out-of-catalog ID for a conflict. Missing reviews remain pending. Keep both
 files out of version control. No model or delivery endpoint is invoked.
 
-The morning packet lists the two legs and one shared group per swap and
+The morning writer places the fixed output contract before generation-specific
+data so that changing bindings cannot split the static prompt prefix. The
+packet lists the two legs and one shared group per swap and
 the valid event IDs per ticker. Catalyst attribution requires a matching
 event even for a passive decision. A malformed morning JSON draft can
 receive one same-generation rewrite before submission. It cannot trigger

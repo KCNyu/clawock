@@ -2312,15 +2312,12 @@ def summary_view(packet: dict, budget: int | None = None) -> dict:
         "live_information": packet.get("live_information"),
         "judgment_contract": packet.get("judgment_contract"),
     }
-    # Fold only once the read is over its hard line, then keep folding until
-    # it also has the 10% headroom that `READ_BUDGET_WARN_RATIO` asks of a
-    # near-budget read. Stopping at 65,535 bytes leaves the next session's
-    # growth to refuse the tool again (#3418); a book that already fits pays
-    # nothing.
-    over_budget = _printed_bytes(view) > budget
-    target = int(budget * READ_BUDGET_WARN_RATIO) if over_budget else budget
+    # Measure the original view once. Only remeasure after a fold changes it.
+    if _printed_bytes(view) <= budget:
+        return view
+    target = int(budget * READ_BUDGET_WARN_RATIO)
     for key, section in SUMMARY_FOLDS:
-        if _printed_bytes(view) <= target:
+        if "folded" in view and _printed_bytes(view) <= target:
             break
         _fold(rows, key)
         view.setdefault("folded", {})[key] = (
