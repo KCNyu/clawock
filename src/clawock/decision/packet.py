@@ -1766,6 +1766,7 @@ def _packet_payload(context, generation_id, *, add_policy, alpha_activation, blo
             "schema_version": SCHEMA_VERSION,
             "kind": "brief_decision_packet",
             "generation_id": generation_id,
+            **({"prose_claims_version": 2} if context.get("prose_claims_version") == 2 else {}),
         },
         "stock_discovery": _discovery_availability(context, set(tickers)),
         "date": context.get("date"),
@@ -2428,6 +2429,7 @@ def _narrative_issues(narrative) -> list[str]:
 
 def validate_judgment_overlay(packet: dict, overlay: dict, *, plan=None) -> list[str]:
     from clawock.decision.reflection_claims import episode_claim_mismatches
+    typed = (packet.get("_meta") or {}).get("prose_claims_version") == 2
     issues = []
     reflections = {ticker: {'n': (row.get('history') or {}).get('settled_episodes'),
                             'win_rate': (row.get('history') or {}).get('win_rate')}
@@ -2487,13 +2489,13 @@ def validate_judgment_overlay(packet: dict, overlay: dict, *, plan=None) -> list
             issues.append(f"{label} confidence must be in [0,1]")
         for field in ROW_TEXT_FIELDS:
             issues.extend(_prose_issues(row.get(field), field, label))
-            if isinstance(row.get(field), str):
+            if not typed and isinstance(row.get(field), str):
                 issues.extend(f'{label} {field}: {issue}' for issue in
                               episode_claim_mismatches(row[field], reflections, subject=ticker))
     missing = sorted(known - seen)
     if missing:
         issues.append(f"judgment missing active tickers: {missing}")
-    if plan is not None:
+    if plan is not None and not typed:
         from clawock.decision.plan_prose import judgment_plan_share_conflicts
         issues.extend(judgment_plan_share_conflicts(plan, overlay))
     return issues

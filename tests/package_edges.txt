@@ -132,6 +132,7 @@ portfolio -> workspace
 providers -> safe_io
 prose_claims -> portfolio
 prose_claims -> prose_validation
+prose_claims -> research_records
 publish -> decision
 publish -> evaluation
 publish -> history_store

@@ -188,6 +188,7 @@ def test_end_to_end_researcher_write_postflight_load_and_replay(tmp_path, monkey
         prose_claims.FIELD: prose_claims.VERSION,
         "market": "hk",
         "phase": "pm",
+        "index_direction": {"hstech_pct": 2.1},
         "date": today,
         "status": "ok",
         "context_id": context_id,
@@ -214,6 +215,7 @@ def test_end_to_end_researcher_write_postflight_load_and_replay(tmp_path, monkey
     raw_findings = [
         {
             "key": "00100_ubs_target_cut",
+            "readings": [],
             "title": "瑞银降目标价至350港元",
             "publisher": "新浪财经·港股一线",
             "published_at": "2026-12-14 11:15 HKT",
@@ -229,6 +231,7 @@ def test_end_to_end_researcher_write_postflight_load_and_replay(tmp_path, monkey
         },
         {
             "key": "07226_hstech_auto",
+            "readings": [{"field": "index_direction/hstech_pct", "session": today, "value_pct": 2.1}],
             "title": "汽车板块领涨港股，恒生科技反弹涨超2%",
             "publisher": "东方财富网",
             "published_at": "2026-12-14 10:20 HKT",

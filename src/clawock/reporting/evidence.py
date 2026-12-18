@@ -105,7 +105,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
             try:
                 cited = prose_claims.citation(
                     record,
-                    market=context.get("market"),
+                    market=context.get("market"), structured=prose_claims.typed(context),
                     session_date=context.get("date"),
                 )
             except (TypeError, ValueError):
@@ -127,6 +127,8 @@ def build_catalog(context: dict) -> dict[str, dict]:
                 walk(child, [*keys, str(index)])
             return
         if not keys:
+            return
+        if prose_claims.typed(context) and prose_claims.restricted_field(["ctx", *keys]):
             return
         pointer = "/".join(keys)
         item = special.get("/ctx/" + pointer)

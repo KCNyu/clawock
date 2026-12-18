@@ -201,6 +201,7 @@ def _report(args) -> int:
                         ("--artifact-file", args.artifact_file),
                         ("--authoring-mode", args.authoring_mode),
                         ("--research-file", args.research_file),
+                        ("--data-only", True if args.data_only else None),
                         ("--packet-files", True if args.packet_files else None)):
         if value is not None:
             print(f"clawock report: {flag} applies to "
@@ -252,10 +253,10 @@ PHASE_FLAGS = {
     ("brief", "postflight"): ("--dry-run", "--result-json", "--preview-only", "--data-only", "--context-id"),
     ("brief", "render"): ("--date", "--dry-run", "--page-url"),
     ("report", "preflight"): ("--market", "--phase", "--packet-files"),
-    ("report", "postflight"): ("--market", "--phase", "--context-id", "--text-file", "--artifact-file",
+    ("report", "postflight"): ("--data-only", "--market", "--phase", "--context-id", "--text-file", "--artifact-file",
                                "--authoring-mode", "--research-file"),
     ("intraday", "preflight"): ("--market", "--judgment-packet", "--packet-files", "--cron-job"),
-    ("intraday", "postflight"): ("--market", "--context-id", "--text-file", "--artifact-file"),
+    ("intraday", "postflight"): ("--data-only", "--market", "--context-id", "--text-file", "--artifact-file"),
 }
 
 
@@ -682,7 +683,7 @@ def build_parser() -> argparse.ArgumentParser:
     pipeline.add_argument("--cron-job", help="OpenClaw intraday job name")
     pipeline.add_argument("--date", help="HKT date, default today")
     pipeline.add_argument("--context-id")
-    pipeline.add_argument("--data-only", action="store_true", help="brief submit: deliver the fallback card")
+    pipeline.add_argument("--data-only", action="store_true", help="submit: deliver the fallback card")
     pipeline.add_argument("--context-file", type=Path, help="saved context for replay")
     pipeline.add_argument("--prose-file", type=Path, help="saved authored prose for replay")
     pipeline.add_argument("--patch-file", type=Path, help="apply one targeted draft revision before validation")
@@ -725,6 +726,7 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--text-file", type=Path,
                         help="accepted by " + _flag_phases("report", "--text-file"))
     report.add_argument("--artifact-file", type=Path, help="postflight render output")
+    report.add_argument("--data-only", action="store_true")
     report.add_argument("--authoring-mode", choices=("strict", "narrative"), help="postflight validation mode")
     report.add_argument("--research-file", type=Path, help="postflight research records")
     report.add_argument("--packet-files", action="store_true",

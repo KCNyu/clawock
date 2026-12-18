@@ -11,10 +11,18 @@ from clawock.harness import intraday_postflight, report, validation
 from clawock.reporting import brief, evidence, intraday
 
 
+@pytest.fixture(params=[1, prose_claims.VERSION], autouse=True)
+def publication_version(request, monkeypatch):
+    monkeypatch.setitem(_contract, 'version', request.param)
+
+
+_contract = {'version': 1}
+
+
 def context():
     return {
         'context_id': 'generation', 'market': 'hk', 'date': '2026-12-18',
-        'prose_claims_version': 1, 'raw_wechat_block': '行情', 'title': '报告',
+        'prose_claims_version': _contract['version'], 'raw_wechat_block': '行情', 'title': '报告',
         'plan_context': {'open': [
             dict(ticker='XYZ', action='cut', condition='price_below', condition_price=10,
                  shares=12, execution_status='unknown', decision_id='dec-test', driven_by='risk_rule'),

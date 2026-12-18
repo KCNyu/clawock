@@ -111,7 +111,7 @@ _MISSING_DAYS_UNIT = re.compile(
 _CITE_SPAN = re.compile(r'《[^》\n]{4,}》（[^）\n]{2,}）')
 
 
-def check_universal_hard_defects(text, *, label='散文'):
+def check_universal_hard_defects(text, *, label='散文', structured=False):
     """Catch unambiguous, style-independent prose hard defects across report/intraday/brief."""
     if not isinstance(text, str) or not text.strip():
         return []
@@ -125,7 +125,7 @@ def check_universal_hard_defects(text, *, label='散文'):
             f'{HARD_DEFECT}（{label}）：出现裸露内部 ID（{"、".join(raw_ids[:4])}）—— 删除内部 ID，改用可读交易表述'
         )
 
-    missing_units = list(dict.fromkeys(m.group(1) for m in _MISSING_DAYS_UNIT.finditer(plain)))
+    missing_units = [] if structured else list(dict.fromkeys(m.group(1) for m in _MISSING_DAYS_UNIT.finditer(plain)))
     if missing_units:
         issues.append(
             f'{HARD_DEFECT}（{label}）：天数缺少单位「天」（{"、".join(missing_units[:4])}）—— 补全「天」'
@@ -174,7 +174,7 @@ MIN_NARRATIVE_HAN = 6
 _MIN_SUBSTANTIVE_HAN = 3
 
 
-def has_han_narrative(text):
+def has_han_narrative(text, *, structured=False):
     """Count a small floor of author-written Han characters outside references.
 
     Pure placeholder sentences (e.g. 「今天没数据。」「继续观察」) contribute no
@@ -185,6 +185,8 @@ def has_han_narrative(text):
     plain = '\n'.join(line for _, line in section_prose_lines(text)
                       if not line.lstrip().startswith(('>', '#')))
     plain = _PROSE_DECORATION.sub(' ', plain)
+    if structured:
+        return len(_HAN.findall(plain)) >= MIN_NARRATIVE_HAN
     total = 0
     for sentence in _SENTENCE_END.split(plain):
         if not sentence.strip():

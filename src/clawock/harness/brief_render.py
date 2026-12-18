@@ -1693,12 +1693,30 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
                 if draft.get('context_generation_id') != context.get('generation_id'):
                     return (['plan context_generation_id 缺失或跨代'], None)
                 plan = brief_prose.render_plan(packet.bind_full_position_cuts(draft, source), renderer)
+            elif prose_claims.typed(context):
+                if plan.get('context_generation_id') != context.get('generation_id'):
+                    return (['plan context_generation_id 缺失或跨代'], None)
+                plan = brief_prose.render_plan(plan, renderer)
             if judgment is None:
                 judgment = brief_prose.render_judgment(_load(paths["judgment"]), renderer)
+            elif prose_claims.typed(context):
+                judgment = brief_prose.render_judgment(judgment, renderer)
             claims = renderer
             if (judgment.get('context_generation_id') != context.get('generation_id')
                     or renderer.blocking_issues):
                 return (renderer.blocking_issues or ['judgment context_generation_id 缺失或跨代'], None)
+        elif prose_claims.typed(context) and claims is None:
+            # Standalone callers supply drafts. Only postflight already has a
+            # renderer and materialized plan. Never trust expanded text by itself.
+            from clawock.context.brief import compute_generation_id
+
+            generation = context.get('generation_id') or compute_generation_id(context)
+            if any(obj.get('context_generation_id') != generation for obj in (plan, judgment)):
+                return (['简报 context_generation_id 缺失或跨代'], None)
+            context = {**context, 'generation_id': generation}
+            claims = prose_claims.ClaimRenderer(context, receipts=context.get('compute_receipts', ()))
+            plan = brief_prose.render_plan(plan, claims)
+            judgment = brief_prose.render_judgment(judgment, claims)
         else:
             if judgment is None:
                 judgment = _load(paths["judgment"])
@@ -1708,7 +1726,12 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
         return ([f"简报渲染跳过（输入不可读: {exc}）；保留现有 pre-open.md"], None)
 
     from clawock.decision.plan_prose import judgment_plan_share_conflicts
-    conflicts = judgment_plan_share_conflicts(plan, judgment)
+    if prose_claims.typed(context):
+        if claims is None or claims.roots['ctx'].get('generation_id') != context.get('generation_id'):
+            return ['简报缺少同代事实回执'], None
+        conflicts = claims.blocking_issues
+    else:
+        conflicts = judgment_plan_share_conflicts(plan, judgment)
     if conflicts:
         # Do not overwrite today's files with contradictory trade sizes, even
         # when the renderer is invoked without postflight's publication gate.

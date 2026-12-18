@@ -49,6 +49,7 @@ from clawock.context.intraday_packet import packet_dir
 from clawock.harness import risk_notices
 from clawock.harness.intraday_trigger_prices import price_number, subject_code, trigger_prices
 from clawock.harness.validation import (
+    revision_issues,
     Advisory,
     FORBIDDEN_PHRASES,
     PLAN_CONSISTENCY,
@@ -611,7 +612,7 @@ def validate(text, ctx, model_text, *, action_lines=()):
     else:
         prose = section_body(judgment, REQUIRED_SECTION)
         if prose_claims.enabled(ctx):
-            if not has_han_narrative(prose):
+            if not has_han_narrative(prose, structured=prose_claims.typed(ctx)):
                 issues.append(f'缺段标记 "{REQUIRED_SECTION}" 的正文须说明本档变化、关注条件或数据缺口')
         elif len(prose) < JUDGMENT_FLOOR_CHARS and not _honest_quiet(ctx, prose):
             issues.append(
@@ -665,7 +666,8 @@ def validate(text, ctx, model_text, *, action_lines=()):
         verdicts = '/'.join(f"{row['ticker']} {row['verdict']}" for row in add_rows[:3])
         issues.append(Advisory(f'加仓侧读数非空但报告一个都没写 ({verdicts})'))
 
-    issues.extend(validate_forbidden_phrases(checked, FORBIDDEN_PHRASES))
+    if not prose_claims.typed(ctx):
+        issues.extend(validate_forbidden_phrases(checked, FORBIDDEN_PHRASES))
 
     # Older contexts still carry authored amounts, trigger lines and citations.
     structured = prose_claims.enabled(ctx)
@@ -681,7 +683,7 @@ def validate(text, ctx, model_text, *, action_lines=()):
     # 「semantic_unchanged」原样印进正文、上面那条词表没拦住)
     issues.extend(check_identifier_leak(checked))
     # 跨入口通用硬伤（裸内部 ID / 逾期缺「天」 / 同段重复引用）—— escalating + revisable
-    issues.extend(check_universal_hard_defects(checked, label='判断段'))
+    issues.extend(check_universal_hard_defects(checked, label='判断段', structured=prose_claims.typed(ctx)))
 
     issues.extend(check_plan_consistency(checked, ctx, intraday=True, action_lines=action_lines))
 
@@ -704,11 +706,13 @@ def prepare_prose(ctx, model_text, workspace):
         # A changed judgment must ground itself in this generation. An unchanged
         # slot may keep the prior view without a token, but it still cannot carry
         # unbound numbers or sourced claims: those need a same-generation reference.
+        if prose_claims.typed(ctx) and not has_han_narrative(body, structured=True):
+            issues.append(f'{prose_claims.ISSUE} 缺少独立判断正文，事实字段不计入正文')
         if ctx.get('full_holdings'):
             refs = prose_claims.resolved_in(body, renderer)
             if not refs:
                 if ctx.get('semantic_unchanged'):
-                    unbound = prose_claims.unbound_claims(body)
+                    unbound = () if prose_claims.typed(ctx) else prose_claims.unbound_claims(body)
                     if unbound:
                         issues.append(
                             f'{prose_claims.ISSUE} 语义未变且无引用的判断含'
@@ -886,6 +890,7 @@ def main(argv=None):
     parser.add_argument('--text-file',
                         help='report text file (canonical path; stdin only for manual runs)')
     parser.add_argument('--artifact-file', type=Path)
+    parser.add_argument('--data-only', action='store_true')
     parser.add_argument('--context-id', required=True,
                         help='the context_id printed by intraday_preflight; must equal '
                              'the context on disk. The file holds ONLY the ▎我的看法 '
@@ -901,7 +906,26 @@ def main(argv=None):
     scoped = text_path is not None and text_path.parent.parent == TMP / 'intraday-packets'
     authoring = ctx and ctx.get('delivery_mode') not in {'no_change', 'unchanged_receipt'}
     scoped = scoped or bool(authoring and generation and generation.is_dir())
-    if scoped and (active_id != args.context_id or text_path != generation
+    if args.data_only:
+        if not active_id or args.context_id != active_id:
+            # Never file a stale attempt's failure against the replacement slot.
+            print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
+                              'issues': ['data-only generation mismatch'],
+                              'wechat_sent': None, 'telegram_sent': None}))
+            return 2
+        if (ctx.get('status') != 'ok'
+                or not (ctx.get('raw_wechat_block') or '').strip()
+                or ctx.get('delivery_mode') not in ('full_delta', 'review_candidate')
+                or ctx.get('market') != args.market):
+            return input_error(args.market, 'data-only requires a current, nonempty intraday card')
+        try:
+            stamp = datetime.fromisoformat(ctx['generated_at'])
+            age = datetime.now().timestamp() - stamp.timestamp()
+        except (ValueError, TypeError, KeyError, OverflowError):
+            return input_error(args.market, 'missing intraday generation time')
+        if not 0 <= age <= REPORT_MAX_AGE_MIN * 60:
+            return input_error(args.market, 'expired intraday generation')
+    if scoped and not args.data_only and (active_id != args.context_id or text_path != generation
                    / f'intraday-prose-{args.market}.md'):
         print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
                           'issues': ['prose path or context_id does not match the active generation'],
@@ -945,14 +969,14 @@ def main(argv=None):
     if ctx.get('delivery_mode') == 'no_change':
         return finish_no_change(ctx, args, shipped=shipped)
 
-    if ctx.get('delivery_mode') == 'review_candidate':
+    if not args.data_only and ctx.get('delivery_mode') == 'review_candidate':
         selection, selection_error = read_report_text(args.market, args.text_file)
         if selection_error:
             return input_error(args.market, selection_error)
         if selection.strip() == 'SILENT':
             return finish_no_change(ctx, args, shipped=shipped, allow_soft_review=True)
 
-    receipt_only = ctx.get('delivery_mode') == 'unchanged_receipt'
+    receipt_only = args.data_only or ctx.get('delivery_mode') == 'unchanged_receipt'
     if receipt_only:
         # No model prose exists on this path.  Requiring a dummy text file would
         # turn the cheapest healthy slot back into tool churn and stale-file risk.
@@ -976,7 +1000,7 @@ def main(argv=None):
     # Keep the model's own text for the content rules; assemble the delivered
     # body separately, so the prepended block never satisfies a rule on the
     # model's behalf.
-    model_text = text
+    model_text = '' if args.data_only else text
     issues = []
     receipts = ()
     if stale_generation:
@@ -1009,6 +1033,7 @@ def main(argv=None):
             and claim_revise(args.market, ctx.get('context_id'), revisable)):
         print(json.dumps({
             'status': 'revise', 'market': args.market, 'issues': revisable,
+            'revision_issues': revision_issues(revisable),
             'wechat_sent': None, 'telegram_sent': None,
             'timings_seconds': timings,
             'instruction': ('按 issues 改写 prose 文件（只改被指出的地方），再用同一条 postflight '
@@ -1029,7 +1054,7 @@ def main(argv=None):
     insights_path = TMP / f'intraday-insights-{sidecar_date}.json'
     # A receipt has no new model judgement.  Re-normalizing yesterday's file
     # would stamp old prose with the current UTC time and make it look fresh.
-    author_sidecar = text_path.with_name(insights_path.name) if scoped else insights_path
+    author_sidecar = text_path.with_name(insights_path.name) if scoped and text_path else insights_path
     insights_written = (False if receipt_only or stale_generation else normalize_intraday_insights(
         author_sidecar, written_after=ctx.get('generated_at'), output_path=insights_path,
         context=ctx, receipts=receipts))
@@ -1040,7 +1065,9 @@ def main(argv=None):
     # Validation diagnostics stay in the run result and stage counters.
     escalating, advisories = split_advisory(issues)
     # What shipped, not what the checker noticed — see product_status (#1076).
-    product = product_status(status, escalating)
+    if args.data_only:
+        status = 'warn'
+    product = 'warn' if args.data_only else product_status(status, escalating)
     # A 下一触发 problem that survived the revise is a model miss, not news for
     # kcn: an unsourced level is cut from the card instead of printed under a
     # banner explaining why it cannot be trusted (kcn 2026-10-19). The issue
@@ -1196,7 +1223,7 @@ def main(argv=None):
                         first_line=block_first,
                         market=args.market,
                         out=out,
-                        delivery_state='failed' if status == 'fail' else 'delivered',
+                        delivery_state='failed' if args.data_only or status == 'fail' else 'delivered',
                         wechat_message=wechat_message, telegram_message=telegram_message,
                     )
                     prior = delivery_receipts.read_receipt(marker)
@@ -1229,7 +1256,7 @@ def main(argv=None):
     # it into an unchanged receipt.
     if delivered_this_run:
         risk_notices.record(WS, ctx.get('risk_followups'), wechat_message)
-    if delivered_this_run and status != 'fail':
+    if delivered_this_run and status != 'fail' and not args.data_only:
         try:
             intraday_delta.persist_delivered_state(WS, ctx)
         except OSError as exc:
@@ -1247,7 +1274,7 @@ def main(argv=None):
     result = {
         'status':        status,
         'market':        args.market,
-        'mode':          'unchanged_receipt' if receipt_only else 'prose',
+        'mode':          'data_only' if args.data_only else 'unchanged_receipt' if receipt_only else 'prose',
         'time':          datetime.now().strftime('%H:%M'),
         'issues':        issues,
         'wechat_prefix': wechat_prefix,
@@ -1259,7 +1286,7 @@ def main(argv=None):
         'dashboard_published': dashboard_published,
         'data_plane_status': data_plane_status,
         'files_checked':    rendered,
-        'narrative_status': {
+        'narrative_status': 'failed' if args.data_only else {
             'pass': 'success', 'warn': 'warning', 'fail': 'failed',
         }[product],
         'insights_sidecar': insights_written,
@@ -1288,7 +1315,7 @@ def main(argv=None):
             args.market,
             heartbeat_state,
             job_name=heartbeat.get('job'), slot=heartbeat.get('slot'),
-            postflight_status=product, wechat_sent=wechat_sent,
+            postflight_status='fail' if args.data_only else product, wechat_sent=wechat_sent,
             # Only when it failed: a reason field on a send that worked is noise in
             # a record read by eye, and the same rule the co-send log follows.
             wechat_detail=(send_out or 'no output from the transport')[-200:]
@@ -1320,7 +1347,7 @@ def main(argv=None):
         'state': heartbeat_state,
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    if not publication_ok:
+    if not publication_ok or (args.data_only and not (wechat_sent or tg_ok)):
         return 2
     return postflight_exit_code(product)
 

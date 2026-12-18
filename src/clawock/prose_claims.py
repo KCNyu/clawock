@@ -9,12 +9,13 @@ from itertools import islice
 from math import isfinite
 from urllib.parse import urlsplit, urlunsplit
 
-from clawock.portfolio.breakeven_claims import validate_drag
+from clawock import research_records
+from clawock.portfolio.breakeven_claims import DRAG_FIELD, DRAG_SUM_FIELD, priced_drag_total, validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
 
 FORCED_DEBT_RULE = {'hard_stop': '硬止损', 'leveraged_hard_stop': '硬止损',
                      'regime_delever': '降杠杆'}
-VERSION = 1
+VERSION = 2
 FIELD = 'prose_claims_version'
 ISSUE = '事实引用'
 TOKEN = re.compile(r'\[\[([^\[\]\r\n]+)\]\]')
@@ -172,7 +173,35 @@ _ID_VALUE = re.compile(r'[A-Za-z0-9^][A-Za-z0-9.^-]{0,15}')
 
 
 def enabled(context):
+    return (context or {}).get(FIELD) in (1, VERSION)
+
+
+def typed(context):
     return (context or {}).get(FIELD) == VERSION
+
+
+# Numeric literals in authored text cannot acquire a subject, unit or basis
+# by proximity. Dates, instrument identifiers and unscaled periods are not
+# monetary or rate fields. Only scan the source outside reference syntax.
+_LITERAL = re.compile(
+    r'(?<![A-Za-z0-9_.])(?:[+−-]?\d+(?:,\d{3})*(?:\.\d+)?\s*'
+    r'(?:[%％]|股(?!票|东)|美元|港元|港币|HKD|USD|元|万|亿|次|笔|倍|个?百分点|基点|bp\b)'
+    r'|[零〇一二三四五六七八九十百千万两]+[万亿](?:港元|美元|元)?'
+    r'|[+−-]?\d+\.\d+(?![A-Za-z0-9_.]))|(?:HK\$|US\$|[$¥])\s*\d+', re.I)
+
+
+def literal_issue(source):
+    match = _LITERAL.search(TOKEN.sub(' ', source))
+    if match:
+        return f'{ISSUE} 未绑定数值或外部市场读数「{match[0]}」需要本代字段或计算回执'
+    return None
+
+
+FIELD_RULE = (
+    '分析只写定性判断。金额、价格小数、股数、比例、执行次数及倍数必须引用本代字段，'
+    '没有字段就说明证据缺口。执行统计、排名、风险与受检标的报价只用整行令牌。'
+    '事实和判断分行。令牌外不补符号、单位或交易指令。'
+)
 
 
 def _segments(pointer):
@@ -252,7 +281,7 @@ def _numeric_display(value, path, roots):
     return text
 
 
-def _measurement_edit(before, after, value, pointer):
+def _measurement_edit(before, after, value, pointer, *, structured=False):
     # Markdown list markers are separated from their contents by whitespace.
     if _REFERENCE_SIGN.search(before) and not re.fullmatch(r'\s*[-+]\s+', before):
         return '请直接使用引用内的数值符号'
@@ -268,6 +297,8 @@ def _measurement_edit(before, after, value, pointer):
         unit = _REFERENCE_UNIT.match(after)
     if unit:
         return f'请直接使用引用内的数值单位，删去引用后紧邻的「{unit[0].strip()}」'
+    if structured:
+        return None
     direction = _REFERENCE_DIRECTION.search(before)
     if direction:
         verb = direction[1]
@@ -375,7 +406,7 @@ def _source_citation(row, title, *, advise=None, session_date=None):
     return f'《{_inline(title)}》（{"，".join(fields)}）'
 
 
-def citation(row, *, market=None, advise=None, session_date=None):
+def citation(row, *, market=None, advise=None, session_date=None, structured=False):
     if isinstance(row, dict) and row.get('deduped') and row.get('inherited_from') and not (
             row.get('cite') or row.get('title') or row.get('headline')):
         parent = _inline(row['inherited_from'])
@@ -385,11 +416,11 @@ def citation(row, *, market=None, advise=None, session_date=None):
         return f'同 {parent} 消息'
     value = _citation(row, session_date=session_date)
     title = row.get('title') or row.get('headline') or ''
-    external_reading = market in ('hk', 'us') and (
+    external_reading = not structured and market in ('hk', 'us') and (
         _has_market_reading(title) or _has_market_reading(value))
     if external_reading and not _has_market_reading(title):
         raise ValueError('外部市场读数需要同代原始标题中的数值')
-    if external_reading or (row.get('grade') and title):
+    if external_reading or ((structured or row.get('grade')) and title):
         value = _source_citation(row, title, advise=advise, session_date=session_date)
     if row.get('inherited_from'):
         value = f"{_inline(row['inherited_from'])} 的消息：{value}"
@@ -604,6 +635,17 @@ def report_facts(context):
             offer(f'{root}.{index}.snapshot', f'/ctx/{root}/{index}', ticker,
                   f'{ticker} 报价 {price}，当日涨跌 {_pct_text(move)}%', [price, move])
 
+    if typed(context):
+        for index, leg in enumerate(context.get('leverage_legs') or []):
+            if not isinstance(leg, dict):
+                continue
+            ticker, underlying, multiple = (leg.get(field) for field in ('ticker', 'underlying', 'multiple'))
+            if (all(isinstance(code, str) and _ID_VALUE.fullmatch(code) and code not in stale
+                    for code in (ticker, underlying)) and ticker != underlying
+                    and type(multiple) in (int, float) and 0 < abs(multiple) <= 100):
+                offer(f'leverage_legs.{index}.snapshot', f'/ctx/leverage_legs/{index}', ticker,
+                      f'{ticker} 跟踪 {underlying}，杠杆 {multiple:g} 倍', [ticker, underlying, multiple])
+
     for ticker, row in (context.get('peer_scan') or {}).items():
         if not isinstance(row, dict) or not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
             continue
@@ -646,7 +688,25 @@ def report_facts(context):
                   f'{ticker} {window}策略证据不足，无法判断升级条件',
                   [row.get('holding'), row.get('window'), row['status'], row.get('threshold_pct')])
 
-    populations = (context.get('decision_metrics') or {}).get('execution_by_kind') or {}
+    metrics = context.get('decision_metrics') or {}
+    if typed(context):
+        def offer_rate(pointer, label, row, count_key):
+            if not isinstance(row, dict):
+                return
+            n, rate = row.get(count_key), row.get('win_rate')
+            if (type(n) is int and n > 0 and type(rate) in (int, float) and 0 <= rate <= 1):
+                offer(pointer.replace('/', '.') + '.snapshot', '/ctx/' + pointer, label,
+                      f'{label} 已结 {n} 个样本，胜率 {rate:.2%}', [n, rate])
+
+        for key, label in (('active', '主动'), ('passive', '被动')):
+            offer_rate('decision_metrics/' + key, label, metrics.get(key), 'n_episodes')
+        for key, row in (metrics.get('by_driver') or {}).items():
+            if isinstance(key, str) and re.fullmatch('[a-z_]{1,32}', key):
+                offer_rate('decision_metrics/by_driver/' + key, key, row, 'n_episodes')
+        for key, row in (context.get('reflections') or {}).items():
+            if isinstance(key, str) and _ID_VALUE.fullmatch(key):
+                offer_rate('reflections/' + key, key, row, 'n')
+    populations = metrics.get('execution_by_kind') or {}
     for kind, label in (('active', '主动'), ('passive', '被动')):
         row = populations.get(kind)
         if not isinstance(row, dict):
@@ -660,7 +720,7 @@ def report_facts(context):
 
 
 LINE_RULE = (
-    '受检标的全篇逐行核对，含中性点名和引用展开。动作、策略、风险与整行事实只复制本代对应令牌，'
+    FIELD_RULE + '受检标的全篇逐行核对，含中性点名和引用展开。动作、策略、风险与整行事实只复制本代对应令牌，'
     '独占一行，不加标题、项目符号或说明。普通事实行只用同代字段令牌和中文逗号。'
     '另起行写不点名的分析，不追加交易指令。没有匹配记录就删去该行，不能替换成含义不同的声明。'
 )
@@ -719,10 +779,57 @@ def action_catalog(context, held):
 
 
 LINE_SECTIONS = {
-    'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
+    'leverage_legs': '技术面', 'reflections': '技术面', 'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
     'plan_context': '操作建议', 'holding_policies': '操作建议', 'decision_metrics': '操作建议',
     'risk_debts': '风险提示', 'risk_followups': '风险提示', 'strategy_checks': '风险提示',
 }
+
+
+_MEASURE_ROLES = {
+    'shares': '计划股数', 'pct': '比例', 'price': '价格', 'confidence': '信心',
+    'valid_for_sessions': '有效交易日', 'shares_to_review_line': '到复查线需减股数',
+    'remaining_shares_at_review_line': '到复查线剩余股数',
+    'post_trim_weight_pct': '剩余权重', 'chop_drag_pct_per_month': '每月横盘衰减',
+    'priced_chop_drag_sum_pct_per_month': '已计价标的每月横盘衰减算术和',
+}
+
+
+def _bound_measurement(roots, parts, owner, text, match, value):
+    """Resolve subject and basis before granting a receipt for a numeric token."""
+    if (owner and parts[:2] in (['ctx', 'holdings'], ['packet', 'tickers'])
+            and (len(parts) < 3 or parts[2] != owner)):
+        raise ValueError('数值引用与当前标的不符')
+    field = parts[-1]
+    if parts[0] != 'decision' and field not in (DRAG_FIELD, DRAG_SUM_FIELD):
+        return value
+    role = _MEASURE_ROLES.get(field)
+    if not role:
+        raise ValueError('未登记的计划数值角色')
+    row = _resolve(roots, parts[:-1])
+    if not isinstance(row, dict):
+        raise ValueError('数值引用缺来源记录')
+    subject = row.get('ticker')
+    if field == DRAG_FIELD:
+        if len(parts) != 5 or parts[:3] != ['ctx', 'breakeven_math', 'rows'] or not subject:
+            raise ValueError('衰减需要同代逐票测算行')
+        if row.get('vol_unavailable_reason'):
+            raise ValueError('未测量的标的不能引用衰减')
+    elif field == DRAG_SUM_FIELD:
+        if parts[:-1] != ['ctx', 'breakeven_math'] or owner or row[field] != priced_drag_total(row.get('rows') or []):
+            raise ValueError('合计仅能在组合层使用实测算术和')
+    if subject and owner and subject != owner:
+        raise ValueError('数值引用与当前标的不符')
+    line = text[text.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0]
+    if line.strip().removesuffix('。').rstrip() != match[0]:
+        raise ValueError('计划和周期数值须独立填写，不能改写口径')
+    basis = {'trim_at_trigger': '触发价', 'trim_at_mark': '现价'}.get(parts[1], '')
+    return f'{subject or owner or ""} {basis}{role} {value}'.strip()
+
+
+def restricted_field(path):
+    return (path[:1] == ['ctx'] and len(path) > 1
+            and (path[1] in {'market_readings', 'decision_metrics', 'reflections'}
+                 or path[1] == 'risk_followups' and path[-1] in {'days_open', 'recurrence_count'}))
 
 
 def line_mode(token):
@@ -768,13 +875,19 @@ class ClaimRenderer:
         if len(path) < 2:
             raise ValueError('需要具体字段')
         field = path[-1].lower()
+        if typed(roots['ctx']) and path[:2] == ['ctx', 'research']:
+            if mode != 'cite' or len(path) != 3:
+                raise ValueError('研究记录只能按原始记录整条引用')
+            conflicts = research_records.record_conflicts(path[2], _resolve(roots, path), roots['ctx'])
+            if conflicts:
+                raise ValueError(conflicts[0])
         if mode == 'cite':
             allowed = (any(part in _CITE_ROOTS for part in path[1:-1])
                        or path[0] == 'packet' and 'evidence' in path[1:-1])
             if not allowed:
                 raise ValueError('需要资讯来源字段')
             return citation(
-                _resolve(roots, path), market=roots['ctx'].get('market'),
+                _resolve(roots, path), market=roots['ctx'].get('market'), structured=typed(roots['ctx']),
                 advise=lambda issue: self.advisories.append(Advisory(f'{pointer}：{issue}')),
                 session_date=roots['ctx'].get('date') if path[0] == 'ctx' and len(path) >= 2 and path[1] == 'research' else None,
             ), False
@@ -797,6 +910,8 @@ class ClaimRenderer:
             if value is None or isinstance(value, (dict, list)):
                 return '', False
             raise ValueError('确认字段需要本代状态对象或列表')
+        if typed(roots['ctx']) and restricted_field(path):
+            raise ValueError('外部市场读数用 |cite，统计与风险字段用完整本代事实行')
         if mode == 'count':
             if isinstance(value, list):
                 return str(len(value)), True
@@ -846,6 +961,8 @@ class ClaimRenderer:
             _trigger_price(_resolve(roots, path[:-1]))
             return str(value), True
         if field == 'cite' and any(part in _CITE_ROOTS for part in path[1:-1]):
+            if typed(roots['ctx']):
+                raise ValueError('外部市场读数等资讯请引用原始记录的 |cite')
             if roots['ctx'].get('market') in ('hk', 'us') and _has_market_reading(value):
                 raise ValueError('外部市场读数请用原始记录的 |cite')
             if path[:3] == ['ctx', 'live_information', 'summary']:
@@ -948,6 +1065,9 @@ class ClaimRenderer:
                     if before.strip() or after.strip() not in ('', '。'):
                         name = '整行事实' if mode.startswith('snapshot.') else '计划或风险声明'
                         raise ValueError(name + LINE_REQUIRED)
+                if measurement and typed(roots['ctx']):
+                    owner = ticker or (decision or {}).get('ticker')
+                    value = _bound_measurement(roots, _segments(pointer), owner, text, match, value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]
@@ -956,7 +1076,7 @@ class ClaimRenderer:
                     after = text[match.end():].split('\n', 1)[0]
                     legacy_percent = value.endswith('%') and after.startswith(('%', '％'))
                     suffix = after[1:] if legacy_percent else after
-                    if issue := _measurement_edit(before, suffix, value, match[1]):
+                    if issue := _measurement_edit(before, suffix, value, match[1], structured=typed(roots['ctx'])):
                         self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{issue}')
                     if legacy_percent:
                         value = value[:-1]
@@ -988,7 +1108,10 @@ class ClaimRenderer:
                 return '—'
 
         raw = TOKEN.sub('', text)
-        if not narrative and (bad := _UNBOUND_UNIT.search(raw)):
+        if typed(roots['ctx']):
+            if issue := literal_issue(text):
+                self.issues.append(f'{issue}（{label}）')
+        elif not narrative and (bad := _UNBOUND_UNIT.search(raw)):
             self.advisories.append(Advisory(f'{label}含未绑定读数「{bad[0]}」，请核同代字段'))
         if '[[' in raw or ']]' in raw:
             fragment = ''
@@ -1005,7 +1128,7 @@ class ClaimRenderer:
         result = TOKEN.sub(replace, text)
         if dup_cite_sentinel in result:
             result = re.sub(rf'[、，,;；/ \t]*{dup_cite_sentinel}', '', result)
-        if not narrative and roots['ctx'].get('market') in ('hk', 'us'):
+        if not typed(roots['ctx']) and not narrative and roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
             holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'
                              for index, row in enumerate(roots['ctx'].get('full_holdings') or [])
@@ -1018,7 +1141,7 @@ class ClaimRenderer:
                                    f'缺资料请说明（原句：{clause[:80]}）'))
         owner = ticker or (decision or {}).get('ticker')
         pointers = {token.partition('|')[0] for token, _ in numerical_keys}
-        if not narrative:
+        if not typed(roots['ctx']) and not narrative:
             # Quoted source headlines are not the author's own decay estimates.
             authored = TOKEN.sub(lambda match: expanded_measurements.get(match.start(), ''), text)
             self.issues.extend(f'{ISSUE} {label} {issue}' for issue in

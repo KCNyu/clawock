@@ -234,7 +234,7 @@ def run_main(pf, sent, monkeypatch, tmp_path):
     publish_data_plane = pf.publish_data_plane
     monkeypatch.setattr(pf, 'publish_data_plane', lambda market, **_: ('published', True, None))
 
-    def run(prose, *, context_id, ctx=None, use_live_publish=False):
+    def run(prose, *, context_id, ctx=None, use_live_publish=False, data_only=False):
         if use_live_publish:
             monkeypatch.setattr(pf, 'publish_data_plane', publish_data_plane)
         (tmp_path / 'intraday-context-us-latest.json').write_text(
@@ -242,6 +242,8 @@ def run_main(pf, sent, monkeypatch, tmp_path):
         body = tmp_path / 'intraday-prose-us.md'
         body.write_text(prose)
         argv = ['intraday_postflight.py', '--market', 'us', '--text-file', str(body)]
+        if data_only:
+            argv.append("--data-only")
         if context_id:
             argv += ['--context-id', context_id]
         monkeypatch.setattr(sys, 'argv', argv)
@@ -923,3 +925,36 @@ def test_code_fences_are_excluded_from_next_trigger_and_ticker_mentions(pf):
     good = fenced.split('```')[0] + '下一触发：00100 跌破 8.7'
     assert pf.check_next_trigger(good, ctx) == []
 
+
+
+@pytest.mark.parametrize('case', ['ok', 'expired', 'empty', 'stale', 'silent', 'offline', 'unpublished'])
+def test_data_card_under_same_claim(pf, run_main, sent, monkeypatch, case):
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc).isoformat()
+    ctx = _ctx(generated_at='2000-01-01T00:00:00Z' if case == 'expired' else now,
+               delivery_mode='no_change' if case == 'silent' else 'full_delta',
+               heartbeat={'slot': '23:00'}, raw_wechat_block='' if case == 'empty' else BLOCK)
+    monkeypatch.setattr(pf.intraday_delta, 'persist_delivered_state', lambda *a: pytest.fail('cursor'))
+    telegram = []
+    monkeypatch.setattr(pf, 'cosend_telegram', lambda *a, **k: (not telegram.append(a), 'ok'))
+    if case == 'offline':
+        for name in ('send_wechat', 'cosend_telegram'):
+            monkeypatch.setattr(pf, name, lambda *a, **k: (False, 'offline'))
+    if case == 'unpublished':
+        monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
+        monkeypatch.setattr(pf, 'publish_data_plane', lambda *a, **k: ('unavailable', False, None))
+
+    def submit():
+        return run_main('UNTRUSTED', context_id='wrong' if case == 'stale' else ctx['context_id'],
+                        ctx=ctx, data_only=True)
+
+    rc, out = submit()
+    if case != 'ok':
+        assert rc == 2 and not sent['messages'] and not telegram
+        return
+    assert rc == 0 and out['mode'] == 'data_only' and out['status'] == 'warn'
+    assert out['n_chars_model'] == 0 and out['narrative_status'] == 'failed'
+    assert BLOCK in sent['messages'][0] and 'UNTRUSTED' not in sent['messages'][0]
+    submit()
+    assert len(sent['messages']) == len(telegram) == 1
