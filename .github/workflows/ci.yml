@@ -439,10 +439,10 @@ jobs:
         run: python3 -m pytest tests/ -q -n auto -m book --durations=10
 
       - name: Compare scheduled validation CPU budgets
-        if: github.event_name == 'pull_request' && steps.changes.outputs.code == 'true'
+        if: steps.changes.outputs.code == 'true'
         timeout-minutes: 2
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^1' }}
         run: |
           if git diff --quiet "$BASE_SHA" HEAD -- src/clawock/harness/validation.py src/clawock/reporting/morning.py ops/ci/cron_validation_budget.py; then
             exit 0

@@ -1,7 +1,6 @@
 """Compare isolated CPU costs of scheduled text gates on the same CI runner."""
 
 import json
-import os
 from pathlib import Path
 from statistics import median
 import subprocess
@@ -10,12 +9,15 @@ from timeit import Timer
 from time import process_time
 
 
-def sample():
+def sample(checkout):
+    _CHECKOUT = Path(checkout).resolve()
+    sys.path.insert(0, str(_CHECKOUT))
+    sys.path.insert(0, str(_CHECKOUT / "src"))
     import clawock
     from clawock.harness.validation import check_plan_consistency
     from clawock.reporting.morning import _envelope
 
-    if not Path(clawock.__file__).resolve().is_relative_to(os.environ["PYTHONPATH"]):
+    if not Path(clawock.__file__).resolve().is_relative_to(_CHECKOUT / "src"):
         raise RuntimeError("wrong clawock checkout")
     plan = {"open": [{"ticker": "TEST", "action": "hold_and_watch"}]}
     context = {"plan_context": plan}
@@ -38,13 +40,12 @@ def sample():
 
 
 def compare(base):
-    roots = [Path(base) / "src", Path("src").resolve()]
+    roots = [Path(base), Path(__file__).resolve().parents[2]]
     samples = [[], []]
     for i in range(5):
         for side in (i % 2, 1 - i % 2):
             result = subprocess.check_output(
-                [sys.executable, __file__, "--sample"],
-                env={**os.environ, "PYTHONPATH": str(roots[side])},
+                [sys.executable, __file__, "--sample", str(roots[side])],
             )
             samples[side].append(json.loads(result))
     failures = []
@@ -61,6 +62,6 @@ def compare(base):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--sample":
-        print(json.dumps(sample()))
+        print(json.dumps(sample(sys.argv[2])))
     else:
         compare(sys.argv[1])
