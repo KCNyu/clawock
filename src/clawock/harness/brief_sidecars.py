@@ -21,9 +21,9 @@ def _draft(path, context):
 def _commentary(value, label, renderer, *, ticker=None):
     if not isinstance(value, str) or not value.strip():
         return None
-    start = len(renderer.issues)
+    start = len(renderer.blocking_issues)
     text = renderer.render(value, label, ticker=ticker)
-    return text if len(renderer.issues) == start else None
+    return text if len(renderer.blocking_issues) == start else None
 
 
 def sector_rank(ticker, current, peers):
@@ -139,7 +139,7 @@ def insights(path, context, renderer):
     out = {}
     review = draft.get('behavioral_review')
     if isinstance(review, dict):
-        start = len(renderer.issues)
+        start = len(renderer.blocking_issues)
         verdict = renderer.render(review.get('verdict'), '行为复盘')
         points = []
         if isinstance(review.get('points'), list):
@@ -147,24 +147,24 @@ def insights(path, context, renderer):
                 if isinstance(row, dict) and isinstance(row.get('tag'), str):
                     points.append({'tag': row['tag'], 'text': renderer.render(
                         row.get('text'), '行为复盘要点')})
-        if len(renderer.issues) == start:
+        if len(renderer.blocking_issues) == start:
             out['behavioral_review'] = {'verdict': verdict, 'points': points}
     for row in (draft.get('bear_cases') if isinstance(draft.get('bear_cases'), list) else [])[:5]:
         if not isinstance(row, dict):
             continue
-        start = len(renderer.issues)
+        start = len(renderer.blocking_issues)
         case = {'ticker': row.get('ticker'), 'context_generation_id': context['generation_id']}
         for field in ('thesis', 'falsifier', 'watch'):
             case[field] = renderer.render(row.get(field), f'空头 {field}')
-        if len(renderer.issues) == start:
+        if len(renderer.blocking_issues) == start:
             out.setdefault('bear_cases', []).append(case)
     hidden = draft.get('hidden_concentration')
     if isinstance(hidden, dict):
         exposure = _exposure(hidden, context)
-        start = len(renderer.issues)
+        start = len(renderer.blocking_issues)
         card = {field: renderer.render(hidden.get(field), f'集中度 {field}')
                 for field in ('headline', 'detail')}
-        if exposure and len(renderer.issues) == start:
+        if exposure and len(renderer.blocking_issues) == start:
             out['hidden_concentration'] = {
                 **card, 'factor': ' / '.join(exposure['buckets']), 'basis': exposure['basis'],
                 'exposure_pct': exposure['pct'], 'exposure_source': exposure,

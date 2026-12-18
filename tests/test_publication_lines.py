@@ -81,3 +81,24 @@ def test_snapshot_revalidates_the_source_and_rejects_injected_labels():
         renderer = prose_claims.ClaimRenderer(changed)
         renderer.render(token, 'test')
         assert renderer.issues and not renderer.action_lines
+
+
+def test_prepare_emits_same_line_contract_and_omits_carried_quotes():
+    ctx = dict(packet(), raw_wechat_block='行情', title='报告', quote_coverage={'unrefreshed': ['ABC']})
+    assert 'holdings.ABC.snapshot' not in prose_claims.line_catalog(ctx)
+    for workflow in ('report', 'intraday'):
+        authoring = pipeline.market_authoring(workflow, ctx)['authoring']
+        for key, value in prose_claims.line_authoring(ctx).items():
+            assert authoring[key] == value
+
+
+def test_execution_count_binds_brief_generation():
+    ctx = packet()
+    ctx['generation_id'] = ctx.pop('context_id')
+    token = prose_claims.report_facts(ctx)['decision_metrics.execution_by_kind.active.snapshot']['token']
+    renderer = prose_claims.ClaimRenderer(ctx)
+    assert '未执行 7 次' in renderer.render(token, 'test')
+    assert not renderer.blocking_issues
+    changed = prose_claims.ClaimRenderer(dict(ctx, generation_id='next'))
+    changed.render(token, 'test')
+    assert changed.blocking_issues

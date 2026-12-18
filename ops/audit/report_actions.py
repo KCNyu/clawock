@@ -42,7 +42,7 @@ def inspect_packet(path, reviews):
             findings.append("invalid_declaration")
         if uncovered:
             findings.append("unbound_mention")
-        if any(not isinstance(issue, prose_claims.Advisory) for issue in renderer.issues):
+        if renderer.blocking_issues:
             findings.append("invalid_reference")
         if labels is None:
             findings.append("review_pending")

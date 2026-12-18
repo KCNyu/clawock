@@ -175,6 +175,7 @@ def market_authoring(workflow, ctx):
     fixed = len(assemble_message(ctx, ''))
     soft = REPORT_CHAR_LIMITS['soft']
     authoring = {
+        **prose_claims.line_authoring(ctx),
         'assembled_soft_chars': soft,
         'fixed_card_chars': fixed,
         'rendered_prose_budget_chars': max(0, soft - fixed - 2),
@@ -255,6 +256,10 @@ def _prepare(args, root, flags, response):
             brief_authoring = {
                 'inline_placeholder_rule': _INLINE_PLACEHOLDER_RULE,
                 'watch_level_rule': 'watch_levels 仅放价格位（不放股数/金额，避免触发 10x 量级闸），正文与计划字段禁写带下划线内部标识',
+            }
+            brief_authoring['execution_refs'] = {
+                name: item['token'] for name, item in prose_claims.report_facts(ctx).items()
+                if name.startswith('decision_metrics.execution_by_kind.')
             }
             if drag_refs := _brief_drag_refs(ctx):
                 brief_authoring['drag_refs'] = drag_refs

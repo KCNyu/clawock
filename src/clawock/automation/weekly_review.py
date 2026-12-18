@@ -540,8 +540,8 @@ def _render_review(draft, evidence):
         line if line.strip() in WEEKLY_SECTION_HEADINGS else
         renderer.render(line, '周复盘', scope='weekly-review', dense_measurements=False)
         for line in (draft or '').splitlines())
-    if renderer.issues:
-        raise LLMOutputError('；'.join(renderer.issues[:5]))
+    if renderer.blocking_issues:
+        raise LLMOutputError('；'.join(renderer.blocking_issues[:5]))
     _, sections = weekly_sections(rendered)
     _, authored_sections = weekly_sections(draft)
     sections &= authored_sections

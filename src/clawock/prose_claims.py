@@ -577,15 +577,17 @@ def action_claim(context, held, pointer, kind):
 def report_facts(context):
     """Closed, generation-bound observations. Never include authored labels or source prose."""
     facts = {}
-    if not context.get('context_id'):
+    generation = context.get('context_id') or context.get('generation_id')
+    if not generation:
         return facts
 
     def offer(name, pointer, ticker, display, identity):
-        payload = json.dumps([context.get('context_id'), pointer, display, identity], separators=(',', ':'))
+        payload = json.dumps([generation, pointer, display, identity], separators=(',', ':'))
         stamp = hashlib.sha256(payload.encode()).hexdigest()[:16]
         facts[name] = {'pointer': pointer[5:] + '|snapshot', 'value': ticker,
                        'token': f'[[{pointer}|snapshot.{stamp}]]', 'display': display}
 
+    stale = (context.get('quote_coverage') or {}).get('unrefreshed') or []
     for root, key, field in (('holdings', 'current_price', 'today_change_pct'),
                              ('full_holdings', 'price', 'pct_1d')):
         rows = context.get(root) or {}
@@ -595,7 +597,7 @@ def report_facts(context):
             ticker, price, move = row.get('ticker'), row.get(key), row.get(field)
             if (not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker)
                     or isinstance(rows, dict) and index != ticker
-                    or row.get('quote_fresh') is False
+                    or ticker in stale or row.get('quote_fresh') is False
                     or not all(type(v) in (float, int) and isfinite(v) for v in (price, move))
                     or price <= 0):
                 continue
@@ -736,6 +738,14 @@ LINE_SECTIONS = {
 }
 
 
+def line_authoring(context):
+    return {
+        'protected_tickers': action_scope(context),
+        'action_claims': [[entry['token'], entry['display']] for entry in line_catalog(context).values()],
+        'line_rule': LINE_RULE,
+    }
+
+
 def line_mode(token):
     return token.partition('|')[2].partition('.')[0] in _LINE_MODES
 
@@ -768,6 +778,10 @@ class ClaimRenderer:
         self.action_lines = []
         self._snapshots = None
         self.measurements_by_scope = {}
+
+    @property
+    def blocking_issues(self):
+        return [issue for issue in self.issues if not isinstance(issue, Advisory)]
 
     def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
         pointer, _, mode = token.partition('|')
