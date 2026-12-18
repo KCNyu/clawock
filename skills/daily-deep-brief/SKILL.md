@@ -9,7 +9,7 @@ description: 工作日 08:03 HKT 盘前简报 cron。先运行 preflight，输�
 有完整夜间消息面，没有盘中执行压力。
 
 工作日简报任务是正例。临时请求复盘昨日持仓时，使用 `portfolio-swarm-review`。
-若 postflight 拒收，按 Step 5 根据返回字段覆盖修复本代草稿并重试。
+定时执行以 `config/cron-payloads/brief.md` 的 prepare、submit 和修订回执为准。下方 preflight 和 postflight 命令仅供手动运行，不与定时命令叠加。拒收时只按本代回执允许的方式修订。
 
 ## Harness 架构（不可越权）
 
@@ -52,11 +52,10 @@ marker 确认送达。
 ### Step 1: 跑 preflight（一行命令搞定所有确定性活）
 
 ```bash
-timeout 630 /root/.local/bin/clawock brief preflight
+timeout 630 clawock brief preflight
 ```
 
-盘前 cron 在第一轮并行读取本指引并调用 preflight。命令侧 `timeout 630` 与 cron payload 的
-exec `timeout: 630` 是同一个上限（正常约 106s，不是目标时长）。preflight 按简报的 HKT 日期检查两市，
+定时任务按 payload 并行读取本指引和执行 prepare。preflight 按简报的 HKT 日期检查两市，
 返回 `market_closed` 时直接结束。
 
 **行情失败闸**：US 或 HK 刷新失败时，preflight 退出 1，并把本日 context 与
@@ -142,7 +141,7 @@ clawock brief postflight
 定时任务用回执字段路径写一份局部修订 JSON，并用同一代 `submit --patch-file` 提交。手动运行沿原有文件接口提交。
 如果仍返回 `fail`，用最终状态和剩余问题结束本轮，由既有 watchdog 接管。
 
-`commit_ok: false` 表示尚未入库。按 `commit_msg` 定位失败，再跑正式 postflight 并等到完整结果。
+`commit_ok: false` 表示尚未入库。按 `commit_msg` 定位失败，定时任务遵守 payload 的重试边界，不能据此自行重投。
 
 **`warn` 和 `pass` 一样是终态（`commit_ok: true` 时）：已 commit、已尝试投递，不要为了变成 pass 再跑 postflight。**
 重跑不会再投递（当天已有投递记录就跳过），只会多一次 commit + push + dashboard 重建，

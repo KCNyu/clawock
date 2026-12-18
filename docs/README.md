@@ -35,10 +35,10 @@ belongs here.
   the frozen task/token summary shown by the chip and `/dispatch-stats`.
 - [`strategy-plugins.md`](architecture/strategy-plugins.md) — strategies, bars and
   the optimiser as plugins composed by config rows; what a parameter search may conclude.
-- [`memory-components.md`](architecture/memory-components.md) — the two memory stores,
+- [`memory-components.md`](architecture/memory-components.md) — the shared store and its generated projection,
   their transcript/note/index/dreaming layers, the write-time salience/status/scope fields,
   the learning loop and the evaluations that keep them honest.
-- [`agent-memory-unified.md`](architecture/agent-memory-unified.md) — the target: one shared
+- [`agent-memory-unified.md`](architecture/agent-memory-unified.md) — migration history: one shared
   store with scoped injection and publishing views, and the P0–P4 path to it.
 - [`dispatch-memory-intake.md`](architecture/dispatch-memory-intake.md) — how a dispatch
   brief or a finished task becomes a reviewed topic, and why the 03:20 dreaming gate had

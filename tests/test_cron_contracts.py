@@ -762,6 +762,18 @@ def test_every_intraday_slot_reads_the_same_mode7_body_and_its_dependency():
         assert (ROOT / path).is_file(), f'the Mode 7 body names a missing {path}'
 
 
+def test_scheduled_skills_defer_submission_to_the_payload():
+    mode = (ROOT / 'skills/_shared/intraday-mode7.md').read_text()
+    payload = (ROOT / 'config/cron-payloads/intraday.md').read_text()
+    for marker in ('delivery_mode=no_change', 'delivery_mode=unchanged_receipt', 'stage=submit'):
+        assert marker in mode and marker in payload
+    assert 'clawock intraday postflight' not in mode
+    assert '--text-file' not in mode
+    brief = (ROOT / 'skills/daily-deep-brief/SKILL.md').read_text()
+    assert 'config/cron-payloads/brief.md' in brief
+    assert '仅供手动运行' in brief
+
+
 def test_brief_repair_uses_a_single_field_patch():
     data = contract()
     profile = data['payload_profiles']['brief']
