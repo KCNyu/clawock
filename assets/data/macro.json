@@ -18,11 +18,11 @@
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.045,
+    "price": 106.026,
     "prev": 106.045,
-    "change_pct": null,
+    "change_pct": -0.02,
     "source": "yahoo",
-    "as_of": 1797554985
+    "as_of": 1797555146
   },
   "hsi": {
     "symbol": "^HSI",
@@ -153,5 +153,5 @@
     "skew": "unavailable",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-18T00:59:48.771849+00:00"
+  "generated_at": "2026-12-18T01:02:28.794964+00:00"
 }
