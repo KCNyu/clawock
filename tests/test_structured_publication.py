@@ -129,3 +129,15 @@ def test_drag_is_bound_to_measured_owner_and_period():
         renderer = claims.ClaimRenderer(ctx)
         renderer.render(raw, 'unavailable')
         assert renderer.blocking_issues
+
+
+@pytest.mark.parametrize('generation', ['old', 'gen'])
+def test_direct_brief_render_verifies_both_drafts(tmp_path, generation):
+    from clawock.harness.brief_render import render_from_workspace
+
+    ctx = dict(packet(), generation_id='gen')
+    plan = dict(context_generation_id=generation, decisions=[])
+    judgment = dict(context_generation_id='gen', narrative={'lede': '胜率 99.9%'})
+    issues, body = render_from_workspace(tmp_path, ctx['date'], context=ctx, plan=plan, judgment=judgment)
+    expected = '跨代' if generation == 'old' else '未绑定'
+    assert body is None and any(expected in issue for issue in issues)
