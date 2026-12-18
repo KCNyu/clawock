@@ -9,16 +9,20 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-from clawock import prose_claims
+from clawock import prose_claims, research_records
 from clawock.decision.plans import plan_holds
 from clawock.harness.validation import unbound_action_lines
 
 
 def inspect_packet(path, reviews):
     ctx = json.loads((path.parent / "context.json").read_text())
+    research = path.parent / "research.json"
+    if research.is_file():
+        ctx = research_records.merge(ctx, research_records.load(research))
     held = plan_holds(ctx.get("plan_context"))
     catalog = prose_claims.action_catalog(ctx, held)
     tokens = {entry["token"]: name for name, entry in catalog.items()}
+    allowed = {entry["token"][2:-2] for entry in catalog.values()}
     for number, raw in enumerate(path.read_text().splitlines(), 1):
         if not raw.strip():
             continue
@@ -31,6 +35,11 @@ def inspect_packet(path, reviews):
         # catalog IDs. Missing review is unknown, never a clean semantic verdict.
         labels = reviews.get(key)
         findings = []
+        invalid = [token for token in prose_claims.TOKEN.findall(raw)
+                   if token.partition("|")[2].partition(".")[0] in prose_claims.ACTION_MODES
+                   and token not in allowed]
+        if invalid:
+            findings.append("invalid_declaration")
         if uncovered:
             findings.append("unbound_mention")
         if renderer.issues:

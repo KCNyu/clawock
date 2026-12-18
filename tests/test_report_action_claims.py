@@ -148,3 +148,4 @@ def test_offline_review_is_independent_of_subject_matching(tmp_path):
     assert first['findings'] == ['undeclared_action']
     assert second['findings'] == ['unbound_mention', 'ledger_conflict', 'undeclared_action']
     assert 'invalid_reference' in third['findings']
+    assert 'invalid_declaration' in third['findings']

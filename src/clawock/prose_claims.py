@@ -497,7 +497,7 @@ def _trigger(roots, path, spec):
     return f'{path[2]} {verb}{result}'
 
 
-_ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
+ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
 _CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触发',
                'index_breakdown': '指数破位', 'price_above': '价格≥', 'price_below': '价格≤'}
 
@@ -635,7 +635,7 @@ class ClaimRenderer:
             ), False
         value = _resolve(roots, path)
         kind = mode.partition('.')[0]
-        if kind in _ACTION_MODES:
+        if kind in ACTION_MODES:
             claim = action_claim(roots['ctx'], self.plan_holds, pointer, kind)
             if claim['token'] != f'[[{token}]]':
                 raise ValueError('动作引用已过期或被改写')
@@ -789,7 +789,7 @@ class ClaimRenderer:
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
                 pointer, _, mode = match[1].partition('|')
-                if mode.partition('.')[0] in _ACTION_MODES:
+                if mode.partition('.')[0] in ACTION_MODES:
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if before.strip() or after.strip() not in ('', '。'):
@@ -891,7 +891,7 @@ class ClaimRenderer:
                     continue
                 tokens = TOKEN.findall(source)
                 if tokens and all(t in self.resolved_tokens and
-                                  t.partition('|')[2].partition('.')[0] not in _ACTION_MODES
+                                  t.partition('|')[2].partition('.')[0] not in ACTION_MODES
                                   for t in tokens):
                     self.action_lines.append(display.strip().removesuffix('。').rstrip())
         return result
