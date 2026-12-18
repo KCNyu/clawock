@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T00:03:44.523054+00:00",
+  "generated_at": "2026-12-18T00:46:51.964515+00:00",
   "as_of": "2026-12-17",
   "registered_at": "2026-07-26",
   "taxonomy": {
@@ -10,23 +10,23 @@
     "priced_symbols": 33,
     "failed_symbols": {
       "02513": "empty_history",
-      "01384": "empty_history",
       "03317": "empty_history",
+      "01384": "empty_history",
+      "00020": "empty_history",
       "06682": "empty_history",
       "09678": "empty_history",
-      "00020": "empty_history",
-      "03032": "empty_history",
       "03033": "empty_history",
+      "03032": "empty_history",
       "ASTS": "empty_history",
       "RKLB": "empty_history",
       "COIN": "empty_history",
-      "HOOD": "empty_history",
       "CRCL": "empty_history",
+      "HOOD": "empty_history",
+      "SNOW": "empty_history",
       "PLTR": "empty_history",
       "XYZ": "empty_history",
-      "SNOW": "empty_history",
-      "NET": "empty_history",
       "DDOG": "empty_history",
+      "NET": "empty_history",
       "03690": "empty_history",
       "07747": "empty_history",
       "07709": "empty_history",
@@ -227,8 +227,8 @@
       "liquidity_weights_20d": {
         "NVDA": 0.4,
         "TSM": 0.093632,
-        "AMD": 0.229517,
         "AVGO": 0.192692,
+        "AMD": 0.229517,
         "SMH": 0.08416
       },
       "leadership_persistence": 2,
@@ -277,10 +277,10 @@
       "peer_dispersion_20d": 0.089801,
       "peer_count_20d": 4,
       "liquidity_weights_20d": {
-        "GOOGL": 0.259526,
-        "AAPL": 0.379231,
         "ORCL": 0.097176,
-        "META": 0.264068
+        "GOOGL": 0.259526,
+        "META": 0.264068,
+        "AAPL": 0.379231
       },
       "leadership_persistence": 1,
       "laggard_persistence": 2,
@@ -332,8 +332,8 @@
       "liquidity_weights_20d": {
         "MU": 0.4,
         "NVDA": 0.4,
-        "STX": 0.101603,
-        "WDC": 0.098397
+        "WDC": 0.098397,
+        "STX": 0.101603
       },
       "leadership_persistence": 0,
       "laggard_persistence": 3,
