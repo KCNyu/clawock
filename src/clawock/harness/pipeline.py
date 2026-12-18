@@ -700,9 +700,9 @@ def _enrich_prose_issues(issues, prose, ctx):
                         break
             if excerpt:
                 row['excerpt'] = excerpt
-            row['fix'] = (
-                '每票只列首例。全篇逐行检查，含中性点名；用本代整行事实或声明替换，令牌单独成行，无匹配记录删除该行'
-            )
+            row['fix'] = prose_claims.LINE_RULE
+            row['line_choices'] = [key for key, item in prose_claims.line_catalog(ctx).items()
+                                   if mentions_ticker(message, item['value'])]
         elif '报告长度' in message and '上限' in message and '软上限' not in message:
             m = re.search(r'报告长度\s*(\d+)\s*字\s*>\s*(\d+)\s*上限', message)
             if m:

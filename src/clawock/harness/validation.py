@@ -688,13 +688,13 @@ def execution_count_issues(text, context):
             expected = row.get(_EXECUTION_LABELS[label])
             if type(expected) is int and int(raw.replace(',', '')) != expected:
                 issues[f'执行计数口径不符: {scope}建议{label} {raw} 次，同代台账为 {expected} 次'] = None
-    return list(issues)
+    return [Advisory(message) for message in issues]
 
 
 def check_numeric_claims(text, ctx, *, scoped_prose=()):
     """Reconcile bound concentration claims and aggregate weak provenance clues.
 
-    Explicit concentration and execution contradictions retain their own verdict.
+    Concentration contradictions escalate. Prose execution labels are editorial only.
     Legacy prose also gets one advisory for unknown values or reversed ranges.
     Structured drafts check external market readings while resolving their
     citations, before this rendered-text check.
@@ -878,20 +878,7 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
 PLAN_CONSISTENCY = '与计划/账本不一致'
 
 
-def action_scope(context):
-    """Preserve the historical hold and forced-debt protections too."""
-    from clawock.decision.plans import plan_holds
-
-    plan = context.get('plan_context') or {}
-    names = plan_holds(plan)
-    names.update(row['ticker'] for row in plan.get('open') or []
-                 if row.get('ticker') and row.get('action') in ('cut', 'trim_on_rebound'))
-    names.update(t for t, policy in (context.get('holding_policies') or {}).items()
-                 if (policy or {}).get('forbid_reduce_advice'))
-    for debt in context.get('risk_debts') or []:
-        if debt.get('type') in prose_claims.FORCED_DEBT_RULE:
-            names.update(debt.get('targets') or [])
-    return sorted(names)
+action_scope = prose_claims.action_scope
 
 
 def unbound_action_lines(text, ctx, action_lines=()):
@@ -923,6 +910,7 @@ def unbound_action_lines(text, ctx, action_lines=()):
 
 def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
     policies = ctx.get('holding_policies') or {}
+    unavailable = prose_claims.unavailable_subjects(ctx)
     found = {}
     additional = {}
     for number, ticker, line in unbound_action_lines(text, ctx, action_lines):
@@ -931,6 +919,8 @@ def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
             continue
         conflict = intraday and (policies.get(ticker) or {}).get('forbid_reduce_advice')
         label = '策略冲突：' if conflict else ''
+        if ticker in unavailable:
+            label += '策略证据不足：'
         found.setdefault(ticker, f'{ticker} {label}第{number}行缺本代独立声明（原句：{line.strip()[:60]}）')
     for ticker, numbers in additional.items():
         found[ticker] += '；另查第' + '、'.join(map(str, numbers[:20])) + '行'

@@ -586,6 +586,22 @@ def report_facts(context):
         facts[name] = {'pointer': pointer[5:] + '|snapshot', 'value': ticker,
                        'token': f'[[{pointer}|snapshot.{stamp}]]', 'display': display}
 
+    for root, key, field in (('holdings', 'current_price', 'today_change_pct'),
+                             ('full_holdings', 'price', 'pct_1d')):
+        rows = context.get(root) or {}
+        for index, row in (rows.items() if isinstance(rows, dict) else enumerate(rows)):
+            if not isinstance(row, dict):
+                continue
+            ticker, price, move = row.get('ticker'), row.get(key), row.get(field)
+            if (not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker)
+                    or isinstance(rows, dict) and index != ticker
+                    or row.get('quote_fresh') is False
+                    or not all(type(v) in (float, int) and isfinite(v) for v in (price, move))
+                    or price <= 0):
+                continue
+            offer(f'{root}.{index}.snapshot', f'/ctx/{root}/{index}', ticker,
+                  f'{ticker} 报价 {price}，当日涨跌 {_pct_text(move)}%', [price, move])
+
     for ticker, row in (context.get('peer_scan') or {}).items():
         if not isinstance(row, dict) or not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
             continue
@@ -620,37 +636,121 @@ def report_facts(context):
             display = f'{ticker} {rule} · 已挂账 {days} 天，{date} 复查，累计 {count} 次'
             offer(f'risk_followups.rows.{i}.snapshot', f'/ctx/risk_followups/rows/{i}',
                   ticker, display, [row.get('breach_id'), row.get('type')])
+    for i, row in unavailable_checks(context):
+        ticker = row.get('ticker')
+        window = {'session': '单日', 'five_sessions': '五交易日'}.get(row.get('window'))
+        if window and isinstance(ticker, str) and _ID_VALUE.fullmatch(ticker):
+            offer(f'strategy_checks.{i}.snapshot', f'/ctx/strategy_checks/{i}', ticker,
+                  f'{ticker} {window}策略证据不足，无法判断升级条件',
+                  [row.get('holding'), row.get('window'), row['status'], row.get('threshold_pct')])
+
+    populations = (context.get('decision_metrics') or {}).get('execution_by_kind') or {}
+    for kind, label in (('active', '主动'), ('passive', '被动')):
+        row = populations.get(kind)
+        if not isinstance(row, dict):
+            continue
+        counts = [row.get(k) for k in ('followed', 'not_followed', 'unknown')]
+        if all(type(n) is int and n >= 0 for n in counts):
+            display = f'{label}建议执行 {counts[0]} 次、未执行 {counts[1]} 次、判不了 {counts[2]} 次'
+            offer(f'decision_metrics.execution_by_kind.{kind}.snapshot',
+                  f'/ctx/decision_metrics/execution_by_kind/{kind}', kind, display, counts)
     return facts
 
 
-def action_catalog(context, held):
-    """The two author transports expose the same finite set of current claims."""
-    out = {}
+LINE_RULE = (
+    '受检标的全篇逐行核对，含中性点名和引用展开。动作、策略、风险与整行事实只复制本代对应令牌，'
+    '独占一行，不加标题、项目符号或说明。普通事实行只用同代字段令牌和中文逗号。'
+    '另起行写不点名的分析，不追加交易指令。没有匹配记录就删去该行，不能替换成含义不同的声明。'
+)
 
-    def offer(ident, pointer, kind):
+
+def _candidates(context, held):
+    """Scope precedes eligibility. A damaged plan still protects its subject."""
+    for ticker, policy in (context.get('holding_policies') or {}).items():
+        if (policy or {}).get('forbid_reduce_advice'):
+            yield ticker, f'holding_policies.{ticker}', f'/ctx/holding_policies/{ticker}/forbid_reduce_advice', 'hold'
+    for i, row in enumerate((context.get('plan_context') or {}).get('open') or []):
+        ticker = row.get('ticker')
+        if not ticker:
+            continue
+        base = (ticker, f'plan_context.open.{i}', f'/ctx/plan_context/open/{i}/ticker')
+        if ticker in held:
+            yield *base, 'hold'
+        elif row.get('action') in ('cut', 'trim_on_rebound'):
+            yield *base, 'reduce'
+            if row.get('driven_by') == 'risk_rule':
+                yield *base, 'stop'
+    for i, debt in enumerate(context.get('risk_debts') or []):
+        if not isinstance(debt, dict) or debt.get('type') not in FORCED_DEBT_RULE:
+            continue
+        for j, ticker in enumerate(debt.get('targets') or []):
+            yield ticker, f'risk_debts.{i}.targets.{j}', f'/ctx/risk_debts/{i}/targets/{j}', 'breach'
+
+
+def unavailable_checks(context):
+    for index, row in enumerate(context.get('strategy_checks') or []):
+        if isinstance(row, dict) and row.get('status') == 'unavailable':
+            yield index, row
+
+
+def unavailable_subjects(context):
+    rows = list(unavailable_checks(context))
+    if not rows:
+        return set()
+    return {'P0'} | {row['ticker'] for _, row in rows if isinstance(row.get('ticker'), str) and row['ticker']}
+
+
+def action_scope(context):
+    from clawock.decision.plans import plan_holds
+
+    held = plan_holds(context.get('plan_context'))
+    return sorted(unavailable_subjects(context) | {
+        ticker for ticker, *_ in _candidates(context, held) if isinstance(ticker, str) and ticker
+    })
+
+
+def action_catalog(context, held):
+    out = {}
+    for _, ident, pointer, kind in _candidates(context, held):
         try:
             out[ident + '.' + kind] = action_claim(context, held, pointer, kind)
         except ValueError:
-            pass  # The submitted token is always verified again by ClaimRenderer.
-
-    for ticker, policy in (context.get('holding_policies') or {}).items():
-        if (policy or {}).get('forbid_reduce_advice') is True:
-            offer(f'holding_policies.{ticker}', f'/ctx/holding_policies/{ticker}/forbid_reduce_advice', 'hold')
-    for i, row in enumerate((context.get('plan_context') or {}).get('open') or []):
-        base = f'/ctx/plan_context/open/{i}/ticker'
-        ident = f'plan_context.open.{i}'
-        if row.get('ticker') in held:
-            offer(ident, base, 'hold')
-        elif row.get('action') in ('cut', 'trim_on_rebound'):
-            offer(ident, base, 'reduce')
-            if row.get('driven_by') == 'risk_rule':
-                offer(ident, base, 'stop')
-    for i, debt in enumerate(context.get('risk_debts') or []):
-        if not isinstance(debt, dict) or not isinstance(debt.get('targets'), list):
             continue
-        for j in range(len(debt['targets'])):
-            offer(f'risk_debts.{i}.targets.{j}', f'/ctx/risk_debts/{i}/targets/{j}', 'breach')
     return out
+
+
+def line_catalog(context):
+    """One list of eligible lines for both transports, repair and audit."""
+    from clawock.decision.plans import plan_holds
+
+    catalog = {**report_facts(context), **action_catalog(context, plan_holds(context.get('plan_context')))}
+    for name, item in catalog.items():
+        item['section'] = LINE_SECTIONS[name.partition('.')[0]]
+    return catalog
+
+
+LINE_SECTIONS = {
+    'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
+    'plan_context': '操作建议', 'holding_policies': '操作建议', 'decision_metrics': '操作建议',
+    'risk_debts': '风险提示', 'risk_followups': '风险提示', 'strategy_checks': '风险提示',
+}
+
+
+def line_mode(token):
+    return token.partition('|')[2].partition('.')[0] in _LINE_MODES
+
+
+def line_receipt(source, display, resolved):
+    """A successful reference elsewhere never certifies authored words here."""
+    tokens = TOKEN.findall(source)
+    if not tokens or not all(t in resolved for t in tokens):
+        return None
+    if any(map(line_mode, tokens)):
+        if len(tokens) != 1 or source.strip().removesuffix('。').rstrip() != '[[' + tokens[0] + ']]':
+            return None
+    elif TOKEN.sub('', source).strip(' \t，、：。'):
+        return None
+    return display.strip().removesuffix('。').rstrip()
 
 
 class ClaimRenderer:
@@ -849,13 +949,12 @@ class ClaimRenderer:
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
                 pointer, _, mode = match[1].partition('|')
-                if mode.partition('.')[0] in _LINE_MODES:
+                if line_mode(match[1]):
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if before.strip() or after.strip() not in ('', '。'):
                         name = '整行事实' if mode.startswith('snapshot.') else '计划或风险声明'
                         raise ValueError(name + LINE_REQUIRED)
-                    self.action_lines.append(value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]
@@ -922,8 +1021,8 @@ class ClaimRenderer:
             if clause := _has_unbound_market_reading(market_text, set(measurements.values()), holdings):
                 # Quote the offending clause so the model edits exactly that
                 # sentence instead of re-hunting through the draft.
-                self.issues.append(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，'
-                                   f'缺资料请说明（原句：{clause[:80]}）')
+                self.issues.append(Advisory(f'{ISSUE} {label} 外部市场读数须使用本代源记录的 |cite，'
+                                   f'缺资料请说明（原句：{clause[:80]}）'))
         owner = ticker or (decision or {}).get('ticker')
         pointers = {token.partition('|')[0] for token, _ in numerical_keys}
         if not narrative:
@@ -948,13 +1047,8 @@ class ClaimRenderer:
         # carries no author-supplied predicate. Never exempt surrounding words.
         if '[[' in text and text.count('\n') == result.count('\n'):
             for source, display in zip(text.split('\n'), result.split('\n')):
-                if '[[' not in source or TOKEN.sub('', source).strip(' \t，、：。'):
-                    continue
-                tokens = TOKEN.findall(source)
-                if tokens and all(t in self.resolved_tokens and
-                                  t.partition('|')[2].partition('.')[0] not in _LINE_MODES
-                                  for t in tokens):
-                    self.action_lines.append(display.strip().removesuffix('。').rstrip())
+                if receipt := line_receipt(source, display, self.resolved_tokens):
+                    self.action_lines.append(receipt)
         return result
 
     def triggers(self, line, prefix):

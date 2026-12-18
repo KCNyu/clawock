@@ -172,11 +172,8 @@ def build_catalog(context: dict) -> dict[str, dict]:
             "token": token,
         }
 
-    from clawock.decision.plans import plan_holds
-
     walk(walkable, [])
-    out.update(prose_claims.report_facts(walkable))
-    out.update(prose_claims.action_catalog(walkable, plan_holds(walkable.get("plan_context"))))
+    out.update(prose_claims.line_catalog(walkable))
     return out
 
 

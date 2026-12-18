@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from clawock import prose_claims
+
 from .contract import (
     ErrorClass,
     NormalizedUsage,
@@ -139,10 +141,7 @@ def build_prompt(request: WriteRequest, *, writer_name: str) -> str:
             "- 长度按写作包预算写；宁短勿长（5000 字是硬上限）。\n"
         )
 
-    requirements += (
-        "- 交稿前逐行核对受检标的。凡点名都要单行使用本代动作或策略声明，缺失请补齐。"
-        "行情和出处可单行只写字段令牌，以中文逗号分隔。解释另起行，不追加指令。\n"
-    )
+    requirements += "- " + prose_claims.LINE_RULE + "\n"
     if brief_text:
         materials = (
             f"## 当前任务\n"
@@ -182,11 +181,7 @@ def build_revise_prompt(
             "每条 debate 按模板只写一次 judge，再写 evidence_ids 并闭合对象。禁止调用工具或发送消息。"
         )
     if request.brief:
-        issues_text += (
-            "\n受检标的错误每票只列首例。检查全文所有段落，包括中性提及与令牌展开后的代码。"
-            "把涉及受检标的的各行按写作包顶部整行替换，不能把原句留在引用旁；"
-            "声明只保留令牌，删除前后标签和项目符号。各段另保留不点名的分析。"
-        )
+        issues_text += "\n" + prose_claims.LINE_RULE
     if request.single_shot:
         return f"""这是 postflight 退回后的定向修订，不是重写。
 

@@ -321,6 +321,25 @@ and [LangChain structured output](https://docs.langchain.com/oss/python/langchai
 
 ### Structured publication claims
 
+The decision boundary is the source record. A parser can establish pointer
+syntax, a numerical unit, an exact subject code or an arithmetic equality.
+It cannot establish intent from a verb, a nearby negation or a title. The
+writer owns that interpretation and the offline reviewer labels every line.
+Unbound market commentary and legacy execution counts produce editorial
+advice on report and intraday paths. They cannot confer a receipt. Source
+citation validity, policy conflicts, unsupported actions and tampered
+references remain blocking. Specialist projection, decay and research
+consistency checks still interpret some prose and remain separate limits.
+
+Use `prose_claims.line_catalog` for writer choices and independent review.
+Register the section in `LINE_SECTIONS`. A new observation belongs in
+`report_facts` with validated fields, a stable pointer and the complete
+identity of the observation. Add a protected action to `_candidates` before
+checking eligibility in `_action`. Bad or incomplete evidence must never
+shrink the scope. Exercise every new row through both authoring transports,
+rendering, mutation, repair and review. No automatic action substitution
+is safe when an authored sentence has no matching record.
+
 Report writers use `plan_context.open.N.hold`, `.reduce`, `.stop` or
 `risk_debts.N.targets.M.breach` on a separate line. Intraday receives the
 same catalog as token/display pairs. Each new token binds the generation,
@@ -330,7 +349,11 @@ and a matching open hard-stop debt. A strategy prohibition blocks both.
 A debt can only be reported as outstanding. Every action pointer requires a current stamp.
 A policy-only refusal uses `holding_policies.TICKER.hold`. The checked set
 includes open cuts and trims, held names, outstanding forced debts and
-no-reduction policies. Every line mentioning these codes requires its own
+no-reduction policies. Unavailable strategy checks also protect the
+affected code and the P0 identifier. Their snapshots state only the
+evidence gap. Quote snapshots use price and daily move. Execution snapshots
+use all three integer counts from one active or passive population.
+Every line mentioning these codes requires its own
 renderer receipt, including neutral mentions. A line entirely rendered from
 evidence tokens or a validated intraday trigger also has a receipt. A copied
 display, mixed assertion or adjacent line has none. Reports and intraday
@@ -350,7 +373,7 @@ declaration. Keep labels and commentary off all three kinds of line.
 Run `PYTHONPATH=src python3 ops/audit/report_actions.py PACKET_DIR` locally
 to produce private JSONL. Review each line against its choices, including
 lines without a code. Pass `--reviews FILE` with a JSON object mapping each
-key to a list of intended catalog IDs, an empty list for no action or an
+key to a list of intended catalog IDs, an empty list for no declared line or an
 out-of-catalog ID for a conflict. Missing reviews remain pending. Keep both
 files out of version control. No model or delivery endpoint is invoked.
 
