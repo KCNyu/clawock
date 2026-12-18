@@ -519,7 +519,11 @@ def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False
     ctx = with_compute_receipts(ctx, workspace)
     issues = []
     if prose_claims.enabled(ctx):
-        renderer = prose_claims.ClaimRenderer(ctx, receipts=ctx.get('compute_receipts', ()))
+        from clawock.decision.plans import plan_holds
+
+        renderer = prose_claims.ClaimRenderer(
+            ctx, receipts=ctx.get('compute_receipts', ()),
+            plan_holds=plan_holds(ctx.get('plan_context')))
         authored = draft
         draft = renderer.render(authored, '报告', narrative=narrative)
         coverage = [] if narrative else _reference_coverage(authored, draft, ctx, renderer)

@@ -358,13 +358,15 @@ def test_plan_hold_reference_depends_on_the_whole_plan_not_condition_words():
     from clawock.reporting import evidence
     from clawock.harness.validation import check_plan_consistency
 
+    from clawock.decision.plans import plan_holds
+
     row = {"ticker": "XYZ", "action": "hold_and_watch"}
     plan = {"open": [row]}
     ctx = {"plan_context": plan}
     for wording in ("盯住止损线", "留意纪律位", "等硬止损确认", "monitor", ""):
         row["condition_detail"] = wording
         token, _ = evidence.render("{{plan_context.open.0.hold}}", evidence.build_catalog(ctx))
-        renderer = prose_claims.ClaimRenderer(ctx)
+        renderer = prose_claims.ClaimRenderer(ctx, plan_holds=plan_holds(plan))
         result = renderer.render(token, "test")
         assert result == "XYZ 今日计划持有观察"
         assert not renderer.issues
@@ -375,7 +377,7 @@ def test_plan_hold_reference_depends_on_the_whole_plan_not_condition_words():
                   {"open": [row, {"ticker": "XYZ", "action": "cut"}]}):
         changed = {"plan_context": other}
         assert "plan_context.open.0.hold" not in evidence.build_catalog(changed)
-        renderer = prose_claims.ClaimRenderer(changed)
+        renderer = prose_claims.ClaimRenderer(changed, plan_holds=plan_holds(other))
         renderer.render(token, "test")
         assert renderer.issues
 

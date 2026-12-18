@@ -498,7 +498,8 @@ def _trigger(roots, path, spec):
 class ClaimRenderer:
     """Read exact paths from trusted inputs and collect authoring errors."""
 
-    def __init__(self, context, *, packet=None, receipts=()):
+    def __init__(self, context, *, packet=None, receipts=(), plan_holds=()):
+        self.plan_holds = plan_holds
         self.roots = {'ctx': context, 'packet': packet or {}, 'compute': {
             row['receipt_id']: row for row in receipts if isinstance(row.get('receipt_id'), str)
         }}
@@ -535,12 +536,10 @@ class ClaimRenderer:
                 raise ValueError('缺少已触发的风险记录')
             return f'{value} {rule}已触发，尚未结案', False
         if mode == 'hold':
-            from clawock.decision.plans import plan_holds
-
             if (len(path) != 5 or path[:3] != ['ctx', 'plan_context', 'open']
                     or field != 'ticker' or not isinstance(value, str)
                     or not _ID_VALUE.fullmatch(value)
-                    or value not in plan_holds(roots['ctx']['plan_context'])):
+                    or value not in self.plan_holds):
                 raise ValueError('本代计划不支持持有声明')
             return f'{value} 今日计划持有观察', False
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
