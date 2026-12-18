@@ -7,21 +7,12 @@ description: Single-pass holdings analysis for kcn using workspace files and the
 
 Single-pass portfolio review. For multi-role analyst framework, use `portfolio-swarm-review` instead.
 
-## Required reads
+## Portfolio sources
 
-In this order:
-1. `/root/.openclaw/workspace/MEMORY.md` — rules, traps, user preferences
-2. `/root/.openclaw/workspace/portfolio.json` — authoritative holdings
-3. `/root/.openclaw/workspace/memory/theses/*.json` — canonical thesis state when present
-4. `../daily-deep-brief/references/technical-playbooks.md` — read before any add / average-down plan
-5. `/root/.openclaw/workspace/TOOLS.md` — data chain reference if anything fails
+Follow `../_shared/interactive-mode-reads.md` and check `portfolio.json` for the active book.
+Before an add or average-down plan, read `../daily-deep-brief/references/technical-playbooks.md`.
 
-`portfolio.json` is the only active/exited list: `shares > 0` is held, `shares == 0`
-is exited. There is no hand-maintained summary any more — the one that used to sit
-here went 3.5 months without a sync and ended up naming seven held positions as
-exited (#1067).
-
-The thesis registry is read-only during a portfolio review. Missing files mean
+Read applicable `memory/theses/*.json` when present. The thesis registry is read-only during a portfolio review. Missing files mean
 `unknown`, not permission to reconstruct a baseline from prior prose. Price moves
 may change valuation but cannot by themselves change business, moat, or management.
 
@@ -31,12 +22,12 @@ may change valuation but cannot by themselves change business, moat, or manageme
 
 ```bash
 # US: 7-route fallback, RSI/MA/news/signal, writes back to portfolio.json
-/root/.local/bin/clawock analyze-us
-/root/.local/bin/clawock analyze-us --no-news    # skip news
+clawock analyze-us
+clawock analyze-us --no-news    # skip news
 
 # HK: Tencent primary + Eastmoney full-batch independent cross-check/fallback → stooq → yfinance
-/root/.local/bin/clawock analyze-hk
-/root/.local/bin/clawock analyze-hk --no-news
+clawock analyze-hk
+clawock analyze-hk --no-news
 ```
 
 Use the returned quote coverage/source warnings to mark stale or unverified holdings; failure of an unused fallback alone does not invalidate a successful quote. Special trap: **00100 only has Tencent** — Tencent down means 00100 is stale.
@@ -129,7 +120,7 @@ Four buckets from Lens D, with concrete triggers/levels where applicable.
 
 - Direct, practical, no academic hedging
 - Tie every conclusion to actual holdings (no hypothetical names)
-- Respect the user's aggressive style — but call real risk plainly
+- Respect the user's current stated risk tolerance — but call real risk plainly
 - Tables for any 3+ data points
 - Cite data freshness: "数据: clawock analyze-us / clawock analyze-hk {timestamp}"
 - Flag stale legs loudly with ⚠️ before any conclusion drawn from them

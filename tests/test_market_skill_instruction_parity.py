@@ -57,3 +57,15 @@ def test_shared_prose_routes_numeric_facts_to_the_available_surface():
     assert '直聊和手写表格' in prose and '本次 compute 回执' in prose
     assert '来源、场次和单位' in interactive
     assert '手写表格时填入核过的行情和盈亏' in risk
+
+
+@pytest.mark.parametrize("skill", [
+    "hk-stock-analysis", "us-stock-analysis", "portfolio-risk-review", "portfolio-swarm-review",
+])
+def test_interactive_context_is_shared_and_portable(skill):
+    directory = ROOT / "skills" / skill
+    text = (directory / "SKILL.md").read_text(encoding="utf-8")
+    route = "../_shared/interactive-mode-reads.md"
+    assert route in text and (directory / route).is_file()
+    assert "/root/" not in text
+    assert "MEMORY.md" not in text

@@ -13,15 +13,9 @@ triggers:
 
 Workspace-native Hong Kong stock analyst. Uses the local fetch pipeline for live price + 恒指/恒科 baseline, then layers HK-specific analysis.
 
-## Required reads before answering
+## Interactive questions (Modes 1–5)
 
-交互问题（Modes 1-5）的共同前提两市场共用一份：先 read `../_shared/interactive-mode-reads.md`；下面按市场列出本轮要读的路径。
-
-In this order:
-1. `/root/.openclaw/workspace/MEMORY.md` — data rules, traps, 00100-only-Tencent warning
-2. `/root/.openclaw/workspace/TOOLS.md` — HK fallback chain detail, skill routing
-3. `/root/.openclaw/workspace/INVESTMENT_SOP.md` — standard startup sequence
-4. `/root/.openclaw/workspace/portfolio.json` — if the ticker is in the active book
+Use `../_shared/interactive-mode-reads.md` for desk context and source rules.
 
 ## Data source rule (non-negotiable)
 
@@ -29,15 +23,15 @@ In this order:
 
 ```bash
 # Full analysis: refreshes price + 恒指/恒科基准 + RSI/MA + Finnhub news + signal
-/root/.local/bin/clawock analyze-hk {TICKER}
-/root/.local/bin/clawock analyze-hk {TICKER} --no-news    # skip news
-/root/.local/bin/clawock analyze-hk --no-fetch            # use cached, analysis only
+clawock analyze-hk {TICKER}
+clawock analyze-hk {TICKER} --no-news    # skip news
+clawock analyze-hk --no-fetch            # use cached, analysis only
 ```
 
 **HK fallback chain (inside script):**
 1. **Tencent** `qt.gtimg.cn/q=r_hk{CODE}` — primary; batch first, then single-code retry for misses
 2. **Eastmoney HK** `push2.eastmoney.com/.../ulist.np/get` (secid prefix 116) — requested for **every ticker** as an independent batch, even when Tencent succeeded. When both succeed, prefer Tencent but compare `c` and `pc`; divergence >1% is persisted as holding `quote_divergence`, disclosed in `data_source`, and surfaced as an integrity `QUOTE_DIVERGENCE` WARN (also printed on stdout); a fresh quote clears the prior verdict when no divergence is reported. When Tencent misses, Eastmoney is the first fallback.
-3. **stooq.com** CSV — only for tickers still unresolved; same-day OHLCV; **caveat**: new IPOs (e.g. 00100) not covered, `prev_close` approximated from `open`
+3. **stooq.com** CSV — only for tickers still unresolved; same-day OHLCV; **caveat**: new listings may lack coverage, `prev_close` approximated from `open`
 4. **yfinance** — only for tickers still unresolved; frequently rate-limited, last-resort fallback
 
 **Removed routes (do not retry):**
@@ -45,7 +39,7 @@ In this order:
 
 **基本面路由（行情之外，2026-06-14 接入）：** 港股财报/关键指标走东财 datacenter — `clawock fundamentals`（datacenter-web + searchapi 子域实测稳定；行情链的 push2 由共享客户端独立尝试）。详见 Mode 3。⚠️ 资金流 `clawock fundflow` 写好但 push2his 在本服务器 IP 被封，暂不可用。
 
-**Critical trap — 00100 MINIMAX has only Tencent.** As a new IPO it has no stooq/yfinance coverage. If Tencent fails on 00100, say so explicitly before falling back — do not silently use yesterday's cache.
+**New listings:** Check actual coverage. Disclose Tencent failures and identify any fallback. Never silently use yesterday’s cache.
 
 **Web search is only for:** company news, 南向资金 flows, sector policy, peer fundamentals, qualitative thesis — never primary quotes.
 
@@ -143,7 +137,7 @@ Output:
 ## Examples
 
 **User:** "00100 怎么样"
-**Approach:** Mode 1 — `clawock analyze-hk 00100 --no-news`, 注意 Tencent 是唯一源, 失败要明说; 输出价 + PnL + 一句话判断
+**Approach:** Mode 1 — `clawock analyze-hk 00100 --no-news`, 核对实际来源，失败要明说; 输出价 + PnL + 一句话判断
 
 **User:** "恒科今天什么情况"
 **Approach:** Mode 4 — 拉 ^HSTECH 走势, 加南向资金当日数据, 列出 03032/07226 等代表股表现, 一段大势判断
@@ -160,4 +154,4 @@ For interactive technical, fundamental or full reports, use
 
 - `../scrapling/SKILL.md` — 当 Tencent/Eastmoney/stooq/yfinance 全挂 或需要抓雪球/富途社区时
 - `../tavily-search/SKILL.md` — 中文新闻 / 南向资金数据 / 政策搜索的可选配置入口；skill 名是 `tavily`，catalog/key 不可用或脚本返回 unavailable 时用当前会话可用搜索
-- `/root/.openclaw/workspace/TradingAgents/` — 用户已克隆的 TauricResearch 多 agent 框架。深度分析需要 bull/bear debate 时可参考其 agent 角色设计
+- `TradingAgents/` — 如已安装，深度分析需要 bull/bear debate 时可参考其角色设计

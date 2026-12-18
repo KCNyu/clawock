@@ -13,15 +13,9 @@ triggers:
 
 Workspace-native US stock analyst. Always uses kcn's local pipeline for price/RSI/MA/signal — uses web search only for news, peer data, fundamentals.
 
-## Required reads before answering
+## Interactive questions (Modes 1–5)
 
-交互问题（Modes 1-5）的共同前提两市场共用一份：先 read `../_shared/interactive-mode-reads.md`；下面按市场列出本轮要读的路径。
-
-In this order:
-1. `/root/.openclaw/workspace/MEMORY.md` — data rules and traps (especially the "禁止用 portfolio.json 缓存价" rule)
-2. `/root/.openclaw/workspace/TOOLS.md` — script paths, provider fallback chains, skill routing table
-3. `/root/.openclaw/workspace/INVESTMENT_SOP.md` — standard startup sequence for investment questions
-4. `/root/.openclaw/workspace/portfolio.json` — if the ticker is in the active book, cost basis and PnL matter
+Use `../_shared/interactive-mode-reads.md` for desk context and source rules.
 
 ## Data source rule (non-negotiable)
 
@@ -29,11 +23,11 @@ In this order:
 
 ```bash
 # Full analysis: refreshes price + RSI-14 / MA20 / MA50 + Finnhub news + signal
-/root/.local/bin/clawock analyze-us {TICKER}
-/root/.local/bin/clawock analyze-us {TICKER} --no-news    # skip news (save Finnhub quota)
+clawock analyze-us {TICKER}
+clawock analyze-us {TICKER} --no-news    # skip news (save Finnhub quota)
 
 # Price-only refresh
-/root/.local/bin/clawock us-quotes {TICKER}
+clawock us-quotes {TICKER}
 ```
 
 The script internally runs the 7-route fallback (Nasdaq API → Eastmoney → Finnhub → Yahoo v8 → yfinance → Alpha Vantage → Polygon), pulls `prev_close` independently from Polygon's `/prev` endpoint (so `today_change` is trustworthy after close), and writes back to `portfolio.json` if the ticker is held. Bypassing it re-introduces every bug it was written to fix.
@@ -138,11 +132,11 @@ For "X vs Y" requests:
 
 ## Output style (kcn-tuned)
 
-The user is aggressive, table-first, and hates filler. Match that:
+Use the current risk tolerance and presentation preferences:
 
 - **Direct verdicts.** "RKLB looks toppy at $118, RSI 73, would trim on strength" beats "RKLB shows signs of being overbought; consider monitoring."
 - **Tables for any 3+ data points.** Price/PnL/RSI/MA/signal lives in a table, not prose.
-- **No hedging boilerplate.** Skip "This is not financial advice" — the user knows, and `MEMORY.md` has the trading style on record.
+- **No hedging boilerplate.** Skip "This is not financial advice" — state specific uncertainty and downside instead.
 - **Cite the data freshness.** End with "数据: clawock analyze-us {timestamp}" so the user knows price is live, not cached.
 - **Flag stale data loudly.** If the script's fallback chain failed all 7 routes, lead with "⚠️ 数据获取失败，以下为旧缓存数据" before any analysis.
 
