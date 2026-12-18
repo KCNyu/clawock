@@ -324,7 +324,7 @@ def fallback_block(ctx):
     return block + ('\n' + '\n'.join(extra) if extra else '')
 
 
-def validate(body, ctx, model_text, *, narrative=False):
+def validate(body, ctx, model_text, *, narrative=False, action_lines=()):
     """Validate the delivered message.
 
     `body` is what gets sent; `model_text` is the part the MODEL wrote — the prose
@@ -394,7 +394,7 @@ def validate(body, ctx, model_text, *, narrative=False):
 
     # 9. 正文与今日计划、风控账本、持仓策略说反话（模型文本）—— escalating，
     # 一条聚合，见 check_plan_consistency（2026-10-26 港股收盘 / 美股开盘）。
-    issues.extend(check_plan_consistency(checked, ctx))
+    issues.extend(check_plan_consistency(checked, ctx, action_lines=action_lines))
 
     # 10. 硬伤闸（裸内部 ID / 无单位裸浮点尾缀 / 明显错误的股票代码 / 逾期缺单位 /
     # 同段重复引用 / 错日或冲突研究引用）—— 无论 strict 还是 narrative 模式一律拦，
@@ -517,7 +517,7 @@ def _reference_coverage(draft, rendered, ctx, renderer):
 def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False):
     """Resolve authored references before assembling and checking the reader text."""
     ctx = with_compute_receipts(ctx, workspace)
-    issues = []
+    issues, action_lines = [], ()
     if prose_claims.enabled(ctx):
         from clawock.decision.plans import plan_holds
 
@@ -526,11 +526,12 @@ def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False
             plan_holds=plan_holds(ctx.get('plan_context')))
         authored = draft
         draft = renderer.render(authored, '报告', narrative=narrative)
+        action_lines = renderer.action_lines
         coverage = [] if narrative else _reference_coverage(authored, draft, ctx, renderer)
         issues = [*renderer.issues, *renderer.advisories, *coverage]
     body = assemble_message(ctx, draft)
     if validator is validate:
-        checked = validator(body, ctx, draft, narrative=narrative)
+        checked = validator(body, ctx, draft, narrative=narrative, action_lines=action_lines)
     else:
         # Callers may supply a narrow validator (tests, replay stubs).
         checked = validator(body, ctx, draft)

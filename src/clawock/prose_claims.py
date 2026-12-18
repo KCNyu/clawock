@@ -1,6 +1,8 @@
 """Resolve publication claims against the evidence visible in one generation."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from decimal import Decimal, InvalidOperation
 from itertools import islice
@@ -495,6 +497,103 @@ def _trigger(roots, path, spec):
     return f'{path[2]} {verb}{result}'
 
 
+_ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
+_CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触发',
+               'index_breakdown': '指数破位', 'price_above': '价格≥', 'price_below': '价格≤'}
+
+
+def _action(context, held, pointer, kind):
+    """Resolve the referenced ledger row, never an author-supplied verdict."""
+    path = _segments(pointer)
+    if len(path) != 5 or path[0] != 'ctx':
+        raise ValueError('动作需要本代计划或风险目标')
+    ticker = _resolve(context, path[1:])
+    if not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
+        raise ValueError('动作缺少有效标的')
+    forbidden = ((context.get('holding_policies') or {}).get(ticker) or {}).get('forbid_reduce_advice')
+    if path[1] == 'risk_debts' and path[3] == 'targets':
+        debt = _resolve(context, path[1:3])
+        rule = FORCED_DEBT_RULE.get(debt.get('type'))
+        if (kind != 'breach' or not rule or context.get('risk_debts_error')
+                or not isinstance(debt.get('targets'), list)):
+            raise ValueError('未结风险只能声明已触发')
+        if forbidden and debt['type'] in ('hard_stop', 'leveraged_hard_stop'):
+            raise ValueError('策略冲突：不适用硬止损')
+        return ticker, f'{ticker} {rule}已触发，尚未结案', [debt.get('breach_id'), debt['type']]
+    if path[1:3] != ['plan_context', 'open'] or path[4] != 'ticker':
+        raise ValueError('需要本代未结计划')
+    plan = context['plan_context']
+    row = _resolve(context, path[1:4])
+    if plan.get('truncated') or plan.get('error') or row.get('execution_status') not in (None, 'unknown'):
+        raise ValueError('计划不完整或已处置')
+    identity = [row.get('decision_id'), row.get('action'), row.get('condition'), row.get('condition_price')]
+    if kind == 'hold' and ticker in held:
+        return ticker, f'{ticker} 今日计划持有观察', identity
+    if forbidden:
+        raise ValueError('策略冲突：不允许减仓或止损')
+    shares = row.get('shares')
+    if (kind not in ('reduce', 'stop') or ticker in held or not row.get('decision_id')
+            or row.get('action') not in ('cut', 'trim_on_rebound')
+            or type(shares) is not int or shares <= 0 or row.get('execution_status') != 'unknown'):
+        raise ValueError('本代无对应未执行减仓计划')
+    condition = _CONDITIONS.get(row.get('condition'))
+    if not condition:
+        raise ValueError('未知减仓条件')
+    if row['condition'] in ('price_above', 'price_below'):
+        price = row.get('condition_price')
+        if type(price) not in (float, int) or not isfinite(price) or price <= 0:
+            raise ValueError('条件价不可用')
+        condition += str(price)
+    identity.append(shares)
+    prefix = ''
+    if kind == 'stop':
+        debt = next((d for d in context.get('risk_debts') or []
+                     if isinstance(d, dict) and d.get('type') in ('hard_stop', 'leveraged_hard_stop')
+                     and isinstance(d.get('targets'), list) and ticker in d['targets']
+                     and d.get('breach_id')), None)
+        if not debt or context.get('risk_debts_error') or row['action'] != 'cut' or row.get('driven_by') != 'risk_rule':
+            raise ValueError('止损需要同票未结硬止损和风控减仓计划')
+        identity.append(debt['breach_id'])
+        prefix = '硬止损已触发，'
+    return ticker, f'{ticker} {prefix}计划减仓{shares}股，条件为{condition}，执行状态未回填', identity
+
+
+def action_claim(context, held, pointer, kind):
+    ticker, display, identity = _action(context, held, pointer, kind)
+    # Bind even when an index is reused after a change of condition or target.
+    encoded = json.dumps([context.get('context_id'), ticker, kind, identity], separators=(',', ':'))
+    stamp = hashlib.sha256(encoded.encode()).hexdigest()[:16]
+    return {'pointer': pointer[5:] + '|' + kind, 'value': ticker,
+            'token': f'[[{pointer}|{kind}.{stamp}]]', 'display': display}
+
+
+def action_catalog(context, held):
+    """The two author transports expose the same finite set of current claims."""
+    out = {}
+
+    def offer(ident, pointer, kind):
+        try:
+            out[ident + '.' + kind] = action_claim(context, held, pointer, kind)
+        except ValueError:
+            pass  # The submitted token is always verified again by ClaimRenderer.
+
+    for i, row in enumerate((context.get('plan_context') or {}).get('open') or []):
+        base = f'/ctx/plan_context/open/{i}/ticker'
+        ident = f'plan_context.open.{i}'
+        if row.get('ticker') in held:
+            offer(ident, base, 'hold')
+        elif row.get('action') in ('cut', 'trim_on_rebound'):
+            offer(ident, base, 'reduce')
+            if row.get('driven_by') == 'risk_rule':
+                offer(ident, base, 'stop')
+    for i, debt in enumerate(context.get('risk_debts') or []):
+        if not isinstance(debt, dict) or not isinstance(debt.get('targets'), list):
+            continue
+        for j in range(len(debt['targets'])):
+            offer(f'risk_debts.{i}.targets.{j}', f'/ctx/risk_debts/{i}/targets/{j}', 'breach')
+    return out
+
+
 class ClaimRenderer:
     """Read exact paths from trusted inputs and collect authoring errors."""
 
@@ -507,6 +606,7 @@ class ClaimRenderer:
         self.advisories = []
         self.references = []
         self.resolved_tokens = set()
+        self.action_lines = set()
         self.measurements_by_scope = {}
 
     def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
@@ -526,22 +626,14 @@ class ClaimRenderer:
                 session_date=roots['ctx'].get('date') if path[0] == 'ctx' and len(path) >= 2 and path[1] == 'research' else None,
             ), False
         value = _resolve(roots, path)
-        if mode == 'breach':
-            if (len(path) != 5 or path[:2] != ['ctx', 'risk_debts'] or path[3] != 'targets'
-                    or not isinstance(value, str) or not _ID_VALUE.fullmatch(value)):
-                raise ValueError('需要本代未结风险的目标')
-            debt = _resolve(roots, path[:3])
-            rule = FORCED_DEBT_RULE.get(debt.get('type'))
-            if not rule or not isinstance(debt.get('targets'), list):
-                raise ValueError('缺少已触发的风险记录')
-            return f'{value} {rule}已触发，尚未结案', False
-        if mode == 'hold':
-            if (len(path) != 5 or path[:3] != ['ctx', 'plan_context', 'open']
-                    or field != 'ticker' or not isinstance(value, str)
-                    or not _ID_VALUE.fullmatch(value)
-                    or value not in self.plan_holds):
-                raise ValueError('本代计划不支持持有声明')
-            return f'{value} 今日计划持有观察', False
+        kind = mode.partition('.')[0]
+        if kind in _ACTION_MODES:
+            claim = action_claim(roots['ctx'], self.plan_holds, pointer, kind)
+            # v1 hold/breach tokens refer to a current row by index. They
+            # still go through the same complete ledger and policy checks.
+            if mode not in ('hold', 'breach') and claim['token'] != f'[[{token}]]':
+                raise ValueError('动作引用已过期或被改写')
+            return claim['display'], False
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
             if value is None or isinstance(value, (dict, list)):
                 return '', False
@@ -690,11 +782,13 @@ class ClaimRenderer:
         def replace(match):
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
-                if match[1].endswith(('|hold', '|breach')):
+                pointer, _, mode = match[1].partition('|')
+                if mode.partition('.')[0] in _ACTION_MODES:
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if before.strip() or after.strip() not in ('', '。'):
                         raise ValueError('计划或风险声明须单独一行，不可改写')
+                    self.action_lines.add(value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]
@@ -708,7 +802,6 @@ class ClaimRenderer:
                     if legacy_percent:
                         value = value[:-1]
                     expanded_measurements[match.start()] = value
-                pointer, _, mode = match[1].partition('|')
                 if pointer.endswith('/ticker'):
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     if (value and _ID_VALUE.fullmatch(value)

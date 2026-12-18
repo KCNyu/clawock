@@ -321,8 +321,14 @@ and [LangChain structured output](https://docs.langchain.com/oss/python/langchai
 
 ### Structured publication claims
 
-Report writers can cite a passive decision with `plan_context.open.N.hold`
-or a debt target with `risk_debts.N.targets.M.breach` on its own line.
+Report writers use `plan_context.open.N.hold`, `.reduce`, `.stop` or
+`risk_debts.N.targets.M.breach` on a separate line. Intraday receives the
+same catalog as token/display pairs. Each new token binds the generation,
+ticker, kind and row identity. Reduce needs a sized, open sell decision
+with its recorded condition. Stop additionally requires a risk-driven cut
+and a matching open hard-stop debt. A strategy prohibition blocks both.
+A debt can only be reported as outstanding. Historical hold and breach
+pointers still resolve against the current rows with all policy checks.
 The renderer checks the complete open plan or the outstanding forced rule
 and supplies both subject and verdict. Mixed text is rejected. Free prose
 retains the existing conflict checks. A malformed morning JSON draft can

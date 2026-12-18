@@ -610,7 +610,7 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
     assert calls == ["prepare", "save", "submit"]
 
 
-@pytest.mark.parametrize("retry", [False, True])
+@pytest.mark.parametrize("retry", [False, True, "timeout"])
 def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter
@@ -634,7 +634,7 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
             context = dict(complete=True, author_paths=author_paths)
             return 0, dict(context=context, context_id="gen", status="ok"), ""
         submits.append(argv)
-        assert "--data-only" not in argv
+        assert ("--data-only" in argv) == (retry == "timeout")
         assert argv[1] == "submit"
         assert argv[argv.index("--context-id") + 1] == "gen"
         return 0, dict(status="pass"), ""
@@ -648,19 +648,31 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
         "generate",
         lambda self, request: self._draft(request, '{"judge":1,"judge":2}' if retry else payload, "fake-1"),
     )
+
     def revise(self, request, draft, issues):
         from clawock.reporting.writers.base import build_revise_prompt
 
         assert issues[0]["duplicate_field"] == "judge"
         assert "完整三对象 JSON" in build_revise_prompt(request, draft, issues)
+        if retry == "timeout":
+            from clawock.reporting.writers.mcode import McodeWriter
+
+            assert McodeWriter()._call_timeout(request, lightweight=True) == args.call_timeout
+            assert args.call_timeout > 50
+            raise run.WriterError("writer timed out")
         return self._draft(request, payload, "fake-2")
 
     monkeypatch.setattr(FakeWriter, "revise", revise)
     assert run._packet_pipeline(args, job, "test") == 0
     events = [json.loads(line) for line in args.ledger.read_text().splitlines()]
     assert len(submits) == 1
-    assert sum(e["event"] == "brief_retry" for e in events) == int(retry)
+    assert sum(e["event"] == "brief_retry" for e in events) == int(bool(retry))
     author = [event for event in events if event["event"] == "author"][-1]
+    if retry == "timeout":
+        assert author["status"] == "fallback_deterministic_card"
+        assert not any(path.exists() for path in author_paths.values())
+        assert [e["reason"] for e in events if e["event"] == "brief_retry_failed"] == ["timeout"]
+        return
     assert author["status"] == "authored"
     assert author["writer_draft"] is True
     assert author["draft_chars"] == len(payload)

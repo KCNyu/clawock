@@ -1,0 +1,110 @@
+"""Report and intraday declarations are generated only from live source rows."""
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from clawock import prose_claims
+from clawock.decision.plans import plan_holds
+from clawock.harness import intraday_postflight, report, validation
+from clawock.reporting import brief, evidence, intraday
+
+
+def context():
+    return {
+        'context_id': 'generation', 'market': 'hk', 'date': '2026-12-18',
+        'prose_claims_version': 1, 'raw_wechat_block': '行情', 'title': '报告',
+        'plan_context': {'open': [
+            dict(ticker='XYZ', action='cut', condition='price_below', condition_price=10,
+                 shares=12, execution_status='unknown', decision_id='dec-test', driven_by='risk_rule'),
+        ]},
+        'risk_debts': [dict(type='hard_stop', targets=['XYZ'], breach_id='risk-test')],
+    }
+
+
+def resolve(ctx, token):
+    renderer = prose_claims.ClaimRenderer(ctx, plan_holds=plan_holds(ctx['plan_context']))
+    text = renderer.render(token, 'test')
+    return text, renderer.issues
+
+
+@pytest.mark.parametrize('kind', ['reduce', 'stop'])
+def test_both_writers_bind_the_same_open_action(tmp_path, kind):
+    ctx = context()
+    catalog = evidence.build_catalog(ctx)
+    name = 'plan_context.open.0.' + kind
+    token, _ = evidence.render('{{' + name + '}}', catalog)
+    assert '{{' + name + '}}' in '\n'.join(brief._plans(ctx, brief._Refs(catalog)))
+    raw = json.dumps(dict(ctx, fields=[['market', 'hk']], slot='open')).encode()
+    part = tmp_path / 'part'
+    part.write_bytes(raw)
+    receipt = dict(context_id=ctx['context_id'], context=dict(
+        slot='open', authoring={}, reference_modes={}, reference_fields={},
+        parts=[dict(path=part, sha256=hashlib.sha256(raw).hexdigest())]))
+    assert token in intraday.prompt(Path(__file__).resolve().parents[1], receipt, ctx)
+    result, issues = resolve(ctx, token)
+    assert not issues and 'XYZ' in result and '减仓12股' in result and '≤10' in result
+    assert ('硬止损已触发' in result) == (kind == 'stop')
+    for invalid in ('否认' + token, token + '，立即清仓', token + 'a',
+                    token.replace('0/ticker', '3/ticker'), token.replace(kind + '.', kind + '.a')):
+        assert resolve(ctx, invalid)[1]
+    for key, value in [('action', 'watch'), ('decision_id', 'other'), ('condition_price', 12),
+                       ('ticker', 'OTHER'), ('execution_status', 'followed'), ('shares', 30)]:
+        changed = context()
+        changed['plan_context']['open'][0][key] = value
+        assert resolve(changed, token)[1], key
+    ctx['holding_policies'] = {'XYZ': {'forbid_reduce_advice': True}}
+    assert name not in evidence.build_catalog(ctx)
+    _, _, intraday_issues, _ = intraday_postflight.prepare_prose(ctx, '▎我的看法\n' + token, tmp_path)
+    _, report_issues = report.prepare_report(ctx, '▎操作建议\n' + token, tmp_path)
+    for findings, classify in ((intraday_issues, intraday_postflight.categorize),
+                               (report_issues, report.categorize)):
+        conflicts = [s for s in findings if '策略冲突' in s]
+        assert conflicts and classify(conflicts) == 'fail'
+
+
+def test_stop_needs_same_ticker_debt_and_cannot_deny_a_breach():
+    ctx = context()
+    catalog = evidence.build_catalog(ctx)
+    token = catalog['plan_context.open.0.stop']['token']
+    breach = catalog['risk_debts.0.targets.0.breach']['token']
+    assert resolve(ctx, breach.replace('breach.', 'denied.'))[1]
+    assert resolve(ctx, breach + '未触发')[1]
+    for change in (dict(type='regime_delever'), dict(targets=['OTHER']), dict(breach_id='changed')):
+        changed = context()
+        changed['risk_debts'][0].update(change)
+        assert resolve(changed, token)[1]
+    ctx['risk_debts'] = []
+    assert resolve(ctx, token)[1] and resolve(ctx, breach)[1]
+
+
+def test_only_exact_bound_lines_skip_the_legacy_guard(monkeypatch):
+    ctx = context()
+    ctx['plan_context']['open'][0]['action'] = 'watch'
+    token = evidence.build_catalog(ctx)['plan_context.open.0.hold']['token']
+    renderer = prose_claims.ClaimRenderer(ctx, plan_holds={'XYZ'})
+    text = renderer.render(token, 'test')
+    assert not renderer.issues
+    assert validation.check_plan_consistency(text + '\nXYZ 立即减仓', ctx, action_lines=renderer.action_lines)
+    monkeypatch.setattr(validation, 'is_reduce_directive', lambda *a, **kw: pytest.fail('prose gate'))
+    assert not validation.check_plan_consistency(text, ctx, action_lines=renderer.action_lines)
+
+
+@pytest.mark.parametrize('text', [
+    '当前计划为维持现有杠杆仓，并继续盯住止损线', '继续盯紧止损位，等待纪律触发',
+    '继续观察硬止损状态与账户处置选择', '留意硬止损确认', '继续留意止损线',
+    '继续等硬止损确认', '继续等待止损确认', '继续跟踪止损线', '继续监控止损线', '继续等待确认止损状态', '继续在观察止损状态',
+])
+def test_observation_is_not_an_action(text):
+    assert not validation.is_reduce_directive('07226：' + text)
+    for action in ('并立即止损', '并减仓', '，必须执行硬止损', '，建议减半'):
+        assert validation.is_reduce_directive('07226：' + text + action)
+
+
+@pytest.mark.parametrize('text', [
+    '建议按止损线卖出', '继续按止损线卖出', '必须按止损位卖出',
+    '立即按止损位卖出', '执行硬止损', '建议执行止损线', '继续按止损状态卖出',
+])
+def test_level_cannot_hide_a_following_predicate(text):
+    assert validation.is_reduce_directive('XYZ ' + text)
