@@ -1,11 +1,11 @@
 ---
 name: portfolio-swarm-review
-description: Multi-agent swarm review of kcn's current holdings. Inspired by TauricResearch/TradingAgents framework already in workspace — three-tier analysis (analysts → bull/bear debate → risk debate + judge) with confidence scoring. Use for post-close reviews, holiday/next-session planning, pre-add sizing decisions, and any moment where a single-pass review is not enough. For lighter single-shot work, use portfolio-risk-review.
+description: Multi-agent swarm review of kcn's current holdings. Inspired by TauricResearch/TradingAgents framework — three-tier analysis (analysts → bull/bear debate → risk debate + judge) with confidence scoring. Use for post-close reviews, holiday/next-session planning, pre-add sizing decisions, and any moment where a single-pass review is not enough. For lighter single-shot work, use portfolio-risk-review.
 ---
 
 # Portfolio Swarm Review
 
-Multi-agent portfolio review. Structure mirrors the TauricResearch/TradingAgents design — analysts (Tier 1) → researchers (Tier 2) → risk debators + judge (Tier 3). Each tier is distinct in the output; the Judge synthesizes. (The reference repo is no longer cloned locally; the structure is recorded here.)
+Multi-agent portfolio review. Structure mirrors the TauricResearch/TradingAgents design — analysts (Tier 1) → researchers (Tier 2) → risk debators + judge (Tier 3). Each tier is distinct in the output; the Judge synthesizes.
 
 ## Portfolio sources
 
@@ -21,7 +21,7 @@ clawock analyze-us    # US 7-route fallback
 clawock analyze-hk    # HK Tencent + Eastmoney full-batch cross-check/fallback → stooq → yfinance
 ```
 
-If a leg is stale, name the exact ticker and limit confidence on conclusions involving it. **00100 only has Tencent** — flag explicitly if that leg fails. KR linkage: read the KR names off `portfolio.json` (`shares > 0`) each run — 07709/07747
+If a leg is stale, name the exact ticker and limit confidence on conclusions involving it. KR linkage: read the KR names off `portfolio.json` (`shares > 0`) each run — 07709/07747
 come and go, and SKHY (SK Hynix ADR) is an independent line.
 
 ## Holdings bucketing — read each run, do not hardcode

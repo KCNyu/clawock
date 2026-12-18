@@ -30,7 +30,7 @@ clawock analyze-hk
 clawock analyze-hk --no-news
 ```
 
-Use the returned quote coverage/source warnings to mark stale or unverified holdings; failure of an unused fallback alone does not invalidate a successful quote. Special trap: **00100 only has Tencent** — Tencent down means 00100 is stale.
+Use the returned quote coverage/source warnings to mark stale or unverified holdings; failure of an unused fallback alone does not invalidate a successful quote.
 
 KR linkage: 07709/07747 are frequently at `shares == 0`, and SKHY (SK Hynix ADR)
 is an independent line — read the KR names off `portfolio.json` (`shares > 0`)
@@ -45,9 +45,9 @@ rather than assuming any part of the chain is held or dead.
 | **US growth / single-name beta** | Active US non-leveraged names (typically aggressive growth) |
 | **US leverage ETF** | Anything in `portfolio.json` flagged `is_leveraged_etf: true` (SOXL, RKLX, MSFU, ROBN-class names; rotates over time) |
 | **US theme / special situation** | Regulatory / catalyst-driven (e.g. CRCL ~ GENIUS Act stablecoin) |
-| **HK lower-beta core** | Index / sector ETFs without leverage (currently 03032, 03033) |
-| **HK single-name** | Individual HK equities (currently 00100 AI, 02208 wind) |
-| **HK leverage ETF** | 2x/3x recipes (currently 07226 南方2x恒科) |
+| **HK lower-beta core** | Index / sector ETFs without leverage (e.g. 03032, 03033) |
+| **HK single-name** | Individual HK equities (e.g. 00100 AI, 02208 wind) |
+| **HK leverage ETF** | 2x/3x recipes (e.g. 07226 南方2x恒科) |
 
 The framing is stable; the contents drift. Verify each session against `portfolio.json`.
 
