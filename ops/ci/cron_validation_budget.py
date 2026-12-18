@@ -5,6 +5,7 @@ from pathlib import Path
 from statistics import median
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from timeit import Timer
 from time import process_time
 
@@ -15,7 +16,7 @@ def sample(checkout):
     sys.path.insert(0, str(_CHECKOUT / "src"))
     import clawock
     from clawock.harness.validation import check_plan_consistency
-    from clawock.reporting.morning import _envelope
+    from clawock.reporting.morning import _envelope, save
 
     if not Path(clawock.__file__).resolve().is_relative_to(_CHECKOUT / "src"):
         raise RuntimeError("wrong clawock checkout")
@@ -35,8 +36,22 @@ def sample(checkout):
     }
     for check in cases.values():
         check()
-    return {key: Timer(check, timer=process_time).timeit(200) * 5000
-            for key, check in cases.items()}  # microseconds per invocation
+    costs = {key: Timer(check, timer=process_time).timeit(200) * 5000
+             for key, check in cases.items()}  # microseconds per invocation
+    # Include the three atomic writes in the critical path, with synthetic
+    # drafts on the runner's tmpfs. CPU time excludes waiting on the filesystem.
+    with TemporaryDirectory(dir="/dev/shm") as tmp:
+        root = Path(tmp)
+        paths = {k: root / "memory" / ".tmp" / k for k in ("plan", "judgment", "insights")}
+        receipt = {"context_id": "test", "context": {"author_paths": paths}}
+
+        def submit_drafts():
+            if save(root, receipt, {}, draft) != "authored":
+                raise RuntimeError("brief did not reach draft handoff")
+
+        submit_drafts()
+        costs["brief_save"] = Timer(submit_drafts, timer=process_time).timeit(100) * 10000
+    return costs
 
 
 def compare(base):

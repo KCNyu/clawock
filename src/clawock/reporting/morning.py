@@ -215,8 +215,12 @@ def save(root, receipt, ctx, text, detail=None):
             else item
             for item in narrative["data_holes"]
         ]
+    # Keep the strict decoder within the handoff budget. The private drafts
+    # are machine inputs, while the legacy public plan retains its formatting.
+    scratch = Path(root) / "memory" / ".tmp"
     for key, draft in drafts.items():
-        safe_write_json(receipt["context"]["author_paths"][key], draft)
+        path = Path(receipt["context"]["author_paths"][key])
+        safe_write_json(path, draft, indent=None if path.parent == scratch else 2)
     return "authored"
 
 
