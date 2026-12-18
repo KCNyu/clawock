@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from clawock import prose_claims, research_records
 from clawock.decision.plans import plan_holds
-from clawock.harness.validation import unbound_action_lines
+from clawock.harness.validation import line_catalog, unbound_action_lines
 
 
 def inspect_packet(path, reviews):
@@ -20,7 +20,7 @@ def inspect_packet(path, reviews):
     if research.is_file():
         ctx = research_records.merge(ctx, research_records.load(research))
     held = plan_holds(ctx.get("plan_context"))
-    catalog = prose_claims.line_catalog(ctx)
+    catalog = line_catalog(ctx)
     tokens = {entry["token"]: name for name, entry in catalog.items()}
     allowed = {entry["token"][2:-2] for entry in catalog.values()}
     for number, raw in enumerate(path.read_text().splitlines(), 1):

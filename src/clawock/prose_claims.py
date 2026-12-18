@@ -702,10 +702,7 @@ def unavailable_subjects(context):
     return {'P0'} | {row['ticker'] for _, row in rows if isinstance(row.get('ticker'), str) and row['ticker']}
 
 
-def action_scope(context):
-    from clawock.decision.plans import plan_holds
-
-    held = plan_holds(context.get('plan_context'))
+def action_scope(context, held):
     return sorted(unavailable_subjects(context) | {
         ticker for ticker, *_ in _candidates(context, held) if isinstance(ticker, str) and ticker
     })
@@ -721,29 +718,11 @@ def action_catalog(context, held):
     return out
 
 
-def line_catalog(context):
-    """One list of eligible lines for both transports, repair and audit."""
-    from clawock.decision.plans import plan_holds
-
-    catalog = {**report_facts(context), **action_catalog(context, plan_holds(context.get('plan_context')))}
-    for name, item in catalog.items():
-        item['section'] = LINE_SECTIONS[name.partition('.')[0]]
-    return catalog
-
-
 LINE_SECTIONS = {
     'peer_scan': '情绪面', 'holdings': '技术面', 'full_holdings': '技术面',
     'plan_context': '操作建议', 'holding_policies': '操作建议', 'decision_metrics': '操作建议',
     'risk_debts': '风险提示', 'risk_followups': '风险提示', 'strategy_checks': '风险提示',
 }
-
-
-def line_authoring(context):
-    return {
-        'protected_tickers': action_scope(context),
-        'action_claims': [[entry['token'], entry['display']] for entry in line_catalog(context).values()],
-        'line_rule': LINE_RULE,
-    }
 
 
 def line_mode(token):

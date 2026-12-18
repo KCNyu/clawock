@@ -15,6 +15,8 @@ from clawock.harness.artifacts import clawock_argv
 from clawock.harness.validation import (
     REPORT_CHAR_LIMITS,
     is_soft_char_limit,
+    line_authoring,
+    line_catalog,
     mentions_ticker,
     section_body,
     section_marker_end,
@@ -175,7 +177,7 @@ def market_authoring(workflow, ctx):
     fixed = len(assemble_message(ctx, ''))
     soft = REPORT_CHAR_LIMITS['soft']
     authoring = {
-        **prose_claims.line_authoring(ctx),
+        **line_authoring(ctx),
         'assembled_soft_chars': soft,
         'fixed_card_chars': fixed,
         'rendered_prose_budget_chars': max(0, soft - fixed - 2),
@@ -706,7 +708,7 @@ def _enrich_prose_issues(issues, prose, ctx):
             if excerpt:
                 row['excerpt'] = excerpt
             row['fix'] = prose_claims.LINE_RULE
-            row['line_choices'] = [key for key, item in prose_claims.line_catalog(ctx).items()
+            row['line_choices'] = [key for key, item in line_catalog(ctx).items()
                                    if mentions_ticker(message, item['value'])]
         elif '报告长度' in message and '上限' in message and '软上限' not in message:
             m = re.search(r'报告长度\s*(\d+)\s*字\s*>\s*(\d+)\s*上限', message)

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from clawock import prose_claims
+from clawock.harness.validation import line_authoring
 from clawock.harness import intraday_postflight as post
 from clawock.intraday_status import normalize_status
 from clawock.safe_io import safe_write_json, safe_write_text
@@ -50,7 +51,7 @@ def prompt(code, receipt, ctx):
     }
     payload["fields"] = fields
     # Regenerate from verified fields even when reading an older receipt.
-    payload["authoring"] = {**context["authoring"], **prose_claims.line_authoring(ctx)}
+    payload["authoring"] = {**context["authoring"], **line_authoring(ctx)}
     # Keep the exact path/value pairs. Reference-only evidence is included once.
     keys = {path[0] for path, _ in fields}
     for key in (

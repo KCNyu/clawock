@@ -331,7 +331,7 @@ citation validity, policy conflicts, unsupported actions and tampered
 references remain blocking. Specialist projection, decay and research
 consistency checks still interpret some prose and remain separate limits.
 
-Use `prose_claims.line_catalog` for writer choices and independent review.
+Use `harness.validation.line_catalog` for writer choices and independent review.
 Register the section in `LINE_SECTIONS`. A new observation belongs in
 `report_facts` with validated fields, a stable pointer and the complete
 identity of the observation. Add a protected action to `_candidates` before

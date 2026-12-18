@@ -25,7 +25,7 @@ def test_one_catalog_from_writer_to_independent_review(tmp_path, name):
     ctx = packet()
     catalog = evidence.build_catalog(ctx)
     token = catalog[name]['token']
-    assert token == prose_claims.line_catalog(ctx)[name]['token']
+    assert token == validation.line_catalog(ctx)[name]['token']
     assert '{{' + name + '}}' in brief.build_brief(ctx, catalog, market='hk', phase='open', budget=3400)
     (tmp_path / 'context.json').write_text(json.dumps(ctx))
     path = tmp_path / 'report-prose.md'
@@ -73,7 +73,7 @@ def test_editorial_findings_cannot_block_or_grant_receipts():
 
 def test_snapshot_revalidates_the_source_and_rejects_injected_labels():
     ctx = packet()
-    token = prose_claims.line_catalog(ctx)['holdings.ABC.snapshot']['token']
+    token = validation.line_catalog(ctx)['holdings.ABC.snapshot']['token']
     for change in [dict(current_price=17), dict(quote_fresh=False), dict(today_change_pct=True),
                    dict(ticker='ABC 未触发'), dict(current_price=float('nan'))]:
         changed = packet()
@@ -85,10 +85,10 @@ def test_snapshot_revalidates_the_source_and_rejects_injected_labels():
 
 def test_prepare_emits_same_line_contract_and_omits_carried_quotes():
     ctx = dict(packet(), raw_wechat_block='行情', title='报告', quote_coverage={'unrefreshed': ['ABC']})
-    assert 'holdings.ABC.snapshot' not in prose_claims.line_catalog(ctx)
+    assert 'holdings.ABC.snapshot' not in validation.line_catalog(ctx)
     for workflow in ('report', 'intraday'):
         authoring = pipeline.market_authoring(workflow, ctx)['authoring']
-        for key, value in prose_claims.line_authoring(ctx).items():
+        for key, value in validation.line_authoring(ctx).items():
             assert authoring[key] == value
 
 

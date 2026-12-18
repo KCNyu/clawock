@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 from clawock import prose_claims, research_records
+from clawock.harness.validation import line_catalog
 
 PLACEHOLDER = re.compile(r"\{\{([A-Za-z0-9_.\-]+)\}\}")
 CITE_ROOTS = {
@@ -173,7 +174,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
         }
 
     walk(walkable, [])
-    out.update(prose_claims.line_catalog(walkable))
+    out.update(line_catalog(walkable))
     return out
 
 

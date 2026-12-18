@@ -4,7 +4,7 @@
 
 成稿前先看 `context.authoring.no_reduce_advice`。名单里的每只票严格禁止给减仓、砍仓或止损建议，旧减仓计划只写与现行策略冲突并待复核。已登记的策略和复查状态直接用本代资料，只有影响本档判断且本代缺失的证据才另查。
 
-先读本代 `context.authoring.line_rule`。涉及 `protected_tickers` 的行从 `action_claims` 选对应的令牌，展示文字仅供核对。受检代码的报价、同业排名、风险复查和证据缺口也可用整行事实。下面的行内例子只适用于其他标的。
+先读本代 `context.authoring.line_rule`。涉及 `context.authoring.protected_tickers` 的行从 `context.authoring.action_claims` 选对应的令牌，展示文字仅供核对。受检代码的报价、同业排名、风险复查和证据缺口也可用整行事实。下面的行内例子只适用于其他标的。
 
 ## 正文三段
 

@@ -878,7 +878,28 @@ def categorize_issues(issues, critical_substrings, warn_max=2, extra_critical=No
 PLAN_CONSISTENCY = '与计划/账本不一致'
 
 
-action_scope = prose_claims.action_scope
+def action_scope(context):
+    from clawock.decision.plans import plan_holds
+
+    return prose_claims.action_scope(context, plan_holds(context.get('plan_context')))
+
+
+def line_catalog(context):
+    """One list of eligible lines for both transports, repair and audit."""
+    from clawock.decision.plans import plan_holds
+
+    catalog = {**prose_claims.report_facts(context), **prose_claims.action_catalog(context, plan_holds(context.get('plan_context')))}
+    for name, item in catalog.items():
+        item['section'] = prose_claims.LINE_SECTIONS[name.partition('.')[0]]
+    return catalog
+
+
+def line_authoring(context):
+    return {
+        'protected_tickers': action_scope(context),
+        'action_claims': [[entry['token'], entry['display']] for entry in line_catalog(context).values()],
+        'line_rule': prose_claims.LINE_RULE,
+    }
 
 
 def unbound_action_lines(text, ctx, action_lines=()):
