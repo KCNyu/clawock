@@ -351,3 +351,50 @@ def test_observing_stop_status_does_not_hide_an_action_or_a_denial():
                  '继续观察硬止损状态，必须清仓', '继续观察硬止损状态，硬止损未触发'):
         assert _issues(f'07226 {text}', HK_PLAN, risk_debts=debts), text
     assert _issues('SPCH 继续观察硬止损状态', US_PLAN, holding_policies=SPCH_POLICY)
+
+
+def test_plan_hold_reference_depends_on_the_whole_plan_not_condition_words():
+    from clawock import prose_claims
+    from clawock.reporting import evidence
+    from clawock.harness.validation import check_plan_consistency
+
+    from clawock.decision.plans import plan_holds
+
+    row = {"ticker": "XYZ", "action": "hold_and_watch"}
+    plan = {"open": [row]}
+    ctx = {"plan_context": plan}
+    for wording in ("盯住止损线", "留意纪律位", "等硬止损确认", "monitor", ""):
+        row["condition_detail"] = wording
+        token, _ = evidence.render("{{plan_context.open.0.hold}}", evidence.build_catalog(ctx))
+        renderer = prose_claims.ClaimRenderer(ctx, plan_holds=plan_holds(plan))
+        result = renderer.render(token, "test")
+        assert result == "XYZ 今日计划持有观察"
+        assert not renderer.issues
+        assert check_plan_consistency(result + "，建议立即减仓", ctx)
+        renderer.render("否认" + token, "test")
+        assert renderer.issues
+    for other in ({"open": [row], "truncated": True},
+                  {"open": [row, {"ticker": "XYZ", "action": "cut"}]}):
+        changed = {"plan_context": other}
+        assert "plan_context.open.0.hold" not in evidence.build_catalog(changed)
+        renderer = prose_claims.ClaimRenderer(changed, plan_holds=plan_holds(other))
+        renderer.render(token, "test")
+        assert renderer.issues
+
+
+def test_breach_claim_requires_an_open_forced_record_for_the_named_target():
+    from clawock import prose_claims
+    from clawock.reporting import evidence
+    from clawock.harness.validation import check_plan_consistency
+
+    debt = {"type": "hard_stop", "targets": ["XYZ"], "days_open": 3}
+    ctx = {"risk_debts": [debt]}
+    token, _ = evidence.render("{{risk_debts.0.targets.0.breach}}", evidence.build_catalog(ctx))
+    renderer = prose_claims.ClaimRenderer(ctx)
+    text = renderer.render(token, "test")
+    assert text == "XYZ 硬止损已触发，尚未结案"
+    assert not renderer.issues
+    assert check_plan_consistency(text + "。XYZ 止损未触发", ctx)
+    debt["type"] = "soft_stop"
+    renderer.render(token, "test")
+    assert renderer.issues

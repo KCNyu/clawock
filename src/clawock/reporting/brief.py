@@ -514,6 +514,9 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
         detail = _trim(row.get("condition_detail") or row.get("condition") or "", 80)
         parts = [f"- {_scalar(row.get('ticker'))}：{detail}" if detail
                  else f"- {_scalar(row.get('ticker'))}"]
+        hold = refs.token(base + "/ticker|hold")
+        if hold:
+            parts.append(f"持有结论单独一行用 {hold}（含代码），勿改写")
         if row.get("condition_price") is not None:
             parts.append(
                 f"条件价 {_num(row['condition_price'])} "
@@ -573,6 +576,10 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
             f"{_num(row.get('days_open', '—'))} 天 "
             f"{refs.token(base + '/days_open')}"
         ]
+        for target, ticker in enumerate(row.get("targets") or []):
+            breach = refs.token(f"{base}/targets/{target}|breach")
+            if breach:
+                parts.append(f"{ticker} 未结状态单独一行用 {breach}")
         if row.get("decision_overdue"):
             parts.append("逾期未决")
         if row.get("forces_action"):

@@ -185,3 +185,14 @@ def test_private_drafts_keep_values_and_legacy_plan_keeps_format(tmp_path):
                 assert text == json.dumps(data[key], ensure_ascii=False, indent=2) + "\n"
             else:
                 assert len(text.splitlines()) == 1
+
+
+def test_mixed_sibling_and_array_repairs_recheck_unique_keys():
+    import pytest
+
+    raw = ('{"plan":{"decisions":[{"debate":{"judge":"a"}},{"debate":{"judge":"b"}}]},'
+           '"judgment":{"ok":1},"insights":{"ok":1}}')
+    broken = raw.replace('}},{"debate"', '},{"debate"').replace('}}]', '}]')
+    assert morning._envelope(broken) == json.loads(raw)
+    with pytest.raises(ValueError, match="ambiguous"):
+        morning._envelope(broken.replace('"ok":1', '"ok":1,"ok":2'))

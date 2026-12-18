@@ -965,8 +965,6 @@ _HARD_STOP_EXEMPT = re.compile(
     r'(?:豁免|不适用|不受|免于|没有|无|不设|不走|不按)[^。；，,\n]{0,6}硬止损'
     r'|硬止损[^。；，,\n]{0,20}(?<![不未])(?:策略)?豁免'
     r'|硬止损[^。；，,\n]{0,20}不适用')
-_FORCED_DEBT_RULE = {'hard_stop': '硬止损', 'leveraged_hard_stop': '硬止损',
-                     'regime_delever': '降杠杆'}
 PLAN_CONSISTENCY = '与计划/账本不一致'
 
 
@@ -1023,7 +1021,7 @@ def check_plan_consistency(text, ctx, *, strategy_reduce=True):
     held = plan_holds(ctx.get('plan_context')) - exempt
     owed = {}
     for debt in ctx.get('risk_debts') or []:
-        rule = _FORCED_DEBT_RULE.get(debt.get('type'))
+        rule = prose_claims.FORCED_DEBT_RULE.get(debt.get('type'))
         for target in (debt.get('targets') or []) if rule else []:
             owed.setdefault(target, (rule, debt.get('days_open') or 0))
     found = {}

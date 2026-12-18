@@ -321,6 +321,14 @@ and [LangChain structured output](https://docs.langchain.com/oss/python/langchai
 
 ### Structured publication claims
 
+Report writers can cite a passive decision with `plan_context.open.N.hold`
+or a debt target with `risk_debts.N.targets.M.breach` on its own line.
+The renderer checks the complete open plan or the outstanding forced rule
+and supplies both subject and verdict. Mixed text is rejected. Free prose
+retains the existing conflict checks. A malformed morning JSON draft can
+receive one same-generation rewrite before submission. It cannot trigger
+a second prepare or delivery. Duplicate keys are never resolved by order.
+
 A preflight with `prose_claims_version: 1` pins the authoring format. The
 model writes reasoning and typed references in its text fields. Postflight
 resolves each reference against the same generation, renders the value and
