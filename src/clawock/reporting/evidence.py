@@ -175,6 +175,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
     from clawock.decision.plans import plan_holds
 
     walk(walkable, [])
+    out.update(prose_claims.report_facts(walkable))
     out.update(prose_claims.action_catalog(walkable, plan_holds(walkable.get("plan_context"))))
     return out
 

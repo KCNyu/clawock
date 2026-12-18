@@ -693,6 +693,12 @@ def _news_dedup_key(context: dict, pointer: str) -> str:
     return ("title:" + title) if title else ""
 
 
+def _preferred_line(key, item, catalog):
+    if key.endswith(".reduce") and key.removesuffix(".reduce") + ".stop" in catalog:
+        return False  # The stop declaration already includes the sized reduction.
+    return bool(item.get("display"))
+
+
 def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = False) -> list[str]:
     """Hard postflight obligations, each with the token that satisfies it."""
     out = ["- ▎情绪面"]
@@ -716,8 +722,9 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         row = (context.get("peer_scan") or {}).get(ticker) or {}
         if not row.get("top_3"):
             continue
+        snapshot = refs.token(f"/ctx/peer_scan/{ticker}/top_3|snapshot")
         for index in (1, 0):
-            token = refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
+            token = snapshot or refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
             if token:
                 peers.append(f"{ticker} → {token}")
                 break
@@ -754,7 +761,8 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
             )
             out.append(label + "；".join(lines))
     for section, fields in report_contract.section_reference_requirements(context).items():
-        token = _first_id(refs, catalog, fields[0])
+        token = next(("{{" + key + "}}" for key, item in catalog.items()
+                      if key.startswith(fields[0] + ".") and _preferred_line(key, item, catalog)), "") or _first_id(refs, catalog, fields[0])
         if token:
             out.append(f"- {section}：至少引用一条 {fields[0]} 的令牌，例如 {token}")
     policies = context.get("holding_policies") or {}
@@ -767,10 +775,33 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         out.append(
             "- 禁减仓名单："
             + "、".join(forbidden)
-            + "（直接写「按现行策略持有」，勿提减仓/砍仓/止损字样）"
+            + "（只复制本代策略声明，禁止手写结论）"
         )
     else:
         out.append("- 禁减仓名单：无")
+    return out
+
+
+def _protected_lines(context, catalog):
+    scope = action_scope(context)
+    if not scope:
+        return []
+    out = [
+        "## 受检标的：" + "、".join(scope),
+        "全篇优先遵守：含这些代码的行（含令牌展开、标题、同业、技术、复查）只能是纯令牌。"
+        "下列整行按段复制，不加项目符号、加粗、标签或解释；每段另写不点名的分析，不另写交易指令。",
+        "同业整行已含标的、排名和同业明细，复查整行已含风险类别、天数、日期和次数，禁止再抄一遍。"
+        "异动代码和新闻引用也各自独占一行。",
+    ]
+    for section, roots in (("情绪面", ("peer_scan.",)),
+                           ("操作建议", ("plan_context.", "holding_policies.")),
+                           ("风险提示", ("risk_debts.", "risk_followups."))):
+        lines = []
+        for key, item in catalog.items():
+            if key.startswith(roots) and item.get("value") in scope and _preferred_line(key, item, catalog):
+                lines.append("{{" + key + "}}")
+        if lines:
+            out.extend(["▎" + section, *lines])
     return out
 
 
@@ -800,6 +831,7 @@ def build_brief(
         "",
         f"预算：正文 ≤ {budget} 字（引用展开后）；数据代 {context.get('context_id') or '—'}。",
         "",
+        *_protected_lines(context, catalog),
         checklist_title,
         *_checklist(context, catalog, refs, narrative=narrative),
         "",
@@ -814,8 +846,7 @@ def build_brief(
         *_peers(context, refs),
         "",
         "## 计划对账（写进 ▎操作建议）",
-        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；涉及下列受检标的的每行只能写对应令牌，否定用持有或策略声明，条件用匹配计划。事实行只用同代字段令牌和中文逗号，不混入散文。无匹配请删行。",
-        "受检标的：" + "、".join(action_scope(context)),
+        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；涉及上述受检标的的每行只能写对应令牌，否定用持有或策略声明，条件用匹配计划。事实行只用同代字段令牌和中文逗号，不混入散文。无匹配请删行。",
         *(f"策略声明 {{{{{key}}}}}" for key in catalog if key.startswith("holding_policies.") and key.endswith(".hold")),
         *_plans(context, refs),
         "",
