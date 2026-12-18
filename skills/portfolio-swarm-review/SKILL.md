@@ -1,35 +1,27 @@
 ---
 name: portfolio-swarm-review
-description: Multi-agent swarm review of kcn's current holdings. Inspired by TauricResearch/TradingAgents framework already in workspace — three-tier analysis (analysts → bull/bear debate → risk debate + judge) with confidence scoring. Use for post-close reviews, holiday/next-session planning, pre-add sizing decisions, and any moment where a single-pass review is not enough. For lighter single-shot work, use portfolio-risk-review.
+description: Multi-agent swarm review of kcn's current holdings. Inspired by TauricResearch/TradingAgents framework — three-tier analysis (analysts → bull/bear debate → risk debate + judge) with confidence scoring. Use for post-close reviews, holiday/next-session planning, pre-add sizing decisions, and any moment where a single-pass review is not enough. For lighter single-shot work, use portfolio-risk-review.
 ---
 
 # Portfolio Swarm Review
 
-Multi-agent portfolio review. Structure mirrors the TauricResearch/TradingAgents design — analysts (Tier 1) → researchers (Tier 2) → risk debators + judge (Tier 3). Each tier is distinct in the output; the Judge synthesizes. (The reference repo is no longer cloned locally; the structure is recorded here.)
+Multi-agent portfolio review. Structure mirrors the TauricResearch/TradingAgents design — analysts (Tier 1) → researchers (Tier 2) → risk debators + judge (Tier 3). Each tier is distinct in the output; the Judge synthesizes.
 
-## Required reads
+## Portfolio sources
 
-In this order:
-1. `/root/.openclaw/workspace/MEMORY.md`
-2. `/root/.openclaw/workspace/portfolio.json`
-3. `/root/.openclaw/workspace/INVESTMENT_SOP.md`
-4. `/root/.openclaw/workspace/TOOLS.md` for data chain detail
-5. `../daily-deep-brief/references/technical-playbooks.md` before any add / average-down synthesis
-
-Active vs exited comes from `portfolio.json` alone (`shares > 0` / `== 0`); the
-hand-maintained summary that used to be step 3 drifted 3.5 months and was deleted
-(#1067).
+Follow `../_shared/interactive-mode-reads.md` and check `portfolio.json` for the active book.
+Before an add or average-down plan, read `../daily-deep-brief/references/technical-playbooks.md`.
 
 ## Fresh data rule
 
 Refresh quotes before producing conclusions:
 
 ```bash
-/root/.local/bin/clawock analyze-us    # US 7-route fallback
-/root/.local/bin/clawock analyze-hk    # HK Tencent + Eastmoney full-batch cross-check/fallback → stooq → yfinance
+clawock analyze-us    # US 7-route fallback
+clawock analyze-hk    # HK Tencent + Eastmoney full-batch cross-check/fallback → stooq → yfinance
 ```
 
-If a leg is stale, name the exact ticker and limit confidence on conclusions involving it. **00100 only has Tencent** — flag explicitly if that leg fails. KR linkage: read the KR names off `portfolio.json` (`shares > 0`) each run — 07709/07747
+If a leg is stale, name the exact ticker and limit confidence on conclusions involving it. KR linkage: read the KR names off `portfolio.json` (`shares > 0`) each run — 07709/07747
 come and go, and SKHY (SK Hynix ADR) is an independent line.
 
 ## Holdings bucketing — read each run, do not hardcode
@@ -124,7 +116,7 @@ Mirrors `tradingagents/agents/risk_mgmt/` + `managers/risk_manager.py`.
 
 ### Judge (Risk Manager)
 Final synthesis. Weighs the three risk voices given:
-- The user's documented risk preference: **aggressive** (per workspace MEMORY.md), so the aggressive voice gets weight unless its structural counter is strong
+- Use current, explicitly stated risk preferences. If unknown, show the trade-off without favoring a voice.
 - Current regime (from regime detection above)
 - Data freshness — any stale leg downgrades confidence
 

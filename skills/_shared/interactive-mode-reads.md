@@ -1,12 +1,15 @@
 # Interactive market reads
 
-Shared preamble for HK/US interactive Modes 1–5. Both market skills route here
-so the wording cannot drift; the numbered path list below it stays in each
-market skill because the file paths differ.
+For interactive questions (Modes 1-5) and portfolio reviews, use the desk's
+`INVESTMENT_SOP.md` when available. Reuse injected `TOOLS.md` and `MEMORY.md`.
+Consult missing preferences only when relevant and permitted in this session.
+Research and signals do not authorize changes to trades or positions.
+
+For holdings, cost and P&L, check the current `portfolio.json` (shares > 0 active,
+shares == 0 exited). Never substitute a cached ledger price for a fresh quote.
+Use `docs/reference/data-coverage.md` and the actual provider response for coverage.
+For 00100, verify Tencent. If that check fails, disclose it, mark the live price unverified and date any older quote.
 
 写给读者看的个股和板块分析时，先读 workspace 的 `src/clawock/trading-prose.md`。直聊没有自动填数的卡片，直接注明判断所需行情的来源、场次和单位。
 
-For interactive questions (Modes 1-5). Direct chat already has `MEMORY.md` and `TOOLS.md`
-injected — use them rather than rereading. Cron Modes 6/7 follow their payload instead:
-isolated cron does not inject `MEMORY.md`, and what those runs must obey is in the payload,
-the Mode section and the postflight gate.
+Scheduled Modes 6/7 follow the payload, mode rules and postflight gate independently of direct-chat memory.
