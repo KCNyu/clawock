@@ -49,6 +49,11 @@ def prompt(code, receipt, ctx):
         for key in tickers[symbol]:
             row.pop(key, None)
     payload = {
+        "output_contract": {
+            "required_objects": ["plan", "judgment", "insights"],
+            "unique_keys_at_every_depth": True,
+            "plan.decisions[].debate.judge": "one final verdict, once, before evidence_ids",
+        },
         "packet": {"tickers": tickers, "swap_mandates": facts.get("swap_mandates")},
         "summary": summary,
         "judgment": decision_packet.judgment_template(facts),
@@ -94,7 +99,11 @@ class _DuplicateKey(ValueError):
 def _unique_object(pairs):
     fields = dict(pairs)
     if len(fields) != len(pairs):
-        raise _DuplicateKey("ambiguous brief draft")
+        seen = set()
+        for key, _ in pairs:
+            if key in seen:
+                raise _DuplicateKey("ambiguous brief draft", key)
+            seen.add(key)
     return fields
 
 
@@ -111,14 +120,20 @@ def _recover_missing_closes(text, error):
     the complete repaired text must parse with unique keys and exactly the three
     brief top-level keys. Anything else still fails closed.
     """
-    if "\n" in text or "\r" in text:
-        raise error
+    compact = "\n" not in text and "\r" not in text
     candidate = text
     repairs = []
     # The initial parse already supplied the first failing offset.
     for _ in range(4):
         outer = error.pos == len(candidate) and candidate.endswith("}")
-        if outer:
+        array_close = (error.msg == "Expecting ',' delimiter"
+                       and candidate[error.pos : error.pos + 1] == "]")
+        if array_close and len(repairs) < 3:
+            candidate = candidate[:error.pos] + "}" + candidate[error.pos:]
+            repairs.append("missing_object_brace")
+        elif not compact:
+            raise error
+        elif outer:
             candidate += "}"
             repairs.append("missing_outer_close")
         elif (
@@ -139,6 +154,8 @@ def _recover_missing_closes(text, error):
             error = exc
     else:
         raise ValueError("too many malformed braces")
+    if repairs == ["missing_object_brace"]:
+        return result, repairs
     if not isinstance(result, dict) or set(result) != {"plan", "judgment", "insights"}:
         raise ValueError("incomplete brief envelope")
     return result, repairs
@@ -148,19 +165,11 @@ def _envelope_with_repairs(text):
     try:
         return _DECODER.decode(text), []
     except json.JSONDecodeError as exc:
-        if exc.msg == "Expecting ',' delimiter" and text[exc.pos : exc.pos + 1] == "]":
-            return _DECODER.decode(text[: exc.pos] + "}" + text[exc.pos :]), [
-                "missing_object_brace"
-            ]
         return _recover_missing_closes(text, exc)
 
 
 def _envelope(text):
-    """Accept a missing final object brace immediately before an array close.
-
-    Only this mismatched delimiter is unambiguous. Never rescue fragments,
-    infer action fields, or edit any scalar. Require a complete second parse.
-    """
+    """Require a complete unique-key parse after every bounded repair."""
     return _envelope_with_repairs(text)[0]
 
 
@@ -173,10 +182,13 @@ def save(root, receipt, ctx, text, detail=None):
             raise ValueError("missing brief output")
         try:
             result, repairs = _envelope_with_repairs(text)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as exc:
+            detail["json_offset"] = exc.pos
             reason = "invalid_json"
             raise
-        except _DuplicateKey:
+        except _DuplicateKey as exc:
+            key = exc.args[1]
+            detail["duplicate_field"] = key if key.isascii() and key.isidentifier() and len(key) <= 48 else "?"
             reason = "duplicate_key"
             raise
         except ValueError:

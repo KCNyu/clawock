@@ -610,7 +610,8 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch):
     assert calls == ["prepare", "save", "submit"]
 
 
-def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch):
+@pytest.mark.parametrize("retry", [False, True])
+def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter
 
@@ -626,10 +627,14 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     author_paths = {key: tmp_path / key for key in ("plan", "judgment", "insights")}
     payload = json.dumps({key: {"value": key} for key in author_paths}, ensure_ascii=False)
 
+    submits = []
+
     def phase(args, argv, timeout):
         if argv[1] == "prepare":
             context = dict(complete=True, author_paths=author_paths)
             return 0, dict(context=context, context_id="gen", status="ok"), ""
+        submits.append(argv)
+        assert "--data-only" not in argv
         assert argv[1] == "submit"
         assert argv[argv.index("--context-id") + 1] == "gen"
         return 0, dict(status="pass"), ""
@@ -641,10 +646,20 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     monkeypatch.setattr(
         FakeWriter,
         "generate",
-        lambda self, request: self._draft(request, payload, "fake-1"),
+        lambda self, request: self._draft(request, '{"judge":1,"judge":2}' if retry else payload, "fake-1"),
     )
+    def revise(self, request, draft, issues):
+        from clawock.reporting.writers.base import build_revise_prompt
+
+        assert issues[0]["duplicate_field"] == "judge"
+        assert "完整三对象 JSON" in build_revise_prompt(request, draft, issues)
+        return self._draft(request, payload, "fake-2")
+
+    monkeypatch.setattr(FakeWriter, "revise", revise)
     assert run._packet_pipeline(args, job, "test") == 0
     events = [json.loads(line) for line in args.ledger.read_text().splitlines()]
+    assert len(submits) == 1
+    assert sum(e["event"] == "brief_retry" for e in events) == int(retry)
     author = [event for event in events if event["event"] == "author"][-1]
     assert author["status"] == "authored"
     assert author["writer_draft"] is True

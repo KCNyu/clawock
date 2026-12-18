@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timezone
 import fcntl
 import json
@@ -1221,6 +1222,29 @@ def _packet_pipeline(args, job, tag):
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
         detail = {}
         status = adapter.save(root, receipt, ctx, text, detail=detail)
+        if (workflow == "brief" and draft and writer.capabilities.single_shot_revise
+                and not outcome.transitions and policy.max_writer_attempts > 1
+                and detail.get("fallback_reason") in {"duplicate_key", "invalid_json"}):
+            # One writer-only retry inside the original timeout, before any submit.
+            remaining = request.timeout - int(time.monotonic() - start) - 10
+            if remaining >= policy.min_retry_timeout_s:
+                record("brief_retry", **detail)
+                retry_start = time.monotonic()
+                try:
+                    revised = writer.revise(
+                        replace(outcome.request, timeout=min(remaining, 180),
+                                prose_out=directory / "prose.retry.md"),
+                        draft, [detail],
+                    )
+                except WriterError as exc:
+                    record("brief_retry_failed", reason=exc.error_class.value)
+                else:
+                    text = revised.prose_path.read_text(encoding="utf-8").strip()
+                    detail = {}
+                    status = adapter.save(root, receipt, ctx, text, detail=detail)
+                    record("brief_retry_result", status=status, model=revised.model,
+                           elapsed_s=round(time.monotonic() - retry_start, 2),
+                           normalized_usage=revised.normalized_usage.to_dict() if revised.normalized_usage else {})
         # Adapter details may carry draft_chars (the brief save does); merge so
         # the explicit ledger fields and the adapter's never collide as kwargs.
         record("author", **{**detail, "status": status,

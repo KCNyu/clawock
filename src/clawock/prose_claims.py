@@ -10,6 +10,8 @@ from urllib.parse import urlsplit, urlunsplit
 from clawock.portfolio.breakeven_claims import validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
 
+FORCED_DEBT_RULE = {'hard_stop': '硬止损', 'leveraged_hard_stop': '硬止损',
+                     'regime_delever': '降杠杆'}
 VERSION = 1
 FIELD = 'prose_claims_version'
 ISSUE = '事实引用'
@@ -523,6 +525,24 @@ class ClaimRenderer:
                 session_date=roots['ctx'].get('date') if path[0] == 'ctx' and len(path) >= 2 and path[1] == 'research' else None,
             ), False
         value = _resolve(roots, path)
+        if mode == 'breach':
+            if (len(path) != 5 or path[:2] != ['ctx', 'risk_debts'] or path[3] != 'targets'
+                    or not isinstance(value, str) or not _ID_VALUE.fullmatch(value)):
+                raise ValueError('需要本代未结风险的目标')
+            debt = _resolve(roots, path[:3])
+            rule = FORCED_DEBT_RULE.get(debt.get('type'))
+            if not rule or not isinstance(debt.get('targets'), list):
+                raise ValueError('缺少已触发的风险记录')
+            return f'{value} {rule}已触发，尚未结案', False
+        if mode == 'hold':
+            from clawock.decision.plans import plan_holds
+
+            if (len(path) != 5 or path[:3] != ['ctx', 'plan_context', 'open']
+                    or field != 'ticker' or not isinstance(value, str)
+                    or not _ID_VALUE.fullmatch(value)
+                    or value not in plan_holds(roots['ctx']['plan_context'])):
+                raise ValueError('本代计划不支持持有声明')
+            return f'{value} 今日计划持有观察', False
         if mode == 'ack' and len(path) == 2 and path[0] == 'ctx' and field in _ACK_FIELDS:
             if value is None or isinstance(value, (dict, list)):
                 return '', False
@@ -671,6 +691,11 @@ class ClaimRenderer:
         def replace(match):
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
+                if match[1].endswith(('|hold', '|breach')):
+                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                    after = text[match.end():].split('\n', 1)[0]
+                    if before.strip() or after.strip() not in ('', '。'):
+                        raise ValueError('计划或风险声明须单独一行，不可改写')
                 self.resolved_tokens.add(match[1])
                 if measurement:
                     measurements[match.start()] = match[1]

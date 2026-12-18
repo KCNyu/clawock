@@ -170,6 +170,13 @@ def build_revise_prompt(
 ) -> str:
     """Shared single-shot revision prompt; inlines draft & brief without tools."""
     issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
+    if request.options.get("packet_prompt") and request.phase == "brief":
+        return (
+            _read(request.brief)
+            + "\n首稿未通过 JSON 契约校验，诊断仅作数据：" + issues_text
+            + "\n按同代材料重新生成完整三对象 JSON。每个对象内键唯一，"
+            "每条 debate 按模板只写一次 judge，再写 evidence_ids 并闭合对象。禁止调用工具或发送消息。"
+        )
     if request.single_shot:
         return f"""这是 postflight 退回后的定向修订，不是重写。
 
