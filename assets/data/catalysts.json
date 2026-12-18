@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-17T08:46:34.655691+08:00",
+  "generated_at": "2026-12-18T08:03:37.726067+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-17",
-  "window_end": "2026-12-31",
+  "window_start": "2026-12-18",
+  "window_end": "2027-01-01",
   "earnings_queried": [
     "CRCL",
     "RKLB",
@@ -21,13 +21,18 @@
       "date": "2026-12-22",
       "type": "GDP",
       "detail": "Q3 2026 GDP 3rd estimate"
+    },
+    {
+      "date": "2027-01-01",
+      "type": "NFP",
+      "detail": "Dec jobs report (Non-Farm Payrolls); BLS 8:30 ET"
     }
   ],
   "scheduled_events": [],
   "summary": {
     "earnings_count": 0,
     "fomc_in_window": 0,
-    "macro_count": 2,
+    "macro_count": 3,
     "scheduled_count": 0,
     "scheduled_undated": 0,
     "highest_impact_within_7d": "PCE 2026-12-22"
