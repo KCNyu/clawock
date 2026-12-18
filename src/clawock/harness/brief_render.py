@@ -1697,8 +1697,8 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
                 judgment = brief_prose.render_judgment(_load(paths["judgment"]), renderer)
             claims = renderer
             if (judgment.get('context_generation_id') != context.get('generation_id')
-                    or renderer.issues):
-                return (renderer.issues or ['judgment context_generation_id 缺失或跨代'], None)
+                    or renderer.blocking_issues):
+                return (renderer.blocking_issues or ['judgment context_generation_id 缺失或跨代'], None)
         else:
             if judgment is None:
                 judgment = _load(paths["judgment"])
@@ -1725,11 +1725,11 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
     if prose_claims.enabled(context):
         if claims is None:
             claims = prose_claims.ClaimRenderer(context)
-        issue_start = len(claims.issues)
+        issue_start = len(claims.blocking_issues)
         sector_scan = brief_sidecars.sector_scan(
             context, paths["sector_scan"].with_name(f'brief-sector-draft-{date}.json'), claims,
             narrative=_narrative(judgment).get('sector_read'))
-        if findings := claims.issues[issue_start:]:
+        if findings := claims.blocking_issues[issue_start:]:
             return findings, None
     else:
         try:

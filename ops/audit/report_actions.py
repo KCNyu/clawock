@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from clawock import prose_claims, research_records
 from clawock.decision.plans import plan_holds
-from clawock.harness.validation import unbound_action_lines
+from clawock.harness.validation import line_catalog, unbound_action_lines
 
 
 def inspect_packet(path, reviews):
@@ -20,7 +20,7 @@ def inspect_packet(path, reviews):
     if research.is_file():
         ctx = research_records.merge(ctx, research_records.load(research))
     held = plan_holds(ctx.get("plan_context"))
-    catalog = prose_claims.action_catalog(ctx, held)
+    catalog = line_catalog(ctx)
     tokens = {entry["token"]: name for name, entry in catalog.items()}
     allowed = {entry["token"][2:-2] for entry in catalog.values()}
     for number, raw in enumerate(path.read_text().splitlines(), 1):
@@ -36,13 +36,13 @@ def inspect_packet(path, reviews):
         labels = reviews.get(key)
         findings = []
         invalid = [token for token in prose_claims.TOKEN.findall(raw)
-                   if token.partition("|")[2].partition(".")[0] in prose_claims.ACTION_MODES
+                   if prose_claims.line_mode(token)
                    and token not in allowed]
         if invalid:
             findings.append("invalid_declaration")
         if uncovered:
             findings.append("unbound_mention")
-        if renderer.issues:
+        if renderer.blocking_issues:
             findings.append("invalid_reference")
         if labels is None:
             findings.append("review_pending")
@@ -56,7 +56,7 @@ def inspect_packet(path, reviews):
             if declared and declared not in labels:
                 findings.append("declaration_mismatch")
         yield dict(packet=path.parent.name, date=ctx.get("date"), line=number, key=key,
-                   source=raw, text=line, declaration=declared,
+                   source=raw, text=line, declaration=declared, receipts=renderer.action_lines,
                    uncovered=uncovered, issues=renderer.issues, findings=findings,
                    choices={k: v["display"] for k, v in catalog.items()})
 

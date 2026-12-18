@@ -10,6 +10,8 @@
 
 当前 `config/intraday-delivery.json` 的 `always_full: true` 要求每档完整卡，无变化也正常发；以 preflight 本档 `delivery_mode` 为准。以下 `no_change` / `review_candidate` 静默分支仅在 operator 显式改为 false 时启用（权威契约见 `docs/architecture/intraday-agent.md`），不得自行切换。
 
+先读本代 `context.authoring.line_rule`。涉及 `context.authoring.protected_tickers` 的行从 `context.authoring.action_claims` 选对应的令牌，展示文字仅供核对。受检代码的报价、同业排名、风险复查和证据缺口也可用整行事实。下面的行内例子只适用于其他标的。
+
 ## 市场差异
 
 策略真源是本档核心包里的 `holding_policies` / `strategy_checks`，下面只列排程与写法上的差别。

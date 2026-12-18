@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.decision import ledger as decision_v2
+from clawock.decision.actions import is_risk_swap_buy
 from clawock import sessions as trading_calendar
 from clawock import costs, distributions
 from clawock.safe_io import safe_write_text, to_finite_number as _number
@@ -808,7 +809,6 @@ def simulate_leg(
     events = []
     fill_counts = Counter()
     unpaired_swap_like = 0
-    swap_pattern = re.compile(r"(?:换仓|全换|换1x|换 1x|→)")
     for day in dates:
         for adjustment in adjustments_by_date.get(day, []):
             _apply_external_flow(followed, adjustment["amount"])
@@ -852,15 +852,7 @@ def simulate_leg(
                         legs.append(_execute_buy(
                             followed, row, fill, portfolio,
                             leg_config=leg_config))
-                if any(
-                    swap_pattern.search(
-                        " ".join([
-                            str(row.get("rationale") or ""),
-                            str((row.get("size") or {}).get("note") or ""),
-                        ])
-                    )
-                    for row in rows
-                ):
+                if any(is_risk_swap_buy(row) for row in rows):
                     unpaired_swap_like += 1
 
             for leg_fill in legs:

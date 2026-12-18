@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import re
 
-from clawock import research_records
+from clawock import prose_claims, research_records
 from clawock.harness import report as report_contract
-from clawock.harness.validation import action_scope
+from clawock.harness.validation import action_scope, mentions_ticker
 
 #: Keep the brief comfortably below the old 40 KiB context read. The cold
 #: prompt is paid on every call of the run, so this is a budget, not taste.
@@ -43,69 +43,35 @@ _REVIEW_LABELS = {
 _RISK_LABELS = {"hard_stop": "硬止损", "soft_stop": "软止损", "trim": "减仓纪律"}
 _DRIVER_LABELS = {"risk_rule": "风控纪律"}
 
-# Signal-tier ranking so higher-value analyst ratings, pricing, earnings and
-# filings outrank low-signal patent notices or generic daily roundups.
-_HIGH_SIGNAL_RE = re.compile(
-    r"评级|目标价|跑赢行业|买入|增持|下调|上调|中金|开源|高盛|摩根|瑞银|大摩|小摩|Stifel|Goldman|Morgan|"
-    r"财报|业绩|营收|利润|盈利|定价|API价格|翻倍|高速版|第一梯队|模型发布|中标|合同|订单|收购|增发|配售|"
-    r"沽空|拆息|HIBOR|南向|北水|CPI|PPI|PCE|FOMC|利率",
-    re.IGNORECASE,
-)
-_LOW_SIGNAL_RE = re.compile(
-    r"专利|每日简报|缩写版|财经早餐|早知道|午间公告|盘前必读",
-    re.IGNORECASE,
-)
-_TICKER_NAME_HINTS: dict[str, tuple[str, ...]] = {
-    "00100": ("00100", "minimax", "稀宇"),
-    "02208": ("02208", "金风", "goldwind"),
-    "03032": ("03032", "恒生科技", "hstech"),
-    "03033": ("03033", "南方恒生科技", "hstech"),
-    "07226": ("07226", "南方两倍", "南方2倍", "hstech"),
-    "07709": ("07709", "海力士", "skhy", "hynix", "存储", "hbm"),
-    "CRCL": ("crcl", "circle", "usdc"),
-    "RKLX": ("rklx", "rklb", "rocket lab"),
-    "SPCX": ("spcx", "spacex", "starlink"),
-    "SPCH": ("spch", "spacex", "starlink"),
-}
-
-
-def _news_signal_score(row: dict) -> int:
-    score = 0
-    if row.get("grade") == "primary":
-        score += 100
-    blob = f"{row.get('title') or ''} {row.get('cite') or ''}"
-    if _HIGH_SIGNAL_RE.search(blob):
-        score += 40
-    if _LOW_SIGNAL_RE.search(blob):
-        score -= 25
-    if row.get("stale") is False:
+def _news_signal_score(row: dict, ticker: str) -> int:
+    """Prefer primary, current, explicitly identified records."""
+    score = 100 * (row.get("grade") == "primary") + 20 * (row.get("stale") is False)
+    if row.get("ticker") == ticker or mentions_ticker(row.get("title") or "", ticker):
         score += 10
-    pub = str(row.get("published_at") or "")
-    if ":" in pub:
-        score += 5
-    return score
+    return score + 5 * (":" in str(row.get("published_at") or ""))
 
 
-def _research_signal_score(ident: str, row: dict, context: dict) -> int:
-    score = 0
-    blob = f"{ident} {row.get('title') or ''} {row.get('claim') or ''}"
-    if _HIGH_SIGNAL_RE.search(blob):
-        score += 45
-    if _LOW_SIGNAL_RE.search(blob):
-        score -= 20
-    pub = str(row.get("published_at") or "")
-    if ":" in pub:
-        score += 12
-    disclosures = research_records.record_disclosures(row, context)
-    if disclosures:
-        score -= 5 * len(disclosures)
-    return score
+def _research_signal_score(row: dict, context: dict) -> int:
+    score = 12 * (":" in str(row.get("published_at") or ""))
+    return score - 5 * len(research_records.record_disclosures(row, context))
 
 
-def _research_matches_ticker(ident: str, row: dict, ticker: str) -> bool:
-    blob = f"{ident} {row.get('title') or ''} {row.get('claim') or ''}".lower()
-    hints = _TICKER_NAME_HINTS.get(ticker, (ticker.lower(),))
-    return any(hint in blob for hint in hints)
+def _research_matches_ticker(ident: str, row: dict, ticker: str, context: dict) -> bool:
+    """Join on an explicit subject or a same-packet exchange name/code pair."""
+    if row.get("ticker"):
+        return row["ticker"] == ticker
+    title = str(row.get("title") or "")
+    if ticker.casefold() in ident.casefold().split("_") or mentions_ticker(title, ticker):
+        return True
+    summary = (context.get("live_information") or {}).get("summary") or {}
+    for source in summary.get(ticker) or []:
+        if not isinstance(source, dict):
+            continue
+        match = re.match(r"([A-Za-z][A-Za-z0-9.-]+)[(（]" + re.escape(ticker) + r"[)）]",
+                         str(source.get("title") or ""))
+        if match and re.match(re.escape(match[1]) + r"(?![A-Za-z0-9.-])", title, re.I):
+            return True
+    return False
 
 
 def _scalar(value) -> str:
@@ -306,9 +272,7 @@ def _news(context: dict, refs: _Refs, ticker: str, limit: int) -> list[str]:
         for index, row in enumerate(rows)
         if isinstance(row, dict)
     ]
-    # Rank by signal tier so pricing/rating/filing items lead over weak patent
-    # or roundup hits, while keeping the exact original index for the token.
-    indexed.sort(key=lambda pair: (-_news_signal_score(pair[1]), pair[0]))
+    indexed.sort(key=lambda pair: (-_news_signal_score(pair[1], ticker), pair[0]))
     out = []
     for rank, (orig_idx, row) in enumerate(indexed[:limit], start=1):
         label = row.get("cite") or row.get("title") or ""
@@ -361,10 +325,10 @@ def _hoisted_ticker_research(
         for ident, row in rows.items()
         if isinstance(row, dict)
         and refs.token(f"/ctx/research/{ident}")
-        and _research_matches_ticker(ident, row, ticker)
+        and _research_matches_ticker(ident, row, ticker, context)
         and not _research_dedup_hit(row, live_keys)
     ]
-    matched.sort(key=lambda pair: -_research_signal_score(pair[0], pair[1], context))
+    matched.sort(key=lambda pair: -_research_signal_score(pair[1], context))
     out: list[str] = []
     used_ids: set[str] = set()
     for ident, row in matched[:limit]:
@@ -646,7 +610,7 @@ def _research(
         and refs.token(f"/ctx/research/{ident}")
         and not _research_dedup_hit(row, seen_live)
     ]
-    ranked.sort(key=lambda pair: -_research_signal_score(pair[0], pair[1], context))
+    ranked.sort(key=lambda pair: -_research_signal_score(pair[1], context))
     out = []
     for ident, row in ranked[:4]:
         line = _format_research_line(ident, row, refs, context)
@@ -674,7 +638,7 @@ def _best_news_pointer(context: dict, pointers: list[str]) -> str:
     best_score = -10**9
     for idx, ptr in enumerate(pointers):
         node = _news_node(context, ptr)
-        score = _news_signal_score(node) if node else -1000
+        score = _news_signal_score(node, ptr.split("/")[-2]) if node else -1000
         # Slight tie-break in favor of earlier index
         if score > best_score:
             best_score = score
@@ -793,12 +757,10 @@ def _protected_lines(context, catalog):
         "同业整行已含标的、排名和同业明细，复查整行已含风险类别、天数、日期和次数，禁止再抄一遍。"
         "异动代码和新闻引用也各自独占一行。",
     ]
-    for section, roots in (("情绪面", ("peer_scan.",)),
-                           ("操作建议", ("plan_context.", "holding_policies.")),
-                           ("风险提示", ("risk_debts.", "risk_followups."))):
+    for section in dict.fromkeys(prose_claims.LINE_SECTIONS.values()):
         lines = []
         for key, item in catalog.items():
-            if key.startswith(roots) and item.get("value") in scope and _preferred_line(key, item, catalog):
+            if item.get("section") == section and item.get("value") in scope and _preferred_line(key, item, catalog):
                 lines.append("{{" + key + "}}")
         if lines:
             out.extend(["▎" + section, *lines])
@@ -846,7 +808,9 @@ def build_brief(
         *_peers(context, refs),
         "",
         "## 计划对账（写进 ▎操作建议）",
-        "持有、减仓、止损、未结风险结论必须用下列声明，单独成行，不改写、不重复；涉及上述受检标的的每行只能写对应令牌，否定用持有或策略声明，条件用匹配计划。事实行只用同代字段令牌和中文逗号，不混入散文。无匹配请删行。",
+        prose_claims.LINE_RULE,
+        *(item["display"] + " → {{" + key + "}}" for key, item in catalog.items()
+          if key.startswith("decision_metrics.execution_by_kind.") and key.endswith(".snapshot")),
         *(f"策略声明 {{{{{key}}}}}" for key in catalog if key.startswith("holding_policies.") and key.endswith(".hold")),
         *_plans(context, refs),
         "",

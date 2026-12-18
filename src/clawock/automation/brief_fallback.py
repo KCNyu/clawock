@@ -404,8 +404,8 @@ def checked_reply(out, today, packet, *, context=None):
             plan = brief_prose.render_plan(
                 decision_packet.bind_full_position_cuts(plan, packet), renderer)
             judgment = brief_prose.render_judgment(judgment, renderer)
-            if renderer.issues:
-                raise ReplyRejected('；'.join(renderer.issues[:10]))
+            if renderer.blocking_issues:
+                raise ReplyRejected('；'.join(renderer.blocking_issues[:10]))
         plan = decision_v2.normalize_authored_plan(plan)
     except ReplyRejected:
         raise

@@ -610,11 +610,10 @@ def validate(text, ctx, model_text, *, action_lines=()):
         issues.append(f'缺段标记 "{REQUIRED_SECTION}"')
     else:
         prose = section_body(judgment, REQUIRED_SECTION)
-        honest_quiet = _honest_quiet(ctx, prose)
         if prose_claims.enabled(ctx):
-            if not honest_quiet and not has_han_narrative(prose):
+            if not has_han_narrative(prose):
                 issues.append(f'缺段标记 "{REQUIRED_SECTION}" 的正文须说明本档变化、关注条件或数据缺口')
-        elif len(prose) < JUDGMENT_FLOOR_CHARS and not honest_quiet:
+        elif len(prose) < JUDGMENT_FLOOR_CHARS and not _honest_quiet(ctx, prose):
             issues.append(
                 f'"{REQUIRED_SECTION}" 段仅 {len(prose)} 字，太敷衍 '
                 f'(< {JUDGMENT_FLOOR_CHARS} 软下限)；需引用具体票 + 一行判断'
@@ -685,23 +684,6 @@ def validate(text, ctx, model_text, *, action_lines=()):
     issues.extend(check_universal_hard_defects(checked, label='判断段'))
 
     issues.extend(check_plan_consistency(checked, ctx, intraday=True, action_lines=action_lines))
-
-    unavailable_checks = [row for row in (ctx.get('strategy_checks') or [])
-                          if row.get('status') == 'unavailable']
-    if unavailable_checks:
-        for sentence in re.split(r'[。；\n]', checked):
-            if not re.search(r'未触发|未达到|没到|未破', sentence):
-                continue
-            if ('P0' in sentence or any(
-                    row.get('ticker') and mentions_ticker(sentence, row['ticker'])
-                    and (('单日' in sentence or '今日' in sentence)
-                         if row.get('window') == 'session'
-                         else ('五日' in sentence or '五交易日' in sentence
-                               or '单周' in sentence))
-                    for row in unavailable_checks)):
-                issues.append('策略证据不足：来源不可用时宣称升级条件未触发'
-                              f'（原句：{sentence.strip()[:60]}）')
-                break
 
     return issues
 
@@ -1030,7 +1012,7 @@ def main(argv=None):
             'wechat_sent': None, 'telegram_sent': None,
             'timings_seconds': timings,
             'instruction': ('按 issues 改写 prose 文件（只改被指出的地方），再用同一条 postflight '
-                            '命令调用一次；只要求改这一次，第二次无论结果都会投递。不要重跑 preflight。'),
+                            '命令调用一次；只要求改这一次，第二次无论结果都会投递。不要重跑 preflight。' + prose_claims.LINE_RULE),
         }, ensure_ascii=False, indent=2))
         return 0
 

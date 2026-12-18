@@ -211,6 +211,7 @@ def _report(args) -> int:
         return 2
 
     from clawock.harness.report import assemble_message, categorize, prepare_report
+    from clawock.harness.validation import split_advisory
 
     context = json.loads(Path(args.context).read_text())
     prose = Path(args.prose).read_text() if args.prose else sys.stdin.read()
@@ -219,7 +220,7 @@ def _report(args) -> int:
           if args.workspace is not None else workspace_root())
     body, issues = prepare_report(context, prose, ws)
     verdict = categorize(issues)
-    if any(issue.startswith('事实引用 ') for issue in issues):
+    if any(issue.startswith('事实引用 ') for issue in split_advisory(issues)[0]):
         body = assemble_message(context, '')
 
     result = {

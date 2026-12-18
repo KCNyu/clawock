@@ -15,6 +15,8 @@ from clawock.harness.artifacts import clawock_argv
 from clawock.harness.validation import (
     REPORT_CHAR_LIMITS,
     is_soft_char_limit,
+    line_authoring,
+    line_catalog,
     mentions_ticker,
     section_body,
     section_marker_end,
@@ -175,6 +177,7 @@ def market_authoring(workflow, ctx):
     fixed = len(assemble_message(ctx, ''))
     soft = REPORT_CHAR_LIMITS['soft']
     authoring = {
+        **line_authoring(ctx),
         'assembled_soft_chars': soft,
         'fixed_card_chars': fixed,
         'rendered_prose_budget_chars': max(0, soft - fixed - 2),
@@ -255,6 +258,10 @@ def _prepare(args, root, flags, response):
             brief_authoring = {
                 'inline_placeholder_rule': _INLINE_PLACEHOLDER_RULE,
                 'watch_level_rule': 'watch_levels 仅放价格位（不放股数/金额，避免触发 10x 量级闸），正文与计划字段禁写带下划线内部标识',
+            }
+            brief_authoring['execution_refs'] = {
+                name: item['token'] for name, item in prose_claims.report_facts(ctx).items()
+                if name.startswith('decision_metrics.execution_by_kind.')
             }
             if drag_refs := _brief_drag_refs(ctx):
                 brief_authoring['drag_refs'] = drag_refs
@@ -700,9 +707,9 @@ def _enrich_prose_issues(issues, prose, ctx):
                         break
             if excerpt:
                 row['excerpt'] = excerpt
-            row['fix'] = (
-                '每票只列首例。全篇逐行检查，含中性点名；用本代整行事实或声明替换，令牌单独成行，无匹配记录删除该行'
-            )
+            row['fix'] = prose_claims.LINE_RULE
+            row['line_choices'] = [key for key, item in line_catalog(ctx).items()
+                                   if mentions_ticker(message, item['value'])]
         elif '报告长度' in message and '上限' in message and '软上限' not in message:
             m = re.search(r'报告长度\s*(\d+)\s*字\s*>\s*(\d+)\s*上限', message)
             if m:
