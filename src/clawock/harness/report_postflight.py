@@ -9,13 +9,6 @@ Input (the only shape, since #1279):
          sections; this script prepends ctx['title'] + ctx['raw_wechat_block'].
          ID must equal the context's `context_id` or the run is rejected.
 
-  The `legacy` shape — no --context-id, the model hands over the whole report
-  including its own copy of the data block, verbatim-checked after the fact —
-  was retired in #1279. Its stated removal condition ("once every payload passes
-  --context-id") had been met since the payload rewrite, so it was a branch that
-  could no longer run: unexercised by every green run and therefore unable to
-  work when reached. The data block now only ever travels harness -> message.
-
 Validates (on the assembled message):
   1. ▎情绪面 / ▎技术面 / ▎操作建议 三段标记齐全
   2. 若 preflight needs_risk_section=true, 必须有 ▎风险提示 段

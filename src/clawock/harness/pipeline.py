@@ -1005,11 +1005,8 @@ def _replay(args, root, flags, response):
             if args.workflow == 'report':
                 from clawock.harness.report import categorize, prepare_report
 
-                narrative = getattr(args, 'authoring_mode', 'strict') == 'narrative'
-                try:
-                    _, issues = prepare_report(ctx, prose, root, narrative=narrative)
-                except TypeError:  # a narrow stub (tests) predates the mode
-                    _, issues = prepare_report(ctx, prose, root)
+                options = {'narrative': True} if getattr(args, 'authoring_mode', 'strict') == 'narrative' else {}
+                _, issues = prepare_report(ctx, prose, root, **options)
                 status = categorize(issues)
             elif mode == 'review_candidate' and prose.strip() == 'SILENT':
                 status, issues = 'no_change', []

@@ -210,3 +210,23 @@ def test_decision_bindings_keep_event_ids_local_and_pair_both_legs():
         {"sell": "C", "buy": "D", "decision_group_id": "swap-2"},
     ]
     assert bindings["catalyst_event_ids"] == {"A": ["e"], "B": []}
+
+
+def test_morning_static_contract_precedes_verified_generation_data(tmp_path):
+    import hashlib
+    from pathlib import Path
+
+    meta = {"generation_id": "g"}
+    row = {"ticker": "A", "constraints": {"lot_size": 100}, "evidence": [{"event_id": "e"}]}
+    path = tmp_path / "packet.json"
+    path.write_text(json.dumps({"_meta": meta, "tickers": {"A": row}}))
+    entry = dict(meta, path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(dict(meta, tools={"decision_packet": entry})))
+    receipt = {"context_id": "g", "context": {"manifest": manifest, "authoring": {}}}
+    prompt = morning.prompt(Path(__file__).resolve().parents[1], receipt, meta)
+    payload = json.loads(prompt.rsplit("\n", 1)[1])
+    assert list(payload)[:2] == ["output_contract", "decision_bindings"]
+    assert payload["decision_bindings"]["catalyst_event_ids"] == {"A": ["e"]}
+    assert payload["packet"]["tickers"]["A"]["constraints"] == row["constraints"]
+    assert "constraints" not in payload["summary"]["tickers"][0]

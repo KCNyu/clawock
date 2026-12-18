@@ -186,16 +186,8 @@ def setup_conflicts(setups, signals_detail):
 def append_setup_section(block, setups, signals_detail=None):
     """Render provisional setups under the block, or return it untouched.
 
-    Untouched is the common case and it has to stay byte-identical: postflight
-    checks the report against this string, and every slot without a setup is a
-    slot whose push must look exactly as it did before.
-
-    Every row repeats 未收盘 rather than leaning on the heading. The heading is
-    not protected by anything: postflight's verbatim check only covers the block
-    first line and its markdown tables, so in legacy mode a report that dropped
-    the heading and kept `20日突破确认 | 入场 …` would pass — and a provisional
-    condition would have been published as an entry that fired. The caveat has
-    to live on the line it qualifies.
+    Postflight prepends the harness block. Repeat 未收盘 on every row so
+    the provisional condition stays qualified even when quoted on its own.
     """
     rows = (setups or {}).get('rows') or []
     if not rows:

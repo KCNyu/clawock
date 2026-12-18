@@ -530,11 +530,8 @@ def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False
         coverage = [] if narrative else _reference_coverage(authored, draft, ctx, renderer)
         issues = [*renderer.issues, *renderer.advisories, *coverage]
     body = assemble_message(ctx, draft)
-    if validator is validate:
-        checked = validator(body, ctx, draft, narrative=narrative, action_lines=action_lines)
-    else:
-        # Callers may supply a narrow validator (tests, replay stubs).
-        checked = validator(body, ctx, draft)
+    options = dict(narrative=narrative, action_lines=action_lines) if narrative or action_lines else {}
+    checked = validator(body, ctx, draft, **options)
     return body, [*issues, *checked]
 
 

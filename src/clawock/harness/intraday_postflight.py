@@ -19,12 +19,6 @@ Input (the only shape, since #1279): `--context-id` + `--text-file`. The model
 writes ONLY the ▎我的看法 prose; assemble_message() prepends the harness-owned
 data block at send time, so the block never makes a round trip through the model.
 
-  The `legacy` shape — no --context-id, the model's text IS the whole message and
-  the data block is checked for a byte-exact copy afterwards — was retired in
-  #1279. Its stated removal condition (every cron payload passing --context-id)
-  had been met since the payload rewrite, so it was a branch that could no longer
-  run and therefore could not be trusted to work when reached.
-
 Validates:
   1. ▎我的看法 段必须存在 + 段内容 ≥ 60 字（防敷衍 1 句话）
   2. 总长度闸与 Mode 6 共用 clawock.harness.validation.REPORT_CHAR_LIMITS（防复读死循环，不是写作目标）
@@ -712,10 +706,8 @@ def validate(text, ctx, model_text, *, action_lines=()):
     return issues
 
 
-def prepare_prose(ctx, model_text, workspace, *, validator=None):
+def prepare_prose(ctx, model_text, workspace):
     """Resolve and validate the author's prose using its own context."""
-    if validator is None:
-        validator = validate
     issues, receipts, action_lines = [], (), ()
     if prose_claims.enabled(ctx):
         receipts = with_compute_receipts(ctx, workspace).get('compute_receipts', ())
@@ -745,10 +737,7 @@ def prepare_prose(ctx, model_text, workspace, *, validator=None):
         model_text = '\n'.join(part for part in (judgment, trigger) if part)
         issues.extend([*renderer.issues, *renderer.advisories])
     text = assemble_message(ctx, model_text)
-    if action_lines and validator is validate:
-        issues.extend(validator(text, ctx, model_text, action_lines=action_lines))
-    else:
-        issues.extend(validator(text, ctx, model_text))
+    issues.extend(validate(text, ctx, model_text, action_lines=action_lines))
     return text, model_text, issues, receipts
 
 
