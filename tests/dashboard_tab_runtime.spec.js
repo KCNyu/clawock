@@ -1520,6 +1520,14 @@ async function testDashboardGuides(browser, base) {
               path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
             await row.press("Space");
           }
+          // Detail screenshots can scroll the mobile pager back to another
+          // tab. refreshTab refuses inactive tabs, so explicitly restore the
+          // book before collecting targets and injecting the event fixtures.
+          if (await page.evaluate(() => currentTab() !== "drill")) {
+            await clickTab(page, tab);
+            await waitForTab(page, tab);
+          }
+          assert.equal(await page.evaluate(() => currentTab()), "drill");
         }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]
@@ -1540,21 +1548,10 @@ async function testDashboardGuides(browser, base) {
               DATA.anomalies = [ticker, ticker, "off-book"].map((ticker, i) =>
                 ({ ticker, detail: "event " + i, type: "source", severity: "high" }));
               refreshTab("drill");
-              const index = document.getElementById("anomaly-list");
-              const counts = () => ({
-                width: innerWidth, tab: currentTab(), inputs: DATA.anomalies.length,
-                linked: index.querySelectorAll(".event-link").length,
-                remaining: index.querySelectorAll(".anomaly").length,
-                collision: !!document.querySelector('.book-row[data-ticker="off-book"]'),
-              });
-              const before = counts();
-              index.querySelector(".event-link").click();
+              document.querySelector("#anomaly-list .event-link").click();
               const open = document.querySelector('.book-row[data-open="1"]');
-              const remaining = document.querySelector("#anomaly-list .anomaly");
-              if (!remaining) throw new Error("Off-book event missing " +
-                JSON.stringify({ before, after: counts() }));
               const result = [open.nextElementSibling.querySelectorAll(".anomaly").length,
-                remaining.textContent.includes("event 2")];
+                document.querySelector("#anomaly-list .anomaly").textContent.includes("event 2")];
               open.click();
               return result;
             } finally {
