@@ -1520,6 +1520,14 @@ async function testDashboardGuides(browser, base) {
               path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
             await row.press("Space");
           }
+          // Detail screenshots can scroll the mobile pager back to another
+          // tab. refreshTab refuses inactive tabs, so explicitly restore the
+          // book before collecting targets and injecting the event fixtures.
+          if (await page.evaluate(() => currentTab() !== "drill")) {
+            await clickTab(page, tab);
+            await waitForTab(page, tab);
+          }
+          assert.equal(await page.evaluate(() => currentTab()), "drill");
         }
         if (dir) {
           const targets = await panel.evaluate(root => [...root.querySelectorAll("[id]")]

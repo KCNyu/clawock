@@ -154,3 +154,34 @@ def test_brief_save_records_ledger_reason_without_changing_valid_output(tmp_path
     detail = {}
     assert morning.save(tmp_path, receipt, {}, "", detail=detail) == "fallback_deterministic_card"
     assert detail["fallback_reason"] == "no_writer_output"
+
+
+def test_duplicate_fields_never_choose_a_last_value_or_write_drafts(tmp_path):
+    paths = {k: tmp_path / k for k in ("plan", "judgment", "insights")}
+    receipt = {"context_id": "gen", "context": {"author_paths": paths}}
+    raw = ('{"plan":{"decisions":[{"debate":{"judge":"A","judge":"B"}}]},'
+           '"judgment":{"ok":1},"insights":{"ok":1}}')
+    for text in (raw, raw.replace("}}]", "}]"), raw[:-1],
+                 raw.replace('"judge":"A","judge":"B"', '"shares":1,"shares":2')):
+        detail = {}
+        assert morning.save(tmp_path, receipt, {}, text, detail) == "fallback_deterministic_card"
+        assert detail["fallback_reason"] == "duplicate_key"
+        assert not any(path.exists() for path in paths.values())
+
+
+def test_private_drafts_keep_values_and_legacy_plan_keeps_format(tmp_path):
+    scratch = tmp_path / "memory" / ".tmp"
+    paths = {k: scratch / k for k in ("plan", "judgment", "insights")}
+    receipt = {"context_id": "gen", "context": {"author_paths": paths}}
+    data = {k: {"context_generation_id": "gen", "nested": ["判断", 1]} for k in paths}
+    for public in (False, True):
+        if public:
+            paths["plan"] = tmp_path / "memory" / "plan.json"
+        assert morning.save(tmp_path, receipt, {}, json.dumps(data)) == "authored"
+        for key, path in paths.items():
+            text = path.read_text()
+            assert json.loads(text) == data[key]
+            if public and key == "plan":
+                assert text == json.dumps(data[key], ensure_ascii=False, indent=2) + "\n"
+            else:
+                assert len(text.splitlines()) == 1

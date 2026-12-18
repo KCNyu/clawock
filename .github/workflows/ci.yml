@@ -438,6 +438,19 @@ jobs:
         if: steps.changes.outputs.book == 'true'
         run: python3 -m pytest tests/ -q -n auto -m book --durations=10
 
+      - name: Compare scheduled validation CPU budgets
+        if: steps.changes.outputs.code == 'true'
+        timeout-minutes: 2
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^1' }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- src/clawock/harness/validation.py src/clawock/reporting/morning.py ops/ci/cron_validation_budget.py; then
+            exit 0
+          fi
+          baseline="$(mktemp -d)"
+          git archive "$BASE_SHA" src/clawock | tar -x -C "$baseline"
+          python3 ops/ci/cron_validation_budget.py "$baseline"
+
       - name: Render the declared cron schedule
         if: steps.changes.outputs.code == 'true'
         run: python3 ops/host/generate_cron_docs.py --stdout > /dev/null

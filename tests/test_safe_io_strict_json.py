@@ -121,3 +121,13 @@ def test_mutate_json_inherits_the_same_guarantee(tmp_path):
     safe_io.mutate_json(str(target), lambda d: {**d, "beta": math.inf})
 
     assert json.loads(target.read_text()) == {"seed": 1, "beta": None}
+
+
+def test_single_line_json_preserves_order_and_atomic_strict_failure(tmp_path):
+    target = tmp_path / "draft.json"
+    safe_io.safe_write_json(target, {"z": "正文", "a": [float("nan")]}, indent=None)
+    before = target.read_bytes()
+    assert before == '{"z": "正文", "a": [null]}\n'.encode()
+    with pytest.raises(ValueError):
+        safe_io.safe_write_json(target, {"x": float("inf")}, indent=None, strict=True)
+    assert target.read_bytes() == before

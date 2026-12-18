@@ -148,8 +148,8 @@ def jsonl_line(record, *, label: str, strict: bool = False) -> str:
                       allow_nan=False) + '\n'
 
 
-def safe_write_json(path: str, data, indent: int = 2, strict: bool = False) -> None:
-    """Atomically write `data` as pretty JSON to `path`.
+def safe_write_json(path: str, data, indent: int | None = 2, strict: bool = False) -> None:
+    """Atomically write `data` as JSON to `path`. Use indent=None for one line.
 
     Guarantees: if the process crashes or disk fills, `path` either keeps its
     old content or gets the full new content. Never a half-written file, and
@@ -171,6 +171,12 @@ def safe_write_json(path: str, data, indent: int = 2, strict: bool = False) -> N
         if strict:
             raise ValueError(msg)
         print(f'⚠ {msg}', file=sys.stderr)
+
+    if indent is None:
+        # Bounded single-line drafts can use the one-shot encoder instead
+        # of streaming each token through the text file object.
+        safe_write_text(path, json.dumps(data, ensure_ascii=False, allow_nan=False) + '\n')
+        return
 
     path = os.path.realpath(path)
     dirname = os.path.dirname(path) or '.'

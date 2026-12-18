@@ -213,3 +213,18 @@ def test_notification_failure_without_stderr_does_not_abort_the_reap(q):
         assert fields(d)["STATE"] == "failed"
         assert fields(d)["NOTIFY_FAILED"] == "weixin"
         assert fields(d)["NOTICE"] == "attempted"
+
+
+def test_archived_task_between_scan_and_lock_does_not_abort_the_batch(q):
+    first = task(q, "archived-20260101-000000")
+    second = task(q, "gone-20260101-000000", notify="none")
+    archived = q["root"] / "archived"
+    (q["root"] / "systemctl").write_text(
+        f'#!/bin/sh\nif [ -d "{first}" ]; then mv "{first}" "{archived}"; fi\n'
+        'echo inactive\nexit 3\n')
+    r, out = reap(q)
+    assert r.returncode == 0
+    assert out["skipped"]["task_disappeared"] == 1
+    assert [row["id"] for row in out["reaped"]] == [second.name]
+    assert not first.exists() and fields(archived)["STATE"] == "running"
+    assert not sends(q)
