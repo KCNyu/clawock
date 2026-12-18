@@ -570,6 +570,8 @@ _DOUBLE_COLON_INHERITED = re.compile(r'：\s*([A-Z0-9]{2,6})\s*的消息：(?=�
 def _clean_prose_line(line: str) -> str:
     """Remove residual spacing/punctuation glitches left after token expansion."""
     cleaned = re.sub(r'^(\s*)(\d+)\)\s*', r'\1\2. ', line)
+    while cleaned.startswith(('- - ', '- • ', '• - ', '• • ')):
+        cleaned = cleaned[2:]
     cleaned = _EMPTY_PARENS_CLEAN.sub('', cleaned)
     cleaned = _DOUBLE_COLON_INHERITED.sub(r'：（\1）', cleaned)
     cleaned = _STRAY_ACK_SPACE.sub(r'\1', cleaned)

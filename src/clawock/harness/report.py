@@ -490,7 +490,8 @@ def _reference_coverage(draft, rendered, ctx, renderer):
     sentiment = prose_claims.resolved_in(section_body(draft, '▎情绪面'), renderer)
     issues = _live_news_coverage(sentiment, ctx)
     if any(row.get('top_3') for row in (ctx.get('peer_scan') or {}).values()) and not any(
-            token.startswith('/ctx/peer_scan/') and '/top_3/' in token for token in sentiment):
+            token.startswith('/ctx/peer_scan/') and ('/top_3/' in token or '/top_3|snapshot.' in token)
+            for token in sentiment):
         issues.append(f'{_COVERAGE_ISSUE}：▎情绪面需要本代 peer_scan 板块全景引用')
     for section in (*REQUIRED_SECTIONS, '▎风险提示'):
         if (has_han_narrative(section_body(rendered, section))

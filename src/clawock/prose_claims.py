@@ -498,6 +498,8 @@ def _trigger(roots, path, spec):
 
 
 ACTION_MODES = {'hold', 'reduce', 'stop', 'breach'}
+_LINE_MODES = ACTION_MODES | {'snapshot'}
+LINE_REQUIRED = '须单独一行，不可改写'
 _CONDITIONS = {'open': '开盘', 'manual': '手动确认', 'event': '事件触发',
                'index_breakdown': '指数破位', 'price_above': '价格≥', 'price_below': '价格≤'}
 
@@ -572,6 +574,55 @@ def action_claim(context, held, pointer, kind):
             'token': f'[[{pointer}|{kind}.{stamp}]]', 'display': display}
 
 
+def report_facts(context):
+    """Closed, generation-bound observations. Never include authored labels or source prose."""
+    facts = {}
+    if not context.get('context_id'):
+        return facts
+
+    def offer(name, pointer, ticker, display, identity):
+        payload = json.dumps([context.get('context_id'), pointer, display, identity], separators=(',', ':'))
+        stamp = hashlib.sha256(payload.encode()).hexdigest()[:16]
+        facts[name] = {'pointer': pointer[5:] + '|snapshot', 'value': ticker,
+                       'token': f'[[{pointer}|snapshot.{stamp}]]', 'display': display}
+
+    for ticker, row in (context.get('peer_scan') or {}).items():
+        if not isinstance(row, dict) or not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
+            continue
+        rank, size, top = row.get('rank'), row.get('rank_size'), row.get('top_3')
+        if not (type(rank) is int and type(size) is int and 1 <= rank <= size
+                and isinstance(top, list) and 1 <= len(top) <= 3):
+            continue
+        peers = []
+        for peer in top:
+            if not isinstance(peer, dict):
+                break
+            code, move = peer.get('ticker'), peer.get('pct_1d')
+            if not (isinstance(code, str) and _ID_VALUE.fullmatch(code)
+                    and (type(move) is int or type(move) is float and isfinite(move))):
+                break
+            value = _pct_text(move)
+            peers.append(f"{code} {'+' if float(value) > 0 else ''}{value}%")
+        else:
+            display = f'{ticker} 同业排名 {rank}/{size}，前{len(peers)}名：' + '、'.join(peers)
+            offer(f'peer_scan.{ticker}.snapshot', f'/ctx/peer_scan/{ticker}/top_3',
+                  ticker, display, [rank, size, [p['pct_1d'] for p in top]])
+
+    for i, row in enumerate((context.get('risk_followups') or {}).get('rows') or []):
+        if not isinstance(row, dict):
+            continue
+        ticker, date = row.get('ticker'), row.get('review_at')
+        days, count = row.get('days_open'), row.get('recurrence_count')
+        rule = FORCED_DEBT_RULE.get(row.get('type'))
+        if (rule and isinstance(ticker, str) and _ID_VALUE.fullmatch(ticker)
+                and isinstance(date, str) and _TIME_VALUE.fullmatch(date)
+                and type(days) is int and days >= 0 and type(count) is int and count >= 0):
+            display = f'{ticker} {rule} · 已挂账 {days} 天，{date} 复查，累计 {count} 次'
+            offer(f'risk_followups.rows.{i}.snapshot', f'/ctx/risk_followups/rows/{i}',
+                  ticker, display, [row.get('breach_id'), row.get('type')])
+    return facts
+
+
 def action_catalog(context, held):
     """The two author transports expose the same finite set of current claims."""
     out = {}
@@ -615,6 +666,7 @@ class ClaimRenderer:
         self.references = []
         self.resolved_tokens = set()
         self.action_lines = []
+        self._snapshots = None
         self.measurements_by_scope = {}
 
     def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
@@ -635,6 +687,14 @@ class ClaimRenderer:
             ), False
         value = _resolve(roots, path)
         kind = mode.partition('.')[0]
+        if kind == 'snapshot':
+            if self._snapshots is None:
+                self._snapshots = {item['token']: item['display']
+                                   for item in report_facts(roots['ctx']).values()}
+            display = self._snapshots.get(f'[[{token}]]')
+            if display is None:
+                raise ValueError('整行事实已过期或被改写')
+            return display, False
         if kind in ACTION_MODES:
             claim = action_claim(roots['ctx'], self.plan_holds, pointer, kind)
             if claim['token'] != f'[[{token}]]':
@@ -789,11 +849,12 @@ class ClaimRenderer:
             try:
                 value, measurement = self._claim(match[1], roots, _lenient_status=True)
                 pointer, _, mode = match[1].partition('|')
-                if mode.partition('.')[0] in ACTION_MODES:
+                if mode.partition('.')[0] in _LINE_MODES:
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if before.strip() or after.strip() not in ('', '。'):
-                        raise ValueError('计划或风险声明须单独一行，不可改写')
+                        name = '整行事实' if mode.startswith('snapshot.') else '计划或风险声明'
+                        raise ValueError(name + LINE_REQUIRED)
                     self.action_lines.append(value)
                 self.resolved_tokens.add(match[1])
                 if measurement:
@@ -891,7 +952,7 @@ class ClaimRenderer:
                     continue
                 tokens = TOKEN.findall(source)
                 if tokens and all(t in self.resolved_tokens and
-                                  t.partition('|')[2].partition('.')[0] not in ACTION_MODES
+                                  t.partition('|')[2].partition('.')[0] not in _LINE_MODES
                                   for t in tokens):
                     self.action_lines.append(display.strip().removesuffix('。').rstrip())
         return result

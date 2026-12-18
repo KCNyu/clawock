@@ -338,6 +338,15 @@ reject uncovered lines. Conditional instructions use the recorded price and
 direction. No runtime classifier interprets denial or intent. Unnamed prose
 and a writer's omissions require independent review.
 
+The scheduled report brief provides copyable lines by section. A
+`peer_scan.TICKER.snapshot` line includes the rank, comparison size and
+each available top-three name and move. It satisfies peer coverage only in
+the sentiment section. A `risk_followups.rows.I.snapshot` line names the
+risk rule, age, review date and count. Separate debts retain separate rows.
+The renderer checks each stamp against the current generation and renders
+only structured fields. A snapshot cannot replace a plan or breach
+declaration. Keep labels and commentary off all three kinds of line.
+
 Run `PYTHONPATH=src python3 ops/audit/report_actions.py PACKET_DIR` locally
 to produce private JSONL. Review each line against its choices, including
 lines without a code. Pass `--reviews FILE` with a JSON object mapping each

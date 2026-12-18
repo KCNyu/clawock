@@ -523,7 +523,9 @@ def _enrich_prose_issues(issues, prose, ctx):
             excerpt = _token_excerpt(prose, reference)
             if excerpt:
                 row['excerpt'] = excerpt
-            if '引用本身会展开为' in message:
+            if prose_claims.LINE_REQUIRED in message:
+                row['fix'] = '保留本代整行令牌，删除前后的代码、标签、加粗、项目符号及其他文字，独占一行'
+            elif '引用本身会展开为' in message:
                 dup = re.search(r'重复代码「([^」]+)」.*?(?:\[\[([^\]]+)\]\])', message)
                 row['fix'] = '删除紧邻令牌前的重复代码，直接保留纯令牌 [[...]]（令牌本身会展开为该代码）'
                 if dup:
@@ -699,7 +701,7 @@ def _enrich_prose_issues(issues, prose, ctx):
             if excerpt:
                 row['excerpt'] = excerpt
             row['fix'] = (
-                '逐行替换为本代对应声明，令牌单独成行，无匹配记录删除该行'
+                '每票只列首例。全篇逐行检查，含中性点名；用本代整行事实或声明替换，令牌单独成行，无匹配记录删除该行'
             )
         elif '报告长度' in message and '上限' in message and '软上限' not in message:
             m = re.search(r'报告长度\s*(\d+)\s*字\s*>\s*(\d+)\s*上限', message)

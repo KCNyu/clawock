@@ -161,3 +161,62 @@ def test_unbound_lines_keep_code_boundaries_aliases_and_receipt_multiplicity():
         (6, 'QQQ', lines[5]), (7, '00000', lines[6]), (7, 'BRK.B', lines[6]),
         (8, '00700', lines[7]),
     ]
+
+
+def test_report_snapshot_lines_are_generation_bound_and_cannot_carry_instructions(tmp_path):
+    ctx = context()
+    ctx['peer_scan'] = {'XYZ': dict(rank=2, rank_size=3, top_3=[
+        dict(ticker='ABC', pct_1d=1.1), dict(ticker='XYZ', pct_1d=-1)])}
+    ctx['risk_followups'] = {'rows': [
+        dict(ticker='XYZ', type=kind, review_at='2027-01-14', recurrence_count=i,
+             days_open=10, breach_id=f'risk-{i}') for i, kind in enumerate(['hard_stop', 'regime_delever'], 1)]}
+    cat = evidence.build_catalog(ctx)
+    lines = brief._protected_lines(ctx, cat)
+    assert '{{plan_context.open.0.stop}}' in lines and '{{plan_context.open.0.reduce}}' not in lines
+    assert '{{peer_scan.XYZ.snapshot}}' in lines
+    assert '{{risk_followups.rows.0.snapshot}}' in lines and '{{risk_followups.rows.1.snapshot}}' in lines
+    source = '\n'.join(['▎情绪面', '{{peer_scan.XYZ.snapshot}}', '同业走势分化。',
+                        '▎技术面', '尚需确认趋势。', '▎操作建议', '{{plan_context.open.0.stop}}',
+                        '执行前核对账户。', '▎风险提示', '{{risk_debts.0.targets.0.breach}}',
+                        '{{risk_followups.rows.0.snapshot}}', '{{risk_followups.rows.1.snapshot}}',
+                        '复查安排仍有效。'])
+    draft, _ = evidence.render(source, cat)
+    body, issues = report.prepare_report(ctx, draft, tmp_path)
+    assert report.categorize(issues) == 'pass', issues
+    assert 'XYZ 同业排名 2/3，前2名：ABC +1.1%、XYZ -1%' in body
+    assert '硬止损 · 已挂账 10 天，2027-01-14 复查，累计 1 次' in body
+    assert '降杠杆 · 已挂账 10 天，2027-01-14 复查，累计 2 次' in body
+    assert '[[' not in body and '{{' not in body
+    for name in ('peer_scan.XYZ.snapshot', 'risk_followups.rows.0.snapshot',
+                 'plan_context.open.0.stop', 'risk_debts.0.targets.0.breach'):
+        token = cat[name]['token']
+        assert resolve(dict(ctx, context_id='next'), token)[1]
+        for edited in ('- **XYZ**：' + token, token + '立即减仓', token + '立即止损',
+                       token + '硬止损未触发', token + '\nXYZ 立即减仓'):
+            _, issues = report.prepare_report(ctx, draft.replace(token, edited), tmp_path)
+            assert report.categorize(issues) == 'fail', edited
+    ctx['peer_scan']['XYZ']['rank'] = 1
+    ctx['risk_followups']['rows'][0]['breach_id'] = 'other'
+    for name in ('peer_scan.XYZ.snapshot', 'risk_followups.rows.0.snapshot'):
+        assert resolve(ctx, cat[name]['token'])[1]
+    ctx['peer_scan']['XYZ']['top_3'][0]['ticker'] = 'ABC 立即卖出'
+    ctx['risk_followups']['rows'][0]['review_at'] = '2027-01-14 未触发'
+    assert 'peer_scan.XYZ.snapshot' not in evidence.build_catalog(ctx)
+    assert 'risk_followups.rows.0.snapshot' not in evidence.build_catalog(ctx)
+
+
+def test_revision_points_to_remaining_lines_and_preserves_declaration():
+    from clawock.harness import chat_card, pipeline
+
+    ctx = context()
+    issues = validation.check_plan_consistency('XYZ 观察\n市场\nXYZ\nXYZ', ctx)
+    assert '另查第3、4行' in issues[0]
+    token = evidence.build_catalog(ctx)['plan_context.open.0.stop']['token']
+    source = '- **XYZ**：' + token
+    _, errors = resolve(ctx, source)
+    issue = dict(message=errors[0], reference='/ctx/plan_context/open/0/ticker')
+    enriched = pipeline._enrich_prose_issues([issue], source, ctx)
+    assert '保留本代整行令牌' in enriched[0]['fix']
+    assert '未取到' not in enriched[0]['fix']
+    assert chat_card.prose_markdown('▎情绪面\n\n- - **市场**：分化。\n• - 观察。') == (
+        '**情绪面**\n- **市场**：分化。\n- 观察。')

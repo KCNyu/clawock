@@ -924,10 +924,16 @@ def unbound_action_lines(text, ctx, action_lines=()):
 def check_plan_consistency(text, ctx, *, intraday=False, action_lines=()):
     policies = ctx.get('holding_policies') or {}
     found = {}
+    additional = {}
     for number, ticker, line in unbound_action_lines(text, ctx, action_lines):
+        if ticker in found and not intraday:
+            additional.setdefault(ticker, []).append(number)
+            continue
         conflict = intraday and (policies.get(ticker) or {}).get('forbid_reduce_advice')
         label = '策略冲突：' if conflict else ''
         found.setdefault(ticker, f'{ticker} {label}第{number}行缺本代独立声明（原句：{line.strip()[:60]}）')
+    for ticker, numbers in additional.items():
+        found[ticker] += '；另查第' + '、'.join(map(str, numbers[:20])) + '行'
     return [f'{PLAN_CONSISTENCY}：' + '；'.join(found.values())] if found else []
 
 
