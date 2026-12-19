@@ -484,7 +484,7 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   await context.close();
 }
 
-// The profit card is a ruler from the lowest profit on record to the highest,
+// The profit detail contains a ruler from the lowest profit on record to the highest,
 // with today marked on it. Its two ends are those two numbers whatever their
 // sign, and the percentage printed beside it is the marker's own position: a
 // second derivation of "where am I" is how a gap to the high once read as
@@ -513,7 +513,8 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await waitForTab(page, "risk");
   const read = key => page.evaluate(id => {
     const root = document.getElementById(id);
-    const track = root.querySelector(".pr-track").getBoundingClientRect();
+    root.querySelector(".pr-more").open = true;
+    const track = root.querySelector(".pr-range-track").getBoundingClientRect();
     const dot = root.querySelector(".pr-dot").getBoundingClientRect();
     const loss = root.querySelector(".pr-loss").getBoundingClientRect();
     return {
@@ -527,6 +528,26 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
     };
   }, `ext-region-${key}`);
 
+  // 69 days from trough to peak out of 72 calendar days. Money position
+  // differs across markets, but these dates must align on the same axis.
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await page.locator("#ext-grid .profit-time").evaluateAll(nodes => nodes.map(root => {
+      const axis = root.querySelector(".profit-axis").getBoundingClientRect();
+      const fraction = sel => {
+        const event = root.querySelector(sel);
+        const x = parseFloat(getComputedStyle(event, "::before").left);
+        const label = event.querySelector("span").getBoundingClientRect();
+        return label.left >= axis.left - 1 && label.right <= axis.right + 1 ? x / axis.width : -1;
+      };
+      return [fraction(".low"), fraction(".high")];
+    }));
+    assert.equal(rows.length, 3);
+    for (const [low, high] of rows) {
+      assert(Math.abs(low) < .01 && Math.abs(high - 69 / 72) < .01,
+        `profit dates or labels misplaced at ${width}px: ${low}, ${high}`);
+    }
+  }
   const us = await read("us");
   assert.deepEqual(us.ends, ["−$21", "+$2,421"], "the ruler's ends are not the two extremes");
   assert.equal(us.printed, "77%");
@@ -596,7 +617,7 @@ async function testDrawdownUsesPublishedHistory(browser, base) {
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
   assert.equal((await page.locator("#ext-region-combined")
-    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 最低 → 最高");
+    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 历史时间轴");
   await context.close();
 }
 
@@ -1467,6 +1488,14 @@ async function testDashboardGuides(browser, base) {
             return box.top < innerHeight && box.bottom > 0;
           });
           assert(reachable, tab + " final card reachable by scrolling");
+        }
+        if (tab === "risk" && phase === "after" && dir && [390, 1440].includes(width)) {
+          const block = panel.locator("#ext-grid");
+          for (const colorScheme of ["dark", "light"]) {
+            await page.emulateMedia({ colorScheme });
+            await block.screenshot({ path: path.join(dir, `after-profit-${colorScheme}-${width}.png`),
+              animations: "disabled" });
+          }
         }
         if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
           const card = panel.locator("#daily-performance");

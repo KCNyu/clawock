@@ -3684,14 +3684,44 @@
       { key: "us", name: "美股 (USD)", data: dd.us },
       { key: "hk", name: "港股 (HKD)", data: dd.hk },
     ];
-    const dstr = d => d ? d.slice(5) : "";  // MM-DD
+    const dstr = d => typeof d === "string" ? escapeHtml(d.slice(5)) : "";  // MM-DD
     const money = (v, cur) => {
       if (v == null || !isFinite(v)) return DASH;
       const sym = cur === "USD" ? "$" : "HK$";
       return sym + Math.round(v).toLocaleString("en-US");
     };
 
-    const profitDd = (dd.profit) || {};
+    const profitDd = dd.profit || {};
+    // One calendar for all three markets. The embedded snapshot window can be
+    // shorter than the published extrema, so only place dated milestones.
+    const day = point => {
+      const date = point?.date;
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const time = Date.parse(date);
+      return Number.isFinite(time) && new Date(time).toISOString().startsWith(date) ? time : null;
+    };
+    const dates = regions.flatMap(({ key }) => {
+      const p = profitDd[key];
+      return [p?.peak, p?.trough, p?.current].map(day).filter(Number.isFinite);
+    });
+    const first = Math.min(...dates), last = Math.max(...dates);
+    const position = time => first === last ? "50%" : (100 * (time - first) / (last - first)) + "%";
+    const timeline = (p, cur) => {
+      const milestones = [[p.peak, "最高", "high"], [p.trough, "最低", "low"]];
+      if (![p.peak, p.trough, p.current].every(pt => day(pt) != null && Number.isFinite(pt.value))) {
+        return '<div class="muted">日期或利润数据不完整，暂无时间轴</div>';
+      }
+      const dateAt = t => new Date(t).toISOString().slice(0, 10);
+      const ticks = first === last ? [first] : [first, last];
+      return `<div class="profit-time">
+        ${milestones.map(([pt, title, side]) => `
+          <div class="profit-event ${side}" style="--when:${position(day(pt))}">
+            <span>${title} <time>${pt.date}</time> <b class="${neg(pt.value)}">${signed(pt.value, cur)}</b></span>
+          </div>`).join("")}
+        <div class="profit-axis" aria-hidden="true"><i style="left:${position(day(p.current))}"></i></div>
+        <div class="profit-dates" aria-hidden="true">${ticks.map(t => `<span>${dateAt(t)}</span>`).join("")}</div>
+      </div>`;
+    };
     const signed = (v, cur) => (v != null && isFinite(v) ? (v >= 0 ? "+" : MINUS) + money(Math.abs(v), cur) : DASH);
     const pctTxt = (v) => (v == null || !isFinite(v)) ? DASH : (v > 0 && v < 1) ? "<1%" : fixed(v) + "%";
     const neg = v => (v < 0 ? " neg" : "");
@@ -3729,7 +3759,7 @@
           scale = `
         <div class="pr-scale" role="img" aria-label="利润区间：最低 ${signed(lo, cur)}，最高 ${signed(hi, cur)}，当前 ${signed(now, cur)}，位于最低到最高的 ${at.label}；${where}">
           <div class="pr-zeros">${zero}</div>
-          <div class="pr-track">
+          <div class="pr-range-track">
             <i class="pr-loss" style="width:${x(loss)}"></i>
             ${inside ? `<i class="pr-zero-line" style="left:${x(at.zero)}"></i>` : ""}
             <i class="pr-dot" style="left:${x(at.pos)}"></i>
@@ -3752,16 +3782,19 @@
         const deepRow = deep && deep.status !== "none"
           ? `<div class="ext-row"><span class="k">历史最深回撤</span><span class="v neg">${signed(deep.depth_abs, cur)}<small>${deep.status === "reclaimed" ? "已收复 " + dstr(deep.reclaimed_date) : "未收复"}</small></span></div>` : "";
         profitPrimary = `
-        <div class="ext-head">
-          <span class="ext-name">${r.name}</span>${flag}
+        <div class="profit-summary">
+          <div class="ext-head">
+            <span class="ext-name">${r.name}</span>${flag}
+          </div>
+          <div class="pr-now">
+            <span class="pr-now-v${neg(now)}">${signed(now, cur)}</span>
+            ${at ? `<span class="pr-pos"><b>${at.label}</b><small>最低→最高</small></span>` : ""}
+          </div>
+          <div class="pr-now-k">当前利润 · ${day(p.current) == null ? DASH : p.current.date}</div>
         </div>
-        <div class="pr-now">
-          <span class="pr-now-v${neg(now)}">${signed(now, cur)}</span>
-          ${at ? `<span class="pr-pos"><b>${at.label}</b><small>最低→最高</small></span>` : ""}
-        </div>
-        <div class="pr-now-k">当前利润 · ${dstr(p.current && p.current.date)}</div>${scale}
+        ${timeline(p, cur)}
         <div class="pr-gap"><span>距最高 <b class="${neg(p.from_peak_abs)}">${signed(p.from_peak_abs, cur)}</b></span><span>距最低 <b>${at ? signed(now - lo, cur) : DASH}</b></span></div>`;
-        foldRows = openRow + deepRow;
+        foldRows = scale + openRow + deepRow;
       }
       // SECONDARY = 真实总资产（持仓市值 + 现金余额）。这是 trade-invariant 的"现在值多少钱"
       // ——买入只是现金→股票、总额不变，不像旧"净值口径"会被加仓虚抬。只有当前值(没存历史
@@ -3798,10 +3831,10 @@
             <div class="ext-row"><span class="k">＝合计(USD)</span><span class="v" style="color:var(--accent-ink)">${money(usTot + hkTotUsd, "USD")}${partial ? "<small>偏低·缺现金</small>" : ""}</span></div>`;
         }
       }
-      // 尺上读不出来的那几个数收在一处折叠里，默认不占版面。
+      // 金额尺与回撤明细共用折叠区，主轴只表示日期。
       const fold = (foldRows || taLine) ? `
         <details class="chart-note pr-more">
-          <summary>回撤与资产明细</summary>
+          <summary>利润区间、回撤与资产明细</summary>
           ${foldRows ? `<div class="ext-dd">${foldRows}</div>` : ""}
           ${taLine ? `<div class="ext-dd">${taLine}</div>` : ""}
         </details>` : "";
