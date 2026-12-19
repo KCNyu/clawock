@@ -304,6 +304,7 @@ def test_card_caps_actions_and_technical_triggers():
     assert ".OQ" not in triggers
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_rendering_from_a_workspace_writes_both_artifacts(tmp_path):
     tmp = tmp_path / "memory" / ".tmp"
     tmp.mkdir(parents=True)
@@ -539,6 +540,7 @@ def _workspace_without_a_sweep(tmp_path, date="2026-08-31"):
     return tmp_path
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_missing_sector_sweep_is_reported_and_still_publishes(tmp_path):
     """The sweep is model-written, and it stopped after 2026-08-27.
 
@@ -556,6 +558,7 @@ def test_a_missing_sector_sweep_is_reported_and_still_publishes(tmp_path):
     assert "板块全景" in body, 'the section stays, carrying the read alone'
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_the_report_is_worded_the_same_every_morning(tmp_path):
     """It is aggregated on, so it must not carry the day in it: a message with
     the date would open a new row daily and the count would never leave 1."""
@@ -570,6 +573,7 @@ def test_the_report_is_worded_the_same_every_morning(tmp_path):
     assert "2026" not in render.SECTOR_SCAN_MISSING
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_sweep_with_no_sectors_counts_as_missing(tmp_path):
     """An empty `sectors` renders exactly the same section as no file at all,
     so it must read the same way here — a written-but-empty artifact is the
@@ -583,6 +587,7 @@ def test_a_sweep_with_no_sectors_counts_as_missing(tmp_path):
     assert render.SECTOR_SCAN_MISSING in issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_the_sweeps_own_column_is_the_session_change_not_the_position_day(tmp_path):
     """#3107: 07709 was bought on 10-16. Its position-day change against the
     fill was -4.24% and the session was +2.73% (18.68 -> 19.19); the model
@@ -921,6 +926,7 @@ def test_calibration_count_matches_active_brier_and_missing_count_is_not_borrowe
     assert '主动校准样本未填满' in rendered
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_cli_render_writes_the_custom_card_footer(tmp_path):
     from clawock.cli import main
 

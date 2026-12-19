@@ -26,7 +26,7 @@ Sources (港股 + 美股; roster/per-source budget live in `_sources()`):
                上都取不到（Substack 实测 403、xcancel 要逐 reader 白名单）。
 
 Pipeline:
-  fetch → cheap keyword pre-filter (drop obvious noise) → ONE vendor LLM call
+  fetch → per-source budgets → ONE vendor LLM call
   that extracts {tickers, stance, relevance, held vs new-idea, CN summary} →
   split into held_hits / new_ideas → write assets/data/influencer_feed.json.
 
@@ -36,6 +36,7 @@ sets llm_filter_status to failed, and never reuses the previous run's scores.
 
 """
 
+from clawock.market_data import news_facts
 from clawock.safe_io import to_number as _share_number
 import html
 import json
@@ -71,41 +72,14 @@ MAX_CANDIDATES = 48          # cap sent to LLM (token guard; per-source caps in 
 LLM_MAX_TOKENS = 16000
 LLM_TIMEOUT = 240
 
-# Cheap pre-filter: a raw post is a candidate only if it smells market/economy/
-# policy-relevant. The LLM is the smart filter downstream — this gate is just a
-# token cost-guard, so keep it BROAD (Trump's tariff/Fed/China/energy posts move
-# markets even without finance vocab). Better to over-include here and let the
-# LLM score relevance than to silently drop a market-moving post pre-LLM.
-MARKET_KEYWORDS = [
-    # markets / finance
-    'stock', 'shares', 'market', 'nasdaq', 'dow', 's&p', 'invest', 'buy', 'sell',
-    'bought', 'company', 'companies', 'ipo', 'earnings', 'profit', 'revenue',
-    'short ', 'long ', 'recommend', 'great company', '$',
-    # macro / policy (Trump's bread and butter — all market-moving)
-    'tariff', 'tariffs', 'trade', 'trade deal', 'fed', 'powell', 'interest',
-    'rate', 'rates', 'inflation', 'dollar', 'economy', 'economic', 'jobs',
-    'tax', 'taxes', 'sanction', 'china', 'chip', 'chips', 'semiconductor',
-    'energy', 'oil', 'gas', 'drill', 'gold', 'steel', 'manufactur', 'factory',
-    'defense', 'pharma', 'drug', 'bank', 'antitrust', 'merger', 'acquisition',
-    'deal', 'sec ', 'regulat',
-    # crypto / themes
-    'crypto', 'bitcoin', 'dogecoin', 'stablecoin', 'digital asset', 'ai ',
-    # mega-cap / common names Trump or Musk name directly
-    'tesla', 'spacex', 'xai', 'nvidia', 'apple', 'meta', 'google', 'amazon',
-    'microsoft', 'intel', 'boeing', 'ev ', 'truth social', 'djt',
-]
 
-
+# The existing source caps bound the batch. Relevance belongs to the
+# structured scorer and must not depend on a local substring prefilter.
 def _strip_html(s):
     """trumpstruth <description> carries HTML — flatten to plain text."""
     s = re.sub(r'<br\s*/?>', ' ', s or '', flags=re.I)
     s = re.sub(r'<[^>]+>', '', s)
     return html.unescape(s).strip()
-
-
-def _is_candidate(text):
-    t = (text or '').lower()
-    return any(k in t for k in MARKET_KEYWORDS)
 
 
 def _within_lookback(dt, cutoff):
@@ -155,7 +129,7 @@ def fetch_trump(cutoff):
                 pub = None
             if not _within_lookback(pub, cutoff):
                 continue
-            if not _is_candidate(text):
+            if not text:
                 continue
             out.append({
                 'author':    'Trump',
@@ -177,7 +151,7 @@ def fetch_musk():
     """Google News RSS proxy for Musk's market-relevant statements (second-hand).
 
     Google News returns the same hot story (e.g. SpaceX IPO) from a dozen outlets,
-    so we dedup on a coarse headline signature and cap the count.
+    so we use the same normalized signature and cap the count.
     """
     out, seen = [], set()
     query = 'Elon Musk (Tesla OR DOGE OR crypto OR stock OR buy OR SpaceX OR xAI)'
@@ -185,12 +159,10 @@ def fetch_musk():
         query, hl='en-US', gl='US', limit=20, return_status=True)
     for it in news:
         title = it.get('title', '')
-        if not _is_candidate(title) and 'musk' not in title.lower():
+        if not title:
             continue
-        # Coarse dedup: signature = sorted significant words (>4 chars, lowercased).
-        sig = frozenset(w for w in re.findall(r'[a-z]{5,}', title.lower())
-                        if w not in ('musk', 'could', 'about', 'after', 'their'))
-        if any(len(sig & s) >= 3 for s in seen):  # ≥3 shared keywords → same story
+        sig = _dedup_sig(title)
+        if sig and sig in seen:
             continue
         seen.add(sig)
         out.append({
@@ -211,8 +183,7 @@ def fetch_musk():
 # Serenity (@aleabitoreddit) — her X firehose has no free RSS (same Musk dead-end)
 # and her depth is largely paywalled, so only her FREE public posts hit this feed →
 # low-frequency (often nothing in a 48h window). That's correct for a radar: she
-# surfaces only when she drops a fresh public idea. Pure-finance source, so unlike
-# Trump we skip the market-keyword gate (every post is a candidate).
+# surfaces only when she drops a fresh public idea. Every post is a candidate.
 SERENITY_FEED = 'https://aleabitoreddit.substack.com/feed'
 # Some hosted runners receive 403 for RSS. Try the same publication's
 # public post index once, without using a proxy or fetching article bodies.
@@ -629,16 +600,16 @@ def _sources():
     在调用时构造（不是模块级常量），这样测试 monkeypatch 单个 fetcher 才生效。
     """
     return [
-        {'key': 'trump', 'author': 'Trump', 'cap': 12, 'retain': True,
+        {'key': 'trump', 'origin': 'truthsocial', 'author': 'Trump', 'cap': 12, 'retain': True,
          'desc': 'trumpstruth.org/feed (primary)'},
-        {'key': 'musk', 'author': 'Musk', 'cap': 8, 'retain': True,
+        {'key': 'musk', 'origin': 'gnews-rss', 'author': 'Musk', 'cap': 8, 'retain': True,
          'desc': 'google-news-rss (proxy)'},
-        {'key': 'ark', 'author': 'Cathie Wood', 'cap': ARK_MAX_ITEMS, 'retain': True,
+        {'key': 'ark', 'origin': 'ark-funds', 'author': 'Cathie Wood', 'cap': ARK_MAX_ITEMS, 'retain': True,
          'desc': 'arkfunds.io/api/v2/etf/trades (ARK 日度调仓, 一手)'},
-        {'key': 'serenity', 'author': 'Serenity', 'cap': 4, 'retain': False,
+        {'key': 'serenity', 'origin': 'substack', 'author': 'Serenity', 'cap': 4, 'retain': False,
          'desc': 'aleabitoreddit.substack.com (RSS or public post index)'},
     ] + [
-        {'key': spec['key'], 'author': spec['author'], 'cap': spec['cap'],
+        {'key': spec['key'], 'origin': 'gnews-rss', 'author': spec['author'], 'cap': spec['cap'],
          'retain': True,
          'desc': f"google-news-rss {spec['hl']} ({spec['author']} 报道, 二手)"}
         for spec in PERSONA_SOURCES
@@ -669,10 +640,11 @@ def main(argv=None):
     raw, source_status = {}, {}
     for spec in sources:
         fetched, status = fetchers[spec['key']]()
-        raw[spec['key']] = fetched
+        origin = spec['origin']
+        raw[spec['key']] = [{**row, 'origin': origin} for row in fetched]
         source_status[spec['key']] = status
     print('  raw: ' + ' '.join(f"{spec['key']}={len(raw[spec['key']])}"
-                               for spec in sources) + ' (after keyword pre-filter)')
+                               for spec in sources))
 
     # 每源先按自己的预算截断，再合并去重、整体封顶：新加一个源不能挤掉老源的
     # 名额，老源（Trump）也不能把整批吃掉。
@@ -728,7 +700,8 @@ def main(argv=None):
             'relevance':  relevance,
             'summary_cn': s.get('summary_cn', ''),
         })
-        items.append(c)
+        # A person's stance is not a measured market impact.
+        items.append(news_facts.attach(c, c['origin']))
 
     items = dedup_items(items)
 
@@ -750,6 +723,7 @@ def main(argv=None):
     out = {
         'generated_at':  generated.isoformat(),
         'lookback_hours': LOOKBACK_HOURS,
+        news_facts.FIELD: news_facts.VERSION,
         # 与 source_status 同一组 key：加源时两边一起变，前端/校验按 key 对得上。
         'sources': {spec['key']: spec['desc'] for spec in sources},
         'source_status': source_status,

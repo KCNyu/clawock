@@ -31,6 +31,7 @@ def test_short_circuit(tmp_path, monkeypatch, mode, status):
     assert json.loads(args.ledger.read_text())["status"] == status
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_review_and_unchanged(tmp_path):
     prose, side = tmp_path / "prose", tmp_path / "side"
     receipt = {
@@ -100,6 +101,7 @@ def _unchanged_receipt(tmp_path, ctx):
     return receipt, prose, side
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -128,6 +130,7 @@ def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_rolls_back_when_writer_reports_a_new_signal(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -159,6 +162,7 @@ def test_unchanged_slot_rolls_back_when_writer_reports_a_new_signal(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_does_not_text_match_new_signal_words(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -183,6 +187,7 @@ def test_unchanged_slot_does_not_text_match_new_signal_words(tmp_path):
     assert json.loads(side.read_text()) == draft["sidecar"]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_changed_slot_ignores_new_signal_self_report(tmp_path):
     ctx = _unchanged_ctx(semantic_unchanged=False)
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -205,6 +210,7 @@ def test_changed_slot_ignores_new_signal_self_report(tmp_path):
     assert json.loads(side.read_text()) == draft["sidecar"]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, _ = _unchanged_receipt(tmp_path, ctx)
@@ -228,6 +234,7 @@ def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_long_judgment_without_reference_is_delivered(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -263,6 +270,7 @@ def test_unchanged_long_judgment_without_reference_is_delivered(tmp_path):
         "详见 https://example.com/a ，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
     ],
 )
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_judgment_without_reference_rejects_unbound_claims(tmp_path, fabricated):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -282,6 +290,7 @@ def test_unchanged_judgment_without_reference_rejects_unbound_claims(tmp_path, f
     assert not side.exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_changed_judgment_still_needs_a_reference(tmp_path):
     ctx = _unchanged_ctx(semantic_unchanged=False)
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -304,6 +313,7 @@ def test_changed_judgment_still_needs_a_reference(tmp_path):
     assert not side.exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_authored_ticker_is_bound_and_sidecar_stays_narrative(tmp_path, monkeypatch):
     path = tmp_path / "prose"
     side = tmp_path / "side"
@@ -389,6 +399,7 @@ def _status_draft(token):
     ("[[/ctx/mover_news/tickers/RKLX/status]]", ["status_path"]),
     ("[[/ctx/mover_news/tickers/RKLX/status|status]]", []),
 ])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
     tmp_path, token, repairs
 ):
@@ -409,6 +420,7 @@ def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
     "[[/ctx/mover_news/tickers/RKLX/status]]",
     "[[/ctx/mover_news/tickers/RKLX/status|status]]",
 ])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unregistered_status_token_is_kept_and_rendered_readably(
     tmp_path, token
 ):
@@ -476,6 +488,7 @@ def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
     assert not (tmp_path / "side").exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_cite_pseudo_field_is_repaired_through_registered_display(tmp_path, monkeypatch):
     path = tmp_path / "prose"
     side = tmp_path / "side"
@@ -506,6 +519,7 @@ def test_cite_pseudo_field_is_repaired_through_registered_display(tmp_path, monk
     assert detail["fallback_reason"] is None
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft(
     tmp_path, monkeypatch
 ):
@@ -620,6 +634,7 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario)
 
 
 @pytest.mark.parametrize("retry", [False, True, "timeout"])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter

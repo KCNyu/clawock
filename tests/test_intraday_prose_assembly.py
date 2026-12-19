@@ -255,6 +255,7 @@ def run_main(pf, sent, monkeypatch, tmp_path):
     return run
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_main_delivers_block_plus_prose_on_the_happy_path(run_main, sent):
     rc, out = run_main(PROSE, context_id='abc123def456')
 
@@ -266,6 +267,7 @@ def test_main_delivers_block_plus_prose_on_the_happy_path(run_main, sent):
         assert line in body
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_main_sends_the_rendered_card_with_waiting_add_side_rows(pf, run_main, sent, monkeypatch):
     from clawock.harness import chat_card, intraday_preflight as pre
 
@@ -300,6 +302,7 @@ def test_main_sends_the_rendered_card_with_waiting_add_side_rows(pf, run_main, s
     ]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_an_advisory_finding_stays_in_diagnostics(run_main, sent):
     prose = PROSE + 'RKLX 深套 -36% 的旧账不在本档新增。\n'
     rc, out = run_main(prose, context_id='abc123def456')
@@ -445,6 +448,7 @@ def test_unchanged_receipt_does_not_refresh_an_old_dashboard_narrative(
     assert json.loads(sidecar.read_text()) == old
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_main_replaces_model_authored_future_sidecar_time(
     run_main, sent, tmp_path
 ):
@@ -473,6 +477,7 @@ def test_main_replaces_model_authored_future_sidecar_time(
     assert '▎我的看法' in sent['messages'][0]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_malformed_sidecar_never_suppresses_delivery(run_main, sent, tmp_path):
     path = tmp_path / 'intraday-insights-2026-08-11.json'
     path.write_text('{"status_banner":')
@@ -485,6 +490,7 @@ def test_malformed_sidecar_never_suppresses_delivery(run_main, sent, tmp_path):
     assert '▎我的看法' in sent['messages'][0]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_publish_failure_is_loud_after_report_delivery(
     run_main, sent, pf, monkeypatch
 ):
@@ -502,6 +508,7 @@ def test_publish_failure_is_loud_after_report_delivery(
     assert '▎我的看法' in sent['messages'][0]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_main_refuses_to_marry_stale_prose_to_fresh_numbers(run_main, sent):
     """The model wrote against a context that has since been regenerated. Ship
     the data block alone rather than a check-in that looks clean and is not."""
@@ -516,6 +523,7 @@ def test_main_refuses_to_marry_stale_prose_to_fresh_numbers(run_main, sent):
     assert BLOCK.splitlines()[0] in body and '▎我的看法' not in body
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_failed_full_delta_delivery_does_not_advance_semantic_cursor(
     run_main, sent, tmp_path
 ):
@@ -661,6 +669,7 @@ def test_the_trigger_nag_is_advisory_never_a_block(pf):
     assert flagged and all(i.endswith("(advisory)") for i in flagged), flagged
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_wechat_bolds_the_new_rows_and_both_channels_carry_the_same_table_bytes(
     run_main, sent, pf, monkeypatch
 ):
@@ -691,6 +700,7 @@ def test_wechat_bolds_the_new_rows_and_both_channels_carry_the_same_table_bytes(
     assert sent['messages'][0] == telegram[0]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_nonblocking_escalating_warning_stays_in_diagnostics(run_main, sent):
     rc, out = run_main('▎我的看法\nSKHY 太短。\n下一触发：RKLX 站上 17.07\n',
                        context_id='abc123def456')
@@ -700,6 +710,7 @@ def test_a_nonblocking_escalating_warning_stays_in_diagnostics(run_main, sent):
     assert out['issues'] and not out['wechat_prefix']
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_an_unverifiable_next_trigger_is_cut_from_the_card_not_bannered(run_main, sent):
     """kcn 2026-10-19: a trigger level the checker cannot source (here the model's
     own 当前价 x 1.05) is a model miss, not news. After the one revise it leaves
@@ -715,6 +726,7 @@ def test_an_unverifiable_next_trigger_is_cut_from_the_card_not_bannered(run_main
     assert 'CRCL 跌破 MA50 后先观察' in card
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_fixable_finding_is_handed_back_once_then_the_slot_always_delivers(
     run_main, sent, pf
 ):
@@ -794,6 +806,7 @@ def test_naming_an_old_signal_cannot_cover_a_new_signal(pf):
     assert len(missed) == 1 and 'CRCL' in missed[0] and 'RKLX' not in missed[0]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
     pf, sent, monkeypatch, tmp_path, capsys,
 ):
@@ -857,6 +870,7 @@ def test_scoped_draft_sends_full_card_before_build_commit_push_and_heartbeat(
 
 
 @pytest.mark.parametrize('published', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_live_postflight_waits_for_dashboard_before_delivery(pf, sent, run_main, monkeypatch, published):
     calls = []
     monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
@@ -958,3 +972,17 @@ def test_data_card_under_same_claim(pf, run_main, sent, monkeypatch, case):
     assert BLOCK in sent['messages'][0] and 'UNTRUSTED' not in sent['messages'][0]
     submit()
     assert len(sent['messages']) == len(telegram) == 1
+
+
+@pytest.mark.parametrize('version', [None, 1, 9])
+def test_archived_intraday_cannot_publish_prose(run_main, sent, version):
+    from datetime import datetime, timezone
+
+    ctx = _ctx(generated_at=datetime.now(timezone.utc).isoformat(),
+               delivery_mode='full_delta', heartbeat={'slot': '23:00'})
+    if version is not None:
+        ctx['prose_claims_version'] = version
+    rc, out = run_main(PROSE, context_id=ctx['context_id'], ctx=ctx)
+    assert rc == 0 and out['mode'] == 'data_only'
+    assert out['n_chars_model'] == 0 and len(sent['messages']) == 1
+    assert BLOCK in sent['messages'][0] and PROSE not in sent['messages'][0]

@@ -2421,6 +2421,11 @@ def main(argv=None):
     if failed_preflight is not None:
         return failed_preflight
 
+    if context and prose_claims.archive_only(context) and not args.data_only:
+        if args.dry_run:
+            args.preview_only = True
+        else:
+            args.data_only = True
     if args.data_only:
         if (context_issue or not args.context_id or not context
                 or args.context_id != context.get('generation_id')):

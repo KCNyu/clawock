@@ -15,6 +15,7 @@ Usage:
   clawock analyze-us --wechat --md-table  # holdings as a markdown table (intraday cron)
 """
 
+from clawock.market_data import news_facts
 from clawock.market_data.analysis_text import price_text
 from clawock.safe_io import to_number as _share_number
 from clawock.safe_io import carried_value
@@ -137,7 +138,8 @@ def get_news(ticker: str, api_key: str, days: int = 7) -> List[Dict]:
             headers={'X-Finnhub-Token': api_key},
             timeout=TIMEOUT,
         )
-        return r.json()[:5] if isinstance(r.json(), list) else []
+        items = r.json()
+        return news_facts.company_news(items[:5]) if isinstance(items, list) else []
     except Exception:
         return []
 
@@ -149,6 +151,9 @@ NEGATIVE = {'fall', 'drop', 'decline', 'loss', 'miss', 'downgrade', 'weak',
 
 
 def news_sentiment(items: List[Dict]) -> Tuple[int, str]:
+    if result := news_facts.sentiment(items, threshold=3):
+        return result
+    # Replay of the original, unversioned scoring model.
     score = 0
     for n in items:
         text = (n.get('headline', '') + ' ' + n.get('summary', '')).lower()

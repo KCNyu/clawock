@@ -140,6 +140,22 @@ class CashInputError(ValueError):
     """A cash movement cannot be placed or valued from its recorded fields."""
 
 
+# Effective dates before the structured cash ledger are replay-only.
+CASH_KIND_START = "2026-12-19"
+CASH_KINDS = ("corporate_action", "external_flow", "unclassified")
+
+
+def cash_adjustment_kind(row: Mapping[str, Any]) -> str | None:
+    """None denotes the original, untyped ledger only. Explicit values win."""
+    if "kind" in row:
+        if not isinstance(row["kind"], str) or row["kind"] not in CASH_KINDS:
+            raise CashInputError("cash adjustment: invalid kind")
+        return row["kind"]
+    if _cash_date(row.get("date"), "cash adjustment date").isoformat() >= CASH_KIND_START:
+        raise CashInputError("cash adjustment: missing kind")
+    return None
+
+
 def _cash_date(value: Any, field: str) -> date:
     if isinstance(value, str):
         try:

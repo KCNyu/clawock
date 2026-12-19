@@ -882,6 +882,29 @@ def finish_no_change(ctx, args, *, shipped=False, allow_soft_review=False):
     return 0
 
 
+def _card_error(ctx, args):
+    active_id = (ctx or {}).get('context_id')
+    if not active_id or args.context_id != active_id:
+        # Never file a stale attempt's failure against the replacement slot.
+        print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
+                          'issues': ['data-only generation mismatch'],
+                          'wechat_sent': None, 'telegram_sent': None}))
+        return 2
+    if (ctx.get('status') != 'ok'
+            or not (ctx.get('raw_wechat_block') or '').strip()
+            or ctx.get('delivery_mode') not in ('full_delta', 'review_candidate')
+            or ctx.get('market') != args.market):
+        return input_error(args.market, 'data-only requires a current, nonempty intraday card')
+    try:
+        stamp = datetime.fromisoformat(ctx['generated_at'])
+        age = datetime.now().timestamp() - stamp.timestamp()
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return input_error(args.market, 'missing intraday generation time')
+    if not 0 <= age <= REPORT_MAX_AGE_MIN * 60:
+        return input_error(args.market, 'expired intraday generation')
+    return None
+
+
 def main(argv=None):
     started = monotonic()
     timings = {}
@@ -907,24 +930,9 @@ def main(argv=None):
     authoring = ctx and ctx.get('delivery_mode') not in {'no_change', 'unchanged_receipt'}
     scoped = scoped or bool(authoring and generation and generation.is_dir())
     if args.data_only:
-        if not active_id or args.context_id != active_id:
-            # Never file a stale attempt's failure against the replacement slot.
-            print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
-                              'issues': ['data-only generation mismatch'],
-                              'wechat_sent': None, 'telegram_sent': None}))
-            return 2
-        if (ctx.get('status') != 'ok'
-                or not (ctx.get('raw_wechat_block') or '').strip()
-                or ctx.get('delivery_mode') not in ('full_delta', 'review_candidate')
-                or ctx.get('market') != args.market):
-            return input_error(args.market, 'data-only requires a current, nonempty intraday card')
-        try:
-            stamp = datetime.fromisoformat(ctx['generated_at'])
-            age = datetime.now().timestamp() - stamp.timestamp()
-        except (ValueError, TypeError, KeyError, OverflowError):
-            return input_error(args.market, 'missing intraday generation time')
-        if not 0 <= age <= REPORT_MAX_AGE_MIN * 60:
-            return input_error(args.market, 'expired intraday generation')
+        error = _card_error(ctx, args)
+        if error is not None:
+            return error
     if scoped and not args.data_only and (active_id != args.context_id or text_path != generation
                    / f'intraday-prose-{args.market}.md'):
         print(json.dumps({'status': 'input_error', 'context_id': args.context_id,
@@ -975,6 +983,12 @@ def main(argv=None):
             return input_error(args.market, selection_error)
         if selection.strip() == 'SILENT':
             return finish_no_change(ctx, args, shipped=shipped, allow_soft_review=True)
+
+    if authoring and not args.data_only and prose_claims.archive_only(ctx):
+        error = _card_error(ctx, args)
+        if error is not None:
+            return error
+        args.data_only = True
 
     receipt_only = args.data_only or ctx.get('delivery_mode') == 'unchanged_receipt'
     if receipt_only:

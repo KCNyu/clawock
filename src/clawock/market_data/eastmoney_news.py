@@ -13,6 +13,7 @@ Pulls, into assets/data/em_news.json:
 Fail-soft: any source error -> that slice is empty, never raises.
 """
 
+from clawock.market_data import news_facts
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
@@ -156,6 +157,11 @@ def fetch_workspace(workspace: Path, output: Path | None = None):
         # lists is otherwise indistinguishable from a quiet news day (#2081).
         'degraded': failures,
     }
+    out[news_facts.FIELD] = news_facts.VERSION
+    for block in by_ticker.values():
+        block['items'] = [news_facts.attach(item, 'eastmoney-search') for item in block['items']]
+    out['market_724'] = [news_facts.attach(item, 'eastmoney-724', event_type='sector_flow')
+                         for item in out['market_724']]
     safe_write_json(str(output), out)
     n = sum(len(v['items']) for v in by_ticker.values())
     print(f'  em_news: {len(by_ticker)} HK holdings · {n} company items · '

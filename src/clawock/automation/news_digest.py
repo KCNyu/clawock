@@ -14,6 +14,7 @@ News source chain (per-ticker fallback):
 Env: MINIMAX_API_KEY required; FINNHUB_API_KEY optional.
 """
 
+from clawock.market_data import news_facts
 from clawock.paths import portfolio_path
 from clawock.safe_io import safe_write_json, to_number as _share_number
 import json
@@ -108,6 +109,7 @@ def _fetch_finnhub(ticker, since, until, key):
                 'datetime': it.get('datetime'),
                 'source':   it.get('source', ''),
                 'origin':   'finnhub',
+                **{k: it[k] for k in ('event_type', 'impact_direction') if k in it},
                 'url':      it.get('url', ''),
             }
             for it in items[:5]
@@ -185,13 +187,12 @@ def _write_artifact(tickers, raw, source_status, *, digest='', no_material_news=
         'raw_news_counts': {ticker: len(items) for ticker, items in raw.items()},
         # Persist only licensable evidence metadata. Summaries/article bodies stay
         # in-memory for digest generation and are deliberately excluded here.
+        news_facts.FIELD: news_facts.VERSION,
         'raw_news_evidence': {
             ticker: [
                 {
-                    key: item.get(key)
-                    for key in (
-                        'headline', 'datetime', 'source', 'origin', 'url'
-                    )
+                    **{key: item.get(key) for key in ('headline', 'datetime', 'source', 'origin', 'url')},
+                    'news_facts': news_facts.attach(item, item['origin'])['news_facts'],
                 }
                 for item in items
             ]

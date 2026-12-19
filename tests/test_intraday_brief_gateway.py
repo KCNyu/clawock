@@ -138,6 +138,7 @@ def test_unknown_gateway_reply_is_not_retried_or_played_via_cli(transport, monke
     assert not [c for c in calls if c[0] == "cli"], "unknown must not fall back to CLI"
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_intraday_fast_and_cli_paths_write_the_same_marker(transport, monkeypatch, tmp_path):
     calls, logs, ledger = transport
     pf = intraday_postflight

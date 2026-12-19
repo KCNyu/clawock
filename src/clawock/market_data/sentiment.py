@@ -13,6 +13,7 @@ Incomplete, stale or malformed coverage leaves the count unknown.
 Writes: assets/data/sentiment.json
 """
 
+from clawock.market_data import news_facts
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.safe_io import to_number as _share_number
 import argparse
@@ -392,6 +393,10 @@ def main(argv=None):
     out['reddit_feed'] = dict(FEED_SUMMARY)
 
     output.parent.mkdir(parents=True, exist_ok=True)
+    out[news_facts.FIELD] = news_facts.VERSION
+    for block in out['tickers']:
+        for section in ('google_news_en', 'google_news_zh'):
+            block[section] = [news_facts.attach(item, 'gnews-rss') for item in block.get(section) or []]
     safe_write_json(output, out)
     print(f'\n✓ wrote {output} ({len(out["tickers"])} tickers, {output.stat().st_size:,} bytes)')
 

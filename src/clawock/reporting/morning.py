@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from clawock import prose_claims
 from clawock.decision import packet as decision_packet
 from clawock.safe_io import safe_write_json
 
@@ -202,6 +203,9 @@ def _envelope(text):
 
 def save(root, receipt, ctx, text, detail=None):
     detail = detail if detail is not None else {}
+    if prose_claims.archive_only(ctx):
+        detail["fallback_reason"] = "archived_context"
+        return "fallback_deterministic_card"
     reason = None
     try:
         if not (text or "").strip():

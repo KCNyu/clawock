@@ -206,7 +206,7 @@ def _int(value):
 
 
 def infer_strategy(action: dict) -> str:
-    """Best-effort legacy classifier. New plans must state strategy_id."""
+    """Frozen read adapter for untyped historical rows. Never use for new IDs."""
     bucket = action.get("action") or action.get("bucket") or ""
     text = " ".join(str(action.get(k) or "") for k in ("rationale", "size_note", "trigger_condition")).lower()
     if bucket == "t_only" or "日内" in text or "做t" in text:
@@ -429,10 +429,15 @@ def normalize_proposal(action: dict) -> dict:
 
 
 def legacy_action_to_decision(action: dict, plan_date: str, ordinal: int = 0) -> dict:
+    """Read an archived action with its original ID derivation."""
+    strategy = action.get("strategy_id") or infer_strategy(action)
+    return _materialize_decision(action, plan_date, ordinal, strategy)
+
+
+def _materialize_decision(action: dict, plan_date: str, ordinal: int, strategy: str) -> dict:
     ticker = str(action.get("ticker") or "").strip()
     act = action.get("action") or action.get("bucket") or "watch"
     act = {"sell": "cut", "buy": "add_only_on_trigger", "hold": "hold_and_watch"}.get(act, act)
-    strategy = action.get("strategy_id") or infer_strategy(action)
     authored_condition = action.get("condition") if isinstance(action.get("condition"), dict) else {}
     authored_size = action.get("size") if isinstance(action.get("size"), dict) else {}
     condition_type = authored_condition.get("type") or action.get("trigger_type") or "manual"
@@ -830,10 +835,14 @@ def normalize_authored_plan(plan: dict, ledger_path: Path | None = None) -> dict
     """Fill deterministic v2 ids/defaults before postflight validation."""
     plan_date = plan.get("date") or _cal.hkt_today().isoformat()
     source = plan.get("decisions") or []
+    for index, row in enumerate(source):
+        if (not isinstance(row, dict) or not isinstance(row.get('strategy_id'), str)
+                or row['strategy_id'] not in STRATEGIES):
+            raise ValueError(f'decision[{index}] requires a registered strategy_id')
     existing = load_decisions(ledger_path)
     own_ids = {(d.get("decision_id"), d.get("plan_date"), d.get("ticker")) for d in existing}
     normalized = [
-        legacy_action_to_decision(_harness_owned_ids(item, plan_date, own_ids), plan_date, i)
+        _materialize_decision(_harness_owned_ids(item, plan_date, own_ids), plan_date, i, item["strategy_id"])
         for i, item in enumerate(source)
     ]
     assign_episode_ids(existing + normalized)

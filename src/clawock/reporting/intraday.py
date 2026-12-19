@@ -180,6 +180,9 @@ def _failure_reason(issues):
 
 def save(root, receipt, ctx, text, detail=None):
     detail = detail if detail is not None else {}
+    if prose_claims.archive_only(ctx):
+        detail["fallback_reason"] = "archived_context"
+        return "fallback_deterministic_card"
     context = receipt["context"]
     path = Path(context["prose_path"])
     side = Path(context["sidecar_path"])

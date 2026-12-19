@@ -147,6 +147,7 @@ def _run_postflight(tmp_path, monkeypatch, capsys, *, projection_error=None, pri
     return code, result, gate, commits, stages
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_projection_failure_keeps_publish_gate_closed_and_fails_stage(
     tmp_path, monkeypatch, capsys
 ):
@@ -166,6 +167,7 @@ def test_projection_failure_keeps_publish_gate_closed_and_fails_stage(
                 if stage == 'postflight') == 'failed'
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_written_deterministic_projection_releases_existing_publish_route(
     tmp_path, monkeypatch, capsys
 ):
@@ -186,6 +188,7 @@ def test_written_deterministic_projection_releases_existing_publish_route(
     assert [stage for _, stage, _, _ in stages].count('preflight') == 0
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_render_exception_cannot_publish_or_deliver_a_retained_brief(tmp_path, monkeypatch, capsys):
     report = tmp_path / 'memory' / '2026-09-14-pre-open.md'
     report.parent.mkdir()
@@ -209,6 +212,7 @@ def test_render_exception_cannot_publish_or_deliver_a_retained_brief(tmp_path, m
     assert next(state for _, stage, state, _ in stages if stage == 'postflight') == 'failed'
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_postflight_delivers_the_rendered_brief_card(tmp_path, monkeypatch, capsys):
     from clawock.harness import brief_card
 
@@ -236,6 +240,7 @@ def test_postflight_delivers_the_rendered_brief_card(tmp_path, monkeypatch, caps
 
 
 @pytest.mark.parametrize('published', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_live_brief_only_sends_after_publication(tmp_path, monkeypatch, capsys, published):
     events = []
 
@@ -296,6 +301,7 @@ def test_a_failed_refresh_after_the_card_shipped_is_not_filed_over_it(
     assert stages == []
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_rejected_retry_after_the_card_shipped_files_no_stage(
     tmp_path, monkeypatch, capsys
 ):

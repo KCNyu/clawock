@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time as dtime, timedelta, timezone
 from pathlib import Path
 
-from clawock.research_records import blocked_outlet_reason
+from clawock.research_records import publisher_block
 from clawock.safe_io import safe_write_json
 from clawock.sessions import ET, HKT
 
@@ -338,11 +338,7 @@ def _filter_blocked(rows):
     for row in rows or ():
         if not isinstance(row, dict):
             continue
-        reason = blocked_outlet_reason(
-            publisher=str(row.get('publisher') or ''),
-            title=str(row.get('title') or ''),
-            url=str(row.get('url') or row.get('source_url') or ''),
-        )
+        reason = publisher_block(row)
         if reason:
             suppressed.append(reason)
         else:
@@ -608,11 +604,7 @@ def collect(market, tickers, *, targets=None, names=None, window_minutes=24 * 60
         for row in (entries.get(request['entry']) or {}).get('items') or []:
             if not in_window(row, now, window_minutes):
                 continue
-            if blocked_outlet_reason(
-                publisher=str(row.get('publisher') or ''),
-                title=str(row.get('title') or ''),
-                url=str(row.get('url') or row.get('source_url') or ''),
-            ):
+            if publisher_block(row):
                 continue
             item = normalize(row, request['source'], market, now,
                              fresh_since=fresh_since, labels=labels)

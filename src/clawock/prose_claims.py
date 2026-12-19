@@ -173,11 +173,18 @@ _ID_VALUE = re.compile(r'[A-Za-z0-9^][A-Za-z0-9.^-]{0,15}')
 
 
 def enabled(context):
-    return (context or {}).get(FIELD) in (1, VERSION)
+    value = (context or {}).get(FIELD)
+    return type(value) is int and value in (1, VERSION)
+
+
+def archive_only(context):
+    """Only the active preflight contract may author or publish prose."""
+    return not typed(context)
 
 
 def typed(context):
-    return (context or {}).get(FIELD) == VERSION
+    value = (context or {}).get(FIELD)
+    return type(value) is int and value == VERSION
 
 
 # Numeric literals in authored text cannot acquire a subject, unit or basis

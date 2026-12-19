@@ -557,6 +557,8 @@ def main(argv=None):
         pass  # malformed context is prepare_context's problem, not this gate's
 
     prepared = prepare_context(raw_ctx)
+    if prepared['complete'] and prose_claims.archive_only(json.loads(raw_ctx)):
+        raise SystemExit('archived brief is read-only, regenerate preflight')
     if not prepared['complete']:
         md, plan = fail_closed_artifacts(today, prepared)
         safe_write_text(root / 'memory' / f'{today}-pre-open.md', md)
