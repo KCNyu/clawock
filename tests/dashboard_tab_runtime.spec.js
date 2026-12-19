@@ -1544,7 +1544,10 @@ async function testDashboardGuides(browser, base) {
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
             if (!ticker) continue;
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
-            await row.press("Enter");
+            // A full-width table row can move the horizontal pager when
+            // Playwright focuses it. Keep keyboard coverage without scrolling it.
+            await row.evaluate(el => el.focus({ preventScroll: true }));
+            await page.keyboard.press("Enter");
             const detail = row.locator("xpath=following-sibling::tr[1]");
             await detail.locator(".bd-grid").waitFor({ state: "visible" });
             if (phase === "after") {
@@ -1580,13 +1583,27 @@ async function testDashboardGuides(browser, base) {
                 JSON.stringify(geometry));
               assert.deepEqual(geometry.clipped, []);
             }
-            if (dir) await detail.locator(".bd-inner").screenshot({
-              path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
-            await row.press("Space");
+            if (dir) {
+              const inner = detail.locator(".bd-inner");
+              const options = { path: path.join(dir, phase + "-" + sign + "-" + width + ".png"),
+                animations: "disabled" };
+              if (width < 1024) {
+                // Scroll just the vertical panel. Locator screenshots also scroll
+                // the snap pager, which can hide the next detail mid-capture.
+                await inner.evaluate(el => {
+                  const panel = el.closest(".panel");
+                  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                });
+                const clip = await inner.boundingBox();
+                assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
+                  clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
+                  JSON.stringify({ phase, sign, width, clip }));
+                await page.screenshot({ ...options, clip });
+              } else await inner.screenshot(options);
+            }
+            await row.evaluate(el => el.focus({ preventScroll: true }));
+            await page.keyboard.press("Space");
           }
-          // Detail screenshots can scroll the mobile pager back to another
-          // tab. refreshTab refuses inactive tabs, so explicitly restore the
-          // book before collecting targets and injecting the event fixtures.
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
             await waitForTab(page, tab);
