@@ -131,6 +131,7 @@
     const center = tabCenters[lo] + (tabCenters[hi] - tabCenters[lo]) * (progress - lo);
     mobileIndicator.style.transform = `translateX(${center - 11}px)`;
     const nearest = Math.round(progress);
+    mobileIndicator.style.opacity = Math.abs(progress - nearest) > 0.01 ? "1" : "0";
     tabButtons.forEach((button, i) => {
       button.classList.toggle("active", i === nearest);
       button.setAttribute("aria-selected", i === nearest ? "true" : "false");

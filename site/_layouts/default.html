@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#041635" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#EBF6FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/icons/app-icon.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="64x64" href="{{ '/assets/icons/favicon-64.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/icons/apple-touch-icon.png' | relative_url }}">
@@ -46,10 +46,10 @@
      not share with a dense dashboard — the ladder is the same, the rung is
      one up (apple-design §15: leading tracks size). */
   article {
-    background: var(--sheen-1), var(--card);
+    background: var(--card);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    box-shadow: inset 0 1px 0 var(--spec-1), var(--edge-bottom), var(--shadow-card);
+    box-shadow: var(--shadow-card);
     padding: 24px;
     font-size: var(--fs-lg); line-height: 1.65;
   }
@@ -193,12 +193,12 @@
     border-radius: 2px; background: var(--accent);
   }
   .brief-card {
-    background: var(--sheen-1), var(--card);
+    background: var(--card);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 18px 20px;
     margin: 12px 0;
-    box-shadow: inset 0 1px 0 var(--spec-1), var(--shadow-card);
+    box-shadow: var(--shadow-card);
   }
   .brief-card > :first-child { margin-top: 0; }
   .brief-card > :last-child { margin-bottom: 0; }
@@ -255,7 +255,7 @@
   article:has(.brief-card) details.brief-appendix > summary {
     padding: 13px 18px; background: var(--card);
     border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
-    box-shadow: inset 0 1px 0 var(--spec-1), var(--shadow-card);
+    box-shadow: var(--shadow-card);
   }
   article:has(.brief-card) details.brief-appendix[open] > summary {
     border-bottom: 1px solid var(--border); margin-bottom: 4px;
