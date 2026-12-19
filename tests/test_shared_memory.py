@@ -1464,3 +1464,82 @@ def test_inject_success_stdout_stays_within_byte_budget(kit):
     assert "## feedback-worker-fits" in proc.stdout
     assert len(proc.stdout.encode("utf-8")) <= 330
     assert "feedback-worker-oversized" in proc.stderr
+
+
+def retention_store(kit, state="historical", publish="private", *, recent=False, alias=True):
+    target, index = structured_forget_fixture(kit, state, publish)
+    target.write_text(target.read_text().replace('aliases: ["retired-alpha"]',
+                      'archived_at: 2000-01-01\naliases: []').replace("2026-10-01", "2000-01-01"))
+    import shutil
+    shutil.rmtree(kit.store / "indexes")
+    (kit.store / "archive").rmdir()
+    index.write_text(load_memory_py().generate_index(kit.store))
+    if state == "superseded":
+        beta = target.with_name("feedback-beta.md")
+        text = TOPIC.format(slug=beta.stem, desc="replacement", body="new")
+        if alias:
+            text = text.replace("\n---\n", '\naliases: ["feedback-alpha"]\n---\n', 1)
+        beta.write_text(text)
+    env = kit.env.copy()
+    if not recent:
+        env["GIT_COMMITTER_DATE"] = "2000-01-02T00:00:00Z"
+    kit.ok("snapshot", "--op", "archive", env=env)
+    return target
+
+
+@pytest.mark.parametrize("state", ["historical", "superseded"])
+def test_private_retention_receipt_and_restore(kit, state):
+    target = retention_store(kit, state)
+    original = target.read_bytes()
+    kit.ok("retention", "--scheduled")
+    assert not (kit.state / "retention.json").exists()
+    assert "1 ready" in kit.ok("retention").stdout and target.exists()
+    (kit.state / "retention.enabled").touch()
+    kit.ok("retention", "--scheduled")
+    report = json.loads((kit.state / "retention.json").read_text())
+    assert report["finished"] and not target.exists()
+    deletion, receipt = kit.ledger()[-2:]
+    assert deletion["op"] == "forget" and receipt["resolves"] == deletion["hash"]
+    assert report["deleted"][0]["receipt"] == receipt["hash"]
+    assert list((kit.state / "bundles").glob("*.bundle"))
+    kit.ok("restore", report["deleted"][0]["path"], "--at", receipt["recoverable_at"])
+    assert target.read_bytes() == original
+    kit.ok("verify", "--since", "30")
+
+
+@pytest.mark.parametrize("options", [
+    {"publish": "public"}, {"publish": None}, {"recent": True}, {"state": "active"},
+    {"state": "superseded", "alias": False}, {"publish": "public\n  publish: private"},
+])
+def test_retention_refuses_unsafe_records(kit, options):
+    target = retention_store(kit, **options)
+    assert "0 ready" in kit.ok("retention", "--apply").stdout
+    assert target.exists()
+
+
+def test_retention_checks_freshness_inside_forget(kit):
+    target = retention_store(kit)
+    head = kit.git("rev-parse", "HEAD").strip()
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    for expected, sha in [(head, "0" * 64), ("0" * 40, digest)]:
+        result = kit.run("forget", target.stem, "--confirm", "--retire-head", expected,
+                         "--retire-sha256", sha, script=MEMORY_PY)
+        assert result.returncode and "stale or unsafe" in result.stderr
+        assert target.exists()
+
+
+def test_retention_holds_inbound_link(kit):
+    target = retention_store(kit)
+    peer = target.with_name("feedback-peer.md")
+    peer.write_text(TOPIC.format(slug=peer.stem, desc="peer", body="See [[feedback-alpha]]."))
+    kit.ok("snapshot", "--op", "archive")
+    assert "0 ready" in kit.ok("retention").stdout
+    assert target.exists()
+
+
+def test_retention_freshness_missing_or_stale(kit):
+    (kit.state / "retention.enabled").touch()
+    for report in [{}, {"finished": "2000-01-01T00:00:00Z"}]:
+        (kit.state / "retention.json").write_text(json.dumps(report))
+        result = kit.run("doctor")
+        assert result.returncode and re.search(r"FAIL\s+retention.fresh", result.stdout)

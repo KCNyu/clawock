@@ -348,6 +348,33 @@ ledger records the deletion and its resolution receipt. Use the printed
 `memctl restore <path> --at <commit>` commands to recover the topic and affected files.
 `archive` remains the recommended action for reviewed stale content.
 
+### Opt-in historical cleanup
+
+The 03:47 service runs a second step, `memctl retention --scheduled`, after
+nomination. It exits without changes unless `retention.enabled` exists in
+the private state directory. Run `memctl retention` for a read-only inventory,
+then `memctl retention --apply` for an initial batch of up to 20. Create the
+marker with `touch ~/.local/state/shared-memory/retention.enabled` to process
+up to five per night. Remove that marker to stop future batches.
+
+Only structured records with explicit `metadata.publish: private` qualify.
+Public, ambiguous and unlabelled archives stay for review. Do not infer
+visibility from age or absence in the published projection. A top-level
+`superseded` record needs 48 hours and a private active successor that already
+owns the old alias. A top-level `historical` record needs 14 days because it
+may have no replacement. Count from the latest of archive date, update date
+and last Git change. Hold unresolved links, owned aliases and any plan that
+would edit another file. Review these routes before a later run.
+
+Every batch scans the current store. Before deletion it checks history,
+creates a bundle, then runs `memory.py forget --confirm --reason` for each
+path. The history writer checks HEAD, SHA-256 and eligibility under both
+locks. A mismatch stops the batch. The private `retention.json` records the
+pre-run inventory, holds, receipts and recovery commits. Restore each removed
+path with `memctl restore <path> --at <restore>` from its entry. Check
+`memctl verify --since 30` and `memctl doctor` after recovery. When enabled,
+doctor requires an active timer and a completed run within 30 hours.
+
 ## Replay candidates (`memory/.replay/`)
 
 `scripts/replay.py` runs from its own 04:02 timer and reads the store, `memctl`'s ledger

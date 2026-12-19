@@ -1921,6 +1921,10 @@ def cmd_forget(args: argparse.Namespace) -> int:
     argv = [sys.executable, str(memctl), "forget-topic", args.slug, "--reason", args.reason]
     if args.confirm:
         argv.append("--confirm")
+    if args.retire_sha256 is not None or args.retire_head is not None:
+        if not args.retire_sha256 or not args.retire_head:
+            raise SystemExit("retention needs both hash and history HEAD")
+        argv.extend(["--retire-sha256", args.retire_sha256, "--retire-head", args.retire_head])
     if getattr(args, "allow_public", False):
         argv.append("--allow-public")
     return subprocess.run(argv, env={**os.environ, "SHARED_MEMORY_DIR": str(root)}).returncode
@@ -2370,6 +2374,8 @@ def build_parser() -> argparse.ArgumentParser:
     forget.add_argument("--allow-public", action="store_true",
                         help="allow forgetting a superseded or historical publish: public topic and compacting subsequent orders")
     forget.add_argument("--reason", default="requested by the operator")
+    forget.add_argument("--retire-sha256", help=argparse.SUPPRESS)
+    forget.add_argument("--retire-head", help=argparse.SUPPRESS)
     forget.set_defaults(func=cmd_forget)
 
     archive = sub.add_parser("archive", help="move topics into archive/ (no deletion), mark historical, and optionally redirect")
