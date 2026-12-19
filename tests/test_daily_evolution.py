@@ -25,6 +25,11 @@ def test_replay_uses_observation_then_exact_next_close_and_settlement():
         assert result[key]['recent']['n'] == 1
         assert result[key]['change'] == 'insufficient'
     assert len(result) == 3
+    signal = 'news.filing.earnings.positive'
+    before = replay(quant, [], news, {}, NOW, trials={signal: '2026-12-14'})
+    assert before[signal]['forward']['omission_minus_signal_gross'] == -.1
+    same = replay(quant, [], news, {}, NOW, trials={signal: '2026-12-15'})
+    assert same[signal]['forward']['n'] == 0
     assert replay(quant[:2] + quant[3:], [], news, {}, NOW) == {}
 
 

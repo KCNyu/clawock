@@ -96,24 +96,31 @@ def collect(root, now, receipt):
     mentions = {r['ticker']: r['reddit_mentions_7d'] for r in sentiment['tickers']
                 if r.get('reddit_status') == 'ok' and not r.get('reddit_mentions_capped')
                 and type(r.get('reddit_mentions_7d')) is int and r['reddit_mentions_7d'] >= 0}
+    receipt['attention_excluded'] = len(sentiment['tickers']) - len(mentions)
+    check(mentions, 'no_uncapped_attention')
     check(mentions and timedelta(0) <= now - stamp <= timedelta(hours=36), 'attention_freshness')
     if 'attention_freshness' not in failures:
         receipt['attention'] = mentions
         receipt['attention_generated_at'] = stamp.isoformat()
-    attention = {}
+    attention, trials = {}, {}
     for path in sorted((root / DIRECTORY).glob('*.json'))[-90:]:
         if str(day - timedelta(days=90)) <= path.stem < str(day):
             prior = json.loads(path.read_text())
             attention[path.stem] = prior.get('attention', {})
-    groups = replay(quant, cross, news, attention, now)
+            for idea in prior.get('hypotheses', []):
+                trials.setdefault(idea['signal'], path.stem)
+    groups = replay(quant, cross, news, attention, now, trials=trials)
     receipt['associations'] = groups
     for family in ('quant.', 'factor.', 'news.'):
         check(sum(g['recent']['n'] for k, g in groups.items() if k.startswith(family)) >= 20,
               family + 'sample')
     receipt['hypotheses'] = [
         {'signal': name, 'test': 'exclude vs unchanged in a future held-out window',
-         'reason': 'lower descriptive hit rate', 'live_permission': False}
-        for name, group in groups.items() if group['change'] == 'declining']
+         'reason': 'lower descriptive hit rate', 'live_permission': False,
+         'blocked_by': ['unregistered_strategy', 'no_cost_or_selection_gate']}
+        for name, group in groups.items() if group['change'] == 'declining'
+        and name not in trials and not any(
+            f in failures for f in ('quant_freshness', 'cross_freshness', 'news_freshness'))]
     review = read('quant_signal_review')
     check(review['as_of'] == str(day) and review['factors'], 'review_freshness')
     if 'review_freshness' not in failures:

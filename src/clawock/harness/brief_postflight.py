@@ -1245,7 +1245,7 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False, timings=
     def run_strategy_lab():
         lab_started = monotonic()
         try:
-            return record_strategy_lab()
+            lab_timing['recorded'] = record_strategy_lab()
         finally:
             lab_timing['s'] = round(monotonic() - lab_started, 3)
 
@@ -1261,7 +1261,7 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False, timings=
         if timings is not None:
             timings['dashboard_s'] = round(monotonic() - dashboard_started, 3)
         try:
-            recorded = lab_future.result()
+            lab_future.result()
             lab_error = None
         except BaseException as exc:
             lab_error = exc
@@ -1272,7 +1272,8 @@ def maybe_commit(status, today, dry_run=False, *, after_delivery=False, timings=
     if os.environ.get('CLAWOCK_STRATEGY_LAB_RECORD_DISABLED') != '1':
         try:
             from clawock.strategy_lab import daily
-            daily.write(WS, datetime.now(daily.HK), not (dashboard_error or lab_error) and recorded)
+            ready = lab_timing.get('recorded') and publication and publication[0]
+            daily.write(WS, datetime.now(daily.HK), bool(ready and not lab_error))
         except Exception as exc:
             print(f'  warn: daily research receipt failed: {exc}', file=sys.stderr)
     if dashboard_error is not None:

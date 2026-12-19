@@ -645,7 +645,7 @@ Its bar contract, limits and LLM/presentation roadmap are in
 ### Daily attribution and parallel research scores
 
 After the scheduled brief joins dashboard generation and lab recording, it writes
-`memory/strategy-lab/daily/YYYY-MM-DD.json` in the existing lab commit scope.
+`memory/strategy-lab/daily/YYYY-MM-DD.json` in the existing lab directory. Data-plane-only hosts keep these files local.
 Disabled lab runs and dry runs skip this work. A missed brief leaves no new
 receipt. A recorded failure produces a hold or withdrawal. The most recent
 receipt expires in 36 hours. Inspect two dated files with `git diff --no-index`.
@@ -674,3 +674,8 @@ against the ledger again. It never replaces the baseline. A change to the
 configured strategy still takes the reviewed configuration route. News and
 factor ablations need registered strategies and forward trials before adoption.
 Replay the offline contract with `python -m pytest -q tests/test_daily_evolution.py`.
+
+A receipt keeps an omission hypothesis open for 90 calendar days. Subsequent
+receipts count only observations strictly after the hypothesis date and show
+zero minus the original signed gross return. This estimates the direction
+of a standalone association. It cannot measure portfolio lift or clear a gate.

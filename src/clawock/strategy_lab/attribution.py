@@ -3,13 +3,12 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from math import isfinite
 from statistics import fmean
-from zoneinfo import ZoneInfo
 
 from clawock import instruments, sessions
 from clawock.decision.signal_review import FACTOR_TESTS, MIN_N, frozen_ticker_days
 from clawock.strategy_lab.plugins.signal_panel import factor_signals
 
-HK = ZoneInfo('Asia/Hong_Kong')
+HK = sessions.HKT
 
 
 def instant(value):
@@ -39,7 +38,7 @@ def summarize(points, today):
     return windows
 
 
-def replay(quant, cross, news, attention, now):
+def replay(quant, cross, news, attention, now, *, trials=None):
     today = now.astimezone(HK).date()
     marks = defaultdict(dict)
     signals = []
@@ -114,8 +113,22 @@ def replay(quant, cross, news, attention, now):
                 pairs[ticker, day] = end, close / rows[entry] - 1
                 day += timedelta(days=1)
     groups = defaultdict(dict)
+    forward = defaultdict(dict)
+    trials = trials or {}
     for day, ticker, name, direction in signals:
         if (ticker, day) in pairs:
             end, value = pairs[ticker, day]
             groups[name].setdefault((ticker, end), direction * value)
-    return {name: summarize(points, today) for name, points in sorted(groups.items())}
+            if name in trials and day > date.fromisoformat(trials[name]):
+                forward[name].setdefault((ticker, end), direction * value)
+    result = {name: summarize(points, today) for name, points in sorted(groups.items())}
+    for name, cutoff in trials.items():
+        values = list(forward[name].values())
+        # Descriptive shadow of omitting this directional signal (zero)
+        # versus the original signed return, before costs. No sizing implied.
+        result.setdefault(name, summarize({}, today))['forward'] = {
+            'observed_after': cutoff, 'n': len(values),
+            'omission_minus_signal_gross': round(-fmean(values), 6) if values else None,
+            'status': 'collecting' if len(values) < MIN_N else 'descriptive_only',
+        }
+    return result

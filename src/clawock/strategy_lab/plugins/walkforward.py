@@ -62,9 +62,10 @@ import itertools
 import random
 import statistics
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from clawock import seeds
+from clawock.sessions import hkt_today
 from clawock.evaluation import bootstrap, cscv
 from clawock.evaluation.rank_correlation import spearman as _spearman
 
@@ -391,7 +392,7 @@ class Optimizer:
             cutoff = registered['after_session']
             if registered.get('registered_at'):
                 stamp = datetime.fromisoformat(registered['registered_at'])
-                cutoff = max(cutoff, str(stamp.astimezone(timezone(timedelta(hours=8))).date()))
+                cutoff = max(cutoff, str(hkt_today(stamp)))
             indices = [i for i, day in enumerate(sessions) if day > cutoff]
             forward_cells = [cells[i] for i in indices]
             def fixed_net(pick):
