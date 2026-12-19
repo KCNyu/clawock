@@ -702,7 +702,7 @@ ops/host/agent-dispatch/
   mandate.py                           create/check the task mandate, record a denial
   templates/review.md                  `dispatch.sh --template review`
   tests/run-tests.sh tests/bin/        fault-injection suite with fake claude/codex/opencode/dsh/openclaw
-  tests/test_limits.py tests/test_read_result.py tests/test_claude_session.py tests/test_mandate.py
+  tests/test_limits.py tests/test_notify_layout.py tests/test_read_result.py tests/test_claude_session.py tests/test_mandate.py
 ```
 
 It sits next to `task_queue_ops.py` but is a different install target: the ops entry keeps its
@@ -788,22 +788,44 @@ with the runner's state for the chip and `needs_person`, but it no longer decide
 the notice is sent. A clean `DONE` with `NEEDS: none` is `ATTENTION=none`/`STAGE=idle` and
 still gets the notice; a missing `NEEDS` line is `unknown` and changes nothing. A valid
 `ask` question is the exception to the `NEEDS` reading: it sets `ATTENTION=person`, adds
-`（有 1 个待你决定的问题）` to the first line and a `【等你决定】` block to the notice
+` · 待你决定` to the first line and a `【等你决定】` block to the notice
 (§ Questions). The WeChat
 leg is mirrored into this chat's transcript, so the notice is in the session's context;
 the Telegram leg goes to its own target and is only a notification. The separate wake turn
 below is what gives the session a turn. A `cancelled` task still sends its notice (30 s
 timeout) but starts no wake turn.
 
-The end-of-task notice ends with two separate optional lines, never one combined amount:
-`额度：…` is what the agent's account has left (claude/codex's quota window, or dsh's
-DeepSeek money balance) while `花费：…` is what this run used at API list prices
-(`花费：$0.26（按 API 价估算）`, or `花费：免费（opencode 免费池）`). They point in
-opposite directions and use different currencies, so each keeps its own label and line.
+Every phone notice uses the same structured plain-text skeleton (no raw Markdown or
+`STATUS:`/`NEEDS:`/`id:`/log-path blocks), sized for WeChat/Telegram and `notify()`'s
+900-character head clip:
+
+```text
+<icon> <name> · <状态>（<agent>）[ · 待你决定]
+
+【结论】
+<cleaned report summary / quota wait sentence>
+
+【需要你处理】            (only when NEEDS is not none or appended instructions are pending)
+<NEEDS line(s)>
+
+【等你决定】              (only for an open ask question; from receipt.py)
+
+【备注】
+<可追加指令或查日志 | 详情可查日志> · <约 $0.26 | 免费 | 余额 ¥…> · <额度 5h …>
+```
+
+The first line is also what `wake_origin` hands to the dispatching session. The runner
+reserves every section before clipping only the report summary to the 900-character
+budget, so the title, actionable sections, and notes survive. The quota-wait notice
+(`⏳ <name> · 额度等待中（<agent>）`) uses the same `【结论】`/`【备注】` sections, with the
+resume time in `【结论】` and `续跑会重放上下文` plus the compact quota in `【备注】`.
+Quota and cost keep separate labels in the notes line (`额度 5h …`, `约 $0.26` / `免费`
+for the opencode free pool / `余额 ¥…` for dsh), while the full `quota | 额度：…` readout
+continues to be logged in `run.log`.
 `update_usage` fills `COST_USD` after every attempt and again before the notice, bounded by
 `FINISH_USAGE_TIMEOUT` (20 s normally, 8 s on the cancel path). An empty `COST_USD` omits
-the cost line rather than printing `$0`: an unknown amount is not a free run. A value left
-from an earlier read is marked `截至上一次读数`, and a priced `$0.00` still prints (the
+the cost tag rather than printing `$0`: an unknown amount is not a free run. A value left
+from an earlier read is marked `约 $0.26(上次)`, and a priced `$0.00` still prints (the
 estimate did see priced tokens).
 
 Delivery is **best-effort**. A failed leg never changes the task's state, is not retried,

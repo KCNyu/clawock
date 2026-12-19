@@ -235,14 +235,18 @@ expect_grep "codex uses --json" "[--json]" "$FAKE_DIR/codex.argv"
 expect_grep "codex 2nd call is exec resume <session> <prompt>" "call 2 argv: [exec] [resume]" "$FAKE_DIR/codex.argv"
 expect_grep "codex resume passes session before the prompt" "[99999999-8888-7777-6666-555555555555] [继续" "$FAKE_DIR/codex.argv"
 expect_grep "codex reset read from the rollout, not the message days away" "(from rollout)" "$d2/run.log"
-expect "quota-wait and finish notices carry the used share" "$(grep -c '额度：5h 已用 20%' "$FAKE_DIR/openclaw.messages")" 4
-expect "quota line follows the do-not-cancel sentence" "$(grep -A1 '不用取消' "$FAKE_DIR/openclaw.messages" | grep -c '^额度：5h 已用 20%')" 2
+expect "quota-wait and finish notices carry the compact used share" "$(grep -c '额度 5h 20% / 周 40%' "$FAKE_DIR/openclaw.messages")" 4
+expect "notices use the structured sections" "$(grep -c '^【结论】$' "$FAKE_DIR/openclaw.messages")/$(grep -c '^【备注】$' "$FAKE_DIR/openclaw.messages")" 4/4
+expect "quota footer follows the do-not-cancel sentence" "$(grep -A3 '不用取消' "$FAKE_DIR/openclaw.messages" | grep -c '^额度 5h 20% / 周 40% · 续跑会重放上下文$')" 2
 expect "each quota wait sends a do-not-cancel notice" "$(grep -c '不用取消' "$FAKE_DIR/openclaw.messages")" 2
 cf=$CLAUDE_CONFIG_DIR/projects/-root/$sid1.jsonl
 expect "claude transcript relabeled for /resume" "$(grep -c '"entrypoint":"sdk-cli"' "$cf")/$(grep -c '"entrypoint":"cli"' "$cf")" 0/2
 expect_grep "escaped entrypoint text inside a message untouched" '\"entrypoint\":\"sdk-cli\"' "$cf"
 expect "relabeled transcript keeps its mode" "$(stat -c %a "$cf")" 600
-expect_grep "final claude notice says how to open the session" "claude --resume $sid1" "$FAKE_DIR/openclaw.messages"
+qmsgs=$FAKE_DIR/openclaw.messages
+expect_grep "final claude notice uses structured follow-up note" "【备注】" "$qmsgs"
+expect_grep "final claude notice keeps the follow-up hint" "可追加指令或查日志" "$qmsgs"
+expect "final notice omits raw resume/id/log/status fields" "$(grep -cE 'claude --resume|^id：|^日志：|^STATUS:' "$qmsgs")" 0
 
 fi
 if [ -z "${DISPATCH_TEST_CASES:-}" ] || [[ ",$DISPATCH_TEST_CASES," == *,deadline,* ]]; then
@@ -306,7 +310,7 @@ expect "cancel exit" "$e9" 143
 expect "cancel state" "$(field "$d9" STATE)" cancelled
 expect_grep "cancel notification sent" "notify: sent" "$d9/run.log"
 expect_grep "cancel end line written" "end state=cancelled" "$d9/run.log"
-expect_grep "cancel message delivered" "cancelled" "$FAKE_DIR/openclaw.messages"
+expect_grep "cancel message delivered" "已取消" "$FAKE_DIR/openclaw.messages"
 
 echo; echo "=== [10] reset times keep their date"
 resetfn=$(sed -n '/^next_reset_epoch() {/,/^}/p' "$R")
@@ -711,6 +715,9 @@ expect "quiet task still finishes ok" "$e35b/$(field "$d35b" STATE)/$(field "$d3
 expect "NEEDS/ATTENTION/NOTICE recorded" "$(field "$d35b" NEEDS)/$(field "$d35b" ATTENTION)/$(field "$d35b" NOTICE)" "none/none/attempted"
 expect "both legs send for a quiet end" "$(send_count)" 2
 expect "no suppression line is written" "$(grep -c 'notify: suppressed' "$d35b/run.log")" 0
+qmsgs=$FAKE_DIR/openclaw.messages
+expect "NEEDS: none and STATUS: DONE are stripped from phone notice" "$(grep -cE '^NEEDS:|^STATUS:' "$qmsgs")" 0
+expect "quiet notice has 结论 and 备注 sections on both legs" "$(grep -c '^【结论】$' "$qmsgs")/$(grep -c '^【备注】$' "$qmsgs")" 2/2
 expect_grep "the stage is idle, not working" "STAGE=idle" "$d35b/result.env"
 
 reset_fake claude needs-action
@@ -719,6 +726,7 @@ e35c=0; bash "$R" "$d35c" || e35c=$?
 expect "an action notice still finishes ok" "$e35c/$(field "$d35c" STATE)/$(field "$d35c" OUTCOME)" 0/ok/DONE
 expect "the action is published and needs a person" "$(field "$d35c" NEEDS)/$(field "$d35c" ATTENTION)/$(field "$d35c" NOTICE)" "授权港股数据/person/attempted"
 expect "both legs still go out for a real action" "$(send_count)" 2
+expect "actionable NEEDS has its own section on both legs" "$(grep -A1 '^【需要你处理】$' "$qmsgs" | grep -c '^授权港股数据$')" 2
 
 reset_fake claude needs-none-partial
 d35d=$(mk notify-partial claude 900 300 weixin)
@@ -765,24 +773,22 @@ cost_case() {  # <name> <agent> <fake mode> <cost mode> [finish usage timeout]
 
 cost_case priced claude slow-ok 0.26
 expect "a priced run freezes COST_USD and finishes" "$COST_RC/$(field "$COST_DIR" STATE)/$(field "$COST_DIR" COST_USD)" "0/ok/0.26"
-expect "the notice shows the amount with the estimate marker" "$(grep -cF '花费：$0.26（按 API 价估算）' "$FAKE_DIR/openclaw.messages")" 1
-expect "cost and quota are separate lines" "$(grep -c '额度：.*花费：' "$FAKE_DIR/openclaw.messages")" 0
-expect "the quota line still goes out" "$(grep -c '^额度：5h 已用 20%' "$FAKE_DIR/openclaw.messages")" 1
+expect "the notice folds estimate and quota into one notes line" "$(grep -c '^可追加指令或查日志 · 约 \$0\.26 · 额度 5h 20% / 周 40%$' "$FAKE_DIR/openclaw.messages")" 1
 
 cost_case zero claude slow-ok 0.00
-expect "a priced zero is shown, not hidden" "$(grep -cF '花费：$0.00（按 API 价估算）' "$FAKE_DIR/openclaw.messages")" 1
+expect "a priced zero is shown, not hidden" "$(grep -cF '约 $0.00' "$FAKE_DIR/openclaw.messages")" 1
 expect "a priced zero keeps its two decimals" "$(field "$COST_DIR" COST_USD)" "0.00"
 
 cost_case empty claude slow-ok ""
-expect "an empty COST_USD omits the line" "$(grep -c '^花费：' "$FAKE_DIR/openclaw.messages")" 0
+expect "an empty COST_USD omits the cost tag" "$(grep -c '约 \$' "$FAKE_DIR/openclaw.messages")" 0
 expect "an empty COST_USD stays empty in result.env" "$(field "$COST_DIR" COST_USD)" ""
 
 cost_case free opencode ok free
-expect "free names the pool instead of a dollar amount" "$(grep -cF '花费：免费（opencode 免费池）' "$FAKE_DIR/openclaw.messages")" 1
-expect "free is not rendered as a cost of zero" "$(grep -c '^花费：[$]' "$FAKE_DIR/openclaw.messages")" 0
+expect "free names the pool instead of a dollar amount" "$(grep -cF ' · 免费' "$FAKE_DIR/openclaw.messages")" 1
+expect "free is not rendered as a cost of zero" "$(grep -c '约 \$' "$FAKE_DIR/openclaw.messages")" 0
 
 cost_case stale claude slow-ok stale 1
-expect "a value from the previous read says so" "$(grep -cF '花费：$0.26（按 API 价估算，截至上一次读数）' "$FAKE_DIR/openclaw.messages")" 1
+expect "a value from the previous read says so" "$(grep -cF '约 $0.26(上次)' "$FAKE_DIR/openclaw.messages")" 1
 expect "the stale value is still the last frozen one" "$(field "$COST_DIR" COST_USD)" "0.26"
 
 export AGENT_DISPATCH_OPS=$saved_ops
@@ -850,9 +856,9 @@ d41=$(mk wake-dual claude 900 300 weixin,telegram); echo "ORIGIN_SESSION=$SA" >>
 e41=0; bash "$R" "$d41" || e41=$?
 expect "exit/state and both legs" "$e41/$(field "$d41" STATE)/$(field "$d41" NOTIFIED)" "0/ok/weixin,telegram"
 expect "one turn, in the dispatching session; its reply is not sent to the chat" "$(wakes)" "$SA quiet"
-expect_grep "the turn was told which task ended, and how" "委派任务 wake-dual（claude）：ok / 模型自报 DONE" "$FAKE_DIR/wake.messages"
+expect_grep "the turn was told which task ended, and how" "wake-dual · 已完成（claude）" "$FAKE_DIR/wake.messages"
 expect_grep "and where its report is" "dispatch.sh result wake-dual" "$FAKE_DIR/wake.messages"
-expect "the legs carried the report; the turn's message repeats none of it" "$(grep -c 'call 1 done' "$FAKE_DIR/openclaw.messages")/$(grep -c 'call 1 done\|额度：\|日志：' "$FAKE_DIR/wake.messages")" 2/0
+expect "the legs carried the report; the turn's message repeats none of it" "$(grep -c 'call 1 done' "$FAKE_DIR/openclaw.messages")/$(grep -c 'call 1 done\|额度 \|日志：' "$FAKE_DIR/wake.messages")" 2/0
 expect_grep "run.log has the outcome" "wake: turn ok in agent:main:chan-a:direct:…" "$d41/run.log"
 again "$d41" end
 expect "the same (session, task, event) never wakes twice" "$(wakes)" "$SA quiet"
@@ -1121,7 +1127,7 @@ expect "dsh quota exit" "$e52" 75
 expect "dsh quota state" "$(field "$d52" STATE)/$(field "$d52" STOP_REASON)/$(field "$d52" ATTEMPTS)" quota/quota_reset_unknown/1
 expect_grep "quota names the balance" "QUOTA: Insufficient Balance" "$d52/run.log"
 expect_grep "without a credentials file dsh gets no key" "call 1 key: unset" "$FAKE_DIR/dsh.argv"
-expect "dsh finish notice carries the money balance" "$(grep -c '额度：余额 ¥92.88' "$FAKE_DIR/openclaw.messages")" 1
+expect "dsh finish notice carries the compact money balance" "$(grep -c '余额 ¥92.88' "$FAKE_DIR/openclaw.messages")" 1
 expect "dsh quota line is logged" "$(grep -c '^quota | 额度：余额 ¥92.88' "$d52/run.log")" 1
 unset AGENT_DISPATCH_DSH_CREDENTIALS
 
