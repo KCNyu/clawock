@@ -289,6 +289,9 @@
     const list = document.getElementById("watch-levels-list");
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
+    const daily = (safe(DATA, "daily_actions") || []).flatMap(view =>
+      view.lines.map(cond => ({ who: view.market.toUpperCase() + " " + view.session, cond })));
+    if (daily.length) rows.unshift({ who: "日计划快照", cond: "盘中临时回转以最新盯盘卡及撤单时间为准" }, ...daily);
     if (!rows.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");

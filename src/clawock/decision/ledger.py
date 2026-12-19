@@ -5,9 +5,8 @@ added percentage points across positions.  V2 keeps the raw decision events but
 scores one representative per strategy episode, only after its condition
 actually fired.  That representative carries the episode's mean benefit rather
 than an elected member, because the choice of member moves the answer across the
-50% line on its own (see ``episode_representatives``).  Multiple decisions for
-one ticker/day remain valid when they belong to different strategies (core
-position, intraday T, risk rebalance, …).
+50% line on its own (see ``episode_representatives``).  Historical episodes
+remain separate by strategy. New plans reconcile each leg and ticker once.
 
 Authoritative persisted store: ``memory/decisions.jsonl``.
 Plan contract: ``schema_version=2`` + top-level ``decisions``.
@@ -758,7 +757,7 @@ def missing_regime_warnings(decisions: list[dict]) -> list[str]:
     )
 
 
-def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True) -> list[str]:
+def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True, publication=False) -> list[str]:
     """Validate an authored plan. Pass ``path`` to also enforce date == filename.
 
     2026-06-01-plan.json once shipped with date="2026-06-02". Every id downstream
@@ -784,6 +783,10 @@ def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True
     if not isinstance(decisions, list) or not decisions:
         errors.append("decisions must be a non-empty list")
         return errors
+    from clawock.decision.daily_action import duplicates
+    # Archived v2 plans legitimately recorded separate strategy episodes.
+    if publication:
+        errors.extend(duplicates(decisions))
     seen = set()
     for i, d in enumerate(decisions):
         for err in validate_decision(d):
@@ -845,6 +848,9 @@ def normalize_authored_plan(plan: dict, ledger_path: Path | None = None) -> dict
         _materialize_decision(_harness_owned_ids(item, plan_date, own_ids), plan_date, i, item["strategy_id"])
         for i, item in enumerate(source)
     ]
+    for row in normalized:
+        if plan.get("context_generation_id"):
+            row["context_generation_id"] = plan["context_generation_id"]
     assign_episode_ids(existing + normalized)
     out = {k: v for k, v in plan.items() if k != "actions"}
     if "book" in out:
@@ -950,6 +956,9 @@ def upsert_plan_decisions(
     incoming = plan.get("decisions") or []
     if plan_date and (not incoming or any(d.get("plan_date") != plan_date for d in incoming)):
         raise ValueError("refusing to reconcile an empty or date-mismatched plan")
+    from clawock.decision.daily_action import duplicates
+    if plan_date and (conflicts := list(duplicates(incoming))):
+        raise ValueError(', '.join(conflicts))
     incoming_ids = {d["decision_id"] for d in incoming}
     superseded = [d for d in existing
                   if plan_date and d.get("schema_version") == SCHEMA_VERSION

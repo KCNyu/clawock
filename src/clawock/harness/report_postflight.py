@@ -38,6 +38,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
+from clawock.harness.intraday_recommendations import checked_message
 from clawock.paths import portfolio_path as book_path
 from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
@@ -614,6 +615,7 @@ def main(argv=None):
     # Appended after validation, so the footer's numbers are never read as the
     # report's own claims. A manual/dry postflight has no live run and adds
     # nothing; the receipt on a failed send carries this exact body.
+    body = checked_message(WS, ctx, body)
     body = run_usage_append(body, job=job_name)
     rendered = save_rendered(args.artifact_file, (wechat_prefix + body).strip())
 

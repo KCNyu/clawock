@@ -223,3 +223,32 @@ def test_card_is_trading_language_and_audit_keeps_the_evidence(inputs):
     assert '历史净验证未证明有效' in card
     refused = build(inputs[0], 'us', inputs[1], {}, {}, now=NOW.replace(hour=19, minute=50))
     assert render_card(refused) == ''
+
+
+def test_small_band_break_is_not_a_shock(inputs):
+    inputs[3]['bars'][-1].update(open=101, high=101, low=101, close=101)
+    result = call(inputs)
+    assert not result['rows'] and '突变门槛' in result['reasons'][0]
+
+
+def test_exception_replays_only_same_generation_and_expires(inputs):
+    from clawock.harness._harness_common import compute_context_id
+    from clawock.harness.intraday_recommendations import current_exception, checked_message, render_card
+    root, _, _, _ = inputs
+    path = root / 'memory/.tmp/intraday-context-us-latest.json'
+    path.parent.mkdir(parents=True)
+    (root / 'memory/decisions.jsonl').write_text('')
+    receipt = call(inputs)
+    ctx = {'market': 'us', 'plan_context': {'exception': receipt['rows'][0]},
+           'intraday_recommendations': receipt}
+    ctx['context_id'] = compute_context_id(ctx)
+    path.write_text(json.dumps(ctx))
+    assert current_exception(root, {}, {}, now=NOW)['rows'] == receipt['rows']
+    assert not current_exception(root, {}, {}, now=NOW + timedelta(minutes=5))
+    for plan in ({'error': 'broken'}, {'truncated': 1}, {'daily_generation': 'changed'}):
+        assert not current_exception(root, plan, {}, now=NOW)
+    ctx['context_id'] = 'stale'
+    path.write_text(json.dumps(ctx))
+    assert not current_exception(root, {}, {}, now=NOW)
+    body = checked_message(root, ctx, '行情\n' + render_card(receipt))
+    assert '行情' in body and '已收回' in body and '限价卖出' not in body

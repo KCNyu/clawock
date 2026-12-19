@@ -951,3 +951,41 @@ checks the bundle and sends the existing data-only card under the ordinary
 delivery claim. It creates no plan or completed page. The attempt exits with
 failure so recovery still checks for a full brief. The 08:46, 09:05 and 09:50
 checks use the host ledger and any local retry invokes the same locked runner.
+
+## Daily action contract
+
+A validated v2 plan is the baseline. The brief writes its generation on the
+decision rows. `decision.plans.daily_entry` projects one (market, ticker) row
+with decision ID, generation, action and direction (cash, hold, add, reduce,
+exit or T+0), shares and percentage, condition, price, validity, rationale,
+event and debate evidence IDs, invalidation and review horizon. Older rows
+use their decision ID for lineage. The ordered open projection has a digest.
+Cash observation and hold carry no order. Each new plan must reconcile competing
+strategies before booking. Separate historical episodes retain their scores.
+
+1. Existing feasibility, evidence, execution, override and holding restrictions
+   bind first. Settled or declined decisions cannot reopen older orders.
+2. Use the newest applicable plan date per market and ticker before display
+   limits. Preserve the first date and count of reaffirmations. A conflicting
+   older order yields a visible ruling. An unresolved same-day tie suspends the
+   name. The unbounded duplicate-add safety view still sees the full ledger.
+3. Reports through close, check-ins and the dated dashboard snapshot consume
+   this view. Intraday observations, risk notices, parameter releases and
+   strategy scores carry no independent order authority. A close report can
+   supply evidence for the next brief. It cannot rewrite today's orders.
+
+The only temporary departure uses the existing US manual reversion lane on
+an otherwise unplanned position. The last complete five-minute close must
+exceed the preceding 20-close mean plus two population standard deviations,
+be at least 2% above that mean and at least 1% above the preceding close.
+These are conservative filters, not an estimate of expected returns. All
+existing session, data rights, policy, position, liquidity, cost, cash and
+evidence gates still apply. The maximum is one share and 10% of actual shares.
+The intraday harness writes `plan_context.exception` with the baseline digest,
+prices, shares, expiry and research and bar hashes into the same timestamped
+generation and latest pointer used by the cards. No synthetic execution is
+booked. Readers replay the latest receipt without a market fetch. A superseding
+generation without the exception, a failed replay or five minutes from the
+signal withdraws the unfilled entry. For a fill, reconcile the book and
+buyback obligation separately. Revert the change via a reviewed revert PR
+and refresh the checkout. Keep historical decisions and dated receipts.

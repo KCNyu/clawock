@@ -481,8 +481,9 @@ def _collect(argv=None):
     # What the 08:00 brief already decided for this leg and has not filled yet.
     # Without it the prose re-derives the day from prices and can contradict the
     # plan it is supposed to be executing (issue #119). Never raises.
+    from clawock.harness.intraday_delta import market_session_date
     plan_ctx = plan_surface.open_decisions_context(
-        leg='HK' if args.market == 'hk' else 'US', today=today,
+        leg='HK' if args.market == 'hk' else 'US', today=market_session_date(args.market, started_at),
     )
 
     # The orders themselves are printed under the analyzer block, so the prose
@@ -490,6 +491,17 @@ def _collect(argv=None):
     # the holding's strategy forbids is left out, as on the intraday card; the
     # disagreement stays in `strategy_conflicts`.
     strategy_conflicts = intraday_policy.plan_conflicts(policies, plan_ctx)
+    plan_ctx = plan_surface.apply_policies(plan_ctx, policies)
+    if policy_error and plan_ctx.get('daily_generation'):
+        plan_ctx = {**plan_ctx, 'open': [], 'error': '持仓策略未核验'}
+    if args.market == 'us' and raw_wechat_block and not policy_error:
+        from clawock.harness.intraday_recommendations import current_exception, render_card
+        exception = current_exception(WS, plan_ctx, policies)
+        if exception:
+            plan_ctx = {**plan_ctx, 'exception': exception['rows'][0]}
+            raw_wechat_block += '\n\n' + render_card(exception)
+    if raw_wechat_block and (stances := plan_surface.stance_lines(plan_ctx)):
+        raw_wechat_block += '\n\n' + '\n'.join(stances)
     raw_wechat_block = plan_surface.append_order_block(
         raw_wechat_block, intraday_policy.without_conflicting_orders(policies, plan_ctx))
     debts, debts_error = risk_ledger.leg_debts(

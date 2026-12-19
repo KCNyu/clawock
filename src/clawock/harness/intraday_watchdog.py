@@ -83,6 +83,7 @@ import time
 from datetime import datetime, timedelta
 from functools import partial
 
+from clawock.harness.intraday_recommendations import checked_message
 from clawock.harness import risk_notices
 from clawock import prose_claims
 from clawock import sessions as trading_calendar
@@ -542,6 +543,7 @@ def main():
             return 0
 
     raw_block = (context.get('raw_wechat_block') or '').strip()
+    raw_block = checked_message(WS, context, raw_block)
     raw_block_first = raw_block.splitlines()[0] if raw_block else None
     loop_score, _ = transcript_loop_score(session_id)
     looped = loop_score >= LOOP_THRESHOLD
@@ -724,6 +726,7 @@ def main():
         # block from the context rather than mirror analysis without its table.
         report = deterministic_fallback(raw_block, tag, '报告文本不在会话里')
 
+    report = checked_message(WS, context, report)
     reason = ('postflight marker missing' if not marker
               else 'postflight cosend failed' if not marker.get('tg_ok')
               else 'marker slot stale/mismatch')

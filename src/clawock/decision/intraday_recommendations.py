@@ -62,6 +62,10 @@ def build(workspace, market, research, policies, plan_context, *, now=None, fetc
         shares = sum(amounts)
         if shares <= 0:
             return refuse(f'真实账本未持有 {ticker}；研究底仓不是持仓，不建议新开仓')
+        if (any(plan_context.get(k) for k in ('error', 'truncated', 'rulings', 'open_add_gate_error'))
+                or any(ticker in plan_context.get(k, []) for k in
+                       ('standing_by_choice', 'overridden_by_user', 'open_add_tickers'))):
+            return refuse('日计划不完整或有待复核冲突')
         if any(r.get('ticker') == ticker for r in plan_context.get('open', [])):
             return refuse('该标的已有未完成计划；先核对成交和剩余持仓')
         if not sessions.in_session(market, now):
@@ -113,6 +117,9 @@ def build(workspace, market, research, policies, plan_context, *, now=None, fetc
         band, signal = mean + 2 * sigma, bars[-1]['close']
         if sigma <= 0 or signal <= band:
             return refuse('未触及前二十根均价加两倍标准差的回转条件')
+        # A band break on a nearly flat tape is not a material shock.
+        if signal < 1.02 * mean or signal < 1.01 * history[-1]:
+            return refuse('未达到突变门槛：高于均值至少2%且单根上涨至少1%')
         if qty > bars[-1]['volume'] * 0.01:
             return refuse('股数超过最新完成 bar 成交量的百分之一')
         entry, target = math.ceil(signal * 100) / 100, round(mean, 2)
@@ -137,7 +144,9 @@ def build(workspace, market, research, policies, plan_context, *, now=None, fetc
         row = {'ticker': ticker, 'action': 'sell_base_then_buy_back', 'shares': qty,
                'sell_limit': entry, 'buyback_target': target, 'buyback_stop': stop,
                'signal_at': times[-1].isoformat(), 'expires_at': expires.isoformat(),
-               'band': band, 'conditional_roundtrip_cost': fee,
+               'band': band, 'mean_20': mean, 'previous_close': history[-1],
+               'base_generation': plan_context.get('daily_generation'),
+               'conditional_roundtrip_cost': fee,
                'manifest_sha256': result['manifest_sha256'], 'data_sha256': result['data_sha256'],
                'live_data_sha256': digest(live_data), 'research_base': base,
                'prospective_status': result['prospective_status']}

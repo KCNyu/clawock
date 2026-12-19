@@ -5097,6 +5097,33 @@ def _check_behavioral_review(out):
 
 
 @decision_v2.pin_bar_source()
+def daily_actions(workspace, now):
+    """Public snapshot. No write-side settlement or private research inputs."""
+    from clawock.decision import intraday_policy, plans
+
+    memory = workspace / 'memory'
+    result = []
+    for market in ('hk', 'us'):
+        # During the overnight US session stay on its exchange date. Once
+        # the morning brief can publish, show its new desk date for both legs.
+        desk = now.astimezone(trading_calendar.HKT)
+        day = (desk if desk.hour >= 8 else now.astimezone(
+            trading_calendar.market_tz(market))).date().isoformat()
+        view = plans.open_decisions_context(leg=market.upper(), today=day,
+                                            ledger=memory / 'decisions.jsonl',
+                                            memory_dir=memory, settle=False)
+        try:
+            policies = intraday_policy.load(workspace, market)
+            view = plans.apply_policies(view, policies)
+            lines = plans.stance_lines(view) + plans.order_lines(view)
+        except (OSError, LookupError, TypeError, ValueError):
+            lines = ['持仓政策未核验，暂停操作并复核']
+        if lines:
+            result.append({'session': day, 'market': market, 'lines': lines,
+                           'generation': view.get('daily_generation')})
+    return result
+
+
 def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, shadow_previous):
     # Decision system v2 is the only live scoring path. No CSV/signal-row
     # compatibility keys are emitted: frontend, README and harness share this.
@@ -5135,6 +5162,7 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
     # It summed calls that were never executed, priced against a drifting mark. The
     # function stays for the rebuild (see the official-bars task) — the field goes.
     out['decision_delta'] = decision_v2.decision_delta(_decisions)
+    out['daily_actions'] = daily_actions(WS_ROOT, datetime.now(timezone.utc))
     out['recent_decisions'] = decision_v2.recent_decisions(_decisions, limit=20)
     # Decision trace view: real fills as the spine with soft-paired decisions
     # and T+1 verdicts against canonical bars. The DSH plugin renders the same

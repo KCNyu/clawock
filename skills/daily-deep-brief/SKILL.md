@@ -11,6 +11,8 @@ description: 盘前简报 cron（排程由 config/cron-schedules.json 定义）�
 工作日简报任务是正例。临时请求复盘昨日持仓时，使用 `portfolio-swarm-review`。
 定时执行以 `config/cron-payloads/brief.md` 的 prepare、submit 和修订回执为准。下方 preflight 和 postflight 命令仅供手动运行，不与定时命令叠加。拒收时只按本代回执允许的方式修订。
 
+每个市场每只标的只提交一条日计划。先遵守持仓限制和风控，在计划中裁决旧单与新证据的分歧并写明理由。持有用 hold_and_watch，现金观察用 watch，两者不下单。评分、策略实验和观察位只作证据。开盘至收盘引用同一决定，只有盯盘程序通过突变与回转检查才能临时提示做 T。
+
 ## Harness 架构（不可越权）
 
 ```

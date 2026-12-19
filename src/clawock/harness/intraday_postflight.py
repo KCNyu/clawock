@@ -45,6 +45,7 @@ from functools import partial
 from pathlib import Path
 from time import monotonic
 
+from clawock.harness.intraday_recommendations import checked_message
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness import risk_notices
 from clawock.harness.intraday_trigger_prices import price_number, subject_code, trigger_prices
@@ -1161,6 +1162,7 @@ def main(argv=None):
             print('warn: validation failed and the context carries no data block — '
                   'nothing sent, watchdog owns this slot', file=sys.stderr)
         else:
+            body = checked_message(WS, ctx, body)
             message = (wechat_prefix + body).strip()
             # Same two-line footer as direct chat, appended after validation and
             # stored in the marker so a backstop re-send keeps it. No live run

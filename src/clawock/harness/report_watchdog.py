@@ -302,6 +302,8 @@ def main():
         flag.parent, 'report', market=args.market, phase=args.phase, date=today)
 
     def send_recovery(target, body):
+        from clawock.harness.intraday_recommendations import checked_message
+        body = checked_message(WS, ctx, body)
         if not dashboard_ready_for_backstop(WS, dry_run=args.dry_run):
             return False, 'dashboard publication failed'
         return telegram_with_receipt(

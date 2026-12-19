@@ -116,13 +116,14 @@ def test_leg_scopes_the_context(ledger, call):
     assert [d["ticker"] for d in call(ledger(rows), leg="US")["open"]] == ["SPCH"]
 
 
-def test_carried_over_orders_are_kept_and_counted(ledger, call):
+def test_reaffirmation_keeps_history_without_duplicate_order(ledger, call):
     # A swap hanging since Friday is the single most useful thing a Monday slot
     # can say; dropping it would hide exactly the case the brief flags as 悬挂.
     rows = [decision(), decision(decision_id="d2", plan_date="2026-07-24")]
     ctx = call(ledger(rows))
-    assert ctx["carried_over"] == 1
-    assert [d["plan_date"] for d in ctx["open"]] == [TODAY, "2026-07-24"]
+    assert ctx["carried_over"] == 0
+    row, = ctx["open"]
+    assert row["plan_date"] == TODAY and row["open_since"] == "2026-07-24"
 
 
 def test_exec_mode_comes_from_the_plan_file(ledger, call, tmp_path):
@@ -568,3 +569,70 @@ def test_the_intraday_context_carries_them():
     # it resolves to. Whitespace-tolerant on purpose; alignment is not contract.
     assert re.search(r"'watch_levels'\s*:\s*plan_surface\.watch_levels\(", source), (
         'the intraday context must carry the levels the plan set')
+
+
+def test_daily_resolution_before_triggers_and_after_execution(ps, ledger, call):
+    old = priced(decision_id="old", plan_date="2026-07-24")
+    latest = decision(ticker=old['ticker'], action='hold_and_watch', size={'shares': 0},
+                      context_generation_id='current', debate={'evidence_ids': ['risk:x']})
+    ctx = call(ledger([latest, old]))
+    row, = ctx['open']
+    assert row['direction'] == 'hold' and row['generation'] == 'current'
+    assert row['evidence_ids'] == ['risk:x']
+    assert ctx['rulings'] and not ps.order_lines(ctx)
+    assert not ps.triggered_conditions(ctx, {old['ticker']: 400})
+    closed = call(ledger([old, {**latest, 'execution': {'status': 'followed'}}]))
+    assert not closed.get('open') and '已结' in closed['rulings'][0]
+
+
+def test_ambiguous_legacy_rows_and_new_plan_fail_closed(ps, ledger, call):
+    from clawock.decision import ledger as book
+    rows = [decision(), decision(decision_id='other', action='watch', size={'shares': 0})]
+    ctx = call(ledger(rows))
+    assert not ps.order_lines(ctx) and '暂停' in ps.stance_lines(ctx)[0]
+    plan = {'date': TODAY, 'decisions': rows}
+    assert not any('duplicate daily action' in issue for issue in book.validate_plan(plan, check_book=False))
+    issues = book.validate_plan(plan, check_book=False, publication=True)
+    assert any('duplicate daily action' in issue for issue in issues)
+    with pytest.raises(ValueError, match='duplicate daily action'):
+        book.upsert_plan_decisions(plan, ledger=[], write=False)
+
+
+def test_one_order_across_report_intraday_and_dashboard(ps, tmp_path, monkeypatch):
+    from datetime import datetime
+    from clawock.decision import intraday_policy
+    from clawock.harness import intraday_preflight, chat_card
+    from clawock.publish.dashboard import daily_actions
+    monkeypatch.setattr(intraday_policy, 'load', lambda *_: {})
+    memory = tmp_path / 'memory'
+    memory.mkdir()
+    path = memory / 'decisions.jsonl'
+    path.write_text(json.dumps(priced()))
+    plan = ps.open_decisions_context(leg='HK', today=TODAY, memory_dir=memory, ledger=path)
+    order, = ps.order_lines(plan)
+    block = ps.append_order_block('market', plan)
+    assert chat_card.parse_report_block(block)['orders'] == [order]
+    assert intraday_preflight.open_order_lines(plan) == ['未成交计划：' + order]
+    snapshot, = daily_actions(tmp_path, datetime.fromisoformat(TODAY + 'T10:00:00+08:00'))
+    assert snapshot['lines'] == [order] and snapshot['generation'] == plan['daily_generation']
+    protected = ps.apply_policies(plan, {'00100': {'forbid_reduce_advice': True}})
+    assert not ps.order_lines(protected) and not ps.triggered_conditions(protected, {'00100': 400})
+    assert '持仓政策优先' in ps.stance_lines(protected)[0]
+
+
+
+def test_delivery_rechecks_the_ledger_after_a_fill(ps, tmp_path, monkeypatch):
+    from clawock.decision import intraday_policy
+    from clawock.harness.intraday_recommendations import checked_message
+    monkeypatch.setattr(intraday_policy, 'load', lambda *_: {})
+    memory = tmp_path / 'memory'
+    memory.mkdir()
+    path = memory / 'decisions.jsonl'
+    path.write_text(json.dumps(decision()))
+    plan = ps.open_decisions_context(leg='HK', today=TODAY, memory_dir=memory, ledger=path)
+    ctx = {'market': 'hk', 'plan_context': plan}
+    body, = ps.order_lines(plan)
+    assert checked_message(tmp_path, ctx, body) == body
+    path.write_text(json.dumps(decision(execution={'status': 'followed'})))
+    assert '暂停' in checked_message(tmp_path, ctx, body)
+    assert '1000股' not in checked_message(tmp_path, ctx, body)

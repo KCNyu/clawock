@@ -1243,8 +1243,8 @@ def append_plan_trigger_section(block, triggered):
         return block
     lines = ['', '🎯 计划触发线已破（计划自己的价，不是新阈值）']
     for row in triggered[:6]:
-        arrow = plan_surface.PRICE_CONDITIONS[row['condition']]
-        action = add_side.ACTION_WORDS.get(row['action'], row['action'])
+        trigger = plan_surface.condition_words(row)
+        action = plan_surface.ORDER_ACTION_WORDS.get(row['action'], row['action'])
         status = '未执行' if row.get('execution_status') == 'unknown' else row.get('execution_status')
         shares = f"{row['shares']}股" if row.get('shares') else '—'
         # `open_since` before today is the whole point of the line: a trigger
@@ -1258,7 +1258,7 @@ def append_plan_trigger_section(block, triggered):
         distance = (f"破线 {row['through_pct']:+g}%" if row['through_pct'] is not None
                     else '触发价为 0，超出百分比未知')
         lines.append(
-            f"  ◆ {row['ticker']} {action} {shares} | 触发 {arrow}{row['condition_price']:g}"
+            f"  ◆ {row['ticker']} {action} {shares} | 触发 {trigger}"
             f" | 现价 {row['last']:g}（{distance}）| {status}{carried}"
         )
     return block + '\n' + '\n'.join(lines)
@@ -1481,6 +1481,13 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
                 re.sub(r'^\S+\s+', '', row.get('line', '')).replace(' | ', '：', 1) + stance))
     orders = [line.removeprefix('未成交计划：')
               for line in open_order_lines(plan_ctx, holding_policies)]
+    # A fired trigger already prints the exact order. Keep its identity for
+    # stop and debt reconciliation while printing its shares only once.
+    fired = {row['ticker'] for row in (plan_triggers or [])[:6]}
+    planned = {row.get('ticker') for row in (plan_ctx or {}).get('open', [])}
+    if planned and add_side_reads:
+        add_side_reads = {**add_side_reads, 'rows': [
+            row for row in add_side_reads.get('rows') or [] if row.get('ticker') not in planned]}
     # Primary information: new items are this slot's news; `↳ 仍有效` (already
     # delivered) and the unchanged-mirror sentence are not; source health
     # (⛔ / △) belongs with the other data-health lines.
@@ -1495,15 +1502,16 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             information_rows += chat_card.section_rows('\n' + text)
     changes = (chat_card.mover_rows(movers, leverage, (mover_news or {}).get('tickers'))
                + new_signals + chat_card.soft_rows(soft_changes) + information_rows)
+    changes += [chat_card.bullet(line) for line in plan_surface.stance_lines(plan_ctx)]
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]
     return {
         'health': health,
         'action': chat_card.action_rows(
-            p0_lines=p0_lines, open_orders=orders,
+            p0_lines=p0_lines, open_orders=[line for line in orders if line.partition(' ')[0] not in fired],
             plan_trigger_rows=[row[2:] for row in chat_card.section_rows(
                 append_plan_trigger_section('', plan_triggers).strip())],
-            new_stops=new_stops, standing_stops=standing_stops, held=held),
+            new_stops=new_stops, standing_stops=standing_stops, held=held | fired),
         'debts': chat_card.debt_rows(debts, ordered=chat_card.order_tickers(orders),
                                      held=held, error=debts_error),
         'changes': changes,
@@ -1791,6 +1799,7 @@ def _collect(argv=None):
     plan_ctx = attach_reinvest_candidates(
         plan_ctx, opportunity_radar, signals_detail)
     strategy_conflicts = intraday_policy.plan_conflicts(holding_policies, plan_ctx)
+    plan_ctx = plan_surface.apply_policies(plan_ctx, holding_policies)
     # Breaches owed on the risk ledger: the card's 欠着的账, read the way the
     # report card reads them.
     risk_debts, risk_debts_error = risk_ledger.leg_debts(
@@ -2018,6 +2027,9 @@ def _collect(argv=None):
     recommendations, recommendation_block = section(
         WS, args.market, research, holding_policies, plan_ctx)
     if recommendations['rows']:
+        # This immutable context is also the audit receipt. Publishing a later
+        # context without an exception withdraws it, including on refused runs.
+        plan_ctx = {**plan_ctx, 'exception': recommendations['rows'][0]}
         delivery_mode = 'full_delta'
         should_alert = True
         alert_reasons = [*alert_reasons, '条件下单建议待人工确认']
