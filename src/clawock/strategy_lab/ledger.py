@@ -79,6 +79,8 @@ def input_digest(report: dict) -> str:
         'settings': report['settings'],
         'bars': report['sample']['bars'].get('digest'),
     }
+    if report['sample']['bars'].get('feature_digest'):
+        identity['features'] = report['sample']['bars']['feature_digest']
     canonical = json.dumps(identity, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode('utf-8')).hexdigest()[:16]
 
@@ -89,6 +91,9 @@ def row(report: dict) -> dict:
     return {
         'schema_version': SCHEMA_VERSION,
         'last_bar': report['sample'].get('last_bar'),
+        'config_digest': report.get('config_digest'),
+        'last_signal': report['sample'].get('last'),
+        'horizon': report['settings'].get('horizon_sessions'),
         'recorded_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'code': code_identity.git_commit(workspace_root()),
         'input_digest': input_digest(report),
@@ -100,7 +105,8 @@ def row(report: dict) -> dict:
         'selected_params': report['selected_params'],
         'bars': {key: bars.get(key) for key in
                  ('source', 'adjustment', 'corporate_actions_adjusted', 'tickers', 'digest',
-                  'basis', 'last_sessions', 'left_out')},
+                  'basis', 'last_sessions', 'left_out', 'feature_digest', 'feature_last',
+                  'current_features', 'min_cross_section')},
         'measured': {
             'oos_sessions': walk['oos_sessions'],
             'oos_ic_ci95': walk['oos_ic_ci95'],

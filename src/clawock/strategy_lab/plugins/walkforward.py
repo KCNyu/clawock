@@ -58,13 +58,16 @@ anything.
 """
 from __future__ import annotations
 
+import hashlib
 import itertools
+import json
 import random
 import statistics
 from collections import defaultdict
 from datetime import datetime
 
 from clawock import seeds
+from clawock.workspace import workspace_root
 from clawock.sessions import hkt_today
 from clawock.evaluation import bootstrap, cscv
 from clawock.evaluation.rank_correlation import spearman as _spearman
@@ -166,7 +169,7 @@ def configurations(space: dict) -> list[dict]:
             for values in itertools.product(*(space[key] for key in keys))]
 
 
-def panel(spec, bars, configs, *, horizon: int, min_cross_section: int):
+def panel(spec, bars, configs, *, horizon: int, min_cross_section: int, features=None):
     """(sessions, matrix[session][config], cells[session][config]).
 
     `matrix` holds the daily rank ICs; `cells` the (ticker, score, forward
@@ -177,6 +180,9 @@ def panel(spec, bars, configs, *, horizon: int, min_cross_section: int):
     pairs = defaultdict(lambda: [[] for _ in configs])
     for ticker in bars.tickers():
         series = bars.series(ticker)
+        if features is not None:
+            values = features.get(ticker, {})
+            series = [dict(bar, features=values.get(bar['date'])) for bar in series]
         # Entry is the close after the signal session, exit `horizon` later.
         for index in range(len(series) - horizon - 1):
             entry, exit_ = series[index + 1]['close'], series[index + 1 + horizon]['close']
@@ -331,9 +337,13 @@ class Optimizer:
                 f'{strategy}: registered params {spec.params} are not a point of '
                 'the declared space, so the search has no baseline')
         default = configs.index(spec.params)
+        features = spec.features(workspace_root()) if getattr(spec, 'features', None) else None
+        if features is not None:
+            features = {t: {day: v for day, v in features.get(t, {}).items()
+                            if day <= self.bars.series(t)[-1]['date']} for t in self.bars.tickers()}
         sessions, matrix, cells = panel(
             spec, self.bars, configs, horizon=horizon,
-            min_cross_section=settings['min_cross_section'])
+            min_cross_section=settings['min_cross_section'], features=features)
         embargo = horizon + 1
         walk = walk_forward(
             sessions, matrix, default, min_train=settings['min_train_sessions'],
@@ -360,6 +370,13 @@ class Optimizer:
                 'status': 'insufficient_sample', 'pbo': None,
                 'reason': 'no session ranked every configuration'}
         source = self.bars.describe()
+        if features is not None:
+            source = dict(source, feature_digest=hashlib.sha256(
+                json.dumps(features, sort_keys=True, allow_nan=False).encode()).hexdigest(),
+                feature_last=max((day for values in features.values() for day in values), default=None),
+                current_features=sum(self.bars.series(t)[-1]['date'] in values
+                                     for t, values in features.items()),
+                min_cross_section=settings['min_cross_section'])
         measured = dict(
             oos_sessions=len(walk['days']), ic_ci=ic_ci, lift_ci=lift_ci,
             pbo=pbo.get('pbo'), adjusted=source.get('corporate_actions_adjusted'),
@@ -400,7 +417,11 @@ class Optimizer:
                                   horizon=horizon, side_bps=side_bps)['net']
             net = fixed_net(column)
             incumbent = fixed_net(default)
+            net_delta = [a - b for a, b in zip(net, incumbent)]
             paired = {
+                'recent_first': sessions[indices[-20]] if len(indices) >= 20 else None,
+                'recent_net_lift_ci95': mean_ci(net_delta[-20:], **ci, digits=6),
+                'last': sessions[indices[-1]] if indices else None,
                 'after': cutoff, 'sessions': len(indices),
                 'ic_ci95': mean_ci([matrix[i][column] for i in indices], **ci),
                 'lift_ci95': mean_ci([matrix[i][column] - matrix[i][default]
@@ -409,6 +430,18 @@ class Optimizer:
                 'net_lift_ci95': mean_ci([a - b for a, b in zip(net, incumbent)],
                                          **ci, digits=6),
             }
+            if features is not None:
+                # Count actual forward exposures to the signed term. A factor
+                # lift alone must not qualify an unobserved news treatment.
+                params = registered['params']
+                neutral = dict(params, news_weight=0)
+                neutral_net = fixed_net(configs.index(neutral))
+                paired['news_net_lift_ci95'] = mean_ci(
+                    [a - b for a, b in zip(net, neutral_net)], **ci, digits=6)
+                paired['news_events'] = sum(
+                    spec.score([dict(features=features[t][sessions[i]])], params) !=
+                    spec.score([dict(features=features[t][sessions[i]])], neutral)
+                    for i in indices for t, _, _ in cells[i][column])
             prospective.append({
                 'paired': paired,
                 'params': registered['params'], 'after_session': registered['after_session'],

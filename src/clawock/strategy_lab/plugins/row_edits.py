@@ -19,8 +19,8 @@ one provider's empty action record, the latest run's verdict must survive
 without them (`coverage_sensitivity`).
 
 A proposal names the parameters to move from and to and carries
-`live_permission: false`. Applying it is an edit to
-`config/strategy-plugins.json` that someone reviews; nothing here opens it.
+`live_permission: false`. This service cannot apply an edit. The separate release
+validator enforces the reviewed grid and forward evidence.
 """
 from __future__ import annotations
 

@@ -28,6 +28,7 @@ class StrategySpec:
     #: session however it is written.
     score: Callable = field(compare=False)
     description: str = ''
+    features: Callable | None = field(default=None, compare=False)
 
 
 class Strategies:
