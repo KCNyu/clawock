@@ -434,6 +434,14 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".mkt-seg-btn");
     if (b && b.dataset.mkt) setMarketView(b.dataset.mkt);
+    if (b?.dataset.period && b.dataset.period !== PNL_PERIOD) {
+      PNL_PERIOD = b.dataset.period;
+      document.querySelectorAll(".mkt-seg-btn[data-period]").forEach(button => {
+        button.classList.toggle("active", button === b);
+        button.setAttribute("aria-pressed", String(button === b));
+      });
+      renderDailyPnlChart();
+    }
     const jump = e.target.closest("[data-jump-tab]");
     if (jump && jump.dataset.jumpTab) goToTab(jump.dataset.jumpTab);
   });

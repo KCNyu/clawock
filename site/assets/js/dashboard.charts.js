@@ -146,17 +146,16 @@
     });
   }
   // Per-market view shared by Equity Curve + Daily P&L: 'combined' | 'us' | 'hk'.
+  let PNL_PERIOD = "daily";
   let MARKET_VIEW = "combined";
   function setMarketView(v) {
     if (v === MARKET_VIEW) return;
     MARKET_VIEW = v;
-    document.querySelectorAll(".mkt-seg-btn").forEach(b =>
+    document.querySelectorAll(".mkt-seg-btn[data-mkt]").forEach(b =>
       b.classList.toggle("active", b.dataset.mkt === v));
     const sfx = v === "us" ? "· 美股 USD" : v === "hk" ? "· 港股 HKD" : "· USD-eq";
     const et = document.getElementById("equity-title");
-    const dt = document.getElementById("dailypnl-title");
     if (et) et.textContent = `Equity Curve ${sfx}`;
-    if (dt) dt.textContent = `Daily P&L + Cumulative ${sfx}`;
     // Switcher 与两张图同住 Reflect：能点到按钮，面板必然可见。深链直达 Reflect
     // 的首绘由 ensureVisibleCharts 负责，这里只处理切换本身；两个渲染函数各自
     // 兜底（native 直接画，ECharts 未就绪时内部 early-return，等懒加载完成后重画）。
@@ -963,6 +962,25 @@
     });
   }
 
+  function renderWeekSummary(week, view) {
+    const box = document.getElementById("weekly-summary");
+    if (!box) return;
+    box.hidden = !week;
+    if (!week) { box.replaceChildren(); return; }
+    const amount = fmtMoney(week.pnl, view === "hk" ? "HKD" : "USD");
+    const breadth = week.pnl == null ? DASH : `${week.up} / ${week.days}`;
+    // Decisions have no reliable exchange key. Only pair them with the
+    // combined book, and label the bounded sample rather than infer totals.
+    const recent = safe(DATA, "recent_decisions") || [];
+    const sample = recent.filter(d => d.date >= week.date && d.date <= week.last);
+    const risk = sample.filter(d => d.driven_by === "risk_rule").length;
+    const decisions = view === "combined" && sample.length
+      ? `<br>该周决策 ${sample.length} 条（近 ${recent.length} 条样本） · 风控驱动 ${risk} 条` : "";
+    box.innerHTML = `<div>最新周盈亏<strong class="${pnlClass(week.pnl)}">${week.pnl > 0 ? "+" : ""}${amount}</strong></div>
+      <div>盈利日 / 观测日<strong>${breadth}</strong></div>
+      <div class="week-coverage">${escapeHtml(week.first)} 至 ${escapeHtml(week.last)} · 周一起算，仅计已有交易日${decisions}</div>`;
+  }
+
   function renderDailyPnlChart() {
     const el = document.getElementById("chart-daily-pnl");
     if (!el || !window.echarts) return;
@@ -973,7 +991,14 @@
     const fx = rawFx != null && Number.isFinite(Number(rawFx)) && Number(rawFx) > 0
       ? Number(rawFx) : null;
     const cur = view === "hk" ? "HK$" : "$";
-    const series = sessionDailyPnl(safe(DATA, "snapshots") || [], view, fx);
+    const daily = sessionDailyPnl(safe(DATA, "snapshots") || [], view, fx);
+    const weekly = PNL_PERIOD === "weekly";
+    const series = weekly ? sessionWeeklyPnl(daily) : daily;
+    const period = weekly ? "每周" : "每日";
+    const unit = view === "us" ? "美股 USD" : view === "hk" ? "港股 HKD" : "USD-eq";
+    document.getElementById("dailypnl-title").textContent =
+      `${weekly ? "Weekly" : "Daily"} P&L + Cumulative · ${unit}`;
+    renderWeekSummary(weekly && series[series.length - 1], view);
     const dates = series.map(s => s.date);
     const dailyPnl = series.map(s => s.pnl == null ? null : Math.round(s.pnl * 100) / 100);
     // Cumulative running sum
@@ -987,7 +1012,7 @@
     // The running sum starts at zero on the first embedded snapshot, not at
     // inception: the payload carries a capped window. Name the window on the
     // series and say how much history sits outside it (#2264).
-    const cumName = `累计（近 ${dates.length} 根）`;
+    const cumName = weekly ? "累计盈亏" : `累计（近 ${dates.length} 根）`;
     const pnlWindow = document.getElementById("daily-pnl-window");
     if (pnlWindow) {
       const total = safe(DATA, "snapshots_total");
@@ -995,7 +1020,7 @@
       const outside = Number.isFinite(total) && total > embedded
         ? ` · 全期 ${total} 天` : "";
       pnlWindow.textContent = dates.length
-        ? `累计自 ${dates[0]} · ${dates.length} 根${outside}` : "";
+        ? `累计自 ${daily[0].date} · ${dates.length} ${weekly ? "周" : "根"}${outside}` : "";
     }
 
     const accent = getCSS("--accent");
@@ -1022,7 +1047,7 @@
     const opt = {
       ...baseChartOpts(),
       grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: isMobile ? 52 : 34, bottom: manyPts ? 58 : 36 },
-      legend: { data: ["每日 P&L", cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, top: isMobile ? 0 : 4, itemGap: 10 },
+      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, top: isMobile ? 0 : 4, itemGap: 10 },
       tooltip: {
         ...chartTooltip("axis", "cross"),
         formatter: (params) => {
@@ -1031,7 +1056,9 @@
             const v = p.value;
             return `${p.marker} ${p.seriesName}: <b>${v != null ? tipMoney(v) : "—"}</b>`;
           });
-          return [date, ...lines].join("<br>");
+          const point = series[params[0]?.dataIndex];
+          const range = weekly && point ? `${point.first} 至 ${point.last}` : date;
+          return [escapeHtml(range), ...lines].join("<br>");
         },
       },
       xAxis: chartAxis({
@@ -1048,7 +1075,7 @@
       ] : undefined,
       yAxis: [
         chartAxis({
-          type: "value", name: `每日 ${cur}`,
+          type: "value", name: `${period} ${cur}`,
           axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), formatter: axisMoney },
         }),
         chartAxis({
@@ -1062,7 +1089,7 @@
         }),
       ],
       series: [
-        { name: "每日 P&L", type: "bar", data: bars, yAxisIndex: 0, barWidth: "55%" },
+        { name: `${period} P&L`, type: "bar", data: bars, yAxisIndex: 0, barWidth: "55%" },
         { name: cumName, type: "line", data: cumulative, yAxisIndex: 1,
           itemStyle: { color: accent }, lineStyle: { width: 2 },
           symbol: dates.length > 45 ? "none" : "circle", symbolSize: 4, smooth: 0.1, z: 3 },
@@ -1071,7 +1098,7 @@
     if (!dates.length) {
       opt.graphic = [{
         type: "text", left: "center", top: "middle",
-        style: { text: "暂无每日 P&L 历史", fill: chartTextColor(), fontSize: 13, opacity: 0.5 },
+        style: { text: `暂无${period} P&L 历史`, fill: chartTextColor(), fontSize: 13, opacity: 0.5 },
       }];
     } else if (view === "combined" && fx == null) {
       opt.graphic = fxMissingGraphic(FX_MISSING_NOTE);

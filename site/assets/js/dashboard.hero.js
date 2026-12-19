@@ -717,9 +717,9 @@
     }
 
     const ae = safe(m, "execution_by_kind", "active") || {};
-    const cell = (k, v, s, cls) =>
-      `<div class="hero-rail-cell"><div class="hero-rail-k">${k}</div>`
-      + `<div class="hero-rail-v ${cls || ""}">${v}</div>`
+    const cell = (k, v, s, market = "") =>
+      `<div class="hero-rail-cell" data-market="${market}"><div class="hero-rail-k">${k}</div>`
+      + `<div class="hero-rail-v">${v}</div>`
       + (s ? `<div class="hero-rail-s">${s}</div>` : "") + `</div>`;
     const withDelta = (v, delta, cls) =>
       `${v} <span class="hero-rail-d ${cls || ""}">${delta}</span>`;
@@ -775,10 +775,10 @@
     railEl.innerHTML = [
       cell("美股", withDelta(fmtMoney(us.value_usd, "USD"),
         `${heroMoney(us.pnl_usd, "USD")} · ${fmtPct(us.pnl_pct)}`, pnlClass(us.pnl_usd)),
-        railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`)),
+        railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us"),
       cell("港股", withDelta(fmtMoney(hk.value_hkd, "HKD"),
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
-        railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`)),
+        railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk"),
       peakCell,
       cell("遵守率 30d", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
         railMeter(ae.rate == null ? null : ae.rate * 100,

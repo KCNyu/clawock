@@ -575,9 +575,7 @@
                `${sf.attribution ? ` — <span class="attr">${escape(sf.attribution)}</span>` : ""}`;
       }).join("<br>");
       const inBook = (s.tickers_in_book || []).join(", ");
-      const moversBlock = moverItems.length
-        ? `<details class="fold-inline"><summary>板块联动股（${moverItems.length}）</summary><div class="movers">${movers}</div></details>`
-        : `<div class="movers"><span class="muted" style="font-size:var(--fs-xs)">— LLM 未填 top movers</span></div>`;
+      const moversBlock = movers ? `<div class="movers">${movers}</div>` : "";
       return `<div class="sector-block">
         <div class="theme">${escape(s.theme)} ${inBook ? `<span class="in-book">持仓 ${escape(inBook)}</span>` : ""}</div>
         ${selfRows ? `<div class="self">${selfRows}</div>` : ""}
@@ -1050,9 +1048,7 @@
         </div>
       </details>`;
     }).join('');
-    const totalNews = withSignal.reduce((sum, t) => sum + t.news.length, 0);
-    const totalReddit = withSignal.reduce((sum, t) => sum + (t.reddit || 0), 0);
-    wrap.innerHTML = `<details class="fold-inline sd-fold"><summary>个股情绪明细 · ${withSignal.length} 标的 · 新闻 ${totalNews} · Reddit ${totalReddit}</summary><div class="sd-list">${itemsHtml}</div></details>`;
+    wrap.innerHTML = `<div class="sd-list">${itemsHtml}</div>`;
   }
 
   // [C] Risk keyword banner — scans sentiment headlines for negative keywords
@@ -2525,9 +2521,7 @@
       return `<div class="br-point ${cls}"><span class="br-icon" aria-hidden="true"></span>`
            + `<span>${escLLM(p.text)}</span></div>`;
     }).join("");
-    document.getElementById("br-points").innerHTML = pts.length
-      ? `<details class="fold-inline"><summary>复盘要点（${pts.length} 条）</summary>${pointsHtml}</details>`
-      : "";
+    document.getElementById("br-points").innerHTML = pointsHtml;
     const meta = safe(DATA, "insights_meta") || {};
     document.getElementById("br-src").textContent = insightsSource(meta);
   }
@@ -2572,11 +2566,11 @@
     document.getElementById("timing-events").innerHTML = timingEvents.length
       ? `<details class="fold-inline"><summary>逐笔配对明细（${timingEvents.length} 笔）</summary><table class="delta-table"><thead><tr><th>标的/日</th><th>方向·股数</th><th>AI 成交</th><th>同日收盘</th><th>好多少</th></tr></thead><tbody>`
         + timingEvents.map(e => `<tr>
-          <td>${escapeHtml(e.ticker)}<div class="muted">${escapeHtml(e.session)} · ${["HKD", "USD"].includes(e.currency) ? e.currency : DASH}</div></td>
-          <td class="num">${e.direction === "sell" ? "卖" : e.direction === "buy" ? "买" : DASH} ${reading(e.shares)}</td>
-          <td class="num">${reading(e.ai_execution_price)}</td>
-          <td class="num">${reading(e.same_day_close)}</td>
-          <td class="num ${pnlClass(finiteNumber(e.improvement_bps))}">${bps(e.improvement_bps)}<div class="muted">${fmtMoney(e.improvement_amount, e.currency)}</div></td>
+          <td data-label="标的/日">${escapeHtml(e.ticker)}<div class="muted">${escapeHtml(e.session)} · ${["HKD", "USD"].includes(e.currency) ? e.currency : DASH}</div></td>
+          <td data-label="方向·股数" class="num">${e.direction === "sell" ? "卖" : e.direction === "buy" ? "买" : DASH} ${reading(e.shares)}</td>
+          <td data-label="AI 成交" class="num">${reading(e.ai_execution_price)}</td>
+          <td data-label="同日收盘" class="num">${reading(e.same_day_close)}</td>
+          <td data-label="好多少" class="num ${pnlClass(finiteNumber(e.improvement_bps))}">${bps(e.improvement_bps)}<div class="muted">${fmtMoney(e.improvement_amount, e.currency)}</div></td>
         </tr>`).join("")
         + `</tbody></table></details>`
       : '<div class="empty-state">暂无能按同票/同日/同方向/同股数唯一匹配的真实成交；不会拿 OHLC 假设成交冒充。</div>';
@@ -2618,18 +2612,17 @@
       const frames = chips.length
         ? `<div class="dbt-frames">${chips.join("")}</div>` : "";
       const conf = r.confidence == null ? "" : ` · 置信 ${Math.round(r.confidence * 100)}%`;
-      // 摘要行印 Judge 的判词——那是这场辩论的结论。没有 Judge 的（早期几条）
-      // 退到被攻击的那条共识；两个都没有就不印，宁可空着也不拿多方陈述冒充
-      // 结论。全文一个字不改，都在下面的 .dbt-body 里。
-      const gist = r.judge ? `Judge：${r.judge}`
-        : r.attacked_consensus ? `攻击：${r.attacked_consensus}` : "";
+      // Put the complete action in the summary. The full reasoning appears
+      // once, alongside the opposing cases, even on narrow screens.
+      const action = ACTION_ZH[r.action] || r.action || DASH;
+      const gist = r.judge ? `Judge · ${action}` : `行动 · ${action}`;
       return `<div class="dbt-case">
         <button type="button" class="dbt-toggle" aria-expanded="false"
           aria-controls="dbt-case-${index}">
           <i></i>
           <span class="dbt-head">
             <span class="dbt-tk">${escLLM(r.ticker)}</span>
-            <span class="muted">${escLLM(r.date)} · ${escLLM(ACTION_ZH[r.action] || r.action)}${conf}</span>
+            <span class="muted">${escLLM(r.date)}${conf}</span>
           </span>
           <span class="dbt-gist">${escLLM(gist)}</span>
         </button>
@@ -3136,13 +3129,10 @@
       // is a key no producer emits, so every row showed the bare enum (#2271).
       const condText = c.description || c.note || "";
       const cond = condText ? `<div class="pt-trigger" title="${escapeHtml(condText)}">${escapeHtml(condText)}</div>` : "";
-      // 理由是这张卡最长的一段（实测 390px：一条 209-369px，15 条 = 4515px）。
-      // 默认夹成两行，长到会被夹住的才给一个展开器 —— 短理由配一个什么都不
-      // 展开的按钮是噪音。阈值按字数不按版式：量版式要等面板排完，而这块牌
-      // 是 tab 激活时才排的，那之前量出来是 0。
+      // A long rationale is one disclosure, never a clipped paragraph.
       const long = String(a.rationale || "").length > 120;
       const rationale = a.rationale
-        ? `<div class="pt-rationale${long ? " is-clamped" : ""}" id="pt-why-${index}">`
+        ? `<div class="pt-rationale"${long ? " hidden" : ""} id="pt-why-${index}">`
           + `${escapeHtml(a.rationale)}</div>`
           + (long
             ? `<button type="button" class="pt-expand" aria-expanded="false"`
@@ -3198,9 +3188,8 @@
         if (!target) return;
         const open = button.getAttribute("aria-expanded") !== "true";
         button.setAttribute("aria-expanded", open ? "true" : "false");
-        if (button.classList.contains("pt-fold")) target.hidden = !open;
-        else {
-          target.classList.toggle("is-clamped", !open);
+        target.hidden = !open;
+        if (button.classList.contains("pt-expand")) {
           button.textContent = open ? "收起理由" : "展开理由";
         }
       });
