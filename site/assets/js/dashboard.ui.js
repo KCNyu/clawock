@@ -56,7 +56,7 @@
       if (spotFrame) return;
       spotFrame = requestAnimationFrame(() => {
         spotFrame = 0;
-        const card = spotEvent.target.closest?.(".panel.active > .card");
+        const card = spotEvent.target.closest?.(".panel.active .card:not(.hero-deck)");
         if (!card) return;
         const r = card.getBoundingClientRect();
         card.style.setProperty("--mx", Math.round(spotEvent.clientX - r.left) + "px");
@@ -90,6 +90,7 @@
     } else if (t !== TAB_ORDER[0]) {
       document.querySelector(`.panel[data-panel="${t}"]`)?.setAttribute("aria-busy", "true");
     }
+    if (tabLens) positionTabLens();
     const btn = document.querySelector(`.tab-btn[data-tab="${t}"]`);
     if (btn && !pagerLive()) requestAnimationFrame(() => {
       const strip = btn.parentElement;
@@ -113,6 +114,43 @@
     mobileIndicator.className = "tab-progress-indicator";
     mobileIndicator.setAttribute("aria-hidden", "true");
     tabStrip.append(mobileIndicator);
+  }
+  const tabLens = tabStrip && document.createElement("span");
+  if (tabLens) {
+    tabLens.className = "tab-lens";
+    tabLens.setAttribute("aria-hidden", "true");
+    tabStrip.append(tabLens);
+  }
+  let lensReady = false, lensFrame = 0;
+  function positionTabLens() {
+    if (!tabLens || !tabStrip) return;
+    const active = tabStrip.querySelector(".tab-btn.active");
+    if (!active) return;
+    const stripRect = tabStrip.getBoundingClientRect();
+    const btnRect = active.getBoundingClientRect();
+    if (btnRect.width < 2) return;
+    const border = parseFloat(getComputedStyle(tabStrip).borderLeftWidth) || 0;
+    const pad = Math.min(14, btnRect.width * 0.18);
+    const width = Math.max(12, btnRect.width - pad * 2);
+    const x = btnRect.left - stripRect.left - border + (btnRect.width - width) / 2;
+    tabLens.style.width = width + "px";
+    tabLens.style.transform = `translateX(${x}px)`;
+    if (!lensReady) {
+      lensReady = true;
+      requestAnimationFrame(() => tabStrip.classList.add("is-lens-ready"));
+    }
+  }
+  function scheduleTabLens() {
+    if (lensFrame) return;
+    lensFrame = requestAnimationFrame(() => {
+      lensFrame = 0;
+      positionTabLens();
+    });
+  }
+  if (tabLens) {
+    positionTabLens();
+    window.addEventListener("resize", scheduleTabLens, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleTabLens);
   }
   let tabCenters = [], pageWidth = 1, stripWidth = 0, stripViewport = 0;
   let navFrame = 0, navNeedsMeasure = false;

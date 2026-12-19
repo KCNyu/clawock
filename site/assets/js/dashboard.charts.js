@@ -284,16 +284,17 @@
   function chartTooltip(trigger = "axis", pointerType = "cross") {
     return {
       trigger,
+      confine: true,
       backgroundColor: getCSS("--overlay"),
       borderColor: getCSS("--border-strong"),
       borderWidth: 1,
-      padding: [8, 12],
+      padding: [10, 14],
       textStyle: {
         color: getCSS("--text-primary"),
-        fontFamily: getCSS("--mono"),
+        fontFamily: getCSS("--font"),
         fontSize: 11,
       },
-      extraCssText: `border-radius:6px;box-shadow:0 4px 14px ${getCSS("--shade-2")};`,
+      extraCssText: `border-radius:12px;box-shadow:0 18px 40px -16px ${getCSS("--shade-4")},0 2px 6px -2px ${getCSS("--shade-2")};`,
       axisPointer: {
         type: pointerType,
         lineStyle: { color: getCSS("--focus"), width: 1 },

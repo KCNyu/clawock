@@ -361,24 +361,23 @@
     <details class="site-menu" id="site-menu">
       <summary class="site-menu-btn" aria-label="Switch site section" aria-controls="site-menu-panel">
         <span class="site-menu-label">{% if page.url contains 'briefs' or page.url contains '/memory/' %}Briefs{% elsif page.url contains 'faq' %}FAQ{% else %}Dashboard{% endif %}</span>
-        <span class="site-menu-chevron" aria-hidden="true">&#x25be;</span>
+        <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
       <nav class="site-menu-panel" id="site-menu-panel" aria-label="Site">
-        <div class="site-menu-heading" aria-hidden="true">站点</div>
         <a class="site-menu-item {% if page.url == '/' or page.url == '/index.html' %}is-current{% endif %}" {% if page.url == '/' or page.url == '/index.html' %}aria-current="page"{% endif %} href="{{ '/' | relative_url }}">
-          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+          <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
           Dashboard
         </a>
         <a class="site-menu-item {% if page.url contains 'briefs' or page.url contains '/memory/' %}is-current{% endif %}" {% if page.url contains 'briefs' or page.url contains '/memory/' %}aria-current="page"{% endif %} href="{{ '/briefs.html' | relative_url }}">
-          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 3.5h7l3 3v10H5z"/><path d="M8 9h4M8 12h4"/></svg>
+          <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3.5h7l3 3v10H5z"/><path d="M8 9h4M8 12h4"/></svg>
           Briefs
         </a>
         <a class="site-menu-item {% if page.url contains 'faq' %}is-current{% endif %}" {% if page.url contains 'faq' %}aria-current="page"{% endif %} href="{{ '/faq.html' | relative_url }}">
-          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M8.2 7.8a1.9 1.9 0 1 1 2.9 1.7c-.7.5-1.1.9-1.1 1.7"/><circle cx="10" cy="13.8" r=".6" fill="currentColor" stroke="none"/></svg>
+          <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M8.2 7.8a1.9 1.9 0 1 1 2.9 1.7c-.7.5-1.1.9-1.1 1.7"/><circle cx="10" cy="13.8" r=".6" fill="currentColor" stroke="none"/></svg>
           FAQ
         </a>
         <a class="site-menu-item is-external" href="https://github.com/KCNyu/clawock" target="_blank" rel="noopener">
-          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11 4h5v5"/><path d="M16 4l-7 7"/><path d="M8 5H5.5A1.5 1.5 0 0 0 4 6.5v8A1.5 1.5 0 0 0 5.5 16h8a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+          <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 4h5v5"/><path d="M16 4l-7 7"/><path d="M8 5H5.5A1.5 1.5 0 0 0 4 6.5v8A1.5 1.5 0 0 0 5.5 16h8a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
           GitHub
         </a>
       </nav>

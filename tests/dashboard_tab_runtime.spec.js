@@ -1478,12 +1478,19 @@ async function testDashboardGuides(browser, base) {
           const controls = await page.evaluate(() => {
             const active = document.querySelector(".tab-btn.active");
             const style = getComputedStyle(active);
+            const beam = document.querySelector(".tab-lens");
+            const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
               sheen: style.backgroundImage,
               shadow: style.boxShadow,
               lens: style.backgroundColor,
               ink: style.color,
+              beam: beam ? {
+                display: getComputedStyle(beam).display,
+                width: +br.width.toFixed(2),
+                centerDelta: +Math.abs((br.left + br.width / 2) - (ar.left + ar.width / 2)).toFixed(2),
+              } : null,
               overflow: document.documentElement.scrollWidth - innerWidth,
               clipped: [...document.querySelectorAll(".tab-btn, .site-menu-btn, .mkt-seg-btn, .fold-inline > summary")]
                 .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
@@ -1496,6 +1503,10 @@ async function testDashboardGuides(browser, base) {
             assert.match(controls.sheen, /linear-gradient/);
             assert.match(controls.shadow, /inset/);
             assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");
+            assert(controls.beam && controls.beam.display !== "none" && controls.beam.width >= 12,
+              "the sliding tab lens is missing: " + JSON.stringify(controls.beam));
+            assert(controls.beam.centerDelta <= 1.5,
+              `the tab lens is ${controls.beam.centerDelta}px off the active tab`);
             assert.equal(controls.overflow, 0);
             assert.deepEqual(controls.clipped, []);
           }
