@@ -1544,9 +1544,14 @@ async function testDashboardGuides(browser, base) {
               const heads = ["th:first-child", "th:nth-child(3)", "th[data-sort=current_price]"]
                 .map(sel => rect("#book-table thead " + sel));
               return {
-                brandGap: menu.left - rect(".brand").right,
+                triggerGap: menu.top - rect(".site-menu-btn").bottom,
+                aligned: Math.abs(menu.right - rect(".site-menu-btn").right) < 1,
+                items: [...document.querySelectorAll(".site-menu-item")].map(el => {
+                  const { top, bottom, left } = el.getBoundingClientRect();
+                  return { top, bottom, left };
+                }),
                 barHeight: rect(".topbar").height,
-                menuGap: rect(".tabs").top - menu.bottom,
+                menuGap: Math.max(rect(".tabs").top - menu.bottom, menu.top - rect(".tabs").bottom),
                 headerGap: Math.min(...heads.map(h => h.top)) - rect(".topbar").bottom,
                 visible: heads.every(h => h.width && h.left >= 0 && h.right <= innerWidth),
                 clipped: [...document.querySelectorAll(".site-menu-panel, .site-menu-item, #book-table th")]
@@ -1559,10 +1564,13 @@ async function testDashboardGuides(browser, base) {
               JSON.stringify(geometry, null, 2));
             await page.locator(".site-menu-btn").click();
             if (phase === "after") {
-              if (width >= 1024) {
-                assert.equal(geometry.barHeight, closed.height);
-                assert(geometry.brandGap > 0, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 0 && geometry.aligned, JSON.stringify(geometry));
+              assert.equal(geometry.items.length, 4);
+              for (const [i, item] of geometry.items.entries()) {
+                assert.equal(item.left, geometry.items[0].left);
+                if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
+              assert(geometry.barHeight > closed.height);
               assert.deepEqual(await page.locator(".topbar").boundingBox(), closed);
               assert(geometry.menuGap >= 0 && geometry.headerGap >= 4 && geometry.visible,
                 JSON.stringify(geometry));
