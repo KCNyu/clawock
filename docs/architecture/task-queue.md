@@ -705,7 +705,7 @@ directory through `RUNNER_HELPER_DIR`, since the snapshot lives outside it. Its 
 ```
 ops/host/agent-dispatch/
   run-agent.sh  dispatch.sh            the runner and the host CLI (RUNNER_API=7)
-  read-result.py quota.mjs             `dispatch.sh result`, the quota / dsh balance line in notices
+  read-result.py quota.mjs             `dispatch.sh result`, structured quota / dsh balance readings
   resource-pressure.sh                 memory-pressure reading shared with clawock-patrol
   probe-free-models.sh                 finds dead models in the opencode free pool
   opencode-fallback-models             that pool, in order (read at dispatch time)
@@ -738,8 +738,9 @@ other CLIs:
   the configured DSH credentials that are missing from its environment.
 - It is paid per token from the DeepSeek balance. There is no subscription window and no
   percentage to quote, so the finish notice appends the account's **money** balance from the
-  same `refs:` seam (`quota.mjs`, same 90 s cache and last-good fallback: `余额 ¥… · 赠金 ¥… ·
-  充值 ¥…`) instead of the claude/codex window line; the dispatch output keeps no quota line.
+  same `refs:` seam (`quota.mjs`, same 90 s cache and last-good fallback; its structured
+  balance fields render as `余额 ¥… · 赠金 ¥… · 充值 ¥…`) instead of the claude/codex window
+  line; the dispatch output keeps no quota line.
   `usage` prices the run at list rates.
 
 ```bash
@@ -838,12 +839,29 @@ next step (retry in the same session when it exists, otherwise re-dispatch), wit
 bringing back raw task ids or log paths. The quota-wait notice
 (`⏳ <name> · 额度等待中（<agent>）`) uses the same `【结论】`/`【备注】` sections, with the
 auto-resume time (`将于 <time> 自动续跑（第 n/N 次）`) and the quota recovery time
-(`额度预计 <time> 恢复。`, or a pointer to `【备注】` when no exhausted-window/恢复 stamp is
-present) in `【结论】`, and `续跑会重放上下文` plus the compact quota in `【备注】`.
+(`额度预计 <time> 恢复。` from the structured recovery field, or a pointer to `【备注】` when
+no exhausted window has a reset time) in `【结论】`, and `续跑会重放上下文` plus the compact
+quota in `【备注】`.
 Quota and cost keep separate labels in the notes line (`额度 5h …`, `约 $0.26` / `免费`
 for the opencode free pool / `余额 ¥…` for dsh). The compact quota line keeps each window's
 reset stamp, warning marker and trailing exhaustion/failure reason (and read-failure reason),
 while the full `quota | 额度：…` readout continues to be logged in `run.log`.
+
+The quota chain is structured end to end: `quota.mjs <agent> --json` (for claude, codex, dsh
+and agy; agy reads `agy-stream.py quota --json`) emits the reading as JSON fields derived from
+the API-backed snapshot — `windows[]` with `label`, `group`, `used_pct`, `remaining_pct`,
+`warning`, `reset_at`, `reset_at_ms`, `duration_mins` and `exhausted`; `balance` (money
+accounts) with `currency`, `symbol`, `total`, `granted`, `topped_up` and `available`;
+`exhausted`, `exhausted_windows`, `recovery_at`/`recovery_at_ms`, `reason_code`/`reason`,
+`read_error`, `stale_minutes`, and the compatibility `line` (plus the panel's
+`configured`/`snapshot`/`status`/`low`/`message`/`threshold`/`refreshMs`). The runner's
+`quota_line` requests that document, logs its `line`, and `compact_quota` /
+`quota_recovery_stamp` read the JSON fields with `python3 json`; they never parse the Chinese
+display sentence. The quota-wait recovery time comes from the structured `recovery_at` (or the
+last exhausted window by `reset_at_ms`), and read failures keep `read_error.message` as their
+reason. The text line is rendered from the same fields for `dispatch.sh` output and other
+existing callers. Old cache entries without the structured fields are ignored rather than
+parsed from their display text.
 `update_usage` fills `COST_USD` after every attempt and again before the notice, bounded by
 `FINISH_USAGE_TIMEOUT` (20 s normally, 8 s on the cancel path). An empty `COST_USD` omits
 the cost tag rather than printing `$0`: an unknown amount is not a free run. A value left

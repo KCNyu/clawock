@@ -541,164 +541,173 @@ wake_origin() {  # <event: end|quota> <notice>
   return 0
 }
 
-# Remaining subscription quota (claude/codex) or DeepSeek money balance (dsh) as "额度：…",
-# read the same way as the dsh balance chip (quota.mjs); empty for opencode, which has no
-# account. Also logged as a `quota |` line. Bounded below the on_signal budget: 20s attempt
-# The stop handler uses the bounded urgent notification policy.
+# Structured allowance reading for the finish / quota-wait notices: the JSON document from
+# `quota.mjs <agent> --json` (windows/balance/exhausted/recovery_at/reason/read_error fields).
+# The document's rendered `line` is logged as `quota |` for run.log; empty for opencode, which
+# has no account. Supported agents always get a structured document: a fallback read_error when
+# the probe failed or printed something that is not JSON. Bounded below the on_signal budget:
+# 20s attempt. The stop handler uses the bounded urgent notification policy.
 quota_line() {
-  local line
+  local raw line
   case "$AGENT" in
-    agy) line=$(timeout 12 python3 "$HELPER_DIR/agy-stream.py" quota 2>/dev/null) ;;
-    claude|codex|dsh) line=$(timeout 18 $QUOTA_CMD "$AGENT" 2>/dev/null | head -1) ;;
+    agy|claude|codex|dsh) raw=$(timeout 18 $QUOTA_CMD "$AGENT" --json 2>/dev/null | head -1) ;;
     *) return 0 ;;
   esac
-  [ -n "$line" ] || line="额度：未读到（超时或读取脚本失败）"
+  line=""
+  if [ -n "$raw" ] && command -v python3 >/dev/null; then
+    line=$(printf '%s' "$raw" | python3 -c '
+import json, sys
+try:
+    doc = json.load(sys.stdin)
+except ValueError:
+    sys.exit(0)
+if not isinstance(doc, dict):
+    sys.exit(0)
+line = doc.get("line")
+if isinstance(line, str) and line.strip():
+    sys.stdout.write(line.strip())
+    sys.exit(0)
+reason = doc.get("reason")
+if isinstance(reason, str) and reason.strip():
+    sys.stdout.write("额度：" + reason.strip())
+    sys.exit(0)
+err = doc.get("read_error")
+if isinstance(err, dict) and isinstance(err.get("message"), str) and err["message"].strip():
+    sys.stdout.write("额度：" + err["message"].strip())
+' 2>/dev/null || true)
+  fi
+  if [ -z "$line" ]; then
+    line="额度：未读到（超时或读取脚本失败）"
+    raw='{"schema":1,"ok":false,"status":"failed","kind":"quota","reason_code":"unreadable","reason":"未读到（超时或读取脚本失败）","read_error":{"code":"unreadable","message":"未读到（超时或读取脚本失败）"},"windows":[],"exhausted":false,"exhausted_windows":[],"recovery_at":null,"recovery_at_ms":null,"balance":null}'
+  fi
   echo "quota | $line" >&2
-  printf '%s' "$line"
+  printf '%s' "$raw"
 }
 
-# Compact a raw `quota_line` readout for the phone notice without dropping what explains it:
-# each window keeps its reset stamp, warning marks and the trailing exhaustion/failure reason
-# stay attached (full details still stay in `run.log` via `quota |`). Read failures keep their
-# reason too. Budget: bounded so the notice's other sections stay reserved.
+# Compact the structured `quota_line` JSON for the phone notice without dropping what explains
+# it: each window keeps its reset stamp, warning marks and the exhaustion/failure reason come
+# from the document's fields (full details still stay in `run.log` via `quota |`). No display
+# text is parsed. Budget: bounded so the notice's other sections stay reserved.
 compact_quota() {
   local raw=${1:-}
   raw=${raw#$'\n'}
   [ -n "$raw" ] || return 0
   if command -v python3 >/dev/null; then
     python3 -c '
-import re, sys
-s = sys.argv[1].strip()
-s = re.sub(r"^额度[：:]\s*", "", s)
-s = re.sub(r"\s+", " ", s).strip()
+import json, sys
 
-def clean(x):
-    x = re.sub(r"\s+", " ", x).strip()
-    x = re.sub(r"\s*([，；])\s*", r"\1", x)
-    return x.strip(" /·")
+def clean(text, limit):
+    return " ".join(str(text).split())[:limit]
 
-if "未读到" in s or "读取失败" in s:
-    print("额度 " + clean(s)[:120], end="")
+def money(value, symbol):
+    text = str(value)
+    return ("−" if text.startswith("-") else "") + symbol + text.lstrip("-")
+
+raw = sys.argv[1].strip()
+try:
+    doc = json.loads(raw)
+except ValueError:
+    doc = None
+if not isinstance(doc, dict):
+    print("额度 未读到（超时或读取脚本失败）", end="")
     sys.exit(0)
-if re.search(r"余额\s*[¥$€£]?\s*[0-9]", s):
-    print(("额度 " + clean(s))[:160], end="")
-    sys.exit(0)
 
-def parse_used(seg):
-    m = re.match(
-        r"^(?P<prefix>(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?)"
-        r"(?P<label>5h|周(?:额度)?)\s*已用\s*(?P<pct>\d+%)\s*(?P<warn>⚠)?"
-        r"\s*(?:[（(](?P<reset>[^）)]*)[）)])?\s*(?P<rest>.*)$",
-        seg,
-    )
-    if not m:
-        return None
-    label = m.group("label").replace("额度", "")
-    prefix = m.group("prefix").strip()
-    pct = m.group("pct")
-    warn = m.group("warn") or ""
-    text = (f"{prefix} " if prefix else "") + f"{label} {pct}{warn}"
-    reset = m.group("reset")
-    if reset:
-        text += f"（{reset.strip()}）"
-    return text, clean(m.group("rest"))
-
-def parse_remaining(seg):
-    m = re.match(
-        r"^(?P<prefix>(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?)"
-        r"(?P<label>5h|周(?:额度)?)\s*剩余\s*(?P<rem>\d+%)\s*"
-        r"(?:(?:[（(](?P<note>[^）)]*)[）)])|(?:[，,]\s*(?P<reset>[^，,·|]+?)\s*重置))?"
-        r"\s*(?P<rest>.*)$",
-        seg,
-    )
-    if not m:
-        return None
-    label = m.group("label").replace("额度", "")
-    prefix = m.group("prefix").strip()
-    rem = m.group("rem")
-    text = (f"{prefix} " if prefix else "") + f"{label}剩{rem}"
-    note = m.group("note")
-    reset = m.group("reset")
-    if note:
-        text += f"（{note.strip()}）"
-    elif reset:
-        text += f"（{reset.strip()} 重置）"
-    return text, clean(m.group("rest"))
-
-group_re = re.compile(r"^(Gemini|3P(?:\(Claude\))?)\s+(?=(?:5h|周)(?:额度)?\s*(?:已用|剩余))")
-groups, reasons, parsed_any = [], [], False
-for raw_group in s.split("|"):
-    raw_group = raw_group.strip()
-    if not raw_group:
+status = doc.get("status")
+windows = doc.get("windows") if isinstance(doc.get("windows"), list) else []
+balance = doc.get("balance") if isinstance(doc.get("balance"), dict) else None
+window_parts = []
+for w in windows:
+    if not isinstance(w, dict):
         continue
-    gname = ""
-    gm = group_re.match(raw_group)
-    if gm:
-        gname = "3P" if gm.group(1).startswith("3P") else gm.group(1)
-        raw_group = raw_group[gm.end():].strip()
-    windows = []
-    for seg in re.split(r"\s+·\s+", raw_group):
-        seg = seg.strip()
-        if not seg:
-            continue
-        parsed = parse_used(seg) or parse_remaining(seg)
-        if parsed:
-            text, rest = parsed
-            windows.append(text)
-            if rest:
-                reasons.append(rest)
-        else:
-            reasons.append(clean(seg))
-    if windows:
-        parsed_any = True
-        groups.append((gname + " " if gname else "") + " / ".join(windows))
-if parsed_any:
-    out = " · ".join(groups + reasons)
-    print(re.sub(r"\s+", " ", "额度 " + out).strip()[:240], end="")
+    label = w.get("label")
+    pct = w.get("used_pct")
+    if not isinstance(label, str) or not label.strip():
+        continue
+    if not isinstance(pct, (int, float)) or isinstance(pct, bool):
+        continue
+    warn = "⚠" if w.get("warning") is True else ""
+    seg = f"{label} {int(pct)}%{warn}"
+    reset = w.get("reset_at")
+    if isinstance(reset, str) and reset.strip():
+        seg += f"（{clean(reset, 40)} 重置）"
+    window_parts.append(seg)
+
+out = ""
+if window_parts:
+    out = "额度 " + " / ".join(window_parts)
+    code = doc.get("reason_code")
+    reason = doc.get("reason")
+    if code in ("windows_exhausted", "account_unavailable") and isinstance(reason, str) and reason.strip():
+        out += " · " + clean(reason, 120)
+elif isinstance(balance, dict):
+    parts = []
+    symbol = balance.get("symbol") if isinstance(balance.get("symbol"), str) else ""
+    for key, label in (("total", "余额"), ("granted", "赠金"), ("topped_up", "充值")):
+        value = balance.get(key)
+        if isinstance(value, str) and value != "":
+            parts.append(label + " " + money(value, symbol))
+    if balance.get("available") is False:
+        reason = doc.get("reason")
+        parts.append(clean(reason, 60) if isinstance(reason, str) and reason.strip() else "官方接口判定余额不足")
+    if parts:
+        out = "额度 " + " · ".join(parts)
+
+if not out:
+    reason = doc.get("reason")
+    err = doc.get("read_error")
+    message = ""
+    if isinstance(reason, str) and reason.strip():
+        message = reason
+    elif isinstance(err, dict) and isinstance(err.get("message"), str) and err["message"].strip():
+        message = err["message"]
+    out = "额度 " + (clean(message, 140) if message else "未读到（超时或读取脚本失败）")
+    print(out[:200], end="")
     sys.exit(0)
-print(("额度 " + clean(s))[:200], end="")
+
+if status == "stale" and isinstance(doc.get("stale_minutes"), (int, float)) and not isinstance(doc.get("stale_minutes"), bool):
+    minutes = int(doc.get("stale_minutes"))
+    out += f"（{minutes} 分钟前的读数；刚才没读到，额度读不到不代表任务异常）"
+print(out[:240], end="")
 ' "$raw"
   else
-    raw=${raw#额度：}
     printf '额度 %s' "${raw:0:80}"
   fi
 }
 
-# Time the quota line says an exhausted allowance comes back, for the quota-wait sentence:
-# an explicit "…恢复" reason first, else the reset stamp of the last exhausted window. Empty
-# when the readout has no usable recovery time.
+# Time an exhausted allowance comes back, for the quota-wait sentence, from the structured
+# recovery fields (recovery_at, or the reset of the last exhausted window by reset_at_ms).
+# Empty when the document has no usable recovery time.
 quota_recovery_stamp() {
   local raw=${1:-}
   [ -n "$raw" ] || return 0
   command -v python3 >/dev/null || return 0
   python3 -c '
-import re, sys
-s = sys.argv[1].strip()
-m = re.search(
-    r"((?:今天|明天|后天)\s*\d{1,2}:\d{2}"
-    r"|\d{1,2}/\d{1,2}(?:\s*周[一二三四五六日天])?\s*\d{1,2}:\d{2}"
-    r"|\d{1,2}-\d{1,2}(?:\s*周[一二三四五六日天])?\s*\d{1,2}:\d{2}(?:\s*[A-Z]{2,5})?"
-    r"|\d{4}-\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})\s*恢复",
-    s,
-)
-if m:
-    print(m.group(1).strip(), end="")
+import json, sys
+raw = sys.argv[1].strip()
+try:
+    doc = json.loads(raw)
+except ValueError:
     sys.exit(0)
-used = re.findall(
-    r"(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?(?:5h|周(?:额度)?)\s*已用\s*100%"
-    r"(?:\s*⚠)?\s*[（(]([^）)]*?)[）)]",
-    s,
-)
-if used:
-    print(re.sub(r"\s*重置$", "", used[-1]).strip(), end="")
+if not isinstance(doc, dict):
     sys.exit(0)
-rem = re.findall(
-    r"(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?(?:5h|周(?:额度)?)\s*剩余\s*0%"
-    r"[^，,·|]*[，,]\s*([^，,·|]+?)\s*重置",
-    s,
-)
-if rem:
-    print(rem[-1].strip(), end="")
+recovery = doc.get("recovery_at")
+if isinstance(recovery, str) and recovery.strip():
+    print(recovery.strip(), end="")
+    sys.exit(0)
+windows = doc.get("windows") if isinstance(doc.get("windows"), list) else []
+best = None
+for w in windows:
+    if not isinstance(w, dict) or w.get("exhausted") is not True:
+        continue
+    reset = w.get("reset_at")
+    if not isinstance(reset, str) or not reset.strip():
+        continue
+    reset_ms = w.get("reset_at_ms")
+    order = reset_ms if isinstance(reset_ms, (int, float)) and not isinstance(reset_ms, bool) else -1
+    if best is None or order >= best[0]:
+        best = (order, reset.strip())
+if best is not None:
+    print(best[1], end="")
 ' "$raw"
 }
 

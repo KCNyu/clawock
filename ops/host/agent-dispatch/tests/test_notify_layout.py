@@ -1,6 +1,8 @@
 """Tests for mobile-friendly agent-dispatch notification formatting and priority clipping."""
+import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -38,41 +40,123 @@ class NotifyHelperTests(unittest.TestCase):
     def test_compact_quota_variants(self):
         cases = [
             (
-                "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 20, "今天 21:00", 100),
+                        self._win("周", 40, "9/20 周日 20:00", 200),
+                    ],
+                ),
                 "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
             ),
             (
-                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 86% ⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
-                "额度 5h 100%⚠（今天 20:44 重置） / 周 86%⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                self._quota_doc(
+                    "claude",
+                    windows=[
+                        self._win("5h", 100, "今天 20:44", 100),
+                        self._win("周", 86, "12/25 周五 12:08", 200),
+                    ],
+                    reason_code="windows_exhausted",
+                    reason="5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                    recovery_at="今天 20:44",
+                    recovery_at_ms=100,
+                ),
+                "额度 5h 100%⚠（今天 20:44 重置） / 周 86%⚠（12/25 周五 12:08 重置）"
+                " · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
             ),
             (
-                "额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
-                "额度 5h 90%⚠（明天 01:45 重置） / 周 100%⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 90, "明天 01:45", 100),
+                        self._win("周", 100, "12/25 周五 12:08", 200),
+                    ],
+                    reason_code="windows_exhausted",
+                    reason="周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                    recovery_at="12/25 周五 12:08",
+                    recovery_at_ms=200,
+                ),
+                "额度 5h 90%⚠（明天 01:45 重置） / 周 100%⚠（12/25 周五 12:08 重置）"
+                " · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
             ),
             (
-                "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88",
+                self._quota_doc(
+                    "agy",
+                    windows=[
+                        {**self._win("Gemini 5h", 25, "今天 21:39", 100), "group": "gemini"},
+                        {**self._win("Gemini 周", 8, "今天 15:50", 200), "group": "gemini"},
+                        {**self._win("3P 5h", 0, None, None), "group": "3p"},
+                        {**self._win("3P 周", 100, "12/24 周四 03:08", 400), "group": "3p"},
+                    ],
+                    reason_code="windows_exhausted",
+                    reason="3P 周额度已用尽，12/24 周四 03:08 恢复",
+                    recovery_at="12/24 周四 03:08",
+                    recovery_at_ms=400,
+                ),
+                "额度 Gemini 5h 25%（今天 21:39 重置） / Gemini 周 8%（今天 15:50 重置）"
+                " / 3P 5h 0% / 3P 周 100%⚠（12/24 周四 03:08 重置）"
+                " · 3P 周额度已用尽，12/24 周四 03:08 恢复",
+            ),
+            (
+                self._quota_doc(
+                    "dsh",
+                    kind="balance",
+                    balance={
+                        "currency": "CNY", "symbol": "¥", "total": "92.88",
+                        "granted": "0.00", "topped_up": "92.88", "available": True,
+                    },
+                ),
                 "额度 余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88",
             ),
             (
-                "额度：余额 ¥0.00 · 赠金 ¥0.00 · 充值 ¥0.00 · 官方接口判定余额不足",
+                self._quota_doc(
+                    "dsh",
+                    kind="balance",
+                    balance={
+                        "currency": "CNY", "symbol": "¥", "total": "0.00",
+                        "granted": "0.00", "topped_up": "0.00", "available": False,
+                    },
+                    reason_code="balance_insufficient",
+                    reason="官方接口判定余额不足",
+                ),
                 "额度 余额 ¥0.00 · 赠金 ¥0.00 · 充值 ¥0.00 · 官方接口判定余额不足",
             ),
             (
-                "额度：Gemini 5h 剩余 80%，12-19 21:00 CST 重置 · 周额度 剩余 95%（未消耗） | 3P(Claude) 5h 剩余 100%（未消耗）",
-                "额度 Gemini 5h剩80%（12-19 21:00 CST 重置） / 周剩95%（未消耗） · 3P 5h剩100%（未消耗）",
-            ),
-            (
-                "额度：未读到（超时或读取脚本失败）",
-                "额度 未读到（超时或读取脚本失败）",
-            ),
-            (
-                "额度：读取失败（没有余额读数）",
+                self._quota_doc(
+                    "claude",
+                    ok=False,
+                    status="failed",
+                    reason_code="read_failed",
+                    reason="读取失败（没有余额读数）",
+                    read_error={
+                        "code": "read_failed",
+                        "message": "读取失败（没有余额读数）",
+                        "raw": "没有余额读数",
+                    },
+                ),
                 "额度 读取失败（没有余额读数）",
             ),
+            (
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 20, "今天 21:00", 100),
+                        self._win("周", 40, "9/20 周日 20:00", 200),
+                    ],
+                    ok=False,
+                    status="stale",
+                    stale_minutes=3,
+                    read_error={"code": "read_failed", "message": "读取失败（请求过于频繁）"},
+                ),
+                "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）"
+                "（3 分钟前的读数；刚才没读到，额度读不到不代表任务异常）",
+            ),
+            ("", ""),
+            ("not-json", "额度 未读到（超时或读取脚本失败）"),
         ]
         defs = _extract_fn("compact_quota")
         for raw, expected in cases:
-            with self.subTest(raw=raw):
+            with self.subTest(raw=raw[:80]):
                 proc = subprocess.run(
                     ["bash", "-c", f"set -euo pipefail\n{defs}\ncompact_quota \"$1\"", "_", raw],
                     text=True,
@@ -82,36 +166,140 @@ class NotifyHelperTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertEqual(proc.stdout, expected)
 
+    @staticmethod
+    def _win(label, used_pct, reset_at=None, reset_at_ms=None, warning=None, exhausted=None):
+        return {
+            "label": label,
+            "used_pct": used_pct,
+            "remaining_pct": None if used_pct is None else 100 - used_pct,
+            "warning": (used_pct is not None and used_pct >= 80) if warning is None else warning,
+            "reset_at": reset_at,
+            "reset_at_ms": reset_at_ms,
+            "exhausted": (used_pct is not None and used_pct >= 100) if exhausted is None else exhausted,
+        }
+
+    @staticmethod
+    def _quota_doc(agent, *, kind=None, windows=(), balance=None, ok=True, status="fresh",
+                   reason_code=None, reason=None, read_error=None, stale_minutes=None,
+                   recovery_at=None, recovery_at_ms=None):
+        if kind is None:
+            kind = "balance" if agent == "dsh" else "quota"
+        exhausted = [w["label"] for w in windows if w.get("exhausted")]
+        if kind == "balance" and balance is not None and balance.get("available") is False:
+            exhausted_flag = True
+        else:
+            exhausted_flag = bool(exhausted)
+        return json.dumps({
+            "schema": 1,
+            "agent": agent,
+            "kind": kind,
+            "status": status,
+            "ok": ok,
+            "threshold": 20,
+            "windows": list(windows),
+            "balance": balance,
+            "exhausted": exhausted_flag,
+            "exhausted_windows": exhausted,
+            "recovery_at": recovery_at,
+            "recovery_at_ms": recovery_at_ms,
+            "reason_code": reason_code,
+            "reason": reason,
+            "read_error": read_error,
+            "stale_minutes": stale_minutes,
+        }, ensure_ascii=False)
+
     def test_quota_recovery_stamp_variants(self):
         cases = [
             (
-                "额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 90, "明天 01:45", 100),
+                        self._win("周", 100, "12/25 周五 12:08", 200),
+                    ],
+                    reason_code="windows_exhausted",
+                    reason="周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                    recovery_at="12/25 周五 12:08",
+                    recovery_at_ms=200,
+                ),
                 "12/25 周五 12:08",
             ),
             (
-                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 86% ⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 100, "今天 20:44", 100),
+                        self._win("周", 86, "12/25 周五 12:08", 900),
+                    ],
+                    reason_code="windows_exhausted",
+                    reason="5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                ),
                 "今天 20:44",
             ),
             (
-                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 100, "今天 20:44", 100),
+                        self._win("周", 100, "12/25 周五 12:08", 900),
+                    ],
+                    reason_code="windows_exhausted",
+                ),
                 "12/25 周五 12:08",
             ),
             (
-                "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）",
+                self._quota_doc(
+                    "codex",
+                    windows=[
+                        self._win("5h", 20, "今天 21:00", 100),
+                        self._win("周", 40, "9/20 周日 20:00", 200),
+                    ],
+                ),
                 "",
             ),
             (
-                "额度：Gemini 5h 剩余 0%，12-19 21:00 CST 重置 · 周额度 剩余 95%（未消耗）",
-                "12-19 21:00 CST",
+                self._quota_doc(
+                    "agy",
+                    windows=[
+                        {**self._win("Gemini 5h", 0, "今天 21:00", 100), "group": "gemini"},
+                        {**self._win("Gemini 周", 0, "12/20 周日 16:41", 200), "group": "gemini"},
+                        {**self._win("3P 5h", 0, None, None), "group": "3p"},
+                        {**self._win("3P 周", 100, "12/24 周四 03:08", 900), "group": "3p"},
+                    ],
+                    reason_code="windows_exhausted",
+                    recovery_at="12/24 周四 03:08",
+                    recovery_at_ms=900,
+                ),
+                "12/24 周四 03:08",
             ),
             (
-                "额度：未读到（超时或读取脚本失败）",
+                self._quota_doc(
+                    "dsh",
+                    kind="balance",
+                    balance={
+                        "currency": "CNY", "symbol": "¥", "total": "92.88",
+                        "granted": "0.00", "topped_up": "92.88", "available": True,
+                    },
+                ),
                 "",
             ),
+            (
+                self._quota_doc(
+                    "claude",
+                    ok=False,
+                    status="failed",
+                    reason_code="read_failed",
+                    reason="读取失败（请求过于频繁）",
+                    read_error={"code": "read_failed", "message": "读取失败（请求过于频繁）"},
+                ),
+                "",
+            ),
+            ("", ""),
+            ("not-json", ""),
         ]
         defs = _extract_fn("quota_recovery_stamp")
         for raw, expected in cases:
-            with self.subTest(raw=raw):
+            with self.subTest(raw=raw[:80]):
                 proc = subprocess.run(
                     ["bash", "-c", f"set -euo pipefail\n{defs}\nquota_recovery_stamp \"$1\"", "_", raw],
                     text=True,
@@ -193,7 +381,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.bin.mkdir()
         # Symlink test fakes + a lightweight fake python-free openclaw recorder
         src_bin = ROOT / "tests" / "bin"
-        for name in ("codex", "fake-quota", "systemd-run"):
+        for name in ("codex", "dsh", "fake-quota", "systemd-run"):
             os.symlink(src_bin / name, self.bin / name)
         # Lightweight delivery stub (writes to $FAKE_DIR/sent.messages, answers gateway health)
         fake_delivery = self.bin / "openclaw"
@@ -257,15 +445,15 @@ class NotifyEndToEndTests(unittest.TestCase):
         )
         self.ops.chmod(0o755)
 
-    def _run_task(self, name: str, payload: str, *, rc: int = 0, no_session: bool = False):
-        import json
-        import shlex
-
+    def _run_task(self, name: str, payload: str, *, rc: int = 0, no_session: bool = False,
+                  agent: str = "claude", quota_cmd: Path | None = None):
         for p in (self.fake / "sent.messages", self.fake / "no-session", self.fake / "hang"):
             p.unlink(missing_ok=True)
         if no_session:
             (self.fake / "no-session").write_text("1")
         (self.fake / "claude.rc").write_text(str(rc))
+        if agent == "dsh":
+            (self.fake / "dsh.mode").write_text("ok\n")
         doc = {
             "type": "result",
             "subtype": "success" if rc == 0 else "error",
@@ -281,7 +469,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         now = int(__import__("time").time())
         (task / "meta.env").write_text(
             f"ID={name}-20261219-190000\n"
-            f"AGENT=claude\n"
+            f"AGENT={agent}\n"
             f"NAME={name}\n"
             f"CWD=/root\n"
             f"RESUME=''\n"
@@ -304,11 +492,12 @@ class NotifyEndToEndTests(unittest.TestCase):
             "AGENT_DISPATCH_LOCKDIR": str(self.lockdir),
             "AGENT_DISPATCH_TASKS_DIR": str(self.tasks_dir),
             "AGENT_DISPATCH_NOTIFY_CONF": str(self.notify_env),
-            "AGENT_DISPATCH_QUOTA_CMD": str(self.bin / "fake-quota"),
+            "AGENT_DISPATCH_QUOTA_CMD": str(quota_cmd or self.bin / "fake-quota"),
             "AGENT_DISPATCH_OPS": str(self.ops),
             "MEMORY_INTAKE_SCRIPT": "/nonexistent",
             "CLAUDE_CONFIG_DIR": str(self.claude_dir),
             "CODEX_HOME": str(self.codex_dir),
+            "AGENT_DISPATCH_DSH_CREDENTIALS": str(self.work / "no-creds.yaml"),
             "MIN_RUN_SEC": "30",
             "RETRY_WAIT": "5",
             "AGENT_DISPATCH_POLL_SEC": "1",
@@ -546,10 +735,21 @@ class NotifyEndToEndTests(unittest.TestCase):
         import time
 
         quota_cmd = self.work / "quota-exhausted"
+        doc = NotifyHelperTests._quota_doc(
+            "codex",
+            windows=[
+                NotifyHelperTests._win("5h", 90, "明天 01:45", 100),
+                NotifyHelperTests._win("周", 100, "12/25 周五 12:08", 200),
+            ],
+            reason_code="windows_exhausted",
+            reason="周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+            recovery_at="12/25 周五 12:08",
+            recovery_at_ms=200,
+        )
         quota_cmd.write_text(
             "#!/usr/bin/env bash\n"
             'echo "$1" >>"$FAKE_DIR/quota-exhausted.calls"\n'
-            "echo '额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）'\n"
+            f"printf '%s\\n' {shlex.quote(doc)}\n"
         )
         quota_cmd.chmod(0o755)
         for p in (self.fake / "sent.messages", self.fake / "codex.calls", self.fake / "codex.argv"):
@@ -618,6 +818,36 @@ class NotifyEndToEndTests(unittest.TestCase):
                 self.assertLessEqual(len(notice), 900)
         for raw_field in ("id：", "日志："):
             self.assertNotIn(raw_field, messages)
+
+    def test_structured_quota_mixed_agents_and_read_failure(self):
+        # dsh money balance comes from the structured balance fields.
+        rc, msg, res = self._run_task("dsh-balance", "", agent="dsh")
+        self.assertEqual(rc, 0, msg)
+        self.assertEqual(res["STATE"], "ok")
+        self.assertIn("额度 余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88", msg)
+        self.assertIn("quota | 额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88", (self.tasks_dir / "dsh-balance-20261219-190000" / "run.log").read_text())
+
+        # A failed quota read keeps its structured reason instead of a prose-parsed line.
+        quota_cmd = self.work / "quota-failed"
+        failed = NotifyHelperTests._quota_doc(
+            "claude",
+            ok=False,
+            status="failed",
+            reason_code="read_failed",
+            reason="读取失败（请求过于频繁）",
+            read_error={"code": "read_failed", "message": "读取失败（请求过于频繁）", "raw": "请求过于频繁"},
+        )
+        quota_cmd.write_text(
+            "#!/usr/bin/env bash\n"
+            'echo "$1" >>"$FAKE_DIR/quota-failed.calls"\n'
+            f"printf '%s\\n' {shlex.quote(failed)}\n"
+        )
+        quota_cmd.chmod(0o755)
+        rc, msg, res = self._run_task("quota-read-failed", "done\nSTATUS: DONE", quota_cmd=quota_cmd)
+        self.assertEqual(rc, 0, msg)
+        self.assertEqual((res["STATE"], res["OUTCOME"]), ("ok", "DONE"))
+        self.assertIn("额度 读取失败（请求过于频繁）", msg)
+        self.assertNotIn("额度恢复时间", msg)
 
 
 if __name__ == "__main__":

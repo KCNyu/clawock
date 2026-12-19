@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
 # Stand-in for quota.mjs: the real one would hit the Claude usage API, spawn `codex app-server`,
-# or read DeepSeek's money balance. dsh answers in money, the others in quota windows.
+# read DeepSeek's money balance or call agy. `--json` emits the structured document the runner
+# notices consume (windows/balance/exhausted/recovery/reason/read_error fields); without it the
+# compatibility one-line text. dsh answers in money, the others in quota windows.
 echo "$1" >>"$FAKE_DIR/quota.calls"
+json=0
+for arg in "$@"; do [ "$arg" = --json ] && json=1; done
 case "${1:-}" in
-  dsh) echo "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88" ;;
-  *) echo "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）" ;;
+  dsh)
+    if [ "$json" = 1 ]; then
+      printf '%s\n' '{"schema":1,"agent":"dsh","kind":"balance","status":"fresh","ok":true,"low":false,"threshold":20,"windows":[],"balance":{"currency":"CNY","symbol":"¥","total":"92.88","granted":"0.00","topped_up":"92.88","available":true},"exhausted":false,"exhausted_windows":[],"recovery_at":null,"recovery_at_ms":null,"reason_code":null,"reason":null,"read_error":null,"line":"额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88"}'
+    else
+      echo "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88"
+    fi ;;
+  *)
+    if [ "$json" = 1 ]; then
+      printf '%s\n' '{"schema":1,"agent":"'"${1:-}"'","kind":"quota","status":"fresh","ok":true,"low":false,"threshold":20,"windows":[{"label":"5h","group":null,"used_pct":20,"remaining_pct":80,"warning":false,"reset_at":"今天 21:00","reset_at_ms":1767740400000,"exhausted":false},{"label":"周","group":null,"used_pct":40,"remaining_pct":60,"warning":false,"reset_at":"9/20 周日 20:00","reset_at_ms":1767740400000,"exhausted":false}],"balance":null,"exhausted":false,"exhausted_windows":[],"recovery_at":null,"recovery_at_ms":null,"reason_code":null,"reason":null,"read_error":null,"line":"额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）"}'
+    else
+      echo "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）"
+    fi ;;
 esac
