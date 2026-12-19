@@ -342,130 +342,31 @@ def test_light_accent_meets_aa_on_primary_surfaces_buttons_and_banner():
     assert not failures, "light accent contrast below WCAG threshold:\n  " + "\n  ".join(failures)
 
 
-def test_light_cool_canvas_and_translucent_glass_buttons_meet_aa():
-    """Light canvas stays cool-neutral (non-warm, non-white), cool-blue aura
-    pools stay cool and respect motion/pointer/transparency gates, glass
-    controls stay borderless & translucent in light mode (leaving dark mode
-    untouched), and text/accent/focus contrast clears WCAG thresholds even
-    atop peak cool aura pools."""
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_neutral_dashboard_surfaces_and_readable_controls(theme):
     css = CSS.read_text(encoding="utf-8")
-    tokens = _theme_tokens(css)["light"]
-    clean = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
-    dark_block = re.search(r":root\s*\{([^{}]*)\}", clean).group(1)
-    light_block = re.search(
-        r"@media \(prefers-color-scheme: light\)\s*\{\s*:root\s*\{([^{}]*)\}", clean
-    ).group(1)
-
-    bg_rgb = _hex(tokens["--bg"])
-    assert bg_rgb != (255, 255, 255), "light canvas must stay non-white so white glass reads"
-    assert bg_rgb[2] >= bg_rgb[0], (
-        f"light --bg {tokens['--bg']} drifted warm (R={bg_rgb[0]} > B={bg_rgb[2]})"
-    )
-
-    dark_props = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", dark_block))
-    raw_props = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", light_block))
-    for glass_token in ("--glass-topbar", "--glass-deck", "--glass-panel",
-                        "--glass-card", "--glass-thin", "--glass-float",
-                        "--glass-pill", "--glass-track", "--glass-lens"):
-        val = raw_props.get(glass_token, "").strip()
-        assert val, f"light theme missing {glass_token}"
-        assert "transparent" in val or val.startswith("rgba("), (
-            f"light {glass_token} ({val!r}) became opaque — glass must stay translucent"
-        )
-
-    # Light glass controls & overlays stay borderless (relying on translucency,
-    # subtle luminance separation, and soft ambient shadow instead of strokes),
-    # while dark mode retains its existing stroke tokens.
-    for border_tok in ("--glass-border", "--glass-border-hover",
-                       "--glass-tab-hover-border", "--dm-btn-hover-border"):
-        assert raw_props.get(border_tok, "").strip() == "transparent", (
-            f"light {border_tok} should be transparent to keep glass controls borderless"
-        )
-    assert raw_props.get("--glass-menu-bg", "").strip() == "transparent"
-    assert raw_props.get("--shadow-menu-btn", "").strip() == "none"
-    assert raw_props.get("--shadow-control", "").strip() == "none"
-    assert raw_props.get("--shadow-seg-track", "").strip() == "none"
-    assert dark_props.get("--glass-border", "").strip() != "transparent"
-
-    # Cool-blue floating aura & opening glint stay scoped to light mode, fine
-    # pointer devices (for continuous drift), and obey reduced-motion /
-    # reduced-transparency gates.
-    assert "@keyframes aura-drift" in clean
-    assert "@keyframes glass-glint" in clean
-    assert re.search(
-        r"@media\s*\(prefers-color-scheme:\s*light\)\s*and\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{[^}]*body::before\s*\{[^}]*animation:\s*aura-drift\s+60s",
-        clean,
-    ), "aura-drift must stay gated on light mode + fine-pointer devices"
-    assert re.search(
-        r"@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?body::before\s*\{\s*animation:\s*none;",
-        clean,
-    ), "reduced-motion must disable body::before aura-drift"
-    assert re.search(
-        r"@media\s*\(prefers-reduced-transparency:\s*reduce\)\s*\{[\s\S]*?html body::before\s*\{\s*display:\s*none;",
-        clean,
-    ), "reduced-transparency must hide body::before aura"
-
-    # Resolve glass fills over --bg and over peak cool aura/air pools.
-    aura_backdrops = {"--bg": bg_rgb}
-    for aura_key in ("--aura-1", "--aura-2", "--aura-3", "--air-top", "--air-side"):
-        aura_val = raw_props[aura_key].strip()
-        blended = _paint(aura_val, tokens, bg_rgb)
-        assert blended[2] > blended[0], (
-            f"light {aura_key} ({aura_val}) must stay cool-blue/cyan (B > R), got {blended}"
-        )
-        aura_backdrops[aura_key] = blended
-
-    text_primary = _hex(tokens["--text-primary"])
-    text_secondary = _hex(tokens["--text-secondary"])
-    accent = _hex(tokens["--accent"])
-    focus = _hex(tokens["--focus"])
-
-    failures = []
-    for glass_key in ("--glass-pill", "--glass-lens", "--glass-float",
-                      "--glass-panel", "--glass-topbar"):
-        glass_val = raw_props[glass_key].strip()
-        for backdrop_name, backdrop_rgb in aura_backdrops.items():
-            surface = _paint(glass_val, tokens, backdrop_rgb)
-            for label, fg in (("--text-primary", text_primary),
-                              ("--text-secondary", text_secondary)):
-                ratio = _contrast(fg, surface)
-                if ratio < AA_NORMAL_TEXT:
-                    failures.append(
-                        f"{label} on {glass_key} over {backdrop_name}: {ratio:.2f}"
-                    )
-            if glass_key in ("--glass-float", "--glass-panel", "--glass-topbar"):
-                ratio = _contrast(accent, surface)
-                if ratio < AA_NORMAL_TEXT:
-                    failures.append(
-                        f"--accent on {glass_key} over {backdrop_name}: {ratio:.2f}"
-                    )
-            focus_ratio = _contrast(focus, surface)
-            if focus_ratio < 3.0:
-                failures.append(
-                    f"--focus on {glass_key} over {backdrop_name}: {focus_ratio:.2f} (< 3.0)"
-                )
-
-    # --glass-track controls sit inside frosted cards (--glass-panel); verify
-    # AA text and >=3:1 focus ring on top of card-over-aura.
-    panel_val = raw_props["--glass-panel"].strip()
-    track_val = raw_props["--glass-track"].strip()
-    for backdrop_name, backdrop_rgb in aura_backdrops.items():
-        card_surface = _paint(panel_val, tokens, backdrop_rgb)
-        track_surface = _paint(track_val, tokens, card_surface)
-        for label, fg in (("--text-primary", text_primary),
-                          ("--text-secondary", text_secondary)):
-            ratio = _contrast(fg, track_surface)
-            if ratio < AA_NORMAL_TEXT:
-                failures.append(
-                    f"{label} on --glass-track over card/{backdrop_name}: {ratio:.2f}"
-                )
-        focus_ratio = _contrast(focus, track_surface)
-        if focus_ratio < 3.0:
-            failures.append(
-                f"--focus on --glass-track over card/{backdrop_name}: {focus_ratio:.2f} (< 3.0)"
-            )
-
-    assert not failures, "light glass contrast below WCAG threshold:\n  " + "\n  ".join(failures)
+    tokens = _theme_tokens(css)[theme]
+    block = re.findall(r":root\s*\{([^{}]*)\}", css)[int(theme == "light")]
+    props = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block))
+    assert "aura-drift" not in css and "glass-glint" not in css
+    assert _hex(tokens["--bg"]) != _hex(tokens["--surface-1"])
+    for name in ("--bg", "--surface-0", "--surface-1", "--surface-2",
+                 "--surface-3", "--glass-topbar", "--glass-panel", "--glass-deck",
+                 "--glass-float", "--glass-verdict", "--glass-thin"):
+        surface = _paint(props[name], tokens, _hex(tokens["--bg"]))
+        assert max(surface) - min(surface) <= 10, (theme, name, surface)
+        assert props[name].startswith(("#", "var(--surface-"))
+        for ink in ("--text-primary", "--text-secondary", "--text-tertiary"):
+            assert _contrast(_hex(tokens[ink]), surface) >= AA_NORMAL_TEXT, (name, ink)
+        assert _contrast(_hex(tokens["--focus"]), surface) >= 3
+        if name in ("--glass-topbar", "--glass-panel", "--glass-float"):
+            assert _contrast(_hex(tokens["--accent"]), surface) >= AA_NORMAL_TEXT
+    for base in ("--surface-0", "--surface-1"):
+        for fill in ("--glass-pill", "--glass-track", "--glass-lens", "--glass-overlay"):
+            surface = _paint(props[fill], tokens, _hex(tokens[base]))
+            for ink in ("--text-primary", "--text-secondary"):
+                assert _contrast(_hex(tokens[ink]), surface) >= AA_NORMAL_TEXT
+            assert _contrast(_hex(tokens["--focus"]), surface) >= 3
 
 
 def test_informational_rows_and_badges_are_not_dimmed_below_aa():
@@ -558,7 +459,7 @@ def test_text_hierarchy_tokens_keep_distinguishable_steps(theme):
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_control_tints_share_blue_and_keep_ink_readable(theme):
+def test_control_tints_stay_neutral_and_keep_ink_readable(theme):
     css = CSS.read_text(encoding="utf-8")
     tokens = _theme_tokens(css)[theme]
     block = re.findall(r":root\s*\{([^{}]*)\}", css)[int(theme == "light")]
@@ -567,14 +468,14 @@ def test_control_tints_share_blue_and_keep_ink_readable(theme):
     card = _hex(tokens["--surface-1"])
     track = _paint(props["--glass-track"], tokens, card)
     ink = _hex(tokens["--accent-ink"])
-    blue = props["--glass-track"].rsplit(",", 1)[0]
-    red, green, channel = map(int, blue.removeprefix("rgba(").split(","))
-    assert red < green < channel
+    channels = props["--glass-track"].rsplit(",", 1)[0]
+    values = list(map(int, channels.removeprefix("rgba(").split(",")))
+    assert max(values) - min(values) <= 8
     previous = 0
     for state in ("track", "hover", "lens", "press"):
         value = props["--glass-" + state]
         rgb, alpha = value.rsplit(",", 1)
-        assert rgb == blue
+        assert rgb == channels
         opacity = float(alpha.rstrip(")"))
         assert previous < opacity < 1
         previous = opacity

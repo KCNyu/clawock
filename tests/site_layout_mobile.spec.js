@@ -175,12 +175,18 @@ async function navStaysOnOneRowAndNothingScrollsSideways(browser, base) {
       ["Briefs", "Dashboard", "FAQ", "GitHub"],
       "the shared header's destinations changed without this assertion");
 
-    // A disclosure lists its items vertically; what must not happen is a
-    // second column or a wrapped label, which is what "rows" is checking now.
-    const lefts = new Set(nav.map(link => link.left));
-    assert.equal(lefts.size, 1,
-      `${width}px: the menu laid its items out in ${lefts.size} columns — ` +
-      nav.map(l => `${l.text}@${l.left}`).join(" "));
+    // The reserved menu row splits into two rows on narrow phones.
+    const rows = new Set(nav.map(link => link.top));
+    assert.equal(rows.size, width < 360 ? 2 : 1, JSON.stringify(nav));
+    for (const top of rows) {
+      const items = nav.filter(link => link.top === top);
+      assert.equal(items.length, 4 / rows.size);
+      for (const [i, item] of items.entries()) {
+        assert(item.right - item.left >= 44 && item.left >= 0 && item.right <= width,
+          JSON.stringify(item));
+        if (i) assert(items[i - 1].right <= item.left, JSON.stringify(items));
+      }
+    }
 
     // 44px, the floor the trigger already held: on a phone the items are the
     // target, and a 35px row in a menu opened by a 44px button is the one place

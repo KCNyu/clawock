@@ -131,6 +131,7 @@
     const center = tabCenters[lo] + (tabCenters[hi] - tabCenters[lo]) * (progress - lo);
     mobileIndicator.style.transform = `translateX(${center - 11}px)`;
     const nearest = Math.round(progress);
+    mobileIndicator.style.opacity = Math.abs(progress - nearest) > 0.01 ? "1" : "0";
     tabButtons.forEach((button, i) => {
       button.classList.toggle("active", i === nearest);
       button.setAttribute("aria-selected", i === nearest ? "true" : "false");
@@ -272,7 +273,8 @@
 
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
-    document.addEventListener("pointerdown", e => {
+    // Keep the reserved menu row until the pressed target receives its click.
+    document.addEventListener("click", e => {
       if (siteMenu.open && !siteMenu.contains(e.target)) siteMenu.open = false;
     });
     siteMenu.addEventListener("keydown", e => {

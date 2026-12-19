@@ -1515,6 +1515,48 @@ async function testDashboardGuides(browser, base) {
           });
           assert(reachable, tab + " final card reachable by scrolling");
         }
+        if (dir && tab !== "hero" && [390, 1440].includes(width)) {
+          await panel.evaluate(root => {
+            window.scrollTo(0, 0);
+            root.scrollTop = 0;
+          });
+          for (const colorScheme of ["dark", "light"]) {
+            await page.emulateMedia({ colorScheme });
+            const capture = name => page.screenshot({
+              path: path.join(dir, `${phase}-${name}-${colorScheme}-${width}.png`),
+              animations: "disabled", scale: "css",
+            });
+            await capture(tab === "drill" ? "holdings" : tab);
+            if (tab !== "drill") continue;
+            await page.locator(".site-menu-btn").click();
+            await page.locator(".site-menu-panel").waitFor({ state: "visible" });
+            await capture("menu");
+            const geometry = await page.evaluate(() => {
+              const rect = selector => document.querySelector(selector).getBoundingClientRect();
+              const menu = rect(".site-menu-panel");
+              const heads = ["th:first-child", "th:nth-child(3)", "th[data-sort=current_price]"]
+                .map(sel => rect("#book-table thead " + sel));
+              return {
+                menuGap: rect(".tabs").top - menu.bottom,
+                headerGap: Math.min(...heads.map(h => h.top)) - rect(".topbar").bottom,
+                visible: heads.every(h => h.width && h.left >= 0 && h.right <= innerWidth),
+                clipped: [...document.querySelectorAll(".site-menu-panel, .site-menu-item, #book-table th")]
+                  .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
+                  .map(el => el.textContent.trim()),
+                overflow: document.documentElement.scrollWidth - innerWidth,
+              };
+            });
+            fs.writeFileSync(path.join(dir, `${phase}-menu-${colorScheme}-${width}.json`),
+              JSON.stringify(geometry, null, 2));
+            await page.locator(".site-menu-btn").click();
+            if (phase === "after") {
+              assert(geometry.menuGap >= 0 && geometry.headerGap >= 4 && geometry.visible,
+                JSON.stringify(geometry));
+              assert.deepEqual(geometry.clipped, []);
+              assert.equal(geometry.overflow, 0);
+            }
+          }
+        }
         if (tab === "risk" && dir && [390, 1440].includes(width)) {
           const block = panel.locator("#ext-grid");
           for (const colorScheme of ["dark", "light"]) {
