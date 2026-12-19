@@ -1418,7 +1418,8 @@ async function testDashboardGuides(browser, base) {
     }
   }
   for (const width of [1920, 1600, 1440, 1280, 1180, 820, 768, 390]) {
-    const height = width === 390 ? 2400 : 1200;
+    // Tablet holdings expand to a single column taller than 1200px.
+    const height = width === 390 ? 2400 : width < 1024 ? 1600 : 1200;
     let beforeSamples;
     for (const phase of dir ? ["before", "after"] : ["after"]) {
       const page = await browser.newPage({ viewport: { width, height },
