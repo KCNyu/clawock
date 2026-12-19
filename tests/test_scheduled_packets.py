@@ -31,7 +31,6 @@ def test_short_circuit(tmp_path, monkeypatch, mode, status):
     assert json.loads(args.ledger.read_text())["status"] == status
 
 
-@pytest.mark.usefixtures("historical_publication_replay")
 def test_review_and_unchanged(tmp_path):
     prose, side = tmp_path / "prose", tmp_path / "side"
     receipt = {
@@ -47,7 +46,7 @@ def test_review_and_unchanged(tmp_path):
     }
     assert (
         intraday.save(
-            tmp_path, receipt, {"delivery_mode": "review_candidate"}, "SILENT"
+            tmp_path, receipt, {"prose_claims_version": 2, "delivery_mode": "review_candidate"}, "SILENT"
         )
         == "silent"
     )
@@ -55,7 +54,7 @@ def test_review_and_unchanged(tmp_path):
     intraday.save(
         tmp_path,
         receipt,
-        {"delivery_mode": "full_delta", "semantic_unchanged": True},
+        {"prose_claims_version": 2, "delivery_mode": "full_delta", "semantic_unchanged": True},
         "",
     )
     assert "本档无实质变化" in prose.read_text()
@@ -519,7 +518,6 @@ def test_cite_pseudo_field_is_repaired_through_registered_display(tmp_path, monk
     assert detail["fallback_reason"] is None
 
 
-@pytest.mark.usefixtures("historical_publication_replay")
 def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft(
     tmp_path, monkeypatch
 ):
@@ -531,17 +529,17 @@ def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft
     detail = {}
     assert (
         intraday.save(
-            tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "", detail=detail
+            tmp_path, {"context": context}, {"prose_claims_version": 2, "delivery_mode": "full_delta"}, "", detail=detail
         )
         == "fallback_deterministic_card"
     )
     assert detail["fallback_reason"] == "no_writer_output"
     detail = {}
     intraday.save(
-        tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "{bad", detail=detail
+        tmp_path, {"context": context}, {"prose_claims_version": 2, "delivery_mode": "full_delta"}, "{bad", detail=detail
     )
     assert detail["fallback_reason"] == "invalid_json"
-    draft = {"prose": "正文", "sidecar": {"status_banner": "等待", "movers": {}}}
+    draft = {"new_signal_claim": False, "prose": "正文", "sidecar": {"status_banner": "等待", "movers": {}}}
     monkeypatch.setattr(
         intraday.post,
         "prepare_prose",
@@ -557,7 +555,7 @@ def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft
         intraday.save(
             tmp_path,
             {"context": context},
-            {"delivery_mode": "full_delta"},
+            {"prose_claims_version": 2, "delivery_mode": "full_delta"},
             json.dumps(draft),
             detail=detail,
         )
@@ -634,7 +632,6 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario)
 
 
 @pytest.mark.parametrize("retry", [False, True, "timeout"])
-@pytest.mark.usefixtures("historical_publication_replay")
 def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter
@@ -647,7 +644,7 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     args.ledger = tmp_path / "ledger"
     run._apply_slot_profile(args, job)
     source = tmp_path / "context.json"
-    source.write_text("{}")
+    source.write_text(json.dumps({"prose_claims_version": 2}))
     author_paths = {key: tmp_path / key for key in ("plan", "judgment", "insights")}
     payload = json.dumps({key: {"value": key} for key in author_paths}, ensure_ascii=False)
 

@@ -12,7 +12,7 @@ def test_main_loads_the_portable_prompt_without_private_bootstrap(tmp_path, monk
     from test_brief_fallback_artifacts import write_generation
 
     today = '2026-08-25'
-    write_generation(tmp_path, today)
+    write_generation(tmp_path, today, structured=True)
     (tmp_path / 'skills/daily-deep-brief/SKILL.md').write_text(
         "skill instructions\n[The proof](references/packet.md)\n")
     reference = tmp_path / 'skills/daily-deep-brief/references'
@@ -44,7 +44,7 @@ def test_a_plan_dated_another_day_is_refused_before_anything_is_written(
 
     today = '2026-09-26'
     ws = tmp_path
-    packet = write_generation(ws, today)
+    packet = write_generation(ws, today, structured=True)
     monkeypatch.setenv('TODAY', today)
     monkeypatch.setenv('CLAWOCK_WORKSPACE', str(ws))
     monkeypatch.setattr(brief_fallback, 'chat',

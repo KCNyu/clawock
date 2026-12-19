@@ -264,6 +264,7 @@ def test_no_revision_when_both_channels_failed(desk, capsys, monkeypatch):
     assert postflight.REVISION_NOTICE_PREFIX not in desk.md.read_text()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_dry_run_does_not_create_a_version(desk, capsys):
     code, result = desk.run(capsys, '--dry-run')
 

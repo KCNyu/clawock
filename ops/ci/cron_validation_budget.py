@@ -15,6 +15,7 @@ def sample(checkout):
     sys.path.insert(0, str(_CHECKOUT))
     sys.path.insert(0, str(_CHECKOUT / "src"))
     import clawock
+    from clawock import prose_claims
     from clawock.harness.validation import check_plan_consistency
     from clawock.reporting.morning import _envelope, save
 
@@ -48,8 +49,10 @@ def sample(checkout):
         paths = {k: root / "memory" / ".tmp" / k for k in ("plan", "judgment", "insights")}
         receipt = {"context_id": "test", "context": {"author_paths": paths}}
 
+        packet = {prose_claims.FIELD: prose_claims.VERSION}
+
         def submit_drafts():
-            if save(root, receipt, {}, draft) != "authored":
+            if save(root, receipt, packet, draft) != "authored":
                 raise RuntimeError("brief did not reach draft handoff")
 
         submit_drafts()

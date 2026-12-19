@@ -57,7 +57,7 @@ def test_manual_fallback_defaults_to_the_hk_desk_date(tmp_path, monkeypatch):
 def test_an_ordinary_incomplete_context_still_fails_closed(workspace, monkeypatch):
     """The gate is about `market_closed` only — a real broken context still fails closed."""
     (workspace / 'memory' / '.tmp' / f'brief-context-{TODAY}.json').write_text(
-        json.dumps({'date': TODAY}))
+        json.dumps({'date': TODAY, 'prose_claims_version': 2}))
     monkeypatch.setattr(brief_fallback, 'chat',
                         lambda *a, **kw: pytest.fail('vendor call on a broken context'))
 

@@ -1681,8 +1681,6 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
     try:
         if context is None:
             context = _load(paths["context"])
-        if write and prose_claims.archive_only(context):
-            return ['archived brief is read-only, regenerate preflight'], None
         if prose_claims.enabled(context) and (judgment is None or plan is None):
             from clawock.decision import packet
             from clawock.harness.validation import with_compute_receipts
@@ -1743,6 +1741,9 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
         findings = brief_prose.legacy_drag_issues(context, plan, judgment)
         if findings:
             return findings, None
+
+    if write and prose_claims.archive_only(context):
+        return ['archived brief is read-only, regenerate preflight'], None
 
     # The sector sweep is optional: a day the search quota was spent still has
     # to publish, with the section carrying the model's read and no table.

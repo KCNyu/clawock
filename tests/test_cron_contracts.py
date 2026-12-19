@@ -512,7 +512,7 @@ def test_intraday_main_stops_on_empty_input_and_blames_the_context_slot(monkeypa
                                       '--context-id', 'ctx-abc'])
     monkeypatch.setattr(intraday_postflight.trading_calendar, 'closed_reason', lambda *_a, **_k: None)
     monkeypatch.setattr(intraday_postflight, 'load_context', lambda m: (
-        {'heartbeat': {'job': '盘中盯盘', 'slot': '2026-07-23T10:00:00+08:00'}}, None))
+        {'prose_claims_version': 2, 'heartbeat': {'job': '盘中盯盘', 'slot': '2026-07-23T10:00:00+08:00'}}, None))
     monkeypatch.setattr(intraday_postflight.cron_heartbeat, 'record',
                         lambda *a, **kw: recorded.update(args=a, kwargs=kw))
 

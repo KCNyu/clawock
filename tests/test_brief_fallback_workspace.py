@@ -10,6 +10,7 @@ TODAY = '2026-08-25'
 
 
 @pytest.mark.parametrize('complete', [False, True])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_explicit_workspace_owns_inputs_and_artifacts(tmp_path, monkeypatch, complete):
     from test_brief_fallback_artifacts import model_reply, write_generation
 
@@ -54,7 +55,7 @@ def test_explicit_workspace_owns_inputs_and_artifacts(tmp_path, monkeypatch, com
 def test_only_the_selected_workspace_needs_a_context(tmp_path, monkeypatch):
     root, away = tmp_path / 'book', tmp_path / 'elsewhere'
     (root / 'memory' / '.tmp').mkdir(parents=True)
-    (root / 'memory' / '.tmp' / f'brief-context-{TODAY}.json').write_text('{}')
+    (root / 'memory' / '.tmp' / f'brief-context-{TODAY}.json').write_text(json.dumps({'prose_claims_version': 2}))
     away.mkdir()
     monkeypatch.setenv('CLAWOCK_WORKSPACE', str(root))
     monkeypatch.setenv('TODAY', TODAY)
@@ -95,3 +96,18 @@ def test_brief_skill_exposes_small_runtime_entry_and_indexed_references():
         if len(reference.splitlines()) > 100:
             assert '## 目录' in reference
         assert '](references/' not in reference
+
+
+def test_archive_never_replaces_a_newer_plan(tmp_path, monkeypatch):
+    tmp = tmp_path / 'memory' / '.tmp'
+    tmp.mkdir(parents=True)
+    (tmp / f'brief-context-{TODAY}.json').write_text(json.dumps({'date': TODAY, 'prose_claims_version': 1}))
+    plan = tmp.parent / f'{TODAY}-plan.json'
+    plan.write_text('current')
+    monkeypatch.setenv('CLAWOCK_WORKSPACE', str(tmp_path))
+    monkeypatch.setenv('TODAY', TODAY)
+    monkeypatch.setattr(bf, 'chat', lambda **kwargs: pytest.fail('archive called provider'))
+    with pytest.raises(SystemExit, match='read-only'):
+        bf.main([])
+    assert plan.read_text() == 'current'
+    assert not (tmp.parent / f'{TODAY}-pre-open.md').exists()
