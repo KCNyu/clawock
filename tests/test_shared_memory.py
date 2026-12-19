@@ -1106,7 +1106,7 @@ def structured_forget_fixture(kit, lifecycle="superseded", publish="private"):
 
 
 @pytest.mark.parametrize(("lifecycle", "publish"), [
-    ("superseded", "private"), ("historical", "private"), ("active", "private"), ("superseded", None),
+    ("superseded", "private"), ("historical", "private"), ("active", "private"),
 ])
 def test_forget_structured_topic_and_resolve_deletion(kit, lifecycle, publish):
     target, index = structured_forget_fixture(kit, lifecycle, publish=publish)
@@ -1152,8 +1152,20 @@ def test_forget_structured_topic_and_resolve_deletion(kit, lifecycle, publish):
     kit.ok("verify")
 
 
+@pytest.mark.parametrize("lifecycle", ["superseded", "historical"])
+@pytest.mark.parametrize("allow_public", [False, True])
+def test_forget_keeps_archives_with_unknown_visibility(kit, lifecycle, allow_public):
+    target, index = structured_forget_fixture(kit, lifecycle, publish=None)
+    kit.ok("snapshot", "--op", "normalize")
+    before = target.read_bytes(), index.read_bytes(), kit.ledger()
+    flags = ["--allow-public"] if allow_public else []
+    proc = kit.run("forget", target.stem, "--confirm", *flags, script=MEMORY_PY)
+    assert "only a private topic" in proc.stderr and proc.returncode != 0
+    assert (target.read_bytes(), index.read_bytes(), kit.ledger()) == before
+
+
 def test_forget_and_restore_keep_legacy_dotted_paths(kit):
-    target, index = structured_forget_fixture(kit, "historical", publish=None)
+    target, index = structured_forget_fixture(kit, "historical")
     dotted = target.with_name("feedback-alpha-8.1.md")
     dotted.write_text(target.read_text().replace(target.stem, dotted.stem))
     target.unlink()

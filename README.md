@@ -268,9 +268,9 @@ These diagrams show the author's configured account: market-data access, holding
 
 The pre-open job starts at **08:03 HKT** on an OpenClaw schedule. Every job has three steps: `clawock … preflight` collects the files, the model writes, and `clawock … postflight` checks and publishes what it wrote.
 
-<p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/openclaw-cron.png" alt="OpenClaw's live cron list on the desk host: nine clawock jobs (pre-open brief, HK and US session reports, intraday check-ins) with their cron expressions, the clawock preflight → postflight lifecycle each one runs, last status ok and run time" width="820"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/openclaw-cron.png" alt="OpenClaw's live cron list on the desk host: nine clawock jobs (pre-open brief, HK and US session reports, intraday check-ins) with their cron expressions, the job expressions and recent results at capture time" width="820"></p>
 
-<sub>Rendered from the host's real <code>openclaw cron list --json</code> by <code>site/tools/shoot_openclaw_cron.js</code>; job ids, delivery targets and prompts are left out. The full timetable is the <a href="https://github.com/KCNyu/clawock/blob/master/config/cron-schedules.json">generated schedule</a>.</sub>
+<sub>Rendered from the host's real <code>openclaw cron list --json</code> by <code>site/tools/shoot_openclaw_cron.js</code>; job ids, delivery targets and prompts are left out. This image records the OpenClaw view at capture time. The <a href="https://github.com/KCNyu/clawock/blob/master/config/cron-schedules.json">schedule contract</a> declares the current jobs. <a href="https://github.com/KCNyu/clawock/blob/master/docs/reference/tool-operations.md#scheduler-operations">Scheduler operations</a> explains how to verify installed triggers and execution receipts.</sub>
 
 [How the desk works](https://github.com/KCNyu/clawock/blob/master/docs/how-the-desk-works.md) covers the information layers, run context, settlement rules and code gates.
 

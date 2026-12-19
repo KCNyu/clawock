@@ -203,11 +203,10 @@ continue through task branches and PRs.
 
 A publication backlog records unpushed commits, not their failure cause. Read
 the publishing log before changing permissions: a pre-push `system_check`
-CRITICAL can stop the deploy-key path too. For cron message drift, inspect
-`config/cron-schedules.json` and its rendered `config/cron-payloads/` template,
-then use the read-only `ops/host/sync_cron_payloads.py` plan. Its `--apply` mode
-updates declared runtime fields; it does not rewrite the tracked contract.
-`refresh_live.sh` updates the checkout but does not reconcile cron payloads.
+CRITICAL can stop the deploy-key path too. For schedule, payload and execution
+readback, use the [scheduler operations checks](../reference/tool-operations.md#scheduler-operations).
+Deployment of a checkout and reconciliation of installed cron jobs use
+separate commands.
 
 Dashboard generations use the separate [data plane](data-plane.md), so a fresh
 screen does not prove that master ledger commits reached GitHub. Generated

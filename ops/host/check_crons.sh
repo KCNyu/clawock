@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check_crons.sh — cron visibility across ALL schedulers
+# check_crons.sh — OpenClaw run history and the merged forward schedule
 # Usage:
 #   bash ops/host/check_crons.sh                 # last 20 runs
 #   bash ops/host/check_crons.sh --timeline      # merged forward schedule

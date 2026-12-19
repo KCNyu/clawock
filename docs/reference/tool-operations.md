@@ -1,14 +1,13 @@
 # Tool operations reference
 
-按当前任务查相应章节；日常对话不需要全文读取。入口与 skill 路由见根目录 `TOOLS.md`。
+按当前任务查相应章节。部署实例的 `TOOLS.md` 提供本地入口；通用技能和启动规则见 [bootstrap context](../architecture/bootstrap-context.md)。
 
 ## 公共发布层（仓库 = `github.com/KCNyu/clawock`）
 
-- Repo 是 **public**，含真实仓位（用户已知情授权）
-- Dashboard live: https://kcnyu.github.io/clawock/ — 自动从 `assets/data/dashboard.json` 取数
-- Briefs index: https://kcnyu.github.io/clawock/briefs.html — 自动列 `memory/*-pre-open.md`
+- 产品代码在公开仓库的 `master` 分支。Dashboard 和简报从 [data plane](../architecture/data-plane.md) 读取已发布的完整代次。
+- [Dashboard](https://kcnyu.github.io/clawock/) 和 [Briefs](https://kcnyu.github.io/clawock/briefs.html) 由 Pages 提供。
 - `site/_layouts/default.html` 给 markdown 页面统一样式（`site/briefs.md` 等）；dashboard 自身由 `site/index.html` + `site/assets/{css,js}` 构成
-- Pages 自动 build on push
+- [Pages workflow](../../.github/workflows/pages.yml) 定义站点构建和数据发布触发条件。
 
 ### GitHub Actions 分工
 
@@ -59,7 +58,7 @@ published links.
 - Provider coverage, quote quality and failure semantics: [data coverage](data-coverage.md).
 - Lifecycle and delivery: [harness](../architecture/harness.md); intraday-specific
   rules: [intraday agent](../architecture/intraday-agent.md).
-- Render the declared schedules and watchdog mapping with `python3 ops/host/generate_cron_docs.py --stdout`.
+- Scheduled reports, watchdogs and receipts: [scheduler operations](#scheduler-operations).
 - Follow the deployment’s registry policy for skill installation.
 - Trades: record broker truth and `holdings[].trades[]`, then `clawock reconcile`.
   Holdings and closed names are read from `portfolio.json`, never copied here.
@@ -68,3 +67,27 @@ published links.
 
 Source contracts now live in [data coverage](data-coverage.md). This compatibility
 anchor keeps older workspace routes usable.
+
+## Scheduler operations
+
+| Question | Source |
+| --- | --- |
+| Which jobs, slots, seasonal schedules, runners and watchdogs are declared? | [Schedule contract](../../config/cron-schedules.json). Render a timetable with `python3 ops/host/generate_cron_docs.py --stdout`. |
+| Which instructions and stage commands does a scheduled job use? | The contract selects its [payload template](../../config/cron-payloads). Follow the selected template and its references with the same context ID through prepare and submit. Use the [harness contract](../architecture/harness.md) for stage and recovery semantics. |
+| Which scheduler is installed to fire each job? | The live OpenClaw job registry and host crontab. A host-triggered job can have a disabled OpenClaw identity while the host continues to fire it. |
+| Did the slot run, publish and deliver? | Read the host runner ledger for execution, then the [receipt readers](../architecture/data-plane.md#receipt-readers) for same-slot publication and delivery. A watchdog recovery and a failed primary run can both be recorded for one slot. |
+
+Run these checks from the live checkout with its runtime workspace selected.
+
+```bash
+python3 ops/host/sync_report_schedules.py
+python3 ops/host/sync_cron_payloads.py --json
+bash ops/host/check_crons.sh 20
+```
+
+The first two commands plan reconciliation without writing. The host planner
+covers the report-run entries managed by the contract. Read the host crontab
+and the watchdog mapping for the other entries. The history command combines
+OpenClaw jobs. For a host-triggered slot use its declared ledger path, then
+match the slot and generation to the outcome and delivery receipts. GitHub
+Actions schedules are owned by their workflow files.
