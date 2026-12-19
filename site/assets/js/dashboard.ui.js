@@ -273,9 +273,18 @@
 
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
+    const siteMenuScrim = document.getElementById("site-menu-scrim");
+    const syncSiteMenuScrim = () => {
+      if (siteMenuScrim) siteMenuScrim.hidden = !siteMenu.open;
+    };
+    siteMenu.addEventListener("toggle", syncSiteMenuScrim);
+    syncSiteMenuScrim();
     // Keep the menu stable until the pressed target receives its click.
     document.addEventListener("click", e => {
       if (siteMenu.open && !siteMenu.contains(e.target)) siteMenu.open = false;
+    });
+    siteMenu.querySelectorAll(".site-menu-item").forEach(link => {
+      link.addEventListener("click", () => { siteMenu.open = false; });
     });
     siteMenu.addEventListener("keydown", e => {
       if (e.key === "Escape" && siteMenu.open) {
