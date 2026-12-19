@@ -34,6 +34,7 @@ Usage:
   memctl inject-worker <cwd> <brief-file>        print bounded summaries for a coding dispatch
   memctl doctor [--deep] [--json] [--write-status] [--quiet]
                                                wiring + store + history self-check
+  memctl retention [--apply|--scheduled]       inspect or prune expired private history
   memctl bundle [--keep N]                     write a git bundle backup of the history
   memctl verify [--since DAYS] [--json]        report store changes with no matching memctl write
   memctl index-view [--output DIR] [--limit N] [--check] [--json] [--print-config]
@@ -659,12 +660,147 @@ def cmd_resolve_deletion(args: list[str]) -> int:
     return 0
 
 
+# --- private historical retention ------------------------------------------
+
+RETENTION_DAYS = {"superseded": 2, "historical": 14}
+RETENTION_ENABLED = STATE / "retention.enabled"
+RETENTION_REPORT = STATE / "retention.json"
+
+
+def private_record(path):
+    """Reject ambiguous headers even when the general reader accepts last-key wins."""
+    from memory import split_frontmatter
+
+    raw = path.read_text(encoding="utf-8")
+    fields, meta, _ = split_frontmatter(raw) or ({}, {}, "")
+    keys = re.findall(r"(?m)^([ \t]*)([\w-]+):", raw[4:].split("\n---\n", 1)[0])
+    scoped = [(bool(indent), key) for indent, key in keys]
+    valid = (not path.is_symlink() and len(scoped) == len(set(scoped))
+             and fields.get("name") == path.stem
+             and meta.get("publish") == "private" and fields.get("publish", "private") == "private")
+    return fields, meta, valid
+
+
+def retention_hold(root, path):
+    """Called again inside both writer locks before any automatic removal."""
+    from memory import NEW_SLUG_RE, lifecycle, topic_in_store, topic_list
+
+    fields, meta, private = private_record(path)
+    status = fields.get("status")
+    if not private:
+        return "missing publish" if "publish" not in meta and "publish" not in fields else "visibility or header"
+    if status not in RETENTION_DAYS or not NEW_SLUG_RE.fullmatch(path.stem):
+        return "lifecycle or slug"
+    if (fields.get("aliases", "[]") != "[]" or fields.get("redirect_to") or meta.get("redirect_to")
+            or fields.get("index_pin") == "true" or "aliases" in meta):
+        return "route review"
+    if status == "superseded":
+        successor = fields.get("superseded_by", "")
+        if not NEW_SLUG_RE.fullmatch(successor) or meta.get("superseded_by", successor) != successor:
+            return "missing or inconsistent successor"
+        dest = topic_in_store(root, successor)
+        if not dest.is_file() or dest.resolve() != dest:
+            return "missing successor"
+        other, evidence, safe = private_record(dest)
+        if (not safe or lifecycle(other, evidence) != "active" or other.get("status", "active") != "active"
+                or path.stem not in topic_list(other, "aliases")):
+            return "successor must own alias and be active and private"
+    elif fields.get("superseded_by") or meta.get("superseded_by"):
+        return "route review"
+    stamp = git("log", "-1", "--format=%ct", "HEAD", "--", str(path.relative_to(root))).strip()
+    try:
+        latest = max(float(stamp), dt.datetime.fromisoformat(fields["archived_at"]).timestamp(),
+                     dt.datetime.fromisoformat(meta["updated"]).timestamp())
+    except (KeyError, ValueError, OverflowError, OSError):
+        return "missing or invalid dates"
+    if time.time() - latest < RETENTION_DAYS[status] * 86400:
+        return "cooldown"
+    return ""
+
+
+def retention_inventory(root):
+    from memory import forget_plan, lifecycle, split_frontmatter, topic_files
+
+    rows = []
+    for path in topic_files(root):
+        fields, meta, _ = split_frontmatter(path.read_text(encoding="utf-8")) or ({}, {}, "")
+        status = lifecycle(fields, meta)
+        if status not in RETENTION_DAYS:
+            continue
+        hold = retention_hold(root, path)
+        if not hold:
+            _, edits, refs = forget_plan(root, path.stem)
+            if edits or refs:
+                hold = "index, alias or inbound reference"
+        rows.append(dict(path=str(path.relative_to(root)), status=status, hold=hold, sha256=file_sha256(path)))
+    return rows
+
+
+def cmd_retention(args):
+    from memory import atomic_write, locked, structured
+
+    scheduled = args == ["--scheduled"]
+    if scheduled and not RETENTION_ENABLED.is_file():
+        return 0
+    if args not in ([], ["--apply"], ["--scheduled"]):
+        die("usage: memctl retention [--apply|--scheduled]")
+    guard_state_isolation()
+    root = store_root()
+    if not structured(root) or not history_ready():
+        die("retention requires initialized structured history")
+    with locked(root), StateLock():
+        if pending_changes() or _load_held():
+            die("retention requires clean history and no held files")
+        _, head = _deletion_ledger()
+        rows = retention_inventory(root)
+    ready = [r for r in rows if not r["hold"]]
+    print(f"retention: {len(rows)} retired, {len(ready)} ready, {len(rows)-len(ready)} held")
+    if not args:
+        print(json.dumps(rows, ensure_ascii=False))
+        return 0
+    report = dict(started=now(), head=head, rows=rows, deleted=[])
+
+    def save():
+        atomic_write(RETENTION_REPORT, json.dumps(report, indent=2) + "\n", mode=0o600)
+
+    save()
+    if ready:
+        if memory_py(["doctor"]).returncode or cmd_verify(["--since", "30"]):
+            die("retention preflight failed")
+        cmd_bundle([])
+        for row in ready[:5 if scheduled else 20]:
+            result = memory_py(["forget", row["path"], "--confirm", "--reason",
+                                f"private {row['status']} retention after {RETENTION_DAYS[row['status']]} days",
+                                "--retire-sha256", row["sha256"], "--retire-head", head])
+            if result.returncode:
+                die(result.stderr or "forget failed")
+            print(result.stdout, end="")
+            with StateLock():
+                expected_parent = head
+                entries, head = _deletion_ledger()
+                deletion, receipt = entries[-2:]
+                if (deletion["op"] != "forget" or deletion["files"] != [row["path"]]
+                        or receipt["op"] != "resolve-deletion" or receipt["resolves"] != deletion["hash"]
+                        or receipt["recoverable_at"] != expected_parent):
+                    die("retention receipt mismatch")
+                report["deleted"].append(dict(path=row["path"], receipt=receipt["hash"],
+                                              restore=receipt["recoverable_at"]))
+                save()
+        if memory_py(["doctor"]).returncode or cmd_verify(["--since", "30"]):
+            die("retention postflight failed")
+    report.update(finished=now(), final_head=head)
+    save()
+    return 0
+
+
 def cmd_forget_topic(args: list[str]) -> int:
     from memory import atomic_write, forget_plan, locked
 
     reason = (_opt(args, "--reason") or "").strip()
     confirmed = _opt(args, "--confirm", flag=True)
     allow_public = _opt(args, "--allow-public", flag=True)
+    digest = _opt(args, "--retire-sha256")
+    expected_head = _opt(args, "--retire-head")
     if len(args) != 1 or not reason:
         die("usage: memory.py forget <topic> --confirm [--allow-public] --reason R")
     guard_state_isolation()
@@ -684,6 +820,10 @@ def cmd_forget_topic(args: list[str]) -> int:
         if pending_changes():
             die("store has pending changes; snapshot or resolve them before forgetting")
         relative = path.relative_to(root).as_posix()
+        if digest is not None or expected_head is not None:
+            if (allow_public or edits or expected_head != restore_at or file_sha256(path) != digest
+                    or retention_hold(root, path) or _load_held()):
+                die("retention plan is stale or unsafe")
         originals = {file: file.read_bytes().decode("utf-8") for file in (path, *edits)}
         changes = {relative: "D", **{file.relative_to(root).as_posix(): "M" for file in edits}}
         who = {**detect_agent(), "via": "memory.py"}
@@ -1795,6 +1935,15 @@ def doctor_checks(deep: bool) -> list[dict]:
     age = (time.time() - bundles[-1].stat().st_mtime) / 3600 if bundles else None
     add("backup.bundle", age is not None and age < 50,
         f"latest bundle {bundles[-1].name} ({age:.0f}h old)" if bundles else "no bundle yet", level="WARN")
+    if RETENTION_ENABLED.is_file():
+        try:
+            finished = json.loads(RETENTION_REPORT.read_text())["finished"]
+            elapsed = time.time() - dt.datetime.fromisoformat(finished).timestamp()
+        except (OSError, ValueError, KeyError, TypeError, OverflowError):
+            elapsed = -1
+        add("retention.fresh", 0 <= elapsed < 30 * 3600, f"last successful run age {elapsed:.0f}s")
+        rc, out = _run(["systemctl", "is-active", "shared-memory-retire.timer"], timeout=10)
+        add("retention.timer", rc == 0 and out.strip() == "active", out.strip())
     for unit in wiring.get("timers", []):
         rc, out = _run(["systemctl", "is-active", unit], timeout=10)
         add(f"timer.{unit.split('.')[0]}", out.strip() == "active", f"{unit}: {out.strip()}", level="WARN")
@@ -1983,7 +2132,7 @@ def main(argv: list[str]) -> int:
     table = {"init": cmd_init, "snapshot": cmd_snapshot, "log": cmd_log, "show": cmd_show,
              "restore": cmd_restore, "reattribute": cmd_reattribute, "attest": cmd_attest,
              "resolve-deletion": cmd_resolve_deletion, "forget-topic": cmd_forget_topic,
-             "inject-worker": cmd_inject_worker,
+             "inject-worker": cmd_inject_worker, "retention": cmd_retention,
              "bundle": cmd_bundle, "verify": cmd_verify,
              "index-view": cmd_index_view, "doctor": cmd_doctor, "hook": cmd_hook}
     if cmd not in table:
