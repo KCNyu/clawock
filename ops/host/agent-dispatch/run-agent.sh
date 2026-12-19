@@ -538,7 +538,7 @@ wake_origin() {  # <event: end|quota> <notice>
   return 0
 }
 
-# Remaining subscription quota (claude/codex) or DeepSeek money balance (dsh) as "\n额度：…",
+# Remaining subscription quota (claude/codex) or DeepSeek money balance (dsh) as "额度：…",
 # read the same way as the dsh balance chip (quota.mjs); empty for opencode, which has no
 # account. Also logged as a `quota |` line. Bounded below the on_signal budget: 20s attempt
 # The stop handler uses the bounded urgent notification policy.
@@ -551,28 +551,221 @@ quota_line() {
   esac
   [ -n "$line" ] || line="额度：未读到（超时或读取脚本失败）"
   echo "quota | $line" >&2
-  printf '\n%s' "$line"
+  printf '%s' "$line"
 }
 
-# What this run cost at API list prices, as "\n花费：…". `COST_USD` is an estimate from the
-# tokens and model price table, not a bill, and it is read after every attempt with a bounded
-# timeout. An empty value means the usage read found nothing (or timed out): leave the line out
-# rather than call an unknown amount $0. A value left from an earlier read is marked as such.
-# `free` is opencode's free pool; a priced zero still prints, because the estimate did see
-# priced tokens.
-cost_line() {  # <1 when the latest usage read returned a COST_USD line>
-  local cost=$COST_USD note=""
+# Compact a raw `quota_line` readout for the phone notice's single-line footer (full details
+# stay in `run.log` via `quota |`). Returns empty on read failures so phone notices stay clean.
+compact_quota() {
+  local raw=${1:-}
+  raw=${raw#$'\n'}
+  [ -n "$raw" ] || return 0
+  case "$raw" in
+    *"未读到"*|*"读取失败"*) return 0 ;;
+  esac
+  if command -v python3 >/dev/null; then
+    python3 -c '
+import re, sys
+s = sys.argv[1].strip()
+s = re.sub(r"^额度[：:]\s*", "", s)
+m = re.search(r"余额\s*[¥$€£]?\s*[0-9]+(?:\.[0-9]+)?", s)
+if m:
+    print(re.sub(r"\s+", " ", m.group(0)).strip(), end="")
+    sys.exit(0)
+wins = re.findall(r"(5h|周(?:额度)?)\s*已用\s*(\d+%)\s*(⚠)?", s)
+if wins:
+    parts = [w.replace("额度", "") + " " + p + warn for w, p, warn in wins]
+    print("额度 " + " / ".join(parts), end="")
+    sys.exit(0)
+if "剩余" in s:
+    segs = []
+    for grp in s.split("|"):
+        grp = grp.strip()
+        gname = "Gemini " if grp.startswith("Gemini") else ("3P " if grp.startswith("3P") else "")
+        rem = re.findall(r"(5h|周(?:额度)?)\s*剩余\s*(\d+%)", grp)
+        if rem:
+            segs.append(gname + "/".join(w.replace("额度", "") + "剩" + p for w, p in rem))
+    if segs:
+        out = "额度 " + " · ".join(segs)
+        if "⚠" in s and "⚠" not in out:
+            out += "⚠"
+        print(out[:48], end="")
+        sys.exit(0)
+s = re.sub(r"（[^）]*）|\([^)]*\)", "", s)
+s = re.sub(r"\s*·\s*", " / ", s)
+s = re.sub(r"\s+", " ", s).strip(" /·")
+if s:
+    print(("额度 " + s)[:44], end="")
+' "$raw"
+  else
+    raw=${raw#额度：}
+    printf '额度 %s' "${raw:0:40}"
+  fi
+}
+
+# Compact API-price estimate for the phone notice's single-line footer. `COST_USD` is an
+# estimate from the tokens and model price table, not a bill, and is read after every attempt
+# with a bounded timeout. Empty omits it; a value left from an earlier read is marked as such;
+# `free` names opencode's free pool; a priced zero still prints.
+compact_cost() {  # <1 when the latest usage read returned a COST_USD line>
+  local cost=$COST_USD
   if [ "$cost" = free ]; then
-    printf '\n花费：免费（opencode 免费池）'
+    printf '免费'
     return 0
   fi
   [[ $cost =~ ^[0-9]+(\.[0-9]{2})?$ ]] || return 0
-  [ "${1:-}" = 1 ] || note="，截至上一次读数"
-  printf '\n花费：$%s（按 API 价估算%s）' "$cost" "$note"
+  if [ "${1:-}" = 1 ]; then
+    printf '约 $%s' "$cost"
+  else
+    printf '约 $%s(上次)' "$cost"
+  fi
+}
+
+# Format FINAL_TEXT for plain-text mobile reading (WeChat / Telegram):
+# - strips ```agent-dispatch``` machine blocks and standalone STATUS:/NEEDS: lines
+#   (actionable NEEDS is surfaced separately near the top of the notice)
+# - converts Markdown headings/bold/links/inline-code/tables into clean plain text
+# - clips cleanly to <max_chars> from head (reports) or tail (errors) at a line/sentence
+#   boundary when possible, marking truncation with "…".
+format_notice_body() {  # <head|tail> <max_chars>
+  local mode=${1:-head} max_chars=${2:-520}
+  if command -v python3 >/dev/null; then
+    python3 -c '
+import re, sys
+
+mode = sys.argv[1]
+max_chars = max(40, int(sys.argv[2]))
+text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")
+
+text = re.sub(r"(?ms)^```agent-dispatch[ \t]*\n.*?^```[ \t]*(?:\n|$)", "", text)
+
+def strip_inline_md(s: str) -> str:
+    s = re.sub(r"\[([^\]]*)\]\(([^)]+)\)", lambda m: m.group(1).strip() or m.group(2).strip(), s)
+    s = re.sub(r"\*\*([^\n*]+?)\*\*", r"\1", s)
+    s = re.sub(r"(?<!\w)__([^\n_]+?)__(?!\w)", r"\1", s)
+    s = re.sub(r"`([^`\n]+)`", r"\1", s)
+    return s
+
+def is_table_line(line: str) -> bool:
+    s = line.strip()
+    return s.startswith("|") and s.endswith("|") and s.count("|") >= 2
+
+def is_table_sep(line: str) -> bool:
+    s = line.strip().strip("|")
+    return bool(s) and all(re.fullmatch(r"[\s:-]+", cell) for cell in s.split("|"))
+
+raw_lines = text.split("\n")
+out_lines = []
+i, n = 0, len(raw_lines)
+in_code = False
+while i < n:
+    line = raw_lines[i]
+    stripped = line.strip()
+
+    if re.match(r"^```", stripped):
+        in_code = not in_code
+        i += 1
+        continue
+
+    if in_code:
+        out_lines.append(line.rstrip())
+        i += 1
+        continue
+
+    if re.match(r"^STATUS:[ \t]*(?:DONE|PARTIAL|BLOCKED)[ \t]*$", stripped):
+        i += 1
+        continue
+    if re.match(r"^NEEDS:[ \t]*", stripped):
+        i += 1
+        continue
+    m_restart = re.match(r"^RESTART:[ \t]*(.+?)[ \t]*$", stripped)
+    if m_restart:
+        out_lines.append("已重启：" + strip_inline_md(m_restart.group(1)))
+        i += 1
+        continue
+
+    if re.fullmatch(r"[-*_]{3,}", stripped):
+        i += 1
+        continue
+
+    if is_table_line(line):
+        tbl = []
+        while i < n and is_table_line(raw_lines[i]):
+            tbl.append(raw_lines[i])
+            i += 1
+        has_header_sep = len(tbl) >= 2 and is_table_sep(tbl[1])
+        data_rows = tbl[2:] if has_header_sep else [r for r in tbl if not is_table_sep(r)]
+        for row in data_rows:
+            if is_table_sep(row):
+                continue
+            cells = [strip_inline_md(c.strip()) for c in row.strip().strip("|").split("|")]
+            cells = [c for c in cells if c]
+            if not cells:
+                continue
+            if len(cells) == 2:
+                out_lines.append(f"- {cells[0]}：{cells[1]}")
+            else:
+                out_lines.append("- " + " · ".join(cells))
+        continue
+
+    m_head = re.match(r"^#{1,6}[ \t]+(.+?)[ \t]*#*$", stripped)
+    if m_head:
+        out_lines.append(strip_inline_md(m_head.group(1)))
+        i += 1
+        continue
+
+    line_clean = re.sub(r"^[ \t]*[*•][ \t]+", "- ", line.rstrip())
+    out_lines.append(strip_inline_md(line_clean))
+    i += 1
+
+cleaned = []
+blank_run = 0
+for ln in out_lines:
+    if not ln.strip():
+        blank_run += 1
+        if blank_run <= 1 and cleaned:
+            cleaned.append("")
+    else:
+        blank_run = 0
+        cleaned.append(ln)
+while cleaned and not cleaned[-1].strip():
+    cleaned.pop()
+
+res = "\n".join(cleaned).strip()
+if not res or len(res) <= max_chars:
+    sys.stdout.write(res)
+    sys.exit(0)
+
+if mode == "tail":
+    chunk = res[-(max_chars - 1):]
+    nl = chunk.find("\n")
+    if 0 < nl <= max(20, len(chunk) // 4):
+        chunk = chunk[nl + 1:]
+    sys.stdout.write("…" + chunk.lstrip("\n"))
+else:
+    chunk = res[:max_chars - 1]
+    floor = int(len(chunk) * 0.65)
+    cut = chunk.rfind("\n")
+    if cut >= floor:
+        chunk = chunk[:cut]
+    else:
+        best = -1
+        for sep in ("。", "！", "？", "；", ". ", "! ", "? "):
+            pos = chunk.rfind(sep)
+            if pos >= floor and pos + len(sep) > best:
+                best = pos + len(sep)
+        if best > 0:
+            chunk = chunk[:best]
+    sys.stdout.write(chunk.rstrip() + "…")
+' "$mode" "$max_chars"
+  else
+    sed '/^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
+      | clip "$mode" "$max_chars"
+  fi
 }
 
 finish() {
-  local icon
+  local icon status_label
   inbox_close
   classify_finish
   FINISHED_EPOCH=$(date +%s.%N)
@@ -601,7 +794,21 @@ finish() {
   release_agent_lock
   # Bounded: on the cancel path this shares on_signal's 80s kill-after with the notification.
   update_usage "${FINISH_USAGE_TIMEOUT:-20}"
-  case "$STATE" in ok) icon="✅" ;; unverified) icon="⚠️" ;; quota|blocked|timeout|cancelled) icon="⏸️" ;; *) icon="❌" ;; esac
+  case "$STATE" in
+    ok) icon="✅"; status_label="已完成" ;;
+    partial)
+      if [ "$OUTCOME" = BLOCKED ]; then
+        icon="⏸️"; status_label="已阻塞"
+      else
+        icon="⚠️"; status_label="部分完成"
+      fi ;;
+    unverified) icon="⚠️"; status_label="待核实" ;;
+    quota) icon="⏸️"; status_label="额度不足" ;;
+    blocked) icon="⏸️"; status_label="已阻塞" ;;
+    timeout) icon="⏸️"; status_label="已超时" ;;
+    cancelled) icon="⏸️"; status_label="已取消" ;;
+    *) icon="❌"; status_label="执行失败" ;;
+  esac
   # A claude session id is chosen up front (--session-id); it only exists once claude wrote it.
   session_exists || SESSION=""
   write_result
@@ -614,50 +821,59 @@ finish() {
     unstarted_note="（其中 $unstarted 条已取走，但那一轮没启动）"
   fi
   pending=$((pending + unstarted))
-  local resume_hint=""
+
+  local raw_quota q_short c_short action_note notes
+  raw_quota=$(quota_line)
+  q_short=$(compact_quota "$raw_quota")
+  c_short=$(compact_cost "$USAGE_READ")
   if [ -n "$SESSION" ]; then
-    resume_hint="
-继续或追加要求：dispatch.sh append $ID < 指令.md（同一会话续跑）"
-    [ "$pending" -gt 0 ] && resume_hint="
-有 $pending 条追加指令没送到${unstarted_note}，重发：dispatch.sh append $ID < 指令.md"
+    action_note="可追加指令或查日志"
+  else
+    action_note="详情可查日志"
   fi
-  local open_hint=""
-  if [ "$AGENT" = claude ] && [ -n "$SESSION" ]; then
-    open_hint="
-查看会话：在 $CWD 下 claude --resume $SESSION"
-  elif [ "$AGENT" = opencode ] && [ -n "$SESSION" ]; then
-    open_hint="
-查看会话：在 $CWD 下 opencode -s $SESSION"
-  elif [ "$AGENT" = agy ] && [ -n "$SESSION" ]; then
-    open_hint="
-查看会话：在 $CWD 下 agy --conversation $SESSION"
-  elif [ "$AGENT" = dsh ] && [ -n "$SESSION" ]; then
-    open_hint="
-继续会话：在 $CWD 下 dsh --profile headless --session-id $SESSION \"<消息>\""
-  elif [ "$AGENT" = mcode ] && [ -n "$SESSION" ]; then
-    open_hint="
-继续会话：在 $CWD 下 mcode exec --session $SESSION \"<消息>\""
-  fi
-  local quota cost; quota=$(quota_line); cost=$(cost_line "$USAGE_READ")
-  # The question block must survive notify()'s 900-character head clip, so a question shortens
-  # the model-report excerpt and sits before the optional hints. The first line carries the
-  # fact into wake_origin (which keeps only that line).
-  local summary_chars=500 question_block="" head_extra=""
+  notes="$action_note"
+  [ -n "$c_short" ] && notes+=" · $c_short"
+  [ -n "$q_short" ] && notes+=" · $q_short"
+
+  # Structured phone notice, same skeleton for every event (WeChat/Telegram plain text):
+  #   header / 【结论】 / 【需要你处理】 (only when present) / 【等你决定】 / 【备注】
+  # The first line also feeds wake_origin (which keeps only that line). Under notify()'s
+  # 900-char head clip, reserve every block first and clip only the report summary.
+  local head_extra="" question_block="" needs_text="" pending_line=""
   if [ "$QUESTION" = open ]; then
-    summary_chars=180 head_extra="（有 1 个待你决定的问题）"
-    # Before the report excerpt: the answer command must survive notify()'s 900-character clip.
-    question_block="${QUESTION_NOTICE}
-"
+    head_extra=" · 待你决定"
+    question_block=${QUESTION_NOTICE%$'\n'}
+    while [[ "$question_block" == *$'\n' ]]; do question_block=${question_block%$'\n'}; done
   fi
-  # The machine block is not prose: keep it out of the phone notice (read-result still prints
-  # the full report). A sed range, so a report that merely mentions the fence is unaffected.
+  if [ -n "$NEEDS" ] && [ "$NEEDS" != none ]; then
+    needs_text="$NEEDS"
+  fi
+  if [ "$pending" -gt 0 ]; then
+    pending_line="⚠️ 有 $pending 条追加指令未送达${unstarted_note}，请重发。"
+    needs_text="${needs_text:+$needs_text$'\n'}$pending_line"
+  fi
+
+  local header="$icon $NAME · $status_label（$AGENT）${head_extra}"
+  local body_mode=head summary_chars=520
+  case "$STATE" in failed|quota|timeout|cancelled) body_mode=tail ;; esac
+  [ "$QUESTION" = open ] && summary_chars=180
+  local overhead=$(( ${#header} + ${#question_block} + ${#needs_text} + ${#notes} + 48 ))
+  local avail=$(( 880 - overhead ))
+  if [ "$avail" -lt "$summary_chars" ]; then
+    summary_chars=$(( avail > 120 ? avail : 120 ))
+  fi
+
   local summary_text
-  summary_text=$(printf '%s\n' "$FINAL_TEXT" | sed '/^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d' | clip tail "$summary_chars")
-  local notice="$icon 委派任务 $NAME（$AGENT）：$STATE${OUTCOME:+ / 模型自报 $OUTCOME}${head_extra}
-${question_block}${summary_text}
-${resume_hint}${open_hint}${quota}${cost}
-id：$ID
-日志：$DIR/run.log"
+  summary_text=$(printf '%s\n' "$FINAL_TEXT" | format_notice_body "$body_mode" "$summary_chars")
+  if [ -z "$summary_text" ] && [ "$STATE" = cancelled ]; then
+    summary_text="任务已取消。"
+  fi
+
+  local notice="$header"
+  [ -n "$summary_text" ] && notice+=$'\n\n【结论】\n'"$summary_text"
+  [ -n "$needs_text" ] && notice+=$'\n\n【需要你处理】\n'"$needs_text"
+  [ -n "$question_block" ] && notice+=$'\n\n'"$question_block"
+  [ -n "$notes" ] && notice+=$'\n\n【备注】\n'"$notes"
   # kcn 2026-11-01: every terminal task reports again; a non-cancel task with an origin
   # session also wakes it. The attention gate (#3231) silenced a clean DONE that reported
   # NEEDS: none; he still wants that end notice. OpenClaw mirrors the WeChat leg into this
@@ -1696,9 +1912,17 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
     # notices on 2026-09-26/27, each exactly at the limit. Nothing else bounds this wait (the
     # cancel path's 30s is bounded by the stop budget; this is not that path); the agent lock
     # is released right after it.
-    QUOTA_NOTICE="⏳ 委派任务 $NAME（$AGENT）额度用尽，$(date -d "@$wake" '+%m-%d %H:%M') 自动在同一会话续跑（第 $QUOTA_RESUMES_USED/$QUOTA_RESUMES 次，会重放历史上下文，缓存读取也有成本）。任务没卡住，不用取消。$(quota_line)
-id：$ID
-日志：$DIR/run.log"
+    Q_RAW=$(quota_line)
+    Q_SHORT=$(compact_quota "$Q_RAW")
+    Q_NOTES="续跑会重放上下文"
+    [ -n "$Q_SHORT" ] && Q_NOTES="${Q_SHORT} · $Q_NOTES"
+    QUOTA_NOTICE="⏳ $NAME · 额度等待中（$AGENT）
+
+【结论】
+将于 $(date -d "@$wake" '+%m-%d %H:%M') 自动续跑（第 $QUOTA_RESUMES_USED/$QUOTA_RESUMES 次），任务未卡住，不用取消。
+
+【备注】
+$Q_NOTES"
     notify "$QUOTA_NOTICE" "quota:$QUOTA_RESUMES_USED" normal
     wake_origin quota "$QUOTA_NOTICE"
     # The wait releases the agent lock (kcn 2026-09-26: a claude task asleep on its 5h reset held
