@@ -167,8 +167,13 @@ class NotifyEndToEndTests(unittest.TestCase):
         (self.codex_dir / "models_cache.json").write_text(
             '{"models":[{"slug":"gpt-6.1-astra"},{"slug":"gpt-6.1-sol"}]}\n'
         )
-        repo_src = ROOT.parents[2] / "src" if len(ROOT.parents) >= 3 else None
-        self.notify_src = str(repo_src) if repo_src and (repo_src / "clawock").is_dir() else None
+        notify_src = os.environ.get("AGENT_DISPATCH_NOTIFY_SRC")
+        if not notify_src:
+            for candidate in (Path.cwd() / "src", ROOT.parents[2] / "src" if len(ROOT.parents) >= 3 else None):
+                if candidate and (candidate / "clawock").is_dir():
+                    notify_src = str(candidate)
+                    break
+        self.notify_src = notify_src
 
         # Custom fake claude whose output is driven by $FAKE_DIR/claude.json.tmpl + exit code
         fake_claude = self.bin / "claude"
