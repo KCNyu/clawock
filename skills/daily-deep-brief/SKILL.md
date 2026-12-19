@@ -1,6 +1,6 @@
 ---
 name: daily-deep-brief
-description: 工作日 08:03 HKT 盘前简报 cron。先运行 preflight，输入为同代决策摘要及按需证据。写 plan、judgment 和 insights JSON，再运行 postflight 校验、渲染和投递。休市时结束，手动复盘使用 portfolio-swarm-review。
+description: 盘前简报 cron（排程由 config/cron-schedules.json 定义）。先运行 preflight，输入为同代决策摘要及按需证据。写 plan、judgment 和 insights JSON，再运行 postflight 校验、渲染和投递。休市时结束，手动复盘使用 portfolio-swarm-review。
 ---
 
 # Daily Deep Brief (08:03 HKT, weekday)
