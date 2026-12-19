@@ -1,28 +1,28 @@
 :root {
     color-scheme: dark light;
-    --bg: #0D1C32;
+    --bg: #041635;
     --bg-glow: rgba(92,164,232,.0);
     --bg-glow-2: rgba(92,164,232,.0);
     --bg-glow-3: rgba(92,164,232,.0);
-    --aura-1: rgba(92,164,232,.0);
-    --aura-2: rgba(92,164,232,.0);
-    --aura-3: rgba(92,164,232,.0);
+    --aura-1: rgba(0,110,255,.13);
+    --aura-2: rgba(0,146,255,.10);
+    --aura-3: rgba(0,97,255,.09);
     --glass-panel: var(--surface-1);
     --spot: rgba(255,255,255,.0);
     --glint: rgba(255,255,255,.0);
-    --surface-0: #122640;
-    --surface-1: #172F4C;
-    --surface-2: #1B3655;
-    --surface-3: #203E60;
-    --overlay: #32557B;
-    --border-subtle: #345473;
-    --border-strong: #557695;
+    --surface-0: #061F46;
+    --surface-1: #092857;
+    --surface-2: #0D3369;
+    --surface-3: #123C76;
+    --overlay: #164782;
+    --border-subtle: #204779;
+    --border-strong: #4379B6;
     --text-primary: #F7FBFF;
-    --text-secondary: #B8CEE7;
-    --text-tertiary: #8EA8C5;
+    --text-secondary: #B3CFF4;
+    --text-tertiary: #89A9CF;
     --accent: #78C4FF;
     --accent-strong: #3B8AD9;
-    --accent-soft: #224D79;
+    --accent-soft: #104688;
     --positive: #45DDA7;
     --negative: #FF939D;
     --positive-display: #47E1AE;
@@ -31,10 +31,10 @@
     --neutral: #8EA8C5;
     --negative-ink: #FFACB5;
     --positive-ink: #67EBBA;
-    --accent-ink: #9CD6FF;
+    --accent-ink: #C0E6FF;
     --warning-ink: #FFCB76;
     --focus: #8AC3F7;
-    --on-accent: #0D1C32;
+    --on-accent: #041635;
     --viz-1: #78C4FF;
     --viz-2: #C59AFF;
     --viz-3: #3EA895;
@@ -46,8 +46,8 @@
     --shade-2: rgba(0,0,0,.38);
     --shade-3: rgba(0,0,0,.52);
     --shade-4: rgba(0,0,0,.64);
-    --air-top: rgba(59,154,255,.19);
-    --air-side: rgba(45,194,255,.085);
+    --air-top: rgba(0,109,255,.28);
+    --air-side: rgba(0,163,255,.14);
     --gloss-1: rgba(255,255,255,.04);
     --gloss-2: rgba(255,255,255,.08);
     --glare: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0));
@@ -73,37 +73,39 @@
     --spec-1: rgba(255,255,255,.085);
     --spec-2: rgba(255,255,255,.16);
     --spec-bottom: rgba(255,255,255,.03);
-    --glass-border: rgba(255,255,255,.13);
-    --glass-border-hover: var(--border-strong);
-    --glass-tab-hover-border: var(--border-subtle);
-    --dm-btn-hover-border: var(--accent);
-    --sheen-1: linear-gradient(180deg, rgba(255,255,255,.03) 0%, rgba(255,255,255,0) 34%);
-    --sheen-2: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 40%);
-    --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.02) 48%, rgba(255,255,255,0) 100%);
+    --glass-border: rgba(114,186,255,.16);
+    --glass-border-hover: rgba(114,186,255,.26);
+    --glass-tab-hover-border: transparent;
+    --dm-btn-hover-border: var(--glass-border-hover);
+    --sheen-1: linear-gradient(165deg, rgba(77,162,255,.085), transparent 180px);
+    --sheen-2: linear-gradient(155deg, rgba(47,157,255,.16), transparent 55%);
+    --glass-sheen: linear-gradient(165deg, rgba(175,224,255,.12), transparent 52%);
     --glass-menu-sheen: var(--glass-sheen);
     --edge-bottom: inset 0 -1px 0 var(--spec-bottom);
     --shadow-topbar: inset 0 -1px 0 var(--glass-border), 0 6px 16px -12px var(--shade-3);
     --shadow-card: inset 0 1px 0 var(--spec-1), 0 1px 2px var(--shade-1), 0 6px 14px -10px var(--shade-2);
     --shadow-card-hover: inset 0 1px 0 var(--spec-2), 0 2px 5px var(--shade-1), 0 8px 16px -10px var(--shade-2);
     --shadow-float: inset 0 1px 0 var(--spec-2), inset 0 -1px 0 var(--spec-bottom), 0 12px 28px -10px var(--shade-4), 0 2px 6px var(--shade-2);
-    --shadow-lens: inset 0 1px 0 var(--spec-2), 0 1px 3px var(--shade-2), 0 3px 8px -3px var(--shade-2);
+    --shadow-lens: inset 0 1px 0 var(--spec-2), 0 2px 6px -3px rgba(0,12,46,.38);
     --shadow-control: var(--shadow-lens);
     --shadow-menu-btn: var(--shadow-lens);
-    --shadow-seg-track: inset 0 1px 2px var(--shade-1);
-    --glass-topbar: color-mix(in srgb, var(--surface-0) 76%, transparent);
+    --shadow-seg-track: none;
+    --glass-topbar: rgba(4,26,65,.78);
     --glass-deck: var(--surface-1);
-    --glass-float: color-mix(in srgb, var(--surface-1) 76%, transparent);
+    --glass-float: rgba(6,33,76,.90);
     --glass-card: var(--glass-float);
     --glass-verdict: var(--surface-1);
-    --glass-pill: color-mix(in srgb, var(--surface-2) 68%, transparent);
-    --glass-track: var(--glass-pill);
+    --glass-pill: rgba(32,142,255,.10);
+    --glass-track: rgba(32,142,255,.08);
     --glass-menu-bg: var(--glass-pill);
-    --glass-lens: color-mix(in srgb, var(--surface-3) 90%, var(--text-primary) 5%);
-    --dm-lens: var(--overlay);
+    --glass-hover: rgba(32,142,255,.16);
+    --glass-press: rgba(32,142,255,.34);
+    --glass-lens: rgba(32,142,255,.26);
+    --dm-lens: var(--glass-lens);
     --glass-thin: var(--surface-1);
-    --blur-topbar: blur(10px) saturate(165%);
+    --blur-topbar: blur(10px) saturate(125%);
     --blur-deck: blur(16px) saturate(175%);
-    --blur-card: blur(16px) saturate(175%);
+    --blur-card: blur(16px) saturate(115%);
     --blur-thin: blur(10px) saturate(160%);
     --control-height: 26px;
     --control-inset: 9px;
@@ -170,27 +172,27 @@
   .sect-divider { letter-spacing: var(--tr-lg); }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #F4FAFF;
+      --bg: #EBF6FF;
       --bg-glow: rgba(255,255,255,.45);
       --bg-glow-2: rgba(93,175,255,.09);
       --bg-glow-3: rgba(75,209,255,.07);
-      --aura-1: rgba(96,165,250,.26);
-      --aura-2: rgba(108,162,252,.20);
-      --aura-3: rgba(56,189,248,.20);
-      --glass-panel: color-mix(in srgb, #FFFFFF 86%, transparent);
+      --aura-1: rgba(0,120,255,.19);
+      --aura-2: rgba(0,105,255,.15);
+      --aura-3: rgba(0,157,255,.13);
+      --glass-panel: rgba(255,255,255,.81);
       --spot: rgba(255,255,255,.85);
       --glint: rgba(96,165,250,.18);
       --surface-0: #FAFCFF;
       --surface-1: #FFFFFF;
       --surface-2: #EFF7FF;
-      --surface-3: #E3F0FD;
-      --overlay: #DFE7EF;
-      --border-subtle: #D8E0E8;
-      --border-strong: #B9C6D3;
-      --text-primary: #101821;
-      --text-secondary: #374554;
-      --text-tertiary: #596878;
-      --accent: #0966CC;
+      --surface-3: #DEEEFF;
+      --overlay: #D6EAFF;
+      --border-subtle: #CFE4FA;
+      --border-strong: #9EC7F2;
+      --text-primary: #081F42;
+      --text-secondary: #294667;
+      --text-tertiary: #496789;
+      --accent: #005ABA;
       --on-accent: #FFFFFF;
       --accent-strong: #155D99;
       --accent-soft: #DBEDFF;
@@ -202,29 +204,29 @@
       --neutral: #66788D;
       --negative-ink: #911B25;
       --positive-ink: #085B41;
-      --accent-ink: #064FA7;
+      --accent-ink: #003E90;
       --warning-ink: #6F4300;
-      --focus: #2B82C6;
-      --viz-1: #0966CC;
+      --focus: #0061BE;
+      --viz-1: #005ABA;
       --viz-2: #7141B8;
       --viz-3: #0D7680;
       --viz-4: #B36222;
       --viz-5: #5E6AD2;
       --viz-6: #5B6470;
       --viz-warm: #7D4C00;
-      --shade-1: rgba(18,33,48,.06);
-      --shade-2: rgba(18,33,48,.14);
-      --shade-3: rgba(18,33,48,.20);
-      --shade-4: rgba(18,33,48,.26);
-      --air-top: rgba(96,165,250,.18);
-      --air-side: rgba(56,189,248,.14);
+      --shade-1: rgba(0,76,166,.06);
+      --shade-2: rgba(0,76,166,.14);
+      --shade-3: rgba(0,76,166,.20);
+      --shade-4: rgba(0,76,166,.26);
+      --air-top: rgba(0,116,255,.19);
+      --air-side: rgba(0,161,255,.12);
       --gloss-1: rgba(255,255,255,.55);
       --gloss-2: rgba(255,255,255,.78);
       --glare: linear-gradient(115deg, rgba(255,255,255,.72), rgba(255,255,255,.18) 30%, transparent 52%);
       --pool: rgba(30,113,179,.045);
       --spec-1: rgba(255,255,255,.90);
       --spec-2: rgba(255,255,255,1);
-      --spec-bottom: rgba(18,33,48,.055);
+      --spec-bottom: rgba(0,76,166,.055);
       --glass-border: transparent;
       --glass-border-hover: transparent;
       --glass-tab-hover-border: transparent;
@@ -232,25 +234,27 @@
       --edge-bottom: inset 0 -1px 0 var(--spec-bottom);
       --sheen-1: linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,0) 88px);
       --sheen-2: linear-gradient(180deg, rgba(255,255,255,.58), rgba(255,255,255,.14) 160px, rgba(255,255,255,0));
-      --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.04) 40%, rgba(255,255,255,0) 100%);
+      --glass-sheen: linear-gradient(165deg, rgba(255,255,255,.52), transparent 56%);
       --glass-menu-sheen: linear-gradient(180deg, transparent, transparent);
-      --shadow-topbar: inset 0 1px 0 rgba(255,255,255,.72), 0 6px 20px -14px rgba(18,33,48,.11);
+      --shadow-topbar: inset 0 1px 0 rgba(255,255,255,.72), 0 6px 20px -14px rgba(0,76,166,.11);
       --shadow-card: inset 0 1px 0 var(--spec-1), var(--edge-bottom), 0 1px 2px -1px var(--shade-1), 0 10px 26px -14px var(--shade-2);
       --shadow-card-hover: inset 0 1px 0 var(--spec-2), 0 2px 5px var(--shade-1), 0 14px 32px -14px var(--shade-3);
-      --shadow-float: inset 0 1px 0 rgba(255,255,255,.78), 0 12px 30px -10px rgba(18,33,48,.14), 0 2px 8px -2px rgba(18,33,48,.05);
-      --shadow-lens: inset 0 1px 0 rgba(255,255,255,.72), 0 1px 6px -3px rgba(18,33,48,.07);
+      --shadow-float: inset 0 1px 0 rgba(255,255,255,.78), 0 12px 30px -10px rgba(0,76,166,.14), 0 2px 8px -2px rgba(0,76,166,.05);
+      --shadow-lens: inset 0 1px 0 var(--spec-2), 0 2px 6px -3px rgba(0,80,190,.22);
       --shadow-control: none;
       --shadow-menu-btn: none;
       --shadow-seg-track: none;
-      --glass-topbar: rgba(247,252,255,.78);
-      --glass-deck: color-mix(in srgb, #FFFFFF 84%, transparent);
-      --glass-float: color-mix(in srgb, #FFFFFF 76%, transparent);
+      --glass-topbar: rgba(242,250,255,.73);
+      --glass-deck: rgba(255,255,255,.77);
+      --glass-float: rgba(249,253,255,.90);
       --glass-card: color-mix(in srgb, #FFFFFF 50%, transparent);
       --glass-verdict: var(--glass-card);
       --glass-pill: color-mix(in srgb, #FFFFFF 24%, transparent);
-      --glass-track: rgba(25,105,205,.075);
+      --glass-track: rgba(0,112,255,.055);
       --glass-menu-bg: transparent;
-      --glass-lens: color-mix(in srgb, #FFFFFF 46%, transparent);
+      --glass-hover: rgba(0,112,255,.10);
+      --glass-press: rgba(0,112,255,.22);
+      --glass-lens: rgba(0,112,255,.16);
       --dm-lens: var(--glass-lens);
       --glass-thin: color-mix(in srgb, #FFFFFF 42%, transparent);
     }
@@ -293,9 +297,9 @@
   button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
   @media (max-width: 560px) {
     :root {
-      --blur-topbar: blur(10px) saturate(160%);
-      --blur-deck: blur(14px) saturate(170%);
-      --blur-card: blur(14px) saturate(170%);
+      --blur-topbar: blur(10px) saturate(120%);
+      --blur-deck: blur(14px) saturate(115%);
+      --blur-card: blur(14px) saturate(115%);
       --blur-thin: blur(8px) saturate(155%);
     }
   }
@@ -446,7 +450,7 @@
     body .deck-dots,
     body .filter-tab[aria-pressed="true"],
     body .panel-load-retry { background: var(--surface-2); border-color: var(--border-subtle); box-shadow: none; }
-    body .dm-actionbar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+    body .dm-actionbar button[aria-pressed="true"] { background: var(--accent-soft); }
     body .mkt-seg,
     body .dm-seg { background: var(--surface-0); border-color: var(--border-subtle); box-shadow: none; }
     body .desk-rail { background: var(--surface-1); }
@@ -597,7 +601,6 @@
     animation: confirm-pop var(--duration-standard) var(--ease-spring) backwards;
   }
   @keyframes confirm-pop { from { opacity: 0; transform: scale(.9); } }
-  .refresh-btn[disabled] { opacity: 0.6; cursor: not-allowed; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .tabs {
     display: flex; gap: var(--space-1); margin-top: var(--space-2); padding-bottom: var(--space-2);
@@ -3020,10 +3023,10 @@
       cursor: pointer; }
     .dm-actionbar button em { font-style: normal; font-family: var(--mono);
       font-size: var(--fs-xs); color: var(--text-dim); }
-    .dm-actionbar button[aria-pressed="true"] { background: var(--accent);
+    .dm-actionbar button[aria-pressed="true"] { background: var(--glass-sheen), var(--glass-lens);
       -webkit-backdrop-filter: none; backdrop-filter: none;
       box-shadow: none;
-      border-color: var(--accent); color: var(--on-accent); }
+      border-color: var(--glass-border); color: var(--accent-ink); }
     .dm-actionbar button[aria-pressed="true"] em { color: inherit; }
     .dm-actionnote { display: block; margin: 2px 0 0; }
     .dm-onlywide { display: none; }
@@ -4274,9 +4277,9 @@
   gap: var(--space-2);
   padding: 5px 11px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--fill-inset);
-  color: var(--text-secondary);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-sheen), var(--glass-track);
+  color: var(--accent-ink);
   font-size: var(--fs-xs);
   font-weight: 500;
   cursor: pointer;
@@ -4284,11 +4287,6 @@
   transition: color var(--duration-fast) var(--ease-standard),
               border-color var(--duration-fast) var(--ease-standard),
               transform var(--duration-fast) var(--ease-out);
-}
-.lg-section .fold-inline > summary,
-.bear-case .fold-inline > summary,
-.sector-block .fold-inline > summary {
-  background: var(--fill-inset-2);
 }
 .infl-more {
   display: flex;
@@ -4313,8 +4311,7 @@
 @media (hover: hover) and (pointer: fine) {
   .fold-inline > summary:hover,
   .fold-note > summary:hover {
-    color: var(--text-primary);
-    border-color: var(--border-strong);
+    border-color: var(--glass-border-hover);
   }
 }
 .fold-inline > summary:focus-visible,
@@ -4592,10 +4589,45 @@
 }
 .chart-hint { font-size: var(--fs-xs); line-height: 1.5; color: var(--text-tertiary); }
 
-/* Preserve the glass lens and give the selected control a visible blue field. */
-.tabs .tab-btn.active, .card .mkt-seg-btn.active {
+/* Replace the tint in place. Keep the lens sheen and touch background clip. */
+:is(.fold-inline, .fold-note)[open] > summary,
+:is(.pt-fold, .pt-expand, .dbt-more)[aria-expanded="true"] {
+  background: var(--glass-sheen), var(--glass-lens);
   color: var(--accent-ink);
-  background-color: var(--accent-soft);
+}
+.tab-btn.active, .mkt-seg-btn.active, .site-menu[open] > .site-menu-btn,
+.dm-seg button[aria-pressed="true"], .filter-tab[aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  body :is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button,
+           .filter-tab, .site-menu-btn, .panel-load-retry, .refresh-btn,
+           .fold-inline > summary, .fold-note > summary, .pt-fold, .pt-expand, .dbt-more):hover:not(:disabled, .active, [aria-pressed="true"], [aria-expanded="true"], details[open] > summary) {
+    background-color: var(--glass-hover);
+    color: var(--accent-ink);
+  }
+}
+body :is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button,
+         .filter-tab, .site-menu-btn, .panel-load-retry, .refresh-btn,
+         .fold-inline > summary, .fold-note > summary, .pt-fold, .pt-expand, .dbt-more):active:not(:disabled) {
+  background-color: var(--glass-press);
+  color: var(--accent-ink);
+}
+body button:is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button,
+               .filter-tab, .panel-load-retry, .refresh-btn, .pt-fold, .pt-expand, .dbt-more):disabled {
+  background: none;
+  color: var(--text-tertiary);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-track: var(--surface-2);
+    --glass-hover: var(--surface-3);
+    --glass-lens: var(--accent-soft);
+    --glass-press: var(--overlay);
+  }
 }
 /* Keep native hit boxes disjoint. Only the painted lens shrinks on touch. */
 @media (pointer: coarse), (max-width: 560px) {
