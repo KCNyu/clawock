@@ -349,8 +349,8 @@ A row's `module` is an import path, so a plugin can be any installed package.
 What mounting does not give it:
 
 - The research composition is mounted by `strategy-lab` and by the live
-  `strategy_scores` reader. The latter reads registered scores and the historical
-  lab ledger, never adopts candidate parameters or authorizes a trade.
+  `strategy_scores` reader. The reader uses the reviewed control or a verified
+  input release. It cannot authorize a trade.
 - A strategy's score is ranked by the optimiser on history cut at the signal
   session; the plugin never sees a later bar.
 - An optimiser's proposal is written through `strategy_lab/ledger.py`, which
@@ -526,13 +526,12 @@ interval of its mean rank IC above `prospective_ic_ci95_lower_gt` (0), and a
 latest verdict that survives without the single-source names (below), the lab
 writes one row to `memory/strategy-lab/row-edits.jsonl`: the parameters to move
 from and to, the evidence, each check, `status: proposed` and
-`live_permission: false`. `clawock strategy-lab row-edits` lists them. The lab
-has no code that applies one; applying it is an edit to the row in
-`config/strategy-plugins.json` that someone reviews. The two thresholds may be
+`live_permission: false`. `clawock strategy-lab row-edits` lists them. A proposal alone changes nothing.
+The reviewed release policy below governs effective parameters. The two thresholds may be
 raised in the row and not lowered below `boundaries.PROMOTION_FLOOR`.
 
 **A production reader.** The live row `strategy-scores` scores stored series
-only when their latest bar matches their market's latest completed session under each strategy's *registered* parameters, ranks
+only when their latest bar matches their market's latest completed session under each strategy's effective parameters, ranks
 the cross-section, and attaches the lab's standing: latest verdict, whether it
 survives the coverage check, each registration's score since, and proposed
 row edits. The brief's preflight puts the held names' rows in the context's
@@ -541,14 +540,11 @@ reason, and do not enter the ranking. An empty bar store is unavailable. The
 returned `measurement` is each strategy's own declaration of score units and
 window. Its historical lab standing is read from the same requested workspace
 as its bars. It is a reading with `live_permission: false`; no add, cut
-or size is computed from it. Because it reads the registered parameters only,
-a candidate changes what production sees on the day the row is edited and not
-before. The research rows are mounted when it is first read, so a research
-plugin that does not import leaves this reading `unavailable` and every other
-live row untouched.
+or size is computed from it. The research rows mount on first read. A loading error leaves
+this reading unavailable and every other live service untouched.
 
-What is still a person's step is the edit itself: reading the proposal,
-changing the row, and review.
+Changing the grid, control, allowed strategy names or release rules requires
+a reviewed configuration or code change.
 
 ### Coverage sensitivity
 
@@ -599,7 +595,7 @@ apply it on every write, and `strategy-lab verify` (and the end of every
 | a candidate was measured on bars that say they are adjusted, when the gate asks | `check_proposal`; `verify` |
 | a registration belongs to a cleared candidate and carries its parameters | `check_registration`; `verify` |
 | a row edit is only ever `proposed`, for a registration, on at least `PROMOTION_FLOOR` of prospective evidence, and not for a verdict that fails the coverage check | `check_row_edit` in `ledger.propose_row_edit`; `verify`; `promotion_thresholds` at mount |
-| the production reader scores registered parameters only | `strategy_scores.read`; `tests/test_strategy_plugins.py` |
+| the production reader accepts only configured controls or verified releases | `strategy_scores.read`; `tests/test_strategy_plugins.py` |
 | a prospective score counts sessions after the registration only | `check_proposal`; `verify` |
 | the lab writes no row and no live service | `tests/test_strategy_plugins.py`; `tests/package_edges.txt` prohibits production imports; the host mounts `strategy_scores` by name |
 
@@ -642,15 +638,14 @@ Its bar contract, limits and LLM/presentation roadmap are in
 [the workflow](intraday-research-workflow.md#the-reversion-kernel-packet-and-configuration); source research is in
 [the report](../research/intraday-strategies.md).
 
-### Daily attribution and parallel research scores
+### Daily attribution and input releases
 
 After the scheduled brief joins dashboard generation and lab recording, it writes
 `memory/strategy-lab/daily/YYYY-MM-DD.json` in the existing lab directory. Data-plane-only hosts keep these files local.
 Disabled lab runs and dry runs skip this work. A missed brief leaves no new
-receipt. A recorded failure produces a hold or withdrawal. The most recent
-receipt expires in 36 hours. Inspect two dated files with `git diff --no-index`.
-A withdrawal removes the comparison on the next read. The registered score,
-rank, policy and permission remain unchanged throughout.
+receipt. A recorded failure produces a hold or withdrawal. Optional research comparisons expire after 36 hours. Inspect two dated files with `git diff --no-index`.
+A withdrawal removes only the optional comparison. Read each strategy’s
+`releases` entry for the effective parameter decision.
 
 The receipt compares adjacent 30-calendar-day settlement windows. Entry uses
 the first open session strictly after the observation date and exit uses the
@@ -665,15 +660,48 @@ market exposure can explain apparent changes. Declines generate ablation
 hypotheses only. The official quant review and decision calibration keep their
 own windows, sample rules and confidence intervals.
 
-Only RSI has a registered search here. A parallel research reading requires
-a current ledger verdict, matching promoter edit, adjusted-only replication,
-net-of-cost clearance and positive paired forward intervals for IC, net excess
-and both improvements over the configured row. The fixed baskets start flat
-after both registration and its session cutoff. The reader checks the receipt
-against the ledger again. It never replaces the baseline. A change to the
-configured strategy still takes the reviewed configuration route. News and
-factor ablations need registered strategies and forward trials before adoption.
-Replay the offline contract with `python -m pytest -q tests/test_daily_evolution.py`.
+### Reviewed automatic replacement
+
+The `input_release` entry in `config/strategy-plugins.json` opts in two
+registered strategies. Install the reviewed file in the data workspace as
+well as the code checkout. A missing opt-in leaves the configured controls.
+The optimizer always measures against the fixed control. A verified adoption
+changes the parameters, score and cross-sectional rank the live
+`strategy_scores` service sends to the brief. It confers no trade permission
+and cannot change risk limits, order sizing or the factor universe.
+
+* RSI searches period and direction.
+* `factor-news` mixes the previous session's original sector-neutral
+  low-volatility and residual momentum ranks. It adds signed news, clipped
+  to one point in either direction, after a source reliability cutoff.
+  Only morning snapshots before 09:30 Hong Kong time qualify. Publications
+  must precede observation and duplicate clusters count once. Missing
+  snapshots and singleton sectors yield no score. The search covers the
+  rank mix, news weight and reliability threshold. It uses the same record,
+  registration, cost model, walk-forward search and promoter as RSI.
+
+Publication requires fresh daily inputs and a verified ledger, an exact
+configuration digest, passing OOS IC and lift intervals, PBO, net-of-cost and
+adjusted-only replication of the selected parameters. The exact pair must
+have at least 60 forward sessions after registration, a promoter edit and
+positive lower bounds for IC, IC lift, net excess and net lift. Nonzero news
+weights also require 20 affected observations and positive incremental net
+lift over the same rank mix with news turned off.
+
+The atomic file `memory/strategy-lab/input-releases.json` holds transitions
+and their ledger evidence hashes. The live reader reconstructs them and
+rechecks the evidence. A missing or unverifiable chain uses the configured
+control. Insufficient evidence during a run retains the current input.
+After adoption, a strictly negative upper 95% bound on the last 20 fully
+post-adoption net differences restores the control. A failed point stays
+retired under that configuration. There is no direct switch between two
+challengers. To withdraw the policy, review a config change disabling the
+opt-in. Preserve the log and compare dated receipts with `git diff --no-index`.
+
+Run `python -m pytest -q -s tests/test_input_releases.py` to replay the
+historical NVDA market path with synthetic cross-sectional effects and a
+deliberate reversal. This exercises the transition logic. It cannot estimate
+future performance.
 
 A receipt keeps an omission hypothesis open for 90 calendar days. Subsequent
 receipts count only observations strictly after the hypothesis date and show

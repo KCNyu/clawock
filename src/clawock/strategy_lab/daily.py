@@ -1,4 +1,4 @@
-"""Postflight research receipt and expiring comparison input for the next brief."""
+"""Postflight evidence, input releases and optional research comparisons."""
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -6,52 +6,12 @@ from pathlib import Path
 from clawock import history_store, instruments, sessions
 from clawock.paths import sidecar_dir
 from clawock.safe_io import safe_write_json
-from clawock.strategy_lab import boundaries, ledger
+from clawock.strategy_lab import boundaries, ledger, releases
+from clawock.strategy_lab.releases import objections
 from clawock.strategy_lab.attribution import HK, instant, replay
 from clawock.strategy_lab.plugins.row_edits import Promoter
 
 DIRECTORY = Path('memory/strategy-lab/daily')
-
-
-def positive(interval):
-    return (isinstance(interval, list) and len(interval) == 2
-            and all(type(x) in (int, float) for x in interval)
-            and 0 < interval[0] <= interval[1] < float('inf'))
-
-
-def objections(row, edits, promoter):
-    """Recheck today's exact pair even when yesterday earned a row edit."""
-    failures = list(row['refused_because'])
-    review = row['live_review']
-    if (row['status'] != 'candidate' or review['cleared'] is not True
-            or review['objections'] or 'net-of-cost' not in review['alternates']
-            or not any(a['id'] == 'net-of-cost' and a['would_pass'] is True
-                       for a in row['alternate_gates'])):
-        failures.append('live_review')
-    stats = row['measured']
-    if (stats['oos_sessions'] < 60 or stats['pbo'] is None or not 0 <= stats['pbo'] < .5
-            or not all(positive(stats[k]) for k in
-                       ('oos_ic_ci95', 'oos_lift_ci95', 'oos_net_excess_ci95'))):
-        failures.append('walk_forward')
-    selected = row['selected_params']
-    narrow = row['coverage_sensitivity'] or {}
-    if (not narrow.get('verdict_survives') or narrow.get('cleared') is not True
-            or narrow.get('selected_params') != selected):
-        failures.append('adjusted_only')
-    trial = next((t for t in row['prospective'] if t['params'] == selected), None)
-    if not trial:
-        return failures + ['no_prospective_trial']
-    failures.extend(c['check'] for c in promoter.judge(row, trial) if not c['passed'])
-    if not any(e['strategy'] == row['strategy'] and e['from_params'] == row['registered_params']
-               and e['to_params'] == selected and e['after_session'] == trial['after_session']
-               for e in edits):
-        failures.append('no_promoter_edit')
-    pair = trial.get('paired') or {}
-    if pair.get('sessions', 0) < promoter.describe()['min_prospective_sessions']:
-        failures.append('paired_sessions')
-    failures.extend(k for k in ('ic_ci95', 'lift_ci95', 'net_ci95', 'net_lift_ci95')
-                    if not positive(pair.get(k)))
-    return failures
 
 
 def evidence(root):
@@ -132,6 +92,7 @@ def collect(root, now, receipt):
     if 'calibration_freshness' not in failures:
         receipt['calibration'] = metrics['calibration']
         receipt['drivers'] = metrics['by_driver']
+    receipt['input_failures'] = list(failures)
     row, reasons = evidence(root)
     stamp = instant(row['recorded_at'])
     check(stamp.date() == day and stamp <= now and row.get('last_bar') == expected, 'lab_freshness')
@@ -161,6 +122,15 @@ def write(root, now, recorded):
             receipt['action'] = 'compare'
     except Exception as exc:
         receipt['failures'].append(type(exc).__name__ + ': ' + str(exc)[:160])
+    if 'input_failures' in receipt and 'proposal' in receipt:
+        try:
+            releases.publish(root, now, receipt)
+            changes = [d['action'] for d in receipt.get('releases', {}).values()
+                       if d['action'] != 'hold']
+            if changes:
+                receipt['action'] = changes[0] if len(set(changes)) == 1 else 'mixed'
+        except Exception as exc:
+            receipt['failures'].append(f'release: {type(exc).__name__}: {str(exc)[:160]}')
     safe_write_json(str(path), receipt, strict=True)
     return receipt
 

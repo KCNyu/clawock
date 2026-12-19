@@ -21,6 +21,7 @@ lab ledger (`--no-ledger` skips it); its proposal never carries live permission.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -147,7 +148,7 @@ def propose(kernel, report: dict) -> list[dict]:
     return written
 
 
-def record(kernel) -> int:
+def record(kernel, *, config_digest=None) -> int:
     """The scheduled run: every mounted strategy, into the ledger.
 
     One strategy failing does not stop the others; the exit status says
@@ -159,6 +160,7 @@ def record(kernel) -> int:
         try:
             report = kernel.get('optimizer').run(strategy, registrations=[
                 row for row in known if row['strategy'] == strategy])
+            report['config_digest'] = config_digest
             registered = keep(kernel, report)
             edits = propose(kernel, report)
         except Exception as exc:
@@ -343,6 +345,11 @@ def main(argv=None) -> int:
     if args.action == 'verify':
         rows, registered = ledger.load(), ledger.registrations()
         broken = boundaries.verify(rows, registered, ledger.row_edits())
+        from clawock.strategy_lab import releases
+        try:
+            releases.effective(workspace_root())
+        except Exception as exc:
+            broken.append(f'input releases: {exc}')
         for line in broken:
             print(line, file=sys.stderr)
         print(f'{len(rows)} ledger rows, {len(registered)} registrations, '
@@ -354,6 +361,7 @@ def main(argv=None) -> int:
     if not config.exists():
         # Book data, like the other `config/*.json`: absent means not set up.
         parser.exit(2, f'no strategy plugins are configured: {config} does not exist\n')
+    digest = hashlib.sha256(config.read_bytes()).hexdigest()
     kernel = mount(load_rows(config))
     try:
         if args.action == 'sources':
@@ -411,7 +419,7 @@ def main(argv=None) -> int:
             pending = {fiber.name: fiber.missing for fiber in kernel.fibers if fiber.missing}
             parser.exit(2, f'no optimizer is mounted; waiting plugins: {pending}\n')
         if args.action == 'record':
-            return record(kernel)
+            return record(kernel, config_digest=digest)
         try:
             report = kernel.get('optimizer').run(args.strategy)
         except (KeyError, ValueError) as exc:

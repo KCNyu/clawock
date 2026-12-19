@@ -22,14 +22,14 @@ import pytest
 from clawock.harness import brief_preflight
 from clawock.plugin_host import declarations, live, rows
 from clawock.plugin_host.kernel import Kernel, KernelError
-from clawock.strategies.plugins import bar_signals, daily_bars, morning_scans, preposition, quant_factors, rsi, sentiment
+from clawock.strategies.plugins import bar_signals, daily_bars, factor_news, morning_scans, preposition, quant_factors, rsi, sentiment
 from clawock.strategy_lab.plugins import strategy_scores
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / 'fixtures' / 'signal_sources'
 GOLDENS = FIXTURES / 'goldens.json'
 BARS = json.loads((FIXTURES / 'bars.json').read_text())['series']
-SOURCES = {'daily-bars': daily_bars, 'preposition': preposition, 'factors': quant_factors, 'bar-signals': bar_signals, 'rsi': rsi,
+SOURCES = {'factor-news': factor_news, 'daily-bars': daily_bars, 'preposition': preposition, 'factors': quant_factors, 'bar-signals': bar_signals, 'rsi': rsi,
            'sentiment': sentiment, 'strategy-scores': strategy_scores,
            'morning-scans': morning_scans}
 
@@ -42,7 +42,7 @@ def test_every_shipped_signal_source_row_carries_a_complete_declaration():
                if row.get('signal_source')}
     assert flagged == set(SOURCES)
     assert {row['id'] for row in live.DEFAULT_ROWS if row.get('signal_source')} == \
-        flagged - {'rsi'}
+        flagged - {'rsi', 'factor-news'}
     for identifier, module in SOURCES.items():
         declaration = declarations.of(module)
         assert declaration['id'] == identifier

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "registered_at": "2026-10-12",
   "purpose": "Two compositions of strategy plugins. `live` is what the brief, report and intraday paths compute with: each row provides a service those paths read. `plugins` is the research composition strategy-lab mounts: a row there registers parameters and a search space, never grants live permission, and a retrospective optimisation only ever produces a proposal.",
+  "input_release": {"schema": 1, "strategies": ["rsi", "factor-news"]},
   "live": [
     {"id": "factors", "module": "clawock.strategies.plugins.quant_factors", "config": {"sigma_target": 0.25}, "signal_source": true},
     {"id": "daily-bars", "module": "clawock.strategies.plugins.daily_bars", "config": {"adjustment": "qfq"}, "signal_source": true},
@@ -41,6 +42,15 @@
       "config": {
         "params": {"period": 14, "direction": "reversion"},
         "space": {"period": [5, 7, 9, 14, 21, 28], "direction": ["momentum", "reversion"]}
+      }
+    },
+    {
+      "id": "factor-news",
+      "module": "clawock.strategies.plugins.factor_news",
+      "signal_source": true,
+      "config": {
+        "params": {"low_vol_weight": 0.5, "news_weight": 0, "min_reliability": 0.8},
+        "space": {"low_vol_weight": [0.25, 0.5, 0.75], "news_weight": [0, 0.25], "min_reliability": [0.8, 0.5]}
       }
     },
     {

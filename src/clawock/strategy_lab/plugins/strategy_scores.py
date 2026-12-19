@@ -1,28 +1,14 @@
-"""The `strategy_scores` service: what each lab strategy says about the book today.
+"""Production scores use approved input releases, with configuration as the control.
 
-A strategy plugin is ranked by the lab and, until this row, read by nothing
-else. This is the production reader. For every strategy the research rows
-mount, it scores each stored series on its latest bar **under the parameters
-the row registers**, ranks the cross-section, and attaches the lab's standing
-for that strategy: the latest verdict, whether it survives without the names
-one provider vouches for, each registration's score since, and any row edit
-the lab has proposed.
-
-What it does not do is the point of the arrangement. A gated comparison may accompany the baseline for one brief cycle.
-It cannot change the registered score or rank. And it returns a reading, not a
-permission: the block says `live_permission: false`, and no add, cut or size
-is derived from it.
-
-The research rows are mounted on first use, not when this row is: a research
-plugin that fails to import must not take a live row down with it. If they
-cannot be mounted, `read()` answers `status: unavailable` and says why.
+Only verified transitions change the effective score and rank. Neither the
+control nor a replacement grants trade permission.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from clawock.strategy_lab import lab, ledger
+from clawock.strategy_lab import lab, ledger, releases
 from clawock.sessions import latest_completed_session
 from clawock.safe_io import to_strict_finite_number
 from clawock.plugin_host import declarations
@@ -33,7 +19,7 @@ SIGNAL_SOURCE = {
     'id': 'strategy-scores',
     'family': 'strategy',
     'summary': 'Each lab strategy\'s score and rank per stored name on its latest bar, under '
-               'the registered parameters, with the lab\'s standing for that strategy.',
+               'the effective parameters, with the lab\'s standing for that strategy.',
     'inputs': [
         {'name': 'bars', 'what': 'daily closes per name, oldest first, retired names left out',
          'source': 'memory/bars, raw, the store the brief settles on'},
@@ -48,7 +34,7 @@ SIGNAL_SOURCE = {
         {'field': 'as_of / bars', 'unit': 'latest stored ISO session date and raw bar basis text', 'window': 'this read', 'missing': 'absent when unavailable'},
         {'field': 'strategies.<name>.params / basis',
          'unit': 'registered parameter mapping and explanation',
-         'window': 'current config row, never selected candidate parameters',
+         'window': 'current reviewed grid and verified input release',
          'missing': 'strategy absent when not registered'},
         {'field': 'strategies.<name>.measurement',
          'unit': 'SIGNAL_SOURCE with strategy-specific score unit, window and missing behavior',
@@ -153,7 +139,7 @@ class StrategyScores:
         self._config = config
 
     def read(self, workspace, tickers=None, *, at=None) -> dict:
-        """Scores under registered parameters. `tickers` limits the rows reported;
+        """Scores under verified effective parameters. `tickers` limits the rows reported;
         the rank is always over every stored name."""
         workspace = Path(workspace)
         try:
@@ -170,10 +156,21 @@ class StrategyScores:
                 raise ValueError('no usable bar series in memory/bars')
             registry = kernel.get('strategies')
             strategies = {}
+            try:
+                active = {} if self._config else releases.effective(workspace, at)
+                release_error = None
+            except Exception as exc:
+                active, release_error = {}, type(exc).__name__
             for strategy in registry.names():
                 spec = registry.get(strategy)
                 from clawock.strategy_lab.daily import comparison
-                challenger = comparison(workspace, at, spec.params) if strategy == 'rsi' else None
+                params = active.get(strategy, spec.params)
+                challenger = (comparison(workspace, at, spec.params)
+                              if strategy == 'rsi' and strategy not in active else None)
+                try:
+                    features = spec.features(workspace) if spec.features else None
+                except (ValueError, TypeError, KeyError, OSError, AttributeError):
+                    features = {}
                 scores, reasons = {}, {}
                 for ticker, rows in series.items():
                     market = markets[ticker]
@@ -182,7 +179,10 @@ class StrategyScores:
                         scores[ticker] = None
                         reasons[ticker] = 'latest bar is not the latest completed market session'
                         continue
-                    score = to_strict_finite_number(spec.score(rows, spec.params))
+                    if features is not None:
+                        inputs = features.get(ticker, {}).get(rows[-1]['date'])
+                        rows = [dict(rows[-1], features=inputs)]
+                    score = to_strict_finite_number(spec.score(rows, params))
                     scores[ticker] = None if score is None else round(score, 4)
                     if score is None:
                         reasons[ticker] = 'strategy cannot measure a finite score from this series'
@@ -200,9 +200,10 @@ class StrategyScores:
                 if declaration is None:
                     raise ValueError(f'strategy {strategy!r} has no signal-source declaration')
                 strategies[strategy] = {
-                    'params': dict(sorted(spec.params.items())),
+                    'params': dict(sorted(params.items())),
                     'measurement': declaration,
-                    'basis': 'the parameters the row registers; a candidate changes nothing here',
+                    'basis': 'verified input release' if strategy in active else 'configured control',
+                    **({'release_error': release_error} if release_error else {}),
                     'ranked': len(order),
                     'rows': {ticker: {'score': scores[ticker], 'rank': rank.get(ticker),
                                       'last_bar': series[ticker][-1]['date'] if ticker in series else None,
