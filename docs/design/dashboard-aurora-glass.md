@@ -66,3 +66,51 @@ decision records only.
 Changes live in `site/` and the dashboard browser contract; revert the merge
 commit to return to the previous design. Re-run the browser guide capture after
 any rollback.
+
+
+## Component motion & detail polish
+
+A second pass (2026-12-20) refined buttons, the site-menu dropdown, view tabs,
+cards and status chips using patterns popularized by lightweight component
+galleries, implemented natively (CSS plus a few lines of vanilla JS — no
+external runtime, font or CSS bundle):
+
+- **React Bits (Glare Hover / shiny buttons) & Cult UI (Halo controls)**:
+  glass controls get a specular inner highlight (`--spec-wash`), a soft
+  `--btn-glow` halo on hover, a one-pixel hover lift via the `translate`
+  property (so the global `:active` press scale remains the sole `transform`
+  owner), and a springy focus/press response.
+- **Aceternity UI (Card Spotlight / hover border gradient)**: reading sheets
+  track the pointer with a radiance (`--spotlight`) fed by the existing
+  `--mx/--my` rAF writer, plus a brighter hairline edge and shadow on hover.
+- **Motion Primitives (Animated Background / tabs, dropdowns)**: a spring-
+  eased accent beam (`.tab-lens`) sits under the active tab and glides between
+  tabs at every width; the menu panel enters with a short opacity/clip reveal and its items
+  fade in on a 30–105 ms stagger (opacity/clip only, so geometry never
+  shifts while the popover settles); disclosure chevrons rotate on the spring
+  curve.
+- **Animate UI (disclosures / icons)**: folds and expanders share one glass
+  capsule face with a centered full-width more-toggle; menu icons use a clean
+  NeatIcons-style 1.6px outline set (15px) with explicit `width`/`height` and
+  `fill`/`stroke` attributes so a stale or missing stylesheet can never turn
+  them into oversized filled glyphs.
+- **Typography, copy and layout checks** (godly.website / Wonderlist /
+  cta.gallery / motionin.design references): the brand mark sits in a glass
+  app tile (30px) instead of floating as a bare blue shape; the trigger uses a
+  crisp SVG chevron and a compact painted face inside a 44px touch target; on
+  phones the six view tabs become equal-width cells in a segmented rail with
+  the sliding beam; the site-menu popover is a compact 188×188px sheet with no
+  in-panel heading (44px touch rows, 36px painted faces). Body copy and button
+  labels stay short and verb-led ("去风险页", "展开全文", "更早的 N 条").
+- **Chart tooltips** use `--font`, 12px radius, layered `--shade-4`/`--shade-2`
+  shadows and `confine: true` so they stay inside the plot on phones.
+- **Safari bottom-bar clearance**: compact viewports add
+  `max(96px, 64px + env(safe-area-inset-bottom))` bottom padding and scroll
+  padding to every panel, so the last KPI row and footer can always scroll
+  above the iOS Safari toolbar and home indicator.
+
+All of this motion is transform/opacity only, lives inside the global
+reduced-motion switch, and the spotlight is removed under reduced
+transparency; the static and browser gates for hover twins, press scale,
+corner scale, tint scale, contrast and no-layout-shift menu geometry continue
+to cover the new rules.
