@@ -715,8 +715,9 @@ expect "quiet task still finishes ok" "$e35b/$(field "$d35b" STATE)/$(field "$d3
 expect "NEEDS/ATTENTION/NOTICE recorded" "$(field "$d35b" NEEDS)/$(field "$d35b" ATTENTION)/$(field "$d35b" NOTICE)" "none/none/attempted"
 expect "both legs send for a quiet end" "$(send_count)" 2
 expect "no suppression line is written" "$(grep -c 'notify: suppressed' "$d35b/run.log")" 0
-expect "NEEDS: none and STATUS: DONE are stripped from phone notice" "$(grep -cE '^NEEDS:|^STATUS:' "$FAKE_DIR/openclaw.messages")" 0
-expect "quiet notice has 结论 and 备注 sections on both legs" "$(grep -c '^【结论】$' "$FAKE_DIR/openclaw.messages")/$(grep -c '^【备注】$' "$FAKE_DIR/openclaw.messages")" 2/2
+qmsgs=$FAKE_DIR/openclaw.messages
+expect "NEEDS: none and STATUS: DONE are stripped from phone notice" "$(grep -cE '^NEEDS:|^STATUS:' "$qmsgs")" 0
+expect "quiet notice has 结论 and 备注 sections on both legs" "$(grep -c '^【结论】$' "$qmsgs")/$(grep -c '^【备注】$' "$qmsgs")" 2/2
 expect_grep "the stage is idle, not working" "STAGE=idle" "$d35b/result.env"
 
 reset_fake claude needs-action
@@ -725,7 +726,7 @@ e35c=0; bash "$R" "$d35c" || e35c=$?
 expect "an action notice still finishes ok" "$e35c/$(field "$d35c" STATE)/$(field "$d35c" OUTCOME)" 0/ok/DONE
 expect "the action is published and needs a person" "$(field "$d35c" NEEDS)/$(field "$d35c" ATTENTION)/$(field "$d35c" NOTICE)" "授权港股数据/person/attempted"
 expect "both legs still go out for a real action" "$(send_count)" 2
-expect "actionable NEEDS has its own section on both legs" "$(grep -A1 '^【需要你处理】$' "$FAKE_DIR/openclaw.messages" | grep -c '^授权港股数据$')" 2
+expect "actionable NEEDS has its own section on both legs" "$(grep -A1 '^【需要你处理】$' "$qmsgs" | grep -c '^授权港股数据$')" 2
 
 reset_fake claude needs-none-partial
 d35d=$(mk notify-partial claude 900 300 weixin)
