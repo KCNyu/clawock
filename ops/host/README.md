@@ -44,7 +44,10 @@ ops/host/install_agent_dispatch.sh --rollback # undo the last install that chang
 
 `refresh_live.sh` runs it whenever the installed copy fails `--check`, even when the checkout
 was already current (cron's pushes fast-forward it too; merging
-alone installs nothing). Running tasks keep the file they opened; no unit is restarted.
+alone installs nothing). Each dispatch copies the installed `run-agent.sh` to
+`<task>/runner.sh` and the unit executes that immutable snapshot, so running tasks
+are unaffected by later installs or even in-place edits of the installed copy; no
+unit is restarted.
 `limits.env` and `notify.env` stay on the host and are never written by the installer. Why,
 and what else stays: `docs/architecture/task-queue.md` § What stays on the host. The suite
 runs in CI (`dispatch-runner.yml`, groups and timings in its header), and on the host against a

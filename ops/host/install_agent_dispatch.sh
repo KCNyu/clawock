@@ -51,6 +51,7 @@ FILES=(
   tests/test_notify_layout.py
   tests/test_read_result.py
   tests/test_receipt.py
+  tests/test_runner_snapshot.py
   tests/test_wake_session.py
   tests/bin/claude
   tests/bin/codex
@@ -125,7 +126,9 @@ done
 
 # One file at a time, each by rename: a runner that is running keeps reading the inode it
 # opened (bash reads a script as it goes, so an in-place copy would corrupt running tasks);
-# the next task starts on the new file.
+# the next task starts on the new file. dispatch.sh additionally runs each task from its own
+# read-only snapshot (<task>/runner.sh), so even an in-place edit of this installed copy cannot
+# corrupt tasks that are already running.
 changed=()
 for f in "${FILES[@]}"; do
   src="$SRC_DIR/$f" dest="$DEST_DIR/$f"

@@ -90,8 +90,8 @@ set -euo pipefail
 export TZ=Asia/Shanghai
 
 BASE=${AGENT_DISPATCH_BASE:-/root/logs/agent-dispatch}
-RUNNER=/root/tools/agent-dispatch/run-agent.sh
 HELPER_DIR=$(dirname "$(readlink -f "$0")")
+RUNNER="${AGENT_DISPATCH_RUNNER:-$HELPER_DIR/run-agent.sh}"
 mkdir -p "$BASE"
 
 show_state() {  # prints STATE/OUTCOME for a task dir
@@ -704,10 +704,33 @@ ORIGIN_SESSION="" WAKE_DEPTH=0
 export AGENT_DISPATCH_SESSIONS_GLOB="${AGENT_DISPATCH_SESSIONS_GLOB:-/root/.openclaw/agents/*/sessions/sessions.json}"
 eval "$(python3 "$(dirname "$(readlink -f "$0")")/wake-session.py" origin 2>/dev/null | grep -E '^(ORIGIN_SESSION|WAKE_DEPTH)=[A-Za-z0-9@._:+'"'"'-]*$')" || true
 
+# Every task runs its own immutable copy of the runner. bash reads a script incrementally by
+# byte offset from the inode it opened: replacing the installed file by rename leaves a running
+# task alone, but an in-place edit (a task editing /root/tools/agent-dispatch/run-agent.sh with
+# write_file/edit, as happened on 2026-12-19) rewrites that inode under every running runner and
+# makes their next command read shifted bytes (syntax error, lost end notice, reaped failed).
+# The snapshot belongs to this task across quota waits, retries, continues and appends; an
+# update of the installed runner only affects tasks dispatched after it.
+SNAPSHOT="$DIR/runner.sh"
+snapshot_tmp=$(mktemp "$DIR/.runner.XXXXXX")
+rm -f "$snapshot_tmp"
+if ! install -m 0555 "$RUNNER" "$snapshot_tmp" || ! mv -f "$snapshot_tmp" "$SNAPSHOT"; then
+  rm -f "$snapshot_tmp"
+  rm -rf "$DIR"
+  echo "could not snapshot runner $RUNNER" >&2
+  exit 2
+fi
+if ! bash -n "$SNAPSHOT"; then
+  rm -rf "$DIR"
+  echo "snapshot of runner $RUNNER failed bash -n" >&2
+  exit 2
+fi
+RUNNER_SHA=$(sha256sum "$SNAPSHOT" | cut -d' ' -f1)
+
 # Machine-readable authorization (docs/architecture/task-queue.md § Mandate). The policy
 # version is the pair of scripts that define the contract, so a mandate states which text it
 # was accepted under. --no-restart denies the one host action that used to ride on brief prose.
-MANDATE_POLICY_VERSION="dispatch-$( { cat "$HELPER_DIR/dispatch.sh" "$HELPER_DIR/run-agent.sh"; } | sha256sum | cut -c1-12 )"
+MANDATE_POLICY_VERSION="dispatch-$( { cat "$HELPER_DIR/dispatch.sh" "$SNAPSHOT"; } | sha256sum | cut -c1-12 )"
 MANDATE_FROM="${AGENT_DISPATCH_MANDATE_FROM:-}"
 [ -z "$MANDATE_FROM" ] || [ -r "$MANDATE_FROM" ] || MANDATE_FROM=""
 ANSWER_OF="${AGENT_DISPATCH_ANSWER_OF:-}"
@@ -749,6 +772,9 @@ NOTIFY=$NOTIFY
 MANDATE_POLICY_VERSION=$(printf %q "$MANDATE_POLICY_VERSION")
 ORIGIN_SESSION=$(printf %q "$ORIGIN_SESSION")
 WAKE_DEPTH=$WAKE_DEPTH
+RUNNER_HELPER_DIR=$(printf %q "$HELPER_DIR")
+RUNNER_SNAPSHOT=$(printf %q "$SNAPSHOT")
+RUNNER_SHA256=$(printf %q "$RUNNER_SHA")
 CREATED=$(printf %q "$(date '+%F %T')")
 EOF
 
@@ -799,7 +825,7 @@ fi
 systemd-run --unit "agent-dispatch-$ID" --collect --quiet \
   --description "agent-dispatch $AGENT: $NAME" \
   -p TimeoutStartSec=infinity -p TimeoutStopSec=90s -p KillMode=control-group \
-  "$RUNNER" "$DIR"
+  "$SNAPSHOT" "$DIR"
 KEEP_KEY=1
 
 echo "dispatched $ID"
