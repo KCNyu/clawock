@@ -3411,7 +3411,7 @@
   .hl-chip:last-child { border-bottom: 0; }
   @media (min-width: 768px) and (max-width: 1023px) {
     .overview-command { gap: var(--space-3); }
-    .hero-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 152px; }
+    .hero-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 160px; }
     .verdict-deck { min-height: 296px; }
     .verdict-deck .deck-card:first-child {
       grid-template-columns: minmax(0, 1fr);
@@ -3437,7 +3437,7 @@
     .overview-command > .hero-gold-card { width: 100%; min-width: 0; }
     .hero-deck { grid-template-columns: minmax(0, 1fr); }
     .hero-deck-lead { border-right: 0; }
-    .hero-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 248px; column-gap: var(--space-3); }
+    .hero-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 272px; column-gap: var(--space-3); }
     .verdict-deck { min-height: 386px; }
     .verdict-deck .deck-card:first-child {
       grid-template-columns: minmax(0, 1fr);
