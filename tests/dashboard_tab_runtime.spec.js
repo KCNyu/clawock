@@ -1546,10 +1546,15 @@ async function testDashboardGuides(browser, base) {
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
             // A full-width table row can move the horizontal pager when
             // Playwright focuses it. Keep keyboard coverage without scrolling it.
-            await row.evaluate(el => el.focus({ preventScroll: true }));
-            await page.keyboard.press("Enter");
+            const pressRow = async key => {
+              if (width >= 1024) return row.press(key);
+              await row.evaluate(el => el.focus({ preventScroll: true }));
+              await page.keyboard.press(key);
+            };
+            await pressRow("Enter");
             const detail = row.locator("xpath=following-sibling::tr[1]");
-            await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
               for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
@@ -1601,8 +1606,7 @@ async function testDashboardGuides(browser, base) {
                 await page.screenshot({ ...options, clip });
               } else await inner.screenshot(options);
             }
-            await row.evaluate(el => el.focus({ preventScroll: true }));
-            await page.keyboard.press("Space");
+            await pressRow("Space");
           }
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
