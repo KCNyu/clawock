@@ -537,8 +537,19 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   const hkTotal = page.locator("#ext-region-hk .ext-row")
     .filter({ hasText: "＝真实总资产" }).locator(".v");
   assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
-  await page.setViewportSize({ width: 768, height: 900 });
-  assert.equal(await hkTotal.evaluate((node) => getComputedStyle(node).whiteSpace), "nowrap");
+  await hkTotal.evaluate(node => {
+    node.closest("details").open = true;
+    node.textContent = "−HK$123,456,789,012,345.67";
+  });
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(await hkTotal.evaluate(node => {
+      const row = node.closest(".ext-row").getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && box.left >= row.left - 1 && box.right <= row.right + 1
+        && node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1;
+    }), `long HK amount clipped at ${width}px`);
+  }
   await page.setViewportSize({ width: 1280, height: 900 });
   const hk = await read("hk");
   assert.deepEqual(hk.ends, ["−HK$50,304", "−HK$13,821"],
@@ -2318,7 +2329,7 @@ async function testVerdictDeckFillsItsBoxAndRanksGatesBySeverity(browser, base) 
     // The directive also exposes its full text in the title (#3074).
     if (gate.directive) {
       assert(gate.dirText && gate.dirTitle === gate.dirText,
-        `clamped directive has no full-text title at ${width}px: ${JSON.stringify(gate.dirTitle)}`);
+        `directive has no full-text title at ${width}px: ${JSON.stringify(gate.dirTitle)}`);
     }
     assert(gate.all.length > 0 && gate.shown.length > 0,
       `gate card rendered nothing to rank at ${width}px`);
