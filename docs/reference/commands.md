@@ -255,12 +255,8 @@ behind each command; this page does not maintain a second copy of its parser.
 
 ### Cron map
 
-Render schedules, job identities and watchdog mappings with
-`python3 ops/host/generate_cron_docs.py --stdout`. The renderer reads
-`config/cron-schedules.json`. Payload text lives in `config/cron-payloads/`.
-Check with `python3 ops/host/sync_cron_payloads.py --json`; use `--apply` only
-when synchronizing the live contract. The synchronizer rejects ambiguous jobs
-and in-flight changes, then reads back each applied patch.
+See [scheduler operations](tool-operations.md#scheduler-operations) for the
+declared timetable, read-only checks and the host execution ledgers.
 
 ### Cron 运行历史（自动 + 手动跨 job 聚合）
 
@@ -276,7 +272,7 @@ bash ops/host/check_crons.sh --full          # 摘要不截断
 bash ops/host/check_crons.sh --json          # JSON 输出（喂给后续 pipeline）
 ```
 
-运行历史同样优先经 OpenClaw CLI 读取；旧 `cron/runs/*.jsonl` 只作为迁移前 fallback。
+运行历史从 OpenClaw CLI 或 SQLite 读取。主机 report-run 的执行记录查所选档位的 JSONL 账本。
 脚本本体 `ops/host/cron_runs.py`。
 
 ### Low-frequency free data

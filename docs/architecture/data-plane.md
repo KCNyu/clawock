@@ -57,16 +57,10 @@ content unsent and visible to recovery. A successful publish requests a Pages
 build when needed. The 23:50 gold NAV refresh publishes as soon as the updated
 book is ready.
 
-The scheduled writer provides recovery in the four historical master windows
-when no immediate publication has succeeded in the preceding 30 minutes.
-All times are Hong Kong time.
-
-| Window | Publication minutes |
-| --- | --- |
-| HK 10:00–11:59 | :10 and :40 |
-| HK 14:00–15:59 | :08 and :38 |
-| US 23:00–23:59 | :25 and :55 |
-| US 00:00–02:59 | :08 and :38 |
+The scheduled writer provides recovery when no immediate publication has
+succeeded in the preceding 30 minutes. The `dashboard_publish` entry of the
+[schedule contract](../../config/cron-schedules.json) owns the current host
+cadence. The receipt snapshot has its own cadence, described below.
 
 Quiet intraday slots refresh the local snapshot for scheduled pickup. Scan
 workflows and the audited off-host book keep their independent boundaries.

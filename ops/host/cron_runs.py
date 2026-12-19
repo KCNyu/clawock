@@ -3,8 +3,9 @@
 cron_runs.py — aggregate openclaw cron run history across ALL jobs.
 
 `openclaw cron runs` requires --id, and there is no built-in cross-job view.
-This script tails the per-job JSONL files under ~/.openclaw/cron/runs/ and
-prints a single time-sorted feed of recent runs (auto-scheduled + manual).
+This script reads OpenClaw's CLI or SQLite through the provider and prints a
+single time-sorted feed of recent automatic and manual OpenClaw runs. Host
+report-run attempts live in the schedule contract's per-slot ledgers.
 
 Usage:
   python3 cron_runs.py [N]                # last N entries (default 20)

@@ -233,7 +233,7 @@ def render(contract: dict) -> str:
         "",
         "## OpenClaw jobs + watchdogs",
         "",
-        "| Job | OpenClaw schedule | Mode | Harness | System watchdog |",
+        "| Job | Declared schedule and trigger | Mode | Harness | System watchdog |",
         "|---|---|---|---|---|",
         *rows,
         "",
@@ -261,10 +261,9 @@ def render(contract: dict) -> str:
         "- Cron health uses each report's tracked phase with the same `phase_session`",
         "  calendar gate as preflight/postflight: HK half-days still require the midday",
         "  report, while `pm` and `close` reports are correctly skipped (#2231).",
-        "- Mode 7 agent turns run on every scheduled slot. The pre-model delta trigger",
-        "  was removed on 2026-07-27: model workload is not the binding constraint, and",
-        "  a silently skipped slot is indistinguishable from a dead cron. Closed markets",
-        "  are still handled downstream by the preflight/postflight calendar gate.",
+        "- Mode 7 enters the scheduled runner at each declared slot. The runner",
+        "  records the result even when the calendar gate closes the slot or no",
+        "  alert is needed.",
         "",
     ])
 

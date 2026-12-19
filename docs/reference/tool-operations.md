@@ -88,6 +88,6 @@ bash ops/host/check_crons.sh 20
 The first two commands plan reconciliation without writing. The host planner
 covers the report-run entries managed by the contract. Read the host crontab
 and the watchdog mapping for the other entries. The history command combines
-scheduler views. For a host-triggered slot use its declared ledger path, then
+OpenClaw jobs. For a host-triggered slot use its declared ledger path, then
 match the slot and generation to the outcome and delivery receipts. GitHub
 Actions schedules are owned by their workflow files.
