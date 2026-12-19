@@ -556,3 +556,27 @@ def test_text_hierarchy_tokens_keep_distinguishable_steps(theme):
         f"({tokens['--text-tertiary']}) is only {step_23:.2f}:1 (< 1.5:1)"
     )
 
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_control_tints_share_blue_and_keep_ink_readable(theme):
+    css = CSS.read_text(encoding="utf-8")
+    tokens = _theme_tokens(css)[theme]
+    block = re.findall(r":root\s*\{([^{}]*)\}", css)[int(theme == "light")]
+    props = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", block))
+    # A disclosure sits directly on a panel. Segments also have a track.
+    card = _hex(tokens["--surface-1"])
+    track = _paint(props["--glass-track"], tokens, card)
+    ink = _hex(tokens["--accent-ink"])
+    blue = props["--glass-track"].rsplit(",", 1)[0]
+    red, green, channel = map(int, blue.removeprefix("rgba(").split(","))
+    assert red < green < channel
+    previous = 0
+    for state in ("track", "hover", "lens", "press"):
+        value = props["--glass-" + state]
+        rgb, alpha = value.rsplit(",", 1)
+        assert rgb == blue
+        opacity = float(alpha.rstrip(")"))
+        assert previous < opacity < 1
+        previous = opacity
+        for base in (card, track):
+            assert _contrast(ink, _paint(value, tokens, base)) >= AA_NORMAL_TEXT

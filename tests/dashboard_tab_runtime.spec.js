@@ -1467,6 +1467,31 @@ async function testDashboardGuides(browser, base) {
         fs.writeFileSync(file + ".json", JSON.stringify(metrics, null, 2));
         await page.screenshot({ path: file + ".png", animations: "disabled" });
       }
+      if (dir && [390, 1440].includes(width)) {
+        for (const colorScheme of ["dark", "light"]) {
+          await page.emulateMedia({ colorScheme });
+          const file = path.join(dir, phase + "-glass-" + colorScheme + "-" + width);
+          await page.screenshot({ path: file + ".png", animations: "disabled" });
+          const controls = await page.evaluate(() => {
+            const active = document.querySelector(".tab-btn.active");
+            const style = getComputedStyle(active);
+            return {
+              lens: style.backgroundColor,
+              ink: style.color,
+              overflow: document.documentElement.scrollWidth - innerWidth,
+              clipped: [...document.querySelectorAll(".tab-btn, .site-menu-btn, .mkt-seg-btn, .fold-inline > summary")]
+                .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
+                .map(el => el.className),
+            };
+          });
+          fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
+          if (phase === "after") {
+            assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");
+            assert.equal(controls.overflow, 0);
+            assert.deepEqual(controls.clipped, []);
+          }
+        }
+      }
       // Keep only hashes in the artifact. A reviewer can compare rendered
       // text and controls without conflating intentional copy changes with
       // layout failures on future PRs.
@@ -1490,11 +1515,11 @@ async function testDashboardGuides(browser, base) {
           });
           assert(reachable, tab + " final card reachable by scrolling");
         }
-        if (tab === "risk" && phase === "after" && dir && [390, 1440].includes(width)) {
+        if (tab === "risk" && dir && [390, 1440].includes(width)) {
           const block = panel.locator("#ext-grid");
           for (const colorScheme of ["dark", "light"]) {
             await page.emulateMedia({ colorScheme });
-            await block.screenshot({ path: path.join(dir, `after-profit-${colorScheme}-${width}.png`),
+            await block.screenshot({ path: path.join(dir, `${phase}-profit-${colorScheme}-${width}.png`),
               animations: "disabled" });
           }
         }
