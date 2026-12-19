@@ -146,7 +146,7 @@ class StrategyScores:
             kernel = lab.mount(lab.load_rows(self._config or workspace / lab.CONFIG))
         except Exception as exc:
             return {'status': 'unavailable', 'reason': f'{type(exc).__name__}: {exc}',
-                    'live_permission': False, 'strategies': {}}
+                    'live_permission': False, 'action_scope': 'research_only', 'strategies': {}}
         try:
             waiting = {fiber.name: fiber.missing for fiber in kernel.fibers if fiber.missing}
             if waiting:
@@ -213,15 +213,15 @@ class StrategyScores:
                 }
                 if challenger:
                     strategies[strategy]['comparison'] = {
-                        'live_permission': False, 'params': challenger,
+                        'live_permission': False, 'action_scope': 'research_only', 'params': challenger,
                         'scores': {t: spec.score(series[t], challenger) for t in wanted
                                    if scores.get(t) is not None}}
-            return {'status': 'ok', 'live_permission': False,
+            return {'status': 'ok', 'live_permission': False, 'action_scope': 'research_only',
                     'as_of': max((rows[-1]['date'] for rows in series.values()), default=None),
                     'bars': 'memory/bars, raw', 'strategies': strategies}
         except Exception as exc:
             return {'status': 'unavailable', 'reason': f'{type(exc).__name__}: {exc}',
-                    'live_permission': False, 'strategies': {}}
+                    'live_permission': False, 'action_scope': 'research_only', 'strategies': {}}
         finally:
             kernel.dispose()
 

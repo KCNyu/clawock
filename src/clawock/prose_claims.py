@@ -568,11 +568,13 @@ def _action(context, held, pointer, kind):
         raise ValueError('需要本代未结计划')
     plan = context['plan_context']
     row = _resolve(context, path[1:4])
-    if plan.get('truncated') or plan.get('error') or row.get('execution_status') not in (None, 'unknown'):
+    if plan.get('truncated') or plan.get('error') or plan.get('open_add_gate_error') or row.get('execution_status') not in (None, 'unknown'):
         raise ValueError('计划不完整或已处置')
     identity = [row.get('decision_id'), row.get('action'), row.get('condition'), row.get('condition_price')]
     if kind == 'hold' and ticker in held:
         identity.extend([row.get('shares'), row.get('condition_detail')])
+        if row.get('action') == 'watch':
+            return ticker, f'{ticker} 今日保留现金，观察不下单', identity
         return ticker, f'{ticker} 今日计划持有观察', identity
     if forbidden:
         raise ValueError('策略冲突：不允许减仓或止损')

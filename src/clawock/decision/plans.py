@@ -24,6 +24,7 @@ import json
 from pathlib import Path
 
 from clawock import sessions as _cal
+from clawock.decision import daily_action
 from clawock.decision import ledger as decision_v2
 from clawock.decision.actions import PASSIVE_ACTIONS
 from clawock.decision import risk as risk_ledger
@@ -140,15 +141,20 @@ def _standing_risk_tickers(ledger_path=None):
     return tickers
 
 
-def _entry(row):
+def daily_entry(row):
+    """One normalized plan/ledger row for every consumer."""
     size = row.get("size") or {}
     condition = row.get("condition") or {}
     return {
+        **daily_action.lineage(row),
         "decision_id":      row.get("decision_id"),
         "plan_date":        row.get("plan_date"),
+        "decision_group_id": row.get("decision_group_id"),
+        "direction": daily_action.DIRECTIONS.get(row.get("action")),
         "ticker":           row.get("ticker"),
         "leg":              row.get("leg"),
         "action":           row.get("action"),
+        "valid_for_sessions": condition.get("valid_for_sessions"),
         "condition":        condition.get("type"),
         "condition_detail": _trim(condition.get("description"), 80),
         # The number the condition IS. Projected for the same reason sizes are
@@ -171,6 +177,9 @@ def _entry(row):
     }
 
 
+_entry = daily_entry  # historical replay callers
+
+
 PRICE_CONDITIONS = {"price_above": "≥", "price_below": "≤"}
 
 
@@ -190,6 +199,13 @@ ORDER_CONDITION_WORDS = {
 MAX_ORDER_LINES = 6
 
 
+def condition_words(row):
+    kind, price = row.get("condition"), row.get("condition_price")
+    if kind in PRICE_CONDITIONS and type(price) in (float, int):
+        return PRICE_CONDITIONS[kind] + str(price).removesuffix(".0")
+    return ORDER_CONDITION_WORDS.get(kind, "条件见简报")
+
+
 def order_lines(plan_context):
     """One line per open order: ticker, action, shares, condition.
 
@@ -199,26 +215,24 @@ def order_lines(plan_context):
     ledger's own; nothing is derived here.
     """
     context = plan_context or {}
+    if context.get("error") or context.get("open_add_gate_error"):
+        return []
     today = context.get("plan_date")
     lines = []
     orders = [row for row in context.get("open") or []
-              if isinstance(row.get("shares"), (int, float))
+              if row.get("action") not in PASSIVE_ACTIONS and isinstance(row.get("shares"), (int, float))
               and not isinstance(row.get("shares"), bool) and row["shares"] > 0]
-    for row in orders[:MAX_ORDER_LINES]:
+    limit = len(orders) if context.get("daily_generation") else MAX_ORDER_LINES
+    for row in orders[:limit]:
         action = ORDER_ACTION_WORDS.get(row.get("action"), row.get("action"))
-        kind, price = row.get("condition"), row.get("condition_price")
-        if kind in PRICE_CONDITIONS and isinstance(price, (int, float)):
-            condition = f"{PRICE_CONDITIONS[kind]}{price:g}"
-        else:
-            condition = ORDER_CONDITION_WORDS.get(kind, "条件见简报")
-        bits = [f"{row.get('ticker')} {action} {row['shares']:g}股", condition]
+        bits = [f"{row.get('ticker')} {action} {int(row['shares'])}股", condition_words(row)]
         if row.get("driven_by") == "risk_rule":
             bits.append("风控纪律")
         if today and row.get("plan_date") and row["plan_date"] != today:
             bits.append(f"{row['plan_date']} 挂起")
         lines.append("｜".join(bits))
-    if len(orders) > MAX_ORDER_LINES:
-        lines.append(f"另有 {len(orders) - MAX_ORDER_LINES} 条未列出")
+    if len(orders) > limit:
+        lines.append(f"另有 {len(orders) - limit} 条未列出")
     return lines
 
 
@@ -239,6 +253,34 @@ def plan_holds(plan_context):
         if row.get("ticker"):
             rulings.setdefault(str(row["ticker"]), set()).add(row.get("action"))
     return {ticker for ticker, actions in rulings.items() if actions <= PASSIVE_ACTIONS}
+
+
+def apply_policies(context, policies):
+    from clawock.decision import intraday_policy
+    conflicts = intraday_policy.plan_conflicts(policies, context)
+    if not conflicts:
+        return context
+    view = intraday_policy.without_conflicting_orders(policies, context)
+    groups = {row['decision_group_id'] for row in context['open']
+              if row.get('decision_group_id') and row not in view['open']}
+    view['open'] = [row for row in view['open'] if row.get('decision_group_id') not in groups]
+    view['rulings'] = [*context.get('rulings', []), *(
+        f"{c['ticker']} 持仓政策优先，暂停冲突计划" for c in conflicts)]
+    view['daily_generation'] = daily_action.generation(view['open'])
+    return view
+
+
+def stance_lines(context):
+    lines = list(context.get('rulings') or [])
+    if context.get('error') or context.get('open_add_gate_error'):
+        return ['计划账本未核验，暂停操作并复核']
+    if context.get('truncated'):
+        lines.append('计划超出展示上限，须核对完整账本')
+    for row in context.get('open') or []:
+        if row.get('action') in PASSIVE_ACTIONS:
+            stance = '持有' if row['action'] == 'hold_and_watch' else '保留现金，观察'
+            lines.append(f"{row['ticker']} {stance}（不下单）")
+    return lines
 
 
 def append_order_block(block, plan_context):
@@ -266,6 +308,8 @@ def triggered_conditions(plan_context, prices):
     condition is not met" must not be the same output — that conflation is the
     2026-09-07 defect one layer down.
     """
+    if (plan_context or {}).get("open_add_gate_error"):
+        return []
     hits = {}
     for entry in (plan_context or {}).get("open") or []:
         kind = entry.get("condition")
@@ -301,8 +345,8 @@ def triggered_conditions(plan_context, prices):
                 "through_pct": round((last - target) / target * 100, 2) if target else None,
                 "shares": entry.get("shares"),
                 "execution_status": entry.get("execution_status"),
-                "open_since": entry.get("plan_date"),
-                "restated_count": 1,
+                "open_since": entry.get("open_since", entry.get("plan_date")),
+                "restated_count": entry.get("restated_count", 1),
             }
             continue
         row["restated_count"] += 1
@@ -396,7 +440,7 @@ def watch_levels(*, today=None, memory_dir=None) -> dict:
     return dict(levels) if isinstance(levels, dict) else {}
 
 
-def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None):
+def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None, settle=True):
     """Open decisions the report/intraday prose has to reconcile against.
 
     `leg` scopes to 'HK' or 'US' so a港股 slot is not handed five US swaps. Rows
@@ -415,7 +459,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
             open_add_tickers = []
             open_add_gate_error = f"{type(exc).__name__}: {exc}"[:200]
 
-        rows = [row for row in _load_ledger(ledger_path) if _is_open(row)]
+        rows = _load_ledger(ledger_path)
         if leg:
             rows = [row for row in rows if str(row.get("leg", "")).upper() == leg.upper()]
         # User-overridden risk discipline is not carried over (#552): the breach
@@ -428,7 +472,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
             ledger_path=memory / "risk_breaches.json") - overridden_tickers
         standing_hidden = sorted({
             str(row.get("ticker")) for row in rows
-            if str(row.get("ticker") or "") in standing_tickers
+            if _is_open(row) and str(row.get("ticker") or "") in standing_tickers
             and row.get("driven_by") == "risk_rule"
             and row.get("action") in ("cut", "trim_on_rebound")})
         if standing_tickers:
@@ -442,17 +486,18 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
                 return (str(row.get("ticker") or "") in overridden_tickers
                         and row.get("driven_by") == "risk_rule"
                         and row.get("action") in ("cut", "trim_on_rebound"))
-            dropped_rows = [row for row in rows if _is_overridden_cut(row)]
+            dropped_rows = [row for row in rows if _is_open(row) and _is_overridden_cut(row)]
             dropped = sorted({str(row.get("ticker"))
                               for row in dropped_rows})
             rows = [row for row in rows if not _is_overridden_cut(row)]
-            if dropped_rows:
+            if dropped_rows and settle:
                 # #609: settle, not just hide — see _settle_override_backlog.
                 _settle_override_backlog(dropped_rows, ledger_path)
+        rows, notices = daily_action.resolve(rows, today, _is_open)
         if not rows:
             if open_add_gate_error:
                 return {"open_add_tickers": [], "open_add_gate_error": open_add_gate_error}
-            quiet = {}
+            quiet = {"rulings": notices} if notices else {}
             if dropped:
                 quiet["overridden_by_user"] = sorted(set(dropped))
             if standing_hidden:
@@ -476,11 +521,13 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
 
         context = {
             "plan_date":    today,
-            "open":         [_entry(row) for row in selected],
+            "open":         [daily_entry(row) for row in selected],
             "carried_over": len(carried),
             # Unlike `open`, this safety projection is never truncated.
             "open_add_tickers": open_add_tickers,
         }
+        context["daily_generation"] = daily_action.generation(context["open"])
+        context["rulings"] = notices
         if dropped:
             context["overridden_by_user"] = sorted(set(dropped))
         if standing_hidden:

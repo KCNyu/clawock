@@ -900,6 +900,7 @@ def test_the_live_reader_scores_under_the_registered_row_and_says_where_the_lab_
     _bar_store(tmp_path, monkeypatch, tape, retired=('T06',))
     reading = live.service('strategy_scores').read(tmp_path, ['T00', 'T07', 'T06', 'ABSENT'])
     assert reading['status'] == 'ok' and reading['live_permission'] is False
+    assert reading['action_scope'] == 'research_only'
     assert reading['as_of'] == 'd0039'
     block = reading['strategies']['rsi']
     assert block['params'] == {'direction': 'reversion', 'period': 14}

@@ -72,6 +72,7 @@ def render_card(ctx):
     lines = ['### 🔁 做T建议（需你手动下单，不会自动成交）']
     for row in rows:
         lines.extend([
+            '- 盘中突变：五分钟涨幅至少1%，高于前20根均价至少2%并突破两倍标准差。重复提示不追加。',
             f"- **{row['ticker']}** 先卖后买回 {row['shares']} 股：限价卖出，卖价不低于 `{row['sell_limit']:.2f}`",
             f"- 买回：回落到 `{row['buyback_target']:.2f}` 买回；涨到 `{row['buyback_stop']:.2f}` 止损买回（认亏离场）；"
             '都没碰到就收盘前买回',
@@ -92,3 +93,49 @@ def render_card(ctx):
 def section(workspace, market, research, policies, plan_context, *, now=None):
     ctx = build(workspace, market, research, policies, plan_context, now=now)
     return ctx, render_card(ctx)
+
+
+def current_exception(workspace, plan, policies, *, now=None):
+    """Reuse the latest intraday generation, replaying every gate without fetching."""
+    import json
+    from clawock.harness._harness_common import compute_context_id
+    from clawock.harness.intraday_research import snapshot
+
+    try:
+        path = workspace / 'memory/.tmp/intraday-context-us-latest.json'
+        context = json.loads(path.read_text())
+        source = context.pop('context_id')
+        if source != compute_context_id(context) or context['market'] != 'us':
+            return None
+        row = context['plan_context']['exception']
+        receipt = context['intraday_recommendations']
+        if receipt['rows'] != [row] or receipt['execution_permission'] is not False:
+            return None
+        replay = build(workspace, 'us', snapshot(workspace, 'us', now=now), policies,
+                       plan, now=now, fetch=lambda *_: receipt['live_input'])
+        if replay['rows'] == [row] and replay['book_sha256'] == receipt['book_sha256']:
+            return replay
+    except (OSError, LookupError, ValueError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def checked_message(workspace, context, body):
+    """A queued / fallback card cannot renew a withdrawn manual order."""
+    from clawock.decision import intraday_policy, plans
+    plan = context.get('plan_context') or {}
+    if not plan.get('exception'):
+        return body
+    try:
+        memory = workspace / 'memory'
+        fresh = plans.open_decisions_context(leg='US', today=plan.get('plan_date'),
+                                             memory_dir=memory, ledger=memory / 'decisions.jsonl',
+                                             settle=False)
+        replay = current_exception(workspace, fresh, intraday_policy.load(workspace, 'us'))
+        if replay and replay['rows'] == [plan['exception']]:
+            return body
+    except (OSError, LookupError, TypeError, ValueError):
+        pass
+    block = render_card({'rows': [plan['exception']]})
+    notice = '盘中例外已收回，未成交撤单，已成交请核对持仓和买回条件。'
+    return body.replace(block, notice) if block in body else notice

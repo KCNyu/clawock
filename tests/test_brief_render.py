@@ -280,7 +280,7 @@ def test_card_triggers_use_fresh_code_owned_levels_and_the_actual_proxy_subject(
     assert check_identifier_leak(levels) == []
 
 
-def test_card_caps_actions_and_technical_triggers():
+def test_card_shows_every_action_and_caps_technical_triggers():
     context = copy.deepcopy(CONTEXT)
     plan = copy.deepcopy(PLAN)
     action = next(row for row in PLAN["decisions"] if row["action"] != "hold_and_watch")
@@ -296,9 +296,8 @@ def test_card_caps_actions_and_technical_triggers():
     _, separator, triggers = card.partition("**触发位**")
     assert separator
     triggers, _, action_part = triggers.partition(f"**{render.PAGE_ACTION_HEADING}**")
-    # 今日动作 moved below the levels (kcn 2026-12-02): the caps apply to the
-    # action rows, wherever they sit.
-    assert sum(line.startswith("- **T") for line in action_part.splitlines()) == 3
+    # 今日动作 moved below the levels (kcn 2026-12-02): only watch levels are capped.
+    assert sum(line.startswith("- **T") for line in action_part.splitlines()) == 5
     assert sum(line.startswith("- ") for line in triggers.splitlines()) == 8
     assert "- T0 前 20日低点 `10`" in triggers
     assert ".OQ" not in triggers

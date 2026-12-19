@@ -76,7 +76,7 @@ def collect(root, now, receipt):
               family + 'sample')
     receipt['hypotheses'] = [
         {'signal': name, 'test': 'exclude vs unchanged in a future held-out window',
-         'reason': 'lower descriptive hit rate', 'live_permission': False,
+         'reason': 'lower descriptive hit rate', 'live_permission': False, 'action_scope': 'research_only',
          'blocked_by': ['unregistered_strategy', 'no_cost_or_selection_gate']}
         for name, group in groups.items() if group['change'] == 'declining'
         and name not in trials and not any(
@@ -111,7 +111,7 @@ def write(root, now, recorded):
     directory = root / DIRECTORY
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f'{now.date()}.json'
-    receipt = {'as_of': now.isoformat(), 'live_permission': False, 'action': 'hold',
+    receipt = {'as_of': now.isoformat(), 'live_permission': False, 'action_scope': 'research_only', 'action': 'hold',
                'failures': [] if recorded else ['record_failed']}
     try:
         previous = max(directory.glob('*.json'), default=None)

@@ -780,6 +780,7 @@ def judge_section(plan, judgment=None):
     rationale now prints only the clauses the call's own rationale did not
     already say (`_unsaid`), under 判定; the falsifier stays whole.
     """
+    from clawock.decision import plans
     judgments = _judgments(judgment or {})
     displayed = set()
     rows = []
@@ -789,7 +790,10 @@ def judge_section(plan, judgment=None):
         row = judgments.get(ticker) or {}
         confidence = decision.get("confidence")
         rationale = text(decision.get("rationale"))
-        fields = [("理由", rationale)]
+        entry = plans.daily_entry(decision)
+        view = {"open": [entry]}
+        fields = [("操作", text(line)) for line in plans.order_lines(view) + plans.stance_lines(view)]
+        fields.append(("理由", rationale))
         for label, key in (("评估", "assessment"), ("最强反方", "counterargument"),
                            ("下一证据", "next_evidence"), ("判定", "rationale")):
             extra = _unsaid(row.get(key), decision.get("rationale"))
@@ -1590,8 +1594,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     `▎` is the card's own ornament and stays here. It was removed from the page
     headings, where markdown already carries the hierarchy.
     """
-    from clawock.decision.plans import (ORDER_ACTION_WORDS, ORDER_CONDITION_WORDS,
-                                        PRICE_CONDITIONS)
+    from clawock.decision.plans import ORDER_ACTION_WORDS, condition_words, daily_entry
     from clawock.harness.chat_card import bullet, leg_summary_lines, quote, title_line
     date = date or context.get("date") or ""
     book = context.get("book_totals") or {}
@@ -1622,12 +1625,10 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
         lines.append("")
     # 今日动作 last (kcn 2026-12-02): 核心结论 and 触发位 come first.
     lines.append(f"**{PAGE_ACTION_HEADING}**")
-    for decision in actions[:3]:
-        size = (decision.get("size") or {}).get("shares")
-        condition = decision.get("condition") or {}
-        kind, price = condition.get("type"), condition.get("price")
-        when = (f"{PRICE_CONDITIONS[kind]}{num(price)}" if kind in PRICE_CONDITIONS
-                and price is not None else ORDER_CONDITION_WORDS.get(kind))
+    for decision in actions:
+        entry = daily_entry(decision)
+        size = entry["shares"]
+        when = condition_words(entry)
         bits = [f"**{text(decision.get('ticker'))}** "
                 f"{ORDER_ACTION_WORDS.get(decision.get('action'), text(decision.get('action')))}"
                 f"{f' {num(size, 0)} 股' if size else ''}",
@@ -1640,7 +1641,10 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     if not actions:
         lines.append(bullet("无主动动作"))
     if holds:
-        lines.append("持有观察：" + "、".join(str(d.get("ticker")) for d in holds))
+        for kind, label in (("hold_and_watch", "持有观察"), ("watch", "保留现金，观察")):
+            names = [str(d.get("ticker")) for d in holds if d["action"] == kind]
+            if names:
+                lines.append(label + "：" + "、".join(names))
     lines.append("")
     if page_url:
         lines += [f"完整报告：{page_url}"]

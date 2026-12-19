@@ -2414,6 +2414,10 @@ def _collect(argv=None):
     )
 
     open_decisions = decision_plans.open_decisions_context(today=today)
+    open_decisions = {**open_decisions, 'forbid_reduce': sorted({
+        ticker for market in ('hk', 'us')
+        for ticker, policy in intraday_policy.load(WS, market).items()
+        if policy.get('forbid_reduce_advice')})}
     universe = proposal_universe(portfolio, today=today)
     opportunity = _opportunity_reads(open_decisions, portfolio)
     track_record = _action_track_record()

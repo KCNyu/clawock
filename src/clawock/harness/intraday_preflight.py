@@ -1495,6 +1495,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             information_rows += chat_card.section_rows('\n' + text)
     changes = (chat_card.mover_rows(movers, leverage, (mover_news or {}).get('tickers'))
                + new_signals + chat_card.soft_rows(soft_changes) + information_rows)
+    changes += [chat_card.bullet(line) for line in plan_surface.stance_lines(plan_ctx)]
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]
     return {
@@ -1791,6 +1792,7 @@ def _collect(argv=None):
     plan_ctx = attach_reinvest_candidates(
         plan_ctx, opportunity_radar, signals_detail)
     strategy_conflicts = intraday_policy.plan_conflicts(holding_policies, plan_ctx)
+    plan_ctx = plan_surface.apply_policies(plan_ctx, holding_policies)
     # Breaches owed on the risk ledger: the card's 欠着的账, read the way the
     # report card reads them.
     risk_debts, risk_debts_error = risk_ledger.leg_debts(
@@ -2018,6 +2020,9 @@ def _collect(argv=None):
     recommendations, recommendation_block = section(
         WS, args.market, research, holding_policies, plan_ctx)
     if recommendations['rows']:
+        # This immutable context is also the audit receipt. Publishing a later
+        # context without an exception withdraws it, including on refused runs.
+        plan_ctx = {**plan_ctx, 'exception': recommendations['rows'][0]}
         delivery_mode = 'full_delta'
         should_alert = True
         alert_reasons = [*alert_reasons, '条件下单建议待人工确认']

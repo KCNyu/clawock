@@ -77,3 +77,4 @@ def test_missing_data_records_hold(tmp_path):
     assert result['action'] == 'hold' and result['failures']
     assert json.loads(next((tmp_path / daily.DIRECTORY).glob('*.json')).read_text()) == result
     assert result['live_permission'] is False
+    assert result['action_scope'] == 'research_only'

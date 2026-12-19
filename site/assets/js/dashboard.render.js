@@ -289,6 +289,9 @@
     const list = document.getElementById("watch-levels-list");
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
+    const daily = (safe(DATA, "daily_actions") || []).flatMap(view =>
+      view.lines.map(cond => ({ who: view.market.toUpperCase() + " " + view.session, cond })));
+    rows.unshift(...daily);
     if (!rows.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");

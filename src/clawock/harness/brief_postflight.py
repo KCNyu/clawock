@@ -757,6 +757,11 @@ def validate_plan_json(path, context=None, decision_packet=None, *,
         if normalized or not _normalization_owned_plan_error(x)
     ]
     issues += validate_generation_references(plan, context)
+    protected = ((context or {}).get('open_decisions') or {}).get('forbid_reduce', [])
+    for decision in plan.get('decisions') or []:
+        if (isinstance(decision, dict) and decision.get('ticker') in protected
+                and decision.get('action') in ('cut', 'trim_on_rebound', 't_only')):
+            issues.append(f"plan.json {decision['ticker']} 持仓政策禁止减持，须重新裁决")
     if decision_packet:
         issues += [
             f'plan.json harness: {item}'

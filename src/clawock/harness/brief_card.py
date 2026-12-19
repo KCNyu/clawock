@@ -202,7 +202,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
     Preference order:
       1. Harness-rendered card at memory/.tmp/brief-card-{date}.txt, including
          the author's 核心结论 narrative.
-      2. Deterministic fallback from memory/{date}-plan.json (book + ≤3 decisions +
+      2. Deterministic fallback from memory/{date}-plan.json (book + daily decisions +
          full-brief link) if the model didn't write the card file — never silent.
 
     In both paths the harness inserts/replaces the deterministic early-candidate
@@ -229,7 +229,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 return finish(txt)
     except Exception:
         pass  # fall through to deterministic build
-    from clawock.decision.plans import ORDER_ACTION_WORDS, ORDER_CONDITION_WORDS, PRICE_CONDITIONS
+    from clawock.decision.plans import ORDER_ACTION_WORDS, condition_words, daily_entry
     lines = [title]
     try:
         plan = json.loads((WS / 'memory' / f'{today}-plan.json').read_text())
@@ -246,15 +246,15 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 lines += leg_summary_lines(currency, ('—', '—', str(bk.get(key, '—')), '—', '—', '—'))
             lines.append(f"USDHKD {plan['fx_rate_usdhkd']}")
         acts = [a for a in (plan.get('decisions') or []) if isinstance(a, dict)
-                and a.get('action') not in (None, 'hold_and_watch', 'watch')][:3]
+                and a.get('action') not in (None, 'hold_and_watch', 'watch')]
+        from clawock.decision.plans import stance_lines
+        lines.extend(stance_lines({'open': plan.get('decisions') or []}))
         if acts:
             lines += ['', '**今日动作**']
             for a in acts:
-                condition = a.get('condition') or {}
-                kind, price = condition.get('type'), condition.get('price')
-                when = (f"{PRICE_CONDITIONS[kind]}{price:g}" if kind in PRICE_CONDITIONS
-                        and isinstance(price, (int, float)) else ORDER_CONDITION_WORDS.get(kind, ''))
-                shares = (a.get('size') or {}).get('shares')
+                entry = daily_entry(a)
+                when = condition_words(entry)
+                shares = entry['shares']
                 conf = a.get('confidence')
                 try:
                     conf = f"信心 {round(float(conf) * 100)}%" if conf is not None else ''
