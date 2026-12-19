@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#081528" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#EDF5FD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050A12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ECF4FD" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/icons/app-icon.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="64x64" href="{{ '/assets/icons/favicon-64.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/icons/apple-touch-icon.png' | relative_url }}">
@@ -359,19 +359,33 @@
       <h1>clawock</h1>
     </a>
     <details class="site-menu" id="site-menu">
-      <summary class="site-menu-btn" aria-label="Switch site section">
+      <summary class="site-menu-btn" aria-label="Switch site section" aria-controls="site-menu-panel">
         <span class="site-menu-label">{% if page.url contains 'briefs' or page.url contains '/memory/' %}Briefs{% elsif page.url contains 'faq' %}FAQ{% else %}Dashboard{% endif %}</span>
         <span class="site-menu-chevron" aria-hidden="true">&#x25be;</span>
       </summary>
-      <nav class="site-menu-panel" aria-label="Site">
-        <a class="site-menu-item {% if page.url == '/' or page.url == '/index.html' %}is-current{% endif %}" {% if page.url == '/' or page.url == '/index.html' %}aria-current="page"{% endif %} href="{{ '/' | relative_url }}">Dashboard</a>
-        <a class="site-menu-item {% if page.url contains 'briefs' or page.url contains '/memory/' %}is-current{% endif %}" {% if page.url contains 'briefs' or page.url contains '/memory/' %}aria-current="page"{% endif %} href="{{ '/briefs.html' | relative_url }}">Briefs</a>
-        <a class="site-menu-item {% if page.url contains 'faq' %}is-current{% endif %}" {% if page.url contains 'faq' %}aria-current="page"{% endif %} href="{{ '/faq.html' | relative_url }}">FAQ</a>
-        <a class="site-menu-item is-external" href="https://github.com/KCNyu/clawock" target="_blank" rel="noopener">GitHub</a>
+      <nav class="site-menu-panel" id="site-menu-panel" aria-label="Site">
+        <div class="site-menu-heading" aria-hidden="true">站点</div>
+        <a class="site-menu-item {% if page.url == '/' or page.url == '/index.html' %}is-current{% endif %}" {% if page.url == '/' or page.url == '/index.html' %}aria-current="page"{% endif %} href="{{ '/' | relative_url }}">
+          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+          Dashboard
+        </a>
+        <a class="site-menu-item {% if page.url contains 'briefs' or page.url contains '/memory/' %}is-current{% endif %}" {% if page.url contains 'briefs' or page.url contains '/memory/' %}aria-current="page"{% endif %} href="{{ '/briefs.html' | relative_url }}">
+          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 3.5h7l3 3v10H5z"/><path d="M8 9h4M8 12h4"/></svg>
+          Briefs
+        </a>
+        <a class="site-menu-item {% if page.url contains 'faq' %}is-current{% endif %}" {% if page.url contains 'faq' %}aria-current="page"{% endif %} href="{{ '/faq.html' | relative_url }}">
+          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M8.2 7.8a1.9 1.9 0 1 1 2.9 1.7c-.7.5-1.1.9-1.1 1.7"/><circle cx="10" cy="13.8" r=".6" fill="currentColor" stroke="none"/></svg>
+          FAQ
+        </a>
+        <a class="site-menu-item is-external" href="https://github.com/KCNyu/clawock" target="_blank" rel="noopener">
+          <svg class="site-menu-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11 4h5v5"/><path d="M16 4l-7 7"/><path d="M8 5H5.5A1.5 1.5 0 0 0 4 6.5v8A1.5 1.5 0 0 0 5.5 16h8a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+          GitHub
+        </a>
       </nav>
     </details>
   </div>
 </header>
+<div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
 
 <main id="main">
   <article>
@@ -401,13 +415,21 @@
   (function () {
     var menu = document.getElementById("site-menu");
     if (!menu) return;
+    var scrim = document.getElementById("site-menu-scrim");
+    function syncScrim() { if (scrim) scrim.hidden = !menu.open; }
+    menu.addEventListener("toggle", syncScrim);
+    syncScrim();
+    function closeMenu() { menu.open = false; syncScrim(); }
     document.addEventListener("click", function (e) {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
+      if (menu.open && !menu.contains(e.target)) closeMenu();
+    });
+    menu.querySelectorAll(".site-menu-item").forEach(function (link) {
+      link.addEventListener("click", closeMenu);
     });
     menu.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.open) {
         e.preventDefault();
-        menu.open = false;
+        closeMenu();
         var s = menu.querySelector("summary");
         if (s) s.focus();
       }

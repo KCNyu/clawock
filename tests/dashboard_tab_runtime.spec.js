@@ -1537,26 +1537,48 @@ async function testDashboardGuides(browser, base) {
             });
             await capture(tab === "drill" ? "holdings" : tab);
             if (tab !== "drill") continue;
-            const closed = await page.locator(".topbar").boundingBox();
+            const snapshot = () => page.evaluate(() => {
+              const r = selector => {
+                const b = document.querySelector(selector).getBoundingClientRect();
+                return { x: +b.x.toFixed(2), y: +b.y.toFixed(2),
+                         w: +b.width.toFixed(2), h: +b.height.toFixed(2) };
+              };
+              return {
+                topbar: r(".topbar"), tabs: r(".tabs"),
+                main: r("#main"), panel: r(".panel.active"),
+                scrimHidden: document.getElementById("site-menu-scrim")?.hidden,
+              };
+            });
+            const closed = await snapshot();
             await page.locator(".site-menu-btn").click();
             await page.locator(".site-menu-panel").waitFor({ state: "visible" });
             await capture("menu");
             const geometry = await page.evaluate(() => {
               const rect = selector => document.querySelector(selector).getBoundingClientRect();
+              const round = el => ({ x: +el.x.toFixed(2), y: +el.y.toFixed(2),
+                                     w: +el.width.toFixed(2), h: +el.height.toFixed(2) });
               const menu = rect(".site-menu-panel");
-              const heads = ["th:first-child", "th:nth-child(3)", "th[data-sort=current_price]"]
-                .map(sel => rect("#book-table thead " + sel));
+              const scrim = document.getElementById("site-menu-scrim");
+              const scrimStyle = scrim ? getComputedStyle(scrim) : null;
               return {
                 triggerGap: menu.top - rect(".site-menu-btn").bottom,
                 aligned: Math.abs(menu.right - rect(".site-menu-btn").right) < 1,
+                inViewport: menu.left >= 0 && menu.right <= innerWidth + 1
+                  && menu.top >= 0 && menu.bottom <= innerHeight + 1,
+                menuBottom: menu.bottom,
+                tabsBottom: rect(".tabs").bottom,
                 items: [...document.querySelectorAll(".site-menu-item")].map(el => {
-                  const { top, bottom, left } = el.getBoundingClientRect();
-                  return { top, bottom, left };
+                  const { top, bottom, left, height } = el.getBoundingClientRect();
+                  return { top, bottom, left, height };
                 }),
-                barHeight: rect(".topbar").height,
-                menuGap: Math.max(rect(".tabs").top - menu.bottom, menu.top - rect(".tabs").bottom),
-                headerGap: Math.min(...heads.map(h => h.top)) - rect(".topbar").bottom,
-                visible: heads.every(h => h.width && h.left >= 0 && h.right <= innerWidth),
+                open: {
+                  topbar: round(rect(".topbar")), tabs: round(rect(".tabs")),
+                  main: round(rect("#main")), panel: round(rect(".panel.active")),
+                  scrimHidden: scrim?.hidden,
+                  scrimPainted: !!scrim && !scrim.hidden && scrimStyle.display !== "none"
+                    && scrimStyle.visibility !== "hidden" && parseFloat(scrimStyle.opacity) > 0
+                    && scrimStyle.backgroundColor !== "rgba(0, 0, 0, 0)",
+                },
                 clipped: [...document.querySelectorAll(".site-menu-panel, .site-menu-item, #book-table th")]
                   .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
                   .map(el => el.textContent.trim()),
@@ -1564,21 +1586,42 @@ async function testDashboardGuides(browser, base) {
               };
             });
             fs.writeFileSync(path.join(dir, `${phase}-menu-${colorScheme}-${width}.json`),
-              JSON.stringify(geometry, null, 2));
-            await page.locator(".site-menu-btn").click();
+              JSON.stringify({ ...geometry, closed }, null, 2));
+            await page.keyboard.press("Escape");
+            await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+            const afterClose = await snapshot();
+            afterClose.activeOnTrigger = await page.evaluate(() =>
+              document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 0 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);
+                assert(item.height >= 44, `menu item ${i} is ${item.height}px tall`);
                 if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
-              assert(geometry.barHeight > closed.height);
-              assert.deepEqual(await page.locator(".topbar").boundingBox(), closed);
-              assert(geometry.menuGap >= 0 && geometry.headerGap >= 4 && geometry.visible,
-                JSON.stringify(geometry));
+              assert(geometry.inViewport, JSON.stringify(geometry));
+              assert(geometry.menuBottom > geometry.tabsBottom, "the popover covers the view tabs");
+              assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
+              assert.equal(geometry.open.scrimPainted, true, "the scrim is not painted");
+              for (const key of ["topbar", "tabs", "main", "panel"]) {
+                assert.deepEqual(geometry.open[key], closed[key],
+                  `${key} moved when the menu opened: `
+                  + JSON.stringify({ closed: closed[key], open: geometry.open[key] }));
+              }
               assert.deepEqual(geometry.clipped, []);
               assert.equal(geometry.overflow, 0);
+              assert.deepEqual(afterClose,
+                { ...closed, scrimHidden: true, activeOnTrigger: true });
+            }
+            if (phase === "after" && width === 390) {
+              await page.locator(".site-menu-btn").click();
+              await page.locator(".site-menu-panel").waitFor({ state: "visible" });
+              await page.mouse.click(12, height - 12);
+              await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+              assert.equal(await page.evaluate(() =>
+                document.getElementById("site-menu-scrim").hidden), true,
+                "clicking the scrim did not close the menu");
             }
           }
         }
@@ -5284,10 +5327,10 @@ async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
     const sizes = () => page.evaluate(() => Object.fromEntries(
       ['#plain', '.refresh-btn', '.dm-close', '.dbt-more', '.pt-expand'].map(selector =>
         [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
-    assert.deepEqual(await sizes(), { '#plain': '12px', '.refresh-btn': '16px',
-      '.dm-close': '19px', '.dbt-more': '12px', '.pt-expand': '11px' });
+    assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '17px',
+      '.dm-close': '21px', '.dbt-more': '12px', '.pt-expand': '11px' });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await sizes())['.dm-close'], '26px');
+    assert.equal((await sizes())['.dm-close'], '28px');
   } finally { await page.close(); }
 }
 

@@ -12,6 +12,23 @@
   };
   const _chartTabsShown = new Set();
   let _echartsPromise = null;
+  function chartHasBox(el) {
+    if (!el) return false;
+    if (typeof el.getClientRects === "function" && !el.getClientRects().length) return false;
+    if (typeof el.clientWidth === "number" && el.clientWidth < 2) return false;
+    if (typeof el.clientHeight === "number" && el.clientHeight < 2) return false;
+    return true;
+  }
+  function initChart(key, el) {
+    if (charts[key]) return charts[key];
+    // Never initialize into a box that is not laid out yet (a hidden panel,
+    // a collapsed card, or an off-screen pager page under content-visibility:
+    // auto). The next tab paint will call the renderer again once it is visible.
+    if (!chartHasBox(el)) return null;
+    charts[key] = echarts.init(el, null, { renderer: "canvas" });
+    return charts[key];
+  }
+
   function whenEcharts(cb) {
     if (window.echarts) return cb();
     if (!_echartsPromise) {  // first chart tab shown → fetch the bundle once
@@ -201,7 +218,7 @@
     );
 
     visibleConfigs.forEach(({ currency, key, el }) => {
-      if (!charts[key]) charts[key] = echarts.init(el, null, { renderer: "canvas" });
+      if (!charts[key] && !initChart(key, el)) return;
       const rows = (safe(sidecar, "curves", currency, "curve") || [])
         .filter(row => row && row.date);
       const dates = rows.map(row => row.date);
@@ -404,7 +421,7 @@
     // claim. The 50% line is a directional-hit reference, not P&L.
     const wrEl = document.getElementById("chart-ai-winrate");
     if (hasRecord && wrEl) {
-      if (!charts.aiWinRate) charts.aiWinRate = echarts.init(wrEl, null, { renderer: "canvas" });
+      if (!charts.aiWinRate && !initChart("aiWinRate", wrEl)) return;
       const t1 = safe(episodeBacktest(), "horizons", "t1") || {};
       const allWrCurve = t1.all_win_rate_curve || [];
       const activeWrCurve = t1.active_win_rate_curve || [];
@@ -984,7 +1001,7 @@
   function renderDailyPnlChart() {
     const el = document.getElementById("chart-daily-pnl");
     if (!el || !window.echarts) return;
-    if (!charts.dailyPnl) charts.dailyPnl = echarts.init(el, null, { renderer: "canvas" });
+    if (!charts.dailyPnl && !initChart("dailyPnl", el)) return;
 
     const view = MARKET_VIEW;                       // 'combined' | 'us' | 'hk'
     const rawFx = safe(DATA, "fx", "usdhkd");
@@ -1109,7 +1126,7 @@
   function renderRealizedChart() {
     const el = document.getElementById("chart-realized");
     if (!el || !window.echarts) return;
-    if (!charts.realized) charts.realized = echarts.init(el, null, { renderer: "canvas" });
+    if (!charts.realized && !initChart("realized", el)) return;
 
     const r = safe(DATA, "realized_vs_unrealized") || {};
     const rawFx = safe(DATA, "fx", "usdhkd");
@@ -1235,7 +1252,12 @@
   function renderWeightConfidence() {
     const el = document.getElementById("chart-weight-conf");
     if (!el || !window.echarts) return;
-    if (!charts.weightConf) charts.weightConf = echarts.init(el, null, { renderer: "canvas" });
+    if (!charts.weightConf) {
+      if (typeof el.getClientRects === "function" && !el.getClientRects().length) return;
+      if (typeof el.clientWidth === "number" && el.clientWidth < 2) return;
+      if (typeof el.clientHeight === "number" && el.clientHeight < 2) return;
+      charts.weightConf = echarts.init(el, null, { renderer: "canvas" });
+    }
 
     const list = safe(DATA, "weight_confidence") || [];
     const quadrantColor = {
