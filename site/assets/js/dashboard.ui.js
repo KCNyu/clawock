@@ -273,7 +273,7 @@
 
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
-    // Keep the reserved menu row until the pressed target receives its click.
+    // Keep the menu stable until the pressed target receives its click.
     document.addEventListener("click", e => {
       if (siteMenu.open && !siteMenu.contains(e.target)) siteMenu.open = false;
     });

@@ -1,33 +1,33 @@
 :root {
     color-scheme: dark light;
-    --bg: #161719;
+    --bg: #081528;
     --glass-panel: var(--surface-1);
-    --surface-0: #1A1B1E;
-    --surface-1: #202225;
-    --surface-2: #292B2F;
-    --surface-3: #2E3035;
-    --overlay: #393C42;
-    --border-subtle: #34373C;
-    --border-strong: #494D54;
-    --text-primary: #E6E7EA;
-    --text-secondary: #B9BDC4;
-    --text-tertiary: #9399A3;
-    --accent: #91B8E5;
+    --surface-0: #0B192D;
+    --surface-1: #161F2B;
+    --surface-2: #1E2937;
+    --surface-3: #243040;
+    --overlay: #2B394B;
+    --border-subtle: #2B3A4D;
+    --border-strong: #435A73;
+    --text-primary: #E6EDF6;
+    --text-secondary: #B6C4D5;
+    --text-tertiary: #909FB3;
+    --accent: #78BFFF;
     --accent-strong: #3B8AD9;
-    --accent-soft: #303D50;
-    --positive: #77CBA8;
-    --negative: #ED9EA5;
+    --accent-soft: #183957;
+    --positive: #64D7AB;
+    --negative: #F699A4;
     --positive-display: #78D1AE;
     --negative-display: #F29CA4;
     --warning: #E5A83B;
     --neutral: #A0A5AD;
     --negative-ink: #F2AFB6;
     --positive-ink: #99DABF;
-    --accent-ink: #C3D8F0;
+    --accent-ink: #B7DFFF;
     --warning-ink: #FFCB76;
-    --focus: #99BDE7;
-    --on-accent: #161719;
-    --viz-1: #91B8E5;
+    --focus: #8DC9FF;
+    --on-accent: #081528;
+    --viz-1: #78BFFF;
     --viz-2: #C59AFF;
     --viz-3: #3EA895;
     --viz-4: #DF9653;
@@ -56,30 +56,35 @@
     --muted: var(--text-secondary);
     --tab-active-bg: var(--surface-2);
     --table-row-hover: var(--surface-3);
-    --glass-border: transparent;
-    --glass-border-hover: transparent;
-    --glass-tab-hover-border: transparent;
+    --air-top: rgba(19,111,225,.25);
+    --spec-rim: rgba(255,255,255,.17);
+    --spec-wash: rgba(255,255,255,.07);
+    --glass-border: rgba(154,205,255,.16);
+    --glass-border-hover: rgba(154,205,255,.31);
+    --glass-topbar: rgba(8,32,65,.82);
+    --glass-sheen: linear-gradient(170deg, var(--spec-wash), transparent 64%);
+    --glass-tab-hover-border: var(--glass-border);
     --dm-btn-hover-border: var(--glass-border-hover);
-    --shadow-topbar: inset 0 -1px 0 var(--border-subtle);
-    --shadow-card: none;
-    --shadow-card-hover: none;
-    --shadow-float: 0 6px 16px -5px var(--shade-3);
-    --shadow-lens: none;
-    --shadow-control: none;
-    --shadow-menu-btn: none;
-    --shadow-seg-track: none;
-    --glass-topbar: var(--surface-0);
+    --shadow-topbar: inset 0 -1px 0 var(--glass-border), 0 6px 16px -12px var(--shade-3);
+    --shadow-card: inset 0 1px 0 var(--spec-wash), 0 4px 12px -8px var(--shade-2);
+    --shadow-card-hover: inset 0 1px 0 var(--spec-rim), 0 6px 16px -8px var(--shade-2);
+    --shadow-float: inset 0 1px 0 var(--spec-rim), 0 12px 28px -10px var(--shade-4), 0 2px 6px var(--shade-2);
+    --lens-edge: inset 0 1px 0 var(--spec-rim), inset 0 0 0 1px var(--glass-border);
+    --shadow-lens: var(--lens-edge), 0 2px 5px -2px var(--shade-2);
+    --shadow-control: var(--shadow-lens);
+    --shadow-menu-btn: var(--shadow-lens);
+    --shadow-seg-track: inset 0 1px 2px var(--shade-1);
     --glass-deck: var(--surface-1);
-    --glass-float: var(--surface-2);
-    --glass-overlay: rgba(41,43,47,.97);
+    --glass-float: rgba(12,34,63,.91);
+    --glass-overlay: var(--glass-float);
     --glass-card: var(--surface-1);
     --glass-verdict: var(--surface-1);
     --glass-pill: rgba(255,255,255,.05);
     --glass-track: rgba(255,255,255,.045);
-    --glass-menu-bg: transparent;
-    --glass-hover: rgba(255,255,255,.075);
-    --glass-press: rgba(255,255,255,.17);
-    --glass-lens: rgba(255,255,255,.125);
+    --glass-menu-bg: var(--glass-track);
+    --glass-hover: rgba(64,157,255,.13);
+    --glass-press: rgba(64,157,255,.29);
+    --glass-lens: rgba(64,157,255,.22);
     --dm-lens: var(--glass-lens);
     --glass-thin: var(--surface-1);
     --control-height: 28px;
@@ -147,7 +152,7 @@
   .sect-divider { letter-spacing: var(--tr-lg); }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #F3F4F6;
+      --bg: #EDF5FD;
       --glass-panel: var(--surface-1);
       --surface-0: #F8F9FA;
       --surface-1: #FFFFFF;
@@ -159,7 +164,7 @@
       --text-primary: #21252B;
       --text-secondary: #454B55;
       --text-tertiary: #606773;
-      --accent: #245C99;
+      --accent: #155D9F;
       --on-accent: #FFFFFF;
       --accent-strong: #155D99;
       --accent-soft: #E4EDF8;
@@ -174,7 +179,7 @@
       --accent-ink: #204F85;
       --warning-ink: #6F4300;
       --focus: #205997;
-      --viz-1: #245C99;
+      --viz-1: #155D9F;
       --viz-2: #7141B8;
       --viz-3: #0D7680;
       --viz-4: #B36222;
@@ -185,30 +190,35 @@
       --shade-2: rgba(24,26,30,.10);
       --shade-3: rgba(24,26,30,.16);
       --shade-4: rgba(24,26,30,.22);
-      --glass-border: transparent;
-      --glass-border-hover: transparent;
-      --glass-tab-hover-border: transparent;
-      --dm-btn-hover-border: transparent;
-      --shadow-topbar: inset 0 -1px 0 var(--border-subtle);
-      --shadow-card: none;
-      --shadow-card-hover: none;
-      --shadow-float: 0 6px 16px -5px var(--shade-3);
-      --shadow-lens: none;
-      --shadow-control: none;
-      --shadow-menu-btn: none;
-      --shadow-seg-track: none;
-      --glass-topbar: var(--surface-0);
+      --air-top: rgba(67,151,255,.15);
+      --spec-rim: rgba(255,255,255,.95);
+      --spec-wash: rgba(255,255,255,.54);
+      --glass-border: rgba(40,101,163,.17);
+      --glass-border-hover: rgba(40,101,163,.32);
+      --glass-topbar: rgba(241,249,255,.85);
+      --glass-sheen: linear-gradient(170deg, var(--spec-wash), transparent 64%);
+      --glass-tab-hover-border: var(--glass-border);
+      --dm-btn-hover-border: var(--glass-border-hover);
+      --shadow-topbar: inset 0 -1px 0 var(--glass-border), 0 6px 16px -12px var(--shade-3);
+      --shadow-card: inset 0 1px 0 var(--spec-wash), 0 4px 12px -8px var(--shade-2);
+      --shadow-card-hover: inset 0 1px 0 var(--spec-rim), 0 6px 16px -8px var(--shade-2);
+      --shadow-float: inset 0 1px 0 var(--spec-rim), 0 12px 28px -10px var(--shade-4), 0 2px 6px var(--shade-2);
+      --lens-edge: inset 0 1px 0 var(--spec-rim), inset 0 0 0 1px var(--glass-border);
+      --shadow-lens: var(--lens-edge), 0 2px 5px -2px var(--shade-2);
+      --shadow-control: var(--shadow-lens);
+      --shadow-menu-btn: var(--shadow-lens);
+      --shadow-seg-track: inset 0 1px 2px var(--shade-1);
       --glass-deck: var(--surface-1);
-      --glass-float: var(--surface-1);
-      --glass-overlay: rgba(255,255,255,.97);
+      --glass-float: rgba(249,252,255,.91);
+      --glass-overlay: var(--glass-float);
       --glass-card: var(--surface-1);
       --glass-verdict: var(--surface-1);
       --glass-pill: rgba(34,36,40,.05);
       --glass-track: rgba(34,36,40,.045);
-      --glass-menu-bg: transparent;
-      --glass-hover: rgba(34,36,40,.075);
-      --glass-press: rgba(34,36,40,.17);
-      --glass-lens: rgba(34,36,40,.125);
+      --glass-menu-bg: var(--glass-track);
+      --glass-hover: rgba(26,127,234,.09);
+      --glass-press: rgba(26,127,234,.21);
+      --glass-lens: rgba(26,127,234,.15);
       --dm-lens: var(--glass-lens);
       --glass-thin: var(--surface-1);
     }
@@ -405,6 +415,7 @@
   }
   body {
     background-color: var(--bg);
+    background-image: radial-gradient(ellipse 90% 360px at 18% 0, var(--air-top), transparent);
     color: var(--text);
     font-family: var(--font);
     font-size: var(--fs-md);
@@ -426,7 +437,9 @@
   code { font-family: var(--mono); font-size: var(--fs-xs); }
   .topbar {
     position: sticky; top: 0; z-index: 30;
-    background: var(--glass-topbar);
+    background: var(--glass-sheen), var(--glass-topbar);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    backdrop-filter: blur(10px) saturate(135%);
     border-bottom: 0;
     padding: var(--space-3) var(--gutter) 0;
     padding-top: max(var(--space-3), env(safe-area-inset-top));
@@ -591,7 +604,7 @@
     box-shadow: var(--shadow-lens);
   }
   .site-menu[open] .site-menu-chevron { transform: rotate(180deg); }
-  /* Reserve space below the trigger even in the fixed-height mobile pager. */
+  /* Only narrow headers need space between the trigger and tabs. */
   .topbar-row:has(.site-menu[open]) {
     position: relative;
     margin-bottom: calc(var(--menu-height) + var(--space-3));
@@ -601,14 +614,26 @@
     position: absolute; top: calc(100% + var(--space-1)); right: 0;
     height: var(--menu-height); max-width: 100%; padding: 5px;
     display: grid; grid-template-columns: repeat(4, auto); gap: 2px;
-    background: var(--glass-float);
+    background: var(--glass-sheen), var(--glass-float);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
     border: 1px solid var(--border-strong); border-radius: var(--radius-float);
     box-shadow: var(--shadow-float); z-index: 40;
     transform-origin: top right;
     animation: site-menu-in var(--duration-fast) var(--ease-out);
   }
   @media (min-width: 1024px) {
-    .site-menu-panel { right: var(--gutter); }
+    .topbar-row:has(.site-menu[open]) { margin-bottom: 0; }
+    .site-menu { position: relative; }
+    .site-menu-panel {
+      top: 50%; right: calc(100% + var(--space-2)); translate: 0 -50%;
+      width: max-content; max-width: none; height: auto; padding: 2px;
+      transform-origin: right center;
+    }
+    .site-menu-item { min-height: var(--control-height); border-block: 0; }
+  }
+  @media (min-width: 1024px) and (pointer: coarse) {
+    .site-menu-item { min-height: 44px; }
   }
   @media (max-width: 359px) {
     .topbar-row { --menu-height: 102px; }
@@ -767,6 +792,9 @@
       overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
       scroll-snap-align: start; scroll-snap-stop: always;
       padding: calc(var(--space-4) - var(--space-3)) var(--gutter) var(--space-4);
+      /* Keep the final line clear of floating Safari controls at scroll end. */
+      padding-bottom: calc(var(--space-4) + max(56px, env(safe-area-inset-bottom, 0px)));
+      scroll-padding-bottom: 56px;
       content-visibility: auto;
       contain-intrinsic-block-size: auto 100dvh;
       -webkit-overflow-scrolling: touch;
@@ -951,14 +979,14 @@
   .macro-cell .sub { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 2px; }
   .macro-cell.up   .sub { color: var(--positive); }
   .macro-cell.down .sub { color: var(--negative); }
-  .regime-badge { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:var(--radius-sm);
+  .regime-badge { display:flex; align-items:baseline; gap:8px; padding:8px 12px; border-radius:var(--radius);
     margin-bottom:var(--space-3); font-size: var(--fs-sm); border:1px solid var(--border); }
-  .regime-badge .rg-dot { width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+  .regime-badge .rg-dot { width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
   .regime-badge .rg-label { font-weight:700; white-space: nowrap; }
-  .regime-badge .rg-reasons { color: var(--text-dim); font-size: var(--fs-xs); }
+  .regime-badge .rg-reasons { color: var(--text-dim); min-width: 0; overflow-wrap: anywhere; }
   .regime-badge.risk_on  { background: color-mix(in srgb, var(--positive) var(--tint-soft), transparent); border-color: color-mix(in srgb, var(--positive) var(--tint-strong), transparent); }
   .regime-badge.risk_on  .rg-dot { background:var(--positive); } .regime-badge.risk_on  .rg-label { color:var(--positive-ink); }
-  .regime-badge.neutral  { background: color-mix(in srgb, var(--neutral) var(--tint-soft), transparent); border-color: color-mix(in srgb, var(--neutral) var(--tint-strong), transparent); }
+  .regime-badge.neutral { background: color-mix(in srgb, var(--neutral) var(--tint-wash), transparent); border-color: var(--glass-border); }
   .regime-badge.neutral  .rg-dot { background:var(--neutral); } .regime-badge.neutral  .rg-label { color:var(--text-secondary); }
   .regime-badge.risk_off { background: color-mix(in srgb, var(--negative) var(--tint-soft), transparent); border-color: color-mix(in srgb, var(--negative) var(--tint-strong), transparent); }
   .regime-badge.risk_off .rg-dot { background:var(--negative); } .regime-badge.risk_off .rg-label { color:var(--negative-ink); }
@@ -2857,8 +2885,9 @@
   .dm-legend i { display: inline-block; position: relative; width: 10px;
     height: 10px; margin-right: 6px; vertical-align: -1px; top: 0; }
   .dm-drawer { position: fixed; inset: 0 0 0 auto; width: min(430px, 94vw);
-    background: var(--glass-overlay);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: var(--glass-sheen), var(--glass-overlay);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
     border-left: 1px solid var(--glass-border);
     box-shadow: var(--shadow-float);
     padding: 16px 18px 40px; overflow-y: auto; z-index: 60;
@@ -2923,7 +2952,7 @@
     .dm-drawer {
       inset: auto 0 0 0; width: 100%; max-height: 86vh;
       border-left: 0; border-top: 1px solid var(--glass-border);
-      border-radius: 14px 14px 0 0; padding: 18px 16px 32px;
+      border-radius: 14px 14px 0 0; padding: 18px 16px calc(56px + env(safe-area-inset-bottom, 0px));
       transform: translateY(100%);
     }
     .dm-drawer .dm-close { font-size: var(--fs-xxl); padding: 4px 8px; top: 8px; right: 8px; }
@@ -2965,8 +2994,9 @@
   .native-equity-tooltip {
     position: absolute; z-index: 3; pointer-events: none; max-width: 240px;
     padding: 8px 10px; border: 1px solid var(--glass-border); border-radius: var(--radius-float);
-    background: var(--glass-overlay);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: var(--glass-sheen), var(--glass-overlay);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
     color: var(--text); box-shadow: var(--shadow-float);
     font: var(--fs-xs)/1.55 var(--mono);
   }
@@ -4263,8 +4293,7 @@
   margin-top: var(--space-2);
 }
 .status-banner,
-.risk-banner,
-.regime-badge {
+.risk-banner {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -4480,8 +4509,6 @@
   padding: 0 var(--control-inset);
   line-height: 1.25;
   border-radius: var(--radius-sm);
-  border-color: transparent;
-  box-shadow: none;
 }
 .mkt-seg, .dm-seg { border-radius: var(--radius); }
 
@@ -4492,7 +4519,13 @@
 }
 .tab-btn.active, .mkt-seg-btn.active, .site-menu[open] > .site-menu-btn,
 .dm-seg button[aria-pressed="true"], .filter-tab[aria-pressed="true"] {
-  color: var(--text);
+  color: var(--accent-ink);
+}
+.site-menu-btn, .tab-btn.active, .mkt-seg-btn.active, .dm-controls button,
+.dm-actionbar button, .filter-tab[aria-pressed="true"], .panel-load-retry,
+:is(.fold-inline, .fold-note) > summary, .pt-fold, .pt-expand, .dbt-more {
+  background-image: var(--glass-sheen);
+  box-shadow: var(--shadow-lens);
 }
 @media (hover: hover) and (pointer: fine) {
   body :is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button,
@@ -4518,6 +4551,7 @@ body button:is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
+    --glass-sheen: none;
     --glass-track: var(--surface-2);
     --glass-hover: var(--surface-3);
     --glass-lens: var(--accent-soft);
@@ -4532,7 +4566,7 @@ body button:is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button
     border-block: 8px solid transparent;
     border-radius: var(--radius-sm) / var(--radius-lg);
     background-clip: padding-box;
-    box-shadow: none;
+    --shadow-lens: var(--lens-edge);
   }
   body :is(.mkt-seg, .dm-seg) {
     padding-block: 0; border-block: 5px solid transparent;

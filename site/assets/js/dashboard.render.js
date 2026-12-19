@@ -913,16 +913,16 @@
       if (rg && rg.label) {
         // The owner is the brief's regime guard (skills/daily-deep-brief/SKILL.md);
         // it sets no confidence cap for risk_on (#2644).
-        const guard = rg.label === 'risk_on'  ? '默认 HOLD · 择时 cut/trim 需证伪硬催化'
-                    : rg.label === 'risk_off' ? '防御优先 · 优先减杠杆'
-                    : '按 frame 常规判断';
+        const guard = rg.label === 'risk_on'  ? '默认持有 · 择时减仓或清仓前需确认关键催化已失效'
+                    : rg.label === 'risk_off' ? '侧重防御 · 优先降低杠杆'
+                    : '按各自的买卖条件判断';
         const reasons = (rg.reasons || []).map(reason => reason.startsWith('SPX+IXIC ')
           ? reason + (closeNote(rg.as_of) || ' · 指数场次未核实') : reason);
         rgEl.className = 'regime-badge ' + rg.label;
         rgEl.style.display = 'flex';
         rgEl.innerHTML = `<span class="rg-dot"></span>`
-          + `<span class="rg-label">${escapeHtml(({risk_on: 'Risk on', risk_off: 'Risk off', neutral: 'Neutral'})[rg.label] || rg.label.replace('_',' '))}</span>`
-          + `<span class="rg-reasons">${escapeHtml(reasons.join(' · '))} → ${escapeHtml(guard)}</span>`;
+          + `<span class="rg-label">${escapeHtml(({risk_on: "偏进取", risk_off: "偏防御", neutral: "中性"})[rg.label] || rg.label.replace('_',' '))}</span>`
+          + `<span class="rg-reasons">${reasons.length ? escapeHtml(reasons.join(" · ")) + " · " : ""}${escapeHtml(guard)}</span>`;
       } else {
         rgEl.style.display = 'none';
       }

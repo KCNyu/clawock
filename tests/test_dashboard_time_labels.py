@@ -147,6 +147,10 @@ assert.match(badge.innerHTML, /VIX 13 calm · SPX\+IXIC 同向上行 · 12-03 �
 delete DATA.regime.as_of;
 renderMacro();
 assert.match(badge.innerHTML, /SPX\+IXIC 同向上行 · 指数场次未核实/);
+DATA.regime = { label: 'neutral', reasons: [] };
+renderMacro();
+assert.match(badge.innerHTML, /中性.*按各自的买卖条件判断/);
+assert.doesNotMatch(badge.innerHTML, /frame|→/);
 """
     subprocess.run(["node", "-e", js], check=True)
 
