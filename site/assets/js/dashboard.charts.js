@@ -975,7 +975,7 @@
     const sample = recent.filter(d => d.date >= week.date && d.date <= week.last);
     const risk = sample.filter(d => d.driven_by === "risk_rule").length;
     const decisions = view === "combined" && sample.length
-      ? ` · 近 ${recent.length} 条决策中该周 ${sample.length} 条，风控驱动 ${risk} 条` : "";
+      ? `<br>该周决策 ${sample.length} 条（近 ${recent.length} 条样本） · 风控驱动 ${risk} 条` : "";
     box.innerHTML = `<div>最新周盈亏<strong class="${pnlClass(week.pnl)}">${week.pnl > 0 ? "+" : ""}${amount}</strong></div>
       <div>盈利日 / 观测日<strong>${breadth}</strong></div>
       <div class="week-coverage">${escapeHtml(week.first)} 至 ${escapeHtml(week.last)} · 周一起算，仅计已有交易日${decisions}</div>`;
@@ -1012,7 +1012,7 @@
     // The running sum starts at zero on the first embedded snapshot, not at
     // inception: the payload carries a capped window. Name the window on the
     // series and say how much history sits outside it (#2264).
-    const cumName = `累计（近 ${dates.length} 根）`;
+    const cumName = weekly ? "累计盈亏" : `累计（近 ${dates.length} 根）`;
     const pnlWindow = document.getElementById("daily-pnl-window");
     if (pnlWindow) {
       const total = safe(DATA, "snapshots_total");

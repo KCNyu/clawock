@@ -3470,7 +3470,7 @@ async function testMoversSayWhichSessionTheyAreFrom(browser, base) {
 //
 // 2026-09-09 实测线上 390px：30 场辩论的全文一次全摊开 = **8908px** 的一块，
 // 自评卡整张 12287px（十四个屏幕）。一场辩论是读者心里的一个单位，所以摘要
-// 行印「谁 · 哪天 · 判了什么 · Judge 的一句话」，全文在展开后一个字不改。
+// 行印「谁 · 哪天 · 置信度 · 决策动作」，全文在展开后一个字不改。
 //
 // payload 是这个用例自己造的：`decision_audit.json` 不进仓库，CI 上根本没有
 // 这份文件，靠当日数据的断言在那里等于没跑。造的是**输入的形状**（多少场、
@@ -3538,15 +3538,14 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
     const wrap = document.getElementById("plan-timeline");
     const rows = [...wrap.querySelectorAll(".pt-row")];
     const fold = wrap.querySelector(".pt-fold");
-    const clamped = [...wrap.querySelectorAll(".pt-rationale.is-clamped")];
+    const collapsed = [...wrap.querySelectorAll(".pt-rationale[hidden]")];
     return {
       rows: rows.length,
       onScreen: rows.filter(row => row.getBoundingClientRect().height > 0).length,
       cardHeight: Math.round(wrap.closest(".card").getBoundingClientRect().height),
       rowHeights: rows.slice(0, 4).map(r => Math.round(r.getBoundingClientRect().height)),
-      clamped: clamped.length,
-      // 夹住的那一段必须真的比它显示出来的高——否则 is-clamped 只是个类名。
-      trulyClipped: clamped.filter(el => el.scrollHeight > el.clientHeight + 4).length,
+      collapsed: collapsed.length,
+      visibleRationales: collapsed.filter(el => el.getClientRects().length).length,
       expands: wrap.querySelectorAll(".pt-expand").length,
       controls: [...wrap.querySelectorAll(".pt-expand")]
         .filter(b => document.getElementById(b.getAttribute("aria-controls"))).length,
@@ -3556,17 +3555,15 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   assert.equal(shape.rows, total, `the timeline rendered ${shape.rows} of ${total} actions`);
   assert.equal(shape.onScreen, head,
     `${shape.onScreen} actions are on screen before any tap — the newest ${head} are the list`);
-  assert.equal(shape.clamped, total - 1,
-    `${shape.clamped} rationales are clamped; the short one must not be`);
+  assert.equal(shape.collapsed, total - 1,
+    `${shape.collapsed} rationales are collapsed; the short one must not be`);
   assert.equal(shape.expands, total - 1,
     "a short rationale was given an expander that opens nothing");
   assert.equal(shape.controls, shape.expands,
     "an expander does not point at the rationale it opens");
-  assert(shape.trulyClipped >= 3,
-    `only ${shape.trulyClipped} clamped rationales are actually cut off — `
-    + "is-clamped is decorating text that already fits");
+  assert.equal(shape.visibleRationales, 0, "a closed rationale leaked text");
   assert(shape.rowHeights.every(h => h > 0 && h <= 260),
-    `a clamped row is ${shape.rowHeights.join("/")}px tall`);
+    `a collapsed row is ${shape.rowHeights.join("/")}px tall`);
   // 不夹不折是 4600px 起。这条断言是这次改动的全部理由。
   assert(shape.cardHeight <= 1600,
     `the plan timeline is ${shape.cardHeight}px on a phone — five screens of one card`);
@@ -3579,13 +3576,13 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
     await new Promise(resolve => setTimeout(resolve, 150));
     const first = wrap.querySelector(".pt-rationale");
     return {
-      clampedLeft: wrap.querySelectorAll(".pt-rationale.is-clamped").length,
+      collapsedLeft: wrap.querySelectorAll(".pt-rationale[hidden]").length,
       label: wrap.querySelector(".pt-expand").textContent.trim(),
       expanded: wrap.querySelector(".pt-expand").getAttribute("aria-expanded"),
-      grew: first.scrollHeight <= first.clientHeight + 4,
+      grew: first.clientHeight > 0 && first.scrollHeight <= first.clientHeight + 1,
     };
   });
-  assert.equal(opened.clampedLeft, total - 2, "expanding one rationale unclamped the others");
+  assert.equal(opened.collapsedLeft, total - 2, "expanding one rationale opened the others");
   assert.equal(opened.expanded, "true", "the expander did not report itself as open");
   assert(opened.grew, "the rationale is still cut off after being expanded");
   assert(opened.label.includes("收起"),
@@ -3599,7 +3596,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   });
   assert.equal(tail, total, `opening the tail showed ${tail} of ${total} actions`);
 
-  // Keep the baseline clamp/height contract above; now exercise the added scenario.
+  // Keep the baseline disclosure/height contract above; now exercise the added scenario.
   plan[0].trim_projection = { shares: 40, price: 178.1, post_trim_weight_pct: 39.53,
     target_pct: 35, shares_to_review_line: 60, price_basis: "plan_trigger" };
   plan[0].plan_warnings = ["作者减仓后占比 33% 与当前账本联立解 39.53% 不一致；请复核"];
@@ -3676,7 +3673,7 @@ async function testTheDebateTrailIsAListOfCasesNotAWallOfText(browser, base) {
   assert.equal(shape.toggles, total, "a debate case is not a button you can open");
   assert.equal(shape.gists, total,
     "a collapsed case does not say what the debate concluded");
-  assert(shape.firstGist.startsWith("Judge"),
+  assert.equal(shape.firstGist, "Judge · 持有观察",
     `the summary line must carry the Judge's verdict, got "${shape.firstGist.slice(0, 30)}"`);
   assert(shape.rowHeights.every(h => h > 0 && h <= 110),
     `a collapsed case is ${shape.rowHeights.join("/")}px tall — that is not one row`);
