@@ -1876,9 +1876,7 @@ def forget_plan(root: Path, topic: str, *, allow_public: bool = False) -> tuple[
             raise SystemExit(f"only a private topic can be forgotten: {rel}")
         if state not in {"superseded", "historical"}:
             raise SystemExit(f"active public topics cannot be forgotten; supersede or archive first: {rel}")
-    # Structured archives from before writer metadata was required are private by default.
-    elif visibility != {"private"} and not (not visibility and structured(root)
-                                            and state in {"superseded", "historical"}):
+    elif visibility != {"private"}:
         raise SystemExit(f"only a private topic can be forgotten: {rel}")
     owned_aliases = topic_list(fields, "aliases")
     successor = (fields.get("superseded_by") or meta.get("superseded_by") or "").removesuffix(".md")

@@ -335,8 +335,10 @@ when it is `verified`, `publish: public`, `scope: persona|memory`, linked/cited 
 another topic or an index, or missing a write-time field.
 
 `memory.py forget <slug-or-topic-path> --confirm` removes a private topic, including
-superseded and historical topics, from a clean, initialized store. Structured archives
-that predate visibility metadata use the store's private default. Passing `--allow-public`
+superseded and historical topics, from a clean, initialized store. Missing or conflicting
+visibility blocks deletion, including for archives created before publication metadata
+was required. Review visibility against the source history before changing it.
+Passing `--allow-public`
 extends deletion to an explicitly reviewed `superseded` or `historical` `publish: public`
 topic (active public topics are still refused) and shifts subsequent public topics'
 `metadata.order` down by one in the same commit so `publish.py` stays contiguous; rebuild
