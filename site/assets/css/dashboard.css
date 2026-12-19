@@ -553,6 +553,7 @@
   }
   .tab-btn:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
   @media (min-width: 1024px) {
+    .tab-progress-indicator { display: none; }
     .tabs {
       gap: 4px; margin-top: 10px; padding-bottom: 10px; overflow: visible;
     }
@@ -596,13 +597,16 @@
     }
     .tabs .tab-btn { pointer-events: auto; }
   }
-  @media (min-width: 360px) and (max-width: 560px) {
+  @media (max-width: 560px) {
     .topbar .tabs { gap: 0; }
     .topbar .tabs .tab-btn {
       flex: 1 0 auto;
       padding-inline: 2px;
       font-size: var(--fs-sm);
     }
+  }
+  @media (max-width: 359px) {
+    .topbar .tabs .tab-btn { font-size: var(--fs-micro); padding-inline: 0; }
   }
   .site-menu { flex: 0 0 auto; }
   .site-menu-btn {

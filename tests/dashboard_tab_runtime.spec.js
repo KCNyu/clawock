@@ -1304,6 +1304,8 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
                    height: Math.round(rect(nav).height) },
         pageName: (nav.querySelector(".site-menu-label") || nav).textContent.trim(),
         overlapsBrand,
+        stripOverflow: document.querySelector(".tabs").scrollWidth -
+          document.querySelector(".tabs").clientWidth,
         clipped: h1.scrollWidth > h1.clientWidth + 0.5,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         // What a finger gets, which is not what the eye gets: the refresh
@@ -1337,6 +1339,7 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       + `(painted box ${box.width}x${box.height})`);
     assert.equal(box.pageName, "Dashboard",
       `the trigger names "${box.pageName}" at ${width}px — it has to answer "where am I"`);
+    assert(box.stripOverflow <= 1, `view tabs overflow by ${box.stripOverflow}px at ${width}px`);
     assert(!box.overlapsBrand, `brand overlaps the site menu at ${width}px`);
     assert(box.trigger.right <= idle.x + idle.width + 1,
       `the site menu runs past the refresh button at ${width}px`);
