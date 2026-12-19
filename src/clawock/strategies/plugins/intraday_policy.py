@@ -63,7 +63,7 @@ def _resolve_rule(holding, rule):
 
 def plan_conflicts(holding_policies, plan_context):
     """Expose unresolved policy/plan disagreement; do not choose an action."""
-    reducing = {'cut', 'trim_on_rebound'}
+    reducing = {'cut', 'trim_on_rebound', 't_only'}
     return [{
         'ticker': row['ticker'], 'decision_id': row.get('decision_id'),
         'plan_action': row.get('action'), 'driven_by': row.get('driven_by'),

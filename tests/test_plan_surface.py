@@ -618,3 +618,21 @@ def test_one_order_across_report_intraday_and_dashboard(ps, tmp_path, monkeypatc
     protected = ps.apply_policies(plan, {'00100': {'forbid_reduce_advice': True}})
     assert not ps.order_lines(protected) and not ps.triggered_conditions(protected, {'00100': 400})
     assert '持仓政策优先' in ps.stance_lines(protected)[0]
+
+
+
+def test_delivery_rechecks_the_ledger_after_a_fill(ps, tmp_path, monkeypatch):
+    from clawock.decision import intraday_policy
+    from clawock.harness.intraday_recommendations import checked_message
+    monkeypatch.setattr(intraday_policy, 'load', lambda *_: {})
+    memory = tmp_path / 'memory'
+    memory.mkdir()
+    path = memory / 'decisions.jsonl'
+    path.write_text(json.dumps(decision()))
+    plan = ps.open_decisions_context(leg='HK', today=TODAY, memory_dir=memory, ledger=path)
+    ctx = {'market': 'hk', 'plan_context': plan}
+    body, = ps.order_lines(plan)
+    assert checked_message(tmp_path, ctx, body) == body
+    path.write_text(json.dumps(decision(execution={'status': 'followed'})))
+    assert '暂停' in checked_message(tmp_path, ctx, body)
+    assert '1000股' not in checked_message(tmp_path, ctx, body)

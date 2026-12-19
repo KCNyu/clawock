@@ -243,8 +243,8 @@ def plan_holds(plan_context):
     so a card must not list a cost-basis stop on it as something to do today
     (2026-10-26 港股收盘: four 「止损线已破」 rows over prose that said 「不加不减」,
     the plan holding all four). A name with any sized or active decision is not
-    held. No plan, one that failed to read, or one cut at `MAX_DECISIONS`
-    (a dropped row could be the name's order) holds nothing.
+    held. Legacy truncated contexts can hide a conflicting order. The
+    daily view resolves conflicts for the whole ledger before truncation.
     """
     if (plan_context or {}).get("truncated") and not plan_context.get("daily_generation"):
         return set()
@@ -272,6 +272,10 @@ def apply_policies(context, policies):
 
 def stance_lines(context):
     lines = list(context.get('rulings') or [])
+    for name in context.get('overridden_by_user') or []:
+        lines.append(f'{name} 用户覆盖生效，旧风控单已收回')
+    for name in context.get('standing_by_choice') or []:
+        lines.append(f'{name} 沿用已登记的风控复核决定，旧单不重挂')
     if context.get('error') or context.get('open_add_gate_error'):
         return ['计划账本未核验，暂停操作并复核']
     if context.get('truncated'):

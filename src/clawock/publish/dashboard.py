@@ -5100,13 +5100,15 @@ def _check_behavioral_review(out):
 def daily_actions(workspace, now):
     """Public snapshot. No write-side settlement or private research inputs."""
     from clawock.decision import intraday_policy, plans
-    from clawock.harness.intraday_delta import market_session_date
-    from clawock.harness.intraday_recommendations import current_exception
 
     memory = workspace / 'memory'
     result = []
     for market in ('hk', 'us'):
-        day = market_session_date(market, now)
+        # During the overnight US session stay on its exchange date. Once
+        # the morning brief can publish, show its new desk date for both legs.
+        desk = now.astimezone(trading_calendar.HKT)
+        day = (desk if desk.hour >= 8 else now.astimezone(
+            trading_calendar.market_tz(market))).date().isoformat()
         view = plans.open_decisions_context(leg=market.upper(), today=day,
                                             ledger=memory / 'decisions.jsonl',
                                             memory_dir=memory, settle=False)
@@ -5114,8 +5116,6 @@ def daily_actions(workspace, now):
             policies = intraday_policy.load(workspace, market)
             view = plans.apply_policies(view, policies)
             lines = plans.stance_lines(view) + plans.order_lines(view)
-            if market == 'us' and current_exception(workspace, view, policies, now=now):
-                lines.append('短时手动回转仅见同代盯盘卡，以卡内撤单时间为限')
         except (OSError, LookupError, TypeError, ValueError):
             lines = ['持仓政策未核验，暂停操作并复核']
         if lines:

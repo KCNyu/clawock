@@ -129,18 +129,29 @@ def checked_message(workspace, context, body):
     """A queued / fallback card cannot renew a withdrawn manual order."""
     from clawock.decision import intraday_policy, plans
     plan = context.get('plan_context') or {}
-    if not plan.get('exception'):
+    expected = plan.get('daily_generation')
+    if not (expected or plan.get('exception')):
         return body
+    suspended = '日计划已更新或无法核验，本档操作提示暂停，请复核最新计划。'
     try:
+        market = context.get('market', 'us')
         memory = workspace / 'memory'
-        fresh = plans.open_decisions_context(leg='US', today=plan.get('plan_date'),
+        policies = intraday_policy.load(workspace, market)
+        fresh = plans.open_decisions_context(leg=market.upper(), today=plan.get('plan_date'),
                                              memory_dir=memory, ledger=memory / 'decisions.jsonl',
                                              settle=False)
-        replay = current_exception(workspace, fresh, intraday_policy.load(workspace, 'us'))
+        fresh = plans.apply_policies(fresh, policies)
+        if expected and (expected != fresh.get('daily_generation')
+                         or fresh.get('open_add_gate_error') or fresh.get('error')):
+            return suspended
+        if not plan.get('exception'):
+            return body
+        replay = current_exception(workspace, fresh, policies)
         if replay and replay['rows'] == [plan['exception']]:
             return body
     except (OSError, LookupError, TypeError, ValueError):
-        pass
+        if expected:
+            return suspended
     block = render_card({'rows': [plan['exception']]})
     notice = '盘中例外已收回，未成交撤单，已成交请核对持仓和买回条件。'
     return body.replace(block, notice) if block in body else notice
