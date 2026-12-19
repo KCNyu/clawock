@@ -401,7 +401,7 @@
   (function () {
     var menu = document.getElementById("site-menu");
     if (!menu) return;
-    document.addEventListener("pointerdown", function (e) {
+    document.addEventListener("click", function (e) {
       if (menu.open && !menu.contains(e.target)) menu.open = false;
     });
     menu.addEventListener("keydown", function (e) {

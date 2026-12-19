@@ -3865,7 +3865,6 @@
   border-bottom-color: var(--border-subtle);
 }
 #book-table .cell-sub { color: var(--text-secondary); }
-#book-table :is(th, td):first-child { padding-inline-start: var(--space-2); }
 .event-link, #book-card button, .book-tools select {
   min-height: var(--book-hit);
   min-width: var(--book-hit);

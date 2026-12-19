@@ -273,7 +273,8 @@
 
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
-    document.addEventListener("pointerdown", e => {
+    // Keep the reserved menu row until the pressed target receives its click.
+    document.addEventListener("click", e => {
       if (siteMenu.open && !siteMenu.contains(e.target)) siteMenu.open = false;
     });
     siteMenu.addEventListener("keydown", e => {
