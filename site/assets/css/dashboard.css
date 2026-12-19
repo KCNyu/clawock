@@ -242,6 +242,7 @@
     --shade-4: rgba(15, 35, 60, .22);
     --spec-rim: rgba(255, 255, 255, .92);
     --spec-wash: rgba(255, 255, 255, .55);
+    --shadow-card: inset 0 1px 0 var(--spec-wash), 0 28px 64px -40px var(--shade-4), 0 4px 14px -8px var(--shade-3);
 
     --glass-topbar: rgba(243, 249, 255, .74);
     --glass-float: rgba(250, 253, 255, .88);
