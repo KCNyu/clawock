@@ -2862,12 +2862,17 @@ test("quota line: an exhausted window says quota, names when it is back, and rul
   fs.writeFileSync(lib, "const answer = JSON.parse(process.env.FAKE_QUOTA_RESULT)\n"
     + "export const _usedLevel = (percent, threshold) => percent >= 100 - threshold ? 'low' : percent >= 100 - 2 * threshold ? 'mid' : 'ok'\n"
     + "export const createClaudeService = () => ({ get: async () => answer })\n"
-    + "export const createCodexService = createClaudeService\n");
+    + "export const createCodexService = createClaudeService\n"
+    + "export const createBalanceService = createClaudeService\n");
   let n = 0;
   const line = (result, agent = "claude") => execFileSync(process.execPath, [QUOTA, agent], {
     encoding: "utf8",
     env: { ...process.env, AGENT_DISPATCH_BALANCE_LIB: lib, AGENT_DISPATCH_QUOTA_CACHE_DIR: path.join(tmp, "c" + (n += 1)), FAKE_QUOTA_RESULT: JSON.stringify(result) },
   }).trim();
+  const jsonResult = (result, agent = "claude") => JSON.parse(execFileSync(process.execPath, [QUOTA, agent, "--json"], {
+    encoding: "utf8",
+    env: { ...process.env, AGENT_DISPATCH_BALANCE_LIB: lib, AGENT_DISPATCH_QUOTA_CACHE_DIR: path.join(tmp, "j" + (n += 1)), FAKE_QUOTA_RESULT: JSON.stringify(result) },
+  }));
   const win = (label, percent, resetAt, resetAtMs) => ({ label, percent, resetAt, resetAtMs });
   const fresh = (windows, isAvailable) => ({ status: "fresh", message: null, snapshot: { isAvailable, windows } });
   try {
@@ -2884,6 +2889,73 @@ test("quota line: an exhausted window says quota, names when it is back, and rul
       "a vendor-side stop with room left in the windows is not called exhaustion");
     // A login problem stays a login problem, in the reader's own words.
     assert.equal(line({ status: "failed", message: "Claude 登录无效或已过期", snapshot: null }), "额度：读取失败（Claude 登录无效或已过期）");
+
+    const healthyJson = jsonResult(fresh([win("5h", 17, "今天 22:19", 2000), win("周", 1, "10/18 周日 20:00", 9000)], true));
+    assert.equal(healthyJson.kind, "quota");
+    assert.equal(healthyJson.status, "fresh");
+    assert.equal(healthyJson.ok, true);
+    assert.equal(healthyJson.exhausted, false);
+    assert.equal(healthyJson.recovery_at, null);
+    assert.equal(healthyJson.reason_code, null);
+    assert.equal(healthyJson.windows[0].label, "5h");
+    assert.equal(healthyJson.windows[0].used_pct, 17);
+    assert.equal(healthyJson.windows[0].remaining_pct, 83);
+    assert.equal(healthyJson.windows[0].warning, false);
+    assert.equal(healthyJson.windows[0].reset_at, "今天 22:19");
+    assert.equal(healthyJson.windows[0].reset_at_ms, 2000);
+    assert.equal(healthyJson.windows[0].exhausted, false);
+    assert.equal(healthyJson.line, "额度：5h 已用 17%（今天 22:19 重置） · 周 已用 1%（10/18 周日 20:00 重置）");
+
+    const exhaustedJson = jsonResult({ ...fresh([win("5h", 90, "今天 20:44", 1000), win("周", 100, "12/25 周五 12:08", 9000)], false), threshold: 20 });
+    assert.equal(exhaustedJson.windows[0].warning, true);
+    assert.equal(exhaustedJson.windows[1].exhausted, true);
+    assert.equal(exhaustedJson.exhausted, true);
+    assert.deepEqual(exhaustedJson.exhausted_windows, ["周"]);
+    assert.equal(exhaustedJson.recovery_at, "12/25 周五 12:08");
+    assert.equal(exhaustedJson.recovery_at_ms, 9000);
+    assert.equal(exhaustedJson.reason_code, "windows_exhausted");
+    assert.match(exhaustedJson.reason, /^周额度已用尽，12\/25 周五 12:08 恢复（登录正常，不用重新登录）$/);
+
+    const accountJson = jsonResult(fresh([win("5h", 40, "今天 21:58", 1000)], false), "codex");
+    assert.equal(accountJson.exhausted, false);
+    assert.equal(accountJson.reason_code, "account_unavailable");
+    assert.match(accountJson.reason, /^当前不可用（窗口未用尽，是账号侧限用；登录正常）$/);
+    assert.equal(accountJson.recovery_at, null);
+
+    const failedJson = jsonResult({ status: "failed", message: "Claude 登录无效或已过期", snapshot: null });
+    assert.equal(failedJson.ok, false);
+    assert.equal(failedJson.status, "failed");
+    assert.equal(failedJson.reason_code, "read_failed");
+    assert.equal(failedJson.reason, "读取失败（Claude 登录无效或已过期）");
+    assert.equal(failedJson.read_error.message, "读取失败（Claude 登录无效或已过期）");
+    assert.deepEqual(failedJson.windows, []);
+
+    const money = (available, total = "92.88") => ({
+      status: "fresh", threshold: 20, low: false, message: null,
+      snapshot: {
+        isAvailable: available, unit: "money", currency: "CNY", totalBalance: total,
+        grantedBalance: "0.00", toppedUpBalance: "92.88", asOf: "2026-12-20T00:00:00Z", windows: [],
+      },
+    });
+    assert.equal(line(money(true), "dsh"), "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88");
+    const balanceJson = jsonResult(money(true), "dsh");
+    assert.equal(balanceJson.kind, "balance");
+    assert.equal(balanceJson.exhausted, false);
+    assert.equal(balanceJson.reason_code, null);
+    assert.deepEqual(balanceJson.balance, {
+      currency: "CNY", symbol: "¥", total: "92.88", granted: "0.00", topped_up: "92.88", available: true,
+    });
+    const emptyBalanceJson = jsonResult(money(false, "0.00"), "dsh");
+    assert.equal(emptyBalanceJson.exhausted, true);
+    assert.equal(emptyBalanceJson.reason_code, "balance_insufficient");
+    assert.equal(emptyBalanceJson.reason, "官方接口判定余额不足");
+    assert.equal(emptyBalanceJson.balance.available, false);
+    const dshFailed = jsonResult({ status: "failed", threshold: 20, message: "没有余额读数", snapshot: null }, "dsh");
+    assert.equal(dshFailed.kind, "balance");
+    assert.equal(dshFailed.ok, false);
+    assert.equal(dshFailed.reason_code, "read_failed");
+    assert.equal(dshFailed.reason, "读取失败（没有余额读数）");
+    assert.equal(dshFailed.balance, null);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -3016,9 +3088,37 @@ test("Antigravity quota: CLI, shared panel reader and stale weekly reading", asy
     assert.equal(dualJson.snapshot.windows.length, 4);
     assert.deepEqual(dualJson.snapshot.windows.map((w) => w.label), ["Gemini 5h", "Gemini 周", "3P 5h", "3P 周"]);
     assert.equal(dualJson.snapshot.windows[2].resetAtMs, null);
+    assert.deepEqual(dualJson.windows.map((w) => [w.label, w.group, w.used_pct, w.reset_at_ms, w.exhausted]), [
+      ["Gemini 5h", "gemini", 25, Date.parse(reset5h), false],
+      ["Gemini 周", "gemini", 8, Date.parse(reset), false],
+      ["3P 5h", "3p", 0, null, false],
+      ["3P 周", "3p", 0, null, false],
+    ]);
+    assert.equal(dualJson.exhausted, false);
+    assert.equal(dualJson.reason_code, null);
     const dualList = await list("refresh");
     assert.match(dualList, /\*\*Gemini 5h\*\* .*已用 25%/);
     assert.match(dualList, /\*\*3P 5h\*\* .*已用 0%/);
+
+    // One exhausted group: structured exhaustion/recovery/reason fields carry the reset time.
+    const exhaustedFixture = structuredClone(dualFixture);
+    exhaustedFixture.command.data.groups[1].buckets[0].remaining_fraction = 0;
+    exhaustedFixture.command.data.groups[1].buckets[0].reset_time = reset;
+    fs.writeFileSync(agy,
+      "#!/bin/sh\n[ \"$*\" = 'usage --json' ] || exit 1\ncat <<'JSON'\n" + JSON.stringify(exhaustedFixture) + "\nJSON\n",
+      { mode: 0o755 });
+    const exhaustedAgy = JSON.parse(read("--json", "--refresh"));
+    assert.equal(exhaustedAgy.exhausted, true);
+    assert.deepEqual(exhaustedAgy.exhausted_windows, ["3P 周"]);
+    assert.equal(exhaustedAgy.recovery_at_ms, Date.parse(reset));
+    assert.ok(exhaustedAgy.recovery_at);
+    assert.equal(exhaustedAgy.reason_code, "windows_exhausted");
+    assert.match(exhaustedAgy.reason, /^3P 周额度已用尽，.* 恢复$/);
+    const tpWeek = exhaustedAgy.windows.find((w) => w.label === "3P 周");
+    assert.equal(tpWeek.used_pct, 100);
+    assert.equal(tpWeek.warning, true);
+    assert.equal(tpWeek.exhausted, true);
+    assert.equal(tpWeek.reset_at, exhaustedAgy.recovery_at);
 
     const gemini = dualFixture.command.data.groups[0];
     gemini.buckets[0].reset_time = "invalid";

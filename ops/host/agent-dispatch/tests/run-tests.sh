@@ -1171,6 +1171,13 @@ quot54() {
 expect "dsh quota.mjs prints the money balance" "$(quot54)" '额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88'
 expect "quota.mjs resolves the key from the dsh credentials seam" "$(cat "$FAKE_DIR/balance.calls")" 'key:fake-key'
 expect "the second dsh read comes from the cache" "$(quot54)/$(wc -l <"$FAKE_DIR/balance.calls")" '额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88/1'
+expect "dsh quota.mjs --json carries structured balance fields" "$(env -u DEEPSEEK_API_KEY AGENT_DISPATCH_BALANCE_LIB="$WORK/fake-balance.mjs" \
+  AGENT_DISPATCH_DSH_CREDENTIALS="$WORK/dsh-quota-credentials.yaml" \
+  AGENT_DISPATCH_QUOTA_CACHE_DIR="$WORK/quota-cache-json" node "$(dirname "$R")/quota.mjs" dsh --json | python3 -c '
+import json, sys
+doc = json.load(sys.stdin)
+bal = doc["balance"]
+print("/".join([doc["kind"], doc["status"], str(doc["ok"]), bal["total"], str(bal["available"]), doc["line"]]))')" 'balance/fresh/True/92.88/True/额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88'
 expect "opencode still has no balance line" "$(AGENT_DISPATCH_BALANCE_LIB="$WORK/fake-balance.mjs" AGENT_DISPATCH_QUOTA_CACHE_DIR=$q54 node "$(dirname "$R")/quota.mjs" opencode)" ''
 fi
 
