@@ -419,16 +419,17 @@
     function syncScrim() { if (scrim) scrim.hidden = !menu.open; }
     menu.addEventListener("toggle", syncScrim);
     syncScrim();
+    function closeMenu() { menu.open = false; syncScrim(); }
     document.addEventListener("click", function (e) {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
+      if (menu.open && !menu.contains(e.target)) closeMenu();
     });
     menu.querySelectorAll(".site-menu-item").forEach(function (link) {
-      link.addEventListener("click", function () { menu.open = false; });
+      link.addEventListener("click", closeMenu);
     });
     menu.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && menu.open) {
         e.preventDefault();
-        menu.open = false;
+        closeMenu();
         var s = menu.querySelector("summary");
         if (s) s.focus();
       }
