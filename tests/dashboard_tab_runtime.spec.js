@@ -1457,6 +1457,30 @@ async function testDashboardGuides(browser, base) {
           });
           assert(reachable, tab + " final card reachable by scrolling");
         }
+        if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
+          const card = panel.locator("#daily-performance");
+          await page.waitForFunction(() =>
+            window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
+          await card.locator('[data-period="weekly"]').click();
+          const week = card.locator("#weekly-summary");
+          await week.waitFor({ state: "visible" });
+          assert.match(await week.innerText(), /盈利日/);
+          assert.match(await card.locator("h3").innerText(), /Weekly/);
+          const clipped = await card.evaluate(root => [root, ...root.querySelectorAll(
+            "h3, button, #weekly-summary, #weekly-summary div, strong, #daily-pnl-window"
+          )].filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth)
+            .map(el => el.outerHTML.slice(0, 120)));
+          assert.deepEqual(clipped, [], `weekly content clipped at ${width}px`);
+          if (dir) await card.screenshot({
+            path: path.join(dir, "after-weekly-" + width + ".png"), animations: "disabled" });
+          await panel.locator('button[data-mkt="hk"]').click();
+          assert.match(await card.locator("h3").innerText(), /Weekly.*HKD/);
+          assert.equal(await card.locator('[data-period="weekly"]').getAttribute("aria-pressed"), "true");
+          await panel.locator('button[data-mkt="combined"]').click();
+          await card.locator('[data-period="daily"]').click();
+          assert.equal(await week.isVisible(), false);
+          assert.match(await card.locator("h3").innerText(), /Daily.*USD-eq/);
+        }
         if (tab === "hero" && phase === "after") {
           assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
           assert.equal(await panel.locator("#hero-spark svg").count() > 0, true);
@@ -2291,7 +2315,7 @@ async function testVerdictDeckFillsItsBoxAndRanksGatesBySeverity(browser, base) 
       return { all, shown, more: more ? more.textContent.trim() : null,
         directive: g.directive || "", dirText: dir.textContent, dirTitle: dir.title };
     });
-    // The directive is clamped to one line on the card; its full text goes to title (#3074).
+    // The directive also exposes its full text in the title (#3074).
     if (gate.directive) {
       assert(gate.dirText && gate.dirTitle === gate.dirText,
         `clamped directive has no full-text title at ${width}px: ${JSON.stringify(gate.dirTitle)}`);

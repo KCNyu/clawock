@@ -186,3 +186,27 @@
     return Array.from(days, ([date, pnl]) => ({ date, pnl }))
       .sort((a, b) => a.date.localeCompare(b.date));
   }
+
+  // Group the already deduplicated exchange dates. UTC keeps Monday stable
+  // across viewer time zones and DST. Sum the same cents as the daily chart.
+  function sessionWeeklyPnl(days) {
+    const weeks = [];
+    for (const { date, pnl } of days) {
+      const day = new Date(date + "T00:00:00Z");
+      if (!Number.isFinite(day.getTime())) continue;
+      day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+      const monday = day.toISOString().slice(0, 10);
+      let week = weeks[weeks.length - 1];
+      if (!week || week.date !== monday) {
+        week = { date: monday, first: date, last: date, days: 0, up: 0, pnl: 0 };
+        weeks.push(week);
+      }
+      week.last = date;
+      week.days++;
+      const cents = Number.isFinite(pnl) ? Math.round(pnl * 100) : null;
+      if (cents > 0) week.up++;
+      week.pnl = cents == null || week.pnl == null ? null
+        : (Math.round(week.pnl * 100) + cents) / 100;
+    }
+    return weeks;
+  }

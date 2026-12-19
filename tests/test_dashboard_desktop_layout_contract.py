@@ -81,14 +81,14 @@ def test_desktop_row_heights_and_responsive_profit_amounts():
     honesty = CSS.index(
         ".overview-command > .hero-honesty-card { align-self: start; }"
     )
-    nowrap = CSS.index(".profit-extremes-card .ext-row .v {")
+    amount = CSS.index(".profit-extremes-card .ext-row .v {")
     block = enclosing_desktop_block(honesty)
     assert ".overview-command > .hero-honesty-card { align-self: start; }" in block
     assert ".profit-extremes-card .ext-row .v {" not in block
-    rule = CSS[nowrap:CSS.index("}", nowrap)]
-    assert "white-space: nowrap" in rule
-    assert "overflow-wrap: normal" in rule
-    assert "text-overflow: ellipsis" in rule
+    rule = CSS[amount:CSS.index("}", amount)]
+    assert "white-space: normal" in rule
+    assert "overflow-wrap: anywhere" in rule
+    assert "ellipsis" not in rule
     assert ".desktop-wide .holdings-table th," in block
     assert "height: 36px" in block
 

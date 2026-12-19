@@ -29,3 +29,23 @@ test('missing stamps do not erase equal moves; missing FX stays unknown', () => 
   assert.deepEqual(run(rows, 'combined', null).map(r => r.pnl), [null, null]);
   assert.deepEqual(run([{ date: 'a', us_today_change: 0 }]), [{ date: 'a', pnl: 0 }]);
 });
+
+test('weekly totals use exchange Mondays, daily cents and observed sessions only', () => {
+  const rows = [
+    {date:'2025-12-29', us_asof:'2025-12-28', us_today_change:3},
+    {date:'2025-12-30', us_asof:'2025-12-29', us_today_change:0.126, hk_today_change:-2},
+    {date:'2026-01-01', us_asof:'2025-12-29', us_today_change:0.136},
+    {date:'2026-01-02', us_today_change:0},
+    {date:'2026-01-12', hk_today_change:6},
+  ];
+  const weeks = days => JSON.parse(vm.runInNewContext(helper +
+    '\nJSON.stringify(sessionWeeklyPnl(days))', { days }));
+  assert.deepEqual(weeks(run(rows)), [
+    {date:'2025-12-22', first:'2025-12-28', last:'2025-12-28', days:1, up:1, pnl:3},
+    {date:'2025-12-29', first:'2025-12-29', last:'2026-01-02', days:3, up:1, pnl:-0.86},
+    {date:'2026-01-12', first:'2026-01-12', last:'2026-01-12', days:1, up:1, pnl:3},
+  ]);
+  assert.deepEqual(weeks(run(rows, 'hk')).map(w => w.pnl), [-2, 6]);
+  assert.deepEqual(weeks(run(rows, 'combined', null)).map(w => w.pnl), [null, null, null]);
+  assert.deepEqual(weeks([]), []);
+});
