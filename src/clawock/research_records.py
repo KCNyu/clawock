@@ -105,6 +105,21 @@ def blocked_outlet_reason(*, publisher: str = "", title: str = "", url: str = ""
     return ""
 
 
+def publisher_block(row):
+    """Policy checks apply to source metadata only, never to the news subject."""
+    publisher = str(row.get("publisher") or row.get("source") or "").strip()
+    try:
+        host = urlsplit(str(row.get("url") or row.get("source_url") or "")).hostname or ""
+    except ValueError:
+        host = ""
+    domain = host.lower().rstrip(".")
+    for name in ("epochtimes.com", "ntdtv.com", "soundofhope.org", "rfa.org",
+                 "voachinese.com", "voanews.com", "secretchina.com", "visiontimes.com"):
+        if domain == name or domain.endswith("." + name):
+            return blocked_outlet_reason(url=name)
+    return blocked_outlet_reason(publisher=publisher)
+
+
 def _norm_url(url: str) -> str:
     raw = str(url or "").strip()
     if not raw:
@@ -324,7 +339,8 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
     if not isinstance(record, dict) or not isinstance(ctx, dict):
         return []
     reasons: list[str] = []
-    blocked = blocked_outlet_reason(
+    structured = ctx.get("prose_claims_version") == 2
+    blocked = publisher_block(record) if structured else blocked_outlet_reason(
         publisher=str(record.get("publisher") or record.get("source") or ""),
         title=str(record.get("title") or record.get("claim") or ""),
         url=str(record.get("url") or ""),
@@ -350,7 +366,10 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
         elif age_days >= 1:
             stale_prior_day = True
 
-    if ctx.get("prose_claims_version") == 2:
+    if structured:
+        publisher = record.get("publisher") or record.get("source")
+        if not isinstance(publisher, str) or not publisher.strip():
+            reasons.append("missing_publisher: attribution required")
         if record.get("readings") and (not session_date or effective_date != session_date):
             reasons.append("stale_date: session reading requires same-day publication")
         return reasons + reading_conflicts(record, ctx)

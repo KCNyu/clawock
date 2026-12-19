@@ -70,15 +70,16 @@ def freshness(written_at, market, now):
 
 def graph_grade(event):
     """Evidence grade from the graph's own classification (contract §5)."""
-    if 'filing' in str(event.get('source_type') or ''):
+    if event.get('source_type') == 'sec_filing':
         return 'primary'
     if 'reliable_primary_or_wire' not in (event.get('actionable_blockers') or []):
         return 'authoritative'
     return 'soft'
 
 
-def _cite(title, source, published_at, source_fresh, market, now, time_precision=None):
+def _citation(title, source, published_at, source_fresh, market, now, time_precision=None):
     """Cite the item's own clock; file time is only provenance when it has none."""
+    stale = True
     raw = str(published_at or '')
     parsed = _parse_time(published_at)
     if parsed and (time_precision == 'date' or
@@ -87,13 +88,21 @@ def _cite(title, source, published_at, source_fresh, market, now, time_precision
     elif parsed:
         item = freshness(parsed, market, now)
         label = f"截至 {item['as_of']}"
-        if item['stale']:
+        stale = item['stale']
+        if stale:
             label += '，开盘前旧闻'
     else:
         written = source_fresh.get('as_of')
         label = '条目时间未知' + (f'（文件写于 {written}）' if written else '')
         label += '，开盘前旧闻'
-    return f"《{str(title)[:60]}》（{source}，{label}）"
+    return {'cite': f"《{str(title)[:60]}》（{source}，{label}）", 'stale': stale}
+
+
+def _was_stale(row):
+    if 'stale' in row:
+        return row['stale'] is True
+    # Pre-contract citation archives have no separate clock flag.
+    return '开盘前旧闻' in (row.get('cite') or '')
 
 
 # ── Tier 2: live free sources (contract §6; harness-neutral in live_sources) ──
@@ -220,12 +229,12 @@ def _per_ticker_evidence(loaded, tickers, sources, market, now):
         # rows a ticker, so its rows carry the same cite: without it there was
         # no time to copy, and the stale-citation gate never saw them (#2217).
         for r in rows:
-            r['cite'] = _cite(r.get('title'), r['source'], r.get('published_at'),
+            r.update(_citation(r.get('title'), r['source'], r.get('published_at'),
                               sources.get(r['source']) or {}, market, now,
-                              r.get('time_precision'))
+                              r.get('time_precision')))
         per_ticker[ticker] = [
             {k: r[k] for k in ('grade', 'direction', 'title', 'source', 'publisher',
-                               'published_at', 'time_precision', 'url', 'cite') if r.get(k)}
+                               'published_at', 'time_precision', 'url', 'cite', 'stale') if r.get(k) or k == 'stale'}
             for r in rows[:MAX_ITEMS_PER_TICKER]]
     return per_ticker, full_ticker
 
@@ -363,7 +372,7 @@ def collect(workspace, market, tickers, *, now=None, fast_news=None, live=None):
             '没列出的票=本档实时源没有它的条目；源没取到的写在 ⛔ 行。')}
            if live_rows is not None else {}),
             'morning_flashes': [
-                {'title': i.get('title'), 'cite': _cite(i.get('title'), 'em_news 7×24',
+                {'title': i.get('title'), **_citation(i.get('title'), 'em_news 7×24',
                                                        i.get('date') or i.get('showtime'),
                                                        sources.get('em_news') or {}, market, now)}
                 for i in (em.get('market_724') or [])[:MAX_MARKET_ITEMS]],
@@ -376,18 +385,18 @@ def collect(workspace, market, tickers, *, now=None, fast_news=None, live=None):
         row for row in (loaded.get('sentiment') or {}).get('tickers') or []
         if str(row.get('ticker')) in per_ticker], 'macro': macro,
         'graph_market_events': [
-            {**e, 'cite': _cite(e.get('title'), 'news_evidence_graph',
+            {**e, **_citation(e.get('title'), 'news_evidence_graph',
                                 (e.get('publication_time') or {}).get('iso'),
                                 sources.get('news_evidence_graph') or {}, market, now,
                                 (e.get('publication_time') or {}).get('precision'))}
             for e in graph.get('events') or [] if e.get('ticker') == 'MARKET'],
         'em_market_724': [
-            {**i, 'cite': _cite(i.get('title'), 'em_news 7×24',
+            {**i, **_citation(i.get('title'), 'em_news 7×24',
                                 i.get('date') or i.get('showtime'),
                                 sources.get('em_news') or {}, market, now)}
             for i in em.get('market_724') or []],
         'market_flashes_raw': [
-            {**r, 'cite': _cite(r.get('title'), '东财7×24',
+            {**r, **_citation(r.get('title'), '东财7×24',
                                 str(r.get('date') or '').replace(' ', 'T'),
                                 {}, market, now)}
             for r in rows]}
@@ -417,18 +426,17 @@ def stale_titles(summary, full=None):
                  *((full or {}).get('tickers') or {}).values(),
                  *(((full or {}).get('live') or {}).get('tickers') or {}).values()]:
         for row in rows:
-            cite = row.get('cite') or ''
-            if '开盘前旧闻' in cite and row.get('title'):
+            if _was_stale(row) and row.get('title'):
                 out.append(str(row['title']))
     market_rows = [row for family in ('graph_market_events', 'em_market_724', 'market_flashes_raw')
                    for row in (full or {}).get(family) or []]
     # The second 7×24 feed (同花顺) lands in the live lane, not in the families above (#2593).
     market_rows += ((full or {}).get('live') or {}).get('flashes') or []
     for row in market_rows:
-        if ('开盘前旧闻' in (row.get('cite') or '') and row.get('title')
+        if (_was_stale(row) and row.get('title')
                 and row.get('event_type') != 'macro_schedule'):
             out.append(str(row['title']))
-    if (sources.get('em_news') or {}).get('stale'):
-        out += [str(r.get('title')) for r in (summary or {}).get('morning_flashes') or []
-                if r.get('title')]
+    for row in (summary or {}).get('morning_flashes') or []:
+        if row.get('title') and row.get('stale', (sources.get('em_news') or {}).get('stale')):
+            out.append(str(row['title']))
     return out

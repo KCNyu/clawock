@@ -105,6 +105,7 @@ def test_checked_plan_fields_include_downstream_and_page_only_prose():
     (CARD_LEAK, {}, 'preflight'),
     ('今天仍有 4 条风控超限。', PLAN_LEAK, 'packet'),
 ])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_brief_card_leak_stays_in_diagnostics(
         tmp_path, monkeypatch, capsys, assessment, plan, term):
     """Exercise brief main through the message handed to the delivery policy."""

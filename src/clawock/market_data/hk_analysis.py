@@ -17,6 +17,7 @@ Usage:
   clawock analyze-hk --wechat --md-table  # holdings as a markdown table (intraday cron)
 """
 
+from clawock.market_data import news_facts
 from clawock.paths import portfolio_path as book_path
 from clawock.market_data.analysis_text import price_text
 from clawock.safe_io import to_number as _share_number
@@ -386,13 +387,16 @@ def get_finnhub_news(code: str, api_key: str, days: int = 7) -> List[Dict]:
             )
             items = r.json()
             if isinstance(items, list) and items:
-                return items[:5]
+                return news_facts.company_news(items[:5])
         except Exception:
             continue
     return []
 
 
 def news_sentiment(articles: List[Dict]) -> str:
+    if result := news_facts.sentiment(articles, threshold=2):
+        return result[1]
+    # Unversioned snapshots only. Never reclassify a typed feed.
     pos, neg = 0, 0
     for a in articles:
         text = (a.get('headline', '') + ' ' + a.get('summary', '')).lower()
@@ -791,7 +795,7 @@ def print_report(data: Dict, news_map: Optional[Dict[str, List]] = None):
         for n in notes:
             print(f"     · {n}")
         if articles:
-            senti_label = {'positive': '偏正面', 'negative': '偏负面', 'neutral': '中性'}.get(sentiment, sentiment)
+            senti_label = {'positive': '偏正面', 'negative': '偏负面', 'neutral': '中性', 'unknown': '未知'}.get(sentiment, sentiment)
             print(f"     · 新闻 {len(articles)} 条，情绪 {senti_label}")
             for a in articles[:2]:
                 headline = a.get('headline', '')[:55]

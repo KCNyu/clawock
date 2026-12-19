@@ -12,6 +12,7 @@ Writes:
   assets/data/news_evidence_history.jsonl
 """
 
+from clawock.market_data import news_facts
 from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.portfolio.math import session_change_pct
 from clawock.plugin_host import live as live_plugins
@@ -308,7 +309,7 @@ def source_type(origin='', source='', url='', title=''):
 
 def make_event(policy, *, ticker, title, published_at, origin,
                source='', url='', event_type=None, event_time=None,
-               reported_ticker=None, metadata=None):
+               reported_ticker=None, metadata=None, facts=None):
     # Eastmoney emits timezone-naive China timestamps. Treating those as UTC
     # moves the evidence eight hours into the future and corrupts both cutoff
     # and decay. Other current producers either include an offset/RFC zone or
@@ -321,8 +322,14 @@ def make_event(policy, *, ticker, title, published_at, origin,
         published_at, naive_timezone=source_timezone
     )
     event_ts = normalize_timestamp(event_time) if event_time else published
-    kind = classify_event(title, event_type)
-    src_type = source_type(origin, source, url, title)
+    if facts is None:  # read-only compatibility with unversioned snapshots
+        kind = classify_event(title, event_type)
+        src_type = source_type(origin, source, url, title)
+        impact = classify_impact(title)
+    else:
+        kind = facts['event_type']
+        src_type = facts['source_type']
+        impact = facts['impact_direction']
     primary_source = (
         urlparse(url).netloc or source or origin or 'unknown'
     ).lower()
@@ -343,7 +350,8 @@ def make_event(policy, *, ticker, title, published_at, origin,
         'source_reliability': policy['source_reliability'][src_type],
         'source_url': url or None,
         'novelty_cluster': cluster,
-        'impact_direction': classify_impact(title),
+        'impact_direction': impact,
+        **({news_facts.FIELD: news_facts.VERSION} if facts is not None else {}),
         'metadata': metadata or {},
         'body_persisted': False,
     }
@@ -359,6 +367,7 @@ def _underlying_map():
 
 def collect_em_events(policy, underlying):
     payload = _scan(EM_NEWS)
+    news_facts.validate_version(payload)
     events = []
     for reported, block in (payload.get('holdings_news') or {}).items():
         ticker = underlying.get(reported, reported)
@@ -370,6 +379,7 @@ def collect_em_events(policy, underlying):
                 title=item.get('title'),
                 published_at=item.get('date') or payload.get('generated_at'),
                 origin=item.get('origin') or 'eastmoney-search',
+                facts=news_facts.read(payload, item, 'eastmoney-search'),
                 url=item.get('url') or '',
             ))
     for item in payload.get('market_724') or []:
@@ -381,6 +391,7 @@ def collect_em_events(policy, underlying):
             origin=item.get('origin') or 'eastmoney-724',
             url=item.get('url') or '',
             event_type='sector_flow',
+            facts=news_facts.read(payload, item, 'eastmoney-724', event_type='sector_flow'),
         ))
     return events
 
@@ -391,6 +402,7 @@ _BULLET_RE = re.compile(r'\s*[-*\u2022]\s+\S')
 
 def collect_us_news_events(policy, underlying):
     payload = _scan(US_NEWS)
+    news_facts.validate_version(payload)
     events = []
     evidence = payload.get('raw_news_evidence') or {}
     for reported, items in evidence.items():
@@ -403,10 +415,11 @@ def collect_us_news_events(policy, underlying):
                 title=item.get('headline'),
                 published_at=item.get('datetime') or payload.get('generated_at'),
                 origin=item.get('origin') or '',
+                facts=news_facts.read(payload, item, news_facts.DIGEST),
                 source=item.get('source') or '',
                 url=item.get('url') or '',
             ))
-    if events:
+    if events or news_facts.FIELD in payload:
         return events
     # Legacy sidecars kept only an LLM digest. Preserve those bullets as weak,
     # explicitly non-primary nodes until the producer starts shipping evidence.
@@ -442,6 +455,7 @@ def collect_us_news_events(policy, underlying):
 def collect_sentiment_news_events(policy, underlying):
     """Import Google News headline metadata, including HK exchange results."""
     payload = _scan(SENTIMENT)
+    news_facts.validate_version(payload)
     events = []
     for block in payload.get('tickers') or []:
         reported = block.get('ticker')
@@ -468,6 +482,7 @@ def collect_sentiment_news_events(policy, underlying):
                     title=item.get('title'),
                     published_at=published_at,
                     origin='gnews-rss',
+                    facts=news_facts.read(payload, item, 'gnews-rss'),
                     source=item.get('source') or 'Google News',
                     url=item.get('url') or '',
                 ))
@@ -484,6 +499,7 @@ def collect_influencer_events(policy, underlying):
     auditable rather than promoting every mention to primary evidence.
     """
     payload = _scan(INFLUENCER)
+    news_facts.validate_version(payload)
     events = []
     seen = set()
     for item in payload.get('items') or []:
@@ -503,6 +519,7 @@ def collect_influencer_events(policy, underlying):
                     item.get('published') or payload.get('generated_at')
                 ),
                 origin=item.get('origin') or 'llm_digest_legacy',
+                facts=news_facts.read(payload, item, news_facts.INFLUENCER),
                 source=item.get('source') or item.get('author') or '',
                 url=item.get('url') or '',
                 metadata={
@@ -533,6 +550,7 @@ def collect_catalyst_events(policy, underlying):
             origin='official_macro_schedule',
             source='Finnhub earnings calendar',
             event_type='earnings_schedule',
+            facts=news_facts.facts('official_macro_schedule', event_type='earnings_schedule'),
             metadata={
                 key: row.get(key) for key in (
                     'eps_estimate', 'revenue_estimate_m', 'quarter', 'year'
@@ -550,6 +568,7 @@ def collect_catalyst_events(policy, underlying):
                 origin='official_macro_schedule',
                 source='official published schedule',
                 event_type='macro_schedule',
+                facts=news_facts.facts('official_macro_schedule', event_type='macro_schedule'),
             ))
     return events
 
@@ -613,6 +632,7 @@ def collect_sec_events(policy, portfolio, underlying, enabled=True):
                 source='SEC EDGAR',
                 url=filing.get('primary_doc_url') or '',
                 event_type=event_type,
+                facts=news_facts.facts('sec_filing', event_type=event_type),
                 metadata={
                     'form': form,
                     'accession': filing.get('accession'),
@@ -624,6 +644,41 @@ def collect_sec_events(policy, portfolio, underlying, enabled=True):
         'tickers_queried': _active_us_underlyings(portfolio, underlying),
         'errors': errors,
     }
+
+
+def bind_prior_events(events, snapshots):
+    """An exact historic event ID is the only bridge to an old classification.
+
+    A matching title alone proves nothing. Recompute the original key with
+    the archived kind, cluster, publisher and both timestamps before reuse.
+    Never promote a source based on a past label. Do not mutate snapshots.
+    """
+    prior = {}
+    for snapshot in snapshots:
+        for row in snapshot.get('events') or []:
+            key = (row.get('ticker'), row.get('published_at'), row.get('title'))
+            prior.setdefault(key, {})[row.get('event_id')] = row
+    for event in events:
+        if news_facts.FIELD not in event:
+            continue
+        published = event['publication_time']['iso']
+        candidates = prior.get((event['ticker'], published, event['title']), {})
+        matches = []
+        for identifier, row in candidates.items():
+            kind, cluster = row.get('event_type'), row.get('novelty_cluster')
+            if (not identifier or kind not in news_facts.EVENTS or not cluster
+                    or cluster != novelty_cluster(event['title'], event['ticker'], kind)):
+                continue
+            if identifier == event_id(event['ticker'], kind, event['primary_source'],
+                                      published, event['event_time']['iso'], cluster):
+                matches.append(row)
+        if len(matches) == 1:
+            previous = matches[0]
+            for key in ('event_id', 'novelty_cluster', 'event_type'):
+                event[key] = previous[key]
+            if previous.get('impact_direction') in news_facts.DIRECTIONS:
+                event['impact_direction'] = previous['impact_direction']
+    return events
 
 
 def deduplicate_events(events):
@@ -1537,8 +1592,9 @@ def main(argv=None):
     now = datetime.now(timezone.utc)
     # Exclude today's snapshot while computing novelty so same-day idempotent
     # reruns replace rather than self-penalize.
+    snapshots = _load_history()
     history = [
-        row for row in _load_history()
+        row for row in snapshots
         if str(row.get('as_of') or '')[:10] != now.date().isoformat()
     ]
     history = _backfill_information_components(policy, history, now)
@@ -1553,7 +1609,7 @@ def main(argv=None):
         *collect_influencer_events(policy, underlying),
         *collect_catalyst_events(policy, underlying),
     ]
-    events = deduplicate_events(events)
+    events = deduplicate_events(bind_prior_events(events, snapshots))
     events = apply_novelty(policy, events, history, now)
     events = apply_expiry(policy, events, now)
     events = apply_confirmation(

@@ -46,7 +46,7 @@ def test_review_and_unchanged(tmp_path):
     }
     assert (
         intraday.save(
-            tmp_path, receipt, {"delivery_mode": "review_candidate"}, "SILENT"
+            tmp_path, receipt, {"prose_claims_version": 2, "delivery_mode": "review_candidate"}, "SILENT"
         )
         == "silent"
     )
@@ -54,7 +54,7 @@ def test_review_and_unchanged(tmp_path):
     intraday.save(
         tmp_path,
         receipt,
-        {"delivery_mode": "full_delta", "semantic_unchanged": True},
+        {"prose_claims_version": 2, "delivery_mode": "full_delta", "semantic_unchanged": True},
         "",
     )
     assert "本档无实质变化" in prose.read_text()
@@ -100,6 +100,7 @@ def _unchanged_receipt(tmp_path, ctx):
     return receipt, prose, side
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -128,6 +129,7 @@ def test_unchanged_slot_delivers_the_model_judgment(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_rolls_back_when_writer_reports_a_new_signal(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -159,6 +161,7 @@ def test_unchanged_slot_rolls_back_when_writer_reports_a_new_signal(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_slot_does_not_text_match_new_signal_words(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -183,6 +186,7 @@ def test_unchanged_slot_does_not_text_match_new_signal_words(tmp_path):
     assert json.loads(side.read_text()) == draft["sidecar"]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_changed_slot_ignores_new_signal_self_report(tmp_path):
     ctx = _unchanged_ctx(semantic_unchanged=False)
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -205,6 +209,7 @@ def test_changed_slot_ignores_new_signal_self_report(tmp_path):
     assert json.loads(side.read_text()) == draft["sidecar"]
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, _ = _unchanged_receipt(tmp_path, ctx)
@@ -228,6 +233,7 @@ def test_unchanged_short_honest_quiet_prose_still_passes(tmp_path):
     assert intraday.post.categorize(issues) == "pass", issues
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_long_judgment_without_reference_is_delivered(tmp_path):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -263,6 +269,7 @@ def test_unchanged_long_judgment_without_reference_is_delivered(tmp_path):
         "详见 https://example.com/a ，先继续观察等待突破，不追高也不加仓，等待更明确的量价确认信号再决定是否行动，暂时维持原判断。",
     ],
 )
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unchanged_judgment_without_reference_rejects_unbound_claims(tmp_path, fabricated):
     ctx = _unchanged_ctx()
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -282,6 +289,7 @@ def test_unchanged_judgment_without_reference_rejects_unbound_claims(tmp_path, f
     assert not side.exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_changed_judgment_still_needs_a_reference(tmp_path):
     ctx = _unchanged_ctx(semantic_unchanged=False)
     receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
@@ -304,6 +312,7 @@ def test_changed_judgment_still_needs_a_reference(tmp_path):
     assert not side.exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_authored_ticker_is_bound_and_sidecar_stays_narrative(tmp_path, monkeypatch):
     path = tmp_path / "prose"
     side = tmp_path / "side"
@@ -389,6 +398,7 @@ def _status_draft(token):
     ("[[/ctx/mover_news/tickers/RKLX/status]]", ["status_path"]),
     ("[[/ctx/mover_news/tickers/RKLX/status|status]]", []),
 ])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
     tmp_path, token, repairs
 ):
@@ -409,6 +419,7 @@ def test_registered_status_token_is_displayed_and_bare_path_is_upgraded(
     "[[/ctx/mover_news/tickers/RKLX/status]]",
     "[[/ctx/mover_news/tickers/RKLX/status|status]]",
 ])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_unregistered_status_token_is_kept_and_rendered_readably(
     tmp_path, token
 ):
@@ -476,6 +487,7 @@ def test_recovered_draft_still_fails_invalid_claims(tmp_path, monkeypatch):
     assert not (tmp_path / "side").exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_cite_pseudo_field_is_repaired_through_registered_display(tmp_path, monkeypatch):
     path = tmp_path / "prose"
     side = tmp_path / "side"
@@ -517,17 +529,17 @@ def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft
     detail = {}
     assert (
         intraday.save(
-            tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "", detail=detail
+            tmp_path, {"context": context}, {"prose_claims_version": 2, "delivery_mode": "full_delta"}, "", detail=detail
         )
         == "fallback_deterministic_card"
     )
     assert detail["fallback_reason"] == "no_writer_output"
     detail = {}
     intraday.save(
-        tmp_path, {"context": context}, {"delivery_mode": "full_delta"}, "{bad", detail=detail
+        tmp_path, {"context": context}, {"prose_claims_version": 2, "delivery_mode": "full_delta"}, "{bad", detail=detail
     )
     assert detail["fallback_reason"] == "invalid_json"
-    draft = {"prose": "正文", "sidecar": {"status_banner": "等待", "movers": {}}}
+    draft = {"new_signal_claim": False, "prose": "正文", "sidecar": {"status_banner": "等待", "movers": {}}}
     monkeypatch.setattr(
         intraday.post,
         "prepare_prose",
@@ -543,7 +555,7 @@ def test_fallback_detail_distinguishes_missing_writer_output_from_rejected_draft
         intraday.save(
             tmp_path,
             {"context": context},
-            {"delivery_mode": "full_delta"},
+            {"prose_claims_version": 2, "delivery_mode": "full_delta"},
             json.dumps(draft),
             detail=detail,
         )
@@ -632,7 +644,7 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     args.ledger = tmp_path / "ledger"
     run._apply_slot_profile(args, job)
     source = tmp_path / "context.json"
-    source.write_text("{}")
+    source.write_text(json.dumps({"prose_claims_version": 2}))
     author_paths = {key: tmp_path / key for key in ("plan", "judgment", "insights")}
     payload = json.dumps({key: {"value": key} for key in author_paths}, ensure_ascii=False)
 

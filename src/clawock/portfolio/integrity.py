@@ -119,6 +119,7 @@ def out_path() -> Path:
 from clawock.instruments import INSTRUMENTS
 from clawock.portfolio.math import (
     CashInputError,
+    cash_adjustment_kind,
     active_holdings as _active,
     carried_value as _carried_value,
     derive_cash,
@@ -1059,6 +1060,11 @@ def _check_region_book(region, port, *, market, currency, cash_field, last_updat
                 add('LEDGER_ROW_INVALID', 'ERROR',
                     f'{who + " " if who else ""}{key}[{index}]={row!r:.60} 不是 JSON 对象：'
                     f'这一行不进任何成本/现金/已实现合计；请改成对象或删除', region, who)
+            elif key == 'cash_adjustments' and _ledger_date(row.get('date')):
+                try:
+                    cash_adjustment_kind(row)
+                except CashInputError as exc:
+                    add('CASH_INPUT_INVALID', 'ERROR', f'{key}[{index}] {exc}', region)
         owner[key] = _ledger_rows(rows)
     active = _active(holdings)
 

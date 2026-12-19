@@ -1742,6 +1742,9 @@ def render_from_workspace(workspace, date, *, context=None, plan=None, judgment=
         if findings:
             return findings, None
 
+    if write and prose_claims.archive_only(context):
+        return ['archived brief is read-only, regenerate preflight'], None
+
     # The sector sweep is optional: a day the search quota was spent still has
     # to publish, with the section carrying the model's read and no table.
     # Note a missing scan so the caller can count days without a table.

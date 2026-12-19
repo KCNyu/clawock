@@ -5,6 +5,7 @@ Run as ``clawock validate-sidecar <name>``.
 """
 from __future__ import annotations
 
+from clawock.market_data import news_facts
 from clawock.safe_io import to_number as _share_number
 from clawock.portfolio.math import quote_range_gap, session_change_pct
 from clawock.safe_io import carried_value
@@ -123,6 +124,7 @@ def validate_sentiment(
         raise AssertionError(
             f'invalid JSON at line {exc.lineno} column {exc.colno}') from None
     assert isinstance(data, dict), 'top-level JSON must be an object'
+    news_facts.validate_version(data)
 
     generated_at = data.get('generated_at')
     assert isinstance(generated_at, str), 'generated_at missing'
@@ -178,6 +180,9 @@ def validate_sentiment(
             assert isinstance(results, list), f'{ticker} {field} must be a list'
             assert all(isinstance(item, dict) for item in results), (
                 f'{ticker} {field} contains a malformed item')
+            if field != 'reddit_posts':
+                for item in results:
+                    news_facts.read(data, item, 'gnews-rss')
             result_count += len(results)
         scanned.add(ticker)
 
@@ -205,6 +210,7 @@ def validate_influencer(path: Path | str) -> None:
         raise AssertionError(
             f'invalid JSON at line {exc.lineno} column {exc.colno}') from None
     assert isinstance(data, dict), 'top-level JSON must be an object'
+    news_facts.validate_version(data)
 
     generated_at = data.get('generated_at')
     assert isinstance(generated_at, str), 'generated_at missing'
@@ -218,6 +224,7 @@ def validate_influencer(path: Path | str) -> None:
     assert isinstance(items, list), 'items must be a list'
     for index, item in enumerate(items):
         assert isinstance(item, dict), f'item {index} is not an object'
+        news_facts.read(data, item, news_facts.INFLUENCER)
         author = item.get('author')
         assert isinstance(author, str) and author.strip(), f'item {index} missing author'
         text = item.get('text')
@@ -300,6 +307,7 @@ def validate_news_digest(
         raise AssertionError(
             f'invalid JSON at line {exc.lineno} column {exc.colno}') from None
     assert isinstance(data, dict), 'top-level JSON must be an object'
+    news_facts.validate_version(data)
 
     generated_at = data.get('generated_at')
     assert isinstance(generated_at, str), 'generated_at missing'
@@ -325,6 +333,8 @@ def validate_news_digest(
     assert not invalid_counts, (
         f'raw_news_counts values must be integers: {invalid_counts}')
     evidence = data.get('raw_news_evidence')
+    if news_facts.FIELD in data:
+        assert isinstance(evidence, dict), 'typed news digest requires raw_news_evidence'
     if evidence is not None:
         assert isinstance(evidence, dict), (
             'raw_news_evidence must be an object'
@@ -332,7 +342,7 @@ def validate_news_digest(
         assert set(evidence) == set(counts), (
             'raw_news_evidence ticker coverage must match raw_news_counts'
         )
-        allowed = {'headline', 'datetime', 'source', 'origin', 'url'}
+        allowed = {'headline', 'datetime', 'source', 'origin', 'url', 'news_facts'}
         forbidden = {'summary', 'body', 'content', 'description'}
         for ticker, items in evidence.items():
             assert isinstance(items, list), (
@@ -351,6 +361,11 @@ def validate_news_digest(
                 assert set(item) <= allowed, (
                     f'raw_news_evidence[{ticker}][{index}] has unknown fields'
                 )
+                if news_facts.FIELD in data:
+                    assert all(isinstance(item.get(key), (str, type(None))) for key in (
+                        'headline', 'source', 'origin', 'url')), 'news metadata must be scalar'
+                    assert type(item.get('datetime')) in (int, float, str, type(None)), 'invalid news time'
+                news_facts.read(data, item, news_facts.DIGEST)
                 assert str(item.get('headline') or '').strip(), (
                     f'raw_news_evidence[{ticker}][{index}] headline missing'
                 )

@@ -912,7 +912,7 @@ def _submit(args, root, flags, response):
             response.update(status='input_error', issues=[
                 issue('generation_mismatch', 'error', '当前简报属于另一代', '/context_id')])
             return 2
-        if getattr(args, 'data_only', False):
+        if getattr(args, 'data_only', False) or prose_claims.archive_only(ctx):
             flags += ['--data-only', '--context-id', args.context_id]
         drafts = _brief_drafts(root, response['date'], ctx)
     else:
@@ -937,6 +937,8 @@ def _submit(args, root, flags, response):
         if target.is_dir():
             flags += ['--artifact-file', str(target / 'rendered.txt')]
     if args.patch_file:
+        if prose_claims.archive_only(ctx if args.workflow == 'brief' else packet_ctx):
+            raise ValueError('archived packets are read-only')
         _apply_patch(args.patch_file, drafts)
     if args.workflow == 'report' and getattr(args, 'authoring_mode', 'strict') == 'narrative':
         flags += ['--authoring-mode', 'narrative']

@@ -5,17 +5,19 @@ from clawock.harness import brief_watchdog as watchdog
 from clawock.harness import brief_postflight as post
 from clawock.reporting import morning
 
+CURRENT = {"prose_claims_version": 2}
+
 
 def test_only_complete_same_generation_drafts_reach_postflight(tmp_path):
     paths = {k: tmp_path / k for k in ("plan", "judgment", "insights")}
     receipt = {"context_id": "fresh", "context": {"author_paths": paths}}
     data = {k: {"context_generation_id": "fresh"} for k in paths}
     data["insights"]["context_generation_id"] = "old"
-    status = morning.save(tmp_path, receipt, {}, json.dumps(data))
+    status = morning.save(tmp_path, receipt, CURRENT, json.dumps(data))
     assert morning.submission_flags(status) == ["--data-only"]
     assert not list(tmp_path.iterdir())
     data["insights"]["context_generation_id"] = "fresh"
-    assert morning.save(tmp_path, receipt, {}, json.dumps(data)) == "authored"
+    assert morning.save(tmp_path, receipt, CURRENT, json.dumps(data)) == "authored"
     assert {k: json.loads(p.read_text()) for k, p in paths.items()} == data
 
 
@@ -112,7 +114,7 @@ def test_missing_object_closes_recover_only_a_compact_brief_envelope(tmp_path):
         },
     }
     detail = {}
-    assert morning.save(tmp_path, receipt, {}, broken, detail=detail) == "authored"
+    assert morning.save(tmp_path, receipt, CURRENT, broken, detail=detail) == "authored"
     assert detail["repairs"] == ["missing_object_close", "missing_outer_close"]
     saved = json.loads((tmp_path / "plan").read_text())
     assert saved == {**data["plan"], "context_generation_id": "gen"}
@@ -140,19 +142,19 @@ def test_brief_save_records_ledger_reason_without_changing_valid_output(tmp_path
     }
     detail = {}
     raw = json.dumps(data, ensure_ascii=False)
-    assert morning.save(tmp_path, receipt, {}, raw, detail=detail) == "authored"
+    assert morning.save(tmp_path, receipt, CURRENT, raw, detail=detail) == "authored"
     assert detail["repairs"] == [] and detail["fallback_reason"] is None
     assert {k: json.loads((tmp_path / k).read_text()) for k in data} == data
 
     stale = {k: {"context_generation_id": "old"} for k in data}
     detail = {}
     assert (
-        morning.save(tmp_path, receipt, {}, json.dumps(stale), detail=detail)
+        morning.save(tmp_path, receipt, CURRENT, json.dumps(stale), detail=detail)
         == "fallback_deterministic_card"
     )
     assert detail["fallback_reason"].startswith("stale_")
     detail = {}
-    assert morning.save(tmp_path, receipt, {}, "", detail=detail) == "fallback_deterministic_card"
+    assert morning.save(tmp_path, receipt, CURRENT, "", detail=detail) == "fallback_deterministic_card"
     assert detail["fallback_reason"] == "no_writer_output"
 
 
@@ -164,7 +166,7 @@ def test_duplicate_fields_never_choose_a_last_value_or_write_drafts(tmp_path):
     for text in (raw, raw.replace("}}]", "}]"), raw[:-1],
                  raw.replace('"judge":"A","judge":"B"', '"shares":1,"shares":2')):
         detail = {}
-        assert morning.save(tmp_path, receipt, {}, text, detail) == "fallback_deterministic_card"
+        assert morning.save(tmp_path, receipt, CURRENT, text, detail) == "fallback_deterministic_card"
         assert detail["fallback_reason"] == "duplicate_key"
         assert not any(path.exists() for path in paths.values())
 
@@ -177,7 +179,7 @@ def test_private_drafts_keep_values_and_legacy_plan_keeps_format(tmp_path):
     for public in (False, True):
         if public:
             paths["plan"] = tmp_path / "memory" / "plan.json"
-        assert morning.save(tmp_path, receipt, {}, json.dumps(data)) == "authored"
+        assert morning.save(tmp_path, receipt, CURRENT, json.dumps(data)) == "authored"
         for key, path in paths.items():
             text = path.read_text()
             assert json.loads(text) == data[key]

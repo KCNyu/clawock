@@ -650,3 +650,23 @@ def system_check(request):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture
+def historical_publication_replay(monkeypatch):
+    """Replay the retired writer in a temporary desk with test transports.
+
+    Keep the original historical validation, artifact and delivery assertions
+    intact. The current publication boundary has its own unpatched tests.
+    """
+    from clawock import prose_claims
+
+    current_policy = prose_claims.archive_only
+
+    def replay_policy(ctx):
+        version = (ctx or {}).get(prose_claims.FIELD)
+        if version is None or (type(version) is int and version == 1):
+            return False
+        return current_policy(ctx)
+
+    monkeypatch.setattr(prose_claims, 'archive_only', replay_policy)

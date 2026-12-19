@@ -124,6 +124,7 @@ def test_intraday_marker_from_the_previous_slot_is_not_this_slot(tmp_path):
     assert common.already_delivered(legacy, within_ms=window, slot=SLOT_1030) is True
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_intraday_postflight_sends_the_next_slot_after_a_late_one(tmp_path, monkeypatch):
     """intraday_postflight.main end-to-end at the send, external I/O stubbed."""
     from clawock.harness import intraday_postflight as postflight
@@ -243,6 +244,7 @@ def test_a_retry_with_broken_input_keeps_the_delivered_slots_stages(
 
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_retry_whose_prose_is_rejected_files_no_stage_over_the_delivered_slot(
         tmp_path, monkeypatch):
     """#2961 through the validation door: a retry's rejected prose is not what shipped.

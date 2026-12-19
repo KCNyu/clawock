@@ -295,6 +295,7 @@ def datetime_minus_minutes(minutes):
     return time.time() - minutes * 60
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_terse_but_valid_prose_under_50_chars_is_not_broken_pipe_rejected(run_main, sent):
     """2026-07-24 review: the 50-字 floor is a legacy full-report broken-pipe guard.
     A valid three-section prose can sit under it; read_prose_text already rejects
@@ -351,6 +352,7 @@ def run_main(pf, sent, monkeypatch, tmp_path):
     return run
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_incident_replay_stale_prose_is_refused_not_married_to_fresh_numbers(
     run_main, sent
 ):
@@ -369,6 +371,7 @@ def test_incident_replay_stale_prose_is_refused_not_married_to_fresh_numbers(
     assert _carries(FRESH_BLOCK, body) and '情绪面' not in body and not _carries(STALE_BLOCK, body)
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_happy_path_assembles_commits_and_records_delivered(pf, run_main, sent, monkeypatch):
     monkeypatch.setattr(pf, 'run_usage_append', lambda message, **_: message)
     rc, out = run_main(PROSE, context_id='abc123def456')
@@ -385,6 +388,7 @@ def test_happy_path_assembles_commits_and_records_delivered(pf, run_main, sent, 
 
 
 @pytest.mark.parametrize('published', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_live_report_publishes_before_sending(pf, run_main, sent, monkeypatch, published):
     monkeypatch.setattr(pf, 'data_plane_only', lambda: True)
     monkeypatch.setattr(pf, 'dashboard_publication_state', lambda _: 'published')
@@ -401,6 +405,7 @@ def test_live_report_publishes_before_sending(pf, run_main, sent, monkeypatch, p
     assert bool(sent.get('messages')) is published
 
 @pytest.mark.parametrize('wechat_ok', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_delivered_report_keeps_local_commit_and_original_push_error(
     pf, run_main, sent, monkeypatch, tmp_path, wechat_ok,
 ):
@@ -438,6 +443,7 @@ def test_delivered_report_keeps_local_commit_and_original_push_error(
     assert stages[-1][1]['reason'] == out['commit_msg']
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_report_advisories_are_logged_without_preceding_the_card(pf, run_main, sent, monkeypatch):
     monkeypatch.setattr(pf, 'validate', lambda *_: [Advisory('model diagnostic')])
     rc, out = run_main(PROSE, context_id='abc123def456')
@@ -519,6 +525,7 @@ def test_failed_narrative_still_commits_the_money_file_and_nothing_ignored(pf, m
     )
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_failed_slot_can_be_superseded_once_then_locks(run_main, sent, pf, monkeypatch):
     """Fail-closed is only acceptable if the corrected report can still land."""
     job = '美股收盘报告'
@@ -763,6 +770,7 @@ def test_report_ignores_section_markers_in_fences(pf):
     assert not any('缺段标记' in issue for issue in issues)
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_failed_upgrade_preserves_confirmed_fallback(run_main, sent, pf, monkeypatch):
     bad = '▎情绪面\n' + '数据待获取，等待数据回补后再补充解读。' * 3 + '\n'
     run_main(bad, context_id='abc123def456')
@@ -800,6 +808,7 @@ def test_legacy_mixed_report_row_surfaces_confirmed_delivery(pf):
 
 
 @pytest.mark.parametrize('finish_with_good_prose', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_packet_report_gets_one_revision_before_any_delivery(
     run_main, sent, pre, finish_with_good_prose,
 ):
@@ -815,3 +824,14 @@ def test_packet_report_gets_one_revision_before_any_delivery(
     assert second['status'] == ('pass' if finish_with_good_prose else 'fail')
     assert len(sent['messages']) == 1
     assert ('稳定币板块' in sent['messages'][0]) == finish_with_good_prose
+
+
+@pytest.mark.parametrize('version', [None, 1, 9])
+def test_archived_report_does_not_publish_prose(run_main, sent, version):
+    ctx = _ctx()
+    if version is not None:
+        ctx['prose_claims_version'] = version
+    _, out = run_main(PROSE, context_id=ctx['context_id'], ctx=ctx)
+    assert out['status'] == 'fail'
+    body, = sent['messages']
+    assert _carries(FRESH_BLOCK, body) and '情绪面' not in body

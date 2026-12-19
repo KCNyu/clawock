@@ -33,6 +33,7 @@ from clawock.decision import ledger as decision_v2
 from clawock.decision.actions import is_risk_swap_buy
 from clawock import sessions as trading_calendar
 from clawock import costs, distributions
+from clawock.portfolio.math import cash_adjustment_kind
 from clawock.safe_io import safe_write_text, to_finite_number as _number
 from clawock.workspace import workspace_root
 
@@ -195,6 +196,16 @@ def _trade_rows(
     return rows
 
 
+def _legacy_cash_kind(note):
+    """Historical attribution order is immutable, including ambiguous notes."""
+    lowered = note.lower()
+    if any(word in lowered for word in CORPORATE_ACTION_WORDS):
+        return "corporate_action"
+    if any(word in lowered for word in EXTERNAL_FLOW_WORDS):
+        return "external_flow"
+    return "unclassified"
+
+
 def _cash_adjustments(
     portfolio: dict,
     leg: str,
@@ -210,14 +221,9 @@ def _cash_adjustments(
         if amount is None or not day:
             continue
         note = str(adjustment.get("note") or "")
-        lowered = note.lower()
-        kind = (
-            "corporate_action"
-            if any(word in lowered for word in CORPORATE_ACTION_WORDS)
-            else "external_flow"
-            if any(word in lowered for word in EXTERNAL_FLOW_WORDS)
-            else "unclassified"
-        )
+        kind = cash_adjustment_kind(adjustment)
+        if kind is None:
+            kind = _legacy_cash_kind(note)
         rows.append({
             "date": day,
             "amount": amount,

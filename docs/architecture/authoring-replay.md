@@ -83,3 +83,52 @@ model and settings fixed while varying the prompt or tool surface. Check the
 validator findings, citations, coverage, risk judgments, rendered content and
 channel receipts. `matches_expected` checks the configured status and channel
 outcomes. `matches_frozen_artifacts` separately checks exact output bytes.
+
+## Boundaries between historical inputs and new writes
+
+* `prose_claims.archive_only` treats only the active integer version from
+  preflight as eligible for authorship. Replay can still interpret archived
+  prose. Old packets cannot be patched or used to replace a rendered brief.
+  Postflight can send the deterministic card under the existing generation,
+  timing, publication and delivery checks. A brief needs its generation and
+  a valid manifest. An intraday no-change receipt or an explicit soft-review
+  `SILENT` retains its own protocol. The test fixture
+  `historical_publication_replay` simulates the pre-migration policy for
+  historical regression tests only. There is no production opt-out.
+* `market_data.news_facts` owns feed attribution and evidence labels.
+  Producers set integer `news_facts_version: 1` on the document and attach
+  `news_facts` with exactly `source_type`, `event_type` and
+  `impact_direction` to each article. Unlabelled items are `other` and
+  `unknown`. New adapters register their origin, publisher and hostname
+  mapping there. A versioned row cannot fall back to headline classification.
+  Post titles, bylines in headlines and URL paths cannot confer authority.
+  Research needs publisher metadata and a readings array. Citation freshness
+  comes from a clock flag. An influencer's stance and relevance belong to
+  the existing single scoring pass, independent of market impact.
+* Company-news rows carry the version and `sentiment_score` (integer
+  from -100 to 100 or null). The signed sum uses the existing HK and US
+  thresholds of 2 and 3 respectively. With no measured scores, the label is
+  unknown and there is no US news point. Newly fetched unscored news can
+  therefore produce different future signals. Do not rescore stored signals.
+  Unversioned archives retain the original scoring functions.
+* `news_evidence_graph.bind_prior_events` checks the original event key,
+  including publisher, both clocks and novelty cluster, before reusing an
+  archived ID, kind and direction. A title by itself is insufficient. New
+  evidence never inherits a higher source tier from the archive. Ambiguous
+  keys or a truncated title that cannot reproduce the original cluster do
+  not qualify. The token signature, similarity and novelty algorithms are
+  frozen because they affect stored IDs and signal history. Changing them
+  requires a parallel versioned index and replay comparison. Disclosure
+  triage in `market_data/mover_evidence.py` and `evidence/live_sources.py`
+  controls interrupt decisions separately. Changing that policy requires
+  structured issuer event codes and parity checks against recorded alerts.
+* `decision.ledger.normalize_authored_plan` requires a registered
+  `strategy_id`. Historical conversion preserves the original ID inputs.
+  Cash adjustments effective from 2026-12-19 require `kind` equal to
+  `corporate_action`, `external_flow` or `unclassified`. Always specify
+  this field on new entries including corrections. The hand-edited ledger
+  has no creation timestamp, so an untyped backdated correction is
+  indistinguishable from an old row. An explicit kind wins at any date.
+
+Exercise these boundaries with `python -m pytest -q tests/test_news_contract.py`
+and the archive cases in the report, intraday and brief postflight tests.

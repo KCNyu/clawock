@@ -546,15 +546,18 @@ def main(argv=None):
     # a manual `gh workflow run` is exactly how the first one gets bypassed.)
     raw_ctx = ctx_path.read_text()
     try:
-        status = json.loads(raw_ctx).get('status')
+        audit = json.loads(raw_ctx)
+        status = audit.get('status')
         if status in {'price_refresh_failed', 'portfolio_integrity_failed', 'preflight_timeout'}:
             print(f'FATAL: {context_relative} reports {status}', file=sys.stderr)
             sys.exit(1)
         if status == 'market_closed':
             print(f'  skip: {context_relative} is a market_closed sentinel — no brief was due')
             return
-    except (ValueError, AttributeError):
-        pass  # malformed context is prepare_context's problem, not this gate's
+    except (ValueError, AttributeError) as exc:
+        raise SystemExit('invalid preflight context') from exc
+    if prose_claims.archive_only(audit):
+        raise SystemExit('archived brief is read-only, regenerate preflight')
 
     prepared = prepare_context(raw_ctx)
     if not prepared['complete']:
@@ -564,7 +567,6 @@ def main(argv=None):
         print('  fail-closed: required context incomplete; wrote zero-action artifacts')
         return
     context = prepared['serialized']
-    audit = json.loads(raw_ctx)
     structured = prose_claims.enabled(audit)
 
     # The same generation's packet postflight will validate against. Without it

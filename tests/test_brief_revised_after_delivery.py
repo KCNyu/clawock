@@ -92,6 +92,7 @@ def desk(tmp_path, monkeypatch):
     return d
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_the_delivering_run_records_what_the_link_showed(desk, capsys):
     code, result = desk.run(capsys)
     receipt = json.loads((desk.tmp / f'brief-sent-{TODAY}.json').read_text())
@@ -101,6 +102,7 @@ def test_the_delivering_run_records_what_the_link_showed(desk, capsys):
     assert desk.degradations == []
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_the_delivered_card_binds_a_version_and_a_rerun_keeps_it(desk, capsys):
     code, result = desk.run(capsys)
     first_id = result['brief_version']
@@ -140,6 +142,7 @@ def test_the_delivered_card_binds_a_version_and_a_rerun_keeps_it(desk, capsys):
     assert first_id in page and second_id in page
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_legacy_receipt_binds_the_archived_digest_it_still_names(desk, capsys):
     desk.run(capsys)
     marker = desk.tmp / f'brief-sent-{TODAY}.json'
@@ -162,6 +165,7 @@ def test_a_legacy_receipt_binds_the_archived_digest_it_still_names(desk, capsys)
     assert desk.degradations == []
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_rerun_that_rewrites_the_delivered_report_is_said_and_counted_once(desk, capsys):
     desk.run(capsys)
     delivered = postflight.report_sha256(desk.md)
@@ -199,6 +203,7 @@ def test_a_rerun_that_rewrites_the_delivered_report_is_said_and_counted_once(des
     assert desk.md.read_text(encoding='utf-8').count(postflight.REVISION_NOTICE_PREFIX) == 1
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_plain_retry_of_the_delivered_report_stays_quiet(desk, capsys):
     desk.run(capsys)
     delivered = desk.md.read_text(encoding='utf-8')
@@ -209,6 +214,7 @@ def test_a_plain_retry_of_the_delivered_report_stays_quiet(desk, capsys):
     assert desk.md.read_text(encoding='utf-8') == delivered
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_receipt_from_before_the_digest_cannot_tell_and_says_nothing(desk, capsys):
     (desk.tmp / f'brief-sent-{TODAY}.json').write_text(
         json.dumps({'ts': 1, 'sent_ok': True, 'tg_ok': True}))
@@ -220,6 +226,7 @@ def test_a_receipt_from_before_the_digest_cannot_tell_and_says_nothing(desk, cap
 
 
 @pytest.mark.parametrize('claim_won', [False, True])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_telegram_only_delivery_revision_precedes_wechat_claim(desk, capsys, monkeypatch, claim_won):
     monkeypatch.setattr(postflight, 'send_per_policy', lambda *a, **k: (False, 'ret=-2', True))
     desk.run(capsys)
@@ -247,6 +254,7 @@ def test_telegram_only_delivery_revision_precedes_wechat_claim(desk, capsys, mon
     assert len(desk.degradations) == 1
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_no_revision_when_both_channels_failed(desk, capsys, monkeypatch):
     monkeypatch.setattr(postflight, 'send_per_policy', lambda *a, **k: (False, 'failed', False))
     desk.run(capsys)
@@ -256,6 +264,7 @@ def test_no_revision_when_both_channels_failed(desk, capsys, monkeypatch):
     assert postflight.REVISION_NOTICE_PREFIX not in desk.md.read_text()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_dry_run_does_not_create_a_version(desk, capsys):
     code, result = desk.run(capsys, '--dry-run')
 
@@ -292,6 +301,7 @@ def test_dry_run_checks_the_fresh_render(desk, capsys, monkeypatch, canonical):
         assert desk.md.read_text(encoding='utf-8') == canonical
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_version_store_failure_does_not_block_the_card(desk, capsys, monkeypatch):
     def broken(*_a, **_k):
         raise OSError('disk full while archiving')
@@ -307,6 +317,7 @@ def test_a_version_store_failure_does_not_block_the_card(desk, capsys, monkeypat
     assert receipt['sent_ok'] is True and receipt['tg_ok'] is True
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_failed_validation_banner_matches_the_unsent_result(desk, capsys, monkeypatch):
     monkeypatch.setattr(postflight, 'validate_markdown', lambda *_a, **_k: ['敷衍词 fixture'])
     code, result = desk.run(capsys)
@@ -316,6 +327,7 @@ def test_failed_validation_banner_matches_the_unsent_result(desk, capsys, monkey
 
 
 @pytest.mark.parametrize('wechat_ok', [True, False])
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_watchdog_mirror_during_validation_skips_only_telegram(desk, capsys, monkeypatch, wechat_ok):
     marker = desk.tmp / f'brief-sent-{TODAY}.json'
     marker.write_text(json.dumps({'sent_ok': False, 'tg_ok': False, 'report_sha256': 'failed-attempt'}))
@@ -371,3 +383,13 @@ def test_sector_claim_dropped_during_render_is_reported(desk, capsys, monkeypatc
     assert any('事实引用' in issue and '板块归因 CRCL' in issue
                for issue in result['issues'])
     assert not desk.sends
+
+
+def test_archived_brief_requires_matched_generation_then_only_the_card(desk, capsys):
+    for args in ([], ['--context-id', 'wrong']):
+        code, result = desk.run(capsys, *args)
+        assert code == 2 and result['status'] == 'input_error'
+        assert not desk.cards and not desk.sends
+    _, result = desk.run(capsys, '--context-id', 'generation-fixture')
+    assert result['status'] == 'data_only'
+    assert len(desk.sends) == 1 and desk.cards[0]['data_only']

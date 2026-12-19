@@ -562,7 +562,10 @@ def test_news_digest_persists_headline_metadata_not_body(tmp_path, monkeypatch):
         (tmp_path / 'assets/data/us_news_digest.json').read_text()
     )
 
+    assert payload['news_facts_version'] == 1
     assert payload['raw_news_evidence']['ABC'][0] == {
+        'news_facts': {'event_type': 'other', 'impact_direction': 'unknown',
+                       'source_type': 'finnhub_syndication'},
         'headline': 'ABC filing update',
         'datetime': 1785052800,
         'source': 'Wire',

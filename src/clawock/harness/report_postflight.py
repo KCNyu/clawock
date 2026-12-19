@@ -43,7 +43,7 @@ from clawock.workspace import data_plane_only, workspace_root
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness.artifacts import save_rendered
 from clawock.safe_io import safe_write_text
-from clawock import research_records
+from clawock import prose_claims, research_records
 from clawock import sessions as trading_calendar
 
 WS = workspace_root()
@@ -533,6 +533,9 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 2
 
+    if prose_claims.archive_only(ctx):
+        args.data_only = True
+        text = ''
     if not args.data_only and args.research_file is not None:
         try:
             ctx = research_records.merge(ctx, research_records.load(args.research_file))

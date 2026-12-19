@@ -76,6 +76,7 @@ def workspace(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_good_reply_yields_the_artifacts_postflight_consumes(workspace, monkeypatch):
     packet = write_generation(workspace)
     generation = packet['_meta']['generation_id']
@@ -135,6 +136,7 @@ def test_structured_fallback_receipt_pins_draft_and_render_materializes_values(w
     assert f'账面为{shares} 股' in body and token not in body
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_failed_model_call_leaves_the_existing_brief_and_no_receipt(workspace, monkeypatch, capsys):
     """#2818's exact case: the primary brief is already in the checkout."""
     write_generation(workspace)
@@ -153,6 +155,7 @@ def test_a_failed_model_call_leaves_the_existing_brief_and_no_receipt(workspace,
     assert 'did not generate' in capsys.readouterr().out
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_receipt_stops_vouching_once_a_file_is_replaced(workspace, monkeypatch):
     packet = write_generation(workspace)
     monkeypatch.setattr(bf, 'chat', lambda **_kw: model_reply(packet))
@@ -179,6 +182,7 @@ def test_a_reply_without_both_objects_writes_nothing(workspace, monkeypatch, rep
     assert not bf.receipt_path(workspace, TODAY).exists()
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_context_without_its_packet_is_refused_before_the_model_is_called(workspace, monkeypatch):
     (workspace / 'memory' / '.tmp').mkdir(parents=True)
     (workspace / 'memory' / '.tmp' / f'brief-context-{TODAY}.json').write_text(json.dumps(
@@ -188,6 +192,7 @@ def test_a_context_without_its_packet_is_refused_before_the_model_is_called(work
         bf.main([])
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_one_rejected_reply_gets_one_repair_turn_naming_what_failed(workspace, monkeypatch):
     """The first real run of the plan + judgment contract (rehearsal 2026-10-09)
     returned a well-formed reply whose ninth decision was an `add` without its
@@ -222,6 +227,7 @@ def test_one_rejected_reply_gets_one_repair_turn_naming_what_failed(workspace, m
     assert bf.main(['--verify-receipt']) == 0
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_rejections_past_the_repair_turns_write_nothing(workspace, monkeypatch):
     packet = write_generation(workspace)
     good = model_reply(packet)
@@ -241,6 +247,7 @@ def test_rejections_past_the_repair_turns_write_nothing(workspace, monkeypatch):
     assert bf.main(['--verify-receipt']) == 1
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_no_repair_turn_is_started_without_budget_left(workspace, monkeypatch):
     """Two full provider budgets do not fit the job: the repair turn spends
     what the first call left, and is skipped when that is too little."""
@@ -274,6 +281,7 @@ def swap_reply(packet, *, shares=4000):
     return reply
 
 
+@pytest.mark.usefixtures("historical_publication_replay")
 def test_a_setup_free_swap_writes_both_artifacts_and_passes_the_host_gate(workspace, monkeypatch):
     from clawock.decision import ledger
     from test_risk_swap_leg import _swap_packet
