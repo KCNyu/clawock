@@ -557,53 +557,149 @@ quota_line() {
   printf '%s' "$line"
 }
 
-# Compact a raw `quota_line` readout for the phone notice's single-line footer (full details
-# stay in `run.log` via `quota |`). Returns empty on read failures so phone notices stay clean.
+# Compact a raw `quota_line` readout for the phone notice without dropping what explains it:
+# each window keeps its reset stamp, warning marks and the trailing exhaustion/failure reason
+# stay attached (full details still stay in `run.log` via `quota |`). Read failures keep their
+# reason too. Budget: bounded so the notice's other sections stay reserved.
 compact_quota() {
   local raw=${1:-}
   raw=${raw#$'\n'}
   [ -n "$raw" ] || return 0
-  case "$raw" in
-    *"未读到"*|*"读取失败"*) return 0 ;;
-  esac
   if command -v python3 >/dev/null; then
     python3 -c '
 import re, sys
 s = sys.argv[1].strip()
 s = re.sub(r"^额度[：:]\s*", "", s)
-m = re.search(r"余额\s*[¥$€£]?\s*[0-9]+(?:\.[0-9]+)?", s)
-if m:
-    print(re.sub(r"\s+", " ", m.group(0)).strip(), end="")
+s = re.sub(r"\s+", " ", s).strip()
+
+def clean(x):
+    x = re.sub(r"\s+", " ", x).strip()
+    x = re.sub(r"\s*([，；])\s*", r"\1", x)
+    return x.strip(" /·")
+
+if "未读到" in s or "读取失败" in s:
+    print("额度 " + clean(s)[:120], end="")
     sys.exit(0)
-wins = re.findall(r"(5h|周(?:额度)?)\s*已用\s*(\d+%)\s*(⚠)?", s)
-if wins:
-    parts = [w.replace("额度", "") + " " + p + warn for w, p, warn in wins]
-    print("额度 " + " / ".join(parts), end="")
+if re.search(r"余额\s*[¥$€£]?\s*[0-9]", s):
+    print(("额度 " + clean(s))[:160], end="")
     sys.exit(0)
-if "剩余" in s:
-    segs = []
-    for grp in s.split("|"):
-        grp = grp.strip()
-        gname = "Gemini " if grp.startswith("Gemini") else ("3P " if grp.startswith("3P") else "")
-        rem = re.findall(r"(5h|周(?:额度)?)\s*剩余\s*(\d+%)", grp)
-        if rem:
-            segs.append(gname + "/".join(w.replace("额度", "") + "剩" + p for w, p in rem))
-    if segs:
-        out = "额度 " + " · ".join(segs)
-        if "⚠" in s and "⚠" not in out:
-            out += "⚠"
-        print(out[:48], end="")
-        sys.exit(0)
-s = re.sub(r"（[^）]*）|\([^)]*\)", "", s)
-s = re.sub(r"\s*·\s*", " / ", s)
-s = re.sub(r"\s+", " ", s).strip(" /·")
-if s:
-    print(("额度 " + s)[:44], end="")
+
+def parse_used(seg):
+    m = re.match(
+        r"^(?P<prefix>(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?)"
+        r"(?P<label>5h|周(?:额度)?)\s*已用\s*(?P<pct>\d+%)\s*(?P<warn>⚠)?"
+        r"\s*(?:[（(](?P<reset>[^）)]*)[）)])?\s*(?P<rest>.*)$",
+        seg,
+    )
+    if not m:
+        return None
+    label = m.group("label").replace("额度", "")
+    prefix = m.group("prefix").strip()
+    pct = m.group("pct")
+    warn = m.group("warn") or ""
+    text = (f"{prefix} " if prefix else "") + f"{label} {pct}{warn}"
+    reset = m.group("reset")
+    if reset:
+        text += f"（{reset.strip()}）"
+    return text, clean(m.group("rest"))
+
+def parse_remaining(seg):
+    m = re.match(
+        r"^(?P<prefix>(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?)"
+        r"(?P<label>5h|周(?:额度)?)\s*剩余\s*(?P<rem>\d+%)\s*"
+        r"(?:(?:[（(](?P<note>[^）)]*)[）)])|(?:[，,]\s*(?P<reset>[^，,·|]+?)\s*重置))?"
+        r"\s*(?P<rest>.*)$",
+        seg,
+    )
+    if not m:
+        return None
+    label = m.group("label").replace("额度", "")
+    prefix = m.group("prefix").strip()
+    rem = m.group("rem")
+    text = (f"{prefix} " if prefix else "") + f"{label}剩{rem}"
+    note = m.group("note")
+    reset = m.group("reset")
+    if note:
+        text += f"（{note.strip()}）"
+    elif reset:
+        text += f"（{reset.strip()} 重置）"
+    return text, clean(m.group("rest"))
+
+group_re = re.compile(r"^(Gemini|3P(?:\(Claude\))?)\s+(?=(?:5h|周)(?:额度)?\s*(?:已用|剩余))")
+groups, reasons, parsed_any = [], [], False
+for raw_group in s.split("|"):
+    raw_group = raw_group.strip()
+    if not raw_group:
+        continue
+    gname = ""
+    gm = group_re.match(raw_group)
+    if gm:
+        gname = "3P" if gm.group(1).startswith("3P") else gm.group(1)
+        raw_group = raw_group[gm.end():].strip()
+    windows = []
+    for seg in re.split(r"\s+·\s+", raw_group):
+        seg = seg.strip()
+        if not seg:
+            continue
+        parsed = parse_used(seg) or parse_remaining(seg)
+        if parsed:
+            text, rest = parsed
+            windows.append(text)
+            if rest:
+                reasons.append(rest)
+        else:
+            reasons.append(clean(seg))
+    if windows:
+        parsed_any = True
+        groups.append((gname + " " if gname else "") + " / ".join(windows))
+if parsed_any:
+    out = " · ".join(groups + reasons)
+    print(re.sub(r"\s+", " ", "额度 " + out).strip()[:240], end="")
+    sys.exit(0)
+print(("额度 " + clean(s))[:200], end="")
 ' "$raw"
   else
     raw=${raw#额度：}
-    printf '额度 %s' "${raw:0:40}"
+    printf '额度 %s' "${raw:0:80}"
   fi
+}
+
+# Time the quota line says an exhausted allowance comes back, for the quota-wait sentence:
+# an explicit "…恢复" reason first, else the reset stamp of the last exhausted window. Empty
+# when the readout has no usable recovery time.
+quota_recovery_stamp() {
+  local raw=${1:-}
+  [ -n "$raw" ] || return 0
+  command -v python3 >/dev/null || return 0
+  python3 -c '
+import re, sys
+s = sys.argv[1].strip()
+m = re.search(
+    r"((?:今天|明天|后天)\s*\d{1,2}:\d{2}"
+    r"|\d{1,2}/\d{1,2}(?:\s*周[一二三四五六日天])?\s*\d{1,2}:\d{2}"
+    r"|\d{1,2}-\d{1,2}(?:\s*周[一二三四五六日天])?\s*\d{1,2}:\d{2}(?:\s*[A-Z]{2,5})?"
+    r"|\d{4}-\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2})\s*恢复",
+    s,
+)
+if m:
+    print(m.group(1).strip(), end="")
+    sys.exit(0)
+used = re.findall(
+    r"(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?(?:5h|周(?:额度)?)\s*已用\s*100%"
+    r"(?:\s*⚠)?\s*[（(]([^）)]*?)[）)]",
+    s,
+)
+if used:
+    print(re.sub(r"\s*重置$", "", used[-1]).strip(), end="")
+    sys.exit(0)
+rem = re.findall(
+    r"(?:(?:Gemini|3P(?:\(Claude\))?)\s+)?(?:5h|周(?:额度)?)\s*剩余\s*0%"
+    r"[^，,·|]*[，,]\s*([^，,·|]+?)\s*重置",
+    s,
+)
+if rem:
+    print(rem[-1].strip(), end="")
+' "$raw"
 }
 
 # Compact API-price estimate for the phone notice's single-line footer. `COST_USD` is an
@@ -825,16 +921,49 @@ finish() {
   fi
   pending=$((pending + unstarted))
 
-  local raw_quota q_short c_short action_note notes
+  local raw_quota q_short q_recover c_short recovery_note failing_why notes
   raw_quota=$(quota_line)
   q_short=$(compact_quota "$raw_quota")
+  q_recover=$(quota_recovery_stamp "$raw_quota")
   c_short=$(compact_cost "$USAGE_READ")
-  if [ -n "$SESSION" ]; then
-    action_note="可追加指令或查日志"
-  else
-    action_note="详情可查日志"
-  fi
-  notes="$action_note"
+  # Recovery/next-step information stays in the notice even though internal ids and log paths
+  # do not: a failed or quota-stopped task says why automatic continuation stopped and how to
+  # continue it in the same session.
+  case "$STATE" in
+    ok|partial|unverified|cancelled)
+      if [ -n "$SESSION" ]; then
+        recovery_note="可追加指令继续（同一会话续跑）或查日志"
+      else
+        recovery_note="详情可查日志"
+      fi ;;
+    *)
+      failing_why=""
+      case "${STOP_REASON:-${FAILURE_REASON:-}}" in
+        attempt_budget) failing_why="已尝试 $ATTEMPTS/$MAX_ATTEMPTS 次" ;;
+        retry_after_deadline) failing_why="剩余时间不足，未继续自动重试" ;;
+        reset_after_deadline)
+          if [ -n "$q_recover" ]; then
+            failing_why="额度预计 $q_recover 恢复，超出截止时间，未等待自动续跑"
+          else
+            failing_why="额度恢复时间超出截止，未等待自动续跑"
+          fi ;;
+        quota_reset_unknown) failing_why="未读到额度恢复时间，未自动续跑" ;;
+        quota_resume_budget) failing_why="已达自动续跑上限 $QUOTA_RESUMES 次" ;;
+        no_session) failing_why="首轮遇到额度不足" ;;
+        deadline) failing_why="已到截止时间" ;;
+        lock_deadline) failing_why="截止前未排到 $AGENT 锁" ;;
+        slot_deadline) failing_why="截止前未排到执行槽" ;;
+        session_busy) failing_why="会话正被其他派发任务占用" ;;
+        missing_dependency) failing_why="缺少运行依赖" ;;
+        pool_no_response) failing_why="免费池模型均无响应" ;;
+      esac
+      if [ -n "$SESSION" ]; then
+        recovery_note="${failing_why:+$failing_why；}可追加指令重试（同一会话续跑）或查日志"
+      else
+        recovery_note="${failing_why:+$failing_why；}未保存会话，需重新派发或查日志"
+      fi ;;
+  esac
+  notes="$recovery_note"
   [ -n "$c_short" ] && notes+=" · $c_short"
   [ -n "$q_short" ] && notes+=" · $q_short"
 
@@ -1917,12 +2046,22 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
     # is released right after it.
     Q_RAW=$(quota_line)
     Q_SHORT=$(compact_quota "$Q_RAW")
+    Q_RECOVER=$(quota_recovery_stamp "$Q_RAW")
     Q_NOTES="续跑会重放上下文"
     [ -n "$Q_SHORT" ] && Q_NOTES="${Q_SHORT} · $Q_NOTES"
+    if [ -n "$Q_RECOVER" ]; then
+      Q_RECOVER_LINE="额度预计 $Q_RECOVER 恢复。"
+    elif [ -n "$Q_SHORT" ]; then
+      Q_RECOVER_LINE="额度恢复时间见【备注】。"
+    else
+      Q_RECOVER_LINE=""
+    fi
+    Q_HEAD="将于 $(date -d "@$wake" '+%m-%d %H:%M') 自动续跑（第 $QUOTA_RESUMES_USED/$QUOTA_RESUMES 次），任务未卡住，不用取消。"
+    [ -z "$Q_RECOVER_LINE" ] || Q_HEAD+=$'\n'"$Q_RECOVER_LINE"
     QUOTA_NOTICE="⏳ $NAME · 额度等待中（$AGENT）
 
 【结论】
-将于 $(date -d "@$wake" '+%m-%d %H:%M') 自动续跑（第 $QUOTA_RESUMES_USED/$QUOTA_RESUMES 次），任务未卡住，不用取消。
+$Q_HEAD
 
 【备注】
 $Q_NOTES"

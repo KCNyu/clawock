@@ -826,17 +826,24 @@ Every phone notice uses the same structured plain-text skeleton (no raw Markdown
 【等你决定】              (only for an open ask question; from receipt.py)
 
 【备注】
-<可追加指令或查日志 | 详情可查日志> · <约 $0.26 | 免费 | 余额 ¥…> · <额度 5h …>
+<恢复/下一步说明> · <约 $0.26 | 免费 | 余额 ¥…> · <额度 5h 90%⚠（明天 01:45 重置） / 周 100%⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）>
 ```
 
 The first line is also what `wake_origin` hands to the dispatching session. The runner
 reserves every section before clipping only the report summary to the 900-character
-budget, so the title, actionable sections, and notes survive. The quota-wait notice
+budget, so the title, actionable sections, and notes (including reset times and recovery
+instructions) survive. Successful notices keep the continue-in-this-session hint in
+`【备注】`; failed/quota-stopped notices state why automatic continuation stopped and the
+next step (retry in the same session when it exists, otherwise re-dispatch), without
+bringing back raw task ids or log paths. The quota-wait notice
 (`⏳ <name> · 额度等待中（<agent>）`) uses the same `【结论】`/`【备注】` sections, with the
-resume time in `【结论】` and `续跑会重放上下文` plus the compact quota in `【备注】`.
+auto-resume time (`将于 <time> 自动续跑（第 n/N 次）`) and the quota recovery time
+(`额度预计 <time> 恢复。`, or a pointer to `【备注】` when no exhausted-window/恢复 stamp is
+present) in `【结论】`, and `续跑会重放上下文` plus the compact quota in `【备注】`.
 Quota and cost keep separate labels in the notes line (`额度 5h …`, `约 $0.26` / `免费`
-for the opencode free pool / `余额 ¥…` for dsh), while the full `quota | 额度：…` readout
-continues to be logged in `run.log`.
+for the opencode free pool / `余额 ¥…` for dsh). The compact quota line keeps each window's
+reset stamp, warning marker and trailing exhaustion/failure reason (and read-failure reason),
+while the full `quota | 额度：…` readout continues to be logged in `run.log`.
 `update_usage` fills `COST_USD` after every attempt and again before the notice, bounded by
 `FINISH_USAGE_TIMEOUT` (20 s normally, 8 s on the cancel path). An empty `COST_USD` omits
 the cost tag rather than printing `$0`: an unknown amount is not a free run. A value left

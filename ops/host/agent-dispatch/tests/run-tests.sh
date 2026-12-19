@@ -235,9 +235,9 @@ expect_grep "codex uses --json" "[--json]" "$FAKE_DIR/codex.argv"
 expect_grep "codex 2nd call is exec resume <session> <prompt>" "call 2 argv: [exec] [resume]" "$FAKE_DIR/codex.argv"
 expect_grep "codex resume passes session before the prompt" "[99999999-8888-7777-6666-555555555555] [继续" "$FAKE_DIR/codex.argv"
 expect_grep "codex reset read from the rollout, not the message days away" "(from rollout)" "$d2/run.log"
-expect "quota-wait and finish notices carry the compact used share" "$(grep -c '额度 5h 20% / 周 40%' "$FAKE_DIR/openclaw.messages")" 4
+expect "quota-wait and finish notices keep reset times in the compact quota line" "$(grep -cF '额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）' "$FAKE_DIR/openclaw.messages")" 4
 expect "notices use the structured sections" "$(grep -c '^【结论】$' "$FAKE_DIR/openclaw.messages")/$(grep -c '^【备注】$' "$FAKE_DIR/openclaw.messages")" 4/4
-expect "quota footer follows the do-not-cancel sentence" "$(grep -A3 '不用取消' "$FAKE_DIR/openclaw.messages" | grep -c '^额度 5h 20% / 周 40% · 续跑会重放上下文$')" 2
+expect "quota wait notes carry reset times after the do-not-cancel sentence" "$(grep -c '^额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置） · 续跑会重放上下文$' "$FAKE_DIR/openclaw.messages")" 2
 expect "each quota wait sends a do-not-cancel notice" "$(grep -c '不用取消' "$FAKE_DIR/openclaw.messages")" 2
 cf=$CLAUDE_CONFIG_DIR/projects/-root/$sid1.jsonl
 expect "claude transcript relabeled for /resume" "$(grep -c '"entrypoint":"sdk-cli"' "$cf")/$(grep -c '"entrypoint":"cli"' "$cf")" 0/2
@@ -245,7 +245,7 @@ expect_grep "escaped entrypoint text inside a message untouched" '\"entrypoint\"
 expect "relabeled transcript keeps its mode" "$(stat -c %a "$cf")" 600
 qmsgs=$FAKE_DIR/openclaw.messages
 expect_grep "final claude notice uses structured follow-up note" "【备注】" "$qmsgs"
-expect_grep "final claude notice keeps the follow-up hint" "可追加指令或查日志" "$qmsgs"
+expect_grep "final claude notice keeps the follow-up hint" "可追加指令继续（同一会话续跑）或查日志" "$qmsgs"
 expect "final notice omits raw resume/id/log/status fields" "$(grep -cE 'claude --resume|^id：|^日志：|^STATUS:' "$qmsgs")" 0
 
 fi
@@ -773,7 +773,7 @@ cost_case() {  # <name> <agent> <fake mode> <cost mode> [finish usage timeout]
 
 cost_case priced claude slow-ok 0.26
 expect "a priced run freezes COST_USD and finishes" "$COST_RC/$(field "$COST_DIR" STATE)/$(field "$COST_DIR" COST_USD)" "0/ok/0.26"
-expect "the notice folds estimate and quota into one notes line" "$(grep -c '^可追加指令或查日志 · 约 \$0\.26 · 额度 5h 20% / 周 40%$' "$FAKE_DIR/openclaw.messages")" 1
+expect "the notice folds estimate and quota into one notes line" "$(grep -c '^可追加指令继续（同一会话续跑）或查日志 · 约 \$0\.26 · 额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）$' "$FAKE_DIR/openclaw.messages")" 1
 
 cost_case zero claude slow-ok 0.00
 expect "a priced zero is shown, not hidden" "$(grep -cF '约 $0.00' "$FAKE_DIR/openclaw.messages")" 1
