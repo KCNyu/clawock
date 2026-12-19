@@ -2371,7 +2371,7 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     border-top: 1px solid var(--border-subtle);
     background: var(--surface-2);
-    min-height: 136px;
+    min-height: 144px;
     padding: 0 var(--card-inset); column-gap: 0;
   }
   .hero-rail-cell {
