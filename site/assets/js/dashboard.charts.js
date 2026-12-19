@@ -12,14 +12,19 @@
   };
   const _chartTabsShown = new Set();
   let _echartsPromise = null;
+  function chartHasBox(el) {
+    if (!el) return false;
+    if (typeof el.getClientRects === "function" && !el.getClientRects().length) return false;
+    if (typeof el.clientWidth === "number" && el.clientWidth < 2) return false;
+    if (typeof el.clientHeight === "number" && el.clientHeight < 2) return false;
+    return true;
+  }
   function initChart(key, el) {
     if (charts[key]) return charts[key];
     // Never initialize into a box that is not laid out yet (a hidden panel,
     // a collapsed card, or an off-screen pager page under content-visibility:
     // auto). The next tab paint will call the renderer again once it is visible.
-    if (!el || !el.getClientRects().length || el.clientWidth < 2 || el.clientHeight < 2) {
-      return null;
-    }
+    if (!chartHasBox(el)) return null;
     charts[key] = echarts.init(el, null, { renderer: "canvas" });
     return charts[key];
   }
@@ -1247,7 +1252,12 @@
   function renderWeightConfidence() {
     const el = document.getElementById("chart-weight-conf");
     if (!el || !window.echarts) return;
-    if (!charts.weightConf && !initChart("weightConf", el)) return;
+    if (!charts.weightConf) {
+      if (typeof el.getClientRects === "function" && !el.getClientRects().length) return;
+      if (typeof el.clientWidth === "number" && el.clientWidth < 2) return;
+      if (typeof el.clientHeight === "number" && el.clientHeight < 2) return;
+      charts.weightConf = echarts.init(el, null, { renderer: "canvas" });
+    }
 
     const list = safe(DATA, "weight_confidence") || [];
     const quadrantColor = {
