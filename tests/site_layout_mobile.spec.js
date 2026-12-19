@@ -143,7 +143,7 @@ async function globalHeaderAnchorsDoNotJumpBetweenPages(browser, origin) {
   }
 }
 
-async function navStaysOnOneRowAndNothingScrollsSideways(browser, base) {
+async function navOpensVerticallyWithoutSidewaysScroll(browser, base) {
   for (const width of WIDTHS) {
     const context = await browser.newContext({
       viewport: { width, height: 720 }, hasTouch: true, isMobile: true });
@@ -175,17 +175,11 @@ async function navStaysOnOneRowAndNothingScrollsSideways(browser, base) {
       ["Briefs", "Dashboard", "FAQ", "GitHub"],
       "the shared header's destinations changed without this assertion");
 
-    // The reserved menu row splits into two rows on narrow phones.
-    const rows = new Set(nav.map(link => link.top));
-    assert.equal(rows.size, width < 360 ? 2 : 1, JSON.stringify(nav));
-    for (const top of rows) {
-      const items = nav.filter(link => link.top === top);
-      assert.equal(items.length, 4 / rows.size);
-      for (const [i, item] of items.entries()) {
-        assert(item.right - item.left >= 44 && item.left >= 0 && item.right <= width,
-          JSON.stringify(item));
-        if (i) assert(items[i - 1].right <= item.left, JSON.stringify(items));
-      }
+    for (const [i, item] of nav.entries()) {
+      assert(item.right - item.left >= 44 && item.left >= 0 && item.right <= width,
+        JSON.stringify(item));
+      assert.equal(item.left, nav[0].left);
+      if (i) assert(item.top >= nav[i - 1].top + nav[i - 1].height, JSON.stringify(nav));
     }
 
     // 44px, the floor the trigger already held: on a phone the items are the
@@ -199,7 +193,7 @@ async function navStaysOnOneRowAndNothingScrollsSideways(browser, base) {
       Math.round(document.querySelector(".site-menu-btn").getBoundingClientRect().height));
     assert(trigger >= 44, `${width}px: the menu trigger is ${trigger}px tall`);
 
-    // The row is allowed to scroll on the narrowest phone, but the page is not.
+    // The panel must fit even on the narrowest phone.
     const overflow = await page.evaluate(() => ({
       page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       menuRight: Math.round(document.querySelector(".site-menu-panel").getBoundingClientRect().right),
@@ -210,10 +204,10 @@ async function navStaysOnOneRowAndNothingScrollsSideways(browser, base) {
     assert(overflow.menuRight <= overflow.viewport + 1,
       `${width}px: the open menu runs ${overflow.menuRight - overflow.viewport}px past the viewport`);
 
-    // A wrapped nav used to land underneath the brand; on one row it must not.
+    // All destinations sit below the brand.
     const brand = await page.evaluate(() =>
       Math.round(document.querySelector(".brand").getBoundingClientRect().bottom));
-    assert(nav[0].top >= brand - 2 || nav[0].left >= 0,
+    assert(nav[0].top >= brand - 2,
       `${width}px: nav overlaps the brand`);
     await context.close();
   }
@@ -291,7 +285,7 @@ async function main() {
   try {
     await globalHeaderAnchorsDoNotJumpBetweenPages(browser,
       `http://127.0.0.1:${server.address().port}`);
-    await navStaysOnOneRowAndNothingScrollsSideways(browser, base);
+    await navOpensVerticallyWithoutSidewaysScroll(browser, base);
     await timelineDotsAreAimableWithAFinger(browser, base);
     await theDrawerBecomesASheetInsteadOfCoveringThePage(browser, base);
     console.log("site layout mobile contract: ok");
