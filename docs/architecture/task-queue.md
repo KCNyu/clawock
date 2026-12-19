@@ -788,22 +788,23 @@ with the runner's state for the chip and `needs_person`, but it no longer decide
 the notice is sent. A clean `DONE` with `NEEDS: none` is `ATTENTION=none`/`STAGE=idle` and
 still gets the notice; a missing `NEEDS` line is `unknown` and changes nothing. A valid
 `ask` question is the exception to the `NEEDS` reading: it sets `ATTENTION=person`, adds
-`（有 1 个待你决定的问题）` to the first line and a `【等你决定】` block to the notice
+` · 待你决定` to the first line and a `【等你决定】` block to the notice
 (§ Questions). The WeChat
 leg is mirrored into this chat's transcript, so the notice is in the session's context;
 the Telegram leg goes to its own target and is only a notification. The separate wake turn
 below is what gives the session a turn. A `cancelled` task still sends its notice (30 s
 timeout) but starts no wake turn.
 
-The end-of-task notice ends with two separate optional lines, never one combined amount:
-`额度：…` is what the agent's account has left (claude/codex's quota window, or dsh's
-DeepSeek money balance) while `花费：…` is what this run used at API list prices
-(`花费：$0.26（按 API 价估算）`, or `花费：免费（opencode 免费池）`). They point in
-opposite directions and use different currencies, so each keeps its own label and line.
+The phone notice is formatted as concise plain text (no raw Markdown or `STATUS:`/`NEEDS:`/`id:`/log-path
+blocks) prioritized under `notify()`'s 900-character head clip: a single status headline
+(`<icon> <name> · <状态>（<agent>）`), any open question or actionable `待你处理：<NEEDS>`,
+the cleaned report summary, and one compact footnote line (`注：可追加指令或查日志 / 详情可查日志 · 约 $0.26 · 额度 5h …`
+or `免费` for the opencode free pool, `余额 ¥…` for dsh). Quota and cost keep separate labels on that
+footer line, while the full `quota | 额度：…` readout continues to be logged in `run.log`.
 `update_usage` fills `COST_USD` after every attempt and again before the notice, bounded by
 `FINISH_USAGE_TIMEOUT` (20 s normally, 8 s on the cancel path). An empty `COST_USD` omits
-the cost line rather than printing `$0`: an unknown amount is not a free run. A value left
-from an earlier read is marked `截至上一次读数`, and a priced `$0.00` still prints (the
+the cost tag rather than printing `$0`: an unknown amount is not a free run. A value left
+from an earlier read is marked `约 $0.26(上次)`, and a priced `$0.00` still prints (the
 estimate did see priced tokens).
 
 Delivery is **best-effort**. A failed leg never changes the task's state, is not retried,

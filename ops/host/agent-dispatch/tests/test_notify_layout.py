@@ -1,0 +1,443 @@
+"""Tests for mobile-friendly agent-dispatch notification formatting and priority clipping."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = ROOT / "run-agent.sh"
+
+
+def _extract_fn(name: str) -> str:
+    text = RUNNER.read_text()
+    m = re.search(rf"^{name}\(\)\s*\{{.*?\n\}}", text, re.M | re.S)
+    if not m:
+        raise AssertionError(f"function {name} not found in {RUNNER}")
+    return m.group(0)
+
+
+def _run_fn(fn_names, script: str, *, stdin: str = "", env=None) -> str:
+    defs = "\n\n".join(_extract_fn(n) for n in fn_names)
+    full = f"set -euo pipefail\n{defs}\n{script}\n"
+    proc = subprocess.run(
+        ["bash", "-c", full],
+        input=stdin,
+        text=True,
+        capture_output=True,
+        env=env,
+        timeout=15,
+    )
+    if proc.returncode != 0:
+        raise AssertionError(f"bash failed ({proc.returncode}): {proc.stderr}")
+    return proc.stdout
+
+
+class NotifyHelperTests(unittest.TestCase):
+    def test_compact_quota_variants(self):
+        cases = [
+            (
+                "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）",
+                "额度 5h 20% / 周 40%",
+            ),
+            (
+                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 86% ⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                "额度 5h 100%⚠ / 周 86%⚠",
+            ),
+            (
+                "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88",
+                "余额 ¥92.88",
+            ),
+            (
+                "额度：Gemini 5h 剩余 80%，12-19 21:00 CST 重置 · 周额度 剩余 95%（未消耗） | 3P(Claude) 5h 剩余 100%（未消耗）",
+                "额度 Gemini 5h剩80%/周剩95% · 3P 5h剩100%",
+            ),
+            (
+                "额度：未读到（超时或读取脚本失败）",
+                "",
+            ),
+            (
+                "额度：读取失败（没有余额读数）",
+                "",
+            ),
+        ]
+        defs = _extract_fn("compact_quota")
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                proc = subprocess.run(
+                    ["bash", "-c", f"set -euo pipefail\n{defs}\ncompact_quota \"$1\"", "_", raw],
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(proc.stdout, expected)
+
+    def test_compact_cost_variants(self):
+        cases = [
+            ("0.26", "1", "约 $0.26"),
+            ("0.00", "1", "约 $0.00"),
+            ("0.26", "", "约 $0.26(上次)"),
+            ("free", "1", "免费"),
+            ("", "1", ""),
+        ]
+        for cost, read_ok, expected in cases:
+            with self.subTest(cost=cost, read_ok=read_ok):
+                out = _run_fn(
+                    ["compact_cost"],
+                    f'COST_USD={cost!r}; compact_cost {read_ok!r}',
+                )
+                self.assertEqual(out, expected)
+
+    def test_format_notice_body_cleans_markdown_and_machine_lines(self):
+        raw = """已完成。[PR #4359](https://github.com/KCNyu/clawock/pull/4359) 已合并，提交 `da5d4d615`。
+
+### 更新内容
+| 项目 | 处理结果 |
+|---|---|
+| 历史记忆 | 删除 **2** 条，保留 85 条 |
+| 账本回放 | 修复 `315` 处差异 |
+
+* 验证结果：本地 120 项通过
+
+RESTART: restart_gateway.sh / 19:15 / ok
+NEEDS: none
+STATUS: DONE
+
+```agent-dispatch
+{"ask": {"title": "x"}}
+```
+"""
+        out = _run_fn(["clip", "format_notice_body"], "format_notice_body head 520", stdin=raw)
+        self.assertIn("已完成。PR #4359 已合并，提交 da5d4d615。", out)
+        self.assertIn("更新内容", out)
+        self.assertIn("- 历史记忆：删除 2 条，保留 85 条", out)
+        self.assertIn("- 账本回放：修复 315 处差异", out)
+        self.assertIn("- 验证结果：本地 120 项通过", out)
+        self.assertIn("已重启：restart_gateway.sh / 19:15 / ok", out)
+        for forbidden in ("**", "###", "|---|", "https://github.com", "`", "NEEDS:", "STATUS:", "agent-dispatch"):
+            self.assertNotIn(forbidden, out)
+
+    def test_format_notice_body_clips_head_and_tail_cleanly(self):
+        long_report = "第一行核心结论：PR #999 已合并。\n" + "\n".join(
+            f"- 第 {i} 条细节说明，包含若干补充数字和背景信息。" for i in range(1, 40)
+        )
+        head_out = _run_fn(["clip", "format_notice_body"], "format_notice_body head 180", stdin=long_report)
+        self.assertLessEqual(len(head_out), 180)
+        self.assertTrue(head_out.startswith("第一行核心结论：PR #999 已合并。"))
+        self.assertTrue(head_out.endswith("…"))
+
+        long_err = "\n".join(f"noise line {i}" for i in range(40)) + "\nFATAL: auth token expired"
+        tail_out = _run_fn(["clip", "format_notice_body"], "format_notice_body tail 120", stdin=long_err)
+        self.assertLessEqual(len(tail_out), 120)
+        self.assertTrue(tail_out.startswith("…"))
+        self.assertIn("FATAL: auth token expired", tail_out)
+
+
+class NotifyEndToEndTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name)
+        self.fake = self.work / "fake"
+        self.fake.mkdir()
+        self.bin = self.work / "bin"
+        self.bin.mkdir()
+        # Symlink test fakes + a lightweight fake python-free openclaw recorder
+        src_bin = ROOT / "tests" / "bin"
+        for name in ("codex", "fake-quota", "systemd-run"):
+            os.symlink(src_bin / name, self.bin / name)
+        # Lightweight delivery stub (writes to $FAKE_DIR/sent.messages, answers gateway health)
+        fake_delivery = self.bin / "openclaw"
+        fake_delivery.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -u\n"
+            'if [ "${1:-}" = gateway ] && [ "${2:-}" = health ]; then echo \'{"ok":true}\'; exit 0; fi\n'
+            'prev=""\n'
+            'for a in "$@"; do\n'
+            '  [ "$prev" = "-m" ] && printf "%s\\n----\\n" "$a" >>"$FAKE_DIR/sent.messages"\n'
+            '  prev=$a\n'
+            "done\n"
+            "exit 0\n"
+        )
+        fake_delivery.chmod(0o755)
+        self.codex_dir = self.work / "codex"
+        self.codex_dir.mkdir()
+        (self.codex_dir / "models_cache.json").write_text(
+            '{"models":[{"slug":"gpt-6.1-astra"},{"slug":"gpt-6.1-sol"}]}\n'
+        )
+        repo_src = ROOT.parents[2] / "src" if len(ROOT.parents) >= 3 else None
+        self.notify_src = str(repo_src) if repo_src and (repo_src / "clawock").is_dir() else None
+
+        # Custom fake claude whose output is driven by $FAKE_DIR/claude.json.tmpl + exit code
+        fake_claude = self.bin / "claude"
+        fake_claude.write_text(
+            "#!/usr/bin/env bash\n"
+            "set -u\n"
+            'sid="11111111-2222-3333-4444-555555555555"\n'
+            'prev=""\n'
+            'for a in "$@"; do case "$prev" in --session-id|--resume) sid=$a ;; esac; prev=$a; done\n'
+            'if [ ! -e "$FAKE_DIR/no-session" ]; then\n'
+            '  mkdir -p "$CLAUDE_CONFIG_DIR/projects/-root"\n'
+            '  printf \'{"type":"user","sessionId":"%s"}\\n\' "$sid" >>"$CLAUDE_CONFIG_DIR/projects/-root/$sid.jsonl"\n'
+            "fi\n"
+            'if [ -e "$FAKE_DIR/hang" ]; then exec sleep 60; fi\n'
+            'sed "s/__SID__/$sid/g" "$FAKE_DIR/claude.out"\n'
+            'exit "$(cat "$FAKE_DIR/claude.rc" 2>/dev/null || echo 0)"\n'
+        )
+        fake_claude.chmod(0o755)
+
+        self.notify_env = self.work / "notify.env"
+        self.notify_env.write_text("NOTIFY_CHANNEL=test\nNOTIFY_TARGET=test\n")
+        self.gateway_home = self.work / "gateway-home"
+        self.gateway_home.mkdir()
+        self.lockdir = self.work / "locks"
+        self.lockdir.mkdir()
+        self.tasks_dir = self.work / "tasks"
+        self.tasks_dir.mkdir()
+        self.claude_dir = self.work / "claude"
+        self.claude_dir.mkdir()
+        self.ops = self.work / "ops.py"
+        self.ops.write_text(
+            "#!/usr/bin/env python3\nimport sys\n"
+            "if sys.argv[1:2] == ['usage']: print('COST_USD=0.35')\n"
+        )
+        self.ops.chmod(0o755)
+
+    def _run_task(self, name: str, payload: str, *, rc: int = 0, no_session: bool = False):
+        import json
+        import shlex
+
+        for p in (self.fake / "sent.messages", self.fake / "no-session", self.fake / "hang"):
+            p.unlink(missing_ok=True)
+        if no_session:
+            (self.fake / "no-session").write_text("1")
+        (self.fake / "claude.rc").write_text(str(rc))
+        doc = {
+            "type": "result",
+            "subtype": "success" if rc == 0 else "error",
+            "is_error": rc != 0,
+            "result": payload,
+            "session_id": "" if no_session else "__SID__",
+        }
+        (self.fake / "claude.out").write_text(json.dumps(doc, ensure_ascii=False) + "\n")
+
+        task = self.tasks_dir / f"{name}-20261219-190000"
+        task.mkdir(exist_ok=True)
+        (task / "prompt.md").write_text("test prompt\n")
+        now = int(__import__("time").time())
+        (task / "meta.env").write_text(
+            f"ID={name}-20261219-190000\n"
+            f"AGENT=claude\n"
+            f"NAME={name}\n"
+            f"CWD=/root\n"
+            f"RESUME=''\n"
+            f"MODEL=claude-opus\n"
+            f"EFFORT=low\n"
+            f"TIMEOUT=120\n"
+            f"DEADLINE='2099-01-01 00:00:00'\n"
+            f"DEADLINE_EPOCH={now + 600}\n"
+            f"MAX_ATTEMPTS=1\n"
+            f"NOTIFY=weixin\n"
+            f"CREATED=now\n"
+        )
+        env = {
+            **os.environ,
+            "PATH": f"{self.bin}:{os.environ['PATH']}",
+            "AGENT_DISPATCH_PATH_PREFIX": str(self.bin),
+            "CLAWOCK_OPENCLAW_BIN": str(self.bin / "openclaw"),
+            "CLAWOCK_OPENCLAW_HOME": str(self.gateway_home),
+            "FAKE_DIR": str(self.fake),
+            "AGENT_DISPATCH_LOCKDIR": str(self.lockdir),
+            "AGENT_DISPATCH_TASKS_DIR": str(self.tasks_dir),
+            "AGENT_DISPATCH_NOTIFY_CONF": str(self.notify_env),
+            "AGENT_DISPATCH_QUOTA_CMD": str(self.bin / "fake-quota"),
+            "AGENT_DISPATCH_OPS": str(self.ops),
+            "MEMORY_INTAKE_SCRIPT": "/nonexistent",
+            "CLAUDE_CONFIG_DIR": str(self.claude_dir),
+            "CODEX_HOME": str(self.codex_dir),
+            "MIN_RUN_SEC": "30",
+            "RETRY_WAIT": "5",
+            "AGENT_DISPATCH_POLL_SEC": "1",
+            "AGENT_DISPATCH_QUEUE_POLL_SEC": "1",
+        }
+        if self.notify_src:
+            env["AGENT_DISPATCH_NOTIFY_SRC"] = self.notify_src
+        proc = subprocess.run(["bash", str(RUNNER), str(task)], env=env, capture_output=True, text=True, timeout=30)
+        msg = (self.fake / "sent.messages").read_text() if (self.fake / "sent.messages").exists() else ""
+        res = {}
+        for line in (task / "result.env").read_text().splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                parts = shlex.split(v) if v else [""]
+                res[k] = parts[0] if parts else ""
+        return proc.returncode, msg, res
+
+    def test_done_layout_is_clean_and_preserves_result_env(self):
+        report = (
+            "已完成。[PR #4359](https://github.com/KCNyu/clawock/pull/4359) 已合并。\n\n"
+            "**验证结果**\n- 本地 120 项通过\n\nNEEDS: none\nSTATUS: DONE"
+        )
+        rc, msg, res = self._run_task("readme-refresh", report)
+        self.assertEqual(rc, 0)
+        self.assertEqual((res["STATE"], res["OUTCOME"], res["NEEDS"]), ("ok", "DONE", "none"))
+        self.assertLessEqual(len(msg.strip()), 900)
+        self.assertTrue(msg.startswith("✅ readme-refresh · 已完成（claude）\n\n"))
+        self.assertIn("已完成。PR #4359 已合并。", msg)
+        self.assertIn("注：可追加指令或查日志 · 约 $0.35 · 额度 5h 20% / 周 40%", msg)
+        for raw_field in ("STATUS: DONE", "NEEDS: none", "继续或追加要求", "claude --resume", "日志：", "id：", "**"):
+            self.assertNotIn(raw_field, msg)
+
+    def test_long_partial_prioritizes_needs_and_conclusion_under_900_chars(self):
+        long_detail = "\n".join(f"- 详细条目 {i}：这里有较长的技术核对记录与变更路径说明。" for i in range(1, 50))
+        report = (
+            "核心结论：已完成历史数据核对，仍缺券商凭证。\n\n"
+            f"{long_detail}\n\n"
+            "NEEDS: 请补充 2026-06 券商历史对账单并确认拆股口径\n"
+            "STATUS: PARTIAL"
+        )
+        rc, msg, res = self._run_task("legacy-audit", report)
+        self.assertEqual(rc, 3)
+        self.assertEqual((res["STATE"], res["OUTCOME"]), ("partial", "PARTIAL"))
+        self.assertEqual(res["NEEDS"], "请补充 2026-06 券商历史对账单并确认拆股口径")
+        self.assertLessEqual(len(msg.strip()), 900)
+        self.assertTrue(msg.startswith("⚠️ legacy-audit · 部分完成（claude）\n\n"))
+        self.assertIn("待你处理：请补充 2026-06 券商历史对账单并确认拆股口径", msg)
+        self.assertIn("核心结论：已完成历史数据核对，仍缺券商凭证。", msg)
+        # NEEDS appears before body
+        self.assertLess(msg.index("待你处理："), msg.index("核心结论："))
+        self.assertNotIn("STATUS: PARTIAL", msg)
+
+    def test_failed_without_session_uses_failed_icon_and_log_hint(self):
+        rc, msg, res = self._run_task(
+            "auth-broken",
+            "Failed to authenticate: token expired",
+            rc=1,
+            no_session=True,
+        )
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["STATE"], "failed")
+        self.assertTrue(msg.startswith("❌ auth-broken · 执行失败（claude）\n\n"))
+        self.assertIn("Failed to authenticate: token expired", msg)
+        self.assertIn("注：详情可查日志", msg)
+        self.assertNotIn("可追加指令", msg)
+
+    def test_blocked_and_unverified_headers(self):
+        rc_b, msg_b, res_b = self._run_task(
+            "need-approval",
+            "需要授权才能继续。\nNEEDS: 请先授权\nSTATUS: BLOCKED",
+        )
+        self.assertEqual(rc_b, 3)
+        self.assertEqual((res_b["STATE"], res_b["OUTCOME"]), ("partial", "BLOCKED"))
+        self.assertTrue(msg_b.startswith("⏸️ need-approval · 已阻塞（claude）\n\n"))
+        self.assertIn("待你处理：请先授权", msg_b)
+
+        rc_u, msg_u, res_u = self._run_task("no-status", "已完成但忘了写状态行。")
+        self.assertEqual(rc_u, 3)
+        self.assertEqual((res_u["STATE"], res_u["OUTCOME"]), ("unverified", ""))
+        self.assertTrue(msg_u.startswith("⚠️ no-status · 待核实（claude）\n\n"))
+        self.assertIn("已完成但忘了写状态行。", msg_u)
+
+    def test_quota_wait_and_cancelled_layouts(self):
+        import signal
+        import time
+
+        # 1) Fast codex quota wait (⏳) -> resume -> finish (✅)
+        for p in (self.fake / "sent.messages", self.fake / "codex.calls", self.fake / "codex.argv"):
+            p.unlink(missing_ok=True)
+        (self.fake / "codex.mode").write_text("quota-then-ok\n")
+        qtask = self.tasks_dir / "quota-demo-20261219-190000"
+        qtask.mkdir(exist_ok=True)
+        (qtask / "prompt.md").write_text("test quota prompt\n")
+        now = int(time.time())
+        (qtask / "meta.env").write_text(
+            "ID=quota-demo-20261219-190000\n"
+            "AGENT=codex\n"
+            "NAME=quota-demo\n"
+            "CWD=/root\n"
+            "RESUME=''\n"
+            "MODEL=gpt-6.1-sol\n"
+            "EFFORT=low\n"
+            "TIMEOUT=120\n"
+            "DEADLINE='2099-01-01 00:00:00'\n"
+            f"DEADLINE_EPOCH={now + 600}\n"
+            "MAX_ATTEMPTS=3\n"
+            "QUOTA_RESUMES=6\n"
+            "NOTIFY=weixin\n"
+            "CREATED=now\n"
+        )
+        env = {
+            **os.environ,
+            "PATH": f"{self.bin}:{os.environ['PATH']}",
+            "AGENT_DISPATCH_PATH_PREFIX": str(self.bin),
+            "CLAWOCK_OPENCLAW_BIN": str(self.bin / "openclaw"),
+            "CLAWOCK_OPENCLAW_HOME": str(self.gateway_home),
+            "FAKE_DIR": str(self.fake),
+            "AGENT_DISPATCH_LOCKDIR": str(self.lockdir),
+            "AGENT_DISPATCH_TASKS_DIR": str(self.tasks_dir),
+            "AGENT_DISPATCH_NOTIFY_CONF": str(self.notify_env),
+            "AGENT_DISPATCH_QUOTA_CMD": str(self.bin / "fake-quota"),
+            "AGENT_DISPATCH_OPS": str(self.ops),
+            "MEMORY_INTAKE_SCRIPT": "/nonexistent",
+            "CLAUDE_CONFIG_DIR": str(self.claude_dir),
+            "CODEX_HOME": str(self.codex_dir),
+            "FAKE_RESET_SEC": "2",
+            "QUOTA_WAKE_PAD_SEC": "0",
+            "MIN_RUN_SEC": "30",
+            "RETRY_WAIT": "5",
+            "AGENT_DISPATCH_POLL_SEC": "1",
+            "AGENT_DISPATCH_QUEUE_POLL_SEC": "1",
+        }
+        if self.notify_src:
+            env["AGENT_DISPATCH_NOTIFY_SRC"] = self.notify_src
+        proc = subprocess.run(["bash", str(RUNNER), str(qtask)], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        messages = (self.fake / "sent.messages").read_text()
+        self.assertIn("⏳ quota-demo · 额度等待中（codex）", messages)
+        self.assertIn("自动续跑（第 1/6 次），任务未卡住，不用取消。", messages)
+        self.assertIn("注：额度 5h 20% / 周 40% · 续跑会重放上下文", messages)
+        self.assertIn("✅ quota-demo · 已完成（codex）", messages)
+        for raw_field in ("id：", "日志："):
+            self.assertNotIn(raw_field, messages)
+
+        # 2) Cancelled mid-attempt with empty output -> clean ⏸️ notice
+        for p in (self.fake / "sent.messages", self.fake / "no-session"):
+            p.unlink(missing_ok=True)
+        (self.fake / "hang").write_text("1")
+        ctask = self.tasks_dir / "cancel-demo-20261219-190000"
+        ctask.mkdir(exist_ok=True)
+        (ctask / "prompt.md").write_text("test cancel prompt\n")
+        (ctask / "meta.env").write_text(
+            "ID=cancel-demo-20261219-190000\n"
+            "AGENT=claude\n"
+            "NAME=cancel-demo\n"
+            "CWD=/root\n"
+            "RESUME=''\n"
+            "MODEL=claude-opus\n"
+            "EFFORT=low\n"
+            "TIMEOUT=120\n"
+            "DEADLINE='2099-01-01 00:00:00'\n"
+            f"DEADLINE_EPOCH={now + 600}\n"
+            "MAX_ATTEMPTS=1\n"
+            "NOTIFY=weixin\n"
+            "CREATED=now\n"
+        )
+        p = subprocess.Popen(["bash", str(RUNNER), str(ctask)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            log = ctask / "run.log"
+            if log.exists() and "attempt 1/" in log.read_text(errors="replace"):
+                break
+            time.sleep(0.1)
+        time.sleep(0.3)
+        p.send_signal(signal.SIGTERM)
+        p.communicate(timeout=20)
+        cmsg = (self.fake / "sent.messages").read_text()
+        self.assertTrue(cmsg.startswith("⏸️ cancel-demo · 已取消（claude）\n\n"))
+        self.assertIn("任务已取消。", cmsg)
+        self.assertIn("注：可追加指令或查日志", cmsg)
+
+
+if __name__ == "__main__":
+    unittest.main()
