@@ -591,7 +591,9 @@ def test_ambiguous_legacy_rows_and_new_plan_fail_closed(ps, ledger, call):
     ctx = call(ledger(rows))
     assert not ps.order_lines(ctx) and '暂停' in ps.stance_lines(ctx)[0]
     plan = {'date': TODAY, 'decisions': rows}
-    assert any('duplicate daily action' in issue for issue in book.validate_plan(plan, check_book=False))
+    assert not any('duplicate daily action' in issue for issue in book.validate_plan(plan, check_book=False))
+    issues = book.validate_plan(plan, check_book=False, publication=True)
+    assert any('duplicate daily action' in issue for issue in issues)
     with pytest.raises(ValueError, match='duplicate daily action'):
         book.upsert_plan_decisions(plan, ledger=[], write=False)
 

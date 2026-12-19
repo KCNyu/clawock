@@ -168,8 +168,8 @@ def daily_entry(row):
         "condition_price":  condition.get("price"),
         # Sizes are quoted, never restated from memory: the 2026-07-27 slot said
         # "6200 股" for a swap the plan sized at 1000 (issue #120).
-        "shares":           size.get("shares"),
-        "pct":              size.get("pct"),
+        "shares":           0 if row.get("action") in PASSIVE_ACTIONS else size.get("shares"),
+        "pct":              0 if row.get("action") in PASSIVE_ACTIONS else size.get("pct"),
         "confidence":       row.get("confidence"),
         "driven_by":        row.get("driven_by"),
         "execution_status": (row.get("execution") or {}).get("status"),
@@ -246,7 +246,7 @@ def plan_holds(plan_context):
     held. No plan, one that failed to read, or one cut at `MAX_DECISIONS`
     (a dropped row could be the name's order) holds nothing.
     """
-    if (plan_context or {}).get("truncated"):
+    if (plan_context or {}).get("truncated") and not plan_context.get("daily_generation"):
         return set()
     rulings = {}
     for row in (plan_context or {}).get("open") or []:
@@ -312,6 +312,8 @@ def triggered_conditions(plan_context, prices):
         return []
     hits = {}
     for entry in (plan_context or {}).get("open") or []:
+        if entry.get("action") in PASSIVE_ACTIONS:
+            continue
         kind = entry.get("condition")
         target = entry.get("condition_price")
         if kind not in PRICE_CONDITIONS:

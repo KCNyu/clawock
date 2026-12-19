@@ -92,6 +92,9 @@ def render_card(ctx):
 
 def section(workspace, market, research, policies, plan_context, *, now=None):
     ctx = build(workspace, market, research, policies, plan_context, now=now)
+    if ctx['rows'] and not (workspace / 'memory/decisions.jsonl').is_file():
+        ctx['rows'] = []
+        ctx['reasons'].append('缺少决策账本，不能确认无待执行计划')
     return ctx, render_card(ctx)
 
 
@@ -102,6 +105,8 @@ def current_exception(workspace, plan, policies, *, now=None):
     from clawock.harness.intraday_research import snapshot
 
     try:
+        if not (workspace / 'memory/decisions.jsonl').is_file():
+            return None
         path = workspace / 'memory/.tmp/intraday-context-us-latest.json'
         context = json.loads(path.read_text())
         source = context.pop('context_id')

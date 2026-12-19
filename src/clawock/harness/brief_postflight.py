@@ -488,7 +488,7 @@ def normalize_plan_json(path, ledger_path=None, *, decision_packet=None,
                              'hk_leg_hkd': core_book['hk_pnl_hkd'],
                              'us_leg_usd': core_book['us_pnl_usd']}}
 
-    authored_issues = decision_v2.validate_plan(authored, path)
+    authored_issues = decision_v2.validate_plan(authored, path, publication=True)
     semantic_issues = [
         issue for issue in authored_issues
         if not _normalization_owned_plan_error(issue)
@@ -753,7 +753,7 @@ def validate_plan_json(path, context=None, decision_packet=None, *,
         return [f'plan.json 解析失败: {e}']
 
     issues = [
-        f'plan.json v2: {x}' for x in decision_v2.validate_plan(plan, path)
+        f'plan.json v2: {x}' for x in decision_v2.validate_plan(plan, path, publication=True)
         if normalized or not _normalization_owned_plan_error(x)
     ]
     issues += validate_generation_references(plan, context)

@@ -65,7 +65,7 @@ def resolve(rows, today, is_open):
                                          for k in ('action', 'condition', 'size'))]
         if len(pending) > len(same):
             notices.append(f'{ticker} 计划冲突，以 {latest} 决定为准')
-        winners.append({**row, **({'size': {'shares': 0}} if row['action'] in PASSIVE_ACTIONS else {}),
+        winners.append({**row,
                         'open_since': min(r['plan_date'] for r in same),
                         'restated_count': len(same)})
     return winners, notices

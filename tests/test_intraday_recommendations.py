@@ -237,6 +237,7 @@ def test_exception_replays_only_same_generation_and_expires(inputs):
     root, _, _, _ = inputs
     path = root / 'memory/.tmp/intraday-context-us-latest.json'
     path.parent.mkdir(parents=True)
+    (root / 'memory/decisions.jsonl').write_text('')
     receipt = call(inputs)
     ctx = {'market': 'us', 'plan_context': {'exception': receipt['rows'][0]},
            'intraday_recommendations': receipt}

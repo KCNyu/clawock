@@ -757,7 +757,7 @@ def missing_regime_warnings(decisions: list[dict]) -> list[str]:
     )
 
 
-def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True) -> list[str]:
+def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True, publication=False) -> list[str]:
     """Validate an authored plan. Pass ``path`` to also enforce date == filename.
 
     2026-06-01-plan.json once shipped with date="2026-06-02". Every id downstream
@@ -784,7 +784,9 @@ def validate_plan(plan: dict, path: str | Path | None = None, *, check_book=True
         errors.append("decisions must be a non-empty list")
         return errors
     from clawock.decision.daily_action import duplicates
-    errors.extend(duplicates(decisions))
+    # Archived v2 plans legitimately recorded separate strategy episodes.
+    if publication:
+        errors.extend(duplicates(decisions))
     seen = set()
     for i, d in enumerate(decisions):
         for err in validate_decision(d):
