@@ -1843,8 +1843,7 @@ async function testDashboardGuides(browser, base) {
 // the content stood still (172px of drift at 1920, 492px at 2560).
 //
 // The left anchor is the wordmark; the right edge is Refresh, with the site
-// menu just inside it. The tab strip is back and spans the same column, which
-// is what the old `tabLeft` assertion was for.
+// menu just inside it. The view tabs occupy the center of that column.
 async function testDashboardShellAndFilters(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce" });
@@ -1905,10 +1904,12 @@ async function testHeaderSharesTheContentColumn(browser, base) {
         columnLeft: box(main).left + parseFloat(style.paddingLeft),
         columnRight: box(main).right - parseFloat(style.paddingRight),
         brandLeft: box(document.querySelector(".brand-mark")).left,
-        // The strip is full-bleed like the header, and its own inline padding
-        // is what puts its first button on the column — measuring the <nav>
-        // box would compare 0..viewport against the column and always fail.
         tabsLeft: box(document.querySelector(".tab-btn")).left,
+        tabsRight: box([...document.querySelectorAll(".tab-btn")].at(-1)).right,
+        brandRight: box(document.querySelector(".brand")).right,
+        menuLeft: box(document.querySelector(".site-menu-btn")).left,
+        rowGap: Math.abs(box(document.querySelector(".tab-btn")).top -
+          box(document.querySelector(".site-menu-btn")).top),
         tabsPadding: parseFloat(getComputedStyle(document.querySelector(".tabs")).paddingLeft),
         menuRight: box(document.querySelector(".site-menu-btn")).right,
         refreshRight: box(document.getElementById("refresh-btn")).right,
@@ -1919,8 +1920,10 @@ async function testHeaderSharesTheContentColumn(browser, base) {
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
     assert(off(m.refreshRight, m.columnRight) <= 1,
       `refresh is ${off(m.refreshRight, m.columnRight)}px off the column's right edge at ${width}px`);
-    assert(off(m.tabsLeft, m.columnLeft) <= 1,
-      `the tab strip starts ${off(m.tabsLeft, m.columnLeft)}px off the content column at ${width}px`);
+    assert(off(m.tabsLeft + m.tabsRight, m.columnLeft + m.columnRight) <= 2,
+      `tabs are off center at ${width}px: ${JSON.stringify(m)}`);
+    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.menuLeft - 12 && m.rowGap <= 1,
+      `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
       `the strip's inline padding is ${m.tabsPadding}px at ${width}px — below the column inset`);
     assert(m.menuRight <= m.columnRight + 1,
@@ -5278,8 +5281,8 @@ async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
     const sizes = () => page.evaluate(() => Object.fromEntries(
       ['#plain', '.refresh-btn', '.dm-close', '.dbt-more', '.pt-expand'].map(selector =>
         [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
-    assert.deepEqual(await sizes(), { '#plain': '12px', '.refresh-btn': '15px',
-      '.dm-close': '19px', '.dbt-more': '11px', '.pt-expand': '10px' });
+    assert.deepEqual(await sizes(), { '#plain': '12px', '.refresh-btn': '16px',
+      '.dm-close': '19px', '.dbt-more': '12px', '.pt-expand': '11px' });
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal((await sizes())['.dm-close'], '26px');
   } finally { await page.close(); }

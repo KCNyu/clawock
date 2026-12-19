@@ -3995,7 +3995,7 @@
 }
 @media (max-width: 1279px) { :root { --gutter: 40px; } }
 @media (max-width: 1023px) { :root { --gutter: 20px; } }
-@media (max-width: 360px) { :root { --gutter: 16px; } }
+@media (max-width: 360px) { :root { --gutter: var(--space-3); } }
 .panel > h2,
 .panel.active > h2 {
   width: auto; height: auto; overflow: visible; clip-path: none;
@@ -4465,7 +4465,7 @@
   }
   .curve-split {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--space-5);
     align-items: start;
     margin-top: var(--space-3);
@@ -4505,7 +4505,7 @@
 @media (min-width: 1280px) {
   .perf-unified > .perf-charts-split {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--space-5);
     align-items: start;
   }
@@ -4602,6 +4602,10 @@ body button:is(.tab-btn, .mkt-seg-btn, .dm-controls button, .dm-actionbar button
     border-radius: var(--radius-sm) / var(--radius-lg);
     background-clip: padding-box;
     --shadow-lens: var(--lens-edge);
+  }
+  /* Open and selected borders must stay inside the painted face. */
+  body .topbar :is(.site-menu[open] > .site-menu-btn, .tabs .tab-btn.active) {
+    border-color: transparent;
   }
   body :is(.mkt-seg, .dm-seg) {
     padding-block: 0; border-block: 5px solid transparent;
