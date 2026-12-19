@@ -37,6 +37,11 @@ runs `ops/host/install_agent_dispatch.sh` to back up changed files as
 `.before-update` and install them under `/root/tools/agent-dispatch/`.
 Verify with `ops/host/install_agent_dispatch.sh --check`.
 
+`dispatch.sh` snapshots the installed `run-agent.sh` into `<task>/runner.sh` at
+dispatch time and starts the unit on that read-only copy. The task keeps the same
+runner bytes across quota waits, retries, continues and appends; updating or
+editing the installed runner cannot corrupt an already-running task.
+
 ## MiniMax Code
 
 Install `@minimax-ai/code` and configure its MiniMax Token Plan/API key first.
@@ -126,7 +131,7 @@ reset cannot be determined.
 Print mode emits newline-delimited JSON. The runner learns `conversation_id`
 from `init`, waits for the terminal `result`, and resumes with the saved
 conversation and working directory. Files in each task directory include
-`attempt<N>.jsonl`, `attempt<N>.err`, and `attempt<N>.agy.log`. The latter
+`runner.sh`, `attempt<N>.jsonl`, `attempt<N>.err`, and `attempt<N>.agy.log`. The latter
 is the CLI's diagnostic log. `result` returns the report and delivery metadata.
 The provider reports no task-level USD cost. Token usage counts only completed
 model steps in that task's attempts.

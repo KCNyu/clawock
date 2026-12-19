@@ -94,7 +94,10 @@ if [ -e "$DIR/cancel-requested" ] || [ "$previous_state" = cancelled ]; then
   exit 143
 fi
 OPS="${AGENT_DISPATCH_OPS:-/root/tools/agent-dispatch/task_queue_ops.py}"
-HELPER_DIR=$(dirname "$(readlink -f "$0")")
+# dispatch.sh runs a per-task snapshot (<task>/runner.sh) and records the installed directory in
+# meta.env so helpers still resolve next to the installed runner. Direct invocations (tests) have
+# no RUNNER_HELPER_DIR and resolve next to this script.
+HELPER_DIR="${RUNNER_HELPER_DIR:-$(dirname "$(readlink -f "$0")")}"
 QUEUE_POLL_SEC="${AGENT_DISPATCH_QUEUE_POLL_SEC:-3}"
 # More test seams of the same kind: notification config, codex rollouts, claude transcripts.
 NOTIFY_CONF="${AGENT_DISPATCH_NOTIFY_CONF:-/root/tools/agent-dispatch/notify.env}"
@@ -1758,7 +1761,7 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   # not resurrect a model the catalog has since removed or started charging for.
   if [ "$AGENT" = opencode ] && [ -n "${FREE_POOL_REPORT:-}" ]; then
     pool_csv=$(IFS=,; echo "${MODEL_POOL[*]}")
-    if ! allowed_pool=$(python3 "$(dirname "$(readlink -f "$0")")/select-free-models.py" \
+    if ! allowed_pool=$(python3 "$HELPER_DIR/select-free-models.py" \
         --report "$FREE_POOL_REPORT" --filter "$pool_csv"); then
       release_slot
       STATE=blocked FAILURE_REASON=free_pool_unavailable
