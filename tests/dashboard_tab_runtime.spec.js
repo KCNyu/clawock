@@ -484,7 +484,7 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   await context.close();
 }
 
-// The profit card is a ruler from the lowest profit on record to the highest,
+// The profit detail contains a ruler from the lowest profit on record to the highest,
 // with today marked on it. Its two ends are those two numbers whatever their
 // sign, and the percentage printed beside it is the marker's own position: a
 // second derivation of "where am I" is how a gap to the high once read as
@@ -513,7 +513,8 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await waitForTab(page, "risk");
   const read = key => page.evaluate(id => {
     const root = document.getElementById(id);
-    const track = root.querySelector(".pr-track").getBoundingClientRect();
+    root.querySelector(".pr-more").open = true;
+    const track = root.querySelector(".pr-range-track").getBoundingClientRect();
     const dot = root.querySelector(".pr-dot").getBoundingClientRect();
     const loss = root.querySelector(".pr-loss").getBoundingClientRect();
     return {
@@ -527,6 +528,26 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
     };
   }, `ext-region-${key}`);
 
+  // 69 days from trough to peak out of 72 calendar days. Money position
+  // differs across markets, but these dates must align on the same axis.
+  for (const width of [360, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await page.locator("#ext-grid .profit-time").evaluateAll(nodes => nodes.map(root => {
+      const axis = root.querySelector(".profit-axis").getBoundingClientRect();
+      const fraction = sel => {
+        const event = root.querySelector(sel);
+        const x = parseFloat(getComputedStyle(event, "::before").left);
+        const label = event.querySelector("span").getBoundingClientRect();
+        return label.left >= axis.left - 1 && label.right <= axis.right + 1 ? x / axis.width : -1;
+      };
+      return [fraction(".low"), fraction(".high")];
+    }));
+    assert.equal(rows.length, 3);
+    for (const [low, high] of rows) {
+      assert(Math.abs(low) < .01 && Math.abs(high - 69 / 72) < .01,
+        `profit dates or labels misplaced at ${width}px: ${low}, ${high}`);
+    }
+  }
   const us = await read("us");
   assert.deepEqual(us.ends, ["−$21", "+$2,421"], "the ruler's ends are not the two extremes");
   assert.equal(us.printed, "77%");
@@ -596,7 +617,7 @@ async function testDrawdownUsesPublishedHistory(browser, base) {
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
   assert.equal((await page.locator("#ext-region-combined")
-    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 最低 → 最高");
+    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 历史时间轴");
   await context.close();
 }
 
@@ -1397,7 +1418,8 @@ async function testDashboardGuides(browser, base) {
     }
   }
   for (const width of [1920, 1600, 1440, 1280, 1180, 820, 768, 390]) {
-    const height = width === 390 ? 2400 : 1200;
+    // Tablet holdings expand to a single column taller than 1200px.
+    const height = width === 390 ? 2400 : width < 1024 ? 1600 : 1200;
     let beforeSamples;
     for (const phase of dir ? ["before", "after"] : ["after"]) {
       const page = await browser.newPage({ viewport: { width, height },
@@ -1468,6 +1490,14 @@ async function testDashboardGuides(browser, base) {
           });
           assert(reachable, tab + " final card reachable by scrolling");
         }
+        if (tab === "risk" && phase === "after" && dir && [390, 1440].includes(width)) {
+          const block = panel.locator("#ext-grid");
+          for (const colorScheme of ["dark", "light"]) {
+            await page.emulateMedia({ colorScheme });
+            await block.screenshot({ path: path.join(dir, `after-profit-${colorScheme}-${width}.png`),
+              animations: "disabled" });
+          }
+        }
         if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
           const card = panel.locator("#daily-performance");
           await page.waitForFunction(() =>
@@ -1515,9 +1545,17 @@ async function testDashboardGuides(browser, base) {
                 (sign === "gain" ? h.pnl_abs > 0 : h.pnl_abs < 0))?.ticker, sign);
             if (!ticker) continue;
             const row = panel.locator(`.book-row[data-ticker="${ticker}"]`);
-            await row.press("Enter");
+            // A full-width table row can move the horizontal pager when
+            // Playwright focuses it. Keep keyboard coverage without scrolling it.
+            const pressRow = async key => {
+              if (width >= 1024) return row.press(key);
+              await row.evaluate(el => el.focus({ preventScroll: true }));
+              await page.keyboard.press(key);
+            };
+            await pressRow("Enter");
             const detail = row.locator("xpath=following-sibling::tr[1]");
-            await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
               for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
@@ -1551,13 +1589,26 @@ async function testDashboardGuides(browser, base) {
                 JSON.stringify(geometry));
               assert.deepEqual(geometry.clipped, []);
             }
-            if (dir) await detail.locator(".bd-inner").screenshot({
-              path: path.join(dir, phase + "-" + sign + "-" + width + ".png"), animations: "disabled" });
-            await row.press("Space");
+            if (dir) {
+              const inner = detail.locator(".bd-inner");
+              const options = { path: path.join(dir, phase + "-" + sign + "-" + width + ".png"),
+                animations: "disabled" };
+              if (width < 1024) {
+                // Scroll just the vertical panel. Locator screenshots also scroll
+                // the snap pager, which can hide the next detail mid-capture.
+                await inner.evaluate(el => {
+                  const panel = el.closest(".panel");
+                  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                });
+                const clip = await inner.boundingBox();
+                assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
+                  clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
+                  JSON.stringify({ phase, sign, width, clip }));
+                await page.screenshot({ ...options, clip });
+              } else await inner.screenshot(options);
+            }
+            await pressRow("Space");
           }
-          // Detail screenshots can scroll the mobile pager back to another
-          // tab. refreshTab refuses inactive tabs, so explicitly restore the
-          // book before collecting targets and injecting the event fixtures.
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
             await waitForTab(page, tab);
