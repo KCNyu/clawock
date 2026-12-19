@@ -44,7 +44,7 @@ EN_H2 = [
     "Information in: sources before opinions",
     "Decision out: both sides read the same evidence",
     "After the close: results feed the next decision",
-    "A strategy can search its own parameters; adopting them is a reviewed edit",
+    "How a strategy earns a change of settings",
     "What the model is not allowed to do",
     "Harness views and background work", "Under the hood", "Try it in five minutes", "Explore",
     "Scope, disclaimer, and license",
@@ -54,7 +54,7 @@ ZH_H2 = [
     "任何 harness，同一套会积累的决策契约",
     "信息进来：先有来源，再有观点", "决策出来：多空同读一份证据",
     "收盘后：结果回到下一次判断",
-    "策略可以搜索自己的参数；采纳是一次要 review 的改动",
+    "策略搜到的新参数，什么时候才用",
     "模型不被允许做的事", "Harness 界面与后台工作",
     "引擎盖下面", "五分钟跑起来", "接着看", "范围、免责与许可",
 ]

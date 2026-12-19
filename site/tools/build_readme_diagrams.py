@@ -918,7 +918,7 @@ def architecture():
           'This is the KCNyu deployment, not the reusable clawock product architecture. Python '
           'assembles one immutable evidence pack. OpenClaw agents run four analyst lenses, a bull '
           'case, a bear case and three risk voices, and a judge names the strategy frame and writes '
-          'plan.json. A Python decision contract validates plan.json and the brief sections, and '
+          'plan.json. A Python decision contract checks one daily action per market and ticker, and '
           'flags any risk breach the plan ignores, before the ledger, brief and dashboard publish '
           'it. On the return path code triggers each call against canonical unadjusted daily bars, '
           'groups repeated calls into episodes, grades them against a directional baseline and '
@@ -991,12 +991,12 @@ def architecture():
     d.text(M + 50, y + 32, 'Code gate', 'h')
     d.tag(M + IW - 16, y + 30, 'PYTHON', 'green', anchor='end')
     d.bullets(M + 22, y + 62, IW - 40, ['plan.json schema: fields, enums, confidence',
-                                        'Brief sections: tiers, judge, next session',
+                                        'One daily action per market and ticker',
                                         'A risk breach the plan ignores is flagged'], role='green')
     top = y + h
     y = top + 48
     xs, cw = columns(3, gap=10, x0=M, w=IW)
-    pubs = [('Ledger', 'every call'), ('Brief', 'the chat card'), ('Dashboard', 'data-plane')]
+    pubs = [('Ledger', 'daily plan'), ('Brief', 'same plan'), ('Dashboard', 'same plan')]
     h = 106
     for i, (x, (name, body)) in enumerate(zip(xs, pubs)):
         d.curve(M + IW / 2, top, x + cw / 2, y, pulses=(i * .5,), dur=1.8, kind='deliver',
@@ -1054,7 +1054,7 @@ def decision_pipeline():
           'exploration have separate rules. Code gates hold risk caps, the entry gate, earnings '
           'quality, thesis drift and the news evidence graph. A preflight hands the agents one context '
           'pack; four analyst lenses, a bull and a bear who must disagree, three risk voices and a judge '
-          'write plan.json. A postflight validates it, books it in memory/decisions.jsonl, renders the '
+          'write plan.json. A postflight checks competing actions, books the plan in memory/decisions.jsonl, renders the '
           'brief card, sends WeChat and Telegram and publishes the dashboard. Python then records what '
           'was executed (mark-followed), settles each episode on canonical bars, calibrates confidence, '
           'replays a shadow portfolio against buy and hold and publishes the scorecard, which the next '
@@ -1221,13 +1221,13 @@ def decision_pipeline():
     d.icon('checks', M + 20, y + 14, 'green')
     d.text(M + 50, y + 32, 'Postflight', 'h')
     d.tag(W - M - 16, y + 30, 'PYTHON', 'green', anchor='end')
-    d.lines(M + 20, y + 58, CW - 36, [[('validates plan.json, books it in ', INK)],
+    d.lines(M + 20, y + 58, CW - 36, [[('checks one action per ticker, writes', INK)],
                                       [('decisions.jsonl', ROLE['green']), (', renders the card', INK)]],
             lh=21, where='postflight')
     top = y + h
     y = top + 56
     xs, cw = columns(3, gap=18)
-    outs = [('Brief card', ['report + card,', 'laid out by', 'code']),
+    outs = [('Brief card', ['same plan', 'in reports', 'and cards']),
             ('Your phone', ['WeChat +', 'Telegram,', '+ watchdog']),
             ('Dashboard', ['data-plane', 'branch, polled', 'every 60 s'])]
     h = 160
@@ -1307,7 +1307,7 @@ def _day_strip(d, x, y, w, h):
     """One HKT day of scheduled runs, from config/cron-schedules.json (New York summer time)."""
     d.card(x, y, w, h, 'blue')
     d.icon('clock', x + 20, y + 14)
-    d.text(x + 50, y + 32, 'One day on the desk', 'h')
+    d.text(x + 50, y + 32, 'Host cron · US summer', 'h')
     d.tag(x + w - 16, y + 30, 'HKT', 'blue', anchor='end')
     bx, bw, by, bh = x + 20, w - 40, y + 54, 24
     at = lambda hour: bx + bw * hour / 24
@@ -1396,9 +1396,9 @@ def rsi_loop():
           'One poster of the whole loop. Eight source layers arrive through ordered fallback '
           'routes; Python reconciles the book and certifies one context pack; the agent you '
           'already run argues a bull and a bear case over it; code holds risk limits, currency '
-          'rules and evidence requirements; the plan reaches you and you place the orders; code '
+          'rules and evidence requirements; one daily plan feeds cards and dashboard. The US T+0 exception lasts up to five minutes. You place orders. Code '
           'settles every call as a win, a loss or ungradeable; history, earlier-date calibration '
-          'and reviewed proposals return to the next context. No promise of returns.')
+          'and verified scoring inputs inform the next brief. Evidence rules require named review. No promise of returns.')
     y = d.header('CLAWOCK · THE WHOLE LOOP ON ONE PAGE',
                  ['One stock book. Every step of the loop,', 'and who owns it.'],
                  ['Sources in, an argued decision out, code settles it,',
@@ -1554,9 +1554,9 @@ def rsi_loop():
     d.down(M + 240, c_bottom, y, pulses=(0, 1.2), kind='gate')
     d.section(y - 12, '05 · DELIVERED')
     top = _panel(d, M, y, w1, dh, 'blue', 'plane', 'Reaches you', 'PUBLISH')
-    for i, (icon, label) in enumerate((('sunrise', 'Brief + plan before the open'),
+    for i, (icon, label) in enumerate((('sunrise', 'One daily plan per ticker'),
                                        ('chat', 'WeChat + Telegram cards'),
-                                       ('dashboard', 'Live dashboard, polled 60 s'),
+                                       ('dashboard', 'Same plan on dashboard'),
                                        ('alarm', 'Watchdog backstop, no LLM'))):
         yy = top + 6 + i * 32
         d.icon(icon, M + 20, yy - 15, 'blue', size=20)
@@ -1567,8 +1567,8 @@ def rsi_loop():
     d.text(x2 + 20, y + 32, 'You decide', 'h')
     fits('You decide', 'h', w2 - 46 - d.tag(x2 + w2 - 16, y + 30, 'HUMAN', 'warm', anchor='end'),
          'your call')
-    d.lines(x2 + 20, top + 6, w2 - 36, ['You place orders.', 'You mark each call',
-                                        'followed or not.'], cls='m', lh=24, where='you')
+    d.lines(x2 + 20, top + 6, w2 - 36, ['US spike · T+0:', 'up to 5 minutes.',
+                                        'You place orders.'], cls='m', lh=24, where='you')
     d.chip(x2 + 16, y + dh - 46, w2 - 32, 'mark-followed', cls='code', fill=ROLE['warm'])
     d.section(y - 12, '07 · SETTLED BY CODE', x=x3)
     top = _panel(d, x3, y, w3, dh, 'green', 'balance', 'Code settles it', 'NO SELF-SCORE')
@@ -1603,7 +1603,7 @@ def rsi_loop():
         (hub_x, -1, ('record', 'factor', 'balance'), 'THE JUDGMENT', 'every brief',
          [('History + reviews', ['enter the next brief']),
           ('Calibration', ['earlier dates only', 'shrinks or abstains'])],
-         [('Next judgment', ['starts from the record']), ('Settled by code', ['never by the model'])]),
+         [('Scoring inputs', ['RSI + factor-news', 'adopt or roll back']), ('Settled by code', ['never by the model'])]),
         (hub_x + hub_w, 1, ('branch', 'review', 'commit'), 'THE EVIDENCE RULES', 'when a named review accepts',
          [('Bounded proposal', ['evidence rules only']),
           ('Named review', ['accepts the exact hash', 'or rejects it'])],
@@ -1894,7 +1894,7 @@ def information_flow():
           'Python reconciles the book, runs the integrity gate and builds risk. The pre-open brief, '
           'session reports and intraday check-ins each run a preflight that assembles only the '
           'blocks that run can use; the agent reads those files and never fetches; a Python '
-          'postflight validates and publishes to master, to the data-plane branch the dashboard '
+          'postflight validates and publishes to the data-plane branch the dashboard '
           'polls, and to WeChat and Telegram. An LLM-free crontab watchdog checks every slot and '
           'mirrors to Telegram when the send is not confirmed.')
     y = d.header('DATA FLOW · HK + US',
@@ -1968,7 +1968,7 @@ def information_flow():
     xs, cw = columns(3)
     cad = [('Brief', ['pre-open', '08:03 HKT', 'weekdays', '→ plan.json']),
            ('Report', ['HK open, mid,', 'pm, close', 'US open, close', 'fresh quotes']),
-           ('Intraday', ['every 30 min', 'while a market', 'is open', 'judgment packet'])]
+           ('Intraday', ['scheduled', 'check-ins', 'US T+0 alert:', 'up to 5 min'])]
     h = 150
     for i, (x, (name, body)) in enumerate(zip(xs, cad)):
         d.curve(W / 2, y - 26, x + cw / 2, y, pulses=(i * .5,), dur=1.6, kind='data',
@@ -2001,21 +2001,21 @@ def information_flow():
     top = y + h
     y = top + 50
     outs = [('Deliver', ['WeChat +', 'Telegram']),
-            ('data-plane', ['7 files, one', 'generation']),
-            ('master', ['ledger +', 'pre-push gate'])]
+            ('data-plane', ['one verified', 'generation']),
+            ('Receipts', ['same slot,', 'per channel'])]
     h = 132
     for i, (x, (name, body)) in enumerate(zip(xs, outs)):
         d.curve(W / 2, top, x + cw / 2, y, pulses=(i * .5,), dur=1.8, kind='deliver',
-                carry=(None, 'publish', 'commit')[i])
+                carry=(None, 'publish', 'record')[i])
         d.card(x, y, cw, h, 'blue')
         d.text(x + 16, y + 30, name, 'h')
         d.lines(x + 16, y + 56, cw - 24, body, cls='m', lh=20, where='outputs')
-        d.icon(('plane', 'publish', 'commit')[i], x + 16, y + 96, size=22)
+        d.icon(('plane', 'publish', 'record')[i], x + 16, y + 96, size=22)
     top = deliver_bottom = y + h
     d.lines(xs[1], top + 24, W - M - xs[1], [[('WeChat cannot confirm a send;', FAINT)],
                                             [('Telegram can. The dashboard polls', FAINT)],
-                                            [('data-plane every 60 s; master', FAINT)],
-                                            [('takes only a reconciled book.', FAINT)]], cls='m', lh=19,
+                                            [('data-plane every 60 s. Check', FAINT)],
+                                            [('each receipt for that slot.', FAINT)]], cls='m', lh=19,
             where='outputs note')
     top += 16
     top += 70
@@ -2700,7 +2700,7 @@ RSI_RUN = {
 def strategy_evolution():
     """A strategy searching its own setting, drawn from one real run, and where that stops."""
     run = RSI_RUN
-    d = D('A strategy proposes its next setting and cannot adopt it: one real run',
+    d = D('RSI from search to forward testing in one real run',
           'RSI on 2026-10-12, in five numbered steps. One: the rsi row as the file holds it, with '
           'today\'s setting and the settings it may try; the twelve are drawn as a grid of six '
           'look-back lengths by two ways of reading the number, the row today on 14 sessions read '
@@ -2714,7 +2714,7 @@ def strategy_evolution():
           'zero. Five: only later sessions count from here, none of 60 scored yet, and the edit to '
           'the row, 14 sessions to 28, has not been proposed and would need a person\'s review.')
     y = d.header('CLAWOCK · A STRATEGY THAT SEARCHES ITSELF',
-                 ['It may propose its next setting. It cannot adopt it.'],
+                 ['One RSI candidate, two different verdicts.'],
                  [f'One real search, drawn from the ledger: RSI on {run["date"]}, {run["names"]} names, '
                   'Goldwind among them.'],
                  [('the row · measured', 'blue'), ('code gate · passed', 'green'), ('refused · your review', 'warm'),
@@ -2855,8 +2855,8 @@ def strategy_evolution():
             d.add(f'<rect x="{p0:g}" y="{py + 10:g}" width="{(p1 - p0) * share:g}" height="12" rx="6" '
                   f'fill="{ROLE["blue"]}" fill-opacity=".7"/>')
     _said(d, p0, top + 130, cw1 - 36,
-          [f'After {run["needs_sessions"]} later sessions, and only if it passes the check it',
-           'fails today, the lab may propose an edit to the row.', 'It cannot make one.'], 'registration note')
+          [f'Automatic adoption needs {run["needs_sessions"]} later sessions,',
+           'a gain after costs and an adjusted-price check.', 'This candidate failed that check.'], 'registration note')
     d.section(y - 12, 'YOUR REVIEW', x=cx2)
     d.card(cx2, y, cw2, ch, 'warm', tint=True)
     d.text(cx2 + 20, y + 32, 'The row stays yours', 'h')
@@ -2874,7 +2874,7 @@ def strategy_evolution():
     d.chip(cx2 + 16, y + ch - 46, cw2 - 32, 'strategy-lab row-edits', cls='code', fill=ROLE['warm'])
     d.wire(f'M{M + cw1:g} {y + ch / 2:g}H{cx2 - 2:g}', pulses=(0,), kind='decision')
     bottom = y + ch
-    note = 'A search is a result about the past: it places no order and changes no live setting.'
+    note = 'Code can switch scoring inputs or restore the control. The search itself places no order.'
     fits(note, 'm', full - 40, 'evolution note')
     d.text(M + 20, bottom + 36, note, 'm', fill=MUT)
     return d.render(bottom + 36 + M)
@@ -3057,7 +3057,8 @@ def shared_memory():
           'search it when a task needs it. Three: there is one copy on disk, the shared instructions '
           'and a memory index of topic notes named by kind, read and written through memory.py; every '
           'write becomes a commit in a history kept outside the notes, with the agent that made it. '
-          'Four: what keeps it honest: every change is in the history and can be restored; a daily '
+          'Four: what keeps it honest: every change is in the history and can be restored. '
+          'Only eligible private archives expire with cleanup enabled. A daily '
           'self-check proves each agent still finds the files from each place work starts, headless '
           'dispatch included; configured assistant sessions can search the store with read-only '
           'tools. The package ships the tools and starts with an empty store.')
@@ -3140,7 +3141,7 @@ def shared_memory():
     top = _panel(d, M, y, full, dh, 'green', 'checks', 'Checked, recorded, kept apart', 'MEMCTL')
     gx, gw = columns(2, gap=12, x0=M + 16, w=full - 32)
     keeps = (('Every change has an author', 'Recorded in a history; memctl restore undoes it.', 'green'),
-             ('Checked daily, headless included', 'Each agent finds the files from each start folder.', 'green'),
+             ('Opt-in archive cleanup', 'Expired private notes only. Restore by commit.', 'green'),
              ('The assistant only reads', 'Read-only search for configured sessions.', 'warm'),
              ('You get the tools, not the notes', 'A fresh install starts with an empty store.', 'green'))
     for i, (head, body, role) in enumerate(keeps):

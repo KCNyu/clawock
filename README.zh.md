@@ -33,7 +33,7 @@
 
 clawock 帮你的 AI Agent 分析港股或美股持仓、写出买卖计划：买、卖还是继续等，多空两边的理由，以及哪些价位会改变建议。**下单的是你。** 之后，程序按行情核对每条判断，把结果留给 Agent 下次参考。
 
-<p align="center"><img src="site/assets/rsi-loop.svg" width="1016" alt="clawock 全景：八个信息层经兜底路径进入；Python 对账并认证出一份上下文；Claude Code、Codex、OpenClaw、DeepSeek Harness、Antigravity 或你自己的 CLI 在同一份证据上写多空两方；代码复核集中度并执行配置中的风控边界、记下越线之后的处置并执行证据要求；计划送到你手里，下单由你；代码把每条判断结算为赢、输或无法打分；记录沿两个回路返回，一个经历史与只用更早日期的校准进入下一次判断，一个经有边界的提案与具名审查进入证据规则；在作者的主机上，OpenCode 巡检轮次、提报闸、后台 agent（Claude Code、Codex、OpenCode、Antigravity）与必需 CI 维护实盘自身的代码，在 DeepSeek Harness 里看得见"></p>
+<p align="center"><img src="site/assets/rsi-loop.svg" width="1016" alt="clawock 全景：八个信息层经兜底路径进入；Python 对账并认证出一份上下文；Claude Code、Codex、OpenClaw、DeepSeek Harness、Antigravity 或你自己的 CLI 在同一份证据上写多空两方；代码复核集中度并执行配置中的风控边界、记下越线之后的处置并执行证据要求；卡片和仪表盘按市场和标的共用一份当日计划，美股 T+0 例外最多保留五分钟，下单由你；代码把每条判断结算为赢、输或无法打分；记录沿两个回路返回，一个经核验过的评分输入与只用更早日期的校准进入下一次判断，一个经有边界的提案与具名审查进入证据规则；在作者的主机上，OpenCode 巡检轮次、提报闸、后台 agent（Claude Code、Codex、OpenCode、Antigravity）与必需 CI 维护实盘自身的代码，在 DeepSeek Harness 里看得见"></p>
 
 **这个循环，就是这里说的 RSI（Recursive Self-Improvement，递归自我改进）。** 保存下来的证据和结果，让 Agent 在下次判断前有据可查。作者的每日任务另外接好了数据源、排程和积累的决策历史；新安装需要接入自己的，或者先跑[单次示例](#五分钟跑起来)。
 
@@ -42,7 +42,7 @@ clawock 帮你的 AI Agent 分析港股或美股持仓、写出买卖计划：�
 
 这一页用一次真实判断贯穿始终：2026-10-08 早上的金风科技（`02208`，港股）。计划是继续持有观察，站上 8.97 才加仓。下一个交易日收盘股价下跌，账本记为 `loss`：评的是继续持有的判断，没有假定按 8.97 买入。
 
-计划里的指标由[插件](#能算的都是插件结果能做什么不是)计算。策略可以[搜索更好的设置](#策略可以搜索自己的参数采纳是一次要-review-的改动)，但采纳前需要人工审核。[五分钟跑起来](#五分钟跑起来)。
+计划里的指标由[插件](#能算的都是插件结果能做什么不是)计算。策略可以[搜索更好的设置](#策略搜到的新参数什么时候才用)。哪些参数能改变下一份简报的评分，由审核过的规则决定。[五分钟跑起来](#五分钟跑起来)。
 
 ## 能算的都是插件；结果能做什么不是
 
@@ -114,7 +114,7 @@ clawock 从来就不在聊天窗口里。它是一个 skill（`investment-decisi
 
 **实盘完整信息流与投递路径**
 
-<p align="center"><img src="site/assets/information-flow.svg" width="1016" alt="clawock 数据流 —— 8 个信息层经有序的多源兜底抓取;Python 对账并计算风险;盘前简报、时段报告与盘中巡检各自跑 preflight,只组装本次能用的块;模型只读这些文件、从不自己抓数据;Python postflight 校验后发布到 master、仪表盘轮询的 data-plane 分支,并投递微信与 Telegram;不调用 LLM 的 crontab watchdog 兜底送达"></p>
+<p align="center"><img src="site/assets/information-flow.svg" width="1016" alt="clawock 数据流 —— 8 个信息层经有序的多源兜底抓取;Python 对账并计算风险;盘前简报、时段报告与盘中巡检各自跑 preflight,只组装本次能用的块;模型只读这些文件、从不自己抓数据;Python postflight 校验后发布到 data-plane 分支，微信与 Telegram 分别留投递回执;不调用 LLM 的 crontab watchdog 兜底送达"></p>
 
 [信息层与来源目录](docs/how-the-desk-works.zh.md#信息层) · [认证协议](docs/architecture/runtime-protocol.md)。
 
@@ -133,6 +133,9 @@ Agent 不能凭感觉回答。它先写看多的理由，再写最有力的反�
 <p align="center"><img src="site/assets/debate-flow.svg" width="1016" alt="clawock 的多 Agent 辩论 —— 一份证据包喂给四种分析师视角;两名研究员建立多空对立论点并记录分歧点;三种风险声音与一位裁判点名策略框架,收敛成 plan.json,进入下一场的打分环"></p>
 
 作者的实盘上，这场辩论由四位分析师、一多一空两位研究员、三位风险官和一位写明每条结论所用策略的裁判分头完成，改编自 [TradingAgents](https://github.com/TauricResearch/TradingAgents)。在你自己的 harness 里，你现有的那一个 Agent 也要满足同样两条：读同一份证据，写出反方理由。
+
+- **同一市场、同一标的，当天只有一个操作口径。** 策略意见不同，简报发布前先合成一个动作。从盘中巡检到收盘报告，卡片和仪表盘都读[同一份账本视图](docs/architecture/harness.md#daily-action-contract)。以最新决定为准，同日冲突就暂停该标的。收盘的新证据留给下一份简报。
+- **盘中急涨，最多留五分钟。** 美股持仓当天没有计划，且刚收完的五分钟线满足急涨条件，通过流动性等交易检查后，卡片才会提示可手动做 T+0。先卖后买回，最多一股且不超过持仓的 10%，从信号出现时计时。回放校验失败，或新一代卡片不再带这条例外，未成交的提示提前撤下。
 
 ## 收盘后：结果回到下一次判断
 
@@ -165,7 +168,7 @@ Agent 不能凭感觉回答。它先写看多的理由，再写最有力的反�
 
 <p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/proposal-review.svg" width="1016" alt="一个真实的开放提案，2026-10-12 的 MiniMax，分五步。01：模型提出：一个交易日内反弹站上 225 就减 20 股，并预测第五个交易日收在 213 下方的概率是 0.55。02：代码在三条通道上审查；事实与可行性两条可以拒绝它，但没有拒绝；策略通道只能提出异议，它提了两条：卖出没有已升级事件支持、主动动作没有催化。03：方法记录保留每一种结局：发布、带异议发布、被拒绝、未发布；这一个是带着异议发布的。04：这份记录在两条互相独立的轴上被读：它的盈亏是未触发，因为价格从未站上 225；0.55 这个概率对不对，另外单独计分。05：旧政策、仅观测、政策参考三个分支的对比在开始之前冻结，首批记录在 2026-10-13，本金与成本相同，缺失的计价留作空洞。不自动晋升方法、不定仓位、不下单。"></p>
 
-## 策略可以搜索自己的参数；采纳是一次要 review 的改动
+## 策略搜到的新参数，什么时候才用
 
 `rsi` 插件的配置是回看 14 个交易日、把低值读作可能反弹。策略实验室在每日简报后测试其他设置；2026-10-12 的搜索覆盖了有行情历史的 28 只股票，金风在内。
 
@@ -175,12 +178,17 @@ Agent 不能凭感觉回答。它先写看多的理由，再写最有力的反�
 4. **结论进台账**，台账每次被读取时都按这些规则再核一遍。
 5. **然后它得继续管用。** 过闸的设定只在「选出它时还没发生」的交易日上计分。
 
-<p align="center"><img src="site/assets/strategy-evolution.svg" width="1016" alt="一次真实的参数搜索，2026-10-12 的 RSI，分五步。01：rsi 这一行在文件里的原样：今天的设定和它可以尝试的设定；这十二种画成一张格子，六种回看长度乘两种读法；今天这一行用的是 14 个交易日、读作反弹，搜索挑中的是 28 个交易日、读作强势延续。02：一道闸对其中最好的一个做五项检查，每项都写出量到的值和要求：705 个交易日对至少 60 个，相对随机的区间 0.0171 到 0.1117、相对今天设定的区间 0.0408 到 0.2195，都在零以上，过拟合概率 0.0 对上限 0.5，价格已复权。03：两个第二意见，扣除交易成本之后、以及只看统计，都会放行。04：账本里有两条：全部 28 个标的上是候选，在价格被确认已复权的 16 个标的上被拒绝，因为那个区间 -0.043 到 0.0529 跨过了零。05：从这里起只有之后的交易日算数，目前 60 个里算了 0 个；把这一行从 14 改成 28 的那次改动还没有被提出，在有人 review 之前这一行仍是 14 个交易日。"></p>
+<p align="center"><img src="site/assets/strategy-evolution.svg" width="1016" alt="一次真实的参数搜索，2026-10-12 的 RSI，分五步。01：rsi 这一行在文件里的原样：今天的设定和它可以尝试的设定；这十二种画成一张格子，六种回看长度乘两种读法；今天这一行用的是 14 个交易日、读作反弹，搜索挑中的是 28 个交易日、读作强势延续。02：一道闸对其中最好的一个做五项检查，每项都写出量到的值和要求：705 个交易日对至少 60 个，相对随机的区间 0.0171 到 0.1117、相对今天设定的区间 0.0408 到 0.2195，都在零以上，过拟合概率 0.0 对上限 0.5，价格已复权。03：两个第二意见，扣除交易成本之后、以及只看统计，都会放行。04：账本里有两条：全部 28 个标的上是候选，在价格被确认已复权的 16 个标的上被拒绝，因为那个区间 -0.043 到 0.0529 跨过了零。05：从这里起只有之后的交易日算数，目前 60 个里算了 0 个；把这一行从 14 改成 28 的那次改动还没有被提出，次日早晨用的仍是 14 个交易日。"></p>
 
 2026-10-12 的答案：回看 28 个交易日、读成「强者恒强」，对这些名字的排序会更好，它被登记。**只用行情源确认已复权的 16 个名字（金风在内）重跑同一搜索，结论是拒绝**，所以现在每次运行都带着这次重跑。
 
 > [!NOTE]
-> **这次搜索没有改变金风的 RSI 设置。** 采纳是一次要审核的配置改动；候选设置要经受至少 60 个后续交易日、并通过目前未过的检查，实验室才能提出修改。截至 2026-10-12 这次运行，两样都还没有发生。
+> **这次搜索没有改变金风的 RSI 设置。** 截至 2026-10-12，候选参数还没有登记后的交易日记录，复权价那一关也没过。
+
+**什么能改变明天的评分？** 每日定时简报后，实验室对比相邻两个 30 天窗口的因子和情绪表现。命中率下降时，先提出拿掉该信号再测的假设。研究用的对照读数 36 小时后失效。简报实际用哪组参数，由[审核过的采纳规则](docs/architecture/strategy-plugins.md#reviewed-automatic-replacement)决定。
+
+- 目前只开放 `rsi` 和 `factor-news`。自动采纳要先核实数据时效和账本，再看登记后至少 60 个交易日，复权价复验也要过，扣完成本仍要有增益。用了新闻，还得胜过同一组因子关掉新闻后的结果。
+- 采纳后，用最近 20 个交易日对比新旧配置。净增益的 95% 区间上限低于零，就自动回退。采纳记录无法核验时也用原配置。参数变化不授予下单权限。
 
 ```bash
 clawock strategy-lab evolution rsi   # 每次运行、变了什么、每条登记及其之后的表现
@@ -241,9 +249,11 @@ clawock strategy-lab verify          # 拿台账对照实验室的边界
 
 **coding agent 共用一份记忆，每次改动都有历史**
 
-<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,读取本机生成的记忆视图;Claude Code、Codex、dsh、OpenCode 和 Antigravity 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件;已配置的助手会话可用只读工具搜索记忆库;安装包提供的是工具,不包含任何人的笔记"></p>
+<p align="center"><img src="site/assets/shared-memory.svg" width="1016" alt="ops/host/shared-memory 中的共享记忆工具:你打开的会话和 agent-dispatch 队列启动的任务(交互式或无头)都从家目录开始,使用共享记忆;OpenClaw 助手从自己的工作区启动,读取本机生成的记忆视图;Claude Code、Codex、dsh、OpenCode 和 Antigravity 各读自己的指令文件 CLAUDE.md 或 AGENTS.md,这些文件都是指向同一份共享指令的链接;按类别组织的记忆索引通过 memory.py 读写,每次写入都是一次提交,记在笔记之外的历史里,写明是哪个 agent、哪个派发任务;每天的自检证明每个 agent 从每个起点(含无头派发)都找得到这些文件，启用清理后符合条件的私有归档删除时留有恢复提交；已配置的助手会话可用只读工具搜索记忆库;安装包提供的是工具,不包含任何人的笔记"></p>
 
 下午让 Claude Code 记下的规则，半夜队列启动的 Codex 任务也知道，中间没有任何复制：每个 agent 的指令文件都链接到同一份共享文件，每个任务都从同一个家目录启动。`ops/host/install_shared_memory.sh` 安装 skill、`memory.py` 和 `memctl`；每次写入都是一次写明 agent 和任务的提交。还剩两点限制：只有 Claude Code 启动时会载入索引，其他 agent 在任务需要时才搜索；Codex 自带的记忆功能保持关闭。你得到的是机制，不是任何人的笔记：新安装从空的记忆库开始。[共享记忆怎么运转](ops/host/shared-memory/README.md)。
+
+**旧记忆也要复核。** 合并前先看候选报告是否过期、记忆库摘要是否还对得上。开启定时清理后，只清理明确标为私有且符合条件的到期归档。没标可见性的留待复核，每次删除都留下可恢复的提交。
 
 **Decision Mind** 把一笔真实成交顺着**计划 → 执行 → T+1 → 盈亏**展开：计划怎么说、你怎么做、一个交易日后价格在哪、最后是赚是亏。没有计划或还没判定的成交会明说；新工作区没有成交可展示。问一句「0700.HK 能不能加点仓？」，投资 skill 会带着 Agent 走一遍上面那几步。
 
@@ -262,11 +272,13 @@ cp -r ~/.dsh/profiles/web/node_modules/clawock-dsh/skills/investment-decision ~/
 
 下面展示作者已配置好的实盘：行情访问、持仓、决策历史、定时任务和投递目标。安装 clawock 会提供命令和工作流；要跑出这样的每日服务，还需要配置这些输入和任务。
 
-<p align="center"><img src="site/assets/architecture.svg" width="1016" alt="KCNyu live desk 架构 —— Python 构建对账后的市场上下文,OpenClaw Agent 辩论交易,clawock 契约把关决策,公开战绩闭环"></p>
+<p align="center"><img src="site/assets/architecture.svg" width="1016" alt="KCNyu live desk 架构 —— Python 构建对账后的市场上下文,OpenClaw Agent 辩论交易,代码核对同一市场同一标的只有一个当日动作，卡片和仪表盘共用,公开战绩闭环"></p>
 
-<p align="center"><img src="site/assets/decision-pipeline.svg" width="1016" alt="clawock 的一个交易日，从头到尾 —— Python 按顺序的兜底链抓行情（港股腾讯 + 东财，再 stooq，再 yfinance；美股 Nasdaq 打头的七路链；美元兑港元 Frankfurter、exchangerate.host、Yahoo），以及 SEC 与港交所公告、东财资金流、中英文新闻、Reddit 与影响者情绪、宏观与催化剂日历；对账后计算组合风险、分腿集中度、杠杆 regime 刻度盘、量化因子、横截面排名与同业残差，并过回测闸；风险上限、入场闸、盈利质量、论点漂移和新闻证据图都是代码闸；preflight 给 agent 一份上下文包，四位分析师、必须有分歧的多空研究员、三位风险官和一位裁判写出 plan.json；Python postflight 校验并记入 memory/decisions.jsonl，渲染简报卡片，发微信与 Telegram，发布仪表盘；随后由代码用 mark-followed 记录实际执行、按标准日线逐个 episode 结算、校准置信度、用影子组合对比买入持有并发布战绩，第二天的简报再读这份记录;dsh 的 Decision Mind 展示真实成交、当时计划与 T+1 判定供追问,下单仍由人来"></p>
+<p align="center"><img src="site/assets/decision-pipeline.svg" width="1016" alt="clawock 的一个交易日，从头到尾 —— Python 按顺序的兜底链抓行情（港股腾讯 + 东财，再 stooq，再 yfinance；美股 Nasdaq 打头的七路链；美元兑港元 Frankfurter、exchangerate.host、Yahoo），以及 SEC 与港交所公告、东财资金流、中英文新闻、Reddit 与影响者情绪、宏观与催化剂日历；对账后计算组合风险、分腿集中度、杠杆 regime 刻度盘、量化因子、横截面排名与同业残差，并过回测闸；风险上限、入场闸、盈利质量、论点漂移和新闻证据图都是代码闸；preflight 给 agent 一份上下文包，四位分析师、必须有分歧的多空研究员、三位风险官和一位裁判写出 plan.json；Python postflight 核对动作无冲突后记入 memory/decisions.jsonl，渲染简报卡片，发微信与 Telegram，发布仪表盘；随后由代码用 mark-followed 记录实际执行、按标准日线逐个 episode 结算、校准置信度、用影子组合对比买入持有并发布战绩，第二天的简报再读这份记录;dsh 的 Decision Mind 展示真实成交、当时计划与 T+1 判定供追问,下单仍由人来"></p>
 
-盘前任务由 OpenClaw 定时在 **08:03 HKT** 启动。每个任务都是三步：`clawock … preflight` 备好文件，模型写，`clawock … postflight` 检查并发布它写的东西。
+主机 cron 触发简报、时段报告和盘中巡检。以简报为例，`clawock report-pipeline brief prepare --json` 返回上下文 ID，写完后用同一个 ID 执行 `clawock report-pipeline brief submit --context-id <context_id> --json`。盘中巡检有时在准备阶段就已完成。
+
+**卡片送到了吗？** 对照同一档的运行记录、data-plane 发布回执和各渠道投递回执。首轮失败后，watchdog 仍可能补送成功。
 
 <p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/openclaw-cron.png" alt="投研台主机上 OpenClaw 的真实 cron 列表:九个 clawock 任务(盘前简报、港美股场次报告、盘中盯盘),各自的 cron 表达式、所跑的 clawock preflight → postflight 生命周期、上次状态 ok 与耗时" width="820"></p>
 
