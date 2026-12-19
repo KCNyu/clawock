@@ -186,3 +186,43 @@ Tavily 用 `TAVILY_API_KEY`（OpenClaw `env`；host cron 没有 env 时同 DeepS
 
 **计费**：直连 Search/Fetch 按成功请求计费；自北京时间 2026-11-01 起，
 agent 会话中的服务端 Search/Fetch 也按次计费。空搜索/无正文 Fetch 的规则见上表。
+
+## Historical holdings reconciliation v1
+
+This policy covers offline reconstruction only (#4236). Preserve signed
+inputs, raw snapshots and authorizations. Keep derived rows in a separate
+versioned ledger with source hashes and an as-of date. Exclude reconstructed
+rows from point-in-time research, order generation and cash-flow statistics.
+
+1. Start each book and instrument at its earliest verifiable snapshot.
+   Prefer recorded trades and documented opening balances. When history is
+   missing, use the first observed closing quantity and unit basis as an
+   **estimated opening balance** at that close, after any recorded activity.
+   Carry it forward once. Where a later reconstruction explains an earlier
+   shortfall, apply only the missing opening units before the recorded trades
+   and mark their date as estimated. Report any remaining difference.
+   A basis derived from the holding itself has no independent verification.
+2. Use raw prices for book checks. Adjusted series are research inputs.
+   Preserve source rows, retrieval times and hashes. Require an issuer or
+   exchange notice and matching broker evidence for the effective local
+   session, positive new and old unit counts and cash terms. Quarantine
+   ambiguous actions and manual adjustments until reconciled. Price gaps
+   alone establish no action.
+3. Key actions by book, instrument and action ID. Ignore identical duplicates.
+   Preserve revisions, isolate conflicts and replay from the effective
+   session after resolution. Apply an opening split before session trades,
+   then use broker sequence and stable event ID. Require explicit sequence
+   for intraday actions. Keep record, effective and settlement dates separate.
+4. For quantity Q and total basis C, compute X = Q × new / old with exact
+   rational arithmetic. Preserve C and use C / X per unit for positive X.
+   A split alone changes neither cash nor realized profit. For example,
+   5 units costing 120 in a 1-for-2 consolidation become 2.5 at 48 each.
+5. Retain fractions unless the broker confirms disposal. For a disposed
+   fraction F, reserve C × F / X as its basis (24 for 0.5 above). At
+   settlement record one linked cash-in-lieu event in the confirmed currency.
+   Realized profit equals net proceeds less reserved basis. Deduct fees and
+   withholding once, round only final postings to currency minor units using
+   half-even rounding and assign residual basis to retained units. Leave
+   unsettled proceeds unknown. Never synthesize a sale or an FX conversion.
+6. Reconcile quantity before cost. Record skipped cost checks explicitly.
+   Rebuilding from the same inputs must reproduce the same balances.
