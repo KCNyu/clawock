@@ -1476,6 +1476,9 @@ async function testDashboardGuides(browser, base) {
             const active = document.querySelector(".tab-btn.active");
             const style = getComputedStyle(active);
             return {
+              blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
+              sheen: style.backgroundImage,
+              shadow: style.boxShadow,
               lens: style.backgroundColor,
               ink: style.color,
               overflow: document.documentElement.scrollWidth - innerWidth,
@@ -1486,6 +1489,9 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
+            assert.match(controls.blur, /blur\(/);
+            assert.match(controls.sheen, /linear-gradient/);
+            assert.match(controls.shadow, /inset/);
             assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");
             assert.equal(controls.overflow, 0);
             assert.deepEqual(controls.clipped, []);
@@ -1528,6 +1534,7 @@ async function testDashboardGuides(browser, base) {
             });
             await capture(tab === "drill" ? "holdings" : tab);
             if (tab !== "drill") continue;
+            const closed = await page.locator(".topbar").boundingBox();
             await page.locator(".site-menu-btn").click();
             await page.locator(".site-menu-panel").waitFor({ state: "visible" });
             await capture("menu");
@@ -1537,6 +1544,8 @@ async function testDashboardGuides(browser, base) {
               const heads = ["th:first-child", "th:nth-child(3)", "th[data-sort=current_price]"]
                 .map(sel => rect("#book-table thead " + sel));
               return {
+                brandGap: menu.left - rect(".brand").right,
+                barHeight: rect(".topbar").height,
                 menuGap: rect(".tabs").top - menu.bottom,
                 headerGap: Math.min(...heads.map(h => h.top)) - rect(".topbar").bottom,
                 visible: heads.every(h => h.width && h.left >= 0 && h.right <= innerWidth),
@@ -1550,6 +1559,11 @@ async function testDashboardGuides(browser, base) {
               JSON.stringify(geometry, null, 2));
             await page.locator(".site-menu-btn").click();
             if (phase === "after") {
+              if (width >= 1024) {
+                assert.equal(geometry.barHeight, closed.height);
+                assert(geometry.brandGap > 0, JSON.stringify(geometry));
+              }
+              assert.deepEqual(await page.locator(".topbar").boundingBox(), closed);
               assert(geometry.menuGap >= 0 && geometry.headerGap >= 4 && geometry.visible,
                 JSON.stringify(geometry));
               assert.deepEqual(geometry.clipped, []);
@@ -1778,6 +1792,25 @@ async function testDashboardGuides(browser, base) {
         fs.writeFileSync(path.join(dir, phase + "-samples-" + width + ".json"), JSON.stringify(samples, null, 2));
         if (phase === "before") beforeSamples = samples;
         else assert.deepEqual(samples, beforeSamples, "same published numbers and formatting");
+      }
+      if (dir && width === 390) {
+        await page.setViewportSize({ width, height: 844 });
+        const gaps = {};
+        for (const tab of ["hero", ...TABS]) {
+          await clickTab(page, tab);
+          await waitForTab(page, tab);
+          const root = page.locator("#panel-" + tab);
+          gaps[tab] = await root.evaluate(el => {
+            el.scrollTo({ top: el.scrollHeight, behavior: "instant" });
+            const last = [...el.children].filter(child => child.offsetHeight).at(-1);
+            return innerHeight - last.getBoundingClientRect().bottom;
+          });
+          if (tab === "reflect") await page.screenshot({
+            path: path.join(dir, phase + "-bottom-390.png"), scale: "css", animations: "disabled",
+          });
+        }
+        fs.writeFileSync(path.join(dir, phase + "-bottom-390.json"), JSON.stringify(gaps));
+        if (phase === "after") assert(Object.values(gaps).every(n => n >= 56), JSON.stringify(gaps));
       }
       if (phase === "after") for (const [tab, view] of Object.entries(views)) {
         assert(view.cards && view.range.every(x => x <= 1) && view.insetError <= 1 && view.overflow <= 0,

@@ -195,7 +195,7 @@
     const rg = safe(DATA, "regime");
     if (rg && rg.label) {
       const map = { risk_on:  { tone:"ok",   stance:"默认持有" },
-                    neutral:  { tone:"flat", stance:"按 frame 常规" },
+                    neutral:  { tone:"flat", stance:"按常规条件判断" },
                     risk_off: { tone:"bad",  stance:"防御·先减杠杆" } };
       const r = map[rg.label] || map.neutral;
       chips.push(chip(r.tone, "Regime",

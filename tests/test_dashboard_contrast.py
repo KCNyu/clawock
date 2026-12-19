@@ -343,7 +343,7 @@ def test_light_accent_meets_aa_on_primary_surfaces_buttons_and_banner():
 
 
 @pytest.mark.parametrize("theme", ["dark", "light"])
-def test_neutral_dashboard_surfaces_and_readable_controls(theme):
+def test_blue_glass_with_opaque_reading_surfaces_and_readable_controls(theme):
     css = CSS.read_text(encoding="utf-8")
     tokens = _theme_tokens(css)[theme]
     block = re.findall(r":root\s*\{([^{}]*)\}", css)[int(theme == "light")]
@@ -354,15 +354,19 @@ def test_neutral_dashboard_surfaces_and_readable_controls(theme):
                  "--surface-3", "--glass-topbar", "--glass-panel", "--glass-deck",
                  "--glass-float", "--glass-verdict", "--glass-thin"):
         surface = _paint(props[name], tokens, _hex(tokens["--bg"]))
-        assert max(surface) - min(surface) <= 10, (theme, name, surface)
-        assert props[name].startswith(("#", "var(--surface-"))
+        if name in ("--glass-topbar", "--glass-float"):
+            assert props[name].startswith("rgba(") and surface[2] > surface[0]
+        else:
+            assert props[name].startswith(("#", "var(--surface-"))
+            if name == "--surface-1":
+                assert max(surface) - min(surface) <= 24
         for ink in ("--text-primary", "--text-secondary", "--text-tertiary"):
             assert _contrast(_hex(tokens[ink]), surface) >= AA_NORMAL_TEXT, (name, ink)
         assert _contrast(_hex(tokens["--focus"]), surface) >= 3
         if name in ("--glass-topbar", "--glass-panel", "--glass-float"):
             assert _contrast(_hex(tokens["--accent"]), surface) >= AA_NORMAL_TEXT
     for base in ("--surface-0", "--surface-1"):
-        for fill in ("--glass-pill", "--glass-track", "--glass-lens", "--glass-overlay"):
+        for fill in ("--glass-pill", "--glass-track", "--glass-lens", "--glass-float"):
             surface = _paint(props[fill], tokens, _hex(tokens[base]))
             for ink in ("--text-primary", "--text-secondary"):
                 assert _contrast(_hex(tokens[ink]), surface) >= AA_NORMAL_TEXT
@@ -459,7 +463,7 @@ def test_text_hierarchy_tokens_keep_distinguishable_steps(theme):
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_control_tints_stay_neutral_and_keep_ink_readable(theme):
+def test_blue_lenses_stay_translucent_and_keep_ink_readable(theme):
     css = CSS.read_text(encoding="utf-8")
     tokens = _theme_tokens(css)[theme]
     block = re.findall(r":root\s*\{([^{}]*)\}", css)[int(theme == "light")]
@@ -468,16 +472,17 @@ def test_control_tints_stay_neutral_and_keep_ink_readable(theme):
     card = _hex(tokens["--surface-1"])
     track = _paint(props["--glass-track"], tokens, card)
     ink = _hex(tokens["--accent-ink"])
-    channels = props["--glass-track"].rsplit(",", 1)[0]
-    values = list(map(int, channels.removeprefix("rgba(").split(",")))
-    assert max(values) - min(values) <= 8
     previous = 0
     for state in ("track", "hover", "lens", "press"):
         value = props["--glass-" + state]
         rgb, alpha = value.rsplit(",", 1)
-        assert rgb == channels
+        red, _, blue = map(int, rgb.removeprefix("rgba(").split(","))
+        if state != "track":
+            assert blue > red
         opacity = float(alpha.rstrip(")"))
         assert previous < opacity < 1
         previous = opacity
         for base in (card, track):
-            assert _contrast(ink, _paint(value, tokens, base)) >= AA_NORMAL_TEXT
+            face = _paint(value, tokens, base)
+            for surface in (face, _paint(props["--spec-wash"], tokens, face)):
+                assert _contrast(ink, surface) >= AA_NORMAL_TEXT
