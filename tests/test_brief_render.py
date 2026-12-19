@@ -767,19 +767,16 @@ def test_the_stylesheet_draws_the_cards_it_is_given():
     for selector in (".brief-card {", ".brief-entries > ul", ".entry-meta",
                      "article:has(.brief-card) {"):
         assert selector in layout, selector
-    # Theme-following: the card's lit edge and shadow are tokens with a value in
-    # BOTH theme blocks, for the #1272 reason. They used to be `--card-edge` /
-    # `--card-shadow`, declared twice in this file — a second private copy of a
-    # pair the dashboard already had. The layout links the shared stylesheet
-    # now, so the brief card is drawn with the same `--spec-1` / `--shadow-card`
-    # every other card on the site uses; the per-theme requirement is unchanged,
-    # it is just checked where the values live.
-    assert "box-shadow: inset 0 1px 0 var(--spec-1), var(--shadow-card)" in layout
+    # The shared surface and edge must resolve in both themes (#1272).
+    # A private sheen or inset here would restore the removed highlight.
+    card = layout.split(".brief-card {", 1)[1].split("}", 1)[0]
+    assert "background: var(--card)" in card
+    assert "border: 1px solid var(--border-subtle)" in card
+    assert "box-shadow: var(--shadow-card)" in card
     shared = (ROOT / "site" / "assets" / "css" / "dashboard.css").read_text(
         encoding="utf-8")
-    assert shared.count("--spec-1:") == 2 and shared.count("--shadow-card:") == 2, (
-        "the lit edge and the card shadow need a value in both theme blocks of "
-        "the shared stylesheet — a white edge vanishes on a white card")
+    for token in ("--surface-1", "--border-subtle", "--shadow-card"):
+        assert shared.count(token + ":") == 2, token
 
 
 def test_the_action_chip_uses_the_contrast_step_of_the_accent():
