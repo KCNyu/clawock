@@ -135,6 +135,7 @@ class AdjustedBars:
             'corporate_actions_adjusted': bool(loaded),
             'basis': {basis: sorted(t for t in loaded if self._basis[t] == basis)
                       for basis in SERVED},
+            'last_sessions': {ticker: rows[-1]['date'] for ticker, rows in loaded.items()},
             'left_out': dict(sorted(self._left_out.items())),
             'differs_from_raw': self._differs,
             'digest': run_card.series_digest(

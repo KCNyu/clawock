@@ -101,6 +101,7 @@ harness -> safe_io
 harness -> scheduling
 harness -> scorecard_provenance
 harness -> sessions
+harness -> strategy_lab
 harness -> utilities
 harness -> workflows
 harness -> workspace

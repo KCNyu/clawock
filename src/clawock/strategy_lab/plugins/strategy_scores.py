@@ -8,9 +8,8 @@ for that strategy: the latest verdict, whether it survives without the names
 one provider vouches for, each registration's score since, and any row edit
 the lab has proposed.
 
-What it does not do is the point of the arrangement. It never scores under a
-searched or registered-but-unadopted parameter set, so a candidate changes
-nothing here until someone edits the row. And it returns a reading, not a
+What it does not do is the point of the arrangement. A gated comparison may accompany the baseline for one brief cycle.
+It cannot change the registered score or rank. And it returns a reading, not a
 permission: the block says `live_permission: false`, and no add, cut or size
 is derived from it.
 
@@ -86,6 +85,9 @@ SIGNAL_SOURCE = {
          'missing': 'null when the strategy cannot score the name; it is then not ranked'},
         {'field': 'strategies.<name>.rows.<ticker>.rank', 'unit': 'position, 1 is the most bullish',
          'window': 'the names scored on this read', 'missing': 'null without a score'},
+        {'field': 'strategies.<name>.comparison', 'unit': 'parallel RSI scores and parameters',
+         'window': 'latest bar, research receipt valid for 36 hours',
+         'missing': 'omitted unless paired forward gates still pass'},
         {'field': 'strategies.<name>.ranked', 'unit': 'count of names scored',
          'window': 'this read', 'missing': 'zero when none could be scored'},
         {'field': 'strategies.<name>.standing', 'unit': 'the lab\'s latest record for the strategy',
@@ -170,6 +172,8 @@ class StrategyScores:
             strategies = {}
             for strategy in registry.names():
                 spec = registry.get(strategy)
+                from clawock.strategy_lab.daily import comparison
+                challenger = comparison(workspace, at, spec.params) if strategy == 'rsi' else None
                 scores, reasons = {}, {}
                 for ticker, rows in series.items():
                     market = markets[ticker]
@@ -206,6 +210,11 @@ class StrategyScores:
                              for ticker in wanted},
                     'standing': standing(strategy, workspace),
                 }
+                if challenger:
+                    strategies[strategy]['comparison'] = {
+                        'live_permission': False, 'params': challenger,
+                        'scores': {t: spec.score(series[t], challenger) for t in wanted
+                                   if scores.get(t) is not None}}
             return {'status': 'ok', 'live_permission': False,
                     'as_of': max((rows[-1]['date'] for rows in series.values()), default=None),
                     'bars': 'memory/bars, raw', 'strategies': strategies}

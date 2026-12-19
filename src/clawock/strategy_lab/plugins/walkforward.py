@@ -62,8 +62,10 @@ import itertools
 import random
 import statistics
 from collections import defaultdict
+from datetime import datetime
 
 from clawock import seeds
+from clawock.sessions import hkt_today
 from clawock.evaluation import bootstrap, cscv
 from clawock.evaluation.rank_correlation import spearman as _spearman
 
@@ -384,7 +386,31 @@ class Optimizer:
             days = [day for day in sessions if day > registered['after_session']]
             later = [row[column] for day, row in zip(sessions, matrix)
                      if day > registered['after_session']]
+            # A delayed registration may postdate the last served bar.
+            # Compare the fixed pair only on subsequent signal days. Start
+            # both baskets flat, without carrying a pre-registration trade.
+            cutoff = registered['after_session']
+            if registered.get('registered_at'):
+                stamp = datetime.fromisoformat(registered['registered_at'])
+                cutoff = max(cutoff, str(hkt_today(stamp)))
+            indices = [i for i, day in enumerate(sessions) if day > cutoff]
+            forward_cells = [cells[i] for i in indices]
+            def fixed_net(pick):
+                return net_excess(forward_cells, [pick] * len(indices), range(len(indices)),
+                                  horizon=horizon, side_bps=side_bps)['net']
+            net = fixed_net(column)
+            incumbent = fixed_net(default)
+            paired = {
+                'after': cutoff, 'sessions': len(indices),
+                'ic_ci95': mean_ci([matrix[i][column] for i in indices], **ci),
+                'lift_ci95': mean_ci([matrix[i][column] - matrix[i][default]
+                                      for i in indices], **ci),
+                'net_ci95': mean_ci(net, **ci, digits=6),
+                'net_lift_ci95': mean_ci([a - b for a, b in zip(net, incumbent)],
+                                         **ci, digits=6),
+            }
             prospective.append({
+                'paired': paired,
                 'params': registered['params'], 'after_session': registered['after_session'],
                 'sessions': len(later),
                 'first_session': days[0] if days else None,
@@ -522,6 +548,7 @@ def coverage_sensitivity(optimizer: 'Optimizer', strategy: str, report: dict):
         'oos_mean_ic_selected': walk['oos_mean_ic_selected'],
         'oos_ic_ci95': walk['oos_ic_ci95'],
         'pbo': narrow['pbo'].get('pbo'),
+        'cleared': narrow['live_review']['cleared'],
         'verdict_survives': narrow['status'] == report['status'],
     }
 

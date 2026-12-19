@@ -641,3 +641,41 @@ round-trip evidence, never live permission or a daily optimiser registration.
 Its bar contract, limits and LLM/presentation roadmap are in
 [the workflow](intraday-research-workflow.md#the-reversion-kernel-packet-and-configuration); source research is in
 [the report](../research/intraday-strategies.md).
+
+### Daily attribution and parallel research scores
+
+After the scheduled brief joins dashboard generation and lab recording, it writes
+`memory/strategy-lab/daily/YYYY-MM-DD.json` in the existing lab directory. Data-plane-only hosts keep these files local.
+Disabled lab runs and dry runs skip this work. A missed brief leaves no new
+receipt. A recorded failure produces a hold or withdrawal. The most recent
+receipt expires in 36 hours. Inspect two dated files with `git diff --no-index`.
+A withdrawal removes the comparison on the next read. The registered score,
+rank, policy and permission remain unchanged throughout.
+
+The receipt compares adjacent 30-calendar-day settlement windows. Entry uses
+the first open session strictly after the observation date and exit uses the
+next session. Missing marks, frozen prices and undated legacy quotes do not
+extend the horizon. Quant triggers use the quant review predicates, with this
+common horizon for comparison. Cross-sectional ranks require original snapshot
+provenance and allow a day for recording. News uses first observed signed
+clusters by source and event type. Attention uses uncapped recorded mentions,
+starting with the first receipt. Raw close moves can include corporate actions.
+Hit rates are descriptive associations. Overlapping names, news and common
+market exposure can explain apparent changes. Declines generate ablation
+hypotheses only. The official quant review and decision calibration keep their
+own windows, sample rules and confidence intervals.
+
+Only RSI has a registered search here. A parallel research reading requires
+a current ledger verdict, matching promoter edit, adjusted-only replication,
+net-of-cost clearance and positive paired forward intervals for IC, net excess
+and both improvements over the configured row. The fixed baskets start flat
+after both registration and its session cutoff. The reader checks the receipt
+against the ledger again. It never replaces the baseline. A change to the
+configured strategy still takes the reviewed configuration route. News and
+factor ablations need registered strategies and forward trials before adoption.
+Replay the offline contract with `python -m pytest -q tests/test_daily_evolution.py`.
+
+A receipt keeps an omission hypothesis open for 90 calendar days. Subsequent
+receipts count only observations strictly after the hypothesis date and show
+zero minus the original signed gross return. This estimates the direction
+of a standalone association. It cannot measure portfolio lift or clear a gate.

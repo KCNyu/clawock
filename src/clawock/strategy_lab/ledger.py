@@ -88,6 +88,7 @@ def row(report: dict) -> dict:
     walk, bars = report['walk_forward'], report['sample']['bars']
     return {
         'schema_version': SCHEMA_VERSION,
+        'last_bar': report['sample'].get('last_bar'),
         'recorded_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'code': code_identity.git_commit(workspace_root()),
         'input_digest': input_digest(report),
@@ -99,7 +100,7 @@ def row(report: dict) -> dict:
         'selected_params': report['selected_params'],
         'bars': {key: bars.get(key) for key in
                  ('source', 'adjustment', 'corporate_actions_adjusted', 'tickers', 'digest',
-                  'basis')},
+                  'basis', 'last_sessions', 'left_out')},
         'measured': {
             'oos_sessions': walk['oos_sessions'],
             'oos_ic_ci95': walk['oos_ic_ci95'],

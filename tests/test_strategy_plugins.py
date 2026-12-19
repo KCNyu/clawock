@@ -518,6 +518,8 @@ def test_the_scheduled_run_records_registers_once_and_scores_only_later_sessions
     assert trial['params'] == registered['params'] and trial['after_session'] == 'd0199'
     # Signal sessions d0200..d0233: the last six have no closed forward return.
     assert trial['sessions'] == 34 and trial['mean_ic'] > 0
+    assert trial['paired']['sessions'] == 34
+    assert trial['paired']['net_lift_ci95'][0] > 0
     [entry] = ledger.statistics(ledger.load())['strategies'].values()
     assert entry['cleared'] == 2 and entry['objections'] == {}
 
