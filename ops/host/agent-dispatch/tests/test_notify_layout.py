@@ -39,27 +39,35 @@ class NotifyHelperTests(unittest.TestCase):
         cases = [
             (
                 "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）",
-                "额度 5h 20% / 周 40%",
+                "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
             ),
             (
                 "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 86% ⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
-                "额度 5h 100%⚠ / 周 86%⚠",
+                "额度 5h 100%⚠（今天 20:44 重置） / 周 86%⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+            ),
+            (
+                "额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                "额度 5h 90%⚠（明天 01:45 重置） / 周 100%⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
             ),
             (
                 "额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88",
-                "余额 ¥92.88",
+                "额度 余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88",
+            ),
+            (
+                "额度：余额 ¥0.00 · 赠金 ¥0.00 · 充值 ¥0.00 · 官方接口判定余额不足",
+                "额度 余额 ¥0.00 · 赠金 ¥0.00 · 充值 ¥0.00 · 官方接口判定余额不足",
             ),
             (
                 "额度：Gemini 5h 剩余 80%，12-19 21:00 CST 重置 · 周额度 剩余 95%（未消耗） | 3P(Claude) 5h 剩余 100%（未消耗）",
-                "额度 Gemini 5h剩80%/周剩95% · 3P 5h剩100%",
+                "额度 Gemini 5h剩80%（12-19 21:00 CST 重置） / 周剩95%（未消耗） · 3P 5h剩100%（未消耗）",
             ),
             (
                 "额度：未读到（超时或读取脚本失败）",
-                "",
+                "额度 未读到（超时或读取脚本失败）",
             ),
             (
                 "额度：读取失败（没有余额读数）",
-                "",
+                "额度 读取失败（没有余额读数）",
             ),
         ]
         defs = _extract_fn("compact_quota")
@@ -67,6 +75,45 @@ class NotifyHelperTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 proc = subprocess.run(
                     ["bash", "-c", f"set -euo pipefail\n{defs}\ncompact_quota \"$1\"", "_", raw],
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(proc.stdout, expected)
+
+    def test_quota_recovery_stamp_variants(self):
+        cases = [
+            (
+                "额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）",
+                "12/25 周五 12:08",
+            ),
+            (
+                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 86% ⚠（12/25 周五 12:08 重置） · 5h额度已用尽，今天 20:44 恢复（登录正常，不用重新登录）",
+                "今天 20:44",
+            ),
+            (
+                "额度：5h 已用 100% ⚠（今天 20:44 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置）",
+                "12/25 周五 12:08",
+            ),
+            (
+                "额度：5h 已用 20%（今天 21:00 重置） · 周 已用 40%（9/20 周日 20:00 重置）",
+                "",
+            ),
+            (
+                "额度：Gemini 5h 剩余 0%，12-19 21:00 CST 重置 · 周额度 剩余 95%（未消耗）",
+                "12-19 21:00 CST",
+            ),
+            (
+                "额度：未读到（超时或读取脚本失败）",
+                "",
+            ),
+        ]
+        defs = _extract_fn("quota_recovery_stamp")
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                proc = subprocess.run(
+                    ["bash", "-c", f"set -euo pipefail\n{defs}\nquota_recovery_stamp \"$1\"", "_", raw],
                     text=True,
                     capture_output=True,
                     timeout=10,
@@ -298,7 +345,8 @@ class NotifyEndToEndTests(unittest.TestCase):
             "验证结果\n"
             "- 本地 120 项通过\n\n"
             "【备注】\n"
-            "可追加指令或查日志 · 约 $0.35 · 额度 5h 20% / 周 40%",
+            "可追加指令继续（同一会话续跑）或查日志 · 约 $0.35 · "
+            "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
         )
         self.assertNotIn("【需要你处理】", msg)
         for raw_field in ("STATUS: DONE", "NEEDS: none", "继续或追加要求", "claude --resume", "日志：", "id：", "**"):
@@ -320,7 +368,11 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.assertTrue(msg.startswith("⚠️ legacy-audit · 部分完成（claude）\n\n"))
         self.assertIn("【结论】\n核心结论：已完成历史数据核对，仍缺券商凭证。", msg)
         self.assertIn("【需要你处理】\n请补充 2026-06 券商历史对账单并确认拆股口径", msg)
-        self.assertIn("【备注】\n可追加指令或查日志 · 约 $0.35 · 额度 5h 20% / 周 40%", msg)
+        self.assertIn(
+            "【备注】\n可追加指令继续（同一会话续跑）或查日志 · 约 $0.35 · "
+            "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
+            msg,
+        )
         self.assertIn("核心结论：已完成历史数据核对，仍缺券商凭证。", msg)
         self.assertLess(msg.index("【结论】"), msg.index("【需要你处理】"))
         self.assertLess(msg.index("【需要你处理】"), msg.index("【备注】"))
@@ -342,10 +394,30 @@ class NotifyEndToEndTests(unittest.TestCase):
             "【结论】\n"
             "Failed to authenticate: token expired\n\n"
             "【备注】\n"
-            "详情可查日志 · 约 $0.35 · 额度 5h 20% / 周 40%",
+            "已尝试 1/1 次；未保存会话，需重新派发或查日志 · 约 $0.35 · "
+            "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
         )
         self.assertNotIn("可追加指令", msg)
         self.assertNotIn("【需要你处理】", msg)
+
+    def test_failed_with_session_keeps_retry_hint_and_kcn_action(self):
+        rc, msg, res = self._run_task(
+            "auth-retry",
+            "认证失败，需要重新登录后才能继续。\nNEEDS: 请更新登录凭证后重试\nSTATUS: BLOCKED",
+            rc=1,
+        )
+        self.assertEqual(rc, 1)
+        self.assertEqual((res["STATE"], res["NEEDS"]), ("failed", "请更新登录凭证后重试"))
+        notice = msg.strip().removesuffix("----").strip()
+        self.assertTrue(notice.startswith("❌ auth-retry · 执行失败（claude）\n\n"))
+        self.assertIn("【结论】\n认证失败，需要重新登录后才能继续。", notice)
+        self.assertIn("【需要你处理】\n请更新登录凭证后重试", notice)
+        self.assertIn(
+            "已尝试 1/1 次；可追加指令重试（同一会话续跑）或查日志 · 约 $0.35 · "
+            "额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）",
+            notice,
+        )
+        self.assertNotIn("STATUS: BLOCKED", notice)
 
     def test_blocked_and_unverified_headers(self):
         rc_b, msg_b, res_b = self._run_task(
@@ -421,10 +493,15 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.assertIn("⏳ quota-demo · 额度等待中（codex）", messages)
         self.assertIn("【结论】\n将于 ", messages)
         self.assertIn("自动续跑（第 1/6 次），任务未卡住，不用取消。", messages)
-        self.assertIn("【备注】\n额度 5h 20% / 周 40% · 续跑会重放上下文", messages)
+        self.assertIn("额度恢复时间见【备注】。", messages)
+        self.assertIn(
+            "【备注】\n额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置） · 续跑会重放上下文",
+            messages,
+        )
         self.assertIn("✅ quota-demo · 已完成（codex）", messages)
         self.assertIn("【结论】\ncodex resumed fine", messages)
-        self.assertIn("【备注】\n可追加指令或查日志", messages)
+        self.assertIn("【备注】\n可追加指令继续（同一会话续跑）或查日志", messages)
+        self.assertIn("额度 5h 20%（今天 21:00 重置） / 周 40%（9/20 周日 20:00 重置）", messages)
         for raw_field in ("id：", "日志："):
             self.assertNotIn(raw_field, messages)
 
@@ -463,7 +540,84 @@ class NotifyEndToEndTests(unittest.TestCase):
         cmsg = (self.fake / "sent.messages").read_text()
         self.assertTrue(cmsg.startswith("⏸️ cancel-demo · 已取消（claude）\n\n"))
         self.assertIn("【结论】\n任务已取消。", cmsg)
-        self.assertIn("【备注】\n可追加指令或查日志", cmsg)
+        self.assertIn("【备注】\n可追加指令继续（同一会话续跑）或查日志", cmsg)
+
+    def test_exhausted_quota_shows_reset_and_recovery_times(self):
+        import time
+
+        quota_cmd = self.work / "quota-exhausted"
+        quota_cmd.write_text(
+            "#!/usr/bin/env bash\n"
+            'echo "$1" >>"$FAKE_DIR/quota-exhausted.calls"\n'
+            "echo '额度：5h 已用 90% ⚠（明天 01:45 重置） · 周 已用 100% ⚠（12/25 周五 12:08 重置） · 周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）'\n"
+        )
+        quota_cmd.chmod(0o755)
+        for p in (self.fake / "sent.messages", self.fake / "codex.calls", self.fake / "codex.argv"):
+            p.unlink(missing_ok=True)
+        (self.fake / "codex.mode").write_text("quota-then-ok\n")
+        qtask = self.tasks_dir / "quota-full-20261219-190000"
+        qtask.mkdir(exist_ok=True)
+        (qtask / "prompt.md").write_text("test exhausted quota prompt\n")
+        now = int(time.time())
+        (qtask / "meta.env").write_text(
+            "ID=quota-full-20261219-190000\n"
+            "AGENT=codex\n"
+            "NAME=quota-full\n"
+            "CWD=/root\n"
+            "RESUME=''\n"
+            "MODEL=gpt-6.1-sol\n"
+            "EFFORT=low\n"
+            "TIMEOUT=120\n"
+            "DEADLINE='2099-01-01 00:00:00'\n"
+            f"DEADLINE_EPOCH={now + 600}\n"
+            "MAX_ATTEMPTS=3\n"
+            "QUOTA_RESUMES=6\n"
+            "NOTIFY=weixin\n"
+            "CREATED=now\n"
+        )
+        env = {
+            **os.environ,
+            "PATH": f"{self.bin}:{os.environ['PATH']}",
+            "AGENT_DISPATCH_PATH_PREFIX": str(self.bin),
+            "CLAWOCK_OPENCLAW_BIN": str(self.bin / "openclaw"),
+            "CLAWOCK_OPENCLAW_HOME": str(self.gateway_home),
+            "FAKE_DIR": str(self.fake),
+            "AGENT_DISPATCH_LOCKDIR": str(self.lockdir),
+            "AGENT_DISPATCH_TASKS_DIR": str(self.tasks_dir),
+            "AGENT_DISPATCH_NOTIFY_CONF": str(self.notify_env),
+            "AGENT_DISPATCH_QUOTA_CMD": str(quota_cmd),
+            "AGENT_DISPATCH_OPS": str(self.ops),
+            "MEMORY_INTAKE_SCRIPT": "/nonexistent",
+            "CLAUDE_CONFIG_DIR": str(self.claude_dir),
+            "CODEX_HOME": str(self.codex_dir),
+            "FAKE_RESET_SEC": "4",
+            "QUOTA_WAKE_PAD_SEC": "0",
+            "MIN_RUN_SEC": "30",
+            "RETRY_WAIT": "5",
+            "AGENT_DISPATCH_POLL_SEC": "1",
+            "AGENT_DISPATCH_QUEUE_POLL_SEC": "1",
+        }
+        if self.notify_src:
+            env["AGENT_DISPATCH_NOTIFY_SRC"] = self.notify_src
+        proc = subprocess.run(["bash", str(RUNNER), str(qtask)], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        messages = (self.fake / "sent.messages").read_text()
+        quota_line = (
+            "额度 5h 90%⚠（明天 01:45 重置） / 周 100%⚠（12/25 周五 12:08 重置） · "
+            "周额度已用尽，12/25 周五 12:08 恢复（登录正常，不用重新登录）"
+        )
+        self.assertIn("⏳ quota-full · 额度等待中（codex）", messages)
+        self.assertIn("自动续跑（第 1/6 次），任务未卡住，不用取消。", messages)
+        self.assertIn("额度预计 12/25 周五 12:08 恢复。", messages)
+        self.assertIn(f"【备注】\n{quota_line} · 续跑会重放上下文", messages)
+        self.assertIn("✅ quota-full · 已完成（codex）", messages)
+        self.assertIn(f"【备注】\n可追加指令继续（同一会话续跑）或查日志 · 约 $0.35 · {quota_line}", messages)
+        for notice in messages.split("----"):
+            notice = notice.strip()
+            if notice:
+                self.assertLessEqual(len(notice), 900)
+        for raw_field in ("id：", "日志："):
+            self.assertNotIn(raw_field, messages)
 
 
 if __name__ == "__main__":
