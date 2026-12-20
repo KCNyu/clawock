@@ -108,7 +108,7 @@
     const label = opts && opts.label ? escapeHtml(opts.label) : "近期走势";
     const unit = opts && opts.unit ? escapeHtml(opts.unit) : "";
     const ptsAttr = pts.map(v => Number(v).toFixed(3)).join(",");
-    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" tabindex="0" aria-label="${label}走势（悬停或聚焦读数）" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}" viewBox="0 0 ${w} ${h}">
+    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" aria-label="${label}走势" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}" viewBox="0 0 ${w} ${h}">
       <path d="${area}" fill="currentColor" fill-opacity="0.12" stroke="none"/>
       <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
       <line class="spark-xhair" x1="${lastX.toFixed(1)}" y1="1" x2="${lastX.toFixed(1)}" y2="${(h - 1).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>

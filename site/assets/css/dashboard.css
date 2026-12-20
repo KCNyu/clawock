@@ -6700,6 +6700,18 @@ button.macro-pill.is-zero .val { font-size: var(--fs-md); color: var(--text-tert
 }
 .faq-jump-pill:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-color: var(--accent); color: var(--accent-ink); }
 
+@media (max-width: 1023px) {
+  .pop-trigger, .inline-detail-btn, .cat-plan-btn, .rank-handle,
+  .bh-col-btn, .sig-matrix .sort-btn, .sd-chip, button.macro-pill,
+  .tr-row-btn, .trace-more, .overview-jump,
+  .dashboard #panel-plan .add-counts > button.add-chip,
+  .guardrail-filters .filter-tab, .trace-ticker-filters .filter-tab,
+  .equity-bench-toggles .filter-tab {
+    min-height: 44px; min-width: 44px;
+  }
+  .expo-sectors li[tabindex="0"] { min-height: 44px; align-items: center; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cw-drawer, .cw-drawer.is-open, .cw-popover, .overview-jump .jump-arrow,
   .pop-trigger, .inline-detail-btn, .sd-chip, button.macro-pill,

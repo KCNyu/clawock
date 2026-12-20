@@ -216,7 +216,7 @@
         filterBtn("candidate", ADD_VERDICT_LABEL.candidate, counts.candidate ?? 0, "is-candidate", "false") +
         filterBtn("wait", ADD_VERDICT_LABEL.wait, counts.wait ?? 0, "is-wait", "false") +
         filterBtn("reject", ADD_VERDICT_LABEL.reject, counts.reject ?? 0, "is-reject", "false") +
-        (data.cold_start ? `<span class="add-chip is-cold">${uiIcon("ic-shield", "add-chip-ic")}<span class="add-chip-k">风控模式</span><b>半仓</b></span>` : "") +
+        (data.cold_start ? `<span class="add-chip is-cold">${uiIcon("ic-shield", "add-chip-ic")}<span class="add-chip-k">冷启动</span><b>半仓</b></span>` : "") +
         `</div>`);
       if (data.why_no_candidate) {
         parts.push(`<p class="add-why"><b>今天没有候选的原因</b>：${highlightKeywords(escapeHtml(data.why_no_candidate))}</p>`);
@@ -581,8 +581,8 @@
             const tickers = (r.tickers || []).join(" · ") || "—";
             const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
             const popBody = escapeHtml(`标的：${tickers}\n杠杆 ETF 占比：${pctText(lv)}`);
-            return `<button type="button" class="expo-seg" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}" ` +
-              `data-pop-title="${popTitle}" data-pop-body="${popBody}" aria-label="${escapeHtml(r.sector || DASH)} ${pctText(Number(r.pct))}"></button>`;
+            return `<span class="expo-seg" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}" ` +
+              `data-pop-title="${popTitle}" data-pop-body="${popBody}" aria-label="${escapeHtml(r.sector || DASH)} ${pctText(Number(r.pct))}"></span>`;
           }).join("")
           : "";
       }

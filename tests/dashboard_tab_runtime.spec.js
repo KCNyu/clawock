@@ -1758,17 +1758,24 @@ async function testDashboardGuides(browser, base) {
               await page.keyboard.press(key);
             };
             await pressRow("Enter");
+            const hasDrawer = await page.locator("#cw-drawer").count() > 0;
             const drawer = page.locator("#cw-drawer");
-            const detail = page.locator("#cw-drawer-body");
-            await drawer.waitFor({ state: "visible" });
-            await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            const detail = hasDrawer
+              ? page.locator("#cw-drawer-body")
+              : row.locator("xpath=following-sibling::tr[1]");
+            if (hasDrawer) {
+              await drawer.waitFor({ state: "visible" });
+              await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            } else {
+              await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            }
             await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
               for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             }
-            const geometry = await detail.evaluate(root => {
+            const geometry = await detail.evaluate((root, inDrawer) => {
               const grid = root.querySelector(".bd-grid");
               const lines = [...grid.querySelectorAll(".bd-kv")];
               const baseline = span => {
@@ -1784,14 +1791,21 @@ async function testDashboardGuides(browser, base) {
               const clipped = [...grid.querySelectorAll("*")].filter(el => el.clientWidth &&
                 el.scrollWidth > el.clientWidth && el.textContent.trim()).map(el => el.className);
               const bounds = grid.getBoundingClientRect();
-              const host = root.getBoundingClientRect();
-              const style = getComputedStyle(root);
-              const innerLeft = host.left + parseFloat(style.paddingLeft || 0);
-              const innerRight = host.left + root.clientWidth - parseFloat(style.paddingRight || 0);
+              let innerLeft, innerRight;
+              if (inDrawer) {
+                const host = root.getBoundingClientRect();
+                const style = getComputedStyle(root);
+                innerLeft = host.left + parseFloat(style.paddingLeft || 0);
+                innerRight = host.left + root.clientWidth - parseFloat(style.paddingRight || 0);
+              } else {
+                const tools = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
+                innerLeft = tools.left;
+                innerRight = tools.right;
+              }
               return { baseline: Math.max(0, ...errors), pairs: errors.length, clipped,
                 edges: [Math.abs(bounds.left - innerLeft), Math.abs(bounds.right - innerRight)],
                 scrollWidth: document.documentElement.scrollWidth, innerWidth };
-            });
+            }, hasDrawer);
             if (dir) fs.writeFileSync(path.join(dir, phase + "-" + sign + "-" + width + ".json"),
               JSON.stringify(geometry, null, 2));
             if (phase === "after") {
@@ -1802,10 +1816,29 @@ async function testDashboardGuides(browser, base) {
             if (dir) {
               const options = { path: path.join(dir, phase + "-" + sign + "-" + width + ".png"),
                 animations: "disabled" };
-              await drawer.screenshot(options);
+              if (hasDrawer) {
+                await drawer.screenshot(options);
+              } else {
+                const inner = detail.locator(".bd-inner");
+                if (width < 1024) {
+                  await inner.evaluate(el => {
+                    const panel = el.closest(".panel");
+                    panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                  });
+                  const clip = await inner.boundingBox();
+                  assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
+                    clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
+                    JSON.stringify({ phase, sign, width, clip }));
+                  await page.screenshot({ ...options, clip });
+                } else await inner.screenshot(options);
+              }
             }
-            await page.keyboard.press("Escape");
-            await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
+            if (hasDrawer) {
+              await page.keyboard.press("Escape");
+              await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
+            } else {
+              await pressRow("Space");
+            }
           }
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
