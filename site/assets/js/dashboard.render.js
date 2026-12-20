@@ -2067,10 +2067,11 @@
     const cap = Number(((safe(DATA, "risk_guardrail") || {}).caps || {}).us_beta_max);
     const usBetaMax = cap > 0 ? cap : NaN;
     const formatNumber = v => fixed(Number(v), 2);
+    let hasMissingRisk = false;
     const setNum = (id, v, fmt = 'num') => {
       const el = document.getElementById(id);
       if (!el) return;
-      if (v == null || isNaN(v)) { el.textContent = DASH; el.className = "val neutral"; return; }
+      if (v == null || isNaN(v)) { hasMissingRisk = true; el.textContent = DASH; el.className = "val neutral"; return; }
       let text;
       if (fmt === 'pct') text = fixed(v * 100, 1) + '%';
       else if (fmt === 'pct_signed') text = (v >= 0 ? '+' : '') + fixed(v * 100, 1) + '%';
@@ -2094,7 +2095,7 @@
     setNum('risk-margin', lev.margin_at_risk_pct);  // already in pct form
 
     const missing = document.getElementById("risk-missing");
-    if (missing) missing.hidden = !document.querySelector("#riskm .val.neutral");
+    if (missing) missing.hidden = !hasMissingRisk;
     const alerts = r.alerts || [];
     document.getElementById('risk-alert-count').textContent = alerts.length ? `(${alerts.length})` : '';
     const ALERT_ZH = {

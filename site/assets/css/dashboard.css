@@ -5276,7 +5276,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
 }
 
 
-#dashboard-methods { display: flex; gap: 16px; align-items: baseline; margin-top: 16px; }
+#dashboard-methods { display: flex; gap: 16px; align-items: baseline; margin-top: var(--space-3); }
 #dashboard-methods details { min-width: 0; }
 #dashboard-methods a { overflow-wrap: anywhere; }
 #risk-missing[hidden] { display: none; }
