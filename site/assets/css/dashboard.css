@@ -5198,6 +5198,8 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
    for alignment and the solid faces of overlapping slides and popovers. */
 @media not (prefers-reduced-transparency: reduce) {
   .dashboard .topbar {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     background: linear-gradient(var(--glass-topbar), transparent);
     border-bottom-color: transparent;
     box-shadow: none;
