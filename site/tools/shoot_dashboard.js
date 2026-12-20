@@ -403,7 +403,7 @@ function shadowBacktestHTML(audit) {
         ${actPath ? `<path d="${actPath}" fill="none" stroke="#3f82b5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
         ${lastAll != null ? `<circle cx="${lastX.toFixed(1)}" cy="${py(lastAll).toFixed(1)}" r="9" fill="#13865f" fill-opacity="0.18"/><circle cx="${lastX.toFixed(1)}" cy="${py(lastAll).toFixed(1)}" r="4" fill="#13865f" stroke="#ffffff" stroke-width="2"/><text x="${(lastX + 10).toFixed(1)}" y="${(allLabelY + 4).toFixed(1)}" class="end-lbl" fill="#13865f">All ${lastAll.toFixed(1)}%</text>` : ''}
         ${lastAct != null ? `<circle cx="${lastX.toFixed(1)}" cy="${py(lastAct).toFixed(1)}" r="9" fill="#3f82b5" fill-opacity="0.20"/><circle cx="${lastX.toFixed(1)}" cy="${py(lastAct).toFixed(1)}" r="4.2" fill="#3f82b5" stroke="#ffffff" stroke-width="2"/><text x="${(lastX + 10).toFixed(1)}" y="${(actLabelY + 4).toFixed(1)}" class="end-lbl" fill="#3f82b5">Act ${lastAct.toFixed(1)}%</text>` : ''}
-        <text x="${W - R + 10}" y="${(py(50) + 4).toFixed(1)}" class="ax">50% ref</text>
+        <text x="${L + 10}" y="${(py(50) - 7).toFixed(1)}" class="ax">50% baseline</text>
         ${xTicks}
       </svg>
     </div>

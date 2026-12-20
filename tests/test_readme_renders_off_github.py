@@ -119,10 +119,10 @@ def test_published_pypi_dashboard_preview_url_has_the_full_animation():
     from PIL import Image
 
     path = ROOT / 'site/assets/dashboard.gif'
-    assert path.stat().st_size >= 300_000
+    assert 300_000 <= path.stat().st_size <= 1_800_000
     with Image.open(path) as image:
         assert image.format == 'GIF'
-        assert image.size == (960, 600)
+        assert image.size == (960, 540)
         assert image.n_frames > 6
         image.seek(image.n_frames - 1)
         image.load()
