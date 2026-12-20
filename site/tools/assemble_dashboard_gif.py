@@ -29,15 +29,16 @@ OUT = os.environ.get("GIF_OUT") or os.path.join(ROOT, "site", "assets", "dashboa
 TAB_COUNT = 6
 
 OW = 960
-COLORS = 256
-TWEENS = 8
+COLORS = 128
+TWEENS = 4
 HOLD_COVER_MS = 2200
-HOLD_TOP_MS = 1400
-HOLD_TOP_REFLECT_MS = 2000
-HOLD_BOTTOM_MS = 850
-VSCROLL_MS = 80
-SLIDE_MS = 70
+HOLD_TOP_MS = 1250
+HOLD_TOP_REFLECT_MS = 1650
+HOLD_BOTTOM_MS = 700
+VSCROLL_MS = 120
+SLIDE_MS = 55
 MIN_GIF_BYTES = 300_000
+MAX_GIF_BYTES = 1_750_000
 
 SEED_GLOBS = [
     os.path.join("site", "assets", "css", "dashboard.css"),
@@ -145,26 +146,38 @@ else:
             durations.append(SLIDE_MS)
 
 # One global palette seeded with the dashboard's exact chromatic colors so accents stay vivid.
+# Step down palette size cleanly only if needed to respect the <= 1.8 MB README budget
+# while preserving every smooth scroll and eased horizontal slide frame.
 _stack = Image.new("RGB", (OW, VH * len(frames)))
 for _i, _f in enumerate(frames):
     _stack.paste(_f, (0, VH * _i))
 _seeds = _ui_seed_colors()
-_fill = _stack.quantize(colors=max(32, COLORS - len(_seeds)),
-                        method=Image.MEDIANCUT).getpalette()
-_palette, _seen = [], set()
-for _c in _seeds + list(zip(_fill[0::3], _fill[1::3], _fill[2::3])):
-    if _c not in _seen:
-        _seen.add(_c)
-        _palette.append(_c)
-_pal = Image.new("P", (1, 1))
-_flat = [v for _c in _palette[:COLORS] for v in _c]
-_pal.putpalette(_flat + [0] * (768 - len(_flat)))
-q_frames = [f.quantize(palette=_pal, dither=Image.Dither.NONE) for f in frames]
-q_frames[0].save(OUT, save_all=True, append_images=q_frames[1:],
-                 duration=durations, loop=0, optimize=True, disposal=1)
+
+
+def _encode(color_budget, dither=Image.Dither.NONE):
+    _fill = _stack.quantize(colors=max(24, color_budget - min(len(_seeds), color_budget // 2)),
+                            method=Image.MEDIANCUT).getpalette()
+    _palette, _seen = [], set()
+    _seed_limit = min(len(_seeds), color_budget // 2)
+    for _c in _seeds[:_seed_limit] + list(zip(_fill[0::3], _fill[1::3], _fill[2::3])):
+        if _c not in _seen:
+            _seen.add(_c)
+            _palette.append(_c)
+    _pal = Image.new("P", (1, 1))
+    _flat = [v for _c in _palette[:color_budget] for v in _c]
+    _pal.putpalette(_flat + [0] * (768 - len(_flat)))
+    q = [f.quantize(palette=_pal, dither=dither) for f in frames]
+    q[0].save(OUT, save_all=True, append_images=q[1:],
+              duration=durations, loop=0, optimize=True, disposal=1)
+    return q
+
+
+q_frames = _encode(COLORS)
+for _fallback_colors in (96, 64, 48):
+    if os.path.getsize(OUT) <= MAX_GIF_BYTES:
+        break
+    q_frames = _encode(_fallback_colors)
 # Keep rich gradient rendering when a 7-frame GIF compresses below the validate_gif size floor.
 if has_cover and os.path.getsize(OUT) < MIN_GIF_BYTES:
-    q_frames = [f.quantize(palette=_pal, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
-    q_frames[0].save(OUT, save_all=True, append_images=q_frames[1:],
-                     duration=durations, loop=0, optimize=True, disposal=1)
+    q_frames = _encode(COLORS, dither=Image.Dither.FLOYDSTEINBERG)
 print(f"✓ wrote {OUT} ({os.path.getsize(OUT)//1024} KB, {q_frames[0].size}, {len(q_frames)} frames)")

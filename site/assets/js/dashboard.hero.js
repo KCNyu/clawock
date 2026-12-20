@@ -1675,151 +1675,39 @@
     const n = cards.length;
     if (!n) return;
     const dotsBox = document.getElementById("verdict-deck-dots");
-    const RM = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const SPRING = 0.26;      // 换牌弹簧 response（秒）
-    const PROJ_D = 0.998;     // 动量投影衰减（iOS 食谱）
-    const HORIZON = PROJ_D / (1 - PROJ_D) / 1000;   // ≈0.499s
-    const SNAP = 0.25;        // 换一张的位移阈值（牌宽占比；动量投影后判）
-    let idx = 0;        // 吸附位
-    let cur = 0;        // 连续位置（牌为单位；静止时 == idx）
-    let velC = 0;       // 弹簧速度（cards/s；跟手速度在释放时换算交接）
-    let raf = 0;
-    let drag = null;    // { x0, lx, lt, moved }
-    let vPxMs = 0;      // 跟手速度（px/ms，EMA）
-    let movedFlag = false;   // 拖过的手不触发牌内点击
-    const dots = [];
-    for (let i = 0; i < n; i++) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "deck-dot";
-      b.setAttribute("aria-label", `第 ${i + 1} 张：${cards[i].dataset.theme || ""}`);
-      b.addEventListener("click", () => goTo(i));
-      dotsBox.appendChild(b); dots.push(b);
-      cards[i].style.zIndex = n - i;
-    }
-    const wide = window.matchMedia("(min-width: 1024px)");
+    // P0-1 redesign: Overview renders both decision cards simultaneously
+    // (stacked vertically on <1024px, side-by-side grid on >=1024px).
+    // No mobile carousel = zero blank void below card 1 and zero horizontal
+    // swipe conflict with the mobile pager.
     const W = () => stage.clientWidth || 1;
-    function visualIndex() {
-      return Math.max(0, Math.min(n - 1, Math.round(cur)));
-    }
     function pose(i, w, active) {
       const el = cards[i];
-      const d = i - cur;
-      // Transparent slides travel side by side so their text never overlaps.
-      el.style.visibility = Math.abs(d) < 1 ? "visible" : "hidden";
-      el.style.transform = `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
-      const top = i === active;
-      if (el.inert !== !top) el.inert = !top;
-      el.setAttribute("aria-hidden", top ? "false" : "true");
+      el.style.visibility = "visible";
+      el.style.transform = "none";
+      el.inert = false;
+      el.setAttribute("aria-hidden", "false");
     }
     function paint(skipMeasure = false) {
-      dotsBox.hidden = wide.matches;
-      if (wide.matches) {
-        deck.removeAttribute("aria-roledescription");
-        for (const card of cards) {
-          card.inert = false;
-          card.setAttribute("aria-hidden", "false");
-          card.style.visibility = "visible";
-          card.style.transform = "none";
-        }
-        return;
-      }
-      deck.setAttribute("aria-roledescription", "轮播");
-      const w = skipMeasure ? (window.innerWidth || 390) : W(), active = visualIndex();
+      const w = skipMeasure ? (window.innerWidth || 390) : W();
+      const active = 0;
+      if (dotsBox) dotsBox.hidden = true;
+      deck.removeAttribute("aria-roledescription");
       for (let i = 0; i < n; i++) pose(i, w, active);
-      paintDots(active);
     }
-    function paintDots(active = visualIndex()) {
-      dotsBox.dataset.page = `${active + 1}/${n}`;
-      dots.forEach((d, i) => d.setAttribute("aria-current", i === active ? "true" : "false"));
-    }
-    function spring(target) {
-      cancelAnimationFrame(raf);
-      if (RM.matches) { cur = target; idx = target; velC = 0; raf = 0; enter(); paint(); paintDots(); return; }
-      const omega = 2 * Math.PI / SPRING;
-      let t0 = performance.now();
-      const step = (t) => {
-        const dt = Math.max(0, (t - t0) / 1000);
-        t0 = t;
-        const displacement = cur - target;
-        const slope = velC + omega * displacement;
-        const decay = Math.exp(-omega * dt);
-        cur = target + (displacement + slope * dt) * decay;
-        velC = (velC - omega * slope * dt) * decay;
-        if (Math.abs(cur - target) < 0.0015 && Math.abs(velC) < 0.02) {
-          cur = target; velC = 0; idx = target; raf = 0;
-          enter(); paint(); paintDots();
-          return;
-        }
-        paint();
-        raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    }
-    function goTo(i) {
-      i = Math.max(0, Math.min(n - 1, i));
-      if (Math.abs(i - idx) > 1) {
-        idx = i - Math.sign(i - idx); cur = idx; velC = 0; paint(); paintDots();
-      }
-      spring(i);
-    }
-    function enter() {
-      const el = cards[idx];
-      if (el.dataset.staggered || RM.matches) return;
-      el.dataset.staggered = "1";
-      el.classList.add("deck-preenter", "deck-enter");
-      requestAnimationFrame(() => {
-        el.classList.remove("deck-preenter");
-        setTimeout(() => el.classList.remove("deck-enter"), 450);
+    // Whole-card click affordance on secondary Overview strip cards (respecting
+    // inner buttons/links so text selection and native links never conflict).
+    document.querySelectorAll(".overview-strip-cell, .latest-brief-card").forEach(card => {
+      if (card.dataset.cardWired) return;
+      card.dataset.cardWired = "1";
+      card.addEventListener("click", e => {
+        if (e.target.closest("a, button, summary, details, input")) return;
+        const jump = card.querySelector("[data-jump-tab]");
+        if (jump) { jump.click(); return; }
+        const primary = card.querySelector("a.latest-brief-primary");
+        if (primary) primary.click();
       });
-    }
-    stage.addEventListener("pointerdown", (e) => {
-      if (wide.matches) return;
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }   // 弹簧随时可打断
-      drag = { x0: e.clientX, lx: e.clientX, lt: performance.now(), moved: false };
-      vPxMs = 0;
-      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-      stage.classList.add("is-dragging");
     });
-    stage.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      const now = performance.now();
-      const dx = e.clientX - drag.x0;
-      if (Math.abs(dx) > 6) { drag.moved = true; movedFlag = true; }
-      const instV = (e.clientX - drag.lx) / Math.max(now - drag.lt, 1);
-      vPxMs = instV * 0.75 + vPxMs * 0.25;               // EMA 平滑
-      drag.lx = e.clientX; drag.lt = now;
-      let off = dx;                                      // 1:1 跟手（尊重抓取偏移）
-      if ((idx === 0 && dx > 0) || (idx === n - 1 && dx < 0)) {
-        const over = Math.abs(dx);
-        off = Math.sign(dx) * over / (1 + over / 110);   // rubber-band 渐进抵抗
-      }
-      cur = idx - off / W();
-      paint();
-    });
-    const release = () => {
-      if (!drag) return;
-      const moved = drag.moved;
-      drag = null;
-      stage.classList.remove("is-dragging");
-      if (!moved) { cur = idx; velC = 0; paint(); return; }
-      velC = Math.max(-4, Math.min(4, -vPxMs * 1000 / W()));
-      const proj = cur + velC * HORIZON - idx;
-      const step = Math.abs(proj) > SNAP ? Math.sign(proj) : 0;
-      spring(Math.max(0, Math.min(n - 1, idx + step)));
-    };
-    stage.addEventListener("pointerup", release);
-    stage.addEventListener("pointercancel", release);
-    stage.addEventListener("click", (e) => {
-      if (movedFlag) { e.stopPropagation(); e.preventDefault(); movedFlag = false; }
-    }, true);
-    stage.addEventListener("keydown", (e) => {
-      if (wide.matches) return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); goTo(idx - 1); }
-      if (e.key === "ArrowRight") { e.preventDefault(); goTo(idx + 1); }
-    });
-    window.addEventListener("resize", () => { cur = idx; velC = 0; paint(); }, { passive: true });
-    paint(true); paintDots();
+    paint(true);
     cards[0].dataset.staggered = "1";
   }
 

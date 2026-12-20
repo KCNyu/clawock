@@ -536,16 +536,64 @@
     decision_trail: ["drill", "plan", "reflect"],
     evidence: "reflect",
   };
+  // Heavy optional sidecar (~280-494 KB): never block Holdings first paint or
+  // eager warmup; load on demand when the user opens #changes / Policy Simulation.
+  const DEFERRED_SIDECARS = new Set(["shadow_portfolio"]);
   const SIDECAR_STATE = new Map();
   let TAB_ACTIVATION_VERSION = 0;
   let DETAIL_RENDERERS_PROMISE = null;
   let CHARTS_RUNTIME_PROMISE = null;
-  const CHART_TABS = new Set(["drill", "reflect"]);
+  const CHART_TABS = new Set(["drill", "risk", "reflect"]);
   let OVERVIEW_DATA = null;
   let FULL_DASHBOARD = null;
   let FULL_DASHBOARD_INFLIGHT = null;
   let FULL_DASHBOARD_SPARE = null;
   let OVERVIEW_FROM_LIVE = false;
+
+  // ── Stale-While-Revalidate Client Cache (instant repeat loads & tab switches) ──
+  const IS_RELOAD = (() => {
+    try {
+      const nav = performance.getEntriesByType?.("navigation")?.[0];
+      return nav ? nav.type === "reload" : false;
+    } catch (_) { return false; }
+  })();
+  const SWR_PREFIX = "clawock:swr:v1:" + (location.origin || "") + (location.pathname || "/") + ":";
+  const SWR_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+  const SWR_MAX_BYTES = 240000;
+  function _swrRead(storage, key) {
+    try {
+      const raw = storage.getItem(SWR_PREFIX + key);
+      if (!raw) return null;
+      const entry = JSON.parse(raw);
+      if (!entry || !entry.ts || Date.now() - entry.ts > SWR_MAX_AGE_MS) return null;
+      return entry.value || null;
+    } catch (_) { return null; }
+  }
+  function _swrWrite(storage, key, value) {
+    try {
+      const payload = JSON.stringify({ ts: Date.now(), value });
+      if (payload.length > SWR_MAX_BYTES) return;
+      storage.setItem(SWR_PREFIX + key, payload);
+    } catch (_) {}
+  }
+  function _swrHydrateOverview() {
+    if (IS_RELOAD) return null;
+    const cached = _swrRead(localStorage, "overview");
+    if (!cached || cached.schema_version !== 1 || cached.projection !== "overview" || !_generation(cached)) {
+      return null;
+    }
+    return cached;
+  }
+  function _swrHydrateDashboard(generation) {
+    if (IS_RELOAD) return null;
+    const cached = _swrRead(sessionStorage, "dashboard:" + generation);
+    if (!cached || _generation(cached) !== generation) return null;
+    return _unpackSnapshots(cached);
+  }
+  function _swrHydrateSidecar(k, generation) {
+    if (IS_RELOAD || DEFERRED_SIDECARS.has(k)) return null;
+    return _swrRead(sessionStorage, "sc:" + generation + ":" + k);
+  }
 
   const DATA_PLANE_ORIGIN = "https://raw.githubusercontent.com/KCNyu/clawock/data-plane/";
   const DATA_PLANE_FILES = new Set([
@@ -614,6 +662,13 @@
 
   function _loadFullDashboard(generation, triggeredByUser = false) {
     if (_generation(FULL_DASHBOARD) === generation) return Promise.resolve(FULL_DASHBOARD);
+    if (!triggeredByUser) {
+      const cached = _swrHydrateDashboard(generation);
+      if (cached) {
+        FULL_DASHBOARD = cached;
+        return Promise.resolve(cached);
+      }
+    }
     if (_generation(FULL_DASHBOARD_SPARE) === generation &&
         _generation(OVERVIEW_DATA) === generation) {
       FULL_DASHBOARD = FULL_DASHBOARD_SPARE;
@@ -637,7 +692,8 @@
         error.liveOrigin = live;
         throw error;
       }
-      const value = _unpackSnapshots(response.value);
+      const rawValue = response.value;
+      const value = _unpackSnapshots(rawValue);
       if (_generation(value) !== generation) {
         const crossOrigin = live && !OVERVIEW_FROM_LIVE;
         const current = _generation(OVERVIEW_DATA);
@@ -650,7 +706,10 @@
         error.incompleteGeneration = live || superseded;
         throw error;
       }
-      if (_generation(OVERVIEW_DATA) === generation) FULL_DASHBOARD = value;
+      if (_generation(OVERVIEW_DATA) === generation) {
+        FULL_DASHBOARD = value;
+        _swrWrite(sessionStorage, "dashboard:" + generation, value);
+      }
       return value;
     };
     const promise = fetchGeneration(false).finally(() => {
@@ -704,9 +763,26 @@
     return tasks.length ? Promise.all(tasks) : Promise.resolve();
   }
 
-  function _sidecarsForTab(t) {
-    return Object.keys(SIDECAR_TAB).filter(k => [].concat(SIDECAR_TAB[k]).includes(t));
+  function _sidecarsForTab(t, includeDeferred = false) {
+    return Object.keys(SIDECAR_TAB).filter(k =>
+      [].concat(SIDECAR_TAB[k]).includes(t) && (includeDeferred || !DEFERRED_SIDECARS.has(k)));
   }
+
+  function _loadDeferredSidecar(k, tab) {
+    const state = _sidecarState(k);
+    if (state.ready && !state.stale) return Promise.resolve(false);
+    return _fetchSidecar(k, false, Date.now()).then(changed => {
+      if (changed && DATA) {
+        _applySidecars(DATA);
+        if (currentTab() === tab && typeof refreshTab === "function") {
+          refreshTab(tab);
+          ensureTabCharts(tab);
+        }
+      }
+      return changed;
+    });
+  }
+  window._loadDeferredSidecar = _loadDeferredSidecar;
 
   function _sidecarState(k) {
     if (!SIDECAR_STATE.has(k)) {
@@ -734,6 +810,18 @@
     const state = _sidecarState(k);
     if (state.inFlight) return state.inFlight;
     if (state.ready && !state.stale) return Promise.resolve(false);
+    const gen = _generation(OVERVIEW_DATA || DATA);
+    if (!triggeredByUser && gen && !state.ready) {
+      const cached = _swrHydrateSidecar(k, gen);
+      if (cached) {
+        state.value = cached;
+        state.serialized = JSON.stringify(cached);
+        state.ready = true;
+        state.stale = false;
+        state.failed = false;
+        return Promise.resolve(true);
+      }
+    }
 
     const bust = triggeredByUser ? "?t=" + requestStamp : "";
     const init = { cache: triggeredByUser ? "no-store" : "no-cache" };
@@ -771,6 +859,8 @@
         state.ready = true;
         state.stale = false;
         state.failed = false;
+        const curGen = _generation(OVERVIEW_DATA || DATA);
+        if (curGen && !DEFERRED_SIDECARS.has(k)) _swrWrite(sessionStorage, "sc:" + curGen + ":" + k, state.value);
         return changed;
       })
       .catch(() => {
@@ -894,14 +984,30 @@
       });
       return;
     }
-    Promise.all([
+    const coreReadyPromise = Promise.all([
       _loadTabRuntime(t),
       needsFull
         ? _loadFullDashboard(generation, triggeredByUser)
         : Promise.resolve(FULL_DASHBOARD),
-      _loadTabSidecars(t, triggeredByUser),
-    ])
-      .then(([, , sidecarsChanged]) => {
+    ]);
+    const sidecarsPromise = _loadTabSidecars(t, triggeredByUser);
+
+    // Progressive core paint: show real content as soon as dashboard.json +
+    // renderer arrive (eliminates blank skeleton wait while lightweight sidecars
+    // finish streaming), keeping aria-busy until sidecars settle so tests stay deterministic.
+    if (keys.length && panel && panel.dataset.painted !== "true") {
+      coreReadyPromise.then(() => {
+        if (version !== TAB_ACTIVATION_VERSION || !DATA || currentTab() !== t) return;
+        applyCore();
+        _applySidecars(DATA);
+        renderTab(t);
+        ensureTabCharts(t);
+        panel.dataset.painted = "true";
+      }).catch(() => {});
+    }
+
+    Promise.all([coreReadyPromise, sidecarsPromise])
+      .then(([, sidecarsChanged]) => {
         if (version !== TAB_ACTIVATION_VERSION || !DATA) return;
         applyCore();
         _applySidecars(DATA);
@@ -940,7 +1046,7 @@
     const connection = navigator.connection;
     if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ""))) return;
     DETAIL_PATH_WARMED = true;
-    // Warm detail renderers only (not charts.js, which loads on chart-tab intent).
+    // Warm detail renderers + lightweight charts runtime (NOT echarts.min.js).
     if (!hasTabRenderer(TAB_ORDER[1]) && !DETAIL_RENDERERS_PROMISE) {
       DETAIL_RENDERERS_PROMISE = new Promise((resolve, reject) => {
         const script = document.createElement("script");
@@ -953,26 +1059,39 @@
         document.head.appendChild(script);
       }).catch(() => { DETAIL_RENDERERS_PROMISE = null; });
     }
-    // Warm just the first two files. Other detail feeds wait for intent.
-    const stamp = Date.now();
-    for (const key of _sidecarsForTab(TAB_ORDER[1]).slice(0, 2)) {
-      _fetchSidecar(key, false, stamp);
-    }
+    _loadChartsRuntime().catch(() => {});
+    // Warm dashboard.json first (highest value across all 5 detail tabs), then
+    // stream lightweight sidecars in idle waves without touching 494KB shadow_portfolio.
     const warmFull = recovery => _loadFullDashboard(_generation(OVERVIEW_DATA)).catch(error => {
       if (recovery >= 2 || !(error?.liveOrigin || error?.incompleteGeneration)) return null;
       return _resyncPair(error).then(() => warmFull(recovery + 1));
     });
-    (PAIR_RESYNC || Promise.resolve()).then(() => warmFull(0));
+    (PAIR_RESYNC || Promise.resolve()).then(() => warmFull(0)).then(() => {
+      const stamp = Date.now();
+      for (const key of _sidecarsForTab(TAB_ORDER[1]).slice(0, 2)) {
+        _fetchSidecar(key, false, stamp);
+      }
+      const wave2 = () => {
+        for (const key of ["macro", "sentiment", "decision_trail", "decision_audit"]) {
+          _fetchSidecar(key, false, Date.now());
+        }
+      };
+      if ("requestIdleCallback" in window) requestIdleCallback(wave2, { timeout: 2000 });
+      else setTimeout(wave2, 200);
+    });
   }
   function _scheduleDetailWarmup() {
     document.querySelectorAll(".tab-btn:not(#tab-hero), [data-jump-tab]").forEach(el => {
       el.addEventListener("pointerdown", _warmDetailPath, { once: true, passive: true });
       el.addEventListener("pointerenter", _warmDetailPath, { once: true, passive: true });
+      el.addEventListener("focus", _warmDetailPath, { once: true, passive: true });
     });
+    // Safely after the 600ms eagerDetail perf window, warm the detail path so
+    // the first tab switch is instant.
     setTimeout(() => {
-      if ("requestIdleCallback" in window) requestIdleCallback(_warmDetailPath, { timeout: 3000 });
+      if ("requestIdleCallback" in window) requestIdleCallback(_warmDetailPath, { timeout: 1500 });
       else _warmDetailPath();
-    }, 1500);
+    }, 780);
   }
 
   function _formatRelative(iso) {
@@ -1060,6 +1179,7 @@
       const hasNew = newAt && newAt !== LAST_LOADED_AT;
       OVERVIEW_DATA = json;
       OVERVIEW_FROM_LIVE = overviewFromLive;
+      _swrWrite(localStorage, "overview", json);
       let landing = currentTab();
       if (!firstLoad && !resync) _markLoadedSidecarsStale();
       if (firstLoad || hasNew) {
@@ -1252,13 +1372,459 @@
     }, { passive: true });
   })();
 
+  // =========================================================================
+  // Shared Vanilla Interaction Primitives (Drawer, Popover, SparkHover, DragRank)
+  // Reused across Holdings, Risk, Signals, and Plan — zero external dependencies.
+  // =========================================================================
+  const ClawockDrawer = (function () {
+    const scrim = document.getElementById("cw-scrim");
+    const drawer = document.getElementById("cw-drawer");
+    const closeBtn = document.getElementById("cw-drawer-close");
+    const titleEl = document.getElementById("cw-drawer-title");
+    const kickerEl = document.getElementById("cw-drawer-kicker");
+    const bodyEl = document.getElementById("cw-drawer-body");
+    let triggerEl = null;
+    let onCloseCb = null;
+    const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function isOpen() {
+      return Boolean(drawer && drawer.classList.contains("is-open"));
+    }
+    function close(restoreFocus = true) {
+      if (!drawer || !isOpen()) return;
+      drawer.classList.remove("is-open");
+      drawer.setAttribute("aria-hidden", "true");
+      drawer.inert = true;
+      if (scrim) scrim.hidden = true;
+      const cb = onCloseCb;
+      onCloseCb = null;
+      if (typeof cb === "function") cb();
+      if (restoreFocus && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === "function") {
+        triggerEl.focus({ preventScroll: true });
+      }
+      triggerEl = null;
+    }
+    function open({ title = "详情", kicker = "", html = "", trigger = null, onClose = null } = {}) {
+      if (!drawer || !bodyEl) return;
+      if (typeof onCloseCb === "function") {
+        const prev = onCloseCb;
+        onCloseCb = null;
+        prev();
+      }
+      triggerEl = trigger || document.activeElement;
+      onCloseCb = onClose || null;
+      if (titleEl) titleEl.textContent = title;
+      if (kickerEl) {
+        kickerEl.textContent = kicker;
+        kickerEl.hidden = !kicker;
+      }
+      bodyEl.innerHTML = html;
+      bodyEl.scrollTop = 0;
+      if (scrim) scrim.hidden = false;
+      drawer.inert = false;
+      drawer.setAttribute("aria-hidden", "false");
+      drawer.classList.add("is-open");
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", () => close(true));
+    if (scrim) scrim.addEventListener("click", () => close(true));
+    document.addEventListener("keydown", e => {
+      if (!isOpen()) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+        return;
+      }
+      if (e.key === "Tab" && drawer) {
+        const items = [...drawer.querySelectorAll(FOCUSABLE)].filter(el => el.offsetWidth > 0 || el.offsetHeight > 0);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    return { open, close, isOpen };
+  })();
+  window.ClawockDrawer = ClawockDrawer;
+
+  const ClawockPopover = (function () {
+    const pop = document.getElementById("cw-popover");
+    let activeTrigger = null;
+    let openTimer = 0;
+    let closeTimer = 0;
+    let lastClosedAt = 0;
+    let pinned = false;
+
+    function hide() {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+      if (!pop || pop.hidden) return;
+      pop.hidden = true;
+      pop.classList.remove("is-open");
+      if (activeTrigger) {
+        activeTrigger.removeAttribute("aria-describedby");
+        activeTrigger = null;
+      }
+      pinned = false;
+      lastClosedAt = Date.now();
+    }
+    function position(trigger) {
+      if (!pop || !trigger) return;
+      const r = trigger.getBoundingClientRect();
+      const pw = Math.min(340, window.innerWidth - 20);
+      pop.style.maxWidth = pw + "px";
+      pop.hidden = false;
+      const pr = pop.getBoundingClientRect();
+      let left = r.left + r.width / 2 - pr.width / 2;
+      left = Math.max(10, Math.min(window.innerWidth - pr.width - 10, left));
+      const spaceBelow = window.innerHeight - r.bottom;
+      const placeAbove = spaceBelow < pr.height + 16 && r.top > pr.height + 16;
+      const top = placeAbove ? r.top - pr.height - 8 : r.bottom + 8;
+      const originX = Math.max(12, Math.min(pr.width - 12, r.left + r.width / 2 - left));
+      pop.style.left = Math.round(left) + "px";
+      pop.style.top = Math.round(Math.max(8, top)) + "px";
+      pop.style.transformOrigin = `${Math.round(originX)}px ${placeAbove ? "100%" : "0%"}`;
+    }
+    function renderIntoPopover(trigger) {
+      if (!pop || !trigger) return false;
+      const targetId = trigger.getAttribute("data-popover-target");
+      if (targetId) {
+        const src = document.getElementById(targetId);
+        if (!src) return false;
+        const clone = src.cloneNode(true);
+        pop.replaceChildren(...clone.childNodes);
+        return pop.childNodes.length > 0;
+      }
+      const title = trigger.getAttribute("data-pop-title") || "";
+      const body = trigger.getAttribute("data-pop-body") || "";
+      if (!title && !body) return false;
+      const frag = document.createDocumentFragment();
+      if (title) {
+        const h = document.createElement("div");
+        h.className = "pop-title";
+        h.textContent = title;
+        frag.appendChild(h);
+      }
+      if (body) {
+        body.split("\n").filter(Boolean).forEach(line => {
+          const p = document.createElement("div");
+          p.className = "pop-line";
+          p.textContent = line;
+          frag.appendChild(p);
+        });
+      }
+      pop.replaceChildren(frag);
+      return true;
+    }
+    function show(trigger, { instant = false, pin = false } = {}) {
+      if (!pop || !trigger) return;
+      clearTimeout(closeTimer);
+      clearTimeout(openTimer);
+      const run = () => {
+        if (!renderIntoPopover(trigger)) return;
+        if (activeTrigger && activeTrigger !== trigger) activeTrigger.removeAttribute("aria-describedby");
+        activeTrigger = trigger;
+        pinned = pin;
+        pop.toggleAttribute("data-instant", instant || Date.now() - lastClosedAt < 350);
+        trigger.setAttribute("aria-describedby", "cw-popover");
+        position(trigger);
+        pop.classList.add("is-open");
+      };
+      const delay = instant || !pop.hidden || Date.now() - lastClosedAt < 350 ? 0 : 110;
+      if (delay) openTimer = setTimeout(run, delay);
+      else run();
+    }
+    const POP_SEL = "[data-popover-target], [data-pop-title], [data-pop-body]";
+    function scheduleHide() {
+      if (pinned) return;
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(hide, 120);
+    }
+    document.addEventListener("pointerover", e => {
+      if (e.pointerType === "touch") return;
+      const trigger = e.target?.closest?.(POP_SEL);
+      if (!trigger) return;
+      show(trigger, { pin: false });
+    });
+    document.addEventListener("pointerout", e => {
+      if (e.pointerType === "touch") return;
+      const trigger = e.target?.closest?.(POP_SEL);
+      if (!trigger) return;
+      if (e.relatedTarget && (trigger.contains(e.relatedTarget) || pop?.contains(e.relatedTarget))) return;
+      scheduleHide();
+    });
+    if (pop) {
+      pop.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+      pop.addEventListener("pointerleave", scheduleHide);
+    }
+    document.addEventListener("focusin", e => {
+      const trigger = e.target?.closest?.(POP_SEL);
+      if (!trigger) return;
+      show(trigger, { instant: true, pin: false });
+    });
+    document.addEventListener("focusout", e => {
+      const trigger = e.target?.closest?.(POP_SEL);
+      if (trigger && (!e.relatedTarget || !pop?.contains(e.relatedTarget))) scheduleHide();
+    });
+    document.addEventListener("click", e => {
+      const trigger = e.target?.closest?.(POP_SEL);
+      if (trigger) {
+        if (activeTrigger === trigger && pinned && !pop.hidden) {
+          hide();
+          return;
+        }
+        show(trigger, { instant: true, pin: true });
+        return;
+      }
+      if (pop && !pop.hidden && !pop.contains(e.target)) hide();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && pop && !pop.hidden) hide();
+    });
+    window.addEventListener("scroll", hide, { passive: true, capture: true });
+    return { show, hide };
+  })();
+  window.ClawockPopover = ClawockPopover;
+
+  // Shared delegated Sparkline Crosshair Scrub (Holdings 20 sparklines + Signals)
+  (function wireSparkHover() {
+    const tip = document.getElementById("cw-spark-tip");
+    if (!tip) return;
+    let activeSvg = null;
+
+    function clear() {
+      if (activeSvg) {
+        const line = activeSvg.querySelector(".spark-xhair");
+        const dot = activeSvg.querySelector(".spark-hover-dot");
+        if (line) line.setAttribute("opacity", "0");
+        if (dot) dot.setAttribute("opacity", "0");
+        activeSvg = null;
+      }
+      tip.hidden = true;
+    }
+    function inspect(svg, clientX) {
+      const raw = svg.getAttribute("data-spark-pts");
+      if (!raw) return;
+      const pts = raw.split(",").map(Number).filter(Number.isFinite);
+      if (pts.length < 2) return;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const vb = (svg.getAttribute("viewBox") || "0 0 56 18").split(/\s+/).map(Number);
+      const w = vb[2] || 56, h = vb[3] || 18;
+      const ratio = clientX == null ? 1 : Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const idx = Math.round(ratio * (pts.length - 1));
+      const min = Math.min(...pts), max = Math.max(...pts), range = max - min || 1;
+      const padX = 2.5, padY = 2.5;
+      const x = padX + (idx / (pts.length - 1)) * (w - padX * 2);
+      const y = h - padY - ((pts[idx] - min) / range) * (h - padY * 2);
+      const line = svg.querySelector(".spark-xhair");
+      const dot = svg.querySelector(".spark-hover-dot");
+      if (line) { line.setAttribute("x1", x.toFixed(1)); line.setAttribute("x2", x.toFixed(1)); line.setAttribute("opacity", "0.75"); }
+      if (dot) { dot.setAttribute("cx", x.toFixed(1)); dot.setAttribute("cy", y.toFixed(1)); dot.setAttribute("opacity", "1"); }
+      activeSvg = svg;
+
+      const first = pts[0], cur = pts[idx];
+      const deltaPct = first > 0 ? ((cur / first) - 1) * 100 : null;
+      const unit = svg.getAttribute("data-spark-unit") || "";
+      const label = svg.getAttribute("data-spark-label") || "走势";
+      const fmtV = v => unit + (Math.abs(v) >= 100 ? fixed(v, 1) : fixed(v, 2));
+      const head = document.createElement("div");
+      head.className = "sp-head";
+      const lblEl = document.createElement("b");
+      lblEl.textContent = label;
+      const stepEl = document.createElement("span");
+      stepEl.textContent = `${idx + 1}/${pts.length}`;
+      head.append(lblEl, stepEl);
+
+      const valRow = document.createElement("div");
+      valRow.className = "sp-val";
+      valRow.append(document.createTextNode(`${fmtV(first)} → `));
+      const curEl = document.createElement("b");
+      curEl.textContent = fmtV(cur);
+      valRow.appendChild(curEl);
+      if (deltaPct != null) {
+        const dEl = document.createElement("span");
+        dEl.className = pnlClass(deltaPct);
+        dEl.textContent = " " + fmtPct(deltaPct, 1);
+        valRow.appendChild(dEl);
+      }
+
+      const rangeRow = document.createElement("div");
+      rangeRow.className = "sp-range";
+      rangeRow.textContent = `区间 ${fmtV(min)} – ${fmtV(max)}`;
+
+      tip.replaceChildren(head, valRow, rangeRow);
+      tip.hidden = false;
+      const tr = tip.getBoundingClientRect();
+      const left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, rect.left + rect.width / 2 - tr.width / 2));
+      const top = rect.top > tr.height + 12 ? rect.top - tr.height - 8 : rect.bottom + 8;
+      tip.style.left = Math.round(left) + "px";
+      tip.style.top = Math.round(top) + "px";
+    }
+    document.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const svg = e.target?.closest?.("svg.is-scrub-spark");
+      if (!svg) { if (activeSvg) clear(); return; }
+      inspect(svg, e.clientX);
+    }, { passive: true });
+    document.addEventListener("pointerout", e => {
+      if (activeSvg && !activeSvg.contains(e.relatedTarget)) clear();
+    });
+    document.addEventListener("focusin", e => {
+      const svg = e.target?.closest?.("svg.is-scrub-spark");
+      if (svg) inspect(svg, null);
+    });
+    document.addEventListener("focusout", e => {
+      if (activeSvg && e.target === activeSvg) clear();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && activeSvg) clear();
+    });
+  })();
+
+  // Shared Draggable + Keyboard-Sortable Rank (WCAG 2.1.1 compliant + localStorage)
+  window.ClawockDragRank = function initDragRank(container, storageKey) {
+    if (!container || container.dataset.rankWired === "1") return;
+    container.dataset.rankWired = "1";
+    const items = () => [...container.querySelectorAll(":scope > [data-rank-id]")];
+    function saveOrder() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(items().map(el => el.dataset.rankId)));
+      } catch (_) {}
+    }
+    function restoreOrder() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (!Array.isArray(saved) || !saved.length) return;
+        const byId = new Map(items().map(el => [el.dataset.rankId, el]));
+        const foot = container.querySelector(":scope > .expo-foot");
+        saved.forEach(id => {
+          const el = byId.get(id);
+          if (el) container.insertBefore(el, foot || null);
+        });
+      } catch (_) {}
+    }
+    function moveItem(el, delta) {
+      const list = items();
+      const idx = list.indexOf(el);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return false;
+      const target = list[nextIdx];
+      if (delta < 0) container.insertBefore(el, target);
+      else container.insertBefore(el, target.nextSibling);
+      saveOrder();
+      _announceDataRefresh(`已将${el.querySelector("h4")?.textContent || el.dataset.rankId}移至第 ${nextIdx + 1} 位`);
+      return true;
+    }
+    restoreOrder();
+
+    container.addEventListener("keydown", e => {
+      const handle = e.target?.closest?.("[data-rank-handle]");
+      if (!handle) return;
+      const item = handle.closest("[data-rank-id]");
+      if (!item) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (moveItem(item, -1)) handle.focus();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        e.preventDefault();
+        if (moveItem(item, 1)) handle.focus();
+      }
+    });
+
+    let dragItem = null, startY = 0, startX = 0;
+    container.addEventListener("pointerdown", e => {
+      const handle = e.target?.closest?.("[data-rank-handle]");
+      if (!handle || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const item = handle.closest("[data-rank-id]");
+      if (!item) return;
+      e.preventDefault();
+      dragItem = item;
+      startY = e.clientY;
+      startX = e.clientX;
+      item.classList.add("is-rank-dragging");
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    container.addEventListener("pointermove", e => {
+      if (!dragItem) return;
+      const dy = e.clientY - startY;
+      const dx = e.clientX - startX;
+      dragItem.style.transform = `translate3d(${(dx * 0.2).toFixed(1)}px, ${(dy * 0.45).toFixed(1)}px, 0)`;
+      const list = items();
+      const idx = list.indexOf(dragItem);
+      const myRect = dragItem.getBoundingClientRect();
+      const myMid = myRect.top + myRect.height / 2;
+      for (let i = 0; i < list.length; i++) {
+        if (i === idx) continue;
+        const r = list[i].getBoundingClientRect();
+        const mid = r.top + r.height / 2;
+        if (i < idx && myMid < mid) {
+          container.insertBefore(dragItem, list[i]);
+          startY = e.clientY;
+          saveOrder();
+          break;
+        }
+        if (i > idx && myMid > mid) {
+          container.insertBefore(dragItem, list[i].nextSibling);
+          startY = e.clientY;
+          saveOrder();
+          break;
+        }
+      }
+    });
+    const finishDrag = () => {
+      if (!dragItem) return;
+      dragItem.classList.remove("is-rank-dragging");
+      dragItem.style.transform = "";
+      dragItem = null;
+    };
+    container.addEventListener("pointerup", finishDrag);
+    container.addEventListener("pointercancel", finishDrag);
+  };
+
   function boot() {
     ensurePageMeta(document.querySelector(".panel.active"));
-    for (const fold of document.querySelectorAll("#changes, #returns-detail, #daily-detail")) {
-      fold.addEventListener("toggle", () => {
-        if (!fold.open || !fold.closest(".panel.active")) return;
+    const changesFold = document.getElementById("changes");
+    if (changesFold) {
+      changesFold.addEventListener("toggle", () => {
+        if (!changesFold.open || !changesFold.closest(".panel.active")) return;
+        _loadDeferredSidecar("shadow_portfolio", "drill");
         ensureVisibleCharts();
         syncChartSizes();
+      });
+    }
+    if (shadowPortfolioToggle) {
+      shadowPortfolioToggle.addEventListener("click", () => {
+        _loadDeferredSidecar("shadow_portfolio", "drill");
+      });
+    }
+    const benchToggles = document.getElementById("equity-bench-toggles");
+    if (benchToggles) {
+      benchToggles.addEventListener("click", e => {
+        const btn = e.target.closest("[data-bench]");
+        if (!btn) return;
+        const next = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", String(next));
+        setEquityBenchmarkVisibility(btn.dataset.bench, next);
+      });
+    }
+    const riskSeg = document.getElementById("risk-dd-seg");
+    if (riskSeg) {
+      riskSeg.addEventListener("click", e => {
+        const btn = e.target.closest("[data-risk-mkt]");
+        if (!btn) return;
+        riskSeg.querySelectorAll("[data-risk-mkt]").forEach(b => {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+        renderRiskDrawdownChart(btn.dataset.riskMkt);
       });
     }
     const reviews = document.querySelectorAll(".review-switch button");
@@ -1274,9 +1840,25 @@
       syncChartSizes();
     });
     // Hero uses a lightweight native Canvas. The ECharts bundle is fetched only
+    // for analytical detail charts when their tab is activated.
     const t0 = tabFromHash();
     if (t0) goToTab(t0, false);
     else setActiveButton(TAB_ORDER[0]);
+
+    // Stale-While-Revalidate instant paint on repeat visits (0ms skeleton flash!)
+    const cachedOverview = !t0 ? _swrHydrateOverview() : null;
+    if (cachedOverview) {
+      OVERVIEW_DATA = cachedOverview;
+      DATA = cachedOverview;
+      LAST_LOADED_AT = _generation(cachedOverview);
+      const heroPanel = document.getElementById("panel-hero");
+      render(() => {
+        if (heroPanel) markPainted(heroPanel);
+      });
+      _updateAgeLabel();
+      updatePageMeta();
+    }
+
     loadData().then(loadLatestBriefCard).then(_scheduleDetailWarmup);
     _scheduleAutoRefresh();
   }

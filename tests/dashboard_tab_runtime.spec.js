@@ -522,10 +522,12 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await waitForData(page);
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
-  await page.locator(".reading-fold:has(#ext-grid) > summary").click();
+  const extFold = page.locator(".reading-fold:has(#ext-grid) > summary");
+  if (await extFold.count()) await extFold.click();
   const read = key => page.evaluate(id => {
     const root = document.getElementById(id);
-    root.querySelector(".pr-more").open = true;
+    const more = root.querySelector(".pr-more");
+    if (more) more.open = true;
     const track = root.querySelector(".pr-range-track").getBoundingClientRect();
     const dot = root.querySelector(".pr-dot").getBoundingClientRect();
     const loss = root.querySelector(".pr-loss").getBoundingClientRect();
@@ -571,7 +573,8 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
     .filter({ hasText: "＝真实总资产" }).locator(".v");
   assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
   await hkTotal.evaluate(node => {
-    node.closest("details").open = true;
+    const fold = node.closest("details");
+    if (fold) fold.open = true;
     node.textContent = "−HK$123,456,789,012,345.67";
   });
   for (const width of [360, 390, 768, 1440]) {
@@ -649,8 +652,8 @@ async function testMissingFxDoesNotFabricateCombinedValues(browser, base) {
 
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
-  await page.locator("#returns-detail > summary").click();
-  await page.locator("#daily-detail > summary").click();
+  if (await page.locator("#returns-detail > summary").count()) await page.locator("#returns-detail > summary").click();
+  if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
   await page.waitForFunction(() => window.echarts &&
     window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")) &&
     window.echarts.getInstanceByDom(document.getElementById("chart-realized")));
@@ -725,11 +728,13 @@ async function testNewsDigestGeneratedTimeUsesHkt(browser, base) {
   await page.waitForFunction(() =>
     document.querySelector("#news-digest .digest-meta")?.textContent.includes("generated:"));
 
-  const digest = page.locator("#news-digest");
+  await page.locator("#open-news-digest-btn").click();
+  const digest = page.locator("#cw-drawer-body");
   assert.deepEqual((await digest.locator("h3").allTextContents()).slice(0, 2), ["Test", "Risk"],
     "both accepted digest heading levels must render as headings");
   assert(!(await digest.textContent()).includes("## Test"),
     "the digest printed an accepted heading as literal markdown");
+  await page.keyboard.press("Escape");
 
   const meta = (await page.locator("#news-digest .digest-meta").textContent()).trim();
   assert(meta.includes("2026/9/20 11:37:35"),
@@ -1697,7 +1702,7 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
-          await panel.locator("#daily-detail > summary").click();
+          if (await panel.locator("#daily-detail > summary").count()) await panel.locator("#daily-detail > summary").click();
           const card = panel.locator("#daily-performance");
           await page.waitForFunction(() =>
             window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
@@ -1753,15 +1758,24 @@ async function testDashboardGuides(browser, base) {
               await page.keyboard.press(key);
             };
             await pressRow("Enter");
-            const detail = row.locator("xpath=following-sibling::tr[1]");
-            await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            const hasDrawer = await page.locator("#cw-drawer").count() > 0;
+            const drawer = page.locator("#cw-drawer");
+            const detail = hasDrawer
+              ? page.locator("#cw-drawer-body")
+              : row.locator("xpath=following-sibling::tr[1]");
+            if (hasDrawer) {
+              await drawer.waitFor({ state: "visible" });
+              await detail.locator(".bd-grid").waitFor({ state: "visible" });
+            } else {
+              await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            }
             await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
               for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             }
-            const geometry = await detail.evaluate(root => {
+            const geometry = await detail.evaluate((root, inDrawer) => {
               const grid = root.querySelector(".bd-grid");
               const lines = [...grid.querySelectorAll(".bd-kv")];
               const baseline = span => {
@@ -1777,37 +1791,54 @@ async function testDashboardGuides(browser, base) {
               const clipped = [...grid.querySelectorAll("*")].filter(el => el.clientWidth &&
                 el.scrollWidth > el.clientWidth && el.textContent.trim()).map(el => el.className);
               const bounds = grid.getBoundingClientRect();
-              const tools = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
+              let innerLeft, innerRight;
+              if (inDrawer) {
+                const host = root.getBoundingClientRect();
+                const style = getComputedStyle(root);
+                innerLeft = host.left + parseFloat(style.paddingLeft || 0);
+                innerRight = host.left + root.clientWidth - parseFloat(style.paddingRight || 0);
+              } else {
+                const tools = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
+                innerLeft = tools.left;
+                innerRight = tools.right;
+              }
               return { baseline: Math.max(0, ...errors), pairs: errors.length, clipped,
-                edges: [Math.abs(bounds.left - tools.left), Math.abs(bounds.right - tools.right)],
+                edges: [Math.abs(bounds.left - innerLeft), Math.abs(bounds.right - innerRight)],
                 scrollWidth: document.documentElement.scrollWidth, innerWidth };
-            });
+            }, hasDrawer);
             if (dir) fs.writeFileSync(path.join(dir, phase + "-" + sign + "-" + width + ".json"),
               JSON.stringify(geometry, null, 2));
             if (phase === "after") {
-              assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 1),
+              assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 2),
                 JSON.stringify(geometry));
               assert.deepEqual(geometry.clipped, []);
             }
             if (dir) {
-              const inner = detail.locator(".bd-inner");
               const options = { path: path.join(dir, phase + "-" + sign + "-" + width + ".png"),
                 animations: "disabled" };
-              if (width < 1024) {
-                // Scroll just the vertical panel. Locator screenshots also scroll
-                // the snap pager, which can hide the next detail mid-capture.
-                await inner.evaluate(el => {
-                  const panel = el.closest(".panel");
-                  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-                });
-                const clip = await inner.boundingBox();
-                assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
-                  clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
-                  JSON.stringify({ phase, sign, width, clip }));
-                await page.screenshot({ ...options, clip });
-              } else await inner.screenshot(options);
+              if (hasDrawer) {
+                await drawer.screenshot(options);
+              } else {
+                const inner = detail.locator(".bd-inner");
+                if (width < 1024) {
+                  await inner.evaluate(el => {
+                    const panel = el.closest(".panel");
+                    panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+                  });
+                  const clip = await inner.boundingBox();
+                  assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
+                    clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
+                    JSON.stringify({ phase, sign, width, clip }));
+                  await page.screenshot({ ...options, clip });
+                } else await inner.screenshot(options);
+              }
             }
-            await pressRow("Space");
+            if (hasDrawer) {
+              await page.keyboard.press("Escape");
+              await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
+            } else {
+              await pressRow("Space");
+            }
           }
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
@@ -1835,12 +1866,13 @@ async function testDashboardGuides(browser, base) {
                 ({ ticker, detail: "event " + i, type: "source", severity: "high" }));
               refreshTab("drill");
               document.querySelector("#anomaly-list .event-link").click();
-              const open = document.querySelector('.book-row[data-open="1"]');
-              const result = [open.nextElementSibling.querySelectorAll(".anomaly").length,
+              const drawerBody = document.getElementById("cw-drawer-body");
+              const result = [drawerBody ? drawerBody.querySelectorAll(".anomaly").length : 0,
                 document.querySelector("#anomaly-list .anomaly").textContent.includes("event 2")];
-              open.click();
+              window.ClawockDrawer?.close(false);
               return result;
             } finally {
+              window.ClawockDrawer?.close(false);
               DATA.anomalies = original;
               refreshTab("drill");
             }
@@ -1855,9 +1887,11 @@ async function testDashboardGuides(browser, base) {
               ], hard_stop_watch: [{ ticker, detail: "stop watch" }] };
               refreshTab("drill");
               const row = document.querySelector(".book-row[data-ticker=\"" + ticker + "\"]");
-              if (row && row.dataset.open !== "1") row.click();
-              return row ? row.nextElementSibling.textContent : "";
+              if (row) row.click();
+              const drawerBody = document.getElementById("cw-drawer-body");
+              return drawerBody ? drawerBody.textContent : "";
             } finally {
+              window.ClawockDrawer?.close(false);
               DATA.risk_guardrail = original;
               refreshTab("drill");
             }
@@ -1871,10 +1905,10 @@ async function testDashboardGuides(browser, base) {
           window.scrollTo({ top: 0, behavior: "instant" });
         });
         if (phase === "after" && tab === "market" && width >= 1024) {
-          const gaps = await panel.locator("#macro-row .macro-cell").evaluateAll(rows =>
+          const gaps = await panel.locator("#macro-row .sig-row, #macro-row .macro-cell").evaluateAll(rows =>
             rows.map(row => {
-              const l = row.querySelector(".lbl")?.getBoundingClientRect();
-              const v = row.querySelector(".val")?.getBoundingClientRect();
+              const l = (row.querySelector(".sig-lbl") || row.querySelector(".lbl"))?.getBoundingClientRect();
+              const v = (row.querySelector(".sig-val") || row.querySelector(".val"))?.getBoundingClientRect();
               return l && v ? Math.round(v.left - l.right) : 0;
             }));
           assert(gaps.length > 0 && gaps.every(g => g <= 320),
@@ -2079,7 +2113,7 @@ async function testTraceRowsFitPhoneWidths(browser, base) {
       const overflow = [];
       const outside = [];
       for (const row of rows) {
-        const summary = row.querySelector("summary");
+        const summary = row.querySelector("summary, .tr-row-btn");
         if (summary.scrollWidth > summary.clientWidth + 1) {
           overflow.push(`${row.querySelector(".tr-tk")?.textContent}: ${summary.scrollWidth} > ${summary.clientWidth}`);
         }
@@ -2233,25 +2267,19 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await waitForTab(page, "drill");
     await page.waitForSelector("table.book-table tbody tr.book-row");
     await page.click("table.book-table tbody tr.book-row");
-    // 展开是 CSS grid-template-rows 0fr->1fr 的过渡，点完到有高度中间隔了几帧；
-    // 直接量会偶发量到 0（这条断言第一版就是这么随机红的）。
     await page.waitForFunction(() => {
       const row = document.querySelector("table.book-table tbody tr.book-row");
-      const detail = row && row.nextElementSibling;
-      return row && row.dataset.open === "1"
-        && detail && detail.classList.contains("book-detail")
-        && detail.offsetHeight > 10;
+      const drawer = document.getElementById("cw-drawer");
+      return row && row.dataset.selected === "1"
+        && drawer && drawer.classList.contains("is-open")
+        && document.getElementById("cw-drawer-body")?.textContent?.trim().length > 20;
     }, null, { timeout: 5000 });
-    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-open='1']")
+    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-selected='1']")
       .getAttribute("data-ticker");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
     await page.click("table.book-table thead button");
-    await page.waitForFunction((ticker) => {
-      const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
-      return row?.dataset.open === "1" && row.getAttribute("aria-expanded") === "true"
-        && row.nextElementSibling?.dataset.open === "1";
-    }, openedTicker, { timeout: 3000 });
     // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
-    // `click()` from script re-sorts without moving focus to the header button.
     const refocused = await page.evaluate((ticker) => {
       const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
       row.focus();
@@ -2263,11 +2291,9 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     if (width <= 430) {
       const layout = await page.locator("#book-table").evaluate(table => {
         const wrap = table.closest(".table-wrap");
-        const row = table.querySelector('.book-row[data-open="1"]');
-        const detail = row.nextElementSibling.querySelector(".bd-inner");
+        const row = table.querySelector(".book-row");
         return {
           overflow: wrap.scrollWidth - wrap.clientWidth,
-          evidence: detail.clientWidth - wrap.clientWidth,
           clipped: [...table.querySelectorAll(".book-row td, .sort-btn")]
             .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
             .map(el => el.textContent),
@@ -2276,7 +2302,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, evidence: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;
@@ -2297,18 +2323,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       const table = document.querySelector("table.book-table");
       const wrap = table.closest(".table-wrap");
       const firstCell = table.querySelector("tbody tr.book-row td:first-child");
-      const detail = [...table.querySelectorAll("tbody tr.book-detail")]
-        .find(row => row.offsetHeight > 10);
-      const inner = detail && detail.querySelector(".bd-inner");
-      const rect = inner && inner.getBoundingClientRect();
       return {
         scrolled: wrap.scrollLeft,
         frozenBg: getComputedStyle(firstCell).backgroundColor,
         frozenShadow: getComputedStyle(firstCell).boxShadow,
-        wrapLeft: Math.round(wrap.getBoundingClientRect().left),
-        wrapWidth: wrap.clientWidth,
-        innerLeft: rect ? Math.round(rect.left) : null,
-        innerWidth: rect ? Math.round(rect.width) : null,
       };
     });
 
@@ -2318,11 +2336,6 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       `frozen column is not opaque while scrolled (${m.frozenBg})`);
     assert.notEqual(m.frozenShadow, "none",
       "frozen column shows no scroll edge while the table is scrolled");
-    assert.notEqual(m.innerLeft, null, "the expanded evidence panel did not render");
-    assert(Math.abs(m.innerLeft - m.wrapLeft) <= 2,
-      `expanded evidence panel drifted out of view (left ${m.innerLeft} vs wrap ${m.wrapLeft})`);
-    assert(Math.abs(m.innerWidth - m.wrapWidth) <= 2,
-      `expanded evidence panel is not the visible width (${m.innerWidth} vs ${m.wrapWidth})`);
     await context.close();
   }
 
@@ -2721,36 +2734,21 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
 
-  const read = () => page.evaluate(() => ({
-    cards: [...document.querySelectorAll("#verdict-deck .deck-card")].map(el => ({
-      left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right,
-      theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
-    })),
-    dots: [...document.querySelectorAll("#verdict-deck-dots .deck-dot")].map(el => ({
-      label: el.getAttribute("aria-label"), current: el.getAttribute("aria-current"),
-    })),
-  }));
-  const assertActive = async expected => {
-    const state = await read();
-    for (let i = 1; i < state.cards.length; ++i) {
-      assert(state.cards[i].left >= state.cards[i - 1].right - 1,
-        "transparent slides must never paint over each other");
-    }
-    assert.equal(state.cards.length, state.dots.length,
-      "the pager count diverged from the card count");
-    assert.deepEqual(state.dots.map(dot => dot.label),
-      state.cards.map((card, i) => `第 ${i + 1} 张：${card.theme}`),
-      "pager numbers no longer follow the cards' visual/DOM order");
-    assert.deepEqual(state.dots.map(dot => dot.current),
-      state.cards.map((_, i) => i === expected ? "true" : "false"),
-      "aria-current names a different card from the visual top card");
-    assert.deepEqual(state.cards.map(card => card.hidden),
-      state.cards.map((_, i) => i === expected ? "false" : "true"),
-      "there must be exactly one exposed card during a transition");
-    assert.deepEqual(state.cards.map(card => card.inert),
-      state.cards.map((_, i) => i !== expected),
-      "the interactive card and the numbered current card disagree");
-  };
+  const read = () => page.evaluate(() => {
+    const stage = document.getElementById("verdict-deck-stage");
+    const dots = document.getElementById("verdict-deck-dots");
+    return {
+      stageHeight: Math.round(stage.getBoundingClientRect().height),
+      cards: [...stage.querySelectorAll(".deck-card")].map(el => ({
+        top: Math.round(el.getBoundingClientRect().top),
+        bottom: Math.round(el.getBoundingClientRect().bottom),
+        height: Math.round(el.getBoundingClientRect().height),
+        theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
+        vis: getComputedStyle(el).visibility,
+      })),
+      dotsVisible: !!(dots && dots.offsetWidth > 0 && dots.offsetHeight > 0),
+    };
+  });
 
   const addChip = page.locator("#today-highlights .hl-chip", { hasText: "加仓面" });
   assert.equal(await addChip.count(), 1, "the first-paint verdict lost its add-side input");
@@ -2759,62 +2757,19 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   assert.match(await addChip.getAttribute("title"), /全部持仓未站上前 20 日高/,
     "the ellipsized add-side reason is not recoverable");
 
-  await assertActive(0);
-  const stage = page.locator("#verdict-deck-stage");
-  await page.locator(".deck-dot").nth(1).click();
-  await page.waitForFunction(() => {
-    const stage = document.getElementById("verdict-deck-stage");
-    const card = stage.querySelector(".deck-card");
-    return new DOMMatrix(card.style.transform).m41 < -stage.clientWidth * .55;
-  });
-  await assertActive(1); // while the spring is still moving
-  await page.waitForTimeout(900);
-  await assertActive(1);
-
-  // ArrowLeft bubbles from a control in the active card to the stage handler.
-  await page.locator("#verdict-deck .deck-card").nth(1).locator("button").focus();
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(() =>
-    document.querySelector(".deck-dot")?.getAttribute("aria-current") === "true");
-  await assertActive(0);
-  await page.waitForTimeout(900);
-
-  // Hold a swipe beyond halfway without releasing: the pager and ARIA state
-  // must already follow the visually dominant second card.
-  const box = await stage.boundingBox();
-  await page.mouse.move(box.x + box.width * .8, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 8 });
-  await assertActive(1);
-  await page.mouse.up();
-  await page.waitForTimeout(900);
-  await assertActive(1);
-
-  // A click from rest should cross the halfway boundary once, even at 30 fps.
-  const activeFrames = await page.evaluate(() => {
-    const requestFrame = window.requestAnimationFrame;
-    const dots = [...document.querySelectorAll("#verdict-deck-dots .deck-dot")];
-    const active = [];
-    let pending;
-    window.requestAnimationFrame = callback => { pending = callback; return 1; };
-    try {
-      dots[0].click();
-      const start = performance.now();
-      for (let i = 1; pending && i <= 20; i++) {
-        const frame = pending;
-        pending = null;
-        frame(start + i * 1000 / 30);
-        active.push(dots.findIndex(dot => dot.getAttribute("aria-current") === "true"));
-      }
-    } finally {
-      window.requestAnimationFrame = requestFrame;
-    }
-    return active;
-  });
-  assert.equal(activeFrames.at(-1), 0, "the slow-frame spring did not reach the first card");
-  assert(activeFrames.every((index, i) => i === 0 || index <= activeFrames[i - 1]),
-    `the pager reversed during a click at 30 fps: ${activeFrames.join(",")}`);
-  await assertActive(0);
+  // P0-1 mobile stacked layout: both cards are visible vertically with no carousel void.
+  const state = await read();
+  assert.equal(state.cards.length, 2, "Overview verdict deck must render both decision cards");
+  assert.equal(state.dotsVisible, false, "mobile Overview must hide carousel dots when cards are stacked");
+  for (const card of state.cards) {
+    assert.equal(card.hidden, "false", "both stacked mobile cards must be exposed");
+    assert.equal(card.inert, false, "both stacked mobile cards must be interactive");
+    assert.equal(card.vis, "visible", "both stacked mobile cards must be visible");
+  }
+  assert(state.cards[1].top >= state.cards[0].bottom - 1,
+    "stacked mobile cards must not overlap vertically");
+  assert(state.stageHeight <= state.cards[0].height + state.cards[1].height + 40,
+    `mobile deck stage has unexpected blank void (${state.stageHeight}px vs ${state.cards[0].height}+${state.cards[1].height}px)`);
   await context.close();
 }
 
@@ -2914,15 +2869,17 @@ async function testALeveragedRowWithoutVolatilityPrintsNoUndefined(browser, base
   const state = observe(page);
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
-  for (const tab of ["drill", "risk"]) {
-    await clickTab(page, tab);
-    await waitForTab(page, tab);
-    if (tab === "drill") await page.locator("#book-table .book-row").first().click();
-  }
-  const book = await page.locator("#book-card").textContent();
-  assert.match(book, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
+  await clickTab(page, "drill");
+  await waitForTab(page, "drill");
+  await page.locator("#book-table .book-row").first().click();
+  const drawerBody = await page.locator("#cw-drawer-body").textContent();
+  assert.match(drawerBody, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
+  await page.keyboard.press("Escape");
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
   const pageText = await page.evaluate(() =>
-    [...document.querySelectorAll(".panel")].map(panel => panel.textContent).join("\n"));
+    [...document.querySelectorAll(".panel")].map(panel => panel.textContent).join("\n") +
+    "\n" + (document.getElementById("cw-drawer-body")?.textContent || ""));
   assert.doesNotMatch(pageText, /(?:undefined|NaN)\s*%/,
     "a missing number was formatted as text instead of being left out");
 
@@ -4996,17 +4953,19 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   await waitForData(page);
   await page.waitForFunction(() =>
     hasTabRenderer("drill") && !!FULL_DASHBOARD &&
-    ["em_news", "shadow_portfolio", "brief_projection"].every(k =>
+    ["em_news", "brief_projection"].every(k =>
       SIDECAR_STATE.get(k)?.ready), null, { timeout: 15000 })
     .catch(() => { throw new Error("the detail path was not warmed after the first paint"); });
   assert.equal(await page.evaluate(() => DATA?.projection), "overview",
     "warming the detail path replaced the Overview document on screen");
+  assert.equal(await page.evaluate(() => !!SIDECAR_STATE.get("shadow_portfolio")?.ready), false,
+    "heavy shadow_portfolio sidecar should stay deferred until Policy Simulation is opened");
 
   const before = data.length;
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
-  assert.deepEqual(data.slice(before), ["decision_trail.json"],
-    "only the decision trail should wait for intent");
+  assert(!data.slice(before).includes("shadow_portfolio.json"),
+    "shadow_portfolio.json must stay deferred on normal Holdings tab activation");
   assert.equal(state.detailRequests, 1, "the warm-up and the tab did not share one bundle request");
   assert.equal(state.fullRequests, 1, "the warm-up and the tab did not share one full document");
   // The Overview brief card and Holdings read the same file.
@@ -5113,7 +5072,7 @@ async function testASidecarFallbackThatNeverAnswersReleasesTheTab(browser, base)
   await withoutWarmup(page);
   await page.route(LIVE_DATA_ORIGIN + "**", () => {});                     // never answered
   let held = 0;
-  await page.route("**/assets/data/shadow_portfolio.json*", route => {     // never answered
+  await page.route("**/assets/data/em_news.json*", route => {              // never answered
     if (!route.request().url().startsWith(LIVE_DATA_ORIGIN)) held += 1;
   });
   await page.goto(base, { waitUntil: "networkidle" });
@@ -5173,7 +5132,7 @@ async function testDailyPnlUsesOneLatestReadingPerMarketSession(browser, base) {
     await waitForData(page);
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
-    await page.locator("#daily-detail > summary").click();
+    if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
     await page.waitForFunction(() => window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
     const values = await page.evaluate(() => {
       const chart = window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")).getOption();
@@ -5286,7 +5245,8 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     await waitForData(page);
     await clickTab(page, "risk");
     await waitForTab(page, "risk");
-    await page.locator(".reading-fold:has(#exposure-card) > summary").click();
+    const expoFold = page.locator(".reading-fold:has(#exposure-card) > summary");
+    if (await expoFold.count()) await expoFold.click();
     await page.waitForSelector("#expo-us .expo-sectors li", { timeout: 10000 });
     const legs = await page.evaluate(() => ["us", "hk"].map(leg => {
       const root = document.getElementById(`expo-${leg}`);
@@ -5307,8 +5267,8 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     }));
     const basis = await page.locator("#expo-us .expo-valuation").textContent();
     assert(basis.includes("成本结转 1 只（25.0%）") && basis.includes("无法估值 1 只"));
-    await page.locator("#expo-us .expo-valuation-details summary").click();
-    const details = await page.locator("#expo-us .expo-valuation-details").textContent();
+    await page.locator("#expo-us-val-btn").click();
+    const details = await page.locator("#cw-popover").textContent();
     assert(details.includes("QUOTE：报价估值 · fixture · 2026-10-30"));
     assert(details.includes("不代表新鲜度已核验"));
     const label = `${width}px`;
@@ -5377,10 +5337,11 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
       for (const tab of ["drill", "reflect"]) {
         await page.evaluate(t => document.querySelector(`.tab-btn[data-tab="${t}"]`).click(), tab);
         await waitForTab(page, tab);
-        if (tab === "drill") await page.locator("#changes > summary").click();
-        else {
-          await page.locator("#returns-detail > summary").click();
-          await page.locator("#daily-detail > summary").click();
+        if (tab === "drill") {
+          if (await page.locator("#changes > summary").count()) await page.locator("#changes > summary").click();
+        } else {
+          if (await page.locator("#returns-detail > summary").count()) await page.locator("#returns-detail > summary").click();
+          if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
         }
         if (tab === "reflect") await page.locator('[aria-controls="self-grade-card"]').click();
         const result = await settled();

@@ -4,14 +4,15 @@
   // The heavier ECharts bundle remains tab-lazy for analytical detail charts.
   // Never initialize a chart in display:none.
   const NATIVE_CHART_FNS = {
+    risk: () => { renderRiskDrawdownChart(); },
     reflect: () => { renderEquityChart(); },
   };
   const CHART_FNS = {
     drill:   () => { renderShadowPortfolioChart(); renderWeightConfidence(); },
     reflect: () => {
-      if (!document.getElementById("self-grade-card").hidden) renderShadowChart();
-      if (document.getElementById("returns-detail").open) renderRealizedChart();
-      if (document.getElementById("daily-detail").open) renderDailyPnlChart();
+      if (!document.getElementById("self-grade-card")?.hidden) renderShadowChart();
+      renderRealizedChart();
+      renderDailyPnlChart();
     },
   };
   const _chartTabsShown = new Set();
@@ -52,13 +53,12 @@
     }
     _echartsPromise.then(ready => { if (ready && window.echarts) cb(); });
   }
-  // The native equity curve is always available. Fetch the shared chart
-  // runtime only when a reader opens an analysis that actually needs it.
+  // Overview / Risk / Signals / Plan never load the 620KB ECharts bundle.
+  // Holdings (#chart-weight-conf) and Reflect (#chart-realized, #chart-daily-pnl)
+  // show their analytical charts by default and lazy-load ECharts on tab entry.
   function needsChartRuntime(t) {
-    const open = id => document.getElementById(id)?.open;
-    if (t === "drill") return open("changes");
-    if (t === "reflect") return open("returns-detail") || open("daily-detail") ||
-      document.getElementById("self-grade-card")?.hidden === false;
+    if (t === "drill") return true;
+    if (t === "reflect") return true;
     return false;
   }
   function paintCharts(t) {
@@ -70,10 +70,20 @@
       NATIVE_CHART_FNS[t]();
     }
     if (!CHART_FNS[t] || !needsChartRuntime(t)) return;
-    whenEcharts(() => {
+    const drawEcharts = () => {
       if (!DATA || currentTab() !== t || !needsChartRuntime(t)) return;
       readThemeCSS();               // one style read before any ECharts DOM writes
       CHART_FNS[t]();
+    };
+    if (window.echarts) {
+      drawEcharts();
+      return;
+    }
+    // Defer the first 620KB ECharts fetch by one paint frame so critical panel
+    // DOM + lightweight sidecars never stall behind the chart bundle on slow 3G.
+    requestAnimationFrame(() => {
+      if (!DATA || currentTab() !== t || !needsChartRuntime(t)) return;
+      whenEcharts(drawEcharts);
     });
   }
 
@@ -813,6 +823,220 @@
     style: { text, fill: getCSS("--warning"), fontSize: 12, opacity: 0.9 },
   }];
 
+  const BENCH_VIS = { spy: true, hstech: true };
+  function setEquityBenchmarkVisibility(key, visible) {
+    if (!(key in BENCH_VIS)) return;
+    BENCH_VIS[key] = Boolean(visible);
+    if (DATA && currentTab() === "reflect") renderEquityChart();
+  }
+
+  // Native Canvas interactive Profit & Drawdown Curve on Risk tab (0 ECharts, <3ms render)
+  let RISK_DD_VIEW = "combined";
+  function renderRiskDrawdownChart(viewOverride) {
+    if (viewOverride) RISK_DD_VIEW = viewOverride;
+    const host = document.getElementById("chart-risk-drawdown");
+    if (!host || !DATA) return;
+    const view = RISK_DD_VIEW;
+    const rawFx = safe(DATA, "fx", "usdhkd");
+    const fx = rawFx != null && Number.isFinite(Number(rawFx)) && Number(rawFx) > 0 ? Number(rawFx) : null;
+    const cur = view === "hk" ? "HK$" : "$";
+    const snaps = (safe(DATA, "snapshots") || []).filter(s => s && s.date);
+    const byDate = new Map();
+    snaps.forEach(s => byDate.set(s.date, s));
+    const ordered = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    const pts = [];
+    let runningPeak = -Infinity;
+    for (const s of ordered) {
+      let val = null;
+      if (view === "us") val = s.us_profit != null ? Number(s.us_profit) : null;
+      else if (view === "hk") val = s.hk_profit != null ? Number(s.hk_profit) : null;
+      else if (fx != null && s.us_profit != null && s.hk_profit != null) val = Number(s.us_profit) + Number(s.hk_profit) / fx;
+      if (val == null || !Number.isFinite(val)) continue;
+      if (val > runningPeak) runningPeak = val;
+      pts.push({ date: view === "us" ? (s.us_asof || s.date) : view === "hk" ? (s.hk_asof || s.date) : s.date, val, peak: runningPeak, dd: val - runningPeak });
+    }
+    if (pts.length < 2) {
+      host.innerHTML = `<div class="empty-state">${view === "combined" && fx == null ? FX_MISSING_NOTE : "暂无足够历史利润点绘制回撤曲线。"}</div>`;
+      return;
+    }
+    host.innerHTML = `<div class="risk-dd-meta" id="risk-dd-readout"></div>`
+      + `<div class="risk-dd-stage"><canvas class="risk-dd-canvas" role="img" tabindex="0" aria-label="总利润与回撤交互曲线，悬停或左右方向键查看逐日读数"></canvas><div class="risk-dd-tooltip" hidden></div></div>`;
+    const canvas = host.querySelector("canvas");
+    const tip = host.querySelector(".risk-dd-tooltip");
+    const readout = host.querySelector(".risk-dd-meta");
+    const fmtM = v => (v < 0 ? MINUS : "+") + cur + Math.round(Math.abs(v)).toLocaleString("en-US");
+    const last = pts[pts.length - 1];
+    const maxDdPt = pts.reduce((a, b) => (b.dd < a.dd ? b : a), pts[0]);
+    if (readout) {
+      readout.innerHTML = `<span>最新 <b>${escapeHtml(last.date)}</b> <b class="${pnlClass(last.val)}">${fmtM(last.val)}</b></span>`
+        + `<span>峰值 <b>${fmtM(last.peak)}</b></span>`
+        + `<span>当前回撤 <b class="${last.dd < 0 ? "neg" : "pos"}">${fmtM(last.dd)}</b></span>`
+        + `<span class="muted">期内最大回撤 ${fmtM(maxDdPt.dd)} (${escapeHtml(maxDdPt.date.slice(5))})</span>`;
+    }
+    let activeIdx = -1;
+    function draw() {
+      const width = Math.max(260, Math.round(host.clientWidth || 640));
+      const height = width < 560 ? 186 : 210;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const pad = { l: 58, r: 16, t: 16, b: 26 };
+      const pw = Math.max(40, width - pad.l - pad.r);
+      const ph = Math.max(40, height - pad.t - pad.b);
+      const vals = pts.flatMap(p => [p.val, p.peak]);
+      let lo = Math.min(...vals, 0), hi = Math.max(...vals, 0);
+      if (hi - lo < 1) { lo -= 10; hi += 10; }
+      const margin = (hi - lo) * 0.08;
+      lo -= margin; hi += margin;
+      const px = i => pad.l + (i / (pts.length - 1)) * pw;
+      const py = v => pad.t + (1 - (v - lo) / (hi - lo)) * ph;
+
+      const gridColor = getCSS("--border-subtle");
+      const labelColor = getCSS("--text-tertiary");
+      const accent = getCSS("--accent");
+      const neg = getCSS("--negative");
+      const pos = getCSS("--positive");
+      const mono = getCSS("--mono");
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = `10px ${mono}`;
+      ctx.fillStyle = labelColor;
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      for (let s = 0; s <= 3; s++) {
+        const v = lo + (hi - lo) * (s / 3);
+        const y = py(v);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(width - pad.r, y);
+        ctx.stroke();
+        const short = (v < 0 ? MINUS : "") + cur + (Math.abs(v) >= 1000 ? fixed(Math.abs(v) / 1000, 1) + "k" : Math.round(Math.abs(v)));
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(short, pad.l - 6, y);
+      }
+      // Zero line
+      if (lo < 0 && hi > 0) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = labelColor;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, py(0));
+        ctx.lineTo(width - pad.r, py(0));
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Drawdown shaded area between peak and profit curve
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = px(i), y = py(p.peak);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      for (let i = pts.length - 1; i >= 0; i--) {
+        ctx.lineTo(px(i), py(pts[i].val));
+      }
+      ctx.closePath();
+      ctx.fillStyle = neg;
+      ctx.globalAlpha = 0.14;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Peak envelope (dashed)
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = labelColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = px(i), y = py(p.peak);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Profit line
+      ctx.strokeStyle = last.val >= 0 ? pos : accent;
+      ctx.lineWidth = 2.1;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = px(i), y = py(p.val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // X-axis labels
+      const ticks = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+      ctx.fillStyle = labelColor;
+      ctx.textBaseline = "top";
+      ticks.forEach((idx, k) => {
+        ctx.textAlign = k === 0 ? "left" : k === ticks.length - 1 ? "right" : "center";
+        ctx.fillText(String(pts[idx].date || "").slice(5), px(idx), height - pad.b + 6);
+      });
+
+      // Crosshair on hover/keyboard scrub
+      if (activeIdx >= 0 && activeIdx < pts.length) {
+        const p = pts[activeIdx];
+        const x = px(activeIdx), y = py(p.val), yp = py(p.peak);
+        ctx.save();
+        ctx.strokeStyle = getCSS("--focus") || accent;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.t);
+        ctx.lineTo(x, height - pad.b);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = last.val >= 0 ? pos : accent;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = neg;
+        ctx.beginPath();
+        ctx.arc(x, yp, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    function setPoint(idx) {
+      activeIdx = Math.max(0, Math.min(pts.length - 1, idx));
+      draw();
+      const p = pts[activeIdx];
+      if (!tip) return;
+      tip.innerHTML = `<div><b>${escapeHtml(p.date)}</b></div>`
+        + `<div>利润 <b class="${pnlClass(p.val)}">${fmtM(p.val)}</b></div>`
+        + `<div>峰值 <b>${fmtM(p.peak)}</b></div>`
+        + `<div>回撤 <b class="${p.dd < 0 ? "neg" : "pos"}">${fmtM(p.dd)}</b></div>`;
+      tip.hidden = false;
+      const w = canvas.clientWidth || 300;
+      const padL = 58, padR = 16;
+      const x = padL + (activeIdx / (pts.length - 1)) * Math.max(40, w - padL - padR);
+      const tw = tip.offsetWidth || 150;
+      tip.style.left = Math.max(6, Math.min(w - tw - 6, x > w * 0.6 ? x - tw - 10 : x + 10)) + "px";
+      tip.style.top = "10px";
+    }
+    function clearPoint() {
+      activeIdx = -1;
+      if (tip) tip.hidden = true;
+      draw();
+    }
+    canvas.addEventListener("pointermove", e => {
+      const rect = canvas.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 58) / Math.max(40, rect.width - 74)));
+      setPoint(Math.round(frac * (pts.length - 1)));
+    });
+    canvas.addEventListener("pointerleave", clearPoint);
+    canvas.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); setPoint(activeIdx < 0 ? pts.length - 2 : activeIdx - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setPoint(activeIdx < 0 ? 0 : activeIdx + 1); }
+      else if (e.key === "Escape") { clearPoint(); }
+    });
+    draw();
+  }
+
   function renderEquityChart() {
     const el = document.getElementById("chart-equity");
     if (!el) return;
@@ -871,8 +1095,8 @@
     // equity = 持仓市值 + 累计已实现 (so sells, holdings→cash, don't drop the curve).
     // US/combined in USD ($); HK in native HKD (HK$); combined folds HK→USD at FX.
     const cur = view === "hk" ? "HK$" : "$";
-    const showSPY = view !== "hk";              // SPY overlay only where USD makes sense
-    const showHSTECH = view !== "us";           // 恒科 overlay only where HK is in play
+    const showSPY = view !== "hk" && BENCH_VIS.spy;      // SPY overlay toggleable
+    const showHSTECH = view !== "us" && BENCH_VIS.hstech; // 恒科 overlay toggleable
     const taName = view === "us" ? "美股总资产" : view === "hk" ? "港股总资产" : "真实总资产";
     // 真实总资产 = 持仓市值 + 现金 (trade-invariant 的"现在值多少钱"，加减仓不动它)。
     // 现金没记录的早期快照 → null → 线在该点断开(connectNulls 跨过)。这是替代旧"净值"线
@@ -1371,6 +1595,15 @@
       }];
     }
     charts.weightConf.setOption(opt, true);
+    if (typeof charts.weightConf.on === "function" && !charts.weightConf.__clickBound) {
+      charts.weightConf.__clickBound = true;
+      charts.weightConf.on("click", params => {
+        const ticker = params?.data?.name;
+        if (ticker && typeof window !== "undefined" && typeof window.openHoldingDrawer === "function") {
+          window.openHoldingDrawer(ticker, el);
+        }
+      });
+    }
     charts.weightConf.__relabel = () => placeBubbleLabels(charts.weightConf, opt.series[0].data, bubbleSize);
     charts.weightConf.__relabel();
   }

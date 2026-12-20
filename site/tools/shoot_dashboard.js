@@ -553,19 +553,14 @@ function gifCoverHTML(dashboard) {
     await cp.screenshot({ path: `${OUT_DIR}/social-card.png` });
     await cardCtx.close();
 
-    // 3) 16:9 first-screen per-tab captures + 960x540 cover frame for dashboard.gif
+    // 3) Silky smooth 16:9 per-tab full-scroll captures -> assemble_dashboard_gif.py
+    //    (restores smooth vertical scroll + cubic-eased horizontal tab slides with pinned nav bar)
     if (CAPTURE_GIF) {
-      const coverCtx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
-      const coverPage = await coverCtx.newPage();
-      await coverPage.setContent(gifCoverHTML(dashboard), { waitUntil: 'networkidle' });
-      await coverPage.waitForTimeout(150);
-      const coverPath = path.join(FRAME_DIR, 'cover.png');
-      await coverPage.screenshot({ path: coverPath });
-      await coverCtx.close();
-
-      // Clear any stale frames from previous runs so only clean 1-frame-per-tab captures exist.
+      // Clear any stale frames/cover from previous runs so smooth scroll+slide mode runs cleanly.
       for (const existing of fs.readdirSync(FRAME_DIR)) {
-        if (/^f\d+_\d+\.png$/.test(existing)) fs.unlinkSync(path.join(FRAME_DIR, existing));
+        if (/^f\d+_\d+\.png$/.test(existing) || existing === 'cover.png') {
+          fs.unlinkSync(path.join(FRAME_DIR, existing));
+        }
       }
 
       const gifCtx = await browser.newContext({
@@ -581,7 +576,7 @@ function gifCoverHTML(dashboard) {
         const header = document.querySelector('.topbar').getBoundingClientRect();
         return {
           width: innerWidth,
-          height: Math.ceil(header.bottom + 8),
+          height: Math.ceil(header.bottom + 4),
           buttons: tabs.map(tab => {
             const r = document.querySelector(`[data-tab=${tab}]`).getBoundingClientRect();
             return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
@@ -603,14 +598,28 @@ function gifCoverHTML(dashboard) {
           await Promise.all([...panel.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
           document.scrollingElement.scrollTop = 0;
         }, TABS[i]);
-        await gp.waitForTimeout(700);
-        await gp.screenshot({ path: `${FRAME_DIR}/f${i}_0.png`, animations: 'disabled' });
-        fs.copyFileSync(`${FRAME_DIR}/f${i}_0.png`, `${FRAME_DIR}/bottom-${TABS[i]}.png`);
-        captures.push({ tab: TABS[i], frames: 1, top: 0, bottom: 0 });
+        await gp.waitForTimeout(500);
+        const maxScroll = await gp.evaluate(() => {
+          const se = document.scrollingElement;
+          return Math.max(0, Math.round(se.scrollHeight - window.innerHeight));
+        });
+        // Smooth scroll steps: capture top + intermediate stops + true bottom.
+        // Capped at 4 scroll steps per tab so the full 6-tab walkthrough stays
+        // silky smooth AND comfortably within the <= 1.8 MB README GIF budget.
+        const steps = maxScroll > 60 ? Math.min(4, Math.max(2, Math.round(maxScroll / 420))) : 0;
+        for (let j = 0; j <= steps; j++) {
+          const y = steps === 0 ? 0 : Math.round((maxScroll * j) / steps);
+          await gp.evaluate((scrollY) => { document.scrollingElement.scrollTop = scrollY; }, y);
+          await gp.waitForTimeout(j === 0 ? 120 : 90);
+          await gp.screenshot({ path: `${FRAME_DIR}/f${i}_${j}.png`, animations: 'disabled' });
+        }
+        fs.copyFileSync(`${FRAME_DIR}/f${i}_${steps}.png`, `${FRAME_DIR}/bottom-${TABS[i]}.png`);
+        captures.push({ tab: TABS[i], frames: steps + 1, top: 0, bottom: maxScroll });
       }
-      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: true }, null, 2));
+      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: false }, null, 2));
       await gifCtx.close();
-      console.log(`✓ win-rate card + social card; cover + ${TABS.length} 16:9 gif frames → ${FRAME_DIR}`);
+      const totalFrames = captures.reduce((s, c) => s + c.frames, 0);
+      console.log(`✓ win-rate card + social card; ${totalFrames} smooth 16:9 gif frames across ${TABS.length} tabs → ${FRAME_DIR}`);
     } else {
       console.log('✓ win-rate card + social card; GIF frame capture skipped');
     }
