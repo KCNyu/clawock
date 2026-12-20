@@ -5,6 +5,13 @@ The host runner supervises Claude Code (`claude`), Codex (`codex`), OpenCode
 MiniMax Code (`mcode`). The [queue contract](../../../docs/architecture/task-queue.md)
 covers task ordering, deadlines, mandates, appends, notification receipts and overrides.
 
+> **Source of truth:** `/root/tools/agent-dispatch/` is an **installed copy**, not a
+> standalone host-local repo. Edit `ops/host/agent-dispatch/` (runner/CLI/helpers/tests)
+> and `ops/host/task_queue_ops.py` + `ops/host/model_prices.json` (queue ops & pricing)
+> in a clawock worktree PR, merge after CI, then run `ops/host/refresh_live.sh` (or
+> `install_agent_dispatch.sh` + `install_task_queue_ops.sh` with `--check`). Only
+> `limits.env` and `notify.env` stay host-only.
+
 ## Model selection
 
 Codex reads `$CODEX_HOME/models_cache.json` (normally `/root/.codex/models_cache.json`).

@@ -124,3 +124,13 @@ def test_clawock_dsh_readme_lists_every_required_limits_key(tmp_path):
     (dest / "limits.env").write_text("".join(f"{k}=1\n" for k in re.findall(r"`([A-Z0-9_]+)`", blocks[0])))
     r = run(dest)
     assert r.returncode == 0, r.stderr
+
+
+def test_dispatch_contract_and_readme_name_repo_source_of_truth():
+    dispatch_text = (SRC / "dispatch.sh").read_text(encoding="utf-8")
+    assert "仓库真源与安装副本" in dispatch_text
+    assert "/root/tools/agent-dispatch/" in dispatch_text
+    assert "ops/host/" in dispatch_text
+    assert "refresh_live.sh" in dispatch_text
+    readme_head = "\n".join((SRC / "README.md").read_text(encoding="utf-8").splitlines()[:20])
+    assert "Source of truth:" in readme_head and "ops/host/agent-dispatch/" in readme_head
