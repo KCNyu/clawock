@@ -29,6 +29,14 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       await clickTab(page, tab);
       await waitForTab(page, tab);
     }
+    if (phase === "after") {
+      const tabs = page.locator(".topbar .tab-btn");
+      assert.deepEqual(await tabs.allTextContents(),
+        ["Overview", "Holdings", "Risk", "Signals", "Plan", "Reflect"]);
+      assert(await tabs.evaluateAll(buttons => buttons.every(button =>
+        button.scrollWidth <= button.clientWidth + 1 && button.getBoundingClientRect().left >= 0 &&
+        button.getBoundingClientRect().right <= innerWidth + 1)), key + "-" + tab);
+    }
     const shot = suffix => page.screenshot({ path: out + "/" + key + "-" + tab + suffix + ".png",
       animations: "disabled" });
     const current = await shot("");
