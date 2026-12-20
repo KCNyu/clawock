@@ -10,14 +10,14 @@ decision records only.
 - **One continuous reading surface.** A pale-sky canvas in light mode
   and deep midnight ink in dark mode carry a static aurora (no drifting blobs).
   Dashboard sections share this canvas. Transparent edges preserve alignment.
-  Spacing groups 14px headings and quieter subheads. Overlapping carousel
-  slides and floating menus keep their own readable surfaces.
-  The sticky header fades into the canvas. The tab rail has no painted track.
-  A moving beam and faint inset highlight identify the selected view.
+  Spacing groups 14px headings and quieter subheads. Transparent carousel
+  slides travel side by side. Floating menus retain an independent surface.
+  Only the desktop header blurs scrolling text. The tab rail has no painted track.
+  A moving beam and stronger type identify the selected view.
 - **Glass belongs to chrome.** Real `backdrop-filter` is restricted to the sticky
   topbar, the site-menu popover, the decision-map drawer and the equity tooltip.
-  Segmented controls and chips use a zero-cost glass recipe: blue-tinted
-  translucent fill, 1px specular rim, soft top highlight and contact shadow.
+  Segmented controls use an unpainted track with a 6% blue wash on the
+  selected value. Focus rings and the solid reduced-transparency fallback remain.
 - **Colour carries meaning.** Cobalt is the interaction/brand and US hue, violet
   marks Hong Kong, mint is positive, rose is negative and amber is caution.
   Every hue has a separate `*-ink` step for text on tinted surfaces. Dark mode
@@ -37,7 +37,7 @@ decision records only.
 
 - Wide screens (≥1280px) share one 65px glass bar: brand left, centred view
   switcher, site-menu trigger and refresh right. 1024–1279px puts the view
-  switcher on a second row; phones use a scrollable glass capsule track and keep
+  switcher on a second row; phones use an unpainted row and keep
   all six tabs visible at 320px.
 - The site menu is an **overlay popover**, never an in-flow disclosure. It is
   absolutely positioned below the bar (below the view strip on compact
@@ -92,8 +92,8 @@ external runtime, font or CSS bundle):
   fade in on a 30–105 ms stagger (opacity/clip only, so geometry never
   shifts while the popover settles); disclosure chevrons rotate on the spring
   curve.
-- **Animate UI (disclosures / icons)**: folds and expanders share one glass
-  capsule face with a centered full-width more-toggle; menu icons use a clean
+- **Animate UI (disclosures / icons)**: folds and expanders share a transparent
+  resting state with a centered full-width more-toggle; menu icons use a clean
   NeatIcons-style 1.6px outline set (15px) with explicit `width`/`height` and
   `fill`/`stroke` attributes so a stale or missing stylesheet can never turn
   them into oversized filled glyphs.

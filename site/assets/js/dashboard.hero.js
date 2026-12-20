@@ -1600,9 +1600,6 @@
     const SPRING = 0.26;      // 换牌弹簧 response（秒）
     const PROJ_D = 0.998;     // 动量投影衰减（iOS 食谱）
     const HORIZON = PROJ_D / (1 - PROJ_D) / 1000;   // ≈0.499s
-    const PEEK = 8;           // 每层露边（px；恒定，不随宽度变）
-    const INSET = 8;          // 每层单边缩进（px；由 scaleX 换算）
-    const DEPTH = 2;          // 台面上最多两层露边
     const SNAP = 0.25;        // 换一张的位移阈值（牌宽占比；动量投影后判）
     let idx = 0;        // 吸附位
     let cur = 0;        // 连续位置（牌为单位；静止时 == idx）
@@ -1627,22 +1624,9 @@
     function pose(i, w, active) {
       const el = cards[i];
       const d = i - cur;
-      let tx = 0, ty = 0, sx = 1, op = 1, vis = true;
-      if (d <= -1 || d > DEPTH + 0.2) {
-        vis = false;                                   // 抽完的 / 太深的
-      } else if (d < 0) {
-        const u = -d;                                  // 抽走进度 0→1
-        tx = -u * w;
-        op = u <= 0.5 ? 1 : Math.max(0, 1 - (u - 0.5) / 0.5);
-      } else {
-        const dd = Math.min(d, DEPTH);                 // 台面第 d 层
-        ty = PEEK * dd;
-        sx = Math.max(0, 1 - 2 * INSET * dd / w);
-      }
-      el.style.visibility = vis ? "visible" : "hidden";
-      el.style.opacity = op === 1 ? "" : op.toFixed(3);
-      el.style.transform =
-        `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scaleX(${sx.toFixed(5)})`;
+      // Transparent slides travel side by side so their text never overlaps.
+      el.style.visibility = Math.abs(d) < 1 ? "visible" : "hidden";
+      el.style.transform = `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
       const top = i === active;
       if (el.inert !== !top) el.inert = !top;
       el.setAttribute("aria-hidden", top ? "false" : "true");

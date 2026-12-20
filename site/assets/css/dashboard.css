@@ -3168,7 +3168,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .verdict-deck-stage {
   position: relative; flex: 1; min-height: 0;
   touch-action: pan-y; cursor: grab;
-  overflow: clip; overflow-clip-margin: 8px;
+  overflow: clip;
 }
 .verdict-deck-stage.is-dragging { cursor: grabbing; }
 .deck-card {
@@ -3185,6 +3185,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   box-shadow: var(--shadow-card);
   will-change: transform;
 }
+.verdict-deck:not([data-deck-bound]) .deck-card + .deck-card { visibility: hidden; }
 .deck-card::before { display: none; }
 .deck-dots {
   flex: 0 0 auto; align-self: center;
@@ -3218,7 +3219,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
               transform var(--duration-standard) var(--ease-out);
 }
 .deck-card.deck-preenter > * { transition: none; opacity: 0; transform: translateY(6px); }
-.deck-card[aria-hidden="true"] > * { opacity: 0; }
 .deck-card.deck-enter > *:nth-child(1) { transition-delay: 30ms; }
 .deck-card.deck-enter > *:nth-child(2) { transition-delay: 55ms; }
 .deck-card.deck-enter > *:nth-child(n+3) { transition-delay: 80ms; }
@@ -3306,7 +3306,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 @media (max-width: 600px) {
   .deck-card .today-highlights { grid-template-columns: minmax(0, 1fr); }
 }
-/* 底色用不透明 --fill-inset */
+
 .deck-card .hl-chip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
   min-width: 0; max-width: 100%; min-height: 30px; padding: 5px 10px;
@@ -5194,27 +5194,72 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
 }
 .tab-lens { display: block; }
 
-/* The pager owns the reading surface. Preserve the transparent 1px insets
-   for alignment and the solid faces of overlapping slides and popovers. */
+/* The canvas continues through the header. Mobile panels scroll independently,
+   so the header only needs a veil on desktop where text passes beneath it. */
 @media not (prefers-reduced-transparency: reduce) {
   .dashboard .topbar {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    background: linear-gradient(var(--glass-topbar), transparent);
+    background: linear-gradient(color-mix(in srgb, var(--glass-topbar) 45%, transparent), transparent);
     border-bottom-color: transparent;
     box-shadow: none;
   }
-  .dashboard .topbar .tabs,
-  .dashboard .brand-mark,
-  :where(.dashboard) .site-menu-btn {
+  @media (max-width: 1023px) {
+    .dashboard .topbar {
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  .dashboard .topbar :is(.tabs, .brand-mark, .site-menu-btn, .tab-btn, .tabs .tab-btn.active),
+  .dashboard .panel :is(.deck-dots, .mkt-seg, .dm-seg, .mkt-seg-btn,
+      .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
+      .event-link, .overview-jump, .shadow-toggle, .pt-expand, .dbt-more, .pt-fold,
+      .fold-inline > summary, .fold-note > summary) {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
   }
-  .dashboard .topbar .tabs .tab-btn.active {
+  .dashboard .tabs.is-lens-ready .tab-lens {
+    opacity: .55;
+    box-shadow: none;
+  }
+  .dashboard .panel :is(.mkt-seg-btn.active, button[aria-pressed="true"],
+      .fold-inline[open] > summary, .fold-note[open] > summary),
+  .dashboard .site-menu[open] > .site-menu-btn {
     background-color: var(--glass-track);
+    color: var(--accent-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .dashboard :is(.topbar, .panel) :is(.site-menu-btn, .tab-btn, .mkt-seg-btn,
+        .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
+        .event-link, .overview-jump, .shadow-toggle, .pt-expand, .dbt-more,
+        .pt-fold, .fold-inline > summary, .fold-note > summary):hover:not(:disabled) {
+      background-color: var(--glass-track);
+      box-shadow: none;
+    }
+  }
+
+  /* Keep solid sticky columns and overlays. Group ordinary readings by
+     alignment and spacing, leaving status colours and chart marks intact. */
+  .dashboard .panel {
+    --section-rule: transparent;
+    --spotlight: var(--glass-pill);
+  }
+  .dashboard .panel :is(.hero-rail, .hero-rail-cell, .overview-strip-cell,
+      .market-grid, .market-cell, .sv-grid, .sv-cell, .kpi-grid, .kpi-cell,
+      .mkt-breakdown, .mkt-card, .macro-cell, .deck-card, .deck-card .hl-chip),
+  #riskm .risk-cell {
+    background: transparent;
     border-color: transparent;
-    box-shadow: inset 0 1px 0 var(--spec-wash);
+    box-shadow: none;
+  }
+  .dashboard .panel :is(.risk-alert, .inset-block, .infl-row, .peer-div-row,
+      .anomaly, .mover-card, .sector-block, .add-campaign-leg, .campaign-market,
+      .br-point, .bear-case, .dbt-case, .pt-row, .timing-zone) {
+    background: color-mix(in srgb, var(--glass-track) 45%, transparent);
+    border-color: transparent;
+    box-shadow: none;
   }
 }
 .dashboard .panel.active:not(#panel-hero) > :is(.card, .reading-group),
@@ -5223,9 +5268,6 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-}
-.dashboard .hero-rail {
-  background: linear-gradient(transparent, var(--glass-track), transparent);
 }
 .dashboard .panel :is(#regime-card, #relative-market, #today-action-card) > .sub-block + .sub-block,
 .dashboard .panel .reading-group > .reading-section + .reading-section,

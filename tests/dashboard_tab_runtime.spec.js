@@ -1482,7 +1482,8 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".topbar", ".tabs", ".hero-deck", ".overview-strip"].map(selector => {
+              flatSurfaces: [".topbar", ".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
+                ".overview-strip", ".deck-card", ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
@@ -1503,15 +1504,16 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
-            assert.match(controls.blur, /blur\(/);
+            if (width === 390) assert.equal(controls.blur, "none");
+            else assert.match(controls.blur, /blur\(/);
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
               assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
             }
-            assert.match(controls.sheen, /linear-gradient/);
-            assert.match(controls.shadow, /inset/);
-            assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");
+            assert.equal(controls.sheen, "none");
+            assert.equal(controls.shadow, "none");
+            assert.equal(controls.lens, "rgba(0, 0, 0, 0)");
             assert(controls.beam && controls.beam.display !== "none" && controls.beam.width >= 12,
               "the sliding tab lens is missing: " + JSON.stringify(controls.beam));
             assert(controls.beam.centerDelta <= 1.5,
@@ -2641,6 +2643,7 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
 
   const read = () => page.evaluate(() => ({
     cards: [...document.querySelectorAll("#verdict-deck .deck-card")].map(el => ({
+      left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right,
       theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
     })),
     dots: [...document.querySelectorAll("#verdict-deck-dots .deck-dot")].map(el => ({
@@ -2649,6 +2652,10 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   }));
   const assertActive = async expected => {
     const state = await read();
+    for (let i = 1; i < state.cards.length; ++i) {
+      assert(state.cards[i].left >= state.cards[i - 1].right - 1,
+        "transparent slides must never paint over each other");
+    }
     assert.equal(state.cards.length, state.dots.length,
       "the pager count diverged from the card count");
     assert.deepEqual(state.dots.map(dot => dot.label),
