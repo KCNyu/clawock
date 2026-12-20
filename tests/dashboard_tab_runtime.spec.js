@@ -1826,6 +1826,12 @@ async function testDashboardGuides(browser, base) {
           root.scrollTop = 0;
           window.scrollTo({ top: 0, behavior: "instant" });
         });
+        if (phase === "after" && tab === "risk") {
+          const fills = await panel.locator("#riskm .risk-grid, #riskm .risk-cell")
+            .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+          assert(fills.length > 1 && fills.every(fill => fill === "rgba(0, 0, 0, 0)"),
+            "both the risk grid and its cells must share the canvas");
+        }
         views[tab] = await panel.evaluate(root => {
           const boxes = [...root.querySelectorAll(":scope > .card")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);

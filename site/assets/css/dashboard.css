@@ -3307,6 +3307,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .deck-card .today-highlights { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* 减少透明度模式下，底色用不透明 --fill-inset；常规模式与轮播共用画布。 */
 .deck-card .hl-chip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
   min-width: 0; max-width: 100%; min-height: 30px; padding: 5px 10px;
@@ -5231,7 +5232,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
     color: var(--accent-ink);
   }
   @media (hover: hover) and (pointer: fine) {
-    .dashboard :is(.topbar, .panel) :is(.site-menu-btn, .tab-btn, .mkt-seg-btn,
+    .dashboard :is(.topbar, .panel) :is(.site-menu-btn, .tab-btn:not(.active), .mkt-seg-btn,
         .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
         .event-link, .overview-jump, .shadow-toggle, .pt-expand, .dbt-more,
         .pt-fold, .fold-inline > summary, .fold-note > summary):hover:not(:disabled) {
@@ -5243,12 +5244,13 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   /* Keep solid sticky columns and overlays. Group ordinary readings by
      alignment and spacing, leaving status colours and chart marks intact. */
   .dashboard .panel {
-    --section-rule: transparent;
     --spotlight: var(--glass-pill);
   }
   .dashboard .panel :is(.hero-rail, .hero-rail-cell, .overview-strip-cell,
       .market-grid, .market-cell, .sv-grid, .sv-cell, .kpi-grid, .kpi-cell,
-      .mkt-breakdown, .mkt-card, .macro-cell, .deck-card, .deck-card .hl-chip),
+      .mkt-breakdown, .mkt-card, .macro-cell, .deck-card, .deck-card .hl-chip,
+      .deck-card .today-movers),
+  #riskm .risk-grid,
   #riskm .risk-cell {
     background: transparent;
     border-color: transparent;
