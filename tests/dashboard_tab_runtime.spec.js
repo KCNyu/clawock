@@ -26,7 +26,7 @@ const MIME = {
   ".svg": "image/svg+xml",
 };
 
-function serveWorkspace(siteRoot = path.resolve(ROOT, "site")) {
+function serveWorkspace(siteRoot = path.resolve(ROOT, "site"), gzip = false, pages = false) {
   return http.createServer((request, response) => {
     const urlPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const relative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
@@ -39,10 +39,18 @@ function serveWorkspace(siteRoot = path.resolve(ROOT, "site")) {
       return;
     }
     response.writeHead(200, {
+      ...(gzip ? { "content-encoding": "gzip" } : {}),
       "content-type": MIME[path.extname(filename)] || "application/octet-stream",
       "cache-control": "no-store",
     });
-    fs.createReadStream(filename).pipe(response);
+    if (pages && relative === "index.html") {
+      const html = fs.readFileSync(filename, "utf8").replace(/^---\nlayout: null\n---\n/, "");
+      response.end(gzip ? require("node:zlib").gzipSync(html) : html);
+      return;
+    }
+    const stream = fs.createReadStream(filename);
+    if (gzip) stream.pipe(require("node:zlib").createGzip()).pipe(response);
+    else stream.pipe(response);
   });
 }
 
@@ -320,11 +328,11 @@ async function testGuardrailTallyFollowsTheRows(browser, base) {
   });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await waitForTab(page, "hero");
-  assert.equal(await page.locator("#overview-guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#overview-guardrail-count").textContent(), "2 项触发");
   assert.equal(await page.locator("#overview-guardrail-list .risk-alert").count(), 2);
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
-  assert.equal(await page.locator("#guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#guardrail-count").textContent(), "2 项触发");
   assert.equal(await page.locator("#guardrail-list .risk-alert").count(), 2);
   await page.close();
 }
@@ -431,9 +439,12 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   const at = await page.evaluate(() => {
     const host = document.getElementById("hero-spark");
     const plot = host.querySelector(".hs-scrub").getBoundingClientRect();
-    const low = host.querySelector(".hs-low").getBoundingClientRect();
+    const curve = host.querySelector(".hs-line");
+    const vertices = curve.getAttribute("d").slice(1).split("L")
+      .map(pair => pair.trim().split(" ").map(Number));
+    const low = vertices.reduce((a, b) => b[1] > a[1] ? b : a);
     return {
-      lowX: low.left + low.width / 2, rightX: plot.right - 1, y: plot.top + plot.height / 2,
+      lowX: new DOMPoint(...low).matrixTransform(curve.getScreenCTM()).x, rightX: plot.right - 1, y: plot.top + plot.height / 2,
       foot: host.querySelector(".hs-foot-low").textContent,
       headline: document.getElementById("hero-pnl").textContent.trim(),
       idle: getComputedStyle(host.querySelector(".hs-read")).visibility,
@@ -511,6 +522,7 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await waitForData(page);
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
+  await page.locator(".reading-fold:has(#ext-grid) > summary").click();
   const read = key => page.evaluate(id => {
     const root = document.getElementById(id);
     root.querySelector(".pr-more").open = true;
@@ -637,6 +649,8 @@ async function testMissingFxDoesNotFabricateCombinedValues(browser, base) {
 
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
+  await page.locator("#returns-detail > summary").click();
+  await page.locator("#daily-detail > summary").click();
   await page.waitForFunction(() => window.echarts &&
     window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")) &&
     window.echarts.getInstanceByDom(document.getElementById("chart-realized")));
@@ -849,6 +863,7 @@ async function testCurrentHoldingsOwnDecisionMatrixMembership(browser, base) {
   assert.deepEqual(membership.rendered, membership.active,
     "stale brief projection still owns current-holdings membership");
   assert(!membership.rendered.includes("CLOSED"), "sold-out projection row survived");
+  await page.locator("#changes > summary").click();
   assert.match(await page.locator("#add-campaign-card").innerText(), /US ·|HK ·/,
     "campaign did not keep markets separate");
   assert.match(await page.locator("#add-campaign-card").innerText(), /收集样本中 · n=0/,
@@ -1432,7 +1447,7 @@ async function testDashboardGuides(browser, base) {
       await page.route(base, route => route.fulfill({ contentType: "text/html",
         body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
-        for (const file of ["hero", "render", "ui"]) {
+        for (const file of ["hero", "render", "ui", "charts"]) {
           const asset = "site/assets/js/dashboard." + file + ".js";
           const body = require("node:child_process").execFileSync("git", ["show", "HEAD^1:" + asset], { cwd: ROOT });
           await page.route("**/assets/js/dashboard." + file + ".js", route =>
@@ -1443,6 +1458,7 @@ async function testDashboardGuides(browser, base) {
       }
       await page.goto(base, { waitUntil: "networkidle" });
       await waitForData(page);
+      if (phase === "after") await page.locator("#data-health").evaluate(el => { el.closest("details").open = true; });
       const metrics = await page.evaluate(async () => {
         await document.fonts.ready;
         const edges = selector => {
@@ -1614,21 +1630,18 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              if (width === 390) assert(Math.abs(geometry.triggerGap) <= 1, JSON.stringify(geometry));
-              else assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
-                if (width === 390) assert.equal(item.top, geometry.items[0].top);
-                else assert.equal(item.left, geometry.items[0].left);
+                assert.equal(item.left, geometry.items[0].left);
                 assert(item.height >= 44, `menu item ${i} is ${item.height}px tall`);
-                if (i && width !== 390) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
+                if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
-              if (width === 390) assert.equal(geometry.menuBottom, geometry.tabsBottom);
-              else assert(geometry.menuBottom > geometry.tabsBottom);
+              assert(geometry.menuBottom > geometry.tabsBottom);
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
-              if (width === 390) assert(geometry.open.main.y >= geometry.menuBottom);
+              if (width === 390) assert(geometry.triggerGap >= 44);
               for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
@@ -1651,6 +1664,7 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "risk" && dir && [390, 1440].includes(width)) {
+          if (phase === "after") await panel.locator(".reading-fold:has(#ext-grid) > summary").click();
           const block = panel.locator("#ext-grid");
           for (const colorScheme of ["dark", "light"]) {
             await page.emulateMedia({ colorScheme });
@@ -1659,6 +1673,7 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
+          await panel.locator("#daily-detail > summary").click();
           const card = panel.locator("#daily-performance");
           await page.waitForFunction(() =>
             window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
@@ -1683,6 +1698,7 @@ async function testDashboardGuides(browser, base) {
           assert.match(await card.locator("h3").innerText(), /每日.*USD-eq/);
         }
         if (tab === "hero" && phase === "after") {
+          await panel.locator(".reading-fold:has(#portfolio-legs) > summary").click();
           assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
           assert.equal(await panel.locator("#hero-spark svg").count() > 0, true);
           if (dir) await panel.locator("#portfolio-review").screenshot({
@@ -2423,10 +2439,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         height: Math.round(host.getBoundingClientRect().height),
         label: svg.getAttribute("aria-label") || "",
         points: (svg.querySelector(".hs-line")?.getAttribute("d") || "").split("L").length,
-        // 最低点是第几个点：标线的 x1 与折线顶点同一个 x(i).toFixed(1)。
+        // The low point has the largest SVG y coordinate.
         lowIndex: (svg.querySelector(".hs-line")?.getAttribute("d") || "")
-          .slice(1).split("L").map(p => p.trim().split(" ")[0])
-          .indexOf(svg.querySelector(".hs-low")?.getAttribute("x1")),
+          .slice(1).split("L").map(p => Number(p.trim().split(" ")[1]))
+          .reduce((low, y, i, ys) => y > ys[low] ? i : low, 0),
         areaFill: cs?.fill,
         opacity: Number(cs?.fillOpacity),
         endpoint: host.querySelector(".hs-axis.end")?.textContent,
@@ -2486,7 +2502,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     }
     if (!recovers) assert(!spark.foot.includes("自最低"),
       `hero spark footer prints 自最低 for a low on the latest points: ${spark.foot}`);
-    assert(spark.lowMark, "hero spark has no low-point marker line");
+    assert(!spark.lowMark, "the low-point line cuts through the area");
     assert(spark.footLowFits,
       "hero spark footer clips the numbers — 最低/自最低 must never be truncated");
     await context.close();
@@ -2632,7 +2648,7 @@ async function testHeroBrierChipNamesItsSample(browser, base) {
     });
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
-    const chip = page.locator("#today-highlights .hl-chip", { hasText: "Brier·30d" });
+    const chip = page.locator("#today-highlights .hl-chip", { hasText: "Brier · 30 日" });
     assert.equal(await chip.count(), 1, `n=${c.n}: the first-paint verdict lost its Brier chip`);
     assert.match((await chip.innerText()).trim(), c.text,
       `n=${c.n}: the Brier chip does not name its sample`);
@@ -2648,7 +2664,7 @@ async function testHeroBrierChipNamesItsSample(browser, base) {
 // first card; detail-only add-side tables do not belong in the first-paint deck.
 async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   const context = await browser.newContext({
-    viewport: { width: 1200, height: 900 }, reducedMotion: "no-preference",
+    viewport: { width: 390, height: 844 }, reducedMotion: "no-preference",
   });
   const page = await context.newPage();
   await stubLiveOrigin(page, {
@@ -2818,6 +2834,7 @@ async function testAddSideCardExplainsWhyThereIsNoAdd(browser, base) {
 
   const card = page.locator("#add-side-card");
   await card.waitFor({ state: "visible" });
+  for (const summary of await card.locator(".reading-fold > summary").all()) await summary.click();
   const text = await card.innerText();
   assert.match(text, /没有候选的原因/,
     "a silent zero add side is exactly the 47 days this card exists to end");
@@ -3073,6 +3090,7 @@ async function testTheValidationLedgerRendersItsVerdictsAndFitsAPhone(browser, b
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
 
+    await page.locator('[aria-controls="ledger-card"]').click();
     const seen = await page.evaluate(() => {
       const card = document.getElementById("ledger-card");
       if (!card) return { missing: true };
@@ -3137,6 +3155,7 @@ async function testEveryAddCampaignRowStartsOnTheSameLine(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
   await clickTab(page, "drill");
+  await page.locator("#changes > summary").click();
   await page.waitForSelector(".add-campaign-leg", { timeout: 10000 });
 
   const measure = () => page.evaluate(() => {
@@ -3210,6 +3229,7 @@ async function testTheSearchVisibilityCardFitsWithoutOverflowing(browser, base) 
     });
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
+    await page.locator("details.reading-fold:has(#search-card) > summary").click();
     await page.waitForSelector("#search-card", { timeout: 5000 });
 
     const seen = await page.evaluate(() => {
@@ -3361,6 +3381,7 @@ async function openDataHealth(browser, base, width, options = {}) {
     (name === "overview.json" || name === "dashboard.json") ? dataHealthFixture(json, { ...options, now }) : null });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
+  await page.locator("details.reading-fold:has(#data-health) > summary").click();
   await page.waitForSelector("#data-health:not(.is-pending)", { timeout: 5000 });
   return { context, page, state };
 }
@@ -3776,6 +3797,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   await waitForData(page);
   await clickTab(page, "plan");
   await waitForTab(page, "plan");
+  await page.locator("details.reading-fold:has(#plan-timeline) > summary").click();
   await page.waitForFunction(() => document.querySelectorAll("#plan-timeline .pt-row").length > 0,
     null, { timeout: 15000 })
     .catch(() => { throw new Error("the plan timeline never rendered") });
@@ -3867,6 +3889,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   // Reload retains #plan and its full projection; the overview-only wait is
   // deliberately inapplicable once a detail tab is selected.
   await waitForTab(page, "plan");
+  await page.locator(".reading-fold:has(#plan-timeline) > summary").click();
   const scenarioRow = page.locator("#plan-timeline .pt-row").first();
   await scenarioRow.scrollIntoViewIfNeeded();
   const scenarioText = await scenarioRow.innerText();
@@ -3905,6 +3928,7 @@ async function testTheDebateTrailIsAListOfCasesNotAWallOfText(browser, base) {
   await waitForData(page);
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
+  await page.locator('[aria-controls="self-grade-card"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".dbt-case").length > 0,
     null, { timeout: 15000 })
     .catch(() => { throw new Error("the debate trail never rendered") });
@@ -4080,6 +4104,7 @@ async function testASidecarStillReachesItsCardWhenThePagerIsStillSettling(browse
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
 
+  await page.locator('[aria-controls="decision-map-card"]').click();
   // 决策地图整块牌就是 decision_map 这个 sidecar 的消费者：它有行，就说明
   // sidecar 被应用了；它印着「没有载入」，就说明这条路径又断了。
   await page.waitForFunction(
@@ -4535,6 +4560,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
   await page.keyboard.press("Escape");
   await page.evaluate(() => document.getElementById("tab-reflect")?.click());
   await page.waitForTimeout(500);
+  await page.locator('[aria-controls="decision-map-card"]').click();
   const bucket = page.locator(".dm-cell[tabindex='0']").first();
   if (await bucket.count()) {
     await bucket.click();
@@ -4648,7 +4674,7 @@ async function testTheAgeTailUsesHongKongTime(browser, base) {
 }
 
 async function testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base) {
-  for (const width of [1200, 430, 393, 390, 320]) {
+  for (const width of [1200, 430, 393, 390, 375, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
     const page = await context.newPage();
     await page.goto(base, { waitUntil: "networkidle" });
@@ -4656,7 +4682,10 @@ async function testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base) {
     const collisions = await page.evaluate(() => {
       const samples = {
         "market-asof": ["(行情 10-02)", "(刚刚)", "(3 分钟前)", "(2 小时前)", "(1 天前)"],
-        "last-updated": [
+        "last-updated": innerWidth < 430 ? [
+          document.getElementById("last-updated").textContent,
+          "59 分钟前", "部分刷新失败", "已刷新",
+        ] : [
           "· 生成于 刚刚 · 06:44 UTC",
           "· 生成于 3 分钟前 · 06:41 UTC",
           "· 生成于 2 小时前 · 04:44 UTC",
@@ -4771,6 +4800,7 @@ async function testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base) {
   await page.waitForTimeout(300);
   for (const row of await page.evaluate(scan)) invisible.add(`site-menu-open ${row}`);
   await page.keyboard.press("Escape");
+  await page.locator('[aria-controls="decision-map-card"]').click();
   const bucket = page.locator(".dm-cell[tabindex='0']").first();
   if (await bucket.count()) {
     await bucket.click();
@@ -4916,7 +4946,7 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   // The renderers, the full document and Holdings' sidecars used to START
   // downloading when the first swipe settled, so that swipe always ended on a
   // network wait. They are fetched on idle after the first paint instead; the
-  // switch itself must then need nothing but the chart bundle.
+  // two speculative feeds leave the decision trail for the actual switch.
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const state = observe(page);
   await stubLiveOrigin(page);
@@ -4929,7 +4959,7 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   await waitForData(page);
   await page.waitForFunction(() =>
     hasTabRenderer("drill") && !!FULL_DASHBOARD &&
-    ["decision_trail", "shadow_portfolio", "brief_projection"].every(k =>
+    ["em_news", "shadow_portfolio", "brief_projection"].every(k =>
       SIDECAR_STATE.get(k)?.ready), null, { timeout: 15000 })
     .catch(() => { throw new Error("the detail path was not warmed after the first paint"); });
   assert.equal(await page.evaluate(() => DATA?.projection), "overview",
@@ -4938,8 +4968,8 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   const before = data.length;
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
-  assert.deepEqual(data.slice(before), [],
-    "the first tab away from Overview still waited on data requests");
+  assert.deepEqual(data.slice(before), ["decision_trail.json"],
+    "only the decision trail should wait for intent");
   assert.equal(state.detailRequests, 1, "the warm-up and the tab did not share one bundle request");
   assert.equal(state.fullRequests, 1, "the warm-up and the tab did not share one full document");
   // The Overview brief card and Holdings read the same file.
@@ -5018,10 +5048,12 @@ async function testADataBranchThatNeverAnswersFallsBackToThisOrigin(browser, bas
   const panel = page.locator('.panel[data-panel="drill"]');
   assert.equal(await panel.getAttribute("aria-busy"), "true",
     "a tab waiting on its data must say so");
+  assert.ok(await panel.locator(".skeleton").isVisible());
   assert.notEqual(
     await panel.evaluate(el => getComputedStyle(el, "::before").content), "none",
     "the busy state has no visible label");
   await waitForTab(page, "drill");
+  assert.ok(await panel.locator(".skeleton").isHidden());
   assert.ok(swallowed > 0, "fixture: the data branch was never asked");
   assert.equal(await panel.locator(".panel-load-error").count(), 0,
     "falling back to this origin still ended on the failure message");
@@ -5104,6 +5136,7 @@ async function testDailyPnlUsesOneLatestReadingPerMarketSession(browser, base) {
     await waitForData(page);
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
+    await page.locator("#daily-detail > summary").click();
     await page.waitForFunction(() => window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
     const values = await page.evaluate(() => {
       const chart = window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")).getOption();
@@ -5216,6 +5249,7 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     await waitForData(page);
     await clickTab(page, "risk");
     await waitForTab(page, "risk");
+    await page.locator(".reading-fold:has(#exposure-card) > summary").click();
     await page.waitForSelector("#expo-us .expo-sectors li", { timeout: 10000 });
     const legs = await page.evaluate(() => ["us", "hk"].map(leg => {
       const root = document.getElementById(`expo-${leg}`);
@@ -5306,6 +5340,12 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
       for (const tab of ["drill", "reflect"]) {
         await page.evaluate(t => document.querySelector(`.tab-btn[data-tab="${t}"]`).click(), tab);
         await waitForTab(page, tab);
+        if (tab === "drill") await page.locator("#changes > summary").click();
+        else {
+          await page.locator("#returns-detail > summary").click();
+          await page.locator("#daily-detail > summary").click();
+        }
+        if (tab === "reflect") await page.locator('[aria-controls="self-grade-card"]').click();
         const result = await settled();
         assert.deepEqual(result.faults, [], `${width}px ${tab}`);
         if (tab === "reflect") {
@@ -5405,6 +5445,7 @@ async function testGoldHistoryDetailsExpandFromOneLine(browser, base) {
       },
     });
     await page.goto(base + "#overview");
+    await page.locator(".reading-fold:has(#gold-london) > summary").click();
     const details = page.locator("#gold-london details").filter({ hasText: summary });
     const label = details.locator("summary");
     await label.waitFor({ state: "visible" });
@@ -5472,6 +5513,7 @@ async function testBenchmarkScoresShowBothDenominators(browser, base) {
     } });
     await page.goto(base + "#reflect", { waitUntil: "domcontentloaded" });
     await waitForTab(page, "reflect");
+    await page.locator('[aria-controls="self-grade-card"]').click();
     await page.waitForSelector(".benchmark-scorecard tbody tr");
     const rows = await page.locator(".benchmark-scorecard tbody tr").allTextContents();
     assert.equal(rows.length, 5);
@@ -5511,6 +5553,7 @@ async function testDashboardTraysKeepTheirSummariesAnchored(browser, base) {
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
 
+  await page.locator("#changes > summary").click();
   for (const id of ["shadow-portfolio-toggle"]) {
     const button = page.locator("#" + id);
     const trayId = await button.getAttribute("aria-controls");

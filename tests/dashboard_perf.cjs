@@ -154,6 +154,13 @@ async function replay(browser, viewport, base) {
     });
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
+    if (await page.locator("#daily-detail").count()) {
+      assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
+      await page.evaluate(() => {
+        document.getElementById("daily-detail").open = true;
+        document.getElementById("returns-detail").open = true;
+      });
+    }
     await page.waitForFunction(() => window.echarts &&
       echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")) &&
       echarts.getInstanceByDom(document.getElementById("chart-realized")));

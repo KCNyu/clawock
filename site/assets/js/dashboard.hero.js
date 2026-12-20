@@ -198,8 +198,8 @@
                     neutral:  { tone:"flat", stance:"按常规条件判断" },
                     risk_off: { tone:"bad",  stance:"防御·先减杠杆" } };
       const r = map[rg.label] || map.neutral;
-      chips.push(chip(r.tone, "Regime",
-        escapeHtml(rg.label.replace("_", " ")), escapeHtml(r.stance)));
+      chips.push(chip(r.tone, "市场",
+        ({ risk_on: "偏进取", risk_off: "偏防御", neutral: "中性" })[rg.label] || "待确认", escapeHtml(r.stance)));
     }
 
     const dd = decisionDeltaSummary();
@@ -266,7 +266,7 @@
       const thin = brierN == null || brierN < 8;
       const sample = brierN == null ? "样本量未知" : `n=${brierN}${thin ? " 样本少" : ""}`;
       const baseline = dm.brier_baseline_loo == null ? "" : `基线 ${fixed(Number(dm.brier_baseline_loo), 3)}`;
-      chips.push(chip(thin ? "flat" : dm.brier_beats_baseline ? "ok" : "warn", "Brier·30d",
+      chips.push(chip(thin ? "flat" : dm.brier_beats_baseline ? "ok" : "warn", "Brier · 30 日",
         fixed(Number(dm.brier), 3), [baseline, sample].filter(Boolean).join(" · ")));
     }
 
@@ -430,7 +430,7 @@
     if (currentTab() === t) ensureTabCharts(t);
   }
 
-  function render() {
+  function render(onPaint) {
     if (!DATA) return;
     const version = ++RENDER_VERSION;
     const activeTab = currentTab();
@@ -441,6 +441,7 @@
       renderBuildStatus();
       syncDeskRail();
       ensureVisibleCharts();
+      onPaint?.();
     });
   }
 
@@ -780,7 +781,7 @@
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk"),
       peakCell,
-      cell("遵守率 30d", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
+      cell("遵守率 30 日", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
         railMeter(ae.rate == null ? null : ae.rate * 100,
           `主动 call · n=${ae.known == null ? DASH : ae.known}`
           + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
@@ -820,7 +821,8 @@
         return `<tr><th scope="row">${title}</th>` +
           amounts.map((amount, i) => {
             const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
-            return `<td${cls}>${fmtMoney(amount, currency)}</td>`;
+            const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"][i];
+            return `<td${cls}><span class="ledger-heading">${label}</span>${fmtMoney(amount, currency)}</td>`;
           }).join("") + `</tr>`;
       };
       legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
@@ -841,7 +843,7 @@
         .sort((a, b) => a.pnl_percent - b.pnl_percent);
       const maxAbsPnl = Math.max(10, ...ranked.map(h => Math.abs(h.pnl_percent)));
       const pnlBarRow = h => {
-        const w = Math.max(4, Math.min(100, Math.round(Math.abs(h.pnl_percent) / maxAbsPnl * 100)));
+        const w = Math.abs(h.pnl_percent) / maxAbsPnl * 50;
         const cls = pnlClass(h.pnl_percent);
         return `<div class="pr-bar-row"><span class="pr-tk">${escapeHtml(h.ticker)}</span>` +
           `<span class="pr-track" aria-hidden="true"><i class="${cls}" style="width:${w}%"></i></span>` +
@@ -960,13 +962,11 @@
       + gridLines
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
-      + `<line class="hs-low" x1="${x(li).toFixed(1)}" y1="0"`
-      + ` x2="${x(li).toFixed(1)}" y2="${y(lowest).toFixed(1)}"/>`
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
-      + [...new Set([0, hi, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
+      + [...new Set([0, hi, (hi + lo) / 2, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
         .map(v => `<span class="hs-axis" style="top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
-      + `<span class="hs-axis end" style="top:${endY}">${heroMoney(last, "USD")}</span>`
+      + `<span class="hs-axis end" style="top:clamp(12px, calc(${endY} ${y(last) < H / 2 ? "+" : "-"} 20px), 100% - 12px)">${heroMoney(last, "USD")}</span>`
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
       + ` aria-valuemin="0" aria-valuemax="${vals.length - 1}"`
       + ` aria-valuenow="${vals.length - 1}"`
@@ -1351,6 +1351,8 @@
       const text = todo.length
         ? `${todo.length} 项需处理${watch.size ? ` · ${watch.size} 项观察` : ""}`
         : (watch.size ? `${watch.size} 项观察中` : "一切正常");
+      const summary = document.getElementById("health-summary");
+      if (summary) summary.textContent = "· " + text;
       title.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(text)}`;
     }
     const trustBroken = late.length || igErr;
@@ -1616,6 +1618,7 @@
       dotsBox.appendChild(b); dots.push(b);
       cards[i].style.zIndex = n - i;
     }
+    const wide = window.matchMedia("(min-width: 1024px)");
     const W = () => stage.clientWidth || 1;
     function visualIndex() {
       return Math.max(0, Math.min(n - 1, Math.round(cur)));
@@ -1631,6 +1634,18 @@
       el.setAttribute("aria-hidden", top ? "false" : "true");
     }
     function paint() {
+      dotsBox.hidden = wide.matches;
+      if (wide.matches) {
+        deck.removeAttribute("aria-roledescription");
+        for (const card of cards) {
+          card.inert = false;
+          card.setAttribute("aria-hidden", "false");
+          card.style.visibility = "visible";
+          card.style.transform = "none";
+        }
+        return;
+      }
+      deck.setAttribute("aria-roledescription", "轮播");
       const w = W(), active = visualIndex();
       for (let i = 0; i < n; i++) pose(i, w, active);
       paintDots(active);
@@ -1679,6 +1694,7 @@
       setTimeout(() => el.classList.remove("deck-enter"), 450);
     }
     stage.addEventListener("pointerdown", (e) => {
+      if (wide.matches) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }   // 弹簧随时可打断
       drag = { x0: e.clientX, lx: e.clientX, lt: performance.now(), moved: false };
@@ -1719,6 +1735,7 @@
       if (movedFlag) { e.stopPropagation(); e.preventDefault(); movedFlag = false; }
     }, true);
     stage.addEventListener("keydown", (e) => {
+      if (wide.matches) return;
       if (e.key === "ArrowLeft") { e.preventDefault(); goTo(idx - 1); }
       if (e.key === "ArrowRight") { e.preventDefault(); goTo(idx + 1); }
     });
@@ -1781,19 +1798,7 @@
     const compactRows = rows.slice().sort((a, b) =>
       (SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0));
     targets.forEach(({ countEl, dirEl, listEl, compact }) => {
-      // 「9 触发」红字是判定卡里最后一个裸读数：数量改用点阵计数表达
-      // （一眼扫出严重度，不用读数），精确值退到 aria-label/title。槽位
-      // 固定 10 个 —— 图形宽度是构图的函数，不是 breach_count 的函数
-      // （CLS 预留判据）；超容收进 +n，轨宽不变。
-      const CAP = 10;
-      const dots = [];
-      for (let i = 0; i < CAP; i++)
-        dots.push(`<i class="gt-dot${i < Math.min(n, CAP) ? " on" : ""}"></i>`);
-      if (n > CAP) dots.push(`<i class="gt-more">+${n - CAP}</i>`);
-      countEl.innerHTML = n
-        ? `<span class="gt-tally" role="img" aria-label="${n} 项硬闸触发中"`
-          + ` title="${n} 项触发">${dots.join("")}</span>`
-        : '无';
+      countEl.textContent = `${n} 项触发`;
       countEl.style.color = n ? '' : 'var(--positive)';
       if (dirEl) {
         // directive 是写给模型的处方（Judge 段要怎么回应），页面只印它的第一句——

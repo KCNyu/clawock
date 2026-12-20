@@ -8,7 +8,11 @@
   };
   const CHART_FNS = {
     drill:   () => { renderShadowPortfolioChart(); renderWeightConfidence(); },
-    reflect: () => { renderShadowChart(); renderRealizedChart(); renderDailyPnlChart(); },
+    reflect: () => {
+      if (!document.getElementById("self-grade-card").hidden) renderShadowChart();
+      if (document.getElementById("returns-detail").open) renderRealizedChart();
+      if (document.getElementById("daily-detail").open) renderDailyPnlChart();
+    },
   };
   const _chartTabsShown = new Set();
   let _echartsPromise = null;
@@ -48,20 +52,14 @@
     }
     _echartsPromise.then(ready => { if (ready && window.echarts) cb(); });
   }
-  // Start downloading the bundle for a tab that will need it, without waiting
-  // for that tab to paint — but only download it. A preload does not execute,
-  // so the ~620 KB evaluation still happens where it always did, after the
-  // tab's text is on screen; whenEcharts()'s <script> then takes the same
-  // response instead of issuing a request of its own.
-  let _echartsPreloaded = false;
-  function preloadTabCharts(t) {
-    if (!CHART_FNS[t] || window.echarts || _echartsPromise || _echartsPreloaded) return;
-    _echartsPreloaded = true;
-    const link = document.createElement("link");
-    link.rel = "preload";
-    link.as = "script";
-    link.href = "assets/js/echarts.min.js";
-    document.head.appendChild(link);
+  // The native equity curve is always available. Fetch the shared chart
+  // runtime only when a reader opens an analysis that actually needs it.
+  function needsChartRuntime(t) {
+    const open = id => document.getElementById(id)?.open;
+    if (t === "drill") return open("changes");
+    if (t === "reflect") return open("returns-detail") || open("daily-detail") ||
+      document.getElementById("self-grade-card")?.hidden === false;
+    return false;
   }
   function paintCharts(t) {
     if (!DATA) return;
@@ -71,9 +69,9 @@
       readThemeCSS();
       NATIVE_CHART_FNS[t]();
     }
-    if (!CHART_FNS[t]) return;
+    if (!CHART_FNS[t] || !needsChartRuntime(t)) return;
     whenEcharts(() => {
-      if (!DATA) return;
+      if (!DATA || currentTab() !== t || !needsChartRuntime(t)) return;
       readThemeCSS();               // one style read before any ECharts DOM writes
       CHART_FNS[t]();
     });

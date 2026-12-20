@@ -219,7 +219,7 @@
 
     const families = data.families || [];
     if (families.length) {
-      parts.push(`<div class="sub-block-head">证据统计</div>`);
+      parts.push(`<details class="reading-fold"><summary>证据统计 · ${families.length} 组</summary>`);
       parts.push(`<div class="add-families">` + families.map(row => {
         const label = ADD_FAMILY_LABEL[row.name] || row.name;
         const progress = row.progress;
@@ -230,26 +230,25 @@
           : progress ? `${evidenceLabel(progress.counter)} ${formatProgress(progress.have)}/${formatProgress(progress.need)}`
           : (row.blockers || []).map(evidenceLabel).join("、") || "预热中";
         const bar = progress || row.active
-          ? `<span class="add-family-bar"><i style="width:${pctDone}%"></i></span>` : "";
+          ? `<span class="add-family-bar" title="完成 ${pctDone}%"><i style="width:${pctDone}%"></i></span>` : "";
         return `<div class="add-family${bar ? "" : " is-blocked"}">` +
           `<span class="add-family-name">${escapeHtml(label)}</span>` + bar +
           `<span class="add-family-detail ${row.active ? "is-on" : ""}">${escapeHtml(detail)}</span>` +
           `</div>`;
-      }).join("") + `</div>`);
+      }).join("") + `</div></details>`);
     }
 
     const rows = data.rows || [];
     if (rows.length) {
       parts.push(`<div class="sub-block-head">今天的读数</div>`);
-      parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
-        `<th>标的</th><th>判定</th><th>为什么</th><th>要什么才算数</th><th class="num">距 20 日高</th>` +
+      parts.push(`<div class="table-wrap"><table class="holdings-table add-table candidates"><thead><tr>` +
+        `<th>标的</th><th>判定</th><th>依据与条件</th><th class="num">距 20 日高</th>` +
         `</tr></thead><tbody>` + rows.map(row => {
           const pct = row.pct_from_high;
           return `<tr><td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
             `<td><span class="matrix-status ${row.verdict === "candidate" ? "positive" : row.verdict === "reject" ? "elevated" : "neutral"}">` +
             `${escapeHtml(ADD_VERDICT_LABEL[row.verdict] || row.verdict || DASH)}</span></td>` +
-            `<td class="add-why-cell">${escapeHtml(row.why || DASH)}</td>` +
-            `<td class="add-why-cell">${escapeHtml(row.needs || DASH)}</td>` +
+            `<td class="add-why-cell"><details><summary>查看依据</summary>${escapeHtml(row.why || "待更新")}<br>条件 · ${escapeHtml(row.needs || "待更新")}</details></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
     }
@@ -276,12 +275,12 @@
       // where a random session hits 50.1%.
       const baseRow = `<tr class="add-baseline"><td>基线 · 随便哪一天</td>` +
         horizons.map(h => `<td class="num">${cell((study.baseline || {})[h])}</td>`).join("") + `</tr>`;
-      parts.push(`<div class="sub-block-head">入场形态历史命中率 <span class="muted">${study.names || DASH} 只票 · 命中率 / 均值</span></div>`);
+      parts.push(`<details class="reading-fold"><summary>入场形态历史命中率 <span class="muted">${study.names || DASH} 只票 · 命中率 / 均值</span></summary>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
         `<th>形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
         `</tr></thead><tbody>${bodyRows}${baseRow}</tbody></table></div>`);
-      parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行 regime` +
-        `</p>`);
+      parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行阶段` +
+        `</p></details>`);
     }
 
     const track = data.track_record || {};
@@ -302,27 +301,13 @@
     const list = document.getElementById("watch-levels-list");
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
-    const summary = document.getElementById("actions-summary");
-    if (summary) {
-      const counts = DATA.add_side?.counts;
-      const names = items => [...new Set(items.map(item => item.ticker).filter(Boolean))].join("、");
-      const movements = DATA.today_movers;
-      const alerts = DATA.anomalies;
-      const line = (label, value, tab) =>
-        `<button class="overview-jump" type="button" data-jump-tab="${tab}"><b>${label}</b> ${escapeHtml(value)} →</button>`;
-      summary.innerHTML = line("判定", counts && !DATA.add_side.pending
-        ? `加仓候选 ${counts.candidate ?? 0} · 等待 ${counts.wait ?? 0} · 拦截 ${counts.reject ?? 0}`
-        : "待盘前简报更新", "hero")
-        + line("异动", movements ? names(movements) || "暂无异动" : "待行情更新", "drill")
-        + line("异常", alerts ? names(alerts) || `${alerts.length} 项` : "待风控更新", "risk");
-    }
     const daily = (safe(DATA, "daily_actions") || []).flatMap(view =>
       view.lines.map(cond => ({ who: view.market.toUpperCase() + " " + view.session, cond })));
-    if (daily.length) rows.unshift({ who: "日计划快照", cond: "盘中临时回转以最新盯盘卡及撤单时间为准" }, ...daily);
+    if (daily.length) rows.unshift(...daily);
     if (!rows.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");
-    if (dateEl) dateEl.textContent = date ? `${date} 计划` : "Watch Levels";
+    if (dateEl) dateEl.textContent = date ? `${date} 计划` : "待更新";
 
     list.innerHTML = rows.map(row => {
       if (!row.numeric) {
@@ -332,13 +317,13 @@
       // % thresholds render as percentages + 百分点距离; price levels as money + relative %.
       const fmtVal = (v) => row.isPct ? fmtPct(v, 1) : fmtMoney(v, row.ccy);
       let curHtml = `<span class="wl-cur"></span>`;
-      let distHtml = `<span class="wl-dist far">—</span>`;
+      let distHtml = `<span class="wl-dist far">待更新</span>`;
       if (row.cur != null) {
         // Fired guards are near however far past they are (#2195).
         const warn = row.fired || row.ad < 2;
         const cls = warn ? "near" : row.ad < 5 ? "mid" : "far";
         curHtml = `<span class="wl-cur">现 ${fmtVal(row.cur)}</span>`;
-        const distTxt = row.isPct ? `${row.dist >= 0 ? "+" : ""}${fixed(row.dist, 1)}pp` : fmtPct(row.dist, 1);
+        const distTxt = row.isPct ? `${row.dist >= 0 ? "+" : ""}${fixed(row.dist, 1)} 个百分点` : fmtPct(row.dist, 1);
         distHtml = `<span class="wl-dist ${cls}">${distTxt}${row.fired ? " 已触发" : ""}${warn ? " ⚠" : ""}</span>`;
       }
       return `<div class="wl-row"><span class="wl-who">${escapeHtml(row.who)}</span>` +
@@ -409,7 +394,10 @@
     for (const table of document.querySelectorAll(".panel.active :is(#quant-table, #t0-table, .add-table)")) {
       const headings = [...table.tHead.rows[0].cells].map(th => th.textContent.trim());
       for (const row of table.tBodies[0].rows) {
-        for (const cell of row.cells) cell.dataset.heading = headings[cell.cellIndex];
+        for (const cell of row.cells) {
+          cell.dataset.heading = headings[cell.cellIndex];
+          if (cell.textContent.trim() === DASH && !cell.children.length) cell.textContent = "待更新";
+        }
       }
     }
   }
@@ -442,19 +430,19 @@
     const tbody = document.getElementById("delta-tbody");
     const d = safe(DATA, "delta");
     if (!d) {
-      tbody.innerHTML = '<tr><td colspan="3" class="muted">No delta data yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" class="muted">暂无区间变化数据。</td></tr>';
       return;
     }
     const rows = [
-      ["Session", safe(d, "us", "today_pct"), safe(d, "hk", "today_pct")],
-      ["7d", safe(d, "us", "7d_pct"), safe(d, "hk", "7d_pct")],
-      ["30d", safe(d, "us", "30d_pct"), safe(d, "hk", "30d_pct")],
+      ["当日", safe(d, "us", "today_pct"), safe(d, "hk", "today_pct")],
+      ["7 日", safe(d, "us", "7d_pct"), safe(d, "hk", "7d_pct")],
+      ["30 日", safe(d, "us", "30d_pct"), safe(d, "hk", "30d_pct")],
     ];
     tbody.innerHTML = rows.map(([label, u, h]) => `
       <tr>
         <td>${label}</td>
-        <td class="${pnlClass(u)}">${label === "Session" ? `${deltaSession(d, "us").text}<div class="muted">${deltaSession(d, "us").date}</div>` : fmtPct(u)}</td>
-        <td class="${pnlClass(h)}">${label === "Session" ? `${deltaSession(d, "hk").text}<div class="muted">${deltaSession(d, "hk").date}</div>` : fmtPct(h)}</td>
+        <td class="${pnlClass(u)}">${label === "当日" ? `${deltaSession(d, "us").text}<div class="muted">${deltaSession(d, "us").date}</div>` : fmtPct(u)}</td>
+        <td class="${pnlClass(h)}">${label === "当日" ? `${deltaSession(d, "hk").text}<div class="muted">${deltaSession(d, "hk").date}</div>` : fmtPct(h)}</td>
       </tr>
     `).join("");
   }
@@ -526,7 +514,7 @@
     const wrap = document.getElementById("anomaly-list");
     document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
     if (!list.length) {
-      wrap.innerHTML = '<div class="empty-state">No anomalies detected.</div>';
+      wrap.innerHTML = '<div class="empty-state">未发现异常。</div>';
       return;
     }
     wrap.innerHTML = list.map(a => {
@@ -626,7 +614,7 @@
       Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
     );
     if (!movers.length) {
-      wrap.innerHTML = '<div class="empty-state">No movers ≥3% today.</div>';
+      wrap.innerHTML = '<div class="empty-state">今日暂无涨跌幅达到 3% 的持仓。</div>';
       return;
     }
     wrap.innerHTML = movers.map(m => {
@@ -663,7 +651,7 @@
       ...(c.macro_events || []).map(x => ({...x, _type: 'macro'})),
     ];
     if (!items.length) {
-      wrap.innerHTML = '<div class="empty-state">No upcoming catalysts (next 14d).</div>';
+      wrap.innerHTML = '<div class="empty-state">未来 14 日暂无催化事件。</div>';
       return;
     }
     items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -749,7 +737,7 @@
       if (failedSources.length) lines.push(fail(`来源失败：${escapeHtml(failedSources.join('、'))}`));
       wrap.innerHTML = lines.length
         ? `<div class="empty-state is-failure">${lines.join('')}</div>`
-        : '<div class="empty-state">No influence signals (48h).</div>';
+        : '<div class="empty-state">近 48 小时暂无影响力信号。</div>';
       return;
     }
     const c = d.counts || {};
@@ -827,7 +815,7 @@
       const lag = (gap != null && gap > 0);
       const cls = lag ? 'lag' : 'lead';
       const gapTxt = gap == null ? '—'
-        : (lag ? `落后 ${fixed(Math.abs(gap), 1)}pp` : `领先 ${fixed(Math.abs(gap), 1)}pp`);
+        : (lag ? `落后 ${fixed(Math.abs(gap), 1)} 个百分点` : `领先 ${fixed(Math.abs(gap), 1)} 个百分点`);
       const peer = it.best_peer_name || it.best_peer || '同行';
       return `<div class="peer-div-row ${cls}">
         <div class="pd-top">
@@ -874,7 +862,7 @@
       });
     }
     if (!md && !emHtml) {
-      wrap.innerHTML = '<div class="empty-state">No digest yet.</div>';
+      wrap.innerHTML = '<div class="empty-state">暂无新闻摘要。</div>';
       return;
     }
     // 时区换对了还不够：同页其余三处 HKT 时间（:654 / :1440 / :4094）都写出
@@ -969,9 +957,14 @@
     const trend = (chg) => chg == null ? '' : (chg > 0 ? 'up' : (chg < 0 ? 'down' : ''));
     // Volatility / rates / dollar (existing)
     if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
-    if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '10Y Yield', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
+    if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '美债 10 年期', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
     if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
-    if (m.fear_greed?.score != null) cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: [escapeHtml(m.fear_greed.rating || ''), macroDateNote(m.fear_greed.as_of)].filter(Boolean).join(' · ')});  // CNN API text (#1855)
+    if (m.fear_greed?.score != null) {
+      const rating = escapeHtml(m.fear_greed.rating || '');
+      const labels = { fear: "恐惧", greed: "贪婪", neutral: "中性", "extreme fear": "极度恐惧", "extreme greed": "极度贪婪" };
+      const state = Object.hasOwn(labels, rating) ? labels[rating] : rating;
+      cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: [state, macroDateNote(m.fear_greed.as_of)].filter(Boolean).join(' · ')});
+    }
 
     // [A] Market indices — newly added so dashboard aligns with brief ▎大盘速读
     const idxFmt = (v) => v == null ? DASH : (v >= 1000 ? Math.round(v).toLocaleString() : fmt(v));
@@ -983,6 +976,7 @@
     if (m.hstech?.price != null) cells.push({lbl: 'HSTECH', val: idxFmt(m.hstech.price), sub: fmtPct(m.hstech.change_pct) + closeNote(m.hstech.as_of), cls: trend(m.hstech.change_pct)});
 
     // Sentiment aggregate (kept as quick-glance counts; per-ticker drill below)
+    const attentionStart = cells.length;
     if (s.tickers && Array.isArray(s.tickers)) {
       // A null count is a name Reddit never answered about, not a name with
       // nothing said about it (#1237). Summing them as zeros published a total
@@ -991,11 +985,11 @@
       const totalReddit = measured.reduce((sum, t) => sum + t.reddit_mentions_7d, 0);
       const totalNews = s.tickers.reduce((sum, t) => sum + ((t.google_news_en || []).length + (t.google_news_zh || []).length), 0);
       const redditStatus = (s.source_status || {}).reddit;
-      const redditLabel = s.tickers.some(t => t.reddit_sampled) ? 'Reddit 7 日标题样本' : 'Reddit 7d';
+      const redditLabel = s.tickers.some(t => t.reddit_sampled) ? 'Reddit 标题样本（7 日）' : 'Reddit 提及（7 日）';
       if (measured.length) {
         cells.push({lbl: redditLabel, val: totalReddit,
                     sub: measured.length === s.tickers.length
-                      ? 'mentions' : `mentions · ${measured.length}/${s.tickers.length} 只票`});
+                      ? '次' : `次 · ${measured.length}/${s.tickers.length} 只票`});
       } else if (s.tickers.length && redditStatus && redditStatus !== 'ok') {
         // Zero measured names is not "nothing was said": the source failed or
         // throttled this run. Dropping the cell made both indistinguishable
@@ -1003,19 +997,24 @@
         cells.push({lbl: redditLabel, val: DASH,
                     sub: redditSourceNote(redditStatus) || '源不可用'});
       }
-      if (totalNews > 0) cells.push({lbl: 'News 7d', val: totalNews, sub: 'articles'});
+      if (totalNews > 0) cells.push({lbl: '新闻（7 日）', val: totalNews, sub: '篇'});
     }
 
     if (m.fed_press?.length) {
-      cells.push({lbl: 'Fed (7d)', val: m.fed_press.length, sub: 'press releases'});
+      cells.push({lbl: 'Fed 新闻稿（7 日）', val: m.fed_press.length, sub: '篇'});
     }
 
     if (!cells.length) {
-      wrap.innerHTML = '<div class="empty-state">Macro feed stale (Yahoo rate-limited). Awaiting next macro-scan cron.</div>';
+      wrap.innerHTML = '<div class="empty-state">暂无宏观读数，请在下一次扫描后查看<a href="assets/data/macro.json">数据来源</a>。</div>';
     } else {
-      wrap.innerHTML = cells.map(c =>
-        `<div class="macro-cell ${c.cls || ''}"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div>${c.sub ? `<div class="sub">${c.sub}</div>` : ''}</div>`
-      ).join('');
+      const quotes = cells.slice(0, attentionStart);
+      const preference = c => ["VIX", "F&G", "DXY"].includes(c.lbl);
+      const group = (title, rows) => (title ? `<h3>${title}</h3>` : "") +
+        (rows.map(c => `<div class="macro-cell ${c.cls || ''}"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div><div class="sub">${(c.sub || "").replace("—", "待更新")}</div></div>`).join("") ||
+          '<p class="empty-state">暂无读数，请在下次扫描后查看<a href="assets/data/macro.json">数据来源</a>。</p>');
+      wrap.innerHTML = group("", quotes.filter(preference)) +
+        group("市场快照", quotes.filter(c => !preference(c))) +
+        group("关注度", cells.slice(attentionStart));
     }
 
     // [D] Fed press top 3 — list instead of single-latest
@@ -1035,7 +1034,7 @@
           ${link}
         </div>`;
       }).join('');
-      fedDiv.innerHTML = `<div style="color:var(--text-dim);font-size:var(--fs-micro);margin-bottom:2px;">Fed press · past 7d</div>${rows}`;
+      fedDiv.innerHTML = `<details><summary>Fed 新闻稿 · 最近 ${escapeHtml(m.fed_press[0].date)}</summary>${rows}</details>`;
       wrap.appendChild(fedDiv);
     }
 
@@ -1847,7 +1846,7 @@
       };
       const legBlock = leg => {
         const inLeg = rows.filter(row => row.leg === leg);
-        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 holdings</h4><div class="empty-state">No held names.</div></section>`;
+        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 项持仓</h4><div class="empty-state">暂无持仓。</div></section>`;
         const counts = new Map();
         inLeg.forEach(r => {
           const lbl = stateLabel[r.state] || r.state || "unknown";
@@ -2206,19 +2205,7 @@
     const compactRows = rows.slice().sort((a, b) =>
       (SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0));
     targets.forEach(({ countEl, dirEl, listEl, compact }) => {
-      // 「9 触发」红字是判定卡里最后一个裸读数：数量改用点阵计数表达
-      // （一眼扫出严重度，不用读数），精确值退到 aria-label/title。槽位
-      // 固定 10 个 —— 图形宽度是构图的函数，不是 breach_count 的函数
-      // （CLS 预留判据）；超容收进 +n，轨宽不变。
-      const CAP = 10;
-      const dots = [];
-      for (let i = 0; i < CAP; i++)
-        dots.push(`<i class="gt-dot${i < Math.min(n, CAP) ? " on" : ""}"></i>`);
-      if (n > CAP) dots.push(`<i class="gt-more">+${n - CAP}</i>`);
-      countEl.innerHTML = n
-        ? `<span class="gt-tally" role="img" aria-label="${n} 项硬闸触发中"`
-          + ` title="${n} 项触发">${dots.join("")}</span>`
-        : '无';
+      countEl.textContent = `${n} 项触发`;
       countEl.style.color = n ? '' : 'var(--positive)';
       if (dirEl) {
         // directive 是写给模型的处方（Judge 段要怎么回应），页面只印它的第一句——
@@ -2399,7 +2386,7 @@
       const reclaimMult = hk.trend_reclaim_cap_mult;
       const capText = Number.isFinite(baseCap) && Number.isFinite(reclaimMult)
         ? ` · 按当前波动，杠杆上限 ${fixed(baseCap * reclaimMult)}%` : "";
-      trigEl.innerHTML = `<span class="warn-text">HK 触发线：恒科站回 200线 <strong>${Math.round(hk.ma)}</strong>（需 +${fixed(hkRe)}%）${capText}</span>`;
+      trigEl.innerHTML = `<span class="neutral">HK 触发线：恒科站回 200线 <strong>${Math.round(hk.ma)}</strong>（需 +${fixed(hkRe)}%）${capText}</span>`;
     }
     // US per-name rows
     const STATE = { cut: ['red', '砍杠杆'], watch: ['warn-text', '观察'], ok: ['neutral', '趋势ON'] };
@@ -2464,7 +2451,6 @@
       const badge = on
         ? `<span style="color:var(--positive);font-weight:700">已站回·可布局</span>`
         : `<span style="color:${color}">还需 ${fmtPct(need, 1)} 站回${mw}</span>`;
-      const prox = dist == null ? 0 : Math.max(0, Math.min(100, (1 + dist / 20) * 100));
       const mkt = `<span class="reentry-mkt">${w.market === 'HK' ? 'HK' : 'US'}</span>`;
       const safeName = escapeHtml(String(w.name ?? DASH));
       const safeEtf = escapeHtml(String(w.etf ?? ''));
@@ -2476,9 +2462,7 @@
             <span style="font-size:var(--fs-sm)">${badge}</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-            <div style="flex:1;height:5px;border-radius:3px;background:var(--border-subtle);position:relative;overflow:hidden">
-              <div style="position:absolute;left:0;top:0;bottom:0;width:${prox.toFixed(0)}%;background:${color};opacity:0.55"></div>
-            </div>
+            距均线
             <span style="font-size:var(--fs-xs);color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
           <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:2px">
@@ -3405,14 +3389,14 @@
       const t1line = [verdicts("卖出", v.reduce, sides.reduce), verdicts("买入", v.add, sides.add)]
         .filter(Boolean).join(" · ");
       statsEl.innerHTML =
-        `<span>本卡显示 <b>最近 ${shown}</b> 笔成交 <span class="muted">/ 全部 ${total} 笔</span></span>` +
+        `<details><summary>最近 ${shown} 笔成交 · 共 ${total} 笔</summary><div class="trace-summary">` +
         (sc.placeholdersTotal ? `<span class="muted">另有 ${numText(sc.placeholdersTotal)} 笔建仓占位（无成交），本卡显示 ${numText(sc.placeholdersShown || 0)} 笔</span>` : "") +
         `<span>其中 <b>${sc.closedShown != null ? sc.closedShown : DASH}</b> 笔已平仓,已实现 ${money(realShown)} ` +
         `<span class="muted">(全期 ${money(realAll)},不只这 ${shown} 笔)</span></span>` +
         (t1line ? `<span>T+1 ${t1line}</span>` : "") +
         `<span>有当日计划 <b>${sc.pairedShown != null ? sc.pairedShown : DASH}</b>/${shown}` +
         (align.opposite ? `,其中 <b class="neg">${align.opposite}</b> 笔与计划反向` : "") +
-        ` <span class="muted">· 带心智/情绪 ${sc.emotionShown != null ? sc.emotionShown : DASH}/${shown}</span></span>`;
+        ` <span class="muted">· 带心智/情绪 ${sc.emotionShown != null ? sc.emotionShown : DASH}/${shown}</span></span></div></details>`;
     }
 
     // Group by date, newest first; each fill is an expandable trace row.
@@ -3508,7 +3492,7 @@
     // Default fold: render the newest TRACE_FOLD_GROUPS date groups; a
     // "show all" button reveals the rest. 40 fills as one wall of text is
     // not scannable — the first screen should be the story, not the dump.
-    const TRACE_FOLD_GROUPS = 2;
+    const TRACE_FOLD_GROUPS = 1;
     const visibleDates = dates.slice(0, TRACE_FOLD_GROUPS);
     const hiddenCount = list.length - visibleDates.reduce((s, d) => s + (groups[d] || []).length, 0);
     function renderGroups(dayList) {

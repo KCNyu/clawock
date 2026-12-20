@@ -210,7 +210,7 @@ for (const file of [renderJs, heroJs]) {
   // Valid empty arrays with no error still show all-clear.
   const ok = loadBundle(file, { risk_guardrail: { breaches: [], hard_stop_watch: [] } });
   ok.runFn('renderRiskGuardrail');
-  assert.strictEqual(ok.els.get('overview-guardrail-count').innerHTML, '无');
+  assert.strictEqual(ok.els.get('overview-guardrail-count').textContent, '0 项触发');
   assert(ok.els.get('overview-guardrail-list').innerHTML.includes('均在阈值内'));
 }
 

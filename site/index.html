@@ -99,13 +99,13 @@ layout: null
      untouched, and any failure falls back to that normal fetch path. -->
 <script>
   window.__overviewBoot =
-    fetch("assets/data/overview.json", { cache: "no-cache" })
+    fetch("assets/data/overview.json", { cache: "no-cache", signal: AbortSignal.timeout?.(8000) })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
 </script>
 </head>
 <body class="app">
-<a class="skip-link" href="#main">跳过至主内容</a>
+<a class="skip-link" href="#main">Skip to content</a>
 <noscript><div style="padding: var(--space-4);max-width:680px;margin:0 auto;color:var(--text-secondary);font-size:var(--fs-md);line-height:1.6">
   <p><strong>clawock</strong> installs portable investment decision workflows into external AI agents. OpenClaw, Claude Code, Codex, or another runtime keeps its model, conversation, memory, and tools; clawock supplies evidence and opposition contracts, deterministic financial reconciliation, outcome evaluation, and reviewable improvement.</p>
   <p>clawock 把可迁移的投资决策 workflow 装进外部 Agent：runtime 保留模型、对话、记忆和工具，clawock 负责证据与反方契约、确定性资金对账、结果评估和可审改进。这一页展示真实港股 + 美股实例。</p>
@@ -117,7 +117,7 @@ layout: null
     <div class="brand">
       <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">
       <h1>clawock</h1>
-      <span class="updated" id="last-updated">—</span>
+      <span class="updated" id="last-updated">载入中…</span>
     </div>
     <!-- Site-level destinations, collapsed to one control in the top-right.
          Four always-visible links spent a quarter of the bar on the rarest
@@ -129,7 +129,7 @@ layout: null
         <span class="site-menu-label">Dashboard</span>
         <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
-      <nav class="site-menu-panel" id="site-menu-panel" aria-label="Site">
+      <nav lang="en" class="site-menu-panel" id="site-menu-panel" aria-label="Site">
         <a class="site-menu-item is-current" href="./" aria-current="page">
           <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
           Dashboard
@@ -156,7 +156,7 @@ layout: null
   <!-- The six views keep the switcher they had: an underline tab strip on
        desktop and an edge-fade scroller on phones, with the pager's native
        left/right swipe still doing the switching on touch. -->
-  <nav class="tabs" role="tablist">
+  <nav lang="en" class="tabs" role="tablist">
     <button class="tab-btn active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
     <button class="tab-btn" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
     <button class="tab-btn" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
@@ -169,6 +169,7 @@ layout: null
 <div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
 
 <main id="main">
+  <div id="load-notice" role="alert" hidden><span></span><button type="button">重试</button></div>
 
   <div id="data-refresh-status" class="sr-only" role="status"
        aria-live="polite" aria-atomic="true"></div>
@@ -208,7 +209,8 @@ layout: null
        ============================================ -->
   <div class="pager" id="pager">
 
-  <section class="panel active" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero">
+  <section class="panel active" id="panel-hero" aria-busy="true" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2>总览</h2>
 
     <div class="overview-command">
@@ -260,7 +262,7 @@ layout: null
         <div class="verdict-deck-stage" id="verdict-deck-stage">
           <article class="deck-card" data-theme="今日判定" aria-labelledby="overview-verdict-title">
             <div class="overview-verdict-head">
-              <h3 id="overview-verdict-title">今日判定</h3>
+              <h3 id="overview-verdict-title">今日动作</h3>
               <button class="overview-jump" type="button" data-jump-tab="risk">去风险页</button>
             </div>
             <div class="status-banner overview-status is-pending" id="overview-status-banner"
@@ -320,7 +322,7 @@ layout: null
             <span aria-hidden="true">盘面 →</span>
           </button>
           <div class="market-grid" id="market-grid">
-            <div class="empty-state">No index data.</div>
+            <div class="empty-state">指数数据待更新。</div>
           </div>
           <div class="rs-row muted" id="market-rs"></div>
         </section>
@@ -335,7 +337,8 @@ layout: null
 
       <!-- 系统与站点健康：数据健康（数据面/体检/成品/定时任务）与搜索可见性同属运行可观测面，
            合为一张卡上下分节，保留原 ID 与四列/两列栅格。 -->
-      <div class="card hero-ops-group reading-group is-pending">
+      <details class="reading-fold"><summary>系统状态 <span id="health-summary"></span></summary>
+        <div class="card hero-ops-group reading-group is-pending">
         <section class="reading-section hero-health" id="data-health" aria-labelledby="dh-title">
           <div class="overview-card-kicker">数据健康</div>
           <h3 id="dh-title" class="dh-verdict">—</h3>
@@ -344,7 +347,6 @@ layout: null
           <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
           <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
           <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
-          <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
           <div class="dh-todo" id="dh-todo"></div>
           <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
             <div class="dh-board-head">
@@ -364,10 +366,18 @@ layout: null
           <div id="search-body"></div>
         </section>
       </div>
+      </details>
 
+    </div>
 
-      <div class="card hero-gold-card is-pending" id="gold-dca-card">
-        <h3>Gold DCA <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+    <details class="reading-fold"><summary>组合账本、历史盈亏与黄金定投</summary>
+      <section class="card" id="portfolio-review">
+      <div class="card-head"><h3>组合账本</h3></div>
+      <div id="portfolio-legs"></div>
+      <div id="portfolio-history"></div>
+    </section>
+    <div class="card hero-gold-card is-pending" id="gold-dca-card">
+        <h3>黄金定投 <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
         <div id="gold-hero"></div>
         <div id="gold-stats"></div>
         <div id="gold-domestic"></div>
@@ -376,16 +386,10 @@ layout: null
         <div id="gold-proj"></div>
         <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
       </div>
-    </div>
-
-    <section class="card" id="portfolio-review">
-      <div class="card-head"><h3>组合账本</h3></div>
-      <div id="portfolio-legs"></div>
-      <div id="portfolio-history"></div>
-    </section>
-
+    </details>
   </section>
-  <section class="panel" id="panel-drill" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
+  <section class="panel" id="panel-drill" aria-busy="true" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2>持仓</h2>
 
     <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
@@ -442,20 +446,21 @@ layout: null
       </div>
     </div>
 
-    <div class="card desktop-wide reading-group split-drill-pair">
+    <details class="reading-fold" id="changes"><summary>今日变化 · 异动、仓位与加仓进度</summary>
+      <div class="card desktop-wide reading-group split-drill-pair">
       <div class="reading-section" id="today-action-card">
         <div class="card-head"><h3>今日异动</h3></div>
         <div class="sub-block" id="movers-card">
           <div class="sub-block-head">涨跌 ≥3%</div>
         <div class="movers-scroll" id="movers-scroll">
-          <div class="empty-state">No movers ≥3% today.</div>
+          <div class="empty-state">今日暂无涨跌达到 3% 的标的。</div>
         </div>
 
         </div>
         <div class="sub-block" id="anomalies-card">
           <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
         <div class="anomaly-list" id="anomaly-list">
-          <div class="empty-state">No anomalies detected.</div>
+          <div class="empty-state">未发现异常。</div>
         </div>
 
         </div>
@@ -467,11 +472,11 @@ layout: null
         <div id="chart-weight-conf" class="wc-chart-box"></div>
         <p class="chart-hint" id="wc-unlabelled" hidden></p>
         <div class="wc-legend">
-          <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
-          <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
-          <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
-          <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
-          <span class="lg-nod">No settled decision episodes</span>
+          <span class="lg-high">高风险（仓位 ≥20%，信心 &lt;0.65）</span>
+          <span class="lg-conv">高信心重仓（仓位 ≥20%，信心 ≥0.65）</span>
+          <span class="lg-low">低信心轻仓（仓位 &lt;20%，信心 &lt;0.65）</span>
+          <span class="lg-com">高信心轻仓（仓位 &lt;20%，信心 ≥0.65）</span>
+          <span class="lg-nod">暂无已结算决策</span>
         </div>
 
         </div>
@@ -548,9 +553,10 @@ layout: null
         </div>
       </div>
     </div>
-
+    </details>
   </section>
-  <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
+  <section class="panel" id="panel-risk" aria-busy="true" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2>风险</h2>
 
     <div class="card lead reading-group">
@@ -562,20 +568,21 @@ layout: null
       </div>
 
     <div class="reading-section" id="regime-card">
-      <div class="card-head"><h3>制度与触发线</h3></div>
+      <div class="card-head"><h3>杠杆制度与触发线</h3></div>
       <div class="sub-block" id="lev-regime-card" style="display:none">
-        <div class="sub-block-head">杠杆刻度盘</div>
 
       <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
       <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
         <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
         <span class="rg-reasons" id="lev-regime-cap"></span>
       </div>
-      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
       <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
       <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
       <div class="risk-alerts" id="lev-regime-us"></div>
+      <details class="fold-note"><summary>杠杆口径与数据时间</summary>
+      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
       <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+      </details>
 
       </div>
       <div class="sub-block" id="reentry-card" style="display:none">
@@ -588,7 +595,8 @@ layout: null
     </div>
     </div>
 
-    <div class="card desktop-wide reading-group">
+    <details class="reading-fold"><summary>风险指标、敞口与回撤</summary>
+      <div class="card desktop-wide reading-group">
         <div class="reading-section" id="riskm">
           <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
 
@@ -667,29 +675,32 @@ layout: null
 
       </div>
     </div>
-
+    </details>
   </section>
-  <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
+  <section class="panel" id="panel-market" aria-busy="true" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2>信号</h2>
 
     <!-- 市场语境与消息面联合卡：宏观情绪、行业同行与日程消息同属外部市场输入，
          合体为一张联合板；下方 `#tape-card` 专注逐票量化与 T+0 盘面信号。 -->
     <div class="card desktop-wide reading-group market-context-group">
       <div class="reading-section" id="macro-card">
-        <div class="card-head"><h3>宏观与情绪</h3></div>
+        <div class="card-head"><h3>风险偏好</h3></div>
         <div class="sub-block">
 
         <div id="regime-badge" class="regime-badge" style="display:none"></div>
         <div id="risk-banner" class="risk-banner" style="display:none"></div>
         <p id="macro-freshness" class="chart-note" hidden></p>
         <div class="macro-row" id="macro-row">
-          <div class="empty-state">No macro data.</div>
+          <div class="empty-state">等待宏观数据更新。</div>
         </div>
-        <div id="sentiment-drill" class="sentiment-drill"></div>
-
+        <details class="reading-fold"><summary>标的新闻与讨论</summary>
+          <div id="sentiment-drill" class="sentiment-drill"></div>
+        </details>
         </div>
       </div>
-      <div class="market-context-split">
+      <details class="reading-fold"><summary>行业、同行与日程</summary>
+        <div class="market-context-split">
         <div class="reading-section" id="relative-market">
           <div class="card-head"><h3>行业与同行</h3></div>
           <div class="sub-block">
@@ -705,7 +716,7 @@ layout: null
             <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
 
           <div class="peer-div-list" id="peer-div-list">
-            <div class="empty-state">No peer divergence flagged.</div>
+            <div class="empty-state">暂无同行背离。</div>
           </div>
 
           </div>
@@ -716,7 +727,7 @@ layout: null
             <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
 
           <div class="catalysts-list" id="catalysts-list">
-            <div class="empty-state">No upcoming catalysts.</div>
+            <div class="empty-state">未来 14 日暂无催化事件。</div>
           </div>
 
           </div>
@@ -725,7 +736,7 @@ layout: null
 
           <div class="infl-summary" id="infl-summary"></div>
           <div class="infl-feed" id="infl-feed">
-            <div class="empty-state">No influence signals.</div>
+            <div class="empty-state">暂无影响力信号。</div>
           </div>
 
           </div>
@@ -733,15 +744,17 @@ layout: null
             <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
 
           <div class="news-digest" id="news-digest">
-            <div class="empty-state">No digest yet.</div>
+            <div class="empty-state">暂无新闻摘要。</div>
           </div>
 
           </div>
         </div>
       </div>
+      </details>
     </div>
 
-    <div class="card desktop-wide" id="tape-card">
+    <details class="reading-fold"><summary>逐票指标与盘面</summary>
+      <div class="card desktop-wide" id="tape-card">
       <div class="card-head"><h3>盘面</h3></div>
       <div class="sub-block" id="quant-card" style="display:none">
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
@@ -768,25 +781,23 @@ layout: null
 
       </div>
     </div>
-
+    </details>
   </section>
-  <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
+  <section class="panel" id="panel-plan" aria-busy="true" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2>计划</h2>
-    <section class="card desktop-wide" aria-labelledby="actions-title">
-      <h3 id="actions-title">今日动作</h3>
-      <div id="actions-summary"></div>
-    </section>
 
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
-        <h3>今日触发位 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <h3>今日计划 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
         <div class="watch-levels" id="watch-levels-list"></div>
       </div>
       <div class="reading-section" id="add-side-card" style="display:none">
-        <h3>加仓面</h3>
+        <h3>加仓候选</h3>
         <div id="add-side-body"></div>
       </div>
-      <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
+      <details class="reading-fold"><summary>反向观点与集中度</summary>
+        <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
         <h3>唱反调</h3>
         <div id="bear-cases-body"></div>
         <div class="llm-src" id="bear-src"></div>
@@ -796,17 +807,20 @@ layout: null
         <div id="hidden-conc-body"></div>
         <div class="llm-src" id="hidden-conc-src"></div>
       </div>
+      </details>
     </div>
 
-    <div class="card lead">
+    <details class="reading-fold"><summary>计划执行记录</summary>
+      <div class="card lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
-        <div class="empty-state">No timeline data yet.</div>
+        <div class="empty-state">暂无执行记录。</div>
       </div>
     </div>
-
+    </details>
   </section>
-  <section class="panel" id="panel-reflect" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
+  <section class="panel" id="panel-reflect" aria-busy="true" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2>复盘</h2>
 
     <!-- 组合绩效与走势联合卡：回报 KPI / 分市场 / 已实现 vs 浮动 / Delta 与
@@ -870,19 +884,20 @@ layout: null
         </div>
 
         </div>
-        <div class="curve-split">
+        <details class="reading-fold" id="returns-detail"><summary>已实现、浮动与区间变化</summary>
+          <div class="curve-split">
         <div class="sub-block">
           <div class="sub-block-head">已实现 vs 浮动</div>
         <div id="chart-realized" class="chart-box" style="height:220px"></div>
 
         </div>
         <div class="sub-block">
-          <div class="sub-block-head">Delta <span class="muted">US / HK</span></div>
+          <div class="sub-block-head">区间变化 <span class="muted">US / HK</span></div>
 
         <div class="table-wrap">
           <table class="delta-table">
             <thead>
-              <tr><th>Period</th><th>US</th><th>HK</th></tr>
+              <tr><th>周期</th><th>US</th><th>HK</th></tr>
             </thead>
             <tbody id="delta-tbody">
               <tr><td colspan="3" class="muted">—</td></tr>
@@ -892,6 +907,7 @@ layout: null
 
         </div>
         </div>
+        </details>
       </div>
 
       <!-- Equity Curve 与 Daily P&L 同区相邻、共用市场切换器，id 一律不动。 -->
@@ -909,7 +925,11 @@ layout: null
           <div id="chart-equity" class="chart-box"></div>
         </div>
 
-        <div class="reading-section" id="daily-performance">
+      </div>
+    </div>
+
+    <details class="reading-fold" id="daily-detail"><summary>每日与累计盈亏 · 日度 / 周度</summary>
+      <div class="reading-section" id="daily-performance">
           <div class="card-head">
             <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
             <div class="mkt-seg" role="group" aria-label="盈亏周期">
@@ -921,20 +941,25 @@ layout: null
           <div id="chart-daily-pnl" class="chart-box"></div>
           <div id="weekly-summary" aria-live="polite" hidden></div>
         </div>
-      </div>
-    </div>
+    </details>
 
-    <div class="card desktop-wide" id="self-grade-card">
+    <div class="sect-divider review-switch" role="group" aria-label="复盘明细">
+      <button type="button" aria-controls="self-grade-card" aria-pressed="false">自评</button>
+      <button type="button" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
+      <button type="button" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
+      <button type="button" aria-controls="ledger-card" aria-pressed="false">验证台账</button>
+    </div>
+    <div class="card desktop-wide" id="self-grade-card" hidden>
       <div class="card-head"><h3>自评</h3></div>
       <div class="self-grade-grid">
       <div class="sub-block" id="honesty-card">
         <div class="sub-block-head">30 日</div>
         <div id="honesty-body" style="font-size:var(--fs-sm)"></div>
-      
+
       </div>
       <div class="sub-block">
         <div class="sub-block-head">校准 <span class="muted">30 日</span></div>
-      
+
       <div class="calib-badge" id="calib-badge">
         <div>
           <div class="brier-val" id="brier-val">—</div>
@@ -943,30 +968,30 @@ layout: null
         <div class="tier" id="brier-tier">—</div>
       </div>
       <div class="meta" id="alpha-line" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">—</div>
-    
+
       </div>
       <div class="sub-block" id="behavioral-review-card" style="display:none">
         <div class="sub-block-head">行为复盘</div>
       <div class="br-verdict" id="br-verdict"></div>
       <div id="br-points"></div>
       <div class="llm-src" id="br-src"></div>
-    
+
       </div>
       <div class="sub-block" id="decision-audit-card" style="display:none">
         <div class="sub-block-head">成交价 vs 同日收盘<span id="audit-asof" class="muted"></span></div>
       <div class="timing-zones" id="timing-zones"></div>
       <div class="timing-events" id="timing-events"></div>
-    
+
       </div>
       <div class="sub-block" id="debate-card" style="display:none">
         <div class="sub-block-head">辩论留痕</div>
       <div id="debate-body"></div>
       <div class="llm-src" id="debate-src"></div>
-    
+
       </div>
       <div class="sub-block sub-block-plan-review">
         <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
-      
+
       <div class="kpi-grid" style="margin-bottom:16px">
         <div class="kpi-cell">
           <div class="lbl">AI 出的主意</div>
@@ -997,39 +1022,36 @@ layout: null
         <div class="trig-block">
           <div class="trig-title">按触发类型</div>
           <div id="plan-trigger-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无触发条件统计。</div>
           </div>
         </div>
         <div class="trig-block">
           <div class="trig-title">按数据源</div>
           <div id="plan-driver-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无归因统计。</div>
           </div>
         </div>
       </details>
-    
+
       </div>
       <div class="sub-block" id="shadow-card" style="display:none">
         <div class="sub-block-head">AI 主动建议的战绩</div>
-      
+
       <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 4px;font-weight:600">累计 episode 胜率</div>
       <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
-    
+
       </div>
       </div>
     </div>
 
-    <div class="sect-divider">决策轨迹</div>
-
     <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
     <div class="card desktop-wide reading-group traces-unified">
-      <div class="reading-section" id="decision-traces-card">
-        <h3>逐笔成交</h3>
+      <div class="reading-section" id="decision-traces-card" aria-label="逐笔成交">
         <div id="trace-stats"></div>
         <div id="trace-list"></div>
       </div>
 
-      <div class="reading-section" id="decision-map-card">
+      <div class="reading-section" id="decision-map-card" hidden>
         <div class="card-head">
           <h3>决策地图</h3>
           <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
@@ -1073,7 +1095,7 @@ layout: null
       </div>
     </div>
 
-  <section class="card desktop-wide" id="ledger-card">
+  <section class="card desktop-wide" id="ledger-card" hidden>
     <div class="card-head"><div>
       <h3 id="ledger-title">验证台账</h3>
       <p id="ledger-asof" class="muted"></p>

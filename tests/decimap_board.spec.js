@@ -82,6 +82,7 @@ async function open(browser, base, width, patchedMap) {
   await routeData(page, patchedMap);
   // The card lives in Reflect; the hash is the dashboard's own deep link.
   await page.goto(base + "#reflect", { waitUntil: "networkidle" });
+  await page.locator('[aria-controls="decision-map-card"]').click();
   await page.waitForSelector("#dm-board tbody tr", { timeout: 20000 });
   return { context, page, errors };
 }
@@ -521,6 +522,7 @@ async function theSwitchersReadInBothThemes(browser, base) {
     const page = await context.newPage();
     await routeData(page);
     await page.goto(base + "#reflect", { waitUntil: "networkidle" });
+    await page.locator('[aria-controls="decision-map-card"]').click();
     await page.waitForSelector("#dm-board tbody tr", { timeout: 20000 });
     const readings = await page.evaluate(() => {
       const parseColor = value => {
