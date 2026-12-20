@@ -5766,8 +5766,8 @@ body.dashboard > footer { position: relative; z-index: 1; }
 
 /* 2. Dynamic-Island style topbar status capsule */
 .status-capsule {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 10px 3px 8px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 7px 2px 6px;
   border-radius: 999px;
   background: var(--glass-pill);
   border: 1px solid var(--line-1);
@@ -5776,19 +5776,19 @@ body.dashboard > footer { position: relative; z-index: 1; }
               background-color var(--duration-fast) var(--ease-out);
 }
 .status-capsule .status-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
   background: var(--positive);
-  box-shadow: 0 0 0 3px var(--positive-halo);
+  box-shadow: 0 0 0 2px var(--positive-halo);
 }
 .status-capsule.is-loading .status-dot {
   background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-halo);
+  box-shadow: 0 0 0 2px var(--accent-halo);
 }
 .status-capsule.is-error .status-dot {
   background: var(--negative);
-  box-shadow: 0 0 0 3px var(--negative-halo);
+  box-shadow: 0 0 0 2px var(--negative-halo);
 }
-.dashboard .brand .status-capsule .updated { padding-left: 0; }
+.dashboard .brand .status-capsule .updated { padding-left: 0; font-size: var(--fs-micro); }
 @media (max-width: 900px) {
   .status-capsule {
     padding: 0; border: 0; background: transparent; gap: 5px;
@@ -5813,6 +5813,10 @@ body.dashboard > footer { position: relative; z-index: 1; }
   width: var(--rail-w); border-radius: 999px;
   background: var(--rail-accent); pointer-events: none; z-index: 2;
 }
+.dashboard .overview-command > .overview-strip {
+  border: 0; gap: var(--grid-gap); overflow: visible;
+}
+.dashboard .panel .reading-fold .card { border: 0; }
 .dashboard .overview-command .verdict-deck .deck-card,
 .dashboard .overview-command > .latest-brief-card,
 .dashboard .overview-command .overview-strip-cell {
@@ -5868,7 +5872,8 @@ body.dashboard > footer { position: relative; z-index: 1; }
   border: 1px solid var(--line-1);
 }
 .dashboard .hero-deck-fx { font-family: var(--mono); }
-.dashboard .hs-area { fill: url(#hs-area-grad); fill-opacity: 1; }
+.dashboard .hs-area-sheen { fill: url(#hs-area-grad); }
+.dashboard .hs-area { fill: var(--accent); fill-opacity: .06; }
 .dashboard .hs-line { stroke-width: 2px; }
 .dashboard .hs-low-guide {
   stroke: var(--text-tertiary); stroke-width: 1; opacity: .55;

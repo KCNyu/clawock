@@ -1031,10 +1031,11 @@
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
       + ` role="img" aria-label="${escapeHtml(label)}">`
       + `<defs><linearGradient id="hs-area-grad" x1="0" y1="0" x2="0" y2="1">`
-      + `<stop offset="0%" stop-color="currentColor" stop-opacity="0.16"/>`
-      + `<stop offset="100%" stop-color="currentColor" stop-opacity="0.01"/>`
+      + `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.11"/>`
+      + `<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.00"/>`
       + `</linearGradient></defs>`
       + gridLines
+      + `<path class="hs-area-sheen" d="${area}"/>`
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
       + lowGuide
