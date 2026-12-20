@@ -5222,7 +5222,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   .dashboard .topbar {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    background: color-mix(in srgb, var(--glass-topbar) 24%, transparent);
+    background: transparent;
     border-bottom-color: transparent;
     box-shadow: none;
   }
