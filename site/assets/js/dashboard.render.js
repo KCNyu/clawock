@@ -167,7 +167,7 @@
   // a baseline. Nothing here is computed in the browser; every number is
   // projected from the brief context or from an `add_shapes` run card.
   const ACTION_LABELS = {
-    cut: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
+    cut: "砍仓", trim: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
     add_on_breakout: "突破加仓", hold_and_watch: "持有观察", watch: "观察", t_only: "仅日内交易",
   };
   const actionLabel = value => ACTION_LABELS[value] || String(value || DASH).replaceAll("_", " ");

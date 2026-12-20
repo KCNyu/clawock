@@ -76,11 +76,11 @@ def test_plan_timeline_ledger_fields_never_reach_innerhtml_raw():
     The 近 5 日动作 card that used to print those rows is gone; its escaping
     contract moved here with them (#985)."""
     timeline = _function_body("renderPlanTimeline")
+    assert "a.strategy_id" not in timeline
     for snippet in (
         "escapeHtml(a.ticker || DASH)",
         'escapeHtml(a.date || "")',
-        "escapeHtml(a.action || DASH)",
-        "escapeHtml(a.strategy_id || DASH)",
+        "escapeHtml(actionLabel(a.action))",
         "escapeHtml(trig)",
     ):
         assert snippet in timeline, f"missing escaped interpolation: {snippet}"

@@ -133,7 +133,7 @@
 
   /* Geometry ------------------------------------------------------------- */
   --control-height: 32px;
-  --nav-height: 40px;
+  --nav-height: 44px;
   --control-inset: 12px;
   --radius-sm: 6px;
   --radius: 10px;
@@ -449,7 +449,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 .topbar-row::after { display: none; }
 .topbar-row:not(:has(.refresh-btn))::after {
-  content: ""; display: block; width: 24px; height: 24px; flex: 0 0 auto;
+  content: ""; display: block; width: 44px; height: 44px; flex: 0 0 auto;
 }
 .brand {
   display: inline-flex; align-items: center; gap: 9px;
@@ -5335,7 +5335,7 @@ html { scroll-padding-top: 100px; }
   .dashboard .topbar .tabs .tab-btn:first-of-type { margin-left: 320px; }
 }
 @media (max-width: 1279px) {
-  .dashboard .topbar { padding-block: 0; }
+  .topbar { padding-block: 0; }
   .dashboard .topbar .tabs { padding-block: 0; }
   .dashboard .topbar-row { min-height: 44px; }
   .dashboard .topbar .tabs .tab-btn { font-size: var(--fs-sm); min-width: 44px; }
