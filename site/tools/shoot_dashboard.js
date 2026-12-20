@@ -1,42 +1,28 @@
 #!/usr/bin/env node
 /**
- * shoot_dashboard.js — capture the live dashboard for the README + social cards.
- * Extracted from screenshot-refresh.yml (2026-05-30) so it's version-controlled and
- * runnable locally:
+ * shoot_dashboard.js — build the README + OG evidence cards and capture the
+ * per-tab dashboard frames for dashboard.gif.
  *
- *   npm install playwright@1.60.0 && npx playwright install --with-deps chromium
  *   node site/tools/shoot_dashboard.js
  *   python3 site/tools/assemble_dashboard_gif.py   # assembles the GIF from frames
  *
- * Env overrides: URL (default live Pages), OUT_DIR (site/assets/), FRAME_DIR (.gifframes/),
- *                TMP_DIR (intermediates), CHROME_EXE (explicit browser binary).
+ * Env overrides:
+ *   URL          live Pages origin (default https://kcnyu.github.io/clawock/)
+ *   DATA_DIR     local directory holding dashboard.json & decision_audit.json
+ *                (auto-detects data-plane/assets/data or assets/data, else fetches from URL)
+ *   OUT_DIR      output directory (default site/assets/)
+ *   FRAME_DIR    GIF frame directory (default .gifframes/)
+ *   TMP_DIR      intermediates directory (default .gifframes/)
+ *   CHROME_EXE   explicit Chromium binary path
+ *   CAPTURE_GIF  set to '0' to skip GIF frame capture (scheduled weekly runs)
  *
  * Outputs:
- *   site/assets/shadow-backtest.png   v2 cumulative win-rate chart (all / active / 50% ref)
- *   site/assets/social-card.png       1280x640 pearl editorial card + fresh Hero dashboard
- *   site/assets/dashboard.gif         manual dispatch only; built from FRAME_DIR
- *   TMP_DIR/dashboard-preview.png  focused light Hero crop embedded into the social card
- *   .gifframes/f{tab}_{step}.png  per-tab desktop 1280x800 frames → assemble_dashboard_gif.py
- *
- * site/assets/ is the one place shipped images live: README, Pages and the OG card all
- * point there, and site/_config.yml includes it. docs/ used to hold four PNGs of which
- * two were orphans re-committed weekly (architecture.png alone was 1.4MB) and one
- * was only ever an input to the social card. The architecture diagram is authored
- * as site/assets/architecture.svg and README embeds that SVG directly, so rendering it
- * to PNG produced a file nobody read.
- *
- * Notes:
- *   • deviceScaleFactor 2 → retina-crisp PNGs.
- *   • waits for the Hero panel to populate + every <canvas> to have real size before
- *     shooting — never captures mid-animation / blank charts.
- *   • the social card embeds the screenshot as a base64 data-URI (not file://).
- *     The reason was snap confinement — the snap Chromium this host used to run
- *     could not read a file:// under /tmp — and that snap is gone since
- *     2026-08-17. Keep the data-URI anyway: it is also what makes the card
- *     renderable from a checkout with no writable temp path, and it removes one
- *     way for the card to ship a broken image.
+ *   site/assets/social-card.png       1280x640 pearl editorial card + unclipped live Overview screenshot
+ *   site/assets/shadow-backtest.png   1302x422 directional hit-rate evidence card (title, n, CI, unclipped x-axis)
+ *   .gifframes/cover.png              960x540 16:9 cover frame for dashboard.gif
+ *   .gifframes/f{tab}_0.png           per-tab 1280x720 first-screen captures -> assemble_dashboard_gif.py
  */
-const { chromium, devices } = require('playwright');
+const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
@@ -46,147 +32,140 @@ const BRAND_MARK_SVG = fs.readFileSync(path.join(ROOT, 'site/assets/logo-mark.sv
   .replace('<svg ', '<svg class="brand-mark" ');
 const OUT_DIR = process.env.OUT_DIR || path.join(ROOT, 'site/assets');
 const FRAME_DIR = process.env.FRAME_DIR || path.join(ROOT, '.gifframes');
-// Intermediate only: the social card inlines it as a data-URI, so it never ships.
 const TMP_DIR = process.env.TMP_DIR || path.join(ROOT, '.gifframes');
 const CHROME_EXE = process.env.CHROME_EXE || undefined;
 const CAPTURE_GIF = process.env.CAPTURE_GIF !== '0';
-// Must match `TAB_COUNT` in assemble_dashboard_gif.py: the assembler names each
-// frame `f{i}_*` by index, so a tab in one list and not the other is either a
-// missing animation frame or a build that exits on a tab with no frames.
+// Must match `TAB_COUNT` in assemble_dashboard_gif.py and the tabs in site/index.html.
 const TABS = ['hero', 'drill', 'risk', 'market', 'plan', 'reflect'];
+const MINUS = '\u2212';
 
-async function settle(page) {
-  // 1) Hero panel populated (don't key off <canvas>: Hero has no chart → would hang).
-  await page.waitForFunction(
-    () => { const h = document.querySelector('[data-panel=hero]'); return h && h.textContent.trim().length > 200; },
-    { timeout: 45000 },
-  ).catch(() => {});
-  // 2) Both desktop and mobile now show ONE tab at a time (2026-07 redesign), so
-  //    only the active panel's charts are drawn. Wait for the active panel's
-  //    canvases to have real size — and pass immediately when it has none (Hero).
-  await page.waitForFunction(
-    () => {
-      const active = document.querySelector('.panel.active');
-      if (!active) return false;
-      const cs = [...active.querySelectorAll('canvas')];
-      return cs.length === 0 || cs.every(c => c.width > 50);
-    },
-    { timeout: 15000 },
-  ).catch(() => {});
-  await page.waitForTimeout(2500);
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Retained only as an earlier code-native fallback; socialCardHTML() below owns
-// the current pearl editorial card and embeds the live UI directly.
-function legacyCardHTML(shotDataUri) {
-  void shotDataUri;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { width:1280px; height:640px; overflow:hidden; }
-  body {
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC",sans-serif;
-    background:
-      radial-gradient(circle at 86% 14%,rgba(92,222,203,.16),transparent 25%),
-      radial-gradient(circle at 17% 104%,rgba(83,119,255,.14),transparent 34%),
-      #071018;
-    color:#f3f6f8; position:relative;
+function fmtPct(v, digits = 2) {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  return `${n < 0 ? MINUS : '+'}${Math.abs(n).toFixed(digits)}%`;
+}
+
+function fmtRate(v, digits = 1) {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  return `${(Number(v) * 100).toFixed(digits)}%`;
+}
+
+function fmtDayShort(iso) {
+  if (typeof iso !== 'string' || iso.length < 10) return String(iso || '');
+  return iso.slice(5, 10);
+}
+
+function resolveLocalDataDir() {
+  if (process.env.DATA_DIR && fs.existsSync(path.join(process.env.DATA_DIR, 'dashboard.json'))) {
+    return process.env.DATA_DIR;
   }
-  body::before {
-    content:""; position:absolute; inset:0; pointer-events:none; opacity:.18;
-    background-image:
-      linear-gradient(rgba(184,217,225,.12) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(184,217,225,.12) 1px,transparent 1px);
-    background-size:40px 40px;
-    mask-image:linear-gradient(90deg,transparent 0%,#000 50%,#000 100%);
+  for (const rel of ['data-plane/assets/data', 'assets/data']) {
+    const candidate = path.join(ROOT, rel);
+    if (fs.existsSync(path.join(candidate, 'dashboard.json'))) return candidate;
   }
-  .frame { position:absolute; inset:30px; border:1px solid rgba(184,217,225,.17); }
-  .brand {
-    position:absolute; left:70px; top:56px; display:flex; align-items:center; gap:13px;
-    font-size:28px; font-weight:780; letter-spacing:-.7px;
+  return null;
+}
+
+async function loadJsonPayload(name) {
+  const localDir = resolveLocalDataDir();
+  if (localDir) {
+    const file = path.join(localDir, name);
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   }
-  .mark { width:23px; height:23px; position:relative; }
-  .mark i { position:absolute; display:block; border-radius:99px; }
-  .mark i:nth-child(1) { width:23px; height:7px; left:0; top:0; background:#63dfce; }
-  .mark i:nth-child(2) { width:15px; height:7px; left:0; top:8px; background:#79a7ff; }
-  .mark i:nth-child(3) { width:8px; height:7px; left:0; top:16px; background:#f3c969; }
-  .eyebrow {
-    position:absolute; left:70px; top:129px; color:#8fa5ae;
-    font-size:12px; font-weight:750; letter-spacing:.2em; text-transform:uppercase;
+  const base = URL.replace(/\/+$/, '');
+  const resp = await fetch(`${base}/assets/data/${name}`);
+  if (!resp.ok) throw new Error(`failed to fetch ${name}: HTTP ${resp.status}`);
+  return resp.json();
+}
+
+function extractBookSeries(dashboard, leg) {
+  const cols = dashboard?.snapshots_columns;
+  const rows = dashboard?.snapshots || [];
+  const points = new Map();
+  if (Array.isArray(cols)) {
+    const dIdx = cols.indexOf('date');
+    const vIdx = cols.indexOf(`${leg}_profit`);
+    if (dIdx >= 0 && vIdx >= 0) {
+      for (const r of rows) {
+        const d = r[dIdx], v = r[vIdx];
+        if (typeof d === 'string' && v != null && Number.isFinite(Number(v))) {
+          points.set(d, Number(v));
+        }
+      }
+    }
+  } else {
+    for (const r of rows) {
+      const d = r?.date, v = r?.[`${leg}_profit`];
+      if (typeof d === 'string' && v != null && Number.isFinite(Number(v))) {
+        points.set(d, Number(v));
+      }
+    }
   }
-  h1 {
-    position:absolute; left:68px; top:166px; width:720px;
-    font-size:58px; line-height:1.055; font-weight:760; letter-spacing:-2.8px;
-  }
-  h1 .quiet { color:#9aabb2; }
-  h1 .honest { color:#63dfce; }
-  .sub {
-    position:absolute; left:72px; top:425px; width:660px;
-    color:#aab9bf; font-size:17px; line-height:1.55; font-weight:470;
-  }
-  .sub b { color:#e9f0f2; font-weight:680; }
-  .repo {
-    position:absolute; left:70px; bottom:57px; display:flex; align-items:center; gap:12px;
-    color:#dce7ea; font-size:16px; font-weight:680; letter-spacing:.01em;
-  }
-  .repo::before { content:""; width:32px; height:1px; background:#63dfce; }
-  .protocol {
-    position:absolute; right:72px; top:72px; width:372px; height:496px;
-    border:1px solid rgba(184,217,225,.22); background:rgba(8,20,29,.72);
-    box-shadow:0 28px 80px rgba(0,0,0,.3); backdrop-filter:blur(8px);
-  }
-  .protocol::before {
-    content:"HONESTY PROTOCOL"; position:absolute; top:-1px; right:-1px;
-    padding:9px 13px; background:#63dfce; color:#071018;
-    font-size:10px; font-weight:850; letter-spacing:.16em;
-  }
-  .rail { position:absolute; left:51px; top:69px; bottom:57px; width:1px; background:rgba(184,217,225,.26); }
-  .step {
-    position:relative; height:144px; padding:45px 31px 22px 88px;
-    border-bottom:1px solid rgba(184,217,225,.14);
-  }
-  .step:last-child { border-bottom:0; }
-  .node {
-    position:absolute; left:37px; top:55px; width:29px; height:29px;
-    border:1px solid currentColor; border-radius:50%; background:#0a1720;
-    box-shadow:0 0 0 6px #0a1720;
-  }
-  .node::after { content:""; position:absolute; inset:8px; border-radius:50%; background:currentColor; }
-  .argue { color:#79a7ff; }
-  .gate { color:#f3c969; }
-  .grade { color:#63dfce; }
-  .verb { color:#f4f7f8; font-size:30px; line-height:1; font-weight:770; letter-spacing:-1px; }
-  .desc { margin-top:9px; color:#879ba4; font-size:13px; font-weight:560; letter-spacing:.025em; }
-  .opposition { display:flex; align-items:center; gap:8px; margin-top:12px; width:192px; }
-  .opposition span { height:4px; border-radius:4px; flex:1; }
-  .opposition span:first-child { background:#79a7ff; }
-  .opposition span:last-child { background:#ec7f88; }
-  .opposition i { width:7px; height:7px; border:1px solid #d6e1e4; transform:rotate(45deg); }
-  .gate-line { display:flex; gap:5px; margin-top:12px; }
-  .gate-line i { width:8px; height:8px; border:1px solid rgba(243,201,105,.7); }
-  .gate-line i:nth-child(3) { background:#f3c969; }
-  .loop { width:56px; height:12px; margin-top:10px; border:1px solid #63dfce;
-    border-top-color:transparent; border-radius:0 0 30px 30px; position:relative; }
-  .loop::after { content:""; position:absolute; right:-2px; top:-4px; width:7px; height:7px;
-    border-top:2px solid #63dfce; border-right:2px solid #63dfce; transform:rotate(18deg); }
-  .micro {
-    position:absolute; right:18px; bottom:15px; color:#60757e;
-    font:650 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.12em;
-  }
-</style></head><body>
-  <div class="frame"></div>
-  <div class="brand"><span class="mark"><i></i><i></i><i></i></span>clawock</div>
-  <div class="eyebrow">a transparent, autonomous AI desk</div>
-  <h1>It argues both sides,<br><span class="quiet">gates the risk — then</span><br><span class="honest">grades its own calls.</span></h1>
-  <div class="sub">A bull-vs-bear desk on <b>real HK + US money</b>, with hard risk gates and a public scorecard that <b>publishes the record unedited.</b></div>
-  <div class="repo">github.com/KCNyu/clawock</div>
-  <div class="protocol">
-    <div class="rail"></div>
-    <div class="step argue"><span class="node"></span><div class="verb">ARGUE</div><div class="desc">bull thesis meets bear thesis</div><div class="opposition"><span></span><i></i><span></span></div></div>
-    <div class="step gate"><span class="node"></span><div class="verb">GATE</div><div class="desc">risk rules decide what survives</div><div class="gate-line"><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="step grade"><span class="node"></span><div class="verb">GRADE</div><div class="desc">every call returns to the record</div><div class="loop"></div></div>
-    <div class="micro">DEBATE / DISCIPLINE / RECEIPTS</div>
-  </div>
-</body></html>`;
+  return [...points.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function miniCurveSVG(points, color, gradId, w = 248, h = 92) {
+  if (!points.length) return '';
+  const vals = points.map(([, v]) => v);
+  const lo = Math.min(...vals, 0), hi = Math.max(...vals, 0);
+  const span = (hi - lo) || 1;
+  const padX = 8, padY = 10;
+  const px = i => padX + (points.length === 1 ? 0 : i * (w - padX * 2) / (points.length - 1));
+  const py = v => (h - padY) - ((v - lo) / span) * (h - padY * 2);
+  const line = points.map(([, v], i) => `${i === 0 ? 'M' : 'L'}${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(' ');
+  const zeroY = py(0);
+  const lastX = px(points.length - 1), lastY = py(vals[vals.length - 1]);
+  const area = `${line} L${lastX.toFixed(1)} ${zeroY.toFixed(1)} L${px(0).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-hidden="true">
+    <defs>
+      <linearGradient id="${gradId}" x1="0" y1="${padY}" x2="0" y2="${h - padY}" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.26"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    <line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${w - padX}" y2="${zeroY.toFixed(1)}" stroke="#a9b6c2" stroke-width="1" stroke-dasharray="2 4"/>
+    <path d="${area}" fill="url(#${gradId})"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="10" fill="${color}" fill-opacity="0.18"/>
+    <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4.2" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+  </svg>`;
+}
+
+// Subtle deterministic dot-grain SVG URI matching books.svg's tactile pearl surface.
+const GRAIN_BG = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">'
+  + '<circle cx="14" cy="22" r=".7" fill="#22303c" fill-opacity=".09"/>'
+  + '<circle cx="48" cy="12" r=".7" fill="#ffffff" fill-opacity=".55"/>'
+  + '<circle cx="76" cy="34" r=".7" fill="#22303c" fill-opacity=".08"/>'
+  + '<circle cx="28" cy="64" r=".7" fill="#22303c" fill-opacity=".09"/>'
+  + '<circle cx="62" cy="78" r=".7" fill="#ffffff" fill-opacity=".5"/>'
+  + '<circle cx="88" cy="84" r=".7" fill="#22303c" fill-opacity=".08"/>'
+  + '<circle cx="8" cy="88" r=".7" fill="#ffffff" fill-opacity=".45"/>'
+  + '<circle cx="38" cy="44" r=".7" fill="#22303c" fill-opacity=".07"/>'
+  + '<circle cx="84" cy="14" r=".7" fill="#22303c" fill-opacity=".08"/>'
+  + '</svg>'
+)}")`;
+
+async function settleOverview(page) {
+  await page.waitForFunction(
+    () => {
+      const h = document.querySelector('[data-panel=hero]');
+      return h && h.textContent.trim().length > 200 && !h.hasAttribute('aria-busy');
+    },
+    { timeout: 45000 },
+  ).catch(() => {});
+  await page.waitForFunction(
+    () => !!document.querySelector('#hero-spark .hs-line'),
+    { timeout: 15000 },
+  ).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
 }
 
 function socialCardHTML(shotDataUri) {
@@ -208,8 +187,8 @@ function socialCardHTML(shotDataUri) {
     box-shadow: inset 0 0 0 1px rgba(120,140,158,.10);
     background: linear-gradient(180deg, rgba(255,255,255,.35), transparent 12%);
   }
-  .left { width:588px; padding:56px 0 60px 72px; flex:none; z-index:3; }
-  .brand { display:flex; align-items:center; gap:12px; margin-bottom:30px; }
+  .left { width:556px; padding:54px 0 60px 62px; flex:none; z-index:3; }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
   .brand-mark { width:30px; height:30px; flex:none; }
   .brand .name { font-size:30px; font-weight:800; letter-spacing:-.5px; }
   .eyebrow { margin-bottom:16px; color:#6a7885; font-size:12px; font-weight:800;
@@ -220,34 +199,40 @@ function socialCardHTML(shotDataUri) {
     background:linear-gradient(92deg,#1f2a34 8%,#4d708a 96%);
     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
   }
-  .sub { font-size:18px; line-height:1.5; color:#5f6d79; font-weight:500; max-width:452px; }
+  .sub { font-size:18px; line-height:1.5; color:#5f6d79; font-weight:500; max-width:444px; }
   .sub b { color:#1e2831; font-weight:750; }
   .proof { display:flex; align-items:center; gap:9px; margin-top:28px;
     color:#4c5d6b; font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     letter-spacing:.1em; }
   .proof i { width:22px; height:1px; background:linear-gradient(90deg,#aeb9c3,#6ea0c6); }
-  .repo { position:absolute; left:72px; bottom:38px; font-size:17px; font-weight:700;
+  .repo { position:absolute; left:62px; bottom:38px; font-size:17px; font-weight:700;
     color:#334653; display:flex; align-items:center; gap:11px; }
   .repo::before { content:""; width:22px; height:2px; border-radius:2px; background:#6d9fc5; }
+  /* Original framed Overview preview — exact 1040x680 aspect match (1.529) inside
+     684x448 viewport with object-fit:contain and safe margins so 100% of the hero
+     dashboard & sparkline stay unclipped and legible. */
   .shot {
-    position:absolute; right:-30px; top:50%; transform:translateY(-50%) rotate(-2deg);
-    width:706px; height:512px; border-radius:16px; overflow:hidden;
+    position:absolute; right:26px; top:50%; transform:translateY(-50%) rotate(-1deg);
+    width:684px; height:480px; border-radius:16px; overflow:hidden;
     box-shadow:
-      0 40px 90px rgba(41,58,73,.20),
+      0 34px 76px rgba(41,58,73,.18),
       0 0 0 1px rgba(88,110,128,.14),
-      0 2px 10px rgba(41,58,73,.08);
-    background:#fff; z-index:2;
+      0 2px 10px rgba(41,58,73,.07);
+    background:#edf3fb; z-index:2;
   }
-  .shot .bar { height:34px; background:linear-gradient(180deg,#fafbfc,#eef2f6);
-    display:flex; align-items:center; gap:7px; padding:0 15px;
+  .shot .bar { height:32px; background:linear-gradient(180deg,#fafbfc,#eef2f6);
+    display:flex; align-items:center; gap:7px; padding:0 14px;
     border-bottom:1px solid #e3e8ee; }
-  .shot .bar i { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .shot .bar i { width:9px; height:9px; border-radius:50%; display:inline-block; }
   .shot .bar i:nth-child(1){background:#ff5f57}
   .shot .bar i:nth-child(2){background:#febc2e}
   .shot .bar i:nth-child(3){background:#28c840}
-  .shot .address { width:150px; height:8px; margin-left:12px; border-radius:99px;
+  .shot .address { width:150px; height:7px; margin-left:10px; border-radius:99px;
     background:#dae1ea; }
-  .shot img { width:100%; height:478px; object-fit:cover; object-position:left top; display:block; }
+  .shot img {
+    width:100%; height:448px; object-fit:contain; object-position:center top;
+    display:block; background:#edf3fb;
+  }
 </style></head><body>
   <div class="left">
     <div class="brand">
@@ -264,49 +249,299 @@ function socialCardHTML(shotDataUri) {
   </body></html>`;
 }
 
+function shadowBacktestHTML(audit) {
+  const t1 = audit?.episode_backtest?.horizons?.t1 || {};
+  const allStat = t1.all || {};
+  const actStat = t1.active || {};
+  const allCurve = t1.all_win_rate_curve || [];
+  const actCurve = t1.active_win_rate_curve || [];
+  const dates = [...new Set([...allCurve, ...actCurve].map(p => p.date))].sort();
+  const buildSeries = curve => {
+    const map = Object.fromEntries(curve.map(p => [p.date, Number(p.win_rate) * 100]));
+    let last = null;
+    return dates.map(d => {
+      if (map[d] != null && Number.isFinite(map[d])) last = map[d];
+      return last;
+    });
+  };
+  const allVals = buildSeries(allCurve);
+  const actVals = buildSeries(actCurve);
+
+  // Generous margins so the final date label and right-hand callouts NEVER clip.
+  const W = 1234, H = 266;
+  const L = 58, R = 96, T = 20, B = 38;
+  const plotW = W - L - R, plotH = H - T - B;
+  const px = i => L + (dates.length <= 1 ? 0 : i * plotW / (dates.length - 1));
+  const py = v => T + (100 - Math.max(0, Math.min(100, v))) / 100 * plotH;
+
+  const makePath = vals => {
+    const segs = [];
+    vals.forEach((v, i) => {
+      if (v == null) return;
+      segs.push(`${segs.length ? 'L' : 'M'}${px(i).toFixed(1)} ${py(v).toFixed(1)}`);
+    });
+    return segs.join(' ');
+  };
+  const makeArea = vals => {
+    const pts = vals.map((v, i) => (v == null ? null : [px(i), py(v)])).filter(Boolean);
+    if (pts.length < 2) return '';
+    const line = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+    const baseY = py(50);
+    return `${line} L${pts[pts.length - 1][0].toFixed(1)} ${baseY.toFixed(1)} L${pts[0][0].toFixed(1)} ${baseY.toFixed(1)} Z`;
+  };
+
+  const allPath = makePath(allVals);
+  const actPath = makePath(actVals);
+  const actArea = makeArea(actVals);
+  const lastAll = allVals.at(-1);
+  const lastAct = actVals.at(-1);
+  const lastX = px(dates.length - 1);
+
+  const ci = Array.isArray(actStat.win_rate_ci95) ? actStat.win_rate_ci95 : null;
+  const ciBand = ci
+    ? `<rect x="${L}" y="${py(ci[1] * 100).toFixed(1)}" width="${plotW}" height="${Math.max(2, py(ci[0] * 100) - py(ci[1] * 100)).toFixed(1)}" fill="#3f82b5" fill-opacity="0.07"/>`
+    : '';
+
+  // Evenly spaced x-axis ticks ALWAYS including the first and exact last date.
+  const tickCount = Math.min(7, dates.length);
+  const tickIndices = [];
+  for (let k = 0; k < tickCount; k++) {
+    tickIndices.push(Math.round(k * (dates.length - 1) / Math.max(1, tickCount - 1)));
+  }
+  const uniqueTicks = [...new Set(tickIndices)];
+  const xTicks = uniqueTicks.map((idx, k) => {
+    const anchor = k === 0 ? 'start' : (k === uniqueTicks.length - 1 ? 'end' : 'middle');
+    return `<text x="${px(idx).toFixed(1)}" y="${H - 12}" text-anchor="${anchor}" class="ax">${esc(fmtDayShort(dates[idx]))}</text>`;
+  }).join('');
+
+  const yTicks = [0, 25, 50, 75, 100].map(v => `
+    <line x1="${L}" y1="${py(v).toFixed(1)}" x2="${W - R}" y2="${py(v).toFixed(1)}"
+      stroke="${v === 50 ? '#7c8e9e' : '#dde4eb'}" stroke-width="${v === 50 ? '1.3' : '1'}"
+      stroke-dasharray="${v === 50 ? '5 4' : ''}"/>
+    <text x="${L - 10}" y="${(py(v) + 4).toFixed(1)}" text-anchor="end" class="ax">${v}%</text>`).join('');
+
+  const allLabelY = lastAll != null ? py(lastAll) : py(43);
+  let actLabelY = lastAct != null ? py(lastAct) : py(53);
+  if (Math.abs(actLabelY - allLabelY) < 18) actLabelY = allLabelY - 20;
+
+  const firstDate = dates[0] || '';
+  const endDate = dates.at(-1) || '';
+  const ciText = ci ? ` · active 95% CI ${Math.round(ci[0] * 100)}%–${Math.round(ci[1] * 100)}%` : '';
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1302px; height:422px; overflow:hidden; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Helvetica Neue","Noto Sans CJK SC",sans-serif;
+    color:#151a21; padding:18px 24px;
+    background:
+      ${GRAIN_BG},
+      radial-gradient(45% 80% at 88% 12%, rgba(63,130,181,.18), transparent 65%),
+      radial-gradient(40% 70% at 6% 90%, rgba(19,134,95,.12), transparent 62%),
+      linear-gradient(135deg,#f7f9fc 0%,#eef2f7 60%,#e6ecf3 100%);
+  }
+  .card {
+    width:100%; height:100%; border-radius:18px; padding:18px 22px 14px 26px;
+    position:relative; display:flex; flex-direction:column; justify-content:space-between;
+    background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(248,251,255,.82));
+    border:1px solid #d9e2ec;
+    box-shadow:0 12px 30px -18px rgba(24,42,64,.20), inset 0 1px 0 #ffffff;
+  }
+  .card::before {
+    content:""; position:absolute; left:0; top:16px; bottom:16px; width:4px;
+    border-radius:999px; background:linear-gradient(180deg,#3f82b5,#13865f);
+  }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .title-block h1 { font-size:18px; font-weight:780; letter-spacing:-.3px; color:#111820; }
+  .title-block p { margin-top:2px; font-size:12.5px; color:#5b6875; }
+  .pills { display:flex; align-items:center; gap:10px; }
+  .pill {
+    display:inline-flex; align-items:center; gap:7px; padding:6px 12px;
+    border-radius:999px; background:#f2f6fb; border:1px solid #dce5ef;
+    font:650 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace; color:#233240;
+  }
+  .pill i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .pill.all i { background:#13865f; }
+  .pill.act i { background:#3f82b5; }
+  .pill.ref i { background:#7c8e9e; }
+  .plot { flex:1; display:flex; align-items:center; margin-top:6px; }
+  svg { display:block; width:100%; height:266px; }
+  .ax { font:500 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace; fill:#647482; }
+  .end-lbl { font:750 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .foot {
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:8px; border-top:1px solid #e2e8f0;
+    font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; color:#5b6875;
+  }
+  .foot .url { color:#3f82b5; font-weight:650; }
+</style></head><body>
+  <div class="card">
+    <div class="head">
+      <div class="title-block">
+        <h1>Directional Hit Rate · Cumulative Episode Win Rate</h1>
+        <p>Code-settled direction accuracy vs 50% coin-flip baseline (not dollar P&amp;L)</p>
+      </div>
+      <div class="pills">
+        <span class="pill act"><i></i>Active ${esc(fmtRate(actStat.win_rate))} (n=${esc(actStat.n_episodes ?? '—')})</span>
+        <span class="pill all"><i></i>All ${esc(fmtRate(allStat.win_rate))} (n=${esc(allStat.n_episodes ?? '—')})</span>
+        <span class="pill ref"><i></i>Baseline 50.0%</span>
+      </div>
+    </div>
+    <div class="plot">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative episode directional hit rate">
+        <defs>
+          <linearGradient id="sb-act-area" x1="0" y1="${T}" x2="0" y2="${H - B}" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3f82b5" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#3f82b5" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <rect x="${L}" y="${py(55).toFixed(1)}" width="${plotW}" height="${(py(45) - py(55)).toFixed(1)}" fill="#94a3b8" fill-opacity="0.08"/>
+        ${ciBand}
+        ${yTicks}
+        ${actArea ? `<path d="${actArea}" fill="url(#sb-act-area)"/>` : ''}
+        ${allPath ? `<path d="${allPath}" fill="none" stroke="#13865f" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${actPath ? `<path d="${actPath}" fill="none" stroke="#3f82b5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${lastAll != null ? `<circle cx="${lastX.toFixed(1)}" cy="${py(lastAll).toFixed(1)}" r="9" fill="#13865f" fill-opacity="0.18"/><circle cx="${lastX.toFixed(1)}" cy="${py(lastAll).toFixed(1)}" r="4" fill="#13865f" stroke="#ffffff" stroke-width="2"/><text x="${(lastX + 10).toFixed(1)}" y="${(allLabelY + 4).toFixed(1)}" class="end-lbl" fill="#13865f">All ${lastAll.toFixed(1)}%</text>` : ''}
+        ${lastAct != null ? `<circle cx="${lastX.toFixed(1)}" cy="${py(lastAct).toFixed(1)}" r="9" fill="#3f82b5" fill-opacity="0.20"/><circle cx="${lastX.toFixed(1)}" cy="${py(lastAct).toFixed(1)}" r="4.2" fill="#3f82b5" stroke="#ffffff" stroke-width="2"/><text x="${(lastX + 10).toFixed(1)}" y="${(actLabelY + 4).toFixed(1)}" class="end-lbl" fill="#3f82b5">Act ${lastAct.toFixed(1)}%</text>` : ''}
+        <text x="${W - R + 10}" y="${(py(50) + 4).toFixed(1)}" class="ax">50% ref</text>
+        ${xTicks}
+      </svg>
+    </div>
+    <div class="foot">
+      <span>n=${esc(allStat.n_episodes ?? '—')} all · n=${esc(actStat.n_episodes ?? '—')} active${esc(ciText)} · T+1 strict ledger settlement</span>
+      <span>${esc(firstDate)} – ${esc(endDate)} · <span class="url">kcnyu.github.io/clawock/#reflect</span></span>
+    </div>
+  </div>
+</body></html>`;
+}
+
+function gifCoverHTML(dashboard) {
+  const npr = dashboard?.net_principal_return || {};
+  const comb = npr.combined_usd || {};
+  const us = npr.us || {};
+  const hk = npr.hk || {};
+  const usPts = extractBookSeries(dashboard, 'us');
+  const hkPts = extractBookSeries(dashboard, 'hk');
+  const lastDate = usPts.at(-1)?.[0] || hkPts.at(-1)?.[0] || 'live';
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:960px; height:540px; overflow:hidden; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Helvetica Neue","Noto Sans CJK SC",sans-serif;
+    color:#151a21; padding:36px 42px; display:flex; flex-direction:column; justify-content:space-between;
+    background:
+      ${GRAIN_BG},
+      radial-gradient(50% 70% at 86% 12%, rgba(63,130,181,.24), transparent 65%),
+      radial-gradient(48% 64% at 10% 88%, rgba(184,82,74,.14), transparent 60%),
+      linear-gradient(135deg,#f7f9fc 0%,#eef2f7 56%,#e4ecf4 100%);
+  }
+  .top { display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:800; letter-spacing:-.4px; }
+  .brand-mark { width:26px; height:26px; }
+  .tag {
+    font:650 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; color:#3f82b5;
+    padding:6px 12px; border-radius:999px; background:rgba(63,130,181,.12);
+  }
+  .mid {
+    display:grid; grid-template-columns:1.05fr 1fr; gap:28px; align-items:center;
+    padding:26px 28px; border-radius:20px; position:relative;
+    background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(248,251,255,.80));
+    border:1px solid #d9e3ed; box-shadow:0 20px 44px -22px rgba(24,42,64,.22);
+  }
+  .mid::before {
+    content:""; position:absolute; left:0; top:20px; bottom:20px; width:4px;
+    border-radius:999px; background:linear-gradient(180deg,#3f82b5,#6f64a8);
+  }
+  .kicker { font-size:11.5px; font-weight:750; letter-spacing:.12em; color:#5b6875; }
+  h1 { margin-top:8px; font-size:34px; font-weight:820; letter-spacing:-.8px; line-height:1.12; }
+  .big-ret {
+    margin-top:14px; font-size:46px; font-weight:820; letter-spacing:-1.2px;
+    font-variant-numeric:tabular-nums; color:#b8524a;
+  }
+  .big-ret.pos { color:#13865f; }
+  .sub-legs {
+    margin-top:10px; font:650 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; color:#4b5b69;
+  }
+  .sub-legs .u { color:#3f82b5; }
+  .sub-legs .h { color:#b8524a; }
+  .curves { display:flex; flex-direction:column; gap:12px; }
+  .c-box {
+    padding:12px 14px; border-radius:12px; background:#ffffff; border:1px solid #e1e8f0;
+  }
+  .c-head {
+    display:flex; justify-content:space-between; font:700 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    margin-bottom:4px;
+  }
+  .c-head.u { color:#3f82b5; }
+  .c-head.h { color:#b8524a; }
+  .tabs-bar {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .tabs-pills { display:flex; gap:8px; }
+  .tabs-pills span {
+    padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:650;
+    background:rgba(255,255,255,.78); border:1px solid #d8e2ec; color:#3a4a58;
+  }
+  .tabs-pills span:first-child { background:#1468c7; color:#ffffff; border-color:#1468c7; }
+  .stamp { font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; color:#5b6875; }
+</style></head><body>
+  <div class="top">
+    <div class="brand">${BRAND_MARK_SVG}<span>clawock</span></div>
+    <span class="tag">LIVE DASHBOARD WALKTHROUGH · 6 VIEWS</span>
+  </div>
+  <div class="mid">
+    <div>
+      <div class="kicker">LIVE HK + US DESK · COMBINED RETURN (÷ ${esc(comb.return_basis || 'mixed')})</div>
+      <h1>Live HK + US desk</h1>
+      <div class="big-ret ${Number(comb.return_pct) >= 0 ? 'pos' : ''}">${esc(fmtPct(comb.return_pct))}</div>
+      <div class="sub-legs">US <span class="u">${esc(fmtPct(us.return_pct))}</span> · HK <span class="h">${esc(fmtPct(hk.return_pct))}</span> · losses left unedited</div>
+    </div>
+    <div class="curves">
+      <div class="c-box"><div class="c-head u"><span>US BOOK</span><span>${esc(fmtPct(us.return_pct))}</span></div>${miniCurveSVG(usPts, '#3f82b5', 'gc-us', 332, 66)}</div>
+      <div class="c-box"><div class="c-head h"><span>HK BOOK</span><span>${esc(fmtPct(hk.return_pct))}</span></div>${miniCurveSVG(hkPts, '#b8524a', 'gc-hk', 332, 66)}</div>
+    </div>
+  </div>
+  <div class="tabs-bar">
+    <div class="tabs-pills"><span>Overview</span><span>Holdings</span><span>Risk</span><span>Signals</span><span>Plan</span><span>Reflect</span></div>
+    <span class="stamp">as of ${esc(lastDate)} · kcnyu.github.io/clawock</span>
+  </div>
+</body></html>`;
+}
+
 (async () => {
   [OUT_DIR, FRAME_DIR, TMP_DIR].forEach(d => fs.mkdirSync(d, { recursive: true }));
+  const [dashboard, audit] = await Promise.all([
+    loadJsonPayload('dashboard.json'),
+    loadJsonPayload('decision_audit.json').catch(() => ({})),
+  ]);
+
   const browser = await chromium.launch(CHROME_EXE ? { executablePath: CHROME_EXE, args: ['--no-sandbox'] } : {});
   try {
-    // 1) Desktop 1440x900 @2x
-    const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-    const dp = await desk.newPage();
-    await dp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
-    await settle(dp);
-    // Shoot the win-rate chart, not the whole card. The card used to be a money
-    // curve and this shot was its portrait; the money view is gone (it summed
-    // calls that were never executed against drifting marks) and what remains of
-    // the card is mostly the note explaining its absence — a paragraph of prose
-    // is not a README preview. The directional hit rate is the live claim.
-    // It lives on the Reflect tab, which desktop renders lazily now → open it first.
-    await dp.click('[data-tab=reflect]').catch(() => {});
-    // Reflect opens on the scorecard/ledger view by default; switch to the
-    // self-grade panel so #chart-ai-winrate is visible and ECharts can paint it.
-    await dp.locator('#panel-reflect .review-switch button[aria-controls="self-grade-card"]').click().catch(() => {});
-    await dp.waitForFunction(() => {
-      const c = document.querySelector('#chart-ai-winrate canvas');
-      return c && c.width > 50;
-    }, { timeout: 45000 }).catch(() => {});
-    const shadow = dp.locator('#chart-ai-winrate');
-    await shadow.waitFor({ state: 'visible', timeout: 45000 });
-    await shadow.scrollIntoViewIfNeeded();
-    await dp.waitForTimeout(900);
-    await shadow.screenshot({ path: `${OUT_DIR}/shadow-backtest.png` });
-    await desk.close();
+    // 1) Shadow backtest / directional hit-rate evidence card (1302x422)
+    const sbCtx = await browser.newContext({ viewport: { width: 1302, height: 422 }, deviceScaleFactor: 1 });
+    const sbp = await sbCtx.newPage();
+    await sbp.setContent(shadowBacktestHTML(audit), { waitUntil: 'networkidle' });
+    await sbp.waitForTimeout(200);
+    await sbp.screenshot({ path: `${OUT_DIR}/shadow-backtest.png` });
+    await sbCtx.close();
 
-    // 2) Social card: a pearl/graphite editorial field with one restrained blue
-    //    accent and a real light dashboard in a tilted browser.
+    // 2) Social card: preserve the original pearl/graphite editorial layout + framed
+    //    real Overview screenshot, fixing the old 53% cover-crop and corner bleed by
+    //    capturing at 1040x680 @2x (exact aspect match for 684x448 with object-fit:contain).
     const socialDesk = await browser.newContext({
-      viewport: { width: 1200, height: 760 },
+      viewport: { width: 1040, height: 680 },
       deviceScaleFactor: 2,
       colorScheme: 'light',
+      reducedMotion: 'reduce',
     });
     const sp = await socialDesk.newPage();
     await sp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
-    await settle(sp);
+    await settleOverview(sp);
     await sp.screenshot({
       path: `${TMP_DIR}/dashboard-preview.png`,
-      clip: { x: 0, y: 0, width: 1200, height: 760 },
+      clip: { x: 0, y: 0, width: 1040, height: 680 },
+      animations: 'disabled',
     });
     await socialDesk.close();
 
@@ -314,19 +549,31 @@ function socialCardHTML(shotDataUri) {
     const cardCtx = await browser.newContext({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 1 });
     const cp = await cardCtx.newPage();
     await cp.setContent(socialCardHTML(shotUri), { waitUntil: 'networkidle' });
-    await cp.waitForTimeout(300);
+    await cp.waitForTimeout(250);
     await cp.screenshot({ path: `${OUT_DIR}/social-card.png` });
     await cardCtx.close();
 
-    // 3) Per-tab desktop frames for the animated GIF (manual refresh only).
-    //    Desktop, not mobile (kcn 2026-09-13): the README shows the GIF right under
-    //    the 1280x640 social card, and a 400x860 portrait strip beside a landscape
-    //    card read as two different products. 1280x800 is the same landscape
-    //    family as the card and the other README screenshots.
-    //    The desktop page scrolls as a whole. Capture small, evenly spaced scroll
-    //    steps only after each tab has rendered; the assembler handles the slide.
+    // 3) 16:9 first-screen per-tab captures + 960x540 cover frame for dashboard.gif
     if (CAPTURE_GIF) {
-      const gifCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+      const coverCtx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+      const coverPage = await coverCtx.newPage();
+      await coverPage.setContent(gifCoverHTML(dashboard), { waitUntil: 'networkidle' });
+      await coverPage.waitForTimeout(150);
+      const coverPath = path.join(FRAME_DIR, 'cover.png');
+      await coverPage.screenshot({ path: coverPath });
+      await coverCtx.close();
+
+      // Clear any stale frames from previous runs so only clean 1-frame-per-tab captures exist.
+      for (const existing of fs.readdirSync(FRAME_DIR)) {
+        if (/^f\d+_\d+\.png$/.test(existing)) fs.unlinkSync(path.join(FRAME_DIR, existing));
+      }
+
+      const gifCtx = await browser.newContext({
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
+        colorScheme: 'light',
+        reducedMotion: 'reduce',
+      });
       const gp = await gifCtx.newPage();
       await gp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
       await gp.evaluate(() => document.fonts.ready);
@@ -334,14 +581,13 @@ function socialCardHTML(shotDataUri) {
         const header = document.querySelector('.topbar').getBoundingClientRect();
         return {
           width: innerWidth,
-          height: Math.ceil(header.bottom + 14), // include the sticky bar's fade edge
+          height: Math.ceil(header.bottom + 8),
           buttons: tabs.map(tab => {
             const r = document.querySelector(`[data-tab=${tab}]`).getBoundingClientRect();
             return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
           }),
         };
       }, TABS);
-      const counts = [];
       const captures = [];
       for (let i = 0; i < TABS.length; i++) {
         await gp.locator(`[data-tab=${TABS[i]}]`).click();
@@ -357,54 +603,16 @@ function socialCardHTML(shotDataUri) {
           await Promise.all([...panel.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
           document.scrollingElement.scrollTop = 0;
         }, TABS[i]);
-        // ECharts finishes its initial animation and the browser paints the tab.
-        await gp.waitForTimeout(900);
+        await gp.waitForTimeout(700);
         await gp.screenshot({ path: `${FRAME_DIR}/f${i}_0.png`, animations: 'disabled' });
-        let steps = 0;
-        let previous = -1;
-        while (true) {
-          const position = await gp.evaluate(() => {
-            const el = document.scrollingElement;
-            return { top: el.scrollTop, bottom: el.scrollHeight - el.clientHeight };
-          });
-          if (position.bottom - position.top <= 1) {
-            // Give lazy content one last chance to extend the document at its end.
-            await gp.waitForTimeout(120);
-            const final = await gp.evaluate(() => {
-              const el = document.scrollingElement;
-              return { top: el.scrollTop, bottom: el.scrollHeight - el.clientHeight };
-            });
-            if (final.bottom - final.top <= 1) {
-              captures.push({ tab: TABS[i], frames: steps + 1, ...final });
-              fs.copyFileSync(`${FRAME_DIR}/f${i}_${steps}.png`, `${FRAME_DIR}/bottom-${TABS[i]}.png`);
-              break;
-            }
-          }
-          if (steps >= 500 || position.top <= previous) throw new Error(`scroll stalled in ${TABS[i]} at ${position.top}/${position.bottom}`);
-          previous = position.top;
-          await gp.evaluate(() => {
-            const el = document.scrollingElement;
-            el.scrollTop = Math.min(el.scrollTop + 120, el.scrollHeight - el.clientHeight);
-          });
-          await gp.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          await gp.evaluate(async () => {
-            const visible = [...document.images].filter(img => {
-              const r = img.getBoundingClientRect();
-              return r.bottom > 0 && r.top < innerHeight;
-            });
-            await Promise.all(visible.map(img => img.decode().catch(() => {})));
-          });
-          steps++;
-          await gp.screenshot({ path: `${FRAME_DIR}/f${i}_${steps}.png`, animations: 'disabled' });
-        }
-        counts.push(steps + 1);
+        fs.copyFileSync(`${FRAME_DIR}/f${i}_0.png`, `${FRAME_DIR}/bottom-${TABS[i]}.png`);
+        captures.push({ tab: TABS[i], frames: 1, top: 0, bottom: 0 });
       }
-      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures }, null, 2));
+      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: true }, null, 2));
       await gifCtx.close();
-      console.log('gif frames per tab:', counts.join(','));
-      console.log(`✓ win-rate chart + social card; ${TABS.length} gif tabs → ${FRAME_DIR}`);
+      console.log(`✓ win-rate card + social card; cover + ${TABS.length} 16:9 gif frames → ${FRAME_DIR}`);
     } else {
-      console.log('✓ win-rate chart + social card; GIF frame capture skipped');
+      console.log('✓ win-rate card + social card; GIF frame capture skipped');
     }
   } finally {
     await browser.close();

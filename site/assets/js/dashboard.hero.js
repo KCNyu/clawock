@@ -717,12 +717,34 @@
     const todayPct = (bothPct && has(assetsUsd) && has(todayUsd) && (assetsUsd - todayUsd) > 0)
       ? todayUsd / (assetsUsd - todayUsd) * 100 : null;
 
-    pnlEl.textContent = heroMoney(totalUsd, "USD");
+    const prevTotal = Number(pnlEl.dataset.numVal);
+    const nextText = heroMoney(totalUsd, "USD");
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     pnlEl.className = "hero-deck-pnl " + pnlClass(totalUsd);
+    if (!reduced && has(totalUsd) && Number.isFinite(prevTotal) && prevTotal !== totalUsd) {
+      // Live refresh tween: 220ms ease-out count-up only when value actually changed.
+      const startTs = performance.now();
+      const dur = 220;
+      const fromVal = prevTotal;
+      const tick = now => {
+        const p = Math.min(1, (now - startTs) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        pnlEl.textContent = p >= 1 ? nextText : heroMoney(fromVal + (totalUsd - fromVal) * eased, "USD");
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    } else if (!reduced && !pnlEl.dataset.animated && nextText !== DASH) {
+      // First paint: staggered sliding-digit reveal — innerText is 100% exact from frame 0.
+      pnlEl.innerHTML = Array.from(nextText).map((ch, i) =>
+        `<span class="num-glyph" style="--gi:${i}">${escapeHtml(ch)}</span>`).join("");
+      pnlEl.dataset.animated = "1";
+    } else {
+      pnlEl.textContent = nextText;
+    }
+    if (has(totalUsd)) pnlEl.dataset.numVal = String(totalUsd);
     subEl.innerHTML =
-      `<span class="hds-seg">已实现 <b class="${pnlClass(realUsd)}">${heroMoney(realUsd, "USD")}</b></span>`
-      + `<span class="hds-sep">·</span>`
-      + `<span class="hds-seg">浮动 <b class="${pnlClass(unrealUsd)}">${heroMoney(unrealUsd, "USD")}</b></span>`;
+      `<span class="hds-seg hds-pill">已实现 <b class="${pnlClass(realUsd)}">${heroMoney(realUsd, "USD")}</b></span>`
+      + `<span class="hds-seg hds-pill">浮动 <b class="${pnlClass(unrealUsd)}">${heroMoney(unrealUsd, "USD")}</b></span>`;
 
     const fxEl = document.getElementById("fx-rate-usd");
     if (fxEl) {
@@ -748,8 +770,8 @@
     }
 
     const ae = safe(m, "execution_by_kind", "active") || {};
-    const cell = (k, v, s, market = "") =>
-      `<div class="hero-rail-cell" data-market="${market}"><div class="hero-rail-k">${k}</div>`
+    const cell = (k, v, s, market = "", tone = "accent") =>
+      `<div class="hero-rail-cell is-spot" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
       + `<div class="hero-rail-v">${v}</div>`
       + (s ? `<div class="hero-rail-s">${s}</div>` : "") + `</div>`;
     const withDelta = (v, delta, cls) =>
@@ -801,21 +823,21 @@
       const recov = span > 0 ? Math.max(0, Math.min(100, (nowV - lo) / span * 100)) : null;
       peakCell = cell("距峰值",
         `<span class="${pnlClass(dd)}">${heroMoney(dd, "USD")}</span>`,
-        railMeter(recov, `峰值 ${heroMoney(hi, "USD")} · ${String(hiAt || "").slice(5)}`));
+        railMeter(recov, `峰值 ${heroMoney(hi, "USD")} · ${String(hiAt || "").slice(5)}`), "", pnlClass(dd));
     }
     railEl.innerHTML = `<h4>敞口分布</h4>` + [
       cell("美股", withDelta(fmtMoney(us.value_usd, "USD"),
         `${heroMoney(us.pnl_usd, "USD")} · ${fmtPct(us.pnl_pct)}`, pnlClass(us.pnl_usd)),
-        railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us"),
+        railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us", pnlClass(us.pnl_usd)),
       cell("港股", withDelta(fmtMoney(hk.value_hkd, "HKD"),
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
-        railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk"),
+        railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk", pnlClass(hk.pnl_hkd)),
       peakCell,
       cell("遵守率 30 日", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
         railMeter(ae.rate == null ? null : ae.rate * 100,
           `主动 call · n=${ae.known == null ? DASH : ae.known}`
           + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
-          + (ae.pending ? ` · ${ae.pending} 待核验` : ""))),
+          + (ae.pending ? ` · ${ae.pending} 待核验` : "")), "", "accent"),
     ].filter(Boolean).join("");
 
     const todayEl = document.getElementById("hero-today");
@@ -1001,13 +1023,21 @@
     const endX = (x(vals.length - 1) / W * 100).toFixed(2) + "%";
     const endY = (y(last) / H * 100).toFixed(2) + "%";
 
+    const lowX = x(li), lowY = y(lowest);
+    const lowGuide = `<line class="hs-low-guide" x1="${lowX.toFixed(1)}" y1="${lowY.toFixed(1)}" x2="${lowX.toFixed(1)}" y2="${H}" stroke-dasharray="2 3"/>`
+      + `<circle class="hs-low-dot" cx="${lowX.toFixed(1)}" cy="${lowY.toFixed(1)}" r="3.2"/>`;
     host.innerHTML =
       `<div class="hs-plot">`
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
       + ` role="img" aria-label="${escapeHtml(label)}">`
+      + `<defs><linearGradient id="hs-area-grad" x1="0" y1="0" x2="0" y2="1">`
+      + `<stop offset="0%" stop-color="currentColor" stop-opacity="0.16"/>`
+      + `<stop offset="100%" stop-color="currentColor" stop-opacity="0.01"/>`
+      + `</linearGradient></defs>`
       + gridLines
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
+      + lowGuide
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
       + [...new Set([0, hi, (hi + lo) / 2, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)

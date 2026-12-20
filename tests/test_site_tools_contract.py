@@ -151,6 +151,44 @@ def test_the_assembler_really_builds_a_gif_from_real_frames(tmp_path):
     assert f"{tabs} tabs" in done.stdout or "frames" in done.stdout, done.stdout
 
 
+def test_the_assembler_builds_a_seven_frame_16_9_gif_when_cover_exists(tmp_path):
+    """When shoot_dashboard.js provides cover.png + 6 first-screen 16:9 captures,
+    the assembler emits a 7-frame 960x540 walkthrough with a pinned nav bar across
+    the 6 live views."""
+    Image = pytest.importorskip("PIL.Image", reason="Pillow is the assembler's only dep")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+
+    frames = tmp_path / "frames"
+    frames.mkdir()
+    tabs = len(_tabs_in_shoot())
+    buttons = [{"left": 100 + tab * 100, "top": 18,
+                "right": 180 + tab * 100, "bottom": 54}
+               for tab in range(tabs)]
+    (frames / "capture-manifest.json").write_text(json.dumps({
+        "chrome": {"width": 1280, "height": 72, "buttons": buttons},
+        "hasCover": True,
+    }))
+    Image.new("RGB", (960, 540), (242, 246, 252)).save(frames / "cover.png")
+    for tab in range(tabs):
+        image = Image.new("RGB", (1280, 720), (20 + tab * 28, 50 + tab * 15, 110))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((0, 0, 1279, 71), fill="white")
+        draw.rectangle(tuple(buttons[tab].values()), fill="blue")
+        image.save(frames / f"f{tab}_0.png")
+
+    out = tmp_path / "dashboard-cover.gif"
+    done = subprocess.run(
+        [sys.executable, str(ASSEMBLER)],
+        env={**os.environ, "FRAME_DIR": str(frames), "GIF_OUT": str(out)},
+        capture_output=True, text=True, timeout=300,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    built = Image.open(out)
+    assert built.size == (960, 540)
+    assert getattr(built, "n_frames", 1) == tabs + 1
+    assert out.stat().st_size <= 1_800_000
+
+
 def test_the_committed_gif_path_stays_the_default():
     """`GIF_OUT` is a test seam, not a relocation: the cron passes nothing."""
     assert 'os.environ.get("GIF_OUT")' in ASSEMBLER_SRC

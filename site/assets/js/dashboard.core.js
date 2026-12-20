@@ -83,27 +83,45 @@
     return "neutral";
   };
   // Inline-SVG sparkline. Handles null gaps and degenerate (flat / 1-point) series.
+  // Renders up to 30 observations with soft area wash + glowing endpoint dot (books.svg language).
   function sparklineSVG(series, w = 56, h = 18) {
-    const pts = (series || []).filter(v => v != null && isFinite(v));
+    const raw = (series || []).filter(v => v != null && isFinite(v));
+    const pts = raw.length > 30 ? raw.slice(-30) : raw;
     if (pts.length < 2) {
       return `<svg width="${w}" height="${h}" class="spark muted-spark" aria-hidden="true"><line x1="2" y1="${h/2}" x2="${w-2}" y2="${h/2}" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>`;
     }
     const min = Math.min(...pts), max = Math.max(...pts);
     const range = max - min || 1;
-    const stepX = (w - 4) / (pts.length - 1);
-    const path = pts.map((v, i) => {
-      const x = 2 + i * stepX;
-      const y = h - 2 - ((v - min) / range) * (h - 4);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(" ");
+    const padX = 2.5, padY = 2.5;
+    const stepX = (w - padX * 2) / (pts.length - 1);
+    const coords = pts.map((v, i) => [
+      padX + i * stepX,
+      h - padY - ((v - min) / range) * (h - padY * 2),
+    ]);
+    const path = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const first = pts[0], last = pts[pts.length - 1];
     const cls = last > first ? "spark-up" : (last < first ? "spark-down" : "spark-flat");
-    const lastX = 2 + (pts.length - 1) * stepX;
-    const lastY = h - 2 - ((last - min) / range) * (h - 4);
+    const [lastX, lastY] = coords[coords.length - 1];
+    const [firstX] = coords[0];
+    const area = `${path} L${lastX.toFixed(1)},${(h - 1).toFixed(1)} L${firstX.toFixed(1)},${(h - 1).toFixed(1)} Z`;
     return `<svg width="${w}" height="${h}" class="spark ${cls}" role="img" aria-label="近期走势" viewBox="0 0 ${w} ${h}">
-      <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="1.6" fill="currentColor"/>
+      <path d="${area}" fill="currentColor" fill-opacity="0.12" stroke="none"/>
+      <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.2" fill="currentColor" fill-opacity="0.22"/>
+      <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="1.7" fill="currentColor"/>
     </svg>`;
+  }
+
+  function uiIcon(id, cls = "") {
+    return `<svg class="ui-ic${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="#${id}"/></svg>`;
+  }
+
+  // Highlight decision-contract keywords subtly in risk/plan narratives.
+  function highlightKeywords(escapedHtml) {
+    return String(escapedHtml || "").replace(
+      /(硬止损|杠杆|集中度|证据|反方|对账)/g,
+      '<mark class="kw-hl">$1</mark>'
+    );
   }
 
   // 数据串里混进来的 emoji（硬闸 directive 的 ⛔🧭、体检的 🔴🟡）一律不渲染：
@@ -128,7 +146,7 @@
   // =========================================================
   const isDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
   const THEME_CSS_KEYS = [
-    "--accent", "--accent-strong", "--border-strong", "--border-subtle", "--focus",
+    "--accent", "--accent-halo", "--accent-strong", "--border-strong", "--border-subtle", "--focus",
     "--font", "--mono", "--negative", "--neutral", "--overlay", "--positive",
     "--shade-2", "--shade-4", "--surface-1", "--text-primary", "--text-secondary",
     "--text-tertiary", "--warning",

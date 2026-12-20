@@ -435,13 +435,13 @@
       const activeWrColor = getCSS("--accent");
       charts.aiWinRate.setOption({
         ...baseChartOpts(),
-        grid: { left: isMobile ? 42 : 52, right: isMobile ? 16 : 24, top: 16, bottom: wrDates.length > 6 ? 76 : 54 },
+        grid: { left: isMobile ? 42 : 52, right: isMobile ? 24 : 36, top: 18, bottom: wrDates.length > 6 ? 76 : 54, containLabel: true },
         legend: { data: ["全量AI胜率", "主动AI胜率", "50%参考"], bottom: 0,
           textStyle: { color: chartTextColor(), fontSize: isMobile ? 9 : 10 } },
         tooltip: { ...chartTooltip("axis", "cross"), valueFormatter: v => v == null ? "—" : fixed(v, 1) + "%" },
         xAxis: chartAxis({ type: "category", data: wrDates, boundaryGap: false,
           axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"),
-            interval: "auto", formatter: (v) => (v || "").slice(5) } }),
+            interval: "auto", showMaxLabel: true, formatter: (v) => (v || "").slice(5) } }),
         yAxis: chartAxis({ type: "value", min: 0, max: 100, interval: 50,
           axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), formatter: v => v + "%" } }),
         series: [
@@ -628,6 +628,24 @@
       }
 
       lines.forEach(line => drawLine(line.values, xAt, yMoney, line));
+      // Glowing endpoint halo on the profit curve (books.svg visual signature).
+      if (profitPoints.length) {
+        const [ex, ey] = profitPoints[profitPoints.length - 1];
+        const halo = getCSS("--accent-halo");
+        if (halo) {
+          ctx.beginPath();
+          ctx.arc(ex, ey, 9, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+        ctx.fillStyle = profit.color;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = getCSS("--surface-1");
+        ctx.stroke();
+      }
       if (minMoney <= 0 && maxMoney >= 0) {
         const y = yMoney(0);
         ctx.strokeStyle = model.positive;

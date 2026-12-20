@@ -206,14 +206,15 @@
     if (data.pending) {
       parts.push(`<div class="empty-state">加仓读数要等下一次盘前简报生成（本条来自盘前简报）。</div>`);
     } else {
+      const chipIcon = { candidate: "ic-check", wait: "ic-clock", reject: "ic-slash" };
       const chip = (key, cls) =>
-        `<span class="add-chip ${cls}">${ADD_VERDICT_LABEL[key]} <b>${counts[key] ?? 0}</b></span>`;
+        `<span class="add-chip ${cls}">${uiIcon(chipIcon[key] || "ic-target", "add-chip-ic")}<span class="add-chip-k">${ADD_VERDICT_LABEL[key]}</span><b>${counts[key] ?? 0}</b></span>`;
       parts.push(`<div class="add-counts">${chip("candidate", "is-candidate")}` +
         `${chip("wait", "is-wait")}${chip("reject", "is-reject")}` +
         (data.cold_start ? `<span class="add-chip is-cold">冷启动期 · 单族半仓</span>` : "") +
         `</div>`);
       if (data.why_no_candidate) {
-        parts.push(`<p class="add-why"><b>今天没有候选的原因</b>：${escapeHtml(data.why_no_candidate)}</p>`);
+        parts.push(`<p class="add-why"><b>今天没有候选的原因</b>：${highlightKeywords(escapeHtml(data.why_no_candidate))}</p>`);
       }
     }
 
@@ -279,8 +280,7 @@
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
         `<th>形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
         `</tr></thead><tbody>${bodyRows}${baseRow}</tbody></table></div>`);
-      parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行阶段` +
-        `</p></details>`);
+      parts.push(`<div class="caveat-row"><span class="caveat-chip">样本重叠</span><span class="caveat-chip">幸存者偏差</span><span class="caveat-chip">单一上行阶段</span><span class="caveat-note">历史形态统计仅作对照，不作为独立入场信号</span></div></details>`);
     }
 
     const track = data.track_record || {};
@@ -956,9 +956,9 @@
     // Trend tag: 'up'/'down'/'' so .sub can be color-coded
     const trend = (chg) => chg == null ? '' : (chg > 0 ? 'up' : (chg < 0 ? 'down' : ''));
     // Volatility / rates / dollar (existing)
-    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
+    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), chg: m.vix.change_pct, sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
     if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '美债 10 年期', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
-    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
+    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), chg: m.dxy.change_pct, sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
     if (m.fear_greed?.score != null) {
       const rating = escapeHtml(m.fear_greed.rating || '');
       const labels = { fear: "恐惧", greed: "贪婪", neutral: "中性", "extreme fear": "极度恐惧", "extreme greed": "极度贪婪" };
@@ -968,12 +968,12 @@
 
     // [A] Market indices — newly added so dashboard aligns with brief ▎大盘速读
     const idxFmt = (v) => v == null ? DASH : (v >= 1000 ? Math.round(v).toLocaleString() : fmt(v));
-    if (m.spx?.price != null)    cells.push({lbl: 'SPX',    val: idxFmt(m.spx.price),    sub: fmtPct(m.spx.change_pct) + closeNote(m.spx.as_of), cls: trend(m.spx.change_pct)});
+    if (m.spx?.price != null)    cells.push({lbl: 'SPX',    val: idxFmt(m.spx.price),    chg: m.spx.change_pct, sub: fmtPct(m.spx.change_pct) + closeNote(m.spx.as_of), cls: trend(m.spx.change_pct)});
     // macro.nasdaq is the Nasdaq Composite (^IXIC), not the Nasdaq-100 — the
     // real NDX lives in DATA.indices and the Market Snapshot card (#1548).
-    if (m.nasdaq?.price != null) cells.push({lbl: 'IXIC',   val: idxFmt(m.nasdaq.price), sub: fmtPct(m.nasdaq.change_pct) + closeNote(m.nasdaq.as_of), cls: trend(m.nasdaq.change_pct)});
-    if (m.hsi?.price != null)    cells.push({lbl: 'HSI',    val: idxFmt(m.hsi.price),    sub: fmtPct(m.hsi.change_pct) + closeNote(m.hsi.as_of), cls: trend(m.hsi.change_pct)});
-    if (m.hstech?.price != null) cells.push({lbl: 'HSTECH', val: idxFmt(m.hstech.price), sub: fmtPct(m.hstech.change_pct) + closeNote(m.hstech.as_of), cls: trend(m.hstech.change_pct)});
+    if (m.nasdaq?.price != null) cells.push({lbl: 'IXIC',   val: idxFmt(m.nasdaq.price), chg: m.nasdaq.change_pct, sub: fmtPct(m.nasdaq.change_pct) + closeNote(m.nasdaq.as_of), cls: trend(m.nasdaq.change_pct)});
+    if (m.hsi?.price != null)    cells.push({lbl: 'HSI',    val: idxFmt(m.hsi.price),    chg: m.hsi.change_pct, sub: fmtPct(m.hsi.change_pct) + closeNote(m.hsi.as_of), cls: trend(m.hsi.change_pct)});
+    if (m.hstech?.price != null) cells.push({lbl: 'HSTECH', val: idxFmt(m.hstech.price), chg: m.hstech.change_pct, sub: fmtPct(m.hstech.change_pct) + closeNote(m.hstech.as_of), cls: trend(m.hstech.change_pct)});
 
     // Sentiment aggregate (kept as quick-glance counts; per-ticker drill below)
     const attentionStart = cells.length;
@@ -1009,12 +1009,22 @@
     } else {
       const quotes = cells.slice(0, attentionStart);
       const preference = c => ["VIX", "F&G", "DXY"].includes(c.lbl);
-      const group = (title, rows) => (title ? `<h3>${title}</h3>` : "") +
-        (rows.map(c => `<div class="macro-cell ${c.cls || ''}"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div><div class="sub">${(c.sub || "").replace("—", "待更新")}</div></div>`).join("") ||
-          '<p class="empty-state">暂无读数，请在下次扫描后查看<a href="assets/data/macro.json">数据来源</a>。</p>');
+      const maxChg = Math.max(1, ...quotes.map(c => Number.isFinite(c.chg) ? Math.abs(c.chg) : 0));
+      const deltaBar = c => {
+        if (!Number.isFinite(c.chg)) return '<span class="macro-delta" aria-hidden="true"></span>';
+        const w = Math.max(8, Math.min(100, Math.round(Math.abs(c.chg) / maxChg * 100)));
+        const tone = c.cls || (c.chg > 0 ? 'up' : c.chg < 0 ? 'down' : '');
+        return `<span class="macro-delta" aria-hidden="true"><i class="${tone}" style="width:${w}%"></i></span>`;
+      };
+      const group = (title, rows, attn = false) => (title ? `<h3>${title}</h3>` : "") +
+        (attn
+          ? `<div class="macro-attention">${rows.map(c =>
+              `<div class="macro-pill"><span class="lbl">${uiIcon("ic-activity", "mp-ic")}${c.lbl}</span><span class="val">${c.val}</span><span class="sub">${(c.sub || "").replace("—", "待更新")}</span></div>`).join("")}</div>`
+          : (rows.map(c => `<div class="macro-cell ${c.cls || ''}"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div>${deltaBar(c)}<div class="sub">${(c.sub || "").replace("—", "待更新")}</div></div>`).join("") ||
+              '<p class="empty-state">暂无读数，请在下次扫描后查看<a href="assets/data/macro.json">数据来源</a>。</p>'));
       wrap.innerHTML = group("", quotes.filter(preference)) +
         group("市场快照", quotes.filter(c => !preference(c))) +
-        group("关注度", cells.slice(attentionStart));
+        group("关注度", cells.slice(attentionStart), true);
     }
 
     // [D] Fed press top 3 — list instead of single-latest
@@ -2215,12 +2225,17 @@
     const breaches = g.breaches, stops = g.hard_stop_watch;
     const ICON = {};
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
-    const row = (icon, sev, detail, action, age) =>
-      `<div class="risk-alert ${SEV_CLASSES.has(sev) ? sev : 'high'}">
-         <span class="icon">${icon}</span>
-         <div><strong>${escapeHtml(detail || '')}</strong>${action ? `<div class="muted" style="font-size:var(--fs-xs);margin-top:2px">→ ${escapeHtml(action)}</div>` : ''}</div>
+    const SEV_PCT = { critical: 100, high: 74, medium: 46 };
+    const row = (icon, sev, detail, action, age, compact) => {
+      const sevCls = SEV_CLASSES.has(sev) ? sev : 'high';
+      const icId = sevCls === 'critical' || sevCls === 'high' ? 'ic-alert' : 'ic-shield';
+      const bar = compact ? '' : `<div class="risk-meter" aria-hidden="true"><i style="width:${SEV_PCT[sevCls] || 70}%"></i></div>`;
+      return `<div class="risk-alert ${sevCls}${compact ? '' : ' is-elev'}">
+         <span class="icon">${icon || uiIcon(icId, 'risk-ic')}</span>
+         <div><strong>${highlightKeywords(escapeHtml(detail || ''))}</strong>${bar}${action ? `<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">→ ${highlightKeywords(escapeHtml(action))}</div>` : ''}</div>
          ${age || ''}
        </div>`;
+    };
     const rows = [
       ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
       ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
@@ -2246,7 +2261,7 @@
         dirEl.title = dirEl.textContent;
       }
       const visibleRows = compact ? compactRows.slice(0, 3) : rows;
-      const html = visibleRows.map(r => row(r.icon, r.severity, r.detail, compact ? "" : r.action, compact ? "" : r.age)).join('');
+      const html = visibleRows.map(r => row(r.icon, r.severity, r.detail, compact ? "" : r.action, compact ? "" : r.age, compact)).join('');
       // 牌上只有三个槽位，9 条里剩下的 6 条原来是无声消失的（表头点阵是
       // 严重度密度，读不出「还有几条没列」）。补一行尾注说清被折叠的量。
       const hidden = compact ? Math.max(0, compactRows.length - visibleRows.length) : 0;
@@ -2485,17 +2500,20 @@
       const safeName = escapeHtml(String(w.name ?? DASH));
       const safeEtf = escapeHtml(String(w.etf ?? ''));
       const nameLine = w.etf ? `${safeName} <span class="muted" style="font-size:var(--fs-micro)">(${safeEtf} 2x)</span>` : safeName;
+      const dotCls = on ? 'is-on' : (dist != null && dist > -3 ? 'is-near' : (dist == null ? 'is-missing' : 'is-off'));
+      const barW = on ? 100 : (dist == null ? 0 : Math.max(8, Math.min(96, Math.round(100 + dist * 4))));
       return `
-        <div style="padding:8px 0;border-top:1px solid var(--border-subtle)">
+        <div class="reentry-row">
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-            <span style="font-weight:700;font-size:var(--fs-md)">${mkt} ${nameLine}</span>
+            <span style="font-weight:700;font-size:var(--fs-md);display:inline-flex;align-items:center;gap:6px"><i class="reentry-dot ${dotCls}" aria-hidden="true"></i>${mkt} ${nameLine}</span>
             <span style="font-size:var(--fs-sm)">${badge}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-            距均线
-            <span style="font-size:var(--fs-xs);color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:5px">
+            <span class="muted" style="font-size:var(--fs-xs)">距均线</span>
+            <span class="reentry-bar" aria-hidden="true"><i class="${dotCls}" style="width:${barW}%"></i></span>
+            <span style="font-size:var(--fs-xs);font-family:var(--mono);font-variant-numeric:tabular-nums;color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
-          <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:2px">
+          <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:3px">
             数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + escapeHtml(String(w.state)) : ''}
           </div>
         </div>`;
@@ -3042,6 +3060,23 @@
         cell.title = wc && decided === "neutral"
           ? `95% 置信区间 ${fixed(wc[0] * 100)}–${fixed(wc[1] * 100)}% 跨过 50%：这个样本量下与抛硬币分不开，故不着色`
           : "";
+        let ciEl = cell.parentElement && cell.parentElement.querySelector(".ci-bar");
+        if (wc && cell.parentElement) {
+          if (!ciEl) {
+            ciEl = document.createElement("div");
+            ciEl.className = "ci-bar";
+            ciEl.setAttribute("aria-hidden", "true");
+            cell.insertAdjacentElement("afterend", ciEl);
+          }
+          const lo = Math.max(0, Math.min(100, wc[0] * 100));
+          const hi = Math.max(lo, Math.min(100, wc[1] * 100));
+          const mid = Math.max(0, Math.min(100, wr));
+          ciEl.innerHTML = `<i class="ci-span ${decided}" style="left:${lo.toFixed(1)}%;width:${Math.max(2, hi - lo).toFixed(1)}%"></i>`
+            + `<i class="ci-ref" style="left:50%"></i>`
+            + `<i class="ci-pt ${decided}" style="left:${mid.toFixed(1)}%"></i>`;
+        } else if (ciEl) {
+          ciEl.remove();
+        }
       }
     }
 

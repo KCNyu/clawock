@@ -146,8 +146,20 @@
     outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
   }
   article details.faq-fold {
+    position: relative;
     border-top: 1px solid var(--line-1);
-    margin: 0; padding: 0;
+    margin: 0; padding: 0 0 0 12px;
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  article details.faq-fold::before {
+    content: ""; position: absolute; left: 0; top: 12px; bottom: 12px;
+    width: 2px; border-radius: 999px; background: var(--accent);
+    transform: scaleY(0); transform-origin: center;
+    transition: transform var(--duration-fold) var(--ease-spring);
+  }
+  article details.faq-fold[open]::before { transform: scaleY(1); }
+  @media (hover: hover) and (pointer: fine) {
+    article details.faq-fold:hover::before { transform: scaleY(1); }
   }
   article details.faq-fold:last-of-type {
     border-bottom: 1px solid var(--line-1);
@@ -156,9 +168,23 @@
     font-size: var(--fs-md); font-weight: 600; line-height: 1.45;
     padding-block: 14px; color: var(--text);
   }
+  article details.faq-fold > summary.faq-q::before {
+    transition: transform var(--duration-fold) var(--ease-spring);
+  }
   article details.faq-fold > .faq-a {
     padding: 0 0 var(--space-4) 18px;
     min-width: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    article details.faq-fold[open] > .faq-a {
+      animation: faq-reveal var(--duration-standard) var(--ease-out);
+    }
+    @keyframes faq-reveal { from { opacity: 0; transform: translateY(-4px); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    article details.faq-fold::before,
+    article details.faq-fold > summary.faq-q::before { transition: none; }
+    article details.faq-fold[open] > .faq-a { animation: none; }
   }
   article details.faq-fold > .faq-a > :first-child { margin-top: 0; }
   article details.faq-fold > .faq-a > :last-child { margin-bottom: 0; }
@@ -349,21 +375,29 @@
     }
   }
 
-  /* Brief-list (for briefs.html index): clean hairline rows matching dashboard */
+  /* Brief-list (for briefs.html index): archive-grade rows with semantic status pills & accent rail */
   .brief-list { list-style: none; padding: 0; margin: var(--space-2) 0 var(--space-4); }
   .brief-list li {
+    position: relative;
     padding: 0; background: transparent; border-radius: 0;
     border-bottom: 1px solid var(--line-1);
     margin: 0; transition: background-color var(--duration-fast) var(--ease-out);
   }
+  .brief-list li::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px;
+    width: 2px; border-radius: 999px; background: var(--accent);
+    transform: scaleY(0); transform-origin: center;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
   .brief-list li:first-child { border-top: 1px solid var(--line-1); }
   @media (hover: hover) and (pointer: fine) {
     .brief-list li:hover { background-color: var(--glass-track); }
+    .brief-list li:hover::before { transform: scaleY(1); }
   }
   .brief-list a {
     color: var(--text); text-decoration: none;
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-    min-height: 44px; padding: 0 var(--space-1);
+    min-height: 44px; padding: 0 var(--space-2) 0 var(--space-3);
   }
   .brief-list a:focus-visible {
     outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm);
@@ -377,30 +411,47 @@
     flex-shrink: 0;
   }
   .brief-status {
-    font-size: var(--fs-xs); color: var(--text-tertiary); font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--positive) var(--tint-wash), transparent);
+    color: var(--positive-ink);
+    font-size: var(--fs-xs); font-weight: 600;
   }
-  .brief-status.is-missing { color: var(--text-faint); }
+  .brief-status::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
+    background: var(--positive);
+  }
+  .brief-status.is-missing {
+    background: var(--glass-track);
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+  .brief-status.is-missing::before {
+    background: transparent;
+    border: 1.5px solid var(--neutral);
+  }
   .brief-arrow {
     color: var(--text-tertiary); font-family: var(--font); font-size: var(--fs-sm);
     transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
     .brief-list a:hover .brief-arrow { transform: translateX(2px); color: var(--accent-ink); }
-    .brief-list a:hover .brief-status { color: var(--text-secondary); }
+    .brief-list a:hover .brief-status { color: var(--positive-ink); }
   }
   .brief-list a:focus-visible .brief-arrow { transform: translateX(2px); color: var(--accent-ink); }
   .brief-missing {
     color: var(--text-tertiary);
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-    min-height: 44px; padding: 0 var(--space-1);
+    min-height: 44px; padding: 0 var(--space-2) 0 var(--space-3);
   }
   .brief-missing .brief-date { font-weight: 500; color: var(--text-tertiary); }
   .brief-list li:has(.brief-missing) { background: transparent; border-bottom-style: dashed; }
+  .brief-list li:has(.brief-missing)::before { display: none; }
   @media (hover: hover) and (pointer: fine) {
     .brief-list li:has(.brief-missing):hover { background: transparent; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .brief-list li, .brief-arrow, .page-back, .faq-toggle-all { transition: none; }
+    .brief-list li, .brief-list li::before, .brief-arrow, .page-back, .faq-toggle-all { transition: none; }
     .brief-list .brief-arrow { transform: none; }
   }
 
