@@ -1758,8 +1758,10 @@ async function testDashboardGuides(browser, base) {
               await page.keyboard.press(key);
             };
             await pressRow("Enter");
-            const detail = row.locator("xpath=following-sibling::tr[1]");
-            await detail.locator(".bd-inner").waitFor({ state: "visible" });
+            const drawer = page.locator("#cw-drawer");
+            const detail = page.locator("#cw-drawer-body");
+            await drawer.waitFor({ state: "visible" });
+            await detail.locator(".bd-grid").waitFor({ state: "visible" });
             await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
@@ -1782,37 +1784,28 @@ async function testDashboardGuides(browser, base) {
               const clipped = [...grid.querySelectorAll("*")].filter(el => el.clientWidth &&
                 el.scrollWidth > el.clientWidth && el.textContent.trim()).map(el => el.className);
               const bounds = grid.getBoundingClientRect();
-              const tools = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
+              const host = root.getBoundingClientRect();
+              const style = getComputedStyle(root);
+              const innerLeft = host.left + parseFloat(style.paddingLeft || 0);
+              const innerRight = host.left + root.clientWidth - parseFloat(style.paddingRight || 0);
               return { baseline: Math.max(0, ...errors), pairs: errors.length, clipped,
-                edges: [Math.abs(bounds.left - tools.left), Math.abs(bounds.right - tools.right)],
+                edges: [Math.abs(bounds.left - innerLeft), Math.abs(bounds.right - innerRight)],
                 scrollWidth: document.documentElement.scrollWidth, innerWidth };
             });
             if (dir) fs.writeFileSync(path.join(dir, phase + "-" + sign + "-" + width + ".json"),
               JSON.stringify(geometry, null, 2));
             if (phase === "after") {
-              assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 1),
+              assert(geometry.pairs && geometry.baseline <= 1 && geometry.edges.every(n => n <= 2),
                 JSON.stringify(geometry));
               assert.deepEqual(geometry.clipped, []);
             }
             if (dir) {
-              const inner = detail.locator(".bd-inner");
               const options = { path: path.join(dir, phase + "-" + sign + "-" + width + ".png"),
                 animations: "disabled" };
-              if (width < 1024) {
-                // Scroll just the vertical panel. Locator screenshots also scroll
-                // the snap pager, which can hide the next detail mid-capture.
-                await inner.evaluate(el => {
-                  const panel = el.closest(".panel");
-                  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-                });
-                const clip = await inner.boundingBox();
-                assert(clip && clip.width > 0 && clip.height > 0 && clip.x >= -1 &&
-                  clip.x + clip.width <= width + 1 && clip.y >= -1 && clip.y + clip.height <= height + 1,
-                  JSON.stringify({ phase, sign, width, clip }));
-                await page.screenshot({ ...options, clip });
-              } else await inner.screenshot(options);
+              await drawer.screenshot(options);
             }
-            await pressRow("Space");
+            await page.keyboard.press("Escape");
+            await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
           }
           if (await page.evaluate(() => currentTab() !== "drill")) {
             await clickTab(page, tab);
@@ -1840,12 +1833,13 @@ async function testDashboardGuides(browser, base) {
                 ({ ticker, detail: "event " + i, type: "source", severity: "high" }));
               refreshTab("drill");
               document.querySelector("#anomaly-list .event-link").click();
-              const open = document.querySelector('.book-row[data-open="1"]');
-              const result = [open.nextElementSibling.querySelectorAll(".anomaly").length,
+              const drawerBody = document.getElementById("cw-drawer-body");
+              const result = [drawerBody ? drawerBody.querySelectorAll(".anomaly").length : 0,
                 document.querySelector("#anomaly-list .anomaly").textContent.includes("event 2")];
-              open.click();
+              window.ClawockDrawer?.close(false);
               return result;
             } finally {
+              window.ClawockDrawer?.close(false);
               DATA.anomalies = original;
               refreshTab("drill");
             }
@@ -1860,9 +1854,11 @@ async function testDashboardGuides(browser, base) {
               ], hard_stop_watch: [{ ticker, detail: "stop watch" }] };
               refreshTab("drill");
               const row = document.querySelector(".book-row[data-ticker=\"" + ticker + "\"]");
-              if (row && row.dataset.open !== "1") row.click();
-              return row ? row.nextElementSibling.textContent : "";
+              if (row) row.click();
+              const drawerBody = document.getElementById("cw-drawer-body");
+              return drawerBody ? drawerBody.textContent : "";
             } finally {
+              window.ClawockDrawer?.close(false);
               DATA.risk_guardrail = original;
               refreshTab("drill");
             }

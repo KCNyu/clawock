@@ -551,6 +551,12 @@
   let OVERVIEW_FROM_LIVE = false;
 
   // ── Stale-While-Revalidate Client Cache (instant repeat loads & tab switches) ──
+  const IS_RELOAD = (() => {
+    try {
+      const nav = performance.getEntriesByType?.("navigation")?.[0];
+      return nav ? nav.type === "reload" : false;
+    } catch (_) { return false; }
+  })();
   const SWR_PREFIX = "clawock:swr:v1:" + (location.origin || "") + (location.pathname || "/") + ":";
   const SWR_MAX_AGE_MS = 6 * 60 * 60 * 1000;
   const SWR_MAX_BYTES = 240000;
@@ -571,6 +577,7 @@
     } catch (_) {}
   }
   function _swrHydrateOverview() {
+    if (IS_RELOAD) return null;
     const cached = _swrRead(localStorage, "overview");
     if (!cached || cached.schema_version !== 1 || cached.projection !== "overview" || !_generation(cached)) {
       return null;
@@ -578,12 +585,13 @@
     return cached;
   }
   function _swrHydrateDashboard(generation) {
+    if (IS_RELOAD) return null;
     const cached = _swrRead(sessionStorage, "dashboard:" + generation);
     if (!cached || _generation(cached) !== generation) return null;
     return _unpackSnapshots(cached);
   }
   function _swrHydrateSidecar(k, generation) {
-    if (DEFERRED_SIDECARS.has(k)) return null;
+    if (IS_RELOAD || DEFERRED_SIDECARS.has(k)) return null;
     return _swrRead(sessionStorage, "sc:" + generation + ":" + k);
   }
 

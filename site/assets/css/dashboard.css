@@ -6389,6 +6389,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
   font-size: var(--fs-sm); line-height: 1.6;
 }
 .cw-drawer-body .bd-grid { grid-template-columns: 1fr; }
+.cw-drawer-body .bd-kv, .cw-drawer-body .bd-note, .cw-drawer-body .bd-col { overflow-wrap: anywhere; }
 .drw-meta-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: var(--space-2); margin-bottom: var(--space-4);
