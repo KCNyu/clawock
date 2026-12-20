@@ -1482,6 +1482,10 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
+              flatSurfaces: [".topbar", ".tabs", ".hero-deck", ".overview-strip"].map(selector => {
+                const surface = getComputedStyle(document.querySelector(selector));
+                return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
+              }),
               sheen: style.backgroundImage,
               shadow: style.boxShadow,
               lens: style.backgroundColor,
@@ -1500,6 +1504,11 @@ async function testDashboardGuides(browser, base) {
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
             assert.match(controls.blur, /blur\(/);
+            for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
+              assert.equal(shadow, "none", selector);
+              assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
+              assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
+            }
             assert.match(controls.sheen, /linear-gradient/);
             assert.match(controls.shadow, /inset/);
             assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");

@@ -479,9 +479,9 @@ layout: null
     <div class="card desktop-wide" id="shadow-portfolio-card">
       <div class="reading-section" id="add-campaign-card">
         <div class="card-head">
-          <h3>Add Campaign <span class="badge muted" id="add-campaign-status">—</span></h3>
+          <h3>加仓进度 <span class="badge muted" id="add-campaign-status">—</span></h3>
         </div>
-        <div id="add-campaign-body"><div class="empty-state">等待今日 brief projection。</div></div>
+        <div id="add-campaign-body"><div class="empty-state">等待今日简报数据。</div></div>
         <div id="add-campaign-evidence"></div>
       </div>
 
@@ -494,7 +494,7 @@ layout: null
         <div class="shadow-expanded disclosure-tray" id="shadow-portfolio-expanded" hidden inert>
           <div class="shadow-sim-label">模拟·非实盘</div>
           <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
-          <p class="shadow-estimand">毛额按 qty×price 成交，不含任何成本。「净」是同一条回放扣掉预注册的佣金与半点差假设后的结果——假设写在 <code>config/cost-model.json</code>，随每一个净值一起发布，冲击成本未建模。</p>
+          <p class="shadow-estimand">毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 <code>config/cost-model.json</code>。</p>
           <div class="empty-state" id="shadow-portfolio-empty">数据不足</div>
           <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
           <div id="shadow-portfolio-content" style="display:none">
@@ -645,13 +645,13 @@ layout: null
     <div class="card lead desktop-wide profit-extremes-card" id="recovery-card">
       <div class="card-head"><h3>回撤与回本</h3></div>
       <div class="sub-block" id="breakeven-card" style="display:none">
-        <div class="sub-block-head">回本所需涨幅</div>
+        <div class="sub-block-head">回本涨幅</div>
 
       <div class="risk-alerts" id="breakeven-list"></div>
 
       </div>
       <div class="sub-block">
-        <div class="sub-block-head">总利润 · 历史时间轴</div>
+        <div class="sub-block-head">总利润走势</div>
 
       <div class="ext-grid" id="ext-grid">
         <div class="ext-region" id="ext-region-combined"></div>
@@ -1037,13 +1037,12 @@ layout: null
           <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
           <div class="dm-scalenote" id="dm-scale"></div>
           <details class="chart-note">
-            <summary>怎么读 · 为什么它不是因果</summary>
+            <summary>读图说明 · 相关与因果</summary>
             <p class="dm-sub" id="dm-caveat"></p>
-            <p class="dm-sub">这块板只读：它不写决策，不改账本契约，也不把任何相关性
-              提升成一条激活规则。<span id="dm-degradation"></span></p>
+            <p class="dm-sub">只读，不写决策、不改账本契约。相关性不会触发规则。<span id="dm-degradation"></span></p>
           </details>
           <details class="chart-note" id="dm-timeline-note">
-            <summary>时间线 · 每票一条</summary>
+            <summary>个股时间线</summary>
             <div class="dm-controls dm-ticker-row">
               <span class="dm-filter-label">票</span>
               <div class="filter-tabs" id="dm-ticker-chips" role="group" aria-label="按票筛选时间线"></div>

@@ -64,7 +64,6 @@
   --lens-edge: inset 0 1px 0 var(--spec-rim), inset 0 0 0 1px var(--glass-border);
   --shadow-topbar: 0 1px 0 var(--glass-border), 0 18px 40px -28px var(--shade-4);
   --shadow-card: inset 0 1px 0 var(--spec-wash), 0 28px 64px -40px var(--shade-4), 0 4px 14px -8px var(--shade-3);
-  --shadow-card-hover: inset 0 1px 0 var(--spec-rim), 0 28px 60px -36px var(--shade-4);
   --shadow-float: inset 0 1px 0 var(--spec-rim), 0 32px 72px -24px var(--shade-4), 0 10px 24px -16px var(--shade-3);
   --shadow-lens: var(--lens-edge), 0 6px 16px -8px var(--shade-3);
   --shadow-control: var(--shadow-lens);
@@ -4838,10 +4837,6 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
     transition: opacity var(--duration-standard) var(--ease-out);
   }
   .card:hover::after { opacity: 1; }
-  .panel.active .card:hover {
-    border-color: var(--glass-border-hover);
-    box-shadow: var(--shadow-card-hover);
-  }
 }
 .deck-card::after { border-radius: var(--radius-lg); }
 
@@ -5198,6 +5193,60 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   }
 }
 .tab-lens { display: block; }
+
+/* The pager owns the reading surface. Preserve the transparent 1px insets
+   for alignment and the solid faces of overlapping slides and popovers. */
+@media not (prefers-reduced-transparency: reduce) {
+  .dashboard .topbar {
+    background: linear-gradient(var(--glass-topbar), transparent);
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+  .dashboard .topbar .tabs,
+  .dashboard .brand-mark,
+  :where(.dashboard) .site-menu-btn {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .dashboard .topbar .tabs .tab-btn.active {
+    background-color: var(--glass-track);
+    border-color: transparent;
+    box-shadow: inset 0 1px 0 var(--spec-wash);
+  }
+}
+.dashboard .panel.active:not(#panel-hero) > :is(.card, .reading-group),
+#panel-hero.panel > .card,
+.dashboard .overview-command > :is(.card, .overview-strip) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dashboard .hero-rail {
+  background: linear-gradient(transparent, var(--glass-track), transparent);
+}
+.dashboard .panel :is(#regime-card, #relative-market, #today-action-card) > .sub-block + .sub-block,
+.dashboard .panel .reading-group > .reading-section + .reading-section,
+.dashboard .panel :is(.hero-rail, .hero-today, .reading-section + .reading-section,
+    .sub-block + .sub-block, .market-context-split, .perf-charts-split,
+    .curve-split, .self-grade-grid > .sub-block) {
+  border-top-color: transparent;
+}
+.dashboard .panel .sect-divider::after { content: none; }
+.dashboard .panel .card .card-head h3 { margin: 0; }
+.dashboard .panel .card-head { margin-bottom: var(--space-2); }
+.dashboard .panel:not(#panel-hero) .card h3,
+.dashboard #panel-hero .card h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.dashboard .panel :is(.sub-block-head, .card h4) {
+  color: var(--text-secondary);
+  font-weight: 500;
+  letter-spacing: 0;
+}
 
 /* --------------------------------------------------------------------------
    Reduced transparency: every frosted surface turns solid, every glass token
