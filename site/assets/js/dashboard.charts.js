@@ -1595,11 +1595,11 @@
       }];
     }
     charts.weightConf.setOption(opt, true);
-    if (!charts.weightConf.__clickBound) {
+    if (typeof charts.weightConf.on === "function" && !charts.weightConf.__clickBound) {
       charts.weightConf.__clickBound = true;
       charts.weightConf.on("click", params => {
         const ticker = params?.data?.name;
-        if (ticker && typeof window.openHoldingDrawer === "function") {
+        if (ticker && typeof window !== "undefined" && typeof window.openHoldingDrawer === "function") {
           window.openHoldingDrawer(ticker, el);
         }
       });

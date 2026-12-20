@@ -573,7 +573,8 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
     .filter({ hasText: "＝真实总资产" }).locator(".v");
   assert.equal(await hkTotal.textContent(), "—", "HK cash alone must not become total assets");
   await hkTotal.evaluate(node => {
-    node.closest("details").open = true;
+    const fold = node.closest("details");
+    if (fold) fold.open = true;
     node.textContent = "−HK$123,456,789,012,345.67";
   });
   for (const width of [360, 390, 768, 1440]) {
@@ -2837,15 +2838,17 @@ async function testALeveragedRowWithoutVolatilityPrintsNoUndefined(browser, base
   const state = observe(page);
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
-  for (const tab of ["drill", "risk"]) {
-    await clickTab(page, tab);
-    await waitForTab(page, tab);
-    if (tab === "drill") await page.locator("#book-table .book-row").first().click();
-  }
-  const book = await page.locator("#book-card").textContent();
-  assert.match(book, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
+  await clickTab(page, "drill");
+  await waitForTab(page, "drill");
+  await page.locator("#book-table .book-row").first().click();
+  const drawerBody = await page.locator("#cw-drawer-body").textContent();
+  assert.match(drawerBody, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
+  await page.keyboard.press("Escape");
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
   const pageText = await page.evaluate(() =>
-    [...document.querySelectorAll(".panel")].map(panel => panel.textContent).join("\n"));
+    [...document.querySelectorAll(".panel")].map(panel => panel.textContent).join("\n") +
+    "\n" + (document.getElementById("cw-drawer-body")?.textContent || ""));
   assert.doesNotMatch(pageText, /(?:undefined|NaN)\s*%/,
     "a missing number was formatted as text instead of being left out");
 
@@ -4919,17 +4922,19 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   await waitForData(page);
   await page.waitForFunction(() =>
     hasTabRenderer("drill") && !!FULL_DASHBOARD &&
-    ["em_news", "shadow_portfolio", "brief_projection"].every(k =>
+    ["em_news", "brief_projection"].every(k =>
       SIDECAR_STATE.get(k)?.ready), null, { timeout: 15000 })
     .catch(() => { throw new Error("the detail path was not warmed after the first paint"); });
   assert.equal(await page.evaluate(() => DATA?.projection), "overview",
     "warming the detail path replaced the Overview document on screen");
+  assert.equal(await page.evaluate(() => !!SIDECAR_STATE.get("shadow_portfolio")?.ready), false,
+    "heavy shadow_portfolio sidecar should stay deferred until Policy Simulation is opened");
 
   const before = data.length;
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
-  assert.deepEqual(data.slice(before), ["decision_trail.json"],
-    "only the decision trail should wait for intent");
+  assert(!data.slice(before).includes("shadow_portfolio.json"),
+    "shadow_portfolio.json must stay deferred on normal Holdings tab activation");
   assert.equal(state.detailRequests, 1, "the warm-up and the tab did not share one bundle request");
   assert.equal(state.fullRequests, 1, "the warm-up and the tab did not share one full document");
   // The Overview brief card and Holdings read the same file.

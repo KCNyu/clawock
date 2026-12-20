@@ -1482,15 +1482,46 @@
       pop.style.top = Math.round(Math.max(8, top)) + "px";
       pop.style.transformOrigin = `${Math.round(originX)}px ${placeAbove ? "100%" : "0%"}`;
     }
-    function show(trigger, html, { instant = false, pin = false } = {}) {
-      if (!pop || !trigger || !html) return;
+    function renderIntoPopover(trigger) {
+      if (!pop || !trigger) return false;
+      const targetId = trigger.getAttribute("data-popover-target");
+      if (targetId) {
+        const src = document.getElementById(targetId);
+        if (!src) return false;
+        const clone = src.cloneNode(true);
+        pop.replaceChildren(...clone.childNodes);
+        return pop.childNodes.length > 0;
+      }
+      const title = trigger.getAttribute("data-pop-title") || "";
+      const body = trigger.getAttribute("data-pop-body") || "";
+      if (!title && !body) return false;
+      const frag = document.createDocumentFragment();
+      if (title) {
+        const h = document.createElement("div");
+        h.className = "pop-title";
+        h.textContent = title;
+        frag.appendChild(h);
+      }
+      if (body) {
+        body.split("\n").filter(Boolean).forEach(line => {
+          const p = document.createElement("div");
+          p.className = "pop-line";
+          p.textContent = line;
+          frag.appendChild(p);
+        });
+      }
+      pop.replaceChildren(frag);
+      return true;
+    }
+    function show(trigger, { instant = false, pin = false } = {}) {
+      if (!pop || !trigger) return;
       clearTimeout(closeTimer);
       clearTimeout(openTimer);
       const run = () => {
+        if (!renderIntoPopover(trigger)) return;
         if (activeTrigger && activeTrigger !== trigger) activeTrigger.removeAttribute("aria-describedby");
         activeTrigger = trigger;
         pinned = pin;
-        pop.innerHTML = html;
         pop.toggleAttribute("data-instant", instant || Date.now() - lastClosedAt < 350);
         trigger.setAttribute("aria-describedby", "cw-popover");
         position(trigger);
@@ -1500,15 +1531,7 @@
       if (delay) openTimer = setTimeout(run, delay);
       else run();
     }
-    function contentFor(trigger) {
-      if (!trigger) return "";
-      const targetId = trigger.getAttribute("data-popover-target");
-      if (targetId) {
-        const src = document.getElementById(targetId);
-        return src ? src.innerHTML : "";
-      }
-      return trigger.getAttribute("data-popover-html") || "";
-    }
+    const POP_SEL = "[data-popover-target], [data-pop-title], [data-pop-body]";
     function scheduleHide() {
       if (pinned) return;
       clearTimeout(openTimer);
@@ -1517,14 +1540,13 @@
     }
     document.addEventListener("pointerover", e => {
       if (e.pointerType === "touch") return;
-      const trigger = e.target?.closest?.("[data-popover-target], [data-popover-html]");
+      const trigger = e.target?.closest?.(POP_SEL);
       if (!trigger) return;
-      const html = contentFor(trigger);
-      if (html) show(trigger, html, { pin: false });
+      show(trigger, { pin: false });
     });
     document.addEventListener("pointerout", e => {
       if (e.pointerType === "touch") return;
-      const trigger = e.target?.closest?.("[data-popover-target], [data-popover-html]");
+      const trigger = e.target?.closest?.(POP_SEL);
       if (!trigger) return;
       if (e.relatedTarget && (trigger.contains(e.relatedTarget) || pop?.contains(e.relatedTarget))) return;
       scheduleHide();
@@ -1534,24 +1556,22 @@
       pop.addEventListener("pointerleave", scheduleHide);
     }
     document.addEventListener("focusin", e => {
-      const trigger = e.target?.closest?.("[data-popover-target], [data-popover-html]");
+      const trigger = e.target?.closest?.(POP_SEL);
       if (!trigger) return;
-      const html = contentFor(trigger);
-      if (html) show(trigger, html, { instant: true, pin: false });
+      show(trigger, { instant: true, pin: false });
     });
     document.addEventListener("focusout", e => {
-      const trigger = e.target?.closest?.("[data-popover-target], [data-popover-html]");
+      const trigger = e.target?.closest?.(POP_SEL);
       if (trigger && (!e.relatedTarget || !pop?.contains(e.relatedTarget))) scheduleHide();
     });
     document.addEventListener("click", e => {
-      const trigger = e.target?.closest?.("[data-popover-target], [data-popover-html]");
+      const trigger = e.target?.closest?.(POP_SEL);
       if (trigger) {
         if (activeTrigger === trigger && pinned && !pop.hidden) {
           hide();
           return;
         }
-        const html = contentFor(trigger);
-        if (html) show(trigger, html, { instant: true, pin: true });
+        show(trigger, { instant: true, pin: true });
         return;
       }
       if (pop && !pop.hidden && !pop.contains(e.target)) hide();
@@ -1606,9 +1626,32 @@
       const unit = svg.getAttribute("data-spark-unit") || "";
       const label = svg.getAttribute("data-spark-label") || "走势";
       const fmtV = v => unit + (Math.abs(v) >= 100 ? fixed(v, 1) : fixed(v, 2));
-      tip.innerHTML = `<div class="sp-head"><b>${escapeHtml(label)}</b><span>${idx + 1}/${pts.length}</span></div>`
-        + `<div class="sp-val">${fmtV(first)} → <b>${fmtV(cur)}</b>${deltaPct != null ? ` <span class="${pnlClass(deltaPct)}">${fmtPct(deltaPct, 1)}</span>` : ""}</div>`
-        + `<div class="sp-range">区间 ${fmtV(min)} – ${fmtV(max)}</div>`;
+      const head = document.createElement("div");
+      head.className = "sp-head";
+      const lblEl = document.createElement("b");
+      lblEl.textContent = label;
+      const stepEl = document.createElement("span");
+      stepEl.textContent = `${idx + 1}/${pts.length}`;
+      head.append(lblEl, stepEl);
+
+      const valRow = document.createElement("div");
+      valRow.className = "sp-val";
+      valRow.append(document.createTextNode(`${fmtV(first)} → `));
+      const curEl = document.createElement("b");
+      curEl.textContent = fmtV(cur);
+      valRow.appendChild(curEl);
+      if (deltaPct != null) {
+        const dEl = document.createElement("span");
+        dEl.className = pnlClass(deltaPct);
+        dEl.textContent = " " + fmtPct(deltaPct, 1);
+        valRow.appendChild(dEl);
+      }
+
+      const rangeRow = document.createElement("div");
+      rangeRow.className = "sp-range";
+      rangeRow.textContent = `区间 ${fmtV(min)} – ${fmtV(max)}`;
+
+      tip.replaceChildren(head, valRow, rangeRow);
       tip.hidden = false;
       const tr = tip.getBoundingClientRect();
       const left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, rect.left + rect.width / 2 - tr.width / 2));

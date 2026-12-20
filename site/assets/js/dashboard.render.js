@@ -255,17 +255,14 @@
           const vState = vKey === "candidate" ? "positive" : vKey === "reject" ? "elevated" : "neutral";
           const whyText = row.why || "待更新";
           const needsText = row.needs || "待更新";
-          const popHtml = escapeHtml(
-            `<div class="pop-title">${escapeHtml(row.ticker || DASH)} · ${escapeHtml(vLabel)}</div>` +
-            `<div class="pop-line"><b>依据</b>：${escapeHtml(whyText)}</div>` +
-            `<div class="pop-line"><b>触发条件</b>：${escapeHtml(needsText)}</div>`
-          );
+          const popTitle = escapeHtml(`${row.ticker || DASH} · ${vLabel}`);
+          const popBody = escapeHtml(`依据：${whyText}\n触发条件：${needsText}`);
           const snippet = whyText.length > 34 ? whyText.slice(0, 34) + "…" : whyText;
           return `<tr class="add-cand-row" tabindex="0" role="button" aria-haspopup="dialog" data-verdict="${escapeHtml(vKey)}" data-add-idx="${idx}">` +
             `<td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
             `<td><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
             `<td class="add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
-            `<button type="button" class="inline-detail-btn" data-popover-html="${popHtml}" data-add-open="${idx}">详情 ↗</button></div></td>` +
+            `<button type="button" class="inline-detail-btn" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}">详情 ↗</button></div></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
     }
@@ -290,7 +287,7 @@
         .map(name => {
           const t5 = study.shapes[name].t5;
           const rate = finiteNumber(t5?.[1]);
-          const pct = rate == null ? 0 : Math.max(0, Math.min(100, rate * 100));
+          const pct = rate == null ? 0 : (rate < 0 ? 0 : rate > 1 ? 100 : rate * 100);
           const tone = rate == null ? "" : (baseT5 != null && rate > baseT5 + 0.03 ? "pos" : baseT5 != null && rate < baseT5 - 0.03 ? "neg" : "");
           return `<div class="plan-shape-row"><span class="ps-lbl">${escapeHtml(ADD_SHAPE_LABEL[name])}</span>` +
             `<span class="ps-track">${baseT5 != null ? `<i class="ps-base" style="left:${(baseT5 * 100).toFixed(1)}%"></i>` : ""}` +
@@ -327,6 +324,7 @@
     }
 
     body.innerHTML = parts.join("");
+    if (typeof body.querySelectorAll !== "function") return;
 
     // Wire interactive status filter tiles + candidate drawer
     const openAddDrawer = (idx, trigger) => {
@@ -581,24 +579,19 @@
           ? rows.map((r, idx) => {
             const w = Math.max(2, Math.min(100, Number(r.pct)));
             const tickers = (r.tickers || []).join(" · ") || "—";
-            const popHtml = escapeHtml(
-              `<div class="pop-title">${escapeHtml(r.sector || DASH)} · ${pctText(Number(r.pct))}</div>` +
-              `<div class="pop-line">标的：${escapeHtml(tickers)}</div>` +
-              `<div class="pop-line">杠杆 ETF 占比：${pctText(lv)}</div>`
-            );
+            const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
+            const popBody = escapeHtml(`标的：${tickers}\n杠杆 ETF 占比：${pctText(lv)}`);
             return `<button type="button" class="expo-seg" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}" ` +
-              `data-popover-html="${popHtml}" aria-label="${escapeHtml(r.sector || DASH)} ${pctText(Number(r.pct))}"></button>`;
+              `data-pop-title="${popTitle}" data-pop-body="${popBody}" aria-label="${escapeHtml(r.sector || DASH)} ${pctText(Number(r.pct))}"></button>`;
           }).join("")
           : "";
       }
       el.querySelector(".expo-sectors").innerHTML = rows.length
         ? rows.map((r, idx) => {
           const tickers = (r.tickers || []).join(" · ");
-          const popHtml = escapeHtml(
-            `<div class="pop-title">${escapeHtml(r.sector || DASH)} · ${pctText(Number(r.pct))}</div>` +
-            `<div class="pop-line">标的：${escapeHtml(tickers || DASH)}</div>`
-          );
-          return `<li data-popover-html="${popHtml}" tabindex="0"><span class="expo-sector-name"><i class="expo-dot" style="background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
+          const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
+          const popBody = escapeHtml(`标的：${tickers || DASH}`);
+          return `<li data-pop-title="${popTitle}" data-pop-body="${popBody}" tabindex="0"><span class="expo-sector-name"><i class="expo-dot" style="background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
             + `<span class="expo-bar" aria-hidden="true"><i style="--w:${Math.max(0, Math.min(100, Number(r.pct))).toFixed(1)}%"></i></span>`
             + `<span class="expo-sector-pct">${pctText(Number(r.pct))}</span></li>`;
         }).join("")
@@ -1219,38 +1212,40 @@
           `<th>状态</th>` +
           `</tr></thead><tbody>${rowsHtml}</tbody></table></div>` + attnHtml;
 
-        wrap.querySelectorAll("th[data-sig-sort] button").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const k = btn.closest("th").dataset.sigSort;
-            if (sigSort.key === k) sigSort.dir = sigSort.dir === "asc" ? "desc" : "asc";
-            else sigSort = { key: k, dir: "desc" };
-            paintMatrix();
-          });
-        });
-        wrap.querySelectorAll("tr.sig-row").forEach(tr => {
-          const item = quotes.find(q => q.id === tr.dataset.sigId);
-          if (!item) return;
-          tr.addEventListener("click", () => openSignalDrawer(item, tr));
-          tr.addEventListener("keydown", e => {
-            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSignalDrawer(item, tr); }
-          });
-        });
-        wrap.querySelectorAll("button.macro-pill").forEach(btn => {
-          const item = attention[Number(btn.dataset.attnIdx)];
-          if (!item) return;
-          btn.addEventListener("click", () => {
-            const isFed = String(item.lbl).includes("Fed");
-            const bodyHtml = isFed
-              ? (fedHtml ? `<ul class="drw-list">${fedHtml}</ul>` : `<div class="empty-state">暂无近期 Fed 新闻稿。</div>`)
-              : (document.getElementById("sentiment-drill")?.dataset.drawerHtml || `<div class="empty-state">暂无标的讨论记录。</div>`);
-            window.ClawockDrawer?.open({
-              kicker: "市场关注度",
-              title: `${item.lbl} · ${item.val} ${item.sub || ""}`,
-              html: bodyHtml,
-              trigger: btn,
+        if (typeof wrap.querySelectorAll === "function") {
+          wrap.querySelectorAll("th[data-sig-sort] button").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const k = btn.closest("th").dataset.sigSort;
+              if (sigSort.key === k) sigSort.dir = sigSort.dir === "asc" ? "desc" : "asc";
+              else sigSort = { key: k, dir: "desc" };
+              paintMatrix();
             });
           });
-        });
+          wrap.querySelectorAll("tr.sig-row").forEach(tr => {
+            const item = quotes.find(q => q.id === tr.dataset.sigId);
+            if (!item) return;
+            tr.addEventListener("click", () => openSignalDrawer(item, tr));
+            tr.addEventListener("keydown", e => {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSignalDrawer(item, tr); }
+            });
+          });
+          wrap.querySelectorAll("button.macro-pill").forEach(btn => {
+            const item = attention[Number(btn.dataset.attnIdx)];
+            if (!item) return;
+            btn.addEventListener("click", () => {
+              const isFed = String(item.lbl).includes("Fed");
+              const bodyHtml = isFed
+                ? (fedHtml ? `<ul class="drw-list">${fedHtml}</ul>` : `<div class="empty-state">暂无近期 Fed 新闻稿。</div>`)
+                : (document.getElementById("sentiment-drill")?.dataset?.drawerHtml || `<div class="empty-state">暂无标的讨论记录。</div>`);
+              window.ClawockDrawer?.open({
+                kicker: "市场关注度",
+                title: `${item.lbl} · ${item.val} ${item.sub || ""}`,
+                html: bodyHtml,
+                trigger: btn,
+              });
+            });
+          });
+        }
       };
 
       const catSeg = document.getElementById("signal-cat-seg");
@@ -1307,7 +1302,7 @@
         (redditLis ? `<div class="sd-grp">Reddit</div><ul class="drw-list">${redditLis}</ul>` : '') +
         `</section>`;
     }).join('');
-    wrap.dataset.drawerHtml = allSummaryHtml;
+    if (wrap.dataset) wrap.dataset.drawerHtml = allSummaryHtml;
     wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">Reddit ${totalReddit} 条 · 新闻 ${totalNews} 篇 · 点击标的开抽屉</span></div>` +
       `<div class="sd-chips">` + withSignal.map((t, idx) =>
         `<button type="button" class="sd-chip" data-sd-idx="${idx}">` +
@@ -1316,6 +1311,7 @@
         `<span class="sd-cnt">新闻 ${t.news.length}${t.reddit ? ` · R ${t.reddit}` : ''}</span>` +
         `</button>`
       ).join('') + `</div>`;
+    if (typeof wrap.querySelectorAll !== "function") return;
     wrap.querySelectorAll('.sd-chip').forEach(btn => {
       const t = withSignal[Number(btn.dataset.sdIdx)];
       if (!t) return;
@@ -1734,8 +1730,9 @@
         const rgb = d >= 0 ? "var(--heat-up)" : "var(--heat-down)";
         const dim = heatFocusCol != null && heatFocusCol !== colIdx ? " is-dim" : "";
         const hi = heatFocusCol === colIdx ? " is-focus-col" : "";
-        const popHtml = escapeHtml(`<b>${escapeHtml(c.ticker)}</b> · ${colIdx === n - 1 ? "最新交易日" : "T" + MINUS + (n - 1 - colIdx)}：${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
-        return `<div class="bh-c${dim}${hi}" style="background:color-mix(in srgb, ${rgb} ${(a * 100).toFixed(0)}%, transparent)" data-popover-html="${popHtml}">${fixed(d, 1)}</div>`;
+        const popTitle = escapeHtml(`${c.ticker} · ${colIdx === n - 1 ? "最新交易日" : "T" + MINUS + (n - 1 - colIdx)}`);
+        const popBody = escapeHtml(`当日收益：${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
+        return `<div class="bh-c${dim}${hi}" style="background:color-mix(in srgb, ${rgb} ${(a * 100).toFixed(0)}%, transparent)" data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
       }).join("");
       const unit = c.region === "hk" ? "HK$" : "$";
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
@@ -1747,13 +1744,15 @@
     el.style.setProperty("--heat-cols", String(n));
     el.style.setProperty("--heat-mobile-cols", String(Math.min(5, n)));
     el.innerHTML = head + body;
-    el.querySelectorAll(".bh-col-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.heatCol);
-        heatFocusCol = heatFocusCol === idx ? null : idx;
-        renderBookHeat(order);
+    if (typeof el.querySelectorAll === "function") {
+      el.querySelectorAll(".bh-col-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.heatCol);
+          heatFocusCol = heatFocusCol === idx ? null : idx;
+          renderBookHeat(order);
+        });
       });
-    });
+    }
   }
 
   function attachBookEvents(grid, items) {
@@ -1766,19 +1765,6 @@
       grid.insertBefore(events, grid.children[2] || null);
     }
     items.forEach(item => events.append(item));
-  }
-
-  function hydrateBookDetail(tbody, det, ticker) {
-    const inner = det?.querySelector(".bd-inner");
-    const build = tbody._bookDetailBuilders?.get(ticker);
-    if (inner && !inner.hasChildNodes() && build) {
-      inner.innerHTML = build();
-      const pending = tbody._bookPendingEvents?.get(ticker);
-      if (pending) {
-        attachBookEvents(inner.querySelector(".bd-grid"), pending);
-        tbody._bookPendingEvents.delete(ticker);
-      }
-    }
   }
 
   // Rebuild on sort as well as refresh. Each event keeps its original renderer
@@ -1886,7 +1872,7 @@
       const unit = ccy === "HKD" ? "HK$" : "$";
       const isSelected = activeDrawerTicker === String(h.ticker || "");
       const proxyMark = (e.proxy || (q && q.is_proxy))
-        ? `<sup class="muted" data-popover-html="${escapeHtml(`杠杆 ETF · 量化指标参考底层 ${e.proxy || q.source_ticker || ""}`)}">▵</sup>` : "";
+        ? `<sup class="muted" data-pop-title="杠杆 ETF" data-pop-body="${escapeHtml(`量化指标参考底层 ${e.proxy || q.source_ticker || ""}`)}">▵</sup>` : "";
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
 
       const sessionDetail = `<div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
@@ -2025,7 +2011,7 @@
         },
       });
     };
-    window.openHoldingDrawer = openHoldingDrawer;
+    if (typeof window !== "undefined") window.openHoldingDrawer = openHoldingDrawer;
 
     if (tbody.dataset.wired !== "1") {
       tbody.dataset.wired = "1";
