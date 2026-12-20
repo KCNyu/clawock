@@ -89,6 +89,29 @@ function serve(html) {
       response.end(dashboard);
       return;
     }
+    if (name === "/faq-doc.html") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(render(
+        `<h1>FAQ</h1>
+         <h2 id="q1">What is clawock?</h2><p>An open-source decision workflow.</p>
+         <h2 id="q2">How is it graded?</h2><p>Python settles every entry.</p>`,
+        { url: "/faq.html" }));
+      return;
+    }
+    if (name === "/memory/2026-12-18-pre-open.html") {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(render(
+        `<h1>盘前深度简报</h1>
+         <div class="brief-card">
+           <h3>回本测算</h3>
+           <table>
+             <thead><tr><th>Ticker</th><th>浮%</th><th>2x chop drag/月</th><th>回本需</th><th>半年窗含 drag 等效标的需</th></tr></thead>
+             <tbody><tr><td>07226</td><td>-25.7%</td><td>0.41%</td><td>+34.7%</td><td>+17.5%</td></tr></tbody>
+           </table>
+         </div>`,
+        { url: "/memory/2026-12-18-pre-open.html" }));
+      return;
+    }
     if (name === "/" || name === "/decimap/" || name === "/briefs.html" || name === "/faq.html") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(name === "/faq.html"
@@ -273,21 +296,61 @@ async function theDrawerBecomesASheetInsteadOfCoveringThePage(browser, base) {
   await context.close();
 }
 
+async function faqDisclosuresAndBriefTablesStayContainedOnMobile(browser, origin) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 720 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+
+  // FAQ progressive folds: first open, click toggles second, toggle-all works
+  await page.goto(origin + "/faq-doc.html", { waitUntil: "load" });
+  const folds = page.locator("article details.faq-fold");
+  assert.equal(await folds.count(), 2, "expected FAQ h2 headings to upgrade to .faq-fold");
+  assert.equal(await folds.nth(0).evaluate(el => el.open), true, "first FAQ fold opens by default");
+  assert.equal(await folds.nth(1).evaluate(el => el.open), false, "second FAQ fold starts closed");
+  await folds.nth(1).locator("> summary").click();
+  assert.equal(await folds.nth(1).evaluate(el => el.open), true, "clicking second FAQ opens it");
+  await page.click(".faq-toggle-all");
+  assert.equal(await folds.nth(0).evaluate(el => el.open), false, "toggle-all collapses all when all open");
+  await page.click(".faq-toggle-all");
+  assert.equal(await folds.nth(1).evaluate(el => el.open), true, "toggle-all expands all");
+  const faqOverflow = await page.evaluate(() =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert(faqOverflow <= 1, `FAQ overflows 390px viewport by ${faqOverflow}px`);
+
+  // Brief article: back link exists and wide table is wrapped without viewport overflow
+  await page.goto(origin + "/memory/2026-12-18-pre-open.html", { waitUntil: "load" });
+  const briefMetrics = await page.evaluate(() => ({
+    hasBack: Boolean(document.querySelector("article .page-back")),
+    hasWrap: Boolean(document.querySelector("article .brief-table-wrap > table")),
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    wrapRight: Math.round(document.querySelector("article .brief-table-wrap").getBoundingClientRect().right),
+    vw: window.innerWidth,
+  }));
+  assert(briefMetrics.hasBack, "brief article missing back link to Briefs");
+  assert(briefMetrics.hasWrap, "brief table not wrapped in .brief-table-wrap");
+  assert(briefMetrics.overflow <= 1, `brief article overflows 390px by ${briefMetrics.overflow}px`);
+  assert(briefMetrics.wrapRight <= briefMetrics.vw + 1,
+    `brief table wrap extends past viewport: ${briefMetrics.wrapRight} > ${briefMetrics.vw}`);
+
+  await context.close();
+}
+
 async function main() {
   const html = render(decimapFixture());
   const server = serve(html);
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  const base = `http://127.0.0.1:${server.address().port}/briefs.html`;
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const base = `${origin}/briefs.html`;
   const executablePath = process.env.CHROME_EXE || undefined;
   const browser = await chromium.launch(executablePath ? {
     executablePath, args: ["--no-sandbox"],
   } : {});
   try {
-    await globalHeaderAnchorsDoNotJumpBetweenPages(browser,
-      `http://127.0.0.1:${server.address().port}`);
+    await globalHeaderAnchorsDoNotJumpBetweenPages(browser, origin);
     await navOpensVerticallyWithoutSidewaysScroll(browser, base);
     await timelineDotsAreAimableWithAFinger(browser, base);
     await theDrawerBecomesASheetInsteadOfCoveringThePage(browser, base);
+    await faqDisclosuresAndBriefTablesStayContainedOnMobile(browser, origin);
     console.log("site layout mobile contract: ok");
   } finally {
     await browser.close();

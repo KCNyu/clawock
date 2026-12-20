@@ -3775,7 +3775,7 @@
           <div class="profit-event ${side}" style="--when:${position(day(pt))}">
             <span>${title} <time>${pt.date}</time> <b class="${neg(pt.value)}">${signed(pt.value, cur)}</b></span>
           </div>`).join("")}
-        <div class="profit-axis" aria-hidden="true"><i style="left:${position(day(p.current))}"></i></div>
+        <div class="profit-axis" aria-hidden="true"><i style="--px:${position(day(p.current))}"></i></div>
         <div class="profit-dates" aria-hidden="true">${ticks.map(t => `<span>${dateAt(t)}</span>`).join("")}</div>
       </div>`;
     };
