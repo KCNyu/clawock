@@ -53,9 +53,38 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       }, [original.toString("base64"), current.toString("base64")]);
       fs.writeFileSync(out + "/" + file.replace(/^after/, "diff") + ".png", diff, "base64");
     }
-    if (tab === "hero") {
+    if (tab === "hero" || tab === "market") {
+      const layout = () => page.evaluate(() => [
+        document.querySelector(".topbar").offsetHeight,
+        document.querySelector("main").getBoundingClientRect().top,
+        document.querySelector(".panel.active").scrollTop,
+      ]);
+      const closed = await layout();
       await page.locator(".site-menu-btn").click();
       await shot("-menu");
+      if (phase === "after" && width < 1280) {
+        const menu = await page.evaluate(() => {
+          const el = selector => document.querySelector(selector);
+          const panel = el(".site-menu-panel");
+          const box = panel.getBoundingClientRect();
+          const items = [...panel.querySelectorAll("a")];
+          return {
+            tabs: getComputedStyle(el(".tabs")).visibility,
+            blur: getComputedStyle(panel).backdropFilter,
+            fills: [panel, el("#site-menu-scrim"), el(".site-menu-btn"), ...items]
+              .map(node => getComputedStyle(node).backgroundColor),
+            fits: box.bottom <= el("main").getBoundingClientRect().top &&
+              panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
+            targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
+          };
+        });
+        results[key + "-" + tab + "-menu"] = menu;
+        assert.deepEqual(await layout(), closed);
+        assert.equal(menu.tabs, "hidden");
+        assert.equal(menu.blur, "none");
+        assert(menu.fills.every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
+        assert(menu.fits && menu.targets === 4, JSON.stringify(menu));
+      }
       await page.keyboard.press("Escape");
       await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
     }

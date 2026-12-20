@@ -1614,7 +1614,8 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 4 && (width === 390 || geometry.aligned), JSON.stringify(geometry));
+              if (width === 390) assert(Math.abs(geometry.triggerGap) <= 1, JSON.stringify(geometry));
+              else assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 if (width === 390) assert.equal(item.top, geometry.items[0].top);
@@ -1623,11 +1624,12 @@ async function testDashboardGuides(browser, base) {
                 if (i && width !== 390) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
-              assert(geometry.menuBottom > geometry.tabsBottom, "the popover covers the view tabs");
+              if (width === 390) assert.equal(geometry.menuBottom, geometry.tabsBottom);
+              else assert(geometry.menuBottom > geometry.tabsBottom);
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
-              assert.equal(geometry.open.scrimPainted, true, "the scrim is not painted");
+              assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
               if (width === 390) assert(geometry.open.main.y >= geometry.menuBottom);
-              for (const key of width === 390 ? ["tabs"] : ["topbar", "tabs", "main", "panel"]) {
+              for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
                   + JSON.stringify({ closed: closed[key], open: geometry.open[key] }));

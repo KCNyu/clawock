@@ -718,12 +718,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 .site-menu-scrim[hidden] { display: none; }
 @keyframes scrim-in { from { opacity: 0; } }
-/* On the dashboard below 1280px the view strip sits between the trigger and
-   the content, so the popover opens beneath the whole bar instead of covering
-   the tabs. */
-@media (max-width: 1279px) {
-  .app .site-menu-panel { top: calc(100% + var(--space-2) + 44px + var(--space-1) * 2 + var(--space-2)); }
-}
 @media (pointer: coarse), (max-width: 560px) {
   :root { --nav-height: 44px; }
   .site-menu-btn { min-height: 44px; }
@@ -5372,13 +5366,38 @@ html { scroll-padding-top: 100px; }
 @media (max-width: 600px) {
   #curve-card .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #curve-card .kpi-cell:first-child { grid-column: 1 / -1; }
+}
+
+/* Keep outside-click dismissal without dimming the dashboard. */
+.dashboard #site-menu-scrim { background: transparent; animation: none; }
+.dashboard .topbar #site-menu[open] > .site-menu-btn,
+.dashboard .topbar .site-menu-item.is-current {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+@media (max-width: 1279px) {
+  /* Reserve the existing tab row, including its scroll position and baseline. */
   .dashboard .site-menu { position: static; }
-  .dashboard .topbar:has(.site-menu[open]) { padding-bottom: 56px; }
+  .dashboard .topbar:has(.site-menu[open]) .tabs { visibility: hidden; }
   .dashboard .topbar .site-menu-panel {
-    inset: auto var(--gutter) 4px; width: auto; flex-direction: row;
-    background: transparent; box-shadow: none; border: 0; padding: 0;
+    inset: auto var(--gutter) 0; width: auto; height: 44px;
+    flex-direction: row; align-items: center; justify-content: center;
+    gap: clamp(8px, 4vw, 16px); padding: 0;
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    animation: none;
   }
-  .dashboard .site-menu-item { flex: 1; justify-content: center; padding: 0; border: 0; }
+  .dashboard .topbar .site-menu-item {
+    flex: 0 0 auto; justify-content: center; min-width: 44px;
+    padding: 0 4px; border: 0; border-radius: 0;
+    background: transparent; color: var(--text-secondary); font-size: var(--fs-xs);
+  }
+  .dashboard .topbar .site-menu-item.is-current {
+    text-decoration: underline; text-decoration-thickness: 1px;
+    text-underline-offset: 5px; text-decoration-color: var(--accent);
+  }
   .dashboard .site-menu-item :is(svg, .site-menu-icon), .dashboard .site-menu-item::after { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
