@@ -5392,7 +5392,7 @@ html { scroll-padding-top: 105px; }
   .dashboard .topbar-row { min-height: 44px; }
 }
 .dashboard .hero-spark { padding-inline: 5px; }
-.dashboard .panel .reading-fold .card { border: 0; box-shadow: none; }
+.dashboard .panel .reading-fold .card { border: 1px solid transparent; box-shadow: none; }
 .dashboard #panel-reflect .perf-charts-split { display: block; }
 .dashboard #panel-reflect .mkt-chip, #trace-list .tr-row summary, #trace-list .tr-act,
 .dashboard .add-counts > * { background: transparent; border: 0; border-radius: 0; }
@@ -5449,7 +5449,11 @@ html { scroll-padding-top: 105px; }
 .reading-fold > summary { font-weight: 600; cursor: pointer; padding-block: 10px; }
 .dashboard .reading-fold .card { margin: 0; padding: 12px var(--card-inset); }
 .dashboard .reading-fold .reading-section { min-width: 0; }
-.dashboard .review-switch { display: flex; flex-wrap: wrap; gap: 12px; }
+.dashboard .panel > .reading-fold { margin-top: var(--space-3); }
+@media (min-width: 1024px) {
+  .dashboard .panel > .reading-fold { margin-top: var(--space-4); }
+}
+.dashboard .review-switch { font: inherit; margin-inline: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .review-switch button, #load-notice button {
   font: inherit; background: transparent; border: 0; color: var(--accent-ink);
   min-height: 44px; padding: 0 4px; cursor: pointer;
@@ -5460,7 +5464,7 @@ html { scroll-padding-top: 105px; }
 #panel-reflect :is(#ledger-card, #decision-map-card, #self-grade-card, #decision-traces-card)[hidden] { display: none; }
 #panel-reflect .traces-unified { display: block; }
 #panel-reflect .lg-section { background: transparent; border: 0; border-left: 1px solid var(--line-2); border-radius: 0; }
-#trace-list .tr-row { border-radius: 0; border: 0; background: transparent; }
+#trace-list .trace-rows, #trace-list .tr-row { border-radius: 0; border: 0; background: transparent; }
 #trace-list .tr-row + .tr-row { border-top: 1px solid var(--line-1); }
 #trace-stats .trace-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 #trace-stats .trace-summary b { color: inherit; }

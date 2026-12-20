@@ -257,6 +257,7 @@ async function constrained(browser, phase) {
     await page.goto(base, { waitUntil: "commit" });
     if (phase === "after") await page.locator("#panel-hero .skeleton").waitFor();
     await page.screenshot({ path: out + "/" + phase + "-slow.png" });
+    await page.waitForLoadState("domcontentloaded");
     await waitForData(page);
     await page.waitForTimeout(400);
     const report = await page.evaluate(() => {

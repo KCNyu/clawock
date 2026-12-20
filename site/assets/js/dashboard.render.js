@@ -514,7 +514,7 @@
     const wrap = document.getElementById("anomaly-list");
     document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
     if (!list.length) {
-      wrap.innerHTML = '<div class="empty-state">No anomalies detected.</div>';
+      wrap.innerHTML = '<div class="empty-state">未发现异常。</div>';
       return;
     }
     wrap.innerHTML = list.map(a => {
@@ -651,7 +651,7 @@
       ...(c.macro_events || []).map(x => ({...x, _type: 'macro'})),
     ];
     if (!items.length) {
-      wrap.innerHTML = '<div class="empty-state">No upcoming catalysts (next 14d).</div>';
+      wrap.innerHTML = '<div class="empty-state">未来 14 日暂无催化事件。</div>';
       return;
     }
     items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -737,7 +737,7 @@
       if (failedSources.length) lines.push(fail(`来源失败：${escapeHtml(failedSources.join('、'))}`));
       wrap.innerHTML = lines.length
         ? `<div class="empty-state is-failure">${lines.join('')}</div>`
-        : '<div class="empty-state">No influence signals (48h).</div>';
+        : '<div class="empty-state">近 48 小时暂无影响力信号。</div>';
       return;
     }
     const c = d.counts || {};
@@ -862,7 +862,7 @@
       });
     }
     if (!md && !emHtml) {
-      wrap.innerHTML = '<div class="empty-state">No digest yet.</div>';
+      wrap.innerHTML = '<div class="empty-state">暂无新闻摘要。</div>';
       return;
     }
     // 时区换对了还不够：同页其余三处 HKT 时间（:654 / :1440 / :4094）都写出

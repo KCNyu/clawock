@@ -1351,6 +1351,8 @@
       const text = todo.length
         ? `${todo.length} 项需处理${watch.size ? ` · ${watch.size} 项观察` : ""}`
         : (watch.size ? `${watch.size} 项观察中` : "一切正常");
+      const summary = document.getElementById("health-summary");
+      if (summary) summary.textContent = "· " + text;
       title.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(text)}`;
     }
     const trustBroken = late.length || igErr;

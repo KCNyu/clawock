@@ -337,8 +337,8 @@ layout: null
 
       <!-- 系统与站点健康：数据健康（数据面/体检/成品/定时任务）与搜索可见性同属运行可观测面，
            合为一张卡上下分节，保留原 ID 与四列/两列栅格。 -->
-      <details class="reading-fold"><summary>系统状态与搜索可见性</summary>
-<div class="card hero-ops-group reading-group is-pending">
+      <details class="reading-fold"><summary>系统状态 <span id="health-summary"></span></summary>
+        <div class="card hero-ops-group reading-group is-pending">
         <section class="reading-section hero-health" id="data-health" aria-labelledby="dh-title">
           <div class="overview-card-kicker">数据健康</div>
           <h3 id="dh-title" class="dh-verdict">—</h3>
@@ -347,7 +347,6 @@ layout: null
           <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
           <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
           <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
-          <!-- 「你该动手的事」不藏在任何一次点击后面；没有待办时整块不占位。 -->
           <div class="dh-todo" id="dh-todo"></div>
           <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
             <div class="dh-board-head">
@@ -367,14 +366,12 @@ layout: null
           <div id="search-body"></div>
         </section>
       </div>
-
-
       </details>
 
     </div>
 
     <details class="reading-fold"><summary>组合账本、历史盈亏与黄金定投</summary>
-<section class="card" id="portfolio-review">
+      <section class="card" id="portfolio-review">
       <div class="card-head"><h3>组合账本</h3></div>
       <div id="portfolio-legs"></div>
       <div id="portfolio-history"></div>
@@ -389,8 +386,7 @@ layout: null
         <div id="gold-proj"></div>
         <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
       </div>
-
-</details>
+    </details>
   </section>
   <section class="panel" id="panel-drill" aria-busy="true" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -451,7 +447,7 @@ layout: null
     </div>
 
     <details class="reading-fold" id="changes"><summary>今日变化 · 异动、仓位与加仓进度</summary>
-<div class="card desktop-wide reading-group split-drill-pair">
+      <div class="card desktop-wide reading-group split-drill-pair">
       <div class="reading-section" id="today-action-card">
         <div class="card-head"><h3>今日异动</h3></div>
         <div class="sub-block" id="movers-card">
@@ -557,9 +553,7 @@ layout: null
         </div>
       </div>
     </div>
-
-
-</details>
+    </details>
   </section>
   <section class="panel" id="panel-risk" aria-busy="true" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -576,7 +570,6 @@ layout: null
     <div class="reading-section" id="regime-card">
       <div class="card-head"><h3>杠杆制度与触发线</h3></div>
       <div class="sub-block" id="lev-regime-card" style="display:none">
-
 
       <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
       <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
@@ -603,7 +596,7 @@ layout: null
     </div>
 
     <details class="reading-fold"><summary>风险指标、敞口与回撤</summary>
-<div class="card desktop-wide reading-group">
+      <div class="card desktop-wide reading-group">
         <div class="reading-section" id="riskm">
           <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
 
@@ -682,8 +675,7 @@ layout: null
 
       </div>
     </div>
-
-</details>
+    </details>
   </section>
   <section class="panel" id="panel-market" aria-busy="true" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -703,13 +695,12 @@ layout: null
           <div class="empty-state">等待宏观数据更新。</div>
         </div>
         <details class="reading-fold"><summary>标的新闻与讨论</summary>
-<div id="sentiment-drill" class="sentiment-drill"></div>
-
-</details>
+          <div id="sentiment-drill" class="sentiment-drill"></div>
+        </details>
         </div>
       </div>
       <details class="reading-fold"><summary>行业、同行与日程</summary>
-<div class="market-context-split">
+        <div class="market-context-split">
         <div class="reading-section" id="relative-market">
           <div class="card-head"><h3>行业与同行</h3></div>
           <div class="sub-block">
@@ -736,7 +727,7 @@ layout: null
             <div class="sub-block-head">催化剂日程 <span class="muted">未来 14 天</span></div>
 
           <div class="catalysts-list" id="catalysts-list">
-            <div class="empty-state">No upcoming catalysts.</div>
+            <div class="empty-state">未来 14 日暂无催化事件。</div>
           </div>
 
           </div>
@@ -745,7 +736,7 @@ layout: null
 
           <div class="infl-summary" id="infl-summary"></div>
           <div class="infl-feed" id="infl-feed">
-            <div class="empty-state">No influence signals.</div>
+            <div class="empty-state">暂无影响力信号。</div>
           </div>
 
           </div>
@@ -753,17 +744,17 @@ layout: null
             <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
 
           <div class="news-digest" id="news-digest">
-            <div class="empty-state">No digest yet.</div>
+            <div class="empty-state">暂无新闻摘要。</div>
           </div>
 
           </div>
         </div>
       </div>
-</details>
+      </details>
     </div>
 
     <details class="reading-fold"><summary>逐票指标与盘面</summary>
-<div class="card desktop-wide" id="tape-card">
+      <div class="card desktop-wide" id="tape-card">
       <div class="card-head"><h3>盘面</h3></div>
       <div class="sub-block" id="quant-card" style="display:none">
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
@@ -790,13 +781,11 @@ layout: null
 
       </div>
     </div>
-
-</details>
+    </details>
   </section>
   <section class="panel" id="panel-plan" aria-busy="true" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2>计划</h2>
-
 
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
@@ -808,7 +797,7 @@ layout: null
         <div id="add-side-body"></div>
       </div>
       <details class="reading-fold"><summary>反向观点与集中度</summary>
-<div class="reading-section llm-card" id="bear-cases-card" style="display:none">
+        <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
         <h3>唱反调</h3>
         <div id="bear-cases-body"></div>
         <div class="llm-src" id="bear-src"></div>
@@ -818,18 +807,17 @@ layout: null
         <div id="hidden-conc-body"></div>
         <div class="llm-src" id="hidden-conc-src"></div>
       </div>
-</details>
+      </details>
     </div>
 
     <details class="reading-fold"><summary>计划执行记录</summary>
-<div class="card lead">
+      <div class="card lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
         <div class="empty-state">暂无执行记录。</div>
       </div>
     </div>
-
-</details>
+    </details>
   </section>
   <section class="panel" id="panel-reflect" aria-busy="true" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -897,7 +885,7 @@ layout: null
 
         </div>
         <details class="reading-fold" id="returns-detail"><summary>已实现、浮动与区间变化</summary>
-<div class="curve-split">
+          <div class="curve-split">
         <div class="sub-block">
           <div class="sub-block-head">已实现 vs 浮动</div>
         <div id="chart-realized" class="chart-box" style="height:220px"></div>
@@ -919,8 +907,7 @@ layout: null
 
         </div>
         </div>
-
-</details>
+        </details>
       </div>
 
       <!-- Equity Curve 与 Daily P&L 同区相邻、共用市场切换器，id 一律不动。 -->
@@ -938,8 +925,11 @@ layout: null
           <div id="chart-equity" class="chart-box"></div>
         </div>
 
-        <details class="reading-fold" id="daily-detail"><summary>每日与累计盈亏 · 日度 / 周度</summary>
-<div class="reading-section" id="daily-performance">
+      </div>
+    </div>
+
+    <details class="reading-fold" id="daily-detail"><summary>每日与累计盈亏 · 日度 / 周度</summary>
+      <div class="reading-section" id="daily-performance">
           <div class="card-head">
             <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
             <div class="mkt-seg" role="group" aria-label="盈亏周期">
@@ -951,12 +941,9 @@ layout: null
           <div id="chart-daily-pnl" class="chart-box"></div>
           <div id="weekly-summary" aria-live="polite" hidden></div>
         </div>
+    </details>
 
-</details>
-      </div>
-    </div>
-
-    <div class="review-switch" role="group" aria-label="复盘明细">
+    <div class="sect-divider review-switch" role="group" aria-label="复盘明细">
       <button type="button" aria-controls="self-grade-card" aria-pressed="false">自评</button>
       <button type="button" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
       <button type="button" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
@@ -1035,13 +1022,13 @@ layout: null
         <div class="trig-block">
           <div class="trig-title">按触发类型</div>
           <div id="plan-trigger-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无触发条件统计。</div>
           </div>
         </div>
         <div class="trig-block">
           <div class="trig-title">按数据源</div>
           <div id="plan-driver-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet.</div>
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无归因统计。</div>
           </div>
         </div>
       </details>
@@ -1056,8 +1043,6 @@ layout: null
       </div>
       </div>
     </div>
-
-
 
     <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
     <div class="card desktop-wide reading-group traces-unified">
