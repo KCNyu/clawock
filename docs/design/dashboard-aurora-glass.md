@@ -83,9 +83,8 @@ external runtime, font or CSS bundle):
   `--btn-glow` halo on hover, a one-pixel hover lift via the `translate`
   property (so the global `:active` press scale remains the sole `transform`
   owner), and a springy focus/press response.
-- **Aceternity UI (Card Spotlight / hover border gradient)**: reading sheets
-  track the pointer with a radiance (`--spotlight`) fed by the existing
-  `--mx/--my` rAF writer, without adding a hover frame.
+- **Aceternity UI**: confine the highlight to interactive targets. Reading
+  sections have no pointer listener or hover illumination.
 - **Motion Primitives (Animated Background / tabs, dropdowns)**: a spring-
   eased accent beam (`.tab-lens`) sits under the active tab and glides between
   tabs at every width; the menu panel enters with a short opacity/clip reveal and its items
@@ -113,7 +112,15 @@ external runtime, font or CSS bundle):
   above the iOS Safari toolbar and home indicator.
 
 All of this motion is transform/opacity only, lives inside the global
-reduced-motion switch, and the spotlight is removed under reduced
-transparency; the static and browser gates for hover twins, press scale,
+reduced-motion switch. The static and browser gates for hover twins, press scale,
 corner scale, tint scale, contrast and no-layout-shift menu geometry continue
 to cover the new rules.
+
+
+## Compact ledger
+
+At 900px and below, keep the five visible sort keys in a toolbar above
+two lines per instrument. The first aligns ticker, status and price. The
+second aligns value, session performance and total P&L. Evidence expands
+to the same width. At wider sizes only a horizontally scrolled ledger needs
+an opaque frozen column. Test both themes with evidence open and after sort.

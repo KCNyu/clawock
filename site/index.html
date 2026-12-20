@@ -410,8 +410,7 @@ layout: null
         </select>
         <span id="book-result" role="status"></span>
       </div>
-      <div class="book-scroll-note">表内左右滑动查看更多列 · 展开行查看单票依据</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，可横向滚动">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，选择标的展开依据">
         <table class="holdings-table book-table" id="book-table">
           <thead>
             <tr>
@@ -884,7 +883,7 @@ layout: null
       <div class="perf-charts-split">
         <div class="reading-section" id="perf-equity-card">
           <div class="card-head">
-            <h3 id="equity-title">Equity Curve · USD-eq</h3>
+            <h3 id="equity-title">净值曲线 · USD-eq</h3>
             <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
             <div class="mkt-seg" role="group" aria-label="市场切换">
               <button class="mkt-seg-btn active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
@@ -897,7 +896,7 @@ layout: null
 
         <div class="reading-section" id="daily-performance">
           <div class="card-head">
-            <h3 id="dailypnl-title">Daily P&amp;L + Cumulative · USD-eq</h3>
+            <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
             <div class="mkt-seg" role="group" aria-label="盈亏周期">
               <button type="button" class="mkt-seg-btn active" data-period="daily" aria-pressed="true">日度</button>
               <button type="button" class="mkt-seg-btn" data-period="weekly" aria-pressed="false">周度</button>

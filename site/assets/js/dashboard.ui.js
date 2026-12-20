@@ -49,22 +49,6 @@
     });
   }
 
-  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    let spotFrame = 0, spotEvent = null;
-    document.addEventListener("pointermove", e => {
-      spotEvent = e;
-      if (spotFrame) return;
-      spotFrame = requestAnimationFrame(() => {
-        spotFrame = 0;
-        const card = spotEvent.target.closest?.(".panel.active .card:not(.hero-deck)");
-        if (!card) return;
-        const r = card.getBoundingClientRect();
-        card.style.setProperty("--mx", Math.round(spotEvent.clientX - r.left) + "px");
-        card.style.setProperty("--my", Math.round(spotEvent.clientY - r.top) + "px");
-      });
-    }, { passive: true });
-  }
-
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
     setDeskRailTab(t);

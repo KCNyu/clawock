@@ -172,7 +172,7 @@
       b.classList.toggle("active", b.dataset.mkt === v));
     const sfx = v === "us" ? "· 美股 USD" : v === "hk" ? "· 港股 HKD" : "· USD-eq";
     const et = document.getElementById("equity-title");
-    if (et) et.textContent = `Equity Curve ${sfx}`;
+    if (et) et.textContent = `净值曲线 ${sfx}`;
     // Switcher 与两张图同住 Reflect：能点到按钮，面板必然可见。深链直达 Reflect
     // 的首绘由 ensureVisibleCharts 负责，这里只处理切换本身；两个渲染函数各自
     // 兜底（native 直接画，ECharts 未就绪时内部 early-return，等懒加载完成后重画）。
@@ -1015,7 +1015,7 @@
     const period = weekly ? "每周" : "每日";
     const unit = view === "us" ? "美股 USD" : view === "hk" ? "港股 HKD" : "USD-eq";
     document.getElementById("dailypnl-title").textContent =
-      `${weekly ? "Weekly" : "Daily"} P&L + Cumulative · ${unit}`;
+      `${period}与累计盈亏 · ${unit}`;
     renderWeekSummary(weekly && series[series.length - 1], view);
     const dates = series.map(s => s.date);
     const dailyPnl = series.map(s => s.pnl == null ? null : Math.round(s.pnl * 100) / 100);
