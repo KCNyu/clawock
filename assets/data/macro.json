@@ -1,67 +1,67 @@
 {
   "vix": {
     "symbol": "^VIX",
-    "price": 20.38,
-    "prev": 23.77,
-    "change_pct": -14.26,
+    "price": 17.39,
+    "prev": 20.38,
+    "change_pct": -14.67,
     "source": "yahoo",
-    "as_of": 1797542101
+    "as_of": 1797628501
   },
   "treasury_10y": {
     "symbol": "^TNX",
-    "price": 4.971,
-    "prev": 4.895,
-    "change_pct": 1.55,
+    "price": 4.979,
+    "prev": 4.971,
+    "change_pct": 0.16,
     "source": "yahoo",
-    "as_of": 1797537595,
-    "yield_pct": 4.971
+    "as_of": 1797623994,
+    "yield_pct": 4.979
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.026,
-    "prev": 106.045,
-    "change_pct": -0.02,
+    "price": 106.399,
+    "prev": 106.292,
+    "change_pct": 0.1,
     "source": "yahoo",
-    "as_of": 1797555146
+    "as_of": 1797808236
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 21872.67,
+    "price": 22006.64,
     "prev": 21872.67,
-    "change_pct": null,
+    "change_pct": 0.61,
     "source": "tencent",
     "as_of": "2026-12-18"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3553.97,
+    "price": 3552.74,
     "prev": 3553.97,
-    "change_pct": null,
+    "change_pct": -0.03,
     "source": "tencent",
     "as_of": "2026-12-18"
   },
   "spx": {
     "symbol": "^GSPC",
-    "price": 7196.6,
-    "prev": 6974.08,
-    "change_pct": 3.19,
+    "price": 7301.33,
+    "prev": 7196.6,
+    "change_pct": 1.46,
     "source": "tencent",
-    "as_of": "2026-12-17"
+    "as_of": "2026-12-18"
   },
   "nasdaq": {
     "symbol": "^IXIC",
-    "price": 24420.18,
-    "prev": 23448.5,
-    "change_pct": 4.14,
+    "price": 24888.18,
+    "prev": 24420.18,
+    "change_pct": 1.92,
     "source": "tencent",
-    "as_of": "2026-12-17"
+    "as_of": "2026-12-18"
   },
   "fear_greed": {
-    "score": 32.0,
+    "score": 40.4,
     "rating": "fear",
-    "prev_close": 22.6,
-    "prev_1_week": 24.5,
-    "as_of": "2026-12-17T23:59:52+00:00"
+    "prev_close": 32.0,
+    "prev_1_week": 27.8,
+    "as_of": "2026-12-18T23:59:51+00:00"
   },
   "fed_press": [
     {
@@ -78,68 +78,88 @@
       "date": "2026-12-17",
       "title": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
       "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm"
-    },
-    {
-      "date": "2026-12-11",
-      "title": "Federal Reserve Board issues enforcement actions with former employee of BancFirst, former employee of Bank of Hawaii, and former employee of Frost Bank",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm"
     }
   ],
   "treasury_curve": {
     "source": "us_treasury",
-    "as_of": "2026-12-17",
+    "as_of": "2026-12-18",
     "status": "ok",
-    "age_days": 0,
+    "age_days": 2,
     "unit": "percent",
     "frequency": "daily_par_yield",
     "yields": {
       "1m": 4.31,
-      "1.5m": 4.34,
+      "1.5m": 4.35,
       "2m": 4.44,
-      "3m": 4.4,
+      "3m": 4.42,
       "4m": 4.52,
-      "6m": 4.6,
-      "1y": 4.73,
+      "6m": 4.61,
+      "1y": 4.74,
       "2y": 4.81,
-      "3y": 4.81,
+      "3y": 4.82,
       "5y": 4.82,
-      "7y": 4.89,
-      "10y": 4.99,
+      "7y": 4.88,
+      "10y": 4.98,
       "20y": 5.41,
-      "30y": 5.38
+      "30y": 5.37
     },
     "missing_maturities": [],
-    "spread_10y_2y_bps": 18.0,
-    "spread_10y_3m_bps": 59.0,
+    "spread_10y_2y_bps": 17.0,
+    "spread_10y_3m_bps": 56.0,
     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
   },
   "volatility": {
-    "vix": null,
+    "vix": {
+      "symbol": "VIX",
+      "price": 17.39,
+      "prev": 20.38,
+      "change_pct": -14.67,
+      "source": "cboe",
+      "as_of": "2026-12-18",
+      "previous_as_of": "2026-12-17",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+    },
     "vix9d": {
       "symbol": "VIX9D",
-      "price": 19.48,
-      "prev": 23.25,
-      "change_pct": -16.22,
+      "price": 14.29,
+      "prev": 19.48,
+      "change_pct": -26.64,
       "source": "cboe",
-      "as_of": "2026-12-17",
-      "previous_as_of": "2026-12-16",
+      "as_of": "2026-12-18",
+      "previous_as_of": "2026-12-17",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
     },
     "vix3m": {
       "symbol": "VIX3M",
-      "price": 22.01,
-      "prev": 24.51,
-      "change_pct": -10.2,
+      "price": 20.29,
+      "prev": 22.01,
+      "change_pct": -7.81,
       "source": "cboe",
-      "as_of": "2026-12-17",
-      "previous_as_of": "2026-12-16",
+      "as_of": "2026-12-18",
+      "previous_as_of": "2026-12-17",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
-    "skew": null
+    "skew": {
+      "symbol": "SKEW",
+      "price": 147.39,
+      "prev": 141.01,
+      "change_pct": 4.52,
+      "source": "cboe",
+      "as_of": "2026-12-18",
+      "previous_as_of": "2026-12-17",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"
+    }
   },
-  "volatility_term_structure": null,
+  "volatility_term_structure": {
+    "vix_to_vix3m": 0.8571,
+    "as_of": "2026-12-18",
+    "source": "cboe",
+    "frequency": "daily_close"
+  },
   "coverage": {
     "vix": "ok",
     "treasury_10y": "ok",
@@ -150,8 +170,8 @@
     "nasdaq": "ok",
     "vix9d": "ok",
     "vix3m": "ok",
-    "skew": "unavailable",
+    "skew": "ok",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-18T01:02:28.794964+00:00"
+  "generated_at": "2026-12-20T23:20:38.943423+00:00"
 }
