@@ -140,13 +140,34 @@ def _desk_body(topic):
     return "\n".join(lines).strip(), receipts
 
 
+def _desk_rules(topic, body):
+    """Keep evidence in the topic and bind edited display copy to the active source."""
+    summary = topic.get("projection_summary")
+    digest = topic.get("projection_sha256")
+    if summary is not None or digest is not None:
+        if not summary or digest != sha256(topic["body"]):
+            raise ProjectionError(f"{topic['slug']}: stale or incomplete projection summary")
+        if re.search(r"[\x00-\x1f<>#*]", summary) or not summary.endswith("。"):
+            raise ProjectionError(f"{topic['slug']}: expected plain, full-stop terminated rules")
+        rules = [part.strip() for part in summary[:-1].split("。")]
+        if any(not part or len(part) > 80 or part.startswith("- ") for part in rules):
+            raise ProjectionError(f"{topic['slug']}: invalid or long projection rule")
+        return "\n".join(f"- {part}。" for part in rules)
+
+    lines = body.splitlines()
+    for index, line in _outside_fences(lines):
+        if line.strip() and not line.startswith("- "):
+            lines[index] = "- " + line.strip()
+    return "\n".join(lines)
+
+
 def merge_duplicate_conclusions(topics: list[dict]) -> list[dict]:
     groups = {}
     for topic in topics:
         body, sources = _desk_body(topic)
         conclusion = " ".join(line.strip().removeprefix("- ") for line in body.splitlines())
         key = re.sub(r"\s+", "", conclusion).casefold().rstrip("。.!！") if sources else ""
-        groups.setdefault(("conclusion", key) if key else ("topic", topic["slug"]), []).append((topic, body, sources))
+        groups.setdefault(("conclusion", key) if key else ("topic", topic["slug"]), []).append((topic, _desk_rules(topic, body), sources))
     result = []
     for rows in groups.values():
         latest, body, _ = max(rows, key=lambda row: (row[0]["updated"], row[0]["order"]))
@@ -212,6 +233,8 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
             "slug": path.stem,
             "superseded": not active,
             "desk": desk,
+            "projection_summary": meta.get("projection_summary"),
+            "projection_sha256": meta.get("projection_sha256"),
             "updated": meta.get("updated", ""),
             "order": int(raw_order),
             "separator": _truth(raw_separator),
@@ -261,7 +284,8 @@ def _sections(topics):
         for group in categories[category].values():
             sources.extend(slug for topic in group for slug in topic["sources"])
             receipts.extend(receipt for topic in group for receipt in topic["receipts"])
-            blocks.append("\n\n".join((f"### {group[0]['subject']}", *(row["projection_body"] for row in group))))
+            rules = "\n".join(row["projection_body"] for row in group)
+            blocks.append(f"### {group[0]['subject']}\n\n{rules}")
         sections.append({"slug": category, "order": order, "body": "\n\n".join(blocks),
                          "heading": heading, "separator": False,
                          "sources": list(dict.fromkeys(sources)),
