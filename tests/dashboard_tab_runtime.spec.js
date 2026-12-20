@@ -617,7 +617,7 @@ async function testDrawdownUsesPublishedHistory(browser, base) {
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
   assert.equal((await page.locator("#ext-region-combined")
-    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 历史时间轴");
+    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润走势");
   await context.close();
 }
 
