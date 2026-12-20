@@ -617,7 +617,7 @@ async function testDrawdownUsesPublishedHistory(browser, base) {
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
   assert.equal((await page.locator("#ext-region-combined")
-    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润 · 历史时间轴");
+    .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润走势");
   await context.close();
 }
 
@@ -1482,6 +1482,11 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
+              flatSurfaces: [".topbar", ".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
+                ".overview-strip", ".deck-card", ".deck-dots", ".mkt-seg"].map(selector => {
+                const surface = getComputedStyle(document.querySelector(selector));
+                return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
+              }),
               sheen: style.backgroundImage,
               shadow: style.boxShadow,
               lens: style.backgroundColor,
@@ -1499,10 +1504,16 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
-            assert.match(controls.blur, /blur\(/);
-            assert.match(controls.sheen, /linear-gradient/);
-            assert.match(controls.shadow, /inset/);
-            assert.match(controls.lens, /^rgba\(/, "selected tab must keep its translucent lens");
+            if (width === 390) assert.equal(controls.blur, "none");
+            else assert.match(controls.blur, /blur\(/);
+            for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
+              assert.equal(shadow, "none", selector);
+              assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
+              assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
+            }
+            assert.equal(controls.sheen, "none");
+            assert.equal(controls.shadow, "none");
+            assert.equal(controls.lens, "rgba(0, 0, 0, 0)");
             assert(controls.beam && controls.beam.display !== "none" && controls.beam.width >= 12,
               "the sliding tab lens is missing: " + JSON.stringify(controls.beam));
             assert(controls.beam.centerDelta <= 1.5,
@@ -1815,6 +1826,12 @@ async function testDashboardGuides(browser, base) {
           root.scrollTop = 0;
           window.scrollTo({ top: 0, behavior: "instant" });
         });
+        if (phase === "after" && tab === "risk") {
+          const fills = await panel.locator("#riskm .risk-grid, #riskm .risk-cell")
+            .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+          assert(fills.length > 1 && fills.every(fill => fill === "rgba(0, 0, 0, 0)"),
+            "both the risk grid and its cells must share the canvas");
+        }
         views[tab] = await panel.evaluate(root => {
           const boxes = [...root.querySelectorAll(":scope > .card")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);
@@ -2632,6 +2649,7 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
 
   const read = () => page.evaluate(() => ({
     cards: [...document.querySelectorAll("#verdict-deck .deck-card")].map(el => ({
+      left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right,
       theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
     })),
     dots: [...document.querySelectorAll("#verdict-deck-dots .deck-dot")].map(el => ({
@@ -2640,6 +2658,10 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   }));
   const assertActive = async expected => {
     const state = await read();
+    for (let i = 1; i < state.cards.length; ++i) {
+      assert(state.cards[i].left >= state.cards[i - 1].right - 1,
+        "transparent slides must never paint over each other");
+    }
     assert.equal(state.cards.length, state.dots.length,
       "the pager count diverged from the card count");
     assert.deepEqual(state.dots.map(dot => dot.label),

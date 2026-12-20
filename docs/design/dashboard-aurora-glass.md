@@ -7,14 +7,17 @@ decision records only.
 
 ## Direction
 
-- **One luminous field, opaque reading sheets.** A pale-sky canvas in light mode
+- **One continuous reading surface.** A pale-sky canvas in light mode
   and deep midnight ink in dark mode carry a static aurora (no drifting blobs).
-  Content cards are opaque porcelain/ink sheets with a soft top sheen and a
-  layered shadow, so numbers stay readable while the page keeps depth.
+  Dashboard sections share this canvas. Transparent edges preserve alignment.
+  Spacing groups 14px headings and quieter subheads. Transparent carousel
+  slides travel side by side. Floating menus retain an independent surface.
+  Only the desktop header blurs scrolling text. The tab rail has no painted track.
+  A moving beam and stronger type identify the selected view.
 - **Glass belongs to chrome.** Real `backdrop-filter` is restricted to the sticky
   topbar, the site-menu popover, the decision-map drawer and the equity tooltip.
-  Tabs, segmented controls and chips use a zero-cost glass recipe: blue-tinted
-  translucent fill, 1px specular rim, soft top highlight and contact shadow.
+  Segmented controls use an unpainted track with a 6% blue wash on the
+  selected value. Focus rings and the solid reduced-transparency fallback remain.
 - **Colour carries meaning.** Cobalt is the interaction/brand and US hue, violet
   marks Hong Kong, mint is positive, rose is negative and amber is caution.
   Every hue has a separate `*-ink` step for text on tinted surfaces. Dark mode
@@ -27,14 +30,14 @@ decision records only.
   numeric table cells, never CJK prose. No uppercase transforms.
 - **Geometry.** 24px sheets, 16px floating layers, 12px controls/insets, 8px
   small chips; 4/8/12/16/24/32 spacing steps; 28/32px page gutter (16px on
-  phones). Desktop detail views stack full-width sheets; Overview uses its
+  phones). Desktop detail views stack full-width sections; Overview uses its
   two-column ledger flow.
 
 ## Navigation and the site menu
 
 - Wide screens (≥1280px) share one 65px glass bar: brand left, centred view
   switcher, site-menu trigger and refresh right. 1024–1279px puts the view
-  switcher on a second row; phones use a scrollable glass capsule track and keep
+  switcher on a second row; phones use an unpainted row and keep
   all six tabs visible at 320px.
 - The site menu is an **overlay popover**, never an in-flow disclosure. It is
   absolutely positioned below the bar (below the view strip on compact
@@ -82,23 +85,23 @@ external runtime, font or CSS bundle):
   owner), and a springy focus/press response.
 - **Aceternity UI (Card Spotlight / hover border gradient)**: reading sheets
   track the pointer with a radiance (`--spotlight`) fed by the existing
-  `--mx/--my` rAF writer, plus a brighter hairline edge and shadow on hover.
+  `--mx/--my` rAF writer, without adding a hover frame.
 - **Motion Primitives (Animated Background / tabs, dropdowns)**: a spring-
   eased accent beam (`.tab-lens`) sits under the active tab and glides between
   tabs at every width; the menu panel enters with a short opacity/clip reveal and its items
   fade in on a 30–105 ms stagger (opacity/clip only, so geometry never
   shifts while the popover settles); disclosure chevrons rotate on the spring
   curve.
-- **Animate UI (disclosures / icons)**: folds and expanders share one glass
-  capsule face with a centered full-width more-toggle; menu icons use a clean
+- **Animate UI (disclosures / icons)**: folds and expanders share a transparent
+  resting state with a centered full-width more-toggle; menu icons use a clean
   NeatIcons-style 1.6px outline set (15px) with explicit `width`/`height` and
   `fill`/`stroke` attributes so a stale or missing stylesheet can never turn
   them into oversized filled glyphs.
 - **Typography, copy and layout checks** (godly.website / Wonderlist /
-  cta.gallery / motionin.design references): the brand mark sits in a glass
-  app tile (30px) instead of floating as a bare blue shape; the trigger uses a
+  cta.gallery / motionin.design references): the dashboard brand mark floats in a
+  30px slot; the trigger uses a
   crisp SVG chevron and a compact painted face inside a 44px touch target; on
-  phones the six view tabs become equal-width cells in a segmented rail with
+  phones the six view tabs become equal-width cells in an unpainted rail with
   the sliding beam; the site-menu popover is a compact 188×188px sheet with no
   in-panel heading (44px touch rows, 36px painted faces). Body copy and button
   labels stay short and verb-led ("去风险页", "展开全文", "更早的 N 条").

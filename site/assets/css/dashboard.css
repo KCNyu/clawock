@@ -64,7 +64,6 @@
   --lens-edge: inset 0 1px 0 var(--spec-rim), inset 0 0 0 1px var(--glass-border);
   --shadow-topbar: 0 1px 0 var(--glass-border), 0 18px 40px -28px var(--shade-4);
   --shadow-card: inset 0 1px 0 var(--spec-wash), 0 28px 64px -40px var(--shade-4), 0 4px 14px -8px var(--shade-3);
-  --shadow-card-hover: inset 0 1px 0 var(--spec-rim), 0 28px 60px -36px var(--shade-4);
   --shadow-float: inset 0 1px 0 var(--spec-rim), 0 32px 72px -24px var(--shade-4), 0 10px 24px -16px var(--shade-3);
   --shadow-lens: var(--lens-edge), 0 6px 16px -8px var(--shade-3);
   --shadow-control: var(--shadow-lens);
@@ -3169,7 +3168,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .verdict-deck-stage {
   position: relative; flex: 1; min-height: 0;
   touch-action: pan-y; cursor: grab;
-  overflow: clip; overflow-clip-margin: 8px;
+  overflow: clip;
 }
 .verdict-deck-stage.is-dragging { cursor: grabbing; }
 .deck-card {
@@ -3186,6 +3185,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   box-shadow: var(--shadow-card);
   will-change: transform;
 }
+.verdict-deck:not([data-deck-bound]) .deck-card + .deck-card { visibility: hidden; }
 .deck-card::before { display: none; }
 .deck-dots {
   flex: 0 0 auto; align-self: center;
@@ -3219,7 +3219,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
               transform var(--duration-standard) var(--ease-out);
 }
 .deck-card.deck-preenter > * { transition: none; opacity: 0; transform: translateY(6px); }
-.deck-card[aria-hidden="true"] > * { opacity: 0; }
 .deck-card.deck-enter > *:nth-child(1) { transition-delay: 30ms; }
 .deck-card.deck-enter > *:nth-child(2) { transition-delay: 55ms; }
 .deck-card.deck-enter > *:nth-child(n+3) { transition-delay: 80ms; }
@@ -3307,7 +3306,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 @media (max-width: 600px) {
   .deck-card .today-highlights { grid-template-columns: minmax(0, 1fr); }
 }
-/* 底色用不透明 --fill-inset */
+
+/* 减少透明度模式下，底色用不透明 --fill-inset；常规模式与轮播共用画布。 */
 .deck-card .hl-chip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
   min-width: 0; max-width: 100%; min-height: 30px; padding: 5px 10px;
@@ -4838,10 +4838,6 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
     transition: opacity var(--duration-standard) var(--ease-out);
   }
   .card:hover::after { opacity: 1; }
-  .panel.active .card:hover {
-    border-color: var(--glass-border-hover);
-    box-shadow: var(--shadow-card-hover);
-  }
 }
 .deck-card::after { border-radius: var(--radius-lg); }
 
@@ -5199,6 +5195,105 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
 }
 .tab-lens { display: block; }
 
+/* The canvas continues through the header. Mobile panels scroll independently,
+   so the header only needs a veil on desktop where text passes beneath it. */
+@media not (prefers-reduced-transparency: reduce) {
+  .dashboard .topbar {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    background: linear-gradient(color-mix(in srgb, var(--glass-topbar) 45%, transparent), transparent);
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+  @media (max-width: 1023px) {
+    .dashboard .topbar {
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  .dashboard .topbar :is(.tabs, .brand-mark, .site-menu-btn, .tab-btn, .tabs .tab-btn.active),
+  .dashboard .panel :is(.deck-dots, .mkt-seg, .dm-seg, .mkt-seg-btn,
+      .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
+      .event-link, .overview-jump, .shadow-toggle, .pt-expand, .dbt-more, .pt-fold,
+      .fold-inline > summary, .fold-note > summary) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .dashboard .tabs.is-lens-ready .tab-lens {
+    opacity: .55;
+    box-shadow: none;
+  }
+  .dashboard .panel :is(.mkt-seg-btn.active, button[aria-pressed="true"],
+      .fold-inline[open] > summary, .fold-note[open] > summary),
+  .dashboard .site-menu[open] > .site-menu-btn {
+    background-color: var(--glass-track);
+    color: var(--accent-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .dashboard :is(.topbar, .panel) :is(.site-menu-btn, .tab-btn:not(.active), .mkt-seg-btn,
+        .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
+        .event-link, .overview-jump, .shadow-toggle, .pt-expand, .dbt-more,
+        .pt-fold, .fold-inline > summary, .fold-note > summary):hover:not(:disabled) {
+      background-color: var(--glass-track);
+      box-shadow: none;
+    }
+  }
+
+  /* Keep solid sticky columns and overlays. Group ordinary readings by
+     alignment and spacing, leaving status colours and chart marks intact. */
+  .dashboard .panel {
+    --spotlight: var(--glass-pill);
+  }
+  .dashboard .panel :is(.hero-rail, .hero-rail-cell, .overview-strip-cell,
+      .market-grid, .market-cell, .sv-grid, .sv-cell, .kpi-grid, .kpi-cell,
+      .mkt-breakdown, .mkt-card, .macro-cell, .deck-card, .deck-card .hl-chip,
+      .deck-card .today-movers),
+  #riskm .risk-grid,
+  #riskm .risk-cell {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .dashboard .panel :is(.risk-alert, .inset-block, .infl-row, .peer-div-row,
+      .anomaly, .mover-card, .sector-block, .add-campaign-leg, .campaign-market,
+      .br-point, .bear-case, .dbt-case, .pt-row, .timing-zone) {
+    background: color-mix(in srgb, var(--glass-track) 45%, transparent);
+    border-color: transparent;
+    box-shadow: none;
+  }
+}
+.dashboard .panel.active:not(#panel-hero) > :is(.card, .reading-group),
+#panel-hero.panel > .card,
+.dashboard .overview-command > :is(.card, .overview-strip) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dashboard .panel :is(#regime-card, #relative-market, #today-action-card) > .sub-block + .sub-block,
+.dashboard .panel .reading-group > .reading-section + .reading-section,
+.dashboard .panel :is(.hero-rail, .hero-today, .reading-section + .reading-section,
+    .sub-block + .sub-block, .market-context-split, .perf-charts-split,
+    .curve-split, .self-grade-grid > .sub-block) {
+  border-top-color: transparent;
+}
+.dashboard .panel .sect-divider::after { content: none; }
+.dashboard .panel .card .card-head h3 { margin: 0; }
+.dashboard .panel .card-head { margin-bottom: var(--space-2); }
+.dashboard .panel:not(#panel-hero) .card h3,
+.dashboard #panel-hero .card h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.dashboard .panel :is(.sub-block-head, .card h4) {
+  color: var(--text-secondary);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 /* --------------------------------------------------------------------------
    Reduced transparency: every frosted surface turns solid, every glass token
    falls back to an opaque rung.
@@ -5216,6 +5311,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   }
   body { background-image: none; }
   body .card::after { display: none; }
+  .dashboard .topbar,
   body .topbar {
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: var(--surface-0);
