@@ -2454,7 +2454,7 @@
     const days = entry && entry.age_days;
     if (typeof days !== "number") return "";
     const line = (cls, title, text) =>
-      `<span class="risk-age ${cls}" tabindex="0" data-pop-title="数据新鲜度" data-pop-body="${escapeHtml(title)}">${text}</span>`;
+      `<span class="risk-age ${cls}" data-pop-title="数据新鲜度" data-pop-body="${escapeHtml(title)}">${text}</span>`;
     if (days === 0) return line("is-new", "最新简报记录时还没有这一条", "最新记录后新增");
     const capped = entry.age_capped === true;
     return line("", `按简报记录日计，非日历日${capped ? "；记录始于文件最早一行，实际可能更久" : ""}`,
@@ -2739,7 +2739,7 @@
       if (!Object.hasOwn(STATE, n.state)) {
         return `<div class="risk-alert medium"><span class="icon"></span>
           <strong>${escapeHtml(n.etf)}=2x ${escapeHtml(n.underlying)}
-          <span class="warn-text" tabindex="0" data-pop-title="数据说明" data-pop-body="${escapeHtml(n.note || '数据不足，趋势未判')}">数据不足，趋势未判</span></strong></div>`;
+          <span class="warn-text" data-pop-title="数据说明" data-pop-body="${escapeHtml(n.note || '数据不足，趋势未判')}">数据不足，趋势未判</span></strong></div>`;
       }
       const [cls, tag] = STATE[n.state];
       const sev = n.state === 'cut' ? 'high' : (n.state === 'watch' ? 'medium' : 'low');
@@ -2831,7 +2831,7 @@
     else if (wr < 60) { cls = "wr-mid"; icon = "~"; }
     const lowN = pb.n_episodes < 8 ? " wr-lown" : "";
     const tip = pb.n_episodes < 8 ? "episode 样本少，参考性弱" : `该动作 episode 胜率 ${fixed(wr)}%`;
-    return `<span class="bucket-wr ${cls}${lowN}" tabindex="0" data-pop-title="动作历史胜率" data-pop-body="${escapeHtml(tip)}">${icon}${fixed(wr)}%<span class="wr-n">n${pb.n_episodes}</span></span>`;
+    return `<span class="bucket-wr ${cls}${lowN}" data-pop-title="动作历史胜率" data-pop-body="${escapeHtml(tip)}">${icon}${fixed(wr)}%<span class="wr-n">n${pb.n_episodes}</span></span>`;
   }
 
   // driven_by → which data source drove the call. This is a category label,
@@ -2851,7 +2851,7 @@
     const d = (driven_by || "").trim().toLowerCase();
     const m = DRIVER_META[d];
     if (!m) return "";
-    return `<span class="drv-chip" tabindex="0" data-pop-title="信号来源 · ${escapeHtml(m.label)}" data-pop-body="该信号源的近 30 日表现见复盘">${m.label}</span>`;
+    return `<span class="drv-chip" data-pop-title="信号来源 · ${escapeHtml(m.label)}" data-pop-body="该信号源的近 30 日表现见复盘">${m.label}</span>`;
   }
 
   function unresolvedReasonLabel(reason) {
@@ -3518,7 +3518,7 @@
       if (p == null) return "";
       const cls = p >= 0 ? "pos" : "neg";
       const s = p >= 0 ? "+" : "";
-      return `<div class="pt-pnl ${cls}" tabindex="0" data-pop-title="方向分口径" data-pop-body="对下一个快照报价的方向分：正值表示这条建议的方向对了。报价时点不稳定，不等于 T+1 收益">方向分 ${s}${fixed(p, 2)}%</div>`;
+      return `<div class="pt-pnl ${cls}" data-pop-title="方向分口径" data-pop-body="对下一个快照报价的方向分：正值表示这条建议的方向对了。报价时点不稳定，不等于 T+1 收益">方向分 ${s}${fixed(p, 2)}%</div>`;
     };
     const cards = list.map((a, index) => {
       const outcome = planOutcome(a.outcome);
@@ -3529,7 +3529,7 @@
       // The ledger writes the trigger prose as `condition.description`; `note`
       // is a key no producer emits, so every row showed the bare enum (#2271).
       const condText = c.description || c.note || "";
-      const cond = condText ? `<div class="pt-trigger" tabindex="0" data-pop-title="触发条件" data-pop-body="${escapeHtml(condText)}">${escapeHtml(condText)}</div>` : "";
+      const cond = condText ? `<div class="pt-trigger" data-pop-title="触发条件" data-pop-body="${escapeHtml(condText)}">${escapeHtml(condText)}</div>` : "";
       // A long rationale is one disclosure, never a clipped paragraph.
       const long = String(a.rationale || "").length > 120;
       const rationale = a.rationale
@@ -4195,7 +4195,7 @@
           const loss = inside ? at.zero : at.zero === "above" ? 1 : 0;
           const zero = inside
             ? `<span class="pr-zero" style="left:${x(at.zero)}">0</span>`
-            : `<span class="pr-zero off-${at.zero}" tabindex="0" data-pop-title="盈亏线位置" data-pop-body="盈亏线不在这段区间内">${at.zero === "above" ? "0 →" : "← 0"}</span>`;
+            : `<span class="pr-zero off-${at.zero}" data-pop-title="盈亏线位置" data-pop-body="盈亏线不在这段区间内">${at.zero === "above" ? "0 →" : "← 0"}</span>`;
           const where = inside ? `盈亏线 0 在 ${x(at.zero)} 处`
             : at.zero === "above" ? "整段在 0 以下" : "整段在 0 以上";
           scale = `

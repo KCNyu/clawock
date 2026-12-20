@@ -6319,7 +6319,6 @@ body.dashboard > footer { position: relative; z-index: 1; }
 .dashboard #verdict-deck-dots { display: none !important; }
 @media (min-width: 1024px) {
   .dashboard .verdict-deck { min-height: 268px; }
-  .dashboard #panel-hero[aria-busy="true"] .hero-deck { min-height: 538px; }
   .dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:first-child,
   .dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:nth-child(2) { min-height: 268px; }
   .dashboard #verdict-deck-stage {
@@ -6600,9 +6599,6 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
     color: var(--text-secondary);
     font-size: var(--fs-xs);
     font-weight: 600;
-    transition: border-color var(--duration-fast) var(--ease-out),
-                color var(--duration-fast) var(--ease-out),
-                background-color var(--duration-fast) var(--ease-out);
   }
   .holdings-table.signal-matrix thead th[aria-sort="ascending"] .sort-btn,
   .holdings-table.signal-matrix thead th[aria-sort="descending"] .sort-btn {
