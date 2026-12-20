@@ -2883,6 +2883,7 @@ async function testALeveragedRowWithoutVolatilityPrintsNoUndefined(browser, base
   for (const tab of ["drill", "risk"]) {
     await clickTab(page, tab);
     await waitForTab(page, tab);
+    if (tab === "drill") await page.locator("#book-table .book-row").first().click();
   }
   const book = await page.locator("#book-card").textContent();
   assert.match(book, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
