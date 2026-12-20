@@ -5804,7 +5804,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
   background: var(--surface-raise);
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-2);
-  border: 0;
+  border: 0 solid transparent;
   position: relative;
   overflow: hidden;
 }
@@ -5814,16 +5814,16 @@ body.dashboard > footer { position: relative; z-index: 1; }
   background: var(--rail-accent); pointer-events: none; z-index: 2;
 }
 .dashboard .overview-command > .overview-strip {
-  border: 0; gap: var(--grid-gap); overflow: visible;
+  border: 0 solid transparent; gap: var(--grid-gap); overflow: visible;
 }
-.dashboard .panel .reading-fold .card { border: 0; }
+.dashboard .panel .reading-fold .card { border: 0 solid transparent; }
 .dashboard .overview-command .verdict-deck .deck-card,
 .dashboard .overview-command > .latest-brief-card,
 .dashboard .overview-command .overview-strip-cell {
   background: var(--surface-raise);
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-1);
-  border: 0;
+  border: 0 solid transparent;
   padding: var(--space-4) var(--card-inset);
   position: relative;
   overflow: hidden;
