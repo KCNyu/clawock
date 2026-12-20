@@ -5138,7 +5138,7 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
 
 /* Allocate space from each English label before sharing the remaining width. */
 @media (max-width: 1023px) {
-  .topbar .tabs { gap: 0; padding: 0; }
+  .topbar .tabs { gap: 0; padding: 0; margin-inline: 0; }
   .topbar .tabs .tab-btn {
     flex: 1 0 auto;
     min-width: 0;
