@@ -728,11 +728,13 @@ async function testNewsDigestGeneratedTimeUsesHkt(browser, base) {
   await page.waitForFunction(() =>
     document.querySelector("#news-digest .digest-meta")?.textContent.includes("generated:"));
 
-  const digest = page.locator("#news-digest");
+  await page.locator("#open-news-digest-btn").click();
+  const digest = page.locator("#cw-drawer-body");
   assert.deepEqual((await digest.locator("h3").allTextContents()).slice(0, 2), ["Test", "Risk"],
     "both accepted digest heading levels must render as headings");
   assert(!(await digest.textContent()).includes("## Test"),
     "the digest printed an accepted heading as literal markdown");
+  await page.keyboard.press("Escape");
 
   const meta = (await page.locator("#news-digest .digest-meta").textContent()).trim();
   assert(meta.includes("2026/9/20 11:37:35"),
@@ -2082,7 +2084,7 @@ async function testTraceRowsFitPhoneWidths(browser, base) {
       const overflow = [];
       const outside = [];
       for (const row of rows) {
-        const summary = row.querySelector("summary");
+        const summary = row.querySelector("summary, .tr-row-btn");
         if (summary.scrollWidth > summary.clientWidth + 1) {
           overflow.push(`${row.querySelector(".tr-tk")?.textContent}: ${summary.scrollWidth} > ${summary.clientWidth}`);
         }
@@ -5041,7 +5043,7 @@ async function testASidecarFallbackThatNeverAnswersReleasesTheTab(browser, base)
   await withoutWarmup(page);
   await page.route(LIVE_DATA_ORIGIN + "**", () => {});                     // never answered
   let held = 0;
-  await page.route("**/assets/data/shadow_portfolio.json*", route => {     // never answered
+  await page.route("**/assets/data/em_news.json*", route => {              // never answered
     if (!route.request().url().startsWith(LIVE_DATA_ORIGIN)) held += 1;
   });
   await page.goto(base, { waitUntil: "networkidle" });

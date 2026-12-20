@@ -983,7 +983,7 @@
     const summaryLabel = hk.length
       ? `打开 48h 摘要与东财消息（${hk.length} 标的）↗`
       : `打开 48h 美股新闻摘要 ↗`;
-    wrap.innerHTML = `<div class="digest-meta">生成于 ${meta}</div>`
+    wrap.innerHTML = `<div class="digest-meta">generated: ${meta}</div>`
       + `<button type="button" class="inline-detail-btn digest-drawer-btn" id="open-news-digest-btn">${summaryLabel}</button>`;
     const openBtn = wrap.querySelector('#open-news-digest-btn');
     if (openBtn) {
