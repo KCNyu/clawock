@@ -6198,7 +6198,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
   }
   @keyframes slide-num-up { from { opacity: .45; transform: translateY(6px); } }
   @keyframes slide-num-down { from { opacity: .45; transform: translateY(-6px); } }
-  @keyframes fold-reveal { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes fold-reveal { from { opacity: 0; } }
   @keyframes delta-grow { from { transform: scaleX(0); } }
   @keyframes risk-breathe {
     50% { box-shadow: var(--elev-1), 0 0 0 2px var(--negative-halo); }
