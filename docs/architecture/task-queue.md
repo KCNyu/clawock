@@ -306,6 +306,7 @@ patrol supervisor: a patrol round that dies must be reaped like any other task.
 | codex | `$CODEX_HOME/sessions/**/rollout-*-<session>.jsonl`, `token_count` events | `total_token_usage` is cumulative per process: repeats add nothing, a resumed process restarts from zero; `cached_input_tokens` is part of `input_tokens` |
 | opencode | `~/.local/share/opencode/opencode.db`, table `session_message` (v2; v1 sessions still use `message`) | `tokens.input/output/reasoning/cache.read/cache.write` and opencode's own `cost` |
 | dsh | the task's own `attempt<N>.jsonl` (`dsh --json`), each `step_end` event's `usage`; the model is that attempt's overlay `attempt<N>.yml` | `inputTokens` (excludes cache reads), `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`; the files are the task's own, so no time window is needed |
+| mcode | the task's own `attempt<N>.json` (`ExecResult` JSON) | `inputTokens`, `outputTokens`, `cacheReadTokens` when `usageIncomplete` is `false`, `usageTotalIncludesCacheRead` is `true`, their sum equals `totalTokens`, and every started `attempt<N>.env` has its `.json`; incomplete or missing attempts stay unknown; task-local so resumed sessions are never double-counted |
 
 The session is `SESSION` in `result.env` (older tasks: `session_id` in `attempt*.json`). New paid tasks use `USAGE_START_EPOCH` (first run, after queueing) through
 `FINISHED_EPOCH` (before notification/lock release). Missing-timestamp records are
@@ -357,9 +358,10 @@ parent.
 
 ### summary — totals over the frozen results
 
-`summary [--since YYYY-MM-DD] [--agent claude,codex,opencode,dsh,agy] [--all]` (`dispatch.sh summary`)
+`summary [--since YYYY-MM-DD] [--agent claude,codex,opencode,dsh,agy,mcode] [--all]` (`dispatch.sh summary`)
 counts, per agent, tasks by runner `STATE` and by model `OUTCOME`, and adds up the
-`TOKENS_TOTAL` / `COST_USD` each terminal task froze into `result.env`. It never rereads a
+`TOKENS_TOTAL` / `COST_USD` each terminal task froze into `result.env` (legacy mcode tasks
+without frozen totals fall back to their task-local `ExecResult` files only). It never rereads a
 session (a later task continuing the same session would be counted twice). An empty value is
 `tokens_unknown` / `cost_unpriced`, never 0; `free` is counted apart; live tasks are counted as
 tasks but stay out of the totals. Patrol rounds are left out unless `--all`. The amount is the
@@ -847,8 +849,9 @@ for the opencode free pool / `余额 ¥…` for dsh). The compact quota line kee
 reset stamp, warning marker and trailing exhaustion/failure reason (and read-failure reason),
 while the full `quota | 额度：…` readout continues to be logged in `run.log`.
 
-The quota chain is structured end to end: `quota.mjs <agent> --json` (for claude, codex, dsh
-and agy; agy reads `agy-stream.py quota --json`) emits the reading as JSON fields derived from
+The quota chain is structured end to end: `quota.mjs <agent> --json` (for claude, codex, dsh,
+agy and mcode; agy reads `agy-stream.py quota --json` and mcode reads MiniMax Token Plan
+windows via `createMinimaxService`) emits the reading as JSON fields derived from
 the API-backed snapshot — `windows[]` with `label`, `group`, `used_pct`, `remaining_pct`,
 `warning`, `reset_at`, `reset_at_ms`, `duration_mins` and `exhausted`; `balance` (money
 accounts) with `currency`, `symbol`, `total`, `granted`, `topped_up` and `available`;

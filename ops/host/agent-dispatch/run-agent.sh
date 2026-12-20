@@ -547,9 +547,29 @@ wake_origin() {  # <event: end|quota> <notice>
 # has no account. Supported agents always get a structured document: a fallback read_error when
 # the probe failed or printed something that is not JSON. Bounded below the on_signal budget:
 # 20s attempt. The stop handler uses the bounded urgent notification policy.
+# MiniMax 2056 errors carry no reset time. Only a fresh, exhausted plan reading
+# can schedule a retry; never schedule from a stale or failed reading.
+mcode_reset_epoch() {
+  [[ "$CUR_MODEL" == minimax/* ]] || return 1
+  timeout 12 $QUOTA_CMD mcode --json --refresh 2>/dev/null | python3 -c '
+import json, math, sys, time
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)
+if not isinstance(d, dict) or d.get("status") != "fresh" or d.get("exhausted") is not True:
+    sys.exit(1)
+ms = d.get("recovery_at_ms")
+if not isinstance(ms, (int, float)) or isinstance(ms, bool) or not math.isfinite(ms) or ms <= time.time() * 1000:
+    sys.exit(1)
+print(int(ms // 1000))'
+}
+
 quota_line() {
   local raw line
   case "$AGENT" in
+    mcode) [[ "${CUR_MODEL:-$MODEL}" == minimax/* ]] || return 0
+      raw=$(timeout 18 $QUOTA_CMD "$AGENT" --json 2>/dev/null | head -1) ;;
     agy|claude|codex|dsh) raw=$(timeout 18 $QUOTA_CMD "$AGENT" --json 2>/dev/null | head -1) ;;
     *) return 0 ;;
   esac
@@ -1996,6 +2016,8 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       wake=$((AGY_RESET + ${QUOTA_WAKE_PAD_SEC:-60})); echo "---- quota resets $(date -d "@$AGY_RESET" '+%F %T') (from agy usage)"
     elif [ "$AGENT" = codex ] && [ -n "$SESSION" ] && reset=$(codex_reset_epoch "$SESSION"); then
       wake=$((reset + ${QUOTA_WAKE_PAD_SEC:-60})); echo "---- quota resets $(date -d "@$reset" '+%F %T') (from rollout)"
+    elif [ "$AGENT" = mcode ] && reset=$(mcode_reset_epoch); then
+      wake=$((reset + ${QUOTA_WAKE_PAD_SEC:-60})); echo "---- quota resets $(date -d "@$reset" '+%F %T') (from MiniMax plan)"
     elif reset=$(next_reset_epoch "$ATEXT"); then
       # Minute precision: "12:54 AM" can mean 00:54:59.
       wake=$((reset + ${QUOTA_WAKE_PAD_SEC:-120})); echo "---- quota resets $(date -d "@$reset" '+%F %T') (from message)"

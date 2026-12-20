@@ -93,12 +93,14 @@ VALUE_RE = re.compile(r"^[A-Za-z0-9._/:@-]{1,120}$")
 REDACT = [(re.compile(r"(token|api[_-]?key|secret|password)=[^\s&\"]+", re.I), r"\1=<redacted>"),
           (re.compile(r"(?<![A-Za-z0-9])(sk|ghp|gho|github_pat|xox[bp])[-_][A-Za-z0-9_-]{12,}"), "<redacted>")]
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
-AGENTS = ("claude", "codex", "opencode", "dsh", "agy")
+AGENTS = ("claude", "codex", "opencode", "dsh", "agy", "mcode")
 # dsh headless takes reasoningEffort from the patch overlay the runner writes per attempt. The two
 # routes are what DeepSeek's API serves (GET /models, 2026-10-17); other dsh routes this host has
 # dispatched join them through models_seen.
 DSH_EFFORTS = ["off", "low", "high", "max"]
 DSH_ROUTES = ("deepseek-official/deepseek-flash", "deepseek-official/deepseek-v4-pro")
+MCODE_EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+MCODE_DEFAULT_MODEL = "minimax/MiniMax-M3.1-Flash"
 TERMINAL = {"ok", "partial", "unverified", "failed", "blocked", "timeout", "quota", "cancelled"}
 DEFAULT_FAIR_WAIT_SEC = 4 * 3600
 CANCEL_SETTLE_SEC = 4.0
@@ -444,6 +446,8 @@ def resume_hint(meta: dict, session: str) -> str:
         return f"cd {cwd} && opencode -s {session}"
     if agent == "agy":
         return f"cd {cwd} && agy --conversation {session}"
+    if agent == "mcode":
+        return f'cd {cwd} && mcode exec --session {session} "<message>"'
     return f"cd {cwd} && codex resume {session}"
 
 
@@ -942,6 +946,13 @@ def task_choices(meta: dict, result: dict) -> dict:
         models = list(dict.fromkeys([*own, dispatch_default("dsh"), *models_seen("dsh"), *DSH_ROUTES]))
         efforts = {m: DSH_EFFORTS for m in models if m}
         flag = "reasoningEffort"
+    elif agent == "mcode":
+        # mcode requires provider id `minimax` (not `minimax_api`) when --effort is passed.
+        default_model = dispatch_default("mcode") or MCODE_DEFAULT_MODEL
+        models = list(dict.fromkeys([*own, default_model, *models_seen("mcode")]))
+        models = [m for m in models if re.fullmatch(r"minimax/[A-Za-z0-9._:-]+", m)]
+        efforts = {m: list(MCODE_EFFORTS) for m in models}
+        flag = "--effort"
     elif agent == "agy":
         mod = _load_agy_stream()
         available = _agy_available_models()
@@ -1634,6 +1645,32 @@ def opencode_usage(session: str, since: float) -> tuple[dict[str, dict[str, int]
     return out, cost
 
 
+def mcode_usage(d: Path) -> dict[str, dict[str, int]] | None:
+    """ExecResult is per invocation. Never count a resumed session's previous tasks."""
+    buckets: dict[str, dict[str, int]] = {}
+    env_paths = [p for p in d.glob("attempt*.env") if re.fullmatch(r"attempt[0-9]+[.]env", p.name)]
+    if any(not p.with_suffix(".json").is_file() for p in env_paths):
+        return None
+    paths = [p for p in d.glob("attempt*.json") if re.fullmatch(r"attempt[0-9]+[.]json", p.name)]
+    for path in sorted(paths, key=lambda p: int(p.stem[7:])):
+        doc = read_json_object(path)
+        usage, model = doc.get("usage"), doc.get("model")
+        if (not isinstance(usage, dict) or not isinstance(model, dict)
+                or doc.get("usageIncomplete") is not False
+                or doc.get("usageTotalIncludesCacheRead") is not True):
+            return None
+        name = model.get("modelId")
+        if not isinstance(name, str) or not name:
+            return None
+        counts = [usage.get(k) for k in ("inputTokens", "outputTokens", "cacheReadTokens", "totalTokens")]
+        if any(type(n) is not int or n < 0 for n in counts) or sum(counts[:3]) != counts[3]:
+            return None
+        bucket = buckets.setdefault(name, _bucket())
+        for key, count in zip(("in", "out", "cache_r"), counts):
+            bucket[key] += count
+    return buckets or None
+
+
 def dsh_usage(d: Path, fallback_model: str) -> dict[str, dict[str, int]] | None:
     """Tokens from this task's own attempt<N>.jsonl (dsh --json): each step_end event carries the
     step's usage (Anthropic semantics: inputTokens excludes cache reads). The files belong to this
@@ -1908,6 +1945,8 @@ def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str
         return "unpriced", "missing token split"
     if no_attempt:
         return "no_run", "no run (0 attempts)"
+    if agent == "mcode":
+        return "unpriced", "missing or incomplete mcode usage"
     return "no_run", "no usage record"
 
 
@@ -1915,6 +1954,13 @@ def task_usage(d: Path) -> dict:
     meta, result = read_env(d / "meta.env"), read_env(d / "result.env")
     agent = meta.get("AGENT", "")
     session = task_session(d, result)
+    if agent == "mcode" and not session:
+        mcode_attempts = [p for p in d.glob("attempt*.json") if re.fullmatch(r"attempt[0-9]+[.]json", p.name)]
+        for path in sorted(mcode_attempts, key=lambda p: int(p.stem[7:]), reverse=True):
+            sid = read_json_object(path).get("sessionId")
+            if isinstance(sid, str) and sid:
+                session = sid
+                break
     since = stamp_epoch(meta.get("CREATED", "")) or 0
     if agent in ("claude", "codex"):
         since = float(result.get("USAGE_START_EPOCH") or 0) or since
@@ -1964,6 +2010,10 @@ def task_usage(d: Path) -> dict:
                 cost, cost_kind = "", "unpriced"
     elif agent == "agy":
         per_model = agy_usage(d)
+    elif agent == "mcode":
+        per_model = mcode_usage(d)
+        if not per_model:
+            return {**base, "reason": "missing, inconsistent or incomplete mcode ExecResult usage"}
     elif agent == "dsh":
         per_model = dsh_usage(d, result.get("MODEL_USED") or meta.get("MODEL", ""))
     if per_model is None:
@@ -2195,6 +2245,20 @@ def cmd_summary(args) -> dict:
         attention = result.get("ATTENTION", "")
         if attention == "person" or (not attention and state in {"blocked", "failed", "timeout", "quota", "partial", "unverified"}):
             g["needs_person"] += 1
+        # Older mcode runners froze no tokens. Read only task-local ExecResults.
+        if agent == "mcode" and not result.get("TOKENS_TOTAL"):
+            usage = task_usage(d)
+            if usage["tokens"]:
+                tok = usage["tokens"]
+                result = {
+                    **result,
+                    "TOKENS_IN": str(tok["in"]),
+                    "TOKENS_CACHE_W": str(tok["cache_w"]),
+                    "TOKENS_CACHE_R": str(tok["cache_r"]),
+                    "TOKENS_OUT": str(tok["out"]),
+                    "TOKENS_TOTAL": str(tok["total"]),
+                    "COST_USD": result.get("COST_USD") or usage["cost_usd"],
+                }
         total = result.get("TOKENS_TOTAL", "")
         if total.isdigit():
             g["tokens_total"] += int(total)
@@ -2239,9 +2303,9 @@ def cmd_summary(args) -> dict:
     }
     return {"ok": True, "since": args.since or None, "patrol_included": bool(args.all), "agents": out,
             "totals": totals, "daily": daily or {},
-            "cost_kind": "estimate", "note": "tokens and COST_USD as frozen at each task's end; COST_USD "
+            "cost_kind": "estimate", "note": "terminal usage (legacy mcode from task-local ExecResults); COST_USD "
             "is an API-equivalent list-price estimate, not a bill or subscription quota "
-            "(claude/codex/agy run on subscriptions); live tasks are not in the totals"}
+            "(claude/codex/agy/mcode run on subscriptions); live tasks are not in the totals"}
 
 
 # ---- brief: the task's instructions, read-only --------------------------------------------
@@ -2479,7 +2543,7 @@ def parser() -> argparse.ArgumentParser:
     wh.set_defaults(fn=cmd_why)
     sm = sub.add_parser("summary", help="per-agent totals over frozen task results")
     sm.add_argument("--since", help="tasks created on or after YYYY-MM-DD")
-    sm.add_argument("--agent", help="comma list of claude,codex,opencode,dsh,agy (default: all)")
+    sm.add_argument("--agent", help="comma list of claude,codex,opencode,dsh,agy,mcode (default: all)")
     sm.add_argument("--all", action="store_true", help="include patrol-* rounds")
     sm.set_defaults(fn=cmd_summary)
     lg = sub.add_parser("log")

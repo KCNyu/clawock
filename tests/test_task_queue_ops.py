@@ -1273,3 +1273,174 @@ def test_frozen_cost_treats_opencode_zero_usd_free_pool_as_free(q):
     assert oc["cost_free"] == 1
     assert oc["cost_usd_estimate"] == 0.0
     assert oc["cost_unpriced"] == 0
+
+
+def test_mcode_queue_choices_resume_hint_and_history(q):
+    ops = _load_ops()
+    assert "mcode" in ops.AGENTS
+
+    task = q.waiter("mcode-queued", agent="mcode")
+    (task / "meta.env").write_text(
+        "ID=mcode-queued\nAGENT=mcode\nNAME=mcode-queued\nCWD=/root\nCREATED=2026-12-20\\ 10:00:00\n"
+        "MODEL=minimax/MiniMax-M3.1-Flash\nEFFORT=low\n"
+    )
+    code, listing = q.run("list")
+    assert code == 0 and "mcode" in listing["agents"]
+    assert q.order("mcode") == ["mcode-queued"]
+
+    code, choices = q.run("choices", "mcode-queued")
+    assert code == 0, choices
+    assert choices["allowed"] is True
+    assert "minimax/MiniMax-M3.1-Flash" in choices["models"]
+    assert choices["efforts"]["minimax/MiniMax-M3.1-Flash"] == ["low", "medium", "high", "xhigh", "max"]
+    assert choices["effort_flag"] == "--effort"
+
+    code, change = q.run("model", "mcode-queued", "keep", "high")
+    assert code == 0 and change["changed"] is True and change["effort_next"] == "high"
+
+    # Non-minimax or minimax_api models are refused by mcode choices.
+    code, _ = q.run("model", "mcode-queued", "minimax_api/MiniMax-M3.1-Flash", "keep")
+    assert code == 2
+    code, _ = q.run("model", "mcode-queued", "keep", "ultra")
+    assert code == 2
+
+    assert ops.resume_hint({"AGENT": "mcode", "CWD": "/root"}, "mvs_abc") == (
+        'cd /root && mcode exec --session mvs_abc "<message>"'
+    )
+
+    (task / "meta.env").write_text(
+        "ID=mcode-queued\nAGENT=mcode\nNAME=mcode-queued\nCREATED=2026-12-20\\ 10:00:00\nMODEL=minimax/MiniMax-M3.1-Flash\n"
+    )
+    code, hist = q.run("history", "--agent", "mcode")
+    assert code == 0 and [r["id"] for r in hist["tasks"]] == ["mcode-queued"]
+
+
+def test_mcode_usage_pricing_and_incomplete_guards(q):
+    prices = json.loads((ROOT / "ops/host/model_prices.json").read_text())
+    assert prices["sources"]["minimax"]["url"].startswith("https://")
+    assert prices["sources"]["minimax"]["as_of"]
+    assert "MiniMax-M3.1-Flash" in prices["models"]
+    assert "MiniMax-M4" in prices["models"]
+
+    # 1. Multi-attempt M3.1-Flash task without SESSION in result.env:
+    #    sessionId is read from highest-numbered attempt JSON and tokens sum across attempts.
+    d = q.task("mcode-flash", agent="mcode", active=False,
+               result="STATE=ok\nOUTCOME=DONE\nATTEMPTS=2\n")
+    (d / "meta.env").write_text("ID=mcode-flash\nAGENT=mcode\nCWD=/root\nMODEL=minimax/MiniMax-M3.1-Flash\nEFFORT=low\n")
+    (d / "attempt1.env").write_text("RUN_NO=1\nSTARTED_EPOCH=100\nRC=0\nAKIND=ok\n")
+    (d / "attempt2.env").write_text("RUN_NO=2\nSTARTED_EPOCH=200\nRC=0\nAKIND=ok\n")
+    (d / "attempt1.json").write_text(json.dumps({
+        "type": "exec.result",
+        "sessionId": "mvs_older",
+        "status": "succeeded",
+        "model": {"providerId": "minimax_api", "modelId": "MiniMax-M3.1-Flash"},
+        "usage": {"inputTokens": 1_000_000, "outputTokens": 500_000, "cacheReadTokens": 2_000_000, "totalTokens": 3_500_000},
+        "usageIncomplete": False,
+        "usageTotalIncludesCacheRead": True,
+    }))
+    (d / "attempt2.json").write_text(json.dumps({
+        "type": "exec.result",
+        "sessionId": "mvs_latest",
+        "status": "succeeded",
+        "model": {"providerId": "minimax_api", "modelId": "MiniMax-M3.1-Flash"},
+        "usage": {"inputTokens": 1_000_000, "outputTokens": 500_000, "cacheReadTokens": 0, "totalTokens": 1_500_000},
+        "usageIncomplete": False,
+        "usageTotalIncludesCacheRead": True,
+    }))
+    code, out = q.run("usage", "mcode-flash")
+    assert code == 0, out
+    assert out["session"] == "mvs_latest"
+    assert out["tokens"] == {"in": 2_000_000, "cache_w": 0, "cache_r": 2_000_000, "out": 1_000_000, "total": 5_000_000}
+    # 2M * $0.14 + 1M * $0.56 + 2M * $0.014 = 0.28 + 0.56 + 0.028 = $0.87
+    assert out["cost_usd"] == "0.87" and out["cost_kind"] == "estimate"
+
+    # 2. MiniMax-M4 pricing check: 1M in ($0.80) + 1M out ($3.10) + 1M cache_read ($0.05) = $3.95
+    d4 = q.task("mcode-m4", agent="mcode", session="mvs_m4", active=False,
+                result="STATE=ok\nOUTCOME=DONE\nATTEMPTS=1\n")
+    (d4 / "meta.env").write_text("ID=mcode-m4\nAGENT=mcode\nCWD=/root\nMODEL=minimax/MiniMax-M4\nEFFORT=low\n")
+    valid_m4 = {
+        "type": "exec.result",
+        "sessionId": "mvs_m4",
+        "status": "succeeded",
+        "model": {"providerId": "minimax_api", "modelId": "MiniMax-M4"},
+        "usage": {"inputTokens": 1_000_000, "outputTokens": 1_000_000, "cacheReadTokens": 1_000_000, "totalTokens": 3_000_000},
+        "usageIncomplete": False,
+        "usageTotalIncludesCacheRead": True,
+    }
+    (d4 / "attempt1.json").write_text(json.dumps(valid_m4))
+    code, out4 = q.run("usage", "mcode-m4")
+    assert code == 0 and out4["cost_usd"] == "3.95" and out4["tokens"]["total"] == 3_000_000
+
+    # 3. Any incomplete, inconsistent, missing, or malformed attempt rejects the task total.
+    ops = _load_ops()
+    bad_docs = [
+        {**valid_m4, "usageIncomplete": True},
+        {**valid_m4, "usageTotalIncludesCacheRead": False},
+        {**valid_m4, "usage": {**valid_m4["usage"], "totalTokens": 1}},
+        {**valid_m4, "usage": {**valid_m4["usage"], "inputTokens": True}},
+        {**valid_m4, "usage": {**valid_m4["usage"], "inputTokens": -1, "totalTokens": 1_999_999}},
+        {},
+    ]
+    for bad in bad_docs:
+        (d4 / "attempt1.json").write_text(json.dumps(bad))
+        assert ops.mcode_usage(d4) is None
+
+    # A launched attempt<N>.env missing its attempt<N>.json must also be treated as incomplete.
+    (d4 / "attempt1.json").write_text(json.dumps(valid_m4))
+    (d4 / "attempt2.env").write_text("RUN_NO=2\nSTARTED_EPOCH=300\n")
+    assert ops.mcode_usage(d4) is None
+
+
+def test_summary_includes_mcode_legacy_backfill_and_incomplete_classification(q):
+    # 1. Settled legacy mcode task (empty TOKENS_TOTAL in result.env) -> backfilled from attempt1.json and priced
+    d_ok = q.task("mc-legacy-ok", agent="mcode", active=False,
+                  result="STATE=ok\nOUTCOME=DONE\nSESSION=mvs_1\nATTEMPTS=1\nTOKENS_TOTAL=''\nCOST_USD=''\n")
+    (d_ok / "meta.env").write_text(
+        "ID=mc-legacy-ok\nAGENT=mcode\nCREATED=2026-12-20\\ 12:00:00\nMODEL=minimax/MiniMax-M3.1-Flash\n"
+    )
+    (d_ok / "attempt1.json").write_text(json.dumps({
+        "type": "exec.result",
+        "sessionId": "mvs_1",
+        "status": "succeeded",
+        "model": {"providerId": "minimax_api", "modelId": "MiniMax-M3.1-Flash"},
+        "usage": {"inputTokens": 200_000, "outputTokens": 50_000, "cacheReadTokens": 4_000_000, "totalTokens": 4_250_000},
+        "usageIncomplete": False,
+        "usageTotalIncludesCacheRead": True,
+    }))
+
+    # 2. Incomplete quota mcode task -> tokens_unknown + cost_unpriced (missing or incomplete mcode usage)
+    d_inc = q.task("mc-incomplete", agent="mcode", active=False,
+                   result="STATE=quota\nOUTCOME=''\nSESSION=mvs_2\nATTEMPTS=1\nTOKENS_TOTAL=''\nCOST_USD=''\n")
+    (d_inc / "meta.env").write_text(
+        "ID=mc-incomplete\nAGENT=mcode\nCREATED=2026-12-20\\ 13:00:00\nMODEL=minimax/MiniMax-M3.1-Flash\n"
+    )
+    (d_inc / "attempt1.json").write_text(json.dumps({
+        "type": "exec.result",
+        "sessionId": "mvs_2",
+        "status": "failed",
+        "model": {"providerId": "minimax_api", "modelId": "MiniMax-M3.1-Flash"},
+        "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+        "usageIncomplete": True,
+        "usageTotalIncludesCacheRead": True,
+    }))
+
+    # 3. Cancelled zero-attempt mcode task -> cost_no_run
+    d_norun = q.task("mc-norun", agent="mcode", active=False,
+                     result="STATE=cancelled\nOUTCOME=''\nATTEMPTS=0\nTOKENS_TOTAL=''\nCOST_USD=''\n")
+    (d_norun / "meta.env").write_text(
+        "ID=mc-norun\nAGENT=mcode\nCREATED=2026-12-20\\ 14:00:00\nMODEL=minimax/MiniMax-M3.1-Flash\n"
+    )
+
+    code, out = q.run("summary", "--since", "2026-12-14", "--agent", "mcode")
+    assert code == 0, out
+    mc = out["agents"]["mcode"]
+    assert mc["tasks"] == 3
+    assert mc["tokens_total"] == 4_250_000
+    assert mc["tokens_unknown"] == 2
+    # 0.2M * 0.14 + 0.05M * 0.56 + 4M * 0.014 = 0.028 + 0.028 + 0.056 = $0.11
+    assert mc["cost_usd_estimate"] == 0.11
+    assert mc["cost_unpriced"] == 1
+    assert mc["cost_unpriced_reasons"] == {"missing or incomplete mcode usage": 1}
+    assert mc["cost_no_run"] == 1
+    assert mc["cost_no_run_reasons"] == {"no run (0 attempts)": 1}
+    assert out["daily"]["2026-12-20"]["mcode"] == {"tasks": 3, "tokens": 4_250_000, "unknown": 2}

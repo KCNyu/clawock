@@ -5,6 +5,7 @@ import re
 import shlex
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -324,6 +325,83 @@ class NotifyHelperTests(unittest.TestCase):
                     f'COST_USD={cost!r}; compact_cost {read_ok!r}',
                 )
                 self.assertEqual(out, expected)
+
+    def test_mcode_reset_epoch_and_quota_line(self):
+        future_ms = (int(time.time()) + 3600) * 1000
+        past_ms = (int(time.time()) - 60) * 1000
+        exhausted_win = [self._win("5h", 100, "今天 20:00", future_ms)]
+        fresh_exhausted = self._quota_doc(
+            "mcode",
+            status="fresh",
+            windows=exhausted_win,
+            reason_code="windows_exhausted",
+            reason="5h额度已用尽，今天 20:00 恢复",
+            recovery_at="今天 20:00",
+            recovery_at_ms=future_ms,
+        )
+        stale_exhausted = self._quota_doc(
+            "mcode",
+            ok=False,
+            status="stale",
+            windows=exhausted_win,
+            recovery_at="今天 20:00",
+            recovery_at_ms=future_ms,
+        )
+        fresh_ok = self._quota_doc(
+            "mcode",
+            status="fresh",
+            windows=[self._win("5h", 40, "今天 20:00", future_ms)],
+            recovery_at_ms=future_ms,
+        )
+        fresh_past = self._quota_doc(
+            "mcode",
+            status="fresh",
+            windows=[self._win("5h", 100, "今天 10:00", past_ms)],
+            recovery_at_ms=past_ms,
+        )
+        defs = _extract_fn("mcode_reset_epoch")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            qcmd = Path(tmp) / "fake-mcode-quota"
+            for label, model, payload, expect_rc, expect_out in [
+                ("fresh-exhausted-future", "minimax/MiniMax-M3.1-Flash", fresh_exhausted, 0, str(future_ms // 1000)),
+                ("stale-rejected", "minimax/MiniMax-M3.1-Flash", stale_exhausted, 1, ""),
+                ("not-exhausted-rejected", "minimax/MiniMax-M3.1-Flash", fresh_ok, 1, ""),
+                ("past-reset-rejected", "minimax/MiniMax-M3.1-Flash", fresh_past, 1, ""),
+                ("non-minimax-rejected", "openai/gpt-6-luna", fresh_exhausted, 1, ""),
+            ]:
+                with self.subTest(label=label):
+                    qcmd.write_text(f"#!/usr/bin/env bash\nprintf '%s\\n' {shlex.quote(payload)}\n")
+                    qcmd.chmod(0o755)
+                    proc = subprocess.run(
+                        ["bash", "-c", f"set -u\n{defs}\nCUR_MODEL={shlex.quote(model)}\nQUOTA_CMD={shlex.quote(str(qcmd))}\nmcode_reset_epoch"],
+                        text=True,
+                        capture_output=True,
+                        timeout=10,
+                    )
+                    self.assertEqual(proc.returncode, expect_rc, proc.stderr)
+                    self.assertEqual(proc.stdout.strip(), expect_out)
+
+            # quota_line queries MiniMax models and skips non-MiniMax models.
+            ql_defs = _extract_fn("quota_line")
+            qcmd.write_text(f"#!/usr/bin/env bash\nprintf '%s\\n' {shlex.quote(fresh_exhausted)}\n")
+            qcmd.chmod(0o755)
+            out_mm = subprocess.run(
+                ["bash", "-c", f"set -euo pipefail\n{ql_defs}\nAGENT=mcode CUR_MODEL=minimax/MiniMax-M3.1-Flash MODEL=minimax/MiniMax-M3.1-Flash QUOTA_CMD={shlex.quote(str(qcmd))}\nquota_line"],
+                text=True,
+                capture_output=True,
+                timeout=10,
+            )
+            self.assertEqual(out_mm.returncode, 0, out_mm.stderr)
+            self.assertIn('"agent": "mcode"', out_mm.stdout)
+            out_other = subprocess.run(
+                ["bash", "-c", f"set -euo pipefail\n{ql_defs}\nAGENT=mcode CUR_MODEL=openai/gpt-6-luna MODEL=openai/gpt-6-luna QUOTA_CMD={shlex.quote(str(qcmd))}\nquota_line"],
+                text=True,
+                capture_output=True,
+                timeout=10,
+            )
+            self.assertEqual(out_other.returncode, 0, out_other.stderr)
+            self.assertEqual(out_other.stdout.strip(), "")
 
     def test_format_notice_body_cleans_markdown_and_machine_lines(self):
         raw = """已完成。[PR #4359](https://github.com/KCNyu/clawock/pull/4359) 已合并，提交 `da5d4d615`。
