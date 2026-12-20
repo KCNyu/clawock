@@ -198,8 +198,8 @@
                     neutral:  { tone:"flat", stance:"按常规条件判断" },
                     risk_off: { tone:"bad",  stance:"防御·先减杠杆" } };
       const r = map[rg.label] || map.neutral;
-      chips.push(chip(r.tone, "Regime",
-        escapeHtml(rg.label.replace("_", " ")), escapeHtml(r.stance)));
+      chips.push(chip(r.tone, "市场",
+        ({ risk_on: "偏进取", risk_off: "偏防御", neutral: "中性" })[rg.label] || "待确认", escapeHtml(r.stance)));
     }
 
     const dd = decisionDeltaSummary();
@@ -266,7 +266,7 @@
       const thin = brierN == null || brierN < 8;
       const sample = brierN == null ? "样本量未知" : `n=${brierN}${thin ? " 样本少" : ""}`;
       const baseline = dm.brier_baseline_loo == null ? "" : `基线 ${fixed(Number(dm.brier_baseline_loo), 3)}`;
-      chips.push(chip(thin ? "flat" : dm.brier_beats_baseline ? "ok" : "warn", "Brier·30d",
+      chips.push(chip(thin ? "flat" : dm.brier_beats_baseline ? "ok" : "warn", "Brier · 30 日",
         fixed(Number(dm.brier), 3), [baseline, sample].filter(Boolean).join(" · ")));
     }
 
@@ -430,7 +430,7 @@
     if (currentTab() === t) ensureTabCharts(t);
   }
 
-  function render() {
+  function render(onPaint) {
     if (!DATA) return;
     const version = ++RENDER_VERSION;
     const activeTab = currentTab();
@@ -441,6 +441,7 @@
       renderBuildStatus();
       syncDeskRail();
       ensureVisibleCharts();
+      onPaint?.();
     });
   }
 
@@ -780,7 +781,7 @@
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk"),
       peakCell,
-      cell("遵守率 30d", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
+      cell("遵守率 30 日", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
         railMeter(ae.rate == null ? null : ae.rate * 100,
           `主动 call · n=${ae.known == null ? DASH : ae.known}`
           + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
@@ -821,7 +822,7 @@
           amounts.map((amount, i) => {
             const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
             const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"][i];
-            return `<td${cls} data-heading="${label}">${fmtMoney(amount, currency)}</td>`;
+            return `<td${cls}><span class="ledger-heading">${label}</span>${fmtMoney(amount, currency)}</td>`;
           }).join("") + `</tr>`;
       };
       legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
@@ -842,7 +843,7 @@
         .sort((a, b) => a.pnl_percent - b.pnl_percent);
       const maxAbsPnl = Math.max(10, ...ranked.map(h => Math.abs(h.pnl_percent)));
       const pnlBarRow = h => {
-        const w = Math.max(4, Math.min(100, Math.round(Math.abs(h.pnl_percent) / maxAbsPnl * 100)));
+        const w = Math.abs(h.pnl_percent) / maxAbsPnl * 50;
         const cls = pnlClass(h.pnl_percent);
         return `<div class="pr-bar-row"><span class="pr-tk">${escapeHtml(h.ticker)}</span>` +
           `<span class="pr-track" aria-hidden="true"><i class="${cls}" style="width:${w}%"></i></span>` +

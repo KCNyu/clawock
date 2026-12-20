@@ -234,6 +234,56 @@ async function loadingStates(browser, base) {
   await page.close();
 }
 
+// Compare the same published generation over gzip. Keep the network and
+// CPU trials separate, so a late response does not look like render time.
+async function constrained(browser, phase) {
+  const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, true);
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  try {
+    await stubLiveOrigin(page);
+    await page.addInitScript(() => {
+      window.lcp = 0;
+      new PerformanceObserver(list => {
+        window.lcp = list.getEntries().at(-1).startTime;
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false, latency: 300, downloadThroughput: 200000, uploadThroughput: 100000,
+    });
+    const base = "http://127.0.0.1:" + server.address().port + "/";
+    await page.goto(base, { waitUntil: "commit" });
+    if (phase === "after") await page.locator("#panel-hero .skeleton").waitFor();
+    await page.screenshot({ path: out + "/" + phase + "-slow.png" });
+    await waitForData(page);
+    await page.waitForTimeout(400);
+    const report = await page.evaluate(() => {
+      const entries = performance.getEntriesByType("resource");
+      return { lcp: window.lcp, requests: entries.length,
+        bytes: entries.reduce((sum, e) => sum + e.transferSize, 0), cpu4x: {} };
+    });
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    for (const tab of ["drill", "risk", "market", "plan", "reflect"]) {
+      const start = Date.now();
+      await clickTab(page, tab);
+      await waitForTab(page, tab);
+      report.cpu4x[tab] = Date.now() - start;
+    }
+    await page.waitForTimeout(500);
+    report.allBytes = await page.evaluate(() =>
+      performance.getEntriesByType("resource").reduce((sum, e) => sum + e.transferSize, 0));
+    fs.writeFileSync(out + "/" + phase + "-constrained.json", JSON.stringify(report, null, 2));
+  } finally {
+    await page.close();
+    server.close();
+  }
+}
+
 async function main() {
   fs.mkdirSync(out, { recursive: true });
   for (const phase of process.env.BASELINE_SITE ? ["before", "after"] : ["after"]) {
@@ -243,6 +293,7 @@ async function main() {
       for (const engine of [chromium, webkit]) {
         const browser = await engine.launch();
         try {
+          if (engine === chromium) await constrained(browser, phase);
           if (phase === "after") await loadingStates(browser, "http://127.0.0.1:" + server.address().port + "/");
           for (const [width, height] of sizes) {
             for (const theme of ["light", "dark"]) {

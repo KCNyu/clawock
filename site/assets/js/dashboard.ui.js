@@ -987,7 +987,12 @@
         _applySidecars(DATA);
         const livePanel = document.querySelector(`.panel[data-panel="${landing}"]`);
         const figuresBefore = firstLoad ? null : _snapshotFigures(livePanel);
-        render();
+        const painted = document.querySelector(`.panel[data-panel="${landing}"]`);
+        render(() => {
+          if (currentTab() !== landing) return;
+          markPainted(painted);
+          _syncPanelSidecarError(landing, painted);
+        });
         updatePageMeta();
         if (figuresBefore) _markWhenPainted(livePanel, figuresBefore);
         if (firstLoad) {
@@ -997,14 +1002,11 @@
             setTimeout(() => command.classList.remove("is-first-paint"), 2000);
           }
         }
-        const painted = document.querySelector(`.panel[data-panel="${landing}"]`);
-        if (painted) {
-          markPainted(painted);
-          _syncPanelSidecarError(landing, painted);
-        }
       }
       _updateAgeLabel();
-      if (!firstLoad && !hasNew && _sidecarsForTab(landing).length) {
+      // Pair recovery must not paint the overview projection into a detail
+      // renderer while its full snapshot is still being retried.
+      if (!firstLoad && !hasNew && !resync && DATA === FULL_DASHBOARD && _sidecarsForTab(landing).length) {
         const expectedData = DATA;
         await _loadTabSidecars(landing, triggeredByUser).then(sidecarsChanged => {
           if (DATA !== expectedData || currentTab() !== landing) return;

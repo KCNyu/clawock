@@ -26,7 +26,7 @@ const MIME = {
   ".svg": "image/svg+xml",
 };
 
-function serveWorkspace(siteRoot = path.resolve(ROOT, "site")) {
+function serveWorkspace(siteRoot = path.resolve(ROOT, "site"), gzip = false) {
   return http.createServer((request, response) => {
     const urlPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const relative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
@@ -39,10 +39,13 @@ function serveWorkspace(siteRoot = path.resolve(ROOT, "site")) {
       return;
     }
     response.writeHead(200, {
+      ...(gzip ? { "content-encoding": "gzip" } : {}),
       "content-type": MIME[path.extname(filename)] || "application/octet-stream",
       "cache-control": "no-store",
     });
-    fs.createReadStream(filename).pipe(response);
+    const stream = fs.createReadStream(filename);
+    if (gzip) stream.pipe(require("node:zlib").createGzip()).pipe(response);
+    else stream.pipe(response);
   });
 }
 
@@ -1690,6 +1693,7 @@ async function testDashboardGuides(browser, base) {
           assert.match(await card.locator("h3").innerText(), /每日.*USD-eq/);
         }
         if (tab === "hero" && phase === "after") {
+          await panel.locator(".reading-fold:has(#portfolio-legs) > summary").click();
           assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
           assert.equal(await panel.locator("#hero-spark svg").count() > 0, true);
           if (dir) await panel.locator("#portfolio-review").screenshot({
@@ -2639,7 +2643,7 @@ async function testHeroBrierChipNamesItsSample(browser, base) {
     });
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
-    const chip = page.locator("#today-highlights .hl-chip", { hasText: "Brier·30d" });
+    const chip = page.locator("#today-highlights .hl-chip", { hasText: "Brier · 30 日" });
     assert.equal(await chip.count(), 1, `n=${c.n}: the first-paint verdict lost its Brier chip`);
     assert.match((await chip.innerText()).trim(), c.text,
       `n=${c.n}: the Brier chip does not name its sample`);
@@ -3880,6 +3884,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   // Reload retains #plan and its full projection; the overview-only wait is
   // deliberately inapplicable once a detail tab is selected.
   await waitForTab(page, "plan");
+  await page.locator(".reading-fold:has(#plan-timeline) > summary").click();
   const scenarioRow = page.locator("#plan-timeline .pt-row").first();
   await scenarioRow.scrollIntoViewIfNeeded();
   const scenarioText = await scenarioRow.innerText();

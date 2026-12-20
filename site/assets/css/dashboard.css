@@ -4321,14 +4321,19 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   background: var(--fill-inset);
   overflow: hidden;
 }
+.ledger-heading { display: none; }
+.pr-track::before {
+  content: ""; position: absolute; left: 50%; height: 100%; width: 1px; background: var(--text-tertiary);
+}
 .pr-track i {
+  position: absolute; left: 50%;
   display: block;
   height: 100%;
   border-radius: 999px;
   background: var(--neutral);
 }
 .pr-track i.pos { background: var(--positive); }
-.pr-track i.neg { background: var(--negative); }
+.pr-track i.neg { left: auto; right: 50%; background: var(--negative); }
 .pr-pct {
   text-align: right;
   font-family: var(--mono);
@@ -5383,7 +5388,7 @@ html { scroll-padding-top: 105px; }
   .dashboard .topbar .site-menu-panel { top: calc(100% + 50px); }
 }
 @media (min-width: 1280px) {
-  .dashboard .topbar:has(.tabs) { padding-block: 9px; }
+  .topbar, .topbar:has(.tabs) { padding-block: max(9px, env(safe-area-inset-top)) 9px; }
   .dashboard .topbar-row { min-height: 44px; }
 }
 .dashboard .hero-spark { padding-inline: 5px; }
@@ -5412,7 +5417,10 @@ html { scroll-padding-top: 105px; }
   .dashboard #panel-plan .candidates .add-why-cell::before { content: none; }
   .dashboard .overview-strip-cell { min-height: 0; padding-block: 6px; }
   .dashboard .latest-brief-card { min-height: 0; padding-block: 6px; }
-  .dashboard #panel-risk .risk-alert { padding-block: 6px; }
+  .dashboard #panel-risk #regime-card, #regime-card > #reentry-card { margin-top: 8px; padding-top: 8px; }
+  .dashboard #panel-risk .risk-alert { padding-block: 3px; }
+  #panel-risk .risk-age { padding-block: 0; margin-top: 0; }
+  #panel-risk .reading-group { padding-block: 8px; }
   .dashboard #panel-risk .risk-alerts { gap: 4px; }
   #panel-reflect .mkt-card { padding-block: 4px; }
   #panel-reflect .mkt-ret-label, #panel-reflect .mkt-ret { display: inline; margin-right: 8px; }
@@ -5426,8 +5434,13 @@ html { scroll-padding-top: 105px; }
   .dashboard body:has(.site-menu[open]) .hero-deck-lead { padding-right: 258px; }
 }
 @media (max-width: 900px) {
-  .dashboard .brand { display: grid; grid-template-columns: auto auto; gap: 0 6px; }
-  .dashboard .brand .updated { display: block; grid-column: 1 / -1; font-size: var(--fs-micro); }
+  .dashboard .brand { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; }
+  .dashboard .brand-mark { grid-row: 1 / 3; }
+  .dashboard .brand h1 { align-self: end; }
+  .dashboard .brand .updated {
+    display: block; grid-column: 2; align-self: start; padding-left: 0;
+    font-size: var(--fs-micro); overflow: hidden; text-overflow: ellipsis;
+  }
 }
 .dashboard .reading-fold, .review-switch, .skeleton {
   grid-column: 1 / -1; min-width: 0; column-span: all;
@@ -5454,7 +5467,7 @@ html { scroll-padding-top: 105px; }
 #trace-list .tr-t1, #trace-list .tr-align, .dashboard .panel .badge {
   padding-inline: 0; background: none; border: none; border-radius: 0;
 }
-.dashboard .panel .risk-age { text-decoration: underline; background: none; border: 0; }
+.dashboard .panel .risk-age { color: var(--text-secondary); background: none; border: 0; }
 #macro-row { display: grid; grid-template-columns: 1fr; gap: 0; }
 #macro-row h3 { padding-top: 16px; }
 #macro-row .macro-cell {
@@ -5489,7 +5502,7 @@ html { scroll-padding-top: 105px; }
   #portfolio-legs tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #portfolio-legs th { grid-column: 1 / -1; }
   #portfolio-legs td { white-space: normal; overflow-wrap: anywhere; padding: 4px 0; text-align: left; }
-  #portfolio-legs td::before { content: attr(data-heading); display: block; font-size: var(--fs-xs); color: var(--text-secondary); }
+  #portfolio-legs .ledger-heading { display: block; font-size: var(--fs-xs); color: var(--text-secondary); }
   #panel-plan .add-table td.add-why-cell { grid-column: auto; order: 1; }
   #book-table .book-name { font-size: var(--fs-xs); line-height: 1.25; }
   #curve-card .kpi-cell { min-width: 0; overflow-wrap: anywhere; }
