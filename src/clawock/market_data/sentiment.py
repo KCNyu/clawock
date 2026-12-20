@@ -158,6 +158,10 @@ def is_arctic_shift_timeout(response) -> bool:
     return bool(detail and _ARCTIC_TIMEOUT_RE.search(detail))
 
 
+class StaleArchive(ValueError):
+    """Valid archive response whose newest submission misses the freshness floor."""
+
+
 def fetch_reddit_community(subreddit, *, now=None, get=None):
     """Read and validate the newest indexed submissions for one community."""
     now = now or datetime.now(timezone.utc)
@@ -211,7 +215,10 @@ def fetch_reddit_community(subreddit, *, now=None, get=None):
         url = f'https://www.reddit.com/r/{subreddit}/comments/{post_id}/'
         entries[url] = {'title': title, 'url': url, 'sub': subreddit, 'created': created}
     if now - newest > REDDIT_MAX_LAG:
-        raise ValueError(f'r/{subreddit}: newest indexed submission is stale')
+        raise StaleArchive(
+            f'r/{subreddit}: newest indexed submission is stale '
+            f'(newest={newest.isoformat()}, lag={now - newest}, limit={REDDIT_MAX_LAG})'
+        )
     if not entries:
         raise ValueError(f'r/{subreddit}: no usable indexed titles')
     return list(entries.values()), len(posts)
@@ -232,11 +239,18 @@ def scan_reddit(rows, registry, *, now=None, fetch=None):
 
     cutoff = now - timedelta(days=MENTION_WINDOW_DAYS)
     entries, total, capped = [], 0, False
+    stale = False
     for idx, subreddit in enumerate(REDDIT_SUBREDDITS):
         if idx and fetch is fetch_reddit_community and REDDIT_COMMUNITY_DELAY > 0:
             time.sleep(REDDIT_COMMUNITY_DELAY)
         try:
             posts, size = fetch(subreddit, now=now)
+        except StaleArchive as exc:
+            # Valid responses can diagnose a shared outage without retrying.
+            # Transport failures and throttling still stop the scan immediately.
+            print(f'::warning::Reddit archive: {exc}')
+            stale = True
+            continue
         except (requests.RequestException, ValueError, OverflowError, OSError) as exc:
             response = getattr(exc, 'response', None)
             status = 'throttled' if response is not None and response.status_code == 429 else 'failed'
@@ -248,6 +262,11 @@ def scan_reddit(rows, registry, *, now=None, fetch=None):
         entries.extend(post for post in posts if post['created'] >= cutoff)
         total += size
         capped |= size >= REDDIT_LIMIT and all(post['created'] >= cutoff for post in posts)
+
+    if stale:
+        for row in rows:
+            row['reddit_status'] = 'failed'
+        return 0
 
     entries.sort(key=lambda post: post['created'], reverse=True)
     SOURCE_STATUS['reddit'] = 'ok'
@@ -387,7 +406,7 @@ def main(argv=None):
         print(f'  reddit: {named}/{len(out["tickers"])} names mentioned in sampled titles from the '
               f'last {MENTION_WINDOW_DAYS} days')
     else:
-        print(f'  reddit: {SOURCE_STATUS["reddit"]} — every count is null, '
+        print(f'::warning::reddit: {SOURCE_STATUS["reddit"]} — every count is null, '
               f'which is not the same as zero')
     out['source_status'] = dict(SOURCE_STATUS)
     out['reddit_feed'] = dict(FEED_SUMMARY)

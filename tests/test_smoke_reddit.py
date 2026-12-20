@@ -154,3 +154,18 @@ def test_probe_spaces_requests_between_communities(monkeypatch):
     assert smoke_reddit.check(sleep=waits.append) == ('reachable', len(sentiment.REDDIT_SUBREDDITS))
     assert calls == list(sentiment.REDDIT_SUBREDDITS)
     assert waits == [sentiment.REDDIT_COMMUNITY_DELAY] * (len(sentiment.REDDIT_SUBREDDITS) - 1)
+
+
+def test_archive_freshness_boundary():
+    now = datetime.now(timezone.utc)
+    newest = now - timedelta(hours=48)
+
+    def get(*args, **kwargs):
+        return _response(200, {'data': [
+            {'subreddit': 'stocks', 'created_utc': newest.timestamp(), 'title': 'MSFT', 'id': 'abc'},
+        ]})
+
+    assert sentiment.fetch_reddit_community('stocks', now=now, get=get)[1] == 1
+    with pytest.raises(sentiment.StaleArchive) as error:
+        sentiment.fetch_reddit_community('stocks', now=now + timedelta(seconds=1), get=get)
+    assert newest.isoformat() in str(error.value)
