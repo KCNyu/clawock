@@ -1830,6 +1830,7 @@ async function testDashboardGuides(browser, base) {
               ], hard_stop_watch: [{ ticker, detail: "stop watch" }] };
               refreshTab("drill");
               const row = document.querySelector(".book-row[data-ticker=\"" + ticker + "\"]");
+              if (row && row.dataset.open !== "1") row.click();
               return row ? row.nextElementSibling.textContent : "";
             } finally {
               DATA.risk_guardrail = original;

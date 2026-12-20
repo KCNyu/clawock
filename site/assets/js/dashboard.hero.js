@@ -1675,9 +1675,7 @@
       const d = i - cur;
       // Transparent slides travel side by side so their text never overlaps.
       el.style.visibility = Math.abs(d) < 1 ? "visible" : "hidden";
-      el.style.transform = w == null
-        ? "translate3d(0px, 0, 0)"
-        : `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
+      el.style.transform = `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
       const top = i === active;
       if (el.inert !== !top) el.inert = !top;
       el.setAttribute("aria-hidden", top ? "false" : "true");
@@ -1695,7 +1693,7 @@
         return;
       }
       deck.setAttribute("aria-roledescription", "轮播");
-      const w = skipMeasure ? null : W(), active = visualIndex();
+      const w = skipMeasure ? (window.innerWidth || 390) : W(), active = visualIndex();
       for (let i = 0; i < n; i++) pose(i, w, active);
       paintDots(active);
     }

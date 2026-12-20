@@ -186,8 +186,7 @@
       navFrame = 0;
       if (navNeedsMeasure) {
         navNeedsMeasure = false;
-        navNeedsMeasure = true;
-    scheduleMobileNav();
+        measureMobileNav();
       } else {
         paintMobileNav();
       }
