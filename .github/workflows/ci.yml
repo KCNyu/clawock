@@ -979,8 +979,10 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         run: python3 ops/ci/smoke_fx.py
 
+      # Daily source health comes from sentiment-scan. Keep an independent
+      # live check on the weekly backstop and on explicit CI dispatches.
       - name: Reddit archive reachability
-        if: steps.changes.outputs.code == 'true'
+        if: steps.changes.outputs.code == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: python3 ops/ci/smoke_reddit.py
 
   portable-workflow:

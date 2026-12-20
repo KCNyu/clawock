@@ -88,6 +88,16 @@ def test_smoke_data_fetch_does_no_work_for_a_docs_only_change():
             f"{step} runs without the code-lane gate; a docs-only PR pays for it")
 
 
+def test_live_reddit_probe_is_scheduled_or_manual_only():
+    job = _job("smoke-data-fetch")
+    step = job.split("run: python3 ops/ci/smoke_reddit.py")[0].rsplit("- name:", 1)[1]
+    assert "run: python3 ops/ci/smoke_reddit.py" in job
+    assert step.split("if:", 1)[1].strip() == (
+        "steps.changes.outputs.code == 'true' && "
+        "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
+    )
+
+
 def test_nothing_waits_for_validate_just_to_read_its_lane():
     """The two lane-gated jobs run beside validate, not after it.
 

@@ -22,6 +22,23 @@ instrument: a provider listed below does not promise every new IPO or ETF.
 | News / attention / statements | Per-issuer HK/US headlines, publication times, market flashes; Reddit attention and public-person statements | Tencent, Eastmoney, Google News RSS, Yahoo RSS, 同花顺, Finnhub; DeepSeek/Tavily search; Arctic Shift's Reddit archive and individual statement sources | Per-source status, cache windows and evidence timestamps. Reddit counts matches in the latest 25 indexed titles per community (r/stocks, r/investing and r/wallstreetbets) within seven days. The count is unknown if a community fails or its latest indexed post is older than 48 hours. DeepSeek/Tavily search requires existing credentials |
 | Portfolio risk (`portfolio-risk`, `integrity`) | Exposure, concentration, underlying leverage, beta, range/stop checks, cash and P&L reconciliation | Derived from ledger, canonical bars, registry and FX; not another independent data vendor | Missing evidence stays unknown; integrity distinguishes arithmetic errors, quote warnings and rejected bar conflicts |
 
+## Reddit archive freshness
+
+The seven-day window bounds title matching. The separate 48-hour maximum
+age of the newest indexed submission allows a missed daily scan interval
+while rejecting a sample that omits two full days of recent activity.
+This is a coverage policy, not an archive SLA. Compare UTC submission times
+across communities, even after a stale response. A shared cutoff can reflect
+[upstream ingestion trouble](https://github.com/ArthurHeitmann/arctic_shift/issues/99)
+despite HTTP 200. Keep all counts unknown until every community passes.
+
+Scheduled sentiment scans surface warnings alongside the published source
+status. Weekly and manually dispatched CI retain the independent live probe.
+PRs and master pushes exercise the parser and degradation rules offline
+because archive lag varies independently of the diff. The 10-second request
+timeout bounds network inactivity. Only explicit HTTP 422 overload responses
+get the 2/4/8-second backoff. Retrying stale content cannot repair the index.
+
 ## Health entry points
 
 - `clawock integrity`: ledger conservation, missing quotes, previous-close

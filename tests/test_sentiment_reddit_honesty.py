@@ -176,3 +176,25 @@ def test_the_brief_prints_the_move_the_preflight_actually_wrote():
     assert '近 5 日 +2.3%' in render({'px_pct': 2.3, 'n_sessions': 5})
     assert '近 3 日 -1.0%' in render({'px_pct': -1.0, 'n_sessions': 3})
     assert f'近 5 日 {brief_render.MISSING}' in render(None)
+
+
+def test_stale_community_warns_and_checks_remaining_coverage(capsys):
+    now = datetime.now(timezone.utc)
+    rows = _rows()
+    calls = []
+
+    def fetch(subreddit, *, now):
+        calls.append(subreddit)
+        if subreddit != 'investing':
+            raise sp.StaleArchive(f'r/{subreddit}: stale')
+        return [{'title': 'RKLB', 'created': now}], 1
+
+    assert sp.scan_reddit(rows, REGISTRY, now=now, fetch=fetch) == 0
+    assert calls == list(sp.REDDIT_SUBREDDITS)
+    warnings = capsys.readouterr().out
+    for sub in ('stocks', 'wallstreetbets'):
+        assert f'::warning::Reddit archive: r/{sub}: stale' in warnings
+    assert sp.SOURCE_STATUS['reddit'] == 'failed'
+    assert all(row['reddit_mentions_7d'] is None and row['reddit_status'] == 'failed'
+               for row in rows)
+    assert sp.FEED_SUMMARY == {'entries': None, 'within_window': None}
