@@ -1905,10 +1905,10 @@ async function testDashboardGuides(browser, base) {
           window.scrollTo({ top: 0, behavior: "instant" });
         });
         if (phase === "after" && tab === "market" && width >= 1024) {
-          const gaps = await panel.locator("#macro-row .macro-cell").evaluateAll(rows =>
+          const gaps = await panel.locator("#macro-row .sig-row, #macro-row .macro-cell").evaluateAll(rows =>
             rows.map(row => {
-              const l = row.querySelector(".lbl")?.getBoundingClientRect();
-              const v = row.querySelector(".val")?.getBoundingClientRect();
+              const l = (row.querySelector(".sig-lbl") || row.querySelector(".lbl"))?.getBoundingClientRect();
+              const v = (row.querySelector(".sig-val") || row.querySelector(".val"))?.getBoundingClientRect();
               return l && v ? Math.round(v.left - l.right) : 0;
             }));
           assert(gaps.length > 0 && gaps.every(g => g <= 320),

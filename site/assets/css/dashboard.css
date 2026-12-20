@@ -6702,7 +6702,7 @@ button.macro-pill.is-zero .val { font-size: var(--fs-md); color: var(--text-tert
 
 @media (max-width: 1023px) {
   .pop-trigger, .inline-detail-btn, .cat-plan-btn, .rank-handle,
-  .bh-col-btn, .sig-matrix .sort-btn, .sd-chip, button.macro-pill,
+  .bh-col-btn, .signal-matrix .sort-btn, .sd-chip, button.macro-pill,
   .tr-row-btn, .trace-more, .overview-jump,
   .dashboard #panel-plan .add-counts > button.add-chip,
   .guardrail-filters .filter-tab, .trace-ticker-filters .filter-tab,
