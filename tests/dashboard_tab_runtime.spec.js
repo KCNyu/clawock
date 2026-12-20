@@ -5383,7 +5383,7 @@ async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
     assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '17px',
       '.dm-close': '21px', '.dbt-more': '12px', '.pt-expand': '11px' });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await sizes())['.dm-close'], '28px');
+    assert.equal((await sizes())['.dm-close'], '21px');
   } finally { await page.close(); }
 }
 

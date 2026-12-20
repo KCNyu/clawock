@@ -166,6 +166,12 @@
   // and what would settle it, and what each entry shape has been worth against
   // a baseline. Nothing here is computed in the browser; every number is
   // projected from the brief context or from an `add_shapes` run card.
+  const ACTION_LABELS = {
+    cut: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
+    add_on_breakout: "突破加仓", hold_and_watch: "持有观察", watch: "观察", t_only: "仅日内交易",
+  };
+  const actionLabel = value => ACTION_LABELS[value] || String(value || DASH).replaceAll("_", " ");
+  const riskText = value => stripEmoji(value).replace(/driven_by=risk_rule/g, "风控规则");
   const ADD_VERDICT_LABEL = { candidate: "候选", wait: "等", reject: "挡住" };
   const ADD_FAMILY_LABEL = {
     price_relative_factor: "价格相对 · 量化因子",
@@ -282,7 +288,7 @@
     const trackParts = Object.entries(track)
       .filter(([, seat]) => seat && seat.settled)
       .map(([action, seat]) =>
-        `<code>${escapeHtml(action)}</code> ${hitRate(seat.hit_rate)} ` +
+        `${escapeHtml(actionLabel(action))} ${hitRate(seat.hit_rate)} ` +
         `<span class="muted">(${seat.win}胜/${seat.loss}负${seat.flat ? `/持平${seat.flat}` : ""}, n=${seat.settled})</span>`);
     if (trackParts.length) {
       parts.push(`<p class="chart-hint"><b>历史命中率</b>（T+1，假设成交）：${trackParts.join(" · ")}</p>`);
@@ -1343,7 +1349,7 @@
     if (underlying) risk.push(kv("杠杆腿标的", escapeHtml(underlying)));
     for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
       for (const row of rows || []) {
-        const note = [row.detail, row.action].filter(Boolean).map(x => stripEmoji(x)).join(" · ");
+        const note = [row.detail, row.action].filter(Boolean).map(riskText).join(" · ");
         risk.push(`<div class="bd-note neg">${label} · ${escapeHtml(note || DASH)}</div>`);
       }
     }
@@ -1391,7 +1397,7 @@
       + e.decisions.slice(0, 3).map(d => kv(d.date || DASH, escapeHtml(d.action || DASH))).join("") + "</div>");
 
     const acts = (e.plans || []).slice(0, 3).map(a =>
-      kv(`${escapeHtml(a.date || "")} ${escapeHtml(a.action || "")}`,
+      kv(`${escapeHtml(a.date || "")} ${escapeHtml(actionLabel(a.action))}`,
          a.confidence == null ? "" : "conf " + Math.round(a.confidence * 100) + "%")
       + (a.rationale ? `<div class="bd-note">${escapeHtml(String(a.rationale))}</div>` : "")).join("");
     const fills = (e.fills || []).slice(0, 3).map(f =>
@@ -2175,8 +2181,8 @@
          ${age || ''}
        </div>`;
     const rows = [
-      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: stripEmoji(b.action), age: guardrailAgeLabel(b) })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: stripEmoji(s.action), age: guardrailAgeLabel(s) })),
+      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
+      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -2503,7 +2509,7 @@
     const d = (driven_by || "").trim().toLowerCase();
     const m = DRIVER_META[d];
     if (!m) return "";
-    return `<span class="drv-chip" title="driven_by=${d}（该信号源的 30d edge 见 Calibration·By Driver 卡）">${m.label}</span>`;
+    return `<span class="drv-chip" title="该信号源的近 30 日表现见复盘">${m.label}</span>`;
   }
 
   function unresolvedReasonLabel(reason) {
@@ -3056,10 +3062,7 @@
     if (!container) return;
     const buckets = ["cut", "trim_on_rebound", "add_only_on_trigger", "add_on_breakout", "hold_and_watch", "watch", "t_only"];
     const perBucket = calib.by_action || {};
-    const bucketLabel = b => ({
-      cut: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
-      add_on_breakout: "突破加仓", hold_and_watch: "持有观察", watch: "观察", t_only: "仅日内交易",
-    })[b];
+
 
     const rows = buckets
       .map(b => ({ name: b, cal: perBucket[b] }))
@@ -3077,7 +3080,7 @@
         const followTxt = r.cal.avg_benefit_pct != null ? ` · avg ${r.cal.avg_benefit_pct >= 0 ? "+" : ""}${fixed(r.cal.avg_benefit_pct, 2)}%` : "";
         return `
           <div class="bucket-row">
-            <div class="name">${bucketLabel(r.name)}</div>
+            <div class="name">${escapeHtml(actionLabel(r.name))}</div>
             <div class="bar-wrap">
               <div class="bar-fill ${wCls}${lowN}" style="--fill:${wr == null ? 0 : (wr / 100).toFixed(3)}"></div>
             </div>
@@ -3178,7 +3181,7 @@
             <div class="pt-region">${region}</div>
           </div>
           <div class="pt-body">
-            <div class="pt-action">${escapeHtml(a.action || DASH)}${bucketWinBadge(a.action)}${driverChip(a.driven_by)} · ${escapeHtml(a.strategy_id || DASH)}</div>
+            <div class="pt-action">${escapeHtml(actionLabel(a.action))}${bucketWinBadge(a.action)}${driverChip(a.driven_by)}</div>
             <div class="pt-trigger">${escapeHtml(trig)}</div>
             ${cond}
             ${rationale}
@@ -3562,7 +3565,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已结算触发样本，待下次收盘后更新 · <a href="briefs.html">简报</a></div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: "改/砍这类")
@@ -3586,7 +3589,7 @@
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";
       return `
         <div class="trig-row">
-          <div class="trig-name">${escapeHtml(e.name)}</div>
+          <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
           <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>
@@ -3608,8 +3611,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet — '
-        + 'plan actions need a driven_by tag (backfilling from next brief).</div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已标注的信号来源，请在下次盘前查看<a href="briefs.html">简报</a>。</div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: 哪个消息源最该降权)
@@ -3633,7 +3635,7 @@
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";
       return `
         <div class="trig-row">
-          <div class="trig-name">${escapeHtml(e.name)}</div>
+          <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
           <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>

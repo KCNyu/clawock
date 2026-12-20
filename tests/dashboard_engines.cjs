@@ -31,7 +31,34 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     }
     const shot = suffix => page.screenshot({ path: out + "/" + key + "-" + tab + suffix + ".png",
       animations: "disabled" });
-    await shot("");
+    const current = await shot("");
+    if (phase === "after" && process.env.BASELINE_SITE && [375, 1440].includes(width)) {
+      const file = key + "-" + tab;
+      const original = fs.readFileSync(out + "/" + file.replace(/^after/, "before") + ".png");
+      const diff = await page.evaluate(async sources => {
+        const images = await Promise.all(sources.map(async source => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + source;
+          await img.decode();
+          return img;
+        }));
+        const canvas = document.createElement("canvas");
+        canvas.width = images[0].width;
+        canvas.height = images[0].height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(images[0], 0, 0);
+        ctx.globalCompositeOperation = "difference";
+        ctx.drawImage(images[1], 0, 0);
+        return canvas.toDataURL().split(",")[1];
+      }, [original.toString("base64"), current.toString("base64")]);
+      fs.writeFileSync(out + "/" + file.replace(/^after/, "diff") + ".png", diff, "base64");
+    }
+    if (tab === "hero") {
+      await page.locator(".site-menu-btn").click();
+      await shot("-menu");
+      await page.keyboard.press("Escape");
+      await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+    }
     const metrics = await page.evaluate(tab => {
       const el = selector => document.querySelector(selector);
       const header = el(".topbar");

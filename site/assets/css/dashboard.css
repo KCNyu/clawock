@@ -135,10 +135,10 @@
   --control-height: 32px;
   --nav-height: 40px;
   --control-inset: 12px;
-  --radius-sm: 8px;
-  --radius: 12px;
+  --radius-sm: 6px;
+  --radius: 10px;
   --radius-float: 12px;
-  --radius-lg: 24px;
+  --radius-lg: 14px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -347,26 +347,19 @@ button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
 }
 .is-first-paint .rc-bars > i {
   animation: bar-rise var(--duration-standard) var(--ease-out) backwards;
-  animation-delay: calc(240ms + var(--i, 0) * 22ms);
+
 }
 .rc-bars > i.up, .rc-bars > i.flat { transform-origin: 50% 100%; }
 .rc-bars > i.down { transform-origin: 50% 0; }
 @keyframes bar-rise { from { transform: translateX(-50%) scaleY(0); } }
 .is-first-paint .rc-meter > i {
   transform-origin: 0 50%;
-  animation: meter-fill var(--duration-standard) var(--ease-out) 320ms backwards;
+  animation: meter-fill var(--duration-standard) var(--ease-out) backwards;
 }
 @keyframes meter-fill { from { transform: scaleX(0); } }
 .panel.is-entering > * {
   animation: enter-fade var(--duration-enter) var(--ease-out) backwards;
 }
-.panel.is-entering > :nth-child(2) { animation-delay: 40ms; }
-.panel.is-entering > :nth-child(3) { animation-delay: 80ms; }
-.panel.is-entering > :nth-child(4) { animation-delay: 120ms; }
-.panel.is-entering > :nth-child(5) { animation-delay: 160ms; }
-.panel.is-entering > :nth-child(6) { animation-delay: 200ms; }
-.panel.is-entering > :nth-child(7) { animation-delay: 240ms; }
-.panel.is-entering > :nth-child(n+8) { animation-delay: 280ms; }
 @keyframes enter-rise {
   from { opacity: 0; transform: translateY(var(--enter-shift)); }
 }
@@ -472,7 +465,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 .brand-mark {
   width: 30px; height: 30px; flex: 0 0 auto; display: block;
-  filter: drop-shadow(0 4px 10px var(--shade-2));
+  filter: none;
 }
 .brand h1 {
   flex: none; margin: 0;
@@ -2414,7 +2407,9 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .hs-foot-low { color: var(--text-secondary); flex: none; }
 @media (max-width: 1023px) {
   .hs-foot { justify-content: flex-start; }
-  .hs-foot-range { display: none; }
+  .hero-spark { grid-template-rows: 86px 38px; }
+  .hs-foot { gap: 4px; }
+  .hs-foot-range { width: 100%; }
 }
 .hs-line {
   fill: none; stroke: var(--accent); stroke-width: 2;
@@ -3079,7 +3074,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
       border-radius: 14px 14px 0 0; padding: 18px 16px calc(56px + env(safe-area-inset-bottom, 0px));
       transform: translateY(100%);
     }
-    .dm-drawer .dm-close { font-size: var(--fs-xxl); padding: 4px 8px; top: 8px; right: 8px; }
+    .dm-drawer .dm-close { font-size: var(--fs-xl); padding: 4px 8px; top: 8px; right: 8px; }
   }
   @media (max-width: 360px) {
     .dm-board.is-single .dm-src { max-width: 124px; }
@@ -3856,13 +3851,14 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   @media (max-width: 600px) {
     .book-heat {
       min-width: 0;
-      grid-template-columns: 1.5fr repeat(var(--heat-mobile-cols, 5), minmax(0, 1fr)) 1.8fr 1.4fr;
+      grid-template-columns: minmax(0, 1.35fr) repeat(var(--heat-mobile-cols, 5), minmax(0, 1fr)) minmax(0, 1.75fr) minmax(0, 1.2fr);
     }
     .book-heat .bh-row .bh-c:nth-last-child(n+8) { display: none; }
     .book-heat .bh-row > div {
       min-width: 0; padding: 0; height: auto; min-height: 26px;
       font-size: var(--fs-micro); overflow-wrap: anywhere; white-space: normal;
     }
+    .book-heat .bh-row .bh-c { letter-spacing: -.02em; }
     .book-heat .bh-tk .ticker { font-size: inherit; white-space: normal; }
     .book-heat .bh-s svg { width: 100%; }
   }
@@ -4229,7 +4225,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   color: var(--text-secondary); font-size: var(--fs-xs);
   text-transform: none; letter-spacing: 0;
 }
-#book-card > .card-head { display: none; }
+#book-card > .card-head { display: flex; align-items: center; justify-content: space-between; }
 @media (max-width: 1023px) {
   .book-tools .filter-tabs {
     flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
@@ -5293,7 +5289,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
 #book-table .col-p2, #book-table .book-row td:nth-child(9),
 #book-table th[data-sort="today_change_pct"] { display: none; }
 #book-table .book-facts { padding-block: 12px; overflow-wrap: anywhere; white-space: normal; }
-#book-sort { min-height: 44px; font: inherit; background: transparent; color: var(--text); border: 0; }
+#book-sort { min-height: 44px; font: inherit; color: var(--accent-ink); background: transparent; border: 0; border-radius: 0; }
 @media (max-width: 900px) {
   #book-table .book-row td:is(:nth-child(3), :nth-child(7), :nth-child(8)),
   #book-table th[data-sort="current_value"], #book-table thead tr::before { display: none; }

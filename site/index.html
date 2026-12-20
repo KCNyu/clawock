@@ -398,13 +398,13 @@ layout: null
           <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h3>
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
+        <select id="book-sort" aria-label="更多持仓排序">
+          <option value="">更多排序</option>
+          <option value="name">名称</option><option value="shares">股数</option>
+          <option value="cost_basis">成本</option><option value="current_value">市值</option>
+          <option value="today_change_pct">场次涨跌</option>
+        </select>
       </div>
-      <select id="book-sort" aria-label="更多持仓排序">
-        <option value="">更多排序</option>
-        <option value="name">名称</option><option value="shares">股数</option>
-        <option value="cost_basis">成本</option><option value="current_value">市值</option>
-        <option value="today_change_pct">场次涨跌</option>
-      </select>
       <div class="book-tools">
         <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
         <select id="book-filter" class="sr-only" aria-label="筛选持仓">
