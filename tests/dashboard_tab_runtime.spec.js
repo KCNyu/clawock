@@ -26,7 +26,7 @@ const MIME = {
   ".svg": "image/svg+xml",
 };
 
-function serveWorkspace(siteRoot = path.resolve(ROOT, "site"), gzip = false) {
+function serveWorkspace(siteRoot = path.resolve(ROOT, "site"), gzip = false, pages = false) {
   return http.createServer((request, response) => {
     const urlPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const relative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
@@ -43,6 +43,11 @@ function serveWorkspace(siteRoot = path.resolve(ROOT, "site"), gzip = false) {
       "content-type": MIME[path.extname(filename)] || "application/octet-stream",
       "cache-control": "no-store",
     });
+    if (pages && relative === "index.html") {
+      const html = fs.readFileSync(filename, "utf8").replace(/^---\nlayout: null\n---\n/, "");
+      response.end(gzip ? require("node:zlib").gzipSync(html) : html);
+      return;
+    }
     const stream = fs.createReadStream(filename);
     if (gzip) stream.pipe(require("node:zlib").createGzip()).pipe(response);
     else stream.pipe(response);
@@ -5043,10 +5048,12 @@ async function testADataBranchThatNeverAnswersFallsBackToThisOrigin(browser, bas
   const panel = page.locator('.panel[data-panel="drill"]');
   assert.equal(await panel.getAttribute("aria-busy"), "true",
     "a tab waiting on its data must say so");
+  assert.ok(await panel.locator(".skeleton").isVisible());
   assert.notEqual(
     await panel.evaluate(el => getComputedStyle(el, "::before").content), "none",
     "the busy state has no visible label");
   await waitForTab(page, "drill");
+  assert.ok(await panel.locator(".skeleton").isHidden());
   assert.ok(swallowed > 0, "fixture: the data branch was never asked");
   assert.equal(await panel.locator(".panel-load-error").count(), 0,
     "falling back to this origin still ended on the failure message");

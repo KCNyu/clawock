@@ -16,12 +16,6 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     hasTouch: width < 1024, reducedMotion: "reduce" });
   const key = [phase, browser.browserType().name(), width, colorScheme].join("-");
   await stubLiveOrigin(page);
-  // Pages strips the layout declaration before serving index.html.
-  await page.route(base, async route => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/^---\nlayout: null\n---\n/, "");
-    await route.fulfill({ response, body });
-  });
   await page.addInitScript(() => {
     window.vitals = { cls: 0, longTasks: 0 };
     for (const type of ["largest-contentful-paint", "layout-shift", "longtask"]) {
@@ -208,6 +202,7 @@ async function loadingStates(browser, base) {
   await page.screenshot({ path: prefix + "-loading.png" });
   release();
   await page.locator("#load-notice button").waitFor();
+  assert.equal(await page.locator(".panel[aria-busy=true]").count(), 0);
   await page.screenshot({ path: prefix + "-failed.png" });
   await page.unroute("**/overview.json*");
   await page.locator("#load-notice button").click();
@@ -237,7 +232,7 @@ async function loadingStates(browser, base) {
 // Compare the same published generation over gzip. Keep the network and
 // CPU trials separate, so a late response does not look like render time.
 async function constrained(browser, phase) {
-  const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, true);
+  const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, true, true);
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   try {
@@ -288,7 +283,7 @@ async function constrained(browser, phase) {
 async function main() {
   fs.mkdirSync(out, { recursive: true });
   for (const phase of process.env.BASELINE_SITE ? ["before", "after"] : ["after"]) {
-    const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined);
+    const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, false, true);
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     try {
       for (const engine of [chromium, webkit]) {

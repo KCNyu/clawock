@@ -80,7 +80,7 @@
     });
     if (DATA) {
       activateTabData(t);
-    } else if (t !== TAB_ORDER[0]) {
+    } else if (t !== TAB_ORDER[0] && !document.body.classList.contains("load-failed")) {
       document.querySelector(`.panel[data-panel="${t}"]`)?.setAttribute("aria-busy", "true");
     }
     if (tabLens) positionTabLens();
@@ -941,6 +941,7 @@
     if (loading && !resync) return;
     loading = true;
     notice.hidden = true;
+    if (!DATA) PANELS.forEach(panel => panel.setAttribute("aria-busy", "true"));
     document.body.classList.remove("load-failed");
     const age = document.getElementById("last-updated");
     if (triggeredByUser) age.textContent = "刷新中…";
@@ -1053,6 +1054,7 @@
       notice.querySelector("span").textContent =
         `${message} · ${failureReason(e)} · ${dhHktClock(new Date())} HKT`;
       notice.hidden = false;
+      if (!DATA) PANELS.forEach(panel => panel.removeAttribute("aria-busy"));
       document.body.classList.toggle("load-failed", !DATA);
       _announceDataRefresh(message);
     } finally {

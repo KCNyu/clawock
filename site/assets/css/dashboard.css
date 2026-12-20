@@ -5529,8 +5529,7 @@ html { scroll-padding-top: 105px; }
 .dashboard .panel[aria-busy=true]:not([data-painted]) > .skeleton {
   display: grid; gap: 16px; padding-block: 16px; border-top: 1px solid var(--accent);
 }
-.dashboard .load-failed .panel[aria-busy=true] > .skeleton,
-.dashboard .load-failed .panel[aria-busy=true]::before { display: none; }
+.dashboard .load-failed .panel:not([data-painted]) > * { display: none; }
 .skeleton i {
   height: 40px; border-radius: 4px;
   background: linear-gradient(100deg, transparent 30%, var(--glass-hover), transparent 70%) 0 0 / 200% 100% var(--line-1);
