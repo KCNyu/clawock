@@ -614,7 +614,7 @@
       Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
     );
     if (!movers.length) {
-      wrap.innerHTML = '<div class="empty-state">No movers ≥3% today.</div>';
+      wrap.innerHTML = '<div class="empty-state">今日暂无涨跌幅达到 3% 的持仓。</div>';
       return;
     }
     wrap.innerHTML = movers.map(m => {
@@ -1846,7 +1846,7 @@
       };
       const legBlock = leg => {
         const inLeg = rows.filter(row => row.leg === leg);
-        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 holdings</h4><div class="empty-state">No held names.</div></section>`;
+        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 项持仓</h4><div class="empty-state">暂无持仓。</div></section>`;
         const counts = new Map();
         inLeg.forEach(r => {
           const lbl = stateLabel[r.state] || r.state || "unknown";

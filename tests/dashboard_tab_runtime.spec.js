@@ -4669,7 +4669,7 @@ async function testTheAgeTailUsesHongKongTime(browser, base) {
 }
 
 async function testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base) {
-  for (const width of [1200, 430, 393, 390, 320]) {
+  for (const width of [1200, 430, 393, 390, 375, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
     const page = await context.newPage();
     await page.goto(base, { waitUntil: "networkidle" });
@@ -4677,7 +4677,10 @@ async function testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base) {
     const collisions = await page.evaluate(() => {
       const samples = {
         "market-asof": ["(行情 10-02)", "(刚刚)", "(3 分钟前)", "(2 小时前)", "(1 天前)"],
-        "last-updated": [
+        "last-updated": innerWidth < 430 ? [
+          document.getElementById("last-updated").textContent,
+          "59 分钟前", "部分刷新失败", "已刷新",
+        ] : [
           "· 生成于 刚刚 · 06:44 UTC",
           "· 生成于 3 分钟前 · 06:41 UTC",
           "· 生成于 2 小时前 · 04:44 UTC",
