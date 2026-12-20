@@ -835,7 +835,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .topbar { flex: 0 0 auto; }
   .app footer { display: none; }
   .panel::after {
-    content: "Not investment advice · point-in-time · past performance ≠ future results";
+    content: "仅供参考，历史表现不代表未来结果。";
     display: block; margin-top: 16px; padding: 12px 0 4px;
     border-top: 1px solid var(--border);
     font-size: var(--fs-micro); color: var(--text-tertiary); text-align: center; line-height: 1.5;
@@ -4225,7 +4225,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   color: var(--text-secondary); font-size: var(--fs-xs);
   text-transform: none; letter-spacing: 0;
 }
-#book-card > .card-head { display: flex; align-items: center; justify-content: space-between; }
+#book-card > .card-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 @media (max-width: 1023px) {
   .book-tools .filter-tabs {
     flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
@@ -5276,6 +5276,34 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
 }
 
 
+#dashboard-methods { display: flex; gap: 16px; align-items: baseline; margin-top: 16px; }
+#dashboard-methods details { min-width: 0; }
+#dashboard-methods a { overflow-wrap: anywhere; }
+#risk-missing[hidden] { display: none; }
+#quant-table { min-width: 560px; }
+#t0-table { min-width: 520px; }
+@media (max-width: 600px) {
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) {
+    display: block; min-width: 0; width: 100%;
+  }
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) tbody { display: block; }
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px; border-top: 1px solid var(--line-1); padding-block: 12px;
+  }
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) td {
+    position: static; min-width: 0; width: auto; height: auto; padding: 0;
+    white-space: normal; overflow-wrap: anywhere; background: transparent; border: 0;
+  }
+  .dashboard .panel :is(#quant-table, #t0-table, .add-table) td::before {
+    content: attr(data-heading); display: block; color: var(--text-tertiary);
+    font-size: var(--fs-xs); font-weight: 500;
+  }
+  .dashboard .panel .add-table td.add-why-cell { grid-column: 1 / -1; }
+}
 #actions-summary { display: grid; justify-items: start; }
 #actions-summary button { white-space: normal; text-align: left; }
 #actions-summary b { margin-right: 12px; }

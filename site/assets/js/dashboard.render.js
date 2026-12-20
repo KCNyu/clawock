@@ -405,6 +405,15 @@
     card.style.display = "";
   }
 
+  function labelCompactRows() {
+    for (const table of document.querySelectorAll(".panel.active :is(#quant-table, #t0-table, .add-table)")) {
+      const headings = [...table.tHead.rows[0].cells].map(th => th.textContent.trim());
+      for (const row of table.tBodies[0].rows) {
+        for (const cell of row.cells) cell.dataset.heading = headings[cell.cellIndex];
+      }
+    }
+  }
+
   const TAB_RENDERERS = {
     drill: [
       renderBook, renderAddCampaign, renderShadowPortfolioCard,
@@ -415,11 +424,11 @@
     ],
     market: [
       renderQuantSignals, renderT0Setups, renderCatalysts, renderInfluencer,
-      renderNewsDigest, renderMacro, renderPeerDivergence, renderSectorContext,
+      renderNewsDigest, renderMacro, renderPeerDivergence, renderSectorContext, labelCompactRows,
     ],
     plan: [
       renderAddSide, renderWatchLevels, renderPlanTimeline,
-      renderBearCases, renderHiddenConcentration,
+      renderBearCases, renderHiddenConcentration, labelCompactRows,
     ],
     reflect: [
       renderHonesty, renderBehavioralReview, renderDecisionAudit, renderCalibBadge,
@@ -2084,6 +2093,8 @@
     setNum('risk-sharpe', combined.sharpe_30d);
     setNum('risk-margin', lev.margin_at_risk_pct);  // already in pct form
 
+    const missing = document.getElementById("risk-missing");
+    if (missing) missing.hidden = !document.querySelector("#riskm .val.neutral");
     const alerts = r.alerts || [];
     document.getElementById('risk-alert-count').textContent = alerts.length ? `(${alerts.length})` : '';
     const ALERT_ZH = {

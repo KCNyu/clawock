@@ -614,6 +614,7 @@ layout: null
             <div class="val" id="risk-margin">—</div>
           </div>
         </div>
+        <div class="empty-state" id="risk-missing" hidden>部分指标缺少可用读数，请在下一交易日收盘后查看<a href="assets/data/dashboard.json">数据来源</a>。</div>
         <div class="risk-alerts" id="risk-alerts"></div>
 
         </div>
@@ -746,7 +747,7 @@ layout: null
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="quant-table" style="min-width:560px;font-size:var(--fs-sm)">
+        <table class="holdings-table" id="quant-table" style="font-size:var(--fs-sm)">
           <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
           <tbody id="quant-tbody"></tbody>
         </table>
@@ -758,7 +759,7 @@ layout: null
         <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="t0-table" style="min-width:520px;font-size:var(--fs-sm)">
+        <table class="holdings-table" id="t0-table" style="font-size:var(--fs-sm)">
           <thead><tr><th>标的</th><th>牌面</th><th class="num" title="现价在当日高低区间的位置，越高越接近追在顶部">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num" title="大于 1 = 今日已跑过一个典型日">振幅/ATR</th></tr></thead>
           <tbody id="t0-tbody"></tbody>
         </table>
@@ -966,7 +967,6 @@ layout: null
       <div class="sub-block sub-block-plan-review">
         <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
       
-      <details class="fold-note"><summary>口径说明</summary><p class="chart-hint"><b>这不是什么</b>：不是收益率，也不是业绩证明。胜率的 95% 区间跨过 50% 时不着色。</p></details>
       <div class="kpi-grid" style="margin-bottom:16px">
         <div class="kpi-cell">
           <div class="lbl">AI 出的主意</div>
@@ -1012,7 +1012,6 @@ layout: null
       <div class="sub-block" id="shadow-card" style="display:none">
         <div class="sub-block-head">AI 主动建议的战绩</div>
       
-      <details class="fold-note"><summary>方向命中率口径</summary><div class="retired-note"><p>只有方向命中率，不展示金额。</p></div></details>
       <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 4px;font-weight:600">累计 episode 胜率</div>
       <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
     
@@ -1098,11 +1097,14 @@ layout: null
 
 <footer>
   <div id="build-status" class="build-status"></div>
+  <div id="dashboard-methods">
   <a href="https://github.com/KCNyu/clawock">GitHub</a>
   <details class="fold-note"><summary>方法论与口径</summary>
+    <p>计划复盘统计方向命中率，不代表投资收益或业绩。胜率的 95% 区间跨过 50% 时不着色。主动建议只统计方向，不展示金额。</p>
     <p>按生成时点展示。报价估值不代表已核验新鲜度。历史表现不代表未来结果，不构成投资建议。</p>
     <a href="faq.html">常见问题</a> · <a href="llms.txt">使用指南</a> · <a href="assets/data/dashboard.json">数据来源</a>
   </details>
+  </div>
 </footer>
 
 <script defer src="assets/js/dashboard.core.js"></script>

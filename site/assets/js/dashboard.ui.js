@@ -49,6 +49,14 @@
     });
   }
 
+  // Mobile panels own their vertical scroll. Keep one disclosure reachable
+  // at the end of that scroll, including after a swipe or a viewport change.
+  function placeMethods(panel) {
+    const host = pagerLive() ? panel : document.querySelector("footer");
+    const methods = document.getElementById("dashboard-methods");
+    if (methods && host && methods.parentElement !== host) host.append(methods);
+  }
+
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
     setDeskRailTab(t);
@@ -58,6 +66,7 @@
       b.setAttribute("aria-selected", on);
     });
     const activeIndex = TAB_ORDER.indexOf(t);
+    placeMethods(PANELS[activeIndex]);
     PANELS.forEach(p => {
       const panelIndex = TAB_ORDER.indexOf(p.dataset.panel);
       const on = panelIndex === activeIndex;
@@ -450,7 +459,10 @@
     if (t && t !== currentTab()) goToTab(t, false);
   });
 
-  DESKTOP_MQ.addEventListener("change", () => { if (DATA) ensureVisibleCharts(); });
+  DESKTOP_MQ.addEventListener("change", () => {
+    placeMethods(document.querySelector(".panel.active"));
+    if (DATA) ensureVisibleCharts();
+  });
 
   const shadowPortfolioToggle = document.getElementById("shadow-portfolio-toggle");
   if (shadowPortfolioToggle) {
