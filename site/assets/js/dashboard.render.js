@@ -1479,11 +1479,37 @@
     el.innerHTML = head + body;
   }
 
+  function attachBookEvents(grid, items) {
+    if (!grid || !items || !items.length) return;
+    let events = grid.querySelector(".book-events");
+    if (!events) {
+      events = document.createElement("div");
+      events.className = "bd-col book-events";
+      events.innerHTML = '<div class="bd-k">今日异动</div>';
+      grid.insertBefore(events, grid.children[2] || null);
+    }
+    items.forEach(item => events.append(item));
+  }
+
+  function hydrateBookDetail(tbody, det, ticker) {
+    const inner = det?.querySelector(".bd-inner");
+    const build = tbody._bookDetailBuilders?.get(ticker);
+    if (inner && !inner.hasChildNodes() && build) {
+      inner.innerHTML = build();
+      const pending = tbody._bookPendingEvents?.get(ticker);
+      if (pending) {
+        attachBookEvents(inner.querySelector(".bd-grid"), pending);
+        tbody._bookPendingEvents.delete(ticker);
+      }
+    }
+  }
+
   // Rebuild on sort as well as refresh. Each event keeps its original renderer
   // and order. Ambiguous and off-book names stay readable in the index.
   function indexBookEvents(tbody) {
     renderMovers();
     renderAnomalies();
+    tbody._bookPendingEvents = new Map();
     const rows = [...tbody.querySelectorAll(".book-row")];
     for (const item of document.querySelectorAll("#today-action-card .mover-card, #today-action-card .anomaly")) {
       const ticker = item.querySelector(".tk, .ticker").textContent;
@@ -1491,13 +1517,6 @@
       if (matches.length !== 1) continue;
       const row = matches[0];
       const grid = row.nextElementSibling.querySelector(".bd-grid");
-      let events = grid.querySelector(".book-events");
-      if (!events) {
-        events = document.createElement("div");
-        events.className = "bd-col book-events";
-        events.innerHTML = '<div class="bd-k">今日异动</div>';
-        grid.insertBefore(events, grid.children[2] || null);
-      }
       const link = document.createElement("button");
       link.type = "button";
       link.className = "event-link";
@@ -1513,7 +1532,13 @@
         row.scrollIntoView({ block: "start", inline: "nearest" });
       };
       item.replaceWith(link);
-      events.append(item);
+      if (grid) {
+        attachBookEvents(grid, [item]);
+      } else {
+        const list = tbody._bookPendingEvents.get(ticker) || [];
+        list.push(item);
+        tbody._bookPendingEvents.set(ticker, list);
+      }
     }
   }
 
@@ -1579,6 +1604,7 @@
     const focusedRow = tbody.contains(document.activeElement)
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
+    const detailBuilders = new Map();
     tbody.innerHTML = rows.map(({ h, e, q, v }) => {
       const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
       const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
@@ -1595,6 +1621,10 @@
 
       const sessionDetail = `<div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
         <div>标的涨跌 ${prevCloseMissing ? "未知（缺可信前收）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
+      const buildDetail = () =>
+        `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${fmtMoney(h.current_value, ccy)}
+            · ${escapeHtml(v.label)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
+      detailBuilders.set(String(h.ticker || ""), buildDetail);
       return `
         <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span><small class="book-name" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</small></td>
@@ -1611,10 +1641,9 @@
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>
-        <tr class="book-detail" data-open="${open}"><td colspan="10"><div class="bd-wrap"><div class="bd-inner">
-          <div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${fmtMoney(h.current_value, ccy)}
-            · ${escapeHtml(v.label)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}</div></div></td></tr>`;
+        <tr class="book-detail" data-open="${open}"><td colspan="10"><div class="bd-wrap"><div class="bd-inner">${isOpen ? buildDetail() : ""}</div></div></td></tr>`;
     }).join("");
+    tbody._bookDetailBuilders = detailBuilders;
     if (focusedTicker != null) {
       const row = [...tbody.querySelectorAll("tr.book-row")]
         .find(r => r.dataset.ticker === focusedTicker);
@@ -1703,6 +1732,7 @@
         const det = tr.nextElementSibling;
         if (!det || !det.classList.contains("book-detail")) return;
         const open = tr.dataset.open === "1" ? "0" : "1";
+        if (open === "1") hydrateBookDetail(tbody, det, tr.dataset.ticker || "");
         tr.dataset.open = open;
         det.dataset.open = open;
         tr.setAttribute("aria-expanded", open === "1" ? "true" : "false");
@@ -3240,6 +3270,8 @@
   // bundle 的其它渲染器没有共用状态，塞进来只会让两边都更难读。
   let DECIMAP_SCRIPT = null;
   function renderDecisionMap() {
+    const card = document.getElementById("decision-map-card");
+    if (card?.hidden) return;
     const host = document.getElementById("decimap");
     if (!host) return;
     const payload = safe(DATA, "decision_map");
@@ -3294,6 +3326,8 @@
   }
 
   function renderLedger() {
+    const card = document.getElementById("ledger-card");
+    if (card?.hidden) return;
     const host = document.getElementById("ledger-body");
     if (!host) return;
     const payload = safe(DATA, "evidence");
@@ -3871,6 +3905,8 @@
   // The list is the registration, not `TAB_RENDERERS` itself: a tab declared in
   // the map above but left out here is one the runtime loader can never see, and
   // the failure is a panel that renders nothing while every file looks correct.
+  window._paintDecisionMap = renderDecisionMap;
+  window._paintLedger = renderLedger;
   window.registerDetailRenderers({
     drill: TAB_RENDERERS.drill,
     risk: TAB_RENDERERS.risk,

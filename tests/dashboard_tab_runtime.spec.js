@@ -1630,7 +1630,7 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 2 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);
@@ -1641,7 +1641,6 @@ async function testDashboardGuides(browser, base) {
               assert(geometry.menuBottom > geometry.tabsBottom);
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
-              if (width === 390) assert(geometry.triggerGap >= 44);
               for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `

@@ -83,7 +83,7 @@
     } else if (t !== TAB_ORDER[0] && !document.body.classList.contains("load-failed")) {
       document.querySelector(`.panel[data-panel="${t}"]`)?.setAttribute("aria-busy", "true");
     }
-    if (tabLens) positionTabLens();
+    if (tabLens) scheduleTabLens();
     const btn = document.querySelector(`.tab-btn[data-tab="${t}"]`);
     if (btn && !pagerLive()) requestAnimationFrame(() => {
       const strip = btn.parentElement;
@@ -141,7 +141,7 @@
     });
   }
   if (tabLens) {
-    positionTabLens();
+    scheduleTabLens();
     window.addEventListener("resize", scheduleTabLens, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleTabLens);
   }
@@ -178,7 +178,8 @@
       navFrame = 0;
       if (navNeedsMeasure) {
         navNeedsMeasure = false;
-        measureMobileNav();
+        navNeedsMeasure = true;
+    scheduleMobileNav();
       } else {
         paintMobileNav();
       }
@@ -336,7 +337,8 @@
     let gestureActive = false;
     const supportsScrollEnd = "onscrollend" in pager;
 
-    measureMobileNav();
+    navNeedsMeasure = true;
+    scheduleMobileNav();
     window.addEventListener("resize", () => {
       navNeedsMeasure = true;
       scheduleMobileNav();
@@ -398,51 +400,55 @@
 
   function activateTab(t) { return goToTab(t); }
 
-  function ensurePageMeta() {
-    PANELS.forEach(panel => {
-      const h2 = panel.querySelector(":scope > h2");
+  function ensurePageMeta(panel) {
+    const targets = panel ? [panel] : PANELS;
+    targets.forEach(p => {
+      const h2 = p.querySelector(":scope > h2");
       if (!h2) return;
-      h2.setAttribute("tabindex", "-1");
+      if (!h2.hasAttribute("tabindex")) h2.setAttribute("tabindex", "-1");
       if (h2.nextElementSibling?.classList.contains("page-meta")) return;
       const meta = document.createElement("p");
       meta.className = "page-meta";
-      meta.id = "page-meta-" + panel.dataset.panel;
+      meta.id = "page-meta-" + p.dataset.panel;
       h2.after(meta);
     });
   }
 
-  function updatePageMeta() {
-    ensurePageMeta();
+  function updatePageMeta(onlyTab) {
+    const tab = onlyTab || currentTab();
+    const activePanel = document.querySelector(`.panel[data-panel="${tab}"]`);
+    ensurePageMeta(activePanel);
     const text = selector =>
       document.querySelector(selector)?.textContent.replace(/\s+/g, " ").trim() || "";
-    const set = (tab, value) => {
-      const el = document.getElementById("page-meta-" + tab);
-      if (el) el.textContent = value;
+    const set = (t, value) => {
+      const el = document.getElementById("page-meta-" + t);
+      if (el && el.textContent !== value) el.textContent = value;
     };
-    const filters = document.getElementById("book-filters");
-    set("hero", [
-      text("#hero-pnl") ? `总盈亏 ${text("#hero-pnl")}` : "",
-      text("#dr-book") ? `持仓 ${text("#dr-book")}` : "",
-    ].filter(Boolean).join(" · ") || "组合 · 今日异动");
-    set("drill", filters?.dataset.meta || "持仓 · 今日异动");
-    set("risk", [
-      document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length
-        ? `触发 ${document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length}` : "",
-      text("#lev-regime-label"),
-    ].filter(Boolean).join(" · ") || "硬闸 · 制度 · 再入场");
-    set("market", [
-      text("#market-asof"),
-      "宏观与情绪 · 盘面",
-    ].filter(Boolean).join(" · "));
-    set("plan", [
-      document.querySelectorAll("#panel-plan .pt-row").length
-        ? `${document.querySelectorAll("#panel-plan .pt-row").length} 条计划` : "",
-      "触发位 · 加仓面 · 时间线",
-    ].filter(Boolean).join(" · "));
-    set("reflect", [
-      text("#kpi-totalret") ? `总回报 ${text("#kpi-totalret")}` : "",
-      text("#brier-val") ? `Brier ${text("#brier-val")}` : "",
-    ].filter(Boolean).join(" · ") || "回报 · 自评 · 决策 · 账本");
+    if (tab === "hero") {
+      set("hero", [
+        text("#hero-pnl") ? `总盈亏 ${text("#hero-pnl")}` : "",
+        text("#dr-book") ? `持仓 ${text("#dr-book")}` : "",
+      ].filter(Boolean).join(" · ") || "组合 · 今日异动");
+    } else if (tab === "drill") {
+      const filters = document.getElementById("book-filters");
+      set("drill", filters?.dataset.meta || "持仓 · 今日异动");
+    } else if (tab === "risk") {
+      const n = document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length;
+      set("risk", [
+        n ? `触发 ${n}` : "",
+        text("#lev-regime-label"),
+      ].filter(Boolean).join(" · ") || "硬闸 · 制度 · 再入场");
+    } else if (tab === "market") {
+      set("market", [text("#market-asof"), "宏观与情绪 · 盘面"].filter(Boolean).join(" · "));
+    } else if (tab === "plan") {
+      const n = document.querySelectorAll("#panel-plan .pt-row").length;
+      set("plan", [n ? `${n} 条计划` : "", "触发位 · 加仓面 · 时间线"].filter(Boolean).join(" · "));
+    } else if (tab === "reflect") {
+      set("reflect", [
+        text("#kpi-totalret") ? `总回报 ${text("#kpi-totalret")}` : "",
+        text("#brier-val") ? `Brier ${text("#brier-val")}` : "",
+      ].filter(Boolean).join(" · ") || "回报 · 自评 · 决策 · 账本");
+    }
   }
   window.updatePageMeta = updatePageMeta;
 
@@ -461,6 +467,9 @@
 
   DESKTOP_MQ.addEventListener("change", () => {
     placeMethods(document.querySelector(".panel.active"));
+    if (DATA && DESKTOP_MQ.matches && !document.getElementById("build-status")?.hasChildNodes()) {
+      renderBuildStatus();
+    }
     if (DATA) ensureVisibleCharts();
   });
 
@@ -508,6 +517,8 @@
   const SIDECAR_STATE = new Map();
   let TAB_ACTIVATION_VERSION = 0;
   let DETAIL_RENDERERS_PROMISE = null;
+  let CHARTS_RUNTIME_PROMISE = null;
+  const CHART_TABS = new Set(["drill", "reflect"]);
   let OVERVIEW_DATA = null;
   let FULL_DASHBOARD = null;
   let FULL_DASHBOARD_INFLIGHT = null;
@@ -534,18 +545,26 @@
   }
 
   const LIVE_FETCH_TIMEOUT_MS = 8000;
-  async function _fetchJson(url, init) {
+  async function _fetchText(url, init) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), LIVE_FETCH_TIMEOUT_MS);
     try {
       const response = await fetch(url, { ...init, signal: controller.signal });
       return {
         ok: response.ok, status: response.status,
-        value: response.ok ? await response.json() : null,
+        text: response.ok ? await response.text() : null,
       };
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async function _fetchJson(url, init) {
+    const res = await _fetchText(url, init);
+    return {
+      ok: res.ok, status: res.status,
+      value: res.ok ? JSON.parse(res.text) : null,
+    };
   }
 
   function _dataUrl(name, bust) {
@@ -619,23 +638,48 @@
     return promise;
   }
 
-  function _loadTabRuntime(t) {
-    if (t === "hero" || hasTabRenderer(t)) return Promise.resolve();
-    if (DETAIL_RENDERERS_PROMISE) return DETAIL_RENDERERS_PROMISE;
-    DETAIL_RENDERERS_PROMISE = new Promise((resolve, reject) => {
+  function _loadChartsRuntime() {
+    if (typeof window.createNativeEquityChart === "function") return Promise.resolve();
+    if (CHARTS_RUNTIME_PROMISE) return CHARTS_RUNTIME_PROMISE;
+    CHARTS_RUNTIME_PROMISE = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "assets/js/dashboard.render.js";
+      script.src = "assets/js/dashboard.charts.js";
       script.async = true;
-      script.onload = () => hasTabRenderer(t)
+      script.onload = () => typeof window.createNativeEquityChart === "function"
         ? resolve()
-        : reject(new Error("detail renderer registration failed"));
-      script.onerror = () => reject(new Error("detail renderer load failed"));
+        : reject(new Error("charts runtime registration failed"));
+      script.onerror = () => reject(new Error("charts runtime load failed"));
       document.head.appendChild(script);
     }).catch(error => {
-      DETAIL_RENDERERS_PROMISE = null;
+      CHARTS_RUNTIME_PROMISE = null;
       throw error;
     });
-    return DETAIL_RENDERERS_PROMISE;
+    return CHARTS_RUNTIME_PROMISE;
+  }
+
+  function _loadTabRuntime(t) {
+    if (t === "hero") return Promise.resolve();
+    const tasks = [];
+    if (!hasTabRenderer(t)) {
+      if (!DETAIL_RENDERERS_PROMISE) {
+        DETAIL_RENDERERS_PROMISE = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "assets/js/dashboard.render.js";
+          script.async = true;
+          script.onload = () => hasTabRenderer(t)
+            ? resolve()
+            : reject(new Error("detail renderer registration failed"));
+          script.onerror = () => reject(new Error("detail renderer load failed"));
+          document.head.appendChild(script);
+        }).catch(error => {
+          DETAIL_RENDERERS_PROMISE = null;
+          throw error;
+        });
+      }
+      tasks.push(DETAIL_RENDERERS_PROMISE);
+    }
+    if (CHART_TABS.has(t)) tasks.push(_loadChartsRuntime());
+    return tasks.length ? Promise.all(tasks) : Promise.resolve();
   }
 
   function _sidecarsForTab(t) {
@@ -674,8 +718,8 @@
     const load = async () => {
       const url = sameOrigin ? "assets/data/" + k + ".json" + bust : _dataUrl(k, bust);
       try {
-        const response = await _fetchJson(url, init);
-        if (response.ok) return response.value;
+        const response = await _fetchText(url, init);
+        if (response.ok) return response.text;
         state.reason = "HTTP " + response.status;
       } catch (error) {
         state.reason = failureReason(error);
@@ -683,24 +727,25 @@
       }
       if (!_isLiveUrl(url)) return null;
       try {
-        const response = await _fetchJson("assets/data/" + k + ".json" + bust, init);
+        const response = await _fetchText("assets/data/" + k + ".json" + bust, init);
         if (!response.ok) state.reason = "HTTP " + response.status;
-        return response.ok ? response.value : null;
+        return response.ok ? response.text : null;
       } catch (error) {
         state.reason = failureReason(error);
         return null;
       }
     };
     state.inFlight = load()
-      .then(value => {
-        if (value === null) {
+      .then(raw => {
+        if (raw === null) {
           state.failed = true;
           return false;
         }
-        const serialized = JSON.stringify(value);
-        const changed = !state.ready || serialized !== state.serialized;
-        state.value = value;
-        state.serialized = serialized;
+        const changed = !state.ready || raw !== state.serialized;
+        if (changed) {
+          state.value = JSON.parse(raw);
+          state.serialized = raw;
+        }
         state.ready = true;
         state.stale = false;
         state.failed = false;
@@ -803,7 +848,7 @@
       return !state.ready || state.stale || state.inFlight;
     });
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    const needsRuntime = !hasTabRenderer(t);
+    const needsRuntime = !hasTabRenderer(t) || (CHART_TABS.has(t) && typeof window.createNativeEquityChart !== "function");
     const generation = _generation(OVERVIEW_DATA || DATA);
     const needsFull = t !== "hero" && _generation(FULL_DASHBOARD) !== generation;
     const applyCore = () => {
@@ -873,7 +918,19 @@
     const connection = navigator.connection;
     if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ""))) return;
     DETAIL_PATH_WARMED = true;
-    _loadTabRuntime(TAB_ORDER[1]).catch(() => {});
+    // Warm detail renderers only (not charts.js, which loads on chart-tab intent).
+    if (!hasTabRenderer(TAB_ORDER[1]) && !DETAIL_RENDERERS_PROMISE) {
+      DETAIL_RENDERERS_PROMISE = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "assets/js/dashboard.render.js";
+        script.async = true;
+        script.onload = () => hasTabRenderer(TAB_ORDER[1])
+          ? resolve()
+          : reject(new Error("detail renderer registration failed"));
+        script.onerror = () => reject(new Error("detail renderer load failed"));
+        document.head.appendChild(script);
+      }).catch(() => { DETAIL_RENDERERS_PROMISE = null; });
+    }
     // Warm just the first two files. Other detail feeds wait for intent.
     const stamp = Date.now();
     for (const key of _sidecarsForTab(TAB_ORDER[1]).slice(0, 2)) {
@@ -886,7 +943,10 @@
     (PAIR_RESYNC || Promise.resolve()).then(() => warmFull(0));
   }
   function _scheduleDetailWarmup() {
-    document.addEventListener("pointerdown", _warmDetailPath, { once: true, passive: true });
+    document.querySelectorAll(".tab-btn:not(#tab-hero), [data-jump-tab]").forEach(el => {
+      el.addEventListener("pointerdown", _warmDetailPath, { once: true, passive: true });
+      el.addEventListener("pointerenter", _warmDetailPath, { once: true, passive: true });
+    });
     setTimeout(() => {
       if ("requestIdleCallback" in window) requestIdleCallback(_warmDetailPath, { timeout: 3000 });
       else _warmDetailPath();
@@ -941,7 +1001,9 @@
     if (loading && !resync) return;
     loading = true;
     notice.hidden = true;
-    if (!DATA) PANELS.forEach(panel => panel.setAttribute("aria-busy", "true"));
+    if (!DATA) PANELS.forEach(panel => {
+      if (panel.getAttribute("aria-busy") !== "true") panel.setAttribute("aria-busy", "true");
+    });
     document.body.classList.remove("load-failed");
     const age = document.getElementById("last-updated");
     if (triggeredByUser) age.textContent = "刷新中…";
@@ -1130,12 +1192,11 @@
         queued = true;
         requestAnimationFrame(() => { queued = false; sync(w); });
       }, { passive: true });
-      sync(w);
     });
   })();
 
   function boot() {
-    ensurePageMeta();
+    ensurePageMeta(document.querySelector(".panel.active"));
     for (const fold of document.querySelectorAll("#changes, #returns-detail, #daily-detail")) {
       fold.addEventListener("toggle", () => {
         if (!fold.open || !fold.closest(".panel.active")) return;
@@ -1149,7 +1210,10 @@
         item.setAttribute("aria-pressed", String(item === button));
         document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
       }
-      if (button.getAttribute("aria-controls") === "self-grade-card") paintCharts("reflect");
+      const target = button.getAttribute("aria-controls");
+      if (target === "self-grade-card") paintCharts("reflect");
+      else if (target === "decision-map-card") window._paintDecisionMap?.();
+      else if (target === "ledger-card") window._paintLedger?.();
       syncChartSizes();
     });
     // Hero uses a lightweight native Canvas. The ECharts bundle is fetched only

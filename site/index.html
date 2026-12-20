@@ -103,6 +103,9 @@ layout: null
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
 </script>
+<script defer src="assets/js/dashboard.core.js"></script>
+<script defer src="assets/js/dashboard.hero.js"></script>
+<script defer src="assets/js/dashboard.ui.js"></script>
 </head>
 <body class="app">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -119,6 +122,9 @@ layout: null
       <h1>clawock</h1>
       <span class="updated" id="last-updated">载入中…</span>
     </div>
+    <button class="refresh-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="立即刷新">
+      <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
+    </button>
     <!-- Site-level destinations, collapsed to one control in the top-right.
          Four always-visible links spent a quarter of the bar on the rarest
          intent there is — leaving this page for another one. The menu holds
@@ -149,9 +155,6 @@ layout: null
         </a>
       </nav>
     </details>
-    <button class="refresh-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="立即刷新">
-      <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
-    </button>
   </div>
   <!-- The six views keep the switcher they had: an underline tab strip on
        desktop and an edge-fade scroller on phones, with the pager's native
@@ -1117,21 +1120,21 @@ layout: null
   <div id="dm-drawer-body"></div>
 </aside>
 
-<footer>
+<footer class="site-footer">
   <div id="build-status" class="build-status"></div>
-  <div id="dashboard-methods">
-  <a href="https://github.com/KCNyu/clawock">GitHub</a>
-  <details class="fold-note"><summary>方法论与口径</summary>
-    <p><b>这不是什么</b>　计划复盘统计方向命中率，不代表投资收益或业绩。胜率的 95% 区间跨过 50% 时不着色。主动建议只统计方向，不展示金额。</p>
-    <p>按生成时点展示。报价估值不代表已核验新鲜度。历史表现不代表未来结果，不构成投资建议。</p>
-    <a href="faq.html">常见问题</a> · <a href="llms.txt">使用指南</a> · <a href="assets/data/dashboard.json">数据来源</a>
-  </details>
+  <div id="dashboard-methods" class="site-footer-inner">
+    <div class="site-footer-links">
+      <a href="https://github.com/KCNyu/clawock">GitHub</a>
+      <a href="briefs.html">Briefs</a>
+      <a href="faq.html">FAQ</a>
+      <details class="fold-note"><summary>方法论与口径</summary>
+        <p><b>这不是什么</b>　计划复盘统计方向命中率，不代表投资收益或业绩。胜率的 95% 区间跨过 50% 时不着色。主动建议只统计方向，不展示金额。</p>
+        <p>按生成时点展示。报价估值不代表已核验新鲜度。历史表现不代表未来结果，不构成投资建议。</p>
+        <a href="faq.html">常见问题</a> · <a href="llms.txt">使用指南</a> · <a href="assets/data/dashboard.json">数据来源</a>
+      </details>
+    </div>
+    <p class="site-footer-disclaimer">仅供参考，历史表现不代表未来结果。</p>
   </div>
 </footer>
-
-<script defer src="assets/js/dashboard.core.js"></script>
-<script defer src="assets/js/dashboard.charts.js"></script>
-<script defer src="assets/js/dashboard.hero.js"></script>
-<script defer src="assets/js/dashboard.ui.js"></script>
 </body>
 </html>

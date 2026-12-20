@@ -5370,7 +5370,7 @@ def _serialize_projection(out, audit, shadow):
         'dashboard': payload,
         'overview': overview_payload,
         'audit': _strict_json(audit, separators=(',', ':')),
-        'shadow': _strict_json(shadow, indent=2) + '\n',
+        'shadow': _strict_json(shadow, separators=(',', ':')),
         'trail': _strict_json(trail, separators=(',', ':')),
     }
     return payloads, size_bytes, overview_size

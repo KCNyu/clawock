@@ -161,7 +161,6 @@
     });
   }
   // Per-market view shared by Equity Curve + Daily P&L: 'combined' | 'us' | 'hk'.
-  let PNL_PERIOD = "daily";
   let MARKET_VIEW = "combined";
   function setMarketView(v) {
     if (v === MARKET_VIEW) return;

@@ -154,12 +154,22 @@
   // State
   // =========================================================
   let DATA = null;
+  let PNL_PERIOD = "daily";
   let holdingsSort = { key: "current_value", dir: "desc" };
   const charts = {
     equity: null, dailyPnl: null, realized: null, sector: null,
     weightConf: null, shadow: null, aiWinRate: null,
     shadowPortfolioUsd: null, shadowPortfolioHkd: null,
   };
+  // Lightweight no-op stubs replaced when dashboard.charts.js loads on demand
+  // for chart-bearing tabs (Holdings / Reflect). Overview uses inline SVG only.
+  function ensureTabCharts() {}
+  function ensureVisibleCharts() {}
+  function syncChartSizes() {}
+  function paintCharts() {}
+  function setShadowPortfolioExpanded() {}
+  function setMarketView() {}
+  function renderDailyPnlChart() {}
 
 
   // Daily P&L is a flow: each market session contributes its latest reading

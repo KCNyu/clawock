@@ -83,14 +83,21 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         const menu = await page.evaluate(() => {
           const el = selector => document.querySelector(selector);
           const panel = el(".site-menu-panel");
+          const trigger = el(".site-menu-btn").getBoundingClientRect();
           const box = panel.getBoundingClientRect();
+          const pnl = el("#hero-pnl")?.getBoundingClientRect();
           const items = [...panel.querySelectorAll("a")];
+          const gap = box.top - trigger.bottom;
           return {
             tabs: getComputedStyle(el(".tabs")).visibility,
             blur: getComputedStyle(panel).backdropFilter,
             fills: [panel, el("#site-menu-scrim"), el(".site-menu-btn"), ...items]
               .map(node => getComputedStyle(node).backgroundColor),
-            fits: box.top >= el(".tabs").getBoundingClientRect().bottom && box.bottom <= innerHeight &&
+            gap,
+            aligned: Math.abs(box.right - trigger.right) <= 1,
+            clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top,
+            fits: gap >= 2 && gap <= 12 && box.left >= 0 && box.right <= innerWidth + 1 &&
+              box.bottom <= innerHeight &&
               panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
             targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
           };
@@ -100,7 +107,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert.equal(menu.tabs, "visible");
         assert.notEqual(menu.blur, "none");
         assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
-        assert(menu.fits && menu.targets === 4, JSON.stringify(menu));
+        assert(menu.aligned && menu.clearsHeroPnl && menu.fits && menu.targets === 4, JSON.stringify(menu));
       }
       await page.keyboard.press("Escape");
       await page.locator(".site-menu-panel").waitFor({ state: "hidden" });

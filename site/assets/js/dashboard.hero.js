@@ -361,11 +361,51 @@
     }
   }
 
+  const _heroFoldVersion = new WeakMap();
+
+  function renderHeroHealthFold() {
+    const fold = document.getElementById("data-health")?.closest("details.reading-fold");
+    if (fold && !fold.open) {
+      renderDataHealth(true);
+      return;
+    }
+    renderDataHealth(false);
+    renderSearchVisibility();
+    if (fold) {
+      _heroFoldVersion.set(fold, RENDER_VERSION);
+      fold.querySelectorAll(".card.is-pending").forEach(card => card.classList.remove("is-pending"));
+    }
+  }
+
+  function renderHeroLedgerFold() {
+    const fold = document.getElementById("portfolio-review")?.closest("details.reading-fold");
+    if (fold && !fold.open) return;
+    renderPortfolioReview();
+    renderGoldDca();
+    if (fold) {
+      _heroFoldVersion.set(fold, RENDER_VERSION);
+      fold.querySelectorAll(".card.is-pending").forEach(card => card.classList.remove("is-pending"));
+    }
+  }
+
+  function bindHeroFolds() {
+    const panel = document.getElementById("panel-hero");
+    if (!panel || panel.dataset.foldsBound) return;
+    panel.dataset.foldsBound = "1";
+    panel.querySelectorAll("details.reading-fold").forEach(fold => {
+      fold.addEventListener("toggle", () => {
+        if (!fold.open || !DATA || _heroFoldVersion.get(fold) === RENDER_VERSION) return;
+        if (fold.querySelector("#data-health")) renderHeroHealthFold();
+        else if (fold.querySelector("#portfolio-review")) renderHeroLedgerFold();
+      });
+    });
+  }
+
   const TAB_RENDERERS = {
     hero: [
-      renderCommandDeck, renderDataHealth, renderSearchVisibility, renderRiskGuardrail,
+      renderCommandDeck, renderHeroHealthFold, renderRiskGuardrail,
       renderOverviewSummaries, renderMarketSnapshot, renderTodayHighlights,
-      renderGoldDca, setupVerdictDeck,
+      renderHeroLedgerFold, setupVerdictDeck, bindHeroFolds,
     ],
   };
   let RENDER_VERSION = 0;
@@ -393,31 +433,13 @@
   }
 
   function renderLandingTab(t, version, done) {
-    if (t !== "hero" || !hasTabRenderer(t)) {
-      renderTab(t, version);
+    if (version !== RENDER_VERSION) return;
+    if (currentTab() !== t) {
       done();
       return;
     }
-    const renderers = TAB_RENDERERS[t];
-    let index = 0;
-    const step = () => {
-      if (version !== RENDER_VERSION) return;
-      if (currentTab() !== t) {
-        done();
-        return;
-      }
-      renderers[index++]();
-      if (index < renderers.length) {
-        setTimeout(step, 0);
-        return;
-      }
-      _tabRenderVersion.set(t, version);
-      const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-      if (panel) panel.querySelectorAll(".card.is-pending").forEach(card =>
-        card.classList.remove("is-pending"));
-      done();
-    };
-    step();
+    renderTab(t, version);
+    done();
   }
 
   function refreshTab(t) {
@@ -436,10 +458,9 @@
     const activeTab = currentTab();
     renderHeader();
     renderStatusBanner();
-    syncDeskRail();
     renderLandingTab(activeTab, version, () => {
-      renderBuildStatus();
       syncDeskRail();
+      if (!window.matchMedia("(max-width: 1023px)").matches) renderBuildStatus();
       ensureVisibleCharts();
       onPaint?.();
     });
@@ -732,8 +753,9 @@
         + `</div><div class="rc-cap">${caption}</div>`;
     };
 
+    const ptsAll = heroProfitSeries();
     const dailyBars = (n) => {
-      const pts = heroProfitSeries();
+      const pts = ptsAll;
       if (pts.length < 3) return `<div class="rc-bars" aria-hidden="true"></div>`;
       const d = [];
       for (let i = Math.max(1, pts.length - n); i < pts.length; i++) {
@@ -757,7 +779,6 @@
       ? us.value_usd / bookUsd * 100 : null;
     const shareHk = (has(hk.value_hkd) && has(bookUsd) && fx && bookUsd > 0)
       ? (hk.value_hkd / fx) / bookUsd * 100 : null;
-    const ptsAll = heroProfitSeries();
     let peakCell = null;
     if (ptsAll.length >= 3) {
       let hi = -Infinity, hiAt = "", lo = Infinity;
@@ -813,8 +834,24 @@
         + `<div class="ht-chart">${dailyBars(20)}</div>`;
     }
 
-    renderHeroSpark(totalUsd);
+    renderHeroSpark(totalUsd, ptsAll);
+  }
+
+  function renderPortfolioReview() {
     const legs = document.getElementById("portfolio-legs");
+    if (!legs) return;
+    const us = safe(DATA, "totals", "us") || {};
+    const hk = safe(DATA, "totals", "hk") || {};
+    const fx = safe(DATA, "fx", "usdhkd");
+    const rv = safe(DATA, "realized_vs_unrealized") || {};
+    const has = v => v != null && isFinite(v);
+    const eq = (usd, hkd) => (fx && has(usd) && has(hkd)) ? usd + hkd / fx : null;
+    const unrealUsd = eq(us.pnl_usd, hk.pnl_hkd);
+    const realUsd = has(safe(rv, "combined_usd", "realized"))
+      ? safe(rv, "combined_usd", "realized")
+      : eq(us.realized_usd, hk.realized_hkd);
+    const bookUsd = eq(us.value_usd, hk.value_hkd);
+    const todayUsd = eq(us.today_change_usd, hk.today_change_hkd);
     if (legs) {
       const ledgerRow = (title, currency, amounts) => {
         const signedIdx = new Set([2, 3, 4]);
@@ -903,10 +940,10 @@
     return typeof iso === "string" && iso.length >= 10 ? iso.slice(5) : String(iso || "");
   }
 
-  function renderHeroSpark(currentProfit) {
+  function renderHeroSpark(currentProfit, precomputedPts) {
     const host = document.getElementById("hero-spark");
     if (!host) return;
-    const pts = heroProfitSeries();
+    const pts = precomputedPts ? precomputedPts.map(p => ({ ...p })) : heroProfitSeries();
     host.classList.remove("is-scrubbing");
     if (pts.length < 3) { heroScrub = null; host.replaceChildren(); return; }
 
@@ -1216,7 +1253,7 @@
       + ` · 截止 ${escapeHtml(String(sv.as_of || "").slice(0, 10))}</div>`;
   }
 
-  function renderDataHealth() {
+  function renderDataHealth(summaryOnly = false) {
     const root = document.getElementById("data-health");
     if (!root) return;
     const bs = safe(DATA, "build_status");
@@ -1345,15 +1382,16 @@
     todoNames.forEach(name => watch.delete(name));
 
     const tone = todo.length ? "bad" : (watch.size ? "warn" : "ok");
+    const summaryText = todo.length
+      ? `${todo.length} 项需处理${watch.size ? ` · ${watch.size} 项观察` : ""}`
+      : (watch.size ? `${watch.size} 项观察中` : "一切正常");
+    const summaryEl = document.getElementById("health-summary");
+    if (summaryEl) summaryEl.textContent = "· " + summaryText;
+    if (summaryOnly) return;
     root.dataset.tone = tone;
     const title = document.getElementById("dh-title");
     if (title) {
-      const text = todo.length
-        ? `${todo.length} 项需处理${watch.size ? ` · ${watch.size} 项观察` : ""}`
-        : (watch.size ? `${watch.size} 项观察中` : "一切正常");
-      const summary = document.getElementById("health-summary");
-      if (summary) summary.textContent = "· " + text;
-      title.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(text)}`;
+      title.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(summaryText)}`;
     }
     const trustBroken = late.length || igErr;
     const meta = document.getElementById("dh-meta");
@@ -1628,12 +1666,14 @@
       const d = i - cur;
       // Transparent slides travel side by side so their text never overlaps.
       el.style.visibility = Math.abs(d) < 1 ? "visible" : "hidden";
-      el.style.transform = `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
+      el.style.transform = w == null
+        ? `translate3d(${(d * 100).toFixed(2)}%, 0, 0)`
+        : `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
       const top = i === active;
       if (el.inert !== !top) el.inert = !top;
       el.setAttribute("aria-hidden", top ? "false" : "true");
     }
-    function paint() {
+    function paint(skipMeasure = false) {
       dotsBox.hidden = wide.matches;
       if (wide.matches) {
         deck.removeAttribute("aria-roledescription");
@@ -1646,7 +1686,7 @@
         return;
       }
       deck.setAttribute("aria-roledescription", "轮播");
-      const w = W(), active = visualIndex();
+      const w = skipMeasure ? null : W(), active = visualIndex();
       for (let i = 0; i < n; i++) pose(i, w, active);
       paintDots(active);
     }
@@ -1689,9 +1729,10 @@
       if (el.dataset.staggered || RM.matches) return;
       el.dataset.staggered = "1";
       el.classList.add("deck-preenter", "deck-enter");
-      void el.offsetWidth;
-      el.classList.remove("deck-preenter");
-      setTimeout(() => el.classList.remove("deck-enter"), 450);
+      requestAnimationFrame(() => {
+        el.classList.remove("deck-preenter");
+        setTimeout(() => el.classList.remove("deck-enter"), 450);
+      });
     }
     stage.addEventListener("pointerdown", (e) => {
       if (wide.matches) return;
@@ -1740,7 +1781,8 @@
       if (e.key === "ArrowRight") { e.preventDefault(); goTo(idx + 1); }
     });
     window.addEventListener("resize", () => { cur = idx; velC = 0; paint(); }, { passive: true });
-    paint(); paintDots(); enter();
+    paint(true); paintDots();
+    cards[0].dataset.staggered = "1";
   }
 
   function renderRiskGuardrail() {

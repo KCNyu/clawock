@@ -36,70 +36,62 @@
      the site move together. -->
 <link rel="stylesheet" href="{{ '/assets/css/dashboard.css' | relative_url }}">
 <style>
-  /* Article */
+  /* Reading pages share the dashboard's transparent, borderless canvas-first
+     shell. Grouping comes from typography, spacing and subtle hairlines rather
+     than heavy boxed cards. */
   main {
-    max-width: 1024px; margin: 0 auto; padding: 24px 16px;
+    max-width: 820px; margin: 0 auto; padding: var(--space-5) var(--gutter) var(--space-4);
   }
-  /* The page is one card, built from the same material as every card on the
-     dashboard (`.card` in the shared sheet): lit top edge, sheen, ambient
-     shadow. Reading size and leading are the one thing a long-form page does
-     not share with a dense dashboard — the ladder is the same, the rung is
-     one up (apple-design §15: leading tracks size). */
   article {
-    background: var(--card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-    padding: 24px;
-    font-size: var(--fs-lg); line-height: 1.65;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    font-size: var(--fs-md); line-height: 1.7;
+    overflow-wrap: anywhere;
   }
-  @media (max-width: 480px) {
-    main { padding: 16px 12px; }
-    article { padding: 18px; border-radius: var(--radius); }
+  @media (max-width: 600px) {
+    main { padding: var(--space-4) var(--gutter) var(--space-3); }
+    article { padding: 0; }
   }
 
-  /* Typography for rendered brief content */
-  article h1 { font-size: var(--fs-xxl); margin: 0 0 14px; line-height: 1.25; }
-
-  /* Two heading levels, two jobs (2026-09-06). The brief used to be twenty flat
-     `h2`s, and the rule-above-every-h2 rendering turned it into twenty
-     equally-weighted slabs with nothing saying which one was the decision. It is
-     now four `h2` parts with `h3` subsections inside them, so the weight
-     difference has to be visible: the part is a titled band, the subsection is a
-     quiet label. */
+  /* Typography for rendered brief & FAQ content */
+  article h1 {
+    font-size: var(--fs-xl); font-weight: 700; letter-spacing: var(--tr-xl);
+    margin: 0 0 var(--space-4); line-height: 1.25;
+  }
   article h2 {
-    font-size: var(--fs-xl); font-weight: 650; margin: 30px 0 14px; padding: 10px 14px;
+    font-size: var(--fs-lg); font-weight: 600; letter-spacing: 0;
+    margin: var(--space-6) 0 var(--space-3); padding: var(--space-4) 0 0;
     color: var(--text);
-    background: linear-gradient(180deg, var(--surface-3), transparent 140%);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: none;
+    border-left: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 0;
   }
-  article h2:first-of-type { margin-top: 22px; }
+  article h2:first-of-type { margin-top: var(--space-4); }
   article h3 {
-    font-size: var(--fs-md); font-weight: 600; margin: 22px 0 8px;
-    color: var(--text-dim); text-transform: none;
-    letter-spacing: 0.02em;
+    font-size: var(--fs-md); font-weight: 600; margin: var(--space-4) 0 var(--space-2);
+    color: var(--text-secondary); text-transform: none;
+    letter-spacing: 0;
   }
-  /* A hairline that starts at the text rather than a full rule: it separates
-     subsections without competing with the part bands above them. */
-  article h3::after {
-    content: ""; display: block; margin-top: 6px;
-    height: 1px; background: var(--border);
-  }
-  article h2 + h3 { margin-top: 4px; }
-  article p { margin: 10px 0; }
+  article h3::after { display: none; }
+  article h2 + h3 { margin-top: var(--space-2); }
+  article p { margin: 10px 0; color: var(--text-secondary); }
+  article strong { color: var(--text); }
   article:has(.brief-card) { overflow-wrap: anywhere; }
 
-  /* The reference material the brief folds away. Closed by default is the whole
-     point — the page opens on the call, not on the book. */
+  /* Reference appendix folded away cleanly on the canvas. */
   article details.brief-appendix {
-    margin: 30px 0 0; border: 1px solid var(--border);
-    border-radius: var(--radius-sm); background: var(--surface-3);
-    padding: 0 14px;
+    margin: var(--space-5) 0 0; border: 0; border-top: 1px solid var(--line-1);
+    border-radius: 0; background: transparent;
+    padding: 0;
   }
   article details.brief-appendix > summary {
-    cursor: pointer; list-style: none; padding: 12px 0;
-    font-size: var(--fs-md); font-weight: 600; color: var(--text-dim);
+    cursor: pointer; list-style: none; padding: var(--space-3) 0;
+    min-height: 44px;
+    font-size: var(--fs-md); font-weight: 600; color: var(--text-secondary);
     display: flex; align-items: center; gap: 8px;
   }
   article details.brief-appendix > summary::-webkit-details-marker { display: none; }
@@ -114,46 +106,41 @@
   article details.brief-appendix > summary:focus-visible {
     outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
   }
-  article details.brief-appendix[open] > summary { border-bottom: 1px solid var(--border); }
-  article details.brief-appendix > *:last-child { margin-bottom: 14px; }
+  article details.brief-appendix[open] > summary { border-bottom: 1px solid var(--line-1); }
+  article details.brief-appendix > *:last-child { margin-bottom: var(--space-3); }
   @media (prefers-reduced-motion: reduce) {
     article details.brief-appendix > summary::before { transition: none; }
   }
-  article ul, article ol { margin: 8px 0; padding-left: 22px; }
-  article li { margin: 4px 0; }
+  article ul, article ol { margin: 8px 0; padding-left: 20px; color: var(--text-secondary); }
+  article li { margin: 5px 0; }
   article code {
-    font-family: var(--mono); font-size: var(--fs-md);
-    background: var(--surface-3); padding: 1px 5px; border-radius: 4px;
+    font-family: var(--mono); font-size: var(--fs-sm); color: var(--text);
+    background: var(--glass-track); padding: 1px 5px; border-radius: var(--radius-sm);
   }
   article pre {
-    background: var(--surface-3); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.5;
+    background: var(--fill-inset); border: 1px solid var(--line-1); border-radius: var(--radius-sm);
+    padding: var(--space-3); overflow-x: auto; font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.5;
   }
   article pre code { background: transparent; padding: 0; }
   article blockquote {
-    border-left: 3px solid var(--accent); padding: 4px 12px; margin: 12px 0;
-    color: var(--text-dim); background: var(--surface-3); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    border-left: 2px solid var(--line-2); padding: 2px var(--space-3); margin: var(--space-3) 0;
+    color: var(--text-secondary); background: transparent; border-radius: 0;
   }
   article table {
-    width: 100%; border-collapse: collapse; margin: 12px 0;
-    font-variant-numeric: tabular-nums; font-size: var(--fs-md);
+    width: 100%; border-collapse: collapse; margin: var(--space-3) 0;
+    font-variant-numeric: tabular-nums; font-size: var(--fs-sm);
   }
   article table th, article table td {
-    padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--line-1); text-align: left;
   }
-  article table th { font-size: var(--fs-xs); letter-spacing: 0.05em; color: var(--text-dim); }
-  article hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
-  /* Verdict badges in the brief's Confidence table (#1272). The glyph is
-     rendered by `brief_render.verdict_badge` and carries the signal on
-     surfaces that strip this class (GitHub's markdown sanitiser); here the
-     class adds the theme-correct tint, so the column reads at a glance. */
+  article table th { font-size: var(--fs-xs); letter-spacing: 0; color: var(--text-tertiary); font-weight: 500; }
+  article hr { border: 0; border-top: 1px solid var(--line-1); margin: var(--space-5) 0; }
   article .verdict { font-weight: 600; white-space: nowrap; }
-  article .verdict-bullish { color: var(--green); }
-  article .verdict-bearish { color: var(--red); }
-  article .verdict-neutral { color: var(--text-dim); }
+  article .verdict-bullish { color: var(--positive); }
+  article .verdict-bearish { color: var(--negative); }
+  article .verdict-neutral { color: var(--text-secondary); }
   article .verdict-mixed   { color: var(--accent-2); }
 
-  /* Mobile: 宽表(如 7 列持仓表)横向滚动而非溢出撑破布局 */
   @media (max-width: 600px) {
     article table {
       display: block; width: 100%; overflow-x: auto;
@@ -162,127 +149,84 @@
     article table th, article table td { padding: 6px 8px; }
   }
 
-  /* ── Brief pages: one card per subsection (2026-09-11) ────────────────────
-     kcn: "在 dashboard 里看 brief 也很丑，也没什么卡片区块感，数据排版也很杂乱".
-     Measured on the 2026-09-11 brief before this change: zero containers below
-     the part bands (every `h3` subsection was a quiet label with a hairline,
-     `background: transparent`, `border: 0`), five of sixteen tables carrying a
-     prose column with cells up to 668 characters, and — under the phone rule's
-     `nowrap` — a 4,880px table inside a 328px screen.
-
-     `brief_render` now wraps each subsection in `.brief-card` and lays the five
-     prose tables out as `.brief-entries`. Everything below is scoped to
-     `article:has(.brief-card)`, so the weekly reviews, the FAQ and every other
-     page on this layout keep the single-panel look they were designed with; a
-     brief rendered before this change has no cards and also keeps it. */
-  article:has(.brief-card) {
-    background: transparent; border: 0; padding: 0;
-  }
-  article:has(.brief-card) > h1 { margin: 6px 2px 14px; font-size: var(--fs-xxl); }
-  /* Parts become section headers ON the page, between groups of cards — the
-     cards carry the weight now, so the band would be a card-shaped thing that
-     is not a card. */
+  /* Brief pages: clean hairline sections on the shared canvas */
+  article:has(.brief-card) > h1 { margin: 0 0 var(--space-3); font-size: var(--fs-xl); }
   article:has(.brief-card) h2 {
     background: none; border-left: 0; border-radius: 0;
-    padding: 0 2px; margin: 34px 0 10px;
-    font-size: var(--fs-xl); font-weight: 700;
-    display: flex; align-items: center; gap: 10px;
-  }
-  article:has(.brief-card) h2::before {
-    content: ""; flex: 0 0 auto; width: 4px; height: 1.05em;
-    border-radius: 2px; background: var(--accent);
+    padding: var(--space-4) 0 0; margin: var(--space-5) 0 var(--space-2);
+    font-size: var(--fs-lg); font-weight: 650;
+    display: flex; align-items: center; gap: 8px;
   }
   .brief-card {
-    background: var(--card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    padding: 18px 20px;
-    margin: 12px 0;
-    box-shadow: var(--shadow-card);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 0;
+    padding: var(--space-4) 0;
+    margin: 0;
+    box-shadow: none;
   }
   .brief-card > :first-child { margin-top: 0; }
   .brief-card > :last-child { margin-bottom: 0; }
   article .brief-card > h3 {
-    font-size: var(--fs-lg); font-weight: 650; color: var(--text);
-    letter-spacing: var(--tr-lg); margin: 0 0 12px;
+    font-size: var(--fs-md); font-weight: 600; color: var(--text);
+    letter-spacing: 0; margin: 0 0 var(--space-2);
   }
-  article .brief-card > h3::after { display: none; }
-  /* The opening call: the first thing the page says, set a size up. */
-  .brief-lede { font-size: var(--fs-lg); line-height: 1.7; }
+  .brief-lede { font-size: var(--fs-md); line-height: 1.7; }
   .brief-lede > p { margin: 8px 0; }
 
-  /* One block per row for the rows whose content is prose. */
   .brief-entries > ul {
     list-style: none; padding: 0; margin: 0;
-    display: grid; gap: 10px;
+    display: grid; gap: 0;
   }
   article .brief-entries li {
-    margin: 0; padding: 12px 14px;
-    background: var(--surface-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    margin: 0; padding: var(--space-3) 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 0;
   }
+  article .brief-entries li:first-child { border-top: 0; padding-top: var(--space-1); }
   .brief-entries li > p { margin: 6px 0 0; }
-  .brief-entries li > p:first-child { margin: 0; font-size: var(--fs-lg); line-height: 1.5; }
+  .brief-entries li > p:first-child { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text); }
   .brief-entries .entry-meta {
-    display: block; font-family: var(--mono); font-size: var(--fs-sm);
-    line-height: 1.5; color: var(--text-dim); overflow-wrap: anywhere;
+    display: block; font-family: var(--mono); font-size: var(--fs-xs);
+    line-height: 1.5; color: var(--text-tertiary); overflow-wrap: anywhere;
   }
-  /* The field label (理由 / 证伪条件 / Fundamentals …) reads as a label, so the
-     prose after it is what the eye lands on. */
   .brief-entries li > p:not(:first-child) > strong:first-child {
-    color: var(--text-dim); font-size: var(--fs-sm); font-weight: 600;
-    letter-spacing: 0.02em;
+    color: var(--text-tertiary); font-size: var(--fs-xs); font-weight: 600;
+    letter-spacing: 0;
   }
-  /* In 今日动作 the title is `**ticker** · **action**`: the second bold is the
-     call itself, so it reads as a chip. Only that section has a second bold in
-     its title line, which is the renderer's doing, not an accident. */
   .brief-entries li > p:first-child > strong:nth-of-type(2) {
-    display: inline-block; padding: 0 9px; border-radius: 999px;
-    font-size: var(--fs-md); line-height: 1.7; vertical-align: 1px;
+    display: inline-block; padding: 0 8px; border-radius: var(--radius-sm);
+    font-size: var(--fs-xs); line-height: 1.7; vertical-align: 1px;
     color: var(--accent-ink);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    background: var(--glass-track);
   }
 
   .brief-card table { margin: 4px 0; }
   .brief-card > table:last-child { margin-bottom: 0; }
 
-  /* The folded reference material: the toggle becomes a card of its own and
-     the sections inside it stay cards, instead of cards nested in a panel. */
   article:has(.brief-card) details.brief-appendix {
-    background: transparent; border: 0; padding: 0; margin-top: 34px;
+    background: transparent; border: 0; border-top: 1px solid var(--line-1);
+    padding: 0; margin-top: var(--space-5);
   }
   article:has(.brief-card) details.brief-appendix > summary {
-    padding: 13px 18px; background: var(--card);
-    border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
+    padding: var(--space-3) 0; background: transparent;
+    border: 0; border-radius: 0; box-shadow: none;
   }
   article:has(.brief-card) details.brief-appendix[open] > summary {
-    border-bottom: 1px solid var(--border); margin-bottom: 4px;
+    border-bottom: 1px solid var(--line-1); margin-bottom: var(--space-2);
   }
 
   @media (max-width: 600px) {
     article:has(.brief-card) { padding: 0; }
     article:has(.brief-card) > h1 { font-size: var(--fs-xl); }
-    .brief-card { padding: 14px; margin: 10px 0; border-radius: var(--radius-sm); }
-    article .brief-entries li { padding: 10px 12px; }
-    /* Cells wrap on brief pages. `nowrap` (below, for every page) was there so
-       a wide numeric table scrolls instead of breaking the layout — the scroll
-       still happens via `display: block; overflow-x: auto`, and with prose out
-       of the tables a wrapped cell is a number and a word, not 668 characters
-       on one line. Headers keep `nowrap` so a column name never splits. */
+    .brief-card { padding: var(--space-3) 0; margin: 0; border-radius: 0; }
+    article .brief-entries li { padding: var(--space-2) 0; }
     article:has(.brief-card) table { white-space: normal; }
     article:has(.brief-card) table th { white-space: nowrap; }
 
-    /* On a phone the call has to be visible before the reasoning (the 09-09
-       rule: what matters must be seen without a second action). Nine
-       decisions with ~500 characters of reasoning each made 今日动作 4,249px
-       tall at 390px, so the prose fields clamp to two lines and a tap opens the
-       entry. Keyed on `.brief-js`, which the script at the end of this file
-       sets: with no script there is no clamp and no way to lose text. The hint
-       is drawn only on entries the script measured as actually cut. */
-    /* The enum line (`.entry-meta`) is short facts, not prose — clamping it
-       cut `risk_rule` off the end of a three-enum line. Only prose clamps. */
     .brief-js .brief-entries li > p:not(:first-child):not(:has(> .entry-meta)) {
       display: -webkit-box; -webkit-box-orient: vertical;
       -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
@@ -291,10 +235,6 @@
       display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible;
     }
     .brief-js .brief-entries li.is-clamped { cursor: pointer; }
-    /* A collapsed tile on a phone is the call plus two lines of why. The enum
-       line waits for the tap — only on tiles that ARE tappable, so it is never
-       more than one action away (a tile with nothing clamped keeps it shown).
-       Four calls per screen instead of two. */
     .brief-js .brief-entries li.is-clamped:not(.is-open) > p:has(> .entry-meta) {
       display: none;
     }
@@ -308,46 +248,59 @@
     }
   }
 
-  /* Brief-list (for briefs.html index) */
-  .brief-list { list-style: none; padding: 0; margin: 8px 0; }
+  /* Brief-list (for briefs.html index): clean hairline rows matching dashboard */
+  .brief-list { list-style: none; padding: 0; margin: var(--space-2) 0 var(--space-4); }
   .brief-list li {
-    padding: 10px 14px; background: var(--surface-3); border-radius: var(--radius-sm);
-    margin: 6px 0; transition: background var(--duration-fast) var(--ease-out);
+    padding: 0; background: transparent; border-radius: 0;
+    border-bottom: 1px solid var(--line-1);
+    margin: 0; transition: background-color var(--duration-fast) var(--ease-out);
   }
+  .brief-list li:first-child { border-top: 1px solid var(--line-1); }
   @media (hover: hover) and (pointer: fine) {
-    .brief-list li:hover { background: var(--border); }
+    .brief-list li:hover { background-color: var(--glass-track); }
   }
   .brief-list a {
     color: var(--text); text-decoration: none;
-    font-family: var(--mono); font-size: var(--fs-lg); display: block;
+    font-family: var(--mono); font-size: var(--fs-md); font-variant-numeric: tabular-nums;
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px; padding: 0 var(--space-1);
   }
-  /* A week whose scheduled review failed. Same row, same rhythm, no link and
-     no hover affordance — it has to read as a hole in the series, not as an
-     item someone forgot to make clickable. */
+  .brief-list a::after {
+    content: "→"; color: var(--text-tertiary); font-family: var(--font); font-size: var(--fs-sm);
+  }
   .brief-missing {
-    color: var(--text-dim); font-family: var(--mono); font-size: var(--fs-lg);
-    display: block;
+    color: var(--text-tertiary); font-family: var(--mono); font-size: var(--fs-sm);
+    display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-1);
   }
-  .brief-list li:has(.brief-missing) { background: transparent; border: 1px dashed var(--border); }
+  .brief-list li:has(.brief-missing) { background: transparent; border-bottom-style: dashed; }
   @media (hover: hover) and (pointer: fine) {
     .brief-list li:has(.brief-missing):hover { background: transparent; }
   }
 
-  /* The footer itself is the shared sheet's. What a reading page adds is the
-     column it sits in and the rule that closes the article above it. */
-  footer {
-    max-width: 1024px; margin: 32px auto 0;
-    border-top: 1px solid var(--border);
+  /* Reading-page footer shares .site-footer from dashboard.css, constrained to
+     the reading measure. */
+  .site-footer {
+    max-width: 820px; margin: var(--space-5) auto 0;
+    padding: 0 var(--gutter) var(--space-5);
   }
-  footer a { margin: 0 6px; }
-  @media (hover: hover) and (pointer: fine) {
-    footer a:hover { color: var(--text); }
-  }
-  footer .disclaimer { margin-top: 8px; font-size: var(--fs-micro); }
+  footer .disclaimer { margin-top: 2px; font-size: var(--fs-micro); }
 </style>
-<!-- Cloudflare Web Analytics — same site token as the dashboard (index.html) so
-     Jekyll pages (briefs.html …) are counted too; without this only index.html reports. -->
-<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "704a5341d8c3422a871d6d11d38b25fe"}'></script>
+<!-- Cloudflare Web Analytics — delayed outside the interaction-critical startup
+     window, matching site/index.html. -->
+<script>
+  (function () {
+    function loadBeacon() {
+      var s = document.createElement("script");
+      s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+      s.defer = true;
+      s.setAttribute("data-cf-beacon", '{"token": "704a5341d8c3422a871d6d11d38b25fe"}');
+      document.head.appendChild(s);
+    }
+    function schedule() { setTimeout(loadBeacon, 15000); }
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+  })();
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳过至主内容</a>
@@ -392,17 +345,19 @@
   </article>
 </main>
 
-<footer>
-  <p>
-    <a href="https://github.com/KCNyu/clawock">clawock</a> ·
-    <a href="{{ '/' | relative_url }}">Dashboard</a> ·
-    <a href="{{ '/briefs.html' | relative_url }}">Briefs</a> ·
-    <a href="{{ '/faq.html' | relative_url }}">FAQ</a> ·
-    <a href="{{ '/llms.txt' | relative_url }}">Agent docs</a>
-  </p>
-  <p class="disclaimer">
-    Not investment advice. Real positions shown. Point-in-time data. Past performance ≠ future results.
-  </p>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="site-footer-links">
+      <a href="https://github.com/KCNyu/clawock">GitHub</a>
+      <a href="{{ '/' | relative_url }}">Dashboard</a>
+      <a href="{{ '/briefs.html' | relative_url }}">Briefs</a>
+      <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
+      <a href="{{ '/llms.txt' | relative_url }}">Agent docs</a>
+    </div>
+    <p class="site-footer-disclaimer disclaimer">
+      Not investment advice · Real positions shown · Point-in-time data · Past performance ≠ future results.
+    </p>
+  </div>
 </footer>
 
 <script>
