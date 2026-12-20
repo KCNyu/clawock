@@ -59,6 +59,9 @@
     "assets/data/*.json",
     "assets/logo-mark.svg",
     "assets/social-card.png",
+    "assets/dashboard.gif",
+    "assets/architecture.svg",
+    "assets/shadow-backtest.png",
     "memory/*-pre-open.html",
     "memory/weekly/*",
     "docs/**/*",
@@ -73,7 +76,6 @@
     "assets/data/schedule-drift.json",
     "memory/*.jsonl",
     "tests/**",
-    "assets/data/crawl_visibility_summary.json",
-    "assets/dashboard.gif"
+    "assets/data/crawl_visibility_summary.json"
   ]
 }

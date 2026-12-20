@@ -140,7 +140,7 @@ layout: null
       <h1>clawock</h1>
       <span class="status-capsule" id="status-capsule"><span class="status-dot" aria-hidden="true"></span><span class="updated" id="last-updated">载入中…</span></span>
     </div>
-    <button class="refresh-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="立即刷新">
+    <button class="refresh-btn" id="refresh-btn" type="button" aria-label="立即刷新数据" title="立即刷新">
       <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
     </button>
     <!-- Site-level destinations, collapsed to one control in the top-right.
@@ -149,11 +149,11 @@ layout: null
          the same four, marks where you are, and costs 44px. Its label is the
          page you are on, so the corner also answers "where am I". -->
     <details class="site-menu" id="site-menu">
-      <summary class="site-menu-btn" aria-label="Switch site section" aria-controls="site-menu-panel">
+      <summary class="site-menu-btn" aria-label="切换站点板块" aria-controls="site-menu-panel">
         <span class="site-menu-label">Dashboard</span>
         <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
-      <nav lang="en" class="site-menu-panel" id="site-menu-panel" aria-label="Site">
+      <nav lang="en" class="site-menu-panel" id="site-menu-panel" aria-label="站点导航">
         <a class="site-menu-item is-current" href="./" aria-current="page">
           <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
           Dashboard
@@ -212,7 +212,7 @@ layout: null
         <span class="sb-text" id="sb-text"></span>
         <span class="sb-time" id="sb-time"></span>
       </div>
-      <div class="dr-kpis" aria-label="Portfolio summary">
+      <div class="dr-kpis" aria-label="组合总览">
         <div class="dr-kpi" title="两条腿的持仓市值按 fx.usdhkd 折美元，不含现金；含现金的总数见风控面板「真实总资产」"><span class="dr-k">持仓市值 · USD-eq</span><span class="dr-v" id="dr-book">—</span></div>
         <div class="dr-kpi"><span class="dr-k" id="dr-session-us">Session · US</span><span class="dr-v" id="dr-pnl-us">—</span></div>
         <div class="dr-kpi"><span class="dr-k" id="dr-session-hk">Session · HK</span><span class="dr-v" id="dr-pnl-hk">—</span></div>
@@ -330,7 +330,7 @@ layout: null
       <!-- 两格（第七次迭代前是三格）：「今日异动」格只印首位异动一个数
            （实测「RKLX -11.9%」），而判定牌的零轴柱印的是 top3 同一份
            today_movers —— 同一个数在首屏出现两次，留更全的那份。 -->
-      <div class="overview-strip" aria-label="Secondary overview">
+      <div class="overview-strip" aria-label="次要概览">
         <section class="overview-strip-cell overview-market">
           <button class="overview-strip-link" type="button" data-jump-tab="market">
             <span class="overview-strip-heading">
@@ -853,6 +853,13 @@ layout: null
         <h3>加仓候选</h3>
         <div id="add-side-body"></div>
       </div>
+      <div class="reading-section" id="plan-bucket-section">
+        <div class="card-head">
+          <h3>各类动作 · 30 日胜率</h3>
+          <span class="muted card-head-note">已结算决策样本</span>
+        </div>
+        <div id="plan-bucket-bars"><div class="empty-state">暂无已结算决策样本。</div></div>
+      </div>
     </div>
 
     <div class="card lead reading-group" id="plan-opposition-card">
@@ -1087,25 +1094,21 @@ layout: null
         </div>
       </div>
       <p class="chart-hint" id="plan-provenance" hidden>—</p>
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:4px 0 12px;font-weight:600">各类动作 · 30 日胜率</div>
-      <div id="plan-bucket-bars"><div class="empty-state">暂无已结算决策样本。</div></div>
-      <details class="fold-inline">
-        <summary>按触发 / 数据源拆解</summary>
-        <div class="calib-small-multiples">
-          <div class="trig-block">
-            <div class="trig-title">按触发类型</div>
-            <div id="plan-trigger-bars">
-              <div class="empty-state" style="font-size:var(--fs-xs)">暂无触发条件统计。</div>
-            </div>
-          </div>
-          <div class="trig-block">
-            <div class="trig-title">按数据源</div>
-            <div id="plan-driver-bars">
-              <div class="empty-state" style="font-size:var(--fs-xs)">暂无归因统计。</div>
-            </div>
+      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 8px;font-weight:600">按触发 / 数据源拆解</div>
+      <div class="calib-small-multiples">
+        <div class="trig-block">
+          <div class="trig-title">按触发类型</div>
+          <div id="plan-trigger-bars">
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无触发条件统计。</div>
           </div>
         </div>
-      </details>
+        <div class="trig-block">
+          <div class="trig-title">按数据源</div>
+          <div id="plan-driver-bars">
+            <div class="empty-state" style="font-size:var(--fs-xs)">暂无归因统计。</div>
+          </div>
+        </div>
+      </div>
 
       </div>
       <div class="sub-block" id="shadow-card" style="display:none">

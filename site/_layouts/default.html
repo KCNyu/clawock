@@ -491,11 +491,11 @@
       <h1>clawock</h1>
     </a>
     <details class="site-menu" id="site-menu">
-      <summary class="site-menu-btn" aria-label="Switch site section" aria-controls="site-menu-panel">
+      <summary class="site-menu-btn" aria-label="切换站点板块" aria-controls="site-menu-panel">
         <span class="site-menu-label">{% if page.url contains 'briefs' or page.url contains '/memory/' %}Briefs{% elsif page.url contains 'faq' %}FAQ{% else %}Dashboard{% endif %}</span>
         <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
-      <nav class="site-menu-panel" id="site-menu-panel" aria-label="Site">
+      <nav class="site-menu-panel" id="site-menu-panel" aria-label="站点导航">
         <a class="site-menu-item {% if page.url == '/' or page.url == '/index.html' %}is-current{% endif %}" {% if page.url == '/' or page.url == '/index.html' %}aria-current="page"{% endif %} href="{{ '/' | relative_url }}">
           <svg class="site-menu-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
           Dashboard
@@ -671,8 +671,8 @@
         var search = document.createElement("input");
         search.type = "search";
         search.className = "briefs-search";
-        search.placeholder = "按日期或年份筛选（如 2026-12、2026-W50）…";
-        search.setAttribute("aria-label", "搜索简报归档");
+        search.placeholder = "按日期或周次筛选（仅检索日期，如 2026-12、2026-W50）…";
+        search.setAttribute("aria-label", "搜索简报归档（仅按日期或周次）");
         var chips = document.createElement("div");
         chips.className = "filter-tabs briefs-year-chips";
         chips.setAttribute("role", "group");
@@ -682,18 +682,38 @@
         var status = document.createElement("span");
         status.className = "briefs-count";
         status.setAttribute("role", "status");
+        var emptyEl = document.createElement("div");
+        emptyEl.className = "empty-state briefs-empty";
+        emptyEl.setAttribute("role", "status");
+        emptyEl.hidden = true;
 
         function applyBriefFilter() {
-          var q = (search.value || "").trim().toLowerCase();
+          var rawQ = (search.value || "").trim();
+          var q = rawQ.toLowerCase();
           var shown = 0;
-          allItems.forEach(function (item) {
-            var ok = (activeYear === "all" || item.year === activeYear) &&
-              (!hideMissing || !item.missing) &&
-              (!q || item.text.indexOf(q) !== -1);
-            item.li.hidden = !ok;
-            if (ok) shown++;
+          lists.forEach(function (ul) {
+            var ulShown = 0;
+            Array.prototype.forEach.call(ul.querySelectorAll(":scope > li"), function (li) {
+              var idx = allItems.findIndex(function (it) { return it.li === li; });
+              if (idx === -1) return;
+              var item = allItems[idx];
+              var ok = (activeYear === "all" || item.year === activeYear) &&
+                (!hideMissing || !item.missing) &&
+                (!q || item.text.indexOf(q) !== -1);
+              item.li.hidden = !ok;
+              if (ok) { shown++; ulShown++; }
+            });
+            ul.hidden = (ulShown === 0);
           });
           status.textContent = "显示 " + shown + " / " + allItems.length + " 期";
+          if (shown === 0) {
+            emptyEl.textContent = rawQ
+              ? ("没有匹配「" + rawQ + "」的期次 —— 本页仅按日期或周次检索（例如 2026-12-18、2026-W50）。")
+              : "当前筛选条件下暂无匹配期次。";
+            emptyEl.hidden = false;
+          } else {
+            emptyEl.hidden = true;
+          }
         }
         function makeChip(label, val, isMissingToggle) {
           var btn = document.createElement("button");
@@ -724,8 +744,13 @@
         bar.appendChild(chips);
         bar.appendChild(status);
         var lead = article.querySelector("p.page-lead") || article.querySelector("h1");
-        if (lead && lead.nextSibling) article.insertBefore(bar, lead.nextSibling);
-        else article.insertBefore(bar, article.firstChild);
+        if (lead && lead.nextSibling) {
+          article.insertBefore(bar, lead.nextSibling);
+          article.insertBefore(emptyEl, bar.nextSibling);
+        } else {
+          article.insertBefore(bar, article.firstChild);
+          article.insertBefore(emptyEl, bar.nextSibling);
+        }
         applyBriefFilter();
       }
     }
