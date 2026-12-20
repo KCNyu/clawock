@@ -54,11 +54,11 @@ def verdict(events, rc, log=""):
     return "verified_tool" if rc == 0 and len(bash) == 1 and "PROBE-OK" in texts else "unverified"
 
 
-def probe(model, out):
+def probe(model, out, report):
     out.mkdir(parents=True, exist_ok=True)
     command = ["bash", str(Path(__file__).with_name("probe-free-models.sh")),
                "--tool", "--timeout", "45", "--batch", "1", model]
-    proc = subprocess.Popen(command, cwd=out, env={**os.environ, "OUT": str(out)},
+    proc = subprocess.Popen(command, cwd=out, env={**os.environ, "OUT": str(out), "FREE_POOL_REPORT": str(report.resolve())},
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         proc.wait(timeout=60)
@@ -100,7 +100,7 @@ def main():
                 return 0
             out = args.report.parent / "free-model-probes" / f"{int(now)}-{model.split('/')[-1]}"
             try:
-                result = probe(model, out)
+                result = probe(model, out, args.report)
             except (OSError, ValueError, KeyError):
                 result = "probe_error"
             rows = state.setdefault("models", {})

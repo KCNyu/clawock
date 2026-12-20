@@ -180,11 +180,10 @@ does resuming an existing session. An empty OpenCode exit is an error, never a f
 review. `MODEL_USED` names the last attempted model, not the next fallback.
 
 The supervisor records the failed round, preserves its area without spending an
-area retry, and resamples after 10 minutes. The ordinary outage backoff may grow
-that wait, but never past 30 minutes. A `retryAfterMs` reset is honoured exactly
-only when it falls within the same 30 minutes; a farther claim is not slept on,
-because the free limit is per model and the reported window has been wrong by
-more than half a day. `pool-cooldown-until` persists this wait across restarts;
+area retry, and uses a 10-minute fallback with ordinary backoff up to 30 minutes.
+The earliest future retry hint within 90 minutes takes precedence over that fallback.
+Longer hints have been wrong by more than half a day. Candidate probes wait for
+the cooldown too. `pool-cooldown-until` persists this wait across restarts;
 `status` reports the remaining seconds. Expiry admits a normal round with the
 same pool and gates, which also tests recovery. This is an elapsed-time cooldown,
 not a claim about provider quota reset times. Other failures keep the existing

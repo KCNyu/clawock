@@ -44,13 +44,13 @@ ROUND_DEADLINE_H="${PATROL_ROUND_HOURS:-3}"  # whole round incl. retries
 ATTEMPT_TIMEOUT="${PATROL_ATTEMPT_TIMEOUT:-5400}"
 AXIS_RETRIES="${PATROL_AXIS_RETRIES:-2}"      # times an unfinished area is dispatched again before the rotation moves on
 [[ $AXIS_RETRIES =~ ^[0-9]+$ ]] || AXIS_RETRIES=2
-# A whole pool refusing says nothing about when it will answer again. retryAfterMs is per model
+# A whole pool refusing says nothing about when it will answer again. retryAfterMs varies by model
 # and has been wrong by more than half a day (11-10 20:49 succeeded while the reported reset was
 # 11-11 08:47), so retry at a short fixed interval. A reset inside MAX is still honoured exactly.
 POOL_COOLDOWN="${PATROL_POOL_COOLDOWN:-600}"       # resample interval after a whole-pool refusal
-POOL_MAX_COOLDOWN="${PATROL_POOL_MAX_COOLDOWN:-1800}"  # longest retryAfter we sleep for; longer resamples
+POOL_MAX_COOLDOWN="${PATROL_POOL_MAX_COOLDOWN:-5400}"  # longest retryAfter we sleep for; longer resamples
 [[ $POOL_COOLDOWN =~ ^[0-9]+$ ]] || POOL_COOLDOWN=600
-[[ $POOL_MAX_COOLDOWN =~ ^[0-9]+$ ]] || POOL_MAX_COOLDOWN=1800
+[[ $POOL_MAX_COOLDOWN =~ ^[0-9]+$ ]] || POOL_MAX_COOLDOWN=5400
 [ "$POOL_MAX_COOLDOWN" -ge "$POOL_COOLDOWN" ] || POOL_MAX_COOLDOWN=$POOL_COOLDOWN
 PREEMPT_GRACE="${PATROL_PREEMPT_GRACE:-300}"  # wrap-up time a preempted round gets; 0 = cancel at once
 [[ $PREEMPT_GRACE =~ ^[0-9]+$ ]] || PREEMPT_GRACE=300
@@ -410,7 +410,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     fi
     echo "$until" >"$STATE/pool-cooldown-until"
     if [ -n "$reset_at" ] && [ "$until" = "$reset_at" ]; then
-      log "pool_no_response: free window resets at $(date -d "@$until" '+%F %T'); retrying $axis then ($(( until - now_epoch ))s)"
+      log "pool_no_response: earliest suggested retry at $(date -d "@$until" '+%F %T'); retrying $axis then ($(( until - now_epoch ))s)"
     else
       log "pool_no_response: resampling $axis in $(( until - now_epoch ))s (retryAfter absent or beyond ${POOL_MAX_COOLDOWN}s)"
     fi
@@ -456,12 +456,6 @@ loop() {
   log "patrol loop started ($ROUND_AGENT slots: $AGENT_SLOTS; rotation: $(sed 's/#.*//' "$TOOL/rotation" | xargs))"
   while :; do
     audit_free_pool
-    if [ -z "$(current_round)" ] && [ -z "$(others_need_slot)" ]; then
-      # The helper skips 01:00–08:00, takes a nonblocking OpenCode slot and does
-      # at most one bounded tool probe every six hours. It never spends a rotation slot.
-      timeout 70 python3 "$DISPATCH_DIR/probe-free-candidates.py" \
-        --report "$STATE/free-pool-audit.json" --locks "$TASKS" || log "free candidate probe needs attention"
-    fi
     if [ -z "$(current_round)" ]; then
       wait=$(pool_cooldown_remaining)
       if [ "$wait" -gt 0 ]; then
@@ -477,6 +471,12 @@ loop() {
         fi
         continue
       fi
+    fi
+    if [ -z "$(current_round)" ] && [ -z "$(others_need_slot)" ]; then
+      # The helper skips 01:00–08:00, takes a nonblocking OpenCode slot and does
+      # at most one bounded tool probe every six hours. It never spends a rotation slot.
+      timeout 70 python3 "$DISPATCH_DIR/probe-free-candidates.py" \
+        --report "$STATE/free-pool-audit.json" --locks "$TASKS" || log "free candidate probe needs attention"
     fi
     # An adopted worker already holds its slot. Monitor it first so a waiting
     # user task can preempt it; waiting here would leave both sides blocked.
@@ -497,10 +497,10 @@ loop() {
         alerted=1
       fi
       # A whole-pool refusal resamples at the short interval, then the ordinary outage backoff
-      # may grow the wait - but never past the same 30-minute cap. A reported reset inside the
-      # cap still wins. This keeps a broken day from turning back into two probes.
+      # may grow the wait to 30 minutes. A longer accepted provider hint takes precedence.
       reason=$(pool_cooldown_remaining)
       if [ "$reason" -gt 0 ]; then
+        [ "$wait" -gt 1800 ] && wait=1800
         [ "$wait" -gt "$POOL_MAX_COOLDOWN" ] && wait=$POOL_MAX_COOLDOWN
         [ "$reason" -gt "$wait" ] && wait=$reason
       fi

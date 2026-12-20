@@ -345,6 +345,11 @@ def test_a_v2_free_window_reset_sets_the_pool_cooldown(patrol, tmp_path):
     assert result.returncode == 1
     assert (tmp_path / "pool-cooldown-until").read_text().strip() == "1200"
 
+    result = _end_round(patrol, tmp_path, "patrol-recent-20261106-120004", 5,
+                        "STATE=failed\nFAILURE_REASON=pool_no_response\nPOOL_RESET_AT=3921\n")
+    assert result.returncode == 1
+    assert (tmp_path / "pool-cooldown-until").read_text().strip() == "3921"
+
     for n, stamp in ((2, 120001), (3, 120002)):
         result = _end_round(patrol, tmp_path, f"patrol-recent-20261106-{stamp}", n,
                             "STATE=failed\nFAILURE_REASON=pool_no_response\nPOOL_RESET_AT=7200\n")
@@ -372,7 +377,7 @@ loop
                             env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
                             capture_output=True, text=True, timeout=5)
     assert result.returncode == 0, result.stderr
-    assert (tmp_path / "slept").read_text().strip() == "1800"
+    assert (tmp_path / "slept").read_text().strip() == "5400"
 
 
 @pytest.mark.parametrize("adopt", [False, True])
