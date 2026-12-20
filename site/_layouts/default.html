@@ -429,7 +429,7 @@
   })();
 </script>
 </head>
-<body {% if page.url contains 'faq' %}data-page="faq"{% elsif page.url contains 'briefs' %}data-page="briefs"{% elsif page.url contains '/memory/' %}data-page="brief"{% endif %} data-briefs-url="{{ '/briefs.html' | relative_url }}">
+<body {% if page.url contains 'faq' %}data-page="faq"{% elsif page.url contains 'briefs' %}data-page="briefs"{% elsif page.url contains '/memory/' %}data-page="brief"{% endif %}>
 <a class="skip-link" href="#main">跳过至主内容</a>
 
 <header class="topbar">
@@ -468,6 +468,7 @@
 
 <main id="main">
   <article>
+    {% if page.url contains '/memory/' %}<a class="page-back" href="{{ '/briefs.html' | relative_url }}">← Briefs</a>{% endif %}
     {{ content }}
   </article>
 </main>
@@ -577,8 +578,7 @@
   /* Reading-page progressive polish:
      1) Wrap markdown tables inside `.brief-table-wrap` so wide tables scroll
         inside their own container without pushing the viewport wider.
-     2) On brief articles (`/memory/...`), add a quiet `← Briefs` link above h1.
-     3) On `/faq.html` (when rendered from Markdown `h2` sections), upgrade each
+     2) On `/faq.html` (when rendered from Markdown `h2` sections), upgrade each
         Q&A into the exact `.reading-fold` disclosure used on the dashboard,
         with the first item (or `#hash` target) open and an expand/collapse-all
         control. Zero-JS readers still see plain semantic headings and prose. */
@@ -595,15 +595,6 @@
     });
 
     var pageKind = document.body.getAttribute("data-page") || "";
-    var briefsUrl = document.body.getAttribute("data-briefs-url") || "/briefs.html";
-    if (pageKind === "brief" && !article.querySelector(".page-back")) {
-      var back = document.createElement("a");
-      back.className = "page-back";
-      back.href = briefsUrl;
-      back.textContent = "← Briefs";
-      article.insertBefore(back, article.firstChild);
-    }
-
     if (pageKind !== "faq" || article.querySelector(".decimap, .brief-card, .brief-list")) return;
     var headings = Array.prototype.filter.call(article.children, function (el) {
       return el.tagName === "H2";
