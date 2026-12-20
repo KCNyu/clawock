@@ -280,6 +280,9 @@ function socialCardHTML(shotDataUri) {
     // is not a README preview. The directional hit rate is the live claim.
     // It lives on the Reflect tab, which desktop renders lazily now → open it first.
     await dp.click('[data-tab=reflect]').catch(() => {});
+    // Reflect opens on the scorecard/ledger view by default; switch to the
+    // self-grade panel so #chart-ai-winrate is visible and ECharts can paint it.
+    await dp.locator('#panel-reflect .review-switch button[aria-controls="self-grade-card"]').click().catch(() => {});
     await dp.waitForFunction(() => {
       const c = document.querySelector('#chart-ai-winrate canvas');
       return c && c.width > 50;
