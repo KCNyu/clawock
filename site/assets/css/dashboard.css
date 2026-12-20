@@ -5958,7 +5958,14 @@ body.dashboard > footer { position: relative; z-index: 1; }
   }
 }
 
-/* 5. Holdings — sticky header fade, row semantic rail hover, sparklines visible */
+/* 5. Holdings — sticky header fade, row semantic rail hover, sparklines visible on desktop */
+@media (max-width: 1023px) {
+  .dashboard .panel { --card-inset: var(--space-3); }
+}
+@media (min-width: 1024px) {
+  .dashboard #book-table .spark-col,
+  .dashboard #book-table .spark-cell { display: table-cell; }
+}
 .dashboard #book-table thead th {
   position: sticky; top: 0; z-index: 2;
   background: var(--bg);
