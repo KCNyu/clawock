@@ -370,9 +370,17 @@ layout: null
 
 
       </details>
-<details class="reading-fold"><summary>黄金定投</summary>
-<div class="card hero-gold-card is-pending" id="gold-dca-card">
-        <h3>Gold DCA <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+
+    </div>
+
+    <details class="reading-fold"><summary>组合账本、历史盈亏与黄金定投</summary>
+<section class="card" id="portfolio-review">
+      <div class="card-head"><h3>组合账本</h3></div>
+      <div id="portfolio-legs"></div>
+      <div id="portfolio-history"></div>
+    </section>
+    <div class="card hero-gold-card is-pending" id="gold-dca-card">
+        <h3>黄金定投 <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
         <div id="gold-hero"></div>
         <div id="gold-stats"></div>
         <div id="gold-domestic"></div>
@@ -381,15 +389,6 @@ layout: null
         <div id="gold-proj"></div>
         <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
       </div>
-</details>
-    </div>
-
-    <details class="reading-fold"><summary>组合账本与历史盈亏</summary>
-<section class="card" id="portfolio-review">
-      <div class="card-head"><h3>组合账本</h3></div>
-      <div id="portfolio-legs"></div>
-      <div id="portfolio-history"></div>
-    </section>
 
 </details>
   </section>
@@ -575,20 +574,22 @@ layout: null
       </div>
 
     <div class="reading-section" id="regime-card">
-      <div class="card-head"><h3>制度与触发线</h3></div>
+      <div class="card-head"><h3>杠杆制度与触发线</h3></div>
       <div class="sub-block" id="lev-regime-card" style="display:none">
-        <div class="sub-block-head">杠杆制度</div>
+
 
       <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
       <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
         <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
         <span class="rg-reasons" id="lev-regime-cap"></span>
       </div>
-      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
       <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
       <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
       <div class="risk-alerts" id="lev-regime-us"></div>
+      <details class="fold-note"><summary>杠杆口径与数据时间</summary>
+      <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
       <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+      </details>
 
       </div>
       <div class="sub-block" id="reentry-card" style="display:none">
@@ -1060,8 +1061,7 @@ layout: null
 
     <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
     <div class="card desktop-wide reading-group traces-unified">
-      <div class="reading-section" id="decision-traces-card">
-        <h3>逐笔成交</h3>
+      <div class="reading-section" id="decision-traces-card" aria-label="逐笔成交">
         <div id="trace-stats"></div>
         <div id="trace-list"></div>
       </div>

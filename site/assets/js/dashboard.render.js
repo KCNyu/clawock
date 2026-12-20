@@ -219,7 +219,7 @@
 
     const families = data.families || [];
     if (families.length) {
-      parts.push(`<div class="sub-block-head">证据统计</div>`);
+      parts.push(`<details class="reading-fold"><summary>证据统计 · ${families.length} 组</summary>`);
       parts.push(`<div class="add-families">` + families.map(row => {
         const label = ADD_FAMILY_LABEL[row.name] || row.name;
         const progress = row.progress;
@@ -235,7 +235,7 @@
           `<span class="add-family-name">${escapeHtml(label)}</span>` + bar +
           `<span class="add-family-detail ${row.active ? "is-on" : ""}">${escapeHtml(detail)}</span>` +
           `</div>`;
-      }).join("") + `</div>`);
+      }).join("") + `</div></details>`);
     }
 
     const rows = data.rows || [];
@@ -959,7 +959,12 @@
     if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
     if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '美债 10 年期', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
     if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
-    if (m.fear_greed?.score != null) cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: [escapeHtml(m.fear_greed.rating || ''), macroDateNote(m.fear_greed.as_of)].filter(Boolean).join(' · ')});  // CNN API text (#1855)
+    if (m.fear_greed?.score != null) {
+      const rating = escapeHtml(m.fear_greed.rating || '');
+      const labels = { fear: "恐惧", greed: "贪婪", neutral: "中性", "extreme fear": "极度恐惧", "extreme greed": "极度贪婪" };
+      const state = Object.hasOwn(labels, rating) ? labels[rating] : rating;
+      cells.push({lbl: 'F&G', val: fmt(m.fear_greed.score), sub: [state, macroDateNote(m.fear_greed.as_of)].filter(Boolean).join(' · ')});
+    }
 
     // [A] Market indices — newly added so dashboard aligns with brief ▎大盘速读
     const idxFmt = (v) => v == null ? DASH : (v >= 1000 ? Math.round(v).toLocaleString() : fmt(v));
@@ -2381,7 +2386,7 @@
       const reclaimMult = hk.trend_reclaim_cap_mult;
       const capText = Number.isFinite(baseCap) && Number.isFinite(reclaimMult)
         ? ` · 按当前波动，杠杆上限 ${fixed(baseCap * reclaimMult)}%` : "";
-      trigEl.innerHTML = `<span class="warn-text">HK 触发线：恒科站回 200线 <strong>${Math.round(hk.ma)}</strong>（需 +${fixed(hkRe)}%）${capText}</span>`;
+      trigEl.innerHTML = `<span class="neutral">HK 触发线：恒科站回 200线 <strong>${Math.round(hk.ma)}</strong>（需 +${fixed(hkRe)}%）${capText}</span>`;
     }
     // US per-name rows
     const STATE = { cut: ['red', '砍杠杆'], watch: ['warn-text', '观察'], ok: ['neutral', '趋势ON'] };
@@ -3384,14 +3389,14 @@
       const t1line = [verdicts("卖出", v.reduce, sides.reduce), verdicts("买入", v.add, sides.add)]
         .filter(Boolean).join(" · ");
       statsEl.innerHTML =
-        `<span>本卡显示 <b>最近 ${shown}</b> 笔成交 <span class="muted">/ 全部 ${total} 笔</span></span>` +
+        `<details><summary>最近 ${shown} 笔成交 · 共 ${total} 笔</summary><div class="trace-summary">` +
         (sc.placeholdersTotal ? `<span class="muted">另有 ${numText(sc.placeholdersTotal)} 笔建仓占位（无成交），本卡显示 ${numText(sc.placeholdersShown || 0)} 笔</span>` : "") +
         `<span>其中 <b>${sc.closedShown != null ? sc.closedShown : DASH}</b> 笔已平仓,已实现 ${money(realShown)} ` +
         `<span class="muted">(全期 ${money(realAll)},不只这 ${shown} 笔)</span></span>` +
         (t1line ? `<span>T+1 ${t1line}</span>` : "") +
         `<span>有当日计划 <b>${sc.pairedShown != null ? sc.pairedShown : DASH}</b>/${shown}` +
         (align.opposite ? `,其中 <b class="neg">${align.opposite}</b> 笔与计划反向` : "") +
-        ` <span class="muted">· 带心智/情绪 ${sc.emotionShown != null ? sc.emotionShown : DASH}/${shown}</span></span>`;
+        ` <span class="muted">· 带心智/情绪 ${sc.emotionShown != null ? sc.emotionShown : DASH}/${shown}</span></span></div></details>`;
     }
 
     // Group by date, newest first; each fill is an expandable trace row.
@@ -3487,7 +3492,7 @@
     // Default fold: render the newest TRACE_FOLD_GROUPS date groups; a
     // "show all" button reveals the rest. 40 fills as one wall of text is
     // not scannable — the first screen should be the story, not the dump.
-    const TRACE_FOLD_GROUPS = 2;
+    const TRACE_FOLD_GROUPS = 1;
     const visibleDates = dates.slice(0, TRACE_FOLD_GROUPS);
     const hiddenCount = list.length - visibleDates.reduce((s, d) => s + (groups[d] || []).length, 0);
     function renderGroups(dayList) {

@@ -431,9 +431,12 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   const at = await page.evaluate(() => {
     const host = document.getElementById("hero-spark");
     const plot = host.querySelector(".hs-scrub").getBoundingClientRect();
-    const low = host.querySelector(".hs-low").getBoundingClientRect();
+    const curve = host.querySelector(".hs-line");
+    const vertices = curve.getAttribute("d").slice(1).split("L")
+      .map(pair => pair.trim().split(" ").map(Number));
+    const low = vertices.reduce((a, b) => b[1] > a[1] ? b : a);
     return {
-      lowX: low.left + low.width / 2, rightX: plot.right - 1, y: plot.top + plot.height / 2,
+      lowX: new DOMPoint(...low).matrixTransform(curve.getScreenCTM()).x, rightX: plot.right - 1, y: plot.top + plot.height / 2,
       foot: host.querySelector(".hs-foot-low").textContent,
       headline: document.getElementById("hero-pnl").textContent.trim(),
       idle: getComputedStyle(host.querySelector(".hs-read")).visibility,
@@ -1436,7 +1439,7 @@ async function testDashboardGuides(browser, base) {
       await page.route(base, route => route.fulfill({ contentType: "text/html",
         body: fs.readFileSync(path.join(ROOT, phase === "before" ? "baseline.html" : "site/index.html"), "utf8").replace(/^---\nlayout: null\n---\n/, "") }));
       if (phase === "before") {
-        for (const file of ["hero", "render", "ui"]) {
+        for (const file of ["hero", "render", "ui", "charts"]) {
           const asset = "site/assets/js/dashboard." + file + ".js";
           const body = require("node:child_process").execFileSync("git", ["show", "HEAD^1:" + asset], { cwd: ROOT });
           await page.route("**/assets/js/dashboard." + file + ".js", route =>
@@ -2427,10 +2430,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         height: Math.round(host.getBoundingClientRect().height),
         label: svg.getAttribute("aria-label") || "",
         points: (svg.querySelector(".hs-line")?.getAttribute("d") || "").split("L").length,
-        // 最低点是第几个点：标线的 x1 与折线顶点同一个 x(i).toFixed(1)。
+        // The low point has the largest SVG y coordinate.
         lowIndex: (svg.querySelector(".hs-line")?.getAttribute("d") || "")
-          .slice(1).split("L").map(p => p.trim().split(" ")[0])
-          .indexOf(svg.querySelector(".hs-low")?.getAttribute("x1")),
+          .slice(1).split("L").map(p => Number(p.trim().split(" ")[1]))
+          .reduce((low, y, i, ys) => y > ys[low] ? i : low, 0),
         areaFill: cs?.fill,
         opacity: Number(cs?.fillOpacity),
         endpoint: host.querySelector(".hs-axis.end")?.textContent,
@@ -2822,7 +2825,7 @@ async function testAddSideCardExplainsWhyThereIsNoAdd(browser, base) {
 
   const card = page.locator("#add-side-card");
   await card.waitFor({ state: "visible" });
-  await card.locator(".reading-fold > summary").click();
+  for (const summary of await card.locator(".reading-fold > summary").all()) await summary.click();
   const text = await card.innerText();
   assert.match(text, /没有候选的原因/,
     "a silent zero add side is exactly the 47 days this card exists to end");
@@ -4930,7 +4933,7 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   // The renderers, the full document and Holdings' sidecars used to START
   // downloading when the first swipe settled, so that swipe always ended on a
   // network wait. They are fetched on idle after the first paint instead; the
-  // switch itself must then need nothing but the chart bundle.
+  // two speculative feeds leave the decision trail for the actual switch.
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const state = observe(page);
   await stubLiveOrigin(page);
@@ -4943,7 +4946,7 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   await waitForData(page);
   await page.waitForFunction(() =>
     hasTabRenderer("drill") && !!FULL_DASHBOARD &&
-    ["decision_trail", "shadow_portfolio", "brief_projection"].every(k =>
+    ["em_news", "shadow_portfolio", "brief_projection"].every(k =>
       SIDECAR_STATE.get(k)?.ready), null, { timeout: 15000 })
     .catch(() => { throw new Error("the detail path was not warmed after the first paint"); });
   assert.equal(await page.evaluate(() => DATA?.projection), "overview",
@@ -4952,8 +4955,8 @@ async function testTheFirstTabAwayFromOverviewIsWarmedBeforeItIsOpened(browser, 
   const before = data.length;
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
-  assert.deepEqual(data.slice(before), [],
-    "the first tab away from Overview still waited on data requests");
+  assert.deepEqual(data.slice(before), ["decision_trail.json"],
+    "only the decision trail should wait for intent");
   assert.equal(state.detailRequests, 1, "the warm-up and the tab did not share one bundle request");
   assert.equal(state.fullRequests, 1, "the warm-up and the tab did not share one full document");
   // The Overview brief card and Holdings read the same file.

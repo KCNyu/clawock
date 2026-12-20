@@ -5395,14 +5395,28 @@ html { scroll-padding-top: 105px; }
 .dashboard #panel-plan .wl-cond { display: grid; grid-template-columns: auto 1fr; }
 #panel-plan .wl-cond-txt { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
-  .dashboard #panel-plan .candidates tr { padding: 6px 0; gap: 4px; align-items: baseline; }
+  .dashboard #panel-plan .candidates tr {
+    grid-template-columns: 1fr 1fr 1.4fr 1fr; gap: 4px; align-items: center; padding: 0;
+  }
+  .dashboard #panel-plan .candidates td:nth-child(3) { grid-column: 4; grid-row: 1; }
+  .dashboard #panel-plan .candidates td:nth-child(4) { grid-column: 3; grid-row: 1; }
+  .dashboard #panel-plan .candidates td:has(details[open]) { grid-column: 1 / -1; grid-row: 2; }
+  .dashboard #panel-plan .candidates td::before { content: none; }
+  .dashboard #panel-plan .candidates thead { display: block; }
+  .dashboard #panel-plan .candidates th { background: none; padding: 6px 0; position: static; font-size: var(--fs-micro); white-space: normal; }
+  .dashboard #panel-plan .candidates th:nth-child(3) { order: 1; }
+  #panel-plan .wl-row:not(.wl-cond) { grid-template-columns: auto auto 1fr auto auto; }
+  #panel-plan .wl-row:not(.wl-cond) :is(.wl-cur, .wl-dist) { grid-column: auto; white-space: normal; }
+  .dashboard #panel-plan .wl-row > * { min-width: 0; overflow-wrap: anywhere; }
   .dashboard #panel-plan .candidates td { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
   .dashboard #panel-plan .candidates .add-why-cell::before { content: none; }
   .dashboard .overview-strip-cell { min-height: 0; padding-block: 6px; }
   .dashboard .latest-brief-card { min-height: 0; padding-block: 6px; }
   .dashboard #panel-risk .risk-alert { padding-block: 6px; }
   .dashboard #panel-risk .risk-alerts { gap: 4px; }
-  #panel-reflect .mkt-card { padding-block: 8px; }
+  #panel-reflect .mkt-card { padding-block: 4px; }
+  #panel-reflect .mkt-ret-label, #panel-reflect .mkt-ret { display: inline; margin-right: 8px; }
+  #panel-reflect .mkt-chips, #panel-reflect .mkt-comp, #panel-reflect .mkt-stats { margin-block: 4px; }
   #panel-reflect .mkt-stats { gap: 4px; }
   #panel-reflect .mkt-breakdown { margin-top: 8px; }
   #panel-reflect .mkt-stat { gap: 0; }
@@ -5433,6 +5447,10 @@ html { scroll-padding-top: 105px; }
 #panel-reflect :is(#ledger-card, #decision-map-card, #self-grade-card, #decision-traces-card)[hidden] { display: none; }
 #panel-reflect .traces-unified { display: block; }
 #panel-reflect .lg-section { background: transparent; border: 0; border-left: 1px solid var(--line-2); border-radius: 0; }
+#trace-list .tr-row { border-radius: 0; border: 0; background: transparent; }
+#trace-list .tr-row + .tr-row { border-top: 1px solid var(--line-1); }
+#trace-stats .trace-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#trace-stats .trace-summary b { color: inherit; }
 #trace-list .tr-t1, #trace-list .tr-align, .dashboard .panel .badge {
   padding-inline: 0; background: none; border: none; border-radius: 0;
 }
@@ -5476,7 +5494,7 @@ html { scroll-padding-top: 105px; }
   #book-table .book-name { font-size: var(--fs-xs); line-height: 1.25; }
   #curve-card .kpi-cell { min-width: 0; overflow-wrap: anywhere; }
   #curve-card .kpi-cell:not(:first-child) .val { font-size: var(--fs-md); }
-  #mkt-cards .mkt-stats, #trace-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mkt-cards .mkt-stats, #trace-stats .trace-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #mkt-cards .mkt-stat { flex-direction: column; }
   #trace-list .tr-row summary {
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) auto;
