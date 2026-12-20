@@ -3876,10 +3876,10 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   @media (max-width: 600px) {
     .book-heat {
       min-width: 0;
-      grid-template-columns: minmax(60px, 1.35fr) repeat(var(--heat-mobile-cols, 5), minmax(44px, 1fr)) minmax(64px, 1.75fr) minmax(48px, 1.2fr);
+      grid-template-columns: minmax(0, 1.3fr) repeat(var(--heat-mobile-cols, 4), minmax(0, 1fr)) minmax(0, 1.5fr) minmax(0, 0.9fr);
     }
     .book-heat .bh-head > * { height: auto; min-height: 44px; }
-    .book-heat .bh-row .bh-c:nth-last-child(n+8) { display: none; }
+    .book-heat .bh-row .bh-c:nth-last-child(n+7) { display: none; }
     .book-heat .bh-row > div {
       min-width: 0; padding: 0; height: auto; min-height: 26px;
       font-size: var(--fs-micro); overflow-wrap: anywhere; white-space: normal;

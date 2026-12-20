@@ -1742,7 +1742,7 @@
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));
-    el.style.setProperty("--heat-mobile-cols", String(Math.min(5, n)));
+    el.style.setProperty("--heat-mobile-cols", String(Math.min(4, n)));
     el.innerHTML = head + body;
     if (typeof el.querySelectorAll === "function") {
       el.querySelectorAll(".bh-col-btn").forEach(btn => {
