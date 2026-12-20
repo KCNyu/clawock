@@ -102,7 +102,6 @@
   --hero-sheen-2: rgba(124, 194, 255, .04);
   --hero-glow: rgba(50, 190, 205, .10);
   --card-border: rgba(156, 210, 255, .13);
-  --spotlight: rgba(124, 194, 255, .10);
   --glare: rgba(255, 255, 255, .16);
   --btn-glow: rgba(124, 194, 255, .24);
   --scrollbar-thumb: #2E4868;
@@ -273,7 +272,6 @@
     --hero-sheen-2: rgba(20, 104, 199, .02);
     --hero-glow: rgba(40, 150, 215, .08);
     --card-border: rgba(28, 88, 150, .11);
-    --spotlight: rgba(20, 104, 199, .07);
     --glare: rgba(255, 255, 255, .85);
     --btn-glow: rgba(20, 104, 199, .15);
     --scrollbar-thumb: #B4CCE3;
@@ -886,7 +884,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     min-width: 0;
     overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;
     scroll-snap-align: start; scroll-snap-stop: always;
-    padding: var(--space-3) var(--gutter) var(--space-4);
+    --card-inset: var(--space-1);
+    padding: 0 var(--gutter) var(--space-4);
     padding-bottom: calc(var(--space-4) + max(56px, env(safe-area-inset-bottom, 0px)));
     scroll-padding-bottom: 56px;
     content-visibility: auto;
@@ -1084,7 +1083,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     padding: 0; background: transparent;
     border: 0;
   }
-  .macro-row > .fed-latest { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .macro-row > .fed-latest { grid-column: 1 / -1; overflow-wrap: anywhere; font-size: var(--fs-xs); }
   .macro-row > .empty-state { grid-column: 1 / -1; padding: 0; }
   .macro-cell {
     font-variant-numeric: tabular-nums;
@@ -1447,12 +1446,13 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .holdings-table th:nth-child(2), .holdings-table td:nth-child(2) { text-align: left; }
   .holdings-table th:first-child, .holdings-table td:first-child {
     position: sticky; left: 0; z-index: 1;
-    background-color: var(--surface-1);
+    background-color: transparent;
     box-shadow: none;
   }
-  .holdings-table thead th:first-child { z-index: 3; background-color: var(--surface-2); }
+  .holdings-table thead th:first-child { z-index: 3; }
   .table-wrap.is-scrolled .holdings-table th:first-child,
   .table-wrap.is-scrolled .holdings-table td:first-child {
+    background-color: var(--surface-0);
     box-shadow: 8px 0 12px -8px var(--shade-3);
   }
   .holdings-table .name-cell {
@@ -1468,9 +1468,9 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .holdings-table .spark.muted-spark { color: var(--text-faint); }
   .watch-levels { display: flex; flex-direction: column; }
   .wl-row { display: grid; grid-template-columns: 50px 1fr auto auto auto; gap: 8px;
-    align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border);
+    align-items: baseline; padding: var(--space-2) 0;
     font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-  .wl-row:last-child { border-bottom: none; }
+  .wl-cond .wl-who { font-size: var(--fs-xs); color: var(--text-secondary); font-weight: 500; }
   .wl-who { font-weight: 700; color: var(--text); }
   .wl-label { color: var(--text-dim); font-size: var(--fs-xs); }
   .wl-target { color: var(--text); text-align: right; }
@@ -1484,7 +1484,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   @media (max-width: 600px) {
     .wl-cond { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   }
-  .wl-cond-txt { color: var(--text-dim); font-size: var(--fs-md); line-height: 1.6; }
+  .wl-cond-txt { color: var(--text); font-size: var(--fs-sm); line-height: 1.6; }
   @media (max-width: 1440px) {
     .holdings-table .spark-col, .holdings-table .spark-cell { display: none; }
   }
@@ -1492,7 +1492,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .holdings-table .cell-stack { line-height: 1.32; }
   .holdings-table .cell-sub { font-size: var(--fs-micro); color: var(--text-tertiary); font-weight: 400; }
   .holdings-table thead th {
-    position: sticky; top: 0; background: var(--surface-2);
+    position: sticky; top: 0; background: transparent;
     font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary);
     border-bottom: 1px solid var(--border-strong);
     cursor: pointer;
@@ -1511,8 +1511,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   }
   .holdings-table thead th .arr { color: var(--accent); margin-left: 2px; }
   @media (hover: hover) and (pointer: fine) {
-    .holdings-table tbody tr:hover { background: var(--surface-3); }
-    .holdings-table tbody tr:hover td:first-child { background: var(--surface-3); }
+    .holdings-table tbody tr:hover { background: var(--glass-track); }
   }
   .holdings-table .ticker { font-family: var(--mono); font-weight: 600; }
   .holdings-table .region-us { color: var(--accent); }
@@ -4055,16 +4054,11 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   box-shadow: none;
   overflow-wrap: anywhere;
 }
-.book-scroll-note {
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
-  margin-block-end: var(--space-2);
-}
-#book-card > .table-wrap { margin-top: var(--space-2); }
+#book-card > .table-wrap { margin-top: var(--space-2); background: none; }
 #book-table thead th {
   padding-block: var(--space-1);
   color: var(--text);
-  border-bottom-color: var(--border-strong);
+  border-bottom-color: var(--border-subtle);
 }
 #book-table .cell-sub { color: var(--text-secondary); }
 .event-link, #book-card button, .book-tools select {
@@ -4102,7 +4096,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   padding-inline: var(--space-3);
 }
 .book-tools select:focus-visible { outline: var(--focus-ring); }
-#book-table tr[hidden] { display: none; }
+#book-table tbody tr[hidden] { display: none; }
 #book-table .book-row { height: 48px; }
 #book-table .bd-k, #portfolio-review .bd-k {
   color: var(--accent-ink);
@@ -4177,12 +4171,72 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   font-variant-numeric: tabular-nums;
 }
 .filter-tab[aria-pressed="true"] .n { color: var(--text-secondary); }
+#book-table .book-row > td { border-bottom-color: var(--border-subtle); }
+.book-label { display: none; }
+
+/* Sort keys stay in the header. Each position reads across two baselines,
+   followed by its existing full-width evidence row. */
+@media (max-width: 900px) {
+  #book-table, #book-table :is(thead, tbody, .book-detail, .book-detail > td) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  #book-card { margin-top: 0; padding-top: var(--space-1); }
+  #book-table thead tr, #book-table .book-row {
+    display: grid;
+    align-items: baseline;
+  }
+  #book-table thead tr {
+    grid-template-columns: auto repeat(5, minmax(0, 1fr));
+    align-items: center;
+  }
+  #book-table thead tr::before {
+    content: "排序";
+    font-size: var(--fs-micro);
+    color: var(--text-secondary);
+    padding-right: var(--space-2);
+  }
+  #book-table thead th:not([data-sort]) { display: none; }
+  #book-table thead th, #book-table .book-row > td {
+    position: static;
+    height: auto;
+    padding: 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+    font-family: inherit;
+    text-align: right;
+  }
+  #book-table .book-row > td:is(:first-child, :nth-child(7)) {
+    text-align: left;
+  }
+  #book-table thead th { color: var(--text-secondary); font-weight: 500; text-align: center; }
+  #book-table thead th:last-child { text-align: right; }
+  #book-table thead th[aria-sort]:not([aria-sort="none"]) { color: var(--accent-ink); }
+  #book-table .book-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-1);
+    height: auto;
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+  }
+  #book-table .book-row > td:is(:nth-child(3), :nth-child(9)) { text-align: center; }
+  #book-table .matrix-status { white-space: normal; gap: var(--space-1); }
+  #book-table .book-label {
+    display: block;
+    font-size: var(--fs-micro);
+    color: var(--text-secondary);
+  }
+  #book-table .bd-inner { position: static; width: 100%; }
+}
 .table-wrap { scrollbar-width: thin; }
 @media (max-width: 1023px) {
   .table-wrap {
     background-size: 24px 100%, 11px 100%;
   }
-  .holdings-table { min-width: 680px; }
+
 }
 #book-filter, #dm-ticker { display: none; }
 .dm-ticker-row {
@@ -4204,9 +4258,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     flex: 0 0 100%; margin-left: 0; text-align: right;
   }
 }
-@media (min-width: 1280px) {
-  .book-scroll-note { display: none; }
-}
 @media (max-width: 1023px) {
   .page-meta { margin-block: var(--space-3); }
 }
@@ -4219,7 +4270,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 .page-meta { display: none !important; }
 .desk-rail { display: none !important; }
-.book-tools, .book-scroll-note, .dm-ticker-row { display: none !important; }
+.book-tools, .dm-ticker-row { display: none !important; }
 #guardrail-directive, #macro-freshness { display: none !important; }
 .hero-deck-pnl {
   font-size: var(--fs-display);
@@ -4786,9 +4837,6 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
    Component polish & motion — Aurora Glass interactions
    --------------------------------------------------------------------------
    Native implementations of patterns popularized by component galleries:
-   • Aceternity UI "Card Spotlight" / React Bits "Glare Hover": a pointer-
-     tracking radial sheen on reading sheets, driven by the existing --mx/--my
-     rAF writer (no new listeners, no per-frame layout reads).
    • Motion Primitives "Animated Background" / smooth tabs: a spring-eased
      accent beam that glides beneath the active view tab on desktop.
    • Cult UI "Halo" controls / React Bits shiny buttons: glass surfaces gain a
@@ -4819,33 +4867,14 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
 .site-menu-panel::-webkit-scrollbar-track,
 .dm-drawer::-webkit-scrollbar-track { background: transparent; }
 
-/* Card spotlight + hover edge ------------------------------------------------ */
-.card {
-  position: relative;
-  isolation: isolate;
-  transition: border-color var(--duration-fast) var(--ease-out),
-              box-shadow var(--duration-fast) var(--ease-out),
-              opacity var(--duration-standard) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .card::after {
-    content: "";
-    position: absolute; inset: 0; z-index: -1;
-    border-radius: inherit; pointer-events: none;
-    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%),
-                var(--spotlight), transparent 68%);
-    opacity: 0;
-    transition: opacity var(--duration-standard) var(--ease-out);
-  }
-  .card:hover::after { opacity: 1; }
-}
-.deck-card::after { border-radius: var(--radius-lg); }
+/* Reading sections stay stationary as the pointer crosses them. */
+.card { position: relative; isolation: isolate; }
 
-/* Tab selection beam + selected-lens pop ------------------------------------ */
+/* Tab selection beam ------------------------------------ */
 .tabs { position: relative; }
 .tab-lens {
   display: none;
-  position: absolute; left: 0; bottom: 2px; height: 2px; width: 24px;
+  position: absolute; left: 0; bottom: 5px; height: 2px; width: 24px;
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, var(--accent) 18%,
               var(--accent-ink) 50%, var(--accent) 82%, transparent);
@@ -4857,10 +4886,6 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
               opacity var(--duration-fast) var(--ease-out);
 }
 .tabs.is-lens-ready .tab-lens { opacity: .8; }
-.tab-btn.active { animation: tab-lens-in var(--duration-fast) var(--ease-out); }
-@keyframes tab-lens-in {
-  from { opacity: .65; translate: 0 1px; }
-}
 
 /* Site menu entrance + staggered items -------------------------------------- */
 .site-menu-panel {
@@ -5082,14 +5107,10 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
 }
 
 /* Table and sheet finishes --------------------------------------------------- */
-.holdings-table thead th {
-  box-shadow: inset 0 1px 0 var(--spec-wash);
-}
 .holdings-table tbody tr {
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
-  .tab-btn.active,
   .site-menu-item,
   .site-menu-item.is-current .site-menu-icon { animation: none; }
 }
@@ -5201,7 +5222,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   .dashboard .topbar {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    background: linear-gradient(color-mix(in srgb, var(--glass-topbar) 45%, transparent), transparent);
+    background: transparent;
     border-bottom-color: transparent;
     box-shadow: none;
   }
@@ -5212,6 +5233,13 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
       backdrop-filter: none;
     }
   }
+  .dashboard .topbar .site-menu-btn {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .dashboard .topbar .tabs { margin-block: 0; }
+  .dashboard .topbar .tabs .tab-btn.active { color: var(--accent-ink); }
   .dashboard .topbar :is(.tabs, .brand-mark, .site-menu-btn, .tab-btn, .tabs .tab-btn.active),
   .dashboard .panel :is(.deck-dots, .mkt-seg, .dm-seg, .mkt-seg-btn,
       .dm-controls button, .dm-actionbar button, .filter-tab, .panel-load-retry,
@@ -5222,7 +5250,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
     box-shadow: none;
   }
   .dashboard .tabs.is-lens-ready .tab-lens {
-    opacity: .55;
+    opacity: .7;
     box-shadow: none;
   }
   .dashboard .panel :is(.mkt-seg-btn.active, button[aria-pressed="true"],
@@ -5241,14 +5269,14 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
     }
   }
 
-  /* Keep solid sticky columns and overlays. Group ordinary readings by
-     alignment and spacing, leaving status colours and chart marks intact. */
-  .dashboard .panel {
-    --spotlight: var(--glass-pill);
+  /* The canvas carries grouping. Only overlays need a separate plane. */
+  .dashboard .panel :is(.regime-badge, .risk-alert, .macro-cell, .kpi-cell,
+      .inset-block, .mover-card, .pt-row, .bear-case, .dbt-case) {
+    padding-inline: 0;
   }
   .dashboard .panel :is(.hero-rail, .hero-rail-cell, .overview-strip-cell,
       .market-grid, .market-cell, .sv-grid, .sv-cell, .kpi-grid, .kpi-cell,
-      .mkt-breakdown, .mkt-card, .macro-cell, .deck-card, .deck-card .hl-chip,
+      .mkt-breakdown, .mkt-card, .macro-cell, .regime-badge, .add-why, .deck-card, .deck-card .hl-chip,
       .deck-card .today-movers),
   #riskm .risk-grid,
   #riskm .risk-cell {
@@ -5259,7 +5287,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   .dashboard .panel :is(.risk-alert, .inset-block, .infl-row, .peer-div-row,
       .anomaly, .mover-card, .sector-block, .add-campaign-leg, .campaign-market,
       .br-point, .bear-case, .dbt-case, .pt-row, .timing-zone) {
-    background: color-mix(in srgb, var(--glass-track) 45%, transparent);
+    background: transparent;
     border-color: transparent;
     box-shadow: none;
   }
@@ -5310,7 +5338,6 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
     --glass-overlay: var(--surface-1);
   }
   body { background-image: none; }
-  body .card::after { display: none; }
   .dashboard .topbar,
   body .topbar {
     -webkit-backdrop-filter: none; backdrop-filter: none;

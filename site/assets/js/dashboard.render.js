@@ -986,7 +986,6 @@
     if (m.fed_press?.length) {
       const fedDiv = document.createElement('div');
       fedDiv.className = 'fed-latest';
-      fedDiv.style.cssText = 'margin-top:8px;padding: var(--space-2) var(--space-3);background:var(--fill-inset-2);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);font-size:var(--fs-xs);';
       const rows = m.fed_press.slice(0, 3).map(p => {
         // Fed RSS 的 title/link 是外部 XML 原文：文本完整转义；href 只接受
         // https —— escapeHtml 防属性逃逸，但不防 javascript: scheme。
@@ -1567,7 +1566,7 @@
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
-          <td class="num">${fmtMoney(h.current_value, ccy)}</td>
+          <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18)}</td>
           <td class="num cell-stack">
             <div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
@@ -1577,7 +1576,7 @@
             <div class="cell-sub">${escapeHtml(holdingSession || "日期未核实")}</div>
           </td>
           <td class="num cell-stack">
-            <div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
+            <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>

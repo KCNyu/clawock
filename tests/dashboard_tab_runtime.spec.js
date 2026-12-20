@@ -1663,7 +1663,7 @@ async function testDashboardGuides(browser, base) {
           const week = card.locator("#weekly-summary");
           await week.waitFor({ state: "visible" });
           assert.match(await week.innerText(), /盈利日/);
-          assert.match(await card.locator("h3").innerText(), /Weekly/);
+          assert.match(await card.locator("h3").innerText(), /每周/);
           const clipped = await card.evaluate(root => [root, ...root.querySelectorAll(
             "h3, button, #weekly-summary, #weekly-summary div, strong, #daily-pnl-window"
           )].filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth)
@@ -1672,12 +1672,12 @@ async function testDashboardGuides(browser, base) {
           if (dir) await card.screenshot({
             path: path.join(dir, "after-weekly-" + width + ".png"), animations: "disabled" });
           await panel.locator('button[data-mkt="hk"]').click();
-          assert.match(await card.locator("h3").innerText(), /Weekly.*HKD/);
+          assert.match(await card.locator("h3").innerText(), /每周.*HKD/);
           assert.equal(await card.locator('[data-period="weekly"]').getAttribute("aria-pressed"), "true");
           await panel.locator('button[data-mkt="combined"]').click();
           await card.locator('[data-period="daily"]').click();
           assert.equal(await week.isVisible(), false);
-          assert.match(await card.locator("h3").innerText(), /Daily.*USD-eq/);
+          assert.match(await card.locator("h3").innerText(), /每日.*USD-eq/);
         }
         if (tab === "hero" && phase === "after") {
           assert.match(await panel.locator("#portfolio-legs").innerText(), /总成本/);
@@ -2165,10 +2165,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await context.close();
   }
 
-  // — 持仓表：横向滚到底 + 展开一行，冻结列不透明、展开面板留在视口内 —
-  {
+  // Compact rows must fit with evidence open. Wider tables still freeze the ticker on scroll.
+  for (const width of [375, 390, 430, 960]) {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
     });
     const page = await context.newPage();
     await stubLiveOrigin(page);
@@ -2205,8 +2205,31 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         && document.activeElement.isConnected;
     }, openedTicker);
     assert.ok(refocused, "re-rendering the book must keep focus on the same row");
+    if (width <= 430) {
+      const layout = await page.locator("#book-table").evaluate(table => {
+        const wrap = table.closest(".table-wrap");
+        const row = table.querySelector('.book-row[data-open="1"]');
+        const detail = row.nextElementSibling.querySelector(".bd-inner");
+        return {
+          overflow: wrap.scrollWidth - wrap.clientWidth,
+          evidence: detail.clientWidth - wrap.clientWidth,
+          clipped: [...table.querySelectorAll(".book-row td, .sort-btn")]
+            .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.textContent),
+          visible: [...row.cells].filter(cell => cell.clientWidth).length,
+          background: getComputedStyle(row.cells[0]).backgroundColor,
+        };
+      });
+      assert.deepEqual(layout, {
+        overflow: 0, evidence: 0, clipped: [], visible: 6, background: "rgba(0, 0, 0, 0)",
+      }, `compact holdings at ${width}px`);
+      await context.close();
+      continue;
+    }
     await page.evaluate(() => {
       const wrap = document.querySelector("table.book-table").closest(".table-wrap");
+      // Force an overflowing wide ledger even with short fixture values.
+      wrap.style.maxWidth = "600px";
       wrap.scrollLeft = wrap.scrollWidth;
       wrap.dispatchEvent(new Event("scroll"));
     });
@@ -2234,7 +2257,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       };
     });
 
-    assert(m.scrolled > 1, "the holdings table did not scroll horizontally at 390px");
+    assert(m.scrolled > 1, "the holdings table did not scroll horizontally at 960px");
     // 「不透明」= 不是 rgba(...,0) 也不是 transparent。半透明底就是漏字的那个 bug。
     assert(/^rgb\(/.test(m.frozenBg),
       `frozen column is not opaque while scrolled (${m.frozenBg})`);
