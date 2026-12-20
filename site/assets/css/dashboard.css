@@ -5267,6 +5267,7 @@ body .topbar .tabs .tab-btn { border-radius: 999px; }
   }
   body { background-image: none; }
   body .card::after { display: none; }
+  .dashboard .topbar,
   body .topbar {
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: var(--surface-0);
