@@ -673,6 +673,33 @@ jobs:
             ${{ runner.temp }}/workbench-before-shots
           if-no-files-found: warn
 
+  dashboard-engines:
+    needs: scope
+    if: needs.scope.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/clawock-playwright
+        with:
+          browsers: chromium webkit
+      - name: Compare dashboard engines against one published data generation
+        run: |
+          python3 ops/pages/fetch_data_plane.py
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git archive HEAD^1 site | tar -x -C "$RUNNER_TEMP"
+            export BASELINE_SITE="$RUNNER_TEMP/site"
+          fi
+          node tests/dashboard_engines.cjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: dashboard-engines
+          path: dashboard-engines
+          retention-days: 14
+
   browser-tests:
     needs: scope
     if: needs.scope.outputs.ui == 'true'

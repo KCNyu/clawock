@@ -49,6 +49,14 @@
     });
   }
 
+  // Mobile panels own their vertical scroll. Keep one disclosure reachable
+  // at the end of that scroll, including after a swipe or a viewport change.
+  function placeMethods(panel) {
+    const host = pagerLive() ? panel : document.querySelector("footer");
+    const methods = document.getElementById("dashboard-methods");
+    if (methods && host && methods.parentElement !== host) host.append(methods);
+  }
+
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
     setDeskRailTab(t);
@@ -58,6 +66,7 @@
       b.setAttribute("aria-selected", on);
     });
     const activeIndex = TAB_ORDER.indexOf(t);
+    placeMethods(PANELS[activeIndex]);
     PANELS.forEach(p => {
       const panelIndex = TAB_ORDER.indexOf(p.dataset.panel);
       const on = panelIndex === activeIndex;
@@ -450,7 +459,10 @@
     if (t && t !== currentTab()) goToTab(t, false);
   });
 
-  DESKTOP_MQ.addEventListener("change", () => { if (DATA) ensureVisibleCharts(); });
+  DESKTOP_MQ.addEventListener("change", () => {
+    placeMethods(document.querySelector(".panel.active"));
+    if (DATA) ensureVisibleCharts();
+  });
 
   const shadowPortfolioToggle = document.getElementById("shadow-portfolio-toggle");
   if (shadowPortfolioToggle) {
@@ -882,9 +894,9 @@
     const hkt = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}) HKT$/.exec(gen || "");
     const rel = _formatRelative(hkt ? `${hkt[1]}-${hkt[2]}-${hkt[3]}T${hkt[4]}:00+08:00` : gen);
     const absTail = hkt ? `${hkt[4]} HKT`
-      : gen && gen.length > 16 ? gen.slice(11, 16) + " UTC" : (gen || "");
+      : Number.isFinite(Date.parse(gen)) ? dhHktClock(new Date(gen)) + " HKT" : "时间待确认";
     el.textContent = `· 生成于 ${rel} · ${absTail}`;
-    el.title = gen || "";
+    el.title = hkt ? gen : Number.isFinite(Date.parse(gen)) ? dhHktDay(new Date(gen)) + " " + absTail : absTail;
   }
 
   function _announceDataRefresh(message) {

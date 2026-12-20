@@ -484,5 +484,5 @@ def test_blue_lenses_stay_translucent_and_keep_ink_readable(theme):
         previous = opacity
         for base in (card, track):
             face = _paint(value, tokens, base)
-            for surface in (face, _paint(props["--spec-wash"], tokens, face)):
-                assert _contrast(ink, surface) >= AA_NORMAL_TEXT
+            assert "--spec-wash" not in props
+            assert _contrast(ink, face) >= AA_NORMAL_TEXT

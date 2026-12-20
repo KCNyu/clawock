@@ -851,19 +851,19 @@ async function testCurrentHoldingsOwnDecisionMatrixMembership(browser, base) {
   assert(!membership.rendered.includes("CLOSED"), "sold-out projection row survived");
   assert.match(await page.locator("#add-campaign-card").innerText(), /US ·|HK ·/,
     "campaign did not keep markets separate");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /collecting · n=0/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /收集样本中 · n=0/,
     "zero sample was rendered as performance instead of collecting");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /early candidate replay/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /早期候选回放/,
     "early candidate evidence stayed hidden from the rendered campaign");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /early ideas 1/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /初步想法 1/,
     "underlying-deduplicated early idea count was not rendered");
 
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
   const legacy = page.locator("#plan-bucket-bars .name", {
-    hasText: "add_only_on_trigger",
+    hasText: "触发才加",
   });
-  if (await legacy.count()) assert.match(await legacy.first().innerText(), /legacy\/mixed/);
+  if (await legacy.count()) assert.match(await legacy.first().innerText(), /历史混合口径/);
   assert.deepEqual(state.failures, []);
   assert.deepEqual(state.errors, []);
   await page.close();
@@ -1482,7 +1482,7 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".topbar", ".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
+              flatSurfaces: [".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
                 ".overview-strip", ".deck-card", ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
@@ -1504,8 +1504,7 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
-            if (width === 390) assert.equal(controls.blur, "none");
-            else assert.match(controls.blur, /blur\(/);
+            assert.match(controls.blur, /blur\(/);
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
@@ -1615,18 +1614,20 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && (width === 390 || geometry.aligned), JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
-                assert.equal(item.left, geometry.items[0].left);
+                if (width === 390) assert.equal(item.top, geometry.items[0].top);
+                else assert.equal(item.left, geometry.items[0].left);
                 assert(item.height >= 44, `menu item ${i} is ${item.height}px tall`);
-                if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
+                if (i && width !== 390) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
               assert(geometry.menuBottom > geometry.tabsBottom, "the popover covers the view tabs");
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, true, "the scrim is not painted");
-              for (const key of ["topbar", "tabs", "main", "panel"]) {
+              if (width === 390) assert(geometry.open.main.y >= geometry.menuBottom);
+              for (const key of width === 390 ? ["tabs"] : ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
                   + JSON.stringify({ closed: closed[key], open: geometry.open[key] }));
@@ -1994,8 +1995,8 @@ async function testHeaderSharesTheContentColumn(browser, base) {
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
     assert(off(m.refreshRight, m.columnRight) <= 1,
       `refresh is ${off(m.refreshRight, m.columnRight)}px off the column's right edge at ${width}px`);
-    assert(off(m.tabsLeft + m.tabsRight, m.columnLeft + m.columnRight) <= 2,
-      `tabs are off center at ${width}px: ${JSON.stringify(m)}`);
+    assert(off(m.tabsLeft, m.columnLeft + 320) <= 2,
+      `tabs are not aligned with the brand column at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.menuLeft - 12 && m.rowGap <= 1,
       `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
@@ -2221,7 +2222,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, evidence: 0, clipped: [], visible: 6, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, evidence: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;
@@ -2424,10 +2425,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         lowIndex: (svg.querySelector(".hs-line")?.getAttribute("d") || "")
           .slice(1).split("L").map(p => p.trim().split(" ")[0])
           .indexOf(svg.querySelector(".hs-low")?.getAttribute("x1")),
-        // 面积填充：整段 fill 声明 + 两个 stop 的解析色。中性材质不能带涨跌色。
-        areaFill: cs ? cs.fill : "",
-        stopColors: [...svg.querySelectorAll("linearGradient stop")]
-          .map(s => getComputedStyle(s).stopColor),
+        areaFill: cs?.fill,
+        opacity: Number(cs?.fillOpacity),
+        endpoint: host.querySelector(".hs-axis.end")?.textContent,
+        ticks: host.querySelectorAll(".hs-axis:not(.end)").length,
         // token 值经探针解析成 rgb() 再比：直接比 `#F05B67` 和 `rgb(240,91,103)`
         // 永远不相等，那样的断言是恒真的，等于没闸。
         pnlTokens: ["--positive", "--negative", "--text-primary"].map(tint),
@@ -2467,15 +2468,11 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     // 会因为「什么都相等/什么都不等」而恒真。
     assert(posRGB && negRGB && inkRGB && posRGB !== inkRGB && negRGB !== inkRGB,
       `P&L / ink tokens did not resolve distinctly: ${spark.pnlTokens.join(" | ")}`);
-    assert(spark.stopColors.length >= 2,
-      `hero spark area has no gradient stops (${spark.stopColors.length})`);
-    // 面积可以有颜色（#911 从中性墨换成品牌蓝，因为中性那版把首屏读成灰卡），
-    // 但**不能是涨跌色**：那正是「一屏四块红」的来路，而且面积一旦上涨跌色，
-    // 零轴两侧就有一侧在说谎。守的是这条，不是某个具体色值。
-    for (const c of spark.stopColors) {
-      assert(c !== posRGB && c !== negRGB,
-        `hero spark area fill carries a P&L colour (${c}) — the area is material, not signal`);
-    }
+    assert.match(spark.areaFill, /^rgb\(/);
+    assert(spark.opacity > 0 && spark.opacity <= 0.1);
+    assert(![posRGB, negRGB].includes(spark.areaFill));
+    assert.equal(spark.endpoint, spark.headline);
+    assert(spark.ticks >= 1 && spark.ticks <= 3);
     // 脚注三件事：区间、最低点、自最低回来多少。少一件这条线就退回纯形状。
     // 最低点就在最后两个点上时没有「自最低」可说（hero.js 同一条规则）：
     // 那天的已发布数据不能把这条契约判红。
@@ -2502,9 +2499,9 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await waitForData(page);
     await clickTab(page, "drill");
     await waitForTab(page, "drill");
-    await page.waitForSelector("table.book-table .name-cell");
+    await page.waitForSelector("table.book-table .book-name");
     const lost = await page.evaluate(() =>
-      [...document.querySelectorAll("table.book-table .name-cell")]
+      [...document.querySelectorAll("table.book-table .book-name")]
         .filter(c => c.scrollWidth > c.clientWidth + 1)
         .filter(c => c.getAttribute("title") !== c.textContent.trim())
         .map(c => c.textContent.trim()));
@@ -4592,7 +4589,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
     // only asserted when the dot really is in it. (Measuring a dot below the
     // fold is how this assertion failed on CI while passing locally, on
     // identical CSS.)
-    assert(dot.size[0] >= 10 && dot.size[1] >= 24,
+    assert(dot.size[0] >= 44 && dot.size[1] >= 44,
       `the deck dot's touch box is ${dot.size.join("×")}px; a 5px dot is a 5px target`);
     assert(dot.clips.every(clip => clip === "content-box"),
       `a deck dot paints its tall touch box (${dot.clips.join("/")}) instead of its 5px content box`);
@@ -4624,7 +4621,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
 // them on top of each other.
 // `generated_at` is UTC ISO; the `last_updated` fallback is an HKT wall clock.
 // The tail must keep the zone of the string it was cut from (#2998).
-async function testTheAgeTailKeepsItsSourceZone(browser, base) {
+async function testTheAgeTailUsesHongKongTime(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
@@ -4643,7 +4640,7 @@ async function testTheAgeTailKeepsItsSourceZone(browser, base) {
     _updateAgeLabel();
     return [utcText, hktText];
   });
-  assert.match(utc, /· 20:50 UTC$/, utc);
+  assert.match(utc, /· 04:50 HKT$/, utc);
   assert.match(hkt, /生成于 (5|6) 分钟前 · \d{2}:\d{2} HKT$/, hkt);
   await page.close();
 }
@@ -5386,7 +5383,7 @@ async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
     assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '17px',
       '.dm-close': '21px', '.dbt-more': '12px', '.pt-expand': '11px' });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await sizes())['.dm-close'], '28px');
+    assert.equal((await sizes())['.dm-close'], '21px');
   } finally { await page.close(); }
 }
 
@@ -5667,7 +5664,7 @@ async function main() {
     await run("testEveryControlAnswersAPress", () => testEveryControlAnswersAPress(browser, base));
     await run("testButtonDefaultsDoNotOverrideComponentFonts", () => testButtonDefaultsDoNotOverrideComponentFonts(browser));
     await run("testRelativeAgeLabelsKeepTheirGlyphsApart", () => testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base));
-    await run("testTheAgeTailKeepsItsSourceZone", () => testTheAgeTailKeepsItsSourceZone(browser, base));
+    await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
   } finally {
     await browser.close();

@@ -166,6 +166,12 @@
   // and what would settle it, and what each entry shape has been worth against
   // a baseline. Nothing here is computed in the browser; every number is
   // projected from the brief context or from an `add_shapes` run card.
+  const ACTION_LABELS = {
+    cut: "砍仓", trim: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
+    add_on_breakout: "突破加仓", hold_and_watch: "持有观察", watch: "观察", t_only: "仅日内交易",
+  };
+  const actionLabel = value => ACTION_LABELS[value] || String(value || DASH).replaceAll("_", " ");
+  const riskText = value => stripEmoji(value).replace(/driven_by=risk_rule/g, "风控规则");
   const ADD_VERDICT_LABEL = { candidate: "候选", wait: "等", reject: "挡住" };
   const ADD_FAMILY_LABEL = {
     price_relative_factor: "价格相对 · 量化因子",
@@ -179,6 +185,13 @@
     deep_dip: "深跌",
   };
 
+  const EVIDENCE_LABEL = {
+    dates: "覆盖交易日", prospective_dates: "前瞻交易日", history_dates: "历史交易日",
+    price_coverage: "价格覆盖率", hit_rate_ci: "命中率置信区间", hit_rate_c: "命中率",
+    signed_residual_ci: "有向残差置信区间",
+  };
+  const evidenceLabel = key => EVIDENCE_LABEL[key] || "其他证据条件";
+
   function renderAddSide() {
     const card = document.getElementById("add-side-card");
     const body = document.getElementById("add-side-body");
@@ -191,7 +204,7 @@
     const parts = [];
 
     if (data.pending) {
-      parts.push(`<div class="empty-state">加仓读数要等下一次盘前简报生成（本条从简报 context 投影，不在面板里重算）。</div>`);
+      parts.push(`<div class="empty-state">加仓读数要等下一次盘前简报生成（本条来自盘前简报）。</div>`);
     } else {
       const chip = (key, cls) =>
         `<span class="add-chip ${cls}">${ADD_VERDICT_LABEL[key]} <b>${counts[key] ?? 0}</b></span>`;
@@ -206,7 +219,7 @@
 
     const families = data.families || [];
     if (families.length) {
-      parts.push(`<div class="sub-block-head">证据族开机状态</div>`);
+      parts.push(`<div class="sub-block-head">证据统计</div>`);
       parts.push(`<div class="add-families">` + families.map(row => {
         const label = ADD_FAMILY_LABEL[row.name] || row.name;
         const progress = row.progress;
@@ -214,8 +227,8 @@
           ? Math.min(100, Math.round(progress.have / progress.need * 100)) : (row.active ? 100 : 0);
         const formatProgress = progress?.counter === "price_coverage" ? value => fixed(value, 2) : numText;
         const detail = row.active ? "已激活"
-          : progress ? `${progress.counter} ${formatProgress(progress.have)}/${formatProgress(progress.need)}`
-          : (row.blockers || []).join("、") || "预热中";
+          : progress ? `${evidenceLabel(progress.counter)} ${formatProgress(progress.have)}/${formatProgress(progress.need)}`
+          : (row.blockers || []).map(evidenceLabel).join("、") || "预热中";
         const bar = progress || row.active
           ? `<span class="add-family-bar"><i style="width:${pctDone}%"></i></span>` : "";
         return `<div class="add-family${bar ? "" : " is-blocked"}">` +
@@ -268,14 +281,14 @@
         `<th>形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
         `</tr></thead><tbody>${bodyRows}${baseRow}</tbody></table></div>`);
       parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行 regime` +
-        `${study.run_id ? ` · <code>${escapeHtml(study.run_id)}</code>` : ""}</p>`);
+        `</p>`);
     }
 
     const track = data.track_record || {};
     const trackParts = Object.entries(track)
       .filter(([, seat]) => seat && seat.settled)
       .map(([action, seat]) =>
-        `<code>${escapeHtml(action)}</code> ${hitRate(seat.hit_rate)} ` +
+        `${escapeHtml(actionLabel(action))} ${hitRate(seat.hit_rate)} ` +
         `<span class="muted">(${seat.win}胜/${seat.loss}负${seat.flat ? `/持平${seat.flat}` : ""}, n=${seat.settled})</span>`);
     if (trackParts.length) {
       parts.push(`<p class="chart-hint"><b>历史命中率</b>（T+1，假设成交）：${trackParts.join(" · ")}</p>`);
@@ -289,6 +302,20 @@
     const list = document.getElementById("watch-levels-list");
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
+    const summary = document.getElementById("actions-summary");
+    if (summary) {
+      const counts = DATA.add_side?.counts;
+      const names = items => [...new Set(items.map(item => item.ticker).filter(Boolean))].join("、");
+      const movements = DATA.today_movers;
+      const alerts = DATA.anomalies;
+      const line = (label, value, tab) =>
+        `<button class="overview-jump" type="button" data-jump-tab="${tab}"><b>${label}</b> ${escapeHtml(value)} →</button>`;
+      summary.innerHTML = line("判定", counts && !DATA.add_side.pending
+        ? `加仓候选 ${counts.candidate ?? 0} · 等待 ${counts.wait ?? 0} · 拦截 ${counts.reject ?? 0}`
+        : "待盘前简报更新", "hero")
+        + line("异动", movements ? names(movements) || "暂无异动" : "待行情更新", "drill")
+        + line("异常", alerts ? names(alerts) || `${alerts.length} 项` : "待风控更新", "risk");
+    }
     const daily = (safe(DATA, "daily_actions") || []).flatMap(view =>
       view.lines.map(cond => ({ who: view.market.toUpperCase() + " " + view.session, cond })));
     if (daily.length) rows.unshift({ who: "日计划快照", cond: "盘中临时回转以最新盯盘卡及撤单时间为准" }, ...daily);
@@ -378,6 +405,15 @@
     card.style.display = "";
   }
 
+  function labelCompactRows() {
+    for (const table of document.querySelectorAll(".panel.active :is(#quant-table, #t0-table, .add-table)")) {
+      const headings = [...table.tHead.rows[0].cells].map(th => th.textContent.trim());
+      for (const row of table.tBodies[0].rows) {
+        for (const cell of row.cells) cell.dataset.heading = headings[cell.cellIndex];
+      }
+    }
+  }
+
   const TAB_RENDERERS = {
     drill: [
       renderBook, renderAddCampaign, renderShadowPortfolioCard,
@@ -388,11 +424,11 @@
     ],
     market: [
       renderQuantSignals, renderT0Setups, renderCatalysts, renderInfluencer,
-      renderNewsDigest, renderMacro, renderPeerDivergence, renderSectorContext,
+      renderNewsDigest, renderMacro, renderPeerDivergence, renderSectorContext, labelCompactRows,
     ],
     plan: [
       renderAddSide, renderWatchLevels, renderPlanTimeline,
-      renderBearCases, renderHiddenConcentration,
+      renderBearCases, renderHiddenConcentration, labelCompactRows,
     ],
     reflect: [
       renderHonesty, renderBehavioralReview, renderDecisionAudit, renderCalibBadge,
@@ -500,7 +536,7 @@
           <span class="icon" aria-hidden="true"></span>
           <div class="body">
             <span class="ticker">${escapeHtml(a.ticker || DASH)}</span>
-            <span class="muted"> · ${escapeHtml(a.type || "")}</span>
+            <span class="muted"> · ${escapeHtml(({ high_weight_loss: "重仓亏损", leveraged_etf_stop: "杠杆基金止损" })[a.type] || "风险提示")}</span>
             <div class="detail">${escapeHtml(a.detail || "")}</div>
           </div>
         </div>
@@ -549,7 +585,7 @@
       }
     }
     if (!sectors.length) {
-      wrap.innerHTML = '<div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>';
+      wrap.innerHTML = '<div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>';
       return;
     }
     const escape = s => String(s == null ? "" : s).replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;","\"":"&quot;"}[c]));
@@ -1322,7 +1358,7 @@
     if (underlying) risk.push(kv("杠杆腿标的", escapeHtml(underlying)));
     for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
       for (const row of rows || []) {
-        const note = [row.detail, row.action].filter(Boolean).map(x => stripEmoji(x)).join(" · ");
+        const note = [row.detail, row.action].filter(Boolean).map(riskText).join(" · ");
         risk.push(`<div class="bd-note neg">${label} · ${escapeHtml(note || DASH)}</div>`);
       }
     }
@@ -1370,7 +1406,7 @@
       + e.decisions.slice(0, 3).map(d => kv(d.date || DASH, escapeHtml(d.action || DASH))).join("") + "</div>");
 
     const acts = (e.plans || []).slice(0, 3).map(a =>
-      kv(`${escapeHtml(a.date || "")} ${escapeHtml(a.action || "")}`,
+      kv(`${escapeHtml(a.date || "")} ${escapeHtml(actionLabel(a.action))}`,
          a.confidence == null ? "" : "conf " + Math.round(a.confidence * 100) + "%")
       + (a.rationale ? `<div class="bd-note">${escapeHtml(String(a.rationale))}</div>` : "")).join("");
     const fills = (e.fills || []).slice(0, 3).map(f =>
@@ -1410,14 +1446,14 @@
 
     const meta = document.getElementById("book-heat-meta");
     if (!cells.length) {
-      el.innerHTML = '<div class="empty-state">无历史序列</div>';
+      el.innerHTML = '<div class="empty-state">历史报价不足，待下个收盘后更新 · <a href="assets/data/dashboard.json">数据来源</a></div>';
       if (meta) meta.textContent = "";
       return;
     }
     const n = Math.max(...cells.map(c => c.diffs.length));
     // 满量程夹在 [2.5%, 9%]：低波动的日子不该被拉成满色，高波动的也不该全部撞顶
     const full = Math.max(2.5, Math.min(9, Math.max(...cells.flatMap(c => c.diffs.map(Math.abs)))));
-    if (meta) meta.textContent = `满色 ±${fixed(full, 1)}%`;
+    if (meta) meta.textContent = `色阶参考 ±${fixed(full, 1)}%`;
 
     const head = `<div class="bh-row bh-head"><div class="bh-tk">标的</div>`
       + Array.from({ length: n }, (_, i) =>
@@ -1428,8 +1464,7 @@
       const pad = n - c.diffs.length;
       const blanks = Array.from({ length: pad }, () => `<div class="bh-c is-empty"></div>`).join("");
       const heat = c.diffs.map(d => {
-        // gamma 提亮弱值：线性 alpha 会让 ±1% 的格子近乎全白，读起来像窟窿
-      const a = Math.pow(Math.min(Math.abs(d) / full, 1), 0.62) * 0.13 + 0.05;
+        const a = d === 0 ? 0 : Math.abs(d) >= full / 2 ? 0.18 : 0.09;
         const rgb = d >= 0 ? "var(--heat-up)" : "var(--heat-down)";
         return `<div class="bh-c" style="background:color-mix(in srgb, ${rgb} ${(a * 100).toFixed(0)}%, transparent)"`
           + ` title="${escapeHtml(c.ticker)} ${d >= 0 ? "+" : ""}${fixed(d, 2)}%">${fixed(d, 1)}</div>`;
@@ -1441,6 +1476,7 @@
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));
+    el.style.setProperty("--heat-mobile-cols", String(Math.min(5, n)));
     el.innerHTML = head + body;
   }
 
@@ -1557,10 +1593,12 @@
       const proxyMark = (e.proxy || (q && q.is_proxy))
         ? `<sup class="muted" title="杠杆ETF · 量化列取底层 ${escapeHtml(e.proxy || q.source_ticker || "")}">▵</sup>` : "";
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
-      const quoteSource = h.quote_status?.source || "";
+
+      const sessionDetail = `<div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
+        <div>标的涨跌 ${prevCloseMissing ? "未知（缺可信前收）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
       return `
         <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span></td>
+          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span><small class="book-name" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</small></td>
           <td class="name-cell col-p2" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</td>
           <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
@@ -1568,19 +1606,15 @@
           <td class="num">${price(h.current_price, ccy)}</td>
           <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18)}</td>
-          <td class="num cell-stack">
-            <div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
-            ${prevCloseMissing
-              ? `<div class="cell-sub" title="${escapeHtml(quoteSource)}">标的涨跌未知（缺可信前收）</div>`
-              : `<div class="cell-sub ${pnlClass(h.today_change_pct)}">标的涨跌 ${fmtPct(h.today_change_pct)}</div>`}
-            <div class="cell-sub">${escapeHtml(holdingSession || "日期未核实")}</div>
-          </td>
+          <td class="num cell-stack">${sessionDetail}</td>
           <td class="num cell-stack">
             <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>
-        <tr class="book-detail" data-open="${open}"><td colspan="10"><div class="bd-wrap"><div class="bd-inner">${bookDetail(h, e)}</div></div></td></tr>`;
+        <tr class="book-detail" data-open="${open}"><td colspan="10"><div class="bd-wrap"><div class="bd-inner">
+          <div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${fmtMoney(h.current_value, ccy)}
+            · ${escapeHtml(v.label)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}</div></div></td></tr>`;
     }).join("");
     if (focusedTicker != null) {
       const row = [...tbody.querySelectorAll("tr.book-row")]
@@ -1655,7 +1689,7 @@
     const note = document.getElementById("book-note");
     if (note) {
       // 只在降级时说话：表头、展开箭头和 ▵ 的 title 已经说明了怎么读。
-      note.textContent = usedProjection ? "" : "兼容模式：等待 projection。";
+      note.textContent = usedProjection ? "" : "兼容模式：等待最新简报。";
       note.hidden = usedProjection;
     }
     const meta = document.getElementById("book-meta");
@@ -1718,6 +1752,12 @@
     };
     const thead = document.querySelector("#book-table thead");
     if (thead && thead.dataset.wired !== "1") {
+      const more = document.getElementById("book-sort");
+      if (more) more.onchange = () => {
+        const heading = [...sortHeads].find(th => th.dataset.sort === more.value);
+        heading?.querySelector("button")?.click();
+        more.value = "";
+      };
       thead.dataset.wired = "1";   // renderBook() runs on every refresh; listeners must not stack
       sortHeads.forEach(th => {
         const btn = th.querySelector("button.sort-btn");
@@ -1743,21 +1783,21 @@
     if (!card || !body || !evidence || !status) return;
     const campaign = safe(DATA, "brief_projection", "add_campaign");
     if (!campaign) {
-      status.textContent = "projection missing";
+      status.textContent = "等待简报";
       status.className = "badge muted";
-      body.innerHTML = '<div class="empty-state">当前公开 projection 还没有 campaign 字段；不是零信号。</div>';
+      body.innerHTML = '<div class="empty-state">加仓数据尚未发布，请在下次盘前查看<a href="briefs.html">简报</a>。</div>';
       evidence.innerHTML = "";
       return;
     }
     if (campaign.status !== "current") {
-      status.textContent = "pre-policy packet";
+      status.textContent = "历史简报";
       status.className = "badge muted";
-      body.innerHTML = `<div class="revision-note"><b>尚无当前生产 receipt。</b> 这份 brief packet 早于新 campaign 上线，不能据此声称所有持仓都被拒绝。packet ${escapeHtml(campaign.packet_generated_at || "—")}</div>`;
+      body.innerHTML = `<div class="revision-note"><b>当前策略尚无结果。</b> 这份简报早于策略上线，不能据此判定所有持仓都被拒绝。</div>`;
     } else {
       const d = campaign.diagnostics || {};
       const tiers = d.tier_counts || {};
-      // h3 和徽章之间没有分隔符，线上渲染成「ADD CAMPAIGNideas 0 · authority 0/10」
-      status.textContent = `· ideas ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · authority ${d.authority_candidate_count || 0}/${d.held_names || 0}`;
+      // h3 和徽章之间没有分隔符，线上渲染成「ADD CAMPAIGNideas 0 · 授权 0/10」
+      status.textContent = `· 想法 ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · 授权 ${d.authority_candidate_count || 0}/${d.held_names || 0}`;
       status.className = "badge muted";
       const stateLabel = {
         eligible: "可执行", waiting_timing: "等技术位", risk_blocked: "风险拦截",
@@ -1815,36 +1855,36 @@
         });
         const summaryParts = [...counts.entries()].map(([lbl, n]) => `${lbl} ${n}`).join(" · ");
         const names = inLeg.map(r => escapeHtml(r.ticker || "?")).join(" · ");
-        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} holdings</h4>`
+        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} 只持仓</h4>`
           + `<details class="campaign-fold"><summary>${inLeg.length} 只：${escapeHtml(summaryParts)}<span class="campaign-fold-names">${names}</span></summary>`
           + inLeg.map(candidateRow).join("") + `</details></section>`;
       };
-      body.innerHTML = `<div class="campaign-summary">packet ${escapeHtml(campaign.packet_generated_at || "—")} · generation ${escapeHtml(campaign.context_generation_id || "—")} · early ideas ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · early exploration ideas ${d.early_exploration_ready_idea_count ?? d.early_exploration_ready_count ?? 0} · mature validated ${tiers.validated || 0} / exploration ${tiers.exploration || 0}</div><div class="add-campaign-legs">${legBlock("US")}${legBlock("HK")}</div>`;
+      body.innerHTML = `<div class="campaign-summary">初步想法 ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · 早期探索 ${d.early_exploration_ready_idea_count ?? d.early_exploration_ready_count ?? 0} · 成熟验证 ${tiers.validated || 0} / 探索 ${tiers.exploration || 0}</div><div class="add-campaign-legs">${legBlock("US")}${legBlock("HK")}</div>`;
     }
 
     const run = campaign.run_card;
     if (!run) {
-      evidence.innerHTML = '<div class="revision-note"><b>独立 run card 未发布。</b> 当前只显示生产候选状态，不显示回测结论。</div>';
+      evidence.innerHTML = '<div class="revision-note"><b>独立验证结果未发布。</b> 当前只显示生产候选状态，不显示回测结论。</div>';
       return;
     }
     const coverage = run.coverage || {};
     const horizon = (market, key) => {
       const row = safe(run, "markets", market, key) || {};
-      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>collecting · n=0</span></div>`;
+      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>收集样本中 · n=0</span></div>`;
       const ret = row.mean_return == null ? "—" : `${row.mean_return >= 0 ? "+" : ""}${fixed(row.mean_return * 100, 2)}%`;
       const hit = row.hit_rate == null ? "—" : `${fixed(row.hit_rate * 100, 1)}%`;
-      return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>n=${row.n} · mean ${ret} · hit ${hit}</span></div>`;
+      return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>n=${row.n} · 均值 ${ret} · 命中率 ${hit}</span></div>`;
     };
-    const market = key => `<section class="campaign-market"><h4>${key.toUpperCase()} interaction</h4>${horizon(key, "t1")}${horizon(key, "t5")}${horizon(key, "t20")}</section>`;
+    const market = key => `<section class="campaign-market"><h4>${key.toUpperCase()} 联合信号</h4>${horizon(key, "t1")}${horizon(key, "t5")}${horizon(key, "t20")}</section>`;
     const auth = coverage.authority_classifications || {};
     const earlyHorizon = (marketKey, horizonKey) => {
       const row = safe(run, "early_trend", marketKey, "observed", horizonKey) || {};
       const ret = row.mean_return == null ? "—" : `${row.mean_return >= 0 ? "+" : ""}${fixed(row.mean_return * 100, 2)}%`;
       const hit = row.hit_rate == null ? "—" : `${fixed(row.hit_rate * 100, 1)}%`;
-      return `${horizonKey.toUpperCase()} n=${row.n ?? 0} · mean ${ret} · hit ${hit}`;
+      return `${horizonKey.toUpperCase()} n=${row.n ?? 0} · 均值 ${ret} · 命中率 ${hit}`;
     };
     const earlyCoverage = coverage.early_trend || {};
-    evidence.innerHTML = `<div class="campaign-evidence-head"><b>Independent run card · ${escapeHtml(run.run_id || "—")} · 生成 ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "日期未记录")}</b><span>diagnostic / collecting，不是 validated alpha</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>early candidate replay</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · observed ${earlyCoverage.observed_candidates ?? 0}, information-confirmed ${earlyCoverage.information_confirmed ?? 0}, exploration-ready ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">factor ${coverage.factor_dates ?? "—"} dates · information ${coverage.information_dates ?? "—"} · overlap ${coverage.overlap_dates ?? "—"} · prospective ${coverage.prospective_information_dates ?? "—"} · authority none ${auth.none ?? 0} / explore ${auth.exploration ?? 0} / validated ${auth.validated ?? 0}</div>`;
+    evidence.innerHTML = `<div class="campaign-evidence-head"><b>独立验证 · 生成 ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "日期未记录")}</b><span>收集样本中，尚未验证</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>早期候选回放</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · 观察 ${earlyCoverage.observed_candidates ?? 0}，信息确认 ${earlyCoverage.information_confirmed ?? 0}，可探索 ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">因子覆盖 ${coverage.factor_dates ?? "—"} 日 · 信息 ${coverage.information_dates ?? "—"} · 重叠 ${coverage.overlap_dates ?? "—"} · 前瞻 ${coverage.prospective_information_dates ?? "—"} · 未授权 ${auth.none ?? 0} / 探索 ${auth.exploration ?? 0} / 已验证 ${auth.validated ?? 0}</div>`;
   }
 
   function shadowCostTitle(assumptions, leg) {
@@ -2027,10 +2067,11 @@
     const cap = Number(((safe(DATA, "risk_guardrail") || {}).caps || {}).us_beta_max);
     const usBetaMax = cap > 0 ? cap : NaN;
     const formatNumber = v => fixed(Number(v), 2);
+    let hasMissingRisk = false;
     const setNum = (id, v, fmt = 'num') => {
       const el = document.getElementById(id);
       if (!el) return;
-      if (v == null || isNaN(v)) { el.textContent = DASH; el.className = "val neutral"; return; }
+      if (v == null || isNaN(v)) { hasMissingRisk = true; el.textContent = DASH; el.className = "val neutral"; return; }
       let text;
       if (fmt === 'pct') text = fixed(v * 100, 1) + '%';
       else if (fmt === 'pct_signed') text = (v >= 0 ? '+' : '') + fixed(v * 100, 1) + '%';
@@ -2053,6 +2094,8 @@
     setNum('risk-sharpe', combined.sharpe_30d);
     setNum('risk-margin', lev.margin_at_risk_pct);  // already in pct form
 
+    const missing = document.getElementById("risk-missing");
+    if (missing) missing.hidden = !hasMissingRisk;
     const alerts = r.alerts || [];
     document.getElementById('risk-alert-count').textContent = alerts.length ? `(${alerts.length})` : '';
     const ALERT_ZH = {
@@ -2150,8 +2193,8 @@
          ${age || ''}
        </div>`;
     const rows = [
-      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: stripEmoji(b.action), age: guardrailAgeLabel(b) })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: stripEmoji(s.action), age: guardrailAgeLabel(s) })),
+      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
+      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -2478,7 +2521,7 @@
     const d = (driven_by || "").trim().toLowerCase();
     const m = DRIVER_META[d];
     if (!m) return "";
-    return `<span class="drv-chip" title="driven_by=${d}（该信号源的 30d edge 见 Calibration·By Driver 卡）">${m.label}</span>`;
+    return `<span class="drv-chip" title="该信号源的近 30 日表现见复盘">${m.label}</span>`;
   }
 
   function unresolvedReasonLabel(reason) {
@@ -3031,9 +3074,7 @@
     if (!container) return;
     const buckets = ["cut", "trim_on_rebound", "add_only_on_trigger", "add_on_breakout", "hold_and_watch", "watch", "t_only"];
     const perBucket = calib.by_action || {};
-    const bucketLabel = b => b === "add_only_on_trigger"
-      ? "add_only_on_trigger · legacy/mixed"
-      : b;
+
 
     const rows = buckets
       .map(b => ({ name: b, cal: perBucket[b] }))
@@ -3051,7 +3092,7 @@
         const followTxt = r.cal.avg_benefit_pct != null ? ` · avg ${r.cal.avg_benefit_pct >= 0 ? "+" : ""}${fixed(r.cal.avg_benefit_pct, 2)}%` : "";
         return `
           <div class="bucket-row">
-            <div class="name">${bucketLabel(r.name)}</div>
+            <div class="name">${escapeHtml(actionLabel(r.name))}</div>
             <div class="bar-wrap">
               <div class="bar-fill ${wCls}${lowN}" style="--fill:${wr == null ? 0 : (wr / 100).toFixed(3)}"></div>
             </div>
@@ -3152,7 +3193,7 @@
             <div class="pt-region">${region}</div>
           </div>
           <div class="pt-body">
-            <div class="pt-action">${escapeHtml(a.action || DASH)}${bucketWinBadge(a.action)}${driverChip(a.driven_by)} · ${escapeHtml(a.strategy_id || DASH)}</div>
+            <div class="pt-action">${escapeHtml(actionLabel(a.action))}${bucketWinBadge(a.action)}${driverChip(a.driven_by)}</div>
             <div class="pt-trigger">${escapeHtml(trig)}</div>
             ${cond}
             ${rationale}
@@ -3536,7 +3577,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">No trigger data yet.</div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已结算触发样本，待下次收盘后更新 · <a href="briefs.html">简报</a></div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: "改/砍这类")
@@ -3560,7 +3601,7 @@
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";
       return `
         <div class="trig-row">
-          <div class="trig-name">${escapeHtml(e.name)}</div>
+          <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
           <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>
@@ -3582,8 +3623,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">No driver data yet — '
-        + 'plan actions need a driven_by tag (backfilling from next brief).</div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已标注的信号来源，请在下次盘前查看<a href="briefs.html">简报</a>。</div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: 哪个消息源最该降权)
@@ -3607,7 +3647,7 @@
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";
       return `
         <div class="trig-row">
-          <div class="trig-name">${escapeHtml(e.name)}</div>
+          <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
           <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>
