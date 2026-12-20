@@ -772,7 +772,7 @@
         `<span class="${pnlClass(dd)}">${heroMoney(dd, "USD")}</span>`,
         railMeter(recov, `峰值 ${heroMoney(hi, "USD")} · ${String(hiAt || "").slice(5)}`));
     }
-    railEl.innerHTML = [
+    railEl.innerHTML = `<h4>敞口分布</h4>` + [
       cell("美股", withDelta(fmtMoney(us.value_usd, "USD"),
         `${heroMoney(us.pnl_usd, "USD")} · ${fmtPct(us.pnl_pct)}`, pnlClass(us.pnl_usd)),
         railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us"),
@@ -946,7 +946,7 @@
         : "")
       + `</span>`;
 
-    const gridYs = [H * 0.33, H * 0.67].filter(gy => Math.abs(gy - zeroY) > 22);
+    const gridYs = [y(hi), y(lo)].filter(gy => Math.abs(gy - zeroY) > 22);
     const gridLines = gridYs.map(gy =>
       `<line class="hs-grid" x1="0" y1="${gy.toFixed(1)}" x2="${W}" y2="${gy.toFixed(1)}"/>`
     ).join("");
@@ -957,10 +957,6 @@
       `<div class="hs-plot">`
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
       + ` role="img" aria-label="${escapeHtml(label)}">`
-      + `<defs><linearGradient id="hs-fade" gradientUnits="objectBoundingBox"`
-      + ` x1="0" y1="0" x2="0" y2="1">`
-      + `<stop offset="0" class="hs-fade-near"/><stop offset="1" class="hs-fade-far"/>`
-      + `</linearGradient></defs>`
       + gridLines
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
@@ -968,6 +964,9 @@
       + ` x2="${x(li).toFixed(1)}" y2="${y(lowest).toFixed(1)}"/>`
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
+      + [...new Set([0, hi, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
+        .map(v => `<span class="hs-axis" style="top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
+      + `<span class="hs-axis end" style="top:${endY}">${heroMoney(last, "USD")}</span>`
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
       + ` aria-valuemin="0" aria-valuemax="${vals.length - 1}"`
       + ` aria-valuenow="${vals.length - 1}"`
@@ -1193,7 +1192,7 @@
     if (!host) return;
     const sv = safe(DATA, "crawl_visibility");
     if (!sv || !sv.available) {
-      host.innerHTML = '<p class="muted">还没有读数。每周一 UTC 06:30 量一次，'
+      host.innerHTML = '<p class="muted">还没有读数。每周一 14:30 HKT 量一次，'
         + '第一次跑完这里就有数字。</p>';
       return;
     }
@@ -1637,6 +1636,7 @@
       paintDots(active);
     }
     function paintDots(active = visualIndex()) {
+      dotsBox.dataset.page = `${active + 1}/${n}`;
       dots.forEach((d, i) => d.setAttribute("aria-current", i === active ? "true" : "false"));
     }
     function spring(target) {

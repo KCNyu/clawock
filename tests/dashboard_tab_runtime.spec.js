@@ -1482,7 +1482,7 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".topbar", ".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
+              flatSurfaces: [".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
                 ".overview-strip", ".deck-card", ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
@@ -1504,8 +1504,7 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
-            if (width === 390) assert.equal(controls.blur, "none");
-            else assert.match(controls.blur, /blur\(/);
+            assert.match(controls.blur, /blur\(/);
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
@@ -1615,18 +1614,20 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && (width === 390 || geometry.aligned), JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
-                assert.equal(item.left, geometry.items[0].left);
+                if (width === 390) assert.equal(item.top, geometry.items[0].top);
+                else assert.equal(item.left, geometry.items[0].left);
                 assert(item.height >= 44, `menu item ${i} is ${item.height}px tall`);
-                if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
+                if (i && width !== 390) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
               assert(geometry.menuBottom > geometry.tabsBottom, "the popover covers the view tabs");
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, true, "the scrim is not painted");
-              for (const key of ["topbar", "tabs", "main", "panel"]) {
+              if (width === 390) assert(geometry.open.main.y >= geometry.menuBottom);
+              for (const key of width === 390 ? ["tabs"] : ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
                   + JSON.stringify({ closed: closed[key], open: geometry.open[key] }));
@@ -1994,8 +1995,8 @@ async function testHeaderSharesTheContentColumn(browser, base) {
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
     assert(off(m.refreshRight, m.columnRight) <= 1,
       `refresh is ${off(m.refreshRight, m.columnRight)}px off the column's right edge at ${width}px`);
-    assert(off(m.tabsLeft + m.tabsRight, m.columnLeft + m.columnRight) <= 2,
-      `tabs are off center at ${width}px: ${JSON.stringify(m)}`);
+    assert(off(m.tabsLeft, m.columnLeft + 320) <= 2,
+      `tabs are not aligned with the brand column at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.menuLeft - 12 && m.rowGap <= 1,
       `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
@@ -2221,7 +2222,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, evidence: 0, clipped: [], visible: 6, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, evidence: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;
@@ -4592,7 +4593,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
     // only asserted when the dot really is in it. (Measuring a dot below the
     // fold is how this assertion failed on CI while passing locally, on
     // identical CSS.)
-    assert(dot.size[0] >= 10 && dot.size[1] >= 24,
+    assert(dot.size[0] >= 44 && dot.size[1] >= 44,
       `the deck dot's touch box is ${dot.size.join("×")}px; a 5px dot is a 5px target`);
     assert(dot.clips.every(clip => clip === "content-box"),
       `a deck dot paints its tall touch box (${dot.clips.join("/")}) instead of its 5px content box`);
@@ -4624,7 +4625,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
 // them on top of each other.
 // `generated_at` is UTC ISO; the `last_updated` fallback is an HKT wall clock.
 // The tail must keep the zone of the string it was cut from (#2998).
-async function testTheAgeTailKeepsItsSourceZone(browser, base) {
+async function testTheAgeTailUsesHongKongTime(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
@@ -4643,7 +4644,7 @@ async function testTheAgeTailKeepsItsSourceZone(browser, base) {
     _updateAgeLabel();
     return [utcText, hktText];
   });
-  assert.match(utc, /· 20:50 UTC$/, utc);
+  assert.match(utc, /· 04:50 HKT$/, utc);
   assert.match(hkt, /生成于 (5|6) 分钟前 · \d{2}:\d{2} HKT$/, hkt);
   await page.close();
 }
@@ -5667,7 +5668,7 @@ async function main() {
     await run("testEveryControlAnswersAPress", () => testEveryControlAnswersAPress(browser, base));
     await run("testButtonDefaultsDoNotOverrideComponentFonts", () => testButtonDefaultsDoNotOverrideComponentFonts(browser));
     await run("testRelativeAgeLabelsKeepTheirGlyphsApart", () => testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base));
-    await run("testTheAgeTailKeepsItsSourceZone", () => testTheAgeTailKeepsItsSourceZone(browser, base));
+    await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
   } finally {
     await browser.close();

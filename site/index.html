@@ -11,8 +11,8 @@ layout: null
 <meta charset="UTF-8">
 <meta name="google-site-verification" content="neixTRcwr9jnEawr7sbi5QoKvfxJwD2EO1rVqY3VbHw">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#050A12" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ECF4FD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#060B14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDF3FB" media="(prefers-color-scheme: light)">
 <title>clawock — investment decision workflows for AI agents</title>
 <meta name="description" content="Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.">
 <!-- link-share preview card (WeChat / Telegram / iMessage) -->
@@ -150,19 +150,19 @@ layout: null
       </nav>
     </details>
     <button class="refresh-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="立即刷新">
-      <span class="ic" aria-hidden="true">&#x21bb;</span>
+      <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
     </button>
   </div>
   <!-- The six views keep the switcher they had: an underline tab strip on
        desktop and an edge-fade scroller on phones, with the pager's native
        left/right swipe still doing the switching on touch. -->
   <nav class="tabs" role="tablist">
-    <button class="tab-btn active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
-    <button class="tab-btn" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
-    <button class="tab-btn" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
-    <button class="tab-btn" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">Signals</button>
-    <button class="tab-btn" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">Plan</button>
-    <button class="tab-btn" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">Reflect</button>
+    <button class="tab-btn active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">总览</button>
+    <button class="tab-btn" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">持仓</button>
+    <button class="tab-btn" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">风险</button>
+    <button class="tab-btn" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">信号</button>
+    <button class="tab-btn" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">计划</button>
+    <button class="tab-btn" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">复盘</button>
   </nav>
   <div class="swipe-hint" aria-hidden="true"></div>
 </header>
@@ -209,7 +209,7 @@ layout: null
   <div class="pager" id="pager">
 
   <section class="panel active" id="panel-hero" data-panel="hero" role="tabpanel" aria-labelledby="tab-hero">
-    <h2>Overview</h2>
+    <h2>总览</h2>
 
     <div class="overview-command">
       <!-- 首屏第一数字回答「赚还是亏」；账面市值随行情自己变，不需要判断，降为副行。
@@ -386,7 +386,7 @@ layout: null
 
   </section>
   <section class="panel" id="panel-drill" data-panel="drill" role="tabpanel" aria-labelledby="tab-drill">
-    <h2>Holdings</h2>
+    <h2>持仓</h2>
 
     <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
          合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
@@ -399,6 +399,12 @@ layout: null
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
       </div>
+      <select id="book-sort" aria-label="更多持仓排序">
+        <option value="">更多排序</option>
+        <option value="name">名称</option><option value="shares">股数</option>
+        <option value="cost_basis">成本</option><option value="current_value">市值</option>
+        <option value="today_change_pct">场次涨跌</option>
+      </select>
       <div class="book-tools">
         <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
         <select id="book-filter" class="sr-only" aria-label="筛选持仓">
@@ -545,7 +551,7 @@ layout: null
 
   </section>
   <section class="panel" id="panel-risk" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
-    <h2>Risk</h2>
+    <h2>风险</h2>
 
     <div class="card lead reading-group">
       <div class="reading-section" id="guardrail-card">
@@ -622,7 +628,7 @@ layout: null
               <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
             </dl>
             <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul></details>
             <ul class="expo-sectors" aria-label="美股板块占比"></ul>
           </section>
           <section class="expo-leg" id="expo-hk" aria-labelledby="expo-hk-title">
@@ -633,7 +639,7 @@ layout: null
               <div><dt>杠杆 ETF</dt><dd data-k="lev">—</dd></div>
             </dl>
             <p class="expo-valuation muted"></p>
-            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul><p class="muted">报价估值不代表新鲜度已核验。</p></details>
+            <details class="expo-valuation-details"><summary>逐票估值依据</summary><ul></ul></details>
             <ul class="expo-sectors" aria-label="港股板块占比"></ul>
           </section>
           <p class="expo-foot" id="expo-foot"></p>
@@ -663,7 +669,7 @@ layout: null
 
   </section>
   <section class="panel" id="panel-market" data-panel="market" role="tabpanel" aria-labelledby="tab-market">
-    <h2>Signals</h2>
+    <h2>信号</h2>
 
     <!-- 市场语境与消息面联合卡：宏观情绪、行业同行与日程消息同属外部市场输入，
          合体为一张联合板；下方 `#tape-card` 专注逐票量化与 T+0 盘面信号。 -->
@@ -690,7 +696,7 @@ layout: null
 
           <p class="chart-hint" id="sector-narrative" style="display:none"></p>
           <div class="sector-context" id="sector-context">
-            <div class="empty-state">等待今日 brief 写入 sector-scan（08:03 HKT 后刷新）</div>
+            <div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>
           </div>
 
           </div>
@@ -764,7 +770,11 @@ layout: null
 
   </section>
   <section class="panel" id="panel-plan" data-panel="plan" role="tabpanel" aria-labelledby="tab-plan">
-    <h2>Plan</h2>
+    <h2>计划</h2>
+    <section class="card desktop-wide" aria-labelledby="actions-title">
+      <h3 id="actions-title">今日动作</h3>
+      <div id="actions-summary"></div>
+    </section>
 
     <div class="card lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
@@ -796,7 +806,7 @@ layout: null
 
   </section>
   <section class="panel" id="panel-reflect" data-panel="reflect" role="tabpanel" aria-labelledby="tab-reflect">
-    <h2>Reflect</h2>
+    <h2>复盘</h2>
 
     <!-- 组合绩效与走势联合卡：回报 KPI / 分市场 / 已实现 vs 浮动 / Delta 与
          Equity Curve / Daily P&L 同源全期快照，合为一张连续绩效板，原 ID 全部保留。 -->
@@ -825,6 +835,9 @@ layout: null
             <div class="val" id="kpi-realized">—</div>
             <div class="sub muted">USD-eq</div>
           </div>
+        </div>
+        <details class="fold-note"><summary>交易日统计与回撤</summary>
+        <div class="kpi-grid">
           <div class="kpi-cell">
             <div class="lbl">赚钱日</div>
             <div class="val" id="kpi-windays">—</div>
@@ -846,6 +859,7 @@ layout: null
             <div class="sub" id="kpi-maxdd-sub">自峰值</div>
           </div>
         </div>
+        </details>
 
         <div class="mkt-breakdown">
           <div class="mkt-breakdown-head">分市场</div>
@@ -1038,7 +1052,7 @@ layout: null
           <details class="chart-note">
             <summary>读图说明 · 相关与因果</summary>
             <p class="dm-sub" id="dm-caveat"></p>
-            <p class="dm-sub">只读，不写决策、不改账本契约。相关性不会触发规则。<span id="dm-degradation"></span></p>
+            <p class="dm-sub">相关性不会触发规则。<span id="dm-degradation"></span></p>
           </details>
           <details class="chart-note" id="dm-timeline-note">
             <summary>个股时间线</summary>
@@ -1084,14 +1098,11 @@ layout: null
 
 <footer>
   <div id="build-status" class="build-status"></div>
-  <p>
-    <a href="https://github.com/KCNyu/clawock">clawock</a>
-    · <a href="briefs.html">briefs</a>
-    · <a href="faq.html">faq</a>
-    · <a href="llms.txt">Agent docs</a>
-    · <a href="assets/data/dashboard.json"><code>dashboard.json</code></a>
-  </p>
-  <p>Not investment advice · point-in-time · past performance ≠ future results</p>
+  <a href="https://github.com/KCNyu/clawock">GitHub</a>
+  <details class="fold-note"><summary>方法论与口径</summary>
+    <p>按生成时点展示。报价估值不代表已核验新鲜度。历史表现不代表未来结果，不构成投资建议。</p>
+    <a href="faq.html">常见问题</a> · <a href="llms.txt">使用指南</a> · <a href="assets/data/dashboard.json">数据来源</a>
+  </details>
 </footer>
 
 <script defer src="assets/js/dashboard.core.js"></script>

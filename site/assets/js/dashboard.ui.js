@@ -882,9 +882,9 @@
     const hkt = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2}) HKT$/.exec(gen || "");
     const rel = _formatRelative(hkt ? `${hkt[1]}-${hkt[2]}-${hkt[3]}T${hkt[4]}:00+08:00` : gen);
     const absTail = hkt ? `${hkt[4]} HKT`
-      : gen && gen.length > 16 ? gen.slice(11, 16) + " UTC" : (gen || "");
+      : Number.isFinite(Date.parse(gen)) ? dhHktClock(new Date(gen)) + " HKT" : "时间待确认";
     el.textContent = `· 生成于 ${rel} · ${absTail}`;
-    el.title = gen || "";
+    el.title = hkt ? gen : Number.isFinite(Date.parse(gen)) ? dhHktDay(new Date(gen)) + " " + absTail : absTail;
   }
 
   function _announceDataRefresh(message) {
