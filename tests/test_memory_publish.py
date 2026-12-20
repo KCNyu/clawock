@@ -303,7 +303,7 @@ def test_projection_groups_new_records_and_keeps_fenced_examples(tmp_path):
     assert "Check input." in text and "Check output." in text
     assert "```markdown\n# Example\n<!-- memory-source example -->\n```" in text
     assert "<!-- memory-source {" not in text
-    assert "### 其他运维\n\nRun the audit." in text
+    assert "### 其他运维\n\n- Run the audit." in text
     assert "A new intake conclusion" not in text
     data_section = manifest["sections"][0]
     assert data_section["sources"] == ["feedback-one", "feedback-two"]
@@ -323,3 +323,30 @@ def test_manifest_byte_count_is_verified_independently(store):
     manifest = publish.build_manifest(text, topics)
     manifest['bytes'] += 1
     assert 'MEMORY.md byte count does not match the manifest' in publish.validate(text, manifest)
+
+
+def test_desk_summary_binds_source_preserves_receipts_and_rejects_drift(tmp_path):
+    publish = load_publish()
+    store = tmp_path / "store"
+    folder = store / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    path = folder / "feedback-one.md"
+    source = topic("feedback-one", "# Rule\n\nFull evidence.\n\n<!-- memory-intake:abc -->")
+    path.write_text(source)
+    digest = publish.sha256(publish.load_public_topics(store)[0]["body"])
+    edited = source.replace("  order:", f"  projection_summary: 查输入。核结果。\n"
+                            f"  projection_sha256: {digest}\n  order:")
+    path.write_text(edited)
+    repo = tmp_path / "repo"
+    manifest = repo / publish.MANIFEST_REL
+    assert publish.write(repo, store, manifest) == 0
+    text = (repo / "MEMORY.md").read_text()
+    assert "- 查输入。\n- 核结果。" in text and "Full evidence" not in text
+    assert json.loads(manifest.read_text())["sections"][0]["receipts"][0]["ref"] == "abc"
+    for broken in (edited.replace("Full", "Changed"), edited.replace("查输入", "<!-- note -->")):
+        path.write_text(broken)
+        with pytest.raises(publish.ProjectionError):
+            publish.write(repo, store, manifest)
+        assert (repo / "MEMORY.md").read_text() == text
+    path.write_text(edited.replace("publish: public", "publish: private"))
+    assert publish.check(repo, store, manifest) != 0

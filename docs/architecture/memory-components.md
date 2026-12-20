@@ -172,3 +172,18 @@ exposes an answer-bearing note, which is the part a memory change can regress.
 | Dreaming review gate | `ops/host/review_dreaming.py`, `ops/host/promote_dreaming.py`, `ops/host/review_dreams.py`, `ops/host/commit_dreaming.sh` |
 | Public projection | `ops/host/shared-memory/scripts/publish.py`, `memory/.dreams/publish-manifest.json` |
 | Workspace/store separation | `ops/host/shared-memory/wiring.json` |
+
+### Compact desk rules
+
+Structured public topics render as lists under the existing category and subject.
+For a reviewed short version, set metadata fields `projection_summary` (plain
+sentences ending in 。, up to 80 characters each) and `projection_sha256`
+(SHA-256 of the UTF-8 `body` returned by `load_public_topics` with
+`include_superseded=True` before adding the summary). Keep evidence in the
+source body. Review both fields again when the active body changes. An incomplete
+or stale pair blocks publication. The manifest retains source receipts.
+
+After writing, run `publish.py --check-store` against the same workspace and
+store. Repeat before mirroring, since a manifest alone cannot detect a changed
+publication flag. Check the active vector view separately with
+`memctl index-view --check` and verify the mirrored tree against current files.
