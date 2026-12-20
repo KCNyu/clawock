@@ -224,9 +224,9 @@
       const dates = rows.map(row => row.date);
       const option = {
         ...baseChartOpts(),
-        grid: { left: isMobile ? 55 : 66, right: 14, top: 38, bottom: dates.length > 8 ? 48 : 28 },
+        grid: { left: isMobile ? 55 : 66, right: 14, top: 16, bottom: dates.length > 8 ? 76 : 56 },
         legend: {
-          data: ["followed 模拟净值", "buy-hold 基线"], top: 2,
+          data: ["followed 模拟净值", "buy-hold 基线"], bottom: 0,
           textStyle: { color: chartTextColor(), fontSize: 10 },
         },
         tooltip: {
@@ -336,7 +336,7 @@
       },
       selectedDataBackground: {
         lineStyle: { color: accent, opacity: .8 },
-        areaStyle: { color: accent, opacity: .16 },
+        areaStyle: { color: accent, opacity: .09 },
       },
       handleStyle: { color: accent, borderColor: accent },
       moveHandleStyle: { color: accent, opacity: .55 },
@@ -438,14 +438,14 @@
       const activeWrColor = getCSS("--accent");
       charts.aiWinRate.setOption({
         ...baseChartOpts(),
-        grid: { left: isMobile ? 42 : 52, right: isMobile ? 16 : 24, top: 34, bottom: wrDates.length > 6 ? 48 : 26 },
-        legend: { data: ["全量AI胜率", "主动AI胜率", "50%参考"], top: 0,
+        grid: { left: isMobile ? 42 : 52, right: isMobile ? 16 : 24, top: 16, bottom: wrDates.length > 6 ? 76 : 54 },
+        legend: { data: ["全量AI胜率", "主动AI胜率", "50%参考"], bottom: 0,
           textStyle: { color: chartTextColor(), fontSize: isMobile ? 9 : 10 } },
         tooltip: { ...chartTooltip("axis", "cross"), valueFormatter: v => v == null ? "—" : fixed(v, 1) + "%" },
         xAxis: chartAxis({ type: "category", data: wrDates, boundaryGap: false,
           axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"),
             interval: "auto", formatter: (v) => (v || "").slice(5) } }),
-        yAxis: chartAxis({ type: "value", min: 0, max: 100, interval: 25,
+        yAxis: chartAxis({ type: "value", min: 0, max: 100, interval: 50,
           axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), formatter: v => v + "%" } }),
         series: [
           { name: "全量AI胜率", type: "line", data: wrSeries(allWrCurve), smooth: 0.1, showSymbol: false,
@@ -1058,14 +1058,11 @@
     // 天数 >30 后启用底部缩放滑块，默认显示最近 ~30 天，可拖动看全程。
     const manyPts = dates.length > 30;
     const zoomStart = manyPts ? Math.max(0, (1 - 30 / dates.length) * 100) : 0;
-    // The legend and the two axis titles share the strip above the plot. On a
-    // phone that strip is narrower than the three of them, so the legend takes
-    // a row of its own there. The right-hand title names the unit only: the
-    // window is already on the series and in the sentence above the chart.
+    // Reserve a separate row below the dates for the interactive legend.
     const opt = {
       ...baseChartOpts(),
-      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: isMobile ? 52 : 34, bottom: manyPts ? 58 : 36 },
-      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, top: isMobile ? 0 : 4, itemGap: 10 },
+      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: 34, bottom: manyPts ? 86 : 64 },
+      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 0, itemGap: 10 },
       tooltip: {
         ...chartTooltip("axis", "cross"),
         formatter: (params) => {
@@ -1153,8 +1150,8 @@
 
     const opt = {
       ...baseChartOpts(),
-      grid: { left: window.innerWidth < 1024 ? 44 : 70, right: 50, top: 34, bottom: 28 },
-      legend: { data: ["已实现", "浮动"], textStyle: { color: chartTextColor(), fontSize: 10 }, top: 4, itemGap: 10 },
+      grid: { left: window.innerWidth < 1024 ? 44 : 70, right: 50, top: 16, bottom: 56 },
+      legend: { data: ["已实现", "浮动"], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 0, itemGap: 10 },
       tooltip: {
         ...chartTooltip("axis", "shadow"),
         formatter: (params) => {

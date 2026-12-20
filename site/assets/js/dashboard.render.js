@@ -1583,7 +1583,7 @@
         <div>标的涨跌 ${prevCloseMissing ? "未知（缺可信前收）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
       return `
         <tr class="book-row" tabindex="0" role="button" aria-expanded="${isOpen ? "true" : "false"}" data-open="${open}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span><small class="book-name">${escapeHtml(h.name || "")}</small></td>
+          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<span class="book-caret" aria-hidden="true">›</span><small class="book-name" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</small></td>
           <td class="name-cell col-p2" title="${escapeHtml(h.name || "")}">${escapeHtml(h.name || "")}</td>
           <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
@@ -1840,7 +1840,7 @@
         });
         const summaryParts = [...counts.entries()].map(([lbl, n]) => `${lbl} ${n}`).join(" · ");
         const names = inLeg.map(r => escapeHtml(r.ticker || "?")).join(" · ");
-        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} holdings</h4>`
+        return `<section class="add-campaign-leg"><h4>${leg} · ${inLeg.length} 只持仓</h4>`
           + `<details class="campaign-fold"><summary>${inLeg.length} 只：${escapeHtml(summaryParts)}<span class="campaign-fold-names">${names}</span></summary>`
           + inLeg.map(candidateRow).join("") + `</details></section>`;
       };
@@ -1849,27 +1849,27 @@
 
     const run = campaign.run_card;
     if (!run) {
-      evidence.innerHTML = '<div class="revision-note"><b>独立验证结果 未发布。</b> 当前只显示生产候选状态，不显示回测结论。</div>';
+      evidence.innerHTML = '<div class="revision-note"><b>独立验证结果未发布。</b> 当前只显示生产候选状态，不显示回测结论。</div>';
       return;
     }
     const coverage = run.coverage || {};
     const horizon = (market, key) => {
       const row = safe(run, "markets", market, key) || {};
-      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>collecting · n=0</span></div>`;
+      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>收集样本中 · n=0</span></div>`;
       const ret = row.mean_return == null ? "—" : `${row.mean_return >= 0 ? "+" : ""}${fixed(row.mean_return * 100, 2)}%`;
       const hit = row.hit_rate == null ? "—" : `${fixed(row.hit_rate * 100, 1)}%`;
-      return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>n=${row.n} · mean ${ret} · hit ${hit}</span></div>`;
+      return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>n=${row.n} · 均值 ${ret} · 命中率 ${hit}</span></div>`;
     };
-    const market = key => `<section class="campaign-market"><h4>${key.toUpperCase()} interaction</h4>${horizon(key, "t1")}${horizon(key, "t5")}${horizon(key, "t20")}</section>`;
+    const market = key => `<section class="campaign-market"><h4>${key.toUpperCase()} 联合信号</h4>${horizon(key, "t1")}${horizon(key, "t5")}${horizon(key, "t20")}</section>`;
     const auth = coverage.authority_classifications || {};
     const earlyHorizon = (marketKey, horizonKey) => {
       const row = safe(run, "early_trend", marketKey, "observed", horizonKey) || {};
       const ret = row.mean_return == null ? "—" : `${row.mean_return >= 0 ? "+" : ""}${fixed(row.mean_return * 100, 2)}%`;
       const hit = row.hit_rate == null ? "—" : `${fixed(row.hit_rate * 100, 1)}%`;
-      return `${horizonKey.toUpperCase()} n=${row.n ?? 0} · mean ${ret} · hit ${hit}`;
+      return `${horizonKey.toUpperCase()} n=${row.n ?? 0} · 均值 ${ret} · 命中率 ${hit}`;
     };
     const earlyCoverage = coverage.early_trend || {};
-    evidence.innerHTML = `<div class="campaign-evidence-head"><b>独立验证 · 生成 ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "日期未记录")}</b><span>收集样本中，尚未验证</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>早期候选回放</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · observed ${earlyCoverage.observed_candidates ?? 0}, information-confirmed ${earlyCoverage.information_confirmed ?? 0}, exploration-ready ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">factor ${coverage.factor_dates ?? "—"} dates · information ${coverage.information_dates ?? "—"} · overlap ${coverage.overlap_dates ?? "—"} · prospective ${coverage.prospective_information_dates ?? "—"} · 授权 none ${auth.none ?? 0} / explore ${auth.exploration ?? 0} / validated ${auth.validated ?? 0}</div>`;
+    evidence.innerHTML = `<div class="campaign-evidence-head"><b>独立验证 · 生成 ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "日期未记录")}</b><span>收集样本中，尚未验证</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>早期候选回放</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · 观察 ${earlyCoverage.observed_candidates ?? 0}，信息确认 ${earlyCoverage.information_confirmed ?? 0}，可探索 ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">因子覆盖 ${coverage.factor_dates ?? "—"} 日 · 信息 ${coverage.information_dates ?? "—"} · 重叠 ${coverage.overlap_dates ?? "—"} · 前瞻 ${coverage.prospective_information_dates ?? "—"} · 未授权 ${auth.none ?? 0} / 探索 ${auth.exploration ?? 0} / 已验证 ${auth.validated ?? 0}</div>`;
   }
 
   function shadowCostTitle(assumptions, leg) {
@@ -3056,9 +3056,10 @@
     if (!container) return;
     const buckets = ["cut", "trim_on_rebound", "add_only_on_trigger", "add_on_breakout", "hold_and_watch", "watch", "t_only"];
     const perBucket = calib.by_action || {};
-    const bucketLabel = b => b === "add_only_on_trigger"
-      ? "add_only_on_trigger · legacy/mixed"
-      : b;
+    const bucketLabel = b => ({
+      cut: "减仓", trim_on_rebound: "反弹减仓", add_only_on_trigger: "触发才加 · 历史混合口径",
+      add_on_breakout: "突破加仓", hold_and_watch: "持有观察", watch: "观察", t_only: "仅日内交易",
+    })[b];
 
     const rows = buckets
       .map(b => ({ name: b, cal: perBucket[b] }))

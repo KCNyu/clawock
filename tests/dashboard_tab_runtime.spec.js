@@ -851,19 +851,19 @@ async function testCurrentHoldingsOwnDecisionMatrixMembership(browser, base) {
   assert(!membership.rendered.includes("CLOSED"), "sold-out projection row survived");
   assert.match(await page.locator("#add-campaign-card").innerText(), /US ·|HK ·/,
     "campaign did not keep markets separate");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /collecting · n=0/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /收集样本中 · n=0/,
     "zero sample was rendered as performance instead of collecting");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /early candidate replay/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /早期候选回放/,
     "early candidate evidence stayed hidden from the rendered campaign");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /early ideas 1/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /初步想法 1/,
     "underlying-deduplicated early idea count was not rendered");
 
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
   const legacy = page.locator("#plan-bucket-bars .name", {
-    hasText: "add_only_on_trigger",
+    hasText: "触发才加",
   });
-  if (await legacy.count()) assert.match(await legacy.first().innerText(), /legacy\/mixed/);
+  if (await legacy.count()) assert.match(await legacy.first().innerText(), /历史混合口径/);
   assert.deepEqual(state.failures, []);
   assert.deepEqual(state.errors, []);
   await page.close();
@@ -2425,10 +2425,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         lowIndex: (svg.querySelector(".hs-line")?.getAttribute("d") || "")
           .slice(1).split("L").map(p => p.trim().split(" ")[0])
           .indexOf(svg.querySelector(".hs-low")?.getAttribute("x1")),
-        // 面积填充：整段 fill 声明 + 两个 stop 的解析色。中性材质不能带涨跌色。
-        areaFill: cs ? cs.fill : "",
-        stopColors: [...svg.querySelectorAll("linearGradient stop")]
-          .map(s => getComputedStyle(s).stopColor),
+        areaFill: cs?.fill,
+        opacity: Number(cs?.fillOpacity),
+        endpoint: host.querySelector(".hs-axis.end")?.textContent,
+        ticks: host.querySelectorAll(".hs-axis:not(.end)").length,
         // token 值经探针解析成 rgb() 再比：直接比 `#F05B67` 和 `rgb(240,91,103)`
         // 永远不相等，那样的断言是恒真的，等于没闸。
         pnlTokens: ["--positive", "--negative", "--text-primary"].map(tint),
@@ -2468,15 +2468,11 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     // 会因为「什么都相等/什么都不等」而恒真。
     assert(posRGB && negRGB && inkRGB && posRGB !== inkRGB && negRGB !== inkRGB,
       `P&L / ink tokens did not resolve distinctly: ${spark.pnlTokens.join(" | ")}`);
-    assert(spark.stopColors.length >= 2,
-      `hero spark area has no gradient stops (${spark.stopColors.length})`);
-    // 面积可以有颜色（#911 从中性墨换成品牌蓝，因为中性那版把首屏读成灰卡），
-    // 但**不能是涨跌色**：那正是「一屏四块红」的来路，而且面积一旦上涨跌色，
-    // 零轴两侧就有一侧在说谎。守的是这条，不是某个具体色值。
-    for (const c of spark.stopColors) {
-      assert(c !== posRGB && c !== negRGB,
-        `hero spark area fill carries a P&L colour (${c}) — the area is material, not signal`);
-    }
+    assert.match(spark.areaFill, /^rgb\(/);
+    assert(spark.opacity > 0 && spark.opacity <= 0.1);
+    assert(![posRGB, negRGB].includes(spark.areaFill));
+    assert.equal(spark.endpoint, spark.headline);
+    assert(spark.ticks >= 1 && spark.ticks <= 3);
     // 脚注三件事：区间、最低点、自最低回来多少。少一件这条线就退回纯形状。
     // 最低点就在最后两个点上时没有「自最低」可说（hero.js 同一条规则）：
     // 那天的已发布数据不能把这条契约判红。
@@ -2503,9 +2499,9 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await waitForData(page);
     await clickTab(page, "drill");
     await waitForTab(page, "drill");
-    await page.waitForSelector("table.book-table .name-cell");
+    await page.waitForSelector("table.book-table .book-name");
     const lost = await page.evaluate(() =>
-      [...document.querySelectorAll("table.book-table .name-cell")]
+      [...document.querySelectorAll("table.book-table .book-name")]
         .filter(c => c.scrollWidth > c.clientWidth + 1)
         .filter(c => c.getAttribute("title") !== c.textContent.trim())
         .map(c => c.textContent.trim()));

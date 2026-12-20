@@ -2358,8 +2358,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .hero-spark-svg.neg { color: var(--negative); }
 .hero-spark-svg.flat { color: var(--text-tertiary); }
 .hs-area { fill: var(--accent); fill-opacity: .09; }
-.hs-fade-near { stop-color: var(--accent); stop-opacity: .17; }
-.hs-fade-far { stop-color: var(--accent); stop-opacity: 0; }
 .hs-grid { stroke: var(--border-subtle); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
 .hs-zero { stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .hs-low {
