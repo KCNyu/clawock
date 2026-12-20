@@ -860,9 +860,9 @@
       return;
     }
     host.innerHTML = `<div class="risk-dd-meta" id="risk-dd-readout"></div>`
-      + `<div class="risk-dd-stage"><canvas class="risk-dd-canvas" role="img" tabindex="0" aria-label="总利润与回撤交互曲线，悬停或左右方向键查看逐日读数"></canvas><div class="native-equity-tooltip" hidden></div></div>`;
+      + `<div class="risk-dd-stage"><canvas class="risk-dd-canvas" role="img" tabindex="0" aria-label="总利润与回撤交互曲线，悬停或左右方向键查看逐日读数"></canvas><div class="risk-dd-tooltip" hidden></div></div>`;
     const canvas = host.querySelector("canvas");
-    const tip = host.querySelector(".native-equity-tooltip");
+    const tip = host.querySelector(".risk-dd-tooltip");
     const readout = host.querySelector(".risk-dd-meta");
     const fmtM = v => (v < 0 ? MINUS : "+") + cur + Math.round(Math.abs(v)).toLocaleString("en-US");
     const last = pts[pts.length - 1];

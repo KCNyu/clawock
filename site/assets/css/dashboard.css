@@ -3136,7 +3136,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     margin: 4px 0 2px; color: var(--text-tertiary); font: 500 var(--fs-xs)/1.55 var(--mono);
   }
   .native-equity-canvas { display: block; touch-action: auto; }
-  .native-equity-tooltip {
+  .native-equity-tooltip, .risk-dd-tooltip {
     position: absolute; z-index: 3; pointer-events: none; max-width: 240px;
     padding: 8px 10px; border: 1px solid var(--glass-border); border-radius: var(--radius-float);
     background: var(--glass-overlay);
@@ -6262,7 +6262,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
     background: var(--surface-1);
     border-color: var(--border-strong);
   }
-  body .native-equity-tooltip {
+  body .native-equity-tooltip, body .risk-dd-tooltip {
     -webkit-backdrop-filter: none; backdrop-filter: none;
     background: var(--surface-1);
     border-color: var(--border-strong);
