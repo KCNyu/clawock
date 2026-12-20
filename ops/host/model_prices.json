@@ -7,7 +7,7 @@
       "models": "MiniMax-M3.1-Flash, MiniMax-M4, MiniMax-M4-Highspeed",
       "url": "https://platform.minimax.io/docs/pricing/overview",
       "as_of": "2026-12-20",
-      "tier": "USD API list per million tokens, independent of the domestic Token Plan subscription"
+      "tier": "MiniMax-M4 / MiniMax-M4-Highspeed use global USD list rates per 1M tokens; MiniMax-M3.1-Flash matches config/models.toml (domestic 1 / 4 / 0.1 CNY per 1M at ~7.1 CNY/USD; global USD list is $0.15 / $0.60 / $0.015), independent of the Token Plan subscription"
     },
     "anthropic": {
       "models": "claude-*",
@@ -46,7 +46,7 @@
     "read": 0.1
   },
   "models": {
-    "MiniMax-M3.1-Flash": {"in": 0.15, "out": 0.60, "cache_read": 0.015},
+    "MiniMax-M3.1-Flash": {"in": 0.14, "out": 0.56, "cache_read": 0.014},
     "MiniMax-M4": {"in": 0.80, "out": 3.10, "cache_read": 0.05},
     "MiniMax-M4-Highspeed": {"in": 1.60, "out": 6.20, "cache_read": 0.10},
     "claude-fable-5-1": {"in": 10.0, "out": 50.0, "cache_read": 0.25},

@@ -1351,8 +1351,8 @@ def test_mcode_usage_pricing_and_incomplete_guards(q):
     assert code == 0, out
     assert out["session"] == "mvs_latest"
     assert out["tokens"] == {"in": 2_000_000, "cache_w": 0, "cache_r": 2_000_000, "out": 1_000_000, "total": 5_000_000}
-    # 2M * $0.15 + 1M * $0.60 + 2M * $0.015 = 0.30 + 0.60 + 0.03 = $0.93
-    assert out["cost_usd"] == "0.93" and out["cost_kind"] == "estimate"
+    # 2M * $0.14 + 1M * $0.56 + 2M * $0.014 = 0.28 + 0.56 + 0.028 = $0.87
+    assert out["cost_usd"] == "0.87" and out["cost_kind"] == "estimate"
 
     # 2. MiniMax-M4 pricing check: 1M in ($0.80) + 1M out ($3.10) + 1M cache_read ($0.05) = $3.95
     d4 = q.task("mcode-m4", agent="mcode", session="mvs_m4", active=False,
@@ -1437,8 +1437,8 @@ def test_summary_includes_mcode_legacy_backfill_and_incomplete_classification(q)
     assert mc["tasks"] == 3
     assert mc["tokens_total"] == 4_250_000
     assert mc["tokens_unknown"] == 2
-    # 0.2M * 0.15 + 0.05M * 0.60 + 4M * 0.015 = 0.03 + 0.03 + 0.06 = $0.12
-    assert mc["cost_usd_estimate"] == 0.12
+    # 0.2M * 0.14 + 0.05M * 0.56 + 4M * 0.014 = 0.028 + 0.028 + 0.056 = $0.11
+    assert mc["cost_usd_estimate"] == 0.11
     assert mc["cost_unpriced"] == 1
     assert mc["cost_unpriced_reasons"] == {"missing or incomplete mcode usage": 1}
     assert mc["cost_no_run"] == 1
