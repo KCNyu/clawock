@@ -181,9 +181,10 @@ const renderBookHeat = () => {};
 """ + detail + render + r"""
 renderBook();
 assert.match(tbody.innerHTML, /趋势off·观望<\/span><div class="cell-sub">简报 2026-12-03 · 早于最新场次/);
-assert.match(tbody.innerHTML, /RSI 14.*28\.3/);
-assert.match(tbody.innerHTML, /止损距（当前价）.*25\.17/);
-assert.doesNotMatch(tbody.innerHTML, /31\.1%/);
+const detailHtml = tbody._bookDetailBuilders.get('CRCL')();
+assert.match(detailHtml, /RSI 14.*28\.3/);
+assert.match(detailHtml, /止损距（当前价）.*25\.17/);
+assert.doesNotMatch(detailHtml, /31\.1%/);
 DATA.brief_projection.as_of = '2026-12-04';
 renderBook();
 assert.match(tbody.innerHTML, /简报 2026-12-04/);

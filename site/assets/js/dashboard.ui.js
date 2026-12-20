@@ -156,7 +156,15 @@
     paintMobileNav();
   }
   function paintMobileNav() {
-    if (!pagerLive() || !tabCenters.length) return;
+    if (!pagerLive()) return;
+    if (!tabCenters.length) {
+      if (!tabStrip) return;
+      pageWidth = pager.clientWidth || 1;
+      tabCenters = tabButtons.map(button => button.offsetLeft + button.offsetWidth / 2);
+      stripWidth = tabStrip.scrollWidth;
+      stripViewport = tabStrip.clientWidth;
+      if (!tabCenters.length) return;
+    }
     const progress = Math.max(0, Math.min(TAB_ORDER.length - 1, pager.scrollLeft / pageWidth));
     const lo = Math.floor(progress), hi = Math.min(lo + 1, tabCenters.length - 1);
     const center = tabCenters[lo] + (tabCenters[hi] - tabCenters[lo]) * (progress - lo);

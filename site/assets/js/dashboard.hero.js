@@ -363,9 +363,9 @@
 
   const _heroFoldVersion = new WeakMap();
 
-  function renderHeroHealthFold() {
+  function renderHeroHealthFold(forceOpen = false) {
     const fold = document.getElementById("data-health")?.closest("details.reading-fold");
-    if (fold && !fold.open) {
+    if (fold && !fold.open && !forceOpen) {
       renderDataHealth(true);
       return;
     }
@@ -377,9 +377,9 @@
     }
   }
 
-  function renderHeroLedgerFold() {
+  function renderHeroLedgerFold(forceOpen = false) {
     const fold = document.getElementById("portfolio-review")?.closest("details.reading-fold");
-    if (fold && !fold.open) return;
+    if (fold && !fold.open && !forceOpen) return;
     renderPortfolioReview();
     renderGoldDca();
     if (fold) {
@@ -393,10 +393,19 @@
     if (!panel || panel.dataset.foldsBound) return;
     panel.dataset.foldsBound = "1";
     panel.querySelectorAll("details.reading-fold").forEach(fold => {
+      const hydrate = forceOpen => {
+        if (!DATA || _heroFoldVersion.get(fold) === RENDER_VERSION) return;
+        if (fold.querySelector("#data-health")) renderHeroHealthFold(forceOpen);
+        else if (fold.querySelector("#portfolio-review")) renderHeroLedgerFold(forceOpen);
+      };
+      const summary = fold.querySelector(":scope > summary");
+      if (summary) {
+        summary.addEventListener("click", () => {
+          if (!fold.open) hydrate(true);
+        });
+      }
       fold.addEventListener("toggle", () => {
-        if (!fold.open || !DATA || _heroFoldVersion.get(fold) === RENDER_VERSION) return;
-        if (fold.querySelector("#data-health")) renderHeroHealthFold();
-        else if (fold.querySelector("#portfolio-review")) renderHeroLedgerFold();
+        if (fold.open) hydrate(false);
       });
     });
   }
@@ -1667,7 +1676,7 @@
       // Transparent slides travel side by side so their text never overlaps.
       el.style.visibility = Math.abs(d) < 1 ? "visible" : "hidden";
       el.style.transform = w == null
-        ? `translate3d(${(d * 100).toFixed(2)}%, 0, 0)`
+        ? "translate3d(0px, 0, 0)"
         : `translate3d(${(d * w).toFixed(2)}px, 0, 0)`;
       const top = i === active;
       if (el.inert !== !top) el.inert = !top;

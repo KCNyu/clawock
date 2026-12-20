@@ -2004,22 +2004,23 @@ async function testHeaderSharesTheContentColumn(browser, base) {
           box(document.querySelector(".site-menu-btn")).top),
         tabsPadding: parseFloat(getComputedStyle(document.querySelector(".tabs")).paddingLeft),
         menuRight: box(document.querySelector(".site-menu-btn")).right,
+        refreshLeft: box(document.getElementById("refresh-btn")).left,
         refreshRight: box(document.getElementById("refresh-btn")).right,
       };
     });
     const off = (a, b) => Math.abs(a - b);
     assert(off(m.brandLeft, m.columnLeft) <= 1,
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
-    assert(off(m.refreshRight, m.columnRight) <= 1,
-      `refresh is ${off(m.refreshRight, m.columnRight)}px off the column's right edge at ${width}px`);
+    assert(off(m.menuRight, m.columnRight) <= 1,
+      `site menu is ${off(m.menuRight, m.columnRight)}px off the column's right edge at ${width}px`);
     assert(off(m.tabsLeft, m.columnLeft + 320) <= 2,
       `tabs are not aligned with the brand column at ${width}px: ${JSON.stringify(m)}`);
-    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.menuLeft - 12 && m.rowGap <= 1,
+    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.refreshLeft - 12 && m.rowGap <= 1,
       `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
       `the strip's inline padding is ${m.tabsPadding}px at ${width}px — below the column inset`);
-    assert(m.menuRight <= m.columnRight + 1,
-      `the site menu is ${m.menuRight - m.columnRight}px past the column at ${width}px`);
+    assert(m.refreshRight <= m.menuLeft + 1,
+      `refresh overlaps the site menu at ${width}px: ${JSON.stringify(m)}`);
     await page.close();
   }
 }

@@ -136,8 +136,8 @@
   article table th { font-size: var(--fs-xs); letter-spacing: 0; color: var(--text-tertiary); font-weight: 500; }
   article hr { border: 0; border-top: 1px solid var(--line-1); margin: var(--space-5) 0; }
   article .verdict { font-weight: 600; white-space: nowrap; }
-  article .verdict-bullish { color: var(--positive); }
-  article .verdict-bearish { color: var(--negative); }
+  article .verdict-bullish { color: var(--green); }
+  article .verdict-bearish { color: var(--red); }
   article .verdict-neutral { color: var(--text-secondary); }
   article .verdict-mixed   { color: var(--accent-2); }
 
@@ -150,6 +150,7 @@
   }
 
   /* Brief pages: clean hairline sections on the shared canvas */
+  article:has(.brief-card) { overflow-wrap: anywhere; }
   article:has(.brief-card) > h1 { margin: 0 0 var(--space-3); font-size: var(--fs-xl); }
   article:has(.brief-card) h2 {
     background: none; border-left: 0; border-radius: 0;
@@ -201,7 +202,7 @@
     display: inline-block; padding: 0 8px; border-radius: var(--radius-sm);
     font-size: var(--fs-xs); line-height: 1.7; vertical-align: 1px;
     color: var(--accent-ink);
-    background: var(--glass-track);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
 
   .brief-card table { margin: 4px 0; }
