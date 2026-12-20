@@ -5910,7 +5910,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
 }
 .dashboard #hero-rail .hero-rail-cell {
   position: relative;
-  background: var(--fill-inset);
+  background: var(--fill-inset-2);
   border-radius: var(--radius);
   padding: 10px 12px 10px 15px;
   overflow: hidden;
