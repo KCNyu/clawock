@@ -2634,7 +2634,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   }
   .dh-cell-label {
     overflow-wrap: anywhere;
-    display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+    display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+    padding-right: 2px;
     color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 500;
   }
   button.dh-cell .dh-cell-label::after {
@@ -2794,6 +2795,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   }
   @media (max-width: 767px) {
     .hero-health { padding-block: var(--space-4); }
+    .dh-cell-head { gap: var(--space-1); }
     .dh-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dh-cell:nth-child(odd) { border-left: 0; padding-left: 0; padding-right: var(--space-3); }
     .dh-cell:nth-child(even) { padding-left: var(--space-3); padding-right: 0; }

@@ -1356,8 +1356,8 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       `the trigger names "${box.pageName}" at ${width}px — it has to answer "where am I"`);
     assert(box.stripOverflow <= 1, `view tabs overflow by ${box.stripOverflow}px at ${width}px`);
     assert(!box.overlapsBrand, `brand overlaps the site menu at ${width}px`);
-    assert(box.trigger.right <= idle.x + idle.width + 1,
-      `the site menu runs past the refresh button at ${width}px`);
+    assert(idle.x + idle.width <= box.trigger.left + 1 && box.trigger.right <= width + 1,
+      `refresh and site menu overlap or run past the viewport at ${width}px`);
     assert(mayTruncate || !box.clipped, `brand wordmark is truncated at ${width}px`);
     assert(box.overflow <= 1, `page overflows by ${box.overflow}px at ${width}px`);
     await context.close();
@@ -1663,7 +1663,8 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "risk" && dir && [390, 1440].includes(width)) {
-          if (phase === "after") await panel.locator(".reading-fold:has(#ext-grid) > summary").click();
+          const fold = panel.locator(".reading-fold:has(#ext-grid) > summary");
+          if (await fold.count()) await fold.click();
           const block = panel.locator("#ext-grid");
           for (const colorScheme of ["dark", "light"]) {
             await page.emulateMedia({ colorScheme });
