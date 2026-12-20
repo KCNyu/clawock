@@ -112,7 +112,7 @@ def test_the_site_menu_replaces_the_link_row_without_losing_a_destination():
     menu = re.search(r'<details class="site-menu".*?</details>', HTML, re.S)
     assert menu, "the site menu is missing from site/index.html"
     block = menu.group(0)
-    assert 'aria-label="Switch site section"' in block, (
+    assert 'aria-label="切换站点板块"' in block, (
         "the trigger has no accessible name beyond its label text")
     items = re.findall(r'<a class="site-menu-item[^"]*"', block)
     assert len(items) == 4, (
@@ -167,7 +167,7 @@ def test_the_shared_layout_carries_the_same_site_menu_as_the_dashboard():
     menu = re.search(r'<details class="site-menu".*?</details>', LAYOUT, re.S)
     assert menu, "the site menu is missing from site/_layouts/default.html"
     block = menu.group(0)
-    assert 'aria-label="Switch site section"' in block, (
+    assert 'aria-label="切换站点板块"' in block, (
         "the trigger has no accessible name beyond its label text")
     items = re.findall(r'<a class="site-menu-item[^"]*"', block)
     assert len(items) == 4, (
@@ -297,3 +297,47 @@ def test_the_dashboard_declares_the_language_it_is_written_in():
     cjk = len(re.findall(r"[\u4e00-\u9fff]", body))
     latin = len(re.findall(r"[A-Za-z]{2,}", body))
     assert lang.lower().startswith("zh") == (cjk > latin), (lang, cjk, latin)
+
+
+def test_mobile_signal_matrix_uses_two_row_card_layout_without_overflow():
+    """UED5 P0-1: under 640px, #signal-matrix renders two-row cards so change% and status stay in viewport."""
+    assert "@media (max-width: 639px)" in CSS
+    for selector in (
+        ".signal-matrix-wrap",
+        ".holdings-table.signal-matrix tbody tr.sig-row",
+        ".holdings-table.signal-matrix tbody td.sig-chg",
+        ".holdings-table.signal-matrix tbody td.sig-status",
+    ):
+        assert selector in CSS, f"missing mobile signal-matrix rule: {selector}"
+    render_js = (ROOT / "site/assets/js/dashboard.render.js").read_text(encoding="utf-8")
+    assert 'class="table-wrap signal-matrix-wrap"' in render_js
+    assert 'class="num sig-chg"' in render_js
+    assert 'class="sig-status"' in render_js
+
+
+def test_plan_bucket_bars_live_on_plan_panel_and_reflect_self_grade_has_no_nested_fold():
+    """UED5 P1-2: #plan-bucket-bars is default-visible on Plan; Reflect self-grade exposes trigger/driver bars directly."""
+    plan_panel = HTML.split('id="panel-plan"', 1)[1].split('id="panel-reflect"', 1)[0]
+    self_grade = HTML.split('id="self-grade-card"', 1)[1].split('id="decision-traces-card"', 1)[0]
+    assert 'id="plan-bucket-bars"' in plan_panel
+    assert 'id="plan-bucket-bars"' not in self_grade
+    plan_review = self_grade.split('sub-block-plan-review', 1)[1].split('id="shadow-card"', 1)[0]
+    assert "<details" not in plan_review
+    assert 'id="plan-trigger-bars"' in plan_review
+    assert 'id="plan-driver-bars"' in plan_review
+
+
+def test_static_aria_labels_have_no_pure_english_residue():
+    """UED5 P2-4: static aria-label attributes on dashboard and shared layout are localized in Chinese."""
+    for name, src in (("site/index.html", HTML), ("site/_layouts/default.html", LAYOUT)):
+        english = [
+            val for val in re.findall(r'aria-label="([^"]+)"', src)
+            if not re.search(r"[\u4e00-\u9fff]", val)
+        ]
+        assert english == [], f"{name} still has non-Chinese aria-label values: {english}"
+
+
+def test_briefs_search_provides_explicit_empty_state():
+    """UED5 P2-2: Briefs client-side filter renders an explicit empty-state message when 0 items match."""
+    assert "briefs-empty" in LAYOUT
+    assert "仅按日期" in LAYOUT

@@ -19,7 +19,7 @@
 
 <sub>证据、反方与代码结算——在真实港美股账户上按交易日持续公开验证。</sub>
 
-<a href="https://kcnyu.github.io/clawock/"><img src="site/assets/dashboard.gif" alt="clawock 仪表盘循环切换各标签页" width="820"></a>
+<a href="https://kcnyu.github.io/clawock/"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/dashboard.gif" alt="clawock 仪表盘循环切换各标签页" width="820"></a>
 
 <sub>六个视图覆盖首屏盈亏到代码自评；下方两本账按各自币种与本金口径独立呈现，亏损原样保留。</sub>
 
@@ -155,7 +155,7 @@ Agent 不能凭感觉回答。它先写看多的理由，再写最有力的反�
 
 评估结果或被拒绝的发布，可以支持修改证据要求的提案：只能调整所需证据条数和没有一手来源时的信心上限，不能改策略、买卖规则或 skill 本身。具名审核者的决定先记录、再应用，也可以回滚（[反馈协议](docs/architecture/runtime-protocol.md#evaluate-and-improve-without-owning-the-agent)）。
 
-<p align="center"><img src="site/assets/shadow-backtest.png" alt="累计案例胜率对 50% 方向命中基线" width="760"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/shadow-backtest.png" alt="累计案例胜率对 50% 方向命中基线" width="760"></p>
 
 <sub>累计案例胜率对 50% 方向命中基线:衡量方向对了多少次,不是赚了多少。每周刷新;实时数字在<a href="https://kcnyu.github.io/clawock/#drill">持仓页</a>。</sub>
 
@@ -276,7 +276,7 @@ cp -r ~/.dsh/profiles/web/node_modules/clawock-dsh/skills/investment-decision ~/
 
 下面展示作者已配置好的实盘：行情访问、持仓、决策历史、定时任务和投递目标。安装 clawock 会提供命令和工作流；要跑出这样的每日服务，还需要配置这些输入和任务。
 
-<p align="center"><img src="site/assets/architecture.svg" width="1016" alt="KCNyu live desk 架构 —— Python 构建对账后的市场上下文,OpenClaw Agent 辩论交易,代码核对同一市场同一标的只有一个当日动作，卡片和仪表盘共用,公开战绩闭环"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/architecture.svg" width="1016" alt="KCNyu live desk 架构 —— Python 构建对账后的市场上下文,OpenClaw Agent 辩论交易,代码核对同一市场同一标的只有一个当日动作，卡片和仪表盘共用,公开战绩闭环"></p>
 
 <p align="center"><img src="site/assets/decision-pipeline.svg" width="1016" alt="clawock 的一个交易日，从头到尾 —— Python 按顺序的兜底链抓行情（港股腾讯 + 东财，再 stooq，再 yfinance；美股 Nasdaq 打头的七路链；美元兑港元 Frankfurter、exchangerate.host、Yahoo），以及 SEC 与港交所公告、东财资金流、中英文新闻、Reddit 与影响者情绪、宏观与催化剂日历；对账后计算组合风险、分腿集中度、杠杆 regime 刻度盘、量化因子、横截面排名与同业残差，并过回测闸；风险上限、入场闸、盈利质量、论点漂移和新闻证据图都是代码闸；preflight 给 agent 一份上下文包，四位分析师、必须有分歧的多空研究员、三位风险官和一位裁判写出 plan.json；Python postflight 核对动作无冲突后记入 memory/decisions.jsonl，渲染简报卡片，发微信与 Telegram，发布仪表盘；随后由代码用 mark-followed 记录实际执行、按标准日线逐个 episode 结算、校准置信度、用影子组合对比买入持有并发布战绩，第二天的简报再读这份记录;dsh 的 Decision Mind 展示真实成交、当时计划与 T+1 判定供追问,下单仍由人来"></p>
 

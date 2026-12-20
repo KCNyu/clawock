@@ -93,11 +93,11 @@ def test_every_browser_fetch_is_declared_public():
 
 
 def test_dashboard_gif_is_a_required_shipped_asset():
-    """The README and published PyPI description both link to this asset."""
-    assert (ROOT / "site/assets/dashboard.gif").is_file()
-    assert "assets/dashboard.gif" not in CONTRACT["required_pages"]
-    assert "assets/dashboard.gif" not in CONTRACT["artifact_include"]
-    assert "assets/dashboard.gif" in CONTRACT["repository_only"]
+    """The README, PyPI description, and public Pages site all expose these visual assets."""
+    for rel in ("assets/dashboard.gif", "assets/architecture.svg", "assets/shadow-backtest.png"):
+        assert (ROOT / "site" / rel).is_file()
+        assert rel in CONTRACT["artifact_include"]
+        assert rel not in CONTRACT["repository_only"]
 
 
 def test_linked_web_manifest_is_required_and_triggers_deploy():
@@ -402,7 +402,10 @@ def test_builder_stages_only_public_consumers(tmp_path):
     assert not (output / "assets/data/crawl_visibility_summary.json").exists()
     assert (site / "assets/dashboard.gif").is_file()
     assert list((site / "assets/data").glob("*.jsonl"))
-    assert not (output / "assets/dashboard.gif").exists()
+    assert (output / "assets/dashboard.gif").is_file()
+    assert (output / "assets/dashboard.gif").stat().st_size == source_gif_size
+    assert (output / "assets/architecture.svg").is_file()
+    assert (output / "assets/shadow-backtest.png").is_file()
     assert not list((output / "assets/data").glob("*.jsonl"))
     assert not (output / "memory/decisions.jsonl").exists()
     assert not (output / "tests").exists()

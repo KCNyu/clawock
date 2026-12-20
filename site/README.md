@@ -19,7 +19,8 @@ signals. Discovery sources and the measurement protocol are in
 `assets/data/` therefore remains outside this directory for now: it is generated
 runtime state with its own data-plane publication contract, not website source.
 
-`assets/dashboard.gif` is the animated dashboard preview linked from both READMEs
-and the published clawock 0.2.0 PyPI description. It remains a repository-only
-asset and is excluded from Pages artifacts. The screenshot refresh workflow regenerates it
-from the live dashboard only on manual dispatch; its two PNGs refresh weekly.
+`assets/dashboard.gif`, `assets/architecture.svg`, and `assets/shadow-backtest.png`
+are public visual assets included in `config/pages-public.json::artifact_include` so
+they resolve on both GitHub and the published Pages site. The screenshot refresh
+workflow regenerates `assets/dashboard.gif` from the live dashboard only on manual
+dispatch; its two PNGs refresh weekly.

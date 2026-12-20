@@ -814,8 +814,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .panel > * { transition: opacity var(--duration-standard) var(--ease-standard); }
 .panel[aria-busy="true"]::before {
   content: "";
-  position: sticky; top: 0; z-index: 2;
-  display: block; width: 30%; height: 2px; margin: 0 0 -2px;
+  position: absolute; top: 0; left: 0; z-index: 4;
+  display: block; width: 30%; height: 2px;
   border-radius: 999px; background: var(--accent);
   animation: panel-busy-note var(--duration-fast) var(--ease-linear) .25s both,
              panel-busy 1.1s var(--ease-in-out) infinite alternate;
@@ -4033,12 +4033,12 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     grid-column: 2;
     grid-row: 1 / 3;
   }
-  :is(#panel-plan, #book-context) > .reading-group > [id="hidden-conc-card"] {
+  :is(#panel-plan, #book-context) > .reading-group > :is([id="hidden-conc-card"], [id="plan-bucket-section"]) {
     grid-column: 1 / -1;
     border-top: 1px solid var(--border-subtle);
     padding-top: var(--space-3);
   }
-  :is(#panel-plan, #book-context) > .reading-group:has(> [id="add-side-card"]:not([style*="none"])) > .reading-section:not([id="hidden-conc-card"]) {
+  :is(#panel-plan, #book-context) > .reading-group:has(> [id="add-side-card"]:not([style*="none"])) > .reading-section:not([id="hidden-conc-card"]):not([id="plan-bucket-section"]) {
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -6294,7 +6294,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
    ========================================================================== */
 
 /* 1. P0-1: Mobile Overview two-card vertical stack — no carousel, no 239px void */
-.dashboard .verdict-deck { min-height: 520px; }
+.dashboard .verdict-deck { min-height: 548px; }
 .dashboard #verdict-deck-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6312,9 +6312,16 @@ body.dashboard > footer { position: relative; z-index: 1; }
   min-width: 0;
   will-change: auto;
 }
+/* Pre-hydration height reservation prevents first-frame CLS jump on deck cards
+   while releasing min-height once hydrated so quiet sessions keep tight slack. */
+.dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:first-child { min-height: 304px; }
+.dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:nth-child(2) { min-height: 232px; }
 .dashboard #verdict-deck-dots { display: none !important; }
 @media (min-width: 1024px) {
-  .dashboard .verdict-deck { min-height: 228px; }
+  .dashboard .verdict-deck { min-height: 268px; }
+  .dashboard #panel-hero[aria-busy="true"] .hero-deck { min-height: 538px; }
+  .dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:first-child,
+  .dashboard #panel-hero[aria-busy="true"] #verdict-deck-stage .deck-card:nth-child(2) { min-height: 268px; }
   .dashboard #verdict-deck-stage {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-5);
@@ -6529,7 +6536,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 }
 
 /* 6. Signals — Default-Visible Signal Matrix, Muted Zero Attention Pills, Catalyst Timeline */
-.signal-matrix { width: 100%; }
+.holdings-table.signal-matrix { width: 100%; min-width: 0; }
 .signal-matrix .sig-row { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   .signal-matrix .sig-row:hover > td { background: var(--glass-track); }
@@ -6540,6 +6547,151 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 .signal-matrix .sig-val { font-family: var(--mono); font-weight: 650; font-variant-numeric: tabular-nums; }
 .sig-chg-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 72px; }
 .sig-chg-wrap .macro-delta { width: 64px; }
+@media (max-width: 639px) {
+  .signal-matrix-wrap {
+    overflow-x: visible;
+    background: none;
+  }
+  .holdings-table.signal-matrix {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .holdings-table.signal-matrix thead {
+    display: block;
+  }
+  .holdings-table.signal-matrix thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--line-1);
+  }
+  .holdings-table.signal-matrix thead tr::before {
+    content: "排序";
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    color: var(--text-tertiary);
+    margin-right: 2px;
+  }
+  .holdings-table.signal-matrix thead th {
+    position: static;
+    display: inline-flex;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  .holdings-table.signal-matrix thead th:not([data-sig-sort]) {
+    display: none;
+  }
+  .holdings-table.signal-matrix thead th .sort-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--glass-pill);
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    transition: border-color var(--duration-fast) var(--ease-out),
+                color var(--duration-fast) var(--ease-out),
+                background-color var(--duration-fast) var(--ease-out);
+  }
+  .holdings-table.signal-matrix thead th[aria-sort="ascending"] .sort-btn,
+  .holdings-table.signal-matrix thead th[aria-sort="descending"] .sort-btn {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent) var(--tint-soft), transparent);
+  }
+  .holdings-table.signal-matrix tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .holdings-table.signal-matrix tbody tr.sig-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 8px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-1);
+    background: var(--surface-raise);
+  }
+  .holdings-table.signal-matrix tbody tr.sig-row:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .holdings-table.signal-matrix tbody td {
+    position: static;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    white-space: normal;
+    min-width: 0;
+  }
+  .holdings-table.signal-matrix tbody td.sig-lbl {
+    grid-column: 1;
+    grid-row: 1;
+    text-align: left;
+  }
+  .holdings-table.signal-matrix tbody td.sig-lbl b {
+    display: block;
+    line-height: 1.3;
+  }
+  .holdings-table.signal-matrix tbody td.sig-lbl .sig-sub {
+    overflow-wrap: anywhere;
+  }
+  .holdings-table.signal-matrix tbody td.sig-val {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+    align-self: start;
+    white-space: nowrap;
+    font-size: var(--fs-md);
+  }
+  .holdings-table.signal-matrix tbody td.sig-chg {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+    font-size: var(--fs-xs);
+  }
+  .holdings-table.signal-matrix tbody td.sig-chg .sig-chg-wrap {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .holdings-table.signal-matrix tbody td.sig-chg .sig-chg-wrap .macro-delta {
+    width: 56px;
+    flex: 0 0 56px;
+  }
+  .holdings-table.signal-matrix tbody td.sig-chg .sig-chg-empty::before {
+    content: "变化 ";
+    color: var(--text-tertiary);
+  }
+  .holdings-table.signal-matrix tbody td.sig-status {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+    justify-self: end;
+    white-space: nowrap;
+  }
+}
 button.macro-pill {
   appearance: none; border: 1px solid var(--line-1); text-align: left; cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
@@ -6687,6 +6839,8 @@ button.macro-pill.is-zero .val { font-size: var(--fs-md); color: var(--text-tert
 }
 .briefs-search:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-color: var(--accent); }
 .briefs-count { font-size: var(--fs-xs); color: var(--text-tertiary); font-family: var(--mono); }
+.briefs-empty { margin: var(--space-3) 0 var(--space-4); }
+.briefs-empty[hidden] { display: none; }
 .faq-jump-pills {
   display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-4);
 }
