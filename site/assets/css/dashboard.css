@@ -5136,12 +5136,11 @@ body button:is(.mkt-seg-btn, .dm-controls button, .dm-actionbar button, .filter-
 .site-menu-item.is-current::after { font-size: var(--fs-micro); }
 .site-menu-item.is-external::after { font-size: var(--fs-micro); }
 
-/* Equal-cell segmented view rail on compact widths; geometric order removes
-   the ragged gaps left by six differently-sized pills. */
+/* Allocate space from each English label before sharing the remaining width. */
 @media (max-width: 1023px) {
-  .topbar .tabs { gap: 2px; padding: 3px; }
+  .topbar .tabs { gap: 0; padding: 0; margin-inline: 0; }
   .topbar .tabs .tab-btn {
-    flex: 1 1 0;
+    flex: 1 0 auto;
     min-width: 0;
     padding-inline: 2px;
     min-height: 44px;
@@ -5360,7 +5359,7 @@ html { scroll-padding-top: 100px; }
   .topbar { padding-block: 0; }
   .dashboard .topbar .tabs { padding-block: 0; }
   .dashboard .topbar-row { min-height: 44px; }
-  .dashboard .topbar .tabs .tab-btn { font-size: var(--fs-sm); min-width: 44px; }
+  .dashboard .topbar .tabs .tab-btn { min-width: 44px; }
   .dashboard .panel { scroll-padding-top: 100px; }
 }
 @media (max-width: 600px) {
