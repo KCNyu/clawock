@@ -50,7 +50,22 @@ use `--effort medium|high|xhigh|max` for harder work. The runner calls
 `mcode exec --permission full --output-format json --prompt-mode coding` and
 resumes with `--session`. mcode prints its `ExecResult` only at the end, so this
 agent disables the stall detector and relies on the outer timeout; it also has
-its own `MAX_RUNNING_MCODE` slot.
+its own `MAX_RUNNING_MCODE` slot, queue, history, summary and model/effort
+choices (`minimax/<model>`).
+
+For `minimax/*` models, `quota.mjs mcode` reads the MiniMax Token Plan 5h and
+weekly windows (same cached reader as the balance chip). On a 429/2056 quota
+error, the runner schedules automatic wake-up only from a fresh exhausted plan
+reading with a future reset time — never from a stale or failed reading.
+
+Token accounting reads only the task's own `attempt<N>.json` `ExecResult` files
+(requiring `usageIncomplete: false`, `usageTotalIncludesCacheRead: true`, and
+`inputTokens + outputTokens + cacheReadTokens == totalTokens`), so resumed
+sessions never double-count prior tasks and interrupted or incomplete attempts
+stay unknown rather than undercounted. `read-result.py` extracts `output` when
+`status == "succeeded"`. API-equivalent list-price estimates use
+`ops/host/model_prices.json` (`MiniMax-M3.1-Flash`, `MiniMax-M4`,
+`MiniMax-M4-Highspeed`) and are independent of the Token Plan subscription.
 
 ```bash
 dispatch.sh mcode --name task-name --effort low --timeout 1800 < prompt.md

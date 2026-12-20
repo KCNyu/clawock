@@ -20,11 +20,16 @@ def read_result(directory: Path, run: int | None = None) -> str:
         raise ValueError("No attempt has produced a report yet.")
     _, path = max(attempts, key=lambda pair: pair[0])
     if path.suffix == ".json":
-        # An interrupted Claude JSON file may be incomplete. Never fall back to
+        # An interrupted Claude/mcode JSON file may be incomplete. Never fall back to
         # an earlier successful attempt and present it as the latest outcome.
-        result = json.loads(path.read_text()).get("result")
-        if isinstance(result, str) and result.strip():
-            return result
+        doc = json.loads(path.read_text())
+        if isinstance(doc, dict):
+            if doc.get("type") == "exec.result" or "sessionId" in doc:
+                result = doc.get("output") if doc.get("status") == "succeeded" else None
+            else:
+                result = doc.get("result")
+            if isinstance(result, str) and result.strip():
+                return result
     else:
         messages = {}
         last = None

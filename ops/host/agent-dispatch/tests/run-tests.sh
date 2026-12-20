@@ -1160,9 +1160,28 @@ export function createBalanceService(deps) {
     },
   }
 }
+export function createMinimaxService(deps) {
+  return {
+    async get() {
+      const key = (await deps.credentials.resolve('MINIMAX_API_KEY'))?.value
+      appendFileSync(`${process.env.FAKE_DIR}/minimax.calls`, (key === undefined ? 'no-key' : `key:${key}`) + '\n')
+      return {
+        configured: true, status: 'fresh', message: null, low: true, threshold: 20, refreshMs: 60_000,
+        snapshot: {
+          isAvailable: false, unit: 'pct', currency: '', totalBalance: '100',
+          grantedBalance: '', toppedUpBalance: '', asOf: new Date().toISOString(), note: '',
+          windows: [
+            { label: '5h', percent: 100, resetAt: '今天 20:00', durationMins: 300, resetAtMs: 1797768000000 },
+            { label: '周', percent: 45, resetAt: '明天 00:00', durationMins: 10080, resetAtMs: 1797782400000 },
+          ],
+        },
+      }
+    },
+  }
+}
 JS
-printf 'version: 1\nrefs:\n  DEEPSEEK_API_KEY: fake-key\n' >"$WORK/dsh-quota-credentials.yaml"
-rm -f "$FAKE_DIR/balance.calls"
+printf 'version: 1\nrefs:\n  DEEPSEEK_API_KEY: fake-key\n  MINIMAX_API_KEY: fake-mm-key\n' >"$WORK/dsh-quota-credentials.yaml"
+rm -f "$FAKE_DIR/balance.calls" "$FAKE_DIR/minimax.calls"
 quot54() {
   env -u DEEPSEEK_API_KEY AGENT_DISPATCH_BALANCE_LIB="$WORK/fake-balance.mjs" \
     AGENT_DISPATCH_DSH_CREDENTIALS="$WORK/dsh-quota-credentials.yaml" \
@@ -1178,6 +1197,27 @@ import json, sys
 doc = json.load(sys.stdin)
 bal = doc["balance"]
 print("/".join([doc["kind"], doc["status"], str(doc["ok"]), bal["total"], str(bal["available"]), doc["line"]]))')" 'balance/fresh/True/92.88/True/额度：余额 ¥92.88 · 赠金 ¥0.00 · 充值 ¥92.88'
+# Legacy mcode cache written with kind=none must be ignored rather than served as empty.
+printf '{"schema":2,"at":%s,"ok":true,"doc":{"ok":true,"kind":"none","line":""},"line":"","snapshot":null,"low":false,"good":null}\n' "$(($(date +%s) * 1000))" >"$q54/quota-mcode.json"
+quot54m() {
+  env -u MINIMAX_API_KEY AGENT_DISPATCH_BALANCE_LIB="$WORK/fake-balance.mjs" \
+    AGENT_DISPATCH_DSH_CREDENTIALS="$WORK/dsh-quota-credentials.yaml" \
+    AGENT_DISPATCH_QUOTA_CACHE_DIR="$q54" node "$(dirname "$R")/quota.mjs" mcode "$@"
+}
+expect "mcode quota.mjs ignores legacy kind=none cache and prints MiniMax windows" "$(quot54m --json | python3 -c '
+import json, sys
+doc = json.load(sys.stdin)
+print("/".join([doc["kind"], doc["status"], str(doc["exhausted"]), str(doc["recovery_at_ms"]), str(len(doc["windows"]))]))')" 'quota/fresh/True/1797768000000/2'
+expect "the second mcode read comes from the cache" "$(quot54m --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')/$(wc -l <"$FAKE_DIR/minimax.calls")" 'cached/1'
+d50_id=$(basename "$d50")
+expect "dispatch.sh why accepts <id> --json" "$(
+  AGENT_DISPATCH_TASKS_DIR="$(dirname "$d50")" AGENT_DISPATCH_OPS="$AGENT_DISPATCH_OPS" \
+    bash "$(dirname "$R")/dispatch.sh" why "$d50_id" --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ok"], d["id"])'
+)" "True $d50_id"
+expect "dispatch.sh why accepts --json <id>" "$(
+  AGENT_DISPATCH_TASKS_DIR="$(dirname "$d50")" AGENT_DISPATCH_OPS="$AGENT_DISPATCH_OPS" \
+    bash "$(dirname "$R")/dispatch.sh" why --json "$d50_id" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["ok"], d["id"])'
+)" "True $d50_id"
 expect "opencode still has no balance line" "$(AGENT_DISPATCH_BALANCE_LIB="$WORK/fake-balance.mjs" AGENT_DISPATCH_QUOTA_CACHE_DIR=$q54 node "$(dirname "$R")/quota.mjs" opencode)" ''
 fi
 

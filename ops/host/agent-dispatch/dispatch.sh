@@ -92,6 +92,13 @@ export TZ=Asia/Shanghai
 BASE=${AGENT_DISPATCH_BASE:-/root/logs/agent-dispatch}
 HELPER_DIR=$(dirname "$(readlink -f "$0")")
 RUNNER="${AGENT_DISPATCH_RUNNER:-$HELPER_DIR/run-agent.sh}"
+if [ -n "${AGENT_DISPATCH_OPS:-}" ]; then
+  OPS=$AGENT_DISPATCH_OPS
+elif [ -r "$HELPER_DIR/task_queue_ops.py" ]; then
+  OPS="$HELPER_DIR/task_queue_ops.py"
+else
+  OPS=/root/tools/agent-dispatch/task_queue_ops.py
+fi
 mkdir -p "$BASE"
 
 show_state() {  # prints STATE/OUTCOME for a task dir
@@ -125,7 +132,20 @@ case "$cmd" in
     ALL=""; if [ "${1:-}" = --all ]; then ALL=1; shift; fi
     if [ -n "${1:-}" ]; then
       d="$BASE/$1"; [ -d "$d" ] || { echo "no task $1" >&2; exit 1; }
-      cat "$d/meta.env"; echo "--- result"; cat "$d/result.env" 2>/dev/null || echo "(not started)"
+      cat "$d/meta.env"; echo "--- result"
+      mcode_fallback=""
+      if [ -r "$d/result.env" ] && grep -qx 'AGENT=mcode' "$d/meta.env" \
+          && ! grep -Eq '^TOKENS_TOTAL=[0-9]+$' "$d/result.env" 2>/dev/null \
+          && compgen -G "$d/attempt*.json" >/dev/null; then
+        mcode_fallback=$(AGENT_DISPATCH_TASKS_DIR="$BASE" python3 "$OPS" usage "$1" 2>/dev/null) || mcode_fallback=""
+      fi
+      if printf '%s\n' "$mcode_fallback" | grep -Eq '^TOKENS_TOTAL=[0-9]+$'; then
+        grep -Ev '^(TOKENS_[A-Z_]+|COST_USD)=' "$d/result.env" 2>/dev/null || true
+        echo "--- mcode usage (from attempts)"
+        printf '%s\n' "$mcode_fallback"
+      else
+        cat "$d/result.env" 2>/dev/null || echo "(not started)"
+      fi
       [ ! -r "$d/inbox-state" ] || echo "inbox_phase: $(cat "$d/inbox-state")"
       [ ! -r "$d/question.json" ] || { echo "--- question"; python3 "$HELPER_DIR/receipt.py" show --dir "$d"; }
       for wake_file in "$d"/wake-{quota,end}.json; do
@@ -239,8 +259,9 @@ case "$cmd" in
     fi
     exec python3 "$HELPER_DIR/mandate.py" show --file "$d/mandate.json" ;;
   why)
-    if [ "${1:-}" = --json ]; then shift; exec python3 /root/tools/agent-dispatch/task_queue_ops.py --json why "$@"; fi
-    exec python3 /root/tools/agent-dispatch/task_queue_ops.py why "$@" ;;
+    if [ "${1:-}" = --json ]; then shift; exec python3 "$OPS" --json why "$@"; fi
+    if [ "$#" = 2 ] && [ "$2" = --json ]; then exec python3 "$OPS" --json why "$1"; fi
+    exec python3 "$OPS" why "$@" ;;
   doctor|reap)
     if [ "${1:-}" = --json ]; then shift; exec python3 /root/tools/agent-dispatch/task_queue_ops.py --json reap "$@"; fi
     exec python3 /root/tools/agent-dispatch/task_queue_ops.py reap "$@" ;;
@@ -846,8 +867,10 @@ case "$AGENT" in
 agy)
   quota=$(timeout 8 python3 "$HELPER_DIR/agy-stream.py" quota) || true
   echo "  quota:    ${quota:-额度：未读到} (informational; does not hold the task)" ;;
-claude|codex)
-  # shellcheck disable=SC2086  # a command line, split like run-agent.sh's QUOTA_CMD
-  quota=$(timeout 8 ${AGENT_DISPATCH_QUOTA_CMD:-node /root/tools/agent-dispatch/quota.mjs} "$AGENT" 2>/dev/null | head -1) || true
-  echo "  quota:    ${quota:-额度：未读到（超时或读取脚本失败）} (informational; does not hold the task)" ;;
+claude|codex|mcode)
+  if [[ "$AGENT" != mcode || "$MODEL" == minimax/* ]]; then
+    # shellcheck disable=SC2086  # a command line, split like run-agent.sh's QUOTA_CMD
+    quota=$(timeout 8 ${AGENT_DISPATCH_QUOTA_CMD:-node /root/tools/agent-dispatch/quota.mjs} "$AGENT" 2>/dev/null | head -1) || true
+    echo "  quota:    ${quota:-额度：未读到（超时或读取脚本失败）} (informational; does not hold the task)"
+  fi ;;
 esac

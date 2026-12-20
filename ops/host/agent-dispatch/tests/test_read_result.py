@@ -93,6 +93,35 @@ class ResultTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 module.read_result(root)
 
+    def test_mcode_exec_result_succeeded_failed_and_non_dict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "attempt1.json").write_text(json.dumps({
+                "schemaVersion": 1,
+                "type": "exec.result",
+                "sessionId": "mvs_123",
+                "status": "succeeded",
+                "output": "mcode done\nSTATUS: DONE",
+            }))
+            self.assertEqual(module.read_result(root), "mcode done\nSTATUS: DONE")
+
+            # A newer failed ExecResult must fail rather than falling back to attempt1 or reading result.
+            (root / "attempt2.json").write_text(json.dumps({
+                "schemaVersion": 1,
+                "type": "exec.result",
+                "sessionId": "mvs_123",
+                "status": "failed",
+                "result": "should not be read",
+                "error": {"message": "429"},
+            }))
+            with self.assertRaises(ValueError):
+                module.read_result(root)
+
+            # Non-dict JSON must raise ValueError, not AttributeError.
+            (root / "attempt3.json").write_text("[]")
+            with self.assertRaises(ValueError):
+                module.read_result(root)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// node quota.mjs claude|codex|dsh|agy [--json] [--refresh] — the agent's allowance for the
+// node quota.mjs claude|codex|dsh|agy|mcode [--json] [--refresh] — the agent's allowance for the
 // finish / quota-wait notifications and the panel. Quota windows print the USED share, the same
 // direction as the panel and the CLI's own `已用尽` line: subscription quota for
-// claude/codex/agy, the DeepSeek money balance for dsh. Reuses the clawock-dsh balance chip's
+// claude/codex/agy/mcode, the DeepSeek money balance for dsh. Reuses the clawock-dsh balance chip's
 // readers (Claude OAuth usage endpoint, `codex app-server` account/rateLimits/read, DeepSeek
-// /user/balance, agy usage --json through agy-stream.py) and its window vocabulary (label from
+// /user/balance, MiniMax /v1/token_plan/remains, agy usage --json through agy-stream.py) and its window vocabulary (label from
 // window length, one reset-stamp format), so WeChat and the chip read the same.
 //
 // Default output is one human-readable line `额度：…`, rendered from the same structured
@@ -61,14 +61,14 @@ const cacheFile = () => `${CACHE_DIR}/quota-${agent}.json`
 
 function kindFor(name) {
   if (name === 'dsh') return 'balance'
-  if (name === 'agy' || name === 'claude' || name === 'codex') return 'quota'
+  if (name === 'mcode' || name === 'agy' || name === 'claude' || name === 'codex') return 'quota'
   return 'none'
 }
 
 function loadCache() {
   try {
     const raw = JSON.parse(readFileSync(cacheFile(), 'utf8'))
-    return raw?.schema === CACHE_SCHEMA && typeof raw?.at === 'number'
+    return raw?.schema === CACHE_SCHEMA && raw.doc?.kind === kindFor(agent) && typeof raw?.at === 'number'
       && typeof raw?.ok === 'boolean' && raw?.doc && typeof raw.doc === 'object' ? raw : null
   } catch { return null }
 }
@@ -282,6 +282,8 @@ async function probe() {
     service = balance.createClaudeService({ credentials }, { credentialsPath: `${home}/.credentials.json` })
   } else if (agent === 'codex') {
     service = balance.createCodexService({ credentials }, { command: process.env.CODEX_COMMAND ?? 'codex' })
+  } else if (agent === 'mcode') {
+    service = balance.createMinimaxService({ credentials })
   } else if (agent === 'dsh') {
     service = balance.createBalanceService({ credentials })
   } else {
