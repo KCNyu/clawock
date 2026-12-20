@@ -160,6 +160,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       document.querySelector(".panel.active").scrollTop = 0;
     });
     if (phase === "before") continue;
+    assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
     try {
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
@@ -170,7 +171,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert(metrics.methodsVisible);
       if (width <= 430) {
         assert.deepEqual(metrics.wideTables, []);
-        const folds = page.locator(".panel.active .reading-fold");
+        const folds = page.locator(".panel.active .reading-fold:not(#changes, #daily-detail, #returns-detail)");
         await folds.evaluateAll(items => items.forEach(item => { item.open = true; }));
         const clipped = await page.locator(".panel.active :is(.ledger-mini-table, .add-table, #quant-table, #t0-table, .tr-row summary)")
           .evaluateAll(nodes => nodes.filter(el => el.offsetWidth &&

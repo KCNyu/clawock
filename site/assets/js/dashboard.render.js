@@ -241,7 +241,7 @@
     const rows = data.rows || [];
     if (rows.length) {
       parts.push(`<div class="sub-block-head">今天的读数</div>`);
-      parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
+      parts.push(`<div class="table-wrap"><table class="holdings-table add-table candidates"><thead><tr>` +
         `<th>标的</th><th>判定</th><th>依据与条件</th><th class="num">距 20 日高</th>` +
         `</tr></thead><tbody>` + rows.map(row => {
           const pct = row.pct_from_high;
@@ -275,12 +275,12 @@
       // where a random session hits 50.1%.
       const baseRow = `<tr class="add-baseline"><td>基线 · 随便哪一天</td>` +
         horizons.map(h => `<td class="num">${cell((study.baseline || {})[h])}</td>`).join("") + `</tr>`;
-      parts.push(`<div class="sub-block-head">入场形态历史命中率 <span class="muted">${study.names || DASH} 只票 · 命中率 / 均值</span></div>`);
+      parts.push(`<details class="reading-fold"><summary>入场形态历史命中率 <span class="muted">${study.names || DASH} 只票 · 命中率 / 均值</span></summary>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
         `<th>形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
         `</tr></thead><tbody>${bodyRows}${baseRow}</tbody></table></div>`);
-      parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行 regime` +
-        `</p>`);
+      parts.push(`<p class="chart-hint">样本重叠 · 幸存者偏差 · 单一上行阶段` +
+        `</p></details>`);
     }
 
     const track = data.track_record || {};
@@ -394,7 +394,10 @@
     for (const table of document.querySelectorAll(".panel.active :is(#quant-table, #t0-table, .add-table)")) {
       const headings = [...table.tHead.rows[0].cells].map(th => th.textContent.trim());
       for (const row of table.tBodies[0].rows) {
-        for (const cell of row.cells) cell.dataset.heading = headings[cell.cellIndex];
+        for (const cell of row.cells) {
+          cell.dataset.heading = headings[cell.cellIndex];
+          if (cell.textContent.trim() === DASH && !cell.children.length) cell.textContent = "待更新";
+        }
       }
     }
   }
@@ -427,7 +430,7 @@
     const tbody = document.getElementById("delta-tbody");
     const d = safe(DATA, "delta");
     if (!d) {
-      tbody.innerHTML = '<tr><td colspan="3" class="muted">No delta data yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" class="muted">暂无区间变化数据。</td></tr>';
       return;
     }
     const rows = [

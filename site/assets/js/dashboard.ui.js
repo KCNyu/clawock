@@ -827,7 +827,6 @@
       });
       return;
     }
-    preloadTabCharts(t);
     Promise.all([
       _loadTabRuntime(t),
       needsFull
@@ -875,7 +874,11 @@
     if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ""))) return;
     DETAIL_PATH_WARMED = true;
     _loadTabRuntime(TAB_ORDER[1]).catch(() => {});
-    _loadTabSidecars(TAB_ORDER[1]);
+    // Warm just the first two files. Other detail feeds wait for intent.
+    const stamp = Date.now();
+    for (const key of _sidecarsForTab(TAB_ORDER[1]).slice(0, 2)) {
+      _fetchSidecar(key, false, stamp);
+    }
     const warmFull = recovery => _loadFullDashboard(_generation(OVERVIEW_DATA)).catch(error => {
       if (recovery >= 2 || !(error?.liveOrigin || error?.incompleteGeneration)) return null;
       return _resyncPair(error).then(() => warmFull(recovery + 1));
@@ -940,7 +943,8 @@
     const age = document.getElementById("last-updated");
     if (triggeredByUser) age.textContent = "刷新中…";
     const btn = document.getElementById("refresh-btn");
-    if (btn) btn.classList.add("is-loading");
+    btn.classList.remove("fresh-flash", "ok-flash");
+    btn.classList.add("is-loading");
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
     try {
@@ -969,7 +973,6 @@
       if (firstLoad || hasNew) {
         do {
           landing = currentTab();
-          preloadTabCharts(landing);
           await Promise.all([
             _loadTabRuntime(landing),
             landing === "hero"
@@ -1040,7 +1043,8 @@
       if (LIVE_ORIGIN && !e?.incompleteGeneration) _blockLiveOrigin();
       console.error("Failed to load Overview projection:", e);
       const message = DATA ? "刷新失败，保留上次数据" : "数据未载入";
-      age.textContent = DATA ? "刷新失败" : message;
+      if (DATA) _updateAgeLabel();
+      else age.textContent = message;
       notice.querySelector("span").textContent =
         `${message} · ${failureReason(e)} · ${dhHktClock(new Date())} HKT`;
       notice.hidden = false;
@@ -1125,6 +1129,13 @@
 
   function boot() {
     ensurePageMeta();
+    for (const fold of document.querySelectorAll("#changes, #returns-detail, #daily-detail")) {
+      fold.addEventListener("toggle", () => {
+        if (!fold.open || !fold.closest(".panel.active")) return;
+        ensureVisibleCharts();
+        syncChartSizes();
+      });
+    }
     const reviews = document.querySelectorAll(".review-switch button");
     for (const button of reviews) button.addEventListener("click", () => {
       for (const item of reviews) {

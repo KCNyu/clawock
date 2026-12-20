@@ -5387,6 +5387,27 @@ html { scroll-padding-top: 105px; }
   .dashboard .topbar-row { min-height: 44px; }
 }
 .dashboard .hero-spark { padding-inline: 5px; }
+.dashboard .panel .reading-fold .card { border: 0; box-shadow: none; }
+.dashboard #panel-reflect .perf-charts-split { display: block; }
+.dashboard #panel-reflect .mkt-chip, #trace-list .tr-row summary, #trace-list .tr-act,
+.dashboard .add-counts > * { background: transparent; border: 0; border-radius: 0; }
+.dashboard #panel-plan .wl-row { min-height: 0; padding-block: 6px; column-gap: 8px; }
+.dashboard #panel-plan .wl-cond { display: grid; grid-template-columns: auto 1fr; }
+#panel-plan .wl-cond-txt { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .dashboard #panel-plan .candidates tr { padding: 6px 0; gap: 4px; align-items: baseline; }
+  .dashboard #panel-plan .candidates td { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .dashboard #panel-plan .candidates .add-why-cell::before { content: none; }
+  .dashboard .overview-strip-cell { min-height: 0; padding-block: 6px; }
+  .dashboard .latest-brief-card { min-height: 0; padding-block: 6px; }
+  .dashboard #panel-risk .risk-alert { padding-block: 6px; }
+  .dashboard #panel-risk .risk-alerts { gap: 4px; }
+  #panel-reflect .mkt-card { padding-block: 8px; }
+  #panel-reflect .mkt-stats { gap: 4px; }
+  #panel-reflect .mkt-breakdown { margin-top: 8px; }
+  #panel-reflect .mkt-stat { gap: 0; }
+  #panel-reflect .review-switch { gap: 6px; }
+}
 @media (min-width: 1280px) {
   .dashboard body:has(.site-menu[open]) .hero-deck-lead { padding-right: 258px; }
 }
@@ -5399,7 +5420,7 @@ html { scroll-padding-top: 105px; }
 }
 .dashboard .reading-fold { border-top: 1px solid var(--line-1); }
 .reading-fold > summary { font-weight: 600; cursor: pointer; padding-block: 10px; }
-.dashboard .reading-fold .card { margin: 0; padding: 12px 0; }
+.dashboard .reading-fold .card { margin: 0; padding: 12px var(--card-inset); }
 .dashboard .reading-fold .reading-section { min-width: 0; }
 .dashboard .review-switch { display: flex; flex-wrap: wrap; gap: 12px; }
 .review-switch button, #load-notice button {
@@ -5442,7 +5463,7 @@ html { scroll-padding-top: 105px; }
   #verdict-deck-dots { display: none; }
   .dashboard .overview-strip .market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #book-table .book-name { max-width: 24ch; }
-  #panel-risk.active > .reading-group:has(#regime-card) { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; }
+  #panel-risk.active > .reading-group:has(#regime-card) { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(0, 2fr); gap: 24px; }
 }
 @media (max-width: 600px) {
   #portfolio-legs .ledger-mini-table, #portfolio-legs tbody { display: block; min-width: 0; width: 100%; }
@@ -5452,7 +5473,7 @@ html { scroll-padding-top: 105px; }
   #portfolio-legs td { white-space: normal; overflow-wrap: anywhere; padding: 4px 0; text-align: left; }
   #portfolio-legs td::before { content: attr(data-heading); display: block; font-size: var(--fs-xs); color: var(--text-secondary); }
   #panel-plan .add-table td.add-why-cell { grid-column: auto; order: 1; }
-  #book-table .book-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #book-table .book-name { font-size: var(--fs-xs); line-height: 1.25; }
   #curve-card .kpi-cell { min-width: 0; overflow-wrap: anywhere; }
   #curve-card .kpi-cell:not(:first-child) .val { font-size: var(--fs-md); }
   #mkt-cards .mkt-stats, #trace-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5473,7 +5494,8 @@ html { scroll-padding-top: 105px; }
 .dashboard .panel[aria-busy=true]:not([data-painted]) > .skeleton {
   display: grid; gap: 16px; padding-block: 16px; border-top: 1px solid var(--accent);
 }
-.dashboard .load-failed .panel[aria-busy=true] > .skeleton { display: none; }
+.dashboard .load-failed .panel[aria-busy=true] > .skeleton,
+.dashboard .load-failed .panel[aria-busy=true]::before { display: none; }
 .skeleton i {
   height: 40px; border-radius: 4px;
   background: linear-gradient(100deg, transparent 30%, var(--glass-hover), transparent 70%) 0 0 / 200% 100% var(--line-1);

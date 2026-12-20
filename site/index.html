@@ -451,20 +451,21 @@ layout: null
       </div>
     </div>
 
-    <div class="card desktop-wide reading-group split-drill-pair">
+    <details class="reading-fold" id="changes"><summary>今日变化 · 异动、仓位与加仓进度</summary>
+<div class="card desktop-wide reading-group split-drill-pair">
       <div class="reading-section" id="today-action-card">
         <div class="card-head"><h3>今日异动</h3></div>
         <div class="sub-block" id="movers-card">
           <div class="sub-block-head">涨跌 ≥3%</div>
         <div class="movers-scroll" id="movers-scroll">
-          <div class="empty-state">No movers ≥3% today.</div>
+          <div class="empty-state">今日暂无涨跌达到 3% 的标的。</div>
         </div>
 
         </div>
         <div class="sub-block" id="anomalies-card">
           <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
         <div class="anomaly-list" id="anomaly-list">
-          <div class="empty-state">No anomalies detected.</div>
+          <div class="empty-state">未发现异常。</div>
         </div>
 
         </div>
@@ -476,11 +477,11 @@ layout: null
         <div id="chart-weight-conf" class="wc-chart-box"></div>
         <p class="chart-hint" id="wc-unlabelled" hidden></p>
         <div class="wc-legend">
-          <span class="lg-high">High risk (≥20% & conf&lt;0.65)</span>
-          <span class="lg-conv">Conviction (≥20% & conf≥0.65)</span>
-          <span class="lg-low">Low-conv small (&lt;20% & conf&lt;0.65)</span>
-          <span class="lg-com">Comfort (&lt;20% & conf≥0.65)</span>
-          <span class="lg-nod">No settled decision episodes</span>
+          <span class="lg-high">高风险（仓位 ≥20%，信心 &lt;0.65）</span>
+          <span class="lg-conv">高信心重仓（仓位 ≥20%，信心 ≥0.65）</span>
+          <span class="lg-low">低信心轻仓（仓位 &lt;20%，信心 &lt;0.65）</span>
+          <span class="lg-com">高信心轻仓（仓位 &lt;20%，信心 ≥0.65）</span>
+          <span class="lg-nod">暂无已结算决策</span>
         </div>
 
         </div>
@@ -558,6 +559,8 @@ layout: null
       </div>
     </div>
 
+
+</details>
   </section>
   <section class="panel" id="panel-risk" aria-busy="true" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -892,7 +895,8 @@ layout: null
         </div>
 
         </div>
-        <div class="curve-split">
+        <details class="reading-fold" id="returns-detail"><summary>已实现、浮动与区间变化</summary>
+<div class="curve-split">
         <div class="sub-block">
           <div class="sub-block-head">已实现 vs 浮动</div>
         <div id="chart-realized" class="chart-box" style="height:220px"></div>
@@ -914,6 +918,8 @@ layout: null
 
         </div>
         </div>
+
+</details>
       </div>
 
       <!-- Equity Curve 与 Daily P&L 同区相邻、共用市场切换器，id 一律不动。 -->
@@ -931,7 +937,8 @@ layout: null
           <div id="chart-equity" class="chart-box"></div>
         </div>
 
-        <div class="reading-section" id="daily-performance">
+        <details class="reading-fold" id="daily-detail"><summary>每日与累计盈亏 · 日度 / 周度</summary>
+<div class="reading-section" id="daily-performance">
           <div class="card-head">
             <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
             <div class="mkt-seg" role="group" aria-label="盈亏周期">
@@ -943,6 +950,8 @@ layout: null
           <div id="chart-daily-pnl" class="chart-box"></div>
           <div id="weekly-summary" aria-live="polite" hidden></div>
         </div>
+
+</details>
       </div>
     </div>
 
