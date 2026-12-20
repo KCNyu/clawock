@@ -16,6 +16,12 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     hasTouch: width < 1024, reducedMotion: "reduce" });
   const key = [phase, browser.browserType().name(), width, colorScheme].join("-");
   await stubLiveOrigin(page);
+  // Pages strips the layout declaration before serving index.html.
+  await page.route(base, async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/^---\nlayout: null\n---\n/, "");
+    await route.fulfill({ response, body });
+  });
   await page.goto(base);
   await waitForData(page);
   for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
@@ -39,6 +45,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         height: header.offsetHeight, tabs: tabs.backgroundColor, shadow: tabs.boxShadow,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         overlap: header.getBoundingClientRect().bottom - panel.getBoundingClientRect().top,
+        riskWidth: el("#guardrail-list .risk-alert > div")?.offsetWidth,
         small: [...document.querySelectorAll(".tab-btn, #refresh-btn, .deck-dot, .site-menu-btn")]
           .filter(e => e.offsetWidth && (e.offsetHeight < 44 || e.offsetWidth < 44)).map(e => e.className),
         heatOverflow: heat ? heat.scrollWidth - heat.parentElement.clientWidth : 0,
@@ -65,6 +72,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
       assert.equal(metrics.leaked, false);
+      if (tab === "risk" && metrics.riskWidth != null) assert(metrics.riskWidth >= 200);
       if (width < 1024) assert(metrics.height <= 92 && metrics.overlap <= 1);
       if (tab === "drill" && width <= 430) {
         assert(metrics.days > 0 && metrics.days <= 5);

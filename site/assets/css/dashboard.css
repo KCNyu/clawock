@@ -171,11 +171,11 @@
   --duration-instant: 100ms;
   --duration-fast: 120ms;
   --duration-standard: 120ms;
-  --duration-slow: 400ms;
+  --duration-slow: 160ms;
   --duration-enter: var(--duration-standard);
   --duration-exit: var(--duration-fast);
-  --duration-mark: 1600ms;
-  --duration-draw: 900ms;
+  --duration-mark: 160ms;
+  --duration-draw: 160ms;
   --ease-out: cubic-bezier(.22, .61, .36, 1);
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --ease-standard: cubic-bezier(.25, .1, .25, 1);
@@ -2453,7 +2453,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--border-subtle);
   background: var(--fill-inset);
-  min-height: 150px;
+  min-height: 160px;
   padding: 0 var(--card-inset); column-gap: 0;
 }
 .hero-rail-cell {
@@ -3374,8 +3374,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .deck-card .badge { background: none; padding: 0; }
 .gt-tally { display: inline-flex; align-items: center; gap: 4px; }
 .gt-dot {
-  box-sizing: border-box; width: 44px; height: 44px; padding: 17px; border-radius: 50%;
-  background: var(--border-strong) content-box; opacity: .45;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--border-strong); opacity: .45;
 }
 .gt-dot.on { background: var(--negative); opacity: 1; }
 .gt-more {
@@ -5318,7 +5318,7 @@ html { scroll-padding-top: 100px; }
 .refresh-btn.is-loading .ic { animation-duration: 600ms; }
 .refresh-btn.fresh-flash svg { display: none; }
 .dashboard :is(.panel, footer) a { display: inline-flex; align-items: center; }
-.dashboard :is(.panel, footer) :is(button, summary, a, select) {
+.dashboard :is(.panel, footer) :is(button:not(.dm-dot), summary, a, select) {
   min-height: 44px; min-width: 44px;
 }
 .dashboard .panel :is(.card, .reading-section, .deck-card, .kpi-cell, .table-wrap,
@@ -5337,7 +5337,8 @@ html { scroll-padding-top: 100px; }
 .hs-axis { position: absolute; left: 0; transform: translateY(-50%); font-size: var(--fs-micro); pointer-events: none; }
 .hs-axis.end { left: auto; right: 8px; font-weight: 600; }
 @media (min-width: 1280px) {
-  .dashboard .topbar .tabs { justify-content: flex-start; padding-left: calc(var(--gutter) + 320px); }
+  .dashboard .topbar .tabs { justify-content: flex-start; }
+  .dashboard .topbar .tabs .tab-btn:first-of-type { margin-left: 320px; }
 }
 @media (max-width: 1279px) {
   .dashboard .topbar { padding-block: 0; }
