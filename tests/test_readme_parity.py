@@ -252,10 +252,12 @@ def test_hero_is_unchanged_apart_from_weekly_metrics():
     # keeps only its refresh cadence (copy trim, 2026-10-25);
     # the public ledger link follows the ledger to data-plane;
     # Antigravity (agy) becomes the sixth first-class harness in the contract table.
+    # Round 5 UED polish adds two concise evergreen rhythm captions between the three
+    # hero visuals (social-card, dashboard.gif, books.svg).
     # The layout and other wording stay pinned.
     for md, expected in (
-        (EN, "0ae9d2b23929055059449f754705b4f4ada5fcab143d161616294de8528c2da9"),
-        (ZH, "7bc22774d5eae471bf59e7b5d9f9ac77adf2b10ca44d379b162e9eba61c7fa18"),
+        (EN, "5e3ba027162c8339e697333ecd6992269ca57a59b229611cb3dd21fed930e9ef"),
+        (ZH, "bd85ba1e9b13f489d3ce40d9c0c46c78f783f7419eaf08ebbd34335bf30709d9"),
     ):
         hero = md.split("</div>", 1)[0]
         hero = re.sub(r'(<!-- CW_M:\w+ -->).*?(<!-- /CW_M:\w+ -->)', r'\1\2', hero)

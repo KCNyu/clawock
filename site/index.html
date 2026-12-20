@@ -108,6 +108,23 @@ layout: null
 <script defer src="assets/js/dashboard.ui.js"></script>
 </head>
 <body class="app">
+<svg class="icon-sprite" hidden aria-hidden="true" focusable="false">
+  <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="M9.5 12.2 11.3 14l3.5-3.8"/></symbol>
+  <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></symbol>
+  <symbol id="ic-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.2-5.3 2.3 2.3-5.3 5.2-2.2Z"/></symbol>
+  <symbol id="ic-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="ic-slash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.8 5.8 12.4 12.4"/></symbol>
+  <symbol id="ic-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></symbol>
+  <symbol id="ic-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M5 7h14"/><path d="m5 7-2.5 6h5L5 7Z"/><path d="m19 7-2.5 6h5L19 7Z"/><path d="M8.5 20h7"/></symbol>
+  <symbol id="ic-ledger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></symbol>
+  <symbol id="ic-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></symbol>
+  <symbol id="ic-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-trend-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5 9.5 11l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></symbol>
+  <symbol id="ic-trend-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 9.5 13l3.5-3.5L20 16.5"/><path d="M15 16.5h5v-5"/></symbol>
+</svg>
 <a class="skip-link" href="#main">Skip to content</a>
 <noscript><div style="padding: var(--space-4);max-width:680px;margin:0 auto;color:var(--text-secondary);font-size:var(--fs-md);line-height:1.6">
   <p><strong>clawock</strong> installs portable investment decision workflows into external AI agents. OpenClaw, Claude Code, Codex, or another runtime keeps its model, conversation, memory, and tools; clawock supplies evidence and opposition contracts, deterministic financial reconciliation, outcome evaluation, and reviewable improvement.</p>
@@ -120,7 +137,7 @@ layout: null
     <div class="brand">
       <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">
       <h1>clawock</h1>
-      <span class="updated" id="last-updated">载入中…</span>
+      <span class="status-capsule" id="status-capsule"><span class="status-dot" aria-hidden="true"></span><span class="updated" id="last-updated">载入中…</span></span>
     </div>
     <button class="refresh-btn" id="refresh-btn" type="button" aria-label="Refresh data" title="立即刷新">
       <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
@@ -336,6 +353,16 @@ layout: null
           <div class="overview-anomaly-count" id="overview-anomaly-count">—</div>
           <div class="overview-anomaly-summary" id="overview-anomaly-summary">—</div>
         </section>
+      </div>
+
+      <div class="workflow-rail" aria-label="决策闭环">
+        <div class="wf-node" data-step="evidence"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-layers"/></svg><span>证据</span><em>来源留痕</em></div>
+        <span class="wf-link" aria-hidden="true"></span>
+        <div class="wf-node" data-step="oppose"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-scale"/></svg><span>反方</span><em>多空对辩</em></div>
+        <span class="wf-link" aria-hidden="true"></span>
+        <div class="wf-node" data-step="reconcile"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-ledger"/></svg><span>对账</span><em>代码结算</em></div>
+        <span class="wf-link" aria-hidden="true"></span>
+        <div class="wf-node" data-step="improve"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-spark"/></svg><span>改进</span><em>校准闭环</em></div>
       </div>
 
       <!-- 系统与站点健康：数据健康（数据面/体检/成品/定时任务）与搜索可见性同属运行可观测面，

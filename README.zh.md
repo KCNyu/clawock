@@ -17,7 +17,11 @@
   <img src="site/assets/social-card.png" alt="clawock —— 装进任意外部 Agent 的可迁移投资决策工作流,并由真实港美股投研台持续验证" width="820">
 </a>
 
+<sub>证据、反方与代码结算——在真实港美股账户上按交易日持续公开验证。</sub>
+
 <a href="https://kcnyu.github.io/clawock/"><img src="site/assets/dashboard.gif" alt="clawock 仪表盘循环切换各标签页" width="820"></a>
+
+<sub>六个视图覆盖首屏盈亏到代码自评；下方两本账按各自币种与本金口径独立呈现，亏损原样保留。</sub>
 
 <a href="https://kcnyu.github.io/clawock/#drill"><picture><source media="(max-width: 700px)" srcset="site/assets/books-narrow.svg"><img src="site/assets/books.svg" width="820" alt="美股账本与港股账本并排:各自的回报率、该回报率所除的本金口径,以及各自币种下的逐日盈亏曲线;下方是混合口径的合并回报率"></picture></a>
 

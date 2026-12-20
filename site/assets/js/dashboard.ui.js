@@ -296,18 +296,33 @@
     compare();
   }
   let _markClear = null;
+  function _parseNumText(str) {
+    const clean = String(str || "").replace(/[,$%HK\s]/g, "").replace("−", "-");
+    const m = clean.match(/-?\d+(?:\.\d+)?/);
+    return m ? Number(m[0]) : NaN;
+  }
   function _markChangedFigures(panel, before) {
     const changed = [];
     _figures(panel).forEach((el, key) => {
-      if (before.has(key) && before.get(key) !== _ownText(el)) changed.push(el);
+      const next = _ownText(el);
+      if (before.has(key) && before.get(key) !== next) {
+        const a = _parseNumText(before.get(key));
+        const b = _parseNumText(next);
+        const dir = Number.isFinite(a) && Number.isFinite(b) && a !== b
+          ? (b > a ? "is-sliding-up" : "is-sliding-down") : "";
+        changed.push([el, dir]);
+      }
     });
     if (!changed.length || changed.length > MARK_LIMIT) return;
-    const fresh = changed.filter(el => !el.classList.contains("is-changed"));
+    const fresh = changed.filter(([el]) => !el.classList.contains("is-changed"));
     if (!fresh.length) return;
-    fresh.forEach(el => el.classList.add("is-changed"));
+    fresh.forEach(([el, dir]) => {
+      el.classList.add("is-changed");
+      if (dir) el.classList.add(dir);
+    });
     clearTimeout(_markClear);
     _markClear = setTimeout(() => panel.querySelectorAll(".is-changed").forEach(
-      el => el.classList.remove("is-changed")), 1700);
+      el => el.classList.remove("is-changed", "is-sliding-up", "is-sliding-down")), 1700);
   }
 
   const siteMenu = document.getElementById("site-menu");
@@ -1014,6 +1029,11 @@
     document.body.classList.remove("load-failed");
     const age = document.getElementById("last-updated");
     if (triggeredByUser) age.textContent = "刷新中…";
+    const capsule = document.getElementById("status-capsule");
+    if (capsule) {
+      capsule.classList.remove("is-error", "is-fresh");
+      capsule.classList.add("is-loading");
+    }
     const btn = document.getElementById("refresh-btn");
     btn.classList.remove("fresh-flash", "ok-flash");
     btn.classList.add("is-loading");
@@ -1096,6 +1116,10 @@
           (compactAge.matches ? "" : " · " + dhHktClock(new Date()) + " HKT");
         setTimeout(_updateAgeLabel, 4000);
       }
+      if (capsule) {
+        capsule.classList.toggle("is-fresh", !partial);
+        capsule.classList.toggle("is-error", partial);
+      }
       if (btn && !partial) {
         if (triggeredByUser) {
           btn.removeAttribute("disabled");
@@ -1125,8 +1149,10 @@
       notice.hidden = false;
       if (!DATA) PANELS.forEach(panel => panel.removeAttribute("aria-busy"));
       document.body.classList.toggle("load-failed", !DATA);
+      if (capsule) capsule.classList.add("is-error");
       _announceDataRefresh(message);
     } finally {
+      if (capsule) capsule.classList.remove("is-loading");
       btn.classList.remove("is-loading");
       btn.disabled = false;
       btn.removeAttribute("aria-busy");
@@ -1200,6 +1226,30 @@
         requestAnimationFrame(() => { queued = false; sync(w); });
       }, { passive: true });
     });
+  })();
+
+  (function wireCardSpotlight() {
+    if (REDUCED_MOTION || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const SPOT_SEL = ".hero-deck, .deck-card, .hero-rail-cell, .latest-brief-card, .overview-strip-cell, .add-chip, .mkt-card";
+    let activeCard = null, rect = null, raf = 0, mx = 0, my = 0;
+    document.addEventListener("pointerover", e => {
+      const card = e.target && e.target.closest ? e.target.closest(SPOT_SEL) : null;
+      if (card === activeCard) return;
+      activeCard = card;
+      rect = card ? card.getBoundingClientRect() : null;
+    }, { passive: true });
+    document.addEventListener("pointermove", e => {
+      if (!activeCard || !rect) return;
+      mx = e.clientX - rect.left;
+      my = e.clientY - rect.top;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (!activeCard) return;
+        activeCard.style.setProperty("--spot-x", mx.toFixed(1) + "px");
+        activeCard.style.setProperty("--spot-y", my.toFixed(1) + "px");
+      });
+    }, { passive: true });
   })();
 
   function boot() {

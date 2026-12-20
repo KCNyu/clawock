@@ -1498,11 +1498,24 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".tabs", ".site-menu-btn", ".hero-deck", ".hero-rail",
-                ".overview-strip", ".deck-card", ".deck-dots", ".mkt-seg"].map(selector => {
+              flatSurfaces: [".tabs", ".site-menu-btn", ".overview-strip",
+                ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
+              elevated: [...document.querySelectorAll(
+                ".overview-command > .hero-deck, .overview-command .deck-card, .overview-command > .latest-brief-card, .overview-command .overview-strip-cell"
+              )].filter(el => el.offsetWidth > 0).map(el => {
+                const s = getComputedStyle(el);
+                return {
+                  cls: el.className,
+                  shadow: s.boxShadow,
+                  borderTop: s.borderTopWidth,
+                  blur: s.backdropFilter,
+                  bg: s.backgroundColor,
+                };
+              }),
+              heroPnlSize: parseFloat(getComputedStyle(document.getElementById("hero-pnl")).fontSize),
               sheen: style.backgroundImage,
               shadow: style.boxShadow,
               lens: style.backgroundColor,
@@ -1525,6 +1538,17 @@ async function testDashboardGuides(browser, base) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
               assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
+            }
+            if (width >= 1024) {
+              const lifted = controls.elevated.filter(x => x.shadow !== "none");
+              assert(lifted.length >= 4 && lifted.length <= 6,
+                `expected 4..6 elevated overview blocks, got ${lifted.length}: ${JSON.stringify(controls.elevated)}`);
+              for (const item of lifted) {
+                assert.equal(item.borderTop, "0px", `elevated block must not stack heavy borders: ${item.cls}`);
+                assert.equal(item.blur, "none", `content block must not use backdrop blur: ${item.cls}`);
+              }
+              assert(controls.heroPnlSize >= 38,
+                `hero-pnl font size ${controls.heroPnlSize}px < 38px at ${width}px`);
             }
             assert.equal(controls.sheen, "none");
             assert.equal(controls.shadow, "none");
@@ -1846,6 +1870,16 @@ async function testDashboardGuides(browser, base) {
           root.scrollTop = 0;
           window.scrollTo({ top: 0, behavior: "instant" });
         });
+        if (phase === "after" && tab === "market" && width >= 1024) {
+          const gaps = await panel.locator("#macro-row .macro-cell").evaluateAll(rows =>
+            rows.map(row => {
+              const l = row.querySelector(".lbl")?.getBoundingClientRect();
+              const v = row.querySelector(".val")?.getBoundingClientRect();
+              return l && v ? Math.round(v.left - l.right) : 0;
+            }));
+          assert(gaps.length > 0 && gaps.every(g => g <= 320),
+            `Signals label-to-value gap exceeds 320px at ${width}px: ${JSON.stringify(gaps)}`);
+        }
         if (phase === "after" && tab === "risk") {
           const fills = await panel.locator("#riskm .risk-grid, #riskm .risk-cell")
             .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
