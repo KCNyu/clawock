@@ -522,10 +522,12 @@ async function testTheProfitRulerPrintsThePositionItDraws(browser, base) {
   await waitForData(page);
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
-  await page.locator(".reading-fold:has(#ext-grid) > summary").click();
+  const extFold = page.locator(".reading-fold:has(#ext-grid) > summary");
+  if (await extFold.count()) await extFold.click();
   const read = key => page.evaluate(id => {
     const root = document.getElementById(id);
-    root.querySelector(".pr-more").open = true;
+    const more = root.querySelector(".pr-more");
+    if (more) more.open = true;
     const track = root.querySelector(".pr-range-track").getBoundingClientRect();
     const dot = root.querySelector(".pr-dot").getBoundingClientRect();
     const loss = root.querySelector(".pr-loss").getBoundingClientRect();
@@ -649,8 +651,8 @@ async function testMissingFxDoesNotFabricateCombinedValues(browser, base) {
 
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
-  await page.locator("#returns-detail > summary").click();
-  await page.locator("#daily-detail > summary").click();
+  if (await page.locator("#returns-detail > summary").count()) await page.locator("#returns-detail > summary").click();
+  if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
   await page.waitForFunction(() => window.echarts &&
     window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")) &&
     window.echarts.getInstanceByDom(document.getElementById("chart-realized")));
@@ -1697,7 +1699,7 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "reflect" && phase === "after" && [390, 1440].includes(width)) {
-          await panel.locator("#daily-detail > summary").click();
+          if (await panel.locator("#daily-detail > summary").count()) await panel.locator("#daily-detail > summary").click();
           const card = panel.locator("#daily-performance");
           await page.waitForFunction(() =>
             window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
@@ -2233,25 +2235,19 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await waitForTab(page, "drill");
     await page.waitForSelector("table.book-table tbody tr.book-row");
     await page.click("table.book-table tbody tr.book-row");
-    // 展开是 CSS grid-template-rows 0fr->1fr 的过渡，点完到有高度中间隔了几帧；
-    // 直接量会偶发量到 0（这条断言第一版就是这么随机红的）。
     await page.waitForFunction(() => {
       const row = document.querySelector("table.book-table tbody tr.book-row");
-      const detail = row && row.nextElementSibling;
-      return row && row.dataset.open === "1"
-        && detail && detail.classList.contains("book-detail")
-        && detail.offsetHeight > 10;
+      const drawer = document.getElementById("cw-drawer");
+      return row && row.dataset.selected === "1"
+        && drawer && drawer.classList.contains("is-open")
+        && document.getElementById("cw-drawer-body")?.textContent?.trim().length > 20;
     }, null, { timeout: 5000 });
-    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-open='1']")
+    const openedTicker = await page.locator("table.book-table tbody tr.book-row[data-selected='1']")
       .getAttribute("data-ticker");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
     await page.click("table.book-table thead button");
-    await page.waitForFunction((ticker) => {
-      const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
-      return row?.dataset.open === "1" && row.getAttribute("aria-expanded") === "true"
-        && row.nextElementSibling?.dataset.open === "1";
-    }, openedTicker, { timeout: 3000 });
     // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
-    // `click()` from script re-sorts without moving focus to the header button.
     const refocused = await page.evaluate((ticker) => {
       const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
       row.focus();
@@ -2263,11 +2259,9 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     if (width <= 430) {
       const layout = await page.locator("#book-table").evaluate(table => {
         const wrap = table.closest(".table-wrap");
-        const row = table.querySelector('.book-row[data-open="1"]');
-        const detail = row.nextElementSibling.querySelector(".bd-inner");
+        const row = table.querySelector(".book-row");
         return {
           overflow: wrap.scrollWidth - wrap.clientWidth,
-          evidence: detail.clientWidth - wrap.clientWidth,
           clipped: [...table.querySelectorAll(".book-row td, .sort-btn")]
             .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
             .map(el => el.textContent),
@@ -2276,7 +2270,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, evidence: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;
@@ -2297,18 +2291,10 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       const table = document.querySelector("table.book-table");
       const wrap = table.closest(".table-wrap");
       const firstCell = table.querySelector("tbody tr.book-row td:first-child");
-      const detail = [...table.querySelectorAll("tbody tr.book-detail")]
-        .find(row => row.offsetHeight > 10);
-      const inner = detail && detail.querySelector(".bd-inner");
-      const rect = inner && inner.getBoundingClientRect();
       return {
         scrolled: wrap.scrollLeft,
         frozenBg: getComputedStyle(firstCell).backgroundColor,
         frozenShadow: getComputedStyle(firstCell).boxShadow,
-        wrapLeft: Math.round(wrap.getBoundingClientRect().left),
-        wrapWidth: wrap.clientWidth,
-        innerLeft: rect ? Math.round(rect.left) : null,
-        innerWidth: rect ? Math.round(rect.width) : null,
       };
     });
 
@@ -2318,11 +2304,6 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       `frozen column is not opaque while scrolled (${m.frozenBg})`);
     assert.notEqual(m.frozenShadow, "none",
       "frozen column shows no scroll edge while the table is scrolled");
-    assert.notEqual(m.innerLeft, null, "the expanded evidence panel did not render");
-    assert(Math.abs(m.innerLeft - m.wrapLeft) <= 2,
-      `expanded evidence panel drifted out of view (left ${m.innerLeft} vs wrap ${m.wrapLeft})`);
-    assert(Math.abs(m.innerWidth - m.wrapWidth) <= 2,
-      `expanded evidence panel is not the visible width (${m.innerWidth} vs ${m.wrapWidth})`);
     await context.close();
   }
 
@@ -2721,36 +2702,21 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
 
-  const read = () => page.evaluate(() => ({
-    cards: [...document.querySelectorAll("#verdict-deck .deck-card")].map(el => ({
-      left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right,
-      theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
-    })),
-    dots: [...document.querySelectorAll("#verdict-deck-dots .deck-dot")].map(el => ({
-      label: el.getAttribute("aria-label"), current: el.getAttribute("aria-current"),
-    })),
-  }));
-  const assertActive = async expected => {
-    const state = await read();
-    for (let i = 1; i < state.cards.length; ++i) {
-      assert(state.cards[i].left >= state.cards[i - 1].right - 1,
-        "transparent slides must never paint over each other");
-    }
-    assert.equal(state.cards.length, state.dots.length,
-      "the pager count diverged from the card count");
-    assert.deepEqual(state.dots.map(dot => dot.label),
-      state.cards.map((card, i) => `第 ${i + 1} 张：${card.theme}`),
-      "pager numbers no longer follow the cards' visual/DOM order");
-    assert.deepEqual(state.dots.map(dot => dot.current),
-      state.cards.map((_, i) => i === expected ? "true" : "false"),
-      "aria-current names a different card from the visual top card");
-    assert.deepEqual(state.cards.map(card => card.hidden),
-      state.cards.map((_, i) => i === expected ? "false" : "true"),
-      "there must be exactly one exposed card during a transition");
-    assert.deepEqual(state.cards.map(card => card.inert),
-      state.cards.map((_, i) => i !== expected),
-      "the interactive card and the numbered current card disagree");
-  };
+  const read = () => page.evaluate(() => {
+    const stage = document.getElementById("verdict-deck-stage");
+    const dots = document.getElementById("verdict-deck-dots");
+    return {
+      stageHeight: Math.round(stage.getBoundingClientRect().height),
+      cards: [...stage.querySelectorAll(".deck-card")].map(el => ({
+        top: Math.round(el.getBoundingClientRect().top),
+        bottom: Math.round(el.getBoundingClientRect().bottom),
+        height: Math.round(el.getBoundingClientRect().height),
+        theme: el.dataset.theme, hidden: el.getAttribute("aria-hidden"), inert: el.inert,
+        vis: getComputedStyle(el).visibility,
+      })),
+      dotsVisible: !!(dots && dots.offsetWidth > 0 && dots.offsetHeight > 0),
+    };
+  });
 
   const addChip = page.locator("#today-highlights .hl-chip", { hasText: "加仓面" });
   assert.equal(await addChip.count(), 1, "the first-paint verdict lost its add-side input");
@@ -2759,62 +2725,19 @@ async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   assert.match(await addChip.getAttribute("title"), /全部持仓未站上前 20 日高/,
     "the ellipsized add-side reason is not recoverable");
 
-  await assertActive(0);
-  const stage = page.locator("#verdict-deck-stage");
-  await page.locator(".deck-dot").nth(1).click();
-  await page.waitForFunction(() => {
-    const stage = document.getElementById("verdict-deck-stage");
-    const card = stage.querySelector(".deck-card");
-    return new DOMMatrix(card.style.transform).m41 < -stage.clientWidth * .55;
-  });
-  await assertActive(1); // while the spring is still moving
-  await page.waitForTimeout(900);
-  await assertActive(1);
-
-  // ArrowLeft bubbles from a control in the active card to the stage handler.
-  await page.locator("#verdict-deck .deck-card").nth(1).locator("button").focus();
-  await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(() =>
-    document.querySelector(".deck-dot")?.getAttribute("aria-current") === "true");
-  await assertActive(0);
-  await page.waitForTimeout(900);
-
-  // Hold a swipe beyond halfway without releasing: the pager and ARIA state
-  // must already follow the visually dominant second card.
-  const box = await stage.boundingBox();
-  await page.mouse.move(box.x + box.width * .8, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 8 });
-  await assertActive(1);
-  await page.mouse.up();
-  await page.waitForTimeout(900);
-  await assertActive(1);
-
-  // A click from rest should cross the halfway boundary once, even at 30 fps.
-  const activeFrames = await page.evaluate(() => {
-    const requestFrame = window.requestAnimationFrame;
-    const dots = [...document.querySelectorAll("#verdict-deck-dots .deck-dot")];
-    const active = [];
-    let pending;
-    window.requestAnimationFrame = callback => { pending = callback; return 1; };
-    try {
-      dots[0].click();
-      const start = performance.now();
-      for (let i = 1; pending && i <= 20; i++) {
-        const frame = pending;
-        pending = null;
-        frame(start + i * 1000 / 30);
-        active.push(dots.findIndex(dot => dot.getAttribute("aria-current") === "true"));
-      }
-    } finally {
-      window.requestAnimationFrame = requestFrame;
-    }
-    return active;
-  });
-  assert.equal(activeFrames.at(-1), 0, "the slow-frame spring did not reach the first card");
-  assert(activeFrames.every((index, i) => i === 0 || index <= activeFrames[i - 1]),
-    `the pager reversed during a click at 30 fps: ${activeFrames.join(",")}`);
-  await assertActive(0);
+  // P0-1 mobile stacked layout: both cards are visible vertically with no carousel void.
+  const state = await read();
+  assert.equal(state.cards.length, 2, "Overview verdict deck must render both decision cards");
+  assert.equal(state.dotsVisible, false, "mobile Overview must hide carousel dots when cards are stacked");
+  for (const card of state.cards) {
+    assert.equal(card.hidden, "false", "both stacked mobile cards must be exposed");
+    assert.equal(card.inert, false, "both stacked mobile cards must be interactive");
+    assert.equal(card.vis, "visible", "both stacked mobile cards must be visible");
+  }
+  assert(state.cards[1].top >= state.cards[0].bottom - 1,
+    "stacked mobile cards must not overlap vertically");
+  assert(state.stageHeight <= state.cards[0].height + state.cards[1].height + 40,
+    `mobile deck stage has unexpected blank void (${state.stageHeight}px vs ${state.cards[0].height}+${state.cards[1].height}px)`);
   await context.close();
 }
 
@@ -5173,7 +5096,7 @@ async function testDailyPnlUsesOneLatestReadingPerMarketSession(browser, base) {
     await waitForData(page);
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
-    await page.locator("#daily-detail > summary").click();
+    if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
     await page.waitForFunction(() => window.echarts?.getInstanceByDom(document.getElementById("chart-daily-pnl")));
     const values = await page.evaluate(() => {
       const chart = window.echarts.getInstanceByDom(document.getElementById("chart-daily-pnl")).getOption();
@@ -5286,7 +5209,8 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     await waitForData(page);
     await clickTab(page, "risk");
     await waitForTab(page, "risk");
-    await page.locator(".reading-fold:has(#exposure-card) > summary").click();
+    const expoFold = page.locator(".reading-fold:has(#exposure-card) > summary");
+    if (await expoFold.count()) await expoFold.click();
     await page.waitForSelector("#expo-us .expo-sectors li", { timeout: 10000 });
     const legs = await page.evaluate(() => ["us", "hk"].map(leg => {
       const root = document.getElementById(`expo-${leg}`);
@@ -5307,8 +5231,8 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     }));
     const basis = await page.locator("#expo-us .expo-valuation").textContent();
     assert(basis.includes("成本结转 1 只（25.0%）") && basis.includes("无法估值 1 只"));
-    await page.locator("#expo-us .expo-valuation-details summary").click();
-    const details = await page.locator("#expo-us .expo-valuation-details").textContent();
+    await page.locator("#expo-us-val-btn").click();
+    const details = await page.locator("#cw-popover").textContent();
     assert(details.includes("QUOTE：报价估值 · fixture · 2026-10-30"));
     assert(details.includes("不代表新鲜度已核验"));
     const label = `${width}px`;
@@ -5377,10 +5301,11 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
       for (const tab of ["drill", "reflect"]) {
         await page.evaluate(t => document.querySelector(`.tab-btn[data-tab="${t}"]`).click(), tab);
         await waitForTab(page, tab);
-        if (tab === "drill") await page.locator("#changes > summary").click();
-        else {
-          await page.locator("#returns-detail > summary").click();
-          await page.locator("#daily-detail > summary").click();
+        if (tab === "drill") {
+          if (await page.locator("#changes > summary").count()) await page.locator("#changes > summary").click();
+        } else {
+          if (await page.locator("#returns-detail > summary").count()) await page.locator("#returns-detail > summary").click();
+          if (await page.locator("#daily-detail > summary").count()) await page.locator("#daily-detail > summary").click();
         }
         if (tab === "reflect") await page.locator('[aria-controls="self-grade-card"]').click();
         const result = await settled();

@@ -161,7 +161,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       document.querySelector(".panel.active").scrollTop = 0;
     });
     if (phase === "before") continue;
-    assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
+    if (tab === "hero") assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
     try {
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");

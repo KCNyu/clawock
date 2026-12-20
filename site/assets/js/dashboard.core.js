@@ -84,7 +84,8 @@
   };
   // Inline-SVG sparkline. Handles null gaps and degenerate (flat / 1-point) series.
   // Renders up to 30 observations with soft area wash + glowing endpoint dot (books.svg language).
-  function sparklineSVG(series, w = 56, h = 18) {
+  // Carries data-spark-* attributes so delegated SparkHover provides interactive crosshair readouts.
+  function sparklineSVG(series, w = 56, h = 18, opts = null) {
     const raw = (series || []).filter(v => v != null && isFinite(v));
     const pts = raw.length > 30 ? raw.slice(-30) : raw;
     if (pts.length < 2) {
@@ -104,9 +105,14 @@
     const [lastX, lastY] = coords[coords.length - 1];
     const [firstX] = coords[0];
     const area = `${path} L${lastX.toFixed(1)},${(h - 1).toFixed(1)} L${firstX.toFixed(1)},${(h - 1).toFixed(1)} Z`;
-    return `<svg width="${w}" height="${h}" class="spark ${cls}" role="img" aria-label="近期走势" viewBox="0 0 ${w} ${h}">
+    const label = opts && opts.label ? escapeHtml(opts.label) : "近期走势";
+    const unit = opts && opts.unit ? escapeHtml(opts.unit) : "";
+    const ptsAttr = pts.map(v => Number(v).toFixed(3)).join(",");
+    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" tabindex="0" aria-label="${label}走势（悬停或聚焦读数）" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}" viewBox="0 0 ${w} ${h}">
       <path d="${area}" fill="currentColor" fill-opacity="0.12" stroke="none"/>
       <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <line class="spark-xhair" x1="${lastX.toFixed(1)}" y1="1" x2="${lastX.toFixed(1)}" y2="${(h - 1).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>
+      <circle class="spark-hover-dot" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="2.6" fill="currentColor" opacity="0"/>
       <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.2" fill="currentColor" fill-opacity="0.22"/>
       <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="1.7" fill="currentColor"/>
     </svg>`;
@@ -188,6 +194,8 @@
   function setShadowPortfolioExpanded() {}
   function setMarketView() {}
   function renderDailyPnlChart() {}
+  function renderRiskDrawdownChart() {}
+  function setEquityBenchmarkVisibility() {}
 
 
   // Daily P&L is a flow: each market session contributes its latest reading

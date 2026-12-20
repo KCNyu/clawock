@@ -34,6 +34,7 @@
      markdown page has: the article column and its typography, the brief cards,
      and the brief index. Change a colour or the nav once, and both halves of
      the site move together. -->
+<style>html,body{background:#060B14;color:#F4F8FF}@media(prefers-color-scheme:light){html,body{background:#EDF3FB;color:#111B27}}</style>
 <link rel="stylesheet" href="{{ '/assets/css/dashboard.css' | relative_url }}">
 <style>
   /* Reading pages share the dashboard's transparent, borderless canvas-first
@@ -646,6 +647,89 @@
     });
 
     var pageKind = document.body.getAttribute("data-page") || "";
+
+    /* Briefs archive: instant client-side search + year filter chips (0 deps) */
+    if (pageKind === "briefs") {
+      var lists = Array.prototype.slice.call(article.querySelectorAll("ul.brief-list"));
+      var allItems = [];
+      var yearsSet = {};
+      lists.forEach(function (ul) {
+        Array.prototype.forEach.call(ul.querySelectorAll(":scope > li"), function (li) {
+          var dateEl = li.querySelector(".brief-date");
+          var raw = (dateEl ? dateEl.textContent : li.textContent || "").trim();
+          var ym = raw.match(/^(20\d{2})/);
+          var year = ym ? ym[1] : "";
+          if (year) yearsSet[year] = (yearsSet[year] || 0) + 1;
+          var missing = !!li.querySelector(".brief-missing");
+          allItems.push({ li: li, text: (li.textContent || "").toLowerCase(), year: year, missing: missing });
+        });
+      });
+      if (allItems.length > 6) {
+        var years = Object.keys(yearsSet).sort().reverse();
+        var bar = document.createElement("div");
+        bar.className = "briefs-toolbar";
+        var search = document.createElement("input");
+        search.type = "search";
+        search.className = "briefs-search";
+        search.placeholder = "按日期或年份筛选（如 2026-12、2026-W50）…";
+        search.setAttribute("aria-label", "搜索简报归档");
+        var chips = document.createElement("div");
+        chips.className = "filter-tabs briefs-year-chips";
+        chips.setAttribute("role", "group");
+        chips.setAttribute("aria-label", "按年份筛选");
+        var activeYear = "all";
+        var hideMissing = false;
+        var status = document.createElement("span");
+        status.className = "briefs-count";
+        status.setAttribute("role", "status");
+
+        function applyBriefFilter() {
+          var q = (search.value || "").trim().toLowerCase();
+          var shown = 0;
+          allItems.forEach(function (item) {
+            var ok = (activeYear === "all" || item.year === activeYear) &&
+              (!hideMissing || !item.missing) &&
+              (!q || item.text.indexOf(q) !== -1);
+            item.li.hidden = !ok;
+            if (ok) shown++;
+          });
+          status.textContent = "显示 " + shown + " / " + allItems.length + " 期";
+        }
+        function makeChip(label, val, isMissingToggle) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-tab";
+          btn.textContent = label;
+          btn.setAttribute("aria-pressed", val === "all" ? "true" : "false");
+          btn.addEventListener("click", function () {
+            if (isMissingToggle) {
+              hideMissing = !hideMissing;
+              btn.setAttribute("aria-pressed", String(hideMissing));
+            } else {
+              activeYear = val;
+              Array.prototype.forEach.call(chips.querySelectorAll("[data-year]"), function (b) {
+                b.setAttribute("aria-pressed", String(b.getAttribute("data-year") === activeYear));
+              });
+            }
+            applyBriefFilter();
+          });
+          if (!isMissingToggle) btn.setAttribute("data-year", val);
+          return btn;
+        }
+        chips.appendChild(makeChip("全部 (" + allItems.length + ")", "all", false));
+        years.forEach(function (y) { chips.appendChild(makeChip(y + " (" + yearsSet[y] + ")", y, false)); });
+        chips.appendChild(makeChip("仅看已发布", "published", true));
+        search.addEventListener("input", applyBriefFilter);
+        bar.appendChild(search);
+        bar.appendChild(chips);
+        bar.appendChild(status);
+        var lead = article.querySelector("p.page-lead") || article.querySelector("h1");
+        if (lead && lead.nextSibling) article.insertBefore(bar, lead.nextSibling);
+        else article.insertBefore(bar, article.firstChild);
+        applyBriefFilter();
+      }
+    }
+
     if (pageKind !== "faq" || article.querySelector(".decimap, .brief-card, .brief-list")) return;
     var headings = Array.prototype.filter.call(article.children, function (el) {
       return el.tagName === "H2";
@@ -673,10 +757,15 @@
     if (h1 && h1.nextSibling) article.insertBefore(toolbar, h1.nextSibling);
     else article.insertBefore(toolbar, headings[0]);
 
+    var jumpNav = document.createElement("nav");
+    jumpNav.className = "faq-jump-pills";
+    jumpNav.setAttribute("aria-label", "Jump to question");
+
     var folds = headings.map(function (h2, idx) {
       var details = document.createElement("details");
       details.className = "reading-fold faq-fold";
-      if (h2.id) details.id = h2.id;
+      var id = h2.id || ("faq-q-" + (idx + 1));
+      details.id = id;
       var summary = document.createElement("summary");
       summary.className = "faq-q";
       summary.textContent = h2.textContent;
@@ -692,8 +781,16 @@
       details.appendChild(body);
       article.replaceChild(details, h2);
       if (idx === 0) details.open = true;
+      var pill = document.createElement("a");
+      pill.href = "#" + id;
+      pill.className = "faq-jump-pill";
+      pill.textContent = h2.textContent.replace(/\?$/, "");
+      pill.addEventListener("click", function () { details.open = true; syncToggle(); });
+      jumpNav.appendChild(pill);
       return details;
     });
+    if (toolbar.nextSibling) article.insertBefore(jumpNav, toolbar.nextSibling);
+    else article.appendChild(jumpNav);
 
     function openHash() {
       var raw = (location.hash || "").replace(/^#/, "");

@@ -329,7 +329,7 @@ def test_a_control_that_writes_its_own_transition_still_names_transform():
     #1758 closes the scanner's blind spot for DOM-created `.deck-dot` and
     `.panel-load-retry` buttons.
     """
-    assert {"site-menu-btn", "tab-btn", "dh-job-row", "book-row", "deck-dot",
+    assert {"site-menu-btn", "tab-btn", "dh-job-row", "book-row", "cw-drawer-close",
             "panel-load-retry"} <= PRESSABLE_CLASSES, (
         "the pressable-class scan stopped seeing the controls it was written "
         "for, so this gate would now pass by discovering nothing")
