@@ -12,7 +12,7 @@ Both engines get the same base rules. Only an explicit request for reduced
 transparency replaces translucent surfaces with opaque tokens. Keep the header
 masked during scroll. The active tab has a solid 2px underline. At 1280px and
 above tabs start after the brand. On phones two 44px rows fit under 92px.
-Opening the compact menu temporarily replaces the tab row. A transparent
+The site menu opens below the tabs without moving them. A transparent
 outside-click target dismisses it without dimming the page. The desktop
 popover stays aligned with its trigger. Escape restores focus to the trigger.
 

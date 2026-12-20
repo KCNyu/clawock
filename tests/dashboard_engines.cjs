@@ -22,13 +22,28 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     const body = (await response.text()).replace(/^---\nlayout: null\n---\n/, "");
     await route.fulfill({ response, body });
   });
+  await page.addInitScript(() => {
+    window.vitals = { cls: 0, longTasks: 0 };
+    for (const type of ["largest-contentful-paint", "layout-shift", "longtask"]) {
+      if (!PerformanceObserver.supportedEntryTypes.includes(type)) continue;
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (type === "largest-contentful-paint") window.vitals.lcp = entry.startTime;
+          if (type === "layout-shift" && !entry.hadRecentInput) window.vitals.cls += entry.value;
+          if (type === "longtask") window.vitals.longTasks++;
+        }
+      }).observe({ type, buffered: true });
+    }
+  });
   await page.goto(base);
   await waitForData(page);
   for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
+    const start = Date.now();
     if (tab !== "hero") {
       await clickTab(page, tab);
       await waitForTab(page, tab);
     }
+    const readyMs = Date.now() - start;
     if (phase === "after") {
       const tabs = page.locator(".topbar .tab-btn");
       assert.deepEqual(await tabs.allTextContents(),
@@ -81,16 +96,16 @@ async function capture(browser, base, width, height, colorScheme, phase) {
             blur: getComputedStyle(panel).backdropFilter,
             fills: [panel, el("#site-menu-scrim"), el(".site-menu-btn"), ...items]
               .map(node => getComputedStyle(node).backgroundColor),
-            fits: box.bottom <= el("main").getBoundingClientRect().top &&
+            fits: box.top >= el(".tabs").getBoundingClientRect().bottom && box.bottom <= innerHeight &&
               panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
             targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
           };
         });
         results[key + "-" + tab + "-menu"] = menu;
         assert.deepEqual(await layout(), closed);
-        assert.equal(menu.tabs, "hidden");
-        assert.equal(menu.blur, "none");
-        assert(menu.fills.every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
+        assert.equal(menu.tabs, "visible");
+        assert.notEqual(menu.blur, "none");
+        assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
         assert(menu.fits && menu.targets === 4, JSON.stringify(menu));
       }
       await page.keyboard.press("Escape");
@@ -105,6 +120,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       const scroller = innerWidth < 1024 ? panel : document.scrollingElement;
       scroller.scrollTop = 300;
       return {
+        ...window.vitals,
+        contentHeight: panel.scrollHeight,
+        resources: performance.getEntriesByType("resource").length,
+        bytes: performance.getEntriesByType("resource").reduce((n, r) => n + r.transferSize, 0),
         bar: getComputedStyle(header).backgroundColor,
         height: header.offsetHeight, tabs: tabs.backgroundColor, shadow: tabs.boxShadow,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -122,7 +141,15 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         leaked: /signed_residual_ci|hit_rate_ci|generation [a-f0-9]{12}|packet \d{4}-|¥¥/.test(panel.innerText),
       };
     }, tab);
-    results[key + "-" + tab] = metrics;
+    results[key + "-" + tab] = { ...metrics, readyMs };
+    if (width <= 430 && metrics.contentHeight >= 2000) {
+      for (const fraction of [0.5, 1]) {
+        await page.locator(".panel.active").evaluate((panel, pos) => {
+          panel.scrollTop = (panel.scrollHeight - panel.clientHeight) * pos;
+        }, fraction);
+        await shot(fraction === 1 ? "-end" : "-middle");
+      }
+    }
     await shot("-scroll");
     if (tab === "drill" && metrics.days) {
       await page.locator("#book-heat").scrollIntoViewIfNeeded();
@@ -134,14 +161,24 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     });
     if (phase === "before") continue;
     try {
-      assert.equal(metrics.bar, colorScheme === "light" ? "rgba(248, 251, 254, 0.86)" : "rgba(6, 11, 20, 0.78)");
+      assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
       assert.equal(metrics.shadow, "none");
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
       assert.equal(metrics.leaked, false);
       assert(metrics.methodsVisible);
-      if (width <= 430) assert.deepEqual(metrics.wideTables, []);
+      if (width <= 430) {
+        assert.deepEqual(metrics.wideTables, []);
+        const folds = page.locator(".panel.active .reading-fold");
+        await folds.evaluateAll(items => items.forEach(item => { item.open = true; }));
+        const clipped = await page.locator(".panel.active :is(.ledger-mini-table, .add-table, #quant-table, #t0-table, .tr-row summary)")
+          .evaluateAll(nodes => nodes.filter(el => el.offsetWidth &&
+            (el.clientWidth < 40 || el.scrollWidth > el.clientWidth + 1 ||
+             el.getBoundingClientRect().right > innerWidth)).map(el => el.id || el.className));
+        assert.deepEqual(clipped, []);
+        await folds.evaluateAll(items => items.forEach(item => { item.open = false; }));
+      }
       if (tab === "risk" && metrics.riskWidth != null) assert(metrics.riskWidth >= 200);
       if (width < 1024) assert(metrics.height <= 92 && metrics.overlap <= 1);
       if (tab === "drill" && width <= 430) {
@@ -155,6 +192,47 @@ async function capture(browser, base, width, height, colorScheme, phase) {
   await page.close();
 }
 
+async function loadingStates(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const prefix = out + "/" + browser.browserType().name();
+  await stubLiveOrigin(page);
+  let release;
+  const hold = new Promise(resolve => { release = resolve; });
+  await page.route("**/overview.json*", async route => {
+    await hold;
+    await route.fulfill({ status: 503, body: "" });
+  });
+  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.locator("#panel-hero .skeleton").waitFor();
+  await page.screenshot({ path: prefix + "-loading.png" });
+  release();
+  await page.locator("#load-notice button").waitFor();
+  await page.screenshot({ path: prefix + "-failed.png" });
+  await page.unroute("**/overview.json*");
+  await page.locator("#load-notice button").click();
+  await waitForData(page);
+  const prior = await page.locator("#hero-pnl").innerText();
+  let finish;
+  const delay = new Promise(resolve => { finish = resolve; });
+  await page.route("**/overview.json*", async route => {
+    await delay;
+    await route.fulfill({ status: 503, body: "" });
+  });
+  const feedback = await page.evaluate(() => {
+    const button = document.querySelector("#refresh-btn");
+    const start = performance.now();
+    button.click();
+    return button.disabled && button.getAttribute("aria-busy") === "true" && performance.now() - start <= 100;
+  });
+  assert(feedback);
+  await page.screenshot({ path: prefix + "-refresh.png" });
+  finish();
+  await page.locator("#load-notice button").waitFor();
+  assert.equal(await page.locator("#hero-pnl").innerText(), prior);
+  assert(await page.locator("#refresh-btn").isEnabled());
+  await page.close();
+}
+
 async function main() {
   fs.mkdirSync(out, { recursive: true });
   for (const phase of process.env.BASELINE_SITE ? ["before", "after"] : ["after"]) {
@@ -164,6 +242,7 @@ async function main() {
       for (const engine of [chromium, webkit]) {
         const browser = await engine.launch();
         try {
+          if (phase === "after") await loadingStates(browser, "http://127.0.0.1:" + server.address().port + "/");
           for (const [width, height] of sizes) {
             for (const theme of ["light", "dark"]) {
               await capture(browser, "http://127.0.0.1:" + server.address().port + "/",

@@ -39,13 +39,13 @@
 
   let enteringTimer = 0;
   function markPanelEntering(panel) {
-    if (!DATA || pagerLive()) return;
+    if (!DATA) return;
     clearTimeout(enteringTimer);
     PANELS.forEach(p => p.classList.remove("is-entering"));
     panel.classList.add("is-entering");
     requestAnimationFrame(() => {
       clearTimeout(enteringTimer);
-      enteringTimer = setTimeout(() => panel.classList.remove("is-entering"), 700);
+      enteringTimer = setTimeout(() => panel.classList.remove("is-entering"), 140);
     });
   }
 
@@ -534,12 +534,11 @@
   }
 
   const LIVE_FETCH_TIMEOUT_MS = 8000;
-  async function _fetchJson(url, init, bounded) {
-    const live = bounded || _isLiveUrl(url);
-    const controller = live ? new AbortController() : null;
-    const timer = live ? setTimeout(() => controller.abort(), LIVE_FETCH_TIMEOUT_MS) : 0;
+  async function _fetchJson(url, init) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LIVE_FETCH_TIMEOUT_MS);
     try {
-      const response = await fetch(url, live ? { ...init, signal: controller.signal } : init);
+      const response = await fetch(url, { ...init, signal: controller.signal });
       return {
         ok: response.ok, status: response.status,
         value: response.ok ? await response.json() : null,
@@ -677,14 +676,18 @@
       try {
         const response = await _fetchJson(url, init);
         if (response.ok) return response.value;
+        state.reason = "HTTP " + response.status;
       } catch (error) {
+        state.reason = failureReason(error);
         if (!_isLiveUrl(url)) return null;
       }
       if (!_isLiveUrl(url)) return null;
       try {
-        const response = await _fetchJson("assets/data/" + k + ".json" + bust, init, true);
+        const response = await _fetchJson("assets/data/" + k + ".json" + bust, init);
+        if (!response.ok) state.reason = "HTTP " + response.status;
         return response.ok ? response.value : null;
       } catch (error) {
+        state.reason = failureReason(error);
         return null;
       }
     };
@@ -715,22 +718,33 @@
     const keys = _sidecarsForTab(t);
     if (!keys.length) return false;
     const requestStamp = Date.now();
-    const changed = await Promise.all(
-      keys.map(k => _fetchSidecar(k, triggeredByUser, requestStamp)));
-    return changed.some(Boolean);
+    // Share in-flight requests, but leave network slots for the active renderer.
+    const pending = [...keys];
+    const worker = async () => {
+      let changed = false;
+      while (pending.length) {
+        const result = await _fetchSidecar(pending.shift(), triggeredByUser, requestStamp);
+        changed ||= result;
+      }
+      return changed;
+    };
+    const results = await Promise.all(Array.from({ length: Math.min(4, keys.length) }, worker));
+    return results.some(Boolean);
   }
 
   function _panelErrorBox(panel) {
     return panel.querySelector(":scope > .panel-load-error");
   }
 
-  function _showPanelLoadError(panel, t, kind = "page") {
+  function _showPanelLoadError(panel, t, kind = "page", reason = "") {
     if (!panel) return;
     const messages = {
       page: "这一页的数据没能载入 —— 下面显示的是上一次载入的内容。",
       retained: "部分数据刷新失败，仍显示上一次载入的内容。",
       missing: "部分数据未能载入，请重试。",
     };
+    if (!panel.dataset.painted && kind === "page") messages.page = "页面数据未载入";
+    messages[kind] += ` ${reason} · ${dhHktClock(new Date())} HKT`;
     const existing = _panelErrorBox(panel);
     if (existing) {
       existing.querySelector("span").textContent = messages[kind];
@@ -762,7 +776,7 @@
     const failures = _sidecarsForTab(t).map(_sidecarState).filter(state => state.failed);
     if (failures.length) {
       const kind = failures.some(state => !state.ready) ? "missing" : "retained";
-      _showPanelLoadError(panel, t, kind);
+      _showPanelLoadError(panel, t, kind, failures[0].reason);
     } else {
       _clearPanelLoadError(panel);
     }
@@ -775,7 +789,7 @@
     ensureTabCharts(t);
     updatePageMeta();
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    if (panel) panel.removeAttribute("aria-busy");
+    if (panel) markPainted(panel);
     _syncPanelSidecarError(t, panel);
     if (!pagerLive()) requestAnimationFrame(() =>
       requestAnimationFrame(syncChartSizes));
@@ -841,7 +855,7 @@
         console.error(error);
         if (!panel) return;
         panel.removeAttribute("aria-busy");
-        _showPanelLoadError(panel, t);
+        _showPanelLoadError(panel, t, "page", failureReason(error));
       });
   }
 
@@ -904,10 +918,31 @@
     if (status) status.textContent = message;
   }
 
+  function markPainted(panel) {
+    panel.dataset.painted = "true";
+    panel.removeAttribute("aria-busy");
+  }
+
+  function failureReason(error) {
+    if (error?.name === "AbortError") return "请求超时";
+    if (error instanceof SyntaxError) return "数据格式错误";
+    return /^HTTP [0-9]{3}$/.test(error?.message) ? error.message : "数据源暂不可用";
+  }
+
+  const notice = document.getElementById("load-notice");
+  notice.querySelector("button").addEventListener("click", () => loadData(true));
+  let loading = false;
   async function loadData(triggeredByUser = false, resync = false) {
+    if (loading && !resync) return;
+    loading = true;
+    notice.hidden = true;
+    document.body.classList.remove("load-failed");
+    const age = document.getElementById("last-updated");
+    if (triggeredByUser) age.textContent = "刷新中…";
     const btn = document.getElementById("refresh-btn");
     if (btn) btn.classList.add("is-loading");
-    if (triggeredByUser && btn) btn.setAttribute("disabled", "true");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
     try {
       let json = window.__overviewBoot && !triggeredByUser
         ? await window.__overviewBoot : null;
@@ -925,7 +960,7 @@
         throw new Error("invalid Overview projection envelope");
       }
       const newAt = _generation(json);
-      const firstLoad = OVERVIEW_DATA == null;
+      const firstLoad = DATA == null;
       const hasNew = newAt && newAt !== LAST_LOADED_AT;
       OVERVIEW_DATA = json;
       OVERVIEW_FROM_LIVE = overviewFromLive;
@@ -961,14 +996,14 @@
         }
         const painted = document.querySelector(`.panel[data-panel="${landing}"]`);
         if (painted) {
-          painted.removeAttribute("aria-busy");
+          markPainted(painted);
           _syncPanelSidecarError(landing, painted);
         }
       }
       _updateAgeLabel();
       if (!firstLoad && !hasNew && _sidecarsForTab(landing).length) {
         const expectedData = DATA;
-        _loadTabSidecars(landing, triggeredByUser).then(sidecarsChanged => {
+        await _loadTabSidecars(landing, triggeredByUser).then(sidecarsChanged => {
           if (DATA !== expectedData || currentTab() !== landing) return;
           if (sidecarsChanged) {
             _applySidecars(DATA);
@@ -978,8 +1013,12 @@
           _syncPanelSidecarError(landing, panel);
         });
       }
-      if (btn) {
-        btn.classList.remove("is-loading");
+      const partial = _sidecarsForTab(landing).some(k => _sidecarState(k).failed);
+      if (triggeredByUser) {
+        age.textContent = (partial ? "部分刷新失败" : "已刷新") + " · " + dhHktClock(new Date()) + " HKT";
+        setTimeout(_updateAgeLabel, 4000);
+      }
+      if (btn && !partial) {
         if (triggeredByUser) {
           btn.removeAttribute("disabled");
           btn.classList.add(hasNew ? "fresh-flash" : "ok-flash");
@@ -990,7 +1029,8 @@
         }
       }
       LAST_LOADED_AT = newAt;
-      if (!firstLoad && hasNew) {
+      if (partial) _announceDataRefresh("部分数据未载入，请重试");
+      else if (!firstLoad && hasNew) {
         _announceDataRefresh(`数据已更新，生成时间 ${newAt}`);
       } else if (!firstLoad && triggeredByUser) {
         _announceDataRefresh("刷新完成，当前已是最新数据");
@@ -999,20 +1039,18 @@
     } catch (e) {
       if (LIVE_ORIGIN && !e?.incompleteGeneration) _blockLiveOrigin();
       console.error("Failed to load Overview projection:", e);
-      if (DATA == null) {
-        document.getElementById("last-updated").textContent = "load failed";
-        _announceDataRefresh("数据载入失败");
-        PANELS.forEach(panel => panel.removeAttribute("aria-busy"));
-      } else {
-        _updateAgeLabel();
-        if (triggeredByUser) {
-          _announceDataRefresh("刷新失败，继续显示上一次数据");
-        }
-      }
-      if (btn) {
-        btn.classList.remove("is-loading");
-        btn.removeAttribute("disabled");
-      }
+      const message = DATA ? "刷新失败，保留上次数据" : "数据未载入";
+      age.textContent = DATA ? "刷新失败" : message;
+      notice.querySelector("span").textContent =
+        `${message} · ${failureReason(e)} · ${dhHktClock(new Date())} HKT`;
+      notice.hidden = false;
+      document.body.classList.toggle("load-failed", !DATA);
+      _announceDataRefresh(message);
+    } finally {
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      loading = false;
     }
   }
 
@@ -1087,6 +1125,15 @@
 
   function boot() {
     ensurePageMeta();
+    const reviews = document.querySelectorAll(".review-switch button");
+    for (const button of reviews) button.addEventListener("click", () => {
+      for (const item of reviews) {
+        item.setAttribute("aria-pressed", String(item === button));
+        document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
+      }
+      if (button.getAttribute("aria-controls") === "self-grade-card") paintCharts("reflect");
+      syncChartSizes();
+    });
     // Hero uses a lightweight native Canvas. The ECharts bundle is fetched only
     const t0 = tabFromHash();
     if (t0) goToTab(t0, false);

@@ -320,11 +320,11 @@ async function testGuardrailTallyFollowsTheRows(browser, base) {
   });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await waitForTab(page, "hero");
-  assert.equal(await page.locator("#overview-guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#overview-guardrail-count").textContent(), "2 项触发");
   assert.equal(await page.locator("#overview-guardrail-list .risk-alert").count(), 2);
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
-  assert.equal(await page.locator("#guardrail-count .gt-dot.on").count(), 2);
+  assert.equal(await page.locator("#guardrail-count").textContent(), "2 项触发");
   assert.equal(await page.locator("#guardrail-list .risk-alert").count(), 2);
   await page.close();
 }
@@ -1614,21 +1614,18 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              if (width === 390) assert(Math.abs(geometry.triggerGap) <= 1, JSON.stringify(geometry));
-              else assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
-                if (width === 390) assert.equal(item.top, geometry.items[0].top);
-                else assert.equal(item.left, geometry.items[0].left);
+                assert.equal(item.left, geometry.items[0].left);
                 assert(item.height >= 44, `menu item ${i} is ${item.height}px tall`);
-                if (i && width !== 390) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
+                if (i) assert(item.top >= geometry.items[i - 1].bottom, JSON.stringify(geometry));
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
-              if (width === 390) assert.equal(geometry.menuBottom, geometry.tabsBottom);
-              else assert(geometry.menuBottom > geometry.tabsBottom);
+              assert(geometry.menuBottom > geometry.tabsBottom);
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
-              if (width === 390) assert(geometry.open.main.y >= geometry.menuBottom);
+              if (width === 390) assert(geometry.triggerGap >= 44);
               for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
@@ -2486,7 +2483,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     }
     if (!recovers) assert(!spark.foot.includes("自最低"),
       `hero spark footer prints 自最低 for a low on the latest points: ${spark.foot}`);
-    assert(spark.lowMark, "hero spark has no low-point marker line");
+    assert(!spark.lowMark, "the low-point line cuts through the area");
     assert(spark.footLowFits,
       "hero spark footer clips the numbers — 最低/自最低 must never be truncated");
     await context.close();
@@ -2648,7 +2645,7 @@ async function testHeroBrierChipNamesItsSample(browser, base) {
 // first card; detail-only add-side tables do not belong in the first-paint deck.
 async function testVerdictDeckPagerTracksTheVisualCard(browser, base) {
   const context = await browser.newContext({
-    viewport: { width: 1200, height: 900 }, reducedMotion: "no-preference",
+    viewport: { width: 390, height: 844 }, reducedMotion: "no-preference",
   });
   const page = await context.newPage();
   await stubLiveOrigin(page, {
@@ -3210,6 +3207,7 @@ async function testTheSearchVisibilityCardFitsWithoutOverflowing(browser, base) 
     });
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
+    await page.locator("details.reading-fold:has(#search-card) > summary").click();
     await page.waitForSelector("#search-card", { timeout: 5000 });
 
     const seen = await page.evaluate(() => {
@@ -3361,6 +3359,7 @@ async function openDataHealth(browser, base, width, options = {}) {
     (name === "overview.json" || name === "dashboard.json") ? dataHealthFixture(json, { ...options, now }) : null });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
+  await page.locator("details.reading-fold:has(#data-health) > summary").click();
   await page.waitForSelector("#data-health:not(.is-pending)", { timeout: 5000 });
   return { context, page, state };
 }
@@ -3776,6 +3775,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
   await waitForData(page);
   await clickTab(page, "plan");
   await waitForTab(page, "plan");
+  await page.locator("details.reading-fold:has(#plan-timeline) > summary").click();
   await page.waitForFunction(() => document.querySelectorAll("#plan-timeline .pt-row").length > 0,
     null, { timeout: 15000 })
     .catch(() => { throw new Error("the plan timeline never rendered") });
@@ -4080,6 +4080,7 @@ async function testASidecarStillReachesItsCardWhenThePagerIsStillSettling(browse
   await clickTab(page, "reflect");
   await waitForTab(page, "reflect");
 
+  await page.locator('[aria-controls="decision-map-card"]').click();
   // 决策地图整块牌就是 decision_map 这个 sidecar 的消费者：它有行，就说明
   // sidecar 被应用了；它印着「没有载入」，就说明这条路径又断了。
   await page.waitForFunction(

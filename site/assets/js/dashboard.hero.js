@@ -820,7 +820,8 @@
         return `<tr><th scope="row">${title}</th>` +
           amounts.map((amount, i) => {
             const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
-            return `<td${cls}>${fmtMoney(amount, currency)}</td>`;
+            const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"][i];
+            return `<td${cls} data-heading="${label}">${fmtMoney(amount, currency)}</td>`;
           }).join("") + `</tr>`;
       };
       legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
@@ -960,13 +961,11 @@
       + gridLines
       + `<path class="hs-area" d="${area}"/>`
       + `<line class="hs-zero" x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}"/>`
-      + `<line class="hs-low" x1="${x(li).toFixed(1)}" y1="0"`
-      + ` x2="${x(li).toFixed(1)}" y2="${y(lowest).toFixed(1)}"/>`
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
-      + [...new Set([0, hi, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
+      + [...new Set([0, hi, (hi + lo) / 2, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
         .map(v => `<span class="hs-axis" style="top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
-      + `<span class="hs-axis end" style="top:${endY}">${heroMoney(last, "USD")}</span>`
+      + `<span class="hs-axis end" style="top:clamp(12px, calc(${endY} ${y(last) < H / 2 ? "+" : "-"} 20px), 100% - 12px)">${heroMoney(last, "USD")}</span>`
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
       + ` aria-valuemin="0" aria-valuemax="${vals.length - 1}"`
       + ` aria-valuenow="${vals.length - 1}"`
@@ -1616,6 +1615,7 @@
       dotsBox.appendChild(b); dots.push(b);
       cards[i].style.zIndex = n - i;
     }
+    const wide = window.matchMedia("(min-width: 1024px)");
     const W = () => stage.clientWidth || 1;
     function visualIndex() {
       return Math.max(0, Math.min(n - 1, Math.round(cur)));
@@ -1631,6 +1631,18 @@
       el.setAttribute("aria-hidden", top ? "false" : "true");
     }
     function paint() {
+      dotsBox.hidden = wide.matches;
+      if (wide.matches) {
+        deck.removeAttribute("aria-roledescription");
+        for (const card of cards) {
+          card.inert = false;
+          card.setAttribute("aria-hidden", "false");
+          card.style.visibility = "visible";
+          card.style.transform = "none";
+        }
+        return;
+      }
+      deck.setAttribute("aria-roledescription", "轮播");
       const w = W(), active = visualIndex();
       for (let i = 0; i < n; i++) pose(i, w, active);
       paintDots(active);
@@ -1679,6 +1691,7 @@
       setTimeout(() => el.classList.remove("deck-enter"), 450);
     }
     stage.addEventListener("pointerdown", (e) => {
+      if (wide.matches) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }   // 弹簧随时可打断
       drag = { x0: e.clientX, lx: e.clientX, lt: performance.now(), moved: false };
@@ -1719,6 +1732,7 @@
       if (movedFlag) { e.stopPropagation(); e.preventDefault(); movedFlag = false; }
     }, true);
     stage.addEventListener("keydown", (e) => {
+      if (wide.matches) return;
       if (e.key === "ArrowLeft") { e.preventDefault(); goTo(idx - 1); }
       if (e.key === "ArrowRight") { e.preventDefault(); goTo(idx + 1); }
     });
@@ -1781,19 +1795,7 @@
     const compactRows = rows.slice().sort((a, b) =>
       (SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0));
     targets.forEach(({ countEl, dirEl, listEl, compact }) => {
-      // 「9 触发」红字是判定卡里最后一个裸读数：数量改用点阵计数表达
-      // （一眼扫出严重度，不用读数），精确值退到 aria-label/title。槽位
-      // 固定 10 个 —— 图形宽度是构图的函数，不是 breach_count 的函数
-      // （CLS 预留判据）；超容收进 +n，轨宽不变。
-      const CAP = 10;
-      const dots = [];
-      for (let i = 0; i < CAP; i++)
-        dots.push(`<i class="gt-dot${i < Math.min(n, CAP) ? " on" : ""}"></i>`);
-      if (n > CAP) dots.push(`<i class="gt-more">+${n - CAP}</i>`);
-      countEl.innerHTML = n
-        ? `<span class="gt-tally" role="img" aria-label="${n} 项硬闸触发中"`
-          + ` title="${n} 项触发">${dots.join("")}</span>`
-        : '无';
+      countEl.textContent = `${n} 项触发`;
       countEl.style.color = n ? '' : 'var(--positive)';
       if (dirEl) {
         // directive 是写给模型的处方（Judge 段要怎么回应），页面只印它的第一句——
