@@ -5593,7 +5593,7 @@ body .site-menu-icon { width: 15px; height: 15px; }
 #trace-stats > details { flex: 1 1 100%; min-width: 0; }
 #trace-stats > details > summary {
   list-style: none; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 36px; padding: 2px 8px 2px 0; cursor: pointer;
+  min-height: 44px; padding: 2px 8px 2px 0; cursor: pointer;
   color: var(--text-secondary); font-weight: 600;
 }
 #trace-stats > details > summary::-webkit-details-marker { display: none; }
