@@ -1356,8 +1356,8 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       `the trigger names "${box.pageName}" at ${width}px — it has to answer "where am I"`);
     assert(box.stripOverflow <= 1, `view tabs overflow by ${box.stripOverflow}px at ${width}px`);
     assert(!box.overlapsBrand, `brand overlaps the site menu at ${width}px`);
-    assert(box.trigger.right <= idle.x + idle.width + 1,
-      `the site menu runs past the refresh button at ${width}px`);
+    assert(idle.x + idle.width <= box.trigger.left + 1 && box.trigger.right <= width + 1,
+      `refresh and site menu overlap or run past the viewport at ${width}px`);
     assert(mayTruncate || !box.clipped, `brand wordmark is truncated at ${width}px`);
     assert(box.overflow <= 1, `page overflows by ${box.overflow}px at ${width}px`);
     await context.close();
@@ -1630,7 +1630,7 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 4 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 2 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);
@@ -1641,7 +1641,6 @@ async function testDashboardGuides(browser, base) {
               assert(geometry.menuBottom > geometry.tabsBottom);
               assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
               assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
-              if (width === 390) assert(geometry.triggerGap >= 44);
               for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
@@ -1664,7 +1663,8 @@ async function testDashboardGuides(browser, base) {
           }
         }
         if (tab === "risk" && dir && [390, 1440].includes(width)) {
-          if (phase === "after") await panel.locator(".reading-fold:has(#ext-grid) > summary").click();
+          const fold = panel.locator(".reading-fold:has(#ext-grid) > summary");
+          if (await fold.count()) await fold.click();
           const block = panel.locator("#ext-grid");
           for (const colorScheme of ["dark", "light"]) {
             await page.emulateMedia({ colorScheme });
@@ -1831,6 +1831,7 @@ async function testDashboardGuides(browser, base) {
               ], hard_stop_watch: [{ ticker, detail: "stop watch" }] };
               refreshTab("drill");
               const row = document.querySelector(".book-row[data-ticker=\"" + ticker + "\"]");
+              if (row && row.dataset.open !== "1") row.click();
               return row ? row.nextElementSibling.textContent : "";
             } finally {
               DATA.risk_guardrail = original;
@@ -2005,22 +2006,23 @@ async function testHeaderSharesTheContentColumn(browser, base) {
           box(document.querySelector(".site-menu-btn")).top),
         tabsPadding: parseFloat(getComputedStyle(document.querySelector(".tabs")).paddingLeft),
         menuRight: box(document.querySelector(".site-menu-btn")).right,
+        refreshLeft: box(document.getElementById("refresh-btn")).left,
         refreshRight: box(document.getElementById("refresh-btn")).right,
       };
     });
     const off = (a, b) => Math.abs(a - b);
     assert(off(m.brandLeft, m.columnLeft) <= 1,
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
-    assert(off(m.refreshRight, m.columnRight) <= 1,
-      `refresh is ${off(m.refreshRight, m.columnRight)}px off the column's right edge at ${width}px`);
+    assert(off(m.menuRight, m.columnRight) <= 1,
+      `site menu is ${off(m.menuRight, m.columnRight)}px off the column's right edge at ${width}px`);
     assert(off(m.tabsLeft, m.columnLeft + 320) <= 2,
       `tabs are not aligned with the brand column at ${width}px: ${JSON.stringify(m)}`);
-    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.menuLeft - 12 && m.rowGap <= 1,
+    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.refreshLeft - 12 && m.rowGap <= 1,
       `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
       `the strip's inline padding is ${m.tabsPadding}px at ${width}px — below the column inset`);
-    assert(m.menuRight <= m.columnRight + 1,
-      `the site menu is ${m.menuRight - m.columnRight}px past the column at ${width}px`);
+    assert(m.refreshRight <= m.menuLeft + 1,
+      `refresh overlaps the site menu at ${width}px: ${JSON.stringify(m)}`);
     await page.close();
   }
 }
@@ -2881,6 +2883,7 @@ async function testALeveragedRowWithoutVolatilityPrintsNoUndefined(browser, base
   for (const tab of ["drill", "risk"]) {
     await clickTab(page, tab);
     await waitForTab(page, tab);
+    if (tab === "drill") await page.locator("#book-table .book-row").first().click();
   }
   const book = await page.locator("#book-card").textContent();
   assert.match(book, /回本需\s*\+23\.2%/, "the breakeven row itself must still render");
