@@ -21,14 +21,8 @@ export TZ=Asia/Shanghai
 
 TIMEOUT=75
 BATCH=3
-DEFAULT_MODELS=(
-  opencode/nemotron-3-ultra-free
-  opencode/muse-spark-1.3-contributor-free
-  opencode/mimo-v2.5-free
-  opencode/union-alpha
-  opencode/deepseek-v4-flash-free
-  opencode/grok-code
-)
+HERE=$(cd "$(dirname "$0")" && pwd) || exit 1
+REPORT=${FREE_POOL_REPORT:-/root/logs/clawock-patrol/free-pool-audit.json}
 MODELS=()
 TOOL_PROBE=0
 while [ $# -gt 0 ]; do
@@ -40,7 +34,18 @@ while [ $# -gt 0 ]; do
     *) MODELS+=("$1"); shift ;;
   esac
 done
-[ ${#MODELS[@]} -eq 0 ] && MODELS=("${DEFAULT_MODELS[@]}")
+# Reuse dispatch pricing and retirement checks without advancing its rotation cursor.
+if [ ${#MODELS[@]} -eq 0 ]; then
+  seeds=$(awk '/^opencode\// {print $1}' "$HERE/opencode-fallback-models" | paste -sd, -) || exit 1
+  allowed=$(python3 "$HERE/select-free-models.py" --report "$REPORT" --filter "$seeds") || exit 1
+  [ -n "$allowed" ] || exit 1
+  mapfile -t MODELS <<<"$allowed"
+else
+  for model in "${MODELS[@]}"; do
+    [ -n "$model" ] || exit 1
+    python3 "$HERE/select-free-models.py" --report "$REPORT" --allow "$model" || exit 1
+  done
+fi
 
 OUT=${OUT:-/root/logs/free-model-probe/$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"
