@@ -686,14 +686,8 @@ def soft_seen_set(session, prior_state, soft_candidates, add_side_reads):
     return unique([*old, *current]), prior_state
 
 
-def soft_candidate_changes(current, previous, soft_candidates):
-    """What `soft_candidates_seen` gained this slot, in card words (#2804).
-
-    The seen set only grows inside a session, so the difference is exactly the
-    identities first seen now. A ticker whose move crossed into another band
-    is said as that — it was already being watched — never as a new name.
-    Figures are this slot's `soft_candidates` rows; nothing is computed here.
-    """
+def soft_candidate_events(current, previous, soft_candidates):
+    """Structured diff of `soft_candidates_seen` gained this slot (no text parsing)."""
     seen = previous.get('soft_candidates_seen') or []
     old = {_soft_identity(row) for row in seen}
     bands, grades = {}, {}
@@ -703,45 +697,93 @@ def soft_candidate_changes(current, previous, soft_candidates):
         elif row.get('kind') == 't0_grade' and row.get('band'):
             grades.setdefault(row.get('ticker'), []).append(row['band'])
     live = {_soft_identity(row): row for row in soft_candidates or []}
-    out = []
+    events = []
     for row in current.get('soft_candidates_seen') or []:
         key = _soft_identity(row)
         if key in old or not row.get('ticker'):
             continue
         ticker, now = row['ticker'], live.get(key) or {}
-        if row.get('kind') == 't0_grade':
+        kind = row.get('kind')
+        if kind == 't0_grade':
             if grades.get(ticker):
-                out.append(f"{ticker} T+0 评级变为{row.get('band')}"
-                           f"（此前 {'、'.join(sorted(grades[ticker]))}）")
+                events.append({
+                    'ticker': ticker, 'kind': 't0_grade', 'grade': row.get('band'),
+                    'prior_grades': sorted(grades[ticker]),
+                })
             elif _soft_identity({'ticker': ticker, 'kind': 't0_quality'}) in old:
-                # Watched earlier, ungraded since (it went neutral, or the
-                # sighting predates this identity): still a named change.
-                out.append(f"{ticker} T+0 评级 {row.get('band')}")
-            # Otherwise the `t0_quality` row that carries the grade says it.
+                events.append({
+                    'ticker': ticker, 'kind': 't0_grade', 'grade': row.get('band'),
+                    'prior_grades': [],
+                })
             continue
-        if row.get('kind') == 'add_side':
-            out.append(f"{ticker} 首次成为加仓侧候选"
-                       f"（{EVIDENCE_CANDIDATE_KINDS.get(row.get('band'), row.get('band'))}）")
+        if kind == 'add_side':
+            band = row.get('band')
+            events.append({
+                'ticker': ticker, 'kind': 'add_side', 'band': band,
+                'label': EVIDENCE_CANDIDATE_KINDS.get(band, band),
+            })
             continue
-        if row.get('kind') == 'soft_move':
-            pct = now.get('pct_1d')
+        if kind == 'soft_move':
+            events.append({
+                'ticker': ticker, 'kind': 'soft_move', 'pct_1d': now.get('pct_1d'),
+                'band': row.get('band'), 'prior_bands': sorted(bands.get(ticker, [])),
+            })
+        elif kind == 'near_20d_high':
+            events.append({
+                'ticker': ticker, 'kind': 'near_20d_high',
+                'pct_from_high': now.get('pct_from_high'),
+            })
+        elif kind == 'zscore_watch':
+            events.append({
+                'ticker': ticker, 'kind': 'zscore_watch', 'zscore20': now.get('zscore20'),
+            })
+        elif kind == 't0_quality':
+            events.append({
+                'ticker': ticker, 'kind': 't0_quality', 'grade': now.get('grade'),
+            })
+        else:
+            events.append({'ticker': ticker, 'kind': kind or 'other'})
+    return events
+
+
+def soft_candidate_changes(current, previous, soft_candidates):
+    """What `soft_candidates_seen` gained this slot, in card words (#2804).
+
+    The seen set only grows inside a session, so the difference is exactly the
+    identities first seen now. A ticker whose move crossed into another band
+    is said as that — it was already being watched — never as a new name.
+    Figures are this slot's `soft_candidates` rows; nothing is computed here.
+    """
+    out = []
+    for event in soft_candidate_events(current, previous, soft_candidates):
+        ticker, kind = event['ticker'], event['kind']
+        if kind == 't0_grade':
+            if event.get('prior_grades'):
+                out.append(f"{ticker} T+0 评级变为{event.get('grade')}"
+                           f"（此前 {'、'.join(event['prior_grades'])}）")
+            else:
+                out.append(f"{ticker} T+0 评级 {event.get('grade')}")
+        elif kind == 'add_side':
+            out.append(f"{ticker} 首次成为加仓侧候选（{event.get('label')}）")
+        elif kind == 'soft_move':
+            pct = event.get('pct_1d')
             move = f'日内 {pct:+.1f}%' if isinstance(pct, (int, float)) else None
-            if bands.get(ticker):
-                notes = [move, f"此前报过 {'、'.join(sorted(bands[ticker]))}% 档"]
+            if event.get('prior_bands'):
+                notes = [move, f"此前报过 {'、'.join(event['prior_bands'])}% 档"]
                 out.append(f"{ticker} 进入另一观察区间（{'，'.join(n for n in notes if n)}）")
             else:
                 out.append(f'{ticker} 首次进入观察区间' + (f'（{move}）' if move else ''))
-        elif row.get('kind') == 'near_20d_high':
-            pct = now.get('pct_from_high')
+        elif kind == 'near_20d_high':
+            pct = event.get('pct_from_high')
             out.append(f'{ticker} 首次进入距20日高 3% 内'
                        + (f'（{pct:+.1f}%）' if isinstance(pct, (int, float)) else ''))
-        elif row.get('kind') == 'zscore_watch':
-            z = now.get('zscore20')
+        elif kind == 'zscore_watch':
+            z = event.get('zscore20')
             out.append(f'{ticker} 20日z值首次到观察线'
                        + (f'（{z:g}）' if isinstance(z, (int, float)) else ''))
-        elif row.get('kind') == 't0_quality':
-            out.append(f'{ticker} T+0 形态首次进入观察'
-                       + (f"（{now['grade']}）" if now.get('grade') else ''))
+        elif kind == 't0_quality':
+            grade = event.get('grade')
+            out.append(f'{ticker} T+0 形态首次进入观察' + (f'（{grade}）' if grade else ''))
         else:
             out.append(f'{ticker} 首次进入边缘候选')
     return out
@@ -1454,7 +1496,8 @@ def can_silence(ctx, *, allow_soft_review=False):
 def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, plan_ctx,
                 plan_triggers, movers, leverage, mover_news, soft_changes, first_slot,
                 active_information, setups, early, radar, add_side_reads, health,
-                gaps=None, debts=(), debts_error=None, compact=False):
+                gaps=None, debts=(), debts_error=None, compact=False,
+                soft_events=None, full_holdings=None):
     """Structured slot data → the sections of `chat_card.render`.
 
     A STOP on a name today's plan holds is a new signal, not a to-do
@@ -1463,7 +1506,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
     suppressed = {ticker for ticker, policy in (holding_policies or {}).items()
                   if policy.get('suppress_cost_basis_signals')}
     held = plan_surface.plan_holds(plan_ctx)
-    new_stops, standing_stops, new_signals = [], [], []
+    new_stops, standing_stops, new_signals, table_signals = [], [], [], []
     for row in signals_detail or []:
         ticker, level = row.get('ticker'), row.get('level')
         if not ticker or ticker in suppressed:
@@ -1476,6 +1519,11 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             else:
                 new_stops.append((ticker, f'（{detail}）' if detail else ''))
         elif not seen:
+            table_signals.append({
+                'ticker': ticker,
+                'level': level,
+                'held': level == 'STOP' and ticker in held,
+            })
             stance = f'（{chat_card.HELD_BY_PLAN}）' if level == 'STOP' else ''
             new_signals.append(chat_card.bullet(
                 re.sub(r'^\S+\s+', '', row.get('line', '')).replace(' | ', '：', 1) + stance))
@@ -1505,9 +1553,15 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
     plan_note = ''
     if compact:
         alerts, plan_note = chat_card.plan_summary(stances)
-        groups, extra = chat_card.change_groups(movers, leverage, news, soft_changes)
-        changes = alerts + new_signals + extra + information_rows
-        observations = (groups, radar, setup_conflicts(radar, signals_detail), MAX_SETUP_LINES)
+        groups, extra = chat_card.change_groups(
+            movers, leverage, news, soft_changes,
+            soft_events=soft_events, signals=table_signals,
+        )
+        changes = alerts + extra + information_rows
+        observations = (
+            groups, radar, setup_conflicts(radar, signals_detail),
+            MAX_SETUP_LINES, full_holdings,
+        )
         radar_rows = []
     else:
         changes = (chat_card.mover_rows(movers, leverage, news) + new_signals
@@ -2004,9 +2058,11 @@ def _collect(argv=None):
                                    if row.get('ticker') == ticker), None))
                     for ticker in card_marks['new']],
             leverage=leverage, mover_news=mover_news_ctx,
-            soft_changes=([] if not prior_state or 'session' in semantic_delta['components']
-                          else soft_candidate_changes(semantic_state, prior_state,
-                                                      soft_candidates)),
+            soft_changes=[],
+            soft_events=([] if not prior_state or 'session' in semantic_delta['components']
+                         else soft_candidate_events(semantic_state, prior_state,
+                                                    soft_candidates)),
+            full_holdings=full_holdings,
             first_slot=not prior_state,
             active_information=append_active_information_section(
                 '', active_information_ctx,

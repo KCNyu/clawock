@@ -156,3 +156,311 @@ def test_clean_headline_avoids_midword_truncation_and_omitted():
 def test_bare_judgment_heading_falls_back_to_missing_view():
     rendered = card.render_report('快报', '🇺🇸 美股盯盘 | 12/21 09:33 ET', '▎我的看法\n')
     assert card.MISSING_VIEW in rendered
+
+
+_SAMPLE_BLOCK = (
+    '🇺🇸 美股盯盘 | 12/21 09:33 ET\n\n'
+    '📊 市值 $3,594 | 浮盈 $-1,148 (-24.2%) | 今日 +$112 | ✅ 已实现 +$2,398\n\n'
+    '| 代码 | 股 | 成本 | 现价 | 今日 | 浮% | 浮$ |\n'
+    '|:---|---:|---:|---:|---:|---:|---:|\n'
+    '| RKLX | 30 | 22.02 | 11.19 | +13.26% | -49.2% | -325 |\n'
+)
+
+
+def test_structured_fields_drive_output_without_prose_changes():
+    # Pure narrative prose with zero claim strings — table must come 100% from structured fields.
+    prose = (
+        '▎操作建议\n计划按既定纪律跟踪。\n'
+        '▎风险提示\n未结风险按复查安排逐项核对。\n'
+    )
+    plan_v1 = {
+        'plan_date': '2026-12-21',
+        'open': [
+            dict(ticker='RKLX', action='cut', shares=30, condition='open',
+                 execution_status='unknown', driven_by='risk_rule', plan_date='2026-12-21'),
+            dict(ticker='CRCL', action='trim_on_rebound', shares=10, condition='price_above',
+                 condition_price=95.5, execution_status='unknown', driven_by='technical'),
+            dict(ticker='SPCH', action='hold_and_watch', shares=0, condition='manual',
+                 execution_status='unknown'),
+            dict(ticker='SPCX', action='watch', shares=0, condition='manual',
+                 execution_status='unknown'),
+            dict(ticker='RKLB', action='add_only_on_trigger', shares=4.0, condition='open',
+                 execution_status='unknown', driven_by='risk_rule'),
+        ],
+    }
+    policies = {'SPCH': {'forbid_reduce_advice': True, 'strategy': 'infinite_ammo_dca'}}
+    followups_v1 = {
+        'status': 'ok',
+        'as_of': '2026-12-21T14:33:03+00:00',
+        'rows': [
+            dict(breach_id='risk-hs', ticker='RKLX', leg='US', type='hard_stop',
+                 state='scheduled', reason='暂缓重提，到期复查', review_at='2027-01-18',
+                 days_open=159, decision_overdue=True, acknowledged=False,
+                 severity='critical', recurrence_count=1),
+            dict(breach_id='risk-dl', ticker='RKLX', leg='US', type='regime_delever',
+                 state='scheduled', reason='暂缓重提，到期复查', review_at='2027-01-18',
+                 days_open=54, decision_overdue=True, acknowledged=False,
+                 severity='high', recurrence_count=6),
+        ],
+        'notices': [],
+    }
+    debts_v1 = [
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
+    ]
+
+    out_v1 = card.render_report(
+        '🌅 美股开盘快报｜2026-12-21 09:30 ET', _SAMPLE_BLOCK, prose,
+        plan_context=plan_v1, holding_policies=policies,
+        risk_followups=followups_v1, risk_debts=debts_v1,
+    )
+    assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 | ' in out_v1
+    assert '硬止损 · 已挂账 159 天 · 2027-01-18 复查 · 累计 1 次 · 暂缓重提，到期复查 · 尚未结案' in out_v1
+    assert '降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 尚未结案' in out_v1
+    assert '| CRCL | 计划减仓10股 · 条件为价格≥95.5 · 执行状态未回填 | — |' in out_v1
+    assert '| SPCH | 按策略不提供减仓建议；今日计划持有观察 | — |' in out_v1
+    assert '| SPCX | 今日保留现金，观察不下单 | — |' in out_v1
+    assert '| RKLB | 触发加仓4股 · 条件为开盘 · 执行状态未回填 | — |' in out_v1
+    assert '计划按既定纪律跟踪。' in out_v1
+    assert '未结风险按复查安排逐项核对。' in out_v1
+
+    # Mutate ONLY structured objects — same prose text unchanged.
+    plan_v2 = {
+        'plan_date': '2026-12-21',
+        'open': [
+            dict(ticker='RKLX', action='cut', shares=50, condition='price_below',
+                 condition_price=10.5, execution_status='followed', driven_by='risk_rule',
+                 plan_date='2026-12-18'),
+            dict(ticker='CRCL', action='reduce', shares=15, condition='event',
+                 execution_status='not_followed', driven_by='technical'),
+            dict(ticker='SPCX', action='t_only', shares=2, condition='manual',
+                 execution_status='pending'),
+        ],
+    }
+    followups_v2 = {
+        'status': 'ok',
+        'as_of': '2026-12-21T14:33:03+00:00',
+        'rows': [
+            dict(breach_id='risk-hs', ticker='RKLX', leg='US', type='hard_stop',
+                 state='watch', reason='限时豁免，到期复查', review_at='2027-02-01',
+                 days_open=200, decision_overdue=False, acknowledged=True,
+                 severity='critical', recurrence_count=4),
+            dict(breach_id='risk-dl', ticker='RKLX', leg='US', type='regime_delever',
+                 state='closed', reason='已解除', review_at='2027-02-05',
+                 days_open=60, decision_overdue=False, acknowledged=False,
+                 severity='high', recurrence_count=7),
+        ],
+        'notices': [],
+    }
+    out_v2 = card.render_report(
+        '🌅 美股开盘快报｜2026-12-21 09:30 ET', _SAMPLE_BLOCK, prose,
+        plan_context=plan_v2, holding_policies={},
+        risk_followups=followups_v2, risk_debts=[],
+        strategy_conflicts=[{'ticker': 'CRCL', 'issue': 'open reduce plan conflicts with current intraday strategy'}],
+    )
+    assert '| RKLX | 硬止损已触发 · 减仓50股 · 条件为价格≤10.5 · 执行状态已执行 · 2026-12-18 挂起 | ' in out_v2
+    assert '硬止损 · 已挂账 200 天 · 2027-02-01 复查 · 累计 4 次 · 限时豁免，到期复查 · 观察未结' in out_v2
+    assert '降杠杆 · 已挂账 60 天 · 2027-02-05 复查 · 累计 7 次 · 已解除 · 已结案' in out_v2
+    assert '| CRCL | 计划减仓15股 · 条件为事件触发 · 执行状态已记未执行；旧减仓计划与现行持仓策略冲突，待复核 | — |' in out_v2
+    assert '| SPCX | 做T2股 · 条件为手动确认 · 执行状态待执行 | — |' in out_v2
+
+
+def test_structured_top_risk_notice_dedup_partial_and_full():
+    prose = '▎操作建议\n按计划执行。\n▎风险提示\n按复查日核对。\n'
+    plan = {
+        'plan_date': '2026-12-21',
+        'open': [
+            dict(ticker='RKLX', action='cut', shares=30, condition='open',
+                 execution_status='unknown', driven_by='risk_rule'),
+        ],
+    }
+    hs_row = dict(breach_id='risk-hs', ticker='RKLX', leg='US', type='hard_stop',
+                  state='scheduled', reason='暂缓重提，到期复查', review_at='2027-01-18',
+                  days_open=159, decision_overdue=True, acknowledged=False,
+                  severity='critical', recurrence_count=1)
+    dl_row = dict(breach_id='risk-dl', ticker='RKLX', leg='US', type='regime_delever',
+                  state='scheduled', reason='暂缓重提，到期复查', review_at='2027-01-18',
+                  days_open=54, decision_overdue=True, acknowledged=False,
+                  severity='high', recurrence_count=6)
+    debts = [
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
+    ]
+
+    # Both notices shown at top -> both compact in merged table (deduped by breach_id).
+    both = card.render_report(
+        '🌅 美股开盘快报｜2026-12-21 09:30 ET', _SAMPLE_BLOCK, prose,
+        plan_context=plan,
+        risk_followups={'status': 'ok', 'rows': [hs_row, dl_row], 'notices': [hs_row, dl_row]},
+        risk_debts=debts,
+    )
+    assert '已挂账 159 天' not in both and '已挂账 54 天' not in both
+    assert ('| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 | '
+            '硬止损（未结 · 累计 1 次）；降杠杆（未结 · 累计 6 次） · 详见上方风险待复查 |') in both
+
+    # Only hard_stop shown at top -> hard_stop compacts, regime_delever keeps full details.
+    partial = card.render_report(
+        '🌅 美股开盘快报｜2026-12-21 09:30 ET', _SAMPLE_BLOCK, prose,
+        plan_context=plan,
+        risk_followups={'status': 'ok', 'rows': [hs_row, dl_row], 'notices': [hs_row]},
+        risk_debts=debts,
+    )
+    assert '已挂账 159 天' not in partial
+    assert '硬止损（未结 · 累计 1 次）；降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 尚未结案 · 详见上方风险待复查' in partial
+
+
+def test_structured_suppresses_claim_echoes_and_isolated_fallback_boundaries():
+    # Expanded claim echoes in prose are suppressed cleanly without regex parsing.
+    prose = (
+        '▎操作建议\n'
+        'RKLX 计划减仓30股，条件为开盘，执行状态未回填\n'
+        'RKLX 硬止损已触发，计划减仓30股，条件为开盘，执行状态未回填\n'
+        'SPCH 按策略不提供减仓建议\n'
+        'SPCH 今日计划持有观察\n\n'
+        '保留操作说明。\n\n'
+        '▎风险提示\n'
+        'RKLX 硬止损 · 已挂账 159 天，2027-01-18 复查，累计 1 次\n'
+        'RKLX 硬止损已触发，尚未结案\n\n'
+        '保留风险说明。\n'
+    )
+    plan = {
+        'plan_date': '2026-12-21',
+        'open': [
+            dict(ticker='RKLX', action='cut', shares=30, condition='open',
+                 execution_status='unknown', driven_by='risk_rule'),
+            dict(ticker='SPCH', action='hold_and_watch', shares=0, condition='manual',
+                 execution_status='unknown'),
+        ],
+    }
+    policies = {'SPCH': {'forbid_reduce_advice': True}}
+    followups = {
+        'status': 'ok',
+        'rows': [dict(breach_id='risk-1', ticker='RKLX', type='hard_stop', state='scheduled',
+                      reason='暂缓重提，到期复查', review_at='2027-01-18', days_open=159,
+                      decision_overdue=True, acknowledged=False, recurrence_count=1)],
+        'notices': [],
+    }
+    debts = [dict(breach_id='risk-1', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159)]
+
+    structured = card.render_report(
+        '快报', _SAMPLE_BLOCK, prose,
+        plan_context=plan, holding_policies=policies,
+        risk_followups=followups, risk_debts=debts,
+    )
+    after_table = structured.split('保留操作说明。', 1)[0]
+    assert 'RKLX 计划减仓30股，条件为开盘，执行状态未回填' not in structured
+    assert 'RKLX 硬止损 · 已挂账 159 天，2027-01-18 复查，累计 1 次' not in structured
+    assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 |' in after_table
+    assert '保留操作说明。' in structured and '保留风险说明。' in structured
+
+    # Valid empty structured inputs do NOT trigger legacy text-parsing fallback.
+    empty_structured = card.render_report(
+        '快报', _SAMPLE_BLOCK, prose,
+        plan_context={'open': []}, holding_policies={},
+        risk_followups={'status': 'ok', 'rows': [], 'notices': []}, risk_debts=[],
+    )
+    assert '**操作建议与风险提示**' not in empty_structured
+    assert '| RKLX |' not in empty_structured.split('**我的看法**', 1)[1]
+
+    # Degraded/missing structured inputs fall back cleanly to quarantined legacy parser,
+    # even when static holding_policies is still populated.
+    degraded = card.render_report(
+        '快报', _SAMPLE_BLOCK, prose,
+        plan_context={'error': 'ledger unavailable'},
+        holding_policies=policies,
+        risk_followups={'status': 'unavailable'},
+        risk_debts=None,
+    )
+    assert '**操作建议与风险提示**' in degraded
+    assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 |' in degraded
+
+
+def test_structured_trailing_heading_blank_line_non_adjacent_and_period_echoes():
+    # Trailing section after merged table must be separated by a blank line.
+    prose_with_tail = (
+        '▎操作建议\n'
+        'RKLX 硬止损已触发，计划减仓30股，条件为开盘，执行状态未回填。\n'
+        '▎风险提示\n'
+        'RKLX 硬止损 · 已挂账 159 天，2027-01-18 复查，累计 1 次。\n'
+        '▎后记\n'
+        '补充说明。\n'
+    )
+    plan = {'open': [dict(ticker='RKLX', action='cut', shares=30, condition='open',
+                          execution_status='unknown', driven_by='risk_rule')]}
+    followups = {'status': 'ok', 'rows': [
+        dict(breach_id='r1', ticker='RKLX', type='hard_stop', state='scheduled',
+             reason='暂缓重提，到期复查', review_at='2027-01-18', days_open=159, recurrence_count=1),
+    ], 'notices': []}
+    rendered = card._report_points(
+        card.prose_markdown(prose_with_tail), [],
+        plan_context=plan, risk_followups=followups,
+    )
+    assert '计划减仓30股，条件为开盘，执行状态未回填' not in rendered
+    assert '已挂账 159 天，2027-01-18 复查' not in rendered
+    assert '\n\n**后记**\n补充说明。' in rendered
+
+    # Non-adjacent **操作建议** and **风险提示** render independently with clean blank lines.
+    non_adj = (
+        '**操作建议**\n说明一。\n\n'
+        '**中段**\n过渡。\n\n'
+        '**风险提示**\n说明二。\n\n'
+        '**尾注**\n结束。'
+    )
+    rendered_na = card._report_points(non_adj, [], plan_context=plan, risk_followups=followups)
+    assert '| 标的 | 计划与执行 |' in rendered_na
+    assert '| 标的 | 风险记录 |' in rendered_na
+    assert '\n\n**中段**' in rendered_na and '\n\n**尾注**' in rendered_na
+
+
+def test_structured_handles_empty_and_malformed_shapes_safely():
+    prose = '▎操作建议\n正常观察。\n▎风险提示\n暂无新增。\n'
+    for bad_plan, bad_pol, bad_rf, bad_debts, bad_conf in (
+        ('not-a-dict', ['bad'], 'not-a-dict', {'bad': 1}, 'bad'),
+        ({'open': 'not-a-list'}, None, {'status': 'ok', 'rows': 'bad', 'notices': 123}, None, None),
+        (
+            {'open': [None, 123, {}, {'ticker': ''},
+                      {'ticker': 'RKLX', 'action': 'cut', 'shares': True, 'condition': 'open'},
+                      {'ticker': 'RKLX', 'action': 'cut', 'shares': float('nan'), 'condition': 'price_above', 'condition_price': float('inf')}]},
+            {'SPCH': 'bad'},
+            {'status': 'ok', 'rows': [None, {}, {'ticker': 'RKLX', 'type': 'hard_stop', 'days_open': True, 'recurrence_count': -1}], 'notices': [None, 42]},
+            [None, 'bad', {}],
+            [None, {}],
+        ),
+    ):
+        rendered = card.render_report(
+            '快报', _SAMPLE_BLOCK, prose,
+            plan_context=bad_plan, holding_policies=bad_pol,
+            risk_followups=bad_rf, risk_debts=bad_debts,
+            strategy_conflicts=bad_conf,
+        )
+        assert '**我的看法**' in rendered
+        assert '正常观察。' in rendered
+
+
+def test_structured_standalone_action_and_risk_sections():
+    # Standalone 操作建议 with structured plan_context and empty risks -> 2-col table.
+    only_action = card._report_points(
+        '**操作建议**\n观察说明。', [],
+        plan_context={'open': [
+            dict(ticker='CRCL', action='hold_and_watch'),
+            dict(ticker='SPCX', action='watch'),
+        ]},
+        risk_followups={'status': 'ok', 'rows': [], 'notices': []},
+    )
+    assert '| 标的 | 计划与执行 |' in only_action
+    assert '| CRCL | 今日计划持有观察 |' in only_action
+    assert '| SPCX | 今日保留现金，观察不下单 |' in only_action
+    assert '观察说明。' in only_action
+
+    # Standalone 风险提示 with structured risk_followups -> 2-col table.
+    only_risk = card._report_points(
+        '**风险提示**\n复查说明。', [],
+        risk_followups={'status': 'ok', 'rows': [
+            dict(breach_id='risk-1', ticker='07226', type='hard_stop', state='scheduled',
+                 reason='暂缓重提，到期复查', review_at='2027-01-18', days_open=130,
+                 recurrence_count=3),
+        ], 'notices': []},
+    )
+    assert '| 标的 | 风险记录 |' in only_risk
+    assert '| 07226 | 硬止损 · 已挂账 130 天 · 2027-01-18 复查 · 累计 3 次 · 暂缓重提，到期复查 · 尚未结案 |' in only_risk
+    assert '复查说明。' in only_risk
