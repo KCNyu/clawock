@@ -3,7 +3,9 @@
 kcn 2026-10-19: the old card was the analyzer's text with sections spliced in
 and rewritten pass by pass (变化 lead, ↑ pointer, ▎持续状态, 🛰️ 加仓侧 …); it
 answered "what changed" in five places and "what do I do" in none. This card
-is built from the slot's structured data, in the order a reader asks:
+uses the default order below. HK intraday puts pending actions and reviews
+after data health, groups changed names and radar observations in tables,
+and summarizes passive plans separately.
 
     title, then today's P&L and the book/risk totals as a one-row table
     ⛔ data health            only when something is degraded
@@ -290,6 +292,83 @@ def soft_rows(changes) -> list[str]:
     return out
 
 
+def _table(headers, rows):
+    def line(cells):
+        return '| ' + ' | '.join(str(c).replace('|', '｜').replace('\n', ' ') for c in cells) + ' |'
+
+    return [line(headers), line(['---'] * len(headers)), *map(line, rows)] if rows else []
+
+
+def _event_section(header, rows):
+    """Separate Markdown tables from a heading or adjacent list."""
+    lines = section(header, rows)
+    out = []
+    for line in lines:
+        if out and line.startswith('|') != out[-1].startswith('|'):
+            out.append('')
+        out.append(line)
+    return out
+
+
+def change_table(movers, legs, news, soft_changes):
+    """Group only deterministic price/shape events. Keep free text outside the table."""
+    groups = {}
+    for (name, pct), line in zip(movers, mover_rows(movers, legs, news), strict=True):
+        note = line.partition(' · ')[2].replace('**', '')
+        groups[name] = [f'{pct:+.1f}%' if pct is not None else '—', [], note]
+    extra = []
+    for line in soft_rows(soft_changes):
+        match = re.fullmatch(r'- [*]{2}([A-Z0-9]{2,6})[*]{2} (.+)', line)
+        if not match:
+            extra.append(line)
+            continue
+        name, event = match.groups()
+        row = groups.setdefault(name, ['—', [], ''])
+        move = re.search(r'（日内 ([+-][0-9.]+%)）$', event)
+        if move and row[0] in ('—', move[1]):
+            row[0] = move[1]
+            event = event[:move.start()]
+        row[1].append(event.replace('T+0 形态首次进入观察', 'T+0 首入观察')
+                      .replace('首次进入观察区间', '首入观察区间').replace('进入另一观察区间', '观察区间变档'))
+    rows = [(name, pct, '；'.join(events) or '—', note or '—')
+            for name, (pct, events, note) in groups.items()]
+    return _table(('代码', '今日', '档位/形态', '备注'), rows) + extra
+
+
+def radar_table(radar, conflicts, limit):
+    candidates = (radar or {}).get('rows') or []
+    rows = []
+    for item in candidates[:limit]:
+        name = item.get('label')
+        price, high = item.get('close'), item.get('prior_20d_high')
+        pct, z = item.get('pct_from_high'), item.get('zscore20')
+        prior = f'{high:g}' if high is not None else '—'
+        if isinstance(pct, (int, float)) and pct < 0:
+            prior += f' / {-pct:.1f}%'
+        state = item.get('state_zh') or item.get('state') or '—'
+        held = [t for t in item.get('holdings') or [name] if t in conflicts]
+        if held:
+            state += ' ⚠️风险' + ('' if held == [name] else ' ' + '/'.join(held))
+        rows.append((name, f'{price:g}' if price is not None else '—', prior,
+                     f'{z:.2f}' if z is not None else '—', state))
+    lines = _table(('标的', '雷达价', '前高/距离', 'z', '状态'), rows)
+    if len(candidates) > limit:
+        lines.append(bullet(f'另有 {len(candidates) - limit} 条'))
+    return lines
+
+
+def plan_summary(stances):
+    grouped, alerts = {}, []
+    for line in stances:
+        name, _, detail = line.partition(' ')
+        if detail in ('持有（不下单）', '保留现金，观察（不下单）') or detail.startswith('计划冲突，以'):
+            grouped.setdefault(detail, []).append(name)
+        else:
+            alerts.append(bullet(line))
+    summary = '；'.join('/'.join(names) + ' ' + detail for detail, names in grouped.items())
+    return alerts, bullet('计划：' + summary) if summary else ''
+
+
 def setup_rows(setups) -> list[str]:
     rows = []
     for row in (setups or {}).get('rows') or []:
@@ -355,7 +434,7 @@ def risk_review_section(view):
     return section('**风险待复查**', rows)
 
 
-def review_sections(session_review=None, risk_followups=None) -> list[str]:
+def review_sections(session_review=None, risk_followups=None, *, compact=False) -> list[str]:
     """Deterministic recap/review blocks shared by intraday and report cards."""
     lines = []
     if session_review is not None:
@@ -365,9 +444,16 @@ def review_sections(session_review=None, risk_followups=None) -> list[str]:
             rows.append(bullet('本交易日盘前计划未读到，无法对照；不沿用其他日期计划'))
         else:
             day = view.get('session', '').partition(':')[2]
-            rows.append(bullet(f'对照 {day} 盘前计划（当前版本）'))
+            if not compact:
+                rows.append(bullet(f'对照 {day} 盘前计划（当前版本）'))
             counts = view['counts']
-            if any(counts[key] for key in ('followed', 'not_followed', 'unknown')):
+            if compact:
+                totals = '，'.join(f'{label} {counts[key]}' for key, label in (
+                    ('unknown', '待核验'), ('followed', '已执行'), ('not_followed', '已记未执行'))
+                    if counts[key])
+                if totals:
+                    rows.append(bullet('执行账：' + totals))
+            elif any(counts[key] for key in ('followed', 'not_followed', 'unknown')):
                 rows.append(bullet(f"执行账记录：已执行 {counts['followed']}，已记未执行 {counts['not_followed']}，"
                                    f"待核验 {counts['unknown']}"))
             changes = [r for r in view.get('rows', []) if r['execution'] in {'followed', 'not_followed'}]
@@ -381,11 +467,11 @@ def review_sections(session_review=None, risk_followups=None) -> list[str]:
             if hits:
                 rows.append(bullet('当前行情满足盘前价格条件：' + '、'.join(ticker(t) for t in hits[:3])
                                    + ('等' if len(hits) > 3 else '') + '（触价不等于成交）'))
-            else:
+            elif not compact:
                 rows.append(bullet('本档无已验证的盘前价格条件命中，不代表盘中从未触发'))
         if view.get('intraday_status') == 'ok':
             signals = view.get('observed_signals') or []
-            if signals:
+            if signals and not compact:
                 names = sorted({r['ticker'] for r in signals})
                 rows.append(bullet('盘中已报信号：' + '、'.join(ticker(t) for t in names[:3])
                                    + ('等' if len(names) > 3 else '') + '（历史观察，不代表当前仍触发）'))
@@ -419,7 +505,8 @@ def review_sections(session_review=None, risk_followups=None) -> list[str]:
 
 
 def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), changes=(),
-           watch=(), add_side=(), session_review=None, risk_followups=None) -> str:
+           watch=(), add_side=(), session_review=None, risk_followups=None,
+           compact=False, plan_note='') -> str:
     parts = split_analyzer(analyzer)
     lines = [title_line(parts['title'])]
     lines += summary_lines(parts['book'], parts['risk'])
@@ -428,15 +515,21 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     health = [line for line in health if line]
     if health:
         lines += ['', *health]
+    if compact:
+        lines += section(ACTION, action)
+        lines += review_sections(session_review, risk_followups, compact=True)
     lines += section(DEBTS, debts)
-    lines += section(CHANGES, changes or [bullet('本档无新变化')])
-    lines += review_sections(session_review, risk_followups)
+    lines += _event_section(CHANGES, changes or [bullet('本档无新变化')])
+    if not compact:
+        lines += review_sections(session_review, risk_followups)
     if parts['table']:
         lines += ['', *parts['table']]
-    lines += section(WATCH, watch)
+    lines += _event_section(WATCH, watch)
     lines += section(ADD_SIDE, add_side)
-    # 待你处理 last (kcn 2026-12-02): the reader meets the narrative first.
-    lines += section(ACTION, action)
+    if plan_note:
+        lines += ['', plan_note]
+    if not compact:
+        lines += section(ACTION, action)
     if recommendation:
         lines += ['', recommendation]
     return '\n'.join(lines)
@@ -485,6 +578,11 @@ def add_watch_rows(card: str, rows) -> str:
         at = lines.index(WATCH) + 1
         while at < len(lines) and lines[at].startswith(BULLET):
             at += 1
+        if at + 1 < len(lines) and not lines[at] and lines[at + 1].startswith('|'):
+            at += 1
+            while at < len(lines) and lines[at].startswith('|'):
+                at += 1
+            rows = ['', *rows]
         lines[at:at] = rows
         return '\n'.join(lines)
     at = lines.index(ADD_SIDE) - 1 if ADD_SIDE in lines else len(lines)
