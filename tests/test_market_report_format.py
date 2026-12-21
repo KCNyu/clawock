@@ -1,5 +1,5 @@
 """Market cards must remain readable after binding and mobile line wrapping."""
-from clawock.adapters.mobile import wechat_market_rows
+from clawock.harness.chat_card import wechat_market_rows
 from clawock.decision.daily_action import resolve
 from clawock.harness import report
 from clawock.market_data import hk_analysis

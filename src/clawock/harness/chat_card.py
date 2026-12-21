@@ -107,10 +107,36 @@ def title_line(title: str) -> str:
 _SUMMARY_LABELS = {'亏损持仓': '亏损', '杠杆ETF敞口': '杠杆', '2x杠杆敞口': '2x杠杆'}
 
 
+def wechat_market_rows(message: str) -> str:
+    """Keep values next to labels when a narrow client wraps market tables."""
+    def convert(match):
+        rows = [[cell.strip() for cell in line[1:-1].split('|')]
+                for line in match.group().splitlines()]
+        header, divider, *data = rows
+        holdings = header == ['代码', '股', '成本', '现价', '今日', '浮%', '浮$']
+        if not holdings and header[:2] not in (['今日 HKD', '市值'], ['今日 USD', '市值']):
+            return match.group()
+        if (any(len(row) != len(header) for row in rows)
+                or not all(re.fullmatch(r':?-+:?', cell) for cell in divider)):
+            return match.group()
+        lines = []
+        for row in data:
+            if holdings:
+                code, shares, cost, price, today, pct, amount = row
+                lines.extend([f'{code} · {shares}股 · 成本 {cost} · 现价 {price}',
+                              f'  今日 {today} · 浮盈亏 {pct}（{amount}）'])
+            else:
+                cells = [f'{key} {value}' for key, value in zip(header, row)]
+                lines.extend(' · '.join(cells[i:i + 2]) for i in range(0, len(cells), 2))
+        return '\n'.join(lines)
+
+    return re.sub(r'(?m)^\|[^\n]*\|$(?:\n\|[^\n]*\|$){2,}', convert, message)
+
+
 def table(header, rows, first='---:') -> list[str]:
     """A markdown table, numbers right-aligned (`first` aligns column one).
 
-    WeChat renders it; Telegram's channel turns it into an aligned code block
+    WeChat receives labelled rows at delivery; Telegram's channel turns it into an aligned code block
     (`channels.telegram.markdown.tables = code`, padded by East Asian width),
     the same way the holdings table already arrives."""
     align = [first] + ['---:'] * (len(header) - 1)

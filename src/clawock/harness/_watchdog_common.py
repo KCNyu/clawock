@@ -339,7 +339,7 @@ def send_postflight_wechat(channel, to, account, message, dry_run, *, report_gat
 
 
 def _send_wechat(channel, to, account, message, dry_run, *, notifier=None, event_id=None):
-    from clawock.adapters.mobile import wechat_market_rows
+    from clawock.harness.chat_card import wechat_market_rows
     from clawock.providers import wechat_allowance
     message = wechat_market_rows(message)
     # Every WeChat push goes through here (brief / report / intraday postflight),
