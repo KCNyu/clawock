@@ -13,6 +13,7 @@ Usage:
   clawock analyze-us --no-news   # skip Finnhub news
   clawock analyze-us --wechat    # compact WeChat report, quiet progress
   clawock analyze-us --wechat --md-table  # holdings as a markdown table (intraday cron)
+  clawock analyze-us --wechat --md-table --json-out PATH  # also write structured JSON payload
 """
 
 from clawock.market_data import news_facts

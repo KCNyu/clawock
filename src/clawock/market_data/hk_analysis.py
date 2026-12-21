@@ -15,6 +15,7 @@ Usage:
   clawock analyze-hk --dry-run  # print prices, don't write file
   clawock analyze-hk --wechat   # compact WeChat report, quiet progress (still writes file)
   clawock analyze-hk --wechat --md-table  # holdings as a markdown table (intraday cron)
+  clawock analyze-hk --wechat --md-table --json-out PATH  # also write structured JSON payload
 """
 
 from clawock.market_data import news_facts

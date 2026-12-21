@@ -830,10 +830,11 @@ SIGNALS = '**信号**'
 NEWS = '**新闻**'
 
 
-def _extract_block_table_and_health(block: str) -> tuple[list[str], list[str]]:
-    """Extract only pre-rendered Markdown table lines and source-health notices."""
+def _extract_block_table_and_health(block: str) -> tuple[list[str], list[str], list[str]]:
+    """Extract pre-rendered Markdown table lines, source-health notices, and plain lines."""
     tbl: list[str] = []
     health: list[str] = []
+    plain: list[str] = []
     for raw in (block or '').splitlines():
         line = raw.strip()
         if not line:
@@ -842,7 +843,9 @@ def _extract_block_table_and_health(block: str) -> tuple[list[str], list[str]]:
             tbl.append(raw)
         elif line.startswith(_HEALTH_PREFIXES):
             health.append(line)
-    return tbl, health
+        else:
+            plain.append(line)
+    return tbl, health, plain
 
 
 # `▎情绪面｜正文…` (US) or `▎情绪面` alone on its line (HK).
@@ -2013,15 +2016,20 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     """
     from clawock.decision import intraday_policy, plans as plan_surface
 
-    block_table, block_health = _extract_block_table_and_health(block)
+    block_table, block_health, block_plain = _extract_block_table_and_health(block)
     tbl = list(holdings_table) if holdings_table is not None else block_table
     title = re.sub(r'\b20\d\d-(\d\d)-(\d\d)\b', r'\1/\2', title or '')
     lines = [title_line(title)] if title else []
     lines += summary_lines(account_summary)
 
+    has_structured_analyzer = any(
+        x is not None for x in (account_summary, index_strip, signals, news)
+    )
     stance_entries = plan_surface.stance_entries(plan_context) if isinstance(plan_context, dict) else []
     stance_alerts, note = plan_summary(stance_entries, bullet_alerts=False)
     top_extra = [*(index_strip or ()), *(extra_lines or ())]
+    if not has_structured_analyzer and not tbl and block_plain:
+        top_extra = [*block_plain, *top_extra]
     if top_extra:
         lines += ['', *top_extra]
     if tbl:
