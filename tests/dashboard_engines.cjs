@@ -375,11 +375,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     });
     if (phase === "before") continue;
     if (["risk", "market", "plan", "reflect"].includes(tab)) {
-      const groups = page.locator("#panel-" + tab + " .panel-group");
+      const groups = page.locator("#panel-" + tab + " .section-group");
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
       assert(await groups.evaluateAll(nodes => nodes.every(node => {
         const css = getComputedStyle(node);
-        return !node.parentElement.closest(".panel-group") && css.paddingLeft === "16px" &&
+        return !node.parentElement.closest(".section-group") && css.paddingLeft === "16px" &&
           css.borderRadius === "10px" && css.backgroundColor !== "rgba(0, 0, 0, 0)";
       })), key + " " + tab);
     }
@@ -387,7 +387,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert(await page.evaluate(tab => {
         const target = document.querySelector({
           market: "#peer-div-list", plan: "#plan-timeline", reflect: "#trace-list",
-        }[tab]).closest(".sub-block, #decision-traces-card, .panel-group");
+        }[tab]).closest(".sub-block, #decision-traces-card, .section-group");
         const saved = [DATA.peer_divergence, DATA.decision_trail, DATA.recent_decisions];
         try {
           DATA.peer_divergence = { items: [] };

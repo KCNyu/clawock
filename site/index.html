@@ -595,7 +595,7 @@ layout: null
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2>风险</h2>
 
-    <div class="panel-group lead reading-group">
+    <div class="section-group lead reading-group">
       <div class="reading-section" id="guardrail-card">
         <div class="card-head">
           <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
@@ -639,7 +639,7 @@ layout: null
     </div>
     </div>
 
-    <div class="panel-group desktop-wide reading-group" id="risk-metrics-exposure">
+    <div class="section-group desktop-wide reading-group" id="risk-metrics-exposure">
       <div class="reading-section" id="riskm">
         <div class="sub-block-head">风险指标 <span class="muted">30 日</span><span class="badge muted" id="risk-alert-count"></span></div>
 
@@ -722,7 +722,7 @@ layout: null
       </div>
     </div>
 
-    <div class="panel-group lead desktop-wide profit-extremes-card" id="recovery-card">
+    <div class="section-group lead desktop-wide profit-extremes-card" id="recovery-card">
       <div class="card-head">
         <h3>回撤与总利润走势</h3>
         <div class="mkt-seg" id="risk-dd-seg" role="group" aria-label="切换回撤曲线市场">
@@ -752,7 +752,7 @@ layout: null
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h2>信号</h2>
 
-    <div class="panel-group desktop-wide reading-group market-context-group">
+    <div class="section-group desktop-wide reading-group market-context-group">
       <div class="reading-section" id="macro-card">
         <div class="card-head">
           <h3>信号矩阵与风险偏好</h3>
@@ -800,7 +800,7 @@ layout: null
       </div>
     </div>
 
-    <div class="panel-group desktop-wide" id="relative-market">
+    <div class="section-group desktop-wide" id="relative-market">
       <div class="card-head"><h3>行业与同行</h3></div>
       <div class="sub-block">
         <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
@@ -818,7 +818,7 @@ layout: null
     </div>
 
     <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面</summary>
-      <div class="panel-group desktop-wide" id="tape-card">
+      <div class="section-group desktop-wide" id="tape-card">
       <div class="card-head"><h3>盘面</h3></div>
       <div class="sub-block" id="quant-card" style="display:none">
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
@@ -851,7 +851,7 @@ layout: null
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <h2>计划</h2>
 
-    <div class="panel-group lead reading-group">
+    <div class="section-group lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
         <h3>今日计划 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
         <div class="watch-levels" id="watch-levels-list"></div>
@@ -869,7 +869,7 @@ layout: null
       </div>
     </div>
 
-    <div class="panel-group lead reading-group" id="plan-opposition-card">
+    <div class="section-group lead reading-group" id="plan-opposition-card">
       <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
         <div class="card-head">
           <h3>唱反调</h3>
@@ -891,7 +891,7 @@ layout: null
     </div>
 
     <details class="reading-fold" id="plan-timeline-fold"><summary>计划执行记录</summary>
-      <div class="panel-group lead">
+      <div class="section-group lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
         <div class="empty-state">近期暂无已记录的计划执行条目，新计划发布后将在此归档。</div>
@@ -905,7 +905,7 @@ layout: null
 
     <!-- 组合绩效与走势联合卡：回报 KPI / 分市场 / 已实现 vs 浮动 / Delta 与
          Equity Curve / Daily P&L 同源全期快照，合为一张连续绩效板，原 ID 全部保留。 -->
-    <div class="panel-group desktop-wide reading-group perf-unified">
+    <div class="section-group desktop-wide reading-group perf-unified">
       <div class="reading-section" id="curve-card">
         <div class="card-head"><h3>回报 <span class="muted card-head-note">USD-eq · 全期</span></h3></div>
         <div class="sub-block">
@@ -1014,7 +1014,7 @@ layout: null
       </div>
     </div>
 
-    <div class="panel-group desktop-wide" id="daily-detail-card">
+    <div class="section-group desktop-wide" id="daily-detail-card">
       <div class="reading-section" id="daily-performance">
           <div class="card-head">
             <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
@@ -1035,7 +1035,7 @@ layout: null
       <button type="button" class="btn btn--ghost btn--pill" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
       <button type="button" class="btn btn--ghost btn--pill" aria-controls="ledger-card" aria-pressed="false">验证台账</button>
     </div>
-    <div class="panel-group desktop-wide" id="self-grade-card" hidden>
+    <div class="section-group desktop-wide" id="self-grade-card" hidden>
       <div class="card-head"><h3>自评</h3></div>
       <div class="self-grade-grid">
       <div class="sub-block" id="honesty-card">
@@ -1129,7 +1129,7 @@ layout: null
     </div>
 
     <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
-    <div class="panel-group desktop-wide reading-group traces-unified">
+    <div class="section-group desktop-wide reading-group traces-unified">
       <div class="reading-section" id="decision-traces-card" aria-label="逐笔成交">
         <div id="trace-stats"></div>
         <div class="filter-tabs trace-ticker-filters" id="trace-ticker-filters" role="group" aria-label="按标的筛选成交" hidden></div>
@@ -1180,7 +1180,7 @@ layout: null
       </div>
     </div>
 
-  <section class="panel-group desktop-wide" id="ledger-card" hidden>
+  <section class="section-group desktop-wide" id="ledger-card" hidden>
     <div class="card-head"><div>
       <h3 id="ledger-title">验证台账</h3>
       <p id="ledger-asof" class="muted"></p>

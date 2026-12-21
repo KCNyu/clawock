@@ -1610,7 +1610,7 @@ async function testDashboardGuides(browser, base) {
         if (phase === "after" && tab !== "hero") {
           assert.equal(await panel.locator(".view-index, [data-section]").count(), 0);
           const reachable = await panel.evaluate(root => {
-            const cards = [...root.querySelectorAll(":scope > :is(.panel-group, .book-group)")].filter(el => el.offsetWidth);
+            const cards = [...root.querySelectorAll(":scope > :is(.section-group, .book-group)")].filter(el => el.offsetWidth);
             const last = cards.at(-1);
             if (!last) return false;
             last.scrollIntoView({ block: "end", behavior: "instant" });
@@ -1952,7 +1952,7 @@ async function testDashboardGuides(browser, base) {
             "both the risk grid and its cells must share the canvas");
         }
         views[tab] = await panel.evaluate(root => {
-          const boxes = [...root.querySelectorAll(":scope > :is(.panel-group, .book-group)")]
+          const boxes = [...root.querySelectorAll(":scope > :is(.section-group, .book-group)")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);
           const spread = key => Math.max(...boxes.map(r => r[key])) - Math.min(...boxes.map(r => r[key]));
           const sections = [...root.querySelectorAll(".reading-section")].filter(el => el.offsetWidth);
@@ -3852,7 +3852,7 @@ async function testThePlanTimelineClampsItsRationales(browser, base) {
     return {
       rows: rows.length,
       onScreen: rows.filter(row => row.getBoundingClientRect().height > 0).length,
-      cardHeight: Math.round(wrap.closest(".panel-group").getBoundingClientRect().height),
+      cardHeight: Math.round(wrap.closest(".section-group").getBoundingClientRect().height),
       rowHeights: rows.slice(0, 4).map(r => Math.round(r.getBoundingClientRect().height)),
       collapsed: collapsed.length,
       visibleRationales: collapsed.filter(el => el.getClientRects().length).length,
@@ -4275,7 +4275,7 @@ const RHYTHM_SAMPLE = ({ tabs }) => {
     const first = blocks.slice().sort((a, b) => a.top - b.top)[0] || null;
     out[tab] = {
       cards: cards.length,
-      readingGroups: panel.querySelectorAll(":scope > :is(.book-group,.panel-group)").length,
+      readingGroups: panel.querySelectorAll(":scope > :is(.book-group,.section-group)").length,
       sectionGaps: [...panel.querySelectorAll(".book-group > * + *")].map(el =>
         round(el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom)),
       gaps: gaps.map(g => g.gap),

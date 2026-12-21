@@ -895,7 +895,7 @@
     const wrap = document.getElementById('peer-div-list');
     const asOf = document.getElementById('peer-div-asof');
     if (!wrap) return;
-    const card = wrap.closest('.sub-block') || wrap.closest('.panel-group');
+    const card = wrap.closest('.sub-block') || wrap.closest('.section-group');
     const d = safe(DATA, 'peer_divergence') || {};
     const items = d.items || [];
     // Hide the whole card when there's nothing to show (consistent with
@@ -3515,7 +3515,7 @@
   function renderPlanTimeline() {
     const wrap = document.getElementById("plan-timeline");
     if (!wrap) return;
-    const card = wrap.closest('.panel-group');
+    const card = wrap.closest('.section-group');
     // The timeline rides the decision-trail sidecar. Until it lands (or if it
     // never does) the ledger's own newest rows on the main payload stand in:
     // the card used to have a twin, 近 5 日动作, that printed the first eight
@@ -3735,7 +3735,7 @@
   function renderDecisionTraces() {
     const wrap = document.getElementById("trace-list");
     if (!wrap) return;
-    const card = document.getElementById("decision-traces-card") || wrap.closest(".panel-group");
+    const card = document.getElementById("decision-traces-card") || wrap.closest(".section-group");
     const list = trail("decision_traces") || [];
     if (!list.length) { if (card) card.style.display = "none"; return; }
     if (card) card.style.display = "";
