@@ -298,6 +298,12 @@ def _extract_next_trigger(text):
     return captured, ''.join(kept)
 
 
+def _collapse_blank_lines(text: str) -> str:
+    while '\n\n\n' in text:
+        text = text.replace('\n\n\n', '\n\n')
+    return text
+
+
 def split_next_trigger(prose):
     """`(line, prose_without_it)`; `line` is None when the prose has none.
 
@@ -311,7 +317,7 @@ def split_next_trigger(prose):
     if not captured:
         return None, text
     line = NEXT_TRIGGER + '；'.join(captured)
-    return line, re.sub(r'\n{3,}', '\n\n', rest.strip('\n'))
+    return line, _collapse_blank_lines(rest.strip('\n'))
 
 
 def drop_next_trigger(text):
@@ -320,7 +326,7 @@ def drop_next_trigger(text):
     captured, rest = _extract_next_trigger(raw)
     if not captured:
         return raw
-    return re.sub(r'\n{3,}', '\n\n', rest)
+    return _collapse_blank_lines(rest)
 
 
 def _context_tickers(ctx):

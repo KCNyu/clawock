@@ -13,6 +13,7 @@ Usage:
   clawock analyze-us --no-news   # skip Finnhub news
   clawock analyze-us --wechat    # compact WeChat report, quiet progress
   clawock analyze-us --wechat --md-table  # holdings as a markdown table (intraday cron)
+  clawock analyze-us --wechat --md-table --json-out PATH  # also write structured JSON payload
 """
 
 from clawock.market_data import news_facts
@@ -354,7 +355,114 @@ def print_report(data: Dict, analyses: List[Dict]):
 
 # ── WeChat-friendly report ───────────────────────────────────────────────────
 
-def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False):
+_US_SIGNAL_LEVELS = {
+    'ALERT': 'ALERT',
+    'WATCH': 'WATCH',
+    'TRIM': 'TRIM',
+    'STOP-LOSS': 'STOP',
+}
+
+
+def build_wechat_payload(
+    data: Dict,
+    analyses: List[Dict],
+    *,
+    md_table: bool = True,
+    now_et: Optional[datetime] = None,
+) -> Dict:
+    """Build structured US analyzer payload so card renderers never parse text."""
+    _, us = region_book(data, 'US')
+    now = now_et or datetime.now(ET_TZ)
+
+    tv = us.get('total_current_value', 0)
+    pnl = us.get('total_pnl') or 0
+    pnl_ = us.get('total_pnl_percent') or 0
+    day = today_pnl_for_session(us, now.date().isoformat(), 'us')
+    real = us.get('realized_pnl') or 0
+
+    holdings_table: List[str] = []
+    if md_table:
+        from clawock.adapters.mobile import render_holdings_table
+        rows = [{
+            'code':      a['holding']['ticker'],
+            'shares':    a['holding'].get('shares', 0),
+            'cost':      a['holding'].get('cost_basis'),
+            'price':     a['holding'].get('current_price', 0),
+            'today_pct': session_change_pct(a['holding']),
+            'pnl_pct':   a['holding'].get('pnl_percent') or 0,
+            'pnl_abs':   a['holding'].get('pnl_abs') or 0,
+        } for a in analyses]
+        holdings_table = render_holdings_table(rows, currency='USD')
+
+    signals_out: List[Dict] = []
+    for a in analyses:
+        sig = a['signal']
+        if sig in ('HOLD', 'HOLD+'):
+            continue
+        h = a['holding']
+        signals_out.append({
+            'kind': sig,
+            'level': _US_SIGNAL_LEVELS.get(sig, ''),
+            'ticker': h['ticker'],
+            'name': '',
+            'today_pct': session_change_pct(h),
+            'pnl_pct': h.get('pnl_percent') or 0,
+            'reasons': list(a['reasons'][:2]),
+        })
+
+    active = [h for h in us['holdings'] if (_share_number(h.get('shares', 0)) or 0) > 0]
+    lev_val = sum(carried_value(h) for h in active if is_leveraged_holding(h))
+    lev_pct = lev_val / tv * 100 if tv else 0
+    losing = sum(1 for h in active if (h.get('pnl_percent') or 0) < 0)
+
+    from clawock.market_data.analysis_text import clean_headline
+    news_out: List[Dict] = []
+    for a in analyses:
+        if not a['news']:
+            continue
+        _, sentiment = news_sentiment(a['news'])
+        titles = [hl for n in a['news'][:2] if (hl := clean_headline(n.get('headline', '')))]
+        news_out.append({
+            'ticker': a['holding']['ticker'],
+            'sentiment': sentiment,
+            'mark': {'positive': '✅', 'negative': '⚠️', 'neutral': ''}.get(sentiment, ''),
+            'count': len(a['news']),
+            'titles': titles,
+        })
+
+    return {
+        'market': 'us',
+        'title': f"🇺🇸 美股盯盘 | {now.strftime('%m/%d %H:%M ET')}",
+        'indices': [],
+        'summary': {
+            'currency': 'USD',
+            'today_pnl': day,
+            'market_value': tv,
+            'total_pnl': pnl,
+            'total_pnl_pct': pnl_,
+            'realized_pnl': real if real else None,
+            'loss_count': losing,
+            'active_count': len(active),
+            'leverage_label': '杠杆',
+            'leverage_pct': lev_pct,
+        },
+        'holdings_table': holdings_table,
+        'holdings': [
+            {
+                'ticker': a['holding']['ticker'],
+                'name': a['holding'].get('name') or a['holding']['ticker'],
+                'price': a['holding'].get('current_price'),
+                'today_pct': session_change_pct(a['holding']),
+                'pnl_pct': a['holding'].get('pnl_percent') or 0,
+            }
+            for a in analyses
+        ],
+        'signals': signals_out,
+        'news': news_out,
+    }
+
+
+def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False, *, now_et: Optional[datetime] = None):
     """Compact mobile-friendly US report for WeChat/Telegram delivery.
 
     When md_table=True, the holdings block is emitted as a markdown table
@@ -362,7 +470,7 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     cron via `--md-table`; briefings keep the ASCII single-column form.
     """
     _, us = region_book(data, 'US')
-    now   = datetime.now(ET_TZ)
+    now   = now_et or datetime.now(ET_TZ)
 
     tv   = us.get('total_current_value', 0)
     pnl  = us.get('total_pnl') or 0
@@ -467,6 +575,11 @@ def run_analysis(fetch: bool = True, include_news: bool = True, argv=None):
     no_news  = '--no-news'  in argv
     wechat   = '--wechat'   in argv
     md_table = '--md-table' in argv
+    json_out = None
+    if '--json-out' in argv:
+        idx = argv.index('--json-out')
+        if idx + 1 < len(argv):
+            json_out = argv[idx + 1]
     if not fetch:   no_fetch = True
     if not include_news: no_news = True
 
@@ -530,7 +643,12 @@ def run_analysis(fetch: bool = True, include_news: bool = True, argv=None):
         print()
 
     if wechat:
-        print_wechat_report(data, analyses, md_table=md_table)
+        now_et = datetime.now(ET_TZ)
+        if json_out:
+            from clawock.safe_io import safe_write_json
+            payload = build_wechat_payload(data, analyses, md_table=md_table, now_et=now_et)
+            safe_write_json(json_out, payload)
+        print_wechat_report(data, analyses, md_table=md_table, now_et=now_et)
     else:
         print_report(data, analyses)
     return analyses

@@ -610,8 +610,8 @@ def test_one_order_across_report_intraday_and_dashboard(ps, tmp_path, monkeypatc
     path.write_text(json.dumps(priced()))
     plan = ps.open_decisions_context(leg='HK', today=TODAY, memory_dir=memory, ledger=path)
     order, = ps.order_lines(plan)
-    block = ps.append_order_block('market', plan)
-    assert chat_card.parse_report_block(block)['orders'] == [order]
+    rendered = chat_card.render_report('快报', '', '', plan_context=plan)
+    assert '- **00100** 反弹减仓 20股 · ≥365 · 风控纪律' in rendered
     assert intraday_preflight.open_order_lines(plan) == ['未成交计划：' + order]
     snapshot, = daily_actions(tmp_path, datetime.fromisoformat(TODAY + 'T10:00:00+08:00'))
     assert snapshot['lines'] == [order] and snapshot['generation'] == plan['daily_generation']

@@ -633,6 +633,45 @@ def safe_write_text(path, text):
     _swt(str(path), text)
 
 
+def account_summary_from_book(book, market, session_date):
+    """Build structured account summary directly from `portfolio.json`."""
+    if not isinstance(book, dict) or market not in ('hk', 'us'):
+        return None
+    bucket = (book.get('portfolios') or {}).get(f'{market}_stocks')
+    if not isinstance(bucket, dict):
+        return None
+    from clawock.instruments import is_leveraged_holding
+    from clawock.portfolio.math import today_pnl_for_session
+    from clawock.safe_io import carried_value
+
+    active = [h for h in (bucket.get('holdings') or [])
+              if isinstance(h, dict) and (_share_number(h.get('shares', 0)) or 0) > 0]
+    total_value = bucket.get('total_current_value', 0) or 0
+    total_pnl = bucket.get('total_pnl') or 0
+    if market == 'hk':
+        total_cost = bucket.get('total_cost', 0) or 0
+        pnl_pct = total_pnl / total_cost * 100 if total_cost else 0
+    else:
+        pnl_pct = bucket.get('total_pnl_percent') or 0
+    today_pnl = today_pnl_for_session(bucket, session_date, market)
+    realized = (bucket.get('realized_pnl') or 0) if market == 'us' else 0
+    lev_value = sum(carried_value(h) for h in active if is_leveraged_holding(h))
+    lev_pct = lev_value / total_value * 100 if total_value else 0
+    loss_count = sum(1 for h in active if (h.get('pnl_percent') or 0) < 0)
+    return {
+        'currency': 'HKD' if market == 'hk' else 'USD',
+        'today_pnl': today_pnl,
+        'market_value': total_value,
+        'total_pnl': total_pnl,
+        'total_pnl_pct': pnl_pct,
+        'realized_pnl': realized if realized else None,
+        'loss_count': loss_count,
+        'active_count': len(active),
+        'leverage_label': '2x杠杆' if market == 'hk' else '杠杆',
+        'leverage_pct': lev_pct,
+    }
+
+
 def run_analyze(market):
     """Refresh one market's quotes through the packaged analyzer.
 
@@ -640,21 +679,42 @@ def run_analyze(market):
     120s analyzer budget is written down, and two copies means two places to
     forget when it moves.
     """
+    rc, stdout, stderr, _ = run_analyze_structured(market)
+    return rc, stdout, stderr
+
+
+def run_analyze_structured(market):
+    """Refresh quotes and return `(rc, stdout, stderr, structured_payload)`."""
     module = PACKAGED_UTILITIES[f'analyze-{market}']
+    payload = None
+    tmp_path = None
     try:
+        with tempfile.NamedTemporaryFile(prefix=f'analyze-{market}-', suffix='.json', delete=False) as tf:
+            tmp_path = Path(tf.name)
         r = subprocess.run(
-            [sys.executable, '-m', module, '--wechat', '--md-table'],
+            [sys.executable, '-m', module, '--wechat', '--md-table', '--json-out', str(tmp_path)],
             capture_output=True, text=True, timeout=120,
         )
+        if r.returncode == 0 and tmp_path.exists() and tmp_path.stat().st_size > 0:
+            try:
+                payload = json.loads(tmp_path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                payload = None
     except subprocess.TimeoutExpired:
-        return -1, '', f'{module} timeout (120s)'
+        return -1, '', f'{module} timeout (120s)', None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
     if r.returncode == 0:
         try:
             book = json.loads((book_path(WS)).read_bytes())
             require_publishable_book(book, workspace=WS)
         except (OSError, ValueError) as exc:
-            return 2, '', str(exc)
-    return r.returncode, r.stdout, r.stderr
+            return 2, '', str(exc), None
+    return r.returncode, r.stdout, r.stderr, payload
 
 
 # ── holdings md-table anomalies ───────────────────────────────────────────

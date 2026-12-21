@@ -304,7 +304,8 @@ def test_us_analysis_printers_guard_today_total_change_by_et_date(
     wechat_out = capsys.readouterr().out
     book_line = next(l for l in wechat_out.splitlines() if l.startswith("📊"))
     assert f"今日 {expect_today_text}" in book_line
-    summary = chat_card.summary_lines(book_line)
+    payload = us_analysis.build_wechat_payload(data, analyses, md_table=True)
+    summary = chat_card.summary_lines(payload["summary"])
     first_cell = summary[-1].strip("|").split("|")[0].strip()
     assert first_cell == ("—" if session_day == "2026-12-04" else "-290")
 

@@ -58,8 +58,10 @@ def test_rule1_whitelist_reasons_and_no_forbidden_semantic_keywords():
         assert entry.category.strip()
         for bad_kw in report_lint.FORBIDDEN_WHITELIST_KEYWORDS:
             assert bad_kw not in key[3], f'Forbidden keyword {bad_kw!r} in whitelist {key}'
-    # Every tracked legacy debt item must carry a concrete TODO.
+    # Every tracked legacy debt item must be quarantined and carry a concrete TODO.
+    # All 14 primary-path non-quarantined debt items have been migrated to structured data.
     for key, debt in report_lint.LEGACY_DEBT_REGISTRY.items():
+        assert debt.quarantined is True, f'Non-quarantined debt forbidden: {key}'
         assert debt.reason.strip()
         assert 'TODO(report-lint)' in debt.todo
 
@@ -146,13 +148,17 @@ def test_rule3_rejects_internal_leaks(leak_line):
 
 def test_rule3_degraded_card_uses_missing_view_without_diagnostics():
     block = (
-        '🇺🇸 美股盯盘 | 12/21 09:33 ET\n\n'
-        '📊 市值 $3,594 | 浮盈 $-1,148 (-24.2%) | 今日 +$112 | ✅ 已实现 +$2,398\n\n'
         '| 代码 | 股 | 成本 | 现价 | 今日 | 浮% | 浮$ |\n'
         '|:---|---:|---:|---:|---:|---:|---:|\n'
         '| RKLX | 30 | 22.02 | 11.19 | +13.26% | -49.2% | -325 |\n'
     )
-    rendered = chat_card.render_report('🌅 美股开盘快报｜12/21 09:30 ET', block, '')
+    summary = {
+        'currency': 'USD', 'today_pnl': 112, 'market_value': 3594,
+        'total_pnl': -1148, 'total_pnl_pct': -24.2, 'realized_pnl': 2398,
+    }
+    rendered = chat_card.render_report(
+        '🌅 美股开盘快报｜12/21 09:30 ET', block, '', account_summary=summary,
+    )
     assert chat_card.MISSING_VIEW in rendered
     assert not report_lint.lint_rendered_report(rendered, kind='scheduled_report')
 
@@ -248,8 +254,13 @@ def test_rule5_structured_inputs_drive_merged_table_without_prose_changes():
     }
     debts_v1 = [dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159)]
 
+    summary = {
+        'currency': 'USD', 'today_pnl': 112, 'market_value': 3594,
+        'total_pnl': -1148, 'total_pnl_pct': -24.2, 'realized_pnl': 2398,
+    }
     out_v1 = chat_card.render_report(
         '🌅 美股开盘快报｜12/21 09:30 ET', block, constant_prose,
+        account_summary=summary,
         plan_context=plan_v1, holding_policies=policies,
         risk_followups=followups_v1, risk_debts=debts_v1,
     )
@@ -281,6 +292,7 @@ def test_rule5_structured_inputs_drive_merged_table_without_prose_changes():
     }
     out_v2 = chat_card.render_report(
         '🌅 美股开盘快报｜12/21 09:30 ET', block, constant_prose,
+        account_summary=summary,
         plan_context=plan_v2, holding_policies=policies,
         risk_followups=followups_v2, risk_debts=debts_v1,
     )
@@ -295,6 +307,7 @@ def test_rule5_structured_inputs_drive_merged_table_without_prose_changes():
     )
     out_v2_alt = chat_card.render_report(
         '🌅 美股开盘快报｜12/21 09:30 ET', block, alt_prose,
+        account_summary=summary,
         plan_context=plan_v2, holding_policies=policies,
         risk_followups=followups_v2, risk_debts=debts_v1,
     )
@@ -369,12 +382,22 @@ def test_rule6_hk_and_us_intraday_share_path_and_4col_table():
             {'ticker': 'RKLX', 'price': 10.55, 'pct_1d': 6.78},
         ],
     )
+    hk_summary = {
+        'currency': 'HKD', 'today_pnl': 2975, 'market_value': 62801,
+        'total_pnl': -57682, 'total_pnl_pct': -47.9,
+        'loss_count': 1, 'active_count': 1, 'leverage_label': '2x杠杆', 'leverage_pct': 30,
+    }
+    us_summary = {
+        'currency': 'USD', 'today_pnl': -19, 'market_value': 3464,
+        'total_pnl': -1278, 'total_pnl_pct': -27.0, 'realized_pnl': 2398,
+        'loss_count': 2, 'active_count': 2, 'leverage_label': '杠杆', 'leverage_pct': 93,
+    }
     hk_card = intraday_postflight.assemble_message(
-        {'raw_wechat_block': chat_card.render(analyzer=hk_analyzer, **hk_parts)},
+        {'raw_wechat_block': chat_card.render(analyzer=hk_analyzer, account_summary=hk_summary, **hk_parts)},
         '▎我的看法\n港股短线弹性偏强，维持纪律观察。',
     )
     us_card = intraday_postflight.assemble_message(
-        {'raw_wechat_block': chat_card.render(analyzer=us_analyzer, **us_parts)},
+        {'raw_wechat_block': chat_card.render(analyzer=us_analyzer, account_summary=us_summary, **us_parts)},
         '▎我的看法\n美股杠杆波动放大，无新增公告催化。',
     )
     assert not report_lint.lint_intraday_market_parity(hk_card, us_card)
@@ -485,8 +508,91 @@ def test_rule8_golden_fixture_coverage_includes_required_slots():
         'us-intraday-1003',
         'us-intraday-1033',
         'us-close-1219',
+        'pre-open-brief-0803',
+        'pre-open-brief-fallback',
     }
     assert required <= slots
+
+
+def test_rule8_brief_card_lint_rejects_violations():
+    primary = next(c for c in GOLDEN_CASES if c['slot'] == 'pre-open-brief-0803')['expected_wechat']
+    assert not report_lint.lint_rendered_report(primary, kind='brief_card')
+
+    # Missing USD summary table must fail Rule 2.
+    no_usd = primary.replace('| 12/18 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |\n|---:|---:|---:|---:|---:|---:|\n| 85 | 3,482 | -1,259（-26.6%） | 2,398 | 3/4 | 93% |\n', '')
+    assert any(f.rule == 'preserve-markdown-tables' and 'HKD and USD' in f.message
+               for f in report_lint.lint_rendered_report(no_usd, kind='brief_card'))
+
+    # Placing **风险待复查** AFTER the `---` gold notice footer must fail Rule 4.
+    bad_order = primary.replace(
+        '**风险待复查**\n- **07226** 硬止损 · 严重 · 暂缓重提，到期复查 · 130 天未结 · 处置已逾期 · 复查 01/18（UTC 日）\n- 回复「风险待复查」查看编号和处置选项。\n\n---\n\n> 伦敦金定投沿用上次模拟结果（截至 2026-12-18）',
+        '---\n\n> 伦敦金定投沿用上次模拟结果（截至 2026-12-18）\n\n**风险待复查**\n- **07226** 硬止损 · 严重 · 暂缓重提，到期复查 · 130 天未结 · 处置已逾期 · 复查 01/18（UTC 日）',
+    )
+    assert any(f.rule == 'fixed-section-order'
+               for f in report_lint.lint_rendered_report(bad_order, kind='brief_card'))
+
+    # Leaking raw claim token in brief card must fail Rule 3.
+    leaked = primary.replace('其余仓位不补', '其余仓位不补 [[/ctx/book_totals/usd_base_total]]')
+    assert any(f.rule == 'no-internal-leak'
+               for f in report_lint.lint_rendered_report(leaked, kind='brief_card'))
+
+
+def test_structured_migration_mutation_and_boundaries():
+    """Verify all migrated structured paths respond to structured mutations without text parsing."""
+    tbl = (
+        '| 代码 | 股 | 成本 | 现价 | 今日 | 浮% | 浮$ |\n'
+        '|:---|---:|---:|---:|---:|---:|---:|\n'
+        '| 00100 | 160 | 459.51 | 229.00 | +4.66% | -50.2% | -36,882 |\n'
+    )
+    s1 = {'currency': 'HKD', 'today_pnl': 2180, 'market_value': 62006, 'total_pnl': -58477, 'total_pnl_pct': -48.5}
+    s2 = {'currency': 'HKD', 'today_pnl': -500, 'market_value': 60000, 'total_pnl': 1200, 'total_pnl_pct': 2.0}
+    sig1 = [{'kind': 'STOP?', 'level': 'STOP', 'ticker': '00100', 'name': 'MINIMA', 'today_pct': 4.7, 'pnl_pct': -50.2, 'reasons': []}]
+    sig2 = [{'kind': 'WATCH', 'level': 'WATCH', 'ticker': '00100', 'name': 'MINIMA', 'today_pct': -5.5, 'pnl_pct': -50.2, 'reasons': ['放量']}]
+    news1 = [{'ticker': '00100', 'mark': '✅', 'count': 2, 'titles': ['Headline A']}]
+    news2 = [{'ticker': '00100', 'mark': '⚠️', 'count': 3, 'titles': ['Headline B']}]
+    plan1 = {
+        'open': [{'ticker': '00100', 'action': 'hold_and_watch'}],
+        'ruling_entries': [{'kind': 'conflict', 'ticker': '00100', 'detail': '计划冲突，以 2026-12-21 决定为准',
+                            'group_key': '计划冲突，以 2026-12-21 决定为准', 'line': '00100 计划冲突，以 2026-12-21 决定为准'}],
+    }
+    prose = '▎情绪面\n异动标的 00100\n短线弹性偏强。\n▎技术面\n00100 报价 229.0，当日涨跌 4.66%\n维持观察。\n'
+    c1 = chat_card.render_report(
+        '📊 港股开盘快报｜2026-12-21 09:30', tbl, prose,
+        held={'00100'}, account_summary=s1, index_strip=['恒指 22,163 ▲0.71%'],
+        signals=sig1, news=news1, plan_context=plan1,
+        holdings={'00100': {'ticker': '00100', 'current_price': 229.0, 'today_change_pct': 4.66, 'pnl_percent': -50.2}},
+        anomalies=[{'ticker': '00100'}],
+    )
+    assert '| +2,180 | 62,006 | -58,477（-48.5%） |' in c1
+    assert '| 00100 | STOP? | 计划持有 · MINIMA |' in c1
+    assert '- **00100** ✅ · 2 条 · Headline A' in c1
+    assert '**异动标的 00100**' in c1
+    assert '报价与当日涨跌见持仓表。' in c1
+    assert not report_lint.lint_rendered_report(c1, kind='scheduled_report')
+
+    # Mutate ONLY structured inputs -> summary flips 浮亏->浮盈, signal diverges, news changes.
+    c2 = chat_card.render_report(
+        '📊 港股开盘快报｜2026-12-21 09:30', tbl, prose,
+        held={'00100'}, account_summary=s2, index_strip=['恒指 22,000 ▼0.50%'],
+        signals=sig2, news=news2, plan_context={'open': [{'ticker': '00100', 'action': 'watch'}]},
+        holdings={'00100': {'ticker': '00100', 'current_price': 229.0, 'today_change_pct': 4.66, 'pnl_percent': -50.2}},
+        anomalies=[{'ticker': '00100'}],
+    )
+    assert '| 浮盈 |' in c2 and '| -500 | 60,000 | +1,200（+2.0%） |' in c2
+    assert '| 00100 | WATCH | MINIMA ｜ 今日-5.5% 浮-50.2% · 放量 |' in c2
+    assert '- **00100** ⚠️ · 3 条 · Headline B' in c2
+    assert '保留现金，观察（不下单）' in c2
+    assert not report_lint.lint_rendered_report(c2, kind='scheduled_report')
+
+    # Boundary values: NaN / inf / bool / None never crash or render bogus strings.
+    bad_summary = chat_card.summary_lines({
+        'currency': 'USD', 'today_pnl': float('nan'), 'market_value': True,
+        'total_pnl': float('inf'), 'loss_count': True, 'active_count': -1, 'leverage_pct': float('nan'),
+    })
+    assert bad_summary == ['', '| 今日 USD |', '|---:|', '| — |']
+    assert chat_card.soft_event_rows([None, {}, {'ticker': '00100', 'kind': 'soft_move', 'pct_1d': float('nan')}]) == [
+        '- **00100** 首入区间'
+    ]
 
 
 @pytest.mark.parametrize('case', GOLDEN_CASES, ids=[c['slot'] for c in GOLDEN_CASES])

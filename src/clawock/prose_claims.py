@@ -643,6 +643,9 @@ def report_facts(context):
                 continue
             offer(f'{root}.{index}.snapshot', f'/ctx/{root}/{index}', ticker,
                   f'{ticker} 报价 {price}，当日涨跌 {_pct_text(move)}%', [price, move])
+            facts[f'{root}.{index}.snapshot']['quote'] = {
+                'ticker': ticker, 'price': str(price), 'change_pct': _pct_text(move),
+            }
 
     if typed(context):
         for index, leg in enumerate(context.get('leverage_legs') or []):
@@ -871,8 +874,11 @@ class ClaimRenderer:
         self.references = []
         self.resolved_tokens = set()
         self.action_lines = []
-        self.section_claim_lines = {'action': set(), 'risk': set()}
+        self.section_claim_lines = {
+            'action': set(), 'risk': set(), 'quotes': {}, 'anomaly_headings': set(),
+        }
         self._snapshots = None
+        self._snapshot_quotes = {}
         self.measurements_by_scope = {}
 
     @property
@@ -905,11 +911,18 @@ class ClaimRenderer:
         kind = mode.partition('.')[0]
         if kind == 'snapshot':
             if self._snapshots is None:
-                self._snapshots = {item['token']: item['display']
-                                   for item in report_facts(roots['ctx']).values()}
-            display = self._snapshots.get(f'[[{token}]]')
+                facts = report_facts(roots['ctx'])
+                self._snapshots = {item['token']: item['display'] for item in facts.values()}
+                self._snapshot_quotes = {
+                    item['token']: item['quote']
+                    for item in facts.values() if isinstance(item.get('quote'), dict)
+                }
+            full_tok = f'[[{token}]]'
+            display = self._snapshots.get(full_tok)
             if display is None:
                 raise ValueError('整行事实已过期或被改写')
+            if full_tok in self._snapshot_quotes:
+                self.section_claim_lines['quotes'][display] = self._snapshot_quotes[full_tok]
             return display, False
         if kind in ACTION_MODES:
             claim = action_claim(roots['ctx'], self.plan_holds, pointer, kind)
@@ -1122,7 +1135,9 @@ class ClaimRenderer:
                         if pointer == '/ctx/quote_coverage/active':
                             return f'在场持仓 {value} 只'
                         if pointer.startswith('/ctx/anomalies/') and pointer.endswith('/ticker'):
-                            return f'异动标的 {value}'
+                            heading = f'异动标的 {value}'
+                            self.section_claim_lines['anomaly_headings'].add(heading)
+                            return heading
                         segs = _segments(pointer)
                         if (len(segs) == 6 and segs[:2] == ['ctx', 'peer_scan']
                                 and segs[3] == 'top_3' and segs[5] == 'pct_1d'):

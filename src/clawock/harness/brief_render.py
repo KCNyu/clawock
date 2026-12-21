@@ -647,7 +647,7 @@ def holdings_section(context, *, date=None):
         label = ("竞价涨跌" if auction_count == len(held)
                  else "场次涨跌" if auction_count else "收盘涨跌")
         change = (f"{label}({session[5:]})"
-                  if re.fullmatch(r"\d{4}-\d{2}-\d{2}", session) else f"{label}%")
+                  if _is_iso_date(session) else f"{label}%")
         out += ["", f"**{leg.upper()} leg**（{currency}；报价源 {', '.join(sources) or MISSING}）", "",
                 table(["代码", "股", "成本", "现价", change, "浮%", f"浮$ {currency}"], rows)]
     return "\n".join(out)
@@ -1432,6 +1432,13 @@ _LEVEL_WORDS = {
 }
 
 
+def _is_iso_date(value) -> bool:
+    return (isinstance(value, str) and len(value) == 10
+            and value[4] == "-" and value[7] == "-"
+            and (value[:4] + value[5:7] + value[8:]).isascii()
+            and (value[:4] + value[5:7] + value[8:]).isdigit())
+
+
 def _level_label(key):
     """`spch_single_day_escalation_pct` → `SPCH 单日升级线`: Chinese words run
     together, a space only next to a Latin word (`RKLB 正股破位`)."""
@@ -1441,11 +1448,11 @@ def _level_label(key):
             continue
         if token in _LEVEL_WORDS:
             words.append(_LEVEL_WORDS[token])
-        elif re.fullmatch(r"ma(\d+)", token):
+        elif token.startswith("ma") and len(token) > 2 and token[2:].isascii() and token[2:].isdigit():
             words.append(f"{token[2:]}日线")
-        elif re.fullmatch(r"zscore(\d+)", token):
+        elif token.startswith("zscore") and len(token) > 6 and token[6:].isascii() and token[6:].isdigit():
             words.append(f"{token[6:]}日 z 值")
-        elif re.fullmatch(r"\d+[dy]", token):
+        elif len(token) >= 2 and token[-1] in ("d", "y") and token[:-1].isascii() and token[:-1].isdigit():
             words.append(token[:-1] + ("日" if token[-1] == "d" else "年"))
         elif i == 0:
             words.append(token.upper())
@@ -1489,7 +1496,7 @@ def _leg_session_state(book, brief_date, leg):
       whenever ``brief_date`` is invalid, ``leg_asof`` is missing/malformed, or
       ``leg_asof > brief_date``.
     """
-    has_date = isinstance(brief_date, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", brief_date))
+    has_date = _is_iso_date(brief_date)
     if not has_date:
         return "unknown", None, today_pnl_for_session(book, brief_date, leg)
     leg_asof = book_session_asof(book, brief_date, leg)
@@ -1497,7 +1504,7 @@ def _leg_session_state(book, brief_date, leg):
         return "unknown", None, today_pnl_for_session(book, brief_date, leg)
     if leg_asof == brief_date:
         return "today", leg_asof, today_pnl_for_session(book, brief_date, leg)
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", leg_asof) and leg_asof < brief_date:
+    if _is_iso_date(leg_asof) and leg_asof < brief_date:
         return "prior", leg_asof, to_strict_finite_number(book.get("today_total_change"))
     return "unknown", None, None
 

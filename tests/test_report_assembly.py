@@ -71,6 +71,9 @@ def _ctx(**over):
         'status': 'ok', 'market': 'us', 'phase': 'close', 'date': '2026-07-24',
         'title': '🌙 美股收盘日报｜2026-07-24',
         'raw_wechat_block': FRESH_BLOCK,
+        'account_summary': {
+            'currency': 'USD', 'market_value': 2508, 'total_pnl': -1993,
+        },
         'commit_msg': 'portfolio: 美股收盘价格更新',
         'signal_count': {'watch': 1, 'stop': 4, 'trim': 0},
         'anomalies': [{'ticker': 'CRCL', 'move_pct': -5.5, 'reason': '跳空/异动'}],

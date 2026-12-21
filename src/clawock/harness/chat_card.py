@@ -120,50 +120,60 @@ def leg_summary_lines(currency, values, *, day_label='今日'):
     return ['', *table((header, *SUMMARY_COLUMNS), [values])]
 
 
-def summary_lines(book: str, risk: str = '') -> list[str]:
-    """Today's P&L and the standing totals as one one-row table, today first.
+def _is_finite_num(value) -> bool:
+    return type(value) in (int, float) and isfinite(value)
 
-    `📊 市值 $3,403 | 浮盈 $-1,033 (-23.3%) | 今日 $-284 | ✅ 已实现 +$2,376`
-    + `📉 亏损持仓 2/4  |  杠杆ETF敞口 90%`
-    → blank, then `| 今日 USD | 市值 | 浮亏 | 已实现 | 亏损 | 杠杆 |`
-      / `| -284 | 3,403 | -1,033（-23.3%） | +2,376 | 2/4 | 90% |`
 
-    kcn 2026-10-27: 「今日+多少这些干脆一起进入到第一列表格里面去吧，方便看」.
-    Until then 今日 was a whole bold line above the table (kcn 2026-10-22):
-    WeChat had not bolded `**今日 $-284** · 浮亏 -$1,027（…）`, the one bold
-    line with a `$` on each side of its closing `**`. In the table it needs no
-    bold (Telegram shows table cells as a code block, `**` literally) and no
-    `$`: the row carries no currency at all, and the 今日 header names it once
-    (`今日 HKD` / `今日 USD`, from the analyzer's `HK$` / `$`), as the holdings
-    table's 浮$ column does. Six columns stay inside the holdings table's width
-    on both channels. The blank line in front keeps the table off the title
-    line (a table cannot interrupt a paragraph) and the caller always opens
-    the next block with a blank line (a plain line right under a table would
-    be read as another row).
+def _fmt_summary_money(value, *, signed: bool = False) -> str:
+    if not _is_finite_num(value):
+        return '—'
+    return f'{value:+,.0f}' if signed else f'{value:,.0f}'
+
+
+def summary_lines(summary=None, risk='') -> list[str]:
+    """Render structured account summary dict as a one-row Markdown table, today first.
+
+    Accepts a structured dict produced by `hk_analysis.build_wechat_payload`,
+    `us_analysis.build_wechat_payload`, or `_harness_common.account_summary_from_book`:
+    `currency`, `today_pnl`, `market_value`, `total_pnl`, `total_pnl_pct`,
+    `realized_pnl`, `loss_count`, `active_count`, `leverage_label`, `leverage_pct`.
+    The row carries no `$` or `**`; the leading `今日 <CUR>` header names currency once.
     """
-    chunks = [c for c in re.split(r'\s*\|\s*', (book or '').lstrip('📊').strip()) if c]
-    risks = [c for c in re.split(r'\s*\|\s*', (risk or '').lstrip('📉').strip()) if c]
-    currency = 'HKD' if 'HK$' in (book or '') else 'USD' if '$' in (book or '') else ''
+    if not isinstance(summary, dict) or not summary:
+        return []
+    currency = _safe_str(summary.get('currency'))
     header, row = [], []
-    for chunk in chunks + risks:
-        chunk = re.sub(r'^✅\s*', '', chunk.strip())
-        # TODO(report-lint): pass structured account summary dict from analyzer/preflight instead of parsing `📊` text.
-        match = re.search(r'浮盈\s*(\$?)(-?)\$?([\d,.]+)\s*\(([^)]*)\)', chunk)
-        if match:
-            # US: `浮盈 $-1,118 (-25.2%)`; HK: `浮盈 -61,313 (-53.5%)` (HK$ is in 市值).
-            label = '浮亏' if match.group(2) else '浮盈'
-            value = f"{'-' if match.group(2) else '+'}{match.group(3)}（{match.group(4)}）"
-        else:
-            label, _, value = chunk.partition(' ')
-        # No currency inside the row: the 今日 header carries it once.
-        cell = re.sub(r'(?:HK)?\$', '', value).strip() or '—'
-        if label == '今日':
-            # Today leads the row, under the one header that names the currency.
-            header.insert(0, f'今日 {currency}'.strip())
-            row.insert(0, cell)
-            continue
-        header.append(_SUMMARY_LABELS.get(label, label))
-        row.append(cell)
+    if 'today_pnl' in summary:
+        header.append(f'今日 {currency}'.strip())
+        row.append(_fmt_summary_money(summary.get('today_pnl'), signed=True))
+    if 'market_value' in summary and _is_finite_num(summary.get('market_value')):
+        header.append('市值')
+        row.append(_fmt_summary_money(summary.get('market_value'), signed=False))
+    if 'total_pnl' in summary and summary.get('total_pnl') is not None:
+        pnl = summary.get('total_pnl')
+        pnl_pct = summary.get('total_pnl_pct')
+        if _is_finite_num(pnl):
+            label = '浮亏' if pnl < 0 else '浮盈'
+            val = _fmt_summary_money(pnl, signed=True)
+            if _is_finite_num(pnl_pct):
+                val += f'（{pnl_pct:+.1f}%）'
+            header.append(label)
+            row.append(val)
+    if summary.get('realized_pnl') is not None:
+        real = summary.get('realized_pnl')
+        if _is_finite_num(real):
+            header.append('已实现')
+            row.append(_fmt_summary_money(real, signed=True))
+    loss_count = summary.get('loss_count')
+    active_count = summary.get('active_count')
+    if _is_nonneg_int(loss_count) and _is_nonneg_int(active_count):
+        header.append('亏损')
+        row.append(f'{loss_count}/{active_count}')
+    lev_pct = summary.get('leverage_pct')
+    if _is_finite_num(lev_pct):
+        lev_label = _safe_str(summary.get('leverage_label')) or '杠杆'
+        header.append(_SUMMARY_LABELS.get(lev_label, lev_label))
+        row.append(f'{lev_pct:.0f}%')
     return ['', *table(header, [row])] if header else []
 
 
@@ -272,15 +282,18 @@ def mover_rows(movers, legs, news) -> list[str]:
     return rows
 
 
-def soft_rows(changes) -> list[str]:
-    """T+0 / observation-band changes, without the `（此前 …）` history."""
-    # TODO(report-lint): retire non-compact soft_rows once all intraday paths pass structured soft_events.
+def soft_event_rows(soft_events) -> list[str]:
+    """Structured T+0 / observation-band change bullets from `soft_events`."""
     out = []
-    for text in changes or []:
-        text = re.sub(r'（此前[^（）]*(?:（[^（）]*）[^（）]*)*）', '', text)
-        text = re.sub(r'，此前报过[^）]*', '', text)
-        text = text.replace('T+0 评级变为', 'T+0 转为').strip()
-        out.append(bullet(re.sub(r'^([A-Z0-9]{2,6})(?=\s)', r'**\1**', text)))
+    for event in _iter_dicts(soft_events):
+        code = _safe_str(event.get('ticker'))
+        if not code:
+            continue
+        pct_str, label = _format_soft_event(event)
+        if not label:
+            continue
+        suffix = f'（日内 {pct_str}）' if pct_str else ''
+        out.append(bullet(f'{ticker(code)} {label}{suffix}'))
     return out
 
 
@@ -376,32 +389,11 @@ def _format_signal_badge(signal: dict) -> str:
     return level
 
 
-def _legacy_parse_soft_changes(soft_changes, groups: dict) -> list[str]:
-    """Quarantined fallback for callers passing pre-formatted `soft_changes` text lines."""
-    extra = []
-    for line in soft_rows(soft_changes):
-        match = re.fullmatch(r'- [*]{2}([A-Z0-9]{2,6})[*]{2} (.+)', line)
-        if not match:
-            extra.append(line)
-            continue
-        name, event = match.groups()
-        row = groups.setdefault(name, ['—', [], ''])
-        move = re.search(r'（日内 ([+-][0-9.]+%)）$', event)
-        if move and row[0] in ('—', move[1]):
-            row[0] = move[1]
-            event = event[:move.start()]
-        row[1].append(event.replace('T+0 形态首次进入观察', 'T+0 首入观察')
-                      .replace('（偏高位（追高风险））', '·偏高位/追高风险')
-                      .replace('首次进入观察区间', '首入观察区间').replace('进入另一观察区间', '观察区间变档'))
-    return extra
-
-
 def change_groups(movers, legs, news, soft_changes=(), *, soft_events=None, signals=()):
     """Group deterministic intraday events into unified per-ticker structured rows.
 
-    Primary path consumes structured `movers`, `legs`, `news`, `signals`, and
-    `soft_events` (same path for both US and HK). Legacy string `soft_changes`
-    is parsed only when `soft_events is None`.
+    Consumes structured `movers`, `legs`, `news`, `signals`, and `soft_events`
+    (identical path for both US and HK).
     """
     legs_by_ticker = {
         _safe_str(leg.get('ticker')): leg
@@ -427,20 +419,21 @@ def change_groups(movers, legs, news, soft_changes=(), *, soft_events=None, sign
         if badge not in row[1]:
             row[1].append(badge)
 
-    if soft_events is not None:
-        for event in _iter_dicts(soft_events):
-            code = _safe_str(event.get('ticker'))
-            if not code:
-                continue
-            pct_str, label = _format_soft_event(event)
-            row = groups.setdefault(code, ['—', [], ''])
-            if pct_str and row[0] in ('—', pct_str):
-                row[0] = pct_str
-            if label and label not in row[1]:
-                row[1].append(label)
-        return groups, []
+    for event in _iter_dicts(soft_events):
+        code = _safe_str(event.get('ticker'))
+        if not code:
+            continue
+        pct_str, label = _format_soft_event(event)
+        row = groups.setdefault(code, ['—', [], ''])
+        if pct_str and row[0] in ('—', pct_str):
+            row[0] = pct_str
+        if label and label not in row[1]:
+            row[1].append(label)
 
-    extra = _legacy_parse_soft_changes(soft_changes, groups)
+    extra = [
+        bullet(s.strip()) for s in (soft_changes or ())
+        if soft_events is None and isinstance(s, str) and s.strip()
+    ]
     return groups, extra
 
 
@@ -560,13 +553,20 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
 
 
 def plan_summary(stances, *, bullet_alerts=True):
-    # TODO(report-lint): pass structured stance entries from plan_surface instead of matching Chinese stance phrases.
+    """Group structured stance entries (`plans.stance_entries`) into alerts + compact note."""
     grouped, alerts = {}, []
-    for line in stances:
-        name, _, detail = line.partition(' ')
-        if detail in ('持有（不下单）', '保留现金，观察（不下单）') or detail.startswith('计划冲突，以'):
-            grouped.setdefault(detail, []).append(name)
-        else:
+    for item in stances or ():
+        if isinstance(item, dict):
+            group_key = _safe_str(item.get('group_key'))
+            name = _safe_str(item.get('ticker'))
+            detail = _safe_str(item.get('detail'))
+            line = _safe_str(item.get('line')) or (f'{name} {detail}'.strip() if name else detail)
+            if group_key and name and detail:
+                grouped.setdefault(detail, []).append(name)
+            elif line:
+                alerts.append(bullet(line) if bullet_alerts else line)
+        elif isinstance(item, str) and item.strip():
+            line = item.strip()
             alerts.append(bullet(line) if bullet_alerts else line)
     summary = '；'.join('/'.join(names) + ' ' + detail for detail, names in grouped.items())
     return alerts, bullet('计划：' + summary) if summary else ''
@@ -591,7 +591,7 @@ def section_rows(block_text: str) -> list[str]:
     for line in (block_text or '').splitlines()[1:]:
         text = line.strip().lstrip('◆·').strip()
         if text:
-            rows.append(bullet(re.sub(r'\s*\|\s*', '｜', text)))
+            rows.append(bullet('｜'.join(part.strip() for part in text.split('|'))))
     return rows
 
 
@@ -712,14 +712,17 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False) 
 
 def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), changes=(),
            watch=(), add_side=(), session_review=None, risk_followups=None,
-           compact=False, plan_note='', observations=None) -> str:
+           compact=False, plan_note='', observations=None,
+           account_summary=None, index_strip=None, holdings_table=None) -> str:
     parts = split_analyzer(analyzer)
     lines = [title_line(parts['title'])]
-    lines += summary_lines(parts['book'], parts['risk'])
-    if parts['strip']:
-        lines += ['', *parts['strip']]
-    if parts['table']:
-        lines += ['', *parts['table']]
+    lines += summary_lines(account_summary)
+    strip = list(index_strip) if index_strip is not None else parts['strip']
+    if strip:
+        lines += ['', *strip]
+    tbl = list(holdings_table) if holdings_table is not None else parts['table']
+    if tbl:
+        lines += ['', *tbl]
     health = [line for line in health if line]
     if health and not compact:
         lines += ["", *health]
@@ -728,7 +731,7 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
         lines += review_sections(session_review, risk_followups, compact=True)
     lines += section(DEBTS, debts)
     if observations:
-        changes = [*changes, *observation_table(parts['table'], *observations)]
+        changes = [*changes, *observation_table(tbl, *observations)]
     lines += _event_section(CHANGES, changes or [bullet('本档无新变化')])
     if not compact:
         lines += review_sections(session_review, risk_followups)
@@ -825,69 +828,24 @@ def add_watch_rows(card: str, rows) -> str:
 
 SIGNALS = '**信号**'
 NEWS = '**新闻**'
-# TODO(report-lint): drive scheduled report signals/news/orders from structured context instead of parsing raw_wechat_block.
-# Any leading glyph: US writes `▼ STOP-LOSS` / `△ WATCH` / `▽ TRIM`, HK
-# `✋ STOP?` / `⚠️ ALERT` / `▲ HOLD+` (hk_analysis.signal, us_analysis.SIGNAL_COLOR).
-_SIGNAL_LINE = re.compile(r'^[^\w\s]*\s*(STOP-LOSS|STOP\?|TAKE-PROFIT|TRIM|WATCH|ADD|[A-Z?+-]+)\s+(\S+)\s*\|?\s*(.*)$')
 
 
-_NEWS_LINE = re.compile(r'📰(✅|⚠\ufe0f?)?\s*(\S+)\s*\((\d+)条\)')
-
-
-def parse_report_block(block: str) -> dict:
-    """The analyzer's report block, grouped. Lines it does not recognise are
-    kept, in order, in `other` — the card reorganises, it never drops a line."""
-    out = {'book': '', 'risk': '', 'table': [], 'signals': [], 'news': [], 'orders': [], 'other': []}
-    lines = (block or '').splitlines()
-    # The analyzer's own title (`🇺🇸 美股盯盘 | 10/19 09:34 ET`) repeats the
-    # report title; any other first line (an index strip) is data and stays.
-    if lines and re.search(r'盯盘\s*\|', lines[0]):
-        lines = lines[1:]
-    mode = None
-    for raw in lines:
+def _extract_block_table_and_health(block: str) -> tuple[list[str], list[str], list[str]]:
+    """Extract pre-rendered Markdown table lines, source-health notices, and plain lines."""
+    tbl: list[str] = []
+    health: list[str] = []
+    plain: list[str] = []
+    for raw in (block or '').splitlines():
         line = raw.strip()
         if not line:
-            mode = None if mode != 'news' else mode
             continue
         if line.startswith('|') and line.endswith('|'):
-            out['table'].append(raw)
-            continue
-        if line.startswith('📊'):
-            out['book'] = line
-        elif line.startswith('📉'):
-            out['risk'] = line
-        elif line == '⚠️ 信号':
-            mode = 'signals'
-        elif line == '📰 新闻':
-            mode = 'news'
-        elif line.startswith('📋 未成交计划'):
-            mode = 'orders'
+            tbl.append(raw)
         elif line.startswith(_HEALTH_PREFIXES):
-            out['other'].append(line)
-        elif mode == 'signals' and line.startswith('·'):
-            if out['signals']:
-                out['signals'][-1]['reasons'].append(line.lstrip('·').strip())
-        elif mode == 'signals':
-            match = _SIGNAL_LINE.match(line)
-            kind, name, detail = (match.groups() if match else ('', '', line))
-            out['signals'].append({'kind': kind, 'ticker': name, 'detail': detail, 'reasons': []})
-        elif mode == 'news' and line.startswith('📰'):
-            # The analyzer marks a ticker's news sentiment: 📰✅ positive,
-            # 📰⚠️ negative, bare 📰 neutral (us_analysis / hk_analysis).
-            match = _NEWS_LINE.match(line)
-            if match:
-                out['news'].append({'ticker': match.group(2), 'mark': match.group(1) or '',
-                                    'count': int(match.group(3)), 'titles': []})
-            else:
-                out['other'].append(raw)
-        elif mode == 'news' and line.startswith('·') and out['news']:
-            out['news'][-1]['titles'].append(line.lstrip('·').strip())
-        elif mode == 'orders' and line.startswith('◆'):
-            out['orders'].append(line.lstrip('◆').strip())
+            health.append(line)
         else:
-            mode = None
-            out['other'].append(line)
-    return out
+            plain.append(line)
+    return tbl, health, plain
 
 
 # `▎情绪面｜正文…` (US) or `▎情绪面` alone on its line (HK).
@@ -1841,11 +1799,74 @@ def _is_prose_bullet(line: str) -> bool:
             and not any(tag in line for tag in _PEER_TAGS))
 
 
+def _pct_claim_text(value) -> str:
+    if isinstance(value, float):
+        rounded = round(value, 2)
+        if rounded == 0:
+            rounded = 0.0
+        return str(rounded)
+    return str(value)
+
+
+def _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines) -> dict[str, dict]:
+    """Build exact `display_line -> {ticker, price, change_pct}` from structured sources."""
+    claims: dict[str, dict] = {}
+    if isinstance(holdings, dict):
+        for ticker_key, row in holdings.items():
+            if not isinstance(row, dict):
+                continue
+            code = _safe_str(row.get('ticker')) or _safe_str(ticker_key)
+            price = row.get('current_price')
+            move = row.get('today_change_pct')
+            if code and _is_finite_num(price) and price > 0 and _is_finite_num(move):
+                change_str = _pct_claim_text(move)
+                claims[f'{code} 报价 {price}，当日涨跌 {change_str}%'] = {
+                    'ticker': code, 'price': str(price), 'change_pct': change_str,
+                }
+    for row in _iter_dicts(full_holdings):
+        code = _safe_str(row.get('ticker'))
+        price = row.get('price')
+        move = row.get('pct_1d')
+        if code and _is_finite_num(price) and price > 0 and _is_finite_num(move):
+            change_str = _pct_claim_text(move)
+            claims[f'{code} 报价 {price}，当日涨跌 {change_str}%'] = {
+                'ticker': code, 'price': str(price), 'change_pct': change_str,
+            }
+    if isinstance(suppressed_claim_lines, dict):
+        raw_quotes = suppressed_claim_lines.get('quotes')
+        if isinstance(raw_quotes, dict):
+            for line, meta in raw_quotes.items():
+                if isinstance(line, str) and isinstance(meta, dict):
+                    code = _safe_str(meta.get('ticker'))
+                    price = _safe_str(str(meta.get('price', '')))
+                    change_pct = _safe_str(str(meta.get('change_pct', '')))
+                    if code and price and change_pct:
+                        claims[line] = {'ticker': code, 'price': price, 'change_pct': change_pct}
+    return claims
+
+
+def _structured_anomaly_headings(anomalies, suppressed_claim_lines) -> set[str]:
+    headings: set[str] = set()
+    for row in _iter_dicts(anomalies):
+        code = _safe_str(row.get('ticker'))
+        if code:
+            headings.add(code)
+            headings.add(f'异动标的 {code}')
+    if isinstance(suppressed_claim_lines, dict):
+        raw = suppressed_claim_lines.get('anomaly_headings')
+        if isinstance(raw, (set, frozenset, list, tuple)):
+            headings.update(v for v in raw if isinstance(v, str) and v)
+    return headings
+
+
 def _report_points(body, table, *, shown_risks=(), plan_context=None,
                    holding_policies=None, risk_followups=None, risk_debts=None,
-                   strategy_conflicts=None, suppressed_claim_lines=None):
+                   strategy_conflicts=None, suppressed_claim_lines=None,
+                   holdings=None, full_holdings=None, anomalies=None):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
+    quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
+    anomaly_headings = _structured_anomaly_headings(anomalies, suppressed_claim_lines)
     shown = _normalize_shown_risks(shown_risks, risk_followups)
     merged_lines, structured_sections = _merge_structured_plan_risks(
         body.splitlines(),
@@ -1872,20 +1893,21 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
         columns = None
         records = []
         if section_name == '**技术面**':
-            # TODO(report-lint): consume ClaimRenderer structured quote metadata instead of matching Chinese quote text.
-            match = re.fullmatch(r'报价 ([\d.]+)，当日涨跌 ([+-]?[\d.]+)%', detail)
-            if match:
-                price, change = match.groups()
-                if _same_quote(held.get(code), price, change):
+            quote_meta = quote_claims.get(line)
+            if quote_meta is not None:
+                q_code = quote_meta['ticker']
+                q_price = quote_meta['price']
+                q_change = quote_meta['change_pct']
+                if _same_quote(held.get(q_code), q_price, q_change):
                     if out and out[-1] == section_name:
                         out.append('报价与当日涨跌见持仓表。')
                     continue
                 columns = ['代码', '报价', '当日涨跌']
-                records.append((code, price, change + '%'))
+                records.append((q_code, q_price, q_change + '%'))
         elif section_name in ('**操作建议**', '**风险提示**') and section_name not in structured_sections:
             columns, records = _legacy_parse_section_row(section_name, code, detail, shown)
         elif section_name == '**情绪面**':
-            if re.fullmatch(r'(?:异动标的 )?[A-Z0-9.-]+', line):
+            if line in anomaly_headings:
                 line = f'**{line}**'
             elif '《' in line and '》（' in line:
                 line = bullet(line)
@@ -1910,86 +1932,177 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
     return '\n'.join(out).strip()
 
 
-def _holding_returns(table):
-    rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
-    if not rows or rows[0][:1] != ['代码'] or not {'今日', '浮%'} <= set(rows[0]):
-        return {}
-    day, pnl = rows[0].index('今日'), rows[0].index('浮%')
-    return {row[0]: (row[day], row[pnl]) for row in rows[2:] if len(row) == len(rows[0])}
+def _parse_pct_cell(cell: str) -> float | None:
+    text = cell.strip()
+    if not text.endswith('%'):
+        return None
+    try:
+        val = float(text[:-1])
+    except ValueError:
+        return None
+    return val if isfinite(val) else None
 
 
-def _signal_detail(detail, returns):
-    """Remove only a matching analyzer quote. HK includes a name, US does not."""
-    # TODO(report-lint): render signal rows from structured signals_detail + full_holdings.
-    quote = re.fullmatch(r'(?:(.+?)\s*\|\s*)?今日([+-]\d+\.\d%) 浮([+-]\d+\.\d%)', detail)
-    if not quote or not returns:
-        return detail
-    name, day, pnl = quote.groups()
-    holding_day, holding_pnl = returns
-    if pnl != holding_pnl or not re.fullmatch(r'[+-]\d+\.\d{1,2}%', holding_day):
-        return detail
-    # A two-decimal holding and a one-decimal signal can straddle a rounding tie.
-    if abs(float(day[:-1]) - float(holding_day[:-1])) > 0.050001:
-        return detail
-    return name or ''
+def _holding_returns(table, holdings=None, full_holdings=None) -> dict[str, tuple[float, float]]:
+    """Map `ticker -> (today_pct, pnl_pct)` from structured holdings (or table cells)."""
+    out: dict[str, tuple[float, float]] = {}
+    if isinstance(holdings, dict):
+        for ticker_key, row in holdings.items():
+            if not isinstance(row, dict):
+                continue
+            code = _safe_str(row.get('ticker')) or _safe_str(ticker_key)
+            day = row.get('today_change_pct')
+            pnl = row.get('pnl_percent')
+            if code and _is_finite_num(day) and _is_finite_num(pnl):
+                out[code] = (float(day), float(pnl))
+    for row in _iter_dicts(full_holdings):
+        code = _safe_str(row.get('ticker'))
+        day = row.get('pct_1d')
+        pnl = row.get('pnl_percent') if row.get('pnl_percent') is not None else row.get('pnl_pct')
+        if code and code not in out and _is_finite_num(day) and _is_finite_num(pnl):
+            out[code] = (float(day), float(pnl))
+    if table:
+        rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
+        if rows and rows[0][:1] == ['代码'] and {'今日', '浮%'} <= set(rows[0]):
+            day_i, pnl_i = rows[0].index('今日'), rows[0].index('浮%')
+            for row in rows[2:]:
+                if len(row) == len(rows[0]) and row[0] not in out:
+                    d_val = _parse_pct_cell(row[day_i])
+                    p_val = _parse_pct_cell(row[pnl_i])
+                    if d_val is not None and p_val is not None:
+                        out[row[0]] = (d_val, p_val)
+    return out
+
+
+def _structured_signal_detail(sig: dict, holding_ret: tuple[float, float] | None) -> str:
+    """Format signal detail from structured fields; omit quote when matching holding."""
+    name = _safe_str(sig.get('name'))
+    s_day = sig.get('today_pct')
+    s_pnl = sig.get('pnl_pct')
+    has_day = _is_finite_num(s_day)
+    has_pnl = _is_finite_num(s_pnl)
+    if holding_ret is not None and has_day and has_pnl:
+        h_day, h_pnl = holding_ret
+        # A two-decimal holding and a one-decimal signal can straddle a rounding tie.
+        if (abs(round(float(s_day), 1) - h_day) <= 0.050001
+                and abs(round(float(s_pnl), 1) - round(h_pnl, 1)) <= 0.050001):
+            return name
+    bits = []
+    if name:
+        bits.append(name)
+    quote_parts = []
+    if has_day:
+        quote_parts.append(f'今日{float(s_day):+.1f}%')
+    if has_pnl:
+        quote_parts.append(f'浮{float(s_pnl):+.1f}%')
+    if quote_parts:
+        bits.append(' '.join(quote_parts))
+    return ' | '.join(bits)
 
 
 def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                   debts_error=None, session_review=None, risk_followups=None,
                   plan_context=None, holding_policies=None, risk_debts=None,
-                  strategy_conflicts=None, suppressed_claim_lines=None) -> str:
-    """The open/mid/pm/close card. `held` and `debts` are the same inputs the
-    intraday card gets (`plans.plan_holds`, `risk.open_debts`), so a stop is a
-    to-do, a held stance or an owed exit by one rule on both."""
-    parts = parse_report_block(block)
+                  strategy_conflicts=None, suppressed_claim_lines=None,
+                  account_summary=None, index_strip=None, holdings_table=None,
+                  signals=None, news=None, open_orders=None,
+                  holdings=None, full_holdings=None, anomalies=None,
+                  extra_lines=None) -> str:
+    """The open/mid/pm/close card, rendered from structured context fields.
+
+    `held` and `debts` are the same inputs the intraday card gets
+    (`plans.plan_holds`, `risk.open_debts`), so a stop is a to-do, a held stance
+    or an owed exit by one rule on both.
+    """
+    from clawock.decision import intraday_policy, plans as plan_surface
+
+    block_table, block_health, block_plain = _extract_block_table_and_health(block)
+    tbl = list(holdings_table) if holdings_table is not None else block_table
     title = re.sub(r'\b20\d\d-(\d\d)-(\d\d)\b', r'\1/\2', title or '')
     lines = [title_line(title)] if title else []
-    lines += summary_lines(parts['book'], parts['risk'])
-    other, note = plan_summary(parts['other'], bullet_alerts=False)
-    if other:
-        lines += ['', *other]
-    if parts['table']:
-        lines += ['', *parts['table']]
-    open_orders = [order.replace(' | ', '｜') for order in parts['orders']]
-    ordered = order_tickers(open_orders)
-    action = action_rows(open_orders=open_orders)
+    lines += summary_lines(account_summary)
+
+    has_structured_analyzer = any(
+        x is not None for x in (account_summary, index_strip, signals, news)
+    )
+    stance_entries = plan_surface.stance_entries(plan_context) if isinstance(plan_context, dict) else []
+    stance_alerts, note = plan_summary(stance_entries, bullet_alerts=False)
+    top_extra = [*(index_strip or ()), *(extra_lines or ())]
+    if not has_structured_analyzer and not tbl and block_plain:
+        top_extra = [*block_plain, *top_extra]
+    if top_extra:
+        lines += ['', *top_extra]
+    if tbl:
+        lines += ['', *tbl]
+
+    if open_orders is None and isinstance(plan_context, dict):
+        safe_open = [r for r in (plan_context.get('open') if isinstance(plan_context.get('open'), list) else [])
+                     if isinstance(r, dict)]
+        safe_plan = {**plan_context, 'open': safe_open}
+        safe_policies = ({k: v for k, v in holding_policies.items() if isinstance(v, dict)}
+                         if isinstance(holding_policies, dict) else {})
+        effective_plan = (intraday_policy.without_conflicting_orders(safe_policies, safe_plan)
+                          if safe_policies else safe_plan)
+        open_orders = plan_surface.order_lines(effective_plan)
+    order_list = [order.replace(' | ', '｜') for order in (open_orders or ())]
+    ordered = order_tickers(order_list)
+    action = action_rows(open_orders=order_list)
+
+    sig_list = [sig for sig in _iter_dicts(signals) if _safe_str(sig.get('ticker'))]
+
+    def _is_stop_sig(sig: dict) -> bool:
+        return (_safe_str(sig.get('level')).upper() == 'STOP'
+                or _safe_str(sig.get('kind')).startswith('STOP'))
+
     # As in the intraday card: a stop whose ticker already has an order is that
     # order, and one the plan holds stays a signal (`stop_is_action`).
-    stops = [sig for sig in parts['signals'] if sig['kind'].startswith('STOP')
-             and stop_is_action(sig['ticker'], ordered=ordered, held=held)]
+    stops = [sig for sig in sig_list if _is_stop_sig(sig)
+             and stop_is_action(_safe_str(sig.get('ticker')), ordered=ordered, held=held)]
     for sig in stops:
-        why = '；'.join(sig['reasons'])
-        action.append(bullet(f"{ticker(sig['ticker'])} 止损线已破 · {sig['detail']}"
-                             + (f' · {why}' if why else '')))
+        detail = _structured_signal_detail(sig, None)
+        reasons = [r for r in (sig.get('reasons') or ()) if isinstance(r, str) and r.strip()]
+        why = '；'.join(reasons)
+        bits = [f"{ticker(_safe_str(sig.get('ticker')))} 止损线已破"]
+        if detail:
+            bits.append(detail)
+        if why:
+            bits.append(why)
+        action.append(bullet(' · '.join(bits)))
     lines += section(ACTION, action)
+    if stance_alerts:
+        lines += ['', *(bullet(a) for a in stance_alerts)]
     if note:
         lines += ['', note]
+    if block_health:
+        lines += ['', *block_health]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
     lines += review_sections(session_review, risk_followups, compact=True)
 
-    returns = _holding_returns(parts['table'])
+    returns = _holding_returns(tbl, holdings=holdings, full_holdings=full_holdings)
 
     def signal_row(sig):
+        code = _safe_str(sig.get('ticker'))
+        kind = _safe_str(sig.get('kind')) or _safe_str(sig.get('level'))
         notes = []
-        if sig['kind'].startswith('STOP') and sig['ticker'] in held:
+        if _is_stop_sig(sig) and code in held:
             notes.append(HELD_BY_PLAN)
-        detail = _signal_detail(sig['detail'], returns.get(sig['ticker']))
+        detail = _structured_signal_detail(sig, returns.get(code))
         if detail:
             notes.append(detail)
-        notes.extend(sig['reasons'])
-        return sig['ticker'], sig['kind'], ' · '.join(notes) or '—'
+        notes.extend(r for r in (sig.get('reasons') or ()) if isinstance(r, str) and r.strip())
+        return code, kind, ' · '.join(notes) or '—'
 
-    signals = [signal_row(sig) for sig in parts['signals']
-               if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)]
-    lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], signals))
+    sig_rows = [signal_row(sig) for sig in sig_list
+                if sig not in stops and not (_is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered)]
+    lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], sig_rows))
     lines += section(NEWS, [
-        bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
-               + (' · ' + '；'.join(clean_headline(t) for t in item['titles'] if clean_headline(t))
-                  if item['titles'] else ''))
-        for item in parts['news']])
+        bullet(f"{ticker(_safe_str(item.get('ticker')))}{' ' + _safe_str(item.get('mark')) if _safe_str(item.get('mark')) else ''} · {item.get('count', 0)} 条"
+               + (' · ' + '；'.join(clean_headline(t) for t in (item.get('titles') or ()) if clean_headline(t))
+                  if item.get('titles') else ''))
+        for item in _iter_dicts(news) if _safe_str(item.get('ticker'))])
     body = _report_points(
         prose_markdown(prose),
-        parts['table'],
+        tbl,
         shown_risks=_shown_risk_notices(risk_followups),
         plan_context=plan_context,
         holding_policies=holding_policies,
@@ -1997,6 +2110,9 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         risk_debts=risk_debts,
         strategy_conflicts=strategy_conflicts,
         suppressed_claim_lines=suppressed_claim_lines,
+        holdings=holdings,
+        full_holdings=full_holdings,
+        anomalies=anomalies,
     )
     if body and body.strip() != JUDGMENT:
         if JUDGMENT not in body.splitlines():
@@ -2004,8 +2120,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         lines += ['', body]
     else:
         summary = f'本档有 {len(action)} 项待核对，请先确认订单执行情况。' if action else '本卡未列出新的待处理项。'
-        if signals:
-            summary += f'另有 {len(signals)} 条观察信号，触发信号不代表成交。'
+        if sig_rows:
+            summary += f'另有 {len(sig_rows)} 条观察信号，触发信号不代表成交。'
         lines += ['', '**本档摘要**', summary, '', MISSING_VIEW]
     return health_footer('\n'.join(lines))
 

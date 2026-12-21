@@ -3,9 +3,18 @@ from clawock.harness import chat_card as card
 
 def test_only_exact_holding_matches_collapse():
     table = ['| 代码 | 现价 | 今日 |', '| --- | --- | --- |', '| ABC | 12.00 | +1.00% |']
+    quote_claims = {
+        'quotes': {
+            'ABC 报价 12，当日涨跌 1%': {'ticker': 'ABC', 'price': '12', 'change_pct': '1'},
+            'ABC 报价 12，当日涨跌 1.01%': {'ticker': 'ABC', 'price': '12', 'change_pct': '1.01'},
+            'XYZ 报价 12，当日涨跌 1%': {'ticker': 'XYZ', 'price': '12', 'change_pct': '1'},
+        },
+    }
     body = card._report_points(
         '**技术面**\nABC 报价 12，当日涨跌 1%\nABC 报价 12，当日涨跌 1.01%\n'
-        'XYZ 报价 12，当日涨跌 1%\n仍须复核。', table)
+        'XYZ 报价 12，当日涨跌 1%\n仍须复核。', table,
+        suppressed_claim_lines=quote_claims,
+    )
     assert body.count('| ABC |') == 1
     assert '| ABC | 12 | 1.01% |' in body
     assert '| XYZ | 12 | 1% |\n\n仍须复核。' in body

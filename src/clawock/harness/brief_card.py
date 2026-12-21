@@ -257,8 +257,8 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
             lines.append(f"USDHKD {plan['fx_rate_usdhkd']}")
         acts = [a for a in (plan.get('decisions') or []) if isinstance(a, dict)
                 and a.get('action') not in (None, 'hold_and_watch', 'watch')]
-        from clawock.decision.plans import stance_lines
-        alerts, note = plan_summary(stance_lines({'open': plan.get('decisions') or []}))
+        from clawock.decision.plans import stance_entries
+        alerts, note = plan_summary(stance_entries({'open': plan.get('decisions') or []}))
         lines.extend(alerts + ([note] if note else []))
         if acts:
             lines += ['', '**今日动作**']

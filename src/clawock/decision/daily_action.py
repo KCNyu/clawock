@@ -41,13 +41,18 @@ def valid(row):
             and bool(positive_whole_shares(shares)) and bool(condition.get('type')))
 
 
-def resolve(rows, today, is_open):
-    """Resolve before truncation. Terminal newer rows also supersede stale orders."""
+def resolve_structured(rows, today, is_open):
+    """Resolve before truncation, returning `(winners, notices, ruling_entries)`.
+
+    Terminal newer rows also supersede stale orders. `ruling_entries` carries
+    structured metadata (`kind`, `ticker`, `detail`, `group_key`, `line`) so
+    card renderers group conflict notices without parsing Chinese text.
+    """
     groups = defaultdict(list)
     for row in rows:
         if row.get('schema_version') != 0 and str(row.get('plan_date') or '') <= today:
             groups[key(row)].append(row)
-    winners, notices = [], []
+    winners, notices, ruling_entries = [], [], []
     for (_, ticker), history in groups.items():
         pending = [r for r in history if is_open(r)]
         if not pending:
@@ -55,19 +60,43 @@ def resolve(rows, today, is_open):
         latest = max(str(r.get('plan_date') or '') for r in history)
         current = [r for r in history if r.get('plan_date') == latest]
         if len(current) != 1 or not valid(current[0]):
-            notices.append(f'{ticker} 同日冲突或字段无效，暂停并复核')
+            detail = '同日冲突或字段无效，暂停并复核'
+            msg = f'{ticker} {detail}'
+            notices.append(msg)
+            ruling_entries.append({
+                'kind': 'invalid', 'ticker': ticker, 'detail': detail,
+                'group_key': None, 'line': msg,
+            })
             continue
         row = current[0]
         if not is_open(row):
-            notices.append(f'{ticker} 较新决定已结，旧单不再提示')
+            detail = '较新决定已结，旧单不再提示'
+            msg = f'{ticker} {detail}'
+            notices.append(msg)
+            ruling_entries.append({
+                'kind': 'superseded', 'ticker': ticker, 'detail': detail,
+                'group_key': None, 'line': msg,
+            })
             continue
         same = [r for r in pending if all(r.get(k) == row.get(k)
                                          for k in ('action', 'condition', 'size'))]
         if len(pending) > len(same):
-            notices.append(f'{ticker} 计划冲突，以 {latest} 决定为准')
+            detail = f'计划冲突，以 {latest} 决定为准'
+            msg = f'{ticker} {detail}'
+            notices.append(msg)
+            ruling_entries.append({
+                'kind': 'conflict', 'ticker': ticker, 'plan_date': latest,
+                'detail': detail, 'group_key': detail, 'line': msg,
+            })
         winners.append({**row,
                         'open_since': min(r['plan_date'] for r in same),
                         'restated_count': len(same)})
+    return winners, notices, ruling_entries
+
+
+def resolve(rows, today, is_open):
+    """Resolve before truncation. Terminal newer rows also supersede stale orders."""
+    winners, notices, _ = resolve_structured(rows, today, is_open)
     return winners, notices
 
 

@@ -30,6 +30,7 @@ from clawock.paths import portfolio_path as book_path, sidecar_dir
 from clawock.harness import chat_card
 from clawock.harness import _harness_common
 from clawock.harness._harness_common import run_analyze
+_DEFAULT_RUN_ANALYZE = run_analyze
 from clawock.harness.deadline import supervise_preflight
 
 import argparse
@@ -1549,7 +1550,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
         else:
             information_rows += chat_card.section_rows('\n' + text)
     news = (mover_news or {}).get('tickers')
-    stances = plan_surface.stance_lines(plan_ctx)
+    stances = plan_surface.stance_entries(plan_ctx)
     plan_note = ''
     if compact:
         alerts, plan_note = chat_card.plan_summary(stances)
@@ -1565,8 +1566,8 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
         radar_rows = []
     else:
         changes = (chat_card.mover_rows(movers, leverage, news) + new_signals
-                   + chat_card.soft_rows(soft_changes) + information_rows)
-        changes += [chat_card.bullet(line) for line in stances]
+                   + chat_card.soft_event_rows(soft_events) + information_rows)
+        changes += [chat_card.bullet(entry['line']) for entry in stances]
         radar_rows = chat_card.section_rows(radar.strip())
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]
@@ -1716,7 +1717,11 @@ def _collect(argv=None):
     live_pool.shutdown(wait=False)
 
     analyze_started = time.monotonic()
-    rc, stdout, stderr = run_analyze(args.market)
+    analyzer_payload = None
+    if run_analyze is _DEFAULT_RUN_ANALYZE:
+        rc, stdout, stderr, analyzer_payload = _harness_common.run_analyze_structured(args.market)
+    else:
+        rc, stdout, stderr = run_analyze(args.market)
     preflight_timings['analyze_s'] = round(time.monotonic() - analyze_started, 3)
 
     if rc != 0:
@@ -2109,10 +2114,35 @@ def _collect(argv=None):
     review = session_review.build(
         WS, args.market, now=now, plan_triggers=plan_triggers,
         unrefreshed=coverage.get('unrefreshed') or [])
+    account_summary = (
+        analyzer_payload.get('summary')
+        if isinstance(analyzer_payload, dict) and isinstance(analyzer_payload.get('summary'), dict)
+        else None
+    )
+    if account_summary is None:
+        try:
+            ledger_data = json.loads((book_path(WS)).read_text(encoding='utf-8'))
+            account_summary = _harness_common.account_summary_from_book(
+                ledger_data, args.market, intraday_delta.market_session_date(args.market, now),
+            )
+        except (OSError, ValueError, TypeError):
+            account_summary = None
+    index_strip = (
+        analyzer_payload.get('indices')
+        if isinstance(analyzer_payload, dict) and isinstance(analyzer_payload.get('indices'), list)
+        else None
+    )
+    holdings_table = (
+        analyzer_payload.get('holdings_table')
+        if isinstance(analyzer_payload, dict) and isinstance(analyzer_payload.get('holdings_table'), list)
+        else None
+    )
     if raw_block is None:
         raw_block = chat_card.render(
             session_review=review, risk_followups=followups,
-            analyzer=stdout.strip(), recommendation=recommendation_block, **card_parts)
+            analyzer=stdout.strip(), recommendation=recommendation_block,
+            account_summary=account_summary, index_strip=index_strip,
+            holdings_table=holdings_table, **card_parts)
     else:
         raw_block += '\n' + '\n'.join(chat_card.review_sections(review, followups))
         if recommendation_block:
@@ -2125,6 +2155,8 @@ def _collect(argv=None):
         'time':             now.strftime('%H:%M'),
         'generated_at':     now.isoformat(timespec='microseconds'),
         'raw_wechat_block': raw_block,
+        'account_summary':  account_summary,
+        'index_strip':      index_strip,
         'session_review': review,
         'risk_followups': followups,
         'intraday_research': research,

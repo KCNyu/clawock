@@ -57,6 +57,7 @@ from clawock.automation import delivery_receipts
 from clawock.safe_io import safe_write_text
 from clawock.harness import _harness_common
 from clawock.harness._harness_common import run_analyze
+_DEFAULT_RUN_ANALYZE = run_analyze
 from clawock.harness.deadline import supervise_preflight
 from clawock.harness.report import live_news_references
 
@@ -420,7 +421,11 @@ def _collect(argv=None):
     early_pool.shutdown(wait=False)
 
     t_analyze = time.monotonic()
-    rc, stdout, stderr = run_analyze(args.market)
+    analyzer_payload = None
+    if run_analyze is _DEFAULT_RUN_ANALYZE:
+        rc, stdout, stderr, analyzer_payload = _harness_common.run_analyze_structured(args.market)
+    else:
+        rc, stdout, stderr = run_analyze(args.market)
     analyze_s = round(time.monotonic() - t_analyze, 2)
 
     if rc != 0:
@@ -494,12 +499,16 @@ def _collect(argv=None):
     plan_ctx = plan_surface.apply_policies(plan_ctx, policies)
     if policy_error and plan_ctx.get('daily_generation'):
         plan_ctx = {**plan_ctx, 'open': [], 'error': '持仓策略未核验'}
+    exception_lines = []
     if args.market == 'us' and raw_wechat_block and not policy_error:
         from clawock.harness.intraday_recommendations import current_exception, render_card
         exception = current_exception(WS, plan_ctx, policies)
         if exception:
             plan_ctx = {**plan_ctx, 'exception': exception['rows'][0]}
-            raw_wechat_block += '\n\n' + render_card(exception)
+            exc_card = render_card(exception)
+            if exc_card:
+                exception_lines = exc_card.splitlines()
+                raw_wechat_block += '\n\n' + exc_card
     if raw_wechat_block and (stances := plan_surface.stance_lines(plan_ctx)):
         raw_wechat_block += '\n\n' + '\n'.join(stances)
     raw_wechat_block = plan_surface.append_order_block(
@@ -536,18 +545,36 @@ def _collect(argv=None):
     from clawock.harness import risk_notices
     followups = risk_notices.review(WS, leg=args.market.upper(), now=started_at)
 
+    ledger = None
     try:
         ledger = json.loads((book_path(WS)).read_text(encoding='utf-8'))
         bucket = (ledger.get('portfolios') or {}).get(f'{args.market}_stocks') or {}
         holdings = {
             row['ticker']: {key: row.get(key) for key in (
                 'ticker', 'shares', 'current_price', 'market_value', 'total_pnl',
-                'today_change_pct', 'today_pnl', 'data_source')}
+                'pnl_percent', 'today_change_pct', 'today_pnl', 'data_source')}
             for row in bucket.get('holdings') or []
             if isinstance(row, dict) and row.get('ticker') and row.get('shares')
         }
     except (OSError, ValueError, TypeError, AttributeError):
         holdings = {}
+
+    session_day = market_session_date(args.market, started_at)
+    account_summary = (
+        analyzer_payload.get('summary')
+        if isinstance(analyzer_payload, dict) and isinstance(analyzer_payload.get('summary'), dict)
+        else _harness_common.account_summary_from_book(ledger, args.market, session_day)
+    )
+    analyzer_signals = None
+    analyzer_news = None
+    index_strip = None
+    holdings_table = None
+    if isinstance(analyzer_payload, dict):
+        raw_sigs = analyzer_payload.get('signals') or []
+        _, analyzer_signals = intraday_policy.actionable_signals(source_counts, raw_sigs, policies)
+        analyzer_news = analyzer_payload.get('news') or []
+        index_strip = analyzer_payload.get('indices') or []
+        holdings_table = analyzer_payload.get('holdings_table') or None
 
     result = {
         'prose_claims_version': prose_claims.VERSION,
@@ -559,6 +586,12 @@ def _collect(argv=None):
         # context_ids — the id is strictly per-invocation (2026-07-24 review).
         'generated_at':       datetime.now().isoformat(timespec='microseconds'),
         'raw_wechat_block':   raw_wechat_block,
+        'account_summary':    account_summary,
+        'index_strip':        index_strip,
+        'holdings_table':     holdings_table,
+        'analyzer_signals':   analyzer_signals,
+        'analyzer_news':      analyzer_news,
+        'extra_lines':        exception_lines,
         'title':              title,
         'commit_msg':         commit_msg,
         'signal_count':       signals,

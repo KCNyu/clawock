@@ -28,6 +28,8 @@ CONTROL_ENTRIES = {
     'card_marks': '渠道高亮用的行标记（微信逐格加粗 / ⛔ 点名）',
     'prose_claims_version': '散文事实引用协议版本',
     'heartbeat': '本档 job 与 slot，心跳与回执的身份',
+    'account_summary': '结构化账户汇总表字段（供卡片渲染与离线回放，不解析分析器文案）',
+    'index_strip': '港股指数摘要行（供卡片渲染与离线回放）',
 }
 
 # The core packet, by the question each field answers. A new context field has

@@ -282,7 +282,12 @@ def test_main_sends_the_rendered_card_with_waiting_add_side_rows(pf, run_main, s
         p0_lines=['已有挂单'], plan_ctx={}, plan_triggers=[], movers=[], leverage=[],
         mover_news={}, soft_changes=[], first_slot=True, active_information='',
         setups={}, early='', radar='', add_side_reads=reads, health=['⛔ 行情部分未核'])
-    raw = chat_card.render(analyzer=BLOCK, **parts)
+    raw = chat_card.render(
+        analyzer=BLOCK,
+        account_summary={'currency': 'USD', 'today_pnl': 7, 'market_value': 2403,
+                         'total_pnl': -2098, 'total_pnl_pct': -46.6},
+        **parts,
+    )
     context = _ctx(raw_wechat_block=raw, add_side_reads=reads)
     rc, out = run_main(PROSE, context_id='abc123def456', ctx=context)
 
