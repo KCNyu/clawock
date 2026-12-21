@@ -70,6 +70,14 @@ async function holdings(page, key, width, verify) {
         const state = await wrap.evaluate(async (w, fraction) => {
           w.scrollLeft = (w.scrollWidth - w.clientWidth) * fraction;
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+          if (w.querySelector(".bh-tk")?.offsetWidth) {
+            const first = w.querySelector(".bh-tk");
+            const css = getComputedStyle(first);
+            if (Math.abs(first.getBoundingClientRect().left - w.getBoundingClientRect().left) > 1 ||
+                (css.boxShadow !== "none") !== (fraction > 0) ||
+                (fraction > 0 && css.backgroundColor !== getComputedStyle(document.body).backgroundColor))
+              return [css.backgroundColor, css.boxShadow, first.getBoundingClientRect().left];
+          }
           return [w.scrollWidth > w.clientWidth, w.classList.contains("is-scrolled"),
             w.classList.contains("has-more"), getComputedStyle(w).maskImage !== "none"];
         }, fraction);
@@ -314,6 +322,26 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     const shot = suffix => page.screenshot({ path: out + "/" + key + "-" + tab + suffix + ".png",
       animations: "disabled" });
     const current = await shot("");
+    const canvas = await page.locator("#panel-" + tab).evaluate(panel => {
+      const visible = selector => [...panel.querySelectorAll(selector)].filter(el => el.offsetWidth && el.offsetHeight);
+      const rect = el => el.getBoundingClientRect();
+      const headings = visible(".overview-card-kicker, .book-group h3, .section-group h3");
+      const lead = rect(headings[0]);
+      const bounds = rect(panel);
+      const checked = visible(":scope > .section-group, :scope > .book-group, .reading-section, .hero-deck, .latest-brief-card");
+      const clipped = [...checked, ...headings].filter(el => {
+        const r = rect(el);
+        return r.left < Math.max(0, bounds.left) - 1 || r.right > Math.min(innerWidth, bounds.right) + 1 ||
+          el.scrollWidth > el.clientWidth + 1;
+      }).map(el => el.id || el.className || el.innerText.slice(0, 20));
+      return {
+        x: lead.left, topGap: lead.top - document.querySelector(".topbar").getBoundingClientRect().bottom,
+        overflow: panel.scrollWidth - panel.clientWidth, clipped,
+        columns: visible("#book-table .book-row:first-child .ticker, #book-heat-block .sub-block-head, #book-heat .bh-tk")
+          .map(el => rect(el).left),
+      };
+    });
+    results[key + "-" + tab + "-canvas"] = canvas;
     if (phase === "after" && process.env.BASELINE_SITE && [375, 1440].includes(width)) {
       const file = key + "-" + tab;
       const original = fs.readFileSync(out + "/" + file.replace(/^after/, "before") + ".png");
@@ -446,6 +474,12 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       await page.locator("#book-heat").scrollIntoViewIfNeeded();
       await shot("-heat");
     }
+    canvas.bottomGap = await page.locator("#panel-" + tab).evaluate(panel => {
+      const scroller = innerWidth < 1024 ? panel : document.scrollingElement;
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
+      const items = [...panel.children].filter(el => el.offsetHeight > 1);
+      return innerHeight - Math.max(...items.map(el => el.getBoundingClientRect().bottom));
+    });
     await page.evaluate(() => {
       document.scrollingElement.scrollTop = 0;
       document.querySelector(".panel.active").scrollTop = 0;
@@ -456,8 +490,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
       assert(await groups.evaluateAll(nodes => nodes.every(node => {
         const css = getComputedStyle(node);
-        return !node.parentElement.closest(".section-group") && css.paddingLeft === "16px" &&
-          css.borderRadius === "10px" && css.backgroundColor !== "rgba(0, 0, 0, 0)";
+        return !node.parentElement.closest(".section-group") && css.paddingInlineStart === "0px" && css.paddingInlineEnd === "0px" &&
+          css.borderRadius === "0px" && css.backgroundColor === "rgba(0, 0, 0, 0)";
       })), key + " " + tab);
     }
     if (["market", "plan", "reflect"].includes(tab)) {
@@ -481,6 +515,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     }
     if (tab === "hero") assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
     try {
+      const origin = results[key + "-hero-canvas"].x;
+      assert(Math.abs(canvas.x - origin) <= 1 && canvas.columns.every(x => Math.abs(x - origin) <= 1),
+        JSON.stringify(canvas) + " expected x " + origin);
+      assert(canvas.topGap >= -1 && canvas.bottomGap >= -1 && canvas.overflow <= 1, JSON.stringify(canvas));
+      assert.deepEqual(canvas.clipped, []);
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
       assert.equal(metrics.shadow, "none");

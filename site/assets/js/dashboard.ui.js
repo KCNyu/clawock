@@ -1421,8 +1421,11 @@
     document.querySelectorAll(".table-wrap, #book-filters").forEach(w => {
       const book = w.closest("#book-card");
       const sync = () => {
-        w.classList.toggle("is-scrolled", w.scrollLeft > 1);
-        if (book) w.classList.toggle("has-more", w.scrollWidth - w.clientWidth - w.scrollLeft > 1);
+        // Rubber-band scrolling can report offsets beyond either edge.
+        const range = w.scrollWidth - w.clientWidth;
+        const left = Math.max(0, Math.min(range, w.scrollLeft));
+        w.classList.toggle("is-scrolled", left > 1);
+        if (book) w.classList.toggle("has-more", range - left > 1);
       };
       w.addEventListener("scroll", sync, { passive: true });
       if (!book) return;
