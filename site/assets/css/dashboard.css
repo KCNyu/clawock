@@ -91,7 +91,14 @@
   --shadow-menu-btn: var(--btn-shadow);
   --shadow-seg-track: none;
 
-  /* Button & field tokens (single source of truth) ----------------------- */
+  /* Button & field tokens (single source of truth) -----------------------
+     Corner scale: --btn-radius (10px regular buttons & fields),
+     --btn-radius-pill (999px tabs/segments/chips), --btn-radius-round (999px
+     circular icon buttons). --btn-radius currently aliases --radius (10px);
+     decouple to literal 10px if container --radius ever diverges.
+     Height ladder: 28px (sm) / 32px (md) / 36px (lg) / 44px (touch & icon).
+     --btn-h-md currently aliases --control-height (32px); decouple to 32px if
+     --control-height ever changes. */
   --btn-radius: var(--radius);
   --btn-radius-pill: 999px;
   --btn-radius-round: 999px;
@@ -519,6 +526,78 @@ input:disabled {
   background-size: 12px 12px;
   cursor: pointer;
 }
+.field--range {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--btn-radius-pill);
+  background-color: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.field--range:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.field--range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--btn-radius-pill);
+  background: var(--field-border);
+}
+.field--range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: var(--btn-radius-round);
+  border: 1px solid var(--field-border-hover);
+  background: var(--accent);
+  box-shadow: var(--btn-shadow);
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out),
+              transform var(--duration-fast) var(--ease-out);
+}
+.field--range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--btn-radius-pill);
+  background: var(--field-border);
+}
+.field--range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--btn-radius-round);
+  border: 1px solid var(--field-border-hover);
+  background: var(--accent);
+  box-shadow: var(--btn-shadow);
+  transition: background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out),
+              transform var(--duration-fast) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .field--range:hover:not(:disabled) {
+    background-color: var(--btn-bg-3-hover);
+  }
+  .field--range:hover:not(:disabled)::-webkit-slider-runnable-track {
+    background: var(--field-border-hover);
+  }
+  .field--range:hover:not(:disabled)::-webkit-slider-thumb {
+    background: var(--accent-strong);
+  }
+  .field--range:hover:not(:disabled)::-moz-range-track {
+    background: var(--field-border-hover);
+  }
+  .field--range:hover:not(:disabled)::-moz-range-thumb {
+    background: var(--accent-strong);
+  }
+}
+.field--range:active:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(var(--press-scale));
+}
+.field--range:active:not(:disabled)::-moz-range-thumb {
+  transform: scale(var(--press-scale));
+}
 .field-wrap {
   position: relative;
   display: flex;
@@ -543,7 +622,8 @@ input:disabled {
 .field::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
 @media (pointer: coarse), (max-width: 560px) {
-  .btn, .btn--sm, .field, .field--select {
+  .btn, .btn--sm, .field, .field--select,
+  .fold-inline > summary, .fold-note > summary {
     min-height: var(--btn-h-touch);
     min-width: var(--btn-h-touch);
   }
@@ -660,7 +740,8 @@ body {
 }
 .skip-link {
   position: absolute; left: var(--space-3); top: -4rem; z-index: 1000;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; min-height: var(--btn-h-touch);
+  padding: var(--space-2) var(--space-3); border-radius: var(--btn-radius);
   border: 1px solid var(--border-strong); background: var(--surface-0);
   color: var(--text); font-size: var(--fs-md); text-decoration: none;
 }
@@ -839,10 +920,10 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 }
 @media (max-width: 400px) {
   .topbar .tabs { gap: 0; }
-  .topbar .tabs .tab-btn { font-size: var(--fs-xs); padding-inline: 3px; }
+  .topbar .tabs .tab-btn { padding-inline: 3px; }
 }
 @media (max-width: 340px) {
-  .topbar .tabs .tab-btn { font-size: var(--fs-xs); padding-inline: 2px; }
+  .topbar .tabs .tab-btn { padding-inline: 2px; }
 }
 
 /* Site menu — a glass popover, never in flow */
@@ -3230,7 +3311,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     color: var(--text-faint); font: var(--fs-micro) var(--mono);
   }
   .native-equity-window[hidden] { display: none; }
-  .native-equity-window input { min-width: 0; flex: 1; accent-color: var(--accent); }
+  .native-equity-window input { min-width: 0; flex: 1; }
   #chart-equity { position: relative; }
 
 /* --------------------------------------------------------------------------
@@ -4482,11 +4563,6 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .fold-note > summary:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-@media (pointer: coarse) {
-  .fold-inline > summary,
-  .fold-note > summary { min-height: 44px; padding: 10px 12px; }
 }
 .hero-ops-group {
   grid-column: 1 / -1;
@@ -4987,7 +5063,10 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .site-menu-item.is-current::after { font-size: var(--fs-micro); }
 .site-menu-item.is-external::after { font-size: var(--fs-micro); }
 
-/* Allocate space from each English label before sharing the remaining width. */
+/* Allocate space from each English label before sharing the remaining width.
+   Keep 13px (--fs-sm) parity across desktop and standard mobile (>=361px);
+   only ultra-narrow viewports (<=360px) step down to 12px (--fs-xs) to stay
+   single-row and overflow-free. */
 @media (max-width: 1023px) {
   .topbar .tabs { gap: 0; padding: 0; margin-inline: 0; }
   .topbar .tabs .tab-btn {
@@ -4996,7 +5075,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     padding-inline: 2px;
     min-height: var(--btn-h-touch);
     border-radius: var(--btn-radius-pill);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     font-weight: 500;
     letter-spacing: -.01em;
     text-align: center;
@@ -5274,7 +5353,6 @@ body .topbar .site-menu-item.is-current {
   font-weight: 600;
 }
 body .site-menu-icon { width: 15px; height: 15px; }
-.dashboard .skip-link { min-height: 44px; }
 @media (min-width: 1280px) {
   .topbar, .topbar:has(.tabs) { padding-block: max(9px, env(safe-area-inset-top)) 9px; }
   .topbar-row { min-height: 44px; }
@@ -6231,7 +6309,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 .holdings-table.signal-matrix { width: 100%; min-width: 0; }
 .signal-matrix .sig-row { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
-  .signal-matrix .sig-row:hover > td { background: var(--glass-track); }
+  .signal-matrix .sig-row:hover { background-color: var(--glass-track); }
 }
 .signal-matrix .sig-row:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .signal-matrix .sig-lbl b { font-weight: 650; color: var(--text); }
@@ -6319,6 +6397,12 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
     border-radius: var(--radius);
     border: 1px solid var(--line-1);
     background: var(--surface-raise);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .holdings-table.signal-matrix tbody tr.sig-row:hover {
+      background-color: var(--glass-hover);
+      border-color: var(--glass-border-hover);
+    }
   }
   .holdings-table.signal-matrix tbody tr.sig-row:focus-visible {
     outline: var(--focus-ring);
@@ -6442,9 +6526,13 @@ button.macro-pill.is-zero .val { font-size: var(--fs-md); color: var(--text-tert
     color: var(--text-primary);
   }
 }
+/* Clickable candidate rows keep row hover distinct from the inline detail
+   button hover; DOM/ARIA row-vs-button layering stays untouched in this P3
+   pass so keyboard focus order remains stable. */
 .add-cand-row { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
-  .add-cand-row:hover > td { background: var(--glass-track); }
+  .add-cand-row:hover:not(:has(button:hover)) { background-color: var(--glass-track); }
+  .add-cand-row:hover:has(button:hover) { background-color: transparent; }
 }
 .add-cand-row:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .add-why-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
