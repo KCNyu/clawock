@@ -4240,7 +4240,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   font-variant-numeric: tabular-nums;
 }
 .filter-tab[aria-pressed="true"] .n { color: var(--accent-ink); }
-#book-table .book-row > td { padding-block:4px; border-bottom:1px solid var(--line-1); font:400 var(--fs-sm)/1.3 var(--mono); font-variant-numeric:tabular-nums; }
+#book-table .book-row > td { padding-block:4px; border-bottom:1px solid var(--line-1); font:400 var(--fs-sm)/1.3 var(--mono); }
 #book-table .book-row:nth-last-child(2) > td { border:0; }
 .book-label,#book-table .col-p2 { display:none; }
 #book-table .book-name { display:block; font:400 var(--fs-xs)/16px system-ui; color:var(--text-secondary); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:min(19vw,194px); }
@@ -4265,7 +4265,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   #book-table .book-row td:is(:nth-child(6),:nth-child(7)),#book-table th[data-sort="current_value"],#book-table .spark-col { display:none; }
   #book-table .book-name { max-width:100%; }
   #book-table .matrix-status { white-space:normal; gap:3px; max-width:100%; }
-  #book-table thead .book-status { width:auto; display:grid; place-items:center; }
+  #book-table :is(thead,tbody) .book-status { width:auto; display:grid; place-items:center; align-content:center; min-height:44px; }
   #book-table .matrix-status[data-short] span { display:none; }
   #book-table .matrix-status[data-short]::after { content:attr(data-short); }
 }
@@ -6064,8 +6064,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
   gap: var(--space-2); margin-bottom: var(--space-4);
 }
 .drw-stat {
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius);
-  background: var(--fill-inset); border: 1px solid var(--line-1);
+  padding: var(--space-2) var(--space-3);
   display: flex; flex-direction: column; gap: 2px;
 }
 .drw-stat span { font-size: var(--fs-micro); color: var(--text-tertiary); }
@@ -6588,7 +6587,7 @@ body[data-page] .field { box-shadow: none; }
 #book-table .elevated { --tone:var(--warning-ink); }
 #book-table .positive { --tone:var(--positive-ink); }
 #changes :is(.mover-card,.anomaly,.add-campaign-leg) { background:var(--fill-inset-2); border-radius:var(--radius-sm); padding:12px; }
-.cw-drawer-body .mover-card { background:none; border-radius:0; border:0; }
+.cw-drawer-body :is(.mover-card,.anomaly) { background:none; border-radius:0; border:0; }
 .cw-drawer-body .mover-card.up .tk { color:var(--positive); }
 .cw-drawer-body .mover-card.down .tk { color:var(--negative); }
 .bd-risk { padding:8px 0; font-size:var(--fs-xs); }
