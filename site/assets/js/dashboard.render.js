@@ -1603,7 +1603,7 @@
     for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
       for (const row of rows || []) {
         const note = [row.detail, row.action].filter(Boolean).map(riskText).join(" · ");
-        risk.push(`<div class="bd-note neg">${label} · ${escapeHtml(note || DASH)}</div>`);
+        risk.push(`<div class="bd-risk"><b>${label}</b>${escapeHtml(note || DASH)}</div>`);
       }
     }
     if (e.be) {
@@ -1814,6 +1814,8 @@
     const projectionDate = safe(DATA, "brief_projection", "as_of");
     const isSessionDate = day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day);
     const datedVerdict = isSessionDate(projectionDate);
+    const dateLabel = document.getElementById("book-date");
+    if (dateLabel) dateLabel.textContent = datedVerdict ? "简报 " + projectionDate : "简报日期未核实";
     let usedProjection = false;
     const rows = holds.map(h => {
       const e = ev[h.ticker] || {};
@@ -1858,12 +1860,18 @@
     const focusedRow = tbody.contains(document.activeElement)
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
+    const compactStatus = new Map([
+      ["趋势未知·短历史", "未知"], ["趋势off·观望", "观望"],
+      ["超卖·观望", "超卖"],
+    ]);
     const detailBuilders = new Map();
     const rowMeta = new Map();
     tbody.innerHTML = rows.map(({ h, e, q, v }) => {
       const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
       const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
         day => isSessionDate(day) && day > projectionDate);
+      const short = compactStatus.get(v.label);
+      const statusHint = short ? ` data-short="${escapeHtml(short)}" title="${escapeHtml(v.label)}" aria-label="${escapeHtml(v.label)}"` : "";
       const verdictSource = e.proj?.status
         ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新场次" : ""}</div>`
         : "";
@@ -1883,21 +1891,25 @@
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name">${escapeHtml(h.name || "")}</small></td>
-          <td class="name-cell col-p2">${escapeHtml(h.name || "")}</td>
-          <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
+          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
           <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num cell-stack">${sessionDetail}</td>
+          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}<div class="cell-sub ${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div></td>
           <td class="num cell-stack">
             <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>`;
     }).join("");
+    const empty = document.createElement("tr");
+    empty.className = "book-empty";
+    empty.innerHTML = '<td colspan="9">' + (rows.length ? "没有符合筛选条件的持仓" : "暂无持仓") + '</td>';
+    empty.hidden = rows.length > 0;
+    tbody.append(empty);
     tbody._bookDetailBuilders = detailBuilders;
     tbody._bookRowMeta = rowMeta;
     if (focusedTicker != null) {
@@ -1956,6 +1968,7 @@
           row.hidden = !match;
           if (match) count++;
         });
+        empty.hidden = count > 0;
         document.getElementById("book-result").textContent =
           filter.value === "alert" && rows.length && !rows[0].e.computed
             ? "硬闸数据不可用" : `${count} / ${rows.length} · 点击行从右侧抽屉看依据`;

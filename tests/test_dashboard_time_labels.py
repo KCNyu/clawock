@@ -164,7 +164,10 @@ def test_holdings_keep_brief_verdict_dated_beside_fresher_quant():
     js = r"""
 const assert = require('node:assert/strict');
 const tbody = { dataset: { wired: '1' }, querySelectorAll: () => [], contains: () => false };
-const document = { getElementById: id => id === 'book-tbody' ? tbody : null,
+const date = {};
+tbody.append = row => { tbody.empty = row; };
+const document = { createElement: () => ({}),
+                   getElementById: id => id === 'book-tbody' ? tbody : id === 'book-date' ? date : null,
                    querySelectorAll: () => [], querySelector: () => null };
 const DATA = { brief_projection: { as_of: '2026-12-03' } };
 const safe = (obj, ...keys) => keys.reduce((val, key) => val?.[key], obj);
@@ -172,7 +175,7 @@ const escapeHtml = String;
 const fmtMoney = String, fmtPct = String, numText = String, sparklineSVG = () => '';
 const finiteNumber = value => typeof value === "number" && Number.isFinite(value) ? value : null;
 const pnlClass = () => '', DASH = '—', bookSort = null;
-const flatHoldings = () => [{ ticker: 'CRCL', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
+let flatHoldings = () => [{ ticker: 'CRCL', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
 const bookEvidence = () => ({ CRCL: {
   q: { as_of: '2026-12-04', rsi14: 28.3, chandelier_stop: 132.536, stop_distance_pct: 31.1 },
   proj: { status: { label: '趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
@@ -180,15 +183,23 @@ const bookEvidence = () => ({ CRCL: {
 const renderBookHeat = () => {};
 """ + detail + render + r"""
 renderBook();
-assert.match(tbody.innerHTML, /趋势off·观望<\/span><div class="cell-sub">简报 2026-12-03 · 早于最新场次/);
+assert.match(tbody.innerHTML, /趋势off·观望.*早于最新场次/);
+assert.doesNotMatch(tbody.innerHTML, /简报/);
+assert.equal(date.textContent, "简报 2026-12-03");
+assert.equal(tbody.empty.hidden, true);
 const detailHtml = tbody._bookDetailBuilders.get('CRCL')();
+assert.match(detailHtml, /简报 2026-12-03 · 早于最新场次/);
 assert.match(detailHtml, /RSI 14.*28\.3/);
 assert.match(detailHtml, /止损距（当前价）.*25\.17/);
 assert.doesNotMatch(detailHtml, /31\.1%/);
 DATA.brief_projection.as_of = '2026-12-04';
 renderBook();
-assert.match(tbody.innerHTML, /简报 2026-12-04/);
+assert.equal(date.textContent, "简报 2026-12-04");
 assert.doesNotMatch(tbody.innerHTML, /早于最新场次/);
+flatHoldings = () => [];
+renderBook();
+assert.equal(tbody.empty.hidden, false);
+assert.match(tbody.empty.innerHTML, /暂无持仓/);
 """
     subprocess.run(["node", "-e", js], check=True)
 

@@ -16,8 +16,20 @@ async function holdings(page, key, width, verify) {
   const styles = await row.evaluate(tr => {
     const wrap = tr.closest(".table-wrap");
     const num = getComputedStyle(tr.lastElementChild);
+    const group = wrap.closest(".book-group") || wrap;
+    const heatCell = [...document.querySelectorAll(".bh-row:not(.bh-head) .bh-c")].find(e => e.offsetWidth);
     return {
-      radius: getComputedStyle(wrap).borderRadius,
+      radius: getComputedStyle(group).borderRadius,
+      groupInset: parseFloat(getComputedStyle(group).paddingLeft),
+      wrapper: getComputedStyle(wrap).borderRadius,
+      rule: getComputedStyle(wrap.querySelector("th")).borderBottomWidth,
+      status: tr.querySelector(".matrix-status").offsetHeight,
+      session: tr.querySelector(".book-session")?.offsetWidth,
+      heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
+      heatHeight: heatCell?.offsetHeight,
+      filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
+      hint: document.querySelector("#book-result").offsetHeight,
+      maxHeight: Math.max(...Array.from(tr.parentElement.querySelectorAll(".book-row"), r => r.offsetHeight)),
       surface: getComputedStyle(wrap).backgroundColor,
       header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
       inset: getComputedStyle(tr.firstElementChild).paddingLeft,
@@ -43,15 +55,98 @@ async function holdings(page, key, width, verify) {
     await row.click();
     assert.equal(await row.getAttribute("data-selected"), "1", key);
     await shot("drawer");
+    assert(await page.locator("#cw-drawer-body .bd-risk b").evaluateAll(labels =>
+      labels.every(el => el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight))), key);
+    assert(await page.locator("#cw-drawer-body .mover-card").evaluateAll(items =>
+      items.every(el => getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)")), key);
     await page.keyboard.press("Escape");
     await page.locator("#book-heat").scrollIntoViewIfNeeded();
     await shot("heat");
     await page.locator("#changes > summary").click();
     await page.locator("#changes").scrollIntoViewIfNeeded();
     await shot("changes");
+    assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
+      items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
     await page.locator("#changes > summary").click();
+    await page.locator("#book-sort").click();
+    await shot("more-sort");
+    await page.keyboard.press("Escape");
+    const filters = page.locator("#book-filters button");
+    await filters.first().focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true", key);
+    await shot("filter");
+    await filters.first().click();
+    // Drive the real zero-match branch without relying on today's portfolio.
+    await page.locator("#book-filter").evaluate(select => {
+      select.add(new Option("fixture", "empty-fixture"));
+      select.value = "empty-fixture";
+      select.dispatchEvent(new Event("change"));
+    });
+    assert(await page.locator(".book-empty").evaluate(row => row.innerText && row.offsetHeight >= 144), key);
+    await shot("empty");
+    await filters.first().click();
+    await page.locator("#book-filter option[value=empty-fixture]").evaluate(el => el.remove());
+    const panel = page.locator("#panel-drill");
+    const painted = await panel.getAttribute("data-painted");
+    const busy = await panel.getAttribute("aria-busy");
+    await panel.evaluate(el => {
+      el.removeAttribute("data-painted");
+      el.setAttribute("aria-busy", "true");
+      el.scrollTop = 0;
+      el.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    assert(await panel.locator(".skeleton").evaluate(el =>
+      el.children.length >= 9 && el.lastElementChild.offsetHeight === 48), key);
+    await shot("loading-fixture");
+    await panel.evaluate((el, attrs) => {
+      for (const [name, value] of Object.entries(attrs)) {
+        if (value == null) el.removeAttribute(name);
+        else el.setAttribute(name, value);
+      }
+    }, { "data-painted": painted, "aria-busy": busy });
+    assert(await page.locator("#book-table").evaluate(table => {
+      const chip = table.querySelector(".matrix-status").cloneNode(true);
+      table.querySelector(".book-status").append(chip);
+      const colors = ["critical", "elevated", "positive", "neutral"].map(level => {
+        chip.className = "matrix-status " + level;
+        return getComputedStyle(chip).backgroundColor;
+      });
+      chip.remove();
+      return new Set(colors).size === 4;
+    }), key);
+    const geometry = await page.locator("#book-table").evaluate(table => {
+      const rect = selector => table.querySelector(selector).getBoundingClientRect();
+      const status = rect("th.book-status"), price = rect('th[data-sort="current_price"] button');
+      const center = box => box.y + box.height / 2;
+      const right = el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+      const cells = [...table.querySelector(".book-row").cells].filter(el => el.offsetWidth);
+      const heads = [...table.querySelectorAll("th")].filter(el => el.offsetWidth);
+      return {
+        baseline: Math.abs(center(status) - center(price)),
+        edge: Math.max(...heads.map((th, i) => th.matches(".num[data-sort]")
+          ? Math.abs(right(th.querySelector("button")) - right(cells[i])) : 0)),
+        statusWidth: status.width, tickerWidth: cells[0].offsetWidth,
+        chipHeight: Math.max(...Array.from(table.querySelectorAll(".matrix-status"), el => el.offsetHeight)),
+      };
+    });
+    styles.geometry = geometry;
+    assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
+    if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
+    else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
     assert.equal(styles.radius, "10px", key);
-    assert.equal(styles.heat, "10px", key);
+    assert.equal(styles.heat, "0px", key);
+    assert.equal(styles.wrapper, "0px", key);
+    assert.equal(styles.rule, "1px", key);
+    assert(styles.groupInset >= 16 && styles.status >= 24, key);
+    assert.equal(styles.session > 0, width >= 1024, key);
+    assert(styles.maxHeight <= (width >= 1024 ? 52 : width >= 768 ? 56 : 64), JSON.stringify(styles));
+    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.hint, key);
+    if (styles.heatHeight) {
+      assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
+      assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
+    }
+    assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
     assert.equal(styles.chip, "999px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);

@@ -1869,7 +1869,7 @@
           const oldMark = opt.querySelector(".cw-select-mark");
           if (oldMark) oldMark.remove();
           if (isMatch) {
-            matchedLabel = (opt.textContent || "").trim();
+            matchedLabel = (opt.querySelector("span")?.textContent || opt.textContent || "").trim();
             const mark = document.createElement("span");
             mark.className = "cw-select-mark";
             mark.setAttribute("aria-hidden", "true");
