@@ -6,7 +6,7 @@ const { chromium, webkit } = require("playwright");
 const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
   require("./dashboard_tab_runtime.spec.js");
 
-const sizes = [[375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1440, 900]];
+const sizes = [[375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 const out = "dashboard-engines";
 const results = {};
 const failures = [];
@@ -39,6 +39,17 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     }
     const readyMs = Date.now() - start;
     if (phase === "after") {
+      if (tab === "hero") {
+        const deltas = page.locator("#hero-rail .hero-rail-d");
+        assert.equal(await deltas.count(), 2);
+        assert(await deltas.evaluateAll(rows => rows.every(el =>
+          el.scrollWidth <= el.clientWidth + 1)), key + " exposure change overflow");
+      }
+      if (tab === "market") {
+        for (const id of ["catalysts-list", "infl-feed", "news-digest"]) {
+          assert.equal(await page.locator("#" + id).evaluate(el => getComputedStyle(el).maxHeight), "none");
+        }
+      }
       const tabs = page.locator(".topbar .tab-btn");
       assert.deepEqual(await tabs.allTextContents(),
         ["Overview", "Holdings", "Risk", "Signals", "Plan", "Reflect"]);
@@ -231,6 +242,15 @@ async function loadingStates(browser, base) {
   });
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.locator("#panel-hero .skeleton").waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const skeleton = page.locator("#panel-hero .skeleton");
+  assert(await skeleton.evaluate(el => {
+    const box = el.firstElementChild.getBoundingClientRect();
+    return box.left > 0 && box.right < innerWidth &&
+      getComputedStyle(el).animationName === "none" &&
+      getComputedStyle(el.parentElement, "::before").content.includes("正在加载") &&
+      [...el.children].every(row => parseFloat(getComputedStyle(row).borderRadius) >= 6);
+  }));
   await page.screenshot({ path: prefix + "-loading.png" });
   release();
   await page.locator("#load-notice button").waitFor();
@@ -253,6 +273,9 @@ async function loadingStates(browser, base) {
     return button.disabled && button.getAttribute("aria-busy") === "true" && performance.now() - start <= 100;
   });
   assert(feedback);
+  assert(await skeleton.isHidden());
+  assert.equal(await page.locator("#panel-hero .overview-command").evaluate(el =>
+    getComputedStyle(el).opacity), "1");
   await page.screenshot({ path: prefix + "-refresh.png" });
   finish();
   await page.locator("#load-notice button").waitFor();
