@@ -294,7 +294,10 @@ def _event_section(header, rows):
     lines = section(header, rows)
     out = []
     for line in lines:
-        if out and line.startswith('|') != out[-1].startswith('|'):
+        if out and (
+            line.startswith('|') != out[-1].startswith('|')
+            or (out[-1].startswith(BULLET) and line and not line.startswith((BULLET, '|')))
+        ):
             out.append('')
         out.append(line)
     return out
@@ -948,7 +951,7 @@ def prose_markdown(prose: str) -> str:
     return '\n'.join(out).strip()
 
 
-def prose_points(text: str) -> str:
+def prose_points(text: str, *, bullets: bool = True) -> str:
     """Keep short copy and existing Markdown intact. Never summarize a claim."""
     result = []
     for line in text.split('\n'):
@@ -956,7 +959,8 @@ def prose_points(text: str) -> str:
                 or re.match(r'\d+[.)] ', line)):
             result.append(line)
         else:
-            result.extend(bullet(part) for part in re.split(r'(?<=[。！？])(?=[^”’」』）】。！？])', line))
+            parts = re.split(r'(?<=[。！？])(?=[^”’」』）】。！？])', line)
+            result.extend(bullet(part) if bullets else part for part in parts)
     return '\n'.join(result)
 
 
@@ -1452,6 +1456,42 @@ def _structured_claim_echoes(plan_context, holding_policies, risk_followups,
     return action_echoes, risk_echoes
 
 
+def claim_echo_sets(*, plan_context=None, holding_policies=None,
+                    risk_followups=None, risk_debts=None,
+                    suppressed_claim_lines=None) -> tuple[set[str], set[str]]:
+    """Structured plan/risk claim echoes shared by scheduled reports and intraday cards."""
+    action_echoes, risk_echoes = _structured_claim_echoes(
+        plan_context, holding_policies, risk_followups, risk_debts)
+    if isinstance(suppressed_claim_lines, dict):
+        for key, target in (('action', action_echoes), ('risk', risk_echoes)):
+            values = suppressed_claim_lines.get(key)
+            if isinstance(values, (set, frozenset, list, tuple)):
+                target.update(v for v in values if isinstance(v, str) and v)
+    return action_echoes, risk_echoes
+
+
+def format_intraday_judgment(body: str, *, plan_context=None, holding_policies=None,
+                             risk_followups=None, risk_debts=None,
+                             suppressed_claim_lines=None) -> str:
+    """Suppress already-displayed plan/risk claim echoes and quote intraday judgment."""
+    action_echoes, risk_echoes = claim_echo_sets(
+        plan_context=plan_context,
+        holding_policies=holding_policies,
+        risk_followups=risk_followups,
+        risk_debts=risk_debts,
+        suppressed_claim_lines=suppressed_claim_lines,
+    )
+    kept = _filter_section_commentary((body or '').splitlines(), action_echoes | risk_echoes)
+    if not kept:
+        return ''
+    cleaned: list[str] = []
+    for line in kept:
+        if not line.strip() and cleaned and not cleaned[-1].strip():
+            continue
+        cleaned.append(line)
+    return quote(prose_points('\n'.join(cleaned), bullets=False))
+
+
 def _filter_section_commentary(section_lines: list[str], echoes: set[str]) -> list[str]:
     kept = []
     for line in section_lines:
@@ -1493,11 +1533,13 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     has_action_sec = lines.count(action_hdr) == 1
     has_risk_sec = lines.count(risk_hdr) == 1
 
-    action_echoes, risk_echoes = _structured_claim_echoes(
-        plan_context, holding_policies, risk_followups, risk_debts)
-    if isinstance(suppressed_claim_lines, dict):
-        action_echoes |= set(suppressed_claim_lines.get('action') or ())
-        risk_echoes |= set(suppressed_claim_lines.get('risk') or ())
+    action_echoes, risk_echoes = claim_echo_sets(
+        plan_context=plan_context,
+        holding_policies=holding_policies,
+        risk_followups=risk_followups,
+        risk_debts=risk_debts,
+        suppressed_claim_lines=suppressed_claim_lines,
+    )
 
     structured_plans = (_build_structured_plans(
         plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts)
