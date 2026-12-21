@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T21:19:20.159007+00:00",
+  "generated_at": "2026-12-21T23:25:44.070502+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,19 +25,50 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 17,
+    "total": 12,
     "held_hits": 0,
     "new_ideas": 5,
-    "sector_hits": 10
+    "sector_hits": 4
   },
   "items": [
     {
       "author": "Burry",
+      "text": "Michael Burry Switches to Nvidia Calls as NVDA Stock Rebounds Nearly 20%",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNR2lvTmhkNzhpY1FQUmpuTGRpTi1YWlNkWVBaYUZhVlRQUzY4T1VidkZBRlVkMmFpclFwRGFsbmUtbENxRVF4aHFURlZRUmxXU2lIdTNiQm9DZUJRWXNTNlc2cVlQTmxrc0xoWi1odFc2NDAzRzByRWF1UXoyNVF1cXhid3FmUm9FMHZILWVNWDJzSGFuTTBReUhEYTdlMU9D?oc=5",
+      "published": "2026-12-21T22:48:16+00:00",
+      "origin": "gnews-rss",
+      "source": "Coinpaper",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "GPU"
+      ],
+      "sector_holdings": [
+        "00100"
+      ],
+      "stance": "endorse",
+      "relevance": 84,
+      "summary_cn": "据报道迈克尔·伯利转而建立英伟达看涨期权头寸，看好其在股价反弹近20%后的后续表现。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
       "text": "Michael Burry Says Oracle ‘Could Fail’ If OpenAI Falters",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOdWxyeVBuVmt2dnhFNnRTS0gxWDdZbTVIU2p2Z2k5M2dCVnBtOHlMZ0pqLXhyVFRRMzhzQ3E2VVlLZE1TdDNWLUo0TGppc2NEcURQTGprZHV3VG0ya2Vwc0ZnS1djNDE2cndiUmNJUnJuYUlxdWVVX3FXYV8wZ3FjWnlpRHBvY0Q4U1ZXbzc4Ymg3LWQzYXFsb0hsS3VOTVdnWXJ0Q0VIVnRXWHVEbG4wOE1zcw?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQVzlMQVR2cjJZQ1REQldiam9EVGdKTUV1aVAtekFIc1BKUTJhUFZQZkFOdng1a094em1jTG9DUVJadUpCd3ppOWFWNjZTU2twU3RSek1pd2dBOG84bFVOV2RkbjI1VTdYbFJBU3dhSVdBWVBzU1B2VGowbXFUX2VKRDdJMWk4QWVCTjhYdTFiSnJZMXAyX0xCYjZSR3EzQ21DWDE1LWJWZ2VnTTY5bkJxRQ?oc=5",
       "published": "2026-12-21T14:47:50+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Benzinga",
       "tickers": [
         "ORCL"
       ],
@@ -51,49 +82,11 @@
         "数据库"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道，Michael Burry认为如果OpenAI失势，甲骨文可能失败，对甲骨文及AI基础设施链条持负面看法。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Cars Will Shrink to About 5% of Tesla's Revenue. Here's What the Other 95% Is Worth Today.",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 15:49:01 GMT",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "机器人",
-        "人工智能"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 69,
-      "summary_cn": "据报道，Elon Musk称汽车业务未来可能仅占特斯拉收入的约5%，意味着汽车销售不再是其价值核心。",
+      "relevance": 80,
+      "summary_cn": "据报道迈克尔·伯利警告Oracle可能在OpenAI失利时面临失败风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -109,30 +102,54 @@
       "source": "24/7 Wall St.",
       "tickers": [
         "NVDA",
-        "AMZN",
         "VST"
       ],
       "held": [],
       "new_ideas": [
-        "AMZN",
         "NVDA",
         "VST"
       ],
       "sectors": [
-        "AI算力",
-        "云计算",
+        "半导体",
+        "AI",
         "核电",
         "电力"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "neutral",
       "relevance": 65,
-      "summary_cn": "报道称英伟达上涨1%，亚马逊签署20年核能供电协议后Vistra上涨6%，市场关注AI算力与核电资产。",
+      "summary_cn": "报道称英伟达上涨1%，而亚马逊一份为期20年的核电供电协议推动Vistra股价上涨6%。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
+      "published": "2026-12-21T04:43:00+00:00",
+      "origin": "gnews-rss",
+      "source": "AAstocks",
+      "tickers": [
+        "09992"
+      ],
+      "held": [],
+      "new_ideas": [
+        "09992"
+      ],
+      "sectors": [
+        "消费",
+        "潮玩",
+        "零售"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "媒体报道称段永平出席泡泡玛特纽约旗舰店开幕，相关报道同时提及其持有的泡泡玛特账面浮亏约10亿港元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -155,14 +172,13 @@
         "ACHR"
       ],
       "sectors": [
-        "电动垂直起降航空",
         "低空经济",
-        "航天"
+        "eVTOL"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 58,
-      "summary_cn": "ARK Invest买入901,777股Archer Aviation，占ARKK权重0.05%，属于规模较小的常规加仓。",
+      "relevance": 52,
+      "summary_cn": "ARK Invest在2026年12月17日的每日调仓中买入901,777股Archer Aviation，占ARKK权重0.05%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -170,62 +186,24 @@
       }
     },
     {
-      "author": "段永平",
-      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
-      "published": "2026-12-21T04:43:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AAstocks",
-      "tickers": [
-        "09992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "09992.HK"
-      ],
-      "sectors": [
-        "潮玩",
-        "消费",
-        "中国消费",
-        "港股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道，段永平出席泡泡玛特纽约旗舰店活动；王宁称LABUBU短期波动未必是坏事，事件未显示段永平新增交易。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
       "author": "Burry",
-      "text": "‘Big Short’ Michael Burry Is Getting Closer To Shorting Anthropic — Says 2027 Will Reveal AI Bubble Has Already Popped",
-      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxNRG9EUGN2REdLMHlQY2RoYzkzNVJ6NjQ4OUMyekk2ZXFyZmMzZ0ViOXVWY01yTEFQMVUzalZrd2k2bVllczQ0T0QxYnZYaTY2Y081ZWZzVWNyUHRxTlhMUnhKTWFrSVd2YkVyNHRmRXNnWGotbFFTUmRIZG9ObEZNX0VPY0o0WjJMd1FfZjFhUlNfTVphaVdCSFFuVU9ScmdEWjRaNTVlT2ttR0QtUHI1RHV1WXYwQk51aWloTEI4U0pFaEtQbExSRVRHLUpjMGt6Mmx2LXg3eDJxNkJCV2FuUWstU1g1OTJN?oc=5",
-      "published": "2026-12-21T08:29:00+00:00",
+      "text": "Michael Burry Says He's Getting Close to Shorting Anthropic After a 27% Weekly Surge. Here's What It Means for a 65-Year-Old With $150,000 in ANT Stock",
+      "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxORzVmbGQxZExGbVBLaHpLckxTT0I2R2plTG43dFlLWS1WRC1KYTRMYjdFTktrb1B4UnpBM2dKMUNDYmppenNPS1hVYTl3SWZxV2ZiM1B2ZzNHVWFhLXN3X05heUdIY0x4eHpXRms5MFQ0c3VmV0JjNG1hMnRSdjdJbDF3REJRdkVUejBUbTNHREJnQ0NjN2Y4RldfZjJvTzBoTHlzSDBwREtwNnlvZ2xUb0h0WVMxc2h0MWVTVW92eWUySXRHOVR5ZVZKc1JTYl9XZHYydkJNdlRvdExKcklzTndCWnB1MS1jTWMtYTR6blN0WkN6OTJjcUh0YzBuNERpRjB1LVpaa3plZWxEZTltSVdCdUd0bjhK?oc=5",
+      "published": "2026-12-21T14:21:00+00:00",
       "origin": "gnews-rss",
-      "source": "Stocktwits",
+      "source": "24/7 Wall St.",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "生成式AI"
+        "AI"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，Michael Burry表示正接近做空未上市的Anthropic，并认为2027年将揭示AI泡沫已经破裂。",
+      "relevance": 82,
+      "summary_cn": "据报道迈克尔·伯利称在Anthropic一周上涨27%后已接近做空，并认为2027年将揭示AI泡沫已经破裂。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -242,113 +220,18 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI数据中心",
-        "算力基础设施",
-        "电力",
-        "美国经济"
+        "AI",
+        "数据中心",
+        "电力基础设施"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
       "stance": "endorse",
-      "relevance": 62,
-      "summary_cn": "特朗普呼吁计划建设数据中心的投资者前往阿拉巴马、路易斯安那和西弗吉尼亚州，释放当地承接算力基础设施投资的政策信号。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：港股尋底不等於見底",
-      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPMFR5WTZ0YTlOOE9OSVFMVDVQQmx2SnNQS3RIZUx2UWFBeXJsSjFNUllOaTI3eUZyd0MtMk5nSjhoU2luc2ZjRTNhQ0dTWU03ZUJzTGZZVjQzVkxvY0pxT2ZlWU5qSlNFWFNQTzhOSzNZbVBDdl96c3dKamQ4TmNDMjJmZHdrOHBGekhBMnV4WC1Ganl4UEZUX3JRaG5RZlB0SjZIeUVDaWlQZjNBNS0zOEVMMzdLRW5sa1F6dC1kQmtQUEwwemRkTEtFazItcGVxLW80ajJCY1RUOWI1OU5icW1JcWRULVU?oc=5",
-      "published": "2026-12-20T16:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "中国资产"
-      ],
-      "sector_holdings": [
-        "00100",
-        "02208",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "据报道，洪灏认为港股寻底并不等同于已经见底，对港股走势保持谨慎偏空态度。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "Senate must pass stock-buying ban now",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOZDBZazhuLWNzc0RKX3BfVjRQNG9VaFFjUkZSSXQ0RzVyY2plUlJUVXlPOEk3bXVFMEpzODFsLUZmYXdwSFU5aGgyQ2hGMWp4bDYzOEdjV2dFSWh0c1BsTGZ5S0ZvYWVqUExpbjBNYUhfZGJhcG1yT0QwMVFVVUh5cTNxYXVTMENqblUwZGpNQ2toMWFQdlVncQ?oc=5",
-      "published": "2026-12-21T19:26:10+00:00",
-      "origin": "gnews-rss",
-      "source": "Washington Times",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国会监管",
-        "股票交易",
-        "资本市场"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "CRCL"
-      ],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "Pelosi呼吁参议院立即通过禁止国会议员炒股法案，强化美国国会议员股票交易监管预期。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Trump makes a case for global deregulation in front of G20 and the world: https://justthenews.com/government/white-house/trump-makes-case-global-deregulation-front-g20-and-world",
-      "url": "https://www.trumpstruth.org/statuses/44024",
-      "published": "2026-12-21T04:06:09+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "全球监管放松",
-        "资本市场",
-        "科技",
-        "加密货币"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "CRCL"
-      ],
-      "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "特朗普在G20场合主张全球放松监管，释放利好科技、金融及数字资产行业的政策信号。",
+      "relevance": 72,
+      "summary_cn": "特朗普鼓励数据中心开发商赴阿拉巴马、路易斯安那和西弗吉尼亚投资建设数据中心。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -357,24 +240,25 @@
     },
     {
       "author": "Musk",
-      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
+      "text": "Elon Musk and SpaceX Donate $20 Billion to Trump Accounts for Children",
       "url": "",
-      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "published": "Mon, 21 Dec 2026 21:06:30 GMT",
       "origin": "gnews-rss",
       "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私人市场资产"
+        "航天"
       ],
       "sector_holdings": [
-        "SPCH"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据报道，Musk与SpaceX向儿童投资账户捐赠价值200亿美元的SpaceX股份，相关股份已开始进入相关账户。",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克与SpaceX向面向儿童的“Trump Accounts”捐赠了价值约200亿美元的股份。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -382,143 +266,28 @@
       }
     },
     {
-      "author": "洪灏",
-      "text": "強積金「全自由行」首階段周一正式實施 有顧問籲勿急於轉移供款",
-      "url": "https://news.google.com/rss/articles/CBMiiwNBVV95cUxOYll3OUpZclJRbkZnaDU2LWhRdGN5eEdXck51a0xhSUszeHFieXVjWm5vZjRQX3MwOWxUbnE0US1sWmF3SGxXSFFJdURuSnQzWXl3eWRrZDJfNkNpaVFfa0xwVjlBZjNFU2VzYlhfVE9hSXl5a3loRTFURGVFVUhobmg1OU1HQmc5T0lrZDB5S3lacWdzSXhjQVphSGNFQWk3SEdDNWNKd1dTMlRiaDNpX3p6UlVBT3ZGclc3MkJib3N4bHp0d3FDWnBZYUU4VmgyMk5JYVJ2OVFaVDFfMzZhblZvZ1BrLTYzQ29iYzRGdFpKNjJSY2s0c2hNZGx4U1M1V20yN2pKbkdLVkFBYWcxOTlRWk5nVUk2NDBYZmNtWGFtTVZ1WEQyV21KU21nbWc3V1k1cE5WZjF0b09GSGstV3BfSURXakpVQS00OTY0Y2JDRmdJck5FekpuUVBnVTVMVk9rWFFFX0ZKS0FvSEJveDNrcFpkWktyeHdkeFVtNS1hU2diQ1J1MEVmOA?oc=5",
-      "published": "2026-12-20T11:59:00+00:00",
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. Here's how to claim them.",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 17:15:26 GMT",
       "origin": "gnews-rss",
-      "source": "TVB",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港强积金",
-        "退休储蓄",
-        "港股资金流"
+        "航天"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 54,
-      "summary_cn": "据报道，香港强积金全面自由行首阶段正式实施，但有顾问建议勿急于转移供款，影响长期港股资金预期。",
+      "relevance": 64,
+      "summary_cn": "媒体报道称马斯克向儿童赠送SpaceX股份，相关股份已进入“Trump Accounts”。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "開市話你知(21/12/2026) 恒指高開30點 老鋪黃金升3%領跑藍籌",
-      "url": "https://news.google.com/rss/articles/CBMi7wJBVV95cUxQZlJ3OHRQS0tzY3QydEM2OG1tLVd5NWRkVkU0TjRRTE9yajJ2OXdpSkpLZVktaGVhV2JGVm5YWTlPbWVHY3ViRVd6ZW5vQURxbUpUTUduMnlza1NuV1V1dU1NMFJyUmoxNG5ySWJjaGhITHJ2VW0yX1pWREVjTExNTW9kSXpQS19wWk5FeUtpX19jTGFqVVE0VnVMajhISlJLM1FFeF92OGItaTRjNEs0Sl9RdVh3RWdGRTZKQmg5MzM3V2VGSVNjTXdqdzRGdHl1cUlsZE4xaVFRbUJESGJRMlR0eVZNRHgyN3NCV2ZTZ3oyZmNSRVFRcThTVzBIbFZBS09IZXlza05MVGpsdDNJQVN4M0IxRTg2d0JxYlJlbURkY2dFSy1GdVZ0WXJzUU85VVJJcWJrTEhmcEdiX1pFYmJ2QUd6b1RZanlmSGRRbGhWT2UyNXFJbEM4SnQ4TjE4ZnpvUTk0aFllaHEzRjRr?oc=5",
-      "published": "2026-12-21T02:20:42+00:00",
-      "origin": "gnews-rss",
-      "source": "i-CABLE",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "黄金",
-        "贵金属",
-        "恒生指数"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 52,
-      "summary_cn": "据报道，恒指高开30点且老铺黄金领涨蓝筹，反映港股与黄金板块当时的盘面偏好。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Mainstream media ignores positive Trump economic indicators in jobs, spending and income data: https://justthenews.com/nation/economy/top-positive-us-economic-indicators-mainstream-media-not-reporting",
-      "url": "https://www.trumpstruth.org/statuses/44027",
-      "published": "2026-12-21T04:40:48+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美国经济",
-        "就业",
-        "消费",
-        "收入"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 50,
-      "summary_cn": "特朗普强调美国就业、消费和收入等经济指标表现强劲，释放利好美国经济与周期资产的信号。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Spy agency watchdog makes three ‘urgent concern’ referrals, including China election interference: https://justthenews.com/government/security/spy-agency-watchdog-makes-three-urgent-concern-referrals-including-china",
-      "url": "https://www.trumpstruth.org/statuses/44023",
-      "published": "2026-12-21T04:06:32+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中美关系",
-        "地缘政治",
-        "选举干预"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 49,
-      "summary_cn": "报道称美国情报监察机构将中国选举干预列为需紧急关注的事项，提示中美关系可能继续影响市场风险偏好。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Gulf oil exports hit pre-war levels, blunting Iran's Hormuz leverage amid effective U.S. blockade: https://justthenews.com/government/diplomacy/gulf-oil-exports-hit-pre-war-levels-blunting-irans-hormuz-leverage-amid",
-      "url": "https://www.trumpstruth.org/statuses/44028",
-      "published": "2026-12-21T04:40:20+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "原油",
-        "海湾石油出口",
-        "霍尔木兹海峡",
-        "伊朗"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "报道指海湾地区石油出口已恢复至战前水平并削弱伊朗对霍尔木兹海峡的筹码，影响原油供应与油价预期。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -535,16 +304,64 @@
       "sectors": [
         "地缘政治",
         "国防",
-        "伊朗",
-        "核能",
+        "能源",
         "原油"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "特朗普称民主党阻挠国防授权法案妨碍对伊朗采取军事行动，并强调伊朗不会获得核武器，凸显地缘与能源市场风险。",
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "特朗普抨击民主党阻碍国防授权拨款，称伊朗正考虑投降或达成协议，并称美国将阻止伊朗获得核武器。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "Gulf oil exports hit pre-war levels, blunting Iran's Hormuz leverage amid effective U.S. blockade: https://justthenews.com/government/diplomacy/gulf-oil-exports-hit-pre-war-levels-blunting-irans-hormuz-leverage-amid",
+      "url": "https://www.trumpstruth.org/statuses/44028",
+      "published": "2026-12-21T04:40:20+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "能源",
+        "原油",
+        "地缘政治",
+        "航运"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "报道称海湾地区石油出口已恢复至战前水平，削弱了伊朗通过霍尔木兹海峡施加能源压力的筹码。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Senate must pass stock-buying ban now",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOZDBZazhuLWNzc0RKX3BfVjRQNG9VaFFjUkZSSXQ0RzVyY2plUlJUVXlPOEk3bXVFMEpzODFsLUZmYXdwSFU5aGgyQ2hGMWp4bDYzOEdjV2dFSWh0c1BsTGZ5S0ZvYWVqUExpbjBNYUhfZGJhcG1yT0QwMVFVVUh5cTNxYXVTMENqblUwZGpNQ2toMWFQdlVncQ?oc=5",
+      "published": "2026-12-21T19:26:10+00:00",
+      "origin": "gnews-rss",
+      "source": "Washington Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "资本市场监管",
+        "国会"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "报道援引佩洛西的立场称参议院应立即通过禁止国会议员炒股法案。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -554,11 +371,42 @@
   "new_ideas": [
     {
       "author": "Burry",
+      "text": "Michael Burry Switches to Nvidia Calls as NVDA Stock Rebounds Nearly 20%",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNR2lvTmhkNzhpY1FQUmpuTGRpTi1YWlNkWVBaYUZhVlRQUzY4T1VidkZBRlVkMmFpclFwRGFsbmUtbENxRVF4aHFURlZRUmxXU2lIdTNiQm9DZUJRWXNTNlc2cVlQTmxrc0xoWi1odFc2NDAzRzByRWF1UXoyNVF1cXhid3FmUm9FMHZILWVNWDJzSGFuTTBReUhEYTdlMU9D?oc=5",
+      "published": "2026-12-21T22:48:16+00:00",
+      "origin": "gnews-rss",
+      "source": "Coinpaper",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "GPU"
+      ],
+      "sector_holdings": [
+        "00100"
+      ],
+      "stance": "endorse",
+      "relevance": 84,
+      "summary_cn": "据报道迈克尔·伯利转而建立英伟达看涨期权头寸，看好其在股价反弹近20%后的后续表现。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
       "text": "Michael Burry Says Oracle ‘Could Fail’ If OpenAI Falters",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOdWxyeVBuVmt2dnhFNnRTS0gxWDdZbTVIU2p2Z2k5M2dCVnBtOHlMZ0pqLXhyVFRRMzhzQ3E2VVlLZE1TdDNWLUo0TGppc2NEcURQTGprZHV3VG0ya2Vwc0ZnS1djNDE2cndiUmNJUnJuYUlxdWVVX3FXYV8wZ3FjWnlpRHBvY0Q4U1ZXbzc4Ymg3LWQzYXFsb0hsS3VOTVdnWXJ0Q0VIVnRXWHVEbG4wOE1zcw?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQVzlMQVR2cjJZQ1REQldiam9EVGdKTUV1aVAtekFIc1BKUTJhUFZQZkFOdng1a094em1jTG9DUVJadUpCd3ppOWFWNjZTU2twU3RSek1pd2dBOG84bFVOV2RkbjI1VTdYbFJBU3dhSVdBWVBzU1B2VGowbXFUX2VKRDdJMWk4QWVCTjhYdTFiSnJZMXAyX0xCYjZSR3EzQ21DWDE1LWJWZ2VnTTY5bkJxRQ?oc=5",
       "published": "2026-12-21T14:47:50+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Benzinga",
       "tickers": [
         "ORCL"
       ],
@@ -572,49 +420,11 @@
         "数据库"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道，Michael Burry认为如果OpenAI失势，甲骨文可能失败，对甲骨文及AI基础设施链条持负面看法。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says Cars Will Shrink to About 5% of Tesla's Revenue. Here's What the Other 95% Is Worth Today.",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 15:49:01 GMT",
-      "origin": "gnews-rss",
-      "source": "The Motley Fool",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "机器人",
-        "人工智能"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 69,
-      "summary_cn": "据报道，Elon Musk称汽车业务未来可能仅占特斯拉收入的约5%，意味着汽车销售不再是其价值核心。",
+      "relevance": 80,
+      "summary_cn": "据报道迈克尔·伯利警告Oracle可能在OpenAI失利时面临失败风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -630,30 +440,54 @@
       "source": "24/7 Wall St.",
       "tickers": [
         "NVDA",
-        "AMZN",
         "VST"
       ],
       "held": [],
       "new_ideas": [
-        "AMZN",
         "NVDA",
         "VST"
       ],
       "sectors": [
-        "AI算力",
-        "云计算",
+        "半导体",
+        "AI",
         "核电",
         "电力"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "neutral",
       "relevance": 65,
-      "summary_cn": "报道称英伟达上涨1%，亚马逊签署20年核能供电协议后Vistra上涨6%，市场关注AI算力与核电资产。",
+      "summary_cn": "报道称英伟达上涨1%，而亚马逊一份为期20年的核电供电协议推动Vistra股价上涨6%。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
+      "published": "2026-12-21T04:43:00+00:00",
+      "origin": "gnews-rss",
+      "source": "AAstocks",
+      "tickers": [
+        "09992"
+      ],
+      "held": [],
+      "new_ideas": [
+        "09992"
+      ],
+      "sectors": [
+        "消费",
+        "潮玩",
+        "零售"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "媒体报道称段永平出席泡泡玛特纽约旗舰店开幕，相关报道同时提及其持有的泡泡玛特账面浮亏约10亿港元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -676,50 +510,15 @@
         "ACHR"
       ],
       "sectors": [
-        "电动垂直起降航空",
         "低空经济",
-        "航天"
+        "eVTOL"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 58,
-      "summary_cn": "ARK Invest买入901,777股Archer Aviation，占ARKK权重0.05%，属于规模较小的常规加仓。",
+      "relevance": 52,
+      "summary_cn": "ARK Invest在2026年12月17日的每日调仓中买入901,777股Archer Aviation，占ARKK权重0.05%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
-      "published": "2026-12-21T04:43:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AAstocks",
-      "tickers": [
-        "09992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "09992.HK"
-      ],
-      "sectors": [
-        "潮玩",
-        "消费",
-        "中国消费",
-        "港股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道，段永平出席泡泡玛特纽约旗舰店活动；王宁称LABUBU短期波动未必是坏事，事件未显示段永平新增交易。",
-      "news_facts": {
-        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -728,27 +527,23 @@
   "sector_hits": [
     {
       "author": "Burry",
-      "text": "‘Big Short’ Michael Burry Is Getting Closer To Shorting Anthropic — Says 2027 Will Reveal AI Bubble Has Already Popped",
-      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxNRG9EUGN2REdLMHlQY2RoYzkzNVJ6NjQ4OUMyekk2ZXFyZmMzZ0ViOXVWY01yTEFQMVUzalZrd2k2bVllczQ0T0QxYnZYaTY2Y081ZWZzVWNyUHRxTlhMUnhKTWFrSVd2YkVyNHRmRXNnWGotbFFTUmRIZG9ObEZNX0VPY0o0WjJMd1FfZjFhUlNfTVphaVdCSFFuVU9ScmdEWjRaNTVlT2ttR0QtUHI1RHV1WXYwQk51aWloTEI4U0pFaEtQbExSRVRHLUpjMGt6Mmx2LXg3eDJxNkJCV2FuUWstU1g1OTJN?oc=5",
-      "published": "2026-12-21T08:29:00+00:00",
+      "text": "Michael Burry Says He's Getting Close to Shorting Anthropic After a 27% Weekly Surge. Here's What It Means for a 65-Year-Old With $150,000 in ANT Stock",
+      "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxORzVmbGQxZExGbVBLaHpLckxTT0I2R2plTG43dFlLWS1WRC1KYTRMYjdFTktrb1B4UnpBM2dKMUNDYmppenNPS1hVYTl3SWZxV2ZiM1B2ZzNHVWFhLXN3X05heUdIY0x4eHpXRms5MFQ0c3VmV0JjNG1hMnRSdjdJbDF3REJRdkVUejBUbTNHREJnQ0NjN2Y4RldfZjJvTzBoTHlzSDBwREtwNnlvZ2xUb0h0WVMxc2h0MWVTVW92eWUySXRHOVR5ZVZKc1JTYl9XZHYydkJNdlRvdExKcklzTndCWnB1MS1jTWMtYTR6blN0WkN6OTJjcUh0YzBuNERpRjB1LVpaa3plZWxEZTltSVdCdUd0bjhK?oc=5",
+      "published": "2026-12-21T14:21:00+00:00",
       "origin": "gnews-rss",
-      "source": "Stocktwits",
+      "source": "24/7 Wall St.",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "生成式AI"
+        "AI"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 68,
-      "summary_cn": "据报道，Michael Burry表示正接近做空未上市的Anthropic，并认为2027年将揭示AI泡沫已经破裂。",
+      "relevance": 82,
+      "summary_cn": "据报道迈克尔·伯利称在Anthropic一周上涨27%后已接近做空，并认为2027年将揭示AI泡沫已经破裂。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -765,113 +560,18 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI数据中心",
-        "算力基础设施",
-        "电力",
-        "美国经济"
+        "AI",
+        "数据中心",
+        "电力基础设施"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
-        "07226",
-        "07709"
+        "07226"
       ],
       "stance": "endorse",
-      "relevance": 62,
-      "summary_cn": "特朗普呼吁计划建设数据中心的投资者前往阿拉巴马、路易斯安那和西弗吉尼亚州，释放当地承接算力基础设施投资的政策信号。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：港股尋底不等於見底",
-      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPMFR5WTZ0YTlOOE9OSVFMVDVQQmx2SnNQS3RIZUx2UWFBeXJsSjFNUllOaTI3eUZyd0MtMk5nSjhoU2luc2ZjRTNhQ0dTWU03ZUJzTGZZVjQzVkxvY0pxT2ZlWU5qSlNFWFNQTzhOSzNZbVBDdl96c3dKamQ4TmNDMjJmZHdrOHBGekhBMnV4WC1Ganl4UEZUX3JRaG5RZlB0SjZIeUVDaWlQZjNBNS0zOEVMMzdLRW5sa1F6dC1kQmtQUEwwemRkTEtFazItcGVxLW80ajJCY1RUOWI1OU5icW1JcWRULVU?oc=5",
-      "published": "2026-12-20T16:00:00+00:00",
-      "origin": "gnews-rss",
-      "source": "香港經濟日報HKET",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "中国资产"
-      ],
-      "sector_holdings": [
-        "00100",
-        "02208",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "据报道，洪灏认为港股寻底并不等同于已经见底，对港股走势保持谨慎偏空态度。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "Senate must pass stock-buying ban now",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxOZDBZazhuLWNzc0RKX3BfVjRQNG9VaFFjUkZSSXQ0RzVyY2plUlJUVXlPOEk3bXVFMEpzODFsLUZmYXdwSFU5aGgyQ2hGMWp4bDYzOEdjV2dFSWh0c1BsTGZ5S0ZvYWVqUExpbjBNYUhfZGJhcG1yT0QwMVFVVUh5cTNxYXVTMENqblUwZGpNQ2toMWFQdlVncQ?oc=5",
-      "published": "2026-12-21T19:26:10+00:00",
-      "origin": "gnews-rss",
-      "source": "Washington Times",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "国会监管",
-        "股票交易",
-        "资本市场"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226",
-        "CRCL"
-      ],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "Pelosi呼吁参议院立即通过禁止国会议员炒股法案，强化美国国会议员股票交易监管预期。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Trump makes a case for global deregulation in front of G20 and the world: https://justthenews.com/government/white-house/trump-makes-case-global-deregulation-front-g20-and-world",
-      "url": "https://www.trumpstruth.org/statuses/44024",
-      "published": "2026-12-21T04:06:09+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "全球监管放松",
-        "资本市场",
-        "科技",
-        "加密货币"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "CRCL"
-      ],
-      "stance": "endorse",
-      "relevance": 58,
-      "summary_cn": "特朗普在G20场合主张全球放松监管，释放利好科技、金融及数字资产行业的政策信号。",
+      "relevance": 72,
+      "summary_cn": "特朗普鼓励数据中心开发商赴阿拉巴马、路易斯安那和西弗吉尼亚投资建设数据中心。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -880,24 +580,25 @@
     },
     {
       "author": "Musk",
-      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
+      "text": "Elon Musk and SpaceX Donate $20 Billion to Trump Accounts for Children",
       "url": "",
-      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "published": "Mon, 21 Dec 2026 21:06:30 GMT",
       "origin": "gnews-rss",
       "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私人市场资产"
+        "航天"
       ],
       "sector_holdings": [
-        "SPCH"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据报道，Musk与SpaceX向儿童投资账户捐赠价值200亿美元的SpaceX股份，相关股份已开始进入相关账户。",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克与SpaceX向面向儿童的“Trump Accounts”捐赠了价值约200亿美元的股份。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -905,118 +606,28 @@
       }
     },
     {
-      "author": "洪灏",
-      "text": "強積金「全自由行」首階段周一正式實施 有顧問籲勿急於轉移供款",
-      "url": "https://news.google.com/rss/articles/CBMiiwNBVV95cUxOYll3OUpZclJRbkZnaDU2LWhRdGN5eEdXck51a0xhSUszeHFieXVjWm5vZjRQX3MwOWxUbnE0US1sWmF3SGxXSFFJdURuSnQzWXl3eWRrZDJfNkNpaVFfa0xwVjlBZjNFU2VzYlhfVE9hSXl5a3loRTFURGVFVUhobmg1OU1HQmc5T0lrZDB5S3lacWdzSXhjQVphSGNFQWk3SEdDNWNKd1dTMlRiaDNpX3p6UlVBT3ZGclc3MkJib3N4bHp0d3FDWnBZYUU4VmgyMk5JYVJ2OVFaVDFfMzZhblZvZ1BrLTYzQ29iYzRGdFpKNjJSY2s0c2hNZGx4U1M1V20yN2pKbkdLVkFBYWcxOTlRWk5nVUk2NDBYZmNtWGFtTVZ1WEQyV21KU21nbWc3V1k1cE5WZjF0b09GSGstV3BfSURXakpVQS00OTY0Y2JDRmdJck5FekpuUVBnVTVMVk9rWFFFX0ZKS0FvSEJveDNrcFpkWktyeHdkeFVtNS1hU2diQ1J1MEVmOA?oc=5",
-      "published": "2026-12-20T11:59:00+00:00",
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. Here's how to claim them.",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 17:15:26 GMT",
       "origin": "gnews-rss",
-      "source": "TVB",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港强积金",
-        "退休储蓄",
-        "港股资金流"
+        "航天"
       ],
       "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
+        "RKLX",
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 54,
-      "summary_cn": "据报道，香港强积金全面自由行首阶段正式实施，但有顾问建议勿急于转移供款，影响长期港股资金预期。",
+      "relevance": 64,
+      "summary_cn": "媒体报道称马斯克向儿童赠送SpaceX股份，相关股份已进入“Trump Accounts”。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "開市話你知(21/12/2026) 恒指高開30點 老鋪黃金升3%領跑藍籌",
-      "url": "https://news.google.com/rss/articles/CBMi7wJBVV95cUxQZlJ3OHRQS0tzY3QydEM2OG1tLVd5NWRkVkU0TjRRTE9yajJ2OXdpSkpLZVktaGVhV2JGVm5YWTlPbWVHY3ViRVd6ZW5vQURxbUpUTUduMnlza1NuV1V1dU1NMFJyUmoxNG5ySWJjaGhITHJ2VW0yX1pWREVjTExNTW9kSXpQS19wWk5FeUtpX19jTGFqVVE0VnVMajhISlJLM1FFeF92OGItaTRjNEs0Sl9RdVh3RWdGRTZKQmg5MzM3V2VGSVNjTXdqdzRGdHl1cUlsZE4xaVFRbUJESGJRMlR0eVZNRHgyN3NCV2ZTZ3oyZmNSRVFRcThTVzBIbFZBS09IZXlza05MVGpsdDNJQVN4M0IxRTg2d0JxYlJlbURkY2dFSy1GdVZ0WXJzUU85VVJJcWJrTEhmcEdiX1pFYmJ2QUd6b1RZanlmSGRRbGhWT2UyNXFJbEM4SnQ4TjE4ZnpvUTk0aFllaHEzRjRr?oc=5",
-      "published": "2026-12-21T02:20:42+00:00",
-      "origin": "gnews-rss",
-      "source": "i-CABLE",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "黄金",
-        "贵金属",
-        "恒生指数"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 52,
-      "summary_cn": "据报道，恒指高开30点且老铺黄金领涨蓝筹，反映港股与黄金板块当时的盘面偏好。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Mainstream media ignores positive Trump economic indicators in jobs, spending and income data: https://justthenews.com/nation/economy/top-positive-us-economic-indicators-mainstream-media-not-reporting",
-      "url": "https://www.trumpstruth.org/statuses/44027",
-      "published": "2026-12-21T04:40:48+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美国经济",
-        "就业",
-        "消费",
-        "收入"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 50,
-      "summary_cn": "特朗普强调美国就业、消费和收入等经济指标表现强劲，释放利好美国经济与周期资产的信号。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Spy agency watchdog makes three ‘urgent concern’ referrals, including China election interference: https://justthenews.com/government/security/spy-agency-watchdog-makes-three-urgent-concern-referrals-including-china",
-      "url": "https://www.trumpstruth.org/statuses/44023",
-      "published": "2026-12-21T04:06:32+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中美关系",
-        "地缘政治",
-        "选举干预"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "neutral",
-      "relevance": 49,
-      "summary_cn": "报道称美国情报监察机构将中国选举干预列为需紧急关注的事项，提示中美关系可能继续影响市场风险偏好。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
