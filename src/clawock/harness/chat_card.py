@@ -3,7 +3,7 @@
 kcn 2026-10-19: the old card was the analyzer's text with sections spliced in
 and rewritten pass by pass (变化 lead, ↑ pointer, ▎持续状态, 🛰️ 加仓侧 …); it
 answered "what changed" in five places and "what do I do" in none. This card
-puts pending actions after the summary and data health on both markets.
+puts holdings between the account overview and pending actions on both markets.
 Scheduled reports group signals in a table. Intraday cards combine changes
 and radar observations. Both retain the holdings table and group passive plans.
 The judgment follows the data, with an explicit notice when unavailable.
@@ -545,6 +545,8 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     lines += summary_lines(parts['book'], parts['risk'])
     if parts['strip']:
         lines += ['', *parts['strip']]
+    if parts['table']:
+        lines += ['', *parts['table']]
     health = [line for line in health if line]
     if health and not compact:
         lines += ["", *health]
@@ -557,8 +559,6 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     lines += _event_section(CHANGES, changes or [bullet('本档无新变化')])
     if not compact:
         lines += review_sections(session_review, risk_followups)
-    if parts['table']:
-        lines += ['', *parts['table']]
     lines += _event_section(WATCH, watch)
     lines += section(ADD_SIDE, add_side)
     if plan_note:
@@ -790,6 +790,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     other, note = plan_summary(parts['other'], bullet_alerts=False)
     if other:
         lines += ['', *other]
+    if parts['table']:
+        lines += ['', *parts['table']]
     open_orders = [order.replace(' | ', '｜') for order in parts['orders']]
     ordered = order_tickers(open_orders)
     action = action_rows(open_orders=open_orders)
@@ -816,8 +818,6 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     signals = [signal_row(sig) for sig in parts['signals']
                if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)]
     lines += _event_section(SIGNALS, _table(['代码', '信号', '观察'], signals))
-    if parts['table']:
-        lines += ['', *parts['table']]
     lines += section(NEWS, [
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
                + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
