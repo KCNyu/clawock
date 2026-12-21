@@ -4158,11 +4158,11 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .book-group, .section-group {
   column-span:all; grid-column:1/-1; min-width:0;
 }
-.section-group { padding:16px; background:var(--surface-raise); border-radius:var(--radius); }
-@media(max-width:360px){ #panel-plan .section-group { padding-inline:12px; } }
+.section-group ~ .section-group { padding-top:var(--space-4); border-top:1px solid var(--line-1); }
 .dashboard .panel .section-group > .reading-section + .reading-section,
 .dashboard .panel .section-group > .sub-block + .sub-block { border-top:1px solid var(--line-1); }
 #book-card .table-wrap { background:none; padding:0; }
+.section-group,.book-group > :not(#book-card),#book-card > :not(.table-wrap) { margin-inline:var(--card-inset); }
 #book-card :is(.has-more,#book-filters.is-scrolled) {
   mask-image:linear-gradient(90deg,transparent,#000 var(--start,0px),#000 calc(100% - var(--end,0px)),transparent);
 }
@@ -4174,8 +4174,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 #book-heat-block,#book-structure-card,#changes {
   margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line-1);
 }
-#book-table tr :is(th, td):first-child { padding-inline-start: var(--space-3); }
-#book-table tr :is(th, td):last-child { padding-inline-end: var(--space-3); }
+#book-table tr :is(th, td):first-child { padding-inline-start: var(--card-inset); }
+#book-table tr :is(th, td):last-child { padding-inline-end: var(--card-inset); }
 #book-table .matrix-status {
   padding:3px 8px; min-height:24px; border-radius:999px; color:var(--tone,var(--text-secondary));
   background:color-mix(in srgb,currentColor var(--tint-wash),transparent);
@@ -4248,10 +4248,10 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 @media(max-width:900px){
   #book-table,#book-table :is(thead,tbody) { display:block; min-width:0; width:100%; }
   #book-table thead tr,#book-table .book-row {
-    display:grid; grid-template-columns:minmax(0,1fr) clamp(76px,23%,92px) 19% 26%; align-items:center;
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(74px,21.5%,92px) 19% 26%; align-items:center;
     height:auto; min-height:48px;
   }
-  #book-table .book-row { background-image:linear-gradient(var(--line-1),var(--line-1)); background-size:calc(100% - 16px) 1px; background-position:center bottom; background-repeat:no-repeat; }
+  #book-table .book-row { background-image:linear-gradient(var(--line-1),var(--line-1)); background-size:calc(100% - 2 * var(--card-inset)) 1px; background-position:center bottom; background-repeat:no-repeat; }
   #book-table thead th,#book-table .book-row > td {
     position:static; height:auto; padding:0; min-width:0; white-space:normal;
     overflow-wrap:anywhere; border:0; width:auto; text-align:right;
@@ -6580,8 +6580,6 @@ body[data-page] .field { box-shadow: none; }
 @media(max-width:900px){
   #book-table .book-row > td:first-child { width:auto; }
   #book-table .book-row > td { font-size:var(--fs-xs); }
-  #book-table tr :is(th,td):last-child { padding-right:8px; }
-  #book-table tr :is(th,td):first-child { padding-left:8px; }
 
   #book-table .book-status small { font-size:var(--fs-xs); }
   #book-table .book-empty:not([hidden]) { display:grid; }
