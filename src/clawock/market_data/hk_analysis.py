@@ -882,7 +882,7 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
     else:
         for h in active:
             code  = h['ticker']
-            name  = h.get('stock_name', code).replace('-W', '')[:5]
+            name  = h.get('stock_name') or code
             price = h.get('current_price', 0)
             dp    = session_change_pct(h)
             pnl_p = h.get('pnl_percent') or 0
@@ -897,7 +897,7 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
             continue
         dp    = session_change_pct(h)
         pnl   = h.get('pnl_percent') or 0
-        name  = h.get('stock_name', h['ticker']).replace('-W','')[:6]
+        name  = h.get('stock_name') or h['ticker']
         alerts.append(f"  {sig} {h['ticker']} {name} | 今日{_day_text(dp)} 浮{pnl:+.1f}%")
     if alerts:
         lines.append('')

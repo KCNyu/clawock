@@ -25,6 +25,7 @@ from clawock.harness.validation import (
     REPORT_CHAR_LIMITS as CHAR_LIMITS,
     categorize_issues,
     check_identifier_leak,
+    check_md_table_column_consistency,
     check_numeric_claims,
     with_compute_receipts,
     check_pipeline_self_reference,
@@ -307,6 +308,12 @@ def assemble_message(ctx, prose):
     # signals, news one line per ticker, and the prose under bold labels.
     from clawock.harness.chat_card import render_report
     from clawock.decision.plans import plan_holds
+    # Keep verified ticker-only declarations intact for plan consistency.
+    # Label them only in the reader copy, never in the claim receipts.
+    movers = {row.get('ticker') for row in ctx.get('anomalies') or []}
+    if movers:
+        prose = '\n'.join(f'异动标的 {line.strip()}' if line.strip() in movers else line
+                          for line in prose.split('\n'))
     review = ctx.get('risk_followups')
     legacy_debts = 'notices' not in (review or {})
     return render_report(ctx.get('title', '').strip(),
@@ -334,11 +341,13 @@ def validate(body, ctx, model_text, *, narrative=False, action_lines=()):
     phrases — MUST run against model_text, never body: assemble_message has already
     prepended the raw data block, and that block itself contains the anomaly tickers
     and (potentially) section-looking tokens, so checking body would let prose that
-    mentions none of the movers pass because the table does. Only the length limit
-    is a property of the assembled body. (2026-07-24 review.)
+    mentions none of the movers pass because the table does. Length, table shape and standalone numbers
+    are checked on the assembled body. (2026-07-24 review.)
     """
-    issues = []
+    issues = [f'{HARD_DEFECT} {issue}' for issue in check_md_table_column_consistency(body)]
     checked = model_text
+    if re.search(r'(?m)^[ \t]*(?:[-*•] +)?[+-]?\d[\d,]*(?:\.\d+)?%?[ \t]*$', body):
+        issues.append(f'{HARD_DEFECT} 数字单独成行，请补充指标名称或将令牌写入对应句子')
 
     # 1. 必有三段标记（模型文本）
     # 标记须自成一行开头，句中点名不算（#2049）

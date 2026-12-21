@@ -665,7 +665,7 @@ def _preferred_line(key, item, catalog):
 
 def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = False) -> list[str]:
     """Hard postflight obligations, each with the token that satisfies it."""
-    out = ["- ▎情绪面"]
+    out = ["- 行情覆盖计数须配指标名称，不要单独成行。异动代码和整行声明可独占一行。", "- ▎情绪面"]
     movers = []
     for index, row in enumerate(context.get("anomalies") or []):
         if isinstance(row, dict) and row.get("ticker"):
