@@ -1952,7 +1952,7 @@ async function testDashboardGuides(browser, base) {
             "both the risk grid and its cells must share the canvas");
         }
         views[tab] = await panel.evaluate(root => {
-          const boxes = [...root.querySelectorAll(":scope > .card")]
+          const boxes = [...root.querySelectorAll(":scope > :is(.card, .book-group)")]
             .map(el => el.getBoundingClientRect()).filter(r => r.width);
           const spread = key => Math.max(...boxes.map(r => r[key])) - Math.min(...boxes.map(r => r[key]));
           const sections = [...root.querySelectorAll(".reading-section")].filter(el => el.offsetWidth);
@@ -4275,6 +4275,8 @@ const RHYTHM_SAMPLE = ({ tabs }) => {
     const first = blocks.slice().sort((a, b) => a.top - b.top)[0] || null;
     out[tab] = {
       cards: cards.length,
+      sectionGaps: [...panel.querySelectorAll(".book-group > * + *")].map(el =>
+        round(el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom)),
       gaps: gaps.map(g => g.gap),
       gapDetail: gaps,
       above, below,
@@ -4315,6 +4317,11 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   const desktop = await rhythmOf(browser, base, { width: 1440, height: 900, tabs });
   for (const tab of tabs) {
     const sample = desktop[tab];
+    if (tab === "drill") {
+      assert.equal(sample.cards, 1);
+      assert.deepEqual(sample.sectionGaps, [16, 16]);
+      continue;
+    }
     assert(sample, `${tab}: the panel never rendered`);
     const within = sample.gapDetail.filter(row => !row.straddles);
     assert(within.length > 0,
@@ -4374,6 +4381,11 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   });
   for (const tab of ["hero", "drill"]) {
     const sample = phone[tab];
+    if (tab === "drill") {
+      assert.equal(sample.cards, 1);
+      assert.deepEqual(sample.sectionGaps, [16, 16]);
+      continue;
+    }
     const within = sample ? sample.gapDetail.filter(row => !row.straddles) : [];
     assert(within.length > 0, `${tab} (phone): no stacked cards to measure`);
     for (const row of within) {
