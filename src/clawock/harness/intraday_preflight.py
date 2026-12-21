@@ -1505,9 +1505,10 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
     plan_note = ''
     if compact:
         alerts, plan_note = chat_card.plan_summary(stances)
-        changes = (alerts + new_signals + chat_card.change_table(movers, leverage, news, soft_changes)
-                   + information_rows)
-        radar_rows = chat_card.radar_table(radar, setup_conflicts(radar, signals_detail), MAX_SETUP_LINES)
+        groups, extra = chat_card.change_groups(movers, leverage, news, soft_changes)
+        changes = alerts + new_signals + extra + information_rows
+        observations = (groups, radar, setup_conflicts(radar, signals_detail), MAX_SETUP_LINES)
+        radar_rows = []
     else:
         changes = (chat_card.mover_rows(movers, leverage, news) + new_signals
                    + chat_card.soft_rows(soft_changes) + information_rows)
@@ -1516,7 +1517,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]
     return {
-        'compact': compact, 'plan_note': plan_note,
+        'compact': compact, 'plan_note': plan_note, 'observations': observations if compact else None,
         'health': health,
         'action': chat_card.action_rows(
             p0_lines=p0_lines, open_orders=[line for line in orders if line.partition(' ')[0] not in fired],

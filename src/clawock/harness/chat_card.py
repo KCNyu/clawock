@@ -4,7 +4,7 @@ kcn 2026-10-19: the old card was the analyzer's text with sections spliced in
 and rewritten pass by pass (变化 lead, ↑ pointer, ▎持续状态, 🛰️ 加仓侧 …); it
 answered "what changed" in five places and "what do I do" in none. This card
 uses the default order below. HK intraday puts pending actions and reviews
-after data health, groups changed names and radar observations in tables,
+after data health, groups changed names and radar observations in one table,
 and summarizes passive plans separately.
 
     title, then today's P&L and the book/risk totals as a one-row table
@@ -310,7 +310,7 @@ def _event_section(header, rows):
     return out
 
 
-def change_table(movers, legs, news, soft_changes):
+def change_groups(movers, legs, news, soft_changes):
     """Group only deterministic price/shape events. Keep free text outside the table."""
     groups = {}
     for (name, pct), line in zip(movers, mover_rows(movers, legs, news), strict=True):
@@ -329,29 +329,75 @@ def change_table(movers, legs, news, soft_changes):
             row[0] = move[1]
             event = event[:move.start()]
         row[1].append(event.replace('T+0 形态首次进入观察', 'T+0 首入观察')
+                      .replace('（偏高位（追高风险））', '·偏高位/追高风险')
                       .replace('首次进入观察区间', '首入观察区间').replace('进入另一观察区间', '观察区间变档'))
-    rows = [(name, pct, '；'.join(events) or '—', note or '—')
-            for name, (pct, events, note) in groups.items()]
-    return _table(('代码', '今日', '档位/形态', '备注'), rows) + extra
+    return groups, extra
 
 
-def radar_table(radar, conflicts, limit):
+def observation_table(book, groups, radar, conflicts, limit):
+    """Only suppress a reading when the same ticker and value are visible."""
+    quotes = {}
+    if book:
+        header = [cell.strip() for cell in book[0].strip('|').split('|')]
+        for line in book[2:]:
+            row = dict(zip(header, map(str.strip, line.strip('|').split('|')), strict=False))
+            quotes[row.get('代码')] = row
+
+    def matches(name, field, expected):
+        value = quotes.get(name, {}).get(field, '')
+        try:
+            if field == '今日':
+                return value.endswith('%') and f'{float(value[:-1]):+.1f}%' == expected
+            return float(value) == expected
+        except ValueError:
+            return False
+
+    details = {}
+    for name, (pct, events, note) in groups.items():
+        info = list(events)
+        if pct != '—' and not matches(name, '今日', pct):
+            info.insert(0, '今日' + pct)
+        if note:
+            info.append(note)
+        details[name] = info or ['异动']
     candidates = (radar or {}).get('rows') or []
-    rows = []
-    for item in candidates[:limit]:
+    visible = candidates[:limit]
+    states = [r.get('state_zh') or r.get('state') or '—' for r in visible]
+    common = states[0] if len(states) > 1 and len(set(states)) == 1 else ''
+    for item, label in zip(visible, states, strict=True):
         name = item.get('label')
         price, high = item.get('close'), item.get('prior_20d_high')
         pct, z = item.get('pct_from_high'), item.get('zscore20')
         prior = f'{high:g}' if high is not None else '—'
         if isinstance(pct, (int, float)) and pct < 0:
             prior += f' / {-pct:.1f}%'
-        state = item.get('state_zh') or item.get('state') or '—'
+        state = '' if common else label
         held = [t for t in item.get('holdings') or [name] if t in conflicts]
         if held:
             state += ' ⚠️风险' + ('' if held == [name] else ' ' + '/'.join(held))
-        rows.append((name, f'{price:g}' if price is not None else '—', prior,
-                     f'{z:.2f}' if z is not None else '—', state))
-    lines = _table(('标的', '雷达价', '前高/距离', 'z', '状态'), rows)
+        info = details.setdefault(name, [])
+        if price is None or not matches(name, '现价', price):
+            state += f' 雷达价{price:g}' if price is not None else ' 雷达价—'
+        if state:
+            info.append(state.strip())
+        score = f'{z:.2f}' if z is not None else '—'
+        info.append(f'前高{prior} z{score}')
+    rows = []
+    for name, info in details.items():
+        # Pack short adjacent facts without making Telegram pad every row
+        # to the width of a whole paragraph.
+        packed = []
+        for fact in info:
+            joined = f'{packed[-1]}；{fact}' if packed else ''
+            if joined and sum(1 if c.isascii() else 2 for c in joined) <= 30:
+                packed[-1] = joined
+            else:
+                packed.append(fact)
+        rows.extend((name if i == 0 else '', line) for i, line in enumerate(packed))
+    heading = '变化 / 雷达（前高 / 距离）'
+    lines = _table(('代码', heading), rows)
+    if common:
+        lines.insert(0, bullet(f'雷达均为{common}，同价见持仓'))
     if len(candidates) > limit:
         lines.append(bullet(f'另有 {len(candidates) - limit} 条'))
     return lines
@@ -506,7 +552,7 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False) 
 
 def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), changes=(),
            watch=(), add_side=(), session_review=None, risk_followups=None,
-           compact=False, plan_note='') -> str:
+           compact=False, plan_note='', observations=None) -> str:
     parts = split_analyzer(analyzer)
     lines = [title_line(parts['title'])]
     lines += summary_lines(parts['book'], parts['risk'])
@@ -519,6 +565,8 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
         lines += section(ACTION, action)
         lines += review_sections(session_review, risk_followups, compact=True)
     lines += section(DEBTS, debts)
+    if observations:
+        changes = [*changes, *observation_table(parts['table'], *observations)]
     lines += _event_section(CHANGES, changes or [bullet('本档无新变化')])
     if not compact:
         lines += review_sections(session_review, risk_followups)

@@ -254,9 +254,9 @@ def test_report_news_keeps_each_sentiment_mark_on_its_own_ticker():
 def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     from clawock.harness import intraday_postflight as post
 
-    changes = chat_card.change_table(
+    groups, changes = chat_card.change_groups(
         [('01234', 5.0)], [], {}, ['01234 首次进入观察区间（日内 +5.0%）', '01234 T+0 评级变为追高低质'])
-    watch = chat_card.radar_table({'rows': [
+    observations = (groups, {'rows': [
         dict(label='INDEX', holdings=['01234'], close=9, prior_20d_high=10,
              pct_from_high=-10, zscore20=1.2, state_zh='接近'),
         dict(label='OTHER', state_zh='观察'),
@@ -267,13 +267,13 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     assert '01234/05678 持有（不下单）' in note and '2026-01-06' in note
     review = dict(plan_status='ok', execution_status='ok', intraday_status='ok',
                   counts=dict(unknown=2, followed=0, not_followed=0), observed_signals=[dict(ticker='OLD')])
-    card = chat_card.render(analyzer=HK, compact=True, changes=changes, watch=watch, plan_note=note,
+    card = chat_card.render(analyzer=HK, compact=True, changes=changes, observations=observations, plan_note=note,
                             action=['- 核对订单'], health=['⛔ 资讯缺口'], session_review=review)
     assert card.index('资讯缺口') < card.index('核对订单') < card.index('待核验 2') < card.index('本档变化')
     assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
-    assert '| 01234 | +5.0% | 首入观察区间；T+0 转为追高低质 |' in card
-    assert '| INDEX | 9 | 10 / 10.0% | 1.20 | 接近 ⚠️风险 01234 |' in card
-    assert '| OTHER | — | — | — | 观察 |' in card
+    assert '首入观察区间' in card and 'T+0 转为追高低质' in card and '今日+5.0%' in card
+    assert '| INDEX | 接近 ⚠️风险 01234 雷达价9 |' in card
+    assert '| OTHER | 观察 雷达价—；前高— z— |' in card
     for line in chat_card.render(analyzer=HK).splitlines():
         if line.startswith('|'):
             assert line in card.splitlines()
@@ -282,3 +282,17 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     assert message.index('核对订单') < message.index('OTHER') < message.index('上破') < message.index('我的看法')
     assert post.render_for_channel(message, ctx, 'wechat').replace('**', '') == (
         post.render_for_channel(message, ctx, 'telegram').replace('**', ''))
+
+
+def test_observations_keep_divergent_quotes_and_proxy_risk():
+    book = ['| 代码 | 现价 | 今日 |', '|---|---|---|', '| AAA | 12.00 | +5.01% |',
+            '| BBB | 13 | -2.00% |']
+    groups = {'AAA': ['+5.0%', ['变档'], ''], 'BBB': ['-3.0%', [], '无公告']}
+    radar = {'rows': [dict(label='AAA', close=12, state='近'), dict(label='BBB', close=14, state='近'),
+                      dict(label='INDEX', holdings=['AAA'], close=100, state='近'), dict(label='MORE')]}
+    lines = chat_card.observation_table(book, groups, radar, {'AAA'}, 3)
+    text = '\n'.join(lines)
+    assert text.count('| AAA |') == 1 and '变档' in text and '雷达均为近' in text
+    assert '今日+5.0%' not in text and '雷达价12' not in text
+    assert '今日-3.0%' in text and '雷达价14' in text and '无公告' in text
+    assert '风险 AAA' in text and '雷达价100' in text and '另有 1 条' in text

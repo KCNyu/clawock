@@ -593,7 +593,7 @@ def test_reference_fields_expose_exact_anomaly_cite_tokens():
     assert entry["token"] == "[[/ctx/anomaly_search/00100/items/0|cite]]"
 
 
-@pytest.mark.parametrize("scenario", ["pass", "author_error", "revise", "fail", "delivered"])
+@pytest.mark.parametrize("scenario", ["pass", "author_error", "revise", "fail", "delivered", "repair"])
 def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario):
     from clawock.reporting.writers.fake import FakeWriter
 
@@ -624,11 +624,17 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario)
     monkeypatch.setattr(run, "_start_overlapped_prepublish", lambda *a: pytest.fail("early build"))
     monkeypatch.setattr(intraday, "prompt", lambda *a: "fixture")
     outcome = "fallback_deterministic_card" if scenario == "author_error" else "authored"
-    monkeypatch.setattr(
-        intraday, "save", lambda *a, **k: calls.append("save") or outcome
-    )
+
+    def save(*args, detail):
+        calls.append("save")
+        if scenario == "repair" and calls.count("save") == 1:
+            detail.update(issue_count=1, issue_sample=["事实引用缺失"])
+            return "fallback_deterministic_card"
+        return outcome
+
+    monkeypatch.setattr(intraday, "save", save)
     assert run._packet_pipeline(args, job, "test") == (2 if scenario in ("fail", "delivered") else 0)
-    assert calls == ["prepare", "save", "submit"] + (["submit"] if scenario == "revise" else [])
+    assert calls == ["prepare"] + ["save"] * (2 if scenario == "repair" else 1) + ["submit"] + (["submit"] if scenario == "revise" else [])
 
 
 @pytest.mark.parametrize("retry", [False, True, "timeout"])
