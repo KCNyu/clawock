@@ -214,7 +214,7 @@ def test_us_reports_read_their_signal_glyphs_too(phase):
     lines = chat_card.render_report(title, US, PROSE).splitlines()
     assert lines[0].startswith('**') and lines[0].endswith('**') and '10/19' in lines[0] and '｜' not in lines[0]
     assert '- **RKLX** 止损线已破 · 今日+4.1% 浮-81.8% · 浮亏 -81.8% 警惕止损' in lines
-    assert '| SPCX | WATCH | 今日+1.0% 浮-0.0% |' in lines
+    assert '| SPCX | WATCH | — |' in lines
     assert lines.index(TABLE_HEAD) < lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS)
     assert '- **SPCX** · 5 条 · Top Midday Stories' in lines
     assert '****' not in '\n'.join(lines)
@@ -317,3 +317,13 @@ def test_degradation_footer_follows_judgment_and_preserves_other_alerts():
     raw = '⛔ 风险复查\n\n' + alerts
     fallback = deterministic_fallback(raw, '隔夜', 'timeout')
     assert fallback.endswith('⛔ 风险复查\n\n' + chat_card.MISSING_VIEW + suffix)
+
+
+def test_signal_table_only_omits_matching_holding_quotes():
+    block = HK.replace('+3.8% |', '+3.75% |').replace('浮-63.3%', '浮-63.3%\n     · 原因 | 保留')
+    card = chat_card.render_report('', block, '', held={'00100'})
+    assert '**信号**\n\n| 代码 | 信号 | 状态 / 说明 |' in card
+    assert '| 00100 | STOP? | 计划持有 · MINIMA · 原因 ｜ 保留 |' in card
+    assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in card
+    for changed in (block.replace('浮-63.3%', '浮-63.4%'), block.replace('| 00100 |', '| 00101 |')):
+        assert 'MINIMA ｜ 今日+3.8%' in chat_card.render_report('', changed, '', held={'00100'})
