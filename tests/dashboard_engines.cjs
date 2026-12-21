@@ -91,8 +91,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           return {
             tabs: getComputedStyle(el(".tabs")).visibility,
             blur: getComputedStyle(panel).backdropFilter,
-            fills: [panel, el("#site-menu-scrim"), el(".site-menu-btn"), ...items]
+            fills: [panel, el("#site-menu-scrim"), ...items]
               .map(node => getComputedStyle(node).backgroundColor),
+            triggerFill: getComputedStyle(el(".site-menu-btn")).backgroundColor,
+            triggerBorder: getComputedStyle(el(".site-menu-btn")).borderTopColor,
             gap,
             aligned: Math.abs(box.right - trigger.right) <= 1,
             clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top,
@@ -107,6 +109,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert.equal(menu.tabs, "visible");
         assert.notEqual(menu.blur, "none");
         assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
+        assert.notEqual(menu.triggerFill, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
+        assert.notEqual(menu.triggerBorder, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert(menu.aligned && menu.clearsHeroPnl && menu.fits && menu.targets === 4, JSON.stringify(menu));
       }
       await page.keyboard.press("Escape");

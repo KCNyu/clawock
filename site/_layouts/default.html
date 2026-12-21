@@ -67,18 +67,7 @@
     letter-spacing: .01em;
   }
   .page-back {
-    display: inline-flex; align-items: center; gap: 6px;
-    min-height: 44px; margin-bottom: var(--space-1);
-    color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 600;
-    text-decoration: none;
-    transition: color var(--duration-fast) var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .page-back:hover { color: var(--accent-ink); }
-  }
-  .page-back:focus-visible {
-    outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
-    color: var(--accent-ink);
+    margin-bottom: var(--space-2);
   }
   article p.page-lead {
     margin: 0 0 var(--space-4);
@@ -133,19 +122,6 @@
     font-size: var(--fs-xs); color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
   }
-  .faq-toggle-all {
-    font: 600 var(--fs-xs)/1 var(--font);
-    background: transparent; border: 0; color: var(--accent-ink);
-    min-height: 44px; padding: 0 4px; cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-out),
-                transform var(--duration-fast) var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .faq-toggle-all:hover { color: var(--text); }
-  }
-  .faq-toggle-all:focus-visible {
-    outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
-  }
   article details.faq-fold {
     position: relative;
     border-top: 1px solid var(--line-1);
@@ -168,6 +144,14 @@
   article details.faq-fold > summary.faq-q {
     font-size: var(--fs-md); font-weight: 600; line-height: 1.45;
     padding-block: 14px; color: var(--text);
+    transition: color var(--duration-fast) var(--ease-out),
+                transform var(--duration-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    article details.faq-fold > summary.faq-q:hover { color: var(--accent-ink); }
+  }
+  article details.faq-fold > summary.faq-q:focus-visible {
+    outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
   }
   article details.faq-fold > summary.faq-q::before {
     transition: transform var(--duration-fold) var(--ease-spring);
@@ -401,7 +385,7 @@
     min-height: 44px; padding: 0 var(--space-2) 0 var(--space-3);
   }
   .brief-list a:focus-visible {
-    outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm);
+    outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
   }
   .brief-date {
     font-family: var(--mono); font-size: var(--fs-md); font-weight: 600;
@@ -436,10 +420,10 @@
     transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
-    .brief-list a:hover .brief-arrow { transform: translateX(2px); color: var(--accent-ink); }
+    .brief-list a:hover .brief-arrow { color: var(--accent-ink); }
     .brief-list a:hover .brief-status { color: var(--positive-ink); }
   }
-  .brief-list a:focus-visible .brief-arrow { transform: translateX(2px); color: var(--accent-ink); }
+  .brief-list a:focus-visible .brief-arrow { color: var(--accent-ink); }
   .brief-missing {
     color: var(--text-tertiary);
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
@@ -491,7 +475,7 @@
       <h1>clawock</h1>
     </a>
     <details class="site-menu" id="site-menu">
-      <summary class="site-menu-btn" aria-label="切换站点板块" aria-controls="site-menu-panel">
+      <summary class="site-menu-btn btn btn--secondary btn--pill" aria-label="切换站点板块" aria-controls="site-menu-panel">
         <span class="site-menu-label">{% if page.url contains 'briefs' or page.url contains '/memory/' %}Briefs{% elsif page.url contains 'faq' %}FAQ{% else %}Dashboard{% endif %}</span>
         <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
@@ -520,7 +504,7 @@
 
 <main id="main">
   <article>
-    {% if page.url contains '/memory/' %}<a class="page-back" href="{{ '/briefs.html' | relative_url }}">← Briefs</a>{% endif %}
+    {% if page.url contains '/memory/' %}<a class="page-back btn btn--ghost btn--sm" href="{{ '/briefs.html' | relative_url }}">← Briefs</a>{% endif %}
     {{ content }}
   </article>
 </main>
@@ -668,11 +652,31 @@
         var years = Object.keys(yearsSet).sort().reverse();
         var bar = document.createElement("div");
         bar.className = "briefs-toolbar";
+        var searchWrap = document.createElement("div");
+        searchWrap.className = "field-wrap";
+        var searchIcon = document.createElement("span");
+        searchIcon.className = "field-icon";
+        searchIcon.setAttribute("aria-hidden", "true");
+        searchIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
         var search = document.createElement("input");
         search.type = "search";
-        search.className = "briefs-search";
+        search.className = "briefs-search field";
         search.placeholder = "按日期或周次筛选（仅检索日期，如 2026-12、2026-W50）…";
         search.setAttribute("aria-label", "搜索简报归档（仅按日期或周次）");
+        var clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "field-clear btn btn--icon btn--ghost";
+        clearBtn.setAttribute("aria-label", "清空搜索");
+        clearBtn.hidden = true;
+        clearBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+        clearBtn.addEventListener("click", function () {
+          search.value = "";
+          applyBriefFilter();
+          search.focus();
+        });
+        searchWrap.appendChild(searchIcon);
+        searchWrap.appendChild(search);
+        searchWrap.appendChild(clearBtn);
         var chips = document.createElement("div");
         chips.className = "filter-tabs briefs-year-chips";
         chips.setAttribute("role", "group");
@@ -689,6 +693,7 @@
 
         function applyBriefFilter() {
           var rawQ = (search.value || "").trim();
+          clearBtn.hidden = !(search.value && search.value.length > 0);
           var q = rawQ.toLowerCase();
           var shown = 0;
           lists.forEach(function (ul) {
@@ -718,7 +723,7 @@
         function makeChip(label, val, isMissingToggle) {
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "filter-tab";
+          btn.className = "filter-tab btn btn--ghost btn--pill";
           btn.textContent = label;
           btn.setAttribute("aria-pressed", val === "all" ? "true" : "false");
           btn.addEventListener("click", function () {
@@ -740,7 +745,7 @@
         years.forEach(function (y) { chips.appendChild(makeChip(y + " (" + yearsSet[y] + ")", y, false)); });
         chips.appendChild(makeChip("仅看已发布", "published", true));
         search.addEventListener("input", applyBriefFilter);
-        bar.appendChild(search);
+        bar.appendChild(searchWrap);
         bar.appendChild(chips);
         bar.appendChild(status);
         var lead = article.querySelector("p.page-lead") || article.querySelector("h1");
@@ -776,7 +781,7 @@
     countEl.textContent = headings.length + " questions · Public code-graded record";
     var toggleAll = document.createElement("button");
     toggleAll.type = "button";
-    toggleAll.className = "faq-toggle-all";
+    toggleAll.className = "faq-toggle-all btn btn--secondary btn--sm";
     toolbar.appendChild(countEl);
     toolbar.appendChild(toggleAll);
     if (h1 && h1.nextSibling) article.insertBefore(toolbar, h1.nextSibling);
@@ -784,7 +789,7 @@
 
     var jumpNav = document.createElement("nav");
     jumpNav.className = "faq-jump-pills";
-    jumpNav.setAttribute("aria-label", "Jump to question");
+    jumpNav.setAttribute("aria-label", "跳至问题");
 
     var folds = headings.map(function (h2, idx) {
       var details = document.createElement("details");
@@ -808,7 +813,7 @@
       if (idx === 0) details.open = true;
       var pill = document.createElement("a");
       pill.href = "#" + id;
-      pill.className = "faq-jump-pill";
+      pill.className = "faq-jump-pill btn btn--ghost btn--block";
       pill.textContent = h2.textContent.replace(/\?$/, "");
       pill.addEventListener("click", function () { details.open = true; syncToggle(); });
       jumpNav.appendChild(pill);
@@ -826,7 +831,7 @@
     }
     function syncToggle() {
       var allOpen = folds.every(function (d) { return d.open; });
-      toggleAll.textContent = allOpen ? "Collapse all" : "Expand all";
+      toggleAll.textContent = allOpen ? "全部收起" : "全部展开";
       toggleAll.setAttribute("aria-expanded", allOpen ? "true" : "false");
     }
     toggleAll.addEventListener("click", function () {

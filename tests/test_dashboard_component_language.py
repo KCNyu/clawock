@@ -241,10 +241,7 @@ def _press_opt_out_classes() -> set[str]:
 PRESSABLE_CLASSES = _pressable_classes()
 PRESS_OPT_OUT_CLASSES = _press_opt_out_classes()
 
-# A 1px offset keeps the 2px ring visible around the small circular refresh
-# control without making it read as a second, detached halo beside the as-of
-# text. The component-specific browser contract pins the same exception.
-FOCUS_OFFSET_EXCEPTIONS = {".refresh-btn:focus-visible": "1px"}
+FOCUS_OFFSET_EXCEPTIONS: dict[str, str] = {}
 
 
 def test_pressing_anything_feels_the_same():
@@ -407,13 +404,12 @@ def test_one_focus_ring():
         if outline and outline.group(1).strip() not in ("var(--focus-ring)", "none"):
             wrong.append(f"{sel} -> outline: {outline.group(1).strip()}")
         offset = re.search(r"outline-offset\s*:\s*([^;]+)", body)
-        allowed_offsets = ("2px", "-2px", "3px", FOCUS_OFFSET_EXCEPTIONS.get(sel))
+        allowed_offsets = ("2px", FOCUS_OFFSET_EXCEPTIONS.get(sel))
         if offset and offset.group(1).strip() not in allowed_offsets:
             wrong.append(f"{sel} -> outline-offset: {offset.group(1).strip()}")
     assert wrong == [], (
-        "the ring is `var(--focus-ring)` at 2px (outside) or -2px (drawn inside "
-        "a clipping box); 3px only clears a dot; documented component exceptions "
-        "stay in FOCUS_OFFSET_EXCEPTIONS:\n  " + "\n  ".join(wrong))
+        "the ring is `var(--focus-ring)` at a uniform 2px offset across all "
+        "controls (Round 8 criterion #9):\n  " + "\n  ".join(wrong))
 
 
 def site_stylesheets():

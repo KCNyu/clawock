@@ -214,7 +214,7 @@
     var totals = actionTotals(), live = liveActions();
     visibleActions();   // 归一化 state.action
     bar.innerHTML = '<span class="dm-barlabel">动作</span>' + live.map(function (action) {
-      return '<button type="button" data-action="' + esc(action) + '"'
+      return '<button type="button" class="btn btn--secondary btn--pill" data-action="' + esc(action) + '"'
         + ' title="' + esc(action) + '"'
         + ' aria-pressed="' + (action === state.action ? 'true' : 'false') + '">'
         + esc(actionCn(action)) + ' <em>' + totals[action] + '</em></button>';
@@ -519,7 +519,7 @@
         + '较早的决策在当前降级档位下没有保留信号快照行，它们仍然计入上面的桶。</p>';
     }
     html += '<ul class="dm-hits">' + items.map(function (index) {
-      return '<li><button type="button" data-i="' + index + '">'
+      return '<li><button type="button" class="btn btn--ghost btn--block" data-i="' + index + '">'
         + '<span>' + esc(cell('ticker', index)) + ' <em>'
         + esc(cell('plan_date', index)) + '</em></span>'
         + '<em>' + (d.decisions[horizon][index] === null
@@ -714,7 +714,7 @@
     var host = el('dm-ticker-chips');
     if (!select || !host) return;
     host.innerHTML = [].map.call(select.options, function (option) {
-      return '<button type="button" class="filter-tab" data-ticker="' + esc(option.value)
+      return '<button type="button" class="filter-tab btn btn--ghost btn--pill" data-ticker="' + esc(option.value)
         + '" aria-pressed="' + (select.value === option.value) + '">'
         + esc(option.value ? option.text : '全部') + '</button>';
     }).join('');

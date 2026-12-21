@@ -1503,11 +1503,20 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".tabs", ".site-menu-btn", ".overview-strip",
+              flatSurfaces: [".tabs", ".overview-strip",
                 ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
+              menuBtn: (() => {
+                const s = getComputedStyle(document.querySelector(".site-menu-btn"));
+                return {
+                  bg: s.backgroundColor,
+                  border: s.borderTopColor,
+                  radius: s.borderRadius,
+                  shadow: s.boxShadow,
+                };
+              })(),
               elevated: [...document.querySelectorAll(
                 ".overview-command > .hero-deck, .overview-command .deck-card, .overview-command > .latest-brief-card, .overview-command .overview-strip-cell"
               )].filter(el => el.offsetWidth > 0).map(el => {
@@ -1544,6 +1553,9 @@ async function testDashboardGuides(browser, base) {
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
               assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
             }
+            assert.notEqual(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible secondary fill");
+            assert.notEqual(controls.menuBtn.border, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible border");
+            assert.equal(controls.menuBtn.radius, "999px", ".site-menu-btn must remain a pill");
             if (width >= 1024) {
               const lifted = controls.elevated.filter(x => x.shadow !== "none");
               assert(lifted.length >= 4 && lifted.length <= 6,
@@ -5429,17 +5441,17 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
 async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   try {
-    await page.setContent('<button id="plain">plain</button><button class="refresh-btn">↻</button>' +
-      '<div class="dm-drawer"><button class="dm-close">×</button></div>' +
-      '<button class="dbt-more">more</button><button class="pt-expand">expand</button>');
+    await page.setContent('<button id="plain">plain</button><button class="refresh-btn btn btn--icon btn--ghost">↻</button>' +
+      '<div class="dm-drawer"><button class="dm-close btn btn--icon btn--ghost">×</button></div>' +
+      '<button class="dbt-more btn btn--ghost btn--block">more</button><button class="pt-expand btn btn--ghost btn--sm">expand</button>');
     await page.addStyleTag({ path: path.join(ROOT, 'site/assets/css/dashboard.css') });
     const sizes = () => page.evaluate(() => Object.fromEntries(
       ['#plain', '.refresh-btn', '.dm-close', '.dbt-more', '.pt-expand'].map(selector =>
         [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
-    assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '17px',
-      '.dm-close': '21px', '.dbt-more': '12px', '.pt-expand': '11px' });
+    assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '13px',
+      '.dm-close': '13px', '.dbt-more': '13px', '.pt-expand': '12px' });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await sizes())['.dm-close'], '21px');
+    assert.equal((await sizes())['.dm-close'], '13px');
   } finally { await page.close(); }
 }
 
