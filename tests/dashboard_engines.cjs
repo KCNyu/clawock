@@ -39,6 +39,12 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     }
     const readyMs = Date.now() - start;
     if (phase === "after") {
+      if (tab === "hero") {
+        const deltas = page.locator("#hero-rail .hero-rail-d");
+        assert.equal(await deltas.count(), 2);
+        assert(await deltas.evaluateAll(rows => rows.every(el =>
+          el.scrollWidth <= el.clientWidth + 1)), key + " exposure change overflow");
+      }
       if (tab === "market") {
         for (const id of ["catalysts-list", "infl-feed", "news-digest"]) {
           assert.equal(await page.locator("#" + id).evaluate(el => getComputedStyle(el).maxHeight), "none");
@@ -242,7 +248,7 @@ async function loadingStates(browser, base) {
     const box = el.getBoundingClientRect();
     return box.left > 0 && box.right < innerWidth &&
       getComputedStyle(el).animationName === "none" &&
-      getComputedStyle(el.parentElement, "::before").content === "none" &&
+      getComputedStyle(el.parentElement, "::before").content.includes("正在加载") &&
       [...el.children].every(row => parseFloat(getComputedStyle(row).borderRadius) >= 6);
   }));
   await page.screenshot({ path: prefix + "-loading.png" });
@@ -330,37 +336,6 @@ async function constrained(browser, phase) {
 }
 
 async function main() {
-  await liveAudit();
-async function liveAudit() {
-  fs.mkdirSync(out, { recursive: true });
-  for (const engine of [chromium, webkit]) {
-    const browser = await engine.launch();
-    try {
-      for (const [width, height] of sizes) for (const colorScheme of ["light", "dark"]) {
-        const page = await browser.newPage({ viewport: {width, height}, colorScheme });
-        const key = out + "/live-" + engine.name() + "-" + width + "-" + colorScheme;
-        const base = "https://kcnyu.github.io/clawock/";
-        try {
-          for (const tab of ["hero","drill","risk","market","plan","reflect","briefs.html","faq.html"]) {
-            if (tab.includes(".")) await page.goto(base + tab);
-            else if (tab === "hero") { await page.goto(base); await waitForData(page); }
-            else { await clickTab(page, tab); await waitForTab(page, tab); }
-            const prefix = key + "-" + tab;
-            await page.screenshot({path: prefix + ".png"});
-            fs.writeFileSync(prefix + ".json", JSON.stringify(await page.evaluate(() =>
-              Array.from(document.querySelectorAll("body *")).flatMap(el => {
-                const s = getComputedStyle(el);
-                if (!el.clientWidth || el.clientWidth < 2 || (s.overflow === "visible") ||
-                    (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)) return [];
-                return [[el.id, String(el.className), s.overflow, s.maxHeight, s.borderRadius,
-                  s.textOverflow, el.clientWidth, el.scrollWidth, el.clientHeight, el.scrollHeight]];
-              }))));
-          }
-        } finally { await page.close(); }
-      }
-    } finally { await browser.close(); }
-  }
-}
   fs.mkdirSync(out, { recursive: true });
   for (const phase of process.env.BASELINE_SITE ? ["before", "after"] : ["after"]) {
     const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, false, true);
