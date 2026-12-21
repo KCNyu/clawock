@@ -504,3 +504,101 @@ def test_structured_intraday_empty_holdings_and_malformed_legs_and_soft_events()
         {'ticker': '02208', 'kind': 'soft_move', 'pct_1d': 2.7, 'band': '2.5-3', 'prior_bands': ['1.5-2.5']},
         {'ticker': '00100', 'kind': 't0_quality', 'grade': '偏高位（追高风险）'},
     ]
+
+
+def test_intraday_postflight_suppresses_plan_risk_echoes_and_keeps_us_hk_parity(tmp_path):
+    from clawock import prose_claims
+    from clawock.decision.plans import plan_holds
+    from clawock.harness import intraday_postflight as post, intraday_preflight as pre
+
+    us_card = chat_card.render(
+        analyzer=US,
+        compact=True,
+        action=['- **RKLX** 清仓 30股 · 开盘单 · 风控纪律'],
+        changes=[],
+        observations=(
+            {'RKLX': ['+5.1%', [], 'RKLB +2.54% · 无公告']},
+            {'rows': []},
+            set(),
+            6,
+            [{'ticker': 'RKLX', 'price': 10.38, 'pct_1d': 5.06}],
+        ),
+        plan_note='- 计划：CRCL 持有（不下单）',
+    )
+    us_ctx = {
+        'prose_claims_version': prose_claims.VERSION,
+        'context_id': 'us-echo-test',
+        'market': 'us',
+        'date': '2026-12-21',
+        'should_alert': True,
+        'anomalies': [{'ticker': 'RKLX', 'move_pct': 5.06}],
+        'signals_detail': [],
+        'full_holdings': [
+            {'ticker': 'CRCL', 'price': 46.38, 'pct_1d': 1.76, 'quote_fresh': True},
+            {'ticker': 'RKLX', 'price': 10.38, 'pct_1d': 5.06, 'quote_fresh': True},
+        ],
+        'mover_news': {'tickers': {'RKLX': {'status': 'no_recent_filing'}}},
+        'plan_context': {
+            'plan_date': '2026-12-21',
+            'open': [
+                dict(decision_id='dec-1', ticker='RKLX', action='cut', shares=30,
+                     condition='open', execution_status='unknown', driven_by='risk_rule'),
+                dict(decision_id='dec-2', ticker='CRCL', action='hold_and_watch', shares=0,
+                     condition='manual', execution_status='unknown', driven_by='technical'),
+            ],
+        },
+        'risk_debts': [
+            dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+            dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
+        ],
+        'trigger_prices': {'RKLX': [{'price': '10.38', 'current': True}]},
+        'card_marks': {'new': ['RKLX']},
+        'raw_wechat_block': us_card,
+    }
+    facts = prose_claims.report_facts(us_ctx)
+    actions = prose_claims.action_catalog(us_ctx, plan_holds(us_ctx['plan_context']))
+    prose = '\n'.join([
+        '▎我的看法',
+        facts['full_holdings.1.snapshot']['token'],
+        '后者的异动更像杠杆放大，基础标的走强，但窗口内没有新一手公告，不能把上涨硬归因于催化；相关状态按下列登记项处理。',
+        '[[/ctx/mover_news/tickers/RKLX/status|status]]',
+        actions['plan_context.open.0.reduce']['token'],
+        actions['plan_context.open.0.stop']['token'],
+        actions['plan_context.open.1.hold']['token'],
+        actions['risk_debts.0.targets.0.breach']['token'],
+        actions['risk_debts.1.targets.0.breach']['token'],
+        '下一触发：[[/ctx/trigger_prices/RKLX/0|above]]',
+    ])
+
+    text, model_text, issues, _ = post.prepare_prose(us_ctx, prose, tmp_path)
+    assert issues == []
+    # Validation still saw the resolved claims in model_text, while delivered card suppresses them.
+    assert 'RKLX 硬止损已触发，尚未结案' in model_text
+    assert 'RKLX 计划减仓30股，条件为开盘，执行状态未回填' not in text
+    assert 'RKLX 硬止损已触发，计划减仓30股，条件为开盘，执行状态未回填' not in text
+    assert 'CRCL 今日计划持有观察' not in text
+    assert 'RKLX 硬止损已触发，尚未结案' not in text
+    assert 'RKLX 降杠杆已触发，尚未结案' not in text
+    assert '> RKLX 报价 10.38，当日涨跌 5.06%' in text
+    assert '> 本窗口未查到近期公告' in text
+    assert '> - ' not in text
+    assert post.render_for_channel(text, us_ctx, 'wechat').replace('**', '') == (
+        post.render_for_channel(text, us_ctx, 'telegram').replace('**', ''))
+
+    # First-slot bullet + unified radar caption must be separated by a blank line.
+    first_slot_card = chat_card.render(
+        analyzer=HK,
+        **pre.card_inputs(
+            signals_detail=[], holding_policies={}, seen_signals=set(), p0_lines=[],
+            plan_ctx={'plan_date': '2026-12-21', 'open': []}, plan_triggers=[],
+            movers=[], leverage=[], mover_news={}, soft_changes=[], soft_events=[],
+            full_holdings=[{'ticker': '00100', 'price': 229.6, 'pct_1d': 4.94}],
+            first_slot=True, active_information='', setups={}, early='',
+            radar={'rows': [
+                dict(label='00100', state_zh='机会·接近', close=229.6, prior_20d_high=240, pct_from_high=-4.3, zscore20=1.4),
+                dict(label='02208', state_zh='机会·接近', close=6.66, prior_20d_high=6.83, pct_from_high=-2.5, zscore20=0.8),
+            ]},
+            add_side_reads={}, health=[], compact=True,
+        ),
+    )
+    assert '- 本交易日首档\n\n雷达均为机会·接近，同价见持仓\n\n| 代码 |' in first_slot_card

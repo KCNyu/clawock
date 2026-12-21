@@ -456,7 +456,7 @@ def claim_revise(market, context_id, issues):
     return True
 
 
-def assemble_message(ctx, prose):
+def assemble_message(ctx, prose, *, suppressed_claim_lines=None):
     """Build the delivered check-in from harness-owned data + model-owned prose.
 
     Mode 7 used to make the deterministic data block round-trip through the LLM:
@@ -497,8 +497,17 @@ def assemble_message(ctx, prose):
                                                          for i in items])
         head, marker, body = judgment.partition(REQUIRED_SECTION)
         if marker:
-            judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT,
-                                              chat_card.quote(chat_card.prose_points(body))) if p)
+            rendered_body = chat_card.format_intraday_judgment(
+                body,
+                plan_context=ctx.get('plan_context'),
+                holding_policies=(None if ctx.get('holding_policies_error')
+                                  else ctx.get('holding_policies')),
+                risk_followups=ctx.get('risk_followups'),
+                risk_debts=(None if ctx.get('risk_debts_error')
+                            else ctx.get('risk_debts')),
+                suppressed_claim_lines=suppressed_claim_lines,
+            )
+            judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT, rendered_body) if p)
         return chat_card.health_footer('\n\n'.join(p for p in (block, judgment, action_tail) if p))
     parts = [block, trigger or '', judgment]
     return '\n\n'.join(p for p in parts if p)
@@ -705,7 +714,7 @@ def validate(text, ctx, model_text, *, action_lines=()):
 
 def prepare_prose(ctx, model_text, workspace):
     """Resolve and validate the author's prose using its own context."""
-    issues, receipts, action_lines = [], (), ()
+    issues, receipts, action_lines, suppressed_claim_lines = [], (), (), None
     if prose_claims.enabled(ctx):
         receipts = with_compute_receipts(ctx, workspace).get('compute_receipts', ())
         renderer = prose_claims.ClaimRenderer(
@@ -715,6 +724,7 @@ def prepare_prose(ctx, model_text, workspace):
         authored = judgment
         judgment = renderer.render(authored, '盘中判断')
         action_lines = [*renderer.action_lines, *([trigger] if trigger else [])]
+        suppressed_claim_lines = renderer.section_claim_lines
         body = section_body(authored, REQUIRED_SECTION)
         # A changed judgment must ground itself in this generation. An unchanged
         # slot may keep the prior view without a token, but it still cannot carry
@@ -735,7 +745,8 @@ def prepare_prose(ctx, model_text, workspace):
                     issues.append(f'{prose_claims.ISSUE} 盘中判断需引用本代标的、变化或数据缺口')
         model_text = '\n'.join(part for part in (judgment, trigger) if part)
         issues.extend([*renderer.issues, *renderer.advisories])
-    text = assemble_message(ctx, model_text)
+    text = (assemble_message(ctx, model_text, suppressed_claim_lines=suppressed_claim_lines)
+            if suppressed_claim_lines is not None else assemble_message(ctx, model_text))
     issues.extend(validate(text, ctx, model_text, action_lines=action_lines))
     return text, model_text, issues, receipts
 

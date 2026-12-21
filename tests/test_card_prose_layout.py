@@ -464,3 +464,75 @@ def test_structured_standalone_action_and_risk_sections():
     assert '| 标的 | 风险记录 |' in only_risk
     assert '| 07226 | 硬止损 · 已挂账 130 天 · 2027-01-18 复查 · 累计 3 次 · 暂缓重提，到期复查 · 尚未结案 |' in only_risk
     assert '复查说明。' in only_risk
+
+
+def test_intraday_judgment_suppresses_structured_plan_risk_echoes_without_regex():
+    body = (
+        'CRCL 报价 46.38，当日涨跌 1.76%\n'
+        '前者的反弹仍偏软，缺少新一手公告与成交流量读数，当前不足以把观察升级为追涨。\n'
+        'RKLX 报价 10.38，当日涨跌 5.06%\n'
+        '后者的异动更像杠杆放大，基础标的走强，但窗口内没有新一手公告，不能把上涨硬归因于催化；相关状态按下列登记项处理。\n'
+        '本窗口未查到近期公告\n'
+        'RKLX 计划减仓30股，条件为开盘，执行状态未回填\n'
+        'RKLX 硬止损已触发，计划减仓30股，条件为开盘，执行状态未回填\n'
+        'RKLX 硬止损已触发，尚未结案\n'
+        'RKLX 降杠杆已触发，尚未结案\n'
+    )
+    plan_30 = {
+        'plan_date': '2026-12-21',
+        'open': [dict(ticker='RKLX', action='cut', shares=30, condition='open',
+                      execution_status='unknown', driven_by='risk_rule')],
+    }
+    debts = [
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
+    ]
+
+    rendered = card.format_intraday_judgment(body, plan_context=plan_30, risk_debts=debts)
+    for echoed in (
+        'RKLX 计划减仓30股，条件为开盘，执行状态未回填',
+        'RKLX 硬止损已触发，计划减仓30股，条件为开盘，执行状态未回填',
+        'RKLX 硬止损已触发，尚未结案',
+        'RKLX 降杠杆已触发，尚未结案',
+    ):
+        assert echoed not in rendered
+    assert '> CRCL 报价 46.38，当日涨跌 1.76%' in rendered
+    assert '> RKLX 报价 10.38，当日涨跌 5.06%' in rendered
+    assert '> 本窗口未查到近期公告' in rendered
+    # Uniform quote lines: no stray `- ` bullet injected on >=48-char single sentence.
+    assert '> 后者的异动更像杠杆放大，基础标的走强，但窗口内没有新一手公告，不能把上涨硬归因于催化；相关状态按下列登记项处理。' in rendered
+    assert '> - ' not in rendered
+
+    # Structured-mutation proof: mutating shares to 50 with constant body keeps the 30-share line.
+    plan_50 = {
+        'plan_date': '2026-12-21',
+        'open': [dict(ticker='RKLX', action='cut', shares=50, condition='open',
+                      execution_status='unknown', driven_by='risk_rule')],
+    }
+    mismatched = card.format_intraday_judgment(body, plan_context=plan_50, risk_debts=[])
+    assert 'RKLX 计划减仓30股，条件为开盘，执行状态未回填' in mismatched
+    assert 'RKLX 硬止损已触发，尚未结案' in mismatched
+
+    # Errored structured context never suppresses lines; malformed suppressed_claim_lines is ignored.
+    errored = card.format_intraday_judgment(
+        body,
+        plan_context={'error': 'unreadable'},
+        risk_debts=None,
+        suppressed_claim_lines={'action': 'not-a-set', 'risk': 123},
+    )
+    assert 'RKLX 计划减仓30股，条件为开盘，执行状态未回填' in errored
+
+    # Multi-sentence >=48-char paragraph splits into separate quote lines without `- `,
+    # and interior echo suppression collapses double blank lines.
+    interior = (
+        '第一段判断。\n\n'
+        'RKLX 硬止损已触发，尚未结案\n\n'
+        '恒科反弹是这轮走强的共同背景，杠杆产品又放大了波动；但指数基金没有发行人公告，尚不能把上涨解释成独立催化。'
+        '纪律事项仍未结案，先处理旧计划，不把候选信号当授权。'
+    )
+    quoted = card.format_intraday_judgment(interior, risk_debts=debts)
+    assert 'RKLX 硬止损已触发，尚未结案' not in quoted
+    assert '>\n>\n' not in quoted
+    assert '> - ' not in quoted
+    assert ('> 恒科反弹是这轮走强的共同背景，杠杆产品又放大了波动；但指数基金没有发行人公告，尚不能把上涨解释成独立催化。\n'
+            '> 纪律事项仍未结案，先处理旧计划，不把候选信号当授权。') in quoted
