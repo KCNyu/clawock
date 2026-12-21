@@ -4275,6 +4275,7 @@ const RHYTHM_SAMPLE = ({ tabs }) => {
     const first = blocks.slice().sort((a, b) => a.top - b.top)[0] || null;
     out[tab] = {
       cards: cards.length,
+      readingGroups: panel.querySelectorAll(":scope > :is(.book-group,.card)").length,
       sectionGaps: [...panel.querySelectorAll(".book-group > * + *")].map(el =>
         round(el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom)),
       gaps: gaps.map(g => g.gap),
@@ -4318,7 +4319,7 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   for (const tab of tabs) {
     const sample = desktop[tab];
     if (tab === "drill") {
-      assert.equal(sample.cards, 1);
+      assert.equal(sample.readingGroups, 1);
       assert.deepEqual(sample.sectionGaps, [16, 16]);
       continue;
     }
@@ -4382,7 +4383,7 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
   for (const tab of ["hero", "drill"]) {
     const sample = phone[tab];
     if (tab === "drill") {
-      assert.equal(sample.cards, 1);
+      assert.equal(sample.readingGroups, 1);
       assert.deepEqual(sample.sectionGaps, [16, 16]);
       continue;
     }

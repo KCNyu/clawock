@@ -77,6 +77,34 @@ async function holdings(page, key, width, verify) {
     assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true", key);
     await shot("filter");
     await filters.first().click();
+    // Drive the real zero-match branch without relying on today's portfolio.
+    await page.locator("#book-filter").evaluate(select => {
+      select.add(new Option("fixture", "empty-fixture"));
+      select.value = "empty-fixture";
+      select.dispatchEvent(new Event("change"));
+    });
+    assert(await page.locator(".book-empty").evaluate(row => row.innerText && row.offsetHeight >= 144), key);
+    await shot("empty");
+    await filters.first().click();
+    await page.locator("#book-filter option[value=empty-fixture]").evaluate(el => el.remove());
+    const panel = page.locator("#panel-drill");
+    const painted = await panel.getAttribute("data-painted");
+    const busy = await panel.getAttribute("aria-busy");
+    await panel.evaluate(el => {
+      el.removeAttribute("data-painted");
+      el.setAttribute("aria-busy", "true");
+      el.scrollTop = 0;
+      el.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    assert(await panel.locator(".skeleton").evaluate(el =>
+      el.children.length >= 9 && el.lastElementChild.offsetHeight === 48), key);
+    await shot("loading-fixture");
+    await panel.evaluate((el, attrs) => {
+      for (const [name, value] of Object.entries(attrs)) {
+        if (value == null) el.removeAttribute(name);
+        else el.setAttribute(name, value);
+      }
+    }, { "data-painted": painted, "aria-busy": busy });
     assert(await page.locator("#book-table").evaluate(table => {
       const chip = table.querySelector(".matrix-status").cloneNode(true);
       table.querySelector(".book-status").append(chip);
