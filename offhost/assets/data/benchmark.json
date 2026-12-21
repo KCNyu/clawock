@@ -1,23 +1,8 @@
 {
-  "generated_at": "2026-12-18T00:47:14.660052Z",
+  "generated_at": "2026-12-21T00:04:05.168394Z",
   "window_days": 60,
   "series": {
     "SPY": [
-      {
-        "open": 767.23,
-        "date": "2026-10-19",
-        "close": 766.48
-      },
-      {
-        "open": 765.86,
-        "date": "2026-10-20",
-        "close": 769.05
-      },
-      {
-        "open": 771.17,
-        "date": "2026-10-21",
-        "close": 773.09
-      },
       {
         "open": 766.37,
         "date": "2026-10-22",
@@ -212,19 +197,19 @@
         "open": 691.9,
         "date": "2026-12-16",
         "close": 696.15
+      },
+      {
+        "open": 704.91,
+        "date": "2026-12-17",
+        "close": 719.14
+      },
+      {
+        "open": 716.97,
+        "date": "2026-12-18",
+        "close": 727.39
       }
     ],
     "HSI": [
-      {
-        "date": "2026-10-20",
-        "close": 23867.74,
-        "open": 23990.05
-      },
-      {
-        "date": "2026-10-21",
-        "close": 23651.87,
-        "open": 24139.11
-      },
       {
         "date": "2026-10-22",
         "close": 22934.68,
@@ -429,19 +414,14 @@
         "date": "2026-12-17",
         "close": 21872.67,
         "open": 21842.3
+      },
+      {
+        "date": "2026-12-18",
+        "close": 22006.64,
+        "open": 22043.61
       }
     ],
     "HSTECH": [
-      {
-        "date": "2026-10-20",
-        "close": 4045.91,
-        "open": 4055.52
-      },
-      {
-        "date": "2026-10-21",
-        "close": 3994.77,
-        "open": 4110.74
-      },
       {
         "date": "2026-10-22",
         "close": 3793.93,
@@ -646,25 +626,30 @@
         "date": "2026-12-17",
         "close": 3553.97,
         "open": 3547.49
+      },
+      {
+        "date": "2026-12-18",
+        "close": 3552.74,
+        "open": 3586.64
       }
     ]
   },
   "freshness": {
     "SPY": {
       "market": "us",
-      "last_session": "2026-12-16",
-      "sessions_behind": 1,
+      "last_session": "2026-12-18",
+      "sessions_behind": 0,
       "expected_lag_sessions": 1
     },
     "HSI": {
       "market": "hk",
-      "last_session": "2026-12-17",
+      "last_session": "2026-12-18",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     },
     "HSTECH": {
       "market": "hk",
-      "last_session": "2026-12-17",
+      "last_session": "2026-12-18",
       "sessions_behind": 0,
       "expected_lag_sessions": 0
     }
