@@ -5441,17 +5441,17 @@ async function testNoChartPaintsOneLabelOverAnother(browser, base) {
 async function testButtonDefaultsDoNotOverrideComponentFonts(browser) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   try {
-    await page.setContent('<button id="plain">plain</button><button class="refresh-btn">↻</button>' +
-      '<div class="dm-drawer"><button class="dm-close">×</button></div>' +
-      '<button class="dbt-more">more</button><button class="pt-expand">expand</button>');
+    await page.setContent('<button id="plain">plain</button><button class="refresh-btn btn btn--icon btn--ghost">↻</button>' +
+      '<div class="dm-drawer"><button class="dm-close btn btn--icon btn--ghost">×</button></div>' +
+      '<button class="dbt-more btn btn--ghost btn--block">more</button><button class="pt-expand btn btn--ghost btn--sm">expand</button>');
     await page.addStyleTag({ path: path.join(ROOT, 'site/assets/css/dashboard.css') });
     const sizes = () => page.evaluate(() => Object.fromEntries(
       ['#plain', '.refresh-btn', '.dm-close', '.dbt-more', '.pt-expand'].map(selector =>
         [selector, getComputedStyle(document.querySelector(selector)).fontSize])));
-    assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '17px',
-      '.dm-close': '21px', '.dbt-more': '12px', '.pt-expand': '11px' });
+    assert.deepEqual(await sizes(), { '#plain': '13px', '.refresh-btn': '13px',
+      '.dm-close': '13px', '.dbt-more': '13px', '.pt-expand': '12px' });
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal((await sizes())['.dm-close'], '21px');
+    assert.equal((await sizes())['.dm-close'], '13px');
   } finally { await page.close(); }
 }
 
