@@ -5505,13 +5505,13 @@ body .site-menu-icon { width: 15px; height: 15px; }
   font-size: var(--fs-sm); color: var(--negative); border-bottom: 1px solid var(--line-1);
 }
 .skeleton { display: none; }
-.dashboard .panel[aria-busy=true]:not([data-painted])::before {
+.panel[aria-busy=true]:not([data-painted])::before {
   content: "正在加载…";
   position: absolute; top: var(--space-2); z-index: 4;
   font-size: var(--fs-sm); line-height: 20px; color: var(--text-secondary);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dashboard .panel[aria-busy=true]:not([data-painted])::before {
+  .panel[aria-busy=true]:not([data-painted])::before {
     animation: loading-note var(--duration-fast) .35s backwards;
   }
   @keyframes loading-note { from { opacity: 0; } }
@@ -5521,12 +5521,7 @@ body .site-menu-icon { width: 15px; height: 15px; }
 .dashboard .panel[data-load-error]:not([data-painted]) > :not(.panel-load-error) { visibility: hidden; }
 .dashboard .panel[aria-busy=true]:not([data-painted]) > .skeleton {
   position: absolute; inset: 0 0 auto 0; z-index: 3; pointer-events: none;
-  display: grid; gap: var(--space-3); padding-block: 40px var(--space-4);
-}
-@media (max-width: 1023px) {
-  .dashboard .panel[aria-busy=true]:not([data-painted]) > .skeleton {
-    inset-inline: var(--gutter);
-  }
+  display: grid; gap: var(--space-3); padding-top: 40px; padding-inline: inherit;
 }
 .dashboard .load-failed .panel:not([data-painted]) > * { display: none; }
 .skeleton i {
@@ -5558,7 +5553,7 @@ body .site-menu-icon { width: 15px; height: 15px; }
   }
   #panel-hero .skeleton i:first-child::before { width: 70%; height: 48px; }
 }
-#panel-market .skeleton i:nth-child(4), #panel-market .skeleton i:nth-child(9) { margin-top: 16px; }
+#panel-market .skeleton i:is(:nth-child(4), :nth-child(9)) { margin-top: 16px; }
 #panel-plan .skeleton i + i { height: 64px; }
 @media (prefers-reduced-motion: no-preference) {
   .panel.active .skeleton { animation: shimmer 1.6s var(--ease-in-out) .2s infinite backwards; }
@@ -6107,15 +6102,13 @@ body.dashboard > footer { position: relative; z-index: 1; }
   min-width: 0;
   will-change: auto;
 }
-/* Pre-hydration height reservation prevents first-frame CLS jump on deck cards
-   while releasing min-height once hydrated so quiet sessions keep tight slack. */
-.dashboard #panel-hero[aria-busy="true"]:not([data-painted]) #verdict-deck-stage .deck-card:first-child { min-height: 304px; }
-.dashboard #panel-hero[aria-busy="true"]:not([data-painted]) #verdict-deck-stage .deck-card:nth-child(2) { min-height: 232px; }
+/* Reserve deck space until first paint only. */
+#panel-hero[aria-busy=true]:not([data-painted]) #verdict-deck-stage .deck-card:first-child { min-height: 304px; }
+#panel-hero[aria-busy=true]:not([data-painted]) #verdict-deck-stage .deck-card:nth-child(2) { min-height: 232px; }
 .dashboard #verdict-deck-dots { display: none !important; }
 @media (min-width: 1024px) {
   .dashboard .verdict-deck { min-height: 268px; }
-  .dashboard #panel-hero[aria-busy="true"]:not([data-painted]) #verdict-deck-stage .deck-card:first-child,
-  .dashboard #panel-hero[aria-busy="true"]:not([data-painted]) #verdict-deck-stage .deck-card:nth-child(2) { min-height: 268px; }
+  #panel-hero[aria-busy=true]:not([data-painted]) #verdict-deck-stage .deck-card:nth-child(-n+2) { min-height: 268px; }
   .dashboard #verdict-deck-stage {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-5);

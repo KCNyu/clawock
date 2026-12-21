@@ -245,7 +245,7 @@ async function loadingStates(browser, base) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const skeleton = page.locator("#panel-hero .skeleton");
   assert(await skeleton.evaluate(el => {
-    const box = el.getBoundingClientRect();
+    const box = el.firstElementChild.getBoundingClientRect();
     return box.left > 0 && box.right < innerWidth &&
       getComputedStyle(el).animationName === "none" &&
       getComputedStyle(el.parentElement, "::before").content.includes("正在加载") &&
