@@ -90,6 +90,46 @@ async function holdings(page, key, width, verify) {
   const price = page.locator('#book-table th[data-sort="current_price"]');
   await price.locator("button").click();
   await shot("sort");
+  if ([375, 390, 1440].includes(width)) {
+    const trigger = page.locator("#book-sort");
+    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await trigger.click();
+    const menu = page.locator("#book-sort-menu");
+    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await shot("more-sort");
+    const geometry = await menu.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const button = document.querySelector("#book-sort").getBoundingClientRect();
+      const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
+      return {
+        left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
+        separate: r.bottom <= button.top || r.top >= button.bottom,
+        overflow: el.scrollWidth - el.clientWidth,
+      };
+    });
+    results[key + "-more-sort"] = geometry;
+    if (verify) {
+      const g = geometry;
+      assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
+        g.separate && g.overflow <= 1, key + JSON.stringify(g));
+      // Force a short scrollport even when all options fit at the native height.
+      await menu.evaluate(el => { el.style.height = "112px"; });
+      for (const [index, command] of [[0, "Home"], [1, "ArrowDown"], [2, "ArrowDown"],
+        [3, "ArrowDown"], [4, "ArrowDown"], [0, "Home"], [4, "End"]]) {
+        await page.keyboard.press(command);
+        assert(await menu.evaluate((el, i) => {
+          const opt = el.querySelectorAll('[role="option"]')[i];
+          const r = opt.getBoundingClientRect(), box = el.getBoundingClientRect();
+          return document.activeElement === opt && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 &&
+            opt.scrollWidth <= opt.clientWidth + 1 &&
+            opt.contains(document.elementFromPoint(r.left + 4, r.top + r.height / 2));
+        }, index), key + command + index);
+      }
+      await menu.evaluate(el => el.style.removeProperty("height"));
+    }
+    await page.keyboard.press("Escape");
+    if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
+  }
   if (verify) {
     const target = row.locator(".book-status");
     const box = await target.boundingBox();
@@ -123,9 +163,6 @@ async function holdings(page, key, width, verify) {
     assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
       items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
     await page.locator("#changes > summary").click();
-    await page.locator("#book-sort").click();
-    await shot("more-sort");
-    await page.keyboard.press("Escape");
     const filters = page.locator("#book-filters button");
     await filters.first().focus();
     await page.keyboard.press("ArrowRight");

@@ -6594,3 +6594,5 @@ body[data-page] .field { box-shadow: none; }
 #book-sort-menu { border-color:var(--line-2); }
 #changes .anomaly.high { background:color-mix(in srgb,var(--negative) var(--tint-wash),var(--fill-inset)); }
 #changes .anomaly.medium { background:color-mix(in srgb,var(--warning) var(--tint-wash),var(--fill-inset)); }
+.cw-select-menu > li { flex:none; }
+.cw-select-menu .cw-select-opt,.cw-popover,.cw-spark-tip { white-space:normal; overflow-wrap:anywhere; }
