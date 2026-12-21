@@ -163,6 +163,8 @@ async function holdings(page, key, width, verify) {
     await page.keyboard.press("Escape");
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
+    // Restore the price sort for the row and drawer checks below.
+    await price.locator("button").click();
   }
   if (verify) {
     const target = row.locator(".book-status");
