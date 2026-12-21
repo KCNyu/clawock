@@ -1328,15 +1328,31 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
           document.querySelector(".tabs").clientWidth,
         clipped: h1.scrollWidth > h1.clientWidth + 0.5,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        // What a finger gets, which is not what the eye gets: the refresh
-        // control is a bare glyph with an invisible pseudo-element for a
-        // target, so its painted box is deliberately smaller than 44px.
+        // What a finger gets, which is not what the eye gets: visual height stays
+        // compact while transparent hit-area expansion reaches >=44x44 on touch.
         reach: (() => {
-          const box = rect(btn);
+          const measure = node => {
+            const box = rect(node);
+            const x = box.left + box.width / 2, y = box.top + box.height / 2;
+            const owns = (dx, dy) => {
+              const hit = document.elementFromPoint(x + dx, y + dy);
+              return hit === node || node.contains(hit);
+            };
+            let up = 0, down = 0, left = 0, right = 0;
+            while (up < 60 && owns(0, -up - 1)) up += 1;
+            while (down < 60 && owns(0, down + 1)) down += 1;
+            while (left < 60 && owns(-left - 1, 0)) left += 1;
+            while (right < 60 && owns(right + 1, 0)) right += 1;
+            return [left + right + 1, up + down + 1];
+          };
+          return measure(btn);
+        })(),
+        triggerReach: (() => {
+          const box = rect(nav);
           const x = box.left + box.width / 2, y = box.top + box.height / 2;
           const owns = (dx, dy) => {
             const hit = document.elementFromPoint(x + dx, y + dy);
-            return hit === btn || btn.contains(hit);
+            return hit === nav || nav.contains(hit);
           };
           let up = 0, down = 0, left = 0, right = 0;
           while (up < 60 && owns(0, -up - 1)) up += 1;
@@ -1352,8 +1368,9 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       `refresh button grew to ${box.width}x${box.height} at ${width}px (idle ${idle.width}x${idle.height})`);
     assert.deepEqual(box.nav, ["Dashboard", "Briefs", "FAQ", "GitHub"],
       `the site menu's destinations differ at ${width}px`);
-    assert(box.trigger.height >= 44,
-      `the site menu trigger is ${box.trigger.height}px tall at ${width}px`);
+    assert(box.triggerReach[0] >= 44 && box.triggerReach[1] >= 44,
+      `the site menu trigger touch target reaches ${box.triggerReach.join("x")} at ${width}px `
+      + `(painted height ${box.trigger.height}px)`);
     assert(box.reach[0] >= 44 && box.reach[1] >= 44,
       `refresh touch target reaches ${box.reach.join("x")} at ${width}px `
       + `(painted box ${box.width}x${box.height})`);
@@ -4406,8 +4423,21 @@ async function testEveryControlAnswersAPress(browser, base) {
 
   // A press that is deliberately not a scale. `.dm-cell` is a `<td>`: scaling
   // one drags its column's width with it, so its press is the outline it
-  // already draws. Anything new here has to earn its line.
-  const NOT_SCALED = new Set(["td.dm-cell"]);
+  // already draws. Wide block-level surfaces (overview strip links, macro
+  // attention cards, shadow toggle, desk rail, trace rows, command palette
+  // rows) use background press feedback instead of scaling so text does not
+  // jump sideways on pointerdown. Anything new here has to earn its line.
+  const NOT_SCALED = new Set([
+    "td.dm-cell",
+    "button.overview-strip-link",
+    "button.shadow-toggle",
+    "button.desk-rail-toggle",
+    "button.macro-pill",
+    "button.pt-fold",
+    "button.dbt-more",
+    "button.tr-row-btn",
+    "button.cw-cmdk-item",
+  ]);
 
   const scan = () => page.evaluate(() => {
     const pressRules = [];
@@ -4490,8 +4520,8 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
 
   const FLOOR = 44;
   const short = [];
-  const scan = () => page.evaluate(() => {
-    const selector = [
+  const scan = scope => page.evaluate(sel => {
+    const selector = sel || [
       ".topbar button", ".topbar summary", ".tabs button",
       ".panel.active button:not(.deck-dot):not(.dm-dot)",
       ".panel.active summary", ".panel.active select", ".panel.active input",
@@ -4501,6 +4531,8 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
     window.__targets = [...new Set(document.querySelectorAll(selector))]
       .filter(el => {
         const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+        const closedFold = el.closest("details:not([open])");
+        if (closedFold && el !== closedFold.querySelector(":scope > summary")) return false;
         return box.width > 0 && box.height > 0 && style.visibility !== "hidden"
           && style.display !== "none" && !el.closest("[inert]");
       });
@@ -4514,7 +4546,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
         + `${cls ? `.${cls}` : ""}[${name}]`,
         width: Math.round(box.width), height: Math.round(box.height) };
     });
-  });
+  }, scope);
   // A control may paint smaller than it is touchable — the refresh glyph has an
   // invisible pseudo-element for a target, which is the right shape for an
   // icon-only control (draw the mark, not a picture of the hit area). So a box
@@ -4537,8 +4569,8 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
     while (right < 60 && owns(right + 1, 0)) right += 1;
     return [left + right + 1, up + down + 1];
   }, selectorIndex);
-  const collect = async label => {
-    const rows = await scan();
+  const collect = async (label, scope = null) => {
+    const rows = await scan(scope);
     for (const row of rows) {
       if (row.width >= FLOOR && row.height >= FLOOR) continue;
       const reach = await reachOf(row.index);
@@ -4559,10 +4591,11 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
   }
 
   // The menu and drawer do not exist in the painted interaction tree until a
-  // reader opens them. Scan those states too; the old whitelist never did.
+  // reader opens them. Scan those overlay targets directly (the scrim covers
+  // background controls while the overlay is open).
   await page.locator(".site-menu-btn").click();
   await page.waitForTimeout(300);
-  await collect("site-menu-open");
+  await collect("site-menu-open", ".site-menu[open] .site-menu-item");
   await page.keyboard.press("Escape");
   await page.evaluate(() => document.getElementById("tab-reflect")?.click());
   await page.waitForTimeout(500);
@@ -4571,7 +4604,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
   if (await bucket.count()) {
     await bucket.click();
     await page.waitForTimeout(300);
-    await collect("drawer-open");
+    await collect("drawer-open", ".dm-drawer.is-open button");
     await page.keyboard.press("Escape");
   }
   assert.deepEqual(short, [],

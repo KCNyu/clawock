@@ -139,7 +139,27 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           .map(table => table.id || table.className),
         riskWidth: el("#guardrail-list .risk-alert > div")?.offsetWidth,
         small: [...document.querySelectorAll(".tab-btn, #refresh-btn, .deck-dot, .site-menu-btn")]
-          .filter(e => e.offsetWidth && (e.offsetHeight < 44 || e.offsetWidth < 44)).map(e => e.className),
+          .filter(e => {
+            if (!e.offsetWidth) return false;
+            if (innerWidth >= 1024) return false;
+            if (e.offsetHeight >= 44 && e.offsetWidth >= 44) return false;
+            const r = e.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            const owns = (dx, dy) => {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              return hit === e || e.contains(hit);
+            };
+            let u = 0, d = 0, l = 0, ri = 0;
+            while (u < 60 && owns(0, -u - 1)) u++;
+            while (d < 60 && owns(0, d + 1)) d++;
+            while (l < 60 && owns(-l - 1, 0)) l++;
+            while (ri < 60 && owns(ri + 1, 0)) ri++;
+            return (l + ri + 1) < 44 || (u + d + 1) < 44;
+          }).map(e => e.className),
+        desktop44: innerWidth >= 1024
+          ? [...document.querySelectorAll(".tab-btn, #refresh-btn, .site-menu-btn")]
+              .filter(e => e.offsetWidth && e.offsetHeight >= 44).map(e => e.className)
+          : [],
         heatOverflow: heat ? heat.scrollWidth - heat.parentElement.clientWidth : 0,
         days: heat?.querySelector(".bh-head") ?
           [...heat.querySelectorAll(".bh-head .bh-c")].filter(e => e.offsetWidth).length : null,
@@ -172,6 +192,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.shadow, "none");
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
+      assert.deepEqual(metrics.desktop44, []);
       assert.equal(metrics.leaked, false);
       assert(metrics.methodsVisible);
       if (width <= 430) {

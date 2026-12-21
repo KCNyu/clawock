@@ -613,18 +613,35 @@
       });
       var anyClosed = kinds.some(function (kind) { return !state.open[kind]; });
       kinds.forEach(function (kind) { state.open[kind] = anyClosed; });
-      this.textContent = anyClosed ? '收起全部' : '展开全部';
+      this.textContent = anyClosed ? '收起全部信号' : '展开全部信号';
       renderBoard();
     });
     el('dm-reset').addEventListener('click', function () {
-      state.horizon = 't5'; state.ticker = ''; state.open = {}; state.action = '';
-      el('dm-ticker').value = '';
-      syncTickerTabs();
-      el('dm-expand').textContent = '展开全部';
-      [].forEach.call(el('dm-horizon').querySelectorAll('button'), function (button) {
-        button.setAttribute('aria-pressed', button.dataset.h === 't5' ? 'true' : 'false');
-      });
-      renderAll();
+      var prev = {
+        horizon: state.horizon,
+        ticker: state.ticker,
+        open: Object.assign({}, state.open),
+        action: state.action,
+      };
+      var applyState = function (next) {
+        state.horizon = next.horizon;
+        state.ticker = next.ticker;
+        state.open = Object.assign({}, next.open);
+        state.action = next.action;
+        el('dm-ticker').value = state.ticker;
+        syncTickerTabs();
+        var kinds = (state.data && state.data.source_kind_cards || []).map(function (r) { return r.signal; });
+        var allOpen = kinds.length > 0 && kinds.every(function (k) { return !!state.open[k]; });
+        el('dm-expand').textContent = allOpen ? '收起全部信号' : '展开全部信号';
+        [].forEach.call(el('dm-horizon').querySelectorAll('button'), function (button) {
+          button.setAttribute('aria-pressed', button.dataset.h === state.horizon ? 'true' : 'false');
+        });
+        renderAll();
+      };
+      applyState({ horizon: 't5', ticker: '', open: {}, action: '' });
+      if (window.ClawockToast) {
+        window.ClawockToast.show('已重置决策地图筛选', function () { applyState(prev); });
+      }
     });
     el('dm-actions').addEventListener('click', function (event) {
       var button = event.target.closest('button[data-action]');
@@ -649,6 +666,7 @@
       if (target) openBucket(target.dataset.row, target.dataset.action);
     });
     el('dm-board').addEventListener('keydown', function (event) {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Enter' && event.key !== ' ') return;
       var target = event.target.closest('.dm-cell');
       if (!target) return;

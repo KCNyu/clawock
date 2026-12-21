@@ -597,6 +597,7 @@
         toggle(li);
       });
       li.addEventListener('keydown', function (event) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           toggle(li);
@@ -661,8 +662,9 @@
         var search = document.createElement("input");
         search.type = "search";
         search.className = "briefs-search field";
-        search.placeholder = "按日期或周次筛选（仅检索日期，如 2026-12、2026-W50）…";
+        search.placeholder = "按日期或周次筛选，如 2026-12";
         search.setAttribute("aria-label", "搜索简报归档（仅按日期或周次）");
+        search.setAttribute("aria-keyshortcuts", "Meta+K Control+K");
         var clearBtn = document.createElement("button");
         clearBtn.type = "button";
         clearBtn.className = "field-clear btn btn--icon btn--ghost";
@@ -680,7 +682,7 @@
         var chips = document.createElement("div");
         chips.className = "filter-tabs briefs-year-chips";
         chips.setAttribute("role", "group");
-        chips.setAttribute("aria-label", "按年份筛选");
+        chips.setAttribute("aria-label", "按状态筛选");
         var activeYear = "all";
         var hideMissing = false;
         var status = document.createElement("span");
@@ -690,6 +692,47 @@
         emptyEl.className = "empty-state briefs-empty";
         emptyEl.setAttribute("role", "status");
         emptyEl.hidden = true;
+        var emptyText = document.createElement("span");
+        var resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn--secondary btn--sm";
+        resetBtn.textContent = "重置筛选";
+        resetBtn.addEventListener("click", function () {
+          search.value = "";
+          activeYear = "all";
+          hideMissing = false;
+          Array.prototype.forEach.call(chips.querySelectorAll("button"), function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-year") === "all" ? "true" : "false");
+          });
+          applyBriefFilter();
+          search.focus();
+        });
+        emptyEl.appendChild(emptyText);
+        emptyEl.appendChild(resetBtn);
+
+        var briefComposing = false;
+        search.addEventListener("compositionstart", function () { briefComposing = true; });
+        search.addEventListener("compositionend", function () { briefComposing = false; applyBriefFilter(); });
+        search.addEventListener("keydown", function (e) {
+          if (briefComposing || e.isComposing || e.keyCode === 229) return;
+          if (e.key === "Escape") {
+            if (search.value) {
+              e.preventDefault();
+              search.value = "";
+              applyBriefFilter();
+            } else {
+              search.blur();
+            }
+          }
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.isComposing || e.keyCode === 229) return;
+          if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+            e.preventDefault();
+            search.focus();
+            search.select();
+          }
+        });
 
         function applyBriefFilter() {
           var rawQ = (search.value || "").trim();
@@ -712,7 +755,7 @@
           });
           status.textContent = "显示 " + shown + " / " + allItems.length + " 期";
           if (shown === 0) {
-            emptyEl.textContent = rawQ
+            emptyText.textContent = rawQ
               ? ("没有匹配「" + rawQ + "」的期次 —— 本页仅按日期或周次检索（例如 2026-12-18、2026-W50）。")
               : "当前筛选条件下暂无匹配期次。";
             emptyEl.hidden = false;
@@ -742,9 +785,11 @@
           return btn;
         }
         chips.appendChild(makeChip("全部 (" + allItems.length + ")", "all", false));
-        years.forEach(function (y) { chips.appendChild(makeChip(y + " (" + yearsSet[y] + ")", y, false)); });
+        if (years.length > 1) {
+          years.forEach(function (y) { chips.appendChild(makeChip(y + " (" + yearsSet[y] + ")", y, false)); });
+        }
         chips.appendChild(makeChip("仅看已发布", "published", true));
-        search.addEventListener("input", applyBriefFilter);
+        search.addEventListener("input", function () { if (!briefComposing) applyBriefFilter(); });
         bar.appendChild(searchWrap);
         bar.appendChild(chips);
         bar.appendChild(status);
@@ -767,13 +812,6 @@
     if (headings.length < 2) return;
 
     var h1 = article.querySelector(":scope > h1");
-    if (h1 && !article.querySelector(".page-kicker")) {
-      var kicker = document.createElement("p");
-      kicker.className = "page-kicker";
-      kicker.textContent = "FAQ · Workflow & Scorecard";
-      article.insertBefore(kicker, h1);
-    }
-
     var toolbar = document.createElement("div");
     toolbar.className = "faq-toolbar";
     var countEl = document.createElement("span");
@@ -781,15 +819,38 @@
     countEl.textContent = headings.length + " questions · Public code-graded record";
     var toggleAll = document.createElement("button");
     toggleAll.type = "button";
-    toggleAll.className = "faq-toggle-all btn btn--secondary btn--sm";
+    toggleAll.className = "faq-toggle-all btn btn--ghost btn--sm";
     toolbar.appendChild(countEl);
     toolbar.appendChild(toggleAll);
     if (h1 && h1.nextSibling) article.insertBefore(toolbar, h1.nextSibling);
     else article.insertBefore(toolbar, headings[0]);
 
-    var jumpNav = document.createElement("nav");
-    jumpNav.className = "faq-jump-pills";
-    jumpNav.setAttribute("aria-label", "跳至问题");
+    var faqSearchBar = document.createElement("div");
+    faqSearchBar.className = "faq-search-bar";
+    faqSearchBar.hidden = true;
+    var faqSearchWrap = document.createElement("div");
+    faqSearchWrap.className = "field-wrap";
+    var faqSearchIcon = document.createElement("span");
+    faqSearchIcon.className = "field-icon";
+    faqSearchIcon.setAttribute("aria-hidden", "true");
+    faqSearchIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    var faqSearch = document.createElement("input");
+    faqSearch.type = "search";
+    faqSearch.className = "field";
+    faqSearch.placeholder = "筛选常见问题…";
+    faqSearch.setAttribute("aria-label", "筛选常见问题");
+    var faqClear = document.createElement("button");
+    faqClear.type = "button";
+    faqClear.className = "field-clear btn btn--icon btn--ghost";
+    faqClear.setAttribute("aria-label", "清空问题筛选");
+    faqClear.hidden = true;
+    faqClear.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    faqSearchWrap.appendChild(faqSearchIcon);
+    faqSearchWrap.appendChild(faqSearch);
+    faqSearchWrap.appendChild(faqClear);
+    faqSearchBar.appendChild(faqSearchWrap);
+    if (toolbar.nextSibling) article.insertBefore(faqSearchBar, toolbar.nextSibling);
+    else article.appendChild(faqSearchBar);
 
     var folds = headings.map(function (h2, idx) {
       var details = document.createElement("details");
@@ -811,16 +872,53 @@
       details.appendChild(body);
       article.replaceChild(details, h2);
       if (idx === 0) details.open = true;
-      var pill = document.createElement("a");
-      pill.href = "#" + id;
-      pill.className = "faq-jump-pill btn btn--ghost btn--block";
-      pill.textContent = h2.textContent.replace(/\?$/, "");
-      pill.addEventListener("click", function () { details.open = true; syncToggle(); });
-      jumpNav.appendChild(pill);
       return details;
     });
-    if (toolbar.nextSibling) article.insertBefore(jumpNav, toolbar.nextSibling);
-    else article.appendChild(jumpNav);
+
+    var faqComposing = false;
+    function applyFaqFilter() {
+      var q = (faqSearch.value || "").trim().toLowerCase();
+      faqClear.hidden = !(faqSearch.value && faqSearch.value.length > 0);
+      var shown = 0;
+      folds.forEach(function (d) {
+        var hit = !q || (d.textContent || "").toLowerCase().indexOf(q) !== -1;
+        d.hidden = !hit;
+        if (hit) shown++;
+      });
+      countEl.textContent = q
+        ? (shown + " / " + folds.length + " questions matching")
+        : (folds.length + " questions · Public code-graded record");
+    }
+    faqSearch.addEventListener("compositionstart", function () { faqComposing = true; });
+    faqSearch.addEventListener("compositionend", function () { faqComposing = false; applyFaqFilter(); });
+    faqSearch.addEventListener("input", function () { if (!faqComposing) applyFaqFilter(); });
+    faqClear.addEventListener("click", function () {
+      faqSearch.value = "";
+      applyFaqFilter();
+      faqSearch.focus();
+    });
+    faqSearch.addEventListener("keydown", function (e) {
+      if (faqComposing || e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (faqSearch.value) {
+          faqSearch.value = "";
+          applyFaqFilter();
+        } else {
+          faqSearchBar.hidden = true;
+          toggleAll.focus();
+        }
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        faqSearchBar.hidden = false;
+        faqSearch.focus();
+        faqSearch.select();
+      }
+    });
 
     function openHash() {
       var raw = (location.hash || "").replace(/^#/, "");
@@ -831,7 +929,7 @@
     }
     function syncToggle() {
       var allOpen = folds.every(function (d) { return d.open; });
-      toggleAll.textContent = allOpen ? "全部收起" : "全部展开";
+      toggleAll.textContent = allOpen ? "收起全部问题" : "展开全部问题";
       toggleAll.setAttribute("aria-expanded", allOpen ? "true" : "false");
     }
     toggleAll.addEventListener("click", function () {
