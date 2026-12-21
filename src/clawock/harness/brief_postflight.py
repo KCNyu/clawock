@@ -2258,9 +2258,10 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
         # the receipt and reuses it on a backstop send.
         card_footer = run_usage_footer(job=job_name)
         risk_view = risk_notices.review(WS)
+        summary = brief_render.market_summary_lines(verified_context, today) if data_only and verified_context else []
         message = build_brief_card(today, decision_packet=decision_packet,
                                    footer=card_footer, version=brief_version, risk_view=risk_view,
-                                   **({"data_only": True, "verified_context": verified_context} if data_only else {}))
+                                   **({"data_only": True, "summary_lines": summary} if data_only else {}))
         # Take the send right before sending, not after (#508). The marker below
         # is written only once both channels have returned, so two postflights
         # racing on the same day would both read "not delivered yet" and both

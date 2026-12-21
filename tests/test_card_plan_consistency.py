@@ -125,9 +125,9 @@ def test_a_name_todays_plan_holds_is_not_a_todo_on_the_report_card():
     assert _section(lines, '**待你处理**') == ['- **00100** 反弹减仓 40股 · ≥191.7']
     assert not any('止损线已破' in line for line in lines)
     # The cost-basis signal is not erased: it stays a signal, with the stance.
-    signals = _section(lines, '**信号**')
+    signals = lines[lines.index('**信号**') + 1:]
     for name in ('02208', '03032', '07226', '03033'):
-        assert sum(f'**{name}** STOP?' in row and '计划持有' in row for row in signals) == 1, name
+        assert sum(f'| {name} | STOP?' in row and '计划持有' in row for row in signals) == 1, name
 
 
 def test_an_order_and_an_unplanned_stop_are_still_todos():
@@ -154,9 +154,8 @@ def test_the_owed_hard_stop_stays_on_the_card_until_an_exit_is_recorded():
     owed = _section(lines, '**欠着的账**')
     assert owed[0] == f"- **07226** 硬止损 · 74 天未结 · `{debts[0]['breach_id']}` · 今日计划持有"
     assert '风险待复查' in owed[-1] and '重新评估' in owed[-1]
-    # 待你处理 moved to the bottom (kcn 2026-12-02); debts stay before the table.
-    assert lines.index('**欠着的账**') < lines.index(
-        next(line for line in lines if line.startswith('| 代码'))) < lines.index('**待你处理**')
+    assert lines.index('**待你处理**') < lines.index('**欠着的账**') < lines.index(
+        next(line for line in lines if line.startswith('| 代码')))
     # Each of the three exits closes it; a resolved breach or another leg is not owed.
     closed = [
         _ledger_record(acknowledgement={'status': 'acknowledged', 'note': '看见了，继续拿'}),

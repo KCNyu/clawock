@@ -1567,6 +1567,16 @@ def _card_levels(context):
     return [level for pair in zip_longest(*legs) for level in pair if level is not None][:8]
 
 
+def market_summary_lines(context, date):
+    from clawock.harness.chat_card import leg_summary_lines
+
+    lines = []
+    for leg, currency in (('hk', 'HKD'), ('us', 'USD')):
+        label, values = _card_leg_summary(context, leg, date=date)
+        lines += leg_summary_lines(currency, values, day_label=label)
+    return lines
+
+
 def render_card(context, judgment, plan, *, date=None, page_url=None):
     """The WeChat/Telegram card: the same facts, cut to what fits a phone.
 
@@ -1585,17 +1595,14 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     headings, where markdown already carries the hierarchy.
     """
     from clawock.decision.plans import ORDER_ACTION_WORDS, condition_words, daily_entry
-    from clawock.harness.chat_card import bullet, leg_summary_lines, quote, title_line
+    from clawock.harness.chat_card import bullet, quote, title_line
     date = date or context.get("date") or ""
     book = context.get("book_totals") or {}
     fx = context.get("fx") or {}
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
-    hk_label, hk_values = _card_leg_summary(context, 'hk', date=date)
-    us_label, us_values = _card_leg_summary(context, 'us', date=date)
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
              f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
-             *leg_summary_lines('HKD', hk_values, day_label=hk_label),
-             *leg_summary_lines('USD', us_values, day_label=us_label),
+             *market_summary_lines(context, date),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
     if gold_notice:

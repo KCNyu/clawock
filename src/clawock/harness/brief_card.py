@@ -196,7 +196,7 @@ def _with_version(card, version):
 
 
 def build_brief_card(today, decision_packet=None, *, footer='', version=None, risk_view=None,
-                     data_only=False, verified_context=None):
+                     data_only=False, summary_lines=()):
     """The WeChat card for the 盘前深度简报 — single source of truth shared by
     brief_postflight (primary send) and brief_watchdog (backstop).
 
@@ -222,11 +222,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
     title = f'**📊 盘前简报 · {today} {BRIEF_SLOT_HKT} HKT**'
     if data_only:
         lines = [title, '完整简报暂未发布，本卡仅列可核对的信息。未生成可用的今日行动计划。']
-        if verified_context:
-            from clawock.harness.brief_render import _card_leg_summary
-            for leg, currency in (('hk', 'HKD'), ('us', 'USD')):
-                label, values = _card_leg_summary(verified_context, leg, date=today)
-                lines += leg_summary_lines(currency, values, day_label=label)
+        lines.extend(summary_lines)
         return finish('\n'.join([*lines, '', MISSING_VIEW]))
 
     card_file = WS / 'memory' / '.tmp' / f'brief-card-{today}.txt'
