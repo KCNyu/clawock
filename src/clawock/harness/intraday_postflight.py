@@ -722,7 +722,7 @@ def prepare_prose(ctx, model_text, workspace):
         trigger, judgment = split_next_trigger(model_text)
         trigger = renderer.triggers(trigger, NEXT_TRIGGER)
         authored = judgment
-        judgment = renderer.render(authored, '盘中判断')
+        judgment = renderer.render(authored, '盘中判断', report_labels=True)
         action_lines = [*renderer.action_lines, *([trigger] if trigger else [])]
         suppressed_claim_lines = renderer.section_claim_lines
         body = section_body(authored, REQUIRED_SECTION)

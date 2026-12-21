@@ -24,6 +24,20 @@ python -m pytest -q tests/test_relevant_behavior.py
 
 Choose the targeted tests for your change. Follow the surrounding Python or
 JavaScript style and reuse the existing owner for policies and data contracts.
+When modifying report or intraday card rendering (`chat_card.py`, `report.py`,
+`intraday_postflight.py`, `brief_render.py`, `reporting/*`), run the report
+presentation linter locally before pushing:
+
+```bash
+python3 -m clawock lint-reports
+python3 -m pytest -q tests/test_report_lint_rules.py
+```
+
+Both checks are CI-enforced (`lint`, `checks`, and `unit-tests`). Do not add
+regex or Chinese keyword matching to infer business semantics in the rendering
+chain; drive tables and deduplication from structured fields, and document a
+concrete reason for any pure syntax/typography whitelist entry (see
+`docs/architecture/harness.md#report-presentation-linter-clawock-lint-reports`).
 Update the caller, test, and documentation together when changing an interface.
 Keep generated docs synchronized with their owning script. For diagram and
 README numbers, use the evidence source checked by CI.

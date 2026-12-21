@@ -224,6 +224,9 @@ jobs:
           sys.exit(1 if failed else 0)
           PY
 
+      - name: Lint report rendering AST rules
+        run: python -m clawock lint-reports --source-only
+
   checks:
     needs: scope
     outputs:
@@ -469,6 +472,15 @@ jobs:
         # in system_check; this step fails on integrity alone.
         if: steps.changes.outputs.code == 'true' || steps.changes.outputs.book == 'true'
         run: clawock research --check
+
+      - name: Lint cron report presentation rules (AST + golden baseline)
+        # Enforces the report/intraday presentation contracts: no unregistered
+        # regex/Chinese semantic parsing, intact Markdown tables on both
+        # channels, no internal diagnostic leaks, canonical section ordering,
+        # structured merged action/risk tables, HK/US intraday parity, no
+        # orphan number lines/duplicates, and offline golden replay.
+        if: steps.changes.outputs.code == 'true'
+        run: clawock lint-reports
 
       - name: Import-check all scripts
         if: steps.changes.outputs.code == 'true'

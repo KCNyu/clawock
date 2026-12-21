@@ -147,6 +147,7 @@ def summary_lines(book: str, risk: str = '') -> list[str]:
     header, row = [], []
     for chunk in chunks + risks:
         chunk = re.sub(r'^✅\s*', '', chunk.strip())
+        # TODO(report-lint): pass structured account summary dict from analyzer/preflight instead of parsing `📊` text.
         match = re.search(r'浮盈\s*(\$?)(-?)\$?([\d,.]+)\s*\(([^)]*)\)', chunk)
         if match:
             # US: `浮盈 $-1,118 (-25.2%)`; HK: `浮盈 -61,313 (-53.5%)` (HK$ is in 市值).
@@ -273,6 +274,7 @@ def mover_rows(movers, legs, news) -> list[str]:
 
 def soft_rows(changes) -> list[str]:
     """T+0 / observation-band changes, without the `（此前 …）` history."""
+    # TODO(report-lint): retire non-compact soft_rows once all intraday paths pass structured soft_events.
     out = []
     for text in changes or []:
         text = re.sub(r'（此前[^（）]*(?:（[^（）]*）[^（）]*)*）', '', text)
@@ -558,6 +560,7 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
 
 
 def plan_summary(stances, *, bullet_alerts=True):
+    # TODO(report-lint): pass structured stance entries from plan_surface instead of matching Chinese stance phrases.
     grouped, alerts = {}, []
     for line in stances:
         name, _, detail = line.partition(' ')
@@ -822,6 +825,7 @@ def add_watch_rows(card: str, rows) -> str:
 
 SIGNALS = '**信号**'
 NEWS = '**新闻**'
+# TODO(report-lint): drive scheduled report signals/news/orders from structured context instead of parsing raw_wechat_block.
 # Any leading glyph: US writes `▼ STOP-LOSS` / `△ WATCH` / `▽ TRIM`, HK
 # `✋ STOP?` / `⚠️ ALERT` / `▲ HOLD+` (hk_analysis.signal, us_analysis.SIGNAL_COLOR).
 _SIGNAL_LINE = re.compile(r'^[^\w\s]*\s*(STOP-LOSS|STOP\?|TAKE-PROFIT|TRIM|WATCH|ADD|[A-Z?+-]+)\s+(\S+)\s*\|?\s*(.*)$')
@@ -1868,6 +1872,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
         columns = None
         records = []
         if section_name == '**技术面**':
+            # TODO(report-lint): consume ClaimRenderer structured quote metadata instead of matching Chinese quote text.
             match = re.fullmatch(r'报价 ([\d.]+)，当日涨跌 ([+-]?[\d.]+)%', detail)
             if match:
                 price, change = match.groups()
@@ -1915,6 +1920,7 @@ def _holding_returns(table):
 
 def _signal_detail(detail, returns):
     """Remove only a matching analyzer quote. HK includes a name, US does not."""
+    # TODO(report-lint): render signal rows from structured signals_detail + full_holdings.
     quote = re.fullmatch(r'(?:(.+?)\s*\|\s*)?今日([+-]\d+\.\d%) 浮([+-]\d+\.\d%)', detail)
     if not quote or not returns:
         return detail
