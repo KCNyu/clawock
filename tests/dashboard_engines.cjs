@@ -108,23 +108,43 @@ async function holdings(page, key, width, verify) {
     const menu = page.locator("#book-sort-menu");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await shot("more-sort");
-    const geometry = await menu.evaluate(el => {
+    await menu.locator('[data-value="shares"]').click();
+    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
+    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await trigger.click();
+    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await shot("shares-sort");
+    const measure = () => menu.evaluate(el => {
       const r = el.getBoundingClientRect();
       const button = document.querySelector("#book-sort").getBoundingClientRect();
       const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
       return {
         left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
-        triggerLeft: button.left,
+        triggerLeft: button.left, width: r.width, height: r.height, anchorGap: button.right - r.right,
+        fits: [...el.querySelectorAll('[role="option"]')].every(o =>
+          o.offsetHeight >= 44 && o.scrollWidth <= o.clientWidth + 1),
         clearsFilters: r.bottom <= document.querySelector("#book-filters").getBoundingClientRect().top,
         separate: r.bottom <= button.top || r.top >= button.bottom,
         overflow: el.scrollWidth - el.clientWidth,
       };
     });
-    results[key + "-more-sort"] = geometry;
+    const wrapped = results[key + "-more-sort"] = await measure();
+    await menu.locator('[data-value="shares"]').click();
+    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
+    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await trigger.click();
+    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await shot("shares-sort");
+    const selected = results[key + "-shares-sort"] = await measure();
     if (verify) {
-      const g = geometry;
-      assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
-        (width >= 400 || g.triggerLeft < 50) && g.clearsFilters && g.separate && g.overflow <= 1, key + JSON.stringify(g));
+      assert(width >= 400 || wrapped.triggerLeft < 50, key);
+      assert.equal(await menu.locator('[data-value="shares"]').getAttribute("aria-selected"), "true");
+      for (const g of [wrapped, selected]) {
+        assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
+          g.fits && (width < 400 ? Math.max(g.left, g.right) <= g.gutter + 1 :
+            Math.abs(g.anchorGap) <= 1 && g.width === 230) &&
+          g.clearsFilters && g.separate && g.overflow <= 1, key + JSON.stringify(g));
+      }
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });
       for (const [index, command] of [[0, "Home"], [1, "ArrowDown"], [2, "ArrowDown"],

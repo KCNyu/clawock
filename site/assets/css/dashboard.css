@@ -6561,11 +6561,14 @@ body[data-page] .field { box-shadow: none; }
 }
 #book-table .sort-btn:active { background:var(--accent-soft); }
 @media(max-width:1023px){ [data-select="book-sort"] { padding-block:8px; } }
-#book-sort-menu small { color:var(--text-secondary); }
+#book-sort-menu small { margin-left:auto; font-size:var(--fs-sm); color:var(--text-secondary); }
+#book-sort-menu .cw-select-opt { min-height:var(--btn-h-touch); }
+@media(min-width:901px){ #book-sort-menu [data-value="current_value"] small { display:none; } }
+@media(min-width:1024px){ #book-sort-menu [data-value="today_change_pct"] small { display:none; } }
 #panel-drill .skeleton i { height:48px; margin-inline:16px; border-radius:0; background:none; border-bottom:1px solid var(--line-1); }
 #panel-drill .skeleton i:first-child { width:auto; background:var(--fill-inset); }
 #book-table .book-empty td { height:144px; text-align:center; color:var(--text-secondary); }
-#book-sort-menu { width:min(230px,80vw); }
+#book-sort-menu { width:230px; border-color:var(--line-2); }
 #book-table .book-row > .book-status { font:var(--fs-xs)/1.2 system-ui; text-align:center; }
 #book-table .book-row > td:first-child { width:228px; }
 
@@ -6590,7 +6593,7 @@ body[data-page] .field { box-shadow: none; }
   #book-heat .bh-s { display:none; }
 }
 .cw-drawer-body .bd-kv { margin-inline:8px; }
-#book-sort-menu { border-color:var(--line-2); }
+@media(max-width:600px){ #book-sort-menu { width:100vw; } }
 #changes .anomaly.high { background:color-mix(in srgb,var(--negative) var(--tint-wash),var(--fill-inset)); }
 #changes .anomaly.medium { background:color-mix(in srgb,var(--warning) var(--tint-wash),var(--fill-inset)); }
 .cw-select-menu > li { flex:none; }
