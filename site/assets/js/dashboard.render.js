@@ -1885,14 +1885,14 @@
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name">${escapeHtml(h.name || "")}</small></td>
+          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
           <td class="book-status"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
           <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}</td>
+          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}<div class="cell-sub ${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div></td>
           <td class="num cell-stack">
             <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>

@@ -175,7 +175,7 @@ const escapeHtml = String;
 const fmtMoney = String, fmtPct = String, numText = String, sparklineSVG = () => '';
 const finiteNumber = value => typeof value === "number" && Number.isFinite(value) ? value : null;
 const pnlClass = () => '', DASH = '—', bookSort = null;
-const flatHoldings = () => [{ ticker: 'CRCL', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
+let flatHoldings = () => [{ ticker: 'CRCL', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
 const bookEvidence = () => ({ CRCL: {
   q: { as_of: '2026-12-04', rsi14: 28.3, chandelier_stop: 132.536, stop_distance_pct: 31.1 },
   proj: { status: { label: '趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
@@ -196,6 +196,10 @@ DATA.brief_projection.as_of = '2026-12-04';
 renderBook();
 assert.equal(date.textContent, "简报 2026-12-04");
 assert.doesNotMatch(tbody.innerHTML, /早于最新场次/);
+flatHoldings = () => [];
+renderBook();
+assert.equal(tbody.empty.hidden, false);
+assert.match(tbody.empty.innerHTML, /暂无持仓/);
 """
     subprocess.run(["node", "-e", js], check=True)
 

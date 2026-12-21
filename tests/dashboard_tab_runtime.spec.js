@@ -1610,7 +1610,7 @@ async function testDashboardGuides(browser, base) {
         if (phase === "after" && tab !== "hero") {
           assert.equal(await panel.locator(".view-index, [data-section]").count(), 0);
           const reachable = await panel.evaluate(root => {
-            const cards = [...root.querySelectorAll(":scope > .card")].filter(el => el.offsetWidth);
+            const cards = [...root.querySelectorAll(":scope > :is(.card, .book-group)")].filter(el => el.offsetWidth);
             const last = cards.at(-1);
             if (!last) return false;
             last.scrollIntoView({ block: "end", behavior: "instant" });
@@ -1766,6 +1766,8 @@ async function testDashboardGuides(browser, base) {
           if (phase === "after") {
             const scan = () => panel.evaluate(root => [...root.querySelectorAll("#book-card *, #today-action-card *")]
               .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth && el.textContent.trim()
+                && !(el.matches(".book-name") && el.title === el.textContent.trim()
+                  && getComputedStyle(el).textOverflow === "ellipsis")
                 && !el.matches(".table-wrap") && !el.closest('.book-detail[data-open="0"]'))
               .map(el => [el.id || el.className, el.scrollWidth - el.clientWidth]));
             const clipping = { book: await scan() };

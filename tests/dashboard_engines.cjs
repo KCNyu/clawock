@@ -55,13 +55,38 @@ async function holdings(page, key, width, verify) {
     await row.click();
     assert.equal(await row.getAttribute("data-selected"), "1", key);
     await shot("drawer");
+    assert(await page.locator("#cw-drawer-body .bd-risk b").evaluateAll(labels =>
+      labels.every(el => el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight))), key);
+    assert(await page.locator("#cw-drawer-body .mover-card").evaluateAll(items =>
+      items.every(el => getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)")), key);
     await page.keyboard.press("Escape");
     await page.locator("#book-heat").scrollIntoViewIfNeeded();
     await shot("heat");
     await page.locator("#changes > summary").click();
     await page.locator("#changes").scrollIntoViewIfNeeded();
     await shot("changes");
+    assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
+      items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
     await page.locator("#changes > summary").click();
+    await page.locator("#book-sort").click();
+    await shot("more-sort");
+    await page.keyboard.press("Escape");
+    const filters = page.locator("#book-filters button");
+    await filters.first().focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true", key);
+    await shot("filter");
+    await filters.first().click();
+    assert(await page.locator("#book-table").evaluate(table => {
+      const chip = table.querySelector(".matrix-status").cloneNode(true);
+      table.querySelector(".book-status").append(chip);
+      const colors = ["critical", "elevated", "positive", "neutral"].map(level => {
+        chip.className = "matrix-status " + level;
+        return getComputedStyle(chip).backgroundColor;
+      });
+      chip.remove();
+      return new Set(colors).size === 4;
+    }), key);
     assert.equal(styles.radius, "10px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
