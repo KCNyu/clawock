@@ -208,17 +208,6 @@ def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
         used.append(ident)
         return str(item["token"])
 
-    # Required references sometimes arrive as a checklist of bare scalars.
-    # Keep their original tokens for coverage and numeric verification.
-    labels = {"quote_coverage.refreshed": "已刷新行情", "quote_coverage.active": "在场持仓"}
-
-    def label_scalar(match: re.Match[str]) -> str:
-        ident = match.group(1)
-        if ident in labels:
-            return f"{labels[ident]} {match.group(0).strip()} 只"
-        return match.group(0)
-
-    prose = re.sub(r"(?m)^[ \t]*" + PLACEHOLDER.pattern + r"[ \t]*$", label_scalar, prose)
     rendered = PLACEHOLDER.sub(replace, prose)
     if missing:
         raise UnknownReference(missing)
