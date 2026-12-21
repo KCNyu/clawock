@@ -4213,6 +4213,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .br-verdict, .hc-headline { font-size: var(--fs-md); line-height: 1.5; }
 .news-digest { font-size: var(--fs-sm); }
 .book-tools {
+  padding-top:var(--sort-space,0px);
   display: flex; align-items: center; gap: var(--space-3);
   flex-wrap: wrap; justify-content: flex-start;
   margin-bottom: var(--space-3);

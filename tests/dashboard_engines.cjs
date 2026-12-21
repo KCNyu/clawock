@@ -92,6 +92,9 @@ async function holdings(page, key, width, verify) {
   await shot("sort");
   if ([375, 390, 1440].includes(width)) {
     const trigger = page.locator("#book-sort");
+    // A full metadata line wraps the trigger to the left edge, independent of live data.
+    const meta = page.locator("#book-meta");
+    if (width < 400) await meta.evaluate(el => { el.style.flexBasis = "100%"; });
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await trigger.click();
     const menu = page.locator("#book-sort-menu");
@@ -103,6 +106,8 @@ async function holdings(page, key, width, verify) {
       const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
       return {
         left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
+        triggerLeft: button.left,
+        clearsFilters: r.bottom <= document.querySelector("#book-filters").getBoundingClientRect().top,
         separate: r.bottom <= button.top || r.top >= button.bottom,
         overflow: el.scrollWidth - el.clientWidth,
       };
@@ -111,7 +116,7 @@ async function holdings(page, key, width, verify) {
     if (verify) {
       const g = geometry;
       assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
-        g.separate && g.overflow <= 1, key + JSON.stringify(g));
+        (width >= 400 || g.triggerLeft < 50) && g.clearsFilters && g.separate && g.overflow <= 1, key + JSON.stringify(g));
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });
       for (const [index, command] of [[0, "Home"], [1, "ArrowDown"], [2, "ArrowDown"],
@@ -128,6 +133,7 @@ async function holdings(page, key, width, verify) {
       await menu.evaluate(el => el.style.removeProperty("height"));
     }
     await page.keyboard.press("Escape");
+    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
   }
   if (verify) {

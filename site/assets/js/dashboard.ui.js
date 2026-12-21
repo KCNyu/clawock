@@ -352,7 +352,7 @@
 
   function alignFloat(element, anchor, bounds, centered = false, cap = Infinity) {
     element.style.maxWidth = Math.min(cap, bounds.right - bounds.left) + "px";
-    element.style.minWidth = "0";
+    element.style.minWidth = Math.min(156, bounds.right - bounds.left) + "px";
     // offsetWidth ignores the entrance scale.
     const width = element.offsetWidth;
     const preferred = centered ? anchor.left + (anchor.width - width) / 2 : anchor.right - width;
@@ -1726,7 +1726,6 @@
       const placeAbove = spaceBelow < pr.height + 16 && r.top > pr.height + 16;
       const top = placeAbove ? r.top - pr.height - 8 : r.bottom + 8;
       const originX = Math.max(12, Math.min(pr.width - 12, r.left + r.width / 2 - left));
-
       pop.style.top = Math.round(Math.max(8, top)) + "px";
       pop.style.transformOrigin = `${Math.round(originX)}px ${placeAbove ? "100%" : "0%"}`;
     }
@@ -1895,6 +1894,7 @@
       let activeDir = "";
 
       const isOpen = () => !menu.hidden;
+      const book = root.closest("#book-card");
 
       function position() {
         const r = root.getBoundingClientRect();
@@ -1906,9 +1906,11 @@
         alignFloat(menu, r, bounds);
         menu.style.maxHeight = "";
         // Prefer the free space above Holdings to leave its filters accessible.
-        const placeAbove = above >= menu.offsetHeight && root.dataset.select === "book-sort" ||
-          below < menu.offsetHeight && above > below;
-        menu.style.maxHeight = Math.max(0, Math.min(menu.offsetHeight, placeAbove ? above : below)) + "px";
+        const height = menu.offsetHeight;
+        const placeAbove = (book && above >= height) || (below < height && above > below);
+        const limit = Math.max(0, Math.min(height, placeAbove ? above : below));
+        menu.style.maxHeight = limit + "px";
+        book?.style.setProperty("--sort-space", placeAbove ? "0px" : (limit + 6) + "px");
         menu.dataset.placement = placeAbove ? "top" : "bottom";
       }
 
@@ -1973,6 +1975,7 @@
       function close(restoreFocus = false) {
         if (menu.hidden) return;
         menu.hidden = true;
+        book?.style.removeProperty("--sort-space");
         trigger.setAttribute("aria-expanded", "false");
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
       }
