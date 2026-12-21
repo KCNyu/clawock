@@ -249,3 +249,36 @@ def test_report_news_keeps_each_sentiment_mark_on_its_own_ticker():
     assert not any('📰' in line for line in parts['other'])
     lines = chat_card.render_report('🌙 美股收盘日报｜2026-10-19', block, PROSE).splitlines()
     assert '- **SPCH** ⚠️ · 2 条 · SPCH leverage decay' in lines
+
+
+def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
+    from clawock.harness import intraday_postflight as post
+
+    changes = chat_card.change_table(
+        [('01234', 5.0)], [], {}, ['01234 首次进入观察区间（日内 +5.0%）', '01234 T+0 评级变为追高低质'])
+    watch = chat_card.radar_table({'rows': [
+        dict(label='INDEX', holdings=['01234'], close=9, prior_20d_high=10,
+             pct_from_high=-10, zscore20=1.2, state_zh='接近'),
+        dict(label='OTHER', state_zh='观察'),
+    ]}, {'01234'}, 5)
+    alerts, note = chat_card.plan_summary(['01234 持有（不下单）', '05678 持有（不下单）',
+                                           '01234 计划冲突，以 2026-01-06 决定为准', '计划超出展示上限'])
+    assert alerts == ['- 计划超出展示上限']
+    assert '01234/05678 持有（不下单）' in note and '2026-01-06' in note
+    review = dict(plan_status='ok', execution_status='ok', intraday_status='ok',
+                  counts=dict(unknown=2, followed=0, not_followed=0), observed_signals=[dict(ticker='OLD')])
+    card = chat_card.render(analyzer=HK, compact=True, changes=changes, watch=watch, plan_note=note,
+                            action=['- 核对订单'], health=['⛔ 资讯缺口'], session_review=review)
+    assert card.index('资讯缺口') < card.index('核对订单') < card.index('待核验 2') < card.index('本档变化')
+    assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
+    assert '| 01234 | +5.0% | 首入观察区间；T+0 转为追高低质 |' in card
+    assert '| INDEX | 9 | 10 / 10.0% | 1.20 | 接近 ⚠️风险 01234 |' in card
+    assert '| OTHER | — | — | — | 观察 |' in card
+    for line in chat_card.render(analyzer=HK).splitlines():
+        if line.startswith('|'):
+            assert line in card.splitlines()
+    ctx = dict(raw_wechat_block=card, card_marks={'new': ['01234']})
+    message = post.assemble_message(ctx, '▎我的看法\n继续观察\n下一触发：01234 上破 10')
+    assert message.index('核对订单') < message.index('OTHER') < message.index('上破') < message.index('我的看法')
+    assert post.render_for_channel(message, ctx, 'wechat').replace('**', '') == (
+        post.render_for_channel(message, ctx, 'telegram').replace('**', ''))

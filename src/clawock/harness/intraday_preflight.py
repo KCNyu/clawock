@@ -1454,7 +1454,7 @@ def can_silence(ctx, *, allow_soft_review=False):
 def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, plan_ctx,
                 plan_triggers, movers, leverage, mover_news, soft_changes, first_slot,
                 active_information, setups, early, radar, add_side_reads, health,
-                gaps=None, debts=(), debts_error=None):
+                gaps=None, debts=(), debts_error=None, compact=False):
     """Structured slot data → the sections of `chat_card.render`.
 
     A STOP on a name today's plan holds is a new signal, not a to-do
@@ -1500,12 +1500,23 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             health.append(text)
         else:
             information_rows += chat_card.section_rows('\n' + text)
-    changes = (chat_card.mover_rows(movers, leverage, (mover_news or {}).get('tickers'))
-               + new_signals + chat_card.soft_rows(soft_changes) + information_rows)
-    changes += [chat_card.bullet(line) for line in plan_surface.stance_lines(plan_ctx)]
+    news = (mover_news or {}).get('tickers')
+    stances = plan_surface.stance_lines(plan_ctx)
+    plan_note = ''
+    if compact:
+        alerts, plan_note = chat_card.plan_summary(stances)
+        changes = (alerts + new_signals + chat_card.change_table(movers, leverage, news, soft_changes)
+                   + information_rows)
+        radar_rows = chat_card.radar_table(radar, setup_conflicts(radar, signals_detail), MAX_SETUP_LINES)
+    else:
+        changes = (chat_card.mover_rows(movers, leverage, news) + new_signals
+                   + chat_card.soft_rows(soft_changes) + information_rows)
+        changes += [chat_card.bullet(line) for line in stances]
+        radar_rows = chat_card.section_rows(radar.strip())
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]
     return {
+        'compact': compact, 'plan_note': plan_note,
         'health': health,
         'action': chat_card.action_rows(
             p0_lines=p0_lines, open_orders=[line for line in orders if line.partition(' ')[0] not in fired],
@@ -1517,7 +1528,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
         'changes': changes,
         'watch': (chat_card.setup_rows(setups)
                   + chat_card.section_rows(early.strip())
-                  + chat_card.section_rows(radar.strip())),
+                  + radar_rows),
         'add_side': chat_card.section_rows(
             append_add_side_section('', add_side_reads, gaps).strip()),
     }
@@ -2003,7 +2014,9 @@ def _collect(argv=None):
                     active_information_ctx, semantic_state, prior_state)),
             setups=live_setups,
             early=append_early_trend_section('', early_candidates, signals_detail),
-            radar=append_opportunity_radar_section('', opportunity_radar, signals_detail),
+            compact=args.market == 'hk',
+            radar=(opportunity_radar if args.market == 'hk' else
+                   append_opportunity_radar_section('', opportunity_radar, signals_detail)),
             add_side_reads=add_side_reads, gaps=gaps,
             health=[
                 coverage_warning(coverage, gaps),
