@@ -4213,6 +4213,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .br-verdict, .hc-headline { font-size: var(--fs-md); line-height: 1.5; }
 .news-digest { font-size: var(--fs-sm); }
 .book-tools {
+  padding-top:var(--sort-space,0px);
   display: flex; align-items: center; gap: var(--space-3);
   flex-wrap: wrap; justify-content: flex-start;
   margin-bottom: var(--space-3);
@@ -6594,3 +6595,5 @@ body[data-page] .field { box-shadow: none; }
 #book-sort-menu { border-color:var(--line-2); }
 #changes .anomaly.high { background:color-mix(in srgb,var(--negative) var(--tint-wash),var(--fill-inset)); }
 #changes .anomaly.medium { background:color-mix(in srgb,var(--warning) var(--tint-wash),var(--fill-inset)); }
+.cw-select-menu > li { flex:none; }
+.cw-select-menu .cw-select-opt,.cw-popover,.cw-spark-tip { white-space:normal; overflow-wrap:anywhere; }

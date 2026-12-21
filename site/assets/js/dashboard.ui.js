@@ -341,10 +341,48 @@
       el => el.classList.remove("is-changed", "is-sliding-up", "is-sliding-down")), 1700);
   }
 
+  // Layout coordinates, including the visible slice after pinch zoom.
+  function floatBounds() {
+    const v = window.visualViewport;
+    const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 12;
+    const x = v?.offsetLeft || 0, y = v?.offsetTop || 0;
+    const width = Math.min(document.documentElement.clientWidth, v?.width || innerWidth);
+    return { left: x + gutter, right: x + width - gutter, top: y + 8, bottom: y + (v?.height || innerHeight) - 8 };
+  }
+
+  function alignFloat(element, anchor, bounds, centered = false, cap = Infinity) {
+    element.style.maxWidth = Math.min(cap, bounds.right - bounds.left) + "px";
+    element.style.minWidth = Math.min(156, bounds.right - bounds.left) + "px";
+    // offsetWidth ignores the entrance scale.
+    const width = element.offsetWidth;
+    const preferred = centered ? anchor.left + (anchor.width - width) / 2 : anchor.right - width;
+    const left = Math.max(bounds.left, Math.min(bounds.right - width, preferred));
+    if (centered) element.style.left = left + "px";
+    else element.style.right = (anchor.right - left - width) + "px";
+    return left;
+  }
+
+  function watchViewport(update) {
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true, capture: true });
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
+  }
+
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
     const siteMenuScrim = document.getElementById("site-menu-scrim");
+    const panel = siteMenu.querySelector(".site-menu-panel");
+    const positionSiteMenu = () => {
+      if (!siteMenu.open || !panel) return;
+      const bounds = floatBounds();
+      const anchor = siteMenu.getBoundingClientRect();
+      alignFloat(panel, anchor, bounds);
+      panel.style.maxHeight = Math.max(0, bounds.bottom - anchor.bottom - 8) + "px";
+    };
+    watchViewport(positionSiteMenu);
     const syncSiteMenuScrim = () => {
+      positionSiteMenu();
       if (siteMenuScrim) siteMenuScrim.hidden = !siteMenu.open;
     };
     siteMenu.addEventListener("toggle", syncSiteMenuScrim);
@@ -1681,17 +1719,13 @@
     function position(trigger) {
       if (!pop || !trigger) return;
       const r = trigger.getBoundingClientRect();
-      const pw = Math.min(340, window.innerWidth - 20);
-      pop.style.maxWidth = pw + "px";
       pop.hidden = false;
-      const pr = pop.getBoundingClientRect();
-      let left = r.left + r.width / 2 - pr.width / 2;
-      left = Math.max(10, Math.min(window.innerWidth - pr.width - 10, left));
+      const left = alignFloat(pop, r, floatBounds(), true, 340);
+      const pr = { width: pop.offsetWidth, height: pop.offsetHeight };
       const spaceBelow = window.innerHeight - r.bottom;
       const placeAbove = spaceBelow < pr.height + 16 && r.top > pr.height + 16;
       const top = placeAbove ? r.top - pr.height - 8 : r.bottom + 8;
       const originX = Math.max(12, Math.min(pr.width - 12, r.left + r.width / 2 - left));
-      pop.style.left = Math.round(left) + "px";
       pop.style.top = Math.round(Math.max(8, top)) + "px";
       pop.style.transformOrigin = `${Math.round(originX)}px ${placeAbove ? "100%" : "0%"}`;
     }
@@ -1806,6 +1840,9 @@
       if (Date.now() - lastOpenedAt < 120) return;
       hide();
     }, { passive: true, capture: true });
+    watchViewport(() => {
+      if (activeTrigger && !pop.hidden) position(activeTrigger);
+    });
     return { show, hide };
   })();
   window.ClawockPopover = ClawockPopover;
@@ -1821,6 +1858,11 @@
     function ensureGlobal() {
       if (globalWired) return;
       globalWired = true;
+      watchViewport(event => {
+        for (const inst of instances)
+          if (inst.isOpen() && !inst.root.contains(event.target instanceof Node ? event.target : null))
+            inst.position();
+      });
       document.addEventListener("pointerdown", e => {
         instances.forEach(inst => {
           if (inst.isOpen() && !inst.root.contains(e.target)) inst.close(false);
@@ -1852,12 +1894,23 @@
       let activeDir = "";
 
       const isOpen = () => !menu.hidden;
+      const book = root.closest("#book-card");
 
       function position() {
-        const r = trigger.getBoundingClientRect();
-        const mh = menu.offsetHeight || 220;
-        const spaceBelow = window.innerHeight - r.bottom;
-        const placeAbove = spaceBelow < mh + 16 && r.top > mh + 16;
+        const r = root.getBoundingClientRect();
+        const bounds = floatBounds();
+        const panel = root.closest(".panel")?.getBoundingClientRect();
+        const bar = document.querySelector(".topbar")?.getBoundingClientRect();
+        const above = r.top - Math.max(bounds.top, panel?.top || 0, bar?.bottom || 0) - 6;
+        const below = Math.min(bounds.bottom, panel?.bottom ?? Infinity) - r.bottom - 6;
+        alignFloat(menu, r, bounds);
+        menu.style.maxHeight = "";
+        // Prefer the free space above Holdings to leave its filters accessible.
+        const height = menu.offsetHeight;
+        const placeAbove = (book && above >= height) || (below < height && above > below);
+        const limit = Math.max(0, Math.min(height, placeAbove ? above : below));
+        menu.style.maxHeight = limit + "px";
+        book?.style.setProperty("--sort-space", placeAbove ? "0px" : (limit + 6) + "px");
         menu.dataset.placement = placeAbove ? "top" : "bottom";
       }
 
@@ -1866,6 +1919,10 @@
         if (!list.length) return;
         const target = list[((index % list.length) + list.length) % list.length];
         target.focus({ preventScroll: true });
+        const delta = target.offsetTop - menu.scrollTop;
+        if (delta < 0) menu.scrollTop = target.offsetTop;
+        else if (delta + target.offsetHeight > menu.clientHeight)
+          menu.scrollTop += delta + target.offsetHeight - menu.clientHeight;
       }
 
       function sync(value = "", dir = "") {
@@ -1918,6 +1975,7 @@
       function close(restoreFocus = false) {
         if (menu.hidden) return;
         menu.hidden = true;
+        book?.style.removeProperty("--sort-space");
         trigger.setAttribute("aria-expanded", "false");
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
       }
@@ -1973,7 +2031,7 @@
         if (isOpen() && e.relatedTarget && !root.contains(e.relatedTarget)) close(false);
       });
 
-      const ctrl = { root, open, close, isOpen, sync };
+      const ctrl = { root, open, close, isOpen, sync, position };
       root._cwSelectCtrl = ctrl;
       instances.add(ctrl);
       ensureGlobal();
@@ -2053,12 +2111,17 @@
 
       tip.replaceChildren(head, valRow, rangeRow);
       tip.hidden = false;
+      positionTip(rect);
+    }
+    function positionTip(rect) {
+      alignFloat(tip, rect, floatBounds(), true);
       const tr = tip.getBoundingClientRect();
-      const left = Math.max(8, Math.min(window.innerWidth - tr.width - 8, rect.left + rect.width / 2 - tr.width / 2));
       const top = rect.top > tr.height + 12 ? rect.top - tr.height - 8 : rect.bottom + 8;
-      tip.style.left = Math.round(left) + "px";
       tip.style.top = Math.round(top) + "px";
     }
+    watchViewport(() => {
+      if (activeSvg && !tip.hidden) positionTip(activeSvg.getBoundingClientRect());
+    });
     document.addEventListener("pointermove", e => {
       if (e.pointerType === "touch") return;
       const svg = e.target?.closest?.("svg.is-scrub-spark");
