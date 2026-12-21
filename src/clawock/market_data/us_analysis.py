@@ -439,7 +439,7 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     lines.append(f"📉 亏损持仓 {losing}/{len(active)}  |  杠杆ETF敞口 {lev_pct:.0f}%")
 
     # News
-    from clawock.harness.chat_card import clean_headline
+    from clawock.market_data.analysis_text import clean_headline
     news_lines = []
     for a in analyses:
         if not a['news']:

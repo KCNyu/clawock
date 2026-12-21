@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import re
 
+from clawock.market_data.analysis_text import clean_headline
+
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
 # their icons were most of what the eye saw (kcn 2026-10-19: 「太丑了」).
 ACTION = '**待你处理**'
@@ -780,23 +782,6 @@ def prose_markdown(prose: str) -> str:
         if cleaned.strip():
             out.append(cleaned)
     return '\n'.join(out).strip()
-
-
-_ASCII_WORD_CHAR = re.compile(r"[A-Za-z0-9']")
-
-
-def clean_headline(text: str, max_len: int = 80) -> str:
-    """Normalize whitespace and truncate at a word boundary with `…` (never mid-word)."""
-    clean = ' '.join(str(text or '').split())
-    if not clean or max_len <= 0 or len(clean) <= max_len:
-        return clean
-    cut = clean[:max_len]
-    if _ASCII_WORD_CHAR.fullmatch(cut[-1]) and _ASCII_WORD_CHAR.fullmatch(clean[max_len]):
-        sep = re.search(r'[\s,;:(\[/\-—–][^ \t\r\n,;:(\[/\-—–]*$', cut)
-        if sep and sep.start() >= max_len // 2:
-            cut = cut[:sep.start()]
-    cut = cut.rstrip(" \t.,;:-—–(/‘“\"'")
-    return (cut or clean[:max_len].rstrip()) + '…'
 
 
 def prose_points(text: str) -> str:

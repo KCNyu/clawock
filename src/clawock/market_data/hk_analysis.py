@@ -913,7 +913,7 @@ def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, 
     lines.append(f"📉 亏损持仓 {loss_count}/{len(active)}  |  2x杠杆敞口 {lev_pct:.0f}%")
 
     # News — only show stocks with non-empty results, max 2 headlines each
-    from clawock.harness.chat_card import clean_headline
+    from clawock.market_data.analysis_text import clean_headline
     news_lines: List[str] = []
     for code, articles in (news_map or {}).items():
         if not articles:
