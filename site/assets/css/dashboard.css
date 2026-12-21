@@ -4240,7 +4240,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   font-variant-numeric: tabular-nums;
 }
 .filter-tab[aria-pressed="true"] .n { color: var(--accent-ink); }
-#book-table .book-row > td { padding-block:4px; border-bottom:1px solid var(--line-1); font:400 var(--fs-sm)/1.3 var(--mono); }
+#book-table .book-row > td { padding-block:4px; border-bottom:1px solid var(--line-1); font:400 var(--fs-sm)/1.3 var(--mono); font-variant-numeric:tabular-nums; }
 #book-table .book-row:nth-last-child(2) > td { border:0; }
 .book-label,#book-table .col-p2 { display:none; }
 #book-table .book-name { display:block; font:400 var(--fs-xs)/16px system-ui; color:var(--text-secondary); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:min(21vw,220px); }
