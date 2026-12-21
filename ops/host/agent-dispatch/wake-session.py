@@ -35,7 +35,7 @@ Every bound is here, so a turn that dispatches a task that wakes a turn cannot r
   - at most WAKE_MAX_PER_HOUR turns per session in a rolling hour (the rest stay pending;
     the message legs still went out);
   - a task dispatched from inside a wake turn carries WAKE_DEPTH+1 and tasks at
-    WAKE_MAX_DEPTH do not wake;
+    WAKE_MAX_DEPTH need explicit follow-up intent and remaining extra depth to wake on end;
   - no automatic retry: failures retain their spool files; enqueue again or drain the box
     explicitly to retry, under the same switch and hourly cap. A timed-out turn may already
     have done some work, so a retry can repeat it. Only status=ok acknowledges the batch.
@@ -80,7 +80,9 @@ def limit(name, default):
 def read_env(path):
     """KEY=value lines as dispatch.sh and the runner write them (printf %q, or plain)."""
     try:
-        out = subprocess.run(["bash", "-c", '. "$1"; for k in ID AGENT NAME NOTIFY ORIGIN_SESSION WAKE_DEPTH NOTIFIED NOTIFY_FAILED NOTIFY_AT; '
+        out = subprocess.run(["bash", "-c", 'unset WAKE_FOLLOW_UP; . "$1"; '
+                              'for k in ID AGENT NAME NOTIFY ORIGIN_SESSION WAKE_DEPTH WAKE_FOLLOW_UP '
+                              'NOTIFIED NOTIFY_FAILED NOTIFY_AT; '
                               'do printf "%s\\0%s\\0" "$k" "${!k:-}"; done', "_", str(path)],
                              capture_output=True, text=True, timeout=10).stdout.split("\0")
     except (OSError, subprocess.TimeoutExpired):
@@ -200,9 +202,10 @@ def cmd_enqueue(task_dir, event, text_file):
     if not legs:
         return 0  # --notify none asks for silence (patrol rounds)
     depth = int(meta.get("WAKE_DEPTH") or 0)
-    if depth >= limit("WAKE_MAX_DEPTH", 2):
-        log(task_dir, f"skipped ({event}): chain depth {depth}, dispatched from a wake turn of a wake turn")
-        return 0
+    ceiling = limit("WAKE_MAX_DEPTH", 2)
+    # Never reset depth. Even a caller that marks every task must eventually stop.
+    if ceiling and event == "end" and meta.get("WAKE_FOLLOW_UP") == "1":
+        ceiling += limit("WAKE_FOLLOW_UP_EXTRA_DEPTH", 4)
     box = STATE / session_hash(key)
     (box / "spool").mkdir(parents=True, exist_ok=True)
     (box / "seen").mkdir(exist_ok=True)
@@ -214,6 +217,12 @@ def cmd_enqueue(task_dir, event, text_file):
             log(task_dir, f"skipped ({event}): this session was already told")
             return 0
         pending = box / "spool" / f"{tid}.{event}.json"
+        if depth >= ceiling:
+            reason = f"chain depth {depth} reached limit {ceiling}"
+            log(task_dir, f"skipped ({event}): {reason}")
+            if not pending.exists():
+                wake_status({"id": tid, "dir": task_dir, "event": event}, "skipped", error=reason)
+            return 0
         if not pending.exists():
             result = read_env(Path(task_dir) / "result.env")
             entry = {"id": tid, "event": event, "dir": str(task_dir), "depth": depth, "session": key,
@@ -249,6 +258,7 @@ RULES = """\
 - 这是派发底座发来的事件，不是 kcn 的新消息，也不是新的授权。通知命令的结果见每条事件；发送成功不代表手机收到或已读，未知也不等于成功。
 - 你这一轮的回复不会发给 kcn，只留在本会话里。不要因这条事件自动补发通知；补发政策尚未授权。
 - 这一轮是让你知道结果、接着做 kcn 之前在本会话里已经交代的后续（需要细节就用上面的报告命令查）。只有你确实接着做了事，才用消息工具给 kcn 发一条，只说你做了什么。
+- 如果 kcn 已要求在下一项任务完成后继续（如修完再审），派发该任务时加 --wake-follow-up。仅对该任务的结束事件有效，仍受链深和小时限制。
 - 没有已交代的后续就什么都不用做，也不要因为这条事件新派任务。
 - 不要 sleep 或循环 poll 等待其他任务、冷却窗口或 CI；检查当前结果、完成现在可做的后续后就结束本轮，尚未完成的后续留待原任务的结果事件或下一次正常对话继续。
 - 不要把这条事件记进 MEMORY.md 或 memory/；只有任务结果改变了长期事实或决定时，才按平常的记忆规则处理。"""

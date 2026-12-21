@@ -138,6 +138,71 @@ class WakeTests(unittest.TestCase):
         with self.fake_run():
             self.drain()
 
+    def test_review_fix_review_keeps_depth_and_requires_explicit_intent(self):
+        fix = self.make_task("fix", depth=2)
+        with self.fake_run():
+            self.enqueue(fix)
+            self.assertFalse(self.pending())
+            refused = json.loads((fix / "wake-end.json").read_text())
+            self.assertEqual((refused["state"], refused["attempts"]), ("skipped", 0))
+            self.assertIn("chain depth 2", refused["last_error"])
+            # Replay the same case with the intent a new dispatch would record.
+            with (fix / "meta.env").open("a") as meta:
+                meta.write("WAKE_FOLLOW_UP=1\n")
+            self.enqueue(fix, "quota")
+            self.assertFalse(self.turns)
+            self.enqueue(fix)
+            self.enqueue(fix)
+            self.assertEqual(len(self.turns), 1)
+            self.assertIn("--wake-follow-up", (self.box / "message.md").read_text())
+            self.assertEqual(json.loads((fix / "wake-end.json").read_text())["state"], "acknowledged")
+            self.enqueue(self.make_task("unmarked", depth=3))
+            self.assertEqual(len(self.turns), 1)
+
+    def test_mark_every_hop_cannot_reset_chain_even_across_hours(self):
+        real_run = subprocess.run
+        depths = []
+
+        def run(cmd, **kwargs):
+            if cmd[0] == "bash":
+                return real_run(cmd, **kwargs)
+            depths.append(json.loads((self.box / "inflight").read_text())["depth"])
+            return subprocess.CompletedProcess(cmd, 0, '{"status":"ok"}', "")
+
+        with patch.object(wake.subprocess, "run", side_effect=run):
+            for depth in range(2, 8):
+                task = self.make_task(f"hop-{depth}", depth)
+                with (task / "meta.env").open("a") as meta:
+                    meta.write("WAKE_FOLLOW_UP=1\n")
+                (self.box / "history").unlink(missing_ok=True)
+                self.enqueue(task)
+        self.assertEqual(depths, [2, 3, 4, 5])
+        self.assertFalse(self.pending())
+
+    def test_follow_up_respects_off_zero_limits_silence_and_hourly_cap(self):
+        task = self.make_task("follow", depth=2)
+        meta = task / "meta.env"
+        marked = meta.read_text() + "WAKE_FOLLOW_UP=1\n"
+        with self.fake_run():
+            meta.write_text(marked + "NOTIFY=none\n")
+            self.enqueue(task)
+            meta.write_text(marked)
+            wake.OFF.touch()
+            self.enqueue(task)
+            wake.OFF.unlink()
+            for disabled in ("WAKE_MAX_DEPTH", "WAKE_FOLLOW_UP_EXTRA_DEPTH"):
+                with patch.object(wake, "limit", side_effect=lambda k, d: 0 if k == disabled else d):
+                    self.enqueue(task)
+            self.assertFalse(self.turns)
+            self.assertFalse(self.pending())
+            (self.box / "history").write_text("\n".join([str(time.time())] * 6))
+            self.enqueue(task)
+            self.assertFalse(self.turns)
+            self.assertEqual(len(self.pending()), 1)
+            (self.box / "history").unlink()
+            self.drain()
+            self.assertEqual(len(self.turns), 1)
+
     def test_off_depth_success_and_hourly_cap_remain_silent(self):
         with self.fake_run():
             wake.OFF.touch()

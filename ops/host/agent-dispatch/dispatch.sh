@@ -75,6 +75,8 @@
 #   --origin-session <key> the OpenClaw session that gets a turn when the task ends or runs out of
 #                          quota. Default: the chat turn running this command (wake-session.py
 #                          finds it); nothing when no turn is. `none` asks for no turn.
+#   --wake-follow-up      request a bounded end turn for an already requested next step
+#                          (e.g. review after a fix). Does not reset chain depth.
 #   --no-restart           deny `gateway.restart` in the task's mandate. The default allows a
 #                          restart when it is needed to make the task's change effective;
 #                          refresh_live.sh and restart_gateway.sh check the mandate.
@@ -393,7 +395,7 @@ if [ -n "${AGENT_DISPATCH_TASK_ID:-}" ]; then
   exit 2
 fi
 
-FREE_POOL_REPORT="" POOL_SELECTION=""
+FREE_POOL_REPORT="" POOL_SELECTION="" WAKE_FOLLOW_UP=0
 MODEL_EXACT=0 FALLBACK_MODELS="" NAME="" PROMPT_FILE="" CWD=/root RESUME="" MODEL="" EFFORT="" TASK_TYPE="" TIMEOUT=21600 NOTIFY=weixin,telegram DEADLINE=""
 RESTART_ALLOWED=1   # kcn 2026-11-01: making a task's change effective may restart the gateway;
                     # the default contract records it and --no-restart is the explicit denial
@@ -420,6 +422,7 @@ while [ $# -gt 0 ]; do
     --timeout) TIMEOUT=$2; shift 2 ;;
     --deadline) DEADLINE=$2; shift 2 ;;
     --notify) NOTIFY=$2; shift 2 ;;
+    --wake-follow-up) WAKE_FOLLOW_UP=1; shift ;;
     --origin-session) export AGENT_DISPATCH_ORIGIN_SESSION=$2; shift 2 ;;
     --no-restart) RESTART_ALLOWED=0; shift ;;
     --allow-restart) RESTART_ALLOWED=1; shift ;;
@@ -716,7 +719,7 @@ cat <<'EOF'
 结束时用中文写简短报告：做了什么，改了哪些文件或 commit，验证了什么，还有什么没做或有什么风险。报告最后两行固定为：
 `NEEDS: none`（无事可做）或 `NEEDS: <一句具体、可执行的人的动作>`（要人决定/审核/授权/处理）
 `STATUS: DONE|PARTIAL|BLOCKED`
-任务结束时派发底座仍会发通知，非取消任务还会唤醒派发会话（两者都以 `--notify none` 除外）；`NEEDS`/`STATUS` 只说明状态，无事时不要编一个动作。
+任务结束时派发底座仍会发通知，非取消任务在唤醒预算和开关允许时会唤醒派发会话（两者都以 `--notify none` 除外）；`NEEDS`/`STATUS` 只说明状态，无事时不要编一个动作。
 EOF
 } >>"$DIR/prompt.md"
 # Which session dispatched this, and how deep in a chain of wake turns (kcn 2026-10-12: the task
@@ -794,6 +797,7 @@ NOTIFY=$NOTIFY
 MANDATE_POLICY_VERSION=$(printf %q "$MANDATE_POLICY_VERSION")
 ORIGIN_SESSION=$(printf %q "$ORIGIN_SESSION")
 WAKE_DEPTH=$WAKE_DEPTH
+WAKE_FOLLOW_UP=$WAKE_FOLLOW_UP
 RUNNER_HELPER_DIR=$(printf %q "$HELPER_DIR")
 RUNNER_SNAPSHOT=$(printf %q "$SNAPSHOT")
 RUNNER_SHA256=$(printf %q "$RUNNER_SHA")
@@ -857,7 +861,7 @@ echo "dispatched $ID"
 [ -z "${AGENT_DISPATCH_PARENT_TASK_ID:-}" ] || printf 'receipt: {"requested_task_id":"%s","actual_task_id":"%s","message_id":null,"disposition":"continued_as_new_task"}\n' "$AGENT_DISPATCH_PARENT_TASK_ID" "$ID"
 echo "  unit:     agent-dispatch-$ID.service ($AGENT $MODEL${EFFORT:+/$EFFORT}, cwd $CWD)"
 echo "  deadline: $DEADLINE"
-[ -z "$ORIGIN_SESSION" ] || echo "  wake:     this session gets a turn when it ends (off: --origin-session none)"
+[ -z "$ORIGIN_SESSION" ] || echo "  wake:     end turn requested (depth $WAKE_DEPTH, follow-up $WAKE_FOLLOW_UP, subject to limits) (off: --origin-session none)"
 echo "  log:      $DIR/run.log"
 echo "  status:   /root/tools/agent-dispatch/dispatch.sh status $ID"
 echo "  append:   /root/tools/agent-dispatch/dispatch.sh append $ID < more.md   (default --queue; pass --now only to interrupt wrong output)"
