@@ -39,8 +39,9 @@ async function holdings(page, key, width, verify) {
   const price = page.locator('#book-table th[data-sort="current_price"]');
   await price.locator("button").click();
   await shot("sort");
-  if (key.startsWith("live-")) {
+  if (verify) {
     await row.click();
+    assert.equal(await row.getAttribute("data-selected"), "1", key);
     await shot("drawer");
     await page.keyboard.press("Escape");
     await page.locator("#book-heat").scrollIntoViewIfNeeded();
@@ -48,8 +49,7 @@ async function holdings(page, key, width, verify) {
     await page.locator("#changes > summary").click();
     await page.locator("#changes").scrollIntoViewIfNeeded();
     await shot("changes");
-  }
-  if (verify) {
+    await page.locator("#changes > summary").click();
     assert.equal(styles.radius, "10px", key);
     assert.equal(styles.heat, "10px", key);
     assert.equal(styles.chip, "999px", key);
@@ -399,18 +399,6 @@ async function main() {
           if (phase === "after") await loadingStates(browser, "http://127.0.0.1:" + server.address().port + "/");
           for (const [width, height] of sizes) {
             for (const theme of ["light", "dark"]) {
-              if (phase === "before" && width !== 430) {
-                const live = await browser.newPage({ viewport: { width, height }, colorScheme: theme,
-                  hasTouch: width < 1024, reducedMotion: "reduce" });
-                const key = ["live", engine.name(), width, theme].join("-");
-                await live.goto("https://kcnyu.github.io/clawock/");
-                await waitForData(live);
-                await clickTab(live, "drill");
-                await waitForTab(live, "drill");
-                await live.screenshot({ path: out + "/" + key + "-drill.png" });
-                await holdings(live, key, width, false);
-                await live.close();
-              }
               await capture(browser, "http://127.0.0.1:" + server.address().port + "/",
                 width, height, theme, phase);
             }

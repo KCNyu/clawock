@@ -3916,7 +3916,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   #trace-stats > span { flex: 1 1 100%; }
 }
   .book-table tbody tr.book-row { cursor: pointer; }
-  .book-table tbody tr.book-row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+  .book-table tbody tr.book-row:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   .bd-grid {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(198px, 1fr));
     gap: 0 26px; padding: 6px 0 16px;
@@ -4186,7 +4186,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   background: var(--surface-raise);
 }
 #panel-drill :is(.mover-card, .anomaly, .add-campaign-leg) { padding: var(--space-3); }
-#book-heat-block .table-wrap { padding: var(--space-2); }
+#book-heat-block .table-wrap { padding-block: var(--space-2); }
 #book-table tr :is(th, td):first-child { padding-inline-start: var(--space-3); }
 #book-table tr :is(th, td):last-child { padding-inline-end: var(--space-3); }
 #book-table .matrix-status {
