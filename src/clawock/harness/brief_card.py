@@ -214,9 +214,15 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
     if decision_packet is None:
         decision_packet = _brief_decision_packet(today)
     def finish(card):
+        # render_card may already have a quoted data notice after the report link.
+        body, divider, notice = card.rpartition('\n\n---\n\n> ')
+        if divider:
+            card = body
         card = _inject_early_candidate_section(card, decision_packet)
         if risk_view is not None:
             card = '\n'.join([card, *risk_review_section(risk_view)])
+        if divider:
+            card = card.rstrip() + divider + notice
         return _with_usage_footer(_with_version(health_footer(card), version), footer)
 
     title = f'**📊 盘前简报 · {today} {BRIEF_SLOT_HKT} HKT**'
