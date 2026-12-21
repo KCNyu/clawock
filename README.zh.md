@@ -97,7 +97,7 @@ clawock 从来就不在聊天窗口里。它是一个 skill（`investment-decisi
 
 **模型本身没有变，变的是记录。** 写下一份计划前，Agent 可以回看以前怎么判断、结果怎样；评估记录足够多时，作者的配置还会核对以前给出的信心有多可靠。新工作区从空白开始：逐次记录判断、到期评估，历史才积累起来。
 
-<p align="center"><img src="site/assets/product-architecture.svg" width="1016" alt="clawock 产品架构 —— 外部运行时拥有模型、对话、记忆与工具;包提供可迁移工作流、认证上下文、确定性对账、评估和有边界改进"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/product-architecture.svg" width="1016" alt="clawock 产品架构 —— 外部运行时拥有模型、对话、记忆与工具;包提供可迁移工作流、认证上下文、确定性对账、评估和有边界改进"></p>
 
 [通用调用与反馈协议](docs/architecture/runtime-protocol.md#evaluate-and-improve-without-owning-the-agent) · [工作流的改进边界](docs/architecture/harness.md#ownership)。
 

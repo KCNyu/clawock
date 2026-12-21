@@ -341,3 +341,19 @@ def test_briefs_search_provides_explicit_empty_state():
     """UED5 P2-2: Briefs client-side filter renders an explicit empty-state message when 0 items match."""
     assert "briefs-empty" in LAYOUT
     assert "仅按日期" in LAYOUT
+
+
+def test_risk_notes_use_native_keyboard_controls():
+    render = (ROOT / "site/assets/js/dashboard.render.js").read_text()
+    for title in ("数据新鲜度", "数据说明"):
+        assert re.search(rf'<button type="button" [^>]*data-pop-title="{title}"', render)
+    assert "#panel-risk button[data-pop-body]:focus-visible" in CSS
+
+
+def test_signal_sector_context_is_visible_and_drawer_status_spans_both_columns():
+    market = HTML.split('id="panel-market"', 1)[1].split('id="panel-plan"', 1)[0]
+    assert 'id="relative-market"' in market and 'id="peer-div-list"' in market
+    assert 'id="market-sectors-fold"' not in market
+    assert '短条颜色表示涨跌' in market
+    assert '.sig-drawer-grid { grid-template-columns: repeat(2,' in CSS
+    assert '.sig-drawer-status { grid-column: 1 / -1;' in CSS

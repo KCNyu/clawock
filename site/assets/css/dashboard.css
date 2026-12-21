@@ -1219,6 +1219,12 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .gt-trend-val { color: var(--text-secondary); font-weight: 600; }
   .gt-trend-span { margin-left: auto; color: var(--text-faint); }
   #guardrail-list .risk-alert > div { flex: 1 1 auto; min-width: 0; }
+  #panel-risk button[data-pop-body] {
+    appearance: none; border: 0; background: none; padding: 0; cursor: pointer;
+    font-family: inherit;
+  }
+  #panel-risk button.warn-text[data-pop-body] { color: var(--warning); font-size: inherit; }
+  #panel-risk button[data-pop-body]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   .risk-age {
     flex: none; margin-left: auto; align-self: flex-start;
     padding: 1px 6px; white-space: nowrap; letter-spacing: 0;
@@ -1321,11 +1327,12 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .expo-stats dd.neg { color: var(--negative); }
   .expo-stats dd.warn-text { color: var(--warning); }
   .expo-sectors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-  .expo-sectors > li {
+  .expo-sector-btn {
+    width: 100%; text-align: left;
     display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 3.75rem;
     align-items: center; gap: var(--space-3); font-size: var(--fs-sm); line-height: 1.35;
   }
-  .expo-sectors > li.empty-state { display: block; }
+
   .expo-sector-name { color: var(--text-secondary); overflow-wrap: anywhere; }
   .expo-bar {
     height: 6px; border-radius: 3px; overflow: hidden;
@@ -6547,6 +6554,8 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 .sig-chg-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 72px; }
 .sig-chg-wrap .macro-delta { width: 64px; }
 @media (max-width: 639px) {
+  .sig-drawer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sig-drawer-status { grid-column: 1 / -1; }
   .signal-matrix-wrap {
     overflow-x: visible;
     background: none;
@@ -6860,7 +6869,7 @@ button.macro-pill.is-zero .val { font-size: var(--fs-md); color: var(--text-tert
   .equity-bench-toggles .filter-tab {
     min-height: 44px; min-width: 44px;
   }
-  .expo-sectors li[tabindex="0"] { min-height: 44px; align-items: center; }
+  #panel-risk button[data-pop-body] { min-height: 44px; min-width: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

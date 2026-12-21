@@ -1492,6 +1492,11 @@
     }
     function renderIntoPopover(trigger) {
       if (!pop || !trigger) return false;
+      // Tiny stack segments mirror the keyboard-accessible sector rows.
+      if (trigger.dataset.sectorTrigger) {
+        trigger = document.getElementById(trigger.dataset.sectorTrigger);
+        if (!trigger) return false;
+      }
       const targetId = trigger.getAttribute("data-popover-target");
       if (targetId) {
         const src = document.getElementById(targetId);
@@ -1539,7 +1544,7 @@
       if (delay) openTimer = setTimeout(run, delay);
       else run();
     }
-    const POP_SEL = "[data-popover-target], [data-pop-title], [data-pop-body]";
+    const POP_SEL = "[data-sector-trigger], [data-popover-target], [data-pop-title], [data-pop-body]";
     function scheduleHide() {
       if (pinned) return;
       clearTimeout(openTimer);
@@ -1570,6 +1575,10 @@
     });
     document.addEventListener("focusout", e => {
       const trigger = e.target?.closest?.(POP_SEL);
+      if (trigger === activeTrigger && trigger?.matches("#panel-risk button[data-pop-body]")) {
+        hide();
+        return;
+      }
       if (trigger && (!e.relatedTarget || !pop?.contains(e.relatedTarget))) scheduleHide();
     });
     document.addEventListener("click", e => {

@@ -254,3 +254,28 @@ assert.match(html, /较早的决策.*dm-hits.*CRCL/);
 assert.doesNotMatch(html, /未保留逐笔记录/);
 """
     subprocess.run(["node", "-e", js], check=True)
+
+
+def test_signal_delta_is_printed_once_and_tracks_price_not_sentiment():
+    import subprocess
+
+    macro = _body(RENDER.read_text(encoding="utf-8"), "renderMacro")
+    js = r"""
+const assert = require('node:assert/strict');
+const wrap = {};
+const document = { getElementById: id => id === 'macro-row' ? wrap : null };
+const DATA = {macro: {
+  vix: {price: 15, change_pct: -14.67, as_of: '2026-12-18'},
+  spx: {price: 6300, change_pct: 0, as_of: '2026-12-18'},
+}};
+const safe = (obj, key) => obj[key];
+const escapeHtml = String, fixed = String, macroDateNote = String, fmtPct = n => n + '%';
+const renderSentimentDrill = () => {}, renderRiskBanner = () => {};
+""" + macro + r"""
+renderMacro();
+const [vix, spx] = wrap.innerHTML.split('</tr>').slice(1);
+assert.equal(vix.split('-14.67%').length, 2);
+assert.match(vix, /2026-12-18.*class="neg".*class="down" style="width:100%".*偏强/);
+assert.match(spx, /12-18 收盘.*width:0%/);
+"""
+    subprocess.run(["node", "-e", js], check=True)

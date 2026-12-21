@@ -578,11 +578,8 @@
         stack.innerHTML = rows.length
           ? rows.map((r, idx) => {
             const w = Math.max(2, Math.min(100, Number(r.pct)));
-            const tickers = (r.tickers || []).join(" · ") || "—";
-            const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
-            const popBody = escapeHtml(`标的：${tickers}\n杠杆 ETF 占比：${pctText(lv)}`);
-            return `<span class="expo-seg" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}" ` +
-              `data-pop-title="${popTitle}" data-pop-body="${popBody}" aria-label="板块 ${escapeHtml(r.sector || DASH)} 占比 ${pctText(Number(r.pct))}"></span>`;
+            // The full-size sector button below owns the same tooltip for all inputs.
+            return `<span class="expo-seg" aria-hidden="true" data-sector-trigger="expo-${leg}-${idx}" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}"></span>`;
           }).join("")
           : "";
       }
@@ -590,10 +587,10 @@
         ? rows.map((r, idx) => {
           const tickers = (r.tickers || []).join(" · ");
           const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
-          const popBody = escapeHtml(`标的：${tickers || DASH}`);
-          return `<li data-pop-title="${popTitle}" data-pop-body="${popBody}" tabindex="0"><span class="expo-sector-name"><i class="expo-dot" style="background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
+          const popBody = escapeHtml(`标的：${tickers || DASH}\n杠杆 ETF 占比：${pctText(lv)}`);
+          return `<li><button type="button" class="expo-sector-btn" id="expo-${leg}-${idx}" data-pop-title="${popTitle}" data-pop-body="${popBody}"><span class="expo-sector-name"><i class="expo-dot" style="background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
             + `<span class="expo-bar" aria-hidden="true"><i style="--w:${Math.max(0, Math.min(100, Number(r.pct))).toFixed(1)}%"></i></span>`
-            + `<span class="expo-sector-pct">${pctText(Number(r.pct))}</span></li>`;
+            + `<span class="expo-sector-pct">${pctText(Number(r.pct))}</span></button></li>`;
         }).join("")
         : `<li class="empty-state">这一腿没有板块数据</li>`;
     });
@@ -1048,7 +1045,7 @@
     // band's 11-09 closes sat unlabelled beside the snapshot card's 11-10
     // quote, and the two opposite moves read as the same moment (#3344).
     const closeNote = (asOf) => typeof asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(asOf)
-      ? ` · ${asOf.slice(5)} 收盘` : '';
+      ? `${asOf.slice(5)} 收盘` : '';
 
     // Regime badge — same risk_on/neutral/risk_off the brief acts on.
     const rgEl = document.getElementById('regime-badge');
@@ -1061,7 +1058,7 @@
                     : rg.label === 'risk_off' ? '侧重防御 · 优先降低杠杆'
                     : '按各自的买卖条件判断';
         const reasons = (rg.reasons || []).map(reason => reason.startsWith('SPX+IXIC ')
-          ? reason + (closeNote(rg.as_of) || ' · 指数场次未核实') : reason);
+          ? reason + ' · ' + (closeNote(rg.as_of) || '指数场次未核实') : reason);
         rgEl.className = 'regime-badge ' + rg.label;
         rgEl.style.display = 'flex';
         rgEl.innerHTML = `<span class="rg-dot"></span>`
@@ -1073,12 +1070,12 @@
     }
     const cells = [];
     const fmt = (v, suffix='') => v == null || isNaN(v) ? DASH : (fixed(Number(v), 2) + suffix);
-    // Trend tag: 'up'/'down'/'' so .sub can be color-coded
+    // VIX reverses risk sentiment, never the direction of the quoted move.
     const trend = (chg) => chg == null ? '' : (chg > 0 ? 'up' : (chg < 0 ? 'down' : ''));
     // Volatility / rates / dollar (existing)
-    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), chg: m.vix.change_pct, sub: fmtPct(m.vix.change_pct) + ' · ' + macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
+    if (m.vix?.price != null) cells.push({lbl: 'VIX', val: fmt(m.vix.price), chg: m.vix.change_pct, sub: macroDateNote(m.vix.as_of), cls: trend(-m.vix.change_pct)});
     if (m.treasury_10y?.yield_pct != null) cells.push({lbl: '美债 10 年期', val: fmt(m.treasury_10y.yield_pct, '%'), sub: macroDateNote(m.treasury_10y.as_of)});
-    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), chg: m.dxy.change_pct, sub: fmtPct(m.dxy.change_pct) + ' · ' + macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
+    if (m.dxy?.price != null) cells.push({lbl: 'DXY', val: fmt(m.dxy.price), chg: m.dxy.change_pct, sub: macroDateNote(m.dxy.as_of), cls: trend(m.dxy.change_pct)});
     if (m.fear_greed?.score != null) {
       const rating = escapeHtml(m.fear_greed.rating || '');
       const labels = { fear: "恐惧", greed: "贪婪", neutral: "中性", "extreme fear": "极度恐惧", "extreme greed": "极度贪婪" };
@@ -1088,12 +1085,12 @@
 
     // [A] Market indices — newly added so dashboard aligns with brief ▎大盘速读
     const idxFmt = (v) => v == null ? DASH : (v >= 1000 ? Math.round(v).toLocaleString() : fmt(v));
-    if (m.spx?.price != null)    cells.push({lbl: 'SPX',    val: idxFmt(m.spx.price),    chg: m.spx.change_pct, sub: fmtPct(m.spx.change_pct) + closeNote(m.spx.as_of), cls: trend(m.spx.change_pct)});
+    if (m.spx?.price != null)    cells.push({lbl: 'SPX',    val: idxFmt(m.spx.price),    chg: m.spx.change_pct, sub: closeNote(m.spx.as_of), cls: trend(m.spx.change_pct)});
     // macro.nasdaq is the Nasdaq Composite (^IXIC), not the Nasdaq-100 — the
     // real NDX lives in DATA.indices and the Market Snapshot card (#1548).
-    if (m.nasdaq?.price != null) cells.push({lbl: 'IXIC',   val: idxFmt(m.nasdaq.price), chg: m.nasdaq.change_pct, sub: fmtPct(m.nasdaq.change_pct) + closeNote(m.nasdaq.as_of), cls: trend(m.nasdaq.change_pct)});
-    if (m.hsi?.price != null)    cells.push({lbl: 'HSI',    val: idxFmt(m.hsi.price),    chg: m.hsi.change_pct, sub: fmtPct(m.hsi.change_pct) + closeNote(m.hsi.as_of), cls: trend(m.hsi.change_pct)});
-    if (m.hstech?.price != null) cells.push({lbl: 'HSTECH', val: idxFmt(m.hstech.price), chg: m.hstech.change_pct, sub: fmtPct(m.hstech.change_pct) + closeNote(m.hstech.as_of), cls: trend(m.hstech.change_pct)});
+    if (m.nasdaq?.price != null) cells.push({lbl: 'IXIC',   val: idxFmt(m.nasdaq.price), chg: m.nasdaq.change_pct, sub: closeNote(m.nasdaq.as_of), cls: trend(m.nasdaq.change_pct)});
+    if (m.hsi?.price != null)    cells.push({lbl: 'HSI',    val: idxFmt(m.hsi.price),    chg: m.hsi.change_pct, sub: closeNote(m.hsi.as_of), cls: trend(m.hsi.change_pct)});
+    if (m.hstech?.price != null) cells.push({lbl: 'HSTECH', val: idxFmt(m.hstech.price), chg: m.hstech.change_pct, sub: closeNote(m.hstech.as_of), cls: trend(m.hstech.change_pct)});
 
     // Sentiment aggregate (kept as quick-glance counts; per-ticker drill below)
     const attentionStart = cells.length;
@@ -1152,10 +1149,10 @@
       const openSignalDrawer = (row, trigger) => {
         if (!window.ClawockDrawer) return;
         const relNews = (s.tickers || []).slice(0, 5).flatMap(t => (t.google_news_en || []).slice(0, 1).map(n => `<li><b>${escapeHtml(t.ticker)}</b> · ${escapeHtml(n.title || '')}</li>`)).join('');
-        const html = `<div class="drw-meta-grid">` +
+        const html = `<div class="drw-meta-grid sig-drawer-grid">` +
           `<div class="drw-stat"><span>最新读数</span><b>${escapeHtml(String(row.val))}</b></div>` +
-          `<div class="drw-stat"><span>变动</span><b class="${row.cls === "up" ? "pos" : row.cls === "down" ? "neg" : ""}">${Number.isFinite(row.chg) ? fmtPct(row.chg) : DASH}</b></div>` +
-          `<div class="drw-stat"><span>状态</span><b>${escapeHtml(row.status)}</b></div>` +
+          `<div class="drw-stat"><span>变动</span><b class="${row.chg > 0 ? "pos" : row.chg < 0 ? "neg" : ""}">${Number.isFinite(row.chg) ? fmtPct(row.chg) : DASH}</b></div>` +
+          `<div class="drw-stat sig-drawer-status"><span>状态</span><b>${escapeHtml(row.status)}</b></div>` +
           `</div>` +
           `<section class="drw-sec"><h4>场次与说明</h4><p>${escapeHtml((row.sub || "待更新").replace("—", "待更新"))}</p></section>` +
           (fedHtml ? `<section class="drw-sec"><h4>近期 Fed 新闻稿</h4><ul class="drw-list">${fedHtml}</ul></section>` : "") +
@@ -1181,8 +1178,8 @@
         const sortAttr = k => sigSort.key === k ? (sigSort.dir === "asc" ? "ascending" : "descending") : "none";
         const sortArr = k => sigSort.key === k ? (sigSort.dir === "asc" ? " ▲" : " ▼") : "";
         const rowsHtml = sorted.map(c => {
-          const w = Number.isFinite(c.chg) ? Math.max(8, Math.min(100, Math.round(Math.abs(c.chg) / maxChg * 100))) : 0;
-          const tone = c.cls || (c.chg > 0 ? 'up' : c.chg < 0 ? 'down' : '');
+          const w = Number.isFinite(c.chg) ? Math.round(Math.abs(c.chg) / maxChg * 100) : 0;
+          const tone = trend(c.chg);
           const deltaCell = Number.isFinite(c.chg)
             ? `<div class="sig-chg-wrap"><span class="${tone === "up" ? "pos" : tone === "down" ? "neg" : ""}">${fmtPct(c.chg)}</span><span class="macro-delta" aria-hidden="true"><i class="${tone}" style="width:${w}%"></i></span></div>`
             : `<span class="sig-chg-empty muted">${DASH}</span>`;
@@ -2454,7 +2451,7 @@
     const days = entry && entry.age_days;
     if (typeof days !== "number") return "";
     const line = (cls, title, text) =>
-      `<span class="risk-age ${cls}" data-pop-title="数据新鲜度" data-pop-body="${escapeHtml(title)}">${text}</span>`;
+      `<button type="button" class="risk-age ${cls}" data-pop-title="数据新鲜度" data-pop-body="${escapeHtml(title)}">${text}</button>`;
     if (days === 0) return line("is-new", "最新简报记录时还没有这一条", "最新记录后新增");
     const capped = entry.age_capped === true;
     return line("", `按简报记录日计，非日历日${capped ? "；记录始于文件最早一行，实际可能更久" : ""}`,
@@ -2739,7 +2736,7 @@
       if (!Object.hasOwn(STATE, n.state)) {
         return `<div class="risk-alert medium"><span class="icon"></span>
           <strong>${escapeHtml(n.etf)}=2x ${escapeHtml(n.underlying)}
-          <span class="warn-text" data-pop-title="数据说明" data-pop-body="${escapeHtml(n.note || '数据不足，趋势未判')}">数据不足，趋势未判</span></strong></div>`;
+          <button type="button" class="warn-text" data-pop-title="数据说明" data-pop-body="${escapeHtml(n.note || '数据不足，趋势未判')}">数据不足，趋势未判</button></strong></div>`;
       }
       const [cls, tag] = STATE[n.state];
       const sev = n.state === 'cut' ? 'high' : (n.state === 'watch' ? 'medium' : 'low');

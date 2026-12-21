@@ -85,6 +85,9 @@ def test_details_count_matches():
 def test_embedded_assets_match():
     # Same image assets, in both files, and each one exists on disk.
     assert _assets(EN) == _assets(ZH)
+    architecture = "https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/product-architecture.svg"
+    for readme in (EN, ZH):
+        assert f'src="{architecture}"' in readme
     for rel in _assets(EN):
         assert (ROOT / rel).exists(), f"README references missing asset {rel}"
 
