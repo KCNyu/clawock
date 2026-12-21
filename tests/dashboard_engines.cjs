@@ -19,6 +19,11 @@ async function holdings(page, key, width, verify) {
     const group = wrap.closest(".book-group") || wrap;
     const heatCell = [...document.querySelectorAll(".bh-row:not(.bh-head) .bh-c")].find(e => e.offsetWidth);
     return {
+      edges: [...document.querySelectorAll("#book-filters,#book-card .table-wrap")].map(w => ({
+        id: w.id || w.firstElementChild.id, overflow: w.scrollWidth - w.clientWidth,
+        radius: getComputedStyle(w).borderRadius, mask: getComputedStyle(w).maskImage,
+        first: getComputedStyle(w.querySelector(".bh-tk,td,button") || w).backgroundColor,
+      })),
       canvas: getComputedStyle(group).backgroundColor,
       filtersInline: [...document.querySelectorAll("#book-filters button")].every(b =>
         b.offsetWidth >= 44 && b.offsetTop === b.parentElement.firstElementChild.offsetTop &&
@@ -47,6 +52,35 @@ async function holdings(page, key, width, verify) {
   });
   results[key + "-holdings"] = styles;
   const shot = name => page.screenshot({ path: out + "/" + key + "-" + name + ".png" });
+  if ([375, 390, 1440].includes(width)) {
+    if (verify) {
+      for (const edge of styles.edges)
+        if (edge.overflow <= 1) assert.equal(edge.mask, "none", key + edge.id);
+      if (styles.heatHeight) assert.equal(styles.edges[2].first, "rgba(0, 0, 0, 0)", key);
+      if (width <= 600) assert.equal(styles.edges[0].radius, "0px", key);
+    }
+    // Exercise real scrollports even when the published data fits in full.
+    for (const id of width <= 600 ? ["book-filters", "book-heat"] : ["book-table"]) {
+      const port = page.locator("#" + id);
+      const wrap = id === "book-filters" ? port : port.locator("..");
+      if (id === "book-heat") await port.evaluate(el => { el.style.minWidth = "360px"; });
+      await wrap.evaluate(w => { w.style.maxWidth = "210px"; });
+      await wrap.scrollIntoViewIfNeeded();
+      for (const fraction of [0, .5, 1]) {
+        const state = await wrap.evaluate(async (w, fraction) => {
+          w.scrollLeft = (w.scrollWidth - w.clientWidth) * fraction;
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return [w.scrollWidth > w.clientWidth, w.classList.contains("is-scrolled"),
+            w.classList.contains("has-more"), getComputedStyle(w).maskImage !== "none"];
+        }, fraction);
+        if (verify) assert.deepEqual(state, [true, fraction > 0, fraction < 1,
+          fraction < 1 || id === "book-filters"], key + id + fraction);
+        if (fraction === .5) await shot(id + "-narrow");
+      }
+      await wrap.evaluate(w => { w.scrollLeft = 0; w.style.removeProperty("max-width"); });
+      if (id === "book-heat") await port.evaluate(el => el.style.removeProperty("min-width"));
+    }
+  }
   if (width >= 1024) {
     await row.hover();
     styles.hover = await row.evaluate(el => getComputedStyle(el).backgroundColor);

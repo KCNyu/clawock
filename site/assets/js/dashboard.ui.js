@@ -1380,14 +1380,23 @@
   document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
 
   (function wireTableScrollEdge() {
-    const sync = w => w.classList.toggle("is-scrolled", w.scrollLeft > 1);
-    document.querySelectorAll(".table-wrap").forEach(w => {
-      let queued = false;
-      w.addEventListener("scroll", () => {
-        if (queued) return;
-        queued = true;
-        requestAnimationFrame(() => { queued = false; sync(w); });
-      }, { passive: true });
+    document.querySelectorAll(".table-wrap, #book-filters").forEach(w => {
+      const book = w.closest("#book-card");
+      const sync = () => {
+        w.classList.toggle("is-scrolled", w.scrollLeft > 1);
+        if (book) w.classList.toggle("has-more", w.scrollWidth - w.clientWidth - w.scrollLeft > 1);
+      };
+      w.addEventListener("scroll", sync, { passive: true });
+      if (!book) return;
+      // Filters and heat cells are replaced on refresh, even at a fixed viewport.
+      const sizes = new ResizeObserver(sync);
+      const observe = () => {
+        sizes.disconnect();
+        sizes.observe(w);
+        for (const child of w.children) sizes.observe(child);
+      };
+      new MutationObserver(observe).observe(w, { childList: true, subtree: true });
+      observe();
     });
   })();
 
