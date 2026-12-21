@@ -277,7 +277,9 @@ def test_every_context_field_declares_its_semantics():
     assert layers.field_semantics("session_review") == "mixed"
     assert layers.field_semantics("risk_followups") == "mixed"
     assert layers.field_semantics("prose_claims_version") == "control"
-    assert counts == {"observation": len(known) - 27, "policy": 11, "mixed": 13, "control": 3}
+    assert layers.field_semantics("account_summary") == "control"
+    assert layers.field_semantics("index_strip") == "control"
+    assert counts == {"observation": len(known) - 29, "policy": 11, "mixed": 13, "control": 5}
 
 
 def test_the_intraday_index_names_the_rule_outputs_present():

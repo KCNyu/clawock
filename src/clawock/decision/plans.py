@@ -219,9 +219,12 @@ def order_lines(plan_context):
         return []
     today = context.get("plan_date")
     lines = []
-    orders = [row for row in context.get("open") or []
-              if row.get("action") not in PASSIVE_ACTIONS and isinstance(row.get("shares"), (int, float))
-              and not isinstance(row.get("shares"), bool) and row["shares"] > 0]
+    orders = [row for row in (context.get("open") if isinstance(context.get("open"), list) else [])
+              if isinstance(row, dict)
+              and row.get("action") not in PASSIVE_ACTIONS and isinstance(row.get("shares"), (int, float))
+              and not isinstance(row.get("shares"), bool)
+              and row["shares"] == row["shares"] and row["shares"] not in (float("inf"), float("-inf"))
+              and row["shares"] > 0]
     limit = len(orders) if context.get("daily_generation") else MAX_ORDER_LINES
     for row in orders[:limit]:
         action = ORDER_ACTION_WORDS.get(row.get("action"), row.get("action"))
@@ -264,27 +267,82 @@ def apply_policies(context, policies):
     groups = {row['decision_group_id'] for row in context['open']
               if row.get('decision_group_id') and row not in view['open']}
     view['open'] = [row for row in view['open'] if row.get('decision_group_id') not in groups]
-    view['rulings'] = [*context.get('rulings', []), *(
-        f"{c['ticker']} 持仓政策优先，暂停冲突计划" for c in conflicts)]
+    added_lines = [f"{c['ticker']} 持仓政策优先，暂停冲突计划" for c in conflicts]
+    view['rulings'] = [*context.get('rulings', []), *added_lines]
+    existing_entries = context.get('ruling_entries')
+    if isinstance(existing_entries, list):
+        base_entries = list(existing_entries)
+    else:
+        base_entries = [
+            {'kind': 'ruling', 'ticker': None, 'detail': msg, 'group_key': None, 'line': msg}
+            for msg in context.get('rulings', []) if isinstance(msg, str) and msg.strip()
+        ]
+    view['ruling_entries'] = [
+        *base_entries,
+        *(
+            {
+                'kind': 'policy_conflict', 'ticker': c['ticker'],
+                'detail': '持仓政策优先，暂停冲突计划', 'group_key': None,
+                'line': f"{c['ticker']} 持仓政策优先，暂停冲突计划",
+            }
+            for c in conflicts
+        ),
+    ]
     view['daily_generation'] = daily_action.generation(view['open'])
     return view
 
 
+def stance_entries(context) -> list[dict]:
+    """Structured plan stance & ruling entries for rendering without Chinese text parsing."""
+    ctx = context or {}
+    if ctx.get('error') or ctx.get('open_add_gate_error'):
+        msg = '计划账本未核验，暂停操作并复核'
+        return [{'kind': 'error', 'ticker': None, 'detail': msg, 'group_key': None, 'line': msg}]
+    entries: list[dict] = []
+    raw_entries = ctx.get('ruling_entries')
+    if isinstance(raw_entries, list):
+        for item in raw_entries:
+            if isinstance(item, dict):
+                entries.append(dict(item))
+    else:
+        for msg in ctx.get('rulings') or []:
+            if isinstance(msg, str) and msg.strip():
+                clean = msg.strip()
+                entries.append({
+                    'kind': 'ruling', 'ticker': None, 'detail': clean,
+                    'group_key': None, 'line': clean,
+                })
+    for name in ctx.get('overridden_by_user') or []:
+        detail = '用户覆盖生效，旧风控单已收回'
+        entries.append({
+            'kind': 'override', 'ticker': str(name), 'detail': detail,
+            'group_key': None, 'line': f'{name} {detail}',
+        })
+    for name in ctx.get('standing_by_choice') or []:
+        detail = '沿用已登记的风控复核决定，旧单不重挂'
+        entries.append({
+            'kind': 'standing', 'ticker': str(name), 'detail': detail,
+            'group_key': None, 'line': f'{name} {detail}',
+        })
+    if ctx.get('truncated'):
+        msg = '计划超出展示上限，须核对完整账本'
+        entries.append({'kind': 'truncated', 'ticker': None, 'detail': msg, 'group_key': None, 'line': msg})
+    open_rows = ctx.get('open') if isinstance(ctx.get('open'), list) else []
+    for row in open_rows:
+        if isinstance(row, dict) and row.get('action') in PASSIVE_ACTIONS:
+            detail = '持有（不下单）' if row['action'] == 'hold_and_watch' else '保留现金，观察（不下单）'
+            code = str(row.get('ticker') or '')
+            if code:
+                entries.append({
+                    'kind': 'hold' if row['action'] == 'hold_and_watch' else 'watch',
+                    'ticker': code, 'detail': detail,
+                    'group_key': detail, 'line': f'{code} {detail}',
+                })
+    return entries
+
+
 def stance_lines(context):
-    lines = list(context.get('rulings') or [])
-    for name in context.get('overridden_by_user') or []:
-        lines.append(f'{name} 用户覆盖生效，旧风控单已收回')
-    for name in context.get('standing_by_choice') or []:
-        lines.append(f'{name} 沿用已登记的风控复核决定，旧单不重挂')
-    if context.get('error') or context.get('open_add_gate_error'):
-        return ['计划账本未核验，暂停操作并复核']
-    if context.get('truncated'):
-        lines.append('计划超出展示上限，须核对完整账本')
-    for row in context.get('open') or []:
-        if row.get('action') in PASSIVE_ACTIONS:
-            stance = '持有' if row['action'] == 'hold_and_watch' else '保留现金，观察'
-            lines.append(f"{row['ticker']} {stance}（不下单）")
-    return lines
+    return [entry['line'] for entry in stance_entries(context)]
 
 
 def append_order_block(block, plan_context):
@@ -499,11 +557,11 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
             if dropped_rows and settle:
                 # #609: settle, not just hide — see _settle_override_backlog.
                 _settle_override_backlog(dropped_rows, ledger_path)
-        rows, notices = daily_action.resolve(rows, today, _is_open)
+        rows, notices, ruling_entries = daily_action.resolve_structured(rows, today, _is_open)
         if not rows:
             if open_add_gate_error:
                 return {"open_add_tickers": [], "open_add_gate_error": open_add_gate_error}
-            quiet = {"rulings": notices} if notices else {}
+            quiet = {"rulings": notices, "ruling_entries": ruling_entries} if notices else {}
             if dropped:
                 quiet["overridden_by_user"] = sorted(set(dropped))
             if standing_hidden:
@@ -534,6 +592,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
         }
         context["daily_generation"] = daily_action.generation(context["open"])
         context["rulings"] = notices
+        context["ruling_entries"] = ruling_entries
         if dropped:
             context["overridden_by_user"] = sorted(set(dropped))
         if standing_hidden:

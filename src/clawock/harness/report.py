@@ -321,7 +321,16 @@ def assemble_message(ctx, prose, *, suppressed_claim_lines=None):
                          holding_policies=None if ctx.get('holding_policies_error') else ctx.get('holding_policies'),
                          risk_debts=raw_debts,
                          strategy_conflicts=ctx.get('strategy_conflicts'),
-                         suppressed_claim_lines=suppressed_claim_lines)
+                         suppressed_claim_lines=suppressed_claim_lines,
+                         account_summary=ctx.get('account_summary'),
+                         index_strip=ctx.get('index_strip'),
+                         holdings_table=ctx.get('holdings_table'),
+                         signals=ctx.get('analyzer_signals'),
+                         news=ctx.get('analyzer_news'),
+                         holdings=ctx.get('holdings'),
+                         full_holdings=ctx.get('full_holdings'),
+                         anomalies=ctx.get('anomalies'),
+                         extra_lines=ctx.get('extra_lines'))
 
 
 def fallback_block(ctx):

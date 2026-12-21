@@ -154,16 +154,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('typography', 'clean_headline word-boundary truncation before ellipsis'),
 
     # ── harness/chat_card.py (pure syntax/typography/markdown formatting) ──
-    ('src/clawock/harness/chat_card.py', 'summary_lines.chunks', 're.split', "'\\\\s*\\\\|\\\\s*'"):
-        WhitelistEntry('syntax', 'Split pipe-delimited summary cells'),
-    ('src/clawock/harness/chat_card.py', 'summary_lines.risks', 're.split', "'\\\\s*\\\\|\\\\s*'"):
-        WhitelistEntry('syntax', 'Split pipe-delimited risk-metric cells'),
-    ('src/clawock/harness/chat_card.py', 'summary_lines.chunk', 're.sub', "'^✅\\\\s*'"):
-        WhitelistEntry('typography', 'Strip leading checkmark glyph from realized P&L cell'),
-    ('src/clawock/harness/chat_card.py', 'summary_lines.cell', 're.sub', "'(?:HK)?\\\\$'"):
-        WhitelistEntry('typography', 'Strip currency prefix because header row names HKD/USD once'),
-    ('src/clawock/harness/chat_card.py', 'section_rows', 're.sub', "'\\\\s*\\\\|\\\\s*'"):
-        WhitelistEntry('typography', 'Replace ASCII pipe with fullwidth bar inside list items'),
     ('src/clawock/harness/chat_card.py', 'trigger_text.item', 're.sub', "'^([A-Z0-9]{2,6})(?=\\\\s)'"):
         WhitelistEntry('typography', 'Bold leading ticker token in next-trigger bullet'),
     ('src/clawock/harness/chat_card.py', 'trigger_text', 're.sub', "'(?<![A-Za-z0-9_.`+*-])(\\\\d+(?:,\\\\d{3})*(?:\\\\.\\\\d+)?)(?![A-Za-z0-9_.%`*])'"):
@@ -186,8 +176,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('syntax', 'Preserve existing numbered-list items without adding extra bullet'),
     ('src/clawock/harness/chat_card.py', 'prose_points.parts', 're.split', "'(?<=[。！？])(?=[^”’」』）】。！？])'"):
         WhitelistEntry('typography', 'Split long prose paragraphs at Chinese sentence-ending punctuation'),
-    ('src/clawock/harness/chat_card.py', '_signal_detail', 're.fullmatch', "'[+-]\\\\d+\\\\.\\\\d{1,2}%'"):
-        WhitelistEntry('syntax', 'Validate signed percentage string format before numeric tolerance compare'),
     ('src/clawock/harness/chat_card.py', 'render_report.title', 're.sub', "'\\\\b20\\\\d\\\\d-(\\\\d\\\\d)-(\\\\d\\\\d)\\\\b'"):
         WhitelistEntry('typography', 'Shorten ISO date YYYY-MM-DD to MM/DD in card title'),
 
@@ -216,10 +204,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('validator', 'Verify numeric trigger levels against grounded context prices'),
     ('src/clawock/harness/intraday_postflight.py', '_TABLE_TICKER', 're.compile', "'^\\\\|\\\\s*([A-Z0-9]{2,6})\\\\s*\\\\|'"):
         WhitelistEntry('syntax', 'Extract ticker column from markdown holdings table for trigger subject validation'),
-    ('src/clawock/harness/intraday_postflight.py', 'split_next_trigger', 're.sub', "'\\\\n{3,}'"):
-        WhitelistEntry('typography', 'Collapse excess blank lines left after extracting `下一触发：`'),
-    ('src/clawock/harness/intraday_postflight.py', 'drop_next_trigger', 're.sub', "'\\\\n{3,}'"):
-        WhitelistEntry('typography', 'Collapse excess blank lines left after dropping `下一触发：`'),
     ('src/clawock/harness/intraday_postflight.py', 'check_next_trigger.subject', 're.match', "re.escape(name) + '(?![A-Za-z0-9])'"):
         WhitelistEntry('validator', 'Match ticker/index name prefix on trigger item during validation'),
     ('src/clawock/harness/intraday_postflight.py', 'check_stale_citation.sentences', 're.split', "'[。；\\\\n]'"):
@@ -230,8 +214,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('validator', 'Validate LLM prose qualifies pre-open citation age when referencing it'),
 
     # ── harness/brief_render.py ──
-    ('src/clawock/harness/brief_render.py', 'holdings_section.change', 're.fullmatch', "'\\\\d{4}-\\\\d{2}-\\\\d{2}'"):
-        WhitelistEntry('syntax', 'Check ISO YYYY-MM-DD date label format in holdings section header'),
     ('src/clawock/harness/brief_render.py', '_CLAUSE_END', 're.compile', "'[;；。!！?？\\\\n]+|\\\\.(?=\\\\s|$)'"):
         WhitelistEntry('validator', 'Split prose clauses at punctuation for brief attribution guard'),
     ('src/clawock/harness/brief_render.py', '_CLAUSE_NOISE', 're.compile', '\'[\\\\s,，、:：()（）\\\'\\\\"“”‘’`·]+\''):
@@ -242,16 +224,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('validator', 'Split attribution clauses on punctuation'),
     ('src/clawock/harness/brief_render.py', '_INTERNAL_NAME', 're.compile', "'[\\\\w./-]+\\\\.(?:jsonl?|py|md|tmp|ya?ml|sh)\\\\b|(?<![\\\\w.])[a-z][a-z0-9_]*\\\\.[a-z_][a-z0-9_.]*'"):
         WhitelistEntry('anti_leak', 'Detect leaked internal filenames/module paths in rendered brief'),
-    ('src/clawock/harness/brief_render.py', '_level_label', 're.fullmatch', "'ma(\\\\d+)'"):
-        WhitelistEntry('syntax', 'Format structured technical level key `ma<N>` -> `MA<N>`'),
-    ('src/clawock/harness/brief_render.py', '_level_label', 're.fullmatch', "'zscore(\\\\d+)'"):
-        WhitelistEntry('syntax', 'Format structured technical level key `zscore<N>` -> `<N>日z值`'),
-    ('src/clawock/harness/brief_render.py', '_level_label', 're.fullmatch', "'\\\\d+[dy]'"):
-        WhitelistEntry('syntax', 'Format structured window token `<N>d`/`<N>y`'),
-    ('src/clawock/harness/brief_render.py', '_leg_session_state.has_date', 're.fullmatch', "'\\\\d{4}-\\\\d{2}-\\\\d{2}'"):
-        WhitelistEntry('syntax', 'Validate ISO session date string before formatting leg day label'),
-    ('src/clawock/harness/brief_render.py', '_leg_session_state', 're.fullmatch', "'\\\\d{4}-\\\\d{2}-\\\\d{2}'"):
-        WhitelistEntry('syntax', 'Validate ISO session date string for prior-session MM/DD label'),
 
     # ── reporting/* (token syntax, researcher JSON extraction, provider error classification) ──
     ('src/clawock/reporting/brief.py', '_research_matches_ticker.match', 're.match', "'([A-Za-z][A-Za-z0-9.-]+)[(（]' + re.escape(ticker) + '[)）]'"):
@@ -335,21 +307,6 @@ LEGACY_DEBT_REGISTRY: dict[AstKey, DebtEntry] = {
     ('src/clawock/harness/chat_card.py', '_legacy_parse_section_row', 'compare', "detail Eq '按策略不提供减仓建议'"):
         DebtEntry(True, 'Quarantined forbid-reduce phrase match inside legacy standalone section parser',
                   'TODO(report-lint): delete alongside _LEGACY_HOLD_PLANS'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_soft_changes.match', 're.fullmatch', "'- [*]{2}([A-Z0-9]{2,6})[*]{2} (.+)'"):
-        DebtEntry(True, 'Quarantined soft-change text parser used only when soft_events is None',
-                  'TODO(report-lint): delete once all intraday callers pass structured soft_events'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_soft_changes.move', 're.search', "'（日内 ([+-][0-9.]+%)）$'"):
-        DebtEntry(True, 'Quarantined intraday move suffix parser used only when soft_events is None',
-                  'TODO(report-lint): delete alongside _legacy_parse_soft_changes'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_soft_changes', 'str.replace', "'进入另一观察区间'"):
-        DebtEntry(True, 'Quarantined soft-change text shortening used only when soft_events is None',
-                  'TODO(report-lint): delete alongside _legacy_parse_soft_changes'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_soft_changes', 'str.replace', "'首次进入观察区间'"):
-        DebtEntry(True, 'Quarantined soft-change text shortening used only when soft_events is None',
-                  'TODO(report-lint): delete alongside _legacy_parse_soft_changes'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_soft_changes', 'str.replace', "'（偏高位（追高风险））'"):
-        DebtEntry(True, 'Quarantined soft-change text shortening used only when soft_events is None',
-                  'TODO(report-lint): delete alongside _legacy_parse_soft_changes'),
     ('src/clawock/harness/chat_card.py', '_legacy_compact_event', 'str.replace', "'观察区间变档'"):
         DebtEntry(True, 'Quarantined label shortening used only when holdings is None',
                   'TODO(report-lint): delete once direct observation_table callers pass structured holdings'),
@@ -362,50 +319,6 @@ LEGACY_DEBT_REGISTRY: dict[AstKey, DebtEntry] = {
     ('src/clawock/harness/chat_card.py', '_legacy_compact_note', 're.sub', "'^HSTECH (?=[+-])'"):
         DebtEntry(True, 'Quarantined HSTECH note shortening used only when holdings is None',
                   'TODO(report-lint): delete alongside _legacy_compact_event'),
-
-    # ── Remaining non-quarantined legacy text parsers (tracked with TODOs) ──
-    ('src/clawock/harness/chat_card.py', 'summary_lines.match', 're.search', "'浮盈\\\\s*(\\\\$?)(-?)\\\\$?([\\\\d,.]+)\\\\s*\\\\(([^)]*)\\\\)'"):
-        DebtEntry(False, 'Parses analyzer `📊 ... 浮盈 ...` summary line into table cells',
-                  'TODO(report-lint): pass structured account summary dict from analyzer/preflight to chat_card'),
-    ('src/clawock/harness/chat_card.py', 'soft_rows.text', 're.sub', "'（此前[^（）]*(?:（[^（）]*）[^（）]*)*）'"):
-        DebtEntry(False, 'Strips history suffix on non-compact intraday soft-change text lines',
-                  'TODO(report-lint): retire non-compact soft_rows once all intraday paths use soft_events'),
-    ('src/clawock/harness/chat_card.py', 'soft_rows.text', 're.sub', "'，此前报过[^）]*'"):
-        DebtEntry(False, 'Strips prior-reported clause on non-compact intraday soft-change text lines',
-                  'TODO(report-lint): retire alongside soft_rows'),
-    ('src/clawock/harness/chat_card.py', 'soft_rows.text', 'str.replace', "'T+0 评级变为'"):
-        DebtEntry(False, 'Rewrites T+0 grade phrase on non-compact soft-change text lines',
-                  'TODO(report-lint): retire alongside soft_rows'),
-    ('src/clawock/harness/chat_card.py', 'soft_rows', 're.sub', "'^([A-Z0-9]{2,6})(?=\\\\s)'"):
-        DebtEntry(False, 'Bolds leading ticker in non-compact soft_rows text helper',
-                  'TODO(report-lint): retire alongside soft_rows'),
-    ('src/clawock/harness/chat_card.py', 'plan_summary', 'compare', "detail In ('持有（不下单）', '保留现金，观察（不下单）')"):
-        DebtEntry(False, 'Groups passive plan stances by rendered Chinese phrase',
-                  'TODO(report-lint): pass structured stance tuples/dicts from plan_surface instead of matching Chinese text'),
-    ('src/clawock/harness/chat_card.py', 'plan_summary', 'str.startswith', "'计划冲突，以'"):
-        DebtEntry(False, 'Groups plan-conflict stances by rendered Chinese prefix',
-                  'TODO(report-lint): pass structured stance kind=`conflict` from plan_surface'),
-    ('src/clawock/harness/chat_card.py', '_SIGNAL_LINE', 're.compile', "'^[^\\\\w\\\\s]*\\\\s*(STOP-LOSS|STOP\\\\?|TAKE-PROFIT|TRIM|WATCH|ADD|[A-Z?+-]+)\\\\s+(\\\\S+)\\\\s*\\\\|?\\\\s*(.*)$'"):
-        DebtEntry(False, 'Parses analyzer text signal block inside parse_report_block',
-                  'TODO(report-lint): pass structured signals_detail directly into render_report'),
-    ('src/clawock/harness/chat_card.py', '_NEWS_LINE', 're.compile', "'📰(✅|⚠\\\\ufe0f?)?\\\\s*(\\\\S+)\\\\s*\\\\((\\\\d+)条\\\\)'"):
-        DebtEntry(False, 'Parses analyzer text news header inside parse_report_block',
-                  'TODO(report-lint): pass structured news counts/titles directly into render_report'),
-    ('src/clawock/harness/chat_card.py', 'parse_report_block', 're.search', "'盯盘\\\\s*\\\\|'"):
-        DebtEntry(False, 'Drops analyzer title line duplicating scheduled report title',
-                  'TODO(report-lint): pass structured analyzer fields instead of raw_wechat_block text'),
-    ('src/clawock/harness/chat_card.py', 'parse_report_block', 'str.startswith', "'📋 未成交计划'"):
-        DebtEntry(False, 'Detects legacy text open-orders block header inside parse_report_block',
-                  'TODO(report-lint): read open orders from structured plan_context directly'),
-    ('src/clawock/harness/chat_card.py', '_report_points.match', 're.fullmatch', "'报价 ([\\\\d.]+)，当日涨跌 ([+-]?[\\\\d.]+)%'"):
-        DebtEntry(False, 'Collapses prose quote line duplicating holdings table price & day change',
-                  'TODO(report-lint): consume ClaimRenderer structured quote claim metadata instead of matching Chinese quote text'),
-    ('src/clawock/harness/chat_card.py', '_report_points', 're.fullmatch', "'(?:异动标的 )?[A-Z0-9.-]+'"):
-        DebtEntry(False, 'Bolds standalone anomaly ticker subheading in **情绪面**',
-                  'TODO(report-lint): emit bold heading directly from ClaimRenderer structured anomaly label'),
-    ('src/clawock/harness/chat_card.py', '_signal_detail.quote', 're.fullmatch', "'(?:(.+?)\\\\s*\\\\|\\\\s*)?今日([+-]\\\\d+\\\\.\\\\d%) 浮([+-]\\\\d+\\\\.\\\\d%)'"):
-        DebtEntry(False, 'Strips duplicate today/pnl quote suffix from parsed analyzer signal line',
-                  'TODO(report-lint): render signal rows from structured signals_detail + full_holdings'),
 }
 
 
@@ -579,6 +492,12 @@ def lint_source_tree(root: Path | None = None) -> list[LintFinding]:
                 location=f'{key[0]} ({key[1]})',
                 message=f'Legacy debt entry missing reason/todo: {key[2]}({key[3]})',
             ))
+        if not entry.quarantined:
+            findings.append(LintFinding(
+                rule='no-semantic-text-matching',
+                location=f'{key[0]} ({key[1]})',
+                message=f'Non-quarantined legacy debt is forbidden (all primary paths are structured): {key[2]}({key[3]})',
+            ))
 
     seen_keys: set[AstKey] = set()
     for relpath in _iter_pipeline_files(base):
@@ -719,6 +638,9 @@ def _extract_sections(text: str) -> list[tuple[int, str, list[tuple[int, str]]]]
             cur_lines = []
             continue
         if idx > 0 and stripped.startswith('**') and stripped.endswith('**') and len(stripped) > 4:
+            if cur_heading == '<top>' and stripped.startswith('**合计盈亏'):
+                cur_lines.append((lineno, line))
+                continue
             sections.append((cur_start, cur_heading, cur_lines))
             cur_heading = stripped
             cur_start = lineno
@@ -772,6 +694,13 @@ def _lint_tables_rendered(
             rule='preserve-markdown-tables',
             message='Missing account summary Markdown table (`| 今日 HKD/USD | 市值 | ... |`).',
         ))
+    if kind == 'brief_card' and expect_summary_table:
+        summary_headers = [t.header[0] for t in tables if t.header and '市值' in t.header]
+        if not (any('HKD' in h for h in summary_headers) and any('USD' in h for h in summary_headers)):
+            findings.append(LintFinding(
+                rule='preserve-markdown-tables',
+                message='Pre-open brief card must preserve both HKD and USD Markdown summary tables.',
+            ))
     if expect_holdings_table and not has_holdings:
         findings.append(LintFinding(
             rule='preserve-markdown-tables',
@@ -926,6 +855,15 @@ SECTION_PROFILES: dict[str, tuple[str, ...]] = {
         chat_card.ACTION,
         '<footer_warnings>',
     ),
+    'brief_card': (
+        '<top>',
+        '**今日动作**',
+        '**触发位**',
+        chat_card.JUDGMENT,
+        '**提前布局候选**',
+        '**风险待复查**',
+        '<footer_warnings>',
+    ),
 }
 
 
@@ -1026,6 +964,8 @@ def _lint_section_order(
         else:
             for lineno, line in sec_lines:
                 stripped = line.strip()
+                if kind == 'brief_card' and stripped.startswith('本卡版本 '):
+                    continue
                 if stripped and not stripped.startswith('>'):
                     findings.append(LintFinding(
                         rule='fixed-section-order',
@@ -1308,10 +1248,12 @@ def lint_rendered_report(
     kind: str = 'scheduled_report',
     slot: str | None = None,
     expect_summary_table: bool = True,
-    expect_holdings_table: bool = True,
+    expect_holdings_table: bool | None = None,
     allowed_order: tuple[str, ...] | None = None,
 ) -> list[LintFinding]:
     """Run Rules 2, 3, 4, 5, 6, and 7 against one rendered report/intraday card."""
+    if expect_holdings_table is None:
+        expect_holdings_table = (kind != 'brief_card')
     tables = extract_markdown_tables(text)
     findings: list[LintFinding] = []
     findings.extend(_lint_tables_rendered(
@@ -1398,6 +1340,8 @@ def replay_golden_case(case: dict) -> tuple[str, str]:
             session_review=ctx.get('session_review'),
             risk_followups=ctx.get('risk_followups'),
             analyzer=ctx.get('analyzer_block') or '',
+            account_summary=ctx.get('account_summary'),
+            index_strip=ctx.get('index_strip'),
             **card_parts,
         )
         ctx_re = {**ctx, 'raw_wechat_block': raw_block}
@@ -1423,6 +1367,49 @@ def replay_golden_case(case: dict) -> tuple[str, str]:
         wechat = intraday_postflight.render_for_channel(msg, ctx_re, 'wechat')
         telegram = intraday_postflight.render_for_channel(msg, ctx_re, 'telegram')
         return wechat, telegram
+
+    if kind == 'brief_card':
+        import tempfile
+        from clawock.harness import brief_card, brief_render
+
+        date = inputs['date']
+        mode = inputs.get('mode', 'render_card')
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            (ws / 'memory' / '.tmp').mkdir(parents=True, exist_ok=True)
+            if mode == 'render_card':
+                raw_card = brief_render.render_card(
+                    inputs['context'],
+                    inputs['judgment'],
+                    inputs['plan'],
+                    date=date,
+                    page_url=inputs.get('page_url'),
+                )
+                (ws / 'memory' / '.tmp' / f'brief-card-{date}.txt').write_text(raw_card, encoding='utf-8')
+            elif mode == 'fallback':
+                (ws / 'memory' / f'{date}-plan.json').write_text(
+                    json.dumps(inputs['plan'], ensure_ascii=False), encoding='utf-8',
+                )
+            else:
+                raise ValueError(f'Unsupported brief_card mode: {mode!r}')
+
+            old_ws = brief_card.WS
+            old_url = brief_card.brief_url
+            brief_card.WS = ws
+            if inputs.get('page_url'):
+                brief_card.brief_url = lambda _d, _u=inputs['page_url']: _u
+            try:
+                card = brief_card.build_brief_card(
+                    date,
+                    decision_packet=inputs.get('decision_packet'),
+                    footer=inputs.get('footer', ''),
+                    version=inputs.get('version'),
+                    risk_view=inputs.get('risk_view'),
+                )
+            finally:
+                brief_card.WS = old_ws
+                brief_card.brief_url = old_url
+        return card, card
 
     raise ValueError(f'Unsupported golden case kind: {kind!r}')
 

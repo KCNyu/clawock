@@ -112,7 +112,26 @@ def _section(lines, header):
     return lines[start:end]
 
 
+HK_CLOSE_SIGNALS = [
+    {'kind': 'WATCH', 'level': 'WATCH', 'ticker': '00100', 'name': 'MINIMA', 'today_pct': -7.2, 'pnl_pct': -65.8, 'reasons': []},
+    {'kind': 'STOP?', 'level': 'STOP', 'ticker': '02208', 'name': '金风科技', 'today_pct': -4.9, 'pnl_pct': -50.7, 'reasons': []},
+    {'kind': 'STOP?', 'level': 'STOP', 'ticker': '03032', 'name': '恒生科技ET', 'today_pct': -0.3, 'pnl_pct': -28.6, 'reasons': []},
+    {'kind': 'STOP?', 'level': 'STOP', 'ticker': '07226', 'name': '南方2倍做多', 'today_pct': -1.0, 'pnl_pct': -46.0, 'reasons': []},
+    {'kind': 'STOP?', 'level': 'STOP', 'ticker': '03033', 'name': '南方恒生科技', 'today_pct': -0.5, 'pnl_pct': -26.5, 'reasons': []},
+]
+US_OPEN_SIGNALS = [
+    {'kind': 'STOP-LOSS', 'level': 'STOP', 'ticker': 'RKLX', 'name': '', 'today_pct': 4.4, 'pnl_pct': -80.6,
+     'reasons': ['RSI 32.8 超卖区', '价格低于MA20 -31.9%']},
+    {'kind': 'STOP-LOSS', 'level': 'STOP', 'ticker': 'SPCH', 'name': '', 'today_pct': -0.3, 'pnl_pct': -24.1,
+     'reasons': ['价格低于MA20 -12.5%', '跌破MA50']},
+]
+
+
 def _card(block, plan, **ctx):
+    if 'analyzer_signals' not in ctx:
+        ctx['analyzer_signals'] = HK_CLOSE_SIGNALS if block is HK_CLOSE else (
+            US_OPEN_SIGNALS if block is US_OPEN else []
+        )
     return report.assemble_message(
         {'title': '🔔 港股收盘日报｜2026-10-26', 'raw_wechat_block': block,
          'plan_context': plan, **ctx}, '').splitlines()

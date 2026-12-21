@@ -817,18 +817,144 @@ def print_report(data: Dict, news_map: Optional[Dict[str, List]] = None):
 
 # ── WeChat-friendly report (mobile/chat format) ───────────────────────────────
 
-def print_wechat_report(data: Dict, news_map: Optional[Dict[str, List]] = None, md_table: bool = False):
+_HK_SIGNAL_LEVELS = {
+    'ALERT': 'ALERT',
+    'WATCH': 'WATCH',
+    'TRIM': 'TRIM',
+    'STOP?': 'STOP',
+}
+
+
+def build_wechat_payload(
+    data: Dict,
+    news_map: Optional[Dict[str, List]] = None,
+    *,
+    md_table: bool = True,
+    indices: Optional[Dict] = None,
+    now_hkt: Optional[datetime] = None,
+) -> Dict:
+    """Build structured HK analyzer payload so card renderers never parse text."""
+    hkt_tz = trading_calendar.HKT
+    now = now_hkt or datetime.now(hkt_tz)
+    _, hk = region_book(data, 'HK')
+    active = [h for h in hk['holdings'] if (_share_number(h.get('shares', 0)) or 0) > 0]
+    idx_data = fetch_indices() if indices is None else indices
+
+    total_cost = hk.get('total_cost', 0)
+    total_value = hk.get('total_current_value', 0)
+    total_pnl = hk.get('total_pnl', 0)
+    today_chg = today_pnl_for_session(hk, now.date().isoformat(), 'hk')
+    pnl_pct = total_pnl / total_cost * 100 if total_cost else 0
+
+    idx_bits = []
+    for key, label in [('r_hkHSI', '恒指'), ('r_hkHSTECH', '恒科')]:
+        if key in idx_data:
+            idx = idx_data[key]
+            dp = idx['dp']
+            arrow = '▲' if dp is not None and dp >= 0 else '▼'
+            change = f'{arrow}{abs(dp):.2f}%' if dp is not None else '涨跌未知'
+            idx_bits.append(f"{label} {idx['c']:,.0f} {change}")
+
+    holdings_table: List[str] = []
+    if md_table:
+        from clawock.adapters.mobile import render_holdings_table
+        rows = [{
+            'code':      h['ticker'],
+            'shares':    h.get('shares', 0),
+            'cost':      h.get('cost_basis'),
+            'price':     h.get('current_price', 0),
+            'today_pct': session_change_pct(h),
+            'pnl_pct':   h.get('pnl_percent') or 0,
+            'pnl_abs':   h.get('pnl_abs') or 0,
+        } for h in active]
+        holdings_table = render_holdings_table(rows, currency='HKD')
+
+    signals_out: List[Dict] = []
+    for h in active:
+        sig = signal(h)
+        if 'HOLD' in sig and 'HOLD+' not in sig:
+            continue
+        kind = sig.split()[-1] if sig else ''
+        signals_out.append({
+            'kind': kind,
+            'level': _HK_SIGNAL_LEVELS.get(kind, ''),
+            'ticker': h['ticker'],
+            'name': h.get('stock_name') or h['ticker'],
+            'today_pct': session_change_pct(h),
+            'pnl_pct': h.get('pnl_percent') or 0,
+            'reasons': [],
+        })
+
+    lev_value = sum(carried_value(h) for h in active if is_leveraged_holding(h))
+    lev_pct = lev_value / total_value * 100 if total_value else 0
+    loss_count = sum(1 for h in active if (h.get('pnl_percent') or 0) < 0)
+
+    from clawock.market_data.analysis_text import clean_headline
+    news_out: List[Dict] = []
+    for code, articles in (news_map or {}).items():
+        if not articles:
+            continue
+        senti = news_sentiment(articles)
+        titles = [hl for a in articles[:2] if (hl := clean_headline(a.get('headline', '')))]
+        news_out.append({
+            'ticker': code,
+            'sentiment': senti,
+            'mark': {'positive': '✅', 'negative': '⚠️', 'neutral': ''}.get(senti, ''),
+            'count': len(articles),
+            'titles': titles,
+        })
+
+    return {
+        'market': 'hk',
+        'title': f"🇭🇰 港股盯盘 | {now.strftime('%m/%d %H:%M HKT')}",
+        'indices': ['  '.join(idx_bits)] if idx_bits else [],
+        'summary': {
+            'currency': 'HKD',
+            'today_pnl': today_chg,
+            'market_value': total_value,
+            'total_pnl': total_pnl,
+            'total_pnl_pct': pnl_pct,
+            'realized_pnl': None,
+            'loss_count': loss_count,
+            'active_count': len(active),
+            'leverage_label': '2x杠杆',
+            'leverage_pct': lev_pct,
+        },
+        'holdings_table': holdings_table,
+        'holdings': [
+            {
+                'ticker': h['ticker'],
+                'name': h.get('stock_name') or h['ticker'],
+                'price': h.get('current_price'),
+                'today_pct': session_change_pct(h),
+                'pnl_pct': h.get('pnl_percent') or 0,
+            }
+            for h in active
+        ],
+        'signals': signals_out,
+        'news': news_out,
+    }
+
+
+def print_wechat_report(
+    data: Dict,
+    news_map: Optional[Dict[str, List]] = None,
+    md_table: bool = False,
+    *,
+    indices: Optional[Dict] = None,
+    now_hkt: Optional[datetime] = None,
+):
     """Compact mobile-friendly format for WeChat/Telegram delivery.
 
     md_table=True: holdings rendered as markdown table (intraday cron via
     `--md-table`); briefings keep ASCII single-column form.
     """
     hkt_tz = trading_calendar.HKT
-    now_hkt = datetime.now(hkt_tz)
+    now_hkt = now_hkt or datetime.now(hkt_tz)
 
     _, us = region_book(data, 'HK')
     active  = [h for h in us['holdings'] if (_share_number(h.get('shares', 0)) or 0) > 0]
-    indices = fetch_indices()
+    indices = fetch_indices() if indices is None else indices
 
     total_cost  = us.get('total_cost', 0)
     total_value = us.get('total_current_value', 0)
@@ -942,6 +1068,11 @@ def main(argv=None) -> int:
     no_news  = '--no-news'  in argv
     wechat   = '--wechat'   in argv
     md_table = '--md-table' in argv
+    json_out = None
+    if '--json-out' in argv:
+        idx = argv.index('--json-out')
+        if idx + 1 < len(argv):
+            json_out = argv[idx + 1]
 
     if no_fetch:
         with open(PORTFOLIO_PATH, encoding='utf-8') as f:
@@ -979,7 +1110,15 @@ def main(argv=None) -> int:
             print("  [新闻] 未找到 FINNHUB_API_KEY，跳过新闻")
 
     if wechat:
-        print_wechat_report(data, news_map, md_table=md_table)
+        now_hkt = datetime.now(trading_calendar.HKT)
+        indices = fetch_indices()
+        if json_out:
+            from clawock.safe_io import safe_write_json
+            payload = build_wechat_payload(
+                data, news_map, md_table=md_table, indices=indices, now_hkt=now_hkt,
+            )
+            safe_write_json(json_out, payload)
+        print_wechat_report(data, news_map, md_table=md_table, indices=indices, now_hkt=now_hkt)
     else:
         print_report(data, news_map)
     return 0
