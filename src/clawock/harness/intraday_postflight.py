@@ -971,7 +971,7 @@ def main(argv=None):
         result = {
             'status': 'fail',
             'issues': [err],
-            'wechat_prefix': f'🔴 postflight 异常: {err}\n\n',
+            'wechat_prefix': '',
         }
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 2
@@ -1093,11 +1093,7 @@ def main(argv=None):
     # stays in `issues`, the status and the ledger.
     if status == 'warn' and any('下一触发' in issue for issue in escalating):
         text = assemble_message(ctx, drop_next_trigger(model_text))
-    wechat_prefix = ''
-    if status == 'fail':
-        wechat_prefix = (f'🔴 Validation FAILED ({len(escalating)} issues), 仅发布数据块:\n'
-                         + '\n'.join('- ' + i for i in escalating[:4])
-                         + '\n\n')
+    wechat_prefix = ''  # Keep validation details in the receipt only.
 
     # ── WeChat delivery (decoupled from the cron's announce) ──────────────────
     # The cron's announce fires at the END of a long agent turn using a token
@@ -1160,7 +1156,9 @@ def main(argv=None):
         block_first = block_first[0] if block_first else ''
         body = raw_block if status == 'fail' else text
         if body and (args.data_only or status == 'fail'):
-            body += '\n\n**我的看法**\n本档暂无通过校验的判断，仅展示数据。'
+            body += '\n\n' + chat_card.MISSING_VIEW
+        elif body and receipt_only:
+            body += '\n\n' + chat_card.JUDGMENT + '\n本档无新变化，未另作判断。'
         if status == 'fail' and not raw_block:
             # Nothing trustworthy to deliver: the banner alone is the scary empty
             # send this harness already fixed once (2026-06-17). Leave it to the

@@ -123,9 +123,12 @@ def test_data_only_uses_existing_delivery_without_publishing(tmp_path, monkeypat
         None,
         dry_run=True,
         data_only=True,
+        verified_context={"portfolio": {"portfolios": {
+            "hk_stocks": {"holdings": [], "total_current_value": 1234}}}},
     )
+    assert "1,234" in sent[0] and "HKD" in sent[0] and "USD" in sent[0]
     assert delivery.wechat_sent and not delivery.publication[0]
-    assert len(sent) == 1 and "完整简报校验尚未通过" in sent[0]
+    assert len(sent) == 1 and "完整简报暂未发布" in sent[0] and "我的看法" in sent[0]
 
 
 def test_single_missing_brace_still_requires_a_complete_envelope():

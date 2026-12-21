@@ -209,7 +209,7 @@ def deliver_wechat(market, phase, date, wechat_prefix, text, delivery_state='del
     `telegram_done`: an earlier run of this slot already landed Telegram and only
     WeChat failed, so this call re-sends WeChat alone (see `send_per_policy`).
     """
-    message = (wechat_prefix + text).strip()
+    message = text.strip() if delivery_state == 'failed' else (wechat_prefix + text).strip()
     body_lines = text.strip().splitlines()
     sent_first = body_lines[0].strip() if body_lines else ''
     # The claim is flipped to "in flight" before the send (#508) and released
@@ -594,11 +594,7 @@ def main(argv=None):
 
     # What shipped, not what the checker noticed — see product_status (#1076).
     product = product_status(status, escalating)
-    wechat_prefix = ''
-    if status == 'fail':
-        wechat_prefix = (f'🔴 Validation FAILED ({len(escalating)} issues), 仅发布数据块:\n'
-                         + '\n'.join('- ' + i for i in escalating[:5])
-                         + '\n\n')
+    wechat_prefix = ''  # Keep validation details in the receipt only.
 
     # ── Fail-closed body selection ───────────────────────────────────────────
     # A rejected report used to be delivered in full behind its banner, which is

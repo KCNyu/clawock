@@ -2015,9 +2015,8 @@ def _collect(argv=None):
                     active_information_ctx, semantic_state, prior_state)),
             setups=live_setups,
             early=append_early_trend_section('', early_candidates, signals_detail),
-            compact=args.market == 'hk',
-            radar=(opportunity_radar if args.market == 'hk' else
-                   append_opportunity_radar_section('', opportunity_radar, signals_detail)),
+            compact=True,
+            radar=opportunity_radar,
             add_side_reads=add_side_reads, gaps=gaps,
             health=[
                 coverage_warning(coverage, gaps),

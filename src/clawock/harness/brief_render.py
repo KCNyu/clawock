@@ -1570,17 +1570,7 @@ def _card_levels(context):
 def render_card(context, judgment, plan, *, date=None, page_url=None):
     """The WeChat/Telegram card: the same facts, cut to what fits a phone.
 
-    Two surfaces, one report. The card is the trimmed one and the page is what a
-    reader opens when the card makes them want more, so the two must agree on
-    what comes first and on what things are called — a reader who taps through
-    should land on the same words in the same order, not on a different document.
-
-    So this follows the page's four-part order (2026-09-06): the call, then the
-    book, then the levels. It used to lead with the book, which put 1.3KB of
-    balance between the reader and the four cuts the brief exists to state.
-    Exception (kcn 2026-12-02, same as the report/intraday cards): 今日动作
-    moved to the bottom, after 触发位, so the card reads what happened before
-    it asks for anything. The page keeps its own order.
+    Keep both market summaries, then show actions before levels and judgment.
 
     What the card deliberately drops, recorded here so the trim is a decision
     rather than an omission nobody re-examined:
@@ -1610,20 +1600,11 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     gold_notice = _gold_history_notice(context)
     if gold_notice:
         lines += [gold_notice, ""]
-    lines += ["**核心结论**", quote(text(judgment.get("portfolio_assessment"))), ""]
-
     actions = [d for d in (plan.get("decisions") or [])
                if d.get("action") not in (None, "hold_and_watch", "watch")]
     holds = [d for d in (plan.get("decisions") or [])
              if d.get("action") in ("hold_and_watch", "watch")]
 
-    levels = _card_levels(context)
-    if levels:
-        lines.append("**触发位**")
-        for key, value in levels:
-            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
-        lines.append("")
-    # 今日动作 last (kcn 2026-12-02): 核心结论 and 触发位 come first.
     lines.append(f"**{PAGE_ACTION_HEADING}**")
     for decision in actions:
         entry = daily_entry(decision)
@@ -1646,6 +1627,13 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
             if names:
                 lines.append(label + "：" + "、".join(names))
     lines.append("")
+    levels = _card_levels(context)
+    if levels:
+        lines.append("**触发位**")
+        for key, value in levels:
+            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
+        lines.append("")
+    lines += ["**我的看法**", quote(text(judgment.get("portfolio_assessment"))), ""]
     if page_url:
         lines += [f"完整报告：{page_url}"]
     return "\n".join(lines).rstrip() + "\n"

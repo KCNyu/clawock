@@ -2195,7 +2195,7 @@ class _BriefDelivery:
 
 
 def _deliver_brief(today, job_name, md_path, status, publication_status, decision_packet,
-                   brief_version, *, dry_run, data_only=False):
+                   brief_version, *, dry_run, data_only=False, verified_context=None):
     """Release the brief and bind channel evidence under the slot's send claim."""
     timings = {}
 
@@ -2260,7 +2260,7 @@ def _deliver_brief(today, job_name, md_path, status, publication_status, decisio
         risk_view = risk_notices.review(WS)
         message = build_brief_card(today, decision_packet=decision_packet,
                                    footer=card_footer, version=brief_version, risk_view=risk_view,
-                                   **({"data_only": True} if data_only else {}))
+                                   **({"data_only": True, "verified_context": verified_context} if data_only else {}))
         # Take the send right before sending, not after (#508). The marker below
         # is written only once both channels have returned, so two postflights
         # racing on the same day would both read "not delivered yet" and both
@@ -2449,7 +2449,7 @@ def main(argv=None):
             return 2
         packet = brief_decision_packet.read_packet(manifest)
         delivery = _deliver_brief(today, job_name, md_path, 'data_only', 'fail', packet,
-                                  None, dry_run=args.dry_run, data_only=True)
+                                  None, dry_run=args.dry_run, data_only=True, verified_context=context)
         emit({'status': 'data_only', 'context_id': args.context_id, 'timings_s': delivery.timings_s,
               'wechat_sent': delivery.wechat_sent, 'telegram_sent': delivery.telegram_sent,
               'commit_ok': False})
@@ -2507,11 +2507,7 @@ def main(argv=None):
     projection = _write_brief_projection(
         today, context, draft, status, product, render_failed, dry_run=args.dry_run)
 
-    wechat_prefix = ''
-    if status == 'fail':
-        wechat_prefix = (f'🔴 Validation FAILED ({len(escalating)} issues), brief 未发布、未 commit（validation fail）:\n'
-                         + '\n'.join('- ' + i for i in escalating[:5])
-                         + '\n\n')
+    wechat_prefix = ''  # Keep validation details in the receipt only.
 
     delivery = _deliver_brief(
         today, job_name, md_path, status, projection.publication_status, draft.decision_packet,

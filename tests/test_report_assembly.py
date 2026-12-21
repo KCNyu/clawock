@@ -259,6 +259,7 @@ def test_failed_report_delivers_the_data_block_without_the_rejected_prose(pf, se
 
     body = sent['messages'][0]
     assert _carries(FRESH_BLOCK, body)
+    assert 'Validation' not in body and '我的看法' in body
     assert '▎情绪面' not in body
     marker = json.loads((sent['tmp'] / 'report-sent-us-close-2026-07-24.json').read_text())
     assert marker['delivery_state'] == 'failed'
@@ -367,7 +368,7 @@ def test_incident_replay_stale_prose_is_refused_not_married_to_fresh_numbers(
     assert out['data_plane_status'] == 'published'
     assert out['narrative_status'] == 'failed'
     body = sent['messages'][0]
-    assert '仅发布数据块:\n' in body and '未 commit' not in body
+    assert 'Validation' not in body and '未能提供可靠判断' in body
     assert _carries(FRESH_BLOCK, body) and '情绪面' not in body and not _carries(STALE_BLOCK, body)
 
 
@@ -535,7 +536,7 @@ def test_a_failed_slot_can_be_superseded_once_then_locks(run_main, sent, pf, mon
     rc1, out1 = run_main(bad, context_id='abc123def456')
     # banner names the offending phrase; the BODY must stop at the data block
     assert out1['status'] == 'fail'
-    assert sent['messages'][0].endswith(FRESH_BLOCK.strip().splitlines()[-1])
+    assert FRESH_BLOCK.strip().splitlines()[-1] in sent['messages'][0]
 
     def during_upgrade_commit(*_):
         [record] = pf.workflow_outcomes.load_ledger()['records']

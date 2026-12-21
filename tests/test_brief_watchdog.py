@@ -70,7 +70,7 @@ def _write_plan(ws, decisions):
     path.write_text(json.dumps({"schema_version": 2, "decisions": decisions}))
 
 
-def test_validation_failed_mirror_is_labelled(tmp_path, monkeypatch):
+def test_validation_failed_mirror_uses_data_only(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
     monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
     _write_brief(tmp_path)
@@ -81,7 +81,7 @@ def test_validation_failed_mirror_is_labelled(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog.trading_calendar, "hkt_today",
                         lambda: date.fromisoformat(TODAY))
     monkeypatch.setattr(watchdog.trading_calendar, "closed_reason", lambda _market, *_a, **_k: None)
-    monkeypatch.setattr(watchdog, "build_brief_card", lambda _today, **_kwargs: "UNREVIEWED CARD")
+    monkeypatch.setattr(watchdog, "build_brief_card", lambda _today, **kw: "DATA" if kw.get("data_only") else "UNREVIEWED CARD")
     monkeypatch.setattr(watchdog, "telegram_target", lambda: "target")
     monkeypatch.setattr(
         watchdog, "send_telegram",
@@ -93,8 +93,8 @@ def test_validation_failed_mirror_is_labelled(tmp_path, monkeypatch):
     assert watchdog.main() == 0
     assert len(messages) == 1
     assert "自动补发" in messages[0]
-    assert "🔴 Validation FAILED" in messages[0]
-    assert messages[0].endswith("UNREVIEWED CARD")
+    assert "Validation" not in messages[0]
+    assert messages[0].endswith("DATA")
 
 
 def test_holder_died_mid_send_names_unconfirmed_wechat(tmp_path, monkeypatch):

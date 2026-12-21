@@ -3,24 +3,10 @@
 kcn 2026-10-19: the old card was the analyzer's text with sections spliced in
 and rewritten pass by pass (变化 lead, ↑ pointer, ▎持续状态, 🛰️ 加仓侧 …); it
 answered "what changed" in five places and "what do I do" in none. This card
-uses the default order below. HK intraday puts pending actions and reviews
-after data health, groups changed names and radar observations in one table,
-and summarizes passive plans separately.
-
-    title, then today's P&L and the book/risk totals as a one-row table
-    ⛔ data health            only when something is degraded
-    **欠着的账**              open risk breaches with no exit on record (risk.py)
-    **本档变化**              each new mover with its underlying and news status,
-                              T+0 / observation changes, new primary information
-    **盘前至本档** / **风险待复查**  session recap and existing ledger review dates
-    holdings table            the analyzer's table, byte for byte
-    **接下来盯**              setups and candidates; postflight adds 下一触发
-    **加仓侧**                up to four reads, including 等待; evidence gaps
-    **我的看法**              the model's judgment (postflight)
-    **⚠️ 待你处理**           last (kcn 2026-12-02): P0 questions, unfilled plan
-                              orders, broken plan lines, a stop newly broken
-                              today, the T+0 order if any — what to do after
-                              reading what happened
+puts pending actions after the summary and data health on both markets.
+Scheduled reports group signals in a table. Intraday cards combine changes
+and radar observations. Both retain the holdings table and group passive plans.
+The judgment follows the data, with an explicit notice when unavailable.
 
 WeChat renders markdown bold, tables and lists but not headings: `## title`
 arrives as literal `## ` in plain weight (kcn 2026-10-20), so every title here
@@ -40,6 +26,7 @@ CHANGES = '**本档变化**'
 WATCH = '**接下来盯**'
 ADD_SIDE = '**加仓侧**'
 JUDGMENT = '**我的看法**'
+MISSING_VIEW = JUDGMENT + '\n本档未能提供可靠判断。本卡数据仅供核对，不构成新的交易建议。'
 # 待你处理 moved to the bottom (kcn 2026-12-02): read what happened, then act.
 SECTION_ORDER = (DEBTS, CHANGES, WATCH, ADD_SIDE, JUDGMENT, ACTION)
 # A leveraged leg tracking its underlying within this gap is ordinary
@@ -403,14 +390,14 @@ def observation_table(book, groups, radar, conflicts, limit):
     return lines
 
 
-def plan_summary(stances):
+def plan_summary(stances, *, bullet_alerts=True):
     grouped, alerts = {}, []
     for line in stances:
         name, _, detail = line.partition(' ')
         if detail in ('持有（不下单）', '保留现金，观察（不下单）') or detail.startswith('计划冲突，以'):
             grouped.setdefault(detail, []).append(name)
         else:
-            alerts.append(bullet(line))
+            alerts.append(bullet(line) if bullet_alerts else line)
     summary = '；'.join('/'.join(names) + ' ' + detail for detail, names in grouped.items())
     return alerts, bullet('计划：' + summary) if summary else ''
 
@@ -778,8 +765,9 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     title = re.sub(r'\b20\d\d-(\d\d)-(\d\d)\b', r'\1/\2', title or '')
     lines = [title_line(title)] if title else []
     lines += summary_lines(parts['book'], parts['risk'])
-    if parts['other']:
-        lines += ['', *parts['other']]
+    other, note = plan_summary(parts['other'], bullet_alerts=False)
+    if other:
+        lines += ['', *other]
     open_orders = [order.replace(' | ', '｜') for order in parts['orders']]
     ordered = order_tickers(open_orders)
     action = action_rows(open_orders=open_orders)
@@ -791,28 +779,37 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         why = '；'.join(sig['reasons'])
         action.append(bullet(f"{ticker(sig['ticker'])} 止损线已破 · {sig['detail']}"
                              + (f' · {why}' if why else '')))
+    lines += section(ACTION, action)
+    if note:
+        lines += ['', note]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
-    lines += review_sections(session_review, risk_followups)
+    lines += review_sections(session_review, risk_followups, compact=True)
     if parts['table']:
         lines += ['', *parts['table']]
 
     def signal_row(sig):
         stance = (f' · {HELD_BY_PLAN}' if sig['kind'].startswith('STOP')
                   and sig['ticker'] in held else '')
-        return bullet(f"{ticker(sig['ticker'])} {sig['kind']} · {sig['detail']}"
-                      + (' · ' + '；'.join(sig['reasons']) if sig['reasons'] else '') + stance)
-    lines += section(SIGNALS, [
-        signal_row(sig) for sig in parts['signals']
-        if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)])
+        detail = '；'.join([sig['detail'], *sig['reasons']])
+        return sig['ticker'], sig['kind'] + stance, detail
+
+    signals = [signal_row(sig) for sig in parts['signals']
+               if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)]
+    lines += _event_section(SIGNALS, _table(['代码', '信号', '观察'], signals))
     lines += section(NEWS, [
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
                + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
         for item in parts['news']])
     body = prose_markdown(prose)
     if body:
+        if JUDGMENT not in body.splitlines():
+            lines += ['', JUDGMENT]
         lines += ['', body]
-    # 待你处理 last (kcn 2026-12-02): the narrative and prose come first.
-    lines += section(ACTION, action)
+    else:
+        summary = f'本档有 {len(action)} 项待核对，请先确认订单执行情况。' if action else '本卡未列出新的待处理项。'
+        if signals:
+            summary += f'另有 {len(signals)} 条观察信号，触发信号不代表成交。'
+        lines += ['', '**本档摘要**', summary, '', MISSING_VIEW]
     return '\n'.join(lines)
 
 

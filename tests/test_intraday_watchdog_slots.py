@@ -333,7 +333,8 @@ def test_a_confirmed_marker_does_not_suppress_a_detected_loop(
 
     assert watchdog.main() == 0
     assert len(sends) == 1
-    assert sends[0].startswith('🧯 intraday-hk 确定性兜底（LLM 循环）')
+    assert sends[0].startswith('🧯 intraday-hk 确定性兜底')
+    assert 'LLM' not in sends[0] and '我的看法' in sends[0]
     assert events[-1]['loop_score'] == 49
     assert events[-1]['fail_kind'] == '循环'
 

@@ -100,16 +100,14 @@ RUN_TIMEOUT_GRACE_SECONDS = 300
 MAX_ONHOST_RERUNS = 2  # 08:46 first re-run; 09:05 second chance before off-host fallback (#550)
 
 
-def postflight_validation_banner(today):
-    """Label a mirror when today's postflight explicitly rejected the brief."""
+def postflight_rejected(today):
+    """Rebuild a data-only card when today's postflight explicitly rejected the brief."""
     path = WS / 'logs' / 'brief_postflight_status.json'
     try:
         gate = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError, TypeError):
-        return ''
-    if gate.get('today') != today or gate.get('status') != 'fail':
-        return ''
-    return '🔴 Validation FAILED — postflight 拒绝发布这份简报\n\n'
+        return False
+    return gate.get('today') == today and gate.get('status') == 'fail'
 
 
 def _required_brief_artifacts(today):
@@ -994,7 +992,7 @@ def _recover_channels(today, marker_path, dry_run):
     def card_for_backstop(day):
         kwargs = {'risk_view': risk_view}
         context_path = WS / 'memory' / '.tmp' / f'brief-context-{day}.json'
-        if (prose_claims.enabled(delivery_receipts.read_receipt(context_path))
+        if postflight_rejected(day) or (prose_claims.enabled(delivery_receipts.read_receipt(context_path))
                 and not brief_versions.artifacts_verified(WS, day)):
             kwargs['data_only'] = True
         if card_footer:
@@ -1049,10 +1047,10 @@ def _recover_channels(today, marker_path, dry_run):
     if gap:
         reason, tg_banner = gap
     else:
-        tg_banner = f'📨 自动补发（{reason}，Telegram 兜底一份）\n\n'
+        tg_banner = '📨 自动补发（盘前简报）\n\n'
     target = telegram_target()
     tg_ok, out = send_telegram(
-        target, tg_banner + postflight_validation_banner(today) + message, dry_run)
+        target, tg_banner + message, dry_run)
     log({'tag': tag, 'action': 'mirror-telegram', 'dry_run': dry_run, 'sent_ok': tg_ok,
          'fail_reason': reason, 'marker': marker, 'target': target, 'out': out})
     if tg_ok and not dry_run:
