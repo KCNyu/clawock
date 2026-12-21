@@ -1177,7 +1177,7 @@ def leverage_lines(legs, unrefreshed=None):
              if t in (unrefreshed or [])]
     if stale:
         lines.append(f"  ↳ 行情未证实：{'、'.join(dict.fromkeys(stale))}"
-                     '（见上方 ⛔ 行，差值仅作参考）')
+                     '（见 ⛔ 行，差值仅作参考）')
     return lines
 
 

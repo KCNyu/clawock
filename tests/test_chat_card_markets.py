@@ -203,7 +203,7 @@ def test_hk_reports_keep_the_strip_and_put_orders_and_stops_first(phase):
     assert action == ['- **07226** 清仓 7200股 · 开盘单 · 风控纪律',
                       '- **00100** 止损线已破 · MINIMA | 今日+3.8% 浮-63.3%']
     assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in lines
-    assert (lines.index(chat_card.ACTION) < lines.index(TABLE_HEAD) < lines.index(chat_card.SIGNALS)
+    assert (lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS) < lines.index(TABLE_HEAD)
             < lines.index(chat_card.JUDGMENT) < lines.index('**要点**'))
     assert not any(line.startswith(('▎', '📊', '📉', '⚠️', '✋')) for line in lines)
 
@@ -215,6 +215,7 @@ def test_us_reports_read_their_signal_glyphs_too(phase):
     assert lines[0].startswith('**') and lines[0].endswith('**') and '10/19' in lines[0] and '｜' not in lines[0]
     assert '- **RKLX** 止损线已破 · 今日+4.1% 浮-81.8% · 浮亏 -81.8% 警惕止损' in lines
     assert '| SPCX | WATCH | 今日+1.0% 浮-0.0% |' in lines
+    assert lines.index(chat_card.SIGNALS) < lines.index(TABLE_HEAD)
     assert '- **SPCX** · 5 条 · Top Midday Stories' in lines
     assert '****' not in '\n'.join(lines)
 
@@ -265,7 +266,8 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
                   counts=dict(unknown=2, followed=0, not_followed=0), observed_signals=[dict(ticker='OLD')])
     card = chat_card.render(analyzer=HK, compact=True, changes=changes, observations=observations, plan_note=note,
                             action=['- 核对订单'], health=['⛔ 资讯缺口'], session_review=review)
-    assert card.index('资讯缺口') < card.index('核对订单') < card.index('待核验 2') < card.index('本档变化')
+    assert card.index('核对订单') < card.index('待核验 2') < card.index('本档变化')
+    assert card.index('本档变化') < card.index(TABLE_HEAD) < card.index('资讯缺口')
     assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
     assert '首入观察区间' in card and 'T+0 转为追高低质' in card and '今日+5.0%' in card
     assert '| INDEX | 接近 ⚠️风险 01234 雷达价9 |' in card
@@ -301,3 +303,16 @@ def test_missing_author_keeps_a_readable_card(block):
     assert card.index(chat_card.ACTION) < card.index(TABLE_HEAD) < card.index('本档摘要')
     assert card.count(chat_card.JUDGMENT) == 1 and chat_card.MISSING_VIEW in card
     assert 'Validation' not in card
+
+
+def test_degradation_footer_follows_judgment_and_preserves_other_alerts():
+    from clawock.harness._watchdog_common import deterministic_fallback
+
+    alerts = '⛔ 资讯缺口：甲\n⛔ 一级源降级：乙'
+    suffix = '\n\n---\n\n> ⛔ 资讯缺口：甲\n>\n> ⛔ 一级源降级：乙'
+    card = chat_card.render_report('开盘', HK + '\n\n' + alerts, PROSE)
+    assert card.endswith(suffix) and card.count('⛔') == 2
+    assert chat_card.health_footer(card) == card
+    raw = '⛔ 风险复查\n\n' + alerts
+    fallback = deterministic_fallback(raw, '隔夜', 'timeout')
+    assert fallback.endswith('⛔ 风险复查\n\n' + chat_card.MISSING_VIEW + suffix)
