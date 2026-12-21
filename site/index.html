@@ -433,7 +433,6 @@ layout: null
           <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span> <small id="book-date" class="muted"></small></h3>
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
-        <button type="button" id="book-clear-sort" class="btn btn--ghost" hidden>清除排序</button>
         <div class="cw-select" data-select="book-sort">
           <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
             <span class="cw-select-label">排序：需处理优先</span>
@@ -444,6 +443,7 @@ layout: null
             <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" aria-selected="false"><span></span></button></li>
           </template>
         </div>
+        <button type="button" id="book-clear-sort" class="btn btn--ghost" hidden>清除排序</button>
       </div>
       <div class="book-tools">
         <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
