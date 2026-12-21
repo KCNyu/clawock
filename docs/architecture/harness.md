@@ -429,6 +429,58 @@ older artifacts. The factual contract covers values and identity on the
 reference. It does not evaluate whether every interpretation in the
 surrounding sentence follows from that evidence.
 
+### Report presentation linter (`clawock lint-reports`)
+
+`src/clawock/harness/report_lint.py` and `tests/test_report_lint_rules.py`
+enforce eight presentation invariants across scheduled reports and intraday
+cards. They run locally via `python3 -m clawock lint-reports` and
+`pytest tests/test_report_lint_rules.py`, and are required CI gates in
+`.github/workflows/ci.yml` (`lint`, `checks`, and `unit-tests`).
+
+1. **No semantic text parsing (`no-semantic-text-matching`)**: an AST scan over
+   `chat_card.py`, `report.py`, `intraday_postflight.py`, `brief_render.py`,
+   `brief_card.py`, `market_data/analysis_text.py`, and `reporting/**/*.py`
+   enumerates every `re.*` call and Chinese semantic string comparison
+   (`硬止损`/`计划`/`条件为`/`执行状态`/`已挂账`/`转高低质` etc.). Pure
+   syntax, typography (such as `clean_headline` word-boundary truncation),
+   protocol, anti-leak, and LLM-prose validator patterns must be registered in
+   `SEMANTIC_REGEX_WHITELIST` with an explicit reason and may never contain
+   forbidden domain-semantic keywords. Pre-existing legacy parsers live in
+   `LEGACY_DEBT_REGISTRY` with migration `TODO(report-lint)` notes; stale
+   entries fail CI so debt can only shrink.
+2. **Preserve Markdown tables (`preserve-markdown-tables`)**: statically bans
+   table-flattening helpers (such as the removed `wechat_market_rows`) and
+   asserts that summary, holdings, signals, and intraday observation tables
+   remain valid Markdown tables on both WeChat and Telegram (identical modulo
+   `**` bold highlights).
+3. **No internal diagnostic leaks (`no-internal-leak`)**: rejects `Validation
+   FAILED`, `HARD_DEFECT`, `正文硬伤`, `[omitted]`, Python tracebacks,
+   internal status/error codes, unresolved `[[/ctx/...]]` / `{{...}}` tokens,
+   and raw internal IDs outside `**欠着的账**`. Degraded cards must emit
+   user-facing `chat_card.MISSING_VIEW`.
+4. **Fixed section order (`fixed-section-order`)**: requires exactly one
+   `**我的看法**` heading per cron report or intraday card and enforces
+   canonical section order (title → summary/index → holdings → pending actions
+   → session recap/risk review → changes/signals/news → watch/add-side →
+   judgment → trailing `---` blockquote health warnings).
+5. **Structured merged action/risk table (`structured-action-risk-table`)**:
+   `**操作建议与风险提示**` must be one Markdown table (`标的 | 计划与执行 |
+   风险记录`), strictly one row per ticker, with no leaked raw plan/risk lines
+   and proved via structured-input mutation tests.
+6. **Dual-market intraday parity (`dual-market-intraday-parity`)**: HK and US
+   intraday `**本档变化**` share one structured rendering path and identical
+   4-column schema (`代码 | 变化/风险 | 前高/距% | z`) with zero stray signal
+   or soft-change bullets outside the table.
+7. **No standalone number lines or duplicate facts
+   (`no-orphan-numbers-or-duplicates`)**: rejects number-only lines,
+   intra-section duplicate lines, holding quotes repeated verbatim in prose,
+   top risk-review ages repeated verbatim in the merged table, and raw
+   plan/risk claims echoed inside intraday judgment blocks.
+8. **Offline golden baseline (`golden-baseline`)**: replays committed offline
+   fixtures (`tests/fixtures/report_lint_goldens.json`, derived from real HK
+   and US open/intraday/mid/close slots) across both channels and checks both
+   lint cleanliness and exact snapshot match.
+
 ## Add-side strategy: one owner, three entries
 
 The add side (evidence tiers, triggers, tranche sizing) has one implementation.

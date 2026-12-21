@@ -26,7 +26,7 @@ description: "The complete clawock command reference: 89 installed commands, gen
 
 ## Installed commands / 已安装命令
 
-**90 commands** are installed by the single `clawock` distribution: 12 lifecycle subcommands built in `src/clawock/cli.py`, 66 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (78 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 30 publish, gate, record or schedule, and are listed with the reason they are not collection.
+**91 commands** are installed by the single `clawock` distribution: 12 lifecycle subcommands built in `src/clawock/cli.py`, 67 packaged `clawock <utility>` subcommands and 12 standalone scripts. `clawock --help` offers the first two groups (79 subcommands). 48 of the registry commands collect or compute information and appear under the layer they feed; the remaining 31 publish, gate, record or schedule, and are listed with the reason they are not collection.
 
 本节由生成器从 `clawock.cli.build_parser()`、两份 registry 与 `config/information-layers.json` 推导，不手写；新增或删除一条命令，这张表自己会变。
 
@@ -168,6 +168,7 @@ These are installed commands too. They are listed here so the catalog is the who
 | `clawock evidence` | `clawock.evidence.build_evidence` | renders the public evidence page from artifacts; it collects nothing |
 | `clawock run-card` | `clawock.evidence.run_card` | records that a backtest ran and against what — provenance, not a measurement |
 | `clawock claim-provenance` | `clawock.evidence.claim_provenance` | gate: a quoted backtest number must still be in the card it cites |
+| `clawock lint-reports` | `clawock.harness.report_lint` | gate: static AST and golden presentation linter for cron reports and intraday cards |
 | `clawock signal-panel` | `clawock.evaluation.signal_panel` | measures registered signal histories that other layers already collected, and never feeds a decision — evaluation, not collection |
 | `clawock strategy-lab` | `clawock.strategy_lab.lab` | mounts the strategy plugins in config/strategy-plugins.json and walks a declared parameter grid forward over adjusted daily bars; it prints a proposal that never carries live permission and records each verdict in its own ledger; intraday-study validates a frozen research manifest and runs net chronological folds without live permission; intraday-replay separately replays a supplied five-minute session with sized net costs and no live permission — evaluation, not collection |
 | `clawock scorecard-provenance` | `clawock.evidence.scorecard_verify` | names the ledger slice and code a published scorecard number came from — provenance, not a measurement |
