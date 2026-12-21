@@ -5719,8 +5719,10 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await page.keyboard.press("ArrowDown");
   assert.equal(await btn.getAttribute("aria-expanded"), "true");
   assert.equal(await menu.isVisible(), true);
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "name");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "ticker");
   await page.keyboard.press("End");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "pnl_percent");
+  await page.keyboard.press("ArrowUp");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "today_change_pct");
   await page.keyboard.press("ArrowUp");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "current_value");
@@ -5754,10 +5756,18 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await page.locator("#book-card h3").click();
   assert.equal(await menu.isHidden(), true);
 
-  // Clicking a visible table column clears #book-sort back to default label.
+  // Both entry points share the same sort and reset action.
   await page.locator('#book-table thead th[data-sort="current_price"] button').click();
+  assert.equal((await btn.textContent()).trim(), "排序：现价 ↓");
+  assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
+  await page.locator("#book-clear-sort").click();
   assert.equal(await btn.getAttribute("data-active"), null);
-  assert.match((await btn.textContent()).trim(), /^更多排序$/);
+  assert.equal(await page.locator("#book-table .arr").count(), 0);
+  await page.locator('#book-table th[data-sort="current_value"] button').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForSelector('#book-table .active-sort', { state: "detached" });
+  assert.equal(await menu.locator('[data-value="current_value"]').count(), 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Cmd+K search input suppresses native appearance.
   await page.keyboard.press("Control+k");

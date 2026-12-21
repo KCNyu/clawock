@@ -108,12 +108,17 @@ async function holdings(page, key, width, verify) {
     const menu = page.locator("#book-sort-menu");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await shot("more-sort");
-    await menu.locator('[data-value="shares"]').click();
-    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
-    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await trigger.click();
-    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    await shot("shares-sort");
+    const options = menu.locator('[role="option"]');
+    const last = await options.count() - 1;
+    if (verify) {
+      const visible = page.locator("#book-table th[data-sort]:visible");
+      assert.deepEqual(await options.evaluateAll(os => os.map(o => o.dataset.value)),
+        await visible.evaluateAll(hs => hs.map(h => h.dataset.sort)), key);
+      assert.equal(await price.getAttribute("aria-sort"), "descending");
+      assert.equal(await trigger.innerText(), "排序：现价 ↓");
+      assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
+      assert(await price.locator(".arr").isVisible());
+    }
     const measure = () => menu.evaluate(el => {
       const r = el.getBoundingClientRect();
       const button = document.querySelector("#book-sort").getBoundingClientRect();
@@ -129,16 +134,20 @@ async function holdings(page, key, width, verify) {
       };
     });
     const wrapped = results[key + "-more-sort"] = await measure();
-    await menu.locator('[data-value="shares"]').click();
+    await menu.locator(verify ? '[data-value="current_price"]' : '[data-value="shares"]').click();
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await trigger.click();
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    await shot("shares-sort");
-    const selected = results[key + "-shares-sort"] = await measure();
+    await shot("selected-sort");
+    const selected = results[key + "-selected-sort"] = await measure();
     if (verify) {
       assert(width >= 400 || wrapped.triggerLeft < 50, key);
-      assert.equal(await menu.locator('[data-value="shares"]').getAttribute("aria-selected"), "true");
+      assert.equal(await menu.locator('[aria-selected="true"]').innerText().then(t => t.includes("↑")), true);
+      assert.equal(await trigger.innerText(), "排序：现价 ↑");
+      assert.equal(await price.getAttribute("aria-sort"), "ascending");
+      assert.equal(await price.locator(".arr").innerText(), "▲");
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
       for (const g of [wrapped, selected]) {
         assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
           g.fits && (width < 400 ? Math.max(g.left, g.right) <= g.gutter + 1 :
@@ -147,8 +156,8 @@ async function holdings(page, key, width, verify) {
       }
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });
-      for (const [index, command] of [[0, "Home"], [1, "ArrowDown"], [2, "ArrowDown"],
-        [3, "ArrowDown"], [4, "ArrowDown"], [0, "Home"], [4, "End"]]) {
+      for (const [index, command] of [[0, "Home"],
+        ...Array.from({ length: last }, (_, i) => [i + 1, "ArrowDown"]), [0, "Home"], [last, "End"]]) {
         await page.keyboard.press(command);
         assert(await menu.evaluate((el, i) => {
           const opt = el.querySelectorAll('[role="option"]')[i];

@@ -1949,7 +1949,7 @@
         if (matchedLabel) {
           const arrow = activeDir === "asc" ? "↑" : "↓";
           const dirText = activeDir === "asc" ? "升序" : "降序";
-          if (labelEl) labelEl.textContent = `${matchedLabel} ${arrow}`;
+          if (labelEl) labelEl.textContent = `${book ? "排序：" : ""}${matchedLabel} ${arrow}`;
           trigger.dataset.active = "true";
           trigger.setAttribute("aria-label", `${fallbackAria}：当前按${matchedLabel}${dirText}`);
         } else {
