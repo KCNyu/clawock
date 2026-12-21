@@ -30,7 +30,7 @@ def enclosing_desktop_block(rule_start):
 
 def test_wide_table_and_profit_cards_own_desktop_width():
     # 决策矩阵与持仓表已合并成一张可展开主表（#875）；契约不变：宽表独占桌面宽度
-    assert 'class="card desktop-wide" id="book-card"' in HTML
+    assert 'class="book-group desktop-wide"' in HTML
     assert 'class="card desktop-wide" id="tape-card"' in HTML
     assert 'profit-extremes-card" id="recovery-card"' in HTML
     assert ".panel.active > .card.desktop-wide," in CSS
@@ -54,7 +54,7 @@ def test_policy_replay_owns_the_desktop_row_and_puts_its_charts_side_by_side():
     # As a one-column masonry card it was the last block of Holdings with the
     # right half of the row empty, and expanded it stacked both charts into a
     # 1100px tower.
-    assert 'class="card desktop-wide" id="shadow-portfolio-card"' in HTML
+    assert '<div id="shadow-portfolio-card"' in HTML
     start = CSS.index("#shadow-portfolio-content {")
     block = enclosing_desktop_block(start)
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in block

@@ -2062,7 +2062,7 @@ async function testDashboardShellAndFilters(browser, base) {
     assert(state.titleHeight <= 2, `${tab}: the page title is still visible`);
     assert.equal(state.metaVisible, false, `${tab}: the page meta is still visible`);
     assert.equal(state.deskVisible, false, `${tab}: the desk pulse is still visible`);
-    assert.equal(state.filtersVisible, false, `${tab}: the holdings filters are still visible`);
+    assert.equal(state.filtersVisible, tab === "drill", `${tab}: filter visibility`);
     assert.equal(state.active, tab, `${tab}: the active tab did not follow the click`);
     assert.equal(state.hash, tab === "hero" ? "" : "#" + tab, `${tab}: URL did not follow the tab`);
   }
@@ -2331,7 +2331,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, clipped: [], visible: 3, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, clipped: [], visible: 4, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;

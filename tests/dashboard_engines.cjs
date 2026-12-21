@@ -16,8 +16,20 @@ async function holdings(page, key, width, verify) {
   const styles = await row.evaluate(tr => {
     const wrap = tr.closest(".table-wrap");
     const num = getComputedStyle(tr.lastElementChild);
+    const group = wrap.closest(".book-group") || wrap;
+    const heatCell = [...document.querySelectorAll(".bh-row:not(.bh-head) .bh-c")].find(e => e.offsetWidth);
     return {
-      radius: getComputedStyle(wrap).borderRadius,
+      radius: getComputedStyle(group).borderRadius,
+      groupInset: parseFloat(getComputedStyle(group).paddingLeft),
+      wrapper: getComputedStyle(wrap).borderRadius,
+      rule: getComputedStyle(wrap.querySelector("th")).borderBottomWidth,
+      status: tr.querySelector(".matrix-status").offsetHeight,
+      session: tr.querySelector(".book-session")?.offsetWidth,
+      heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
+      heatHeight: heatCell?.offsetHeight,
+      filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
+      hint: document.querySelector("#book-result").offsetHeight,
+      maxHeight: Math.max(...Array.from(tr.parentElement.querySelectorAll(".book-row"), r => r.offsetHeight)),
       surface: getComputedStyle(wrap).backgroundColor,
       header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
       inset: getComputedStyle(tr.firstElementChild).paddingLeft,
@@ -51,7 +63,18 @@ async function holdings(page, key, width, verify) {
     await shot("changes");
     await page.locator("#changes > summary").click();
     assert.equal(styles.radius, "10px", key);
-    assert.equal(styles.heat, "10px", key);
+    assert.equal(styles.heat, "0px", key);
+    assert.equal(styles.wrapper, "0px", key);
+    assert.equal(styles.rule, "1px", key);
+    assert(styles.groupInset >= 16 && styles.status >= 24, key);
+    assert.equal(styles.session > 0, width >= 1024, key);
+    assert(styles.maxHeight <= (width >= 1024 ? 52 : width >= 768 ? 56 : 64), JSON.stringify(styles));
+    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.hint, key);
+    if (styles.heatHeight) {
+      assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
+      assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
+    }
+    assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
     assert.equal(styles.chip, "999px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);

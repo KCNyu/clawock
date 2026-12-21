@@ -426,10 +426,11 @@ layout: null
          合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
          同行 / T+0 牌面 / 计划与成交 / 空头论点）。信息没有减少，只是不再要求
          读者自己跨块 join。(#875 #877) -->
-    <div class="card desktop-wide" id="book-card">
+    <article class="book-group desktop-wide">
+    <section id="book-card">
       <div class="card-head">
         <div>
-          <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span></h3>
+          <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span> <small id="book-date" class="muted"></small></h3>
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
         <div class="cw-select" data-select="book-sort">
@@ -438,11 +439,11 @@ layout: null
             <svg class="cw-select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
           </button>
           <ul id="book-sort-menu" class="cw-select-menu" role="listbox" aria-label="更多持仓排序" hidden>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="name" aria-selected="false"><span>名称</span></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="shares" aria-selected="false"><span>股数</span></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="cost_basis" aria-selected="false"><span>成本</span></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="current_value" aria-selected="false"><span>市值</span></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="today_change_pct" aria-selected="false"><span>场次涨跌</span></button></li>
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="name" aria-selected="false"><span>名称</span><small>标的下方</small></button></li>
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="shares" aria-selected="false"><span>股数</span><small>仅排序 · 详情见抽屉</small></button></li>
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="cost_basis" aria-selected="false"><span>成本</span><small>仅排序 · 详情见抽屉</small></button></li>
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="current_value" aria-selected="false"><span>市值</span><small>窄屏仅排序</small></button></li>
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="today_change_pct" aria-selected="false"><span>场次涨跌</span><small>窄屏仅排序</small></button></li>
           </ul>
         </div>
       </div>
@@ -463,13 +464,13 @@ layout: null
             <tr>
               <th data-sort="ticker" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">标的</button></th>
               <th data-sort="name" class="col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">名称</button></th>
-              <th>状态</th>
+              <th class="book-status">状态</th>
               <th data-sort="shares" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">股数</button></th>
               <th data-sort="cost_basis" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">成本</button></th>
               <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">现价</button></th>
               <th data-sort="current_value" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">市值</button></th>
               <th class="num spark-col col-p3">8 日</th>
-              <th data-sort="today_change_pct" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">场次</button></th>
+              <th data-sort="today_change_pct" class="num book-session" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">场次</button></th>
               <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">盈亏</button></th>
             </tr>
           </thead>
@@ -481,10 +482,10 @@ layout: null
         <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span></div>
         <div class="table-wrap"><div class="book-heat" id="book-heat"></div></div>
       </div>
-    </div>
+    </section>
 
     <!-- 仓位 × 信心散点图默认可见（不再藏进折叠），点选气泡或表格行从右侧抽屉展开证据 -->
-    <div class="card desktop-wide" id="book-structure-card">
+    <div id="book-structure-card">
       <div class="card-head">
         <h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3>
       </div>
@@ -502,8 +503,7 @@ layout: null
     </div>
 
     <details class="reading-fold" id="changes"><summary>今日异动、加仓进度与政策模拟</summary>
-      <div class="card desktop-wide reading-group">
-        <div class="reading-section" id="today-action-card">
+      <div class="reading-section" id="today-action-card">
           <div class="card-head"><h3>今日异动</h3></div>
           <div class="sub-block" id="movers-card">
             <div class="sub-block-head">涨跌 ≥3%</div>
@@ -518,11 +518,10 @@ layout: null
             </div>
           </div>
         </div>
-      </div>
 
     <!-- Add Campaign 与政策模拟同属策略回放与实验追踪，合并为一张联合卡，
          外层保留 `#shadow-portfolio-card` 布局契约，上段常显加仓活动、下段发丝线接政策模拟折叠。 -->
-    <div class="card desktop-wide" id="shadow-portfolio-card">
+    <div id="shadow-portfolio-card">
       <div class="reading-section" id="add-campaign-card">
         <div class="card-head">
           <h3>加仓进度 <span class="badge muted" id="add-campaign-status">—</span></h3>
@@ -590,6 +589,7 @@ layout: null
       </div>
     </div>
     </details>
+    </article>
   </section>
   <section class="panel" id="panel-risk" aria-busy="true" data-panel="risk" role="tabpanel" aria-labelledby="tab-risk">
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>

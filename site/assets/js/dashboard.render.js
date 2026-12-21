@@ -1603,7 +1603,7 @@
     for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
       for (const row of rows || []) {
         const note = [row.detail, row.action].filter(Boolean).map(riskText).join(" · ");
-        risk.push(`<div class="bd-note neg">${label} · ${escapeHtml(note || DASH)}</div>`);
+        risk.push(`<div class="bd-risk"><b>${label}</b>${escapeHtml(note || DASH)}</div>`);
       }
     }
     if (e.be) {
@@ -1814,6 +1814,8 @@
     const projectionDate = safe(DATA, "brief_projection", "as_of");
     const isSessionDate = day => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day);
     const datedVerdict = isSessionDate(projectionDate);
+    const dateLabel = document.getElementById("book-date");
+    if (dateLabel) dateLabel.textContent = datedVerdict ? "简报 " + projectionDate : "简报日期未核实";
     let usedProjection = false;
     const rows = holds.map(h => {
       const e = ev[h.ticker] || {};
@@ -1884,20 +1886,24 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name">${escapeHtml(h.name || "")}</small></td>
-          <td class="name-cell col-p2">${escapeHtml(h.name || "")}</td>
-          <td style="font-size:var(--fs-xs)"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictSource}</td>
+          <td class="book-status"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
           <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num cell-stack">${sessionDetail}</td>
+          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}</td>
           <td class="num cell-stack">
             <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>`;
     }).join("");
+    const empty = document.createElement("tr");
+    empty.className = "book-empty";
+    empty.innerHTML = '<td colspan="9">' + (rows.length ? "没有符合筛选条件的持仓" : "暂无持仓") + '</td>';
+    empty.hidden = rows.length > 0;
+    tbody.append(empty);
     tbody._bookDetailBuilders = detailBuilders;
     tbody._bookRowMeta = rowMeta;
     if (focusedTicker != null) {
@@ -1956,6 +1962,7 @@
           row.hidden = !match;
           if (match) count++;
         });
+        empty.hidden = count > 0;
         document.getElementById("book-result").textContent =
           filter.value === "alert" && rows.length && !rows[0].e.computed
             ? "硬闸数据不可用" : `${count} / ${rows.length} · 点击行从右侧抽屉看依据`;
