@@ -498,7 +498,7 @@ def assemble_message(ctx, prose):
         head, marker, body = judgment.partition(REQUIRED_SECTION)
         if marker:
             judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT,
-                                              chat_card.quote(body)) if p)
+                                              chat_card.quote(chat_card.prose_points(body))) if p)
         return chat_card.health_footer('\n\n'.join(p for p in (block, judgment, action_tail) if p))
     parts = [block, trigger or '', judgment]
     return '\n\n'.join(p for p in parts if p)

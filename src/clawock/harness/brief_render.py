@@ -1595,7 +1595,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     headings, where markdown already carries the hierarchy.
     """
     from clawock.decision.plans import ORDER_ACTION_WORDS, condition_words, daily_entry
-    from clawock.harness.chat_card import bullet, quote, title_line
+    from clawock.harness.chat_card import bullet, prose_points, quote, title_line
     date = date or context.get("date") or ""
     book = context.get("book_totals") or {}
     fx = context.get("fx") or {}
@@ -1638,7 +1638,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
         for key, value in levels:
             lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
         lines.append("")
-    lines += ["**我的看法**", quote(text(judgment.get("portfolio_assessment"))), ""]
+    lines += ["**我的看法**", quote(prose_points(text(judgment.get("portfolio_assessment")))), ""]
     if page_url:
         lines += [f"完整报告：{page_url}"]
     if gold_notice:

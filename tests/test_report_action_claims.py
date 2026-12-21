@@ -192,8 +192,9 @@ def test_report_snapshot_lines_are_generation_bound_and_cannot_carry_instruction
     body, issues = report.prepare_report(ctx, draft, tmp_path)
     assert report.categorize(issues) == 'pass', issues
     assert 'XYZ 同业排名 2/3，前2名：ABC +1.1%、XYZ -1%' in body
-    assert '硬止损 · 已挂账 10 天，2027-01-14 复查，累计 1 次' in body
-    assert '降杠杆 · 已挂账 10 天，2027-01-14 复查，累计 2 次' in body
+    for risk, count in (("硬止损", 1), ("降杠杆", 2)):
+        for value in ("已挂账 10 天", "2027-01-14 复查", f"累计 {count} 次"):
+            assert f"| XYZ | {risk} | {value} |" in body.splitlines()
     assert '[[' not in body and '{{' not in body
     for name in ('peer_scan.XYZ.snapshot', 'risk_followups.rows.0.snapshot',
                  'plan_context.open.0.stop', 'risk_debts.0.targets.0.breach'):

@@ -779,6 +779,100 @@ def prose_markdown(prose: str) -> str:
     return '\n'.join(out).strip()
 
 
+def prose_points(text: str) -> str:
+    """Keep short copy and existing Markdown intact. Never summarize a claim."""
+    result = []
+    for line in text.split('\n'):
+        if (len(line) < 48 or line.startswith(('|', '>', '-', '*', '#', ' ', *_HEALTH_PREFIXES))
+                or re.match(r'\d+[.)] ', line)):
+            result.append(line)
+        else:
+            result.extend(bullet(part) for part in re.split(r'(?<=[。；！？])(?=[^”’」』）】。！？])', line))
+    return '\n'.join(result)
+
+
+def _holding_quotes(table):
+    rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
+    if not rows or rows[0][:1] != ['代码'] or not {'现价', '今日'} <= set(rows[0]):
+        return {}
+    price, day = rows[0].index('现价'), rows[0].index('今日')
+    return {row[0]: (row[price], row[day]) for row in rows[2:] if len(row) == len(rows[0])}
+
+
+def _same_quote(held, price, change):
+    from decimal import Decimal, InvalidOperation
+    if not held or not held[1].endswith('%'):
+        return False
+    try:
+        return Decimal(held[0]) == Decimal(price) and Decimal(held[1][:-1]) == Decimal(change)
+    except InvalidOperation:
+        return False
+
+
+def _report_points(body, table):
+    """Reflow consecutive published lines only. Unknown formats keep their wording."""
+    held = _holding_quotes(table)
+    out, rows = [], []
+    section_name = headers = None
+
+    def flush():
+        if rows:
+            out.extend(['', *_table(headers, rows), ''])
+            rows.clear()
+
+    for line in body.splitlines():
+        if line.startswith('**') and line.endswith('**'):
+            section_name = line
+        code, _, detail = line.partition(' ')
+        columns = None
+        records = []
+        if section_name == '**技术面**':
+            match = re.fullmatch(r'报价 ([\d.]+)，当日涨跌 ([+-]?[\d.]+)%', detail)
+            if match:
+                price, change = match.groups()
+                if _same_quote(held.get(code), price, change):
+                    if out and out[-1] == section_name:
+                        out.append('报价与当日涨跌见持仓表。')
+                    continue
+                columns = ['代码', '报价', '当日涨跌']
+                records.append((code, price, change + '%'))
+        elif section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
+            trade = re.fullmatch(r'(硬止损已触发)，计划([^，]+)，条件为([^，]+)，执行状态(.+)', detail)
+            if trade:
+                records = [(code, label, value) for label, value in
+                           zip(('触发', '计划', '条件', '执行状态'), trade.groups())]
+            elif detail == '今日计划持有观察':
+                records.append((code, '今日计划', detail.removeprefix('今日计划')))
+            elif detail == '按策略不提供减仓建议':
+                records.append((code, '按策略', '不提供减仓建议'))
+            if records:
+                columns = ['标的', '项目', '内容']
+        elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
+            risk = re.fullmatch(r'([^ ]+) · (已挂账 \d+ 天)，(.+ 复查)，(累计 \d+ 次)', detail)
+            if risk:
+                columns = ['标的', '风险', '记录']
+                records = [(code, risk[1], value) for value in risk.groups()[1:]]
+            elif re.fullmatch(r'[^ ，]+已触发，尚未结案', detail):
+                columns = ['标的', '风险', '记录']
+                records.append((code, detail.removesuffix('已触发，尚未结案'), '已触发，尚未结案'))
+        elif section_name == '**情绪面**':
+            if re.fullmatch(r'(?:异动标的 )?[A-Z0-9.-]+', line):
+                line = f'**{line}**'
+            elif '《' in line and '》（' in line:
+                line = bullet(line)
+            elif ' 同业排名 ' in line:
+                line = bullet(line)
+        if rows and headers != columns:
+            flush()
+        if columns:
+            headers = columns
+            rows.extend(records)
+        elif line or (out and out[-1]):
+            out.append(prose_points(line))
+    flush()
+    return '\n'.join(out).strip()
+
+
 def _holding_returns(table):
     rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
     if not rows or rows[0][:1] != ['代码'] or not {'今日', '浮%'} <= set(rows[0]):
@@ -852,7 +946,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
                + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
         for item in parts['news']])
-    body = prose_markdown(prose)
+    body = _report_points(prose_markdown(prose), parts['table'])
     if body:
         if JUDGMENT not in body.splitlines():
             lines += ['', JUDGMENT]
