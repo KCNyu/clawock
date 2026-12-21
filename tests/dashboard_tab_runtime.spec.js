@@ -5764,6 +5764,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   const mBox = await mBtn.boundingBox();
   assert(mBox && mBox.height <= 34, `mobile #book-sort visual height should stay compact (<=34px), got ${mBox?.height}`);
   await mBtn.click();
+  await mpage.waitForTimeout(220);
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
   assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
   const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
