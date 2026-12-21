@@ -4243,7 +4243,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 #book-table .book-row > td { padding-block:4px; border-bottom:1px solid var(--line-1); font:400 var(--fs-sm)/1.3 var(--mono); font-variant-numeric:tabular-nums; }
 #book-table .book-row:nth-last-child(2) > td { border:0; }
 .book-label,#book-table .col-p2 { display:none; }
-#book-table .book-name { display:block; font:400 var(--fs-xs)/16px system-ui; color:var(--text-secondary); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:min(21vw,220px); }
+#book-table .book-name { display:block; font:400 var(--fs-xs)/16px system-ui; color:var(--text-secondary); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:min(19vw,194px); }
 #book-table .book-status { width:140px; text-align:center; font:var(--fs-xs)/1.2 system-ui; }
 .book-status small { display:block; color:var(--warning-ink); }
 #book-table .book-session { min-width:72px; }
@@ -6605,7 +6605,7 @@ body[data-page] .field { box-shadow: none; }
 #book-table .book-empty td { height:144px; text-align:center; color:var(--text-secondary); }
 #book-sort-menu { width:min(230px,80vw); }
 #book-table .book-row > .book-status { font:var(--fs-xs)/1.2 system-ui; text-align:center; }
-#book-table .book-row > td:first-child { width:min(22%,260px); }
+#book-table .book-row > td:first-child { width:228px; }
 
 #book-table .book-row > td:first-child .ticker { line-height:16px; }
 #book-table .book-row { transition:background-color var(--duration-fast),transform var(--duration-press); }
