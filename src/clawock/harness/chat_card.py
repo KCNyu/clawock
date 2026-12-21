@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import re
 
-from clawock.visual_width import vw
-
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
 # their icons were most of what the eye saw (kcn 2026-10-19: 「太丑了」).
 ACTION = '**待你处理**'
@@ -328,12 +326,15 @@ OBSERVATION_HEADER = '变化 @雷达价 前高/距 z'
 
 def _observation_rows(name, facts):
     """Keep facts intact when possible. Wrap long free text without dropping its tail."""
+    def cells(text):
+        return sum(1 if c.isascii() else 2 for c in text)
+
     width = 28
     line = ''
     for fact in facts:
         fact = fact.replace('|', '｜').strip()
         joined = f'{line} {fact}' if line else fact
-        if vw(joined, raw_mobile=True) <= width:
+        if cells(joined) <= width:
             line = joined
             continue
         if line:
@@ -341,7 +342,7 @@ def _observation_rows(name, facts):
             name = '↳'
         line = ''
         for char in fact:
-            if vw(line + char, raw_mobile=True) > width and char != '\ufe0f':
+            if cells(line + char) > width and char != '\ufe0f':
                 yield name, line
                 name, line = '↳', ''
             line += char
