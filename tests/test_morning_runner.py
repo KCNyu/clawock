@@ -21,6 +21,59 @@ def test_only_complete_same_generation_drafts_reach_postflight(tmp_path):
     assert {k: json.loads(p.read_text()) for k, p in paths.items()} == data
 
 
+def test_swap_legs_supersede_only_unordered_core_holds(tmp_path):
+    paths = {k: tmp_path / k for k in ("plan", "judgment", "insights")}
+    receipt = {"context_id": "fresh", "context": {"author_paths": paths}}
+    common = dict(
+        strategy_id="risk_rebalance",
+        driven_by="risk_rule",
+        decision_group_id="swap-1",
+        size={"shares": 100},
+    )
+    sell = dict(common, ticker="09991", action="cut")
+    buy = dict(common, ticker="09992", action="add_only_on_trigger")
+    hold = dict(
+        ticker="09992",
+        strategy_id="core_position",
+        action="hold_and_watch",
+        size={"shares": 0, "pct": 0},
+    )
+    other = dict(hold, ticker="09993")
+    pair = [sell, buy]
+
+    def save(rows, expected, repairs):
+        data = {
+            "plan": {"schema_version": 2, "decisions": rows},
+            "judgment": {"schema_version": 3},
+            "insights": {"schema_version": 1},
+        }
+        detail = {}
+        assert (
+            morning.save(tmp_path, receipt, CURRENT, json.dumps(data), detail)
+            == "authored"
+        )
+        assert json.loads(paths["plan"].read_text())["decisions"] == expected
+        assert detail["repairs"] == repairs
+
+    save(pair, pair, [])
+    save([sell, buy, hold, other], [sell, buy, other], ["skipped_swap_core_hold"])
+    save([hold, other, sell, buy], [other, sell, buy], ["skipped_swap_core_hold"])
+    save(
+        [sell, dict(hold, ticker="09991", leg="HK"), buy],
+        pair,
+        ["skipped_swap_core_hold"],
+    )
+    for rows in (
+        [buy, hold],
+        [sell, dict(buy, decision_group_id="different"), hold],
+        [sell, buy, dict(hold, leg="US")],
+        [sell, buy, dict(hold, decision_group_id="another")],
+        [sell, buy, dict(hold, size={"shares": 10})],
+        [sell, buy, dict(buy, action="cut")],
+    ):
+        save(rows, rows, [])
+
+
 def test_morning_recovery_reads_host_attempt(tmp_path, monkeypatch):
     monkeypatch.setattr(watchdog, "WS", tmp_path)
     name = "盘前深度简报"
@@ -227,6 +280,9 @@ def test_morning_static_contract_precedes_verified_generation_data(tmp_path):
     manifest.write_text(json.dumps(dict(meta, tools={"decision_packet": entry})))
     receipt = {"context_id": "g", "context": {"manifest": manifest, "authoring": {}}}
     prompt = morning.prompt(Path(__file__).resolve().parents[1], receipt, meta)
+    assert "换仓两腿已覆盖的标的跳过 core hold" in prompt
+    assert "同一股票同一天允许多条决策" not in prompt
+    assert "同股同日的不同 strategy 必须保留为不同 decision" not in prompt
     payload = json.loads(prompt.rsplit("\n", 1)[1])
     assert list(payload)[:2] == ["output_contract", "decision_bindings"]
     assert payload["decision_bindings"]["catalyst_event_ids"] == {"A": ["e"]}

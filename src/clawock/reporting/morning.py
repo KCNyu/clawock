@@ -5,6 +5,12 @@ from pathlib import Path
 
 from clawock import prose_claims
 from clawock.decision import packet as decision_packet
+from clawock.decision.actions import (
+    is_risk_swap_buy,
+    paired_swap_sells,
+    positive_whole_shares,
+)
+from clawock.decision.daily_action import key as daily_key
 from clawock.safe_io import safe_write_json
 
 
@@ -38,7 +44,7 @@ def decision_bindings(facts):
 
 BINDING_RULE = (
     "剩余股数只写计划实际目标，否定句也勿引入其他目标数字。交稿前逐行复核 decision_bindings。若写换仓买腿，先在对应卖腿顶层写入配对表的 decision_group_id，"
-    "再在买腿顶层重复该值，禁止单边标组。即使持有观察，driven_by=catalyst 也必须同时填写本票"
+    "再在买腿顶层重复该值，禁止单边标组。每个市场每票只写一条日动作，换仓两腿已覆盖的标的跳过 core hold。即使持有观察，driven_by=catalyst 也必须同时填写本票"
     "催化证据 evidence_event_id（仅可从本票 catalyst_event_ids 选相关事件）。无对应事件时按真实依据归因。"
 )
 
@@ -201,6 +207,46 @@ def _envelope(text):
     return _envelope_with_repairs(text)[0]
 
 
+def _draft_key(row):
+    # Match ledger materialization when the writer omits the market.
+    leg, ticker = daily_key(row)
+    return leg or ("HK" if ticker.isdigit() else "US"), ticker
+
+
+def _skip_swap_holds(plan, repairs):
+    """Both legs cover their own ticker. Leave other conflicts for publication."""
+    rows = plan.get("decisions")
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return
+    sized = [
+        row
+        for row in rows
+        if isinstance(row.get("size"), dict)
+        and positive_whole_shares(row["size"].get("shares"))
+    ]
+    covered = set()
+    for buy in sized:
+        if is_risk_swap_buy(buy):
+            for sell in paired_swap_sells(buy, sized):
+                covered.update((_draft_key(buy), _draft_key(sell)))
+
+    def placeholder(row):
+        size = row.get("size", {})
+        return (
+            row.get("strategy_id") == "core_position"
+            and row.get("action") == "hold_and_watch"
+            and not row.get("decision_group_id")
+            and isinstance(size, dict)
+            and all(size.get(field) in (None, 0) for field in ("shares", "pct"))
+            and _draft_key(row) in covered
+        )
+
+    kept = [row for row in rows if not placeholder(row)]
+    if len(kept) != len(rows):
+        plan["decisions"] = kept
+        repairs.append("skipped_swap_core_hold")
+
+
 def save(root, receipt, ctx, text, detail=None):
     detail = detail if detail is not None else {}
     if prose_claims.archive_only(ctx):
@@ -245,6 +291,7 @@ def save(root, receipt, ctx, text, detail=None):
             draft_chars=len(text or ""),
         )
         return "fallback_deterministic_card"
+    _skip_swap_holds(drafts["plan"], repairs)
     detail.update(
         fallback_reason=None,
         repairs=repairs,

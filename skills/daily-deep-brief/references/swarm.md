@@ -108,7 +108,7 @@
 - 数据 stale 任何一段 → 涉及票 confidence -10pp
 - **视角轮换（#1101）**：三位风险官的首位表态权每 4 个交易日轮换（Aggressive → Conservative → Neutral → 循环），当日首位 voice 写进 `judgment.narrative.risk_voice_first`（harness 据此排序）。轮换只改表态顺序与框架设定，**不改** kcn 激进偏好的权重规则。
 
-输出策略级 decision。**同一股票同一天允许多条决策**，例如 `core_position` 继续持有，同时 `intraday_t` 做日内 T；两者不能互相覆盖。
+输出日计划。**同一天每个市场每只标的只写一条 decision**。先列换仓组，卖出和接回的不同标的各占一行，共用 `decision_group_id`。两腿都算已覆盖，即使接回标的已有持仓，也保留换仓腿，跳过 `core_position/hold_and_watch` 占位。
 
 | action | 含义 |
 |---|---|
@@ -153,12 +153,12 @@ Bull/Bear 是决策框架的一部分，不能因升级账本而删除：
 
 - Tier 2 仍必须分别写 Bull case 与 Bear case，并且至少在一个持仓或一个策略上形成真分歧。
 - 当前 regime 仍由 `context.macro.regime` 和可用的市场趋势数据判断为 `risk_on` / `neutral` / `risk_off`；报告必须写判断依据，数据 stale 时明确降置信度。
-- `risk_on`：`core_position` 默认让利润奔跑；没有证伪催化时不要因短线波动反复 cut。`intraday_t` 与 `risk_rebalance` 可独立存在，不能覆盖 core thesis。
+- `risk_on`：`core_position` 默认让利润奔跑；没有证伪催化时不要因短线波动反复 cut。`intraday_t` 与 `risk_rebalance` 的理由与 core thesis 分开说明，当日只提交裁决后的动作。
 - `risk_off`：提高防御权重，杠杆与集中风险优先由 `risk_rebalance` 处理；`tactical_entry` 需要更强的价格/事件触发。
-- `neutral`：按各 strategy 自己的 condition 执行，不把同股不同时间尺度压成一个动作。
+- `neutral`：按各 strategy 的 condition 比较不同时间尺度的方案，选定一个当日动作。
 - 复盘时按 `strategy_id` 分层看牛熊适应性；在 v2 尚无足够 regime episode 样本前，保留定性判断并注明样本不足，绝不引用旧 v1 的静态百分比冒充当前结果。
 
-这意味着“牛市 core 持有 + 同日 intraday T”“熊市 core 未证伪 + risk_rebalance 降杠杆”都可以同时成立；它们是不同策略，不是自相矛盾。
+例如核心持仓的长期判断仍然成立，今天需要降杠杆时只提交 `risk_rebalance`，在理由中说明长期判断。
 
 <a id="swarm-risk"></a>
 
@@ -387,7 +387,7 @@ calibration bundle 的 `decision_metrics` 是 v2 唯一口径：只结算**条�
 - **胜率必须带 coverage**。`coverage_active.episodes_unresolved` 是判不了的 episode 数（休市/需人工核实/标的无交易）。只报胜率不报这个数=把难题藏进分母外。
 - **禁止拿 active 胜率和 passive 胜率横比**。两者是不同样本池（不同标的/日期/暴露），相减不测量任何东西——「主动跑赢/跑输躺平」这类话一律不许写。
 - confidence 必须参考同 strategy/action 的 episode 战绩；样本小则收敛到中性，不得因同一股票连续多日重复 call 而虚增信心。
-- 同一天同一股票可以有多个 strategy；分别写、分别触发、分别评估，禁止压成一条综合 action。
+- 同票多个 strategy 有分歧时，在 debate 记录备选方案与取舍，只提交胜出的 strategy 和 action。
 - `event` / `manual` 条件若无可验证触发证据，状态为 `not_evaluable`，不进入胜率和 Brier。
 - `execution` 与 `evaluation` 分离：建议是否有利和 kcn 是否执行是两个问题，报告时不得混写。
 
@@ -400,7 +400,7 @@ calibration bundle 的 `decision_metrics` 是 v2 唯一口径：只结算**条�
 
 #### 下一时段：`narrative.next_session`（可交易，不是观察清单）
 
-**决策优先(decision-first)**:先用 `reflections` + `decision_metrics` 为每个持仓按 strategy 定 action + condition + confidence，**再**写叙事论证决策。决策是主角，叙事是理由。宁可 1-3 个高确信主动策略，其余 core hold，也不要 8 个摊薄的逐票评级。
+**决策优先(decision-first)**：先用 `reflections` + `decision_metrics` 裁决每个持仓的 action + condition + confidence，**再**写叙事论证决策。只给尚无当日动作的持仓补 core hold。
 
 每条一个字符串：`{时点 + 时区}: {具体观察 / 触发}`，不加序号（harness 编号）。包含：
 - HK 开盘前 09:00 HKT 查什么消息
