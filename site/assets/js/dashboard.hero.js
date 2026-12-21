@@ -1937,8 +1937,8 @@
         const historyLabel = ld.hist_summary || '伦敦金历史详情';
         const historyStyle = 'font-size:var(--fs-micro);margin-top:4px;text-transform:none;letter-spacing:0';
         if (ld.hist_advisory) {
-          html += `<details class="muted" style="${historyStyle}">
-            <summary style="cursor:pointer">${escapeHtml(historyLabel)}</summary>
+          html += `<details class="fold-inline" style="${historyStyle}">
+            <summary>${escapeHtml(historyLabel)}</summary>
             <div style="margin-top:4px">${escapeHtml(ld.hist_advisory)}</div>
           </details>`;
         } else if (ld.hist_summary) {
@@ -1957,8 +1957,8 @@
             ? `<div role="status" style="margin-bottom:6px;padding:6px 8px;border-radius:4px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning);font-size:var(--fs-micro)">⚠ 此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
             : ((de.stale === undefined || de.as_of) ? `<div class="muted" style="font-size:var(--fs-micro)">${dateNote}</div>` : '');
           html +=
-            `<details style="margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--warning) 28%,transparent)">
-               <summary class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;cursor:pointer">模拟对照 · 若每个基金交易日直接买伦敦金${summaryTag}</summary>
+            `<details class="fold-inline" style="margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--warning) 28%,transparent)">
+               <summary>模拟对照 · 若每个基金交易日直接买伦敦金${summaryTag}</summary>
                <div style="margin-top:6px">
                ${estimateBlock}
                <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px">

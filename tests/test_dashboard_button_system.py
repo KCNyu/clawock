@@ -123,9 +123,13 @@ def test_markup_and_renderers_apply_unified_primitives():
     # P0-3 dual-class merge: digest-drawer-btn merged into inline-detail-btn.
     assert "digest-drawer-btn" not in render_js
 
-    # P2-1 & P2-2: Briefs search clear button & styled select primitive.
+    # P2-1 & P2-2: Briefs search clear button & custom select listbox for Holdings sort.
     assert "field-clear btn btn--icon btn--ghost" in layout_html
-    assert 'id="book-sort" class="field field--select"' in index_html
+    assert 'id="book-sort" class="cw-select-btn btn btn--secondary"' in index_html
+    assert 'aria-haspopup="listbox"' in index_html
+    assert 'id="book-sort-menu" class="cw-select-menu" role="listbox"' in index_html
+    assert "window.ClawockSelect = ClawockSelect;" in ui_js
+    assert "window.ClawockSelect.bind(" in render_js
 
     # Shared filter-tab primitive across dashboard, decimap, and briefs.
     assert 'class="filter-tab btn btn--ghost btn--pill"' in render_js
@@ -189,8 +193,55 @@ def test_p3_wrapup_button_scale_and_edge_contracts():
 
 
 def test_stylesheet_size_stays_within_round8_budget():
-    """Round 8 Criterion #18 & 11-principles pass: dashboard.css stays under baseline."""
-    assert CSS_PATH.stat().st_size <= 283986
+    """Round 8 Criterion #18 & native-controls audit: dashboard.css stays tightly bounded.
+
+    Baseline was 298,931 B before Round 8 and 283,982 B after Round 10. Adding the
+    custom `.cw-select` listbox primitive, 11-container scrollbar theming, reduced-
+    transparency fallback, and search-cancel suppression adds ~1.06 KB (<= 285,200 B).
+    """
+    assert CSS_PATH.stat().st_size <= 285200
+
+
+def test_native_controls_audit_contracts():
+    """Regression gates for the site-wide native form/interactive controls audit."""
+    index_html = INDEX_PATH.read_text(encoding="utf-8")
+    hero_js = (ROOT / "site" / "assets" / "js" / "dashboard.hero.js").read_text(encoding="utf-8")
+    ui_js = UI_JS.read_text(encoding="utf-8")
+
+    # 1. Only sr-only internal bridge <select>s remain in site/index.html; both stay display:none.
+    selects = re.findall(r"<select\b[^>]*>", index_html)
+    assert len(selects) == 2, f"unexpected <select> tags: {selects}"
+    for tag in selects:
+        assert 'class="sr-only"' in tag, f"visible native <select> found: {tag}"
+    assert "#book-filter, #dm-ticker { display: none; }" in CSS
+
+    # 2. Custom #book-sort listbox has full ARIA & keyboard contract + IME guard.
+    assert 'id="book-sort" class="cw-select-btn btn btn--secondary"' in index_html
+    assert 'aria-controls="book-sort-menu"' in index_html
+    assert index_html.count('class="cw-select-opt btn btn--ghost" role="option"') == 5
+    select_impl = ui_js[ui_js.index("const ClawockSelect ="):ui_js.index("window.ClawockSelect =")]
+    for token in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab", "isComposing", "229", "aria-expanded", "aria-selected"):
+        assert token in select_impl, f"ClawockSelect missing {token}"
+
+    # 3. Command palette & field search inputs suppress native webkit cancel/decoration chrome.
+    assert re.search(r"\.cw-cmdk-input\s*\{[^}]*appearance:\s*none", CSS)
+    assert "::-webkit-search-cancel-button" in CSS and "::-webkit-search-decoration" in CSS
+    assert ".cw-cmdk-input" in CSS.split("::-webkit-search-cancel-button")[0].splitlines()[-1]
+
+    # 4. Reflect range slider thumb scaling is disabled under prefers-reduced-motion.
+    assert ".field--range:active::-webkit-slider-thumb" in CSS
+    rm_blocks = re.findall(r"@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}", CSS)
+    assert any(".field--range:active::-webkit-slider-thumb" in b and "transform: none" in b for b in rm_blocks)
+
+    # 5. No bare unstyled <details> in dashboard.hero.js (all adopt .fold-inline).
+    hero_details = re.findall(r"<details\b[^>]*>", hero_js)
+    assert hero_details, "expected <details> elements in dashboard.hero.js"
+    for tag in hero_details:
+        assert "fold-inline" in tag, f"unstyled native <details> in dashboard.hero.js: {tag}"
+
+    # 6. Themed thin scrollbars cover drawers, command palette, custom select, and decimap board.
+    for cls in (".cw-drawer-body", ".cw-cmdk-list", ".cw-select-menu", ".dm-board-wrap"):
+        assert cls in CSS and "scrollbar-color: var(--scrollbar-thumb) transparent" in CSS
 
 
 def test_eleven_design_principles_contracts():

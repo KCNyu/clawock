@@ -1801,6 +1801,180 @@
   })();
   window.ClawockPopover = ClawockPopover;
 
+  // Reusable custom select listbox (zero deps, keyboard + touch + ARIA + focus return)
+  const ClawockSelect = (function () {
+    const instances = new Set();
+    let globalWired = false;
+
+    function closeAll(except) {
+      instances.forEach(inst => { if (inst !== except) inst.close(false); });
+    }
+    function ensureGlobal() {
+      if (globalWired) return;
+      globalWired = true;
+      document.addEventListener("pointerdown", e => {
+        instances.forEach(inst => {
+          if (inst.isOpen() && !inst.root.contains(e.target)) inst.close(false);
+        });
+      });
+      document.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229 || e.key !== "Escape") return;
+        instances.forEach(inst => {
+          if (inst.isOpen()) {
+            e.preventDefault();
+            e.stopPropagation();
+            inst.close(true);
+          }
+        });
+      });
+    }
+
+    function bind(root, { onSelect, defaultLabel, baseAriaLabel } = {}) {
+      if (!root) return null;
+      if (root._cwSelectCtrl) return root._cwSelectCtrl;
+      const trigger = root.querySelector(".cw-select-btn");
+      const menu = root.querySelector(".cw-select-menu");
+      if (!trigger || !menu) return null;
+      const labelEl = trigger.querySelector(".cw-select-label");
+      const opts = () => [...menu.querySelectorAll('.cw-select-opt[role="option"]')];
+      const fallbackLabel = defaultLabel || (labelEl ? labelEl.textContent.trim() : "");
+      const fallbackAria = baseAriaLabel || trigger.getAttribute("aria-label") || fallbackLabel;
+      let activeValue = "";
+      let activeDir = "";
+
+      const isOpen = () => !menu.hidden;
+
+      function position() {
+        const r = trigger.getBoundingClientRect();
+        const mh = menu.offsetHeight || 220;
+        const spaceBelow = window.innerHeight - r.bottom;
+        const placeAbove = spaceBelow < mh + 16 && r.top > mh + 16;
+        menu.dataset.placement = placeAbove ? "top" : "bottom";
+      }
+
+      function focusAt(index) {
+        const list = opts();
+        if (!list.length) return;
+        const target = list[((index % list.length) + list.length) % list.length];
+        target.focus({ preventScroll: true });
+      }
+
+      function sync(value = "", dir = "") {
+        activeValue = value || "";
+        activeDir = dir || "";
+        let matchedLabel = "";
+        opts().forEach(opt => {
+          const isMatch = !!activeValue && opt.dataset.value === activeValue;
+          opt.setAttribute("aria-selected", String(isMatch));
+          const oldMark = opt.querySelector(".cw-select-mark");
+          if (oldMark) oldMark.remove();
+          if (isMatch) {
+            matchedLabel = (opt.textContent || "").trim();
+            const mark = document.createElement("span");
+            mark.className = "cw-select-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = (activeDir === "asc" ? "↑" : "↓") + " ✓";
+            opt.append(mark);
+          }
+        });
+        if (matchedLabel) {
+          const arrow = activeDir === "asc" ? "↑" : "↓";
+          const dirText = activeDir === "asc" ? "升序" : "降序";
+          if (labelEl) labelEl.textContent = `${matchedLabel} ${arrow}`;
+          trigger.dataset.active = "true";
+          trigger.setAttribute("aria-label", `${fallbackAria}：当前按${matchedLabel}${dirText}`);
+        } else {
+          if (labelEl) labelEl.textContent = fallbackLabel;
+          delete trigger.dataset.active;
+          trigger.setAttribute("aria-label", fallbackAria);
+        }
+      }
+
+      function open(mode = "selected") {
+        closeAll(ctrl);
+        if (window.ClawockPopover) window.ClawockPopover.hide();
+        menu.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        position();
+        const list = opts();
+        let idx = 0;
+        if (mode === "last") idx = Math.max(0, list.length - 1);
+        else if (mode === "selected") {
+          const selIdx = list.findIndex(o => o.getAttribute("aria-selected") === "true");
+          idx = selIdx >= 0 ? selIdx : 0;
+        }
+        focusAt(idx);
+      }
+
+      function close(restoreFocus = false) {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+      }
+
+      function choose(opt, restoreFocus = true) {
+        if (!opt) return;
+        const val = opt.dataset.value || "";
+        close(restoreFocus);
+        if (typeof onSelect === "function") onSelect(val);
+      }
+
+      trigger.addEventListener("click", () => {
+        if (isOpen()) close(false);
+        else open("selected");
+      });
+      trigger.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); open(activeValue ? "selected" : "first"); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); open("last"); }
+        else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (isOpen()) close(true);
+          else open("selected");
+        } else if (e.key === "Escape" && isOpen()) {
+          e.preventDefault();
+          close(true);
+        }
+      });
+      menu.addEventListener("click", e => {
+        const opt = e.target.closest('.cw-select-opt[role="option"]');
+        if (opt && menu.contains(opt)) choose(opt, true);
+      });
+      menu.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
+        const list = opts();
+        const at = list.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); focusAt(at < 0 ? 0 : at + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); focusAt(at < 0 ? list.length - 1 : at - 1); }
+        else if (e.key === "Home") { e.preventDefault(); focusAt(0); }
+        else if (e.key === "End") { e.preventDefault(); focusAt(list.length - 1); }
+        else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (at >= 0) choose(list[at], true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          close(true);
+        } else if (e.key === "Tab") {
+          close(false);
+        }
+      });
+      root.addEventListener("focusout", e => {
+        if (isOpen() && e.relatedTarget && !root.contains(e.relatedTarget)) close(false);
+      });
+
+      const ctrl = { root, open, close, isOpen, sync };
+      root._cwSelectCtrl = ctrl;
+      instances.add(ctrl);
+      ensureGlobal();
+      return ctrl;
+    }
+
+    return { bind, closeAll };
+  })();
+  window.ClawockSelect = ClawockSelect;
+
   // Shared delegated Sparkline Crosshair Scrub (Holdings 20 sparklines + Signals)
   (function wireSparkHover() {
     const tip = document.getElementById("cw-spark-tip");
