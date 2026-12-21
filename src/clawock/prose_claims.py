@@ -871,6 +871,7 @@ class ClaimRenderer:
         self.references = []
         self.resolved_tokens = set()
         self.action_lines = []
+        self.section_claim_lines = {'action': set(), 'risk': set()}
         self._snapshots = None
         self.measurements_by_scope = {}
 
@@ -1205,6 +1206,13 @@ class ClaimRenderer:
             for source, display in zip(text.split('\n'), result.split('\n')):
                 if receipt := line_receipt(source, display, self.resolved_tokens):
                     self.action_lines.append(receipt)
+                    tokens = TOKEN.findall(source)
+                    if len(tokens) == 1 and line_mode(tokens[0]):
+                        root = tokens[0].split('|', 1)[0].removeprefix('/ctx/').split('/', 1)[0]
+                        if root in ('plan_context', 'holding_policies'):
+                            self.section_claim_lines['action'].add(receipt)
+                        elif root in ('risk_followups', 'risk_debts'):
+                            self.section_claim_lines['risk'].add(receipt)
         return result
 
     def triggers(self, line, prefix):

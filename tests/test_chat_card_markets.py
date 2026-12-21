@@ -358,3 +358,149 @@ def test_partial_source_warnings_follow_view_without_moving_watch_signals():
     card = chat_card.health_footer(raw)
     assert card == '△ WATCH ABC\n' + chat_card.MISSING_VIEW + '\n\n---\n\n> ' + '\n>\n> '.join(notices)
     assert chat_card.health_footer(card) == card
+
+
+def test_unified_intraday_compact_table_absorbs_us_watch_and_hk_held_stop_without_stray_bullets():
+    from clawock.harness import intraday_postflight as post, intraday_preflight as pre
+
+    # US slot: unseen WATCH CRCL + mover RKLX + radar RKLB/SPCX -> all inside one 4-col table.
+    us_holdings = [
+        {'ticker': 'CRCL', 'price': 45.86, 'pct_1d': 0.61},
+        {'ticker': 'RKLX', 'price': 10.55, 'pct_1d': 6.78},
+        {'ticker': 'SPCX', 'price': 152.88, 'pct_1d': -0.73},
+        {'ticker': 'SPCH', 'price': 9.07, 'pct_1d': -1.31},
+    ]
+    us_radar = {
+        'rows': [
+            dict(label='RKLB', state_zh='机会·突破', holdings=['RKLX'],
+                 close=61.96, prior_20d_high=61.44, pct_from_high=0.85, zscore20=1.58),
+            dict(label='SPCX', state_zh='机会·接近', holdings=['SPCX', 'SPCH'],
+                 close=152.81, prior_20d_high=156.97, pct_from_high=-2.65, zscore20=1.56),
+        ],
+        'levels': {
+            'CRCL': dict(holdings=['CRCL'], prior_20d_high=54.9, close=45.88, pct_from_high=-16.43),
+        },
+    }
+    us_parts = pre.card_inputs(
+        signals_detail=[
+            {'level': 'WATCH', 'ticker': 'CRCL', 'line': '△ WATCH CRCL | 今日+0.6% 浮-47.3%'},
+            {'level': 'STOP', 'ticker': 'RKLX', 'line': '▼ STOP-LOSS RKLX | 今日+6.8% 浮-52.1%'},
+        ],
+        holding_policies={}, seen_signals=set(), p0_lines=[],
+        plan_ctx={'plan_date': '2026-12-21', 'open': [
+            {'ticker': 'RKLX', 'action': 'cut', 'shares': 30, 'condition': 'open', 'driven_by': 'risk_rule'},
+            {'ticker': 'CRCL', 'action': 'hold_and_watch', 'shares': 0},
+        ]},
+        plan_triggers=[], movers=[('RKLX', 6.78)],
+        leverage=[{'ticker': 'RKLX', 'underlying': 'RKLB', 'underlying_pct': 3.39, 'decimals': 2}],
+        mover_news={'tickers': {'RKLX': {'status': 'no_recent_filing'}}},
+        soft_changes=[], soft_events=[], full_holdings=us_holdings,
+        first_slot=False, active_information='', setups={}, early='',
+        radar=us_radar, add_side_reads={}, health=[], compact=True,
+    )
+    us_card = chat_card.render(analyzer=US, **us_parts)
+    us_changes = us_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n- 计划：', 1)[0]
+    assert not [l for l in us_changes.splitlines() if l.startswith('- ')]
+    assert '| CRCL | WATCH | 54.9/16.4 | — |' in us_changes
+    assert '| RKLX | RKLB +3.39% · 无公告 | — | — |' in us_changes
+    assert '| RKLB | ⚠️RKLX 机会·突破 @61.96 | 61.44/+0.8 | 1.58 |' in us_changes
+    us_ctx = {'card_marks': {'new': ['RKLX']}}
+    assert post.render_for_channel(us_card, us_ctx, 'wechat').replace('**', '') == (
+        post.render_for_channel(us_card, us_ctx, 'telegram').replace('**', ''))
+
+    # Mutate structured signal level & radar levels -> table updates with zero text edits.
+    us_parts_v2 = pre.card_inputs(
+        signals_detail=[{'level': 'TRIM', 'ticker': 'CRCL', 'line': 'unused text'}],
+        holding_policies={}, seen_signals=set(), p0_lines=[],
+        plan_ctx={'plan_date': '2026-12-21', 'open': [{'ticker': 'CRCL', 'action': 'hold_and_watch', 'shares': 0}]},
+        plan_triggers=[], movers=[], leverage=[], mover_news={},
+        soft_changes=[], soft_events=[{'ticker': 'CRCL', 'kind': 't0_grade', 'grade': '追高低质', 'prior_grades': ['观察']}],
+        full_holdings=us_holdings, first_slot=False, active_information='', setups={}, early='',
+        radar={'rows': [], 'levels': {'CRCL': dict(prior_20d_high=60.0, pct_from_high=-10.0)}},
+        add_side_reads={}, health=[], compact=True,
+    )
+    us_card_v2 = chat_card.render(analyzer=US, **us_parts_v2)
+    assert '| CRCL | TRIM T+0→追高低质 | 60/10.0 | — |' in us_card_v2
+
+    # HK slot: unseen held STOP + mover + structured soft_events -> same unified 4-col table, zero stray bullets.
+    hk_holdings = [
+        {'ticker': '00100', 'price': 231.2, 'pct_1d': 5.67},
+        {'ticker': '02208', 'price': 6.72, 'pct_1d': 1.59},
+        {'ticker': '07226', 'price': 1.93, 'pct_1d': 5.01},
+    ]
+    hk_radar = {
+        'rows': [
+            dict(label='00100', state_zh='机会·接近', holdings=['00100'],
+                 close=232.0, prior_20d_high=240.0, pct_from_high=-3.33, zscore20=1.45),
+            dict(label='02208', state_zh='机会·接近', holdings=['02208'],
+                 close=6.72, prior_20d_high=6.83, pct_from_high=-1.61, zscore20=1.13),
+        ],
+    }
+    hk_parts = pre.card_inputs(
+        signals_detail=[
+            {'level': 'STOP', 'ticker': '00100', 'line': '✋ STOP? 00100 MINIMA | 今日+5.7% 浮-49.7%'},
+            {'level': 'STOP', 'ticker': '02208', 'line': '✋ STOP? 02208 金风科技 | 今日+1.6% 浮-52.3%'},
+        ],
+        holding_policies={}, seen_signals=set(), p0_lines=[],
+        plan_ctx={'plan_date': '2026-12-21', 'open': [
+            {'ticker': '00100', 'action': 'hold_and_watch', 'shares': 0},
+            {'ticker': '02208', 'action': 'hold_and_watch', 'shares': 0},
+        ]},
+        plan_triggers=[], movers=[('00100', 5.67), ('07226', 5.01)],
+        leverage=[{'ticker': '07226', 'underlying': 'HSTECH', 'underlying_pct': 2.33, 'decimals': 2}],
+        mover_news={'tickers': {'00100': {'status': 'no_recent_disclosure'}}},
+        soft_changes=[],
+        soft_events=[
+            {'ticker': '00100', 'kind': 't0_quality', 'grade': '偏高位（追高风险）'},
+            {'ticker': '02208', 'kind': 'soft_move', 'pct_1d': 1.59, 'band': '1.5-2.5', 'prior_bands': []},
+            {'ticker': '02208', 'kind': 't0_grade', 'grade': '追高低质', 'prior_grades': ['观察']},
+        ],
+        full_holdings=hk_holdings, first_slot=False, active_information='', setups={}, early='',
+        radar=hk_radar, add_side_reads={}, health=[], compact=True,
+    )
+    hk_card = chat_card.render(analyzer=HK, **hk_parts)
+    hk_changes = hk_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n- 计划：', 1)[0]
+    assert not [l for l in hk_changes.splitlines() if l.startswith('- ')]
+    assert '| 00100 | ⚠️ STOP·计划持有 T+0 首观偏高位追高险 无公告 @232 | 240/3.3 | 1.45 |' in hk_changes
+    assert '| 02208 | ⚠️ STOP·计划持有 首入区间 T+0→追高低质 | 6.83/1.6 | 1.13 |' in hk_changes
+    assert '| 07226 | 恒科 +2.33% | — | — |' in hk_changes
+    hk_ctx = {'card_marks': {'new': ['00100', '07226']}}
+    assert post.render_for_channel(hk_card, hk_ctx, 'wechat').replace('**', '') == (
+        post.render_for_channel(hk_card, hk_ctx, 'telegram').replace('**', ''))
+
+
+def test_structured_intraday_empty_holdings_and_malformed_legs_and_soft_events():
+    from clawock.harness import intraday_preflight as pre
+
+    # Empty structured holdings=[] must NOT fall back to parsing Markdown book table.
+    book = ['| 代码 | 现价 | 今日 |', '|---|---|---|', '| AAA | 12.00 | +5.0% |']
+    groups = {'AAA': ['+5.0%', [], '']}
+    lines = chat_card.observation_table(book, groups, {'rows': []}, set(), 3, holdings=[])
+    assert '| AAA | 今日+5.0% | — | — |' in lines
+
+    # Malformed leverage leg values never crash or emit bogus NaN/bool percentages.
+    for bad_leg in (
+        {'ticker': 'AAA', 'underlying': 'HSTECH', 'underlying_pct': 'bad'},
+        {'ticker': 'AAA', 'underlying': 'HSTECH', 'underlying_pct': True, 'gap_pp': float('inf')},
+        {'ticker': 'AAA', 'underlying': 'HSTECH', 'underlying_pct': float('nan'), 'gap_pp': float('nan')},
+        {'ticker': 'AAA', 'underlying': '', 'underlying_pct': None},
+    ):
+        g, extra = chat_card.change_groups([('AAA', 4.0)], [bad_leg], {}, soft_events=[])
+        assert extra == [] and 'nan' not in g['AAA'][2].lower() and 'inf' not in g['AAA'][2].lower()
+
+    # soft_candidate_events produces structured dicts consumed directly without regex.
+    prev = {'soft_candidates_seen': [{'ticker': '02208', 'kind': 'soft_move', 'band': '1.5-2.5'}]}
+    curr = {'soft_candidates_seen': [
+        {'ticker': '02208', 'kind': 'soft_move', 'band': '1.5-2.5'},
+        {'ticker': '02208', 'kind': 'soft_move', 'band': '2.5-3'},
+        {'ticker': '00100', 'kind': 't0_quality'},
+    ]}
+    live = [
+        {'ticker': '02208', 'kind': 'soft_move', 'band': '2.5-3', 'pct_1d': 2.7},
+        {'ticker': '00100', 'kind': 't0_quality', 'grade': '偏高位（追高风险）'},
+    ]
+    events = pre.soft_candidate_events(curr, prev, live)
+    assert events == [
+        {'ticker': '02208', 'kind': 'soft_move', 'pct_1d': 2.7, 'band': '2.5-3', 'prior_bands': ['1.5-2.5']},
+        {'ticker': '00100', 'kind': 't0_quality', 'grade': '偏高位（追高风险）'},
+    ]

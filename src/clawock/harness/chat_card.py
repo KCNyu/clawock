@@ -16,6 +16,7 @@ Everything the card leaves out stays in the context for the model
 """
 from __future__ import annotations
 
+from math import isfinite
 import re
 
 from clawock.market_data.analysis_text import clean_headline
@@ -299,12 +300,79 @@ def _event_section(header, rows):
     return out
 
 
-def change_groups(movers, legs, news, soft_changes):
-    """Group only deterministic price/shape events. Keep free text outside the table."""
-    groups = {}
-    for (name, pct), line in zip(movers, mover_rows(movers, legs, news), strict=True):
-        note = line.partition(' · ')[2].replace('**', '')
-        groups[name] = [f'{pct:+.1f}%' if pct is not None else '—', [], note]
+_UNDERLYING_SHORT = {'HSTECH': '恒科'}
+_T0_QUALITY_SHORT = {'偏高位（追高风险）': 'T+0 首观偏高位追高险'}
+
+
+def _mover_note(leg, news_entry, *, short_underlying=False) -> str:
+    bits = []
+    if isinstance(leg, dict):
+        underlying = _safe_str(leg.get('underlying'))
+        if short_underlying and underlying in _UNDERLYING_SHORT:
+            underlying = _UNDERLYING_SHORT[underlying]
+        if underlying:
+            pct = leg.get('underlying_pct')
+            if pct is None:
+                bits.append(f'{underlying} 今日涨跌本档未取到')
+            elif type(pct) in (int, float) and isfinite(pct):
+                raw_dec = leg.get('decimals', 1)
+                decimals = raw_dec if type(raw_dec) is int and 0 <= raw_dec <= 6 else 1
+                under = f'{underlying} {pct:+.{decimals}f}%'
+                gap = leg.get('gap_pp')
+                if type(gap) in (int, float) and isfinite(gap) and abs(gap) >= LEVERAGE_GAP_PP:
+                    under += f'（偏离 {gap:+.1f}pp）'
+                bits.append(under)
+    status = (news_entry or {}).get('status') if isinstance(news_entry, dict) else None
+    if status in ('no_recent_filing', 'no_recent_disclosure'):
+        bits.append('无公告')
+    elif status == 'found':
+        bits.append('有公告')
+    return ' · '.join(bits)
+
+
+def _format_soft_event(event: dict) -> tuple[str | None, str]:
+    """Map one structured soft-candidate event dict to `(pct_str, compact_label)`."""
+    kind = _safe_str(event.get('kind'))
+    if kind == 'soft_move':
+        pct = event.get('pct_1d')
+        pct_str = f'{pct:+.1f}%' if type(pct) in (int, float) and isfinite(pct) else None
+        label = '区间变档' if event.get('prior_bands') else '首入区间'
+        return pct_str, label
+    if kind == 't0_grade':
+        grade = _safe_str(event.get('grade'))
+        if not grade:
+            return None, ''
+        return None, (f'T+0→{grade}' if event.get('prior_grades') else f'T+0 {grade}')
+    if kind == 't0_quality':
+        grade = _safe_str(event.get('grade'))
+        if grade in _T0_QUALITY_SHORT:
+            return None, _T0_QUALITY_SHORT[grade]
+        return None, (f'T+0 首入观察·{grade}' if grade else 'T+0 首入观察')
+    if kind == 'near_20d_high':
+        pct_h = event.get('pct_from_high')
+        suffix = f'（{pct_h:+.1f}%）' if type(pct_h) in (int, float) and isfinite(pct_h) else ''
+        return None, f'首次进入距20日高 3% 内{suffix}'
+    if kind == 'zscore_watch':
+        z = event.get('zscore20')
+        suffix = f'（{z:g}）' if type(z) in (int, float) and isfinite(z) else ''
+        return None, f'20日z值首次到观察线{suffix}'
+    if kind == 'add_side':
+        label = _safe_str(event.get('label')) or _safe_str(event.get('band'))
+        return None, (f'首次成为加仓侧候选（{label}）' if label else '首次成为加仓侧候选')
+    return None, '首次进入边缘候选'
+
+
+def _format_signal_badge(signal: dict) -> str:
+    level = _safe_str(signal.get('level')).upper()
+    if not level:
+        return ''
+    if level == 'STOP' and signal.get('held') is True:
+        return f'STOP·{HELD_BY_PLAN}'
+    return level
+
+
+def _legacy_parse_soft_changes(soft_changes, groups: dict) -> list[str]:
+    """Quarantined fallback for callers passing pre-formatted `soft_changes` text lines."""
     extra = []
     for line in soft_rows(soft_changes):
         match = re.fullmatch(r'- [*]{2}([A-Z0-9]{2,6})[*]{2} (.+)', line)
@@ -320,22 +388,113 @@ def change_groups(movers, legs, news, soft_changes):
         row[1].append(event.replace('T+0 形态首次进入观察', 'T+0 首入观察')
                       .replace('（偏高位（追高风险））', '·偏高位/追高风险')
                       .replace('首次进入观察区间', '首入观察区间').replace('进入另一观察区间', '观察区间变档'))
+    return extra
+
+
+def change_groups(movers, legs, news, soft_changes=(), *, soft_events=None, signals=()):
+    """Group deterministic intraday events into unified per-ticker structured rows.
+
+    Primary path consumes structured `movers`, `legs`, `news`, `signals`, and
+    `soft_events` (same path for both US and HK). Legacy string `soft_changes`
+    is parsed only when `soft_events is None`.
+    """
+    legs_by_ticker = {
+        _safe_str(leg.get('ticker')): leg
+        for leg in _iter_dicts(legs)
+        if _safe_str(leg.get('ticker'))
+    }
+    news_map = news if isinstance(news, dict) else {}
+    groups = {}
+    for name, pct in movers or ():
+        code = _safe_str(name)
+        if not code:
+            continue
+        pct_str = f'{pct:+.1f}%' if type(pct) in (int, float) and isfinite(pct) else '—'
+        note = _mover_note(legs_by_ticker.get(code), news_map.get(code), short_underlying=True)
+        groups[code] = [pct_str, [], note]
+
+    for sig in _iter_dicts(signals):
+        code = _safe_str(sig.get('ticker'))
+        badge = _format_signal_badge(sig)
+        if not code or not badge:
+            continue
+        row = groups.setdefault(code, ['—', [], ''])
+        if badge not in row[1]:
+            row[1].append(badge)
+
+    if soft_events is not None:
+        for event in _iter_dicts(soft_events):
+            code = _safe_str(event.get('ticker'))
+            if not code:
+                continue
+            pct_str, label = _format_soft_event(event)
+            row = groups.setdefault(code, ['—', [], ''])
+            if pct_str and row[0] in ('—', pct_str):
+                row[0] = pct_str
+            if label and label not in row[1]:
+                row[1].append(label)
+        return groups, []
+
+    extra = _legacy_parse_soft_changes(soft_changes, groups)
     return groups, extra
 
 
 OBSERVATION_HEADER = '变化/风险'
 
 
-def observation_table(book, groups, radar, conflicts, limit):
-    """Only suppress a reading when the same ticker and value are visible."""
+def _format_radar_pair(high, pct) -> str:
+    prior = f'{high:g}' if type(high) in (int, float) and isfinite(high) else '—'
+    if type(pct) in (int, float) and isfinite(pct):
+        distance = f'{pct:+.1f}' if pct > 0 else f'{abs(pct):.1f}'
+    else:
+        distance = '—'
+    return '—' if prior == distance == '—' else f'{prior}/{distance}'
+
+
+def _legacy_compact_event(event: str) -> str:
+    """Quarantined label shortening for direct legacy `observation_table` callers."""
+    return (event.replace('首入观察·偏高位/追高风险', '首观偏高位追高险')
+            .replace('首入观察区间', '首入区间')
+            .replace('观察区间变档', '区间变档')
+            .replace('T+0 转为', 'T+0→'))
+
+
+def _legacy_compact_note(note: str) -> str:
+    """Quarantined label shortening for direct legacy `observation_table` callers."""
+    return re.sub(r'^HSTECH (?=[+-])', '恒科', note)
+
+
+def observation_table(book, groups, radar, conflicts, limit, holdings=None):
+    """Only suppress a reading when the same ticker and value are visible.
+
+    Unified 4-column table for both US and HK intraday cards:
+    `代码 | 变化/风险 | 前高/距% | z`. Uses structured `holdings` and
+    `radar['rows']` / `radar['levels']` when provided.
+    """
+    use_structured = holdings is not None
+    structured_quotes = {}
+    if use_structured:
+        for row in _iter_dicts(holdings):
+            code = _safe_str(row.get('ticker'))
+            if not code:
+                continue
+            structured_quotes[code] = (row.get('price'), row.get('pct_1d'))
+
     quotes = {}
-    if book:
+    if not use_structured and book:
         header = [cell.strip() for cell in book[0].strip('|').split('|')]
         for line in book[2:]:
             row = dict(zip(header, map(str.strip, line.strip('|').split('|')), strict=False))
             quotes[row.get('代码')] = row
 
     def matches(name, field, expected):
+        if use_structured:
+            if name not in structured_quotes:
+                return False
+            price, pct_1d = structured_quotes[name]
+            if field == '今日':
+                return type(pct_1d) in (int, float) and isfinite(pct_1d) and f'{pct_1d:+.1f}%' == expected
+            return type(price) in (int, float) and isfinite(price) and float(price) == expected
         value = quotes.get(name, {}).get(field, '')
         try:
             if field == '今日':
@@ -350,13 +509,12 @@ def observation_table(book, groups, radar, conflicts, limit):
         if pct != '—' and not matches(name, '今日', pct):
             info.append('今日' + pct)
         for event in events:
-            info.append(event.replace('首入观察·偏高位/追高风险', '首观偏高位追高险')
-                        .replace('首入观察区间', '首入区间').replace('观察区间变档', '区间变档')
-                        .replace('T+0 转为', 'T+0→'))
+            info.append(event if use_structured else _legacy_compact_event(event))
         if note:
-            info.append(re.sub(r'^HSTECH (?=[+-])', '恒科', note))
+            info.append(note if use_structured else _legacy_compact_note(note))
         details[name] = info or ['异动']
-    candidates = (radar or {}).get('rows') or []
+    candidates = (radar or {}).get('rows') or [] if isinstance(radar, dict) else []
+    levels = (radar or {}).get('levels') or {} if isinstance(radar, dict) else {}
     visible = candidates[:limit]
     states = [r.get('state_zh') or r.get('state') or '—' for r in visible]
     common = states[0] if len(states) > 1 and len(set(states)) == 1 else ''
@@ -365,10 +523,6 @@ def observation_table(book, groups, radar, conflicts, limit):
         name = item.get('label')
         price, high = item.get('close'), item.get('prior_20d_high')
         pct, z = item.get('pct_from_high'), item.get('zscore20')
-        prior = f'{high:g}' if high is not None else '—'
-        distance = '—'
-        if isinstance(pct, (int, float)):
-            distance = f'{pct:+.1f}' if pct > 0 else f'{abs(pct):.1f}'
         info = details.setdefault(name, []).copy()
         if not common:
             info.append(label)
@@ -377,16 +531,23 @@ def observation_table(book, groups, radar, conflicts, limit):
             info.insert(0, '⚠️' + ('' if held == [name] else '/'.join(held)))
         if price is None or not matches(name, '现价', price):
             info.append(f'@{price:g}' if price is not None else '@—')
-        score = f'{z:.2f}' if z is not None else '—'
-        pair = '—' if prior == distance == '—' else f'{prior}/{distance}'
+        score = f'{z:.2f}' if type(z) in (int, float) and isfinite(z) else '—'
+        pair = _format_radar_pair(high, pct)
         readings.setdefault(name, []).append((' '.join(info) or '—', pair, score))
 
     lines = []
     if common:
         lines.append(f'雷达均为{common}，同价见持仓')
-    rows = [(name, *reading)
-            for name, info in details.items()
-            for reading in readings.get(name, [(' '.join(info), '—', '—')])]
+    rows = []
+    for name, info in details.items():
+        if name in readings:
+            for reading in readings[name]:
+                rows.append((name, *reading))
+        else:
+            lvl = levels.get(name) if isinstance(levels, dict) else None
+            pair = (_format_radar_pair(lvl.get('prior_20d_high'), lvl.get('pct_from_high'))
+                    if isinstance(lvl, dict) else '—')
+            rows.append((name, ' '.join(info), pair, '—'))
     lines.extend(_table(('代码', OBSERVATION_HEADER, '前高/距%', 'z'), rows))
     if len(candidates) > limit:
         lines.append(bullet(f'另有 {len(candidates) - limit} 条'))
@@ -450,19 +611,20 @@ def risk_notice(item):
     due = item.get('review_at')
     when = f' · 复查 {_review_stamp(due)}' if due else ''
     rule = _DEBT_RULE.get(item.get('type'), '风控')
-    overdue = ' · 处置已逾期' if item['decision_overdue'] else ''
-    age = f" · {item['days_open']} 天未结" if item['days_open'] else ''
-    reason = item['reason']
-    if item.get('acknowledged') and item['state'] != 'watch':
+    overdue = ' · 处置已逾期' if item.get('decision_overdue') else ''
+    days_open = item.get('days_open')
+    age = f' · {days_open} 天未结' if _is_nonneg_int(days_open) and days_open else ''
+    reason = _safe_str(item.get('reason')) or '待复查'
+    if item.get('acknowledged') and item.get('state') != 'watch':
         reason += ' · 已确认承担'
     severity = ' · 严重' if item.get('severity') == 'critical' else ''
     return bullet(f"{subject} {rule}{severity} · {reason}{age}{overdue}{when}")
 
 
 def risk_review_section(view):
-    if view.get('status') != 'ok':
+    if not isinstance(view, dict) or view.get('status') != 'ok':
         return section('**风险待复查**', [bullet('风控账本未读到，待复查事项未知')])
-    rows = [risk_notice(item) for item in view['notices']]
+    rows = [risk_notice(item) for item in _iter_dicts(view.get('notices'))]
     if view.get('notice_omitted'):
         rows.append(bullet(f"另有 {view['notice_omitted']} 项状态变化。"))
     if rows:
@@ -518,18 +680,20 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False) 
         lines += section('**盘前至本档**', rows)
     if risk_followups is not None:
         view = risk_followups
+        if not isinstance(view, dict):
+            return lines + section('**风险待复查**', [bullet('风控账本未读到，待复查事项未知')])
         if 'notices' in view:
             return lines + risk_review_section(view)
         if view.get('status') != 'ok':
             rows = [bullet('风控账本未读到，待复查事项未知')]
         else:
             rows = []
-            for item in view.get('rows', [])[:3]:
+            for item in list(_iter_dicts(view.get('rows')))[:3]:
                 subject = ticker(item.get('ticker') or item.get('leg') or '账户')
                 due = item.get('review_at')
                 when = f" · 复查 {_review_stamp(due)}" if due else ''
-                rows.append(bullet(f"{subject} {item['reason']}{when}"))
-            remaining = view.get('total', 0) - len(rows)
+                rows.append(bullet(f"{subject} {_safe_str(item.get('reason')) or '待复查'}{when}"))
+            remaining = max(0, (view.get('total') if _is_nonneg_int(view.get('total')) else 0) - len(rows))
             if remaining:
                 rows.append(bullet(f'另有 {remaining} 项，可问「风险待复查」查看'))
             if not rows:
@@ -814,32 +978,694 @@ def _same_quote(held, price, change):
         return False
 
 
-_PLAN_ORDER = re.compile(r'(?:(硬止损已触发)，)?计划([^，]+)，条件为([^，]+)，执行状态(.+)')
-_HOLD_PLANS = frozenset({'今日计划持有观察', '今日保留现金，观察不下单', '按策略不提供减仓建议'})
-_RISK_RECORD = re.compile(r'([^ ]+) · 已挂账 (\d+) 天，(.+) 复查，(累计 \d+ 次)')
-_RISK_BREACH = re.compile(r'([^ ，]+)已触发，尚未结案')
 _PEER_TAGS = (' 同业排名 ', ' 同业仅自身：', ' 同业参考：')
 
+# ── Structured action / risk table rendering (primary path) ──────────────────
+# Render **操作建议与风险提示** directly from structured report-context objects
+# (`plan_context`, `holding_policies`, `risk_followups`, `risk_debts`,
+# `strategy_conflicts`). Never parse prose strings with regex to infer plan
+# action, condition, execution status, or risk age/review dates.
 
-def _shown_risk_notices(risk_followups) -> set[tuple[str, str, int | None, str]]:
-    """Keys `(ticker, rule, days_open, review_at)` already rendered in top **风险待复查**."""
+_PLAN_CONDITIONS = {
+    'open': '开盘',
+    'close': '收盘',
+    'manual': '手动确认',
+    'event': '事件触发',
+    'index_breakdown': '指数破位',
+    'always': '随时',
+    'price_above': '价格≥',
+    'price_below': '价格≤',
+}
+_EXECUTION_STATUS = {
+    'unknown': '未回填',
+    'pending': '待执行',
+    'followed': '已执行',
+    'not_followed': '已记未执行',
+    'partial': '部分执行',
+    'cancelled': '已取消',
+    'expired': '已过期',
+}
+_ACTIVE_ACTION_LABELS = {
+    'add_only_on_trigger': '触发加仓',
+    'add_on_breakout': '突破加仓',
+    't_only': '做T',
+}
+_CONFLICT_LABELS = {
+    'open reduce plan conflicts with current intraday strategy': '旧减仓计划与现行持仓策略冲突，待复核',
+}
+_HARD_STOP_TYPES = frozenset({'hard_stop', 'leveraged_hard_stop'})
+_CLOSED_RISK_STATES = frozenset({'closed', 'resolved'})
+
+
+def _safe_str(value) -> str:
+    return value.strip() if isinstance(value, str) else ''
+
+
+def _is_nonneg_int(value) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _positive_shares(value) -> str:
+    if type(value) not in (int, float) or not isfinite(value) or value <= 0:
+        return ''
+    return str(int(value)) if int(value) == value else f'{value:g}'
+
+
+def _fmt_price(value) -> str:
+    if type(value) not in (int, float) or not isfinite(value) or value <= 0:
+        return ''
+    return str(int(value)) if int(value) == value else str(value)
+
+
+def _iter_dicts(items):
+    if not isinstance(items, (list, tuple)):
+        return
+    for item in items:
+        if isinstance(item, dict):
+            yield item
+
+
+def _debt_targets(debt: dict) -> list[str]:
+    raw_targets = debt.get('targets')
+    if isinstance(raw_targets, (list, tuple)):
+        targets = [_safe_str(t) for t in raw_targets if _safe_str(t)]
+        if targets:
+            return targets
+    subject = _safe_str(debt.get('ticker')) or _safe_str(debt.get('leg'))
+    return [subject] if subject else ['账户']
+
+
+def _canonical_risk_type(risk_type) -> tuple[str, str]:
+    raw = _safe_str(risk_type)
+    if raw in _HARD_STOP_TYPES:
+        return 'hard_stop', '硬止损'
+    return raw or 'unknown', _DEBT_RULE.get(raw, '风控')
+
+
+def _shown_risk_notices(risk_followups) -> dict:
+    """Structured index of risk items already rendered in top **风险待复查**."""
+    index = {'ids': set(), 'keys': set(), 'rule_keys': set(), 'legacy_keys': set()}
     if not isinstance(risk_followups, dict) or risk_followups.get('status') != 'ok':
-        return set()
+        return index
     if 'notices' not in risk_followups:
-        return set()
-    shown = set()
-    for item in risk_followups.get('notices') or []:
-        if not isinstance(item, dict):
+        return index
+    for item in _iter_dicts(risk_followups.get('notices')):
+        subject = _safe_str(item.get('ticker')) or _safe_str(item.get('leg')) or '账户'
+        rule_key, rule_label = _canonical_risk_type(item.get('type'))
+        days = item.get('days_open') if _is_nonneg_int(item.get('days_open')) else None
+        due = _safe_str(item.get('review_at'))
+        breach_id = _safe_str(item.get('breach_id'))
+        if breach_id:
+            index['ids'].add(breach_id)
+        index['keys'].add((subject, rule_key, days, due))
+        index['rule_keys'].add((subject, rule_key))
+        index['legacy_keys'].add((subject, rule_label, days, due))
+    return index
+
+
+def _normalize_shown_risks(shown_risks, risk_followups=None) -> dict:
+    if isinstance(shown_risks, dict) and {'ids', 'keys', 'rule_keys', 'legacy_keys'} <= set(shown_risks):
+        return shown_risks
+    if shown_risks:
+        index = {'ids': set(), 'keys': set(), 'rule_keys': set(), 'legacy_keys': set()}
+        for item in shown_risks:
+            if isinstance(item, tuple) and len(item) == 4:
+                subject, rule_label, days, due = item
+                index['legacy_keys'].add((subject, rule_label, days, due))
+        return index
+    return _shown_risk_notices(risk_followups)
+
+
+def _has_structured_plan(plan_context, holding_policies, strategy_conflicts) -> bool:
+    if isinstance(plan_context, dict):
+        if plan_context.get('error') or plan_context.get('open_add_gate_error'):
+            return False
+        if isinstance(plan_context.get('open'), list):
+            return True
+    if isinstance(holding_policies, dict) and any(
+            isinstance(p, dict) and p.get('forbid_reduce_advice') is True
+            for p in holding_policies.values()):
+        return True
+    if isinstance(strategy_conflicts, (list, tuple)) and any(
+            isinstance(c, dict) and _safe_str(c.get('ticker'))
+            for c in strategy_conflicts):
+        return True
+    return False
+
+
+def _followups_usable(risk_followups) -> bool:
+    if not isinstance(risk_followups, dict):
+        return False
+    status = risk_followups.get('status')
+    if status is not None and status != 'ok':
+        return False
+    return isinstance(risk_followups.get('rows'), list)
+
+
+def _has_structured_risk(risk_followups, risk_debts) -> bool:
+    if _followups_usable(risk_followups):
+        return True
+    return isinstance(risk_debts, (list, tuple))
+
+
+def _format_plan_condition(row: dict) -> str:
+    cond = _safe_str(row.get('condition'))
+    detail = _safe_str(row.get('condition_detail'))
+    if cond in ('price_above', 'price_below'):
+        prefix = _PLAN_CONDITIONS[cond]
+        price = _fmt_price(row.get('condition_price'))
+        if price:
+            return prefix + price
+        return detail or prefix
+    if cond in _PLAN_CONDITIONS:
+        return _PLAN_CONDITIONS[cond]
+    if detail:
+        return detail
+    return cond
+
+
+def _format_execution_status(row: dict) -> str:
+    raw = _safe_str(row.get('execution_status'))
+    if not raw:
+        return _EXECUTION_STATUS['unknown']
+    return _EXECUTION_STATUS.get(raw, raw)
+
+
+def _hard_stop_tickers(risk_debts, risk_followups) -> set[str]:
+    tickers: set[str] = set()
+    for debt in _iter_dicts(risk_debts):
+        if _safe_str(debt.get('type')) in _HARD_STOP_TYPES:
+            tickers.update(_debt_targets(debt))
+    if _followups_usable(risk_followups):
+        for row in _iter_dicts(risk_followups.get('rows')):
+            if (_safe_str(row.get('type')) in _HARD_STOP_TYPES
+                    and _safe_str(row.get('state')) not in _CLOSED_RISK_STATES):
+                code = _safe_str(row.get('ticker'))
+                if code:
+                    tickers.add(code)
+    return tickers
+
+
+def _build_structured_plans(plan_context, holding_policies, risk_debts,
+                            risk_followups, strategy_conflicts) -> dict[str, list[dict]]:
+    plans: dict[str, list[dict]] = {}
+    policies = holding_policies if isinstance(holding_policies, dict) else {}
+    hard_stops = _hard_stop_tickers(risk_debts, risk_followups)
+
+    def add_entry(code: str, text: str, *, is_hard_stop: bool = False, prepend: bool = False):
+        items = plans.setdefault(code, [])
+        if any(item['text'] == text for item in items):
+            return
+        entry = {'text': text, 'is_hard_stop': is_hard_stop}
+        if prepend:
+            items.insert(0, entry)
+        else:
+            items.append(entry)
+
+    plan_ok = (isinstance(plan_context, dict)
+               and not plan_context.get('error')
+               and not plan_context.get('open_add_gate_error'))
+    today = _safe_str(plan_context.get('plan_date')) if plan_ok else ''
+    open_rows = plan_context.get('open') if plan_ok else None
+    for row in _iter_dicts(open_rows):
+        code = _safe_str(row.get('ticker'))
+        action = _safe_str(row.get('action'))
+        if not code or not action:
             continue
-        subject = item.get('ticker') or item.get('leg') or '账户'
-        rule = _DEBT_RULE.get(item.get('type'), '风控')
-        days = item.get('days_open')
-        due = str(item.get('review_at') or '')
-        shown.add((subject, rule, days, due))
-    return shown
+        policy = policies.get(code)
+        forbidden = isinstance(policy, dict) and policy.get('forbid_reduce_advice') is True
+        if action == 'hold_and_watch':
+            add_entry(code, '今日计划持有观察')
+            continue
+        if action == 'watch':
+            add_entry(code, '今日保留现金，观察不下单')
+            continue
+        shares = _positive_shares(row.get('shares'))
+        cond = _format_plan_condition(row)
+        exec_status = _format_execution_status(row)
+        row_date = _safe_str(row.get('plan_date'))
+        if action in ('cut', 'trim_on_rebound', 'reduce'):
+            is_stop = (action == 'cut'
+                       and _safe_str(row.get('driven_by')) == 'risk_rule'
+                       and code in hard_stops
+                       and not forbidden)
+            what = f'减仓{shares}股' if shares else ('清仓' if action == 'cut' else '减仓')
+            parts = ['硬止损已触发', what] if is_stop else [f'计划{what}']
+        elif action in _ACTIVE_ACTION_LABELS:
+            is_stop = False
+            label = _ACTIVE_ACTION_LABELS[action]
+            parts = [f'{label}{shares}股' if shares else label]
+        else:
+            is_stop = False
+            parts = [f'计划{action}{shares}股' if shares else f'计划{action}']
+        if cond:
+            parts.append(f'条件为{cond}')
+        parts.append(f'执行状态{exec_status}')
+        if today and row_date and row_date != today:
+            parts.append(f'{row_date} 挂起')
+        add_entry(code, ' · '.join(parts), is_hard_stop=is_stop)
+
+    for code, policy in policies.items():
+        clean = _safe_str(code)
+        if clean and isinstance(policy, dict) and policy.get('forbid_reduce_advice') is True:
+            add_entry(clean, '按策略不提供减仓建议', prepend=True)
+
+    for conflict in _iter_dicts(strategy_conflicts):
+        code = _safe_str(conflict.get('ticker'))
+        if not code:
+            continue
+        issue = _safe_str(conflict.get('issue'))
+        add_entry(code, _CONFLICT_LABELS.get(issue, '计划与持仓策略冲突，待复核'))
+
+    return plans
 
 
-def _format_plan_actions(items) -> list[str]:
+def _build_structured_risks(risk_followups, risk_debts) -> dict[str, list[dict]]:
+    risks: dict[str, list[dict]] = {}
+    if _followups_usable(risk_followups):
+        for row in _iter_dicts(risk_followups.get('rows')):
+            subject = _safe_str(row.get('ticker')) or _safe_str(row.get('leg')) or '账户'
+            rule_key, rule_label = _canonical_risk_type(row.get('type'))
+            breach_id = _safe_str(row.get('breach_id'))
+            days_open = row.get('days_open') if _is_nonneg_int(row.get('days_open')) else None
+            review_at = _safe_str(row.get('review_at'))
+            recurrence_count = (row.get('recurrence_count')
+                                if _is_nonneg_int(row.get('recurrence_count')) else None)
+            state = _safe_str(row.get('state'))
+            reason = _safe_str(row.get('reason'))
+            acknowledged = row.get('acknowledged') is True
+            decision_overdue = row.get('decision_overdue') is True
+            entries = risks.setdefault(subject, [])
+            dup = next((
+                e for e in entries
+                if (breach_id and e['breach_id'] == breach_id)
+                or (not breach_id and not e['breach_id']
+                    and e['rule_key'] == rule_key
+                    and e['days_open'] == days_open
+                    and e['review_at'] == review_at)
+            ), None)
+            if dup is not None:
+                continue
+            entries.append({
+                'breach_id': breach_id,
+                'rule_key': rule_key,
+                'rule_label': rule_label,
+                'days_open': days_open,
+                'review_at': review_at,
+                'recurrence_count': recurrence_count,
+                'state': state,
+                'reason': reason,
+                'acknowledged': acknowledged,
+                'decision_overdue': decision_overdue,
+                'has_followup': True,
+                'has_debt': False,
+                'is_open': state not in _CLOSED_RISK_STATES,
+            })
+
+    for debt in _iter_dicts(risk_debts):
+        rule_key, rule_label = _canonical_risk_type(debt.get('type'))
+        breach_id = _safe_str(debt.get('breach_id'))
+        days_open = debt.get('days_open') if _is_nonneg_int(debt.get('days_open')) else None
+        decision_overdue = debt.get('decision_overdue') is True
+        for subject in _debt_targets(debt):
+            entries = risks.setdefault(subject, [])
+            matched = next((
+                e for e in entries
+                if (breach_id and e['breach_id'] == breach_id)
+                or ((not breach_id or not e['breach_id']) and e['rule_key'] == rule_key)
+            ), None)
+            if matched is not None:
+                matched['has_debt'] = True
+                matched['is_open'] = True
+                if matched['days_open'] is None and days_open is not None:
+                    matched['days_open'] = days_open
+                matched['decision_overdue'] = matched['decision_overdue'] or decision_overdue
+            else:
+                entries.append({
+                    'breach_id': breach_id,
+                    'rule_key': rule_key,
+                    'rule_label': rule_label,
+                    'days_open': days_open,
+                    'review_at': '',
+                    'recurrence_count': None,
+                    'state': '',
+                    'reason': '',
+                    'acknowledged': False,
+                    'decision_overdue': decision_overdue,
+                    'has_followup': False,
+                    'has_debt': True,
+                    'is_open': True,
+                })
+    return risks
+
+
+def _format_structured_risk_cell(subject: str, entries: list[dict],
+                                 has_hard_stop_plan: bool, shown: dict) -> str:
+    if not entries:
+        return '—'
+    single_hard_stop = (has_hard_stop_plan
+                        and len(entries) == 1
+                        and entries[0]['rule_key'] == 'hard_stop')
+    notes = []
+    cited_top = False
+    for entry in entries:
+        in_top = (
+            bool(entry['breach_id'] and entry['breach_id'] in shown['ids'])
+            or (subject, entry['rule_key'], entry['days_open'], entry['review_at']) in shown['keys']
+            or (not entry['has_followup'] and (subject, entry['rule_key']) in shown['rule_keys'])
+        )
+        closed = entry['state'] in _CLOSED_RISK_STATES and not entry['has_debt']
+        if in_top:
+            cited_top = True
+            tags = []
+            if closed:
+                tags.append('已结')
+            elif entry['is_open']:
+                tags.append('未结')
+            if entry['recurrence_count'] is not None:
+                tags.append(f"累计 {entry['recurrence_count']} 次")
+            notes.append(f"{entry['rule_label']}（{' · '.join(tags)}）" if tags else entry['rule_label'])
+            continue
+
+        parts = []
+        if not single_hard_stop:
+            parts.append(entry['rule_label'])
+        if entry['days_open'] is not None:
+            parts.append(f"已挂账 {entry['days_open']} 天")
+        if entry['review_at']:
+            parts.append(f"{entry['review_at']} 复查")
+        if entry['recurrence_count'] is not None:
+            parts.append(f"累计 {entry['recurrence_count']} 次")
+        if entry['reason']:
+            parts.append(entry['reason'])
+        if entry['acknowledged'] and entry['state'] != 'watch':
+            parts.append('已确认承担')
+
+        has_details = len(parts) > (0 if single_hard_stop else 1)
+        if closed:
+            parts.append('已结案')
+        elif entry['state'] == 'watch':
+            parts.append('观察未结')
+        elif entry['is_open']:
+            if has_details:
+                parts.append('尚未结案')
+            elif single_hard_stop:
+                parts = ['尚未结案']
+            elif has_hard_stop_plan and entry['rule_key'] == 'hard_stop':
+                parts = ['硬止损尚未结案']
+            else:
+                parts = [f"{entry['rule_label']}已触发，尚未结案"]
+        notes.append(' · '.join(parts))
+
+    text = '；'.join(notes)
+    if text and cited_top:
+        text += ' · 详见上方风险待复查'
+    return text or '—'
+
+
+def _structured_claim_echoes(plan_context, holding_policies, risk_followups,
+                             risk_debts) -> tuple[set[str], set[str]]:
+    """Forward-project exact claim strings emitted by `prose_claims` for these inputs.
+
+    Used strictly to suppress already-rendered duplicate claim echoes in prose
+    when `suppressed_claim_lines` was not supplied by `ClaimRenderer`. Never
+    extracts data or semantics from prose text.
+    """
+    action_echoes: set[str] = set()
+    risk_echoes: set[str] = set()
+    policies = holding_policies if isinstance(holding_policies, dict) else {}
+    hard_stops = _hard_stop_tickers(risk_debts, risk_followups)
+
+    for code, policy in policies.items():
+        clean = _safe_str(code)
+        if clean and isinstance(policy, dict) and policy.get('forbid_reduce_advice') is True:
+            action_echoes.add(f'{clean} 按策略不提供减仓建议')
+
+    if (isinstance(plan_context, dict)
+            and not plan_context.get('error')
+            and not plan_context.get('open_add_gate_error')):
+        for row in _iter_dicts(plan_context.get('open')):
+            code = _safe_str(row.get('ticker'))
+            action = _safe_str(row.get('action'))
+            if not code or not action:
+                continue
+            if action == 'hold_and_watch':
+                action_echoes.add(f'{code} 今日计划持有观察')
+            elif action == 'watch':
+                action_echoes.add(f'{code} 今日保留现金，观察不下单')
+            elif action in ('cut', 'trim_on_rebound', 'reduce'):
+                shares = _positive_shares(row.get('shares'))
+                conds = []
+                cond = _format_plan_condition(row)
+                if cond:
+                    conds.append(cond)
+                raw_cond = _safe_str(row.get('condition'))
+                raw_price = row.get('condition_price')
+                if (raw_cond in ('price_above', 'price_below')
+                        and type(raw_price) in (int, float) and isfinite(raw_price) and raw_price > 0):
+                    raw_str = _PLAN_CONDITIONS[raw_cond] + str(raw_price)
+                    if raw_str not in conds:
+                        conds.append(raw_str)
+                if shares and conds:
+                    for c in conds:
+                        action_echoes.add(f'{code} 计划减仓{shares}股，条件为{c}，执行状态未回填')
+                        if action == 'cut' and _safe_str(row.get('driven_by')) == 'risk_rule' and code in hard_stops:
+                            action_echoes.add(
+                                f'{code} 硬止损已触发，计划减仓{shares}股，条件为{c}，执行状态未回填'
+                            )
+
+    if _followups_usable(risk_followups):
+        for row in _iter_dicts(risk_followups.get('rows')):
+            code = _safe_str(row.get('ticker'))
+            _, rule_label = _canonical_risk_type(row.get('type'))
+            days = row.get('days_open')
+            due = _safe_str(row.get('review_at'))
+            count = row.get('recurrence_count')
+            if code and due and _is_nonneg_int(days) and _is_nonneg_int(count):
+                risk_echoes.add(f'{code} {rule_label} · 已挂账 {days} 天，{due} 复查，累计 {count} 次')
+
+    for debt in _iter_dicts(risk_debts):
+        _, rule_label = _canonical_risk_type(debt.get('type'))
+        for target in _debt_targets(debt):
+            risk_echoes.add(f'{target} {rule_label}已触发，尚未结案')
+
+    return action_echoes, risk_echoes
+
+
+def _filter_section_commentary(section_lines: list[str], echoes: set[str]) -> list[str]:
+    kept = []
+    for line in section_lines:
+        stripped = line.strip()
+        if stripped and (stripped in echoes or stripped.removesuffix('。').rstrip() in echoes):
+            continue
+        kept.append(line)
+    while kept and not kept[0].strip():
+        kept.pop(0)
+    while kept and not kept[-1].strip():
+        kept.pop()
+    return kept
+
+
+def _append_trailing_lines(out: list[str], tail: list[str]) -> None:
+    if not tail:
+        return
+    if out and out[-1].strip() and tail[0].strip():
+        out.append('')
+    out.extend(tail)
+
+
+def _section_bounds(lines: list[str], headings: list[int], heading_pos: int) -> int:
+    idx = headings.index(heading_pos)
+    return headings[idx + 1] if idx + 1 < len(headings) else len(lines)
+
+
+def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_policies,
+                                 risk_followups, risk_debts, strategy_conflicts,
+                                 shown: dict, suppressed_claim_lines=None) -> tuple[list[str], set[str]]:
+    """Build action/risk tables directly from structured inputs; keep prose commentary."""
+    has_plan = _has_structured_plan(plan_context, holding_policies, strategy_conflicts)
+    has_risk = _has_structured_risk(risk_followups, risk_debts)
+    if not has_plan and not has_risk:
+        return _legacy_merge_plan_risks_from_text(lines, shown=shown), set()
+
+    action_hdr, risk_hdr = '**操作建议**', '**风险提示**'
+    headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
+    has_action_sec = lines.count(action_hdr) == 1
+    has_risk_sec = lines.count(risk_hdr) == 1
+
+    action_echoes, risk_echoes = _structured_claim_echoes(
+        plan_context, holding_policies, risk_followups, risk_debts)
+    if isinstance(suppressed_claim_lines, dict):
+        action_echoes |= set(suppressed_claim_lines.get('action') or ())
+        risk_echoes |= set(suppressed_claim_lines.get('risk') or ())
+
+    structured_plans = (_build_structured_plans(
+        plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts)
+        if has_plan else {})
+    structured_risks = (_build_structured_risks(risk_followups, risk_debts)
+                        if has_risk else {})
+
+    handled: set[str] = set()
+    if has_plan:
+        handled.add(action_hdr)
+    if has_risk:
+        handled.add(risk_hdr)
+
+    # Case 1: Adjacent **操作建议** and **风险提示** -> merged **操作建议与风险提示** table.
+    if has_action_sec and has_risk_sec:
+        start, split = lines.index(action_hdr), lines.index(risk_hdr)
+        if headings.index(split) == headings.index(start) + 1:
+            end = _section_bounds(lines, headings, split)
+            legacy_plans = {}
+            legacy_risks = {}
+            if has_plan:
+                plan_commentary = _filter_section_commentary(lines[start + 1:split], action_echoes)
+            else:
+                plan_end = _legacy_read_plan_rows(lines, start + 1, split, legacy_plans)
+                plan_commentary = lines[plan_end:split]
+            if has_risk:
+                risk_commentary = _filter_section_commentary(lines[split + 1:end], risk_echoes)
+            else:
+                risk_end = _legacy_read_risk_rows(lines, split + 1, end, legacy_risks)
+                risk_commentary = lines[risk_end:end]
+
+            plan_tickers = list(structured_plans) if has_plan else list(legacy_plans)
+            risk_tickers = list(structured_risks) if has_risk else list(legacy_risks)
+            all_tickers = list(dict.fromkeys([*plan_tickers, *risk_tickers]))
+            if not all_tickers:
+                return lines, handled
+
+            rows = []
+            for code in all_tickers:
+                if has_plan:
+                    plan_items = structured_plans.get(code, [])
+                    action_texts = [item['text'] for item in plan_items]
+                    has_hard_stop = any(item['is_hard_stop'] for item in plan_items)
+                else:
+                    action_texts = _legacy_format_plan_actions(legacy_plans.get(code, []))
+                    has_hard_stop = any(item[0] == 'stop' for item in legacy_plans.get(code, []))
+                if has_risk:
+                    risk_text = _format_structured_risk_cell(
+                        code, structured_risks.get(code, []), has_hard_stop, shown)
+                else:
+                    risk_text = _legacy_format_risk_notes(
+                        code, legacy_risks.get(code, []), has_hard_stop, shown)
+                rows.append((code, '；'.join(action_texts) or '—', risk_text))
+
+            grid = _table(['标的', '计划与执行', '风险记录'], rows)
+            out = [*lines[:start], '**操作建议与风险提示**', '', *grid]
+            if plan_commentary:
+                out.extend(['', *plan_commentary])
+            if risk_commentary:
+                out.extend(['', *risk_commentary])
+            _append_trailing_lines(out, lines[end:])
+            return out, handled | {action_hdr, risk_hdr}
+
+    # Case 2 & 3: Standalone or non-adjacent **操作建议** / **风险提示** sections.
+    # Process in descending index order so splicing never shifts earlier headings.
+    targets = []
+    if has_action_sec and has_plan:
+        targets.append((lines.index(action_hdr), 'action'))
+    if has_risk_sec and has_risk:
+        targets.append((lines.index(risk_hdr), 'risk'))
+    if not targets:
+        return lines, handled
+
+    out = list(lines)
+    for start, kind in sorted(targets, key=lambda pair: pair[0], reverse=True):
+        cur_headings = [i for i, line in enumerate(out) if line.startswith('**') and line.endswith('**')]
+        end = _section_bounds(out, cur_headings, start)
+        if kind == 'action':
+            commentary = _filter_section_commentary(out[start + 1:end], action_echoes)
+            include_risks = (not has_risk_sec) and bool(structured_risks)
+            all_tickers = (list(dict.fromkeys([*structured_plans, *structured_risks]))
+                           if include_risks else list(structured_plans))
+            if not all_tickers:
+                continue
+            if include_risks:
+                rows = []
+                for code in all_tickers:
+                    plan_items = structured_plans.get(code, [])
+                    action_texts = [item['text'] for item in plan_items]
+                    has_hard_stop = any(item['is_hard_stop'] for item in plan_items)
+                    risk_text = _format_structured_risk_cell(
+                        code, structured_risks.get(code, []), has_hard_stop, shown)
+                    rows.append((code, '；'.join(action_texts) or '—', risk_text))
+                grid = _table(['标的', '计划与执行', '风险记录'], rows)
+                header = '**操作建议与风险提示**'
+            else:
+                rows = [(code, '；'.join(item['text'] for item in items) or '—')
+                        for code, items in structured_plans.items()]
+                grid = _table(['标的', '计划与执行'], rows)
+                header = action_hdr
+        else:
+            commentary = _filter_section_commentary(out[start + 1:end], risk_echoes)
+            if not structured_risks:
+                continue
+            rows = [(code, _format_structured_risk_cell(code, entries, False, shown))
+                    for code, entries in structured_risks.items()]
+            grid = _table(['标的', '风险记录'], rows)
+            header = risk_hdr
+        replacement = [header, '', *grid]
+        if commentary:
+            replacement.extend(['', *commentary])
+        tail = out[end:]
+        new_out = [*out[:start], *replacement]
+        _append_trailing_lines(new_out, tail)
+        out = new_out
+    return out, handled
+
+
+# ── Quarantined legacy fallback (historical / degraded inputs WITHOUT structured
+# plan_context / risk_followups / risk_debts ONLY — NEVER used as primary logic) ──
+
+_LEGACY_PLAN_ORDER = re.compile(r'(?:(硬止损已触发)，)?计划([^，]+)，条件为([^，]+)，执行状态(.+)')
+_LEGACY_HOLD_PLANS = frozenset({'今日计划持有观察', '今日保留现金，观察不下单', '按策略不提供减仓建议'})
+_LEGACY_RISK_RECORD = re.compile(r'([^ ]+) · 已挂账 (\d+) 天，(.+) 复查，(累计 \d+ 次)')
+_LEGACY_RISK_BREACH = re.compile(r'([^ ，]+)已触发，尚未结案')
+
+
+def _legacy_read_plan_rows(lines: list[str], pos: int, limit: int, target: dict) -> int:
+    while pos < limit and not lines[pos]:
+        pos += 1
+    while pos < limit:
+        code, _, detail = lines[pos].partition(' ')
+        if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
+            break
+        trade = _LEGACY_PLAN_ORDER.fullmatch(detail)
+        if trade:
+            trigger, what, cond, status = trade.groups()
+            item = ('stop' if trigger else 'reduce', what, cond, status)
+        elif detail in _LEGACY_HOLD_PLANS:
+            item = ('text', detail)
+        else:
+            break
+        target.setdefault(code, []).append(item)
+        pos += 1
+    return pos
+
+
+def _legacy_read_risk_rows(lines: list[str], pos: int, limit: int, target: dict) -> int:
+    while pos < limit and not lines[pos]:
+        pos += 1
+    while pos < limit:
+        code, _, detail = lines[pos].partition(' ')
+        if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
+            break
+        record = _LEGACY_RISK_RECORD.fullmatch(detail)
+        if record:
+            rule, days_str, review_at, count_str = record.groups()
+            item = ('record', rule, int(days_str), review_at, count_str)
+        elif breach := _LEGACY_RISK_BREACH.fullmatch(detail):
+            item = ('breach', breach[1])
+        else:
+            break
+        target.setdefault(code, []).append(item)
+        pos += 1
+    return pos
+
+
+def _legacy_format_plan_actions(items) -> list[str]:
     stop_keys = {(w, c, s) for kind, *rest in items if kind == 'stop' for w, c, s in [rest]}
     actions = []
     for kind, *rest in items:
@@ -858,7 +1684,8 @@ def _format_plan_actions(items) -> list[str]:
     return actions
 
 
-def _format_risk_notes(code, items, actions, shown_risks) -> str:
+def _legacy_format_risk_notes(code, items, has_stop_action: bool, shown: dict) -> str:
+    shown_legacy = shown['legacy_keys']
     by_rule: dict[str, dict] = {}
     for kind, *rest in items:
         rule = rest[0]
@@ -869,7 +1696,6 @@ def _format_risk_notes(code, items, actions, shown_risks) -> str:
                 entry['recs'].append(rec)
         else:
             entry['breach'] = True
-    has_stop_action = any(a.startswith('硬止损已触发 · ') for a in actions)
     single_hard_stop = has_stop_action and list(by_rule) == ['硬止损']
     notes = []
     cited_top = False
@@ -877,7 +1703,7 @@ def _format_risk_notes(code, items, actions, shown_risks) -> str:
         recs, has_breach = entry['recs'], entry['breach']
         if recs:
             for days, review_at, count_str in recs:
-                if (code, rule, days, review_at) in shown_risks:
+                if (code, rule, days, review_at) in shown_legacy:
                     cited_top = True
                     status = '未结 · ' if has_breach else ''
                     notes.append(f'{rule}（{status}{count_str}）')
@@ -886,7 +1712,7 @@ def _format_risk_notes(code, items, actions, shown_risks) -> str:
                     suffix = ' · 尚未结案' if has_breach else ''
                     notes.append(f'{prefix}已挂账 {days} 天 · {review_at} 复查 · {count_str}{suffix}')
         elif has_breach:
-            if any(s[0] == code and s[1] == rule for s in shown_risks):
+            if any(s[0] == code and s[1] == rule for s in shown_legacy):
                 cited_top = True
                 notes.append(f'{rule}（未结）')
             elif single_hard_stop:
@@ -901,8 +1727,8 @@ def _format_risk_notes(code, items, actions, shown_risks) -> str:
     return text or '—'
 
 
-def _merge_plan_risks(lines, *, shown_risks=()):
-    """Merge only adjacent sections with structured leading rows. Keep commentary in order."""
+def _legacy_merge_plan_risks_from_text(lines: list[str], *, shown: dict) -> list[str]:
+    """Quarantined fallback: merge adjacent prose sections when structured context is absent."""
     action, risk = '**操作建议**', '**风险提示**'
     headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
     if lines.count(action) != 1 or lines.count(risk) != 1:
@@ -910,51 +1736,57 @@ def _merge_plan_risks(lines, *, shown_risks=()):
     start, split = lines.index(action), lines.index(risk)
     if headings.index(split) != headings.index(start) + 1:
         return lines
+    end = _section_bounds(lines, headings, split)
 
     plans, risks = {}, {}
-
-    def read_rows(pos, target):
-        while pos < len(lines) and not lines[pos]:
-            pos += 1
-        while pos < len(lines):
-            code, _, detail = lines[pos].partition(' ')
-            if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
-                break
-            if target is plans:
-                trade = _PLAN_ORDER.fullmatch(detail)
-                if trade:
-                    trigger, what, cond, status = trade.groups()
-                    item = ('stop' if trigger else 'reduce', what, cond, status)
-                elif detail in _HOLD_PLANS:
-                    item = ('text', detail)
-                else:
-                    break
-            else:
-                record = _RISK_RECORD.fullmatch(detail)
-                if record:
-                    rule, days_str, review_at, count_str = record.groups()
-                    item = ('record', rule, int(days_str), review_at, count_str)
-                elif breach := _RISK_BREACH.fullmatch(detail):
-                    item = ('breach', breach[1])
-                else:
-                    break
-            target.setdefault(code, []).append(item)
-            pos += 1
-        return pos
-
-    plan_end = read_rows(start + 1, plans)
-    risk_end = read_rows(split + 1, risks)
+    plan_end = _legacy_read_plan_rows(lines, start + 1, split, plans)
+    risk_end = _legacy_read_risk_rows(lines, split + 1, end, risks)
     if not plans or not risks:
         return lines
-    shown = set(shown_risks)
     rows = []
     for code in dict.fromkeys([*plans, *risks]):
-        actions = _format_plan_actions(plans.get(code, []))
-        notes = _format_risk_notes(code, risks.get(code, []), actions, shown)
+        actions = _legacy_format_plan_actions(plans.get(code, []))
+        has_stop = any(item[0] == 'stop' for item in plans.get(code, []))
+        notes = _legacy_format_risk_notes(code, risks.get(code, []), has_stop, shown)
         rows.append((code, '；'.join(actions) or '—', notes))
     grid = _table(['标的', '计划与执行', '风险记录'], rows)
     return [*lines[:start], '**操作建议与风险提示**', '', *grid, '',
             *lines[plan_end:split], '', *lines[risk_end:]]
+
+
+def _legacy_parse_section_row(section_name: str, code: str, detail: str, shown: dict):
+    """Quarantined fallback for standalone **操作建议** / **风险提示** without structured context."""
+    shown_legacy = shown['legacy_keys']
+    if section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
+        trade = _LEGACY_PLAN_ORDER.fullmatch(detail)
+        records = []
+        if trade:
+            trigger, what, cond, status = trade.groups()
+            pairs = [('触发', trigger)] if trigger else []
+            pairs.extend([('计划', what), ('条件', cond), ('执行状态', status)])
+            records = [(code, label, value) for label, value in pairs]
+        elif detail in ('今日计划持有观察', '今日保留现金，观察不下单'):
+            records.append((code, '今日计划', detail.removeprefix('今日计划').removeprefix('今日')))
+        elif detail == '按策略不提供减仓建议':
+            records.append((code, '按策略', '不提供减仓建议'))
+        if records:
+            return ['标的', '项目', '内容'], records
+    elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
+        risk = _LEGACY_RISK_RECORD.fullmatch(detail)
+        if risk:
+            rule, days_str, review_at, count_str = risk.groups()
+            if (code, rule, int(days_str), review_at) in shown_legacy:
+                records = [(code, rule, f'{count_str} · 详见上方风险待复查')]
+            else:
+                records = [(code, rule, value) for value in
+                           (f'已挂账 {days_str} 天', f'{review_at} 复查', count_str)]
+            return ['标的', '风险', '记录'], records
+        if breach := _LEGACY_RISK_BREACH.fullmatch(detail):
+            rule = breach[1]
+            if any(s[0] == code and s[1] == rule for s in shown_legacy):
+                return ['标的', '风险', '记录'], [(code, rule, '未结 · 详见上方风险待复查')]
+            return ['标的', '风险', '记录'], [(code, rule, '已触发，尚未结案')]
+    return None, []
 
 
 def _is_prose_bullet(line: str) -> bool:
@@ -963,10 +1795,22 @@ def _is_prose_bullet(line: str) -> bool:
             and not any(tag in line for tag in _PEER_TAGS))
 
 
-def _report_points(body, table, *, shown_risks=()):
+def _report_points(body, table, *, shown_risks=(), plan_context=None,
+                   holding_policies=None, risk_followups=None, risk_debts=None,
+                   strategy_conflicts=None, suppressed_claim_lines=None):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
-    shown = set(shown_risks)
+    shown = _normalize_shown_risks(shown_risks, risk_followups)
+    merged_lines, structured_sections = _merge_structured_plan_risks(
+        body.splitlines(),
+        plan_context=plan_context,
+        holding_policies=holding_policies,
+        risk_followups=risk_followups,
+        risk_debts=risk_debts,
+        strategy_conflicts=strategy_conflicts,
+        shown=shown,
+        suppressed_claim_lines=suppressed_claim_lines,
+    )
     out, rows = [], []
     section_name = headers = None
 
@@ -975,7 +1819,7 @@ def _report_points(body, table, *, shown_risks=()):
             out.extend(['', *_table(headers, rows), ''])
             rows.clear()
 
-    for line in _merge_plan_risks(body.splitlines(), shown_risks=shown):
+    for line in merged_lines:
         if line.startswith('**') and line.endswith('**'):
             section_name = line
         code, _, detail = line.partition(' ')
@@ -991,36 +1835,8 @@ def _report_points(body, table, *, shown_risks=()):
                     continue
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((code, price, change + '%'))
-        elif section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-            trade = _PLAN_ORDER.fullmatch(detail)
-            if trade:
-                trigger, what, cond, status = trade.groups()
-                pairs = [('触发', trigger)] if trigger else []
-                pairs.extend([('计划', what), ('条件', cond), ('执行状态', status)])
-                records = [(code, label, value) for label, value in pairs]
-            elif detail in ('今日计划持有观察', '今日保留现金，观察不下单'):
-                records.append((code, '今日计划', detail.removeprefix('今日计划').removeprefix('今日')))
-            elif detail == '按策略不提供减仓建议':
-                records.append((code, '按策略', '不提供减仓建议'))
-            if records:
-                columns = ['标的', '项目', '内容']
-        elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-            risk = _RISK_RECORD.fullmatch(detail)
-            if risk:
-                rule, days_str, review_at, count_str = risk.groups()
-                columns = ['标的', '风险', '记录']
-                if (code, rule, int(days_str), review_at) in shown:
-                    records = [(code, rule, f'{count_str} · 详见上方风险待复查')]
-                else:
-                    records = [(code, rule, value) for value in
-                               (f'已挂账 {days_str} 天', f'{review_at} 复查', count_str)]
-            elif breach := _RISK_BREACH.fullmatch(detail):
-                columns = ['标的', '风险', '记录']
-                rule = breach[1]
-                if any(s[0] == code and s[1] == rule for s in shown):
-                    records.append((code, rule, '未结 · 详见上方风险待复查'))
-                else:
-                    records.append((code, rule, '已触发，尚未结案'))
+        elif section_name in ('**操作建议**', '**风险提示**') and section_name not in structured_sections:
+            columns, records = _legacy_parse_section_row(section_name, code, detail, shown)
         elif section_name == '**情绪面**':
             if re.fullmatch(r'(?:异动标的 )?[A-Z0-9.-]+', line):
                 line = f'**{line}**'
@@ -1071,7 +1887,9 @@ def _signal_detail(detail, returns):
 
 
 def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
-                  debts_error=None, session_review=None, risk_followups=None) -> str:
+                  debts_error=None, session_review=None, risk_followups=None,
+                  plan_context=None, holding_policies=None, risk_debts=None,
+                  strategy_conflicts=None, suppressed_claim_lines=None) -> str:
     """The open/mid/pm/close card. `held` and `debts` are the same inputs the
     intraday card gets (`plans.plan_holds`, `risk.open_debts`), so a stop is a
     to-do, a held stance or an owed exit by one rule on both."""
@@ -1121,8 +1939,17 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                + (' · ' + '；'.join(clean_headline(t) for t in item['titles'] if clean_headline(t))
                   if item['titles'] else ''))
         for item in parts['news']])
-    body = _report_points(prose_markdown(prose), parts['table'],
-                          shown_risks=_shown_risk_notices(risk_followups))
+    body = _report_points(
+        prose_markdown(prose),
+        parts['table'],
+        shown_risks=_shown_risk_notices(risk_followups),
+        plan_context=plan_context,
+        holding_policies=holding_policies,
+        risk_followups=risk_followups,
+        risk_debts=risk_debts,
+        strategy_conflicts=strategy_conflicts,
+        suppressed_claim_lines=suppressed_claim_lines,
+    )
     if body and body.strip() != JUDGMENT:
         if JUDGMENT not in body.splitlines():
             lines += ['', JUDGMENT]

@@ -289,7 +289,7 @@ def _unusable_context(ctx):
     return None
 
 
-def assemble_message(ctx, prose):
+def assemble_message(ctx, prose, *, suppressed_claim_lines=None):
     """Build the delivered report from harness-owned data + model-owned prose.
 
     The 2026-07-24 incident happened because the deterministic data block made a
@@ -308,14 +308,20 @@ def assemble_message(ctx, prose):
     from clawock.harness.chat_card import render_report
     from clawock.decision.plans import plan_holds
     review = ctx.get('risk_followups')
-    legacy_debts = 'notices' not in (review or {})
+    legacy_debts = not (isinstance(review, dict) and 'notices' in review)
+    raw_debts = None if ctx.get('risk_debts_error') else ctx.get('risk_debts')
     return render_report(ctx.get('title', '').strip(),
                          (ctx.get('raw_wechat_block') or '').strip(), prose,
                          held=plan_holds(ctx.get('plan_context')),
                          debts=(ctx.get('risk_debts') or ()) if legacy_debts else (),
                          debts_error=ctx.get('risk_debts_error') if legacy_debts else None,
                          session_review=ctx.get('session_review'),
-                         risk_followups=review)
+                         risk_followups=review,
+                         plan_context=ctx.get('plan_context'),
+                         holding_policies=None if ctx.get('holding_policies_error') else ctx.get('holding_policies'),
+                         risk_debts=raw_debts,
+                         strategy_conflicts=ctx.get('strategy_conflicts'),
+                         suppressed_claim_lines=suppressed_claim_lines)
 
 
 def fallback_block(ctx):
@@ -523,7 +529,7 @@ def _reference_coverage(draft, rendered, ctx, renderer):
 def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False):
     """Resolve authored references before assembling and checking the reader text."""
     ctx = with_compute_receipts(ctx, workspace)
-    issues, action_lines = [], ()
+    issues, action_lines, suppressed_claim_lines = [], (), None
     if prose_claims.enabled(ctx):
         from clawock.decision.plans import plan_holds
 
@@ -533,9 +539,10 @@ def prepare_report(ctx, draft, workspace, *, validator=validate, narrative=False
         authored = draft
         draft = renderer.render(authored, '报告', narrative=narrative, report_labels=True)
         action_lines = renderer.action_lines
+        suppressed_claim_lines = renderer.section_claim_lines
         coverage = [] if narrative else _reference_coverage(authored, draft, ctx, renderer)
         issues = [*renderer.issues, *renderer.advisories, *coverage]
-    body = assemble_message(ctx, draft)
+    body = assemble_message(ctx, draft, suppressed_claim_lines=suppressed_claim_lines)
     options = dict(narrative=narrative, action_lines=action_lines) if narrative or action_lines else {}
     checked = validator(body, ctx, draft, **options)
     return body, [*issues, *checked]
