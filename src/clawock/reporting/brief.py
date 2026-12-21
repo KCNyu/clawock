@@ -665,7 +665,7 @@ def _preferred_line(key, item, catalog):
 
 def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = False) -> list[str]:
     """Hard postflight obligations, each with the token that satisfies it."""
-    out = ["- 行情覆盖计数须配指标名称，不要单独成行。异动代码和整行声明可独占一行。", "- ▎情绪面"]
+    out = ["- 异动代码令牌独占一行时自动显示标的标签。行情计数请按示例写成完整句。", "- ▎情绪面"]
     movers = []
     for index, row in enumerate(context.get("anomalies") or []):
         if isinstance(row, dict) and row.get("ticker"):
@@ -728,6 +728,10 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         token = next(("{{" + key + "}}" for key, item in catalog.items()
                       if key.startswith(fields[0] + ".") and _preferred_line(key, item, catalog)), "") or _first_id(refs, catalog, fields[0])
         if token:
+            if fields[0] == "quote_coverage" and "quote_coverage.refreshed" in catalog:
+                token = "已刷新行情 {{quote_coverage.refreshed}} 只"
+                if "quote_coverage.active" in catalog:
+                    token += "，在场持仓 {{quote_coverage.active}} 只"
             out.append(f"- {section}：至少引用一条 {fields[0]} 的令牌，例如 {token}")
     policies = context.get("holding_policies") or {}
     forbidden = sorted(

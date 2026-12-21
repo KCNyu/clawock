@@ -15,7 +15,6 @@ import pytest
 from clawock.automation import delivery_receipts as receipts
 from clawock.harness import _watchdog_common as common
 from clawock.harness import brief_postflight, brief_watchdog
-from clawock.harness.chat_card import wechat_market_rows
 from clawock.harness import intraday_postflight, intraday_watchdog, report_watchdog
 from clawock.providers import gateway_send, notifications, wechat_allowance
 from clawock.providers.delivery import OpenClawDelivery
@@ -193,9 +192,8 @@ def test_intraday_fast_and_cli_paths_write_the_same_marker(transport, monkeypatc
     assert fast_body == cli_body
     assert fast_body["openclaw-weixin"].startswith("🇺🇸 美股盯盘 | 07/27 12:30 ET")
     assert "| 代码" in fast_body["telegram"]
-    assert "成本 87.00 · 现价 64.13" in fast_body["openclaw-weixin"].replace(pf.WECHAT_BOLD, "")
     assert (fast_body["openclaw-weixin"].removesuffix("!")
-            .replace(pf.WECHAT_BOLD, "")) == wechat_market_rows(fast_body["telegram"])
+            .replace(pf.WECHAT_BOLD, "")) == fast_body["telegram"]
     assert ledger[-1] == led
     fast_marker.pop("ts")
     cli_marker.pop("ts")

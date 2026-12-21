@@ -108,6 +108,7 @@ def test_brief_states_the_news_and_mover_obligations():
     brief = build_brief(ctx, catalog, market="hk", phase="pm", budget=3800)
     assert "逐票资讯至少一条" in brief
     assert "异动标的各引一次" in brief
+    assert "已刷新行情 {{quote_coverage.refreshed}} 只，在场持仓 {{quote_coverage.active}} 只" in brief
     assert "00100" in brief
 
 

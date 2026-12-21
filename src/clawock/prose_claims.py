@@ -1030,7 +1030,7 @@ class ClaimRenderer:
         return '；请改为说明证据缺口'
 
     def render(self, text, label, *, decision=None, ticker=None, scope=None,
-               dense_measurements=True, narrative=False):
+               dense_measurements=True, narrative=False, report_labels=False):
         if not isinstance(text, str):
             return text
         roots = self.roots if decision is None else {**self.roots, 'decision': decision}
@@ -1110,6 +1110,18 @@ class ClaimRenderer:
                     seen.update(cite_keys)
                 if match[1].startswith(('/decision/trim_at_mark/', '/decision/trim_at_trigger/')):
                     self.references.append(match[1].partition('|')[0])
+                # Name scalar fields at expansion, before recording the verified
+                # line. Inline references already have author-supplied context.
+                if report_labels and not mode:
+                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                    after = text[match.end():].split('\n', 1)[0]
+                    if not before.strip() and not after.strip():
+                        if pointer == '/ctx/quote_coverage/refreshed':
+                            return f'已刷新行情 {value} 只'
+                        if pointer == '/ctx/quote_coverage/active':
+                            return f'在场持仓 {value} 只'
+                        if pointer.startswith('/ctx/anomalies/') and pointer.endswith('/ticker'):
+                            return f'异动标的 {value}'
                 return value
             except ValueError as exc:
                 hint = self._reference_hint(match[1], exc, roots) if isinstance(exc, MissingField) else ''
