@@ -778,6 +778,29 @@ def prose_markdown(prose: str) -> str:
     return '\n'.join(out).strip()
 
 
+def _holding_returns(table):
+    rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
+    if not rows or rows[0][:1] != ['代码'] or not {'今日', '浮%'} <= set(rows[0]):
+        return {}
+    day, pnl = rows[0].index('今日'), rows[0].index('浮%')
+    return {row[0]: (row[day], row[pnl]) for row in rows[2:] if len(row) == len(rows[0])}
+
+
+def _signal_detail(detail, returns):
+    """Remove only a matching analyzer quote. HK includes a name, US does not."""
+    quote = re.fullmatch(r'(?:(.+?)\s*\|\s*)?今日([+-]\d+\.\d%) 浮([+-]\d+\.\d%)', detail)
+    if not quote or not returns:
+        return detail
+    name, day, pnl = quote.groups()
+    holding_day, holding_pnl = returns
+    if pnl != holding_pnl or not re.fullmatch(r'[+-]\d+\.\d{1,2}%', holding_day):
+        return detail
+    # A two-decimal holding and a one-decimal signal can straddle a rounding tie.
+    if abs(float(day[:-1]) - float(holding_day[:-1])) > 0.050001:
+        return detail
+    return name or ''
+
+
 def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                   debts_error=None, session_review=None, risk_followups=None) -> str:
     """The open/mid/pm/close card. `held` and `debts` are the same inputs the
@@ -809,15 +832,21 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
     lines += review_sections(session_review, risk_followups, compact=True)
 
+    returns = _holding_returns(parts['table'])
+
     def signal_row(sig):
-        stance = (f' · {HELD_BY_PLAN}' if sig['kind'].startswith('STOP')
-                  and sig['ticker'] in held else '')
-        detail = '；'.join([sig['detail'], *sig['reasons']])
-        return sig['ticker'], sig['kind'] + stance, detail
+        notes = []
+        if sig['kind'].startswith('STOP') and sig['ticker'] in held:
+            notes.append(HELD_BY_PLAN)
+        detail = _signal_detail(sig['detail'], returns.get(sig['ticker']))
+        if detail:
+            notes.append(detail)
+        notes.extend(sig['reasons'])
+        return sig['ticker'], sig['kind'], ' · '.join(notes) or '—'
 
     signals = [signal_row(sig) for sig in parts['signals']
                if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)]
-    lines += _event_section(SIGNALS, _table(['代码', '信号', '观察'], signals))
+    lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], signals))
     lines += section(NEWS, [
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
                + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
