@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T02:31:35Z",
+  "generated_at": "2026-12-21T16:00:52Z",
   "site": "https://kcnyu.github.io/clawock/",
   "note": "windows are fixed-length and end on the last complete day, so consecutive snapshots do not overlap and may be compared directly. `days_with_data` below `days` means GSC had not filled the tail.",
   "snapshots": [
@@ -2647,6 +2647,148 @@
         },
         {
           "date": "2026-12-11",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        }
+      ]
+    },
+    {
+      "as_of": "2026-12-18",
+      "captured_at": "2026-12-21T16:00:52Z",
+      "windows": {
+        "7": {
+          "start": "2026-12-12",
+          "end": "2026-12-18",
+          "days": 7,
+          "complete": true,
+          "days_with_data": 7,
+          "impressions": 1,
+          "clicks": 0,
+          "position": 6.0
+        },
+        "28": {
+          "start": "2026-11-21",
+          "end": "2026-12-18",
+          "days": 28,
+          "complete": true,
+          "days_with_data": 28,
+          "impressions": 8,
+          "clicks": 0,
+          "position": 9.25
+        }
+      },
+      "queries": {
+        "reported": 0,
+        "top": []
+      },
+      "pages_with_impressions": 1,
+      "published_urls": 182,
+      "sitemap": {
+        "path": "https://kcnyu.github.io/clawock/sitemap.xml",
+        "lastSubmitted": "2026-08-16T13:59:14.645Z",
+        "lastDownloaded": null,
+        "isPending": true,
+        "errors": "0"
+      },
+      "coverage": {
+        "/": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "lastCrawlTime": "2026-12-10T02:18:06Z"
+        },
+        "briefs.html": {
+          "verdict": "NEUTRAL",
+          "coverageState": "URL is unknown to Google",
+          "lastCrawlTime": null
+        },
+        "faq.html": {
+          "verdict": "NEUTRAL",
+          "coverageState": "URL is unknown to Google",
+          "lastCrawlTime": null
+        }
+      },
+      "daily": [
+        {
+          "date": "2026-12-05",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-06",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-07",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-08",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-09",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-10",
+          "impressions": 3,
+          "clicks": 0,
+          "position": 7.333333333333333
+        },
+        {
+          "date": "2026-12-11",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-12",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-13",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-14",
+          "impressions": 1,
+          "clicks": 0,
+          "position": 6
+        },
+        {
+          "date": "2026-12-15",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-16",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-17",
+          "impressions": 0,
+          "clicks": 0,
+          "position": 0
+        },
+        {
+          "date": "2026-12-18",
           "impressions": 0,
           "clicks": 0,
           "position": 0

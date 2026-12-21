@@ -1,15 +1,15 @@
 {
   "available": true,
-  "as_of": "2026-12-11",
+  "as_of": "2026-12-18",
   "window_days": 7,
-  "impressions": 3,
+  "impressions": 1,
   "clicks": 0,
-  "impressions_28d": 10,
-  "position": 7.33,
+  "impressions_28d": 8,
+  "position": 6.0,
   "pages_with_impressions": 1,
-  "url_count": 178,
-  "queries_reported": 1,
-  "top_query": "tencent28420",
+  "url_count": 182,
+  "queries_reported": 0,
+  "top_query": null,
   "sitemap_fetched": null,
-  "readings": 16
+  "readings": 17
 }
