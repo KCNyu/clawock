@@ -270,9 +270,9 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     assert card.index(TABLE_HEAD) < card.index(chat_card.ACTION) < card.index('核对订单')
     assert card.index('本档变化') < card.index('资讯缺口')
     assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
-    assert '首入观察区间' in card and 'T+0 转为追高低质' in card and '今日+5.0%' in card
-    assert '| INDEX | 接近 ⚠️风险 01234 雷达价9 |' in card
-    assert '| OTHER | 观察 雷达价—；前高— z— |' in card
+    assert '首入区间' in card and 'T+0→追高低质' in card and '今日+5.0%' in card
+    assert '| INDEX | 接近 ⚠️风险 01234 @9 |' in card
+    assert '| OTHER | 观察 @— — z— |' in card
     for line in chat_card.render(analyzer=HK).splitlines():
         if line.startswith('|'):
             assert line in card.splitlines()
@@ -292,9 +292,9 @@ def test_observations_keep_divergent_quotes_and_proxy_risk():
     lines = chat_card.observation_table(book, groups, radar, {'AAA'}, 3)
     text = '\n'.join(lines)
     assert text.count('| AAA |') == 1 and '变档' in text and '雷达均为近' in text
-    assert '今日+5.0%' not in text and '雷达价12' not in text
-    assert '今日-3.0%' in text and '雷达价14' in text and '无公告' in text
-    assert '风险 AAA' in text and '雷达价100' in text and '另有 1 条' in text
+    assert '今日+5.0%' not in text and '@12' not in text
+    assert '今日-3.0%' in text and '@14' in text and '无公告' in text
+    assert '风险 AAA' in text and '@100' in text and '另有 1 条' in text
 
 
 @pytest.mark.parametrize('block', [HK, US])
@@ -327,3 +327,27 @@ def test_signal_table_only_omits_matching_holding_quotes():
     assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in card
     for changed in (block.replace('浮-63.3%', '浮-63.4%'), block.replace('| 00100 |', '| 00101 |')):
         assert 'MINIMA ｜ 今日+3.8%' in chat_card.render_report('', changed, '', held={'00100'})
+
+
+def test_compact_changes_wrap_without_losing_radar_or_bolding_details():
+    from clawock.harness import intraday_postflight as post
+    from clawock.visual_width import vw
+
+    groups = {'AAA': ['—', ['T+0 首入观察·偏高位/追高风险'], '无公告'],
+              'BBB': ['—', [], '消息|' * 10 + '待核验']}
+    radar = {'rows': [dict(label='AAA', close=232, prior_20d_high=240, pct_from_high=-3.3,
+                           zscore20=1.45, state='近'), dict(label='CCC', state='近',
+                                                           prior_20d_high=10, pct_from_high=2)]}
+    lines = chat_card.observation_table([], groups, radar, {'AAA'}, 3)
+    assert '| AAA | T+0首观 偏高位追高险 无公告 |' in lines
+    assert '| ↳ | ⚠️风险 @232 240/3.3% z1.45 |' in lines
+    assert '| CCC | @— 10/+2.0% z— |' in lines
+    assert '待核验' in ''.join(line.split('|')[2].strip() for line in lines if line.startswith('|'))
+    for line in lines:
+        if line.startswith('|'):
+            assert line.count('|') == 3 and vw(line.split('|')[2].strip(), raw_mobile=True) <= 28
+    body = '\n'.join(lines) + '\n\n| AAA | 原表 |'
+    ctx = {'card_marks': {'new': ['AAA']}}
+    wechat = post.render_for_channel(body, ctx, 'wechat')
+    assert '| **AAA** | T+0' in wechat and '| **AAA** | **原表** |' in wechat
+    assert wechat.replace('**', '') == post.render_for_channel(body, ctx, 'telegram')
