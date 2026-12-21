@@ -270,9 +270,9 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     assert card.index(TABLE_HEAD) < card.index(chat_card.ACTION) < card.index('核对订单')
     assert card.index('本档变化') < card.index('资讯缺口')
     assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
-    assert '首入区间' in card and 'T+0 转为追高低质：01234' in card and '今日+5.0%' in card
-    assert '| INDEX | ⚠️01234 接近 | 10/10.0 | 1.20 |' in card and 'INDEX@9' in card
-    assert '| OTHER | 观察 | — | — |' in card and 'OTHER@—' in card
+    assert '首入区间' in card and 'T+0→追高低质' in card and '今日+5.0%' in card
+    assert '| INDEX | ⚠️01234 接近 @9 | 10/10.0 | 1.20 |' in card
+    assert '| OTHER | 观察 @— | — | — |' in card
     for line in chat_card.render(analyzer=HK).splitlines():
         if line.startswith('|'):
             assert line in card.splitlines()
@@ -338,15 +338,15 @@ def test_compact_changes_split_columns_without_losing_radar_or_bolding_details()
                            zscore20=1.45, state='近'), dict(label='CCC', state='近',
                                                            prior_20d_high=10, pct_from_high=2)]}
     lines = chat_card.observation_table([], groups, radar, {'AAA'}, 3)
-    assert '- T+0 首观偏高位追高险：AAA' in lines
-    assert '- 雷达价 AAA@232 CCC@—' in lines
+    assert lines[0] == '雷达均为近，同价见持仓'
+    assert all(line.startswith('|') for line in lines[1:])
     assert '| 代码 | 变化/风险 | 前高/距% | z |' in lines
-    assert '| AAA | ⚠️ 无公告 | 240/3.3 | 1.45 |' in lines
-    assert '| CCC | — | 10/+2.0 | — |' in lines
+    assert '| AAA | ⚠️ T+0 首观偏高位追高险 无公告 @232 | 240/3.3 | 1.45 |' in lines
+    assert '| CCC | @— | 10/+2.0 | — |' in lines
     assert '| BBB | ' + '消息｜' * 10 + '待核验 | — | — |' in lines
     assert len([line for line in lines if line.startswith('|')]) == 5
     body = '\n'.join(lines) + '\n\n| AAA | 原表 |'
     ctx = {'card_marks': {'new': ['AAA']}}
     wechat = post.render_for_channel(body, ctx, 'wechat')
-    assert '| **AAA** | ⚠️ 无公告 |' in wechat and '| **AAA** | **原表** |' in wechat
+    assert '| **AAA** | ⚠️ T+0 首观偏高位追高险 无公告 @232 |' in wechat and '| **AAA** | **原表** |' in wechat
     assert wechat.replace('**', '') == post.render_for_channel(body, ctx, 'telegram')
