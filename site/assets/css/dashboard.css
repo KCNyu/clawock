@@ -1401,7 +1401,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .infl-tag { padding: 2px 8px; border-radius: 4px; font-weight: 700; }
   .infl-tag.held { background: color-mix(in srgb, var(--accent) var(--tint-soft), transparent); color: var(--accent-ink); }
   .infl-tag.idea { background: color-mix(in srgb, var(--neutral) var(--tint-soft), transparent); color: var(--text-secondary); }
-  .infl-tag.sect { background: var(--card); color: var(--text-dim); font-weight: 500; }
+  .infl-tag.sect { background: var(--fill-inset-2); color: var(--text-dim); font-weight: 500; }
   .infl-meta { color: var(--text-dim); font-size: var(--fs-micro); margin-top: 4px; }
   .peer-div-list { display: flex; flex-direction: column; gap: var(--space-2); }
   .peer-div-row {
@@ -3120,7 +3120,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .dm-actionnote { display: none; }
   .dm-onlynarrow { display: none; }
   .dm-board-wrap { overflow-x: auto; border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm); background: var(--fill-inset); }
+    }
   .dm-board { border-collapse: separate; border-spacing: 0;
     font-size: var(--fs-sm); width: 100%; min-width: 720px;
     font-variant-numeric: tabular-nums; }
@@ -3188,8 +3188,8 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .dm-ramp { display: inline-flex; align-items: center; gap: 3px; }
   .dm-ramp span { display: inline-block; width: 22px; height: 11px;
     border: 1px solid var(--border); border-radius: 2px; }
-  .dm-timeline { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
-    background: var(--fill-inset); padding: 4px 0; }
+  .dm-timeline { border: 1px solid var(--border-subtle);
+    padding: 4px 0; }
   .dm-row { display: grid; grid-template-columns: 78px 1fr; align-items: center;
     gap: 10px; padding: 5px 0; }
   .dm-row + .dm-row { border-top: 1px solid var(--border); }
@@ -5653,7 +5653,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
 
 /* 6. Risk — 3 breathing elevation-lite hard-threshold cards + reentry radar dots */
 .dashboard #guardrail-list .risk-alert.is-elev {
-  background: var(--surface-raise);
+  background: var(--fill-inset-2);
   border-radius: var(--radius);
   box-shadow: var(--elev-1);
   padding: 12px 14px 12px 16px;
@@ -5790,7 +5790,7 @@ body.dashboard > footer { position: relative; z-index: 1; }
 
 /* 9. Reflect — elevated market cards + 95% CI range visualizer bar */
 .dashboard #panel-reflect .mkt-card {
-  background: var(--surface-raise);
+  background: var(--fill-inset-2);
   border-radius: var(--radius);
   box-shadow: var(--elev-1);
   padding: var(--space-3) var(--space-4);
