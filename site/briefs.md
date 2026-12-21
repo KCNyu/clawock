@@ -4,8 +4,6 @@ title: clawock · daily briefs
 description: clawock 的全部历史每日深度简报与周复盘：每个工作日 08:03 HKT 的港股 + 美股盘前判断，未生成的日期也列出。
 ---
 
-<p class="page-kicker">Archive · Pre-open &amp; Weekly</p>
-
 # Briefs
 
 <p class="page-lead">每个交易日盘前的港股与美股深度简报，以及每周日复盘；未生成的日期同样公开保留。</p>

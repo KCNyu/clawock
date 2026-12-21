@@ -136,8 +136,10 @@ layout: null
 <header class="topbar">
   <div class="topbar-row">
     <div class="brand">
-      <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">
-      <h1>clawock</h1>
+      <a class="brand-home" href="#panel-hero" aria-label="返回总览首页">
+        <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">
+        <h1>clawock</h1>
+      </a>
       <span class="status-capsule" id="status-capsule"><span class="status-dot" aria-hidden="true"></span><span class="updated" id="last-updated">载入中…</span></span>
     </div>
     <button class="refresh-btn btn btn--icon btn--ghost" id="refresh-btn" type="button" aria-label="立即刷新数据" title="立即刷新">
@@ -178,19 +180,19 @@ layout: null
        desktop and an edge-fade scroller on phones, with the pager's native
        left/right swipe still doing the switching on touch. -->
   <nav lang="en" class="tabs" role="tablist">
-    <button class="tab-btn btn btn--ghost btn--pill active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
-    <button class="tab-btn btn btn--ghost btn--pill" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
-    <button class="tab-btn btn btn--ghost btn--pill" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
-    <button class="tab-btn btn btn--ghost btn--pill" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">Signals</button>
-    <button class="tab-btn btn btn--ghost btn--pill" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">Plan</button>
-    <button class="tab-btn btn btn--ghost btn--pill" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">Reflect</button>
+    <button class="tab-btn btn btn--ghost active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
+    <button class="tab-btn btn btn--ghost" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
+    <button class="tab-btn btn btn--ghost" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
+    <button class="tab-btn btn btn--ghost" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">Signals</button>
+    <button class="tab-btn btn btn--ghost" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">Plan</button>
+    <button class="tab-btn btn btn--ghost" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">Reflect</button>
   </nav>
   <div class="swipe-hint" aria-hidden="true"></div>
 </header>
 <div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
 
 <main id="main">
-  <div id="load-notice" role="alert" hidden><span></span><button type="button" class="panel-load-retry btn btn--secondary btn--sm">重试</button></div>
+  <div id="load-notice" role="alert" hidden><span></span><button type="button" class="panel-load-retry btn btn--secondary btn--sm">重试加载</button></div>
 
   <div id="data-refresh-status" class="sr-only" role="status"
        aria-live="polite" aria-atomic="true"></div>
@@ -284,7 +286,7 @@ layout: null
           <article class="deck-card" data-theme="今日判定" aria-labelledby="overview-verdict-title">
             <div class="overview-verdict-head">
               <h3 id="overview-verdict-title">今日动作</h3>
-              <button class="overview-jump btn btn--ghost" type="button" data-jump-tab="risk">去风险页 <span class="jump-arrow" aria-hidden="true">→</span></button>
+              <button class="overview-jump btn btn--ghost" type="button" data-jump-tab="plan">查看计划 <span class="jump-arrow" aria-hidden="true">→</span></button>
             </div>
             <div class="status-banner overview-status is-pending" id="overview-status-banner"
                  role="status" aria-live="polite" aria-atomic="true">
@@ -304,7 +306,7 @@ layout: null
               <div class="overview-gates-directive" id="overview-guardrail-directive"></div>
               <div class="risk-alerts" id="overview-guardrail-list"></div>
             </div>
-            <button class="overview-jump deck-card-jump btn btn--ghost" type="button" data-jump-tab="risk">去风险页 <span class="jump-arrow" aria-hidden="true">→</span></button>
+            <button class="overview-jump deck-card-jump btn btn--ghost" type="button" data-jump-tab="risk">查看硬闸 <span class="jump-arrow" aria-hidden="true">→</span></button>
           </article>
         </div>
         <div class="deck-dots" id="verdict-deck-dots" role="group" aria-label="换牌" hidden></div>
@@ -322,7 +324,7 @@ layout: null
         </div>
         <p class="latest-brief-summary" id="latest-brief-summary" hidden></p>
         <div class="latest-brief-links">
-          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">最新一期 →</a>
+          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">阅读最新简报 →</a>
           <a href="briefs.html">全部简报</a>
         </div>
       </section>
@@ -340,7 +342,7 @@ layout: null
             <span aria-hidden="true">盘面 →</span>
           </button>
           <div class="market-grid" id="market-grid">
-            <div class="empty-state">指数数据待更新。</div>
+            <div class="empty-state">指数行情暂未同步，请点右上角刷新或在开盘后查看。</div>
           </div>
           <div class="rs-row muted" id="market-rs"></div>
         </section>
@@ -469,7 +471,7 @@ layout: null
       </div>
       <p class="chart-hint" id="book-note"></p>
       <div class="sub-block" id="book-heat-block">
-        <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span><span class="muted book-heat-hint">点击日期列按当日收益排序 · 悬停走势线读区间</span></div>
+        <div class="sub-block-head">日收益热力 <span class="muted" id="book-heat-meta"></span></div>
         <div class="table-wrap"><div class="book-heat" id="book-heat"></div></div>
       </div>
     </div>
@@ -477,7 +479,7 @@ layout: null
     <!-- 仓位 × 信心散点图默认可见（不再藏进折叠），点选气泡或表格行从右侧抽屉展开证据 -->
     <div class="card desktop-wide" id="book-structure-card">
       <div class="card-head">
-        <h3>仓位 × 信心 <span class="muted card-head-note">市场内权重 · 悬停或点击气泡看详情</span></h3>
+        <h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3>
       </div>
       <div class="sub-block">
         <div id="chart-weight-conf" class="wc-chart-box"></div>
@@ -532,7 +534,7 @@ layout: null
           <div class="shadow-sim-label">模拟·非实盘</div>
           <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
           <p class="shadow-estimand">毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 <code>config/cost-model.json</code>。</p>
-          <div class="empty-state" id="shadow-portfolio-empty">数据不足</div>
+          <div class="empty-state" id="shadow-portfolio-empty">已触发的政策回放样本不足，待后续交易日累积后自动生成。</div>
           <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
           <div id="shadow-portfolio-content" style="display:none">
             <div class="shadow-diff-grid">
@@ -662,7 +664,6 @@ layout: null
       <div class="reading-section" id="exposure-card">
         <div class="card-head">
           <h3>敞口与集中度</h3>
-          <span class="muted card-head-note">悬停色段看标的 · 可拖动或按 ↑/↓ 调整关注顺序</span>
         </div>
         <div class="expo-rank-list" id="expo-rank-list" role="list" aria-label="敞口优先级排序">
         <div class="sub-block expo-legs" id="expo-legs">
@@ -760,7 +761,7 @@ layout: null
           <p id="macro-freshness" class="chart-note" hidden></p>
           <p class="chart-hint">短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。</p>
           <div class="macro-row" id="macro-row">
-            <div class="empty-state">等待宏观数据更新。</div>
+            <div class="empty-state">宏观读数尚未同步，请点右上角刷新或稍后再看。</div>
           </div>
           <div id="sentiment-drill" class="sentiment-drill"></div>
         </div>
@@ -768,25 +769,25 @@ layout: null
       <div class="reading-section" id="news-card">
         <div class="card-head">
           <h3>催化剂日程与影响力</h3>
-          <button type="button" class="overview-jump btn btn--ghost" data-jump-tab="plan">去计划页 <span class="jump-arrow" aria-hidden="true">→</span></button>
+          <button type="button" class="overview-jump btn btn--ghost" data-jump-tab="plan">查看计划 <span class="jump-arrow" aria-hidden="true">→</span></button>
         </div>
         <div class="sub-block">
-          <div class="sub-block-head">催化剂时间轴 <span class="muted">未来 14 天 · 点击日程跳至计划</span></div>
+          <div class="sub-block-head">催化剂时间轴 <span class="muted">未来 14 天</span></div>
           <div class="catalysts-list" id="catalysts-list">
-            <div class="empty-state">未来 14 日暂无催化事件。</div>
+            <div class="empty-state">未来 14 日未排入财报或宏观议息日程，可先查看<a href="briefs.html">盘前简报</a>。</div>
           </div>
         </div>
         <div class="sub-block">
           <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
           <div class="infl-summary" id="infl-summary"></div>
           <div class="infl-feed" id="infl-feed">
-            <div class="empty-state">暂无影响力信号。</div>
+            <div class="empty-state">近 48 小时暂无关联持仓的公开表态，雷达每个交易日定时复扫。</div>
           </div>
         </div>
         <div class="sub-block">
           <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
           <div class="news-digest" id="news-digest">
-            <div class="empty-state">暂无新闻摘要。</div>
+            <div class="empty-state">近 48 小时暂无关联美股持仓的新闻摘要，可先查看<a href="briefs.html">盘前简报</a>。</div>
           </div>
         </div>
       </div>
@@ -804,7 +805,7 @@ layout: null
       <div class="sub-block">
         <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
         <div class="peer-div-list" id="peer-div-list">
-          <div class="empty-state">暂无同行背离。</div>
+          <div class="empty-state">当前持仓与同行走势未出现显著背离，盘后自动重算。</div>
         </div>
       </div>
     </div>
@@ -857,7 +858,7 @@ layout: null
           <h3>各类动作 · 30 日胜率</h3>
           <span class="muted card-head-note">已结算决策样本</span>
         </div>
-        <div id="plan-bucket-bars"><div class="empty-state">暂无已结算决策样本。</div></div>
+        <div id="plan-bucket-bars"><div class="empty-state">近 30 日尚无已结算的动作样本，决策到期结算后自动统计。</div></div>
       </div>
     </div>
 
@@ -886,7 +887,7 @@ layout: null
       <div class="card lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
-        <div class="empty-state">暂无执行记录。</div>
+        <div class="empty-state">近期暂无已记录的计划执行条目，新计划发布后将在此归档。</div>
       </div>
     </div>
     </details>
@@ -1140,8 +1141,8 @@ layout: null
         <div class="decimap" id="decimap">
           <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
           <div class="dm-controls">
-            <button type="button" class="btn btn--secondary btn--sm" id="dm-expand">展开全部</button>
-            <button type="button" class="btn btn--secondary btn--sm" id="dm-reset">重置</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="dm-expand">展开全部信号</button>
+            <button type="button" class="btn btn--secondary btn--sm" id="dm-reset">重置筛选</button>
           </div>
           <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
           <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
@@ -1209,6 +1210,15 @@ layout: null
 </aside>
 <div class="cw-popover" id="cw-popover" role="tooltip" hidden></div>
 <div class="cw-spark-tip" id="cw-spark-tip" role="status" aria-live="polite" hidden></div>
+<div class="cw-toast" id="cw-toast" role="status" aria-live="polite" hidden></div>
+<div class="cw-cmdk-scrim" id="cw-cmdk-scrim" hidden></div>
+<div class="cw-cmdk" id="cw-cmdk" role="dialog" aria-modal="true" aria-label="快速搜索与跳转" aria-hidden="true" hidden>
+  <div class="cw-cmdk-head">
+    <input type="search" class="cw-cmdk-input" id="cw-cmdk-input" placeholder="搜索标的、视图或页面…" aria-label="搜索标的、视图或页面" autocomplete="off">
+    <button type="button" class="btn btn--icon btn--ghost" id="cw-cmdk-close" aria-label="关闭快速搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <ul class="cw-cmdk-list" id="cw-cmdk-list" role="listbox" aria-label="搜索结果"></ul>
+</div>
 
 <footer class="site-footer">
   <div id="build-status" class="build-status"></div>

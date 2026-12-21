@@ -212,9 +212,23 @@ async function navOpensVerticallyWithoutSidewaysScroll(browser, base) {
       assert(link.height >= 44,
         `${width}px: "${link.text}" is ${link.height}px tall; a touch target is not a mouse target`);
     }
-    const trigger = await page.evaluate(() =>
-      Math.round(document.querySelector(".site-menu-btn").getBoundingClientRect().height));
-    assert(trigger >= 44, `${width}px: the menu trigger is ${trigger}px tall`);
+    const triggerReach = await page.evaluate(() => {
+      const el = document.querySelector(".site-menu-btn");
+      const box = el.getBoundingClientRect();
+      const x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const owns = (dx, dy) => {
+        const hit = document.elementFromPoint(x + dx, y + dy);
+        return hit === el || el.contains(hit);
+      };
+      let up = 0, down = 0, left = 0, right = 0;
+      while (up < 60 && owns(0, -up - 1)) up += 1;
+      while (down < 60 && owns(0, down + 1)) down += 1;
+      while (left < 60 && owns(-left - 1, 0)) left += 1;
+      while (right < 60 && owns(right + 1, 0)) right += 1;
+      return { painted: Math.round(box.height), w: left + right + 1, h: up + down + 1 };
+    });
+    assert(triggerReach.w >= 44 && triggerReach.h >= 44,
+      `${width}px: the menu trigger reach is ${triggerReach.w}x${triggerReach.h}px (painted ${triggerReach.painted}px)`);
 
     // The panel must fit even on the narrowest phone.
     const overflow = await page.evaluate(() => ({

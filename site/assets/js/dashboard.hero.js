@@ -618,7 +618,7 @@
           ${sess ? `<div class="sess">${escapeHtml(sess)}</div>` : ""}
         </div>`;
     });
-    grid.innerHTML = cells.length ? cells.join("") : `<div class="empty-state">No index data.</div>`;
+    grid.innerHTML = cells.length ? cells.join("") : `<div class="empty-state">指数行情暂未同步，请点右上角刷新或在开盘后查看。</div>`;
 
     const sessions = [...new Set(MARKET_INDICES
       .map(k => idx[k] && idx[k].session)
@@ -771,7 +771,7 @@
 
     const ae = safe(m, "execution_by_kind", "active") || {};
     const cell = (k, v, s, market = "", tone = "accent") =>
-      `<div class="hero-rail-cell is-spot" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
+      `<div class="hero-rail-cell" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
       + `<div class="hero-rail-v">${v}</div>`
       + (s ? `<div class="hero-rail-s">${s}</div>` : "") + `</div>`;
     const withDelta = (v, delta, cls) =>

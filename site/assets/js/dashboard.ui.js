@@ -220,6 +220,8 @@
     pagerIndex = idx;                          // keep the cache ahead of the scroll
     if (pagerLive()) {
       pager.scrollTo({ left: pagerPageLeft(idx), behavior: "auto" });
+    } else if (from !== t && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
     setActiveButton(t);          // desktop / immediate highlight; scroll listener re-confirms
     return true;
@@ -229,6 +231,20 @@
     const next = idx + step;
     if (next < 0 || next >= TAB_ORDER.length) return false;
     return goToTab(TAB_ORDER[next]);
+  }
+
+  const brandHome = document.querySelector(".brand-home");
+  if (brandHome) {
+    brandHome.addEventListener("click", e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      if (currentTab() === TAB_ORDER[0]) {
+        const panel = document.querySelector(`.panel[data-panel="${TAB_ORDER[0]}"]`);
+        (pagerLive() && panel ? panel : window).scrollTo({ top: 0, behavior: SCROLL_BEHAVIOR });
+      } else {
+        goToTab(TAB_ORDER[0]);
+      }
+    });
   }
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -411,6 +427,7 @@
   }
 
   document.addEventListener("keydown", e => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     const tab = e.target?.closest?.('[role="tab"]');
@@ -893,15 +910,33 @@
     return panel.querySelector(":scope > .panel-load-error");
   }
 
+  function _lockLoadingBtn(btn, label) {
+    if (!btn) return () => {};
+    const prev = btn.textContent;
+    const w = btn.getBoundingClientRect().width;
+    if (w > 0) btn.style.minWidth = Math.ceil(w) + "px";
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    if (label) btn.textContent = label;
+    return () => {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = prev;
+      btn.style.minWidth = "";
+    };
+  }
+
   function _showPanelLoadError(panel, t, kind = "page", reason = "") {
     if (!panel) return;
     const messages = {
-      page: "这一页的数据没能载入 —— 下面显示的是上一次载入的内容。",
-      retained: "部分数据刷新失败，仍显示上一次载入的内容。",
-      missing: "部分数据未能载入，请重试。",
+      page: "这一页的数据没能载入，下方仍保留上次内容；可检查网络后重试。",
+      retained: "部分数据刷新失败，仍显示上次载入内容；可点重试加载。",
+      missing: "部分数据未能载入，请检查网络后点重试加载。",
     };
-    if (!panel.dataset.painted && kind === "page") messages.page = "页面数据未载入";
-    messages[kind] += ` ${reason} · ${dhHktClock(new Date())} HKT`;
+    if (!panel.dataset.painted && kind === "page") {
+      messages.page = "页面数据未载入，请检查网络后点重试加载。";
+    }
+    messages[kind] += ` (${reason} · ${dhHktClock(new Date())} HKT)`;
     const existing = _panelErrorBox(panel);
     if (existing) {
       existing.querySelector("span").textContent = messages[kind];
@@ -915,8 +950,12 @@
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "panel-load-retry btn btn--secondary btn--sm";
-    retry.textContent = "重试";
-    retry.addEventListener("click", () => activateTabData(t, true));
+    retry.textContent = "重试加载";
+    retry.addEventListener("click", () => {
+      const unlock = _lockLoadingBtn(retry, "加载中…");
+      activateTabData(t, true);
+      setTimeout(unlock, 1200);
+    });
     box.append(text, retry);
     panel.prepend(box);
     panel.setAttribute("data-load-error", "true");
@@ -1136,7 +1175,11 @@
   }
 
   const notice = document.getElementById("load-notice");
-  notice.querySelector("button").addEventListener("click", () => loadData(true));
+  const noticeRetryBtn = notice.querySelector("button");
+  noticeRetryBtn.addEventListener("click", () => {
+    const unlock = _lockLoadingBtn(noticeRetryBtn, "加载中…");
+    Promise.resolve(loadData(true)).finally(unlock);
+  });
   let loading = false;
   async function loadData(triggeredByUser = false, resync = false) {
     if (loading && !resync) return;
@@ -1348,28 +1391,180 @@
     });
   })();
 
-  (function wireCardSpotlight() {
-    if (REDUCED_MOTION || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const SPOT_SEL = ".hero-deck, .deck-card, .hero-rail-cell, .latest-brief-card, .overview-strip-cell, .add-chip, .mkt-card";
-    let activeCard = null, rect = null, raf = 0, mx = 0, my = 0;
-    document.addEventListener("pointerover", e => {
-      const card = e.target && e.target.closest ? e.target.closest(SPOT_SEL) : null;
-      if (card === activeCard) return;
-      activeCard = card;
-      rect = card ? card.getBoundingClientRect() : null;
-    }, { passive: true });
-    document.addEventListener("pointermove", e => {
-      if (!activeCard || !rect) return;
-      mx = e.clientX - rect.left;
-      my = e.clientY - rect.top;
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        if (!activeCard) return;
-        activeCard.style.setProperty("--spot-x", mx.toFixed(1) + "px");
-        activeCard.style.setProperty("--spot-y", my.toFixed(1) + "px");
+  // Non-blocking undo toast for reversible actions (Principle 10)
+  const ClawockToast = (function () {
+    const host = document.getElementById("cw-toast");
+    let timer = 0;
+    function hide() {
+      clearTimeout(timer);
+      if (host) {
+        host.hidden = true;
+        host.replaceChildren();
+      }
+    }
+    function show(message, undoFn) {
+      if (!host) return;
+      clearTimeout(timer);
+      const msg = document.createElement("span");
+      msg.textContent = message;
+      const nodes = [msg];
+      if (typeof undoFn === "function") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cw-toast-undo btn btn--ghost btn--sm";
+        btn.textContent = "撤销";
+        btn.addEventListener("click", () => {
+          hide();
+          undoFn();
+        });
+        nodes.push(btn);
+      }
+      host.replaceChildren(...nodes);
+      host.hidden = false;
+      timer = setTimeout(hide, 6000);
+    }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && host && !host.hidden) hide();
+    });
+    return { show, hide };
+  })();
+  window.ClawockToast = ClawockToast;
+
+  // On-demand ⌘K / Ctrl+K quick jump & ticker search (Principles 3, 8, 11)
+  (function wireCommandPalette() {
+    const scrim = document.getElementById("cw-cmdk-scrim");
+    const box = document.getElementById("cw-cmdk");
+    const input = document.getElementById("cw-cmdk-input");
+    const list = document.getElementById("cw-cmdk-list");
+    const closeBtn = document.getElementById("cw-cmdk-close");
+    if (!box || !input || !list) return;
+    let triggerEl = null;
+    let items = [];
+    let selected = 0;
+    let composing = false;
+
+    function buildEntries() {
+      const out = [];
+      const tabLabels = {
+        hero: "Overview · 总览", drill: "Holdings · 持仓", risk: "Risk · 风险",
+        market: "Signals · 信号", plan: "Plan · 计划", reflect: "Reflect · 复盘",
+      };
+      TAB_ORDER.forEach(t => out.push({
+        label: tabLabels[t] || t, kind: "视图",
+        search: (t + " " + (tabLabels[t] || "")).toLowerCase(),
+        run: () => goToTab(t),
+      }));
+      const holdings = (FULL_DASHBOARD || DATA)?.holdings || [];
+      if (Array.isArray(holdings)) {
+        holdings.forEach(h => {
+          if (!h || !h.ticker) return;
+          const label = `${h.ticker}${h.name ? " · " + h.name : ""}`;
+          out.push({
+            label, kind: h.market || "持仓",
+            search: label.toLowerCase(),
+            run: () => {
+              goToTab("drill");
+              setTimeout(() => window.openHoldingDrawer?.(h.ticker), 120);
+            },
+          });
+        });
+      }
+      out.push(
+        { label: "Briefs · 每日盘前简报", kind: "页面", search: "briefs 简报 盘前", run: () => { location.href = "briefs.html"; } },
+        { label: "FAQ · 常见问题", kind: "页面", search: "faq 常见问题 帮助", run: () => { location.href = "faq.html"; } },
+        { label: "刷新数据", kind: "操作", search: "refresh 刷新 数据", run: () => loadData(true) }
+      );
+      return out;
+    }
+
+    function renderList() {
+      const q = (input.value || "").trim().toLowerCase();
+      items = buildEntries().filter(it => !q || it.search.includes(q)).slice(0, 12);
+      if (selected >= items.length) selected = 0;
+      list.replaceChildren();
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "cw-cmdk-empty";
+        li.textContent = q ? `未找到「${input.value.trim()}」，试试标的代号或视图名。` : "暂无可跳转项。";
+        list.appendChild(li);
+        return;
+      }
+      items.forEach((it, idx) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cw-cmdk-item btn btn--ghost";
+        btn.setAttribute("role", "option");
+        btn.setAttribute("aria-selected", String(idx === selected));
+        const name = document.createElement("span");
+        name.textContent = it.label;
+        const kind = document.createElement("span");
+        kind.className = "cw-cmdk-kind";
+        kind.textContent = it.kind;
+        btn.append(name, kind);
+        btn.addEventListener("click", () => { close(false); it.run(); });
+        li.appendChild(btn);
+        list.appendChild(li);
       });
-    }, { passive: true });
+    }
+
+    function open() {
+      triggerEl = document.activeElement;
+      if (scrim) scrim.hidden = false;
+      box.hidden = false;
+      box.setAttribute("aria-hidden", "false");
+      input.value = "";
+      selected = 0;
+      renderList();
+      input.focus();
+    }
+    function close(restoreFocus = true) {
+      if (box.hidden) return;
+      box.hidden = true;
+      box.setAttribute("aria-hidden", "true");
+      if (scrim) scrim.hidden = true;
+      if (restoreFocus && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === "function") {
+        triggerEl.focus({ preventScroll: true });
+      }
+      triggerEl = null;
+    }
+
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", () => { composing = false; renderList(); });
+    input.addEventListener("input", () => { if (!composing) { selected = 0; renderList(); } });
+    input.addEventListener("keydown", e => {
+      if (composing || e.isComposing || e.keyCode === 229) return;
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault();
+        selected = (selected + 1) % items.length;
+        renderList();
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault();
+        selected = (selected - 1 + items.length) % items.length;
+        renderList();
+      } else if (e.key === "Enter" && items[selected]) {
+        e.preventDefault();
+        const target = items[selected];
+        close(false);
+        target.run();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+      }
+    });
+    if (closeBtn) closeBtn.addEventListener("click", () => close(true));
+    if (scrim) scrim.addEventListener("click", () => close(true));
+    document.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        if (box.hidden) open();
+        else close(true);
+      } else if (e.key === "Escape" && !box.hidden) {
+        e.preventDefault();
+        close(true);
+      }
+    });
   })();
 
   // =========================================================================
@@ -1707,20 +1902,24 @@
         localStorage.setItem(storageKey, JSON.stringify(items().map(el => el.dataset.rankId)));
       } catch (_) {}
     }
+    function applyOrder(order) {
+      if (!Array.isArray(order) || !order.length) return;
+      const byId = new Map(items().map(el => [el.dataset.rankId, el]));
+      const foot = container.querySelector(":scope > .expo-foot");
+      order.forEach(id => {
+        const el = byId.get(id);
+        if (el) container.insertBefore(el, foot || null);
+      });
+    }
     function restoreOrder() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (!Array.isArray(saved) || !saved.length) return;
-        const byId = new Map(items().map(el => [el.dataset.rankId, el]));
-        const foot = container.querySelector(":scope > .expo-foot");
-        saved.forEach(id => {
-          const el = byId.get(id);
-          if (el) container.insertBefore(el, foot || null);
-        });
+        applyOrder(saved);
       } catch (_) {}
     }
     function moveItem(el, delta) {
       const list = items();
+      const prevOrder = list.map(n => n.dataset.rankId);
       const idx = list.indexOf(el);
       const nextIdx = idx + delta;
       if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return false;
@@ -1728,12 +1927,18 @@
       if (delta < 0) container.insertBefore(el, target);
       else container.insertBefore(el, target.nextSibling);
       saveOrder();
-      _announceDataRefresh(`已将${el.querySelector("h4")?.textContent || el.dataset.rankId}移至第 ${nextIdx + 1} 位`);
+      const label = el.querySelector("h4")?.textContent || el.dataset.rankId;
+      _announceDataRefresh(`已将${label}移至第 ${nextIdx + 1} 位`);
+      window.ClawockToast?.show(`已将${label}移至第 ${nextIdx + 1} 位`, () => {
+        applyOrder(prevOrder);
+        saveOrder();
+      });
       return true;
     }
     restoreOrder();
 
     container.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
       const handle = e.target?.closest?.("[data-rank-handle]");
       if (!handle) return;
       const item = handle.closest("[data-rank-id]");

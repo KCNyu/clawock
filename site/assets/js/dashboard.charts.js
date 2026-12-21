@@ -278,7 +278,7 @@
       if (!rows.length) {
         option.graphic = [{
           type: "text", left: "center", top: "middle",
-          style: { text: "数据不足", fill: chartTextColor(), fontSize: 13, opacity: .55 },
+          style: { text: "样本不足，待后续交易日累积", fill: chartLabelColor(), fontSize: 13 },
         }];
       }
       charts[key].setOption(option, true);
@@ -820,7 +820,7 @@
   const FX_MISSING_NOTE = "⚠ 汇率缺失（fx.usdhkd 无值），合计口径不出数";
   const fxMissingGraphic = (text, pos = { left: "center", top: "middle" }) => [{
     type: "text", ...pos,
-    style: { text, fill: getCSS("--warning"), fontSize: 12, opacity: 0.9 },
+    style: { text, fill: getCSS("--warning"), fontSize: 12 },
   }];
 
   const BENCH_VIS = { spy: true, hstech: true };
@@ -1352,7 +1352,7 @@
     if (!dates.length) {
       opt.graphic = [{
         type: "text", left: "center", top: "middle",
-        style: { text: `暂无${period} P&L 历史`, fill: chartTextColor(), fontSize: 13, opacity: 0.5 },
+        style: { text: `暂无${period}盈亏历史，待交易日结算后展示`, fill: chartLabelColor(), fontSize: 13 },
       }];
     } else if (view === "combined" && fx == null) {
       opt.graphic = fxMissingGraphic(FX_MISSING_NOTE);
@@ -1591,7 +1591,7 @@
     if (!points.length && !ghosts.length) {
       opt.graphic = [{
         type: "text", left: "center", top: "middle",
-        style: { text: "No weight/confidence data", fill: chartTextColor(), fontSize: 13, opacity: 0.5 },
+        style: { text: "暂无仓位与信心数据，待持仓与决策同步后展示", fill: chartLabelColor(), fontSize: 13 },
       }];
     }
     charts.weightConf.setOption(opt, true);

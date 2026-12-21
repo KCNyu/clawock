@@ -245,7 +245,7 @@
     }
 
     if (rows.length) {
-      parts.push(`<div class="sub-block-head">今天的读数 <span class="muted" id="add-rows-count">${rows.length} / ${rows.length} · 悬停预览依据，点行开抽屉</span></div>`);
+      parts.push(`<div class="sub-block-head">今天的读数 <span class="muted" id="add-rows-count">${rows.length} / ${rows.length}</span></div>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table candidates"><thead><tr>` +
         `<th>标的</th><th>判定</th><th>依据与条件</th><th class="num">距 20 日高</th>` +
         `</tr></thead><tbody>` + rows.map((row, idx) => {
@@ -262,7 +262,7 @@
             `<td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
             `<td><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
             `<td class="add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
-            `<button type="button" class="inline-detail-btn btn btn--secondary" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}">详情 ↗</button></div></td>` +
+            `<button type="button" class="inline-detail-btn btn btn--secondary" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}">查看依据 ↗</button></div></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
     }
@@ -358,7 +358,7 @@
         if (match) visible++;
       });
       const countLabel = document.getElementById("add-rows-count");
-      if (countLabel) countLabel.textContent = `${visible} / ${rows.length} · 悬停预览依据，点行开抽屉`;
+      if (countLabel) countLabel.textContent = `${visible} / ${rows.length}`;
     };
     filterBtns.forEach(btn => btn.addEventListener("click", () => applyAddFilter(btn.dataset.addFilter)));
     body.querySelectorAll("tr.add-cand-row").forEach(tr => {
@@ -368,6 +368,7 @@
         openAddDrawer(idx, btn || tr);
       });
       tr.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           openAddDrawer(idx, tr);
@@ -780,7 +781,7 @@
         `<span class="date">${escapeHtml(x.date || '—')}</span>` +
         `<span class="ticker">${escapeHtml(tag)}</span>` +
         `<span class="detail">${escapeHtml(detail)}</span>` +
-        `<button type="button" class="cat-plan-btn btn btn--ghost btn--sm" data-jump-tab="plan">计划 →</button>` +
+        `<button type="button" class="cat-plan-btn btn btn--ghost btn--sm" data-jump-tab="plan">查看计划 →</button>` +
         `</li>`;
     }).join('') + `</ol>`;
 
@@ -1191,7 +1192,7 @@
             `</tr>`;
         }).join("");
 
-        const attnHtml = attention.length ? `<h3>关注度 · 点击查看明细</h3><div class="macro-attention">` + attention.map((c, idx) => {
+        const attnHtml = attention.length ? `<h3>关注度</h3><div class="macro-attention">` + attention.map((c, idx) => {
           const isZero = c.val === 0 || c.val === "0";
           const isFed = String(c.lbl).includes("Fed");
           const fakeSeries = isFed ? [1, 2, 1, 3, Number(c.val) || 1] : isZero ? [0, 0, 0, 0] : [Math.max(1, Math.round(Number(c.val) * 0.4)), Math.max(1, Math.round(Number(c.val) * 0.7)), Math.max(1, Math.round(Number(c.val) * 0.6)), Number(c.val) || 1];
@@ -1223,6 +1224,7 @@
             if (!item) return;
             tr.addEventListener("click", () => openSignalDrawer(item, tr));
             tr.addEventListener("keydown", e => {
+              if (e.isComposing || e.keyCode === 229) return;
               if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSignalDrawer(item, tr); }
             });
           });
@@ -1300,9 +1302,9 @@
         `</section>`;
     }).join('');
     if (wrap.dataset) wrap.dataset.drawerHtml = allSummaryHtml;
-    wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">Reddit ${totalReddit} 条 · 新闻 ${totalNews} 篇 · 点击标的开抽屉</span></div>` +
+    wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">Reddit ${totalReddit} 条 · 新闻 ${totalNews} 篇</span></div>` +
       `<div class="sd-chips">` + withSignal.map((t, idx) =>
-        `<button type="button" class="sd-chip btn btn--secondary btn--pill" data-sd-idx="${idx}">` +
+        `<button type="button" class="sd-chip btn btn--secondary" data-sd-idx="${idx}">` +
         `<span class="sd-tk">${escapeHtml(t.ticker)}</span>` +
         `<span class="sd-reg">${regionTag(t.region)}</span>` +
         `<span class="sd-cnt">新闻 ${t.news.length}${t.reddit ? ` · R ${t.reddit}` : ''}</span>` +
@@ -2018,6 +2020,7 @@
         if (tr && tbody.contains(tr)) openHoldingDrawer(tr.dataset.ticker || "", tr);
       });
       tbody.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         const tr = e.target.closest("tr.book-row");
         if (!tr) return;
