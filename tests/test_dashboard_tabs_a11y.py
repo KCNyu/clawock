@@ -248,13 +248,12 @@ def test_refresh_keeps_a_finger_target_it_does_not_draw():
 
 
 def test_refresh_focus_ring_stays_close_to_the_mark():
-    """The keyboard ring is the one thing that may appear, and it hugs the
-    glyph rather than a 36px disc — the box it outlines is the glyph's."""
+    """The keyboard ring uses the site-wide 2px focus offset."""
     m = re.search(r'\.refresh-btn:focus-visible\s*\{([^}]*)\}', CSS)
     assert m, "refresh button lost its component-specific focus treatment"
     rule = m.group(1)
     assert "outline: var(--focus-ring)" in rule
-    assert "outline-offset: 1px" in rule
+    assert "outline-offset: 2px" in rule
 
 
 def test_every_hover_affordance_has_a_focus_twin_or_a_reason():

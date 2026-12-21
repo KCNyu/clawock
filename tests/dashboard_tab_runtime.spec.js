@@ -1503,11 +1503,20 @@ async function testDashboardGuides(browser, base) {
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
-              flatSurfaces: [".tabs", ".site-menu-btn", ".overview-strip",
+              flatSurfaces: [".tabs", ".overview-strip",
                 ".deck-dots", ".mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
+              menuBtn: (() => {
+                const s = getComputedStyle(document.querySelector(".site-menu-btn"));
+                return {
+                  bg: s.backgroundColor,
+                  border: s.borderTopColor,
+                  radius: s.borderRadius,
+                  shadow: s.boxShadow,
+                };
+              })(),
               elevated: [...document.querySelectorAll(
                 ".overview-command > .hero-deck, .overview-command .deck-card, .overview-command > .latest-brief-card, .overview-command .overview-strip-cell"
               )].filter(el => el.offsetWidth > 0).map(el => {
@@ -1544,6 +1553,9 @@ async function testDashboardGuides(browser, base) {
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
               assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
             }
+            assert.notEqual(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible secondary fill");
+            assert.notEqual(controls.menuBtn.border, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible border");
+            assert.equal(controls.menuBtn.radius, "999px", ".site-menu-btn must remain a pill");
             if (width >= 1024) {
               const lifted = controls.elevated.filter(x => x.shadow !== "none");
               assert(lifted.length >= 4 && lifted.length <= 6,

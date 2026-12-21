@@ -914,7 +914,7 @@
     text.textContent = messages[kind];
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = "panel-load-retry";
+    retry.className = "panel-load-retry btn btn--secondary btn--sm";
     retry.textContent = "重试";
     retry.addEventListener("click", () => activateTabData(t, true));
     box.append(text, retry);
