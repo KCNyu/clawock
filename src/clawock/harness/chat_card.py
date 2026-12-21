@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import re
 
+from clawock.visual_width import vw
+
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
 # their icons were most of what the eye saw (kcn 2026-10-19: 「太丑了」).
 ACTION = '**待你处理**'
@@ -321,6 +323,32 @@ def change_groups(movers, legs, news, soft_changes):
     return groups, extra
 
 
+OBSERVATION_HEADER = '变化 @雷达价 前高/距 z'
+
+
+def _observation_rows(name, facts):
+    """Keep facts intact when possible. Wrap long free text without dropping its tail."""
+    width = 28
+    line = ''
+    for fact in facts:
+        fact = fact.replace('|', '｜').strip()
+        joined = f'{line} {fact}' if line else fact
+        if vw(joined, raw_mobile=True) <= width:
+            line = joined
+            continue
+        if line:
+            yield name, line
+            name = '↳'
+        line = ''
+        for char in fact:
+            if vw(line + char, raw_mobile=True) > width and char != '\ufe0f':
+                yield name, line
+                name, line = '↳', ''
+            line += char
+    if line:
+        yield name, line
+
+
 def observation_table(book, groups, radar, conflicts, limit):
     """Only suppress a reading when the same ticker and value are visible."""
     quotes = {}
@@ -341,7 +369,12 @@ def observation_table(book, groups, radar, conflicts, limit):
 
     details = {}
     for name, (pct, events, note) in groups.items():
-        info = list(events)
+        info = [
+            event.replace('T+0 首入观察·偏高位/追高风险', 'T+0首观 偏高位追高险')
+            .replace('首入观察区间', '首入区间').replace('观察区间变档', '区间变档')
+            .replace('T+0 转为', 'T+0→')
+            for event in events
+        ]
         if pct != '—' and not matches(name, '今日', pct):
             info.insert(0, '今日' + pct)
         if note:
@@ -356,33 +389,21 @@ def observation_table(book, groups, radar, conflicts, limit):
         price, high = item.get('close'), item.get('prior_20d_high')
         pct, z = item.get('pct_from_high'), item.get('zscore20')
         prior = f'{high:g}' if high is not None else '—'
-        if isinstance(pct, (int, float)) and pct < 0:
-            prior += f' / {-pct:.1f}%'
+        if isinstance(pct, (int, float)):
+            prior += f'/{pct:+.1f}%' if pct > 0 else f'/{abs(pct):.1f}%'
         state = '' if common else label
         held = [t for t in item.get('holdings') or [name] if t in conflicts]
         if held:
             state += ' ⚠️风险' + ('' if held == [name] else ' ' + '/'.join(held))
         info = details.setdefault(name, [])
-        if price is None or not matches(name, '现价', price):
-            state += f' 雷达价{price:g}' if price is not None else ' 雷达价—'
         if state:
             info.append(state.strip())
+        if price is None or not matches(name, '现价', price):
+            info.append(f'@{price:g}' if price is not None else '@—')
         score = f'{z:.2f}' if z is not None else '—'
-        info.append(f'前高{prior} z{score}')
-    rows = []
-    for name, info in details.items():
-        # Pack short adjacent facts without making Telegram pad every row
-        # to the width of a whole paragraph.
-        packed = []
-        for fact in info:
-            joined = f'{packed[-1]}；{fact}' if packed else ''
-            if joined and sum(1 if c.isascii() else 2 for c in joined) <= 30:
-                packed[-1] = joined
-            else:
-                packed.append(fact)
-        rows.extend((name if i == 0 else '', line) for i, line in enumerate(packed))
-    heading = '变化 / 雷达（前高 / 距离）'
-    lines = _table(('代码', heading), rows)
+        info.append(f'{prior} z{score}')
+    rows = [row for name, info in details.items() for row in _observation_rows(name, info)]
+    lines = _table(('代码', OBSERVATION_HEADER), rows)
     if common:
         lines.insert(0, bullet(f'雷达均为{common}，同价见持仓'))
     if len(candidates) > limit:

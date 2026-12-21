@@ -519,7 +519,8 @@ def render_for_channel(message, ctx, channel):
     """The card as one channel shows it (contract §4, channels).
 
     WeChat renders markdown bold inside a table, so the rows the `↑` line
-    names as new move/trigger (`card_marks.new`) are bolded cell by cell there.
+    names as new move/trigger (`card_marks.new`) are bolded cell by cell there, except that the compact changes table
+    highlights just the code.
     Telegram shows the table as a fixed-width block where `**` would be
     literal and break the alignment, so it always gets the plain card. Bold is
     the only difference: with `**` removed the two payloads are equal, and a
@@ -529,15 +530,22 @@ def render_for_channel(message, ctx, channel):
     if channel != 'wechat' or not rows:
         return message
     out = []
-    marked = False
+    marked = observations = False
     for line in message.splitlines():
         stripped = line.strip()
         cells = line.split('|')
         table_row = stripped.startswith('|') and stripped.endswith('|') and len(cells) > 2
+        if not table_row:
+            observations = False
+        elif cells[2].strip() == chat_card.OBSERVATION_HEADER:
+            observations = True
         # A blank code continues the preceding observation in the same table.
         if not table_row or cells[1].strip():
             marked = table_row and cells[1].strip() in rows
-        if marked:
+        if marked and observations:
+            cells[1] = _bold_cell(cells[1])
+            line = '|'.join(cells)
+        elif marked:
             line = '|'.join([cells[0], *[_bold_cell(c) for c in cells[1:-1]], cells[-1]])
         out.append(line)
     return '\n'.join(out)
