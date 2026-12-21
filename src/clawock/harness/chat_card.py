@@ -809,6 +809,68 @@ def _same_quote(held, price, change):
         return False
 
 
+_STOP_PLAN = re.compile(r'(硬止损已触发)，计划([^，]+)，条件为([^，]+)，执行状态(.+)')
+_RISK_RECORD = re.compile(r'([^ ]+) · (已挂账 \d+ 天)，(.+ 复查)，(累计 \d+ 次)')
+
+
+def _merge_plan_risks(lines):
+    """Merge only adjacent sections with structured leading rows. Keep commentary in order."""
+    action, risk = '**操作建议**', '**风险提示**'
+    headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
+    if lines.count(action) != 1 or lines.count(risk) != 1:
+        return lines
+    start, split = lines.index(action), lines.index(risk)
+    if headings.index(split) != headings.index(start) + 1:
+        return lines
+
+    plans, risks = {}, {}
+
+    def read_rows(pos, target):
+        while pos < len(lines) and not lines[pos]:
+            pos += 1
+        while pos < len(lines):
+            code, _, detail = lines[pos].partition(' ')
+            if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
+                break
+            if target is plans:
+                trade = _STOP_PLAN.fullmatch(detail)
+                if trade:
+                    value = f'{trade[1]} · {trade[2]} · 条件为{trade[3]} · 执行状态{trade[4]}'
+                elif detail in ('今日计划持有观察', '按策略不提供减仓建议'):
+                    value = detail
+                else:
+                    break
+            else:
+                record = _RISK_RECORD.fullmatch(detail)
+                if record:
+                    value = f'{record[1]} · ' + ' · '.join(record.groups()[1:])
+                elif re.fullmatch(r'[^ ，]+已触发，尚未结案', detail):
+                    value = detail
+                else:
+                    break
+            target.setdefault(code, []).append(value)
+            pos += 1
+        return pos
+
+    plan_end = read_rows(start + 1, plans)
+    risk_end = read_rows(split + 1, risks)
+    if not plans or not risks:
+        return lines
+    rows = []
+    for code in dict.fromkeys([*plans, *risks]):
+        actions = plans.get(code, [])
+        notes = risks.get(code, [])
+        if any(a.startswith('硬止损已触发 · ') for a in actions):
+            if all(n.startswith('硬止损 · ') or n == '硬止损已触发，尚未结案' for n in notes):
+                notes = [n.removeprefix('硬止损 · ').removeprefix('硬止损已触发，') for n in notes]
+            else:
+                notes = ['硬止损尚未结案' if n == '硬止损已触发，尚未结案' else n for n in notes]
+        rows.append((code, '；'.join(actions) or '—', '；'.join(notes) or '—'))
+    grid = _table(['标的', '计划与执行', '风险记录'], rows)
+    return [*lines[:start], '**操作建议与风险提示**', '', *grid, '',
+            *lines[plan_end:split], '', *lines[risk_end:]]
+
+
 def _report_points(body, table):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
@@ -820,7 +882,7 @@ def _report_points(body, table):
             out.extend(['', *_table(headers, rows), ''])
             rows.clear()
 
-    for line in body.splitlines():
+    for line in _merge_plan_risks(body.splitlines()):
         if line.startswith('**') and line.endswith('**'):
             section_name = line
         code, _, detail = line.partition(' ')
@@ -837,7 +899,7 @@ def _report_points(body, table):
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((code, price, change + '%'))
         elif section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-            trade = re.fullmatch(r'(硬止损已触发)，计划([^，]+)，条件为([^，]+)，执行状态(.+)', detail)
+            trade = _STOP_PLAN.fullmatch(detail)
             if trade:
                 records = [(code, label, value) for label, value in
                            zip(('触发', '计划', '条件', '执行状态'), trade.groups())]
@@ -848,7 +910,7 @@ def _report_points(body, table):
             if records:
                 columns = ['标的', '项目', '内容']
         elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-            risk = re.fullmatch(r'([^ ]+) · (已挂账 \d+ 天)，(.+ 复查)，(累计 \d+ 次)', detail)
+            risk = _RISK_RECORD.fullmatch(detail)
             if risk:
                 columns = ['标的', '风险', '记录']
                 records = [(code, risk[1], value) for value in risk.groups()[1:]]
