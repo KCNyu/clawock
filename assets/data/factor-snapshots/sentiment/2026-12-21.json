@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T23:23:18.068564+00:00",
+  "generated_at": "2026-12-21T00:35:51.397101+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -61,10 +61,10 @@
           }
         },
         {
-          "title": "CRCL Dec 2026 54.000 put (CRCL261224P00054000) Stock Historical Prices & Data - Yahoo Finance",
+          "title": "CRCL Dec 2026 47.500 call (CRCL261231C00047500) Stock Price, News, Quote & History",
           "source": "Yahoo! Finance Canada",
-          "published": "Sun, 20 Dec 2026 14:13:25 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE44S3g0alN1UW1NeDRITi1WYlZDb1hOYVJnOVNFVTM2VFctalc5cGpTZHcyT2NEVzM3QUhlZVktb0ZZc1p4NXdqblNuR1ZMSmZfR05KVC0xRUV0UERuYTdPR0N1ZnBXZk82QzlhRG83NmM?oc=5",
+          "published": "Sun, 20 Dec 2026 06:32:51 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9JQVpGS19jZ2RNdXJSZmlxdHZFc25kYTE4WElJX0xuNmY3NHhJaEpHdlo0a0pTenhZeUFXbm1vbW1aRWx1LTc2Yko4VlJwa190UThfSXhId1R3a1JNaVlLc1AtZ1Vndw?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -72,10 +72,10 @@
           }
         },
         {
-          "title": "CRCL Dec 2026 47.500 call (CRCL261231C00047500) Stock Price, News, Quote & History",
+          "title": "CRCL Dec 2026 32.000 call (CRCL261224C00032000) Stock Historical Prices & Data - Yahoo Finance",
           "source": "Yahoo! Finance Canada",
-          "published": "Sun, 20 Dec 2026 06:32:51 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9JQVpGS19jZ2RNdXJSZmlxdHZFc25kYTE4WElJX0xuNmY3NHhJaEpHdlo0a0pTenhZeUFXbm1vbW1aRWx1LTc2Yko4VlJwa190UThfSXhId1R3a1JNaVlLc1AtZ1Vndw?oc=5",
+          "published": "Sun, 20 Dec 2026 12:41:53 GMT",
+          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1YQnMtTkFIUklvSkZILUh5RXVLNmt2SUh1M21hbkp6a0g1bzI2OU9QeDY3c0VndmJmV21qZ3V6bkZMVE9rVFBUeGVxOFU4SWJoNjY5ZGZCWmU4by1LQjlfVlRYbWtpQXJhSXpNQnlnc0w?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -99,6 +99,17 @@
       "name": "Defiance Daily Target 2X Long R",
       "region": "us_stocks",
       "google_news_en": [
+        {
+          "title": "RKLX Jan 2028 11.000 call (RKLX280121C00011000) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Sun, 20 Dec 2026 13:49:35 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9scE13Y0VibmZkcDZWSERHaHVnTkNNQjRGZFZIT2JfR21xaFZHc0M4UmRBX3hCbVhJUWhVa1FSRno0eFN4cUF5TWM0R0F0SVpEY05tbkNnOGJvYl9MWDZwLWxwLWU5Zw?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
         {
           "title": "RKLX Jan 2028 11.000 call (RKLX280121C00011000) interactive stock chart",
           "source": "Yahoo Finance UK",
@@ -153,17 +164,6 @@
             "event_type": "other",
             "impact_direction": "unknown"
           }
-        },
-        {
-          "title": "RKLX Jan 2028 15.000 call (RKLX280121C00015000) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Fri, 18 Dec 2026 15:04:39 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5vQXRzOFhiUjRUaGdtQ3l2Z2N4cUtGM3daQl9vaVlsMUpCQ3lsTTJ4eHZ6MExOSWJpS0c0WmMtOVAzMzhmeHlPTjN1VjhyWGZhN3ZNUlV2TTc3MUd5M2lyeU8zUHhLQQ?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
         }
       ],
       "google_news_zh": [],
@@ -194,6 +194,17 @@
           }
         },
         {
+          "title": "SpaceX Stock (SPCX) Forecast – TD Cowen Reaffirms Buy Rating Ahead of Starship Flight 16",
+          "source": "TipRanks",
+          "published": "Sat, 19 Dec 2026 04:24:09 GMT",
+          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQMG4tUlcyYnJidjNaeF8tVDNxeENQcEpJYlZkMzYyMmFabU5Qbi0zazM1Z2xjMWFQRWxRa0ItRDBnYkVTVkNSUGVnVERvc09FMWp0SUpXNjRBWDF3cjZLdkhsMHg3LVhSLXRKQ0ZLUDlTVUhab2lLa09fZllRN3RFYTF2Z083NlE2SGN2UmdVQVhubk1maWtyYWtjMnI2a2FHV2Z1MTgyWS1YNFRDZEpxaXdRU04?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "A Congressman Who Oversees the Military Dumped All His SpaceX Stock",
           "source": "24/7 Wall St.",
           "published": "Fri, 18 Dec 2026 14:52:00 GMT",
@@ -216,32 +227,21 @@
           }
         },
         {
+          "title": "When Will SpaceX Shares Hit Trump Accounts? Elon Musk Reveals Expected Distribution Date",
+          "source": "Benzinga",
+          "published": "Thu, 17 Dec 2026 10:15:06 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcTBGNS1hWm0tTGFBajZrdHF6U0h5ZjNVZGl6SUZXUy1lWkFMQUhsVFRZMHBkNUdRWkUxUGpWejJVSFZEWktCZFJvZXlxYVhDeU15NjQ1cHlqeUdURmZ0ZzMxNUQzd09FYi04aGhvQ0hKSjJZby16cWJIbmJYVGJBcFdLeHZzd2h1eUg4SGNZZFZHaFNpbTQ2LXRwY2t1ZVlZSDNwcW1XY290emhyY01CZlEwU1FOcjAyeW9Hb2s2SW1TSGd3SEpkYUtUSWI1Y0dHSy1BYkFyUWFaOGxn?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "‘Own SpaceX’: Jim Cramer Says SPCX Stock Is His Top 10-Year Pick, Calls It an ‘Amazing Company’ and CEO Elon Musk a ‘Visionary’",
           "source": "Yahoo Finance",
           "published": "Sat, 19 Dec 2026 01:30:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPalZPenhfZ2NUcTRJMEZEU3c1Q3NqU0dmWlpudWoxWUZaRjdTNm1BMXFXWjBOclRjYUtjSmtSaEo5bVBzREgyb0FBZmhGSDdidzREMDZZalkxU0JQS1hzTXEzOHR4bjdTR3ktRDZFeGNSb2xCVmV3eWtOMDlEUFljVGtZZUtIRFQ5UGx0UUZqRk9lQzdUX0E?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "SpaceX vs. Tesla: Which Elon Musk Stock Has the Bigger Runway for 2027?",
-          "source": "TipRanks",
-          "published": "Fri, 18 Dec 2026 12:54:56 GMT",
-          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPbGtHbW9mOFM2aThXSTM4QTY5d1lUaTR4cjQ3Mk4xVVhhUGNsYVUyWjZtX1piUnB1ZmR6OWpiTHExLVZSbVlCZ3RPSEh0Z3NhcDVvckZvc1dhdi1ZRG1jNmpfUkhzVnFBd1ZuaE1QN0x0YVlIZGFQYVZOZ3hIVFItUEpndG9MeXl6RU9Zc0t1M2lveHAza2tmelE0LUxzV2M?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "Musk and SpaceX Pledge Extra Monthly Shares for U.S. Children — What Investors Should Watch",
-          "source": "TipRanks",
-          "published": "Fri, 18 Dec 2026 11:18:54 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQU0FZLVBsal9mWmxDREZTTHl5ZGR1eThJYjlHdTFvZjdsNWpWVXBEYWZLLXpZTnJkelU5RkU4dlYwczJESXFQclIwLUhHOVByWUZiSVNQcmM4ZExkNGpoaER0LTZaZzNlWmlRVFNBaG1uOG1tdXBPTGFEb1pONzdWT1FFOTR1RzZqdXFoRmY5aE9QYl90dXdhWURRV05zZjV1T2NWeGNTQnVaalQzUnlicWxzUlhsY3hfUEE?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -265,6 +265,28 @@
       "name": "Leverage Shares 2X Long SpaceX Daily ETF",
       "region": "us_stocks",
       "google_news_en": [
+        {
+          "title": "Leverage Shares 2x Long SPCX Daily ETF (SPCH) News, Articles, Events & Latest Updates",
+          "source": "Stocktwits",
+          "published": "Sun, 20 Dec 2026 08:57:08 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE1nNXByZzNQeVR4Y0pWWWRaNkNZeXZqbjlPX3g3MkNNc19CN00wLVkxTzh3NnJ2OURuZ3FGM3k3U19PM1ZoLUVHNm51UmlVNlN0?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "SPCH Jan 2028 6.000 put (SPCH280121P00006000) Interactive Stock Chart - Yahoo Finance",
+          "source": "Yahoo! Finance Canada",
+          "published": "Sun, 20 Dec 2026 07:24:17 GMT",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5ZdGtzbmlTVkxCcTBkWWRISFhsbl9vVnhPZU1zcHNIc1RpUmZHU1Vad1pSVmRPcVlMMXBIdkJIQUx4S1BhVV9DZ0R3RUJlR3NLSElybDY2NHBsaFhaZi1WeU5PZ2wzOHdCSEJEa3d3?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
         {
           "title": "Leverage Shares 2X Long SPCX Daily ETF (SPCH) ETF Price and Holdings",
           "source": "Business Insider",
@@ -303,28 +325,6 @@
           "source": "Seeking Alpha",
           "published": "Tue, 13 Oct 2026 07:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOU3FzaGpxM1ZLcU94OVhabHNHQzRGWVFnQU90aWt5U0xSZy1NSzRfWmhxUkhNdVR2bzNyWksydVFDYm5MTHFCN3RxbDNzanVteFVONzZIR3E3aWF6N1JkTlZudjNLQmQtd05YSklHdm9FVHhHaEtqMmNWdjR6X3dvYnRaZ19Ma1VtcGZqVVhZTkVMajBZemhqb2FPeU85Zw?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "SPCH Jan 2029 23.000 call (SPCH290119C00023000) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Sat, 19 Dec 2026 09:54:12 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5JRlJVZnk1b0FRc2FZLTZuZlY4UlFsQnlTNXhNWjdRdkg1bDlyenVjQ0JGZi1UbnBCeG5XWnRKcWVwcW9wSFpVYWZTbk1MUnRlaU9ZZ2t3RmFabnQzeEM1d1YxdThRQQ?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "Stock Market Research, Data and Tools",
-          "source": "GuruFocus",
-          "published": "Fri, 18 Dec 2026 21:29:50 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1kZk1tcXRLdmoybFRtQzA4NjIzMmtzMUx0czVtdzJNdS1wVTk2b1ZnVFdWejI2TzNHd0REWVVPOThkNF9uMzN2WENaVmpySEN2RVoxNlY3QXN3bEE?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -881,10 +881,10 @@
           }
         },
         {
-          "title": "CSOP ETF Series - CSOP Hang Seng TECH Index ETF (3033.HK) stock price, news, quote and history",
-          "source": "Yahoo Finance UK",
-          "published": "Wed, 21 Feb 2018 09:51:20 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84ODdhd18yMEwzV2VQa2dIdVp2RV9vS3h4M2FvTlo3NDVrdmRETzFKbkZWR1hDeXNSRnhoR0pxVFhYdFZzU093UWZJXy12cjRJdDVHT2JB?oc=5",
+          "title": "Hong Kong Stocks Surge but Southbound Funds Flee, Net Selling of HK$21.3 Billion Hits 7-Month High",
+          "source": "finance.biggo.com",
+          "published": "Thu, 05 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBlSjFzV25DOWpQR3pwc1VLdnM2Xzk4OXRORmszZlpBWlJTWjdzSnhaNEFrSGFpVk5mRzVoUDE4bHdsdGxkRlBWdUdNa280ekRqYzYwS1RzYkVMeERxZWJJSGRuQUhfQzJRN2JVTmI2U29nbDduaXc?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -892,10 +892,10 @@
           }
         },
         {
-          "title": "Hong Kong Stocks Surge but Southbound Funds Flee, Net Selling of HK$21.3 Billion Hits 7-Month High",
-          "source": "finance.biggo.com",
-          "published": "Thu, 05 Nov 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBlSjFzV25DOWpQR3pwc1VLdnM2Xzk4OXRORmszZlpBWlJTWjdzSnhaNEFrSGFpVk5mRzVoUDE4bHdsdGxkRlBWdUdNa280ekRqYzYwS1RzYkVMeERxZWJJSGRuQUhfQzJRN2JVTmI2U29nbDduaXc?oc=5",
+          "title": "CSOP ETF Series - CSOP Hang Seng TECH Index ETF (3033.HK) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Wed, 21 Feb 2018 09:51:20 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE84ODdhd18yMEwzV2VQa2dIdVp2RV9vS3h4M2FvTlo3NDVrdmRETzFKbkZWR1hDeXNSRnhoR0pxVFhYdFZzU093UWZJXy12cjRJdDVHT2JB?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -938,10 +938,10 @@
           }
         },
         {
-          "title": "北水操作｜北水113億沽指數ETF HSI二萬二守到嗎？|香港經濟日報",
-          "source": "香港經濟日報HKET",
-          "published": "Fri, 18 Dec 2026 16:04:42 GMT",
-          "url": "https://news.google.com/rss/articles/CBMivgJBVV95cUxNYVZBcml5MWlWSlFocHJiek9Qb0lMTWUxVFhRSmMzcGttMGNVdHpBeW9wcTdaRFZoa3NJTXhsUVJYaDB4eTY5Z2lBMjZzR2thUnNITXNrR085OEFyZENuNHRNTzBPMEJRak1ubVdNUjluMUVpR3JmbGdmRDc1SEdxbV9PTWE4Yjl3Q2UyZC1lME5WWHBzdE9GMElCRVg0TXdkejBoa1hoLU42SnZnTVd6QUN1ZC1za2NlbTczd29CYVJWWVhWenR1cW5ZcWZEMDQ3WGE4WFEwcUROSkIzTEdORjY4enFZd0ZtbzRVUDI2TG9RUzUyWWRZb0QwQXVrSGtYZjFrQ2taNm9Sbk1SUHB3X0ZsRkMzX2hjY2lrWWUyS2laRHd2eDdOOTZNYU1fNmVkYmctZ2hpWDg0M1hQTFE?oc=5",
+          "title": "全日沽空金額增30% 南方恒生科技增44% (16:36) - 20261218 - 即時財經新聞",
+          "source": "明報財經網",
+          "published": "Fri, 18 Dec 2026 08:40:54 GMT",
+          "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxQeUhRaFYteGMtWWltczc2ZUMwMWItTTlxXy1KQ1hzQnlKN3h1X3hBaGY3cUkxVFViS2FvUVBEdV9lVTRINzZoMFY0TGdhRzkwRWlHOVNhajBvYWlPc24tM2JvdEE1LXRCa3lJeVk1U3FUVDJoWHNVbi1nS0FPbnNJWThvbFJkWFZ3TGVhQ1lobXlpZ0JleW90bEcyekQ5MWU2cVh5RmxvcmJYN3F2YThSM2c5QllRemtLOVBQQXh2b2IwNDk0Y3hZdmMzYmhzYWRTVTBBNkpjSHBzZzdpQ1U3dm51bXB1WHJaVjdJZ05ZUzY4S2RRNHBFVksydnJ2OEotTHhzdkVkV1oyM2NfdlZxbnlpbFdhc1FXcG12V1JSM2M?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -949,10 +949,10 @@
           }
         },
         {
-          "title": "全日沽空金額增30% 南方恒生科技增44% (16:36) - 20261218 - 即時財經新聞",
-          "source": "明報財經網",
-          "published": "Fri, 18 Dec 2026 08:40:54 GMT",
-          "url": "https://news.google.com/rss/articles/CBMioAJBVV95cUxQeUhRaFYteGMtWWltczc2ZUMwMWItTTlxXy1KQ1hzQnlKN3h1X3hBaGY3cUkxVFViS2FvUVBEdV9lVTRINzZoMFY0TGdhRzkwRWlHOVNhajBvYWlPc24tM2JvdEE1LXRCa3lJeVk1U3FUVDJoWHNVbi1nS0FPbnNJWThvbFJkWFZ3TGVhQ1lobXlpZ0JleW90bEcyekQ5MWU2cVh5RmxvcmJYN3F2YThSM2c5QllRemtLOVBQQXh2b2IwNDk0Y3hZdmMzYmhzYWRTVTBBNkpjSHBzZzdpQ1U3dm51bXB1WHJaVjdJZ05ZUzY4S2RRNHBFVksydnJ2OEotTHhzdkVkV1oyM2NfdlZxbnlpbFdhc1FXcG12V1JSM2M?oc=5",
+          "title": "測風順勢｜ HSI攜環球科技股上演大反攻？|香港經濟日報",
+          "source": "香港經濟日報HKET",
+          "published": "Fri, 18 Dec 2026 04:55:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMipgJBVV95cUxOdENWaGlHRXRTRFFuUFk3STFEOFJwSF9fZTFsa3Z4S0llMkd1dWIzRDRoM0VGdlAzSFN1Smw1U1B4WUNWRmdaMDN4Wl9yVkd2bEZnQnAwM0Zpbk9wc25uNm8tam5Cc2lvcGRST1VPalRmQmJ1RWFNVHpVZ1VLM2UyUmtzVTZDa2llZDh4cVBZVVdMMUhyT0VKcVZjZDk4V0wxX21walRkbENtVTRETnJZYURVNGFGTkVuYWc4bVNOMVlGYUwtejNlcDlVSFQ1UThCWlhvOUJyLWRWTDl4QUx1ZEFhTVZnODJRNlVYTDVrQVM3Q1FkU0kxTnNRN0pIVXRVdVVhaWo2OGNUTEhJNk1hSUJNMUhuY3ptdUdmU1hIM1NCdjFLcGc?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
