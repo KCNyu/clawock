@@ -2037,6 +2037,7 @@
     // handler, no exposed sort state — in the same table whose rows already had
     // all of them (#1316), so the column order was mouse-only.
     const sortHeads = document.querySelectorAll("#book-table thead th[data-sort]");
+    const thead = document.querySelector("#book-table thead");
     const paintSortState = () => {
       sortHeads.forEach(th => {
         const isActive = !!bookSort && th.dataset.sort === bookSort.key;
@@ -2057,15 +2058,20 @@
           btn.append(" ", arrow);
         }
       });
+      thead?._bookSortCtrl?.sync(bookSort ? bookSort.key : "", bookSort ? bookSort.dir : "");
     };
-    const thead = document.querySelector("#book-table thead");
     if (thead && thead.dataset.wired !== "1") {
-      const more = document.getElementById("book-sort");
-      if (more) more.onchange = () => {
-        const heading = [...sortHeads].find(th => th.dataset.sort === more.value);
-        heading?.querySelector("button")?.click();
-        more.value = "";
-      };
+      const sortRoot = document.querySelector('[data-select="book-sort"]');
+      if (sortRoot && window.ClawockSelect) {
+        thead._bookSortCtrl = window.ClawockSelect.bind(sortRoot, {
+          defaultLabel: "更多排序",
+          baseAriaLabel: "更多持仓排序",
+          onSelect: value => {
+            const heading = [...sortHeads].find(th => th.dataset.sort === value);
+            heading?.querySelector("button")?.click();
+          },
+        });
+      }
       thead.dataset.wired = "1";   // renderBook() runs on every refresh; listeners must not stack
       sortHeads.forEach(th => {
         const btn = th.querySelector("button.sort-btn");

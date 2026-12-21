@@ -4437,6 +4437,7 @@ async function testEveryControlAnswersAPress(browser, base) {
     "button.dbt-more",
     "button.tr-row-btn",
     "button.cw-cmdk-item",
+    "button.cw-select-opt",
   ]);
 
   const scan = () => page.evaluate(() => {
@@ -5669,6 +5670,109 @@ async function testDashboardTraysKeepTheirSummariesAnchored(browser, base) {
   await page.close();
 }
 
+async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
+  // Desktop keyboard + click + ARIA + focus return + active state sync.
+  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await desktop.newPage();
+  await stubLiveOrigin(page);
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  await clickTab(page, "drill");
+  await page.waitForTimeout(300);
+
+  const btn = page.locator("#book-sort");
+  const menu = page.locator("#book-sort-menu");
+  assert.equal(await btn.getAttribute("aria-haspopup"), "listbox");
+  assert.equal(await btn.getAttribute("aria-expanded"), "false");
+  assert.equal(await menu.isHidden(), true);
+
+  // sr-only bridge selects stay hidden (display:none, 0x0).
+  const hiddenSelects = await page.evaluate(() => ["book-filter", "dm-ticker"].map(id => {
+    const el = document.getElementById(id);
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return { id, display: cs.display, w: r.width, h: r.height };
+  }));
+  for (const s of hiddenSelects) {
+    assert.equal(s.display, "none", `${s.id} must remain display:none`);
+    assert.equal(s.w, 0);
+    assert.equal(s.h, 0);
+  }
+
+  // Keyboard open -> ArrowDown -> Enter selects option, sorts table, and returns focus to trigger.
+  await btn.focus();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await btn.getAttribute("aria-expanded"), "true");
+  assert.equal(await menu.isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "name");
+  await page.keyboard.press("End");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "today_change_pct");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "current_value");
+  await page.keyboard.press("Enter");
+  assert.equal(await menu.isHidden(), true);
+  assert.equal(await btn.getAttribute("aria-expanded"), "false");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-sort",
+    "focus must return to #book-sort after keyboard selection");
+  assert.equal(await btn.getAttribute("data-active"), "true");
+  assert.match((await btn.textContent()).trim(), /市值\s*↓/);
+  assert.equal(await page.locator('#book-table thead th[data-sort="current_value"]').getAttribute("aria-sort"), "descending");
+
+  // Re-open with Space -> Enter toggles ascending; Escape closes and returns focus.
+  await page.keyboard.press(" ");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "current_value");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-selected")), "true");
+  await page.keyboard.press("Enter");
+  assert.match((await btn.textContent()).trim(), /市值\s*↑/);
+  assert.equal(await page.locator('#book-table thead th[data-sort="current_value"]').getAttribute("aria-sort"), "ascending");
+
+  await btn.click();
+  assert.equal(await menu.isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await menu.isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-sort",
+    "focus must return to #book-sort on Escape");
+
+  // Click outside closes menu cleanly.
+  await btn.click();
+  assert.equal(await menu.isVisible(), true);
+  await page.locator("#book-card h3").click();
+  assert.equal(await menu.isHidden(), true);
+
+  // Clicking a visible table column clears #book-sort back to default label.
+  await page.locator('#book-table thead th[data-sort="current_price"] button').click();
+  assert.equal(await btn.getAttribute("data-active"), null);
+  assert.match((await btn.textContent()).trim(), /^更多排序$/);
+
+  // Cmd+K search input suppresses native appearance.
+  await page.keyboard.press("Control+k");
+  const cmdkApp = await page.locator("#cw-cmdk-input").evaluate(el => getComputedStyle(el).appearance);
+  assert.equal(cmdkApp, "none", "#cw-cmdk-input must suppress native search appearance");
+  await page.keyboard.press("Escape");
+  await desktop.close();
+
+  // Mobile 390px: visual height compact (<=34px), touch hit area >=44px, menu options >=44px, sr-only hidden.
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const mpage = await mobile.newPage();
+  await stubLiveOrigin(mpage);
+  await mpage.goto(base, { waitUntil: "networkidle" });
+  await waitForData(mpage);
+  await mpage.evaluate(() => document.getElementById("tab-drill")?.click());
+  await mpage.waitForTimeout(300);
+
+  const mBtn = mpage.locator("#book-sort");
+  const mBox = await mBtn.boundingBox();
+  assert(mBox && mBox.height <= 34, `mobile #book-sort visual height should stay compact (<=34px), got ${mBox?.height}`);
+  await mBtn.click();
+  const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
+  assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
+  const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
+  assert(mMenuRight && mMenuRight.x >= 0 && mMenuRight.x + mMenuRight.width <= 390,
+    `mobile #book-sort-menu overflows viewport: ${JSON.stringify(mMenuRight)}`);
+  await mpage.keyboard.press("Escape");
+  await mobile.close();
+}
+
 async function main() {
   const server = serveWorkspace();
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -5770,6 +5874,7 @@ async function main() {
     await run("testRelativeAgeLabelsKeepTheirGlyphsApart", () => testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base));
     await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
+    await run("testBookSortCustomSelectAndNativeControlAudit", () => testBookSortCustomSelectAndNativeControlAudit(browser, base));
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));
