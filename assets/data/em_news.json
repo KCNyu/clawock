@@ -1,30 +1,45 @@
 {
-  "generated_at": "2026-12-18T08:46:41+08:00",
+  "generated_at": "2026-12-21T08:03:37+08:00",
   "source": "eastmoney (Chinese-language info layer)",
   "holdings_news": {
     "00100": {
       "name": "MINIMAX-W",
       "items": [
         {
+          "title": "MINIMAX-W获南向资金连续12天净买入",
+          "digest": "12月18日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为62.39亿港元，净买入金额为0.12亿港元，不仅如此，该股已连续12日出现成交净买入，累计净买入金额为38.76亿港元，其间股价上涨96.59%。（数据宝）",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183959373572.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "MINIMAX-W(00100)早盘涨超6%",
+          "digest": "12月18日，MINIMAX-W早盘涨超6%，截至发稿，涨3.35%，报222.40港元，成交额26.85亿港元。 　　消息面上，MiniMax开源MFlashKV，有利于减少行业对HBM以及DRAM的依赖。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183958883941.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "MINIMAX-W获南向资金连续11天净买入",
           "digest": "12月17日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为39.67亿港元，净买入金额为1.67亿港元，不仅如此，该股已连续11日出现成交净买入，累计净买入金额为38.64亿港元，其间股价上涨93.35%。",
           "date": "2026-12-17",
           "url": "https://finance.eastmoney.com/a/202612173958183852.html",
-          "origin": "eastmoney-search"
-        },
-        {
-          "title": "MINIMAX-W午后涨超7%",
-          "digest": "MINIMAX-W股价午后持续走高，涨幅扩大至逾7%，报207.2港元/股。",
-          "date": "2026-12-16",
-          "url": "https://finance.eastmoney.com/a/202612163956773833.html",
-          "origin": "eastmoney-search"
-        },
-        {
-          "title": "港股收盘｜恒指跌0.38% 智谱、MINIMAX-W领涨",
-          "digest": "大模型、光通信、机器人板块逆市走强，智谱、MINIMAX-W、优必选、中际旭创领涨。",
-          "date": "2026-12-17",
-          "url": "https://finance.eastmoney.com/a/202612173957937280.html",
-          "origin": "eastmoney-search"
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         }
       ]
     },
@@ -32,25 +47,40 @@
       "name": "金风科技",
       "items": [
         {
+          "title": "摩根大通在金风科技的H股好仓比例下降0.07%至8.25%",
+          "digest": "（摩根大通）在金风科技的H股好仓（L）比例于12月15日从8.32%下降至8.25%。同时淡仓（S）比例从5.09%降至4.96%。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183959117154.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "贝莱德在金风科技的H股好仓比例上升0.04%至10.00%",
           "digest": "（贝莱德）在金风科技的H股好仓（L）比例于12月8日从9.96%上升至10.00%。",
           "date": "2026-12-11",
           "url": "https://finance.eastmoney.com/a/202612113953568721.html",
-          "origin": "eastmoney-search"
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         },
         {
           "title": "摩根大通在金风科技的H股好仓比例下降0.66%至8.53%",
           "digest": "（摩根大通）在金风科技的H股好仓（L）比例于12月7日从9.19%下降至8.53%。同时淡仓（S）比例从5.95%降至5.29%。",
           "date": "2026-12-10",
           "url": "https://finance.eastmoney.com/a/202612103952386352.html",
-          "origin": "eastmoney-search"
-        },
-        {
-          "title": "摩根大通在金风科技H股的持股比例于12月7日从9.19%降至8.53%",
-          "digest": "香港交易所信息显示，摩根大通在金风科技H股的持股比例于12月7日从9.19%降至8.53%，卖出的平均股价为6.3206港元。",
-          "date": "2026-12-10",
-          "url": "https://finance.eastmoney.com/a/202612103952365233.html",
-          "origin": "eastmoney-search"
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         }
       ]
     },
@@ -58,25 +88,40 @@
       "name": "恒生科技ETF",
       "items": [
         {
-          "title": "港股光通信与大模型股走强，南方基金旗下恒生科技ETF南方(520570)关注算力订单",
+          "title": "恒生科技高开后涨幅收窄，南方基金旗下恒生科技ETF南方(520570)关注年末资金动向",
           "digest": "恒生科技ETF南方（520570），场外联接基金（A类：020988；C类：020989）。基金有风险，投资需谨慎。",
-          "date": "2026-12-17",
-          "url": "https://finance.eastmoney.com/a/202612173957900926.html",
-          "origin": "eastmoney-search"
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183958953446.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         },
         {
-          "title": "南向资金继续买入港股，南方基金旗下恒生科技ETF南方(520570)关注科技板块修复广度",
-          "digest": "相关产品：恒生科技ETF南方（520570），场外联接基金：A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金：A类026554、C类026555。香港科技ETF南方（159747）。基金有风险，投资需谨慎。",
-          "date": "2026-12-17",
-          "url": "https://finance.eastmoney.com/a/202612173957639180.html",
-          "origin": "eastmoney-search"
+          "title": "南向连续五日净买入，南方基金旗下恒生科技ETF南(520570)关注AI硬件订单",
+          "digest": "相关产品包括恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。基金有风险，投资需谨慎。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183958798994.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         },
         {
-          "title": "恒生科技午后跌幅收窄，南方基金旗下恒生科技ETF南方(520570)关注国产大模型接入智能终端",
-          "digest": "相关产品：恒生科技ETF南方（520570），场外联接基金A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金A类026554、C类026555。香港科技ETF南方（159747）。基金有风险，投资需谨慎。",
-          "date": "2026-12-16",
-          "url": "https://finance.eastmoney.com/a/202612163956671153.html",
-          "origin": "eastmoney-search"
+          "title": "南向连续五日净买入，南方基金旗下恒生科技ETF南方（520570）关注AI硬件订单",
+          "digest": "相关产品包括恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。基金有风险，投资需谨慎。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183958912694.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         }
       ]
     },
@@ -84,72 +129,118 @@
       "name": "南方恒生科技",
       "items": [
         {
-          "title": "南向资金今日净买入近103亿港元 盈富基金获买入居前",
-          "digest": "盈富基金、南方恒生科技分别获净买入约24.17亿港元、11.35亿港元；优必选遭净卖出1.30亿港元。",
-          "date": "2026-12-15",
-          "url": "https://finance.eastmoney.com/a/202612153955855318.html",
-          "origin": "eastmoney-search"
+          "title": "南向资金今日净卖出逾126亿港元 盈富基金遭卖出居前",
+          "digest": "盈富基金、南方恒生科技分别遭净卖出69.96亿港元、24.82亿港元；腾讯控股获净买入约1.79亿港元。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183959167310.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         },
         {
-          "title": "南向资金丨盈富基金获净买入24.17亿港元",
-          "digest": "南向资金净买入102.77亿港元，盈富基金、南方恒生科技、恒生中国企业净买入额位列前三，分别获净买入24.17亿港元、11.35亿港元、9.81亿港元。净卖出方面，优必选遭净卖出1.30亿港元。",
-          "date": "2026-12-15",
-          "url": "https://finance.eastmoney.com/a/202612153955855152.html",
-          "origin": "eastmoney-search"
+          "title": "南向资金丨盈富基金遭净卖出44.05亿港元",
+          "digest": "南向资金净卖出126.49亿港元，盈富基金、南方恒生科技、智谱分别遭净卖出44.05亿港元、24.82亿港元、4.57亿港元。净买入方面，腾讯控股、阿里巴巴-W、药明生物净买入额位列前三，分别获净买入1.79亿港元、0.56亿港元、0.29亿港元。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183959182520.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         },
         {
-          "title": "港股通连续净买入股名单",
-          "digest": "12月15日上榜的成交活跃股中，有12股获南向资金成交净买入，盈富基金净买入为24.17亿港元，净买入金额居首；南方恒生科技净买入11.35亿港元，净买入金额位居其后。",
-          "date": "2026-12-15",
-          "url": "https://finance.eastmoney.com/a/202612153956030291.html",
-          "origin": "eastmoney-search"
+          "title": "南向资金今日成交活跃股名单（12月18日）",
+          "digest": "净卖出金额最多的是盈富基金，净卖出69.96亿港元，该股收盘股价上涨0.73%，南方恒生科技、恒生中国企业遭净卖出24.82亿港元、18.92亿港元。",
+          "date": "2026-12-18",
+          "url": "https://finance.eastmoney.com/a/202612183959390186.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
         }
       ]
     }
   },
   "market_724": [
     {
-      "title": "最强厄尔尼诺来了 健身族先“抗压”？",
-      "digest": "【最强厄尔尼诺来了 健身族先“抗压”？】近日，全国多地正遭遇一轮强寒潮，大风降温席卷南北，大家直观感受是天气变冷。但很多人没意识到，超强厄尔尼诺除了“放大”雨雪冰冻影响，也在悄悄影响很多食品的价格。近日，山姆会员店一款鱼油涨价即是典型代表。",
-      "date": "2026-12-18 08:39",
-      "url": "https://finance.eastmoney.com/a/202612173958088759.html",
-      "origin": "eastmoney-724"
+      "title": "日韩股市集体高开",
+      "digest": "【日韩股市集体高开】韩国KOSPI指数开盘上涨1.21%；日经225指数高开0.95%。",
+      "date": "2026-12-21 08:01",
+      "url": "https://finance.eastmoney.com/a/202612213959968893.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     },
     {
-      "title": "雅创电子：发行股份及支付现金购买资产并募集配套资金事项获深交所审核通过",
-      "digest": "【雅创电子：发行股份及支付现金购买资产并募集配套资金事项获深交所审核通过】雅创电子12月18日早间公告，根据深圳证券交易所并购重组审核委员会发布的《深圳证券交易所并购重组审核委员会2026年第27次审议会议结果公告》，本次会议的审议结果为：本次交易符合重组条件和信息披露要求。",
-      "date": "2026-12-18 08:36",
-      "url": "https://finance.eastmoney.com/a/202612183958601229.html",
-      "origin": "eastmoney-724"
+      "title": "中网投董事长吴海：越靠近产业智能经济拐点 越需要耐心资本",
+      "digest": "【中网投董事长吴海：越靠近产业智能经济拐点 越需要耐心资本】“理解智能互联网，就是理解数字化、网络化、智能化三个发展阶段。”吴海表示，数字化重在存量提效，网络化重在泛在连接与资源配置，智能化重在自主决策与能力生成。三个阶段并非线性替代，而是叠加协同，在既有基础上长出新的主体、生成新的能力。数字化沉淀数据与流程，网络化形",
+      "date": "2026-12-21 07:59",
+      "url": "https://finance.eastmoney.com/a/202612203959889687.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     },
     {
-      "title": "大厂下场、年轻人入行：陪诊师站上风口",
-      "digest": "【大厂下场、年轻人入行：陪诊师站上风口】早上6点44分，陪诊师杨杨就到了医院门口。这又是她扎根门诊大厅的一天：帮助预约的老人挂号、签到、陪同检查、取药。短短几个字背后，考验的是陪诊师的专业服务和口碑。最近，这份工作迎来了新变化。11月1日起，陪诊行业首个国家标准《社会化陪同就医服务基本要求》正式实施，“陪人看病”成为一",
-      "date": "2026-12-18 08:36",
-      "url": "https://finance.eastmoney.com/a/202612173958152487.html",
-      "origin": "eastmoney-724"
+      "title": "红利指数消费板块成份股数量翻倍 18只高股息潜力股出炉",
+      "digest": "【红利指数消费板块成份股数量翻倍 18只高股息潜力股出炉】中信证券表示，红利策略的配置思路正在从静态高股息向着现金回报、盈利质量与组合效率延伸。长周期看，红利、低波、质量与低估值因子在历史样本中表现相对稳健，优化底层风格结构比依赖持续的轮动择时更具配置意义。",
+      "date": "2026-12-21 07:59",
+      "url": "https://finance.eastmoney.com/a/202612213959968993.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     },
     {
-      "title": "连涨七周、创近21个月新高！强美元行情还有多少“下半场”空间",
-      "digest": "【连涨七周、创近21个月新高！强美元行情还有多少“下半场”空间】在连续第七周收涨之后，美元指数已创下年内新高。“本轮美元走强，受到美联储政策收紧带来的美元利差优势，以及避险需求的共同推动。”东方金诚研究发展部高级副总监白雪表示。",
-      "date": "2026-12-18 08:35",
-      "url": "https://forex.eastmoney.com/a/202612173958229093.html",
-      "origin": "eastmoney-724"
+      "title": "北京商报侃股：莫把机构调研当投资背书",
+      "digest": "【北京商报侃股：莫把机构调研当投资背书】近期，多家上市公司披露投资者关系活动记录表，一旦其中涉及公募、私募、券商集中调研，相关个股的市场热度就会骤然升温，甚至个别股票股价短期还会大幅上涨。部分投资者把调研热度理解为机构看好，盲目跟风买入。机构调研可以作为投资参考，但不能当作投资背书。",
+      "date": "2026-12-21 07:59",
+      "url": "https://finance.eastmoney.com/a/202612203959889013.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     },
     {
-      "title": "美光科技和Wolfspeed达成6亿美元合作，联合开发300毫米碳化硅解决方案",
-      "digest": "【美光科技和Wolfspeed达成6亿美元合作，联合开发300毫米碳化硅解决方案】12月17日，Wolfspeed与美光科技宣布达成6亿美元战略合作，其中包括美光科技的2亿美元股权投资，双方将联合开发用于先进封装的300毫米碳化硅（SiC）解决方案。",
-      "date": "2026-12-18 08:33",
-      "url": "https://finance.eastmoney.com/a/202612183958599984.html",
-      "origin": "eastmoney-724"
+      "title": "北京商报：募资长期“躺平”不可取",
+      "digest": "【北京商报：募资长期“躺平”不可取】近期，部分上市公司披露公告，拟使用暂时闲置的募集资金购买低风险理财产品，额度从数亿元到数十亿元不等。合规的短期现金管理本无可厚非，但个别上市公司的募投项目推进缓慢，募资长期“躺”在理财账户中吃利息，降低了资金使用效率。募集资金不是普通“闲钱”，长期沉淀也是一种资源浪费。",
+      "date": "2026-12-21 07:57",
+      "url": "https://money.eastmoney.com/a/202612203959916195.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     },
     {
-      "title": "中国商业航天的2026",
-      "digest": "【中国商业航天的2026】根据国家航天局公布的数据，截至2026年11月底，中国商业航天已完成59次发射，将410余颗卫星送入预定轨道，超越2025年全年水平（50次商业发射、311颗商业卫星），全年规模将再创新高。发射规模提升背后，是核心工程技术集中突破。随着长征十号乙遥一与朱雀三号遥二先后完成一子级回收，中国成为同",
-      "date": "2026-12-18 08:33",
-      "url": "https://finance.eastmoney.com/a/202612183958363012.html",
-      "origin": "eastmoney-724"
+      "title": "深水规院：深圳市国资委筹划将深投控所持公司部分股权无偿划转至深圳环水集团",
+      "digest": "【深水规院：深圳市国资委筹划将深投控所持公司部分股权无偿划转至深圳环水集团】深水规院(301038)12月21日早间公告，公司于近日收到控股股东深圳市投资控股有限公司（简称“深投控”）的通知，深圳市国资委正在筹划将深投控持有的公司部分股权无偿划转至深圳市环境水务集团有限公司（简称“深圳环水集团”），具体的划转股数和比例",
+      "date": "2026-12-21 07:57",
+      "url": "https://finance.eastmoney.com/a/202612213959968613.html",
+      "origin": "eastmoney-724",
+      "news_facts": {
+        "source_type": "market_fast_news",
+        "event_type": "sector_flow",
+        "impact_direction": "unknown"
+      }
     }
   ],
-  "degraded": []
+  "degraded": [],
+  "news_facts_version": 1
 }
