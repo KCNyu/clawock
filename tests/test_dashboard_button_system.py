@@ -11,6 +11,7 @@ LAYOUT_PATH = ROOT / "site" / "_layouts" / "default.html"
 RENDER_JS = ROOT / "site" / "assets" / "js" / "dashboard.render.js"
 UI_JS = ROOT / "site" / "assets" / "js" / "dashboard.ui.js"
 DECIMAP_JS = ROOT / "site" / "assets" / "js" / "dashboard.decimap.js"
+CHARTS_JS = ROOT / "site" / "assets" / "js" / "dashboard.charts.js"
 
 RAW_CSS = CSS_PATH.read_text(encoding="utf-8")
 CSS = re.sub(r"/\*.*?\*/", " ", RAW_CSS, flags=re.DOTALL)
@@ -48,7 +49,7 @@ def test_button_tokens_and_primitives_exist():
 
     for cls in (".btn {", ".btn--primary {", ".btn--secondary {", ".btn--ghost {",
                 ".btn--icon {", ".btn--pill {", ".btn--sm {", ".btn--lg {",
-                ".field {", ".field--select {"):
+                ".field {", ".field--select {", ".field--range {"):
         assert cls in CSS, f"missing primitive selector {cls}"
 
 
@@ -126,6 +127,58 @@ def test_markup_and_renderers_apply_unified_primitives():
     assert 'class="filter-tab btn btn--ghost btn--pill"' in render_js
     assert 'class="filter-tab btn btn--ghost btn--pill"' in decimap_js
     assert 'btn.className = "filter-tab btn btn--ghost btn--pill"' in layout_html
+
+    # P3-6: Reflect native equity range slider adopts the .field--range primitive.
+    charts_js = CHARTS_JS.read_text(encoding="utf-8")
+    assert 'class="field field--range"' in charts_js
+
+
+def test_p3_wrapup_button_scale_and_edge_contracts():
+    """Round 9 P3 wrap-up: lock alias semantics, touch targets, radii, row hover, and mobile tab parity."""
+    # P3-7: --btn-radius (10px) & --btn-h-md (32px) resolved values and decoupling comments.
+    assert re.search(r"--radius:\s*10px\b", CSS)
+    assert re.search(r"--btn-radius:\s*var\(--radius\)", CSS)
+    assert re.search(r"--control-height:\s*32px\b", CSS)
+    assert re.search(r"--btn-h-md:\s*var\(--control-height\)", CSS)
+    assert "decouple to literal 10px" in RAW_CSS
+    assert "decouple to 32px" in RAW_CSS
+
+    # P3-3: skip-link joins the 10px button radius and meets 44px touch height on all pages.
+    skip_rule = next(body for sel, body in RULES if sel == ".skip-link")
+    assert "border-radius: var(--btn-radius)" in skip_rule
+    assert "min-height: var(--btn-h-touch)" in skip_rule
+    assert "border-radius: var(--radius-sm)" not in skip_rule
+
+    # P3-2: fold summaries share the unified coarse/narrow touch-target rule without duplicate @media.
+    assert any(
+        ".fold-inline > summary" in sel and ".fold-note > summary" in sel
+        and "var(--btn-h-touch)" in body
+        for sel, body in RULES
+    )
+    assert not re.search(
+        r"@media\s*\(pointer:\s*coarse\)\s*\{[^{}]*\.fold-inline\s*>\s*summary",
+        CSS,
+        re.DOTALL,
+    )
+
+    # P3-4: .sig-row hover paints the <tr> directly (desktop + <640px card) and .add-cand-row guards inner buttons.
+    assert any(sel == ".signal-matrix .sig-row:hover" for sel, _ in RULES)
+    assert any(sel == ".holdings-table.signal-matrix tbody tr.sig-row:hover" for sel, _ in RULES)
+    assert ".signal-matrix .sig-row:hover > td" not in CSS
+    assert ".add-cand-row:hover:not(:has(button:hover))" in CSS
+    assert ".add-cand-row:hover:has(button:hover)" in CSS
+
+    # P3-1: .tab-btn keeps 13px (--fs-sm) down to 361px; <=360px ultra-narrow steps down to --fs-xs.
+    assert not re.search(
+        r"@media\s*\(max-width:\s*(?:1023|400)px\)[^{]*\{[^{}]*\.tab-btn\s*\{[^}]*font-size:\s*var\(--fs-xs\)",
+        CSS,
+        re.DOTALL,
+    )
+    assert re.search(
+        r"@media\s*\(max-width:\s*360px\)\s*\{\s*\.topbar \.tabs \.tab-btn\s*\{[^}]*font-size:\s*var\(--fs-xs\)",
+        CSS,
+        re.DOTALL,
+    )
 
 
 def test_stylesheet_size_stays_within_round8_budget():

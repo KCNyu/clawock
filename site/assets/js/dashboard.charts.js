@@ -473,7 +473,7 @@
       <div class="native-equity-tooltip" hidden></div>
       <label class="native-equity-window" hidden>
         <span>时间窗口</span>
-        <input type="range" min="0" value="0" aria-label="净值图起始日期">
+        <input type="range" class="field field--range" min="0" value="0" aria-label="净值图起始日期">
       </label>`;
     const canvas = el.querySelector(".native-equity-canvas");
     const tooltip = el.querySelector(".native-equity-tooltip");
