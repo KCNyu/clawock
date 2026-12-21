@@ -150,14 +150,14 @@ class RunnerSnapshotTests(unittest.TestCase):
             env["AGENT_DISPATCH_NOTIFY_SRC"] = src
         return env
 
-    def dispatch(self, env: dict) -> tuple[Path, Path]:
+    def dispatch(self, env: dict, *options: str) -> tuple[Path, Path]:
         dispatched = subprocess.run(
             [
                 "bash", str(self.tools / "dispatch.sh"), "codex",
                 "--name", "runner-snapshot-regression",
                 "--notify", "weixin",
                 "--origin-session", "none",
-                "--quota-resumes", "2",
+                "--quota-resumes", "2", *options,
             ],
             input="snapshot regression task\n",
             text=True,
@@ -173,6 +173,10 @@ class RunnerSnapshotTests(unittest.TestCase):
         self.assertTrue((task / "meta.env").is_file())
         return task, task / "runner.sh"
 
+    def test_follow_up_is_an_explicit_dispatch_option(self):
+        task, _ = self.dispatch(self.clean_env(), "--wake-follow-up")
+        self.assertEqual(read_env(task / "meta.env")["WAKE_FOLLOW_UP"], "1")
+
     def test_dispatch_runs_a_read_only_per_task_snapshot(self):
         env = self.clean_env()
         task, snapshot = self.dispatch(env)
@@ -184,6 +188,7 @@ class RunnerSnapshotTests(unittest.TestCase):
         self.assertTrue(snapshot.stat().st_mode & 0o111, "snapshot must be executable")
 
         meta = read_env(task / "meta.env")
+        self.assertEqual(meta["WAKE_FOLLOW_UP"], "0")
         self.assertEqual(meta["RUNNER_HELPER_DIR"], str(self.tools))
         self.assertEqual(meta["RUNNER_SNAPSHOT"], str(snapshot))
         self.assertEqual(meta["RUNNER_SHA256"], hashlib.sha256(snapshot.read_bytes()).hexdigest())
