@@ -1365,7 +1365,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     white-space: nowrap; font-variant-numeric: tabular-nums;
   }
   .risk-age.is-new { color: var(--warning); border-color: var(--warning); }
-  @media (max-width: 600px) {
+  @media (max-width: 600px), (min-width: 1024px) and (max-width: 1279px) {
     #guardrail-list .risk-alert { flex-wrap: wrap; }
     #guardrail-list .risk-alert > div { flex: 1 1 calc(100% - 7px - var(--space-2)); }
     .risk-age { margin: var(--space-1) 0 0 calc(7px + var(--space-2)); }
