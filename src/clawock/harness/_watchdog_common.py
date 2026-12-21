@@ -1902,10 +1902,11 @@ def transcript_loop_score(session_id):
 
 def deterministic_fallback(raw_block, tag, reason):
     """Pure formatter used by the watchdog and regression tests."""
-    from clawock.harness.chat_card import MISSING_VIEW
-    if MISSING_VIEW in raw_block:
-        return raw_block.strip()
-    return f'🧯 {tag} 确定性兜底\n\n{raw_block.strip()}\n\n{MISSING_VIEW}'
+    from clawock.harness.chat_card import MISSING_VIEW, health_footer
+    body = raw_block.strip()
+    if MISSING_VIEW not in body:
+        body = f'🧯 {tag} 确定性兜底\n\n{body}\n\n{MISSING_VIEW}'
+    return health_footer(body)
 
 
 # Maximum age of a runner-ledger `start` without `end`/`skip` treated as in-flight.

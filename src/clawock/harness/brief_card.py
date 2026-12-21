@@ -18,7 +18,7 @@ from clawock.scheduling import BRIEF_SLOT_HKT
 from clawock.decision.packet import preposition_limits
 from clawock.decision.book import plan_totals
 from clawock.workspace import workspace_root
-from clawock.harness.chat_card import MISSING_VIEW, leg_summary_lines, plan_summary, risk_review_section
+from clawock.harness.chat_card import MISSING_VIEW, health_footer, leg_summary_lines, plan_summary, risk_review_section
 
 WS = workspace_root()
 
@@ -217,7 +217,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
         card = _inject_early_candidate_section(card, decision_packet)
         if risk_view is not None:
             card = '\n'.join([card, *risk_review_section(risk_view)])
-        return _with_usage_footer(_with_version(card, version), footer)
+        return _with_usage_footer(_with_version(health_footer(card), version), footer)
 
     title = f'**📊 盘前简报 · {today} {BRIEF_SLOT_HKT} HKT**'
     if data_only:

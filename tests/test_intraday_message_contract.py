@@ -815,7 +815,7 @@ def test_a_leveraged_leg_sits_next_to_its_underlying_with_the_gap():
     assert shown == [
         'RKLX：2x RKLB 今日涨跌本档未取到，不算差值（现价 73.13，距前高 -3.1%）',
         'SPCH：SPCX -1.0% → 2x 应 -2.0%，实测 -2.3%，差 -0.30pp',
-        '  ↳ 行情未证实：SPCH（见上方 ⛔ 行，差值仅作参考）']
+        '  ↳ 行情未证实：SPCH（见 ⛔ 行，差值仅作参考）']
     assert val._derived_in_sentence(shown[1], shown[1].index('-0.30pp'), 'pp', '-0.30')
     assert pre.leverage_lines([]) == []
 

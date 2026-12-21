@@ -546,8 +546,8 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     if parts['strip']:
         lines += ['', *parts['strip']]
     health = [line for line in health if line]
-    if health:
-        lines += ['', *health]
+    if health and not compact:
+        lines += ["", *health]
     if compact:
         lines += section(ACTION, action)
         lines += review_sections(session_review, risk_followups, compact=True)
@@ -567,7 +567,27 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
         lines += section(ACTION, action)
     if recommendation:
         lines += ['', recommendation]
+    if health and compact:
+        lines += ['', *health]
     return '\n'.join(lines)
+
+
+_HEALTH_PREFIXES = ('⛔ 资讯缺口', '⛔ 一级源降级', '⛔ 数据降级')
+
+
+def health_footer(card: str) -> str:
+    """Move standalone source warnings below judgment, before usage metadata."""
+    body, warnings = [], []
+    for line in card.split('\n'):
+        if line.strip().startswith(_HEALTH_PREFIXES):
+            warnings.append(line.strip())
+        elif line or not warnings or (body and body[-1]):
+            body.append(line)
+    if not warnings:
+        return card
+    # Separate quote paragraphs so Markdown soft breaks cannot merge warnings.
+    footer = '\n>\n'.join(quote(line) for line in warnings)
+    return '\n'.join(body).rstrip() + '\n\n---\n\n' + footer
 
 
 def trigger_text(item: str) -> str:
@@ -665,6 +685,8 @@ def parse_report_block(block: str) -> dict:
             mode = 'news'
         elif line.startswith('📋 未成交计划'):
             mode = 'orders'
+        elif line.startswith(_HEALTH_PREFIXES):
+            out['other'].append(line)
         elif mode == 'signals' and line.startswith('·'):
             if out['signals']:
                 out['signals'][-1]['reasons'].append(line.lstrip('·').strip())
@@ -784,8 +806,6 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         lines += ['', note]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
     lines += review_sections(session_review, risk_followups, compact=True)
-    if parts['table']:
-        lines += ['', *parts['table']]
 
     def signal_row(sig):
         stance = (f' · {HELD_BY_PLAN}' if sig['kind'].startswith('STOP')
@@ -796,6 +816,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     signals = [signal_row(sig) for sig in parts['signals']
                if sig not in stops and not (sig['kind'].startswith('STOP') and sig['ticker'] in ordered)]
     lines += _event_section(SIGNALS, _table(['代码', '信号', '观察'], signals))
+    if parts['table']:
+        lines += ['', *parts['table']]
     lines += section(NEWS, [
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
                + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
@@ -810,7 +832,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         if signals:
             summary += f'另有 {len(signals)} 条观察信号，触发信号不代表成交。'
         lines += ['', '**本档摘要**', summary, '', MISSING_VIEW]
-    return '\n'.join(lines)
+    return health_footer('\n'.join(lines))
 
 
 # ── usage footer ─────────────────────────────────────────────────────────────

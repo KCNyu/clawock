@@ -499,7 +499,7 @@ def assemble_message(ctx, prose):
         if marker:
             judgment = '\n'.join(p for p in (head.strip(), chat_card.JUDGMENT,
                                               chat_card.quote(body)) if p)
-        return '\n\n'.join(p for p in (block, judgment, action_tail) if p)
+        return chat_card.health_footer('\n\n'.join(p for p in (block, judgment, action_tail) if p))
     parts = [block, trigger or '', judgment]
     return '\n\n'.join(p for p in parts if p)
 
@@ -1166,7 +1166,7 @@ def main(argv=None):
             print('warn: validation failed and the context carries no data block — '
                   'nothing sent, watchdog owns this slot', file=sys.stderr)
         else:
-            body = checked_message(WS, ctx, body)
+            body = chat_card.health_footer(checked_message(WS, ctx, body))
             message = (wechat_prefix + body).strip()
             # Same two-line footer as direct chat, appended after validation and
             # stored in the marker so a backstop re-send keeps it. No live run

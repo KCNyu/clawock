@@ -1605,8 +1605,6 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
              *market_summary_lines(context, date),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
-    if gold_notice:
-        lines += [gold_notice, ""]
     actions = [d for d in (plan.get("decisions") or [])
                if d.get("action") not in (None, "hold_and_watch", "watch")]
     holds = [d for d in (plan.get("decisions") or [])
@@ -1643,6 +1641,8 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     lines += ["**我的看法**", quote(text(judgment.get("portfolio_assessment"))), ""]
     if page_url:
         lines += [f"完整报告：{page_url}"]
+    if gold_notice:
+        lines += ["", "---", "", quote(gold_notice)]
     return "\n".join(lines).rstrip() + "\n"
 
 

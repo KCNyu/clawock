@@ -1037,3 +1037,9 @@ def test_column_check_covers_pipe_tables_without_outer_pipes():
     assert len(check_md_table_column_consistency(bad_fewer)) == 1
     assert check_md_table_column_consistency(good) == []
     assert check_md_table_column_consistency(plain_sentence) == []
+
+
+def test_stale_gold_notice_follows_brief_judgment_and_link():
+    context = dict(CONTEXT, portfolio={"gold_dca": {"london": {"dca_equiv": {"stale": True}}}})
+    card = render.render_card(context, _judgment(), PLAN, page_url="https://example.org")
+    assert "完整报告：https://example.org\n\n---\n\n> 伦敦金定投沿用上次模拟结果" in card
