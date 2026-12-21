@@ -33,7 +33,7 @@ async function holdings(page, key, width, verify) {
       surface: getComputedStyle(wrap).backgroundColor,
       header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
       inset: getComputedStyle(tr.firstElementChild).paddingLeft,
-      end: num.paddingRight, align: num.textAlign, digits: num.fontVariantNumeric,
+      end: num.paddingRight, align: num.textAlign, digits: num.fontVariantNumeric, font: num.fontFamily,
       chip: getComputedStyle(tr.querySelector(".matrix-status")).borderRadius,
       heat: getComputedStyle(document.querySelector("#book-heat").parentElement).borderRadius,
       separator: num.borderBottom, height: tr.offsetHeight,
@@ -52,13 +52,29 @@ async function holdings(page, key, width, verify) {
   await price.locator("button").click();
   await shot("sort");
   if (verify) {
-    await row.click();
+    const target = row.locator(".book-status");
+    const box = await target.boundingBox();
+    assert(box.height >= 44 && box.width >= 44, key);
+    await target.click({ position: { x: Math.floor(box.width / 2), y: 2 } });
     assert.equal(await row.getAttribute("data-selected"), "1", key);
     await shot("drawer");
     assert(await page.locator("#cw-drawer-body .bd-risk b").evaluateAll(labels =>
       labels.every(el => el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight))), key);
-    assert(await page.locator("#cw-drawer-body .mover-card").evaluateAll(items =>
-      items.every(el => getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)")), key);
+    styles.drawerCards = await page.locator("#cw-drawer-body").evaluate(body => {
+      // The sorted holding may have no events. Exercise every card style anyway.
+      const probes = ["mover-card up", "anomaly high", "anomaly medium", "anomaly low", "drw-stat"]
+        .map(name => Object.assign(document.createElement("div"), { className: name }));
+      body.append(...probes);
+      const cards = Array.from(body.querySelectorAll(".mover-card,.anomaly,.drw-stat"), el => {
+        const css = getComputedStyle(el);
+        return [el.className, css.backgroundColor, css.backgroundImage, css.borderRadius];
+      });
+      probes.forEach(el => el.remove());
+      return cards;
+    });
+    assert(styles.drawerCards.length >= 5, key);
+    for (const [name, ...surface] of styles.drawerCards)
+      assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "none", "0px"], key + " " + name);
     await page.keyboard.press("Escape");
     await page.locator("#book-heat").scrollIntoViewIfNeeded();
     await shot("heat");
@@ -150,7 +166,8 @@ async function holdings(page, key, width, verify) {
     assert.equal(styles.chip, "999px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);
-    assert.match(styles.digits, /tabular-nums/, key);
+    assert.match(styles.font, /mono/i, key);
+    assert.equal(styles.digits, "normal", key);
     assert.match(await price.getAttribute("aria-sort"), /^(ascending|descending)$/, key);
     if (width <= 900) assert(styles.overflow <= 1, key);
   }

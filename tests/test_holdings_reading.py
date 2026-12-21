@@ -32,7 +32,7 @@ def test_heat():
 
 def test_risk():
     assert 'class="bd-risk"' in JS
-    assert ".cw-drawer-body .mover-card" in CSS
+    assert ".cw-drawer-body :is(.mover-card,.anomaly) { background:none; border-radius:0;" in CSS
     for level in ("critical", "elevated", "positive"):
         assert f"#book-table .{level}" in CSS
 
