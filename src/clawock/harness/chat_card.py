@@ -321,33 +321,7 @@ def change_groups(movers, legs, news, soft_changes):
     return groups, extra
 
 
-OBSERVATION_HEADER = '变化 @雷达价 前高/距 z'
-
-
-def _observation_rows(name, facts):
-    """Keep facts intact when possible. Wrap long free text without dropping its tail."""
-    def cells(text):
-        return sum(1 if c.isascii() else 2 for c in text)
-
-    width = 28
-    line = ''
-    for fact in facts:
-        fact = fact.replace('|', '｜').strip()
-        joined = f'{line} {fact}' if line else fact
-        if cells(joined) <= width:
-            line = joined
-            continue
-        if line:
-            yield name, line
-            name = '↳'
-        line = ''
-        for char in fact:
-            if cells(line + char) > width and char != '\ufe0f':
-                yield name, line
-                name, line = '↳', ''
-            line += char
-    if line:
-        yield name, line
+OBSERVATION_HEADER = '变化/风险'
 
 
 def observation_table(book, groups, radar, conflicts, limit):
@@ -369,44 +343,58 @@ def observation_table(book, groups, radar, conflicts, limit):
             return False
 
     details = {}
+    ratings = {}
     for name, (pct, events, note) in groups.items():
-        info = [
-            event.replace('T+0 首入观察·偏高位/追高风险', 'T+0首观 偏高位追高险')
-            .replace('首入观察区间', '首入区间').replace('观察区间变档', '区间变档')
-            .replace('T+0 转为', 'T+0→')
-            for event in events
-        ]
+        info = []
         if pct != '—' and not matches(name, '今日', pct):
-            info.insert(0, '今日' + pct)
+            info.append('今日' + pct)
+        for event in events:
+            if event in ('T+0 首入观察·偏高位/追高风险', 'T+0 转为追高低质'):
+                rating = event.replace('首入观察·偏高位/追高风险', '首观偏高位追高险')
+                ratings.setdefault(rating, []).append(name)
+            else:
+                info.append(event.replace('首入观察区间', '首入区间').replace('观察区间变档', '区间变档')
+                            .replace('T+0 转为', 'T+0→'))
         if note:
-            info.append(note)
-        details[name] = info or ['异动']
+            info.append(re.sub(r'^HSTECH (?=[+-])', '恒科', note))
+        details[name] = info or (['T+0'] if events else ['异动'])
     candidates = (radar or {}).get('rows') or []
     visible = candidates[:limit]
     states = [r.get('state_zh') or r.get('state') or '—' for r in visible]
     common = states[0] if len(states) > 1 and len(set(states)) == 1 else ''
+    readings = {}
+    prices = []
     for item, label in zip(visible, states, strict=True):
         name = item.get('label')
         price, high = item.get('close'), item.get('prior_20d_high')
         pct, z = item.get('pct_from_high'), item.get('zscore20')
         prior = f'{high:g}' if high is not None else '—'
+        distance = '—'
         if isinstance(pct, (int, float)):
-            prior += f'/{pct:+.1f}%' if pct > 0 else f'/{abs(pct):.1f}%'
-        state = '' if common else label
+            distance = f'{pct:+.1f}' if pct > 0 else f'{abs(pct):.1f}'
+        info = details.setdefault(name, [])
+        if not common:
+            info.append(label)
         held = [t for t in item.get('holdings') or [name] if t in conflicts]
         if held:
-            state += ' ⚠️风险' + ('' if held == [name] else ' ' + '/'.join(held))
-        info = details.setdefault(name, [])
-        if state:
-            info.append(state.strip())
+            info.insert(0, '⚠️' + ('' if held == [name] else '/'.join(held)))
         if price is None or not matches(name, '现价', price):
-            info.append(f'@{price:g}' if price is not None else '@—')
+            prices.append(f'{name}@{price:g}' if price is not None else f'{name}@—')
         score = f'{z:.2f}' if z is not None else '—'
-        info.append(f'{prior} z{score}')
-    rows = [row for name, info in details.items() for row in _observation_rows(name, info)]
-    lines = _table(('代码', OBSERVATION_HEADER), rows)
+        pair = '—' if prior == distance == '—' else f'{prior}/{distance}'
+        readings.setdefault(name, []).append((pair, score))
+
+    lines = []
     if common:
-        lines.insert(0, bullet(f'雷达均为{common}，同价见持仓'))
+        lines.append(bullet(f'雷达均为{common}，同价见持仓'))
+    for rating, names in ratings.items():
+        lines.append(bullet(f'{rating}：{"/".join(names)}'))
+    if prices:
+        lines.append(bullet('雷达价 ' + ' '.join(prices)))
+    rows = [(name, ' '.join(info) or '—', prior, score)
+            for name, info in details.items()
+            for prior, score in readings.get(name, [('—', '—')])]
+    lines.extend(_table(('代码', OBSERVATION_HEADER, '前高/距%', 'z'), rows))
     if len(candidates) > limit:
         lines.append(bullet(f'另有 {len(candidates) - limit} 条'))
     return lines
