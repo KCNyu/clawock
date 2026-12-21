@@ -1860,12 +1860,18 @@
     const focusedRow = tbody.contains(document.activeElement)
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
+    const compactStatus = new Map([
+      ["趋势未知·短历史", "未知"], ["趋势off·观望", "观望"],
+      ["超卖·观望", "超卖"],
+    ]);
     const detailBuilders = new Map();
     const rowMeta = new Map();
     tbody.innerHTML = rows.map(({ h, e, q, v }) => {
       const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
       const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
         day => isSessionDate(day) && day > projectionDate);
+      const short = compactStatus.get(v.label);
+      const statusHint = short ? ` data-short="${escapeHtml(short)}" title="${escapeHtml(v.label)}" aria-label="${escapeHtml(v.label)}"` : "";
       const verdictSource = e.proj?.status
         ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新场次" : ""}</div>`
         : "";
@@ -1886,7 +1892,7 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}">${escapeHtml(v.label)}</span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>

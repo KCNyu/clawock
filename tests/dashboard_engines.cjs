@@ -115,6 +115,25 @@ async function holdings(page, key, width, verify) {
       chip.remove();
       return new Set(colors).size === 4;
     }), key);
+    const geometry = await page.locator("#book-table").evaluate(table => {
+      const rect = selector => table.querySelector(selector).getBoundingClientRect();
+      const status = rect("th.book-status"), price = rect('th[data-sort="current_price"] button');
+      const center = box => box.y + box.height / 2;
+      const right = el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+      const cells = [...table.querySelector(".book-row").cells].filter(el => el.offsetWidth);
+      const heads = [...table.querySelectorAll("th")].filter(el => el.offsetWidth);
+      return {
+        baseline: Math.abs(center(status) - center(price)),
+        edge: Math.max(...heads.map((th, i) => th.matches(".num[data-sort]")
+          ? Math.abs(right(th.querySelector("button")) - right(cells[i])) : 0)),
+        statusWidth: status.width, tickerWidth: cells[0].offsetWidth,
+        chipHeight: Math.max(...Array.from(table.querySelectorAll(".matrix-status"), el => el.offsetHeight)),
+      };
+    });
+    styles.geometry = geometry;
+    assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
+    if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
+    else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
     assert.equal(styles.radius, "10px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
