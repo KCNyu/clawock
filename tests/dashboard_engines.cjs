@@ -19,6 +19,11 @@ async function holdings(page, key, width, verify) {
     const group = wrap.closest(".book-group") || wrap;
     const heatCell = [...document.querySelectorAll(".bh-row:not(.bh-head) .bh-c")].find(e => e.offsetWidth);
     return {
+      canvas: getComputedStyle(group).backgroundColor,
+      filtersInline: [...document.querySelectorAll("#book-filters button")].every(b =>
+        b.offsetWidth >= 44 && b.offsetTop === b.parentElement.firstElementChild.offsetTop &&
+        getComputedStyle(b).flexDirection === "row"),
+      names: [...tr.parentNode.querySelectorAll(".book-name")].every(n => n.scrollWidth <= n.clientWidth + 1),
       radius: getComputedStyle(group).borderRadius,
       groupInset: parseFloat(getComputedStyle(group).paddingLeft),
       wrapper: getComputedStyle(wrap).borderRadius,
@@ -150,11 +155,17 @@ async function holdings(page, key, width, verify) {
     assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
     if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
-    assert.equal(styles.radius, "10px", key);
+    assert.equal(styles.canvas, "rgba(0, 0, 0, 0)", key);
+    if (width <= 600) {
+      assert(styles.filtersInline && styles.names, key);
+      assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);
+      assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
+    }
+    assert.equal(styles.radius, "0px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
     assert.equal(styles.rule, "1px", key);
-    assert(styles.groupInset >= 16 && styles.status >= 24, key);
+    assert(styles.groupInset === 0 && styles.status >= 24, key);
     assert.equal(styles.session > 0, width >= 1024, key);
     assert(styles.maxHeight <= (width >= 1024 ? 52 : width >= 768 ? 56 : 64), JSON.stringify(styles));
     assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.hint, key);
@@ -201,7 +212,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     }
     const readyMs = Date.now() - start;
     if (phase === "after") {
+      const panel = page.locator("#panel-" + tab);
+      assert.equal(await panel.locator(".card").count(), tab === "hero" ? 2 : 0, key);
+      assert.equal(await panel.locator(".book-group").count(), tab === "drill" ? 1 : 0, key);
       if (tab === "hero") {
+        assert.equal(await panel.locator(".card:is(.hero-deck,.latest-brief-card)").count(), 2, key);
         const deltas = page.locator("#hero-rail .hero-rail-d");
         assert.equal(await deltas.count(), 2);
         assert(await deltas.evaluateAll(rows => rows.every(el =>
@@ -359,6 +374,34 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       document.querySelector(".panel.active").scrollTop = 0;
     });
     if (phase === "before") continue;
+    if (["risk", "market", "plan", "reflect"].includes(tab)) {
+      const groups = page.locator("#panel-" + tab + " .panel-group");
+      assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
+      assert(await groups.evaluateAll(nodes => nodes.every(node => {
+        const css = getComputedStyle(node);
+        return !node.parentElement.closest(".panel-group") && css.paddingLeft === "16px" &&
+          css.borderRadius === "10px" && css.backgroundColor !== "rgba(0, 0, 0, 0)";
+      })), key + " " + tab);
+    }
+    if (["market", "plan", "reflect"].includes(tab)) {
+      assert(await page.evaluate(tab => {
+        const target = document.querySelector({
+          market: "#peer-div-list", plan: "#plan-timeline", reflect: "#trace-list",
+        }[tab]).closest(".sub-block, #decision-traces-card, .panel-group");
+        const saved = [DATA.peer_divergence, DATA.decision_trail, DATA.recent_decisions];
+        try {
+          DATA.peer_divergence = { items: [] };
+          DATA.decision_trail = { ...DATA.decision_trail, plan_timeline: [], decision_traces: [] };
+          DATA.recent_decisions = [];
+          target.style.display = "";
+          refreshTab(tab);
+          return target.style.display === "none";
+        } finally {
+          [DATA.peer_divergence, DATA.decision_trail, DATA.recent_decisions] = saved;
+          refreshTab(tab);
+        }
+      }, tab), key + " empty " + tab);
+    }
     if (tab === "hero") assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
     try {
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");

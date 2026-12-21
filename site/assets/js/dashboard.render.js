@@ -895,7 +895,7 @@
     const wrap = document.getElementById('peer-div-list');
     const asOf = document.getElementById('peer-div-asof');
     if (!wrap) return;
-    const card = wrap.closest('.sub-block') || wrap.closest('.card');
+    const card = wrap.closest('.sub-block') || wrap.closest('.panel-group');
     const d = safe(DATA, 'peer_divergence') || {};
     const items = d.items || [];
     // Hide the whole card when there's nothing to show (consistent with
@@ -1878,8 +1878,6 @@
       const ccy = h.region === "hk" ? "HKD" : "USD";
       const unit = ccy === "HKD" ? "HK$" : "$";
       const isSelected = activeDrawerTicker === String(h.ticker || "");
-      const proxyMark = (e.proxy || (q && q.is_proxy))
-        ? `<sup class="muted" data-pop-title="杠杆 ETF" data-pop-body="${escapeHtml(`量化指标参考底层 ${e.proxy || q.source_ticker || ""}`)}">▵</sup>` : "";
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
 
       const sessionDetail = `<div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
@@ -1891,7 +1889,7 @@
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span>${proxyMark}<small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
+          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
           <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
@@ -1969,8 +1967,10 @@
           if (match) count++;
         });
         empty.hidden = count > 0;
-        document.getElementById("book-result").textContent =
-          filter.value === "alert" && rows.length && !rows[0].e.computed
+        const result = document.getElementById("book-result");
+        const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
+        result.toggleAttribute("data-warning", Boolean(warning));
+        result.textContent = warning
             ? "硬闸数据不可用" : `${count} / ${rows.length} · 点击行从右侧抽屉看依据`;
         if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
           button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
@@ -3515,7 +3515,7 @@
   function renderPlanTimeline() {
     const wrap = document.getElementById("plan-timeline");
     if (!wrap) return;
-    const card = wrap.closest('.card');
+    const card = wrap.closest('.panel-group');
     // The timeline rides the decision-trail sidecar. Until it lands (or if it
     // never does) the ledger's own newest rows on the main payload stand in:
     // the card used to have a twin, 近 5 日动作, that printed the first eight
@@ -3735,7 +3735,7 @@
   function renderDecisionTraces() {
     const wrap = document.getElementById("trace-list");
     if (!wrap) return;
-    const card = document.getElementById("decision-traces-card") || wrap.closest(".card");
+    const card = document.getElementById("decision-traces-card") || wrap.closest(".panel-group");
     const list = trail("decision_traces") || [];
     if (!list.length) { if (card) card.style.display = "none"; return; }
     if (card) card.style.display = "";

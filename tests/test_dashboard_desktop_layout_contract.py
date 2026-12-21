@@ -31,9 +31,9 @@ def enclosing_desktop_block(rule_start):
 def test_wide_table_and_profit_cards_own_desktop_width():
     # 决策矩阵与持仓表已合并成一张可展开主表（#875）；契约不变：宽表独占桌面宽度
     assert 'class="book-group desktop-wide"' in HTML
-    assert 'class="card desktop-wide" id="tape-card"' in HTML
+    assert 'class="panel-group desktop-wide" id="tape-card"' in HTML
     assert 'profit-extremes-card" id="recovery-card"' in HTML
-    assert ".panel.active > .card.desktop-wide," in CSS
+    assert ".book-group, .panel-group {" in CSS
 
 
 def test_holdings_is_one_masonry_flow_named_by_its_cards():
