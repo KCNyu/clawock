@@ -1,6 +1,7 @@
 {
-  "generated_at": "2026-12-18T17:54:51.672718+00:00",
+  "generated_at": "2026-12-21T00:05:15.587997+00:00",
   "lookback_hours": 48,
+  "news_facts_version": 1,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
     "musk": "google-news-rss (proxy)",
@@ -16,21 +17,590 @@
     "musk": "success",
     "ark": "success",
     "serenity": "failed",
-    "duan": "success_empty",
-    "honghao": "success_empty",
+    "duan": "success",
+    "honghao": "failed",
     "burry": "success",
     "pelosi": "success"
   },
-  "llm_filtered": false,
-  "llm_filter_status": "failed",
+  "llm_filtered": true,
+  "llm_filter_status": "ok",
   "counts": {
-    "total": 0,
+    "total": 10,
     "held_hits": 0,
-    "new_ideas": 0,
-    "sector_hits": 0
+    "new_ideas": 8,
+    "sector_hits": 1
   },
-  "items": [],
+  "items": [
+    {
+      "author": "Burry",
+      "text": "Key facts: Palo Alto Networks raises 2027 guidance; Wells Fargo lifts target; Burry shorts",
+      "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNWTRqZ2VPQmN3U25HVUt1TFpGVkRDVXVSd2N1eVJ2SFY0eDdVbEZMRXVMeG8zZlZtZDFrSjlyWG1mbXhrak9nTGFrdHdYRUd2SFFCcXRRQ182RnU1Nm54eE1lck1pVXBvOGJ2V1hLaVZKOWpvRW00OEF6Nl9FMGhSSzlybF9ndG1uRmJjZDBmWnJRMU5OZEdGQ0MtNUJRaGZGZW1tRlZsWFVUeGh4aXFIei1DR1VhVHVkUGpLMVhyTk1RODdGQ3MzYXlYYzF3VEV5Vl8zQTVXeEpZcWVLRzl6b2F0Yw?oc=5",
+      "published": "2026-12-19T08:00:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "PANW"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "云计算"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 79,
+      "summary_cn": "据报道，在Palo Alto Networks上调2027财年指引并获富国银行上调目标价之际，Michael Burry仍建立空头押注。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Not Robotaxis. Not Energy. The Business Elon Musk Says Will Be 80% of Tesla's Revenue Doesn't Have a Single Paying Customer Yet.",
+      "url": "",
+      "published": "Sat, 19 Dec 2026 03:15:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Motley Fool",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "AI",
+        "机器人"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，马斯克称某项业务未来将占Tesla收入的80%，但该业务目前尚无付费客户，报道对其商业化前景提出质疑。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Finds a 'Contrarian Value Play' in Cheap Nvidia Calls",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNMnBmLVZYNjZBaEM1MWI5VnFQNUxCdUUzVjNVSFg3bU16M2dtN2VyR2dBRGZ3TlR5a1F2Nm9hUXhPTnptSk9kS1J6XzZGUHRCdE9zR0JxTVEzTVlNNkt4ZzV0NkVtcmhJSTdyZDJGa2Rka2ZFUmZrQ3otWXprZnZVVDlHVGhRVVlOcGNxYmZycmdBelVzNnkxaTFIdmpKS3JHTjI0eQ?oc=5",
+      "published": "2026-12-19T11:45:04+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "期权"
+      ],
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry将Nvidia的低价看涨期权视为一项逆向价值交易，表达看多倾向。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Nvidia Delays 10-Q Filing Weeks After Jensen Huang's Exit, Drawing Michael Burry's 'Exactly'",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBMZk0zNjUzclY4QnVvTGxHZFFoN1ZId1JndzBPTXNRcGNQS2xMX1FnZHNjbTVJQ0Y4UXlvajVvaGhxX3FCemEwdjVmVXdQSDEtbjBUTlE0RktFZzF1Qy0yVEtac0RmMElOeG9qUnkwTGxNc0xxMWc?oc=5",
+      "published": "2026-12-19T20:18:51+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo Finance",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "公司治理"
+      ],
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，Nvidia在黄仁勋离职后推迟提交10-Q文件，Michael Burry以“果然如此”回应并强化其负面观点。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Sprouts Farmers Market (SFM) Draws Bigger Michael Burry Bet As Confidence Returns",
+      "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOaDdBNWsxS25XcVB0LUFnYTVZbFVwc2hsVzhYcUF6THFfYW9XZW1jOUljLWVyRzBXa1hVdFF5clBOWDRhcDRDbGVGdDNYb1l3VDYwM2NXRUF0eFZTQlBoRHUzOTVBYVBiTHNnSUZVdGZTSG9SR094VHU2Z2VUWkNzNmJKRUcxMHJ6d2RFM05vU0RzUFZQTTBSYzJ3NFp1ZjB1TTh0NFFrOWRucWl6Zk5CS2RHV2N4NEYzYUdZenlDa0Y4TWE1akttSURoc1dNaHczQXd0NnVzQ202S3ZJdzh5bHlESlLSAeoBQVVfeXFMTmxSZXA4emtqc213UjZDQXhJTXdQOHZFSWJWVHdQRzlXT2UxbXp6SFlVQmhuUEhjMERwaHlpYlRWRVJYWTdXSWxYMFY2WkgtbU4tUVlQb2k2MWhIMkdwNG1UY0VUQ2ExSFd0MXRCcXZrUzNJb2puVm1YczVIVl9sQ1gzcjdUa282WlF0a2luVEtUc3VRenBWMHBCQmw1dmJhWTVJQjh0Mno2bUw5QlM3OS1YZjBpVHZuUVNmNmtkZWRRNGtqMlQzekZDazJha2lGRjJvQ3kwODFubUpjaFBkcjRQTHpURl9aSWR3?oc=5",
+      "published": "2026-12-20T18:10:54+00:00",
+      "origin": "gnews-rss",
+      "source": "Simply Wall St",
+      "tickers": [
+        "SFM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "SFM"
+      ],
+      "sectors": [
+        "零售",
+        "食品杂货",
+        "消费"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry进一步加大对Sprouts Farmers Market的押注，显示其信心有所恢复。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
+      "url": "",
+      "published": "Mon, 07 Dec 2026 08:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "BBC",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "航天",
+        "电动车",
+        "企业并购"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，Tesla与SpaceX已取消超级合并谈判，意味着马斯克两大业务板块暂不进行合并。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "泡泡瑪特紐約第五大道旗艦店開幕，段永平同台剪綵，美洲市場仍待破局",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE4tZEZXVFJac0pJbU4xOEZ0NFJ5LVNPdnhuZmw0aWVaNHQ5dVBSQ200QkhESE9XbkJhUHdJRElBOTNWc2x5Z3oxOTlTV3prYnQ2NlNHREFkTEtpdWN2OG5TZGlEU1JsMm1IMDBQMFJPUW1DUlJjclQ2Zmhn?oc=5",
+      "published": "2026-12-19T11:55:00+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo 財經",
+      "tickers": [
+        "9992"
+      ],
+      "held": [],
+      "new_ideas": [
+        "9992"
+      ],
+      "sectors": [
+        "消费",
+        "潮玩",
+        "零售"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 61,
+      "summary_cn": "据报道，段永平出席泡泡玛特纽约第五大道旗舰店开幕剪彩，报道同时指出其美洲市场仍待突破。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-17 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 901,777 股（最大单只 ETF 占比 0.05%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-17T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0452,
+      "tickers": [
+        "ACHR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ACHR"
+      ],
+      "sectors": [
+        "航空",
+        "eVTOL"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "buy",
+      "relevance": 55,
+      "summary_cn": "ARK Invest买入901,777股Archer Aviation，但仅占ARKK的0.05%，属于规模较小的常规调仓信号。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Gets SpaceX Stock Lockup Waiver To Donate Shares To Children’s Trump Accounts",
+      "url": "",
+      "published": "Thu, 17 Dec 2026 08:57:31 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私募股权流动性"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX给予马斯克股票锁定期豁免，以便其向儿童的Trump账户捐赠股份。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "Tariffs are bringing Companies from around the World back into the United States! President DONALD J. TRUMPThis Ontario company has been paying $500,000 a week in U.S. tariffs. Now it’s moving two production lines to Texas: https://www.thestar.com/business/weekly-u-s-tariffs-of-500-000-could-force-this-niagara-packaging-manufacturer-to-relocate-some-production-to-texas/article_840f8b74-753b-4bc2-8648-7a462443f4a0.html",
+      "url": "https://www.trumpstruth.org/statuses/44013",
+      "published": "2026-12-20T21:37:43+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "关税",
+        "制造业回流",
+        "美国经济"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 76,
+      "summary_cn": "特朗普称关税正促使全球企业把生产线迁回美国，并举例一家加拿大企业因每周缴纳50万美元关税而将两条产线迁至得州。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ],
   "held_hits": [],
-  "new_ideas": [],
-  "sector_hits": []
+  "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Key facts: Palo Alto Networks raises 2027 guidance; Wells Fargo lifts target; Burry shorts",
+      "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNWTRqZ2VPQmN3U25HVUt1TFpGVkRDVXVSd2N1eVJ2SFY0eDdVbEZMRXVMeG8zZlZtZDFrSjlyWG1mbXhrak9nTGFrdHdYRUd2SFFCcXRRQ182RnU1Nm54eE1lck1pVXBvOGJ2V1hLaVZKOWpvRW00OEF6Nl9FMGhSSzlybF9ndG1uRmJjZDBmWnJRMU5OZEdGQ0MtNUJRaGZGZW1tRlZsWFVUeGh4aXFIei1DR1VhVHVkUGpLMVhyTk1RODdGQ3MzYXlYYzF3VEV5Vl8zQTVXeEpZcWVLRzl6b2F0Yw?oc=5",
+      "published": "2026-12-19T08:00:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "PANW"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "云计算"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 79,
+      "summary_cn": "据报道，在Palo Alto Networks上调2027财年指引并获富国银行上调目标价之际，Michael Burry仍建立空头押注。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Not Robotaxis. Not Energy. The Business Elon Musk Says Will Be 80% of Tesla's Revenue Doesn't Have a Single Paying Customer Yet.",
+      "url": "",
+      "published": "Sat, 19 Dec 2026 03:15:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Motley Fool",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "AI",
+        "机器人"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 78,
+      "summary_cn": "据报道，马斯克称某项业务未来将占Tesla收入的80%，但该业务目前尚无付费客户，报道对其商业化前景提出质疑。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Finds a 'Contrarian Value Play' in Cheap Nvidia Calls",
+      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNMnBmLVZYNjZBaEM1MWI5VnFQNUxCdUUzVjNVSFg3bU16M2dtN2VyR2dBRGZ3TlR5a1F2Nm9hUXhPTnptSk9kS1J6XzZGUHRCdE9zR0JxTVEzTVlNNkt4ZzV0NkVtcmhJSTdyZDJGa2Rka2ZFUmZrQ3otWXprZnZVVDlHVGhRVVlOcGNxYmZycmdBelVzNnkxaTFIdmpKS3JHTjI0eQ?oc=5",
+      "published": "2026-12-19T11:45:04+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "期权"
+      ],
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry将Nvidia的低价看涨期权视为一项逆向价值交易，表达看多倾向。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Nvidia Delays 10-Q Filing Weeks After Jensen Huang's Exit, Drawing Michael Burry's 'Exactly'",
+      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBMZk0zNjUzclY4QnVvTGxHZFFoN1ZId1JndzBPTXNRcGNQS2xMX1FnZHNjbTVJQ0Y4UXlvajVvaGhxX3FCemEwdjVmVXdQSDEtbjBUTlE0RktFZzF1Qy0yVEtac0RmMElOeG9qUnkwTGxNc0xxMWc?oc=5",
+      "published": "2026-12-19T20:18:51+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo Finance",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "公司治理"
+      ],
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据报道，Nvidia在黄仁勋离职后推迟提交10-Q文件，Michael Burry以“果然如此”回应并强化其负面观点。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Sprouts Farmers Market (SFM) Draws Bigger Michael Burry Bet As Confidence Returns",
+      "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOaDdBNWsxS25XcVB0LUFnYTVZbFVwc2hsVzhYcUF6THFfYW9XZW1jOUljLWVyRzBXa1hVdFF5clBOWDRhcDRDbGVGdDNYb1l3VDYwM2NXRUF0eFZTQlBoRHUzOTVBYVBiTHNnSUZVdGZTSG9SR094VHU2Z2VUWkNzNmJKRUcxMHJ6d2RFM05vU0RzUFZQTTBSYzJ3NFp1ZjB1TTh0NFFrOWRucWl6Zk5CS2RHV2N4NEYzYUdZenlDa0Y4TWE1akttSURoc1dNaHczQXd0NnVzQ202S3ZJdzh5bHlESlLSAeoBQVVfeXFMTmxSZXA4emtqc213UjZDQXhJTXdQOHZFSWJWVHdQRzlXT2UxbXp6SFlVQmhuUEhjMERwaHlpYlRWRVJYWTdXSWxYMFY2WkgtbU4tUVlQb2k2MWhIMkdwNG1UY0VUQ2ExSFd0MXRCcXZrUzNJb2puVm1YczVIVl9sQ1gzcjdUa282WlF0a2luVEtUc3VRenBWMHBCQmw1dmJhWTVJQjh0Mno2bUw5QlM3OS1YZjBpVHZuUVNmNmtkZWRRNGtqMlQzekZDazJha2lGRjJvQ3kwODFubUpjaFBkcjRQTHpURl9aSWR3?oc=5",
+      "published": "2026-12-20T18:10:54+00:00",
+      "origin": "gnews-rss",
+      "source": "Simply Wall St",
+      "tickers": [
+        "SFM"
+      ],
+      "held": [],
+      "new_ideas": [
+        "SFM"
+      ],
+      "sectors": [
+        "零售",
+        "食品杂货",
+        "消费"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry进一步加大对Sprouts Farmers Market的押注，显示其信心有所恢复。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
+      "url": "",
+      "published": "Mon, 07 Dec 2026 08:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "BBC",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "航天",
+        "电动车",
+        "企业并购"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，Tesla与SpaceX已取消超级合并谈判，意味着马斯克两大业务板块暂不进行合并。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "泡泡瑪特紐約第五大道旗艦店開幕，段永平同台剪綵，美洲市場仍待破局",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE4tZEZXVFJac0pJbU4xOEZ0NFJ5LVNPdnhuZmw0aWVaNHQ5dVBSQ200QkhESE9XbkJhUHdJRElBOTNWc2x5Z3oxOTlTV3prYnQ2NlNHREFkTEtpdWN2OG5TZGlEU1JsMm1IMDBQMFJPUW1DUlJjclQ2Zmhn?oc=5",
+      "published": "2026-12-19T11:55:00+00:00",
+      "origin": "gnews-rss",
+      "source": "BigGo 財經",
+      "tickers": [
+        "9992"
+      ],
+      "held": [],
+      "new_ideas": [
+        "9992"
+      ],
+      "sectors": [
+        "消费",
+        "潮玩",
+        "零售"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 61,
+      "summary_cn": "据报道，段永平出席泡泡玛特纽约第五大道旗舰店开幕剪彩，报道同时指出其美洲市场仍待突破。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-17 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 901,777 股（最大单只 ETF 占比 0.05%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-17T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0452,
+      "tickers": [
+        "ACHR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "ACHR"
+      ],
+      "sectors": [
+        "航空",
+        "eVTOL"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "buy",
+      "relevance": 55,
+      "summary_cn": "ARK Invest买入901,777股Archer Aviation，但仅占ARKK的0.05%，属于规模较小的常规调仓信号。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ],
+  "sector_hits": [
+    {
+      "author": "Musk",
+      "text": "Elon Musk Gets SpaceX Stock Lockup Waiver To Donate Shares To Children’s Trump Accounts",
+      "url": "",
+      "published": "Thu, 17 Dec 2026 08:57:31 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私募股权流动性"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX给予马斯克股票锁定期豁免，以便其向儿童的Trump账户捐赠股份。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ]
 }
