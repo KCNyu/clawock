@@ -373,7 +373,7 @@
     renderSearchVisibility();
     if (fold) {
       _heroFoldVersion.set(fold, RENDER_VERSION);
-      fold.querySelectorAll(".card.is-pending").forEach(card => card.classList.remove("is-pending"));
+      fold.querySelectorAll(".hero-section.is-pending").forEach(card => card.classList.remove("is-pending"));
     }
   }
 
@@ -384,7 +384,7 @@
     renderGoldDca();
     if (fold) {
       _heroFoldVersion.set(fold, RENDER_VERSION);
-      fold.querySelectorAll(".card.is-pending").forEach(card => card.classList.remove("is-pending"));
+      fold.querySelectorAll(".hero-section.is-pending").forEach(card => card.classList.remove("is-pending"));
     }
   }
 
@@ -437,7 +437,7 @@
     TAB_RENDERERS[t].forEach(fn => fn());
     _tabRenderVersion.set(t, version);
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    if (panel) panel.querySelectorAll(".card.is-pending").forEach(card =>
+    if (panel) panel.querySelectorAll(".hero-section.is-pending").forEach(card =>
       card.classList.remove("is-pending"));
   }
 
@@ -456,7 +456,7 @@
     TAB_RENDERERS[t].forEach(fn => fn());
     _tabRenderVersion.set(t, RENDER_VERSION);
     const panel = document.querySelector(`.panel[data-panel="${t}"]`);
-    if (panel) panel.querySelectorAll(".card.is-pending").forEach(card =>
+    if (panel) panel.querySelectorAll(".hero-section.is-pending").forEach(card =>
       card.classList.remove("is-pending"));
     if (currentTab() === t) ensureTabCharts(t);
   }
