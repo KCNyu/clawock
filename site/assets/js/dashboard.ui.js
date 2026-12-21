@@ -929,8 +929,8 @@
   function _showPanelLoadError(panel, t, kind = "page", reason = "") {
     if (!panel) return;
     const messages = {
-      page: "这一页的数据没能载入，下方仍保留上次内容；可检查网络后重试。",
-      retained: "部分数据刷新失败，仍显示上次载入内容；可点重试加载。",
+      page: "这一页的数据没能载入，下方仍保留上一次载入的内容；可检查网络后重试。",
+      retained: "部分数据刷新失败，仍显示上一次载入的内容；可点重试加载。",
       missing: "部分数据未能载入，请检查网络后点重试加载。",
     };
     if (!panel.dataset.painted && kind === "page") {
@@ -1653,6 +1653,7 @@
     let openTimer = 0;
     let closeTimer = 0;
     let lastClosedAt = 0;
+    let lastOpenedAt = 0;
     let pinned = false;
 
     function hide() {
@@ -1734,6 +1735,7 @@
         trigger.setAttribute("aria-describedby", "cw-popover");
         position(trigger);
         pop.classList.add("is-open");
+        lastOpenedAt = Date.now();
       };
       const delay = instant || !pop.hidden || Date.now() - lastClosedAt < 350 ? 0 : 110;
       if (delay) openTimer = setTimeout(run, delay);
@@ -1791,7 +1793,10 @@
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && pop && !pop.hidden) hide();
     });
-    window.addEventListener("scroll", hide, { passive: true, capture: true });
+    window.addEventListener("scroll", () => {
+      if (Date.now() - lastOpenedAt < 120) return;
+      hide();
+    }, { passive: true, capture: true });
     return { show, hide };
   })();
   window.ClawockPopover = ClawockPopover;

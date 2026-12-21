@@ -5298,6 +5298,9 @@ html { scroll-padding-top: 105px; }
 .hs-axis { position: absolute; left: 0; transform: translateY(-50%); font-size: var(--fs-micro); pointer-events: none; }
 .hs-axis.end { paint-order: stroke fill; -webkit-text-stroke: 4px var(--bg); left: auto; right: 8px; font-weight: 600; }
 @media (min-width: 1280px) {
+  .dashboard .topbar .brand { max-width: min(24%, 304px); gap: 6px; }
+  .dashboard .topbar .brand-home { gap: 6px; }
+  .dashboard .topbar .status-capsule .updated { overflow: hidden; text-overflow: ellipsis; }
   .dashboard .topbar .tabs { justify-content: flex-start; }
   .dashboard .topbar .tabs .tab-btn:first-of-type { margin-left: 320px; }
 }
@@ -5306,8 +5309,10 @@ html { scroll-padding-top: 105px; }
   .topbar-row { position: relative; z-index: 2; }
   .dashboard .topbar .tabs { padding-block: 8px; }
   .dashboard .topbar-row { min-height: var(--nav-height); }
-  .dashboard .topbar .tabs .tab-btn { min-width: 46px; }
   .dashboard .panel { scroll-padding-top: 100px; }
+}
+@media (min-width: 361px) and (max-width: 1279px) {
+  .dashboard .topbar .tabs .tab-btn { min-width: 46px; }
 }
 @media (max-width: 600px) {
   #curve-card .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -6636,7 +6641,7 @@ body[data-page] .field { box-shadow: none; }
   .field, .field--select { min-height: var(--btn-h-touch); min-width: var(--btn-h-touch); }
   #book-table thead th { height: var(--btn-h-touch); padding-block: 0; display: flex; align-items: center; }
   .dashboard #book-heat .bh-head { position: relative; z-index: 2; }
-  .dashboard #book-heat .bh-head > * { height: auto; min-height: var(--btn-h-touch); display: flex; align-items: center; }
+  .dashboard #book-heat .bh-head > * { height: auto; min-height: var(--btn-h-touch); }
   .bh-col-btn { min-width: 0; }
   .filter-tabs, .sd-chips, .equity-tools, .mkt-seg, .expo-sectors { row-gap: 14px; }
   .movers-scroll, .anomaly-list { row-gap: 18px; }
