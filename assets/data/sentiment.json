@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T00:35:51.397101+00:00",
+  "generated_at": "2026-12-21T00:47:26.318115+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -61,10 +61,10 @@
           }
         },
         {
-          "title": "CRCL Dec 2026 47.500 call (CRCL261231C00047500) Stock Price, News, Quote & History",
+          "title": "CRCL Dec 2026 44.500 call (CRCL261231C00044500) Stock Price, News, Quote & History",
           "source": "Yahoo! Finance Canada",
-          "published": "Sun, 20 Dec 2026 06:32:51 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9JQVpGS19jZ2RNdXJSZmlxdHZFc25kYTE4WElJX0xuNmY3NHhJaEpHdlo0a0pTenhZeUFXbm1vbW1aRWx1LTc2Yko4VlJwa190UThfSXhId1R3a1JNaVlLc1AtZ1Vndw?oc=5",
+          "published": "Sun, 20 Dec 2026 08:25:43 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5BVVY1U3BLenNPRmJIM0UyczhpX1Z4dGM1NjAwdzd4YnZQVURLbG5IaVBWUGN6aUlQTU1CU1RMTWV3XzNwYkR5OUdQaTlOak1ZOWI1RHRHQldPU3ppejZUY1R3bUZaUQ?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -100,10 +100,10 @@
       "region": "us_stocks",
       "google_news_en": [
         {
-          "title": "RKLX Jan 2028 11.000 call (RKLX280121C00011000) stock price, news, quote and history",
+          "title": "RKLX Jan 2028 33.000 call (RKLX280121C00033000) interactive stock chart",
           "source": "Yahoo Finance UK",
-          "published": "Sun, 20 Dec 2026 13:49:35 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9scE13Y0VibmZkcDZWSERHaHVnTkNNQjRGZFZIT2JfR21xaFZHc0M4UmRBX3hCbVhJUWhVa1FSRno0eFN4cUF5TWM0R0F0SVpEY05tbkNnOGJvYl9MWDZwLWxwLWU5Zw?oc=5",
+          "published": "Sun, 20 Dec 2026 18:46:49 GMT",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE94LVE4RzNEWkFNb244Umw4N1N6X1o4WHZKYVRzbVJsM01BM3BNTVFiUDYwem9JUmU3ZGNkY1ZkcXN0VVZHaWNtTDdoS28xZ3NCVEstb1o2UUNYak11cXlzYnJzOG1OaEFsR3Jmc3Zn?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -111,10 +111,10 @@
           }
         },
         {
-          "title": "RKLX Jan 2028 11.000 call (RKLX280121C00011000) interactive stock chart",
-          "source": "Yahoo Finance UK",
-          "published": "Sun, 20 Dec 2026 14:38:43 GMT",
-          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE01SEQ4RzNPYTJUTU5zRWpORUtJdGFUUE9BbDhWY29UanJZRUxCQktKVUJfVmlBRlVYQzRHVHhvX0c0MXBtNk4ya2w1RFBZQTBlTUlGQWtJQ1lnbTZMekNfY2RwRWxjWWVuWkFJZVZ3?oc=5",
+          "title": "RKLX280121P00030000 Interactive Stock Chart | RKLX Jan 2028 30.000 put Stock",
+          "source": "Yahoo Finance",
+          "published": "Sun, 20 Dec 2026 19:43:03 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5sYTBWSUpLNTB4TmFBT1puWTc4MUhNMEZrWmhxR1U2amU3NUhxOEtaUlBPX0dCTlRpdzNOUGtXMDZxQXNmRjZqZkNaa01DUERuTGRNNVRORXRTZ1REdnYybw?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -122,10 +122,32 @@
           }
         },
         {
-          "title": "RKLX Jan 2028 11.000 call (RKLX280121C00011000) stock historical prices and data",
+          "title": "RKLX Jan 2028 3.000 call (RKLX280121C00003000) stock price, news, quote and history",
           "source": "Yahoo Finance UK",
-          "published": "Sun, 20 Dec 2026 13:37:49 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE4wUHg0OE5ndlk2WW00dU1FNU5iWXU1UWJVaXAxZUdnTld6Qml5cWN2NFFtRDhQOGxlV1JVNlpuTlZ5ejFobEJRYS0yeWFqckdGRWlQVmVrcFhCQjBxQVc2VEpZZk05UFVxelFDMUItTGQ?oc=5",
+          "published": "Sun, 20 Dec 2026 14:31:54 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1vTHRXWTB4LXljUktEUkhBVnpZMXpzY1REX0Y2VXBweS1GNGxmanF5dHJpekVrZTlFMHAxTzI2VG0zR0VqOHdFVTBkM25hOHZHaTdqcnBoUnJIS25MTlk4R0JfV3lfQQ?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "RKLX Jan 2028 3.000 call (RKLX280121C00003000) interactive stock chart",
+          "source": "Yahoo Finance UK",
+          "published": "Sun, 20 Dec 2026 13:39:03 GMT",
+          "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTFB0dmEzczlPcUxZMHdWTlhPT2JLa2h4czBNdWRZbEhvVWNwcXNqTlJGZzQxekxjYk1wOWZYX3lqSl9Yd0I1LVJNU3ExdF9wX3dicUU2Vkk2MnR6c3p5ZVpOUmxqdC1RMy1qeENPd3V3?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "RKLX280121C00011000 Interactive Stock Chart | RKLX Jan 2028 11.000 call Stock",
+          "source": "Yahoo Finance",
+          "published": "Sun, 20 Dec 2026 14:10:13 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1PRzA1RkxzaWVwTUVBSWxqUGpVLTFqLWRaVVZuUGRnd3lCdFJ6bERNeEU3eFRkN0RzZWd2ckdDSnEwSGM2WGJfT0tOa1k0NnBWZWJRS1ZxaGF5cUl3TFY2NQ?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -137,28 +159,6 @@
           "source": "Yahoo Finance UK",
           "published": "Sun, 20 Dec 2026 07:32:10 GMT",
           "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5sbjBKbmdIX0tJTmV2anByb2J2YXlnQXhLRWpCS1BKZGJwQWVhQWZTVXR2UUZUazBubXd5RE5qazRHUks4Q3VzXzE4WTluQU5YZVI1cVRzRG40UnVMMjBNV1JEVWVzTXk0bkZVYUd3?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "RKLX280317P00001000 Interactive Stock Chart | RKLX Mar 2028 1.000 put Stock",
-          "source": "Yahoo Finance",
-          "published": "Sun, 20 Dec 2026 07:36:18 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE8tQXc1b3pCSDYwblVHUVprazA2Rjh3UjZRUms4eVNsRVhURlFDbDVJaUpqQ3MxNzJFNEFyME5oUHN5QmkwVl9WNGxsMFo3SEpDLXJ6MmllOUlmNFl2T25vMEZB?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "RKLX Jan 2028 24.000 put (RKLX280121P00024000) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Sat, 19 Dec 2026 10:41:37 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBfazY3cVVybERPY2JlYXcyR3RFZHl1cV9felJHX0lteE1nUzNaWFBVTmxqR0JHZW1fWjE0SnFHVWlVLVRvSmZIRUlJNEtKZ2xDNjRfY3dwemdPLUJBS3BKR2lZQ19jUQ?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -227,10 +227,10 @@
           }
         },
         {
-          "title": "When Will SpaceX Shares Hit Trump Accounts? Elon Musk Reveals Expected Distribution Date",
-          "source": "Benzinga",
-          "published": "Thu, 17 Dec 2026 10:15:06 GMT",
-          "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQcTBGNS1hWm0tTGFBajZrdHF6U0h5ZjNVZGl6SUZXUy1lWkFMQUhsVFRZMHBkNUdRWkUxUGpWejJVSFZEWktCZFJvZXlxYVhDeU15NjQ1cHlqeUdURmZ0ZzMxNUQzd09FYi04aGhvQ0hKSjJZby16cWJIbmJYVGJBcFdLeHZzd2h1eUg4SGNZZFZHaFNpbTQ2LXRwY2t1ZVlZSDNwcW1XY290emhyY01CZlEwU1FOcjAyeW9Hb2s2SW1TSGd3SEpkYUtUSWI1Y0dHSy1BYkFyUWFaOGxn?oc=5",
+          "title": "‘Own SpaceX’: Jim Cramer Says SPCX Stock Is His Top 10-Year Pick, Calls It an ‘Amazing Company’ and CEO Elon Musk a ‘Visionary’",
+          "source": "Yahoo Finance",
+          "published": "Sat, 19 Dec 2026 01:30:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPalZPenhfZ2NUcTRJMEZEU3c1Q3NqU0dmWlpudWoxWUZaRjdTNm1BMXFXWjBOclRjYUtjSmtSaEo5bVBzREgyb0FBZmhGSDdidzREMDZZalkxU0JQS1hzTXEzOHR4bjdTR3ktRDZFeGNSb2xCVmV3eWtOMDlEUFljVGtZZUtIRFQ5UGx0UUZqRk9lQzdUX0E?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -238,10 +238,10 @@
           }
         },
         {
-          "title": "‘Own SpaceX’: Jim Cramer Says SPCX Stock Is His Top 10-Year Pick, Calls It an ‘Amazing Company’ and CEO Elon Musk a ‘Visionary’",
+          "title": "SPCX Stock Clocks Gains This Week: Citi Points To Quickening Starship Cadence Before Flight 16 And A 20-Year Competitive Lead",
           "source": "Yahoo Finance",
-          "published": "Sat, 19 Dec 2026 01:30:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPalZPenhfZ2NUcTRJMEZEU3c1Q3NqU0dmWlpudWoxWUZaRjdTNm1BMXFXWjBOclRjYUtjSmtSaEo5bVBzREgyb0FBZmhGSDdidzREMDZZalkxU0JQS1hzTXEzOHR4bjdTR3ktRDZFeGNSb2xCVmV3eWtOMDlEUFljVGtZZUtIRFQ5UGx0UUZqRk9lQzdUX0E?oc=5",
+          "published": "Sat, 19 Dec 2026 01:01:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPNzZiUGJ0TVFkTnFQbWdyVVg0Z2h6a09vTWFYa2xOTDdVcmViMWxIR3RjTEVwQTMwdU1WV01rSmhtUjlFeFhmRnJ2TXhZcDctTm1RXzBoUy1QaG9wcV9WYjNFb2t6UG9kZjBwdFZNOGNaWUd5NlNxRzhWWFp3dDNtbFhiaVVweU45MnF1MDFPSTFPMzVkMTRuTQ?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -544,17 +544,6 @@
           }
         },
         {
-          "title": "金風科技：翌日披露報表- Futubull",
-          "source": "富途牛牛",
-          "published": "Fri, 18 Dec 2026 15:03:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxQYnBYRzlEdHJhSTA5LUhkdE9hQ0stVWwxSW1WemVNRTU1eGszVUFmaHlfTXdrN1JwX0prQ0RSbndTNHFFRGpMN2ZGUzBkSnh1U2h5ZllLQ00xMEJtQmd2bFNIMlhVYVNjQVBEODUzR2FnTTNFSDFsLTExbVA3Rzh1WlNuM3laekk?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
           "title": "金風科技(02208) 股東特別大會的結果 / 發行債務證券",
           "source": "信報網站",
           "published": "Tue, 01 Dec 2026 08:00:00 GMT",
@@ -581,6 +570,17 @@
           "source": "信報網站",
           "published": "Tue, 01 Dec 2026 08:00:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1LSEFmWTRWeHE4dTE1eVg0M2hHWUY3a0RNX041bTZxdzZwSHU2MTAtWG9EWDlaS3JJaUw0MnlOLVJMRTV5cTMyOVEzaURLV2ZiRURibmp2cEs4MXAzalJjcUpzdHZWZw?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "金風科技：4個項目入選國家能源局“人工智能+”能源試點項目清單",
+          "source": "TradingView",
+          "published": "Mon, 30 Nov 2026 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5qR3VOWE9fSWQxS3MyNW50Uzc4cG51MDA0djRRTDMzeW5pdlgxc2g5NVJqRExhZHlXbUExdFdpUm1QbjdXa25iYk94TE1BeGdGX1lTRXNUSEpfRmpNTFJEeEhjUDdidF9iNVE?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -1044,10 +1044,10 @@
           }
         },
         {
-          "title": "ＸＬ二南方海力士(07709)出現大手賣出47.22萬股，成交價$15.4，涉資727.188萬",
+          "title": "ＸＬ二南方海力士(07709)股價顯著波動12.733%，現價港幣$14.11",
           "source": "AAstocks",
-          "published": "Fri, 18 Dec 2026 05:41:46 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE45YzkwVjR3SndXbjJzNzhrcmxKN2R0cENveW80Wkw1bzJfOVRuQmZSZ3FmRmxSeE9QTU5LZUxhRTFXbXpCSE5zbFpBUmtCbXlVR3dZcFFuNmNoTTUwRU1QU1pWX20taTN6bF83cnBCNkM?oc=5",
+          "published": "Wed, 16 Dec 2026 05:02:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQdmVwVk9SclE1c1pWMF9CMkIxSDl1bkhoSnYwX0lLdlZYbjFoR2ZKRnlSaUN2U2RsVjh3OEJfRzI5bjI5N2FZQjI2TWdWWFgwWlR1cG41ZGFzV19wZFM5Yzh6S2o5SUkwZEJRRlNJTUxMeC11VGJCRzg5SGhidERwY3VuOVlJLTB0?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -1088,10 +1088,10 @@
           }
         },
         {
-          "title": "ＸＬ二南方海力士(07709)股價顯著波動12.733%，現價港幣$14.11",
-          "source": "AAstocks",
-          "published": "Wed, 16 Dec 2026 05:02:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQdmVwVk9SclE1c1pWMF9CMkIxSDl1bkhoSnYwX0lLdlZYbjFoR2ZKRnlSaUN2U2RsVjh3OEJfRzI5bjI5N2FZQjI2TWdWWFgwWlR1cG41ZGFzV19wZFM5Yzh6S2o5SUkwZEJRRlNJTUxMeC11VGJCRzg5SGhidERwY3VuOVlJLTB0?oc=5",
+          "title": "【何車評股】海力士明年PE僅3.6倍 賭「7709」",
+          "source": "Now 財經",
+          "published": "Mon, 07 Sep 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1mTG1wMERvSnRnajhJVVVFNGxlbnRqYXhrYVdlcjNETUhLc1U2Nmh1UkZIbmxkX1JXcElJVmFRRDl6Mm9ySHp4Q3B4anRDbEMwTkhUMGhmbE1KR00?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
