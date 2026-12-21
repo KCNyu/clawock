@@ -11,6 +11,56 @@ const out = "dashboard-engines";
 const results = {};
 const failures = [];
 
+async function holdings(page, key, width, verify) {
+  const row = page.locator("#book-tbody .book-row").first();
+  const styles = await row.evaluate(tr => {
+    const wrap = tr.closest(".table-wrap");
+    const num = getComputedStyle(tr.lastElementChild);
+    return {
+      radius: getComputedStyle(wrap).borderRadius,
+      surface: getComputedStyle(wrap).backgroundColor,
+      header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
+      inset: getComputedStyle(tr.firstElementChild).paddingLeft,
+      end: num.paddingRight, align: num.textAlign, digits: num.fontVariantNumeric,
+      chip: getComputedStyle(tr.querySelector(".matrix-status")).borderRadius,
+      heat: getComputedStyle(document.querySelector("#book-heat").parentElement).borderRadius,
+      separator: num.borderBottom, height: tr.offsetHeight,
+      overflow: wrap.scrollWidth - wrap.clientWidth,
+    };
+  });
+  results[key + "-holdings"] = styles;
+  const shot = name => page.screenshot({ path: out + "/" + key + "-" + name + ".png" });
+  if (width >= 1024) {
+    await row.hover();
+    styles.hover = await row.evaluate(el => getComputedStyle(el).backgroundColor);
+    await shot("hover");
+    await page.mouse.move(0, 0);
+  }
+  const price = page.locator('#book-table th[data-sort="current_price"]');
+  await price.locator("button").click();
+  await shot("sort");
+  if (key.startsWith("live-")) {
+    await row.click();
+    await shot("drawer");
+    await page.keyboard.press("Escape");
+    await page.locator("#book-heat").scrollIntoViewIfNeeded();
+    await shot("heat");
+    await page.locator("#changes > summary").click();
+    await page.locator("#changes").scrollIntoViewIfNeeded();
+    await shot("changes");
+  }
+  if (verify) {
+    assert.equal(styles.radius, "10px", key);
+    assert.equal(styles.heat, "10px", key);
+    assert.equal(styles.chip, "999px", key);
+    assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
+    assert.equal(styles.align, "right", key);
+    assert.match(styles.digits, /tabular-nums/, key);
+    assert.match(await price.getAttribute("aria-sort"), /^(ascending|descending)$/, key);
+    if (width <= 900) assert(styles.overflow <= 1, key);
+  }
+}
+
 async function capture(browser, base, width, height, colorScheme, phase) {
   const page = await browser.newPage({ viewport: { width, height }, colorScheme,
     hasTouch: width < 1024, reducedMotion: "reduce" });
@@ -187,6 +237,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       }
     }
     await shot("-scroll");
+    if (tab === "drill") await holdings(page, key, width, phase === "after");
     if (tab === "drill" && metrics.days) {
       await page.locator("#book-heat").scrollIntoViewIfNeeded();
       await shot("-heat");
@@ -348,6 +399,18 @@ async function main() {
           if (phase === "after") await loadingStates(browser, "http://127.0.0.1:" + server.address().port + "/");
           for (const [width, height] of sizes) {
             for (const theme of ["light", "dark"]) {
+              if (phase === "before" && width !== 430) {
+                const live = await browser.newPage({ viewport: { width, height }, colorScheme: theme,
+                  hasTouch: width < 1024, reducedMotion: "reduce" });
+                const key = ["live", engine.name(), width, theme].join("-");
+                await live.goto("https://kcnyu.github.io/clawock/");
+                await waitForData(live);
+                await clickTab(live, "drill");
+                await waitForTab(live, "drill");
+                await live.screenshot({ path: out + "/" + key + "-drill.png" });
+                await holdings(live, key, width, false);
+                await live.close();
+              }
               await capture(browser, "http://127.0.0.1:" + server.address().port + "/",
                 width, height, theme, phase);
             }
