@@ -154,8 +154,8 @@ def test_the_owed_hard_stop_stays_on_the_card_until_an_exit_is_recorded():
     owed = _section(lines, '**欠着的账**')
     assert owed[0] == f"- **07226** 硬止损 · 74 天未结 · `{debts[0]['breach_id']}` · 今日计划持有"
     assert '风险待复查' in owed[-1] and '重新评估' in owed[-1]
-    assert lines.index('**待你处理**') < lines.index('**欠着的账**') < lines.index(
-        next(line for line in lines if line.startswith('| 代码')))
+    table = next(line for line in lines if line.startswith('| 代码'))
+    assert lines.index(table) < lines.index('**待你处理**') < lines.index('**欠着的账**')
     # Each of the three exits closes it; a resolved breach or another leg is not owed.
     closed = [
         _ledger_record(acknowledgement={'status': 'acknowledged', 'note': '看见了，继续拿'}),

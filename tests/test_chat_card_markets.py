@@ -188,14 +188,14 @@ def test_summary_lines_hold_their_shape_when_fields_are_missing(book, risk, expe
 
 
 @pytest.mark.parametrize('phase', ['open', 'mid', 'pm', 'close'])
-def test_hk_reports_keep_the_strip_and_put_orders_and_stops_first(phase):
+def test_hk_reports_put_holdings_between_strip_and_actions(phase):
     title = TITLE_TEMPLATES[('hk', phase)].format(date='2026-10-16')
     card = chat_card.render_report(title, HK + ORDERS, PROSE)
     lines = card.splitlines()
     # WeChat shows `## ` literally and unbolded; the title is a bold line.
     assert lines[0] == '**' + title.replace('2026-10-16', '10/16').replace('｜', ' · ') + '**'
     assert lines[1:5] == HK_SUMMARY
-    assert '恒指 24,321 ▲1.07%  恒科 4,130 ▲1.70%' in lines
+    assert lines.index('恒指 24,321 ▲1.07%  恒科 4,130 ▲1.70%') + 2 == lines.index(TABLE_HEAD)
     # `✋ STOP?` is a stop: it goes under 待你处理 with its ticker; a stop
     # whose ticker already has an order is that order, not a second row.
     assert chat_card.ACTION in lines and '****' not in card
@@ -203,7 +203,7 @@ def test_hk_reports_keep_the_strip_and_put_orders_and_stops_first(phase):
     assert action == ['- **07226** 清仓 7200股 · 开盘单 · 风控纪律',
                       '- **00100** 止损线已破 · MINIMA | 今日+3.8% 浮-63.3%']
     assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in lines
-    assert (lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS) < lines.index(TABLE_HEAD)
+    assert (lines.index(TABLE_HEAD) < lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS)
             < lines.index(chat_card.JUDGMENT) < lines.index('**要点**'))
     assert not any(line.startswith(('▎', '📊', '📉', '⚠️', '✋')) for line in lines)
 
@@ -215,7 +215,7 @@ def test_us_reports_read_their_signal_glyphs_too(phase):
     assert lines[0].startswith('**') and lines[0].endswith('**') and '10/19' in lines[0] and '｜' not in lines[0]
     assert '- **RKLX** 止损线已破 · 今日+4.1% 浮-81.8% · 浮亏 -81.8% 警惕止损' in lines
     assert '| SPCX | WATCH | 今日+1.0% 浮-0.0% |' in lines
-    assert lines.index(chat_card.SIGNALS) < lines.index(TABLE_HEAD)
+    assert lines.index(TABLE_HEAD) < lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS)
     assert '- **SPCX** · 5 条 · Top Midday Stories' in lines
     assert '****' not in '\n'.join(lines)
 
@@ -267,7 +267,8 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
     card = chat_card.render(analyzer=HK, compact=True, changes=changes, observations=observations, plan_note=note,
                             action=['- 核对订单'], health=['⛔ 资讯缺口'], session_review=review)
     assert card.index('核对订单') < card.index('待核验 2') < card.index('本档变化')
-    assert card.index('本档变化') < card.index(TABLE_HEAD) < card.index('资讯缺口')
+    assert card.index(TABLE_HEAD) < card.index(chat_card.ACTION) < card.index('核对订单')
+    assert card.index('本档变化') < card.index('资讯缺口')
     assert '已执行 0' not in card and 'OLD' not in card and '无已验证' not in card
     assert '首入观察区间' in card and 'T+0 转为追高低质' in card and '今日+5.0%' in card
     assert '| INDEX | 接近 ⚠️风险 01234 雷达价9 |' in card
@@ -300,7 +301,7 @@ def test_observations_keep_divergent_quotes_and_proxy_risk():
 def test_missing_author_keeps_a_readable_card(block):
     card = chat_card.render_report('快报', block + '\nAAA 持有（不下单）\nBBB 持有（不下单）', '')
     assert 'AAA/BBB 持有（不下单）' in card
-    assert card.index(chat_card.ACTION) < card.index(TABLE_HEAD) < card.index('本档摘要')
+    assert card.index(TABLE_HEAD) < card.index(chat_card.ACTION) < card.index('本档摘要')
     assert card.count(chat_card.JUDGMENT) == 1 and chat_card.MISSING_VIEW in card
     assert 'Validation' not in card
 
