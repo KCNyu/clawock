@@ -3119,8 +3119,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   .dm-actionbar { display: none; }
   .dm-actionnote { display: none; }
   .dm-onlynarrow { display: none; }
-  .dm-board-wrap { overflow-x: auto; border: 1px solid var(--border-subtle);
-    }
+  .dm-board-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); }
   .dm-board { border-collapse: separate; border-spacing: 0;
     font-size: var(--fs-sm); width: 100%; min-width: 720px;
     font-variant-numeric: tabular-nums; }
@@ -6552,7 +6551,7 @@ body[data-page] .field { box-shadow: none; }
   #book-table .sort-btn:hover { background:var(--glass-track); }
 }
 #book-table .sort-btn:active { background:var(--accent-soft); }
-#book-sort { min-height:44px; }
+@media(max-width:1023px){ [data-select="book-sort"] { padding-block:8px; } }
 #book-sort-menu small { color:var(--text-secondary); }
 #panel-drill .skeleton i { height:48px; margin-inline:16px; border-radius:0; background:none; border-bottom:1px solid var(--line-1); }
 #panel-drill .skeleton i:first-child { width:auto; background:var(--fill-inset); }
