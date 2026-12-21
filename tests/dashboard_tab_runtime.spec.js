@@ -5248,6 +5248,22 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     const expoFold = page.locator(".reading-fold:has(#exposure-card) > summary");
     if (await expoFold.count()) await expoFold.click();
     await page.waitForSelector("#expo-us .expo-sectors li", { timeout: 10000 });
+    const sector = page.locator("#expo-us .expo-sector-btn").first();
+    await sector.scrollIntoViewIfNeeded();
+    await sector.focus();
+    const pop = page.locator("#cw-popover");
+    for (const key of ["Enter", "Space"]) {
+      await sector.press(key);
+      assert.equal(await sector.getAttribute("aria-describedby"), "cw-popover");
+      assert.match(await pop.innerText(), /RKLX.*SPCX/);
+      await page.keyboard.press("Escape");
+      assert(await pop.isHidden());
+      assert.equal(await sector.getAttribute("aria-describedby"), null);
+      assert(await sector.evaluate(el => el === document.activeElement));
+    }
+    await sector.press("Enter");
+    await page.keyboard.press("Tab");
+    assert.equal(await sector.getAttribute("aria-describedby"), null);
     const legs = await page.evaluate(() => ["us", "hk"].map(leg => {
       const root = document.getElementById(`expo-${leg}`);
       return {

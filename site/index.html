@@ -758,6 +758,7 @@ layout: null
           <div id="regime-badge" class="regime-badge" style="display:none"></div>
           <div id="risk-banner" class="risk-banner" style="display:none"></div>
           <p id="macro-freshness" class="chart-note" hidden></p>
+          <p class="chart-hint">短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。</p>
           <div class="macro-row" id="macro-row">
             <div class="empty-state">等待宏观数据更新。</div>
           </div>
@@ -791,24 +792,22 @@ layout: null
       </div>
     </div>
 
-    <details class="reading-fold" id="market-sectors-fold"><summary>行业板块与同行背离</summary>
-      <div class="card desktop-wide" id="relative-market">
-        <div class="card-head"><h3>行业与同行</h3></div>
-        <div class="sub-block">
-          <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
-          <p class="chart-hint" id="sector-narrative" style="display:none"></p>
-          <div class="sector-context" id="sector-context">
-            <div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>
-          </div>
-        </div>
-        <div class="sub-block">
-          <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
-          <div class="peer-div-list" id="peer-div-list">
-            <div class="empty-state">暂无同行背离。</div>
-          </div>
+    <div class="card desktop-wide" id="relative-market">
+      <div class="card-head"><h3>行业与同行</h3></div>
+      <div class="sub-block">
+        <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
+        <p class="chart-hint" id="sector-narrative" style="display:none"></p>
+        <div class="sector-context" id="sector-context">
+          <div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>
         </div>
       </div>
-    </details>
+      <div class="sub-block">
+        <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+        <div class="peer-div-list" id="peer-div-list">
+          <div class="empty-state">暂无同行背离。</div>
+        </div>
+      </div>
+    </div>
 
     <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面</summary>
       <div class="card desktop-wide" id="tape-card">
