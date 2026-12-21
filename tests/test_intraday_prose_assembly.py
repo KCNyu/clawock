@@ -969,6 +969,7 @@ def test_data_card_under_same_claim(pf, run_main, sent, monkeypatch, case):
         return
     assert rc == 0 and out['mode'] == 'data_only' and out['status'] == 'warn'
     assert out['n_chars_model'] == 0 and out['narrative_status'] == 'failed'
+    assert '**我的看法**' in sent['messages'][0] and '暂无通过校验' in sent['messages'][0]
     assert BLOCK in sent['messages'][0] and 'UNTRUSTED' not in sent['messages'][0]
     submit()
     assert len(sent['messages']) == len(telegram) == 1

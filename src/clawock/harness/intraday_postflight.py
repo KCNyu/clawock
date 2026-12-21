@@ -529,11 +529,15 @@ def render_for_channel(message, ctx, channel):
     if channel != 'wechat' or not rows:
         return message
     out = []
+    marked = False
     for line in message.splitlines():
         stripped = line.strip()
         cells = line.split('|')
-        if (stripped.startswith('|') and stripped.endswith('|') and len(cells) > 2
-                and cells[1].strip() in rows):
+        table_row = stripped.startswith('|') and stripped.endswith('|') and len(cells) > 2
+        # A blank code continues the preceding observation in the same table.
+        if not table_row or cells[1].strip():
+            marked = table_row and cells[1].strip() in rows
+        if marked:
             line = '|'.join([cells[0], *[_bold_cell(c) for c in cells[1:-1]], cells[-1]])
         out.append(line)
     return '\n'.join(out)
@@ -1155,6 +1159,8 @@ def main(argv=None):
         block_first = raw_block.splitlines()
         block_first = block_first[0] if block_first else ''
         body = raw_block if status == 'fail' else text
+        if body and (args.data_only or status == 'fail'):
+            body += '\n\n**我的看法**\n本档暂无通过校验的判断，仅展示数据。'
         if status == 'fail' and not raw_block:
             # Nothing trustworthy to deliver: the banner alone is the scary empty
             # send this harness already fixed once (2026-06-17). Leave it to the

@@ -929,10 +929,12 @@ host wrapper checks that OpenClaw scheduling is disabled and serializes attempts
 Prepare owns quiet receipts. For an authoring turn the writer returns prose and
 banner commentary together so the attribution comes from the same evidence.
 Only a soft review can return literal `SILENT`. Path claims remain native to
-intraday postflight. A rejected draft or exhausted recoverable writer uses a
-short, non-actionable judgment and same-generation trigger references.
-The runner starts the book build during writing. The final postflight build
-is still required because it includes newly authored dashboard commentary.
+intraday postflight. Before submission, a writer that supports revision can
+retry a rejected judgment once within the remaining budget, using the same
+packet and diagnostics. The same validation applies. Data-only delivery
+marks 我的看法 unavailable and leaves the narrative receipt failed.
+HK intraday groups changes and radar by ticker, keeping divergent readings,
+proxy risk and the original holdings table. Postflight owns publication.
 Runner events live in the configured per-slot JSONL ledger. Watchdogs retain
 the original delivery and slot gates.
 

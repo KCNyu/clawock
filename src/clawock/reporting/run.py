@@ -1214,13 +1214,17 @@ def _packet_pipeline(args, job, tag):
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
         detail = {}
         status = adapter.save(root, receipt, ctx, text, detail=detail)
-        if (workflow == "brief" and draft and writer.capabilities.single_shot_revise
-                and not outcome.transitions and policy.max_writer_attempts > 1
-                and detail.get("fallback_reason") in {"duplicate_key", "invalid_json"}):
+        retry_json = workflow == "brief" and detail.get("fallback_reason") in {"duplicate_key", "invalid_json"}
+        retry_view = workflow == "intraday" and status == "fallback_deterministic_card" and detail.get("issue_count")
+        if ((retry_json or retry_view) and draft and writer.capabilities.single_shot_revise
+                and not outcome.transitions and policy.max_writer_attempts > 1):
             # One writer-only retry inside the original timeout, before any submit.
-            remaining = request.timeout - int(time.monotonic() - start) - 10
+            budget = request.timeout
+            if retry_view and policy.total_timeout_s:
+                budget = min(budget, policy.total_timeout_s)
+            remaining = budget - int(time.monotonic() - start) - 10
             if remaining >= policy.min_retry_timeout_s:
-                record("brief_retry", **detail)
+                record(f"{workflow}_retry", **detail)
                 retry_start = time.monotonic()
                 try:
                     revised = writer.revise(
@@ -1229,12 +1233,12 @@ def _packet_pipeline(args, job, tag):
                         draft, [detail],
                     )
                 except WriterError as exc:
-                    record("brief_retry_failed", reason=exc.error_class.value)
+                    record(f"{workflow}_retry_failed", reason=exc.error_class.value)
                 else:
                     text = revised.prose_path.read_text(encoding="utf-8").strip()
                     detail = {}
                     status = adapter.save(root, receipt, ctx, text, detail=detail)
-                    record("brief_retry_result", status=status, model=revised.model,
+                    record(f"{workflow}_retry_result", status=status, model=revised.model,
                            elapsed_s=round(time.monotonic() - retry_start, 2),
                            normalized_usage=revised.normalized_usage.to_dict() if revised.normalized_usage else {})
         # Adapter details may carry draft_chars (the brief save does); merge so

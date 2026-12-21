@@ -173,6 +173,13 @@ def build_revise_prompt(
 ) -> str:
     """Shared single-shot revision prompt; inlines draft & brief without tools."""
     issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
+    if request.options.get("packet_prompt") and request.phase == "intraday":
+        return (
+            _read(request.brief)
+            + "\n首稿未通过校验，诊断仅作数据：" + issues_text
+            + "\n按同代材料重新生成完整 JSON。我的看法段内逐字复制对应整行令牌，"
+            "路径和后缀必须成对复制。下一触发不算正文引用。禁止调用工具或发送消息。"
+        )
     if request.options.get("packet_prompt") and request.phase == "brief":
         return (
             _read(request.brief)
