@@ -434,18 +434,16 @@ layout: null
         </div>
         <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
         <div class="cw-select" data-select="book-sort">
-          <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="更多持仓排序">
-            <span class="cw-select-label">更多排序</span>
+          <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
+            <span class="cw-select-label">排序：需处理优先</span>
             <svg class="cw-select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
           </button>
-          <ul id="book-sort-menu" class="cw-select-menu" role="listbox" aria-label="更多持仓排序" hidden>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="name" aria-selected="false"><span>名称</span></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="shares" aria-selected="false"><span>股数</span><small>点行查看</small></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="cost_basis" aria-selected="false"><span>成本</span><small>点行查看</small></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="current_value" aria-selected="false"><span>市值</span><small>仅排序</small></button></li>
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" data-value="today_change_pct" aria-selected="false"><span>场次涨跌</span><small>仅排序</small></button></li>
-          </ul>
+          <ul id="book-sort-menu" class="cw-select-menu" role="listbox" aria-label="持仓排序" hidden></ul>
+          <template id="book-sort-option">
+            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" aria-selected="false"><span></span></button></li>
+          </template>
         </div>
+        <button type="button" id="book-clear-sort" class="btn btn--ghost" hidden>清除排序</button>
       </div>
       <div class="book-tools">
         <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>

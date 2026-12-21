@@ -40,5 +40,6 @@ def test_risk():
 def test_loading_and_sort():
     assert "#panel-drill .skeleton" in CSS
     assert "book-empty" in JS
-    assert HTML.count("仅排序") >= 2
+    assert "仅排序" not in HTML and "按列排序" not in JS
+    assert "点击行看依据" in JS and "从右侧抽屉" not in JS
     assert len(CSS.encode()) <= 285200

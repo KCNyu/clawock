@@ -218,7 +218,7 @@ def test_native_controls_audit_contracts():
     # 2. Custom #book-sort listbox has full ARIA & keyboard contract + IME guard.
     assert 'id="book-sort" class="cw-select-btn btn btn--secondary"' in index_html
     assert 'aria-controls="book-sort-menu"' in index_html
-    assert index_html.count('class="cw-select-opt btn btn--ghost" role="option"') == 5
+    assert index_html.count('class="cw-select-opt btn btn--ghost" role="option"') == 1
     select_impl = ui_js[ui_js.index("const ClawockSelect ="):ui_js.index("window.ClawockSelect =")]
     for token in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab", "isComposing", "229", "aria-expanded", "aria-selected"):
         assert token in select_impl, f"ClawockSelect missing {token}"

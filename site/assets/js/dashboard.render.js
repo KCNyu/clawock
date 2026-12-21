@@ -1831,6 +1831,10 @@
       return { h, e, q, action, v };
     });
 
+    const sortHeads = [...document.querySelectorAll("#book-table thead th[data-sort]")];
+    const visibleHeads = () => sortHeads.filter(th => getComputedStyle(th).display !== "none");
+    const columns = visibleHeads();
+    if (bookSort && !columns.some(th => th.dataset.sort === bookSort.key)) bookSort = null;
     if (bookSort) {
       const { key, dir } = bookSort;
       rows.sort((a, b) => {
@@ -1942,7 +1946,7 @@
           filterHost.addEventListener("click", event => {
             const button = event.target.closest("[data-filter]");
             if (!button) return;
-            filter.value = button.dataset.filter;
+            filter.value = filter.value === button.dataset.filter ? "all" : button.dataset.filter;
             filter.dispatchEvent(new Event("change"));
           });
           filterHost.addEventListener("keydown", event => {
@@ -1971,7 +1975,7 @@
         const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
         result.toggleAttribute("data-warning", Boolean(warning));
         result.textContent = warning
-            ? "硬闸数据不可用" : `${count} / ${rows.length} · 点击行从右侧抽屉看依据`;
+            ? "需处理 · 硬闸数据不可用" : `${FILTERS.find(([key]) => key === filter.value)[1]} · ${count} / ${rows.length} · 点击行看依据`;
         if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
           button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
         });
@@ -1992,7 +1996,7 @@
     if (meta) meta.textContent = bookSort
       ? (["current_value", "cost_basis", "current_price"].includes(bookSort.key)
           ? (Number(safe(DATA, "fx", "usdhkd")) > 0 ? "按 USD 等值排序（显示本币）" : "无汇率，按币种分组排序")
-          : "按列排序") : "";
+          : "") : "";
 
     const openHoldingDrawer = (ticker, trigger) => {
       const build = tbody._bookDetailBuilders?.get(ticker);
@@ -2049,8 +2053,22 @@
     // previous `th.onclick` had none of the three — no tabindex, no key
     // handler, no exposed sort state — in the same table whose rows already had
     // all of them (#1316), so the column order was mouse-only.
-    const sortHeads = document.querySelectorAll("#book-table thead th[data-sort]");
     const thead = document.querySelector("#book-table thead");
+    const clearSort = document.getElementById("book-clear-sort");
+    if (clearSort) clearSort.hidden = !bookSort;
+    const menu = document.getElementById("book-sort-menu");
+    const columnKeys = heads => heads.map(th => th.dataset.sort).join(" ");
+    if (menu && menu.dataset.columns !== columnKeys(columns)) {
+      thead?._bookSortCtrl?.close(true);
+      const template = document.getElementById("book-sort-option");
+      menu.replaceChildren(...columns.map(th => {
+        const item = template.content.firstElementChild.cloneNode(true);
+        item.querySelector("button").dataset.value = th.dataset.sort;
+        item.querySelector("span").textContent = th.querySelector("button").firstChild.textContent.trim();
+        return item;
+      }));
+      menu.dataset.columns = columnKeys(columns);
+    }
     const paintSortState = () => {
       sortHeads.forEach(th => {
         const isActive = !!bookSort && th.dataset.sort === bookSort.key;
@@ -2074,28 +2092,26 @@
       thead?._bookSortCtrl?.sync(bookSort ? bookSort.key : "", bookSort ? bookSort.dir : "");
     };
     if (thead && thead.dataset.wired !== "1") {
+      const selectSort = key => {
+        if (!key) bookSort = null;
+        else if (bookSort?.key === key) bookSort.dir = bookSort.dir === "asc" ? "desc" : "asc";
+        else bookSort = { key, dir: "desc" };
+        renderBook();
+      };
       const sortRoot = document.querySelector('[data-select="book-sort"]');
       if (sortRoot && window.ClawockSelect) {
-        thead._bookSortCtrl = window.ClawockSelect.bind(sortRoot, {
-          defaultLabel: "更多排序",
-          baseAriaLabel: "更多持仓排序",
-          onSelect: value => {
-            const heading = [...sortHeads].find(th => th.dataset.sort === value);
-            heading?.querySelector("button")?.click();
-          },
-        });
+        thead._bookSortCtrl = window.ClawockSelect.bind(sortRoot, { onSelect: selectSort });
       }
-      thead.dataset.wired = "1";   // renderBook() runs on every refresh; listeners must not stack
+      thead.dataset.wired = "1";
+      clearSort.addEventListener("click", () => {
+        selectSort(null);
+        document.getElementById("book-sort").focus({ preventScroll: true });
+      });
       sortHeads.forEach(th => {
-        const btn = th.querySelector("button.sort-btn");
-        if (!btn) return;
-        btn.addEventListener("click", () => {
-          const k = th.dataset.sort;
-          if (bookSort && bookSort.key === k) bookSort.dir = bookSort.dir === "asc" ? "desc" : "asc";
-          else bookSort = { key: k, dir: "desc" };
-          paintSortState();
-          renderBook();
-        });
+        th.querySelector("button.sort-btn").addEventListener("click", () => selectSort(th.dataset.sort));
+      });
+      window.addEventListener("resize", () => {
+        if (menu.dataset.columns !== columnKeys(visibleHeads())) renderBook();
       });
     }
     paintSortState();
