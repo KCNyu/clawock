@@ -114,3 +114,14 @@ def test_conditional_buy_legs_do_not_create_early_signals():
     assert "03033 200 股" in result
     assert "not_candidate" not in result
     assert "SPCX" not in result
+
+
+def test_review_precedes_quoted_data_notice(tmp_path, monkeypatch):
+    monkeypatch.setattr(common, 'WS', tmp_path)
+    path = tmp_path / 'memory' / '.tmp' / f'brief-card-{TODAY}.txt'
+    path.parent.mkdir(parents=True)
+    notice = '\n\n---\n\n> 伦敦金定投模拟暂无足够的参考数据'
+    path.write_text('**我的看法**\n> 观察\n完整报告：链接' + notice)
+    card = common.build_brief_card(TODAY, _packet(), risk_view={'status': 'error'})
+    assert card.index('> 观察') < card.index('**风险待复查**')
+    assert card.endswith(notice) and card.count(notice) == 1

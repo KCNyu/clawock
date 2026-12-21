@@ -573,7 +573,10 @@ def render(*, analyzer: str, health=(), action=(), recommendation='', debts=(), 
     return '\n'.join(lines)
 
 
-_HEALTH_PREFIXES = ('⛔ 资讯缺口', '⛔ 一级源降级', '⛔ 数据降级')
+_HEALTH_PREFIXES = (
+    '⛔ 资讯缺口', '⛔ 一级源降级', '⛔ 数据降级',
+    '△ SEC直连降级、镜像已检查：', '△ 一级源部分降级、镜像已检查：',
+)
 
 
 def health_footer(card: str) -> str:

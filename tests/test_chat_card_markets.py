@@ -350,3 +350,11 @@ def test_compact_changes_split_columns_without_losing_radar_or_bolding_details()
     wechat = post.render_for_channel(body, ctx, 'wechat')
     assert '| **AAA** | ⚠️ T+0 首观偏高位追高险 无公告 @232 |' in wechat and '| **AAA** | **原表** |' in wechat
     assert wechat.replace('**', '') == post.render_for_channel(body, ctx, 'telegram')
+
+
+def test_partial_source_warnings_follow_view_without_moving_watch_signals():
+    notices = ['△ SEC直连降级、镜像已检查：ABC', '△ 一级源部分降级、镜像已检查：XYZ']
+    raw = '\n'.join(['△ WATCH ABC', *notices, chat_card.MISSING_VIEW])
+    card = chat_card.health_footer(raw)
+    assert card == '△ WATCH ABC\n' + chat_card.MISSING_VIEW + '\n\n---\n\n> ' + '\n>\n> '.join(notices)
+    assert chat_card.health_footer(card) == card
