@@ -1656,31 +1656,31 @@
   },
   "market_context": {},
   "gold_dca": {
-    "daily_amount": 200,
-    "units_held": 4854.55,
-    "principal_invested": 17299.0,
-    "start_date": "2026-01-22",
-    "fund_code": "000217",
+    "currency": "CNY",
     "fund_name": "华安黄金ETF联接C",
     "reconciled_date": "2026-06-09",
+    "principal_invested": 17299.0,
+    "fund_code": "000217",
+    "start_date": "2026-01-22",
+    "units_held": 4854.55,
     "principal_note": "对账基线(自动累加模式)。2026-06-09 kcn 对账:现值 15470 + 盈亏 -1829 → 本金 17299,份额 = 15470/净值3.1867 = 4854.55。此后每个 A 股交易日自动 +200@当日净值。补投对账:把 principal_invested/units_held 改成新真实数字、reconciled_date 改成对账当天即可,自动累加归零重算。",
-    "currency": "CNY",
-    "nav": 2.6594,
-    "nav_date": "2026-12-18",
-    "nav_change_pct": -0.51,
+    "daily_amount": 200,
+    "nav": 2.6476,
+    "nav_date": "2026-12-21",
+    "nav_change_pct": -0.44,
     "realtime": null,
-    "principal_effective": 43499.0,
-    "units_effective": 13670.1,
-    "auto_added_days": 131,
-    "auto_added_amount": 26200.0,
-    "avg_cost": 3.1821,
-    "current_value": 36354.26,
-    "pnl_abs": -7144.74,
-    "pnl_percent": -16.43,
-    "breakeven_nav": 3.1821,
-    "breakeven_upside_pct": 19.65,
-    "days_invested": 220,
-    "installments_est": 217,
+    "principal_effective": 43699.0,
+    "units_effective": 13745.64,
+    "auto_added_days": 132,
+    "auto_added_amount": 26400.0,
+    "avg_cost": 3.1791,
+    "current_value": 36392.95,
+    "pnl_abs": -7306.05,
+    "pnl_percent": -16.72,
+    "breakeven_nav": 3.1791,
+    "breakeven_upside_pct": 20.08,
+    "days_invested": 221,
+    "installments_est": 218,
     "window_high": {
       "date": "2026-01-29",
       "nav": 4.1882
@@ -1692,45 +1692,41 @@
     "projection": [
       {
         "days": 20,
-        "invested": 47499.0,
-        "avg_cost": 3.1302,
-        "pnl_pct": -15.04,
-        "breakeven_upside_pct": 17.71
+        "invested": 47699.0,
+        "avg_cost": 3.1265,
+        "pnl_pct": -15.32,
+        "breakeven_upside_pct": 18.09
       },
       {
         "days": 40,
-        "invested": 51499.0,
-        "avg_cost": 3.0878,
-        "pnl_pct": -13.87,
-        "breakeven_upside_pct": 16.11
+        "invested": 51699.0,
+        "avg_cost": 3.0833,
+        "pnl_pct": -14.13,
+        "breakeven_upside_pct": 16.46
       },
       {
         "days": 60,
-        "invested": 55499.0,
-        "avg_cost": 3.0523,
-        "pnl_pct": -12.87,
-        "breakeven_upside_pct": 14.78
+        "invested": 55699.0,
+        "avg_cost": 3.0473,
+        "pnl_pct": -13.12,
+        "breakeven_upside_pct": 15.1
       },
       {
         "days": 120,
-        "invested": 67499.0,
-        "avg_cost": 2.9742,
-        "pnl_pct": -10.58,
-        "breakeven_upside_pct": 11.84
+        "invested": 67699.0,
+        "avg_cost": 2.9679,
+        "pnl_pct": -10.79,
+        "breakeven_upside_pct": 12.1
       },
       {
         "days": 250,
-        "invested": 93499.0,
-        "avg_cost": 2.8794,
-        "pnl_pct": -7.64,
-        "breakeven_upside_pct": 8.27
+        "invested": 93699.0,
+        "avg_cost": 2.8715,
+        "pnl_pct": -7.8,
+        "breakeven_upside_pct": 8.46
       }
     ],
     "nav_history": [
-      [
-        "2026-05-28",
-        3.2447
-      ],
       [
         "2026-05-29",
         3.3211
@@ -2286,44 +2282,43 @@
       [
         "2026-12-18",
         2.6594
+      ],
+      [
+        "2026-12-21",
+        2.6476
       ]
     ],
-    "last_updated": "2026-12-20T15:51:20.632630Z",
+    "last_updated": "2026-12-21T15:51:00.862003Z",
     "domestic_gold": {
       "symbol": "Au99.99",
-      "price_cny_g": 792.82,
-      "date": "2026-12-18",
-      "open_cny_g": 798.99,
-      "high_cny_g": 802.0,
-      "low_cny_g": 791.48,
-      "change_pct": -0.58,
-      "weighted_avg_cny_g": 795.33,
+      "price_cny_g": 789.58,
+      "date": "2026-12-21",
+      "open_cny_g": 799.0,
+      "high_cny_g": 799.0,
+      "low_cny_g": 783.0,
+      "change_pct": -0.41,
+      "weighted_avg_cny_g": 790.19,
       "source": "sge_quotation_daily_new",
-      "fetched_at": "2026-12-20T15:50:33.472770Z",
-      "breakeven_cny_g": 948.65,
-      "breakeven_upside_pct": 19.65,
+      "fetched_at": "2026-12-21T15:50:26.863682Z",
+      "breakeven_cny_g": 948.09,
+      "breakeven_upside_pct": 20.08,
       "quote_status": "fresh"
     },
     "london": {
-      "xau_usd": 3658.02,
-      "xau_change_pct": -0.99,
-      "xau_high": 3712.34,
-      "xau_low": 3627.87,
-      "xau_prev_close": 3694.65,
-      "xau_date": "2026-12-19",
+      "xau_usd": 3623.85,
+      "xau_change_pct": -0.93,
+      "xau_high": 3689.74,
+      "xau_low": 3613.02,
+      "xau_prev_close": 3658.02,
+      "xau_date": "2026-12-21",
       "spot_source": "tencent_hf_xau",
       "usdcny": 6.7038,
-      "oz_equiv": 1.482,
-      "grams_equiv": 46.1,
-      "intl_value_usd": 5422.93,
-      "fund_breakeven_usd_oz": 4377.0,
-      "fund_breakeven_upside_pct": 19.65,
+      "oz_equiv": 1.498,
+      "grams_equiv": 46.6,
+      "intl_value_usd": 5428.7,
+      "fund_breakeven_usd_oz": 4351.33,
+      "fund_breakeven_upside_pct": 20.08,
       "compare_series": [
-        [
-          "2026-08-07",
-          85.49,
-          87.95
-        ],
         [
           "2026-08-10",
           86.79,
@@ -2767,63 +2762,64 @@
         [
           "2026-12-18",
           72.61,
-          73.59
+          74.11
+        ],
+        [
+          "2026-12-21",
+          72.29,
+          73.31
         ]
       ],
       "dca_equiv": {
-        "principal_cny": 44000.0,
-        "oz_held": 1.5006,
-        "grams_held": 46.7,
-        "avg_cost_usd_oz": 4328.52,
-        "avg_cost_cny_g": 942.74,
-        "spot_usd_oz": 3635.2,
-        "breakeven_upside_pct": 19.07,
-        "current_value_cny": 36575.02,
-        "pnl_abs": -7424.98,
-        "pnl_pct": -16.87,
-        "days": 220,
-        "daily_grams": 0.255,
+        "principal_cny": 44200.0,
+        "oz_held": 1.5087,
+        "grams_held": 46.9,
+        "avg_cost_usd_oz": 4324.8,
+        "avg_cost_cny_g": 941.89,
+        "spot_usd_oz": 3623.85,
+        "breakeven_upside_pct": 19.34,
+        "current_value_cny": 36652.65,
+        "pnl_abs": -7547.35,
+        "pnl_pct": -17.08,
+        "days": 221,
+        "daily_grams": 0.256,
         "projection": [
           {
             "days": 20,
-            "avg_cost_usd_oz": 4260.17,
-            "breakeven_upside_pct": 17.19
+            "avg_cost_usd_oz": 4255.83,
+            "breakeven_upside_pct": 17.44
           },
           {
             "days": 40,
-            "avg_cost_usd_oz": 4204.09,
-            "breakeven_upside_pct": 15.65
+            "avg_cost_usd_oz": 4199.22,
+            "breakeven_upside_pct": 15.88
           },
           {
             "days": 60,
-            "avg_cost_usd_oz": 4157.24,
-            "breakeven_upside_pct": 14.36
+            "avg_cost_usd_oz": 4151.91,
+            "breakeven_upside_pct": 14.57
           },
           {
             "days": 120,
-            "avg_cost_usd_oz": 4053.82,
-            "breakeven_upside_pct": 11.52
+            "avg_cost_usd_oz": 4047.44,
+            "breakeven_upside_pct": 11.69
           },
           {
             "days": 250,
-            "avg_cost_usd_oz": 3928.1,
-            "breakeven_upside_pct": 8.06
+            "avg_cost_usd_oz": 3920.34,
+            "breakeven_upside_pct": 8.18
           }
         ],
-        "as_of": "2026-12-18",
-        "stale": true
+        "as_of": "2026-12-21",
+        "stale": false
       },
       "hist_source": {
         "name": "sina_global_futures_xau",
-        "points": 152,
-        "as_of": "2026-12-18",
-        "status": "retained"
+        "points": 237,
+        "as_of": "2026-12-21",
+        "status": "fresh"
       },
       "hist_series": [
-        [
-          "2026-05-21",
-          4542.99
-        ],
         [
           "2026-05-22",
           4506.82
@@ -3426,7 +3422,11 @@
         ],
         [
           "2026-12-18",
-          3632.42
+          3658.02
+        ],
+        [
+          "2026-12-21",
+          3618.59
         ]
       ],
       "fx_hist_source": {
@@ -3436,10 +3436,6 @@
         "status": "fresh"
       },
       "fx_hist_series": [
-        [
-          "2026-05-21",
-          6.8022
-        ],
         [
           "2026-05-22",
           6.7953
@@ -4045,8 +4041,8 @@
           6.7038
         ]
       ],
-      "hist_advisory": "伦敦金历史抓取失败，沿用上次 152 个参考点",
-      "last_updated": "2026-12-20T15:51:20.633085Z"
+      "hist_advisory": null,
+      "last_updated": "2026-12-21T15:51:00.863043Z"
     }
   }
 }
