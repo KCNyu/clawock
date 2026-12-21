@@ -4265,7 +4265,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   #book-table .book-row td:is(:nth-child(6),:nth-child(7)),#book-table th[data-sort="current_value"],#book-table .spark-col { display:none; }
   #book-table .book-name { max-width:100%; }
   #book-table .matrix-status { white-space:normal; gap:3px; max-width:100%; }
-  #book-table thead .book-status { display:grid; place-items:center; }
+  #book-table thead .book-status { width:auto; display:grid; place-items:center; }
   #book-table .matrix-status[data-short] span { display:none; }
   #book-table .matrix-status[data-short]::after { content:attr(data-short); }
 }
