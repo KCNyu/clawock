@@ -782,6 +782,23 @@ def prose_markdown(prose: str) -> str:
     return '\n'.join(out).strip()
 
 
+_ASCII_WORD_CHAR = re.compile(r"[A-Za-z0-9']")
+
+
+def clean_headline(text: str, max_len: int = 80) -> str:
+    """Normalize whitespace and truncate at a word boundary with `…` (never mid-word)."""
+    clean = ' '.join(str(text or '').split())
+    if not clean or max_len <= 0 or len(clean) <= max_len:
+        return clean
+    cut = clean[:max_len]
+    if _ASCII_WORD_CHAR.fullmatch(cut[-1]) and _ASCII_WORD_CHAR.fullmatch(clean[max_len]):
+        sep = re.search(r'[\s,;:(\[/\-—–][^ \t\r\n,;:(\[/\-—–]*$', cut)
+        if sep and sep.start() >= max_len // 2:
+            cut = cut[:sep.start()]
+    cut = cut.rstrip(" \t.,;:-—–(/‘“\"'")
+    return (cut or clean[:max_len].rstrip()) + '…'
+
+
 def prose_points(text: str) -> str:
     """Keep short copy and existing Markdown intact. Never summarize a claim."""
     result = []
@@ -790,7 +807,7 @@ def prose_points(text: str) -> str:
                 or re.match(r'\d+[.)] ', line)):
             result.append(line)
         else:
-            result.extend(bullet(part) for part in re.split(r'(?<=[。；！？])(?=[^”’」』）】。！？])', line))
+            result.extend(bullet(part) for part in re.split(r'(?<=[。！？])(?=[^”’」』）】。！？])', line))
     return '\n'.join(result)
 
 
@@ -812,11 +829,94 @@ def _same_quote(held, price, change):
         return False
 
 
-_STOP_PLAN = re.compile(r'(硬止损已触发)，计划([^，]+)，条件为([^，]+)，执行状态(.+)')
-_RISK_RECORD = re.compile(r'([^ ]+) · (已挂账 \d+ 天)，(.+ 复查)，(累计 \d+ 次)')
+_PLAN_ORDER = re.compile(r'(?:(硬止损已触发)，)?计划([^，]+)，条件为([^，]+)，执行状态(.+)')
+_HOLD_PLANS = frozenset({'今日计划持有观察', '今日保留现金，观察不下单', '按策略不提供减仓建议'})
+_RISK_RECORD = re.compile(r'([^ ]+) · 已挂账 (\d+) 天，(.+) 复查，(累计 \d+ 次)')
+_RISK_BREACH = re.compile(r'([^ ，]+)已触发，尚未结案')
+_PEER_TAGS = (' 同业排名 ', ' 同业仅自身：', ' 同业参考：')
 
 
-def _merge_plan_risks(lines):
+def _shown_risk_notices(risk_followups) -> set[tuple[str, str, int | None, str]]:
+    """Keys `(ticker, rule, days_open, review_at)` already rendered in top **风险待复查**."""
+    if not isinstance(risk_followups, dict) or risk_followups.get('status') != 'ok':
+        return set()
+    if 'notices' not in risk_followups:
+        return set()
+    shown = set()
+    for item in risk_followups.get('notices') or []:
+        if not isinstance(item, dict):
+            continue
+        subject = item.get('ticker') or item.get('leg') or '账户'
+        rule = _DEBT_RULE.get(item.get('type'), '风控')
+        days = item.get('days_open')
+        due = str(item.get('review_at') or '')
+        shown.add((subject, rule, days, due))
+    return shown
+
+
+def _format_plan_actions(items) -> list[str]:
+    stop_keys = {(w, c, s) for kind, *rest in items if kind == 'stop' for w, c, s in [rest]}
+    actions = []
+    for kind, *rest in items:
+        if kind == 'reduce':
+            w, c, s = rest
+            if (w, c, s) in stop_keys:
+                continue
+            value = f'计划{w} · 条件为{c} · 执行状态{s}'
+        elif kind == 'stop':
+            w, c, s = rest
+            value = f'硬止损已触发 · {w} · 条件为{c} · 执行状态{s}'
+        else:
+            value = rest[0]
+        if value not in actions:
+            actions.append(value)
+    return actions
+
+
+def _format_risk_notes(code, items, actions, shown_risks) -> str:
+    by_rule: dict[str, dict] = {}
+    for kind, *rest in items:
+        rule = rest[0]
+        entry = by_rule.setdefault(rule, {'recs': [], 'breach': False})
+        if kind == 'record':
+            rec = tuple(rest[1:])
+            if rec not in entry['recs']:
+                entry['recs'].append(rec)
+        else:
+            entry['breach'] = True
+    has_stop_action = any(a.startswith('硬止损已触发 · ') for a in actions)
+    single_hard_stop = has_stop_action and list(by_rule) == ['硬止损']
+    notes = []
+    cited_top = False
+    for rule, entry in by_rule.items():
+        recs, has_breach = entry['recs'], entry['breach']
+        if recs:
+            for days, review_at, count_str in recs:
+                if (code, rule, days, review_at) in shown_risks:
+                    cited_top = True
+                    status = '未结 · ' if has_breach else ''
+                    notes.append(f'{rule}（{status}{count_str}）')
+                else:
+                    prefix = '' if single_hard_stop else f'{rule} · '
+                    suffix = ' · 尚未结案' if has_breach else ''
+                    notes.append(f'{prefix}已挂账 {days} 天 · {review_at} 复查 · {count_str}{suffix}')
+        elif has_breach:
+            if any(s[0] == code and s[1] == rule for s in shown_risks):
+                cited_top = True
+                notes.append(f'{rule}（未结）')
+            elif single_hard_stop:
+                notes.append('尚未结案')
+            elif has_stop_action and rule == '硬止损':
+                notes.append('硬止损尚未结案')
+            else:
+                notes.append(f'{rule}已触发，尚未结案')
+    text = '；'.join(notes)
+    if text and cited_top:
+        text += ' · 详见上方风险待复查'
+    return text or '—'
+
+
+def _merge_plan_risks(lines, *, shown_risks=()):
     """Merge only adjacent sections with structured leading rows. Keep commentary in order."""
     action, risk = '**操作建议**', '**风险提示**'
     headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
@@ -836,22 +936,24 @@ def _merge_plan_risks(lines):
             if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
                 break
             if target is plans:
-                trade = _STOP_PLAN.fullmatch(detail)
+                trade = _PLAN_ORDER.fullmatch(detail)
                 if trade:
-                    value = f'{trade[1]} · {trade[2]} · 条件为{trade[3]} · 执行状态{trade[4]}'
-                elif detail in ('今日计划持有观察', '按策略不提供减仓建议'):
-                    value = detail
+                    trigger, what, cond, status = trade.groups()
+                    item = ('stop' if trigger else 'reduce', what, cond, status)
+                elif detail in _HOLD_PLANS:
+                    item = ('text', detail)
                 else:
                     break
             else:
                 record = _RISK_RECORD.fullmatch(detail)
                 if record:
-                    value = f'{record[1]} · ' + ' · '.join(record.groups()[1:])
-                elif re.fullmatch(r'[^ ，]+已触发，尚未结案', detail):
-                    value = detail
+                    rule, days_str, review_at, count_str = record.groups()
+                    item = ('record', rule, int(days_str), review_at, count_str)
+                elif breach := _RISK_BREACH.fullmatch(detail):
+                    item = ('breach', breach[1])
                 else:
                     break
-            target.setdefault(code, []).append(value)
+            target.setdefault(code, []).append(item)
             pos += 1
         return pos
 
@@ -859,24 +961,27 @@ def _merge_plan_risks(lines):
     risk_end = read_rows(split + 1, risks)
     if not plans or not risks:
         return lines
+    shown = set(shown_risks)
     rows = []
     for code in dict.fromkeys([*plans, *risks]):
-        actions = plans.get(code, [])
-        notes = risks.get(code, [])
-        if any(a.startswith('硬止损已触发 · ') for a in actions):
-            if all(n.startswith('硬止损 · ') or n == '硬止损已触发，尚未结案' for n in notes):
-                notes = [n.removeprefix('硬止损 · ').removeprefix('硬止损已触发，') for n in notes]
-            else:
-                notes = ['硬止损尚未结案' if n == '硬止损已触发，尚未结案' else n for n in notes]
-        rows.append((code, '；'.join(actions) or '—', '；'.join(notes) or '—'))
+        actions = _format_plan_actions(plans.get(code, []))
+        notes = _format_risk_notes(code, risks.get(code, []), actions, shown)
+        rows.append((code, '；'.join(actions) or '—', notes))
     grid = _table(['标的', '计划与执行', '风险记录'], rows)
     return [*lines[:start], '**操作建议与风险提示**', '', *grid, '',
             *lines[plan_end:split], '', *lines[risk_end:]]
 
 
-def _report_points(body, table):
+def _is_prose_bullet(line: str) -> bool:
+    return (line.startswith(BULLET)
+            and not ('《' in line and '》（' in line)
+            and not any(tag in line for tag in _PEER_TAGS))
+
+
+def _report_points(body, table, *, shown_risks=()):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
+    shown = set(shown_risks)
     out, rows = [], []
     section_name = headers = None
 
@@ -885,7 +990,7 @@ def _report_points(body, table):
             out.extend(['', *_table(headers, rows), ''])
             rows.clear()
 
-    for line in _merge_plan_risks(body.splitlines()):
+    for line in _merge_plan_risks(body.splitlines(), shown_risks=shown):
         if line.startswith('**') and line.endswith('**'):
             section_name = line
         code, _, detail = line.partition(' ')
@@ -902,12 +1007,14 @@ def _report_points(body, table):
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((code, price, change + '%'))
         elif section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-            trade = _STOP_PLAN.fullmatch(detail)
+            trade = _PLAN_ORDER.fullmatch(detail)
             if trade:
-                records = [(code, label, value) for label, value in
-                           zip(('触发', '计划', '条件', '执行状态'), trade.groups())]
-            elif detail == '今日计划持有观察':
-                records.append((code, '今日计划', detail.removeprefix('今日计划')))
+                trigger, what, cond, status = trade.groups()
+                pairs = [('触发', trigger)] if trigger else []
+                pairs.extend([('计划', what), ('条件', cond), ('执行状态', status)])
+                records = [(code, label, value) for label, value in pairs]
+            elif detail in ('今日计划持有观察', '今日保留现金，观察不下单'):
+                records.append((code, '今日计划', detail.removeprefix('今日计划').removeprefix('今日')))
             elif detail == '按策略不提供减仓建议':
                 records.append((code, '按策略', '不提供减仓建议'))
             if records:
@@ -915,17 +1022,26 @@ def _report_points(body, table):
         elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
             risk = _RISK_RECORD.fullmatch(detail)
             if risk:
+                rule, days_str, review_at, count_str = risk.groups()
                 columns = ['标的', '风险', '记录']
-                records = [(code, risk[1], value) for value in risk.groups()[1:]]
-            elif re.fullmatch(r'[^ ，]+已触发，尚未结案', detail):
+                if (code, rule, int(days_str), review_at) in shown:
+                    records = [(code, rule, f'{count_str} · 详见上方风险待复查')]
+                else:
+                    records = [(code, rule, value) for value in
+                               (f'已挂账 {days_str} 天', f'{review_at} 复查', count_str)]
+            elif breach := _RISK_BREACH.fullmatch(detail):
                 columns = ['标的', '风险', '记录']
-                records.append((code, detail.removesuffix('已触发，尚未结案'), '已触发，尚未结案'))
+                rule = breach[1]
+                if any(s[0] == code and s[1] == rule for s in shown):
+                    records.append((code, rule, '未结 · 详见上方风险待复查'))
+                else:
+                    records.append((code, rule, '已触发，尚未结案'))
         elif section_name == '**情绪面**':
             if re.fullmatch(r'(?:异动标的 )?[A-Z0-9.-]+', line):
                 line = f'**{line}**'
             elif '《' in line and '》（' in line:
                 line = bullet(line)
-            elif ' 同业排名 ' in line:
+            elif any(tag in line for tag in _PEER_TAGS):
                 line = bullet(line)
         if rows and headers != columns:
             flush()
@@ -933,7 +1049,15 @@ def _report_points(body, table):
             headers = columns
             rows.extend(records)
         elif line or (out and out[-1]):
-            out.append(prose_points(line))
+            if line:
+                rendered = prose_points(line)
+                first = rendered.split('\n', 1)[0]
+                if (_is_prose_bullet(first)
+                        and len(out) >= 2 and not out[-1] and _is_prose_bullet(out[-2])):
+                    out.pop()
+                out.extend(rendered.split('\n'))
+            else:
+                out.append('')
     flush()
     return '\n'.join(out).strip()
 
@@ -1009,10 +1133,12 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], signals))
     lines += section(NEWS, [
         bullet(f"{ticker(item['ticker'])}{' ' + item['mark'] if item['mark'] else ''} · {item['count']} 条"
-               + (' · ' + '；'.join(item['titles']) if item['titles'] else ''))
+               + (' · ' + '；'.join(clean_headline(t) for t in item['titles'] if clean_headline(t))
+                  if item['titles'] else ''))
         for item in parts['news']])
-    body = _report_points(prose_markdown(prose), parts['table'])
-    if body:
+    body = _report_points(prose_markdown(prose), parts['table'],
+                          shown_risks=_shown_risk_notices(risk_followups))
+    if body and body.strip() != JUDGMENT:
         if JUDGMENT not in body.splitlines():
             lines += ['', JUDGMENT]
         lines += ['', body]

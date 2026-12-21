@@ -439,6 +439,7 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
     lines.append(f"📉 亏损持仓 {losing}/{len(active)}  |  杠杆ETF敞口 {lev_pct:.0f}%")
 
     # News
+    from clawock.harness.chat_card import clean_headline
     news_lines = []
     for a in analyses:
         if not a['news']:
@@ -447,8 +448,9 @@ def print_wechat_report(data: Dict, analyses: List[Dict], md_table: bool = False
         senti_emoji = {'positive':'📰✅','negative':'📰⚠️','neutral':'📰'}.get(sentiment, '📰')
         news_lines.append(f"{senti_emoji} {a['holding']['ticker']} ({len(a['news'])}条)")
         for n in a['news'][:2]:
-            hl = n.get('headline','')[:45]
-            news_lines.append(f"   · {hl}")
+            hl = clean_headline(n.get('headline', ''))
+            if hl:
+                news_lines.append(f"   · {hl}")
     if news_lines:
         lines.append('')
         lines.append('📰 新闻')
