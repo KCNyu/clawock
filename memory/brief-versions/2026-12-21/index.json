@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-21",
+  "current": "v2-f55ac536",
+  "current_sha256": "f55ac53608f5cdda6563c15ac04456aa58cd5bda93b37f58d3de48bea1b47be6",
+  "updated_at": "2026-12-21T09:19:44+08:00",
+  "versions": [
+    {
+      "id": "v1-52a8cac1",
+      "seq": 1,
+      "sha256": "52a8cac11ef02e7db48ddcbf7cf632b8e4b95449b40ca294861fc124486dbc66",
+      "bytes": 34536,
+      "file": "v1-52a8cac1.md",
+      "path": "memory/brief-versions/2026-12-21/v1-52a8cac1.md",
+      "created_at": "2026-12-21T08:05:13+08:00",
+      "generation_id": "9dd5629e2665307a",
+      "parent": null
+    },
+    {
+      "id": "v2-f55ac536",
+      "seq": 2,
+      "sha256": "f55ac53608f5cdda6563c15ac04456aa58cd5bda93b37f58d3de48bea1b47be6",
+      "bytes": 34147,
+      "file": "v2-f55ac536.md",
+      "path": "memory/brief-versions/2026-12-21/v2-f55ac536.md",
+      "created_at": "2026-12-21T09:19:44+08:00",
+      "generation_id": "9dd5629e2665307a",
+      "parent": "v1-52a8cac1"
+    }
+  ]
+}
