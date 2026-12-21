@@ -620,8 +620,7 @@ def test_preflight_main_never_rewrites_the_analyzer_table(monkeypatch, tmp_path)
     start = lines.index(table[0])
     assert lines[start:start + len(table)] == table
     # The new mover is this slot's change; the unverified one is said once, in ⛔.
-    assert any(row.startswith("- **SPCH") for row in _card_section(
-        ctx["raw_wechat_block"], "**本档变化**"))
+    assert any(row.startswith("| SPCH |") for row in lines[lines.index("**本档变化**"):start])
     assert [line for line in lines if "行情未证实" in line] == [
         "⛔ 数据降级：RKLX 行情未证实（沿用上一笔）"]
     # The same kinds reach postflight, which bolds the `new` rows for WeChat.

@@ -18,7 +18,7 @@ from clawock.scheduling import BRIEF_SLOT_HKT
 from clawock.decision.packet import preposition_limits
 from clawock.decision.book import plan_totals
 from clawock.workspace import workspace_root
-from clawock.harness.chat_card import leg_summary_lines, risk_review_section
+from clawock.harness.chat_card import MISSING_VIEW, leg_summary_lines, plan_summary, risk_review_section
 
 WS = workspace_root()
 
@@ -195,7 +195,8 @@ def _with_version(card, version):
     return f'{card.rstrip()}\n\n本卡版本 {version_id}' if version_id else card
 
 
-def build_brief_card(today, decision_packet=None, *, footer='', version=None, risk_view=None, data_only=False):
+def build_brief_card(today, decision_packet=None, *, footer='', version=None, risk_view=None,
+                     data_only=False, summary_lines=()):
     """The WeChat card for the 盘前深度简报 — single source of truth shared by
     brief_postflight (primary send) and brief_watchdog (backstop).
 
@@ -210,7 +211,8 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
     `version` (the archived report the card shows) is appended harness-side.
     """
     url = brief_url(today)
-    decision_packet = decision_packet or _brief_decision_packet(today)
+    if decision_packet is None:
+        decision_packet = _brief_decision_packet(today)
     def finish(card):
         card = _inject_early_candidate_section(card, decision_packet)
         if risk_view is not None:
@@ -219,7 +221,9 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
 
     title = f'**📊 盘前简报 · {today} {BRIEF_SLOT_HKT} HKT**'
     if data_only:
-        return finish(f'{title}\n完整简报校验尚未通过。')
+        lines = [title, '完整简报暂未发布，本卡仅列可核对的信息。未生成可用的今日行动计划。']
+        lines.extend(summary_lines)
+        return finish('\n'.join([*lines, '', MISSING_VIEW]))
 
     card_file = WS / 'memory' / '.tmp' / f'brief-card-{today}.txt'
     try:
@@ -248,7 +252,8 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
         acts = [a for a in (plan.get('decisions') or []) if isinstance(a, dict)
                 and a.get('action') not in (None, 'hold_and_watch', 'watch')]
         from clawock.decision.plans import stance_lines
-        lines.extend(stance_lines({'open': plan.get('decisions') or []}))
+        alerts, note = plan_summary(stance_lines({'open': plan.get('decisions') or []}))
+        lines.extend(alerts + ([note] if note else []))
         if acts:
             lines += ['', '**今日动作**']
             for a in acts:
@@ -265,5 +270,5 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 lines.append('- ' + ' · '.join(b for b in bits if b))
     except Exception:
         pass  # link-only fallback
-    lines += ['', f'完整报告：{url}']
+    lines += ['', MISSING_VIEW, '', f'完整报告：{url}']
     return finish('\n'.join(lines))

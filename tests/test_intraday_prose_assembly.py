@@ -366,7 +366,7 @@ def test_main_sends_only_the_deterministic_receipt_for_an_unchanged_slot(
     rc, out = run_main(PROSE, context_id="abc123def456", ctx=ctx)
 
     assert rc == 0
-    assert sent["messages"] == [receipt]
+    assert sent["messages"] == [receipt + "\n\n**我的看法**\n本档无新变化，未另作判断。"]
     persisted = json.loads((
         tmp_path / "memory" / ".tmp" / "intraday-delivered-state-us.json"
     ).read_text())
@@ -395,7 +395,7 @@ def test_unchanged_receipt_needs_no_dummy_prose_file(pf, sent, monkeypatch, tmp_
         rc = pf.main()
 
     assert rc == 0
-    assert sent["messages"] == [receipt]
+    assert sent["messages"] == [receipt + "\n\n**我的看法**\n本档无新变化，未另作判断。"]
 
 
 def test_receipt_ignores_irrelevant_context_id_mismatch(
@@ -417,7 +417,7 @@ def test_receipt_ignores_irrelevant_context_id_mismatch(
     with redirect_stdout(io.StringIO()):
         assert pf.main() == 0
 
-    assert sent["messages"] == [receipt]
+    assert sent["messages"] == [receipt + "\n\n**我的看法**\n本档无新变化，未另作判断。"]
 
 
 def test_unchanged_receipt_does_not_refresh_an_old_dashboard_narrative(
@@ -969,7 +969,7 @@ def test_data_card_under_same_claim(pf, run_main, sent, monkeypatch, case):
         return
     assert rc == 0 and out['mode'] == 'data_only' and out['status'] == 'warn'
     assert out['n_chars_model'] == 0 and out['narrative_status'] == 'failed'
-    assert '**我的看法**' in sent['messages'][0] and '暂无通过校验' in sent['messages'][0]
+    assert '**我的看法**' in sent['messages'][0] and '未能提供可靠判断' in sent['messages'][0]
     assert BLOCK in sent['messages'][0] and 'UNTRUSTED' not in sent['messages'][0]
     submit()
     assert len(sent['messages']) == len(telegram) == 1

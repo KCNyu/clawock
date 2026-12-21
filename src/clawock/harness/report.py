@@ -322,6 +322,8 @@ def fallback_block(ctx):
     """Keep the analyzer first line used by receipts; include deterministic reviews."""
     from clawock.harness.chat_card import review_sections
     block = (ctx.get('raw_wechat_block') or '').strip()
+    if ctx.get('title') and block:
+        return assemble_message(ctx, '')
     extra = review_sections(ctx.get('session_review'), ctx.get('risk_followups'))
     return block + ('\n' + '\n'.join(extra) if extra else '')
 

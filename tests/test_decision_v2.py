@@ -825,7 +825,8 @@ class DecisionV2Test(unittest.TestCase):
         for formatter in (intraday_fallback, report_fallback):
             body = formatter(raw, "hk-open", "未完成")
             self.assertIn("确定性兜底", body)
-            self.assertTrue(body.endswith(raw))
+            self.assertIn(raw, body)
+            self.assertIn("我的看法", body)
 
 
 class HierarchicalCalibrationTest(unittest.TestCase):

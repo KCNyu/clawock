@@ -1567,20 +1567,20 @@ def _card_levels(context):
     return [level for pair in zip_longest(*legs) for level in pair if level is not None][:8]
 
 
+def market_summary_lines(context, date):
+    from clawock.harness.chat_card import leg_summary_lines
+
+    lines = []
+    for leg, currency in (('hk', 'HKD'), ('us', 'USD')):
+        label, values = _card_leg_summary(context, leg, date=date)
+        lines += leg_summary_lines(currency, values, day_label=label)
+    return lines
+
+
 def render_card(context, judgment, plan, *, date=None, page_url=None):
     """The WeChat/Telegram card: the same facts, cut to what fits a phone.
 
-    Two surfaces, one report. The card is the trimmed one and the page is what a
-    reader opens when the card makes them want more, so the two must agree on
-    what comes first and on what things are called — a reader who taps through
-    should land on the same words in the same order, not on a different document.
-
-    So this follows the page's four-part order (2026-09-06): the call, then the
-    book, then the levels. It used to lead with the book, which put 1.3KB of
-    balance between the reader and the four cuts the brief exists to state.
-    Exception (kcn 2026-12-02, same as the report/intraday cards): 今日动作
-    moved to the bottom, after 触发位, so the card reads what happened before
-    it asks for anything. The page keeps its own order.
+    Keep both market summaries, then show actions before levels and judgment.
 
     What the card deliberately drops, recorded here so the trim is a decision
     rather than an omission nobody re-examined:
@@ -1595,35 +1595,23 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     headings, where markdown already carries the hierarchy.
     """
     from clawock.decision.plans import ORDER_ACTION_WORDS, condition_words, daily_entry
-    from clawock.harness.chat_card import bullet, leg_summary_lines, quote, title_line
+    from clawock.harness.chat_card import bullet, quote, title_line
     date = date or context.get("date") or ""
     book = context.get("book_totals") or {}
     fx = context.get("fx") or {}
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
-    hk_label, hk_values = _card_leg_summary(context, 'hk', date=date)
-    us_label, us_values = _card_leg_summary(context, 'us', date=date)
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
              f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
-             *leg_summary_lines('HKD', hk_values, day_label=hk_label),
-             *leg_summary_lines('USD', us_values, day_label=us_label),
+             *market_summary_lines(context, date),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
     if gold_notice:
         lines += [gold_notice, ""]
-    lines += ["**核心结论**", quote(text(judgment.get("portfolio_assessment"))), ""]
-
     actions = [d for d in (plan.get("decisions") or [])
                if d.get("action") not in (None, "hold_and_watch", "watch")]
     holds = [d for d in (plan.get("decisions") or [])
              if d.get("action") in ("hold_and_watch", "watch")]
 
-    levels = _card_levels(context)
-    if levels:
-        lines.append("**触发位**")
-        for key, value in levels:
-            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
-        lines.append("")
-    # 今日动作 last (kcn 2026-12-02): 核心结论 and 触发位 come first.
     lines.append(f"**{PAGE_ACTION_HEADING}**")
     for decision in actions:
         entry = daily_entry(decision)
@@ -1646,6 +1634,13 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
             if names:
                 lines.append(label + "：" + "、".join(names))
     lines.append("")
+    levels = _card_levels(context)
+    if levels:
+        lines.append("**触发位**")
+        for key, value in levels:
+            lines.append(bullet(f"{_level_label(key)} `{_level_value(key, value)}`"))
+        lines.append("")
+    lines += ["**我的看法**", quote(text(judgment.get("portfolio_assessment"))), ""]
     if page_url:
         lines += [f"完整报告：{page_url}"]
     return "\n".join(lines).rstrip() + "\n"

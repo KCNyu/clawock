@@ -322,7 +322,7 @@ def test_failed_validation_banner_matches_the_unsent_result(desk, capsys, monkey
     monkeypatch.setattr(postflight, 'validate_markdown', lambda *_a, **_k: ['敷衍词 fixture'])
     code, result = desk.run(capsys)
     assert code == 2 and desk.sends == []
-    assert 'brief 未发布、未 commit' in result['wechat_prefix']
+    assert not result['wechat_prefix'] and result['issues']
     assert '仍发布' not in result['wechat_prefix']
 
 

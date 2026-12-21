@@ -932,7 +932,7 @@ def test_deterministic_fallback_flag_passes_postflight_fail_closed_delivery(tmp_
     assert len(sent_bodies) == 1
     prefix, body, state = sent_bodies[0]
     assert state == "failed"
-    assert "仅发布数据块" in prefix
+    assert not prefix and "未能提供可靠判断" in body
     assert "港股持仓数据块" in body
     assert "00100 204.0 (+5.7%)" in body
     assert "writer 策略链已耗尽" not in body  # sentinel prose discarded; only trusted data block sent
