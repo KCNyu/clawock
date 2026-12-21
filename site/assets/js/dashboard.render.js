@@ -262,7 +262,7 @@
             `<td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
             `<td><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
             `<td class="add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
-            `<button type="button" class="inline-detail-btn btn btn--secondary" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}">查看依据 ↗</button></div></td>` +
+            `<button type="button" class="inline-detail-btn btn btn--secondary btn--sm" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}" aria-label="查看 ${escapeHtml(row.ticker || DASH)} 依据">看依据 ↗</button></div></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
     }

@@ -249,7 +249,7 @@ def test_eleven_design_principles_contracts():
     assert ">重试加载<" in index_html
     assert ">展开全部信号<" in index_html and ">重置筛选<" in index_html
     assert "展开全部问题" in layout_html and "收起全部问题" in layout_html
-    assert "查看依据 ↗" in render_js
+    assert "看依据 ↗" in render_js
 
     # 8. Conventions: clickable logo home on Dashboard, ⌘K on Dashboard/Briefs/FAQ, Esc dismissal.
     assert 'class="brand-home" href="#panel-hero"' in index_html
