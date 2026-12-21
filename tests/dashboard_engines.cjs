@@ -330,6 +330,37 @@ async function constrained(browser, phase) {
 }
 
 async function main() {
+  await liveAudit();
+async function liveAudit() {
+  fs.mkdirSync(out, { recursive: true });
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch();
+    try {
+      for (const [width, height] of sizes) for (const colorScheme of ["light", "dark"]) {
+        const page = await browser.newPage({ viewport: {width, height}, colorScheme });
+        const key = out + "/live-" + engine.name() + "-" + width + "-" + colorScheme;
+        const base = "https://kcnyu.github.io/clawock/";
+        try {
+          for (const tab of ["hero","drill","risk","market","plan","reflect","briefs.html","faq.html"]) {
+            if (tab.includes(".")) await page.goto(base + tab);
+            else if (tab === "hero") { await page.goto(base); await waitForData(page); }
+            else { await clickTab(page, tab); await waitForTab(page, tab); }
+            const prefix = key + "-" + tab;
+            await page.screenshot({path: prefix + ".png"});
+            fs.writeFileSync(prefix + ".json", JSON.stringify(await page.evaluate(() =>
+              Array.from(document.querySelectorAll("body *")).flatMap(el => {
+                const s = getComputedStyle(el);
+                if (!el.clientWidth || el.clientWidth < 2 || (s.overflow === "visible") ||
+                    (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)) return [];
+                return [[el.id, String(el.className), s.overflow, s.maxHeight, s.borderRadius,
+                  s.textOverflow, el.clientWidth, el.scrollWidth, el.clientHeight, el.scrollHeight]];
+              }))));
+          }
+        } finally { await page.close(); }
+      }
+    } finally { await browser.close(); }
+  }
+}
   fs.mkdirSync(out, { recursive: true });
   for (const phase of process.env.BASELINE_SITE ? ["before", "after"] : ["after"]) {
     const server = serveWorkspace(phase === "before" ? process.env.BASELINE_SITE : undefined, false, true);
