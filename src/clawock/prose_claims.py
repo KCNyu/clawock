@@ -1122,6 +1122,25 @@ class ClaimRenderer:
                             return f'在场持仓 {value} 只'
                         if pointer.startswith('/ctx/anomalies/') and pointer.endswith('/ticker'):
                             return f'异动标的 {value}'
+                        segs = _segments(pointer)
+                        if (len(segs) == 6 and segs[:2] == ['ctx', 'peer_scan']
+                                and segs[3] == 'top_3' and segs[5] == 'pct_1d'):
+                            subject = segs[2]
+                            scan_row = (roots['ctx'].get('peer_scan') or {}).get(subject)
+                            top_row = _resolve(roots, segs[:5]) if isinstance(scan_row, dict) else None
+                            if isinstance(top_row, dict) and _ID_VALUE.fullmatch(subject):
+                                peer_code = top_row.get('ticker')
+                                signed = value
+                                if value.endswith('%') and not value.startswith(('+', '-')):
+                                    try:
+                                        if float(value[:-1]) > 0:
+                                            signed = '+' + value
+                                    except ValueError:
+                                        pass
+                                if peer_code == subject and scan_row.get('rank_size') == 1:
+                                    return f'{subject} 同业仅自身：{signed}'
+                                if isinstance(peer_code, str) and _ID_VALUE.fullmatch(peer_code):
+                                    return f'{subject} 同业参考：{peer_code} {signed}'
                 return value
             except ValueError as exc:
                 hint = self._reference_hint(match[1], exc, roots) if isinstance(exc, MissingField) else ''
