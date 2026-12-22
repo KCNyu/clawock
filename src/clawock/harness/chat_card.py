@@ -554,7 +554,7 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
 
 def plan_summary(stances, *, bullet_alerts=True):
     """Group structured stance entries (`plans.stance_entries`) into alerts + compact note."""
-    grouped, alerts = {}, []
+    by_ticker, alerts = {}, []
     for item in stances or ():
         if isinstance(item, dict):
             group_key = _safe_str(item.get('group_key'))
@@ -562,12 +562,15 @@ def plan_summary(stances, *, bullet_alerts=True):
             detail = _safe_str(item.get('detail'))
             line = _safe_str(item.get('line')) or (f'{name} {detail}'.strip() if name else detail)
             if group_key and name and detail:
-                grouped.setdefault(detail, []).append(name)
+                by_ticker.setdefault(name, {})[detail] = None
             elif line:
                 alerts.append(bullet(line) if bullet_alerts else line)
         elif isinstance(item, str) and item.strip():
             line = item.strip()
             alerts.append(bullet(line) if bullet_alerts else line)
+    grouped = {}
+    for name, details in by_ticker.items():
+        grouped.setdefault('，'.join(details), []).append(name)
     summary = '；'.join('/'.join(names) + ' ' + detail for detail, names in grouped.items())
     return alerts, bullet('计划：' + summary) if summary else ''
 
@@ -1133,7 +1136,7 @@ def _hard_stop_tickers(risk_debts, risk_followups) -> set[str]:
 
 
 def _build_structured_plans(plan_context, holding_policies, risk_debts,
-                            risk_followups, strategy_conflicts) -> dict[str, list[dict]]:
+                            risk_followups, strategy_conflicts, summarized=()) -> dict[str, list[dict]]:
     plans: dict[str, list[dict]] = {}
     policies = holding_policies if isinstance(holding_policies, dict) else {}
     hard_stops = _hard_stop_tickers(risk_debts, risk_followups)
@@ -1160,6 +1163,8 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
             continue
         policy = policies.get(code)
         forbidden = isinstance(policy, dict) and policy.get('forbid_reduce_advice') is True
+        if (code, action) in summarized:
+            continue
         if action == 'hold_and_watch':
             add_entry(code, '今日计划持有观察')
             continue
@@ -1327,6 +1332,8 @@ def _format_structured_risk_cell(subject: str, entries: list[dict],
         if entry['acknowledged'] and entry['state'] != 'watch':
             parts.append('已确认承担')
 
+        if entry['decision_overdue'] and entry['is_open'] and not closed:
+            parts.append('处置已逾期')
         has_details = len(parts) > (0 if single_hard_stop else 1)
         if closed:
             parts.append('已结案')
@@ -1483,7 +1490,7 @@ def _section_bounds(lines: list[str], headings: list[int], heading_pos: int) -> 
 
 def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_policies,
                                  risk_followups, risk_debts, strategy_conflicts,
-                                 shown: dict, suppressed_claim_lines=None) -> tuple[list[str], set[str]]:
+                                 shown: dict, suppressed_claim_lines=None, summarized=()) -> tuple[list[str], set[str]]:
     """Build action/risk tables directly from structured inputs; keep prose commentary."""
     has_plan = _has_structured_plan(plan_context, holding_policies, strategy_conflicts)
     has_risk = _has_structured_risk(risk_followups, risk_debts)
@@ -1504,7 +1511,7 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     )
 
     structured_plans = (_build_structured_plans(
-        plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts)
+        plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts, summarized)
         if has_plan else {})
     structured_risks = (_build_structured_risks(risk_followups, risk_debts)
                         if has_risk else {})
@@ -1536,7 +1543,7 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
             plan_tickers = list(structured_plans) if has_plan else list(legacy_plans)
             risk_tickers = list(structured_risks) if has_risk else list(legacy_risks)
             all_tickers = list(dict.fromkeys([*plan_tickers, *risk_tickers]))
-            if not all_tickers:
+            if not all_tickers and not summarized:
                 return lines, handled
 
             rows = []
@@ -1556,8 +1563,13 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
                         code, legacy_risks.get(code, []), has_hard_stop, shown)
                 rows.append((code, '；'.join(action_texts) or '—', risk_text))
 
-            grid = _table(['标的', '计划与执行', '风险记录'], rows)
-            out = [*lines[:start], '**操作建议与风险提示**', '', *grid]
+            if not plan_tickers:
+                grid = _table(['标的', '风险记录'], [(c, r) for c, _, r in rows]) if rows else []
+            else:
+                grid = _table(['标的', '计划与执行', '风险记录'], rows)
+            out = lines[:start]
+            if grid or plan_commentary or risk_commentary:
+                out.extend(['**操作建议与风险提示**', '', *grid])
             if plan_commentary:
                 out.extend(['', *plan_commentary])
             if risk_commentary:
@@ -1584,9 +1596,14 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
             include_risks = (not has_risk_sec) and bool(structured_risks)
             all_tickers = (list(dict.fromkeys([*structured_plans, *structured_risks]))
                            if include_risks else list(structured_plans))
-            if not all_tickers:
+            if not all_tickers and not summarized:
                 continue
-            if include_risks:
+            if not structured_plans:
+                rows = [(code, _format_structured_risk_cell(code, entries, False, shown))
+                        for code, entries in structured_risks.items()] if include_risks else []
+                grid = _table(['标的', '风险记录'], rows) if rows else []
+                header = '**操作建议与风险提示**' if grid else action_hdr
+            elif include_risks:
                 rows = []
                 for code in all_tickers:
                     plan_items = structured_plans.get(code, [])
@@ -1610,7 +1627,7 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
                     for code, entries in structured_risks.items()]
             grid = _table(['标的', '风险记录'], rows)
             header = risk_hdr
-        replacement = [header, '', *grid]
+        replacement = [header, '', *grid] if grid or commentary else []
         if commentary:
             replacement.extend(['', *commentary])
         tail = out[end:]
@@ -1862,7 +1879,7 @@ def _structured_anomaly_headings(anomalies, suppressed_claim_lines) -> set[str]:
 def _report_points(body, table, *, shown_risks=(), plan_context=None,
                    holding_policies=None, risk_followups=None, risk_debts=None,
                    strategy_conflicts=None, suppressed_claim_lines=None,
-                   holdings=None, full_holdings=None, anomalies=None):
+                   holdings=None, full_holdings=None, anomalies=None, summarized=()):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
     quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
@@ -1875,7 +1892,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
         risk_followups=risk_followups,
         risk_debts=risk_debts,
         strategy_conflicts=strategy_conflicts,
-        shown=shown,
+        shown=shown, summarized=summarized,
         suppressed_claim_lines=suppressed_claim_lines,
     )
     out, rows = [], []
@@ -1886,7 +1903,17 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
             out.extend(['', *_table(headers, rows), ''])
             rows.clear()
 
-    for line in merged_lines:
+    pending_anomalies = []
+    for line in [*merged_lines, '']:
+        if section_name == '**情绪面**' and line in anomaly_headings:
+            pending_anomalies.append(line.rsplit(' ', 1)[-1])
+            continue
+        if pending_anomalies:
+            if len(pending_anomalies) == 1 and line and not line.startswith('**'):
+                out.append(f'**异动标的 {pending_anomalies[0]}**')
+            else:
+                out.append(bullet('异动标的 ' + '、'.join(dict.fromkeys(pending_anomalies))))
+            pending_anomalies.clear()
         if line.startswith('**') and line.endswith('**'):
             section_name = line
         code, _, detail = line.partition(' ')
@@ -1899,17 +1926,13 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
                 q_price = quote_meta['price']
                 q_change = quote_meta['change_pct']
                 if _same_quote(held.get(q_code), q_price, q_change):
-                    if out and out[-1] == section_name:
-                        out.append('报价与当日涨跌见持仓表。')
                     continue
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((q_code, q_price, q_change + '%'))
         elif section_name in ('**操作建议**', '**风险提示**') and section_name not in structured_sections:
             columns, records = _legacy_parse_section_row(section_name, code, detail, shown)
         elif section_name == '**情绪面**':
-            if line in anomaly_headings:
-                line = f'**{line}**'
-            elif '《' in line and '》（' in line:
+            if '《' in line and '》（' in line:
                 line = bullet(line)
             elif any(tag in line for tag in _PEER_TAGS):
                 line = bullet(line)
@@ -1929,6 +1952,11 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
             else:
                 out.append('')
     flush()
+    if '**技术面**' in out:
+        start = out.index('**技术面**')
+        following = next((line for line in out[start + 1:] if line), '')
+        if not following or (following.startswith('**') and following.endswith('**')):
+            out.pop(start)
     return '\n'.join(out).strip()
 
 
@@ -2104,6 +2132,9 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         prose_markdown(prose),
         tbl,
         shown_risks=_shown_risk_notices(risk_followups),
+        summarized={(item['ticker'], 'hold_and_watch' if item['kind'] == 'hold' else 'watch')
+                    for item in stance_entries if item.get('kind') in ('hold', 'watch')
+                    and item.get('ticker') and item.get('group_key') and item.get('detail')},
         plan_context=plan_context,
         holding_policies=holding_policies,
         risk_followups=risk_followups,

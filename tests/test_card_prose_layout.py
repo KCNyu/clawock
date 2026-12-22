@@ -224,11 +224,11 @@ def test_structured_fields_drive_output_without_prose_changes():
         risk_followups=followups_v1, risk_debts=debts_v1,
     )
     assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 | ' in out_v1
-    assert '硬止损 · 已挂账 159 天 · 2027-01-18 复查 · 累计 1 次 · 暂缓重提，到期复查 · 尚未结案' in out_v1
-    assert '降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 尚未结案' in out_v1
+    assert '硬止损 · 已挂账 159 天 · 2027-01-18 复查 · 累计 1 次 · 暂缓重提，到期复查 · 处置已逾期 · 尚未结案' in out_v1
+    assert '降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 处置已逾期 · 尚未结案' in out_v1
     assert '| CRCL | 计划减仓10股 · 条件为价格≥95.5 · 执行状态未回填 | — |' in out_v1
-    assert '| SPCH | 按策略不提供减仓建议；今日计划持有观察 | — |' in out_v1
-    assert '| SPCX | 今日保留现金，观察不下单 | — |' in out_v1
+    assert '| SPCH | 按策略不提供减仓建议 | — |' in out_v1
+    assert 'SPCX 保留现金，观察（不下单）' in out_v1
     assert '| RKLB | 触发加仓4股 · 条件为开盘 · 执行状态未回填 | — |' in out_v1
     assert '计划按既定纪律跟踪。' in out_v1
     assert '未结风险按复查安排逐项核对。' in out_v1
@@ -315,7 +315,7 @@ def test_structured_top_risk_notice_dedup_partial_and_full():
         risk_debts=debts,
     )
     assert '已挂账 159 天' not in partial
-    assert '硬止损（未结 · 累计 1 次）；降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 尚未结案 · 详见上方风险待复查' in partial
+    assert '硬止损（未结 · 累计 1 次）；降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 处置已逾期 · 尚未结案 · 详见上方风险待复查' in partial
 
 
 def test_structured_suppresses_claim_echoes_and_isolated_fallback_boundaries():
@@ -545,3 +545,30 @@ def test_intraday_judgment_suppresses_structured_plan_risk_echoes_without_regex(
     assert '> - ' not in quoted
     assert ('> 恒科反弹是这轮走强的共同背景，杠杆产品又放大了波动；但指数基金没有发行人公告，尚不能把上涨解释成独立催化。\n'
             '> 纪律事项仍未结案，先处理旧计划，不把候选信号当授权。') in quoted
+
+
+def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
+    plan = {'open': [dict(ticker=t, action='hold_and_watch') for t in ('B', 'A')],
+            'ruling_entries': [dict(kind='conflict', ticker='A', group_key='date', detail='以当日决定为准')]}
+    review = dict(rows=[dict(ticker='A', type='hard_stop', state='scheduled',
+                             breach_id='risk', decision_overdue=True, days_open=12,
+                             review_at='2027-01-18', recurrence_count=3)], notices=[])
+    prose = ('▎情绪面\n异动标的 A\n异动标的 B\n\n▎操作建议\nA 今日计划持有观察\nB 今日计划持有观察\n'
+             '▎风险提示\nA 硬止损已触发，尚未结案\n继续核验风险边界。')
+    body = card.render_report('港股午后快报', '', prose, plan_context=plan,
+                              anomalies=[dict(ticker=t) for t in ('A', 'B')],
+                              risk_followups=review,
+                              risk_debts=[dict(breach_id='risk', targets=['A'], type='hard_stop')])
+    assert '- 异动标的 A、B' in body and '**异动标的' not in body
+    assert '计划：A 以当日决定为准，持有（不下单）；B 持有（不下单）' in body
+    assert '今日计划持有观察' not in body and '计划与执行' not in body
+    assert body.count('硬止损') == body.count('处置已逾期') == 1
+    assert '2027-01-18 复查 · 累计 3 次' in body and '继续核验风险边界。' in body
+    assert '| B |' not in body
+
+
+def test_empty_technical_section_after_quote_collapse():
+    table = ['| 代码 | 现价 | 今日 |', '| --- | --- | --- |', '| ABC | 12.00 | +1.00% |']
+    assert not card._report_points(
+        '**技术面**\nquote', table,
+        suppressed_claim_lines={'quotes': {'quote': dict(ticker='ABC', price='12', change_pct='1')}})

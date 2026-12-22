@@ -267,7 +267,7 @@ def test_rule5_structured_inputs_drive_merged_table_without_prose_changes():
     assert not report_lint.lint_rendered_report(out_v1, kind='scheduled_report')
     assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 |' in out_v1
     assert '已挂账 159 天' in out_v1 and '累计 1 次' in out_v1
-    assert '| SPCH | 按策略不提供减仓建议；今日计划持有观察 | — |' in out_v1
+    assert '| SPCH | 按策略不提供减仓建议 | — |' in out_v1
 
     # Mutate ONLY structured inputs; keep prose byte-identical.
     plan_v2 = {
@@ -567,7 +567,7 @@ def test_structured_migration_mutation_and_boundaries():
     assert '| 00100 | STOP? | 计划持有 · MINIMA |' in c1
     assert '- **00100** ✅ · 2 条 · Headline A' in c1
     assert '**异动标的 00100**' in c1
-    assert '报价与当日涨跌见持仓表。' in c1
+    assert '报价与当日涨跌见持仓表。' not in c1
     assert not report_lint.lint_rendered_report(c1, kind='scheduled_report')
 
     # Mutate ONLY structured inputs -> summary flips 浮亏->浮盈, signal diverges, news changes.

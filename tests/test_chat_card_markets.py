@@ -308,7 +308,8 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
         {'kind': 'truncated', 'ticker': None, 'detail': '计划超出展示上限', 'group_key': None, 'line': '计划超出展示上限'},
     ])
     assert alerts == ['- 计划超出展示上限']
-    assert '01234/05678 持有（不下单）' in note and '2026-01-06' in note
+    assert note.count('01234') == 1
+    assert '01234 持有（不下单），计划冲突，以 2026-01-06 决定为准；05678 持有（不下单）' in note
     review = dict(plan_status='ok', execution_status='ok', intraday_status='ok',
                   counts=dict(unknown=2, followed=0, not_followed=0), observed_signals=[dict(ticker='OLD')])
     card = chat_card.render(analyzer=HK, account_summary=HK_SUMMARY_DATA, compact=True,
