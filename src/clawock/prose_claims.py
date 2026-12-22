@@ -676,7 +676,12 @@ def report_facts(context):
             value = _pct_text(move)
             peers.append(f"{code} {'+' if float(value) > 0 else ''}{value}%")
         else:
-            display = f'{ticker} 同业排名 {rank}/{size}，前{len(peers)}名：' + '、'.join(peers)
+            subject = ticker
+            anchor, session = row.get('rank_ticker'), row.get('anchor_session')
+            if isinstance(anchor, str) and _ID_VALUE.fullmatch(anchor) and anchor != ticker:
+                stamp = f'，{session}' if isinstance(session, str) and re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}', session) else ''
+                subject = f'{ticker}（标的 {anchor}{stamp}）'
+            display = f'{subject} 同业排名 {rank}/{size}，前{len(peers)}名：' + '、'.join(peers)
             offer(f'peer_scan.{ticker}.snapshot', f'/ctx/peer_scan/{ticker}/top_3',
                   ticker, display, [rank, size, [p['pct_1d'] for p in top]])
 
@@ -1130,6 +1135,8 @@ class ClaimRenderer:
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
                     if not before.strip() and not after.strip():
+                        if pointer == '/ctx/plan_context/carried_over':
+                            return f'沿用旧计划 {value} 条'
                         if pointer == '/ctx/quote_coverage/refreshed':
                             return f'已刷新行情 {value} 只'
                         if pointer == '/ctx/quote_coverage/active':

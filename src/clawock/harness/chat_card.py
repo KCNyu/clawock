@@ -2136,6 +2136,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], sig_rows))
     lines += section(NEWS, [
         bullet(f"{ticker(_safe_str(item.get('ticker')))}{' ' + _safe_str(item.get('mark')) if _safe_str(item.get('mark')) else ''} · {item.get('count', 0)} 条"
+               + ('（Finnhub 按代码检索）' if item.get('feed') == 'finnhub_company_news' else '')
                + (' · ' + '；'.join(clean_headline(t) for t in (item.get('titles') or ()) if clean_headline(t))
                   if item.get('titles') else ''))
         for item in _iter_dicts(news) if _safe_str(item.get('ticker'))])

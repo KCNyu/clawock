@@ -162,7 +162,8 @@ def trim_peer_scan(peers, *, structured=False):
         ranked, rank = peer_scan.comparison_rows(ticker, scan) if structured else ([], None)
         out[ticker] = {
             **({key: scan[key] for key in anchor_keys if key in scan} if structured else {}),
-            **({'top_3': ranked[:3], 'rank': rank, 'rank_size': len(ranked)} if structured else {}),
+            **({'rank_ticker': scan.get('anchor_ticker') or ticker,
+                'top_3': ranked[:3], 'rank': rank, 'rank_size': len(ranked)} if structured else {}),
             'theme': scan.get('theme'),
             'self_pct_1d': scan.get('self_pct_1d'),
             'divergence_signal': scan.get('divergence_signal'),
