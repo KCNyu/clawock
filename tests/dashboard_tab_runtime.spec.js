@@ -1838,7 +1838,7 @@ async function testDashboardGuides(browser, base) {
             await page.evaluate(() => document.fonts.ready);
             if (phase === "after") {
               const content = await detail.innerText();
-              for (const key of ["成本价", "仓位当日", "单票硬闸", "占总持仓市值"]) assert(content.includes(key));
+              for (const key of ["成本价", "当日盈亏", "个股风控规则", "占总持仓市值"]) assert(content.includes(key));
               assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             }
             const geometry = await detail.evaluate((root, inDrawer) => {
@@ -3502,7 +3502,7 @@ async function testACopiedDeliveryReadingSaysSo(browser, base) {
   assert.equal(seen.tone, "warn");
   assert.ok(seen.note.includes("来自上一次发布") && seen.note.includes("14:40 HKT")
     && !seen.note.includes("全部按时送达"), seen.note);
-  assert.ok(seen.footer.includes("成品读数来自上一次发布"), seen.footer);
+  assert.ok(seen.footer.includes("报告状态沿用上次发布结果"), seen.footer);
   await context.close();
 }
 
@@ -3564,7 +3564,7 @@ async function testCrashedCollectionFallbackNeedsAttention(browser, base) {
   assert.equal(await cell.getAttribute("data-tone"), "bad");
   assert.equal((await cell.locator(".dh-cell-value").textContent()).trim(), "0/1送达");
   const text = await cell.textContent();
-  assert.ok(text.includes("采集崩了，兜底卡代替") && !text.includes("成品已送达"), text);
+  assert.ok(text.includes("采集崩了，兜底卡代替") && !text.includes("报告已送达"), text);
   assert.ok((await page.locator("#dh-title").textContent()).includes("需处理"));
   await context.close();
 }
@@ -3649,7 +3649,7 @@ async function testDataHealthAnswersIsAnythingWrongAtEveryWidth(browser, base) {
     // 一件事一处说：一个任务没落地是「需处理」，但页面上的数字仍然可用（#1270）。
     assert.match(seen.verdict, /^1 项需处理 · \d+ 项观察$/, `${label}: verdict ${seen.verdict}`);
     assert(seen.meta.startsWith("页面数字可用"), `${label}: a failed task moved the trust line: ${seen.meta}`);
-    assert(/微信掉投 3 档/.test(seen.meta), `${label}: the WeChat drop count is gone: ${seen.meta}`);
+    assert(/微信未送达 3 档/.test(seen.meta), `${label}: the WeChat drop count is gone: ${seen.meta}`);
     assert.deepEqual(seen.cells.map(c => c.key), ["files", "integrity", "delivery", "cron"]);
     assert.deepEqual(seen.cells.map(c => c.tag), ["BUTTON", "BUTTON", "BUTTON", "DIV"]);
     assert.equal(seen.cells.find(c => c.key === "cron").value, "4/6落地", "holiday skips must leave the due denominator; quiet slots are landed");
@@ -3674,7 +3674,7 @@ async function testDataHealthAnswersIsAnythingWrongAtEveryWidth(browser, base) {
     // #1816：健康永远不长得像「还没到点」。
     assert.notEqual(seen.okDot, seen.pendingDot, `${label}: a healthy row reads like a not-yet-due one`);
     assert.equal(seen.parts, seen.total, `${label}: the slot breakdown does not add up to its total`);
-    ["需处理", "观察", "已知不修"].forEach(word => assert(seen.caption.includes(word),
+    ["需处理", "观察", "暂不处理"].forEach(word => assert(seen.caption.includes(word),
       `${label}: the disposition legend does not explain ${word}`));
     const edges = await page.evaluate(dataHealthEdges);
     assert.deepEqual(edges, { overflow: 0, page: 0, outside: [], clipped: [] }, `${label}: ${JSON.stringify(edges)}`);
@@ -3695,7 +3695,7 @@ async function testDataHealthDrillsDownWhereYouTapAndSurvivesARefresh(browser, b
     assert.equal(await row.getAttribute("aria-expanded"), "true", `${label}: Enter did not open the row`);
     const detail = job.locator(".dh-job-detail");
     assert(await detail.isVisible(), `${label}: the row's detail stayed hidden`);
-    assert.match(await detail.innerText(), /10:00[\s\S]*未落地[\s\S]*成品没有送达/);
+    assert.match(await detail.innerText(), /10:00[\s\S]*未送达[\s\S]*成品没有送达/);
     assert.match(await detail.innerText(), /last_success_at:[\s\S]*schedule\.date:/);
     assert.equal(await detail.locator("a").count(), 1, `${label}: the detail has no source artifact`);
 
@@ -5597,7 +5597,7 @@ async function testSessionMoneyAndPassiveCoverageAreExplicit(browser, base) {
     await clickTab(page, "drill");
     await waitForTab(page, "drill");
     const book = await page.locator("#book-tbody").textContent();
-    assert.match(book, /仓位当日/);
+    assert.match(book, /当日盈亏/);
     assert.match(book, /标的涨跌/);
   } finally { await page.close(); }
 }

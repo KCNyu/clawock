@@ -305,7 +305,7 @@ def test_eleven_design_principles_contracts():
     assert ">重试<" in index_html
     assert ">展开全部信号<" in index_html and ">重置筛选<" in index_html
     assert "展开全部问题" in layout_html and "收起全部问题" in layout_html
-    assert "看依据 ↗" in render_js
+    assert "查看依据" in render_js
 
     # 8. Conventions: clickable logo home on Dashboard, ⌘K on Dashboard/Briefs/FAQ, Esc dismissal.
     assert 'class="brand-home" href="#panel-hero"' in index_html
@@ -367,3 +367,11 @@ def test_dashboard_control_hierarchy():
     trigger = next(body for sel, body in RULES if sel == ".card-head > .pop-trigger")
     assert "width: fit-content" in trigger
     assert "height: 2px" in next(body for sel, body in RULES if sel == ".tab-lens")
+
+
+def test_dashboard_sort_and_stale_quotes_do_not_use_emoji_glyphs():
+    assert "↕" not in CSS and "⚠" not in CSS
+    sort = re.search(r'#book-table \[aria-sort="none"\] .sort-btn::after\s*\{([^}]+)', CSS)
+    assert sort and "currentColor" in sort[1] and "clip-path" in sort[1]
+    hero = RENDER_JS.with_name("dashboard.hero.js").read_text(encoding="utf-8")
+    assert 'stale ? "行情已过期 ' in hero

@@ -1481,7 +1481,7 @@
     chart.setOption({ series: [{ data }] });
     if (note) {
       note.hidden = !unnamed.length;
-      note.textContent = unnamed.length ? "图上放不下名字的：" + unnamed.map(d =>
+      note.textContent = unnamed.length ? "图中未标注名称的持仓：" + unnamed.map(d =>
         `${d.name}（${String(d._region || "").toUpperCase()} ${d.value[0]}%${d._quad === "no_data" ? "，无信心读数" : `，信心 ${Math.round(d.value[1])}%`}）`).join("、") : "";
     }
   }

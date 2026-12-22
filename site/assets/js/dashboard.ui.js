@@ -517,7 +517,7 @@
       set("risk", [
         n ? `触发 ${n}` : "",
         text("#lev-regime-label"),
-      ].filter(Boolean).join(" · ") || "硬闸 · 制度 · 再入场");
+      ].filter(Boolean).join(" · ") || "风控规则 · 市场环境 · 再入场");
     } else if (tab === "market") {
       set("market", [text("#market-asof"), "宏观与情绪 · 盘面"].filter(Boolean).join(" · "));
     } else if (tab === "plan") {
@@ -1534,7 +1534,7 @@
       if (!items.length) {
         const li = document.createElement("li");
         li.className = "cw-cmdk-empty";
-        li.textContent = q ? `未找到「${input.value.trim()}」，试试标的代号或视图名。` : "暂无可跳转项。";
+        li.textContent = q ? `未找到「${input.value.trim()}」，试试证券代码或视图名。` : "暂无可跳转项。";
         list.appendChild(li);
         return;
       }
@@ -1546,7 +1546,7 @@
         btn.setAttribute("role", "option");
         btn.setAttribute("aria-selected", String(idx === selected));
         const name = document.createElement("span");
-        name.textContent = it.label;
+        name.textContent = stripEmoji(it.label);
         const kind = document.createElement("span");
         kind.className = "cw-cmdk-kind";
         kind.textContent = it.kind;

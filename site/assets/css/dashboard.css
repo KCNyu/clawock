@@ -1251,10 +1251,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
     font-size: var(--fs-micro); color: var(--text-faint); margin-top: var(--space-1);
     overflow-wrap: anywhere;
   }
-  .market-cell.stale::after {
-    content: "⚠"; position: absolute; top: 4px; right: 8px;
-    color: var(--text-faint); font-size: var(--fs-xs);
-  }
+  .market-cell.stale .src { color: var(--text-secondary); }
   @media (max-width: 560px) {
     .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
@@ -6456,7 +6453,14 @@ body[data-page] .field { box-shadow: none; }
 
 #book-clear-sort { min-height:44px; }
 #book-clear-sort[hidden] { display:none; }
-#book-table [aria-sort="none"] .sort-btn::after { content:"↕"; }
+#book-table [aria-sort="none"] .sort-btn::after {
+  content: "";
+  width: .58em;
+  height: .9em;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 40%, 0 40%, 50% 0, 50% 60%, 100% 60%, 50% 100%, 0 60%, 50% 60%);
+}
 #book-table .sort-btn { gap:2px; padding:0; min-height:var(--btn-h-touch); font:inherit; }
 @media (hover: hover) and (pointer: fine) {
   #book-table .sort-btn:hover { background:var(--glass-track); }

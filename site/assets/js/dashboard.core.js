@@ -130,12 +130,13 @@
     );
   }
 
-  // 数据串里混进来的 emoji（硬闸 directive 的 ⛔🧭、体检的 🔴🟡）一律不渲染：
+  // 数据串里混进来的 emoji（风控指令、数据检查）一律不渲染：
   // 状态由文字和颜色承担，emoji 只会把面板拉回「AI 生成」的观感。(#869 #874)
-  const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+  const EMOJI_RE = /[#*0-9]\uFE0F?\u20E3|[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\uFE0F\u200D\u{E0020}-\u{E007F}]/gu;
   const stripEmoji = (s) => String(s == null ? "" : s).replace(EMOJI_RE, "").replace(/\s{2,}/g, " ").trim();
 
-  const escapeHtml = (s) => String(s == null ? "" : s)
+  // Preserve whitespace in multiline details and attributes.
+  const escapeHtml = (s) => String(s == null ? "" : s).replace(EMOJI_RE, "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const safe = (obj, ...path) => {
