@@ -6,6 +6,7 @@ const { chromium, webkit } = require("playwright");
 const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
   require("./dashboard_tab_runtime.spec.js");
 
+const effects = require("./dashboard_effects.json");
 const sizes = [[375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 const out = "dashboard-engines";
 const results = {};
@@ -453,6 +454,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         contentHeight: panel.scrollHeight,
         resources: performance.getEntriesByType("resource").length,
         bytes: performance.getEntriesByType("resource").reduce((n, r) => n + r.transferSize, 0),
+        blurFraction: header.offsetHeight * header.offsetWidth / (innerHeight * innerWidth),
+        restingLoops: document.getAnimations().filter(a =>
+          a.effect?.getTiming().iterations === Infinity &&
+          !a.effect.target?.matches(".skeleton, .refresh-btn.is-loading .ic")).length,
         bar: getComputedStyle(header).backgroundColor,
         height: header.offsetHeight, tabs: tabs.backgroundColor, shadow: tabs.boxShadow,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -552,6 +557,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert(canvas.topGap >= -1 && canvas.bottomGap >= -1 && canvas.overflow <= 1, JSON.stringify(canvas));
       assert.deepEqual(canvas.clipped, []);
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
+      assert(metrics.blurFraction <= effects.maxRestingBlurViewportFraction, key);
+      assert(metrics.restingLoops <= effects.maxRestingLoops, key);
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
       assert.equal(metrics.shadow, "none");
       assert.equal(metrics.overflow, 0);

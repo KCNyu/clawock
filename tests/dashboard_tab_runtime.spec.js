@@ -5789,7 +5789,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await page.keyboard.press("Escape");
   await desktop.close();
 
-  // Mobile 390px: visual height compact (<=34px), touch hit area >=44px, menu options >=44px, sr-only hidden.
+  // Mobile 390px: visible target >=44px, menu options >=44px, sr-only hidden.
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const mpage = await mobile.newPage();
   await stubLiveOrigin(mpage);
@@ -5800,7 +5800,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 
   const mBtn = mpage.locator("#book-sort");
   const mBox = await mBtn.boundingBox();
-  assert(mBox && mBox.height <= 34, `mobile #book-sort visual height should stay compact (<=34px), got ${mBox?.height}`);
+  assert(mBox && mBox.height >= 44 && mBox.width >= 44, `mobile #book-sort must reserve a 44px target, got ${mBox?.height}`);
   await mBtn.click();
   await mpage.waitForTimeout(220);
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();

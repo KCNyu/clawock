@@ -464,6 +464,6 @@ Coarse and narrow layouts reserve 44px targets in flow. The mobile menu
 stays right-aligned near the bottom, clear of the two navigation rows.
 
 The effect budget in `tests/dashboard_effects.json` caps blur at 10px on
-navigation and floating surfaces. Content has zero backdrop blur. Only loading
+navigation and floating surfaces. The resting header covers at most 13% of each tested viewport. Content has zero backdrop blur. Only loading
 indicators may loop. Frame time, dropped frames and CLS remain independently
 gated by `tests/dashboard_perf.cjs`.
