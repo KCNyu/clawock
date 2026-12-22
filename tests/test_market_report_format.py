@@ -43,6 +43,12 @@ def test_wechat_news_headlines_avoid_midword_truncation(monkeypatch, capsys):
         'signal': 'HOLD', 'reasons': [],
         'news': [{'headline': title}, {'headline': long_title}],
     }]
+    from clawock.harness.chat_card import render_report
+
+    payload = us_analysis.build_wechat_payload(us_data, analyses)
+    assert payload["signals"] == []
+    card = render_report("Report", "", "", news=payload["news"])
+    assert "Finnhub 按代码检索" in card and title in card
     us_analysis.print_wechat_report(us_data, analyses, md_table=True)
     us_out = capsys.readouterr().out
     assert title in us_out
@@ -75,6 +81,40 @@ def test_plan_notice_distinguishes_prior_and_same_day():
     new = dict(old, decision_id='b', plan_date='2026-01-06', condition={'type': 'manual'})
     winners, notices = resolve([old, new], new['plan_date'], lambda _: True)
     assert winners[0]['decision_id'] == 'b'
-    assert notices == ['01234 计划冲突，以 2026-01-06 决定为准']
+    assert notices == ['01234 新旧计划不同，按 2026-01-06 决定']
     assert resolve([new, new], new['plan_date'], lambda _: True) == (
         [], ['01234 同日冲突或字段无效，暂停并复核'])
+
+
+def test_report_labels_carried_count_only_when_standalone():
+    token = '[[/ctx/plan_context/carried_over]]'
+    for count in (0, 1, 12):
+        renderer = ClaimRenderer({'plan_context': {'carried_over': count}})
+        draft = f'{token}\n旧计划共 {token} 条'
+        assert renderer.render(draft, '报告', report_labels=True) == (
+            f'沿用旧计划 {count} 条\n旧计划共 {count} 条')
+        assert not renderer.issues
+
+
+def test_mobile_whole_and_fractional_shares_keep_quote_precision():
+    from clawock.adapters.mobile import render_holdings_table
+
+    rows = [dict(code='ABC', shares=n, price=2.504, cost=10) for n in (2, 30.0, 1.125)]
+    cells = [[v.strip() for v in row.split('|')] for row in render_holdings_table(rows, currency='USD')[2:]]
+    assert [row[2] for row in cells] == ['2', '30', '1.125']
+    assert all(row[3:5] == ['10.00', '2.504'] for row in cells)
+
+
+def test_peer_rank_identifies_underlying_and_session():
+    from clawock.prose_claims import report_facts
+
+    from clawock.harness.report_preflight import trim_peer_scan
+
+    scan = {'ETF': {
+        'anchor_ticker': 'ABC', 'anchor_session': '2026-01-05',
+        'anchor_pct_1d': 0.4, 'listed_peers': [{'ticker': 'XYZ', 'pct_1d': 1.2}],
+    }}
+    ctx = {'context_id': 'example', 'peer_scan': trim_peer_scan(scan, structured=True)}
+    fact = report_facts(ctx)['peer_scan.ETF.snapshot']
+    assert 'ETF（标的 ABC，2026-01-05） 同业排名 2/2' in fact['display']
+    assert ClaimRenderer(ctx).render(fact['token'], '报告') == fact['display']

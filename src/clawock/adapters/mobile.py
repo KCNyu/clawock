@@ -119,6 +119,8 @@ def render_holdings_table(rows: List[Dict], currency: str = '') -> List[str]:
     for r in rows:
         code      = str(r['code'])
         shares    = r['shares']
+        if isinstance(shares, float) and shares.is_integer():
+            shares = int(shares)
         cost      = r.get('cost')
         price     = r['price']
         today_pct = r.get('today_pct', 0.0)

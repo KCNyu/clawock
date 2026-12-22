@@ -427,6 +427,7 @@ def build_wechat_payload(
             'sentiment': sentiment,
             'mark': {'positive': '✅', 'negative': '⚠️', 'neutral': ''}.get(sentiment, ''),
             'count': len(a['news']),
+            'feed': 'finnhub_company_news',
             'titles': titles,
         })
 

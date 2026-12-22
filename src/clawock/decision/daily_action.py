@@ -81,7 +81,7 @@ def resolve_structured(rows, today, is_open):
         same = [r for r in pending if all(r.get(k) == row.get(k)
                                          for k in ('action', 'condition', 'size'))]
         if len(pending) > len(same):
-            detail = f'计划冲突，以 {latest} 决定为准'
+            detail = f'新旧计划不同，按 {latest} 决定'
             msg = f'{ticker} {detail}'
             notices.append(msg)
             ruling_entries.append({
