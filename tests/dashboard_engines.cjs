@@ -278,7 +278,7 @@ async function holdings(page, key, width, verify) {
       assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
     }
-    assert.equal(styles.radius, "0px", key);
+    assert.equal(styles.radius, "14px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
     assert.equal(styles.rule, "1px", key);
@@ -526,8 +526,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
       assert(await groups.evaluateAll(nodes => nodes.every(node => {
         const css = getComputedStyle(node);
-        return !node.parentElement.closest(".section-group") && css.paddingInlineStart === "0px" && css.paddingInlineEnd === "0px" &&
-          css.borderRadius === "0px" && css.backgroundColor === "rgba(0, 0, 0, 0)";
+        return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
+          css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "14px" &&
+          css.borderTopWidth === "1px" && css.boxShadow === "none" &&
+          css.backgroundColor === (css.getPropertyValue("--surface-1").trim().toLowerCase() === "#fafcff"
+            ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)");
       })), key + " " + tab);
     }
     if (["market", "plan", "reflect"].includes(tab)) {

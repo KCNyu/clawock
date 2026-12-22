@@ -42,7 +42,7 @@ def test_button_tokens_and_primitives_exist():
         "--btn-disabled-ink",
         "--btn-disabled-opacity",
         "--field-bg",
-        "--field-border",
+        "--border-strong",
         "--field-chevron",
     )
     for token in required_tokens:
@@ -329,8 +329,8 @@ def test_eleven_design_principles_contracts():
     assert "重置筛选" in layout_html
 
     # 11. Accessible: min font >= 12px, no opacity dimming on zero pills/charts, prefers-contrast, IME composition guard.
-    fs_micro = re.search(r"--fs-micro\s*:\s*(\d+)px", CSS)
-    assert fs_micro and int(fs_micro.group(1)) >= 12
+    fs_xs = re.search(r"--fs-xs\s*:\s*(\d+)px", CSS)
+    assert fs_xs and int(fs_xs.group(1)) >= 12
     assert "button.macro-pill.is-zero { opacity" not in CSS
     assert not re.search(r'type:\s*"text"[\s\S]{0,160}opacity\s*:', charts_js)
     assert "@media (prefers-contrast: more)" in CSS

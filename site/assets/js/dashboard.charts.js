@@ -336,7 +336,7 @@
       type: "slider", start, end: 100, height: 16, bottom: 6,
       borderColor: chartGridColor(),
       backgroundColor: "transparent",
-      fillerColor: echarts.color.modifyAlpha(accent, .18),
+      fillerColor: getCSS("--accent-soft"),
       dataBackground: {
         lineStyle: { color: chartLabelColor(), opacity: .35 },
         areaStyle: { color: chartLabelColor(), opacity: .08 },
@@ -417,7 +417,7 @@
           + `<td>${formatScore(score.benchmark_call_coverage_pct)}% (${score.benchmark_paired_calls || 0}/${score.benchmark_settled_calls || 0})</td></tr>`;
       }));
     benchmarkTable.innerHTML = `<div class="sub-block-head">大盘相对<span class="muted">US→SPY / HK→HSI · 不调杠杆</span></div>`
-      + `<div style="overflow-x:auto"><table class="delta-table"><thead><tr><th>全历史 episode</th><th>绝对方向分</th><th>大盘相对</th><th>episode 覆盖</th><th>call 覆盖</th></tr></thead>`
+      + `<div class="u-overflow-x-auto"><table class="delta-table"><thead><tr><th>全历史 episode</th><th>绝对方向分</th><th>大盘相对</th><th>episode 覆盖</th><th>call 覆盖</th></tr></thead>`
       + `<tbody>${benchmarkRows.join("")}</tbody></table></div>`;
     if (!window.echarts) return;
     const green = getCSS("--positive");
@@ -690,9 +690,12 @@
       ctx.font = (width < 640 ? "9px " : "10px ") + (getCSS("--font") || "sans-serif");
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      [...lines, { name: "回撤", color: model.negative }].forEach(item => {
+      // The secondary axis labels drawdown directly, leaving up to five line keys.
+      ctx.fillStyle = model.negative;
+      ctx.fillText("回撤", width - right + 7, top - 9);
+      lines.forEach(item => {
         const itemWidth = 25 + ctx.measureText(item.name).width;
-        if (lx + itemWidth > width - 6) { lx = 7; ly += 16; }
+        if (lx + itemWidth > width - right) { lx = 7; ly += 16; }
         ctx.strokeStyle = item.color;
         ctx.lineWidth = item.width || 2;
         ctx.beginPath();
@@ -729,7 +732,7 @@
       hoverIndex = start + local;
       const rows = model.lines.map(line => {
         const v = line.values[hoverIndex];
-        return `<span style="color:${line.color}">●</span> ${escapeHtml(line.name)}: <b>${finite(v) ? moneyTip(v, model.cur) : DASH}</b>`;
+        return `<span class="u-ink-data" style="--data-color:${line.color}">●</span> ${escapeHtml(line.name)}: <b>${finite(v) ? moneyTip(v, model.cur) : DASH}</b>`;
       });
       const dd = model.dd[hoverIndex];
       const ddAbs = model.ddAbs[hoverIndex];
@@ -740,7 +743,7 @@
         ddText = `${moneyTip(amount, model.cur)}` +
           ` <span class="muted">(% 不适用)</span>`;
       }
-      rows.push(`<span style="color:${model.negative}">●</span> 回撤: <b>${ddText}</b>`);
+      rows.push(`<span class="u-ink-data" style="--data-color:${model.negative}">●</span> 回撤: <b>${ddText}</b>`);
       const change = model.change[hoverIndex];
       if (finite(change)) {
         const sign = Number(change) >= 0 ? "+" : MINUS;
@@ -1542,7 +1545,7 @@
             weight within ${p.data._region.toUpperCase()} leg: ${p.value[0]}%<br>
             conf: ${p.data._confidence == null ? "n/a" : fixed(p.data._confidence, 1) + "%"}<br>
             n_actions: ${p.value[2]}<br>
-            <span style="color:${p.color}">${q}</span>`;
+            <span class="u-ink-data" style="--data-color:${p.color}">${q}</span>`;
         },
       },
       xAxis: chartAxis({

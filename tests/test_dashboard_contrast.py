@@ -102,10 +102,8 @@ def test_faded_timestamps_meet_aa_against_light_surfaces(surface, label):
     _, _, _, opacity_value = _winner(css, "opacity", classes)
     alpha = float(opacity_value)
 
-    assert color_value.startswith("#"), (
-        f"the winning color for .muted.asof-faded is {color_value!r} from "
-        f"{color_selector!r} — a variable here means the light-theme override "
-        "lost the cascade again")
+    assert color_value == "var(--text-tertiary)"
+    color_value = _theme_tokens(css)["light"]["--text-tertiary"]
 
     effective = _blend(_hex(color_value), _hex(surface), alpha)
     ratio = _contrast(effective, _hex(surface))

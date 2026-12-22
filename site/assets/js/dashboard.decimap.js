@@ -125,7 +125,7 @@
       pole = median >= 0 ? 'var(--dm-pos)' : 'var(--dm-neg)';
     }
     var background = weight
-      ? 'background:color-mix(in oklab, ' + pole + ' '
+      ? '--cell-fill:color-mix(in oklab, ' + pole + ' '
         + (weight * 62).toFixed(1) + '%, var(--card))'
       : '';
     var title = row.name + ' · ' + actionCn(action) + '（' + action + '） · '
@@ -281,11 +281,11 @@
 
     el('dm-scale').innerHTML =
       '<span class="dm-ramp">'
-      + '<span style="background:color-mix(in oklab, var(--dm-neg) 62%, var(--card))"></span>'
-      + '<span style="background:color-mix(in oklab, var(--dm-neg) 25%, var(--card))"></span>'
-      + '<span style="background:var(--card)"></span>'
-      + '<span style="background:color-mix(in oklab, var(--dm-pos) 25%, var(--card))"></span>'
-      + '<span style="background:color-mix(in oklab, var(--dm-pos) 62%, var(--card))"></span>'
+      + '<span class="u-heat-neg-62"></span>'
+      + '<span class="u-heat-neg-25"></span>'
+      + '<span class="u-fill-card"></span>'
+      + '<span class="u-heat-pos-25"></span>'
+      + '<span class="u-heat-pos-62"></span>'
       + '</span>'
       + '<span>底色 = 中位 ' + esc(horizon) + ' 收益，满色 ≥±'
       + fixed(state.scale, 1) + '%；格里上行是决策条数 n。悬停看已结算条数与胜率。</span>';
@@ -351,7 +351,7 @@
     var d = state.data, html = '';
     var count = (d.decisions.decision_id || []).length;
     if (!count) {
-      el('dm-timeline').innerHTML = '<p class="dm-sub" style="padding:10px 12px">'
+      el('dm-timeline').innerHTML = '<p class="dm-sub u-padding-s2-s3">'
         + '时间线在当前降级档位下不可用。</p>';
       return;
     }
@@ -367,7 +367,7 @@
       if (!isNaN(t)) stamps.push(t);
     }
     if (!stamps.length) {
-      el('dm-timeline').innerHTML = '<p class="dm-sub" style="padding:10px 12px">'
+      el('dm-timeline').innerHTML = '<p class="dm-sub u-padding-s2-s3">'
         + '这份 payload 里没有一条决策带得出 plan date，时间轴画不出来。</p>';
       return;
     }
@@ -397,7 +397,7 @@
         + '<div class="dm-track">' + dots + '</div></div>';
     });
     el('dm-timeline').innerHTML = html
-      || '<p class="dm-sub" style="padding:10px 12px">没有匹配的票。</p>';
+      || '<p class="dm-sub u-padding-s2-s3">没有匹配的票。</p>';
     var note = el('dm-undated');
     if (note) {
       note.textContent = undated
@@ -560,11 +560,11 @@
         if (value === null || value === undefined) return;
         signalRows += '<tr><th>' + esc(signal) + '</th><td>' + fmt(value, 4) + '</td></tr>';
       });
-      html += '<h3 style="margin-top:14px">决策时的信号</h3>'
+      html += '<h3 class="u-margin-top-s3">决策时的信号</h3>'
         + (signalRows ? '<table class="dm-kv"><tbody>' + signalRows + '</tbody></table>'
                       : '<p class="dm-sub">这条决策的 plan date 上没有任何注册快照在年龄上限内。</p>');
     } else {
-      html += '<h3 style="margin-top:14px">决策时的信号</h3>'
+      html += '<h3 class="u-margin-top-s3">决策时的信号</h3>'
         + '<p class="dm-sub">这条决策早于 payload 的快照保留窗口（见顶部降级提示）。'
         + '完整值在 <code>memory/decisions.jsonl</code> 与注册历史里。</p>';
     }
