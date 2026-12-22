@@ -457,9 +457,6 @@ def _token_blocks_removed(css: str) -> str:
 COLOUR_LITERAL_EXCEPTIONS = {
     # A mask's colour is its alpha channel: #000 is "fully shown", not black.
     "#000": "mask-image stops",
-    # The light-theme faded timestamp; test_dashboard_contrast resolves the
-    # cascade to this literal, and a var() there is what it reports as a loss.
-    "#263848": ".muted.asof-faded",
 }
 
 

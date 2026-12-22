@@ -1,3 +1,5 @@
+> **已废止（2026-12-23）** 本文仅供历史查阅。现行 Dashboard 样式以 [Dashboard CSS 规范](dashboard-css-spec.md) 为唯一依据。
+
 # Clawock Dashboard Redesign — Editorial Financial Broadsheet × Precision Instrument
 
 > 设计评审入口与回滚锚点。基于 `komako-workshop/stringers/design-md` 品牌设计系统资料库完成选型与综合，面向 Clawock 港美双市场实盘投资决策工作台（`site/index.html`、`site/assets/css/dashboard.css`、`site/assets/js/dashboard.{hero,render,charts}.js`）。

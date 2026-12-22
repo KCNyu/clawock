@@ -93,7 +93,7 @@
     color: var(--text);
     background: none;
     border-left: 0;
-    border-top: 1px solid var(--line-1);
+    border-top: 1px solid var(--border-subtle);
     border-radius: 0;
   }
   article h2:first-of-type { margin-top: var(--space-4); }
@@ -124,7 +124,7 @@
   }
   article details.faq-fold {
     position: relative;
-    border-top: 1px solid var(--line-1);
+    border-top: 1px solid var(--border-subtle);
     margin: 0; padding: 0 0 0 12px;
     transition: background-color var(--duration-fast) var(--ease-out);
   }
@@ -139,7 +139,7 @@
     article details.faq-fold:hover::before { transform: scaleY(1); }
   }
   article details.faq-fold:last-of-type {
-    border-bottom: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--border-subtle);
   }
   article details.faq-fold > summary.faq-q {
     font-size: var(--fs-md); font-weight: 600; line-height: 1.45;
@@ -180,7 +180,7 @@
 
   /* Reference appendix folded away cleanly on the canvas. */
   article details.brief-appendix {
-    margin: var(--space-5) 0 0; border: 0; border-top: 1px solid var(--line-1);
+    margin: var(--space-5) 0 0; border: 0; border-top: 1px solid var(--border-subtle);
     border-radius: 0; background: transparent;
     padding: 0;
   }
@@ -202,7 +202,7 @@
   article details.brief-appendix > summary:focus-visible {
     outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm);
   }
-  article details.brief-appendix[open] > summary { border-bottom: 1px solid var(--line-1); }
+  article details.brief-appendix[open] > summary { border-bottom: 1px solid var(--border-subtle); }
   article details.brief-appendix > *:last-child { margin-bottom: var(--space-3); }
   @media (prefers-reduced-motion: reduce) {
     article details.brief-appendix > summary::before { transition: none; }
@@ -214,13 +214,13 @@
     background: var(--glass-track); padding: 1px 5px; border-radius: var(--radius-sm);
   }
   article pre {
-    background: var(--fill-inset); border: 1px solid var(--line-1); border-radius: var(--radius-sm);
+    background: var(--fill-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
     padding: var(--space-3); overflow-x: auto; font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.5;
   }
   article .faq-fold pre, article .faq-fold pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   article pre code { background: transparent; padding: 0; }
   article blockquote {
-    border-left: 2px solid var(--line-2); padding: 2px var(--space-3); margin: var(--space-3) 0;
+    border-left: 2px solid var(--border-strong); padding: 2px var(--space-3); margin: var(--space-3) 0;
     color: var(--text-secondary); background: transparent; border-radius: 0;
   }
   .brief-table-wrap {
@@ -234,10 +234,10 @@
     font-variant-numeric: tabular-nums; font-size: var(--fs-sm);
   }
   article table th, article table td {
-    padding: 8px 10px; border-bottom: 1px solid var(--line-1); text-align: left;
+    padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); text-align: left;
   }
   article table th { font-size: var(--fs-xs); letter-spacing: 0; color: var(--text-tertiary); font-weight: 500; }
-  article hr { border: 0; border-top: 1px solid var(--line-1); margin: var(--space-5) 0; }
+  article hr { border: 0; border-top: 1px solid var(--border-subtle); margin: var(--space-5) 0; }
   article .verdict { font-weight: 600; white-space: nowrap; }
   article .verdict-bullish { color: var(--green); }
   article .verdict-bearish { color: var(--red); }
@@ -267,7 +267,7 @@
   .brief-card {
     background: transparent;
     border: 0;
-    border-top: 1px solid var(--line-1);
+    border-top: 1px solid var(--border-subtle);
     border-radius: 0;
     padding: var(--space-4) 0;
     margin: 0;
@@ -294,7 +294,7 @@
     min-width: 0;
     background: transparent;
     border: 0;
-    border-top: 1px solid var(--line-1);
+    border-top: 1px solid var(--border-subtle);
     border-radius: 0;
   }
   article .brief-entries li:first-child { border-top: 0; padding-top: var(--space-1); }
@@ -319,7 +319,7 @@
   .brief-card > table:last-child { margin-bottom: 0; }
 
   article:has(.brief-card) details.brief-appendix {
-    background: transparent; border: 0; border-top: 1px solid var(--line-1);
+    background: transparent; border: 0; border-top: 1px solid var(--border-subtle);
     padding: 0; margin-top: var(--space-5);
   }
   article:has(.brief-card) details.brief-appendix > summary {
@@ -327,7 +327,7 @@
     border: 0; border-radius: 0; box-shadow: none;
   }
   article:has(.brief-card) details.brief-appendix[open] > summary {
-    border-bottom: 1px solid var(--line-1); margin-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-subtle); margin-bottom: var(--space-2);
   }
 
   @media (max-width: 600px) {
@@ -366,7 +366,7 @@
   .brief-list li {
     position: relative;
     padding: 0; background: transparent; border-radius: 0;
-    border-bottom: 1px solid var(--line-1);
+    border-bottom: 1px solid var(--border-subtle);
     margin: 0; transition: background-color var(--duration-fast) var(--ease-out);
   }
   .brief-list li::before {
@@ -375,7 +375,7 @@
     transform: scaleY(0); transform-origin: center;
     transition: transform var(--duration-fast) var(--ease-out);
   }
-  .brief-list li:first-child { border-top: 1px solid var(--line-1); }
+  .brief-list li:first-child { border-top: 1px solid var(--border-subtle); }
   @media (hover: hover) and (pointer: fine) {
     .brief-list li:hover { background-color: var(--glass-track); }
     .brief-list li:hover::before { transform: scaleY(1); }
@@ -447,7 +447,7 @@
     max-width: 820px; margin: var(--space-5) auto 0;
     padding: 0 var(--gutter) var(--space-5);
   }
-  footer .disclaimer { margin-top: 2px; font-size: var(--fs-micro); }
+  footer .disclaimer { margin-top: 2px; font-size: var(--fs-xs); }
 </style>
 <!-- Cloudflare Web Analytics — delayed outside the interaction-critical startup
      window, matching site/index.html. -->

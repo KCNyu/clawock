@@ -1,3 +1,5 @@
+> **已废止（2026-12-23）** 本文仅供历史查阅。现行 Dashboard 样式以 [Dashboard CSS 规范](dashboard-css-spec.md) 为唯一依据。
+
 # Clawock Dashboard — iOS 26 Liquid Glass 光学层级与同类看板合体设计说明
 
 ## 当前材质与导航（取代下文旧的光效与控件配方）

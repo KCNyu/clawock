@@ -127,10 +127,10 @@ layout: null
   <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg)"/><circle cx="15" cy="17" r="2" fill="var(--bg)"/></symbol>
 </svg>
 <a class="skip-link" href="#main">Skip to content</a>
-<noscript><div style="padding: var(--space-4);max-width:680px;margin:0 auto;color:var(--text-secondary);font-size:var(--fs-md);line-height:1.6">
+<noscript><div class="u-padding-s4 u-max-width-680 u-margin-0-auto u-ink-text-secondary u-type-md u-line-height-1-6">
   <p><strong>clawock</strong> installs portable investment decision workflows into external AI agents. OpenClaw, Claude Code, Codex, or another runtime keeps its model, conversation, memory, and tools; clawock supplies evidence and opposition contracts, deterministic financial reconciliation, outcome evaluation, and reviewable improvement.</p>
   <p>clawock 把可迁移的投资决策 workflow 装进外部 Agent：runtime 保留模型、对话、记忆和工具，clawock 负责证据与反方契约、确定性资金对账、结果评估和可审改进。这一页展示真实港股 + 美股实例。</p>
-  <p>This dashboard renders with JavaScript · raw data: <a href="assets/data/dashboard.json" style="color:var(--accent)">dashboard.json</a> · source: <a href="https://github.com/KCNyu/clawock" style="color:var(--accent)">github.com/KCNyu/clawock</a></p>
+  <p>This dashboard renders with JavaScript · raw data: <a href="assets/data/dashboard.json" class="u-ink-accent">dashboard.json</a> · source: <a href="https://github.com/KCNyu/clawock" class="u-ink-accent">github.com/KCNyu/clawock</a></p>
 </div></noscript>
 
 <header class="topbar">
@@ -381,14 +381,14 @@ layout: null
       <div id="portfolio-history"></div>
     </section>
     <div class="hero-section hero-gold-card is-pending" id="gold-dca-card">
-        <h3>黄金定投 <span class="muted" id="gold-sub" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <h3>黄金定投 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="gold-sub"></span></h3>
         <div id="gold-hero"></div>
         <div id="gold-stats"></div>
         <div id="gold-domestic"></div>
         <div id="gold-london"></div>
         <div id="gold-spark"></div>
         <div id="gold-proj"></div>
-        <div class="muted asof-faded" id="gold-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+        <div class="muted asof-faded u-type-xs u-margin-top-s2" id="gold-asof"></div>
       </div>
     </details>
   </section>
@@ -404,9 +404,9 @@ layout: null
     <section id="book-card">
       <div class="card-head">
         <div>
-          <h3>持仓 <span class="muted" id="book-count" style="text-transform:none;letter-spacing:0;font-weight:500"></span> <small id="book-date" class="muted"></small></h3>
+          <h3>持仓 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500" id="book-count"></span> <small id="book-date" class="muted"></small></h3>
         </div>
-        <span class="muted" id="book-meta" style="font-size:var(--fs-xs)"></span>
+        <span class="muted u-type-xs" id="book-meta"></span>
         <div class="cw-select" data-select="book-sort">
           <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
             <span class="cw-select-label">排序：需处理优先</span>
@@ -574,7 +574,7 @@ layout: null
           <div class="filter-tabs" id="guardrail-filters" role="group" aria-label="按风险等级筛选预警"></div>
         </div>
         <div class="gt-trend" id="guardrail-trend" hidden></div>
-        <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
+        <div class="muted u-type-sm u-margin-bottom-s2 u-line-height-1-5" id="guardrail-directive"></div>
         <div class="risk-alerts" id="guardrail-list"></div>
       </div>
 
@@ -587,24 +587,24 @@ layout: null
       </div>
       <div class="sub-block" id="lev-regime-card" style="display:none">
 
-      <div class="muted" style="font-size:var(--fs-micro);margin-bottom:3px">HK · HSTECH 指数级</div>
-      <div class="regime-badge" id="lev-regime-badge" style="margin-bottom:var(--space-2)">
+      <div class="muted u-type-xs u-margin-bottom-s1">HK · HSTECH 指数级</div>
+      <div class="regime-badge u-margin-bottom-s2" id="lev-regime-badge">
         <span class="rg-dot"></span><span class="rg-label" id="lev-regime-label"></span>
         <span class="rg-reasons" id="lev-regime-cap"></span>
       </div>
-      <div id="lev-regime-trigger" style="font-size:var(--fs-xs);margin-top:5px;line-height:1.5"></div>
-      <div class="muted" style="font-size:var(--fs-micro);margin:8px 0 3px">US · 2x 单股</div>
+      <div id="lev-regime-trigger" class="u-type-xs u-margin-top-s1 u-line-height-1-5"></div>
+      <div class="muted u-type-xs u-margin-s2-0-s1">US · 2x 单股</div>
       <div class="risk-alerts" id="lev-regime-us"></div>
       <div id="lev-regime-pop" hidden>
-        <div class="muted" id="lev-regime-rationale" style="font-size:var(--fs-sm);line-height:1.5"></div>
-        <div class="muted asof-faded" id="lev-regime-asof" style="font-size:var(--fs-micro);margin-top:var(--space-2)"></div>
+        <div class="muted u-type-sm u-line-height-1-5" id="lev-regime-rationale"></div>
+        <div class="muted asof-faded u-type-xs u-margin-top-s2" id="lev-regime-asof"></div>
       </div>
 
       </div>
       <div class="sub-block" id="reentry-card" style="display:none">
         <div class="sub-block-head">再入场雷达</div>
 
-      <div id="reentry-powder" style="margin-bottom:8px"></div>
+      <div id="reentry-powder" class="u-margin-bottom-s2"></div>
       <div id="reentry-list"></div>
 
       </div>
@@ -757,7 +757,7 @@ layout: null
           </div>
         </div>
         <div class="sub-block">
-          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+          <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="infl-asof"></span></div>
           <div class="infl-summary" id="infl-summary"></div>
           <div class="infl-feed" id="infl-feed">
             <div class="empty-state">近 48 小时暂无相关表态</div>
@@ -775,14 +775,14 @@ layout: null
     <div class="section-group desktop-wide" id="relative-market">
       <div class="card-head"><h3>行业与同行</h3></div>
       <div class="sub-block">
-        <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
+        <div class="sub-block-head">板块全景<span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="sector-context-asof">—</span></div>
         <p class="chart-hint" id="sector-narrative" style="display:none"></p>
         <div class="sector-context" id="sector-context">
           <div class="empty-state">板块待更新 · 08:03 HKT · <a href="briefs.html">盘前简报</a></div>
         </div>
       </div>
       <div class="sub-block">
-        <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
+        <div class="sub-block-head">同行背离<span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="peer-div-asof"></span></div>
         <div class="peer-div-list" id="peer-div-list">
           <div class="empty-state">与同行无显著背离</div>
         </div>
@@ -796,24 +796,24 @@ layout: null
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="quant-table" style="font-size:var(--fs-sm)">
+        <table class="holdings-table u-type-sm" id="quant-table">
           <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距 MA200</th><th class="num">距止损线</th><th class="num">目标仓位</th></tr></thead>
           <tbody id="quant-tbody"></tbody>
         </table>
       </div>
-      <div class="muted" id="quant-edge" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
+      <div class="muted u-type-xs u-margin-top-s2 u-line-height-1-5" id="quant-edge"></div>
 
       </div>
       <div class="sub-block" id="t0-card" style="display:none">
         <div class="sub-block-head">T+0 信号<span id="t0-asof"></span></div>
 
       <div class="table-wrap">
-        <table class="holdings-table" id="t0-table" style="font-size:var(--fs-sm)">
+        <table class="holdings-table u-type-sm" id="t0-table">
           <thead><tr><th>标的</th><th>信号</th><th class="num">区间位置</th><th class="num">涨跌幅</th><th class="num">跳空幅度</th><th class="num">振幅/ATR</th></tr></thead>
           <tbody id="t0-tbody"></tbody>
         </table>
       </div>
-      <div class="muted" id="t0-note" style="font-size:var(--fs-xs);margin-top:var(--space-2);line-height:1.5"></div>
+      <div class="muted u-type-xs u-margin-top-s2 u-line-height-1-5" id="t0-note"></div>
 
       </div>
     </div>
@@ -825,7 +825,7 @@ layout: null
 
     <div class="section-group lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
-        <h3>今日计划 <span class="muted" id="watch-levels-date" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></h3>
+        <h3>今日计划 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="watch-levels-date"></span></h3>
         <div class="watch-levels" id="watch-levels-list"></div>
       </div>
       <div class="reading-section" id="add-side-card" style="display:none">
@@ -940,7 +940,7 @@ layout: null
           <div class="curve-split">
         <div class="sub-block">
           <div class="sub-block-head">已实现 vs 浮动</div>
-        <div id="chart-realized" class="chart-box" style="height:220px"></div>
+        <div id="chart-realized" class="chart-box u-height-220"></div>
 
         </div>
         <div class="sub-block">
@@ -967,7 +967,7 @@ layout: null
         <div class="reading-section" id="perf-equity-card">
           <div class="card-head">
             <h3 id="equity-title">净值曲线 · USD-eq</h3>
-            <span id="benchmark-stale" class="muted" style="display:none;font-size:var(--fs-xs);color:var(--amber)"></span>
+            <span id="benchmark-stale" class="muted u-type-xs u-ink-warning" style="display:none"></span>
             <div class="equity-tools">
               <div class="filter-tabs" id="equity-bench-toggles" role="group" aria-label="基准对比开关">
                 <button type="button" class="filter-tab btn btn--ghost btn--pill" data-bench="spy" aria-pressed="true">SPY 等值</button>
@@ -1012,7 +1012,7 @@ layout: null
       <div class="self-grade-grid">
       <div class="sub-block" id="honesty-card">
         <div class="sub-block-head">30 日</div>
-        <div id="honesty-body" style="font-size:var(--fs-sm)"></div>
+        <div id="honesty-body" class="u-type-sm"></div>
 
       </div>
       <div class="sub-block">
@@ -1025,7 +1025,7 @@ layout: null
         </div>
         <div class="tier" id="brier-tier">—</div>
       </div>
-      <div class="meta" id="alpha-line" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">—</div>
+      <div class="meta u-margin-top-s2 u-padding-top-s2 u-divider-top" id="alpha-line">—</div>
 
       </div>
       <div class="sub-block" id="behavioral-review-card" style="display:none">
@@ -1050,7 +1050,7 @@ layout: null
       <div class="sub-block sub-block-plan-review">
         <div class="sub-block-head">计划复盘 <span class="muted">最近 30 日</span></div>
 
-      <div class="kpi-grid" style="margin-bottom:16px">
+      <div class="kpi-grid u-margin-bottom-s4">
         <div class="kpi-cell">
           <div class="lbl">AI 出的主意</div>
           <div class="val" id="plan-total">—</div>
@@ -1073,18 +1073,18 @@ layout: null
         </div>
       </div>
       <p class="chart-hint" id="plan-provenance" hidden>—</p>
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 8px;font-weight:600">按触发 / 数据源拆解</div>
+      <div class="trig-title u-type-xs u-ink-text-dim u-margin-s3-0-s2 u-weight-600">按触发 / 数据源拆解</div>
       <div class="calib-small-multiples">
         <div class="trig-block">
           <div class="trig-title">按触发类型</div>
           <div id="plan-trigger-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">暂无触发条件统计。</div>
+            <div class="empty-state u-type-xs">暂无触发条件统计。</div>
           </div>
         </div>
         <div class="trig-block">
           <div class="trig-title">按数据源</div>
           <div id="plan-driver-bars">
-            <div class="empty-state" style="font-size:var(--fs-xs)">暂无归因统计。</div>
+            <div class="empty-state u-type-xs">暂无归因统计。</div>
           </div>
         </div>
       </div>
@@ -1093,8 +1093,8 @@ layout: null
       <div class="sub-block" id="shadow-card" style="display:none">
         <div class="sub-block-head">AI 主动建议的战绩</div>
 
-      <div class="trig-title" style="font-size:var(--fs-xs);color:var(--text-dim);margin:12px 0 4px;font-weight:600">累计 episode 胜率</div>
-      <div id="chart-ai-winrate" class="chart-box" style="height:210px;min-height:210px"></div>
+      <div class="trig-title u-type-xs u-ink-text-dim u-margin-s3-0-s1 u-weight-600">累计 episode 胜率</div>
+      <div id="chart-ai-winrate" class="chart-box u-height-210 u-min-height-210"></div>
 
       </div>
       </div>

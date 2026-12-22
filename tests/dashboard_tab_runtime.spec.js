@@ -1591,7 +1591,9 @@ async function testDashboardGuides(browser, base) {
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
-              assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
+              const track = selector === ".deck-dots" || selector === ".mkt-seg";
+              const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
+              assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
             }
             assert.equal(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", "closed menu blends into the header");
             assert.equal(controls.menuBtn.border, "rgba(0, 0, 0, 0)");
@@ -5646,11 +5648,13 @@ async function testPeerDivergenceNamesEachQuoteSession(browser, base) {
       self_pct_1d: -5, peer_pct_1d: 2, divergence_pp: 7, best_peer: "RKLB" }] };
     refreshTab("market");
     return { label: document.getElementById("peer-div-asof").textContent,
-      color: document.getElementById("peer-div-asof").style.color,
+      color: getComputedStyle(document.getElementById("peer-div-asof")).color,
+      warning: getComputedStyle(document.documentElement).getPropertyValue("--warning").trim(),
       row: document.getElementById("peer-div-list").textContent };
   });
   assert.match(result.label, /2026-10-14 收盘 1d.*持仓已是 2026-10-16/);
-  assert.equal(result.color, "var(--warning)");
+  const rgb = result.warning.match(/[a-f0-9]{2}/gi).map(hex => parseInt(hex, 16));
+  assert.equal(result.color, `rgb(${rgb.join(", ")})`);
   assert.match(result.row, /RKLX · 2026-10-14/);
   await page.close();
 }

@@ -209,7 +209,7 @@
     } else {
       const chipIcon = { all: "ic-layers", candidate: "ic-check", wait: "ic-clock", reject: "ic-slash" };
       const filterBtn = (key, label, count, cls, pressed) =>
-        `<button type="button" class="add-chip btn btn--secondary ${cls}" data-add-filter="${key}" aria-pressed="${pressed}">` +
+        `<button type="button" class="add-chip ${cls}" data-add-filter="${key}" aria-pressed="${pressed}">` +
         `${uiIcon(chipIcon[key] || "ic-target", "add-chip-ic")}<span class="add-chip-k">${label}</span><b>${count}</b></button>`;
       parts.push(`<div class="add-counts" role="group" aria-label="按加仓判定筛选">` +
         filterBtn("all", "全部读数", rows.length, "is-all", "true") +
@@ -431,9 +431,9 @@
     const drv = metrics.by_driver || {};
     if (!metrics.raw_decisions) { card.style.display = "none"; return; }
     const row = (label, val, color) =>
-      `<div style="display:flex;justify-content:space-between;gap:var(--space-3);padding:5px 0;border-bottom:1px solid var(--border)">`
-      + `<span style="color:var(--text-dim)">${label}</span>`
-      + `<span style="font-family:var(--mono);text-align:right;color:${color || 'var(--text)'}">${val}</span></div>`;
+      `<div class="u-display-flex u-justify-content-space-between u-gap-s3 u-padding-s1-0 u-divider-bottom">`
+      + `<span class="u-ink-text-dim">${label}</span>`
+      + `<span class="u-font-family-mono u-align-right u-ink-data" style="--data-color:${color || 'var(--text)'}">${val}</span></div>`;
     const rows = [];
     const active = metrics.active || {};
     if (active.avg_benefit_pct != null) {
@@ -586,7 +586,7 @@
           ? rows.map((r, idx) => {
             const w = Math.max(2, Math.min(100, Number(r.pct)));
             // The full-size sector button below owns the same tooltip for all inputs.
-            return `<span class="expo-seg" aria-hidden="true" data-sector-trigger="expo-${leg}-${idx}" style="flex:${w.toFixed(2)} 0 0;background:${SEG_TONES[idx % SEG_TONES.length]}"></span>`;
+            return `<span class="expo-seg u-flex-data u-fill-data" aria-hidden="true" data-sector-trigger="expo-${leg}-${idx}" style="--data-flex:${w.toFixed(2)} 0 0;--data-background:${SEG_TONES[idx % SEG_TONES.length]}"></span>`;
           }).join("")
           : "";
       }
@@ -595,7 +595,7 @@
           const tickers = (r.tickers || []).join(" · ");
           const popTitle = escapeHtml(`${r.sector || DASH} · ${pctText(Number(r.pct))}`);
           const popBody = escapeHtml(`标的：${tickers || DASH}\n杠杆 ETF 占比：${pctText(lv)}`);
-          return `<li><button type="button" class="expo-sector-btn btn btn--ghost" id="expo-${leg}-${idx}" data-pop-title="${popTitle}" data-pop-body="${popBody}"><span class="expo-sector-name"><i class="expo-dot" style="background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
+          return `<li><button type="button" class="expo-sector-btn btn btn--ghost" id="expo-${leg}-${idx}" data-pop-title="${popTitle}" data-pop-body="${popBody}"><span class="expo-sector-name"><i class="expo-dot u-fill-data" style="--data-background:${SEG_TONES[idx % SEG_TONES.length]}" aria-hidden="true"></i>${escapeHtml(r.sector || DASH)}</span>`
             + `<span class="expo-bar" aria-hidden="true"><i style="--w:${Math.max(0, Math.min(100, Number(r.pct))).toFixed(1)}%"></i></span>`
             + `<span class="expo-sector-pct">${pctText(Number(r.pct))}</span></button></li>`;
         }).join("")
@@ -658,13 +658,13 @@
       if (parts.length) {
         asof.textContent = `盘前扫描 · ${parts.join(" · ")}`
           + (behind.length ? ` · 持仓已是 ${behind.join(" / ")}` : "");
-        asof.style.color = behind.length ? "var(--warning)" : "";
+        asof.classList.toggle('u-ink-warning', behind.length > 0);
       } else if (ctx.date) {
         asof.textContent = `扫描于 ${ctx.date}`;
-        asof.style.color = "";
+        asof.classList.remove('u-ink-warning');
       } else {
         asof.textContent = "";
-        asof.style.color = "";
+        asof.classList.remove('u-ink-warning');
       }
     }
     const narr = document.getElementById("sector-narrative");
@@ -795,7 +795,7 @@
     const c2 = safe(DATA, 'catalysts') || {};
     if ((c2.summary?.earnings_count || 0) === 0 && (c2.summary?.fomc_in_window || 0) === 0) {
       const hint = document.createElement('div');
-      hint.style.cssText = 'margin-top:var(--space-2);font-size:var(--fs-micro);color:var(--text-dim);text-align:center;';
+      hint.className = 'u-margin-top-s2 u-type-xs u-ink-text-dim u-align-center';
       hint.textContent = '未来 14 日暂无财报 / FOMC，仅展示宏观日程';
       wrap.appendChild(hint);
     }
@@ -878,7 +878,7 @@
       // RSS links are external input: escaping protects the attribute boundary,
       // while an https-only allowlist prevents executable URL schemes.
       const safeUrl = /^https:\/\//i.test(it.url || '') ? escapeHtml(it.url) : null;
-      const link = safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener" style="color:var(--text-dim)">原文</a>` : '';
+      const link = safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener" class="u-ink-text-dim">原文</a>` : '';
       return `<div class="infl-row ${rowCls}">
         <div class="infl-hdr">
           <span class="infl-who ${whoCls}">${escapeHtml(it.author)}</span>
@@ -920,7 +920,7 @@
         .map(it => quoted[it.region].newest_quote_session))];
       asOf.textContent = (sessions.length ? `${sessions.join(' / ')} 收盘 1d` : '收盘日期未知')
         + (behind.length ? ` · 持仓已是 ${behind.join(' / ')}` : '');
-      asOf.style.color = behind.length ? 'var(--warning)' : '';
+      asOf.classList.toggle('u-ink-warning', behind.length > 0);
     }
     // divergence_pp > 0 → peer beat you (you lag); < 0 → you beat peer (you lead)
     const rows = items.map(it => {
@@ -967,9 +967,9 @@
       emHtml += '<h3>港股中文消息 · 东财</h3>';
       hk.forEach(tk => {
         const v = hn[tk] || {};
-        emHtml += `<div style="margin:3px 0"><strong>${escapeHtml(tk)} ${escapeHtml(v.name || '')}</strong>`;
+        emHtml += `<div class="u-margin-s1-0"><strong>${escapeHtml(tk)} ${escapeHtml(v.name || '')}</strong>`;
         (v.items || []).slice(0, 2).forEach(it => {
-          emHtml += `<div style="font-size:var(--fs-xs)">· [${escapeHtml(it.date || '')}] ${escapeHtml(it.title || '')}</div>`;
+          emHtml += `<div class="u-type-xs">· [${escapeHtml(it.date || '')}] ${escapeHtml(it.title || '')}</div>`;
         });
         emHtml += '</div>';
       });
@@ -1388,8 +1388,8 @@
         const a = vb.avg_benefit_pct;
         const col = a > 0 ? "var(--green)" : (a < 0 ? "var(--red)" : "var(--gray)");
         const ci = vb.cluster_ci95 ? ` · cluster CI [${fixed(vb.cluster_ci95[0], 2)}, ${fixed(vb.cluster_ci95[1], 2)}]` : "";
-        alphaEl.innerHTML = `主动决策 episode · <b style="color:${col}">${a > 0 ? "+" : ""}${fixed(a, 2)}%</b>`
-          + `<span style="color:var(--text-faint)">${ci} · n=${vb.n_episodes || 0}</span>`;
+        alphaEl.innerHTML = `主动决策 episode · <b class="u-ink-data" style="--data-color:${col}">${a > 0 ? "+" : ""}${fixed(a, 2)}%</b>`
+          + `<span class="u-ink-text-faint">${ci} · n=${vb.n_episodes || 0}</span>`;
       } else {
         alphaEl.textContent = "LLM vs 全持有基线 · 数据不足";
       }
@@ -1731,13 +1731,13 @@
         `<div class="bh-c is-empty${heatFocusCol != null && heatFocusCol !== bi ? " is-dim" : ""}"></div>`).join("");
       const heat = c.diffs.map((d, di) => {
         const colIdx = pad + di;
-        const a = d === 0 ? 0 : Math.abs(d) >= full / 2 ? 0.18 : 0.09;
-        const rgb = d >= 0 ? "var(--heat-up)" : "var(--heat-down)";
+        const strength = Math.abs(d) >= full / 2 ? " is-strong" : "";
+        const direction = d === 0 ? "" : d > 0 ? ' data-direction="gain"' : ' data-direction="loss"';
         const dim = heatFocusCol != null && heatFocusCol !== colIdx ? " is-dim" : "";
         const hi = heatFocusCol === colIdx ? " is-focus-col" : "";
         const popTitle = escapeHtml(`${c.ticker} · ${colIdx === n - 1 ? "最新交易日" : "T" + MINUS + (n - 1 - colIdx)}`);
         const popBody = escapeHtml(`当日收益：${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
-        return `<div class="bh-c${dim}${hi}" style="background:color-mix(in srgb, ${rgb} ${(a * 100).toFixed(0)}%, transparent)" data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
+        return `<div class="bh-c${dim}${hi}${strength}"${direction} data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
       }).join("");
       const unit = c.region === "hk" ? "HK$" : "$";
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
@@ -2530,31 +2530,30 @@
     if (!hasComputedShape || g.computed === false || g.error) {
       targets.forEach(({ countEl, dirEl, listEl }) => {
         countEl.textContent = '算不出';
-        countEl.style.color = 'var(--warning)';
+        countEl.classList.remove('u-ink-positive');
+        countEl.classList.add('u-ink-warning');
         if (dirEl) dirEl.textContent = dirEl.title = '风控数据计算失败，本次不作“无触发”判断。';
         listEl.innerHTML = '<div class="risk-alert medium"><span class="icon"></span>'
-          + '<div><strong>风控卡不可用</strong><div class="muted" style="font-size:var(--fs-xs);margin-top:2px">'
+          + '<div><strong>风控卡不可用</strong><div class="muted u-type-xs u-margin-top-s1">'
           + '等待下次数据刷新重算</div></div></div>';
       });
       return;
     }
     const breaches = g.breaches, stops = g.hard_stop_watch;
-    const ICON = {};
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
     const SEV_PCT = { critical: 100, high: 74, medium: 46 };
-    const row = (icon, sev, detail, action, age, compact) => {
+    const row = (sev, detail, action, age, compact) => {
       const sevCls = SEV_CLASSES.has(sev) ? sev : 'high';
-      const icId = sevCls === 'critical' || sevCls === 'high' ? 'ic-alert' : 'ic-shield';
       const bar = compact ? '' : `<div class="risk-meter" aria-hidden="true"><i style="width:${SEV_PCT[sevCls] || 70}%"></i></div>`;
       return `<div class="risk-alert ${sevCls}${compact ? '' : ' is-elev'}">
-         <span class="icon">${icon || uiIcon(icId, 'risk-ic')}</span>
-         <div><strong>${highlightKeywords(escapeHtml(detail || ''))}</strong>${bar}${action ? `<div class="muted" style="font-size:var(--fs-xs);margin-top:4px">→ ${highlightKeywords(escapeHtml(action))}</div>` : ''}</div>
+         <span class="icon" aria-hidden="true"></span>
+         <div><strong>${highlightKeywords(escapeHtml(detail || ''))}</strong>${bar}${action ? `<div class="muted u-type-xs u-margin-top-s1">→ ${highlightKeywords(escapeHtml(action))}</div>` : ''}</div>
          ${age || ''}
        </div>`;
     };
     const rows = [
-      ...breaches.map(b => ({ icon: ICON[b.type] || '', severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
+      ...breaches.map(b => ({ severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
+      ...stops.map(s => ({ severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -2567,7 +2566,8 @@
       (SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0));
     targets.forEach(({ countEl, dirEl, listEl, compact }) => {
       countEl.textContent = `${n} 项触发`;
-      countEl.style.color = n ? '' : 'var(--positive)';
+      countEl.classList.remove('u-ink-warning');
+      countEl.classList.toggle('u-ink-positive', !n);
       if (dirEl) {
         // directive 是写给模型的处方（Judge 段要怎么回应），页面只印它的第一句——
         // 触发了什么；处方本身留在简报里。
@@ -2577,12 +2577,12 @@
         dirEl.title = dirEl.textContent;
       }
       const visibleRows = compact ? compactRows.slice(0, 3) : compactRows;
-      const html = visibleRows.map(r => row(r.icon, r.severity, r.detail, compact ? "" : r.action, compact ? "" : r.age, compact)).join('');
+      const html = visibleRows.map(r => row(r.severity, r.detail, compact ? "" : r.action, compact ? "" : r.age, compact)).join('');
       const hidden = compact ? Math.max(0, compactRows.length - visibleRows.length) : 0;
       const tail = hidden
         ? `<div class="overview-gates-more">另有 ${hidden} 项未列出</div>` : '';
       listEl.innerHTML = (html && html + tail)
-        || '<div class="muted" style="font-size:var(--fs-sm)">仓位/单因子/杠杆均在阈值内</div>';
+        || '<div class="muted u-type-sm">仓位/单因子/杠杆均在阈值内</div>';
     });
 
     // Severity segmented filter on Risk tab
@@ -2659,14 +2659,14 @@
     document.getElementById('quant-tbody').innerHTML = names.map(k => {
       const r = rows[k];
       const state = r.status && r.status !== 'fresh'
-        ? `<div style="font-size:var(--fs-micro);color:var(--warning)">${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
+        ? `<div class="u-type-xs u-ink-warning">${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
         : '';
-      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(r.note)}</div>` : ''}</td>` +
-        `<td style="text-align:left;font-size:var(--fs-xs)">${escapeHtml(String(r.tag || ''))}${state}</td>` +
+      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted u-type-xs">${escapeHtml(r.note)}</div>` : ''}</td>` +
+        `<td class="u-align-left u-type-xs">${escapeHtml(String(r.tag || ''))}${state}</td>` +
         `<td class="num">${num(r.rsi14)}</td>` +
         `<td class="num">${num(r.zscore20)}</td>` +
-        `<td class="num" ${t0Tone(r.dist_ma200_pct)}>${num(r.dist_ma200_pct, '%')}</td>` +
-        `<td class="num" ${t0Tone(r.stop_distance_pct)}>${num(r.stop_distance_pct, '%')}</td>` +
+        `<td class="num${t0Tone(r.dist_ma200_pct)}">${num(r.dist_ma200_pct, '%')}</td>` +
+        `<td class="num${t0Tone(r.stop_distance_pct)}">${num(r.stop_distance_pct, '%')}</td>` +
         `<td class="num">${num(r.vol_target_weight)}</td></tr>`;
     }).join('');
     const rev = safe(DATA, "quant_signal_review");
@@ -2691,7 +2691,7 @@
   function t0Tone(v) {
     const n = finiteNumber(v);
     if (n == null) return '';
-    return n < 0 ? 'style="color:var(--negative)"' : 'style="color:var(--positive)"';
+    return n < 0 ? ' neg' : ' pos';
   }
 
   // Which session the T+0 rows belong to, per market. One 「收盘信号」 for the
@@ -2729,15 +2729,15 @@
     names.sort((a, b) => (order[rows[a].grade] ?? 3) - (order[rows[b].grade] ?? 3));
     document.getElementById('t0-tbody').innerHTML = names.map(k => {
       const r = rows[k];
-      const lev = r.leveraged ? `<span class="muted" style="font-size:var(--fs-micro)"> ${escapeHtml(String(r.leveraged))}</span>` : '';
+      const lev = r.leveraged ? `<span class="muted u-type-xs"> ${escapeHtml(String(r.leveraged))}</span>` : '';
       const vw = (r.vs_vwap_pct != null)
-        ? `<div class="muted" style="font-size:var(--fs-micro)">VWAP ${num(r.vs_vwap_pct, '%', true)}</div>` : '';
+        ? `<div class="muted u-type-xs">VWAP ${num(r.vs_vwap_pct, '%', true)}</div>` : '';
       return `<tr><td><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
-        `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
-        `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(stripEmoji(r.grade_reason))}</div>${vw}</td>` +
+        `<td class="u-align-left u-type-xs"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
+        `<div class="muted u-type-xs">${escapeHtml(stripEmoji(r.grade_reason))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
-        `<td class="num" ${t0Tone(r.today_change_pct)}>${num(r.today_change_pct, '%', true)}</td>` +
-        `<td class="num" ${t0Tone(r.gap_pct)}>${num(r.gap_pct, '%', true)}</td>` +
+        `<td class="num${t0Tone(r.today_change_pct)}">${num(r.today_change_pct, '%', true)}</td>` +
+        `<td class="num${t0Tone(r.gap_pct)}">${num(r.gap_pct, '%', true)}</td>` +
         `<td class="num">${num(r.range_used_atr, '×')}</td></tr>`;
     }).join('');
     // 数据背书：牌面命中率（T+1 对账，n<20 标样本不足）
@@ -2801,9 +2801,9 @@
         ? ` · <span class="muted">新上市不足200日线,短均线替代</span>` : '';
       return `<div class="risk-alert ${sev}"><span class="icon"></span>
         <div><strong>${escapeHtml(String(n.etf ?? ''))}=2x ${escapeHtml(String(n.underlying ?? ''))} <span class="${cls}">${tag}</span></strong>
-        <div class="muted" style="font-size:var(--fs-xs);margin-top:2px">距${maLbl} ${numText(n.dist_ma_pct)}% · 20日波动 ${vol}${trig}${basisNote} · 数据 ${escapeHtml(n.as_of || '日期未核实')}</div></div></div>`;
+        <div class="muted u-type-xs u-margin-top-s1">距${maLbl} ${numText(n.dist_ma_pct)}% · 20日波动 ${vol}${trig}${basisNote} · 数据 ${escapeHtml(n.as_of || '日期未核实')}</div></div></div>`;
     }).join('');
-    usEl.innerHTML = rows || '<div class="muted" style="font-size:var(--fs-sm)">无持仓 2x 单股 ETF</div>';
+    usEl.innerHTML = rows || '<div class="muted u-type-sm">无持仓 2x 单股 ETF</div>';
     document.getElementById('lev-regime-asof').textContent =
       `HSTECH ${r.as_of || ''} · 200日线 ${hk.ma ?? '?'} · HK波动 ${hk.vol_annualized != null ? fixed(hk.vol_annualized*100)+'%' : '?'} · US砍线 ${us.vol_hot_cap != null ? fixed(us.vol_hot_cap*100)+'%' : '?'}`;
   }
@@ -2824,10 +2824,10 @@
     if (usCash != null) bits.push(`US $${num(usCash)}`);
     if (hkCash != null) bits.push(`HK $${num(hkCash)}`);
     document.getElementById('reentry-powder').innerHTML =
-      `<div class="inset-block" style="padding:8px 12px">
-         <span class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">待布局弹药</span>
-         <div style="font-size:var(--fs-lg);font-weight:700;margin-top:2px">${bits.join('  ·  ') || DASH}</div>
-         <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:2px">${numText(r.triggered_count)}/${numText(r.total)} 已触发</div>
+      `<div class="inset-block u-padding-s2-s3">
+         <span class="muted u-type-xs u-text-transform-none u-letter-spacing-0">待布局弹药</span>
+         <div class="u-type-lg u-weight-700 u-margin-top-s1">${bits.join('  ·  ') || DASH}</div>
+         <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0 u-margin-top-s1">${numText(r.triggered_count)}/${numText(r.total)} 已触发</div>
        </div>`;
     // 每个受监控标的一行
     const rows = r.watches.map(w => {
@@ -2840,26 +2840,26 @@
       const maWin = finiteNumber(w.ma_window);
       const mw = (maWin != null && maWin >= 200) ? '200DMA' : (escapeHtml(String(w.ma_window || '?')) + '日线');
       const badge = on
-        ? `<span style="color:var(--positive);font-weight:700">已站回·可布局</span>`
-        : `<span style="color:${color}">还需 ${fmtPct(need, 1)} 站回${mw}</span>`;
+        ? `<span class="u-ink-positive u-weight-700">已站回·可布局</span>`
+        : `<span class="u-ink-data" style="--data-color:${color}">还需 ${fmtPct(need, 1)} 站回${mw}</span>`;
       const mkt = `<span class="reentry-mkt">${w.market === 'HK' ? 'HK' : 'US'}</span>`;
       const safeName = escapeHtml(String(w.name ?? DASH));
       const safeEtf = escapeHtml(String(w.etf ?? ''));
-      const nameLine = w.etf ? `${safeName} <span class="muted" style="font-size:var(--fs-micro)">(${safeEtf} 2x)</span>` : safeName;
+      const nameLine = w.etf ? `${safeName} <span class="muted u-type-xs">(${safeEtf} 2x)</span>` : safeName;
       const dotCls = on ? 'is-on' : (dist != null && dist > -3 ? 'is-near' : (dist == null ? 'is-missing' : 'is-off'));
       const barW = on ? 100 : (dist == null ? 0 : Math.max(8, Math.min(96, Math.round(100 + dist * 4))));
       return `
         <div class="reentry-row">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-            <span style="font-weight:700;font-size:var(--fs-md);display:inline-flex;align-items:center;gap:6px"><i class="reentry-dot ${dotCls}" aria-hidden="true"></i>${mkt} ${nameLine}</span>
-            <span style="font-size:var(--fs-sm)">${badge}</span>
+          <div class="u-display-flex u-justify-content-space-between u-align-items-baseline u-gap-s2">
+            <span class="u-weight-700 u-type-md u-display-inline-flex u-align-items-center u-gap-s2"><i class="reentry-dot ${dotCls}" aria-hidden="true"></i>${mkt} ${nameLine}</span>
+            <span class="u-type-sm">${badge}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:5px">
-            <span class="muted" style="font-size:var(--fs-xs)">距均线</span>
+          <div class="u-display-flex u-align-items-center u-gap-s2 u-margin-top-s1">
+            <span class="muted u-type-xs">距均线</span>
             <span class="reentry-bar" aria-hidden="true"><i class="${dotCls}" style="width:${barW}%"></i></span>
-            <span style="font-size:var(--fs-xs);font-family:var(--mono);font-variant-numeric:tabular-nums;color:${color};min-width:52px;text-align:right">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
+            <span class="u-type-xs u-font-family-mono u-font-variant-numeric-tabular-nums u-ink-data u-min-width-52 u-align-right" style="--data-color:${color}">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
-          <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0;margin-top:3px">
+          <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0 u-margin-top-s1">
             数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + escapeHtml(String(w.state)) : ''}
           </div>
         </div>`;
@@ -4025,7 +4025,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已结算触发样本 · <a href="briefs.html">简报</a></div>';
+      el.innerHTML = '<div class="empty-state u-type-xs">暂无已结算触发样本 · <a href="briefs.html">简报</a></div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: "改/砍这类")
@@ -4050,7 +4050,7 @@
       return `
         <div class="trig-row">
           <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
-          <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
+          <div class="trig-bar u-min-width-24" style="width:${(scale * 100).toFixed(1)}%">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>
             <div class="seg-pending" style="width:${(pendFrac * 100).toFixed(1)}%"></div>
@@ -4071,7 +4071,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无来源标注 · <a href="briefs.html">简报</a>。</div>';
+      el.innerHTML = '<div class="empty-state u-type-xs">暂无来源标注 · <a href="briefs.html">简报</a>。</div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: 哪个消息源最该降权)
@@ -4096,7 +4096,7 @@
       return `
         <div class="trig-row">
           <div class="trig-name">${escapeHtml(DRIVER_META[e.name]?.label || e.name.replaceAll("_", " "))}</div>
-          <div class="trig-bar" style="width:${(scale * 100).toFixed(1)}%; min-width:24px">
+          <div class="trig-bar u-min-width-24" style="width:${(scale * 100).toFixed(1)}%">
             <div class="seg-win" style="width:${(winFrac * 100).toFixed(1)}%"></div>
             <div class="seg-loss" style="width:${(lossFrac * 100).toFixed(1)}%"></div>
             <div class="seg-pending" style="width:${(pendFrac * 100).toFixed(1)}%"></div>
@@ -4117,7 +4117,7 @@
     if (dc && dc.bear_case_pct != null)
       bits.push(`留了反方案文 ${dc.bear_case_pct}%（${dc.with_bear_case}/${dc.decisions}）`);
     if (bits.length) el.insertAdjacentHTML("afterbegin",
-      `<div style="font-size:var(--fs-xs);margin-bottom:var(--space-2)">${bits.join(" · ")}</div>`);
+      `<div class="u-type-xs u-margin-bottom-s2">${bits.join(" · ")}</div>`);
   }
 
   // =========================================================
@@ -4140,7 +4140,7 @@
         const vol = r.underlying_vol_pct == null ? '标的样本不足，未取波动率' :
           `标的σ ${pct(r.underlying_vol_pct, 1)} · 横盘 decay ≈${pct(r.chop_drag_pct_per_month, 2)}/月 · 半年直线路径标的需 ${fmtPct(r.underlying_need_2x_6m_pct, 1)}`;
         const swap = r.swap_1x ? ` · 换 1x(${r.swap_1x}) 后需 ${fmtPct(r.underlying_need_if_1x_pct ?? r.breakeven_need_pct, 1)}` : '';
-        extra = `<div class="muted" style="font-size:var(--fs-xs);margin-top:2px">${vol}${swap}</div>`;
+        extra = `<div class="muted u-type-xs u-margin-top-s1">${vol}${swap}</div>`;
       }
       return `<div class="risk-alert ${r.leveraged ? 'high' : 'medium'}">
          <span class="icon"></span>
@@ -4216,7 +4216,7 @@
       const el = document.getElementById(`ext-region-${r.key}`);
       if (!el) return;
       const e = r.data;
-      if (!e) { el.innerHTML = `<div class="ext-name">${r.name}</div><div class="muted" style="margin-top:8px">无数据</div>`; return; }
+      if (!e) { el.innerHTML = `<div class="ext-name">${r.name}</div><div class="muted u-margin-top-s2">无数据</div>`; return; }
       const cur = e.currency;
       // 口径 = 总利润 (净化本金) — trade-invariant: 加减仓不会虚抬/虚降它，
       // 所以它的峰值才是"真·赚最多"那天。
@@ -4225,7 +4225,7 @@
       let foldRows = "";
       let profitPrimary = `
         <div class="ext-head"><span class="ext-name">${r.name}</span></div>
-        <div class="muted" style="margin-top:8px">无利润口径数据</div>`;
+        <div class="muted u-margin-top-s2">无利润口径数据</div>`;
       if (p) {
         // 一把从历史最低到历史最高的尺，当前利润标在上面。两端就是那两个极值本身，
         // 无论盈亏：港股段整段在 0 以下，尺照画，盈亏线标在尺外的那一侧。
@@ -4295,14 +4295,14 @@
           taLine = `
             <div class="ext-row"><span class="k">　持仓市值</span><span class="v">${money(mv, "USD")}</span></div>
             <div class="ext-row"><span class="k">　＋现金</span><span class="v">${cash != null ? money(cash, "USD") : "<span class='muted'>未跟踪</span>"}</span></div>
-            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent-ink)">${total != null ? money(total, "USD") : DASH}</span></div>`;
+            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v u-ink-accent-ink">${total != null ? money(total, "USD") : DASH}</span></div>`;
         }
       } else if (r.key === "hk") {
         const mv = safe(tot, "hk", "value_hkd"), cash = safe(tot, "hk", "cash_hkd");
         taLine = `
             <div class="ext-row"><span class="k">　持仓市值</span><span class="v">${money(mv, "HKD")}</span></div>
             <div class="ext-row"><span class="k">　＋现金</span><span class="v">${cash != null ? money(cash, "HKD") : "<span class='muted'>未跟踪</span>"}</span></div>
-            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v" style="color:var(--accent-ink)">${mv == null ? DASH : cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
+            <div class="ext-row"><span class="k">＝真实总资产</span><span class="v u-ink-accent-ink">${mv == null ? DASH : cash != null ? money(mv + cash, "HKD") : "<span class='muted'>需港股现金</span>"}</span></div>`;
       } else { // combined: US(市值+现金)折美元 + HK(市值+现金)折美元
         const um = safe(tot, "us", "value_usd"), uc = safe(tot, "us", "cash_usd");
         const hm = safe(tot, "hk", "value_hkd"), hc = safe(tot, "hk", "cash_hkd");
@@ -4315,7 +4315,7 @@
           taLine = `
             <div class="ext-row"><span class="k">美股总资产</span><span class="v">${money(usTot, "USD")}${uc == null ? "<small>无现金</small>" : ""}</span></div>
             <div class="ext-row"><span class="k">港股总资产≈</span><span class="v">${money(hkTotUsd, "USD")}${hc == null ? "<small>无现金</small>" : ""}</span></div>
-            <div class="ext-row"><span class="k">＝合计(USD)</span><span class="v" style="color:var(--accent-ink)">${money(usTot + hkTotUsd, "USD")}${partial ? "<small>偏低·缺现金</small>" : ""}</span></div>`;
+            <div class="ext-row"><span class="k">＝合计(USD)</span><span class="v u-ink-accent-ink">${money(usTot + hkTotUsd, "USD")}${partial ? "<small>偏低·缺现金</small>" : ""}</span></div>`;
         }
       }
       // 直接平铺金额尺、回撤与真实总资产（消灭 Risk 屏 3 个同名折叠）

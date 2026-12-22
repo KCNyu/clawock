@@ -1,3 +1,5 @@
+> **已废止（2026-12-23）** 本文仅供历史查阅。现行 Dashboard 样式以 [Dashboard CSS 规范](dashboard-css-spec.md) 为唯一依据。
+
 # Dashboard design system
 
 The standard a new component on `site/` is built from. Everything here exists as

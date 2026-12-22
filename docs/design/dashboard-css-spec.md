@@ -1,0 +1,229 @@
+# Dashboard CSS 规范 v1
+
+## 2. 设计规范（唯一实施依据）
+
+> 下文“现存”和数量指规范制定时的审查基线，验收以当前源码、计算样式和门禁为准。
+> 分段轨道用于互斥选项。独立筛选按 R-64 处理，敞口图的比例色段按 R-75 处理。
+> 编号规则 `R-xx`。每条含 **规则 / 取值 / 适用 / 禁用 / 验证**。
+> 验证列中 `GATE(C-xx)` 指新增门禁（清单见 §8），`EXIST` 指现有门禁已覆盖。
+> **任何实现偏离本规范，须先改本规范，不得在组件里就地定值。**
+
+### 2.0 真源与层级（R-01…R-05）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-01 | token 分三层且只允许向下引用 | primitive → semantic → component | 全部 CSS | 组件层反向定义 primitive；JS 里新增颜色 | GATE(C-01) |
+| R-02 | 组件规则禁止颜色字面量 | 只能 `var(--token)` | dashboard.css 组件段、index.html、全部 dashboard.*.js | `#hex`、`rgb()`、`rgba()`（data: URI 除外） | EXIST `test_a_colour_is_written_once_in_the_palette_and_named_everywhere_else`；现存 `.muted.asof-faded{color:#263848}` 属违规（V-01），白名单必须为空 |
+| R-03 | 同一语义角色有且只有一个 token | 见 §2.1–§2.6 | 全部 | 同一角色出现两个 token（如 `--card-border` 与 `--glass-border` 都表示卡外框） | GATE(C-02) |
+| R-04 | 规范文本与 CSS token 数值必须一致，规范是唯一真源 | 本文件 §2 取值为准 | `docs/design/` | 其它文档再写一套数值 | GATE(C-03)：CI 解析规范表格中的 token 值并与 `:root` 比对 |
+| R-05 | 一处改动必须同时改：CSS token → 组件 → 门禁 → 本规范 | — | 所有设计改动 | 只改组件不改 token | 评审流程 |
+
+### 2.1 色彩与语义（R-10…R-18）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-10 | **状态色固定绑定**：涨/盈利/通过/健康 = `--positive`；跌/亏损/破闸/失败 = `--negative`；需关注/软限/陈旧 = `--warning`；无结论/未知 = `--neutral` | 深 `#55D6A4`/`#F27C8C`/`#F2C06A`/`#9AAFC7`；浅 `#076F4E`/`#B0213C`/`#805000`/`#5F7289` | 全站 | 用状态色表示类别、市场、作者、强调 | EXIST `test_status_colours_have_one_name_each` |
+| R-11 | 状态色三种用法各一 token | `--positive`（图形/线/柱）、`--positive-ink`（tint 底上的文字）、`--positive-display`（唯一 headline 数字） | 同上 | display 色用在 `--fs-xxl` 以下 | GATE(C-04) |
+| R-12 | **类别色**只能 `--accent`（当前项）或 `--neutral`（其它类别） | 见 §2.9 | 市场、板块、来源、作者、标签族 | 用 `--viz-2` 紫、`--warning` 琥珀、`--positive` 给类别上色 | GATE(C-05) |
+| R-13 | **取消第二强调色**：HK 市场不再用紫色 | HK = `--text-secondary` 文字 + 字面 HK；US = `--accent` | `.ticker.region-hk`、`.mkt-card[data-mkt=hk]`、`.hero-rail-cell[data-market=hk]`、`.overview-strip-cell` | 任何「紫色 = 港股」的用法 | GATE(C-06) |
+| R-14 | tint 阶梯只有四档 | `--tint-wash` 7%（整行）、`--tint-soft` 15%（badge 底）、`--tint-strong` 35%（无字色块/条）、`--tint-edge` 40%（同色描边） | 徽章、条、行底 | 自造百分比 | EXIST `test_status_tints_come_off_the_tint_scale` |
+| R-15 | 徽章文字必须用同色 `-ink` 步 | 例：`background: color-mix(in srgb, var(--negative) var(--tint-soft), transparent); color: var(--negative-ink)` | 全部徽章 | 徽章文字用 `--negative` 本体 | EXIST `test_every_tinted_chip_meets_aa_on_every_surface_in_both_themes` |
+| R-16 | 文字三级阶梯，不用 opacity 弱化 | `--text-primary`/`--text-secondary`/`--text-tertiary` | 全部文字 | `opacity:.6`、`color:#999` | EXIST `test_no_markup_dims_text_with_inline_opacity` |
+| R-17 | 颜色不得是唯一信息载体 | 状态点 + 文字/符号；带符号数字保留 +/- | 全部 | 只靠红绿区分 | GATE(C-07) |
+| R-18 | 图表色板固定 6+1，仅在图内 | `--viz-1..6`、`--viz-warm` | ECharts/canvas | 在图外使用 viz 色 | EXIST `test_chart_colours_come_from_the_palette_too`、`test_chart_series_colours_stay_apart` |
+
+### 2.2 背景、层级与玻璃（R-20…R-27）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-20 | 画布唯一 | `--bg`（深 `#060B14`、浅 `#EDF3FB`） | `body` | 在 body 上再叠半透明色块 | 评审 |
+| R-21 | **内容面一律不透明**：`--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 全部 = `--surface-1` | 深 `#131C2B`、浅 `#FAFCFF` | 全部卡片 | 内容卡半透明、卡内卡半透明（透叠） | GATE(C-08)：内容面 token 解析后 alpha = 1 |
+| R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 菜单/浮层 `--glass-float` + `blur(10px) saturate(140%)`；③ 抽屉/提示 `blur(10px) saturate(135%)` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
+| R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
+| R-24 | 卡内块（well / 表头 / inset）用 `--fill-inset` + 1px `--border-subtle` + `--radius-sm` | 见左 | 卡内分组 | 用状态色 tint 做卡内块底 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` |
+| R-25 | 阴影只有 4 档 | `--shadow-card`（none）、`--elev-1`（抬升块）、`--elev-2`（焦点块）、`--shadow-float`（浮层）；顶栏 `--shadow-topbar`；控件 `--btn-shadow` | 见左 | `--elev-1` 与 `--elev-2` 与 `--elev-inset` 在同一元素混用；自造 box-shadow | GATE(C-10) |
+| R-26 | 抬升块只允许在 Overview 首屏且不超过 6 块 | `.verdict-deck .deck-card`、`.latest-brief-card`、`.overview-strip-cell`、`.hero-rail-cell` | Overview | 其它五页任何元素用 `--elev-1/2` | GATE(C-11) |
+| R-27 | 侧边状态色条（3px rail）只允许在 Overview 的 4 类焦点块 | 同 R-26 白名单 | Overview | Risk `#guardrail-list .risk-alert.is-elev`、其它任何块 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
+
+### 2.3 描边与圆角（R-30…R-34）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-30 | **发丝线只有 3 档** | `--card-border`（卡外框）、`--border-subtle`（同级分隔）、`--border-strong`（控件/引用块描边） | 全部 1px 线 | `--glass-border`、`--glass-border-hover`、`--glass-border-strong`、`--line-1`、`--line-2`、`--control-border`、`--field-border`、`--border`（别名）作为独立描边色 | GATE(C-13)：这 8 个 token 须合并/删除，1px 描边只能取 3 值 |
+| R-31 | 描边与阴影互斥 | 一个元素要么有 1px 描边、要么有阴影、要么皆无 | 全部 | 描边 + 投影 + 内高光三者叠加 | GATE(C-14) |
+| R-32 | 内高光只用于控件与浮层 | `--elev-inset` | 按钮、分段控件、浮层 | 内容卡 | GATE(C-14) |
+| R-33 | 焦点环唯一 | `--focus-ring` = `2px solid var(--focus)`，offset 2px；裁切容器内可用 -2px | 全部可聚焦元素 | 组件自绘 outline | EXIST `test_one_focus_ring` |
+| R-34 | 圆角阶梯固定 4 级 + 2 例外 | `--radius-sm` 6（chip/inset/徽章）、`--radius` 10（按钮/输入）、`--radius-lg` 14（卡片）、`--radius-float` 12（浮层）；例外：胶囊 999（分段控件/状态胶囊）、圆点 50% | 全部 | 0/1/2/3/4/5px 等离阶圆角 | EXIST `test_container_corners_come_off_the_corner_scale` + GATE(C-15)（现存离阶：3px×8、2px×8、4px×6、1px×3、5px×2、`14px 14px 0 0`×1） |
+
+### 2.4 字体与字号（R-40…R-46）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-40 | 字阶固定 7 级且每级唯一 | `--fs-display` clamp(38px,3.2vw,56px) / `--fs-xxl` 24px / `--fs-xl` 21px / `--fs-lg` 17px / `--fs-md` 14px / `--fs-sm` 13px / `--fs-xs` 12px | 全部 | 同 token 指向两个概念；出现第 8 级 | EXIST `test_every_font_size_is_a_step_of_the_type_scale` + GATE(C-16) |
+| R-41 | `--fs-micro` 废弃，全部并入 `--fs-xs` | 现 81 处使用 | 全部 | 新增 `--fs-micro` 用法 | GATE(C-17) |
+| R-42 | 禁止裸 px 字号与 em 相对字号 | 只用 `--fs-*` | 全部 | `.94em`（现存 `.overview-status .sb-n`）、`13.5px` 等 | GATE(C-18) |
+| R-43 | 中文不进等宽 | `--mono` 只用于纯 ASCII（ticker、日期、纯数字列）；含中文的行用 `--font` + tabular-nums | 全部 | `--mono` + 中文 | GATE(C-19) |
+| R-44 | ≥19px 的数字用 `--font` + `tabular-nums lining-nums` | 见左 | hero 数字、KPI 数字 | 大号数字用 `--mono` | 评审 |
+| R-45 | 标题层级唯一 | 卡标题 `--fs-lg`；子块头 `--fs-md`；段落/标签 `--fs-sm`/`--fs-xs` | 全部 | 同一层级出现 `--fs-md` 与 `--fs-lg` 两种标题（现存 Overview 2 个 `h3` 为 14px） | GATE(C-20) |
+| R-46 | 禁止 `text-transform: uppercase` | 标签按原文大小写 | 全部 | 任何大写化 | EXIST `test_no_label_is_uppercased` |
+
+### 2.5 间距与节奏（R-50…R-55）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-50 | 间距阶梯唯一 4px 基准 | `--space-1` 4 / `-2` 8 / `-3` 12 / `-4` 16 / `-5` 24 / `-6` 32 | 全部 margin/padding/gap | 2/3/5/6/7/10/14px 裸值（现存 gap：6px×24、5px×12、2px×11、10px×8、3px×3、7px×3） | GATE(C-21) |
+| R-51 | 卡内块间距 `--space-3`；卡间距 `--space-3`(≤1023px)/`--space-4`；分节线上 `--space-5` | 见左 | 全部 | 每页各定一套 | EXIST 布局契约测试 |
+| R-52 | 触控命中区 44px 且占用真实布局 | `--btn-h-touch` 44px，coarse/≤1023px 生效 | 全部可点元素 | 用 `::after` 假扩展到别的元素上 | EXIST `test_every_control_a_finger_can_reach_can_also_be_pressed` |
+| R-53 | 44px 的写法统一为 `var(--btn-h-touch)` | 禁裸 `44px` | 全部 | 12 条规则写裸 44px | GATE(C-22) |
+| R-54 | 数值列右对齐、等宽数字栅格 | `font-variant-numeric: tabular-nums`、`text-align: right` | 全部表格/图表数值 | 左对齐数字列 | 评审 |
+| R-55 | 一张表内行高统一 | 同一张表一种行高（Holdings 44px、Signals 36px 各自内部统一即可） | 表格 | 同表混用 36/50/52px | GATE(C-23) |
+### 2.6 控件规范（R-60…R-70）
+
+> 高度阶梯唯一来源：**sm 26 / md 30 / lg 34 / touch 44**（`--btn-h-sm/md/lg/touch`）。
+
+| ID | 角色 | 规范 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-60 | **按钮三型**：primary（填充 `--accent-soft` + `--accent-ink` 文字、无阴影）、secondary（`--surface-2` + 1px `--border-strong`）、ghost（无底无框，hover 才出 `--glass-track`） | 高 30（sm 26 / lg 34）；圆角 `--radius` 10；左右内边距 `--btn-pad-x` 6 | 全部 button | 第四种形态（自造底色/边框/阴影组合） | EXIST `test_dashboard_control_hierarchy` + GATE(C-24) |
+| R-61 | 每视图最多 1 个 primary | Overview 的「查看计划」是唯一 primary | 六页 | 同页两个同权重填充按钮 | GATE(C-25) |
+| R-62 | **卡片不是按钮**：可点击卡片（如 76px 高的 `add-chip`）用 `--radius` 10 + 1px `--border-subtle` + 无阴影，且不带 `.btn` 语义 | 见左 | 卡片式控件 | 76px 元素当按钮（无 44px 命中语义） | GATE(C-26) |
+| R-63 | **分段控件唯一形态**：胶囊 999 + 轨道 `--fill-inset` + 选中 `--glass-lens` + `--selected-ink` + 高 30 | `.mkt-seg`、`.dm-seg`、`--filter-tabs`、`.deck-dots`、`.expo-seg`、`.review-switch`、`.equity-tools` 归一 | 全部分段/切换控件 | 6 套各自实现、44px 与 30px 混用 | GATE(C-27) |
+| R-64 | **筛选 chip 与分段控件区分**：筛选 chip 是独立药丸（999px、无轨道容器）；分段控件是容器内选中项 | 高 30，触控 44 | `.filter-tab` | Holdings 44px 与 Risk 30px 并存 | GATE(C-28) |
+| R-65 | **静态标签（chip/tag/badge）唯一形态**：`--radius-sm` 6、无描边、底 `--tint-soft`、字 `-ink`、字号 `--fs-xs`、高 20–24 | `.infl-chip`、`.infl-tag`、`.infl-who`、`.tier`、`.outcome`、`.mkt-chip`、`.risk-age`、`.tr-chip`、`.dbt-lbl`、`.bear-lbl` 归一 | 全部标签 | 6 种圆角（0/3/4/6/10/999）并存 | GATE(C-29) |
+| R-66 | 状态点唯一形态 | 直径 7 实心；**仅「限位突破」用 7px 环**；禁止 18px 大点（现存 `.risk-alert.is-elev .icon` 18px 与 7px 混用） | 全部状态标记 | 实心 7px / 实心 18px / 18px 环 三形态并存 | GATE(C-30) |
+| R-67 | 表单控件 | 高 30、圆角 10、底 `--field-bg`、描边 `--border-strong`、focus `--focus-ring` | 全部 input/select | 描边用 `--control-border`（与按钮描边不同色） | EXIST `test_native_controls_audit_contracts` + R-30 |
+| R-68 | 表格 | 表头 `--fs-xs`/`--text-secondary`、粘性表头底 `--fill-inset`、行分隔 1px `--border-subtle`、数值右对齐等宽 | 全部表格 | 同页表头两种样式 | 评审 + GATE(C-31) |
+| R-69 | 顶部视图 tab | 文字 + 2px 下划线 `--accent`（或 `--accent-ink` 文字 + 下划线），高 30，触控 44 | `.tabs .tab-btn` | 玻璃透镜 + 内阴影 + 底部色带三种信号叠加 | GATE(C-32) |
+| R-70 | 卡片 | 底 `--surface-1`、1px `--card-border`、圆角 `--radius-lg` 14、内距 `--space-5` `--card-inset`、**无阴影**（除 R-26 的 Overview 抬升块） | 全部 `.card` | 卡内再放带描边的卡（卡套卡） | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33) |
+
+### 2.7 图表（R-75…R-80）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-75 | 系列色取用顺序固定 | `--viz-1`→`--viz-6` 按系列序号取；状态系列用 `--positive/--negative`；唯一对比线用 `--viz-warm` | 全部图表 | 按「好看」临时取色 | EXIST `test_chart_colours_come_from_the_palette_too` |
+| R-76 | **禁止多色渐变填充** | 单一序列 = 单一纯色；面积图渐变最多 1 档且与 `--viz-N` 同色 | 图表 | Risk「敞口与集中度」的粉→蓝渐变、恢复尺粉→绿渐变 | GATE(C-34) |
+| R-77 | 网格/零轴/图例 | 网格 1px `--border-subtle`；零轴 1px `--border-subtle`；图例 `--fs-xs` `--text-tertiary` | 图表 | 3px 或双层网格 | 评审 |
+| R-78 | 图表色必须经 `getCSS()` 读取 | 见 R-18 | `dashboard.charts.js` | 硬编码 hex（现状 0 处，保持） | EXIST |
+| R-79 | 热力图 | `--heat-up`/`--heat-down` + `--dm-mix-pos/neg`；格内数字用文字色阶梯 | 热力网格 | 深色页用与语义色不同调的暗红暗绿块 | EXIST `test_heatmap_direction_colors_follow_theme_tokens` |
+| R-80 | 图表画布与卡片同面 | 图表底 = `--surface-1`，不额外加框 | 全部图表 | 图表外再套 inset 块 | 评审 |
+
+### 2.8 深浅色映射（R-90…R-92）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-90 | **深浅同构**：两套主题只允许同名 token 取不同值，不允许某 token 只在一套主题存在 | 见 §2.9 | 全部 token | 单主题 token（现存：浅色把 `--glass-*` 覆盖为不透明值，深色却另有 12 个独立玻璃 token） | GATE(C-35)：两套 `:root` token 集合必须相同 |
+| R-91 | 语义色在两主题都存在且角色不变 | 见 §2.9 | 全部 | 浅色用不同色相表示同一语义 | EXIST |
+| R-92 | `prefers-reduced-transparency` 下玻璃转实色（现有 5810 行区块）保留并扩展到全部玻璃面 | 顶栏/浮层 → `--surface-0`/`--surface-1` + `--border-subtle` | 玻璃面 | 该分支遗漏某个玻璃面 | EXIST `test_every_frosted_surface_turns_solid_under_reduced_transparency` + GATE(C-36) |
+
+### 2.9 深浅色 token 对照表（唯一真源，实施时以本表为准）
+
+| 角色 | 深色 | 浅色 | 备注 |
+|---|---|---|---|
+| `--bg` | `#060B14` | `#EDF3FB` | 画布 |
+| `--surface-0` | `#0D1624` | `#F6F9FE` | 井/表头 |
+| `--surface-1` | `#131C2B` | `#FAFCFF` | **卡片唯一底色** |
+| `--surface-2` | `#172233` | `#FFFFFF` | 控件底 |
+| `--surface-3` | `#1D2B40` | `#E6F0FB` | 嵌套井 |
+| `--overlay` | `#24344C` | `#D9E8F6` | 浮层底 |
+| `--text-primary` / `-secondary` / `-tertiary` | `#F4F8FF` / `#B9CBE0` / `#8EA2BD` | `#0E2138` / `#344B66` / `#526882` | 三级 |
+| `--accent` / `--accent-ink` / `--accent-soft` / `--focus` | `#7CC2FF` / `#D2EBFF` / `#123150` / `#93CEFF` | `#1468C7` / `#0A4283` / `#E1EFFD` / `#1D72D6` | 唯一强调色 |
+| `--positive` / `-ink` / `-display` | `#55D6A4` / `#BFFAE5` / `#62E0B2` | `#076F4E` / `#044C37` / `#0C8360` | 语义 |
+| `--negative` / `-ink` / `-display` | `#F27C8C` / `#FFD0D6` / `#F27C8C` | `#B0213C` / `#781023` / `#BE2945` | 语义 |
+| `--warning` / `-ink` | `#F2C06A` / `#FFE9C2` | `#805000` / `#5C3600` | 语义 |
+| `--neutral` | `#9AAFC7` | `#5F7289` | 类别 |
+| `--card-border` | `rgba(156,210,255,.13)` | `rgba(28,88,150,.11)` | 卡外框 |
+| `--border-subtle` | `#263A52` | `#D6E4F2` | 分隔线 |
+| `--border-strong` | `#3B5879` | `#B4CCE3` | 控件描边 |
+| `--glass-topbar` | `rgba(6,11,20,.88)` | `rgba(237,243,251,.92)` | 真玻璃① |
+| `--glass-float` | `rgba(18,28,43,.78)` | `rgba(255,255,255,.72)` | 真玻璃② |
+| `--viz-1..6` | `#6FB9FF` `#D39BFF` `#4FD4C2` `#F3B26C` `#9C9EFF` `#A5B2C5` | `#1468C7` `#7B45B4` `#0C7C85` `#B3601F` `#5558D8` `#627386` | 仅图内 |
+| `--viz-warm` | `#F2C06A` | `#805000` | 唯一对比线（与 `--warning` 同值但不同义，不得互相定义） |
+
+深浅两套必须完全同构（R-90）：上表每个 token 在两套主题都出现且角色相同；`--glass-panel/card/deck/thin/verdict` 在两套主题都 = `--surface-1`。
+
+### 2.10 动效与 reduced-motion（R-100…R-104）
+
+| ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
+|---|---|---|---|---|---|
+| R-100 | 时长阶梯（**以代码为准，废弃旧文档的 150/240/400/1600/900**） | `--duration-press` 60 / `--duration-instant` 100 / `--duration-fast` 120 / `--duration-standard` 140 / `--duration-slide` 180 / `--duration-mark` 180 / `--duration-fold` 220 / `--duration-draw` 220 | 全部 | 规则内写裸时长 | EXIST `test_no_transition_or_entrance_invents_its_own_timing` |
+| R-101 | 缓动只有 6 种，禁止 `ease-in` 与裸 `ease` | `--ease-out`(默认) / `--ease-in-out` / `--ease-standard`(仅色与透明度) / `--ease-drawer` / `--ease-linear` / `--ease-spring` | 全部 | `transition: all` | EXIST `test_the_motion_scale_is_complete_and_nothing_eases_in` |
+| R-102 | `prefers-reduced-motion: reduce` 全局归零 | 现有全局块 `0s !important` 保留 | 全站 | 局部例外 | EXIST |
+| R-103 | 数字永不补间；变化用下划线标记（`--duration-mark` 180ms） | 见左 | 全部数值 | 数值滚动动画 | 评审 |
+| R-104 | 触摸目标 coarse 指针 44px，fine 指针不强制 | 见左 | 全部控件 | 细指针也强制 44 导致布局稀 | EXIST |
+
+### 2.11 可访问性（R-110…R-116）
+
+| ID | 规则 | 取值 | 验证 |
+|---|---|---|---|
+| R-110 | 正文对比 ≥ 4.5:1，大字/图形 ≥ 3:1（以实际所处表面计，含 tint 底） | 逐项计算 | EXIST `test_dashboard_contrast.py`（16 条） |
+| R-111 | 焦点环唯一、可见、2px + offset 2px | `--focus-ring` | EXIST `test_one_focus_ring` |
+| R-112 | 全部可点元素键盘可达可操作，状态用 ARIA 暴露（aria-sort/expanded/pressed/busy） | — | EXIST `test_dashboard_tabs_a11y.py`、`test_dashboard_motion_and_keyboard_contract.py` |
+| R-113 | 触控命中 ≥ 44px（coarse / ≤1023px） | `--btn-h-touch` | EXIST |
+| R-114 | `prefers-reduced-transparency`：玻璃转实色 | 见 R-92 | EXIST |
+| R-115 | 状态不仅靠颜色 | 见 R-17 | GATE(C-07) |
+| R-116 | `prefers-reduced-motion` 下所有动效有静态替代表现 | 见 R-102 | EXIST |
+
+### 2.12 什么该统一 / 什么允许按内容差异变化
+
+**必须统一（不允许「按页面不同」）**
+1. 所有颜色语义绑定（R-10…R-18）与深浅映射（R-90）；
+2. 表面阶梯与玻璃边界（R-20…R-27）；
+3. 发丝线 3 档、圆角阶梯、阴影 4 档（R-25、R-30…R-34）；
+4. 字阶 7 级与标题层级（R-40…R-46）；
+5. 间距阶梯与触控命中（R-50…R-53）；
+6. 按钮三型、分段控件、静态标签、状态点、表单、表格、tab 的**形态**（R-60…R-70）；
+7. 图表取色与网格/零轴/图例（R-75…R-80）；
+8. 动效时长与缓动（R-100…R-104）。
+
+**允许按内容差异变化（受控）**
+1. **密度**：表格行高可 36 / 44 / 50（按信息量），但同一张表内唯一；
+2. **图表类型与序列数**：不限制，但取色必须按 R-75 顺序；
+3. **是否折叠**：结构可折叠，折叠后形态仍须符合 R-60…R-70；
+4. **缺失数据占位**：允许「未知/—」，但占位不得使用状态色；
+5. **数值格式与单位**：属数据口径，不属 CSS；
+6. **单页 primary 的具体动作**：每视图 1 个（R-61），动作内容可变。
+---
+
+## 8. 新增门禁清单（建议写入 `tests/test_dashboard_css_conformance.py`）
+
+| 编号 | 断言 |
+|---|---|
+| C-01 | 组件规则、HTML、JS 中不出现颜色字面量（现存 `.muted.asof-faded` 必须先修） |
+| C-02 | 每个语义角色只有一个 token（不得有第二个同义 token） |
+| C-03 | `docs/design/dashboard-css-spec.md` 中的 token 值与 `:root` 完全一致 |
+| C-04 | `--positive-display`/`--negative-display` 只出现在 ≥ `--fs-xxl` 的元素上 |
+| C-05 | 类别元素（market/sector/author/source 标签）不得引用状态色或 viz 色 |
+| C-06 | 不存在「紫色 = 港股」的映射 |
+| C-07 | 状态色元素必须同时带文字或符号（无仅颜色承载） |
+| C-08 | 内容面 token 解析后 alpha = 1（不含 `--glass-topbar`/`--glass-float`） |
+| C-09 | `backdrop-filter` 只允许出现在顶栏/菜单浮层/抽屉提示三类选择器上 |
+| C-10 | `box-shadow` 取值只能来自 {none, `--shadow-card`, `--elev-1`, `--elev-2`, `--shadow-float`, `--shadow-topbar`, `--btn-shadow`} 及 4 个允许的焦点环 |
+| C-11 | `--elev-1`/`--elev-2` 只允许出现在 Overview 抬升白名单选择器上 |
+| C-12 | 侧边状态色轨只允许出现在 Overview 白名单选择器上（扩展现有 `test_no_block_carries_its_state_on_a_side_stripe`） |
+| C-13 | 1px 描边只允许 `--card-border`/`--border-subtle`/`--border-strong` 三种取值 |
+| C-14 | 同一元素不得同时有描边 + 阴影 + 内高光 |
+| C-15 | 圆角取值集合 ⊆ {6,10,12,14,999px,50%,inherit,calc(--radius - 2px)} |
+| C-16 | 7 个字号 token 两两不等 |
+| C-17 | 不存在 `--fs-micro` 用法 |
+| C-18 | 字号只能是 `--fs-*`（无裸 px、无 em） |
+| C-19 | `--mono` 元素不含中文字符 |
+| C-20 | 同一视觉层级的标题字号跨六页取集合大小 = 1 |
+| C-21 | margin/padding/gap 只取 `--space-*` 或 0（允许 calc(var(--space-*))） |
+| C-22 | 44px 只以 `var(--btn-h-touch)` 出现 |
+| C-23 | 同一张表内行高唯一 |
+| C-24 | 按钮类只允许 primary/secondary/ghost 三型组合 |
+| C-25 | 每页 primary 按钮 ≤ 1 |
+| C-26 | 高度 > 44px 的可点元素必须是卡片式控件（不得带 `.btn`） |
+| C-27 | 分段控件统一：同组元素高度、圆角（999px）、选中态底色一致 |
+| C-28 | 筛选 chip 高度跨页一致（30px 视觉 + 44px 命中） |
+| C-29 | 静态标签统一：圆角 `--radius-sm`、无描边、字号 `--fs-xs` |
+| C-30 | 状态点直径集合 = {7px}（环变体除外） |
+| C-31 | 表头样式跨表唯一 |
+| C-32 | 顶部 tab 选中信号唯一（不得同时有透镜 + 内阴影 + 色带） |
+| C-33 | 卡片内部不得出现带描边 + 阴影的子卡 |
+| C-34 | 图表填充不得使用多色渐变 |
+| C-35 | 深浅两套 `:root` token 集合完全相同 |
+| C-36 | reduced-transparency 下所有玻璃面转实色 |
+| C-37 | 同一角色类（如 `.muted`、`.sub-block`）在六页只允许一种计算样式 |
+| C-38 | JS/HTML 内联样式不含 font-size / color / margin / padding / background / border |
+
+---

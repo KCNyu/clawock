@@ -49,12 +49,12 @@ def test_heatmap_direction_colors_follow_theme_tokens():
 
 
 def test_every_font_size_is_a_step_of_the_type_scale():
-    """`dashboard.css` declares eight sizes and "no bare px" (#880). The decision
+    """`dashboard.css` declares seven sizes and "no bare px" (#880). The decision
     map had grown 10.5 / 11.5 / 12.5px steps of its own (#2339)."""
     import re
     css = (ROOT / "site" / "assets" / "css" / "dashboard.css").read_text(encoding="utf-8")
     declared = set(re.findall(r"^\s*(--fs-[a-z]+):", css, re.M))
-    assert len(declared) == 8
+    assert len(declared) == 7
     # `1px` hides text for screen readers only; `0`, `inherit` and an `em`
     # ratio set no size of their own.
     allowed = {"0", "1px", "inherit"}

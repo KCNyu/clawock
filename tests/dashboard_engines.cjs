@@ -272,13 +272,13 @@ async function holdings(page, key, width, verify) {
     assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
     if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
-    assert.equal(styles.canvas, "rgba(0, 0, 0, 0)", key);
+    assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
     if (width <= 600) {
       assert(styles.filtersInline && styles.names, key);
       assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
     }
-    assert.equal(styles.radius, "0px", key);
+    assert.equal(styles.radius, "14px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
     assert.equal(styles.rule, "1px", key);
@@ -291,11 +291,11 @@ async function holdings(page, key, width, verify) {
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
     }
     assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
-    assert.equal(styles.chip, "999px", key);
+    assert.equal(styles.chip, "6px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);
     assert.match(styles.font, /mono/i, key);
-    assert.equal(styles.digits, "normal", key);
+    assert.equal(styles.digits, "tabular-nums", key);
     assert.match(await price.getAttribute("aria-sort"), /^(ascending|descending)$/, key);
     if (width <= 900) assert(styles.overflow <= 1, key);
   }
@@ -448,9 +448,21 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       const panel = el("#panel-" + tab);
       const heat = el("#book-heat");
       const scroller = innerWidth < 1024 ? panel : document.scrollingElement;
+      // Record computed values for each view, theme, width and engine.
+      const variants = (selector, read) => [...new Set([...panel.querySelectorAll(selector)]
+        .filter(node => node.offsetWidth).map(node => read(getComputedStyle(node), node)))];
+      const roles = {
+        heading: variants(".section-group h3, .book-group h3, .hero-section h3, .card h3", s => s.fontSize),
+        chip: variants(".infl-chip,.infl-tag,.infl-who,.tier,.outcome,.mkt-chip,.tr-chip,.dbt-lbl,.bear-lbl",
+          s => [s.fontSize, s.borderRadius, s.borderTopWidth].join("/")),
+        filter: variants(".filter-tab", (s, node) =>
+          [node.offsetHeight, node.offsetHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth)].join("/")),
+        dot: variants(".risk-alert .icon", s => s.width + "/" + s.height),
+        muted: variants(".muted", s => s.color),
+      };
       scroller.scrollTop = 300;
       return {
-        ...window.vitals,
+        ...window.vitals, roles,
         contentHeight: panel.scrollHeight,
         resources: performance.getEntriesByType("resource").length,
         bytes: performance.getEntriesByType("resource").reduce((n, r) => n + r.transferSize, 0),
@@ -526,8 +538,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
       assert(await groups.evaluateAll(nodes => nodes.every(node => {
         const css = getComputedStyle(node);
-        return !node.parentElement.closest(".section-group") && css.paddingInlineStart === "0px" && css.paddingInlineEnd === "0px" &&
-          css.borderRadius === "0px" && css.backgroundColor === "rgba(0, 0, 0, 0)";
+        return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
+          css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "14px" &&
+          css.borderTopWidth === "1px" && css.boxShadow === "none" &&
+          css.backgroundColor === (css.getPropertyValue("--surface-1").trim().toLowerCase() === "#fafcff"
+            ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)");
       })), key + " " + tab);
     }
     if (["market", "plan", "reflect"].includes(tab)) {
@@ -563,6 +578,12 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.shadow, "none");
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
+      for (const [role, expected] of Object.entries({
+        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30",
+      })) {
+        const values = metrics.roles[role];
+        assert(values.every(value => value === expected), key + " " + tab + " " + role + " " + values);
+      }
       assert.deepEqual(metrics.desktop44, []);
       assert.equal(metrics.leaked, false);
       assert(metrics.methodsVisible);

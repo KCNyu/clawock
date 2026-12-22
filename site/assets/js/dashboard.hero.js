@@ -753,9 +753,8 @@
       const bars = d.map((x, i) => {
         const h = Math.max(4, Math.abs(x.v) / maxAbs * 46);
         const cls = x.v > 0 ? "up" : x.v < 0 ? "down" : "flat";
-        const pos = x.v >= 0 ? `bottom:50%` : `top:50%`;
         return `<i class="${cls}" style="--i:${i};left:${((i + 0.5) * w).toFixed(2)}%;`
-          + `width:${Math.max(1.2, w * 0.58).toFixed(2)}%;${pos};height:${h.toFixed(1)}%"></i>`;
+          + `width:${Math.max(1.2, w * 0.58).toFixed(2)}%;--bar-height:${h.toFixed(1)}%"></i>`;
       }).join("");
       const up = d.filter(x => x.v > 0).length;
       return `<div class="rc-bars" role="img" aria-label="`
@@ -998,8 +997,8 @@
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
       + [...new Set([0, hi, (hi + lo) / 2, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
-        .map(v => `<span class="hs-axis" style="top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
-      + `<span class="hs-axis end" style="top:clamp(12px, calc(${endY} ${y(last) < H / 2 ? "+" : "-"} 20px), 100% - 12px)">${heroMoney(last, "USD")}</span>`
+        .map(v => `<span class="hs-axis u-top-data" style="--data-top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
+      + `<span class="hs-axis end u-top-data" style="--data-top:clamp(12px, calc(${endY} ${y(last) < H / 2 ?"+" : "-"} 20px), 100% - 12px)">${heroMoney(last, "USD")}</span>`
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
       + ` aria-valuemin="0" aria-valuemax="${vals.length - 1}"`
       + ` aria-valuenow="${vals.length - 1}"`
@@ -1687,10 +1686,11 @@
     if (!hasComputedShape || g.computed === false || g.error) {
       targets.forEach(({ countEl, dirEl, listEl }) => {
         countEl.textContent = '算不出';
-        countEl.style.color = 'var(--warning)';
+        countEl.classList.remove('u-ink-positive');
+        countEl.classList.add('u-ink-warning');
         if (dirEl) dirEl.textContent = dirEl.title = '风控数据计算失败，本次不作“无触发”判断。';
         listEl.innerHTML = '<div class="risk-alert medium"><span class="icon"></span>'
-          + '<div><strong>风控卡不可用</strong><div class="muted" style="font-size:var(--fs-xs);margin-top:2px">'
+          + '<div><strong>风控卡不可用</strong><div class="muted u-type-xs u-margin-top-s1">'
           + '等待下次数据刷新重算</div></div></div>';
       });
       return;
@@ -1705,7 +1705,7 @@
       const cls = SEV_CLASSES.has(sev) ? sev : 'high';
       return `<div class="risk-alert ${cls}">
          <span class="icon">${icon}</span>
-         <div><strong>${escapeHtml(detail || '')}</strong>${action ? `<div class="muted" style="font-size:var(--fs-xs);margin-top:2px">→ ${escapeHtml(action)}</div>` : ''}</div>
+         <div><strong>${escapeHtml(detail || '')}</strong>${action ? `<div class="muted u-type-xs u-margin-top-s1">→ ${escapeHtml(action)}</div>` : ''}</div>
        </div>`;
     };
     const rows = [
@@ -1723,7 +1723,8 @@
       (SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0));
     targets.forEach(({ countEl, dirEl, listEl, compact }) => {
       countEl.textContent = `${n} 项触发`;
-      countEl.style.color = n ? '' : 'var(--positive)';
+      countEl.classList.remove('u-ink-warning');
+      countEl.classList.toggle('u-ink-positive', !n);
       if (dirEl) {
         // directive 是写给模型的处方（Judge 段要怎么回应），页面只印它的第一句——
         // 触发了什么；处方本身留在简报里。
@@ -1742,7 +1743,7 @@
       const tail = hidden
         ? `<div class="overview-gates-more">另有 ${hidden} 项未列出</div>` : '';
       listEl.innerHTML = (html && html + tail)
-        || '<div class="muted" style="font-size:var(--fs-sm)">仓位/单因子/杠杆均在阈值内</div>';
+        || '<div class="muted u-type-sm">仓位/单因子/杠杆均在阈值内</div>';
     });
   }
 
@@ -1768,9 +1769,9 @@
       const label = days == null ? DASH : months[days] || ('+' + days + '日');
       const upside = finiteNumber(point.breakeven_upside_pct);
       const color = upside == null ? 'var(--neutral)' : above ? 'var(--text-secondary)' : 'var(--positive)';
-      return `<tr><td style="padding:4px 8px">${label}</td>
-        <td style="padding:4px 8px;text-align:right">${cost}</td>
-        <td style="padding:4px 8px;text-align:right;color:${color}">${pct(upside, 1)}</td></tr>`;
+      return `<tr><td class="u-padding-s1-s2">${label}</td>
+        <td class="u-padding-s1-s2 u-align-right">${cost}</td>
+        <td class="u-padding-s1-s2 u-align-right u-ink-data" style="--data-color:${color}">${pct(upside, 1)}</td></tr>`;
     };
     const cny = (v, d = 0) => (num(v, d) === DASH ? DASH : '¥' + num(v, d));
     const signedCny = (v) => (num(v) === DASH ? DASH : (Number(v) < 0 ? MINUS : '+') + '¥' + num(Math.abs(Number(v))));
@@ -1788,28 +1789,28 @@
     document.getElementById('gold-sub').textContent = `${g.fund_code} · ${stripEmoji(g.fund_name)}`;
 
     document.getElementById('gold-hero').innerHTML =
-      `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 12px">
-         <span style="font-size:var(--fs-xxl);font-weight:700">${cny(g.current_value)}</span>
-         <span style="font-size:var(--fs-lg);font-weight:700;color:${pnlColor}">${pnlPctText}</span>
-         <span style="font-size:var(--fs-md);color:${pnlColor}">${signedCny(pnlAbs)}</span>
+      `<div class="u-display-flex u-align-items-baseline u-gap-s3 u-flex-wrap-wrap u-margin-s1-0-s3">
+         <span class="u-type-xxl u-weight-700">${cny(g.current_value)}</span>
+         <span class="u-type-lg u-weight-700 u-ink-data" style="--data-color:${pnlColor}">${pnlPctText}</span>
+         <span class="u-type-md u-ink-data" style="--data-color:${pnlColor}">${signedCny(pnlAbs)}</span>
        </div>`;
 
     const navChg = finiteNumber(g.nav_change_pct);
     const navChgStr = navChg == null ? '' :
-      ` <span style="color:${navChg >= 0 ? 'var(--positive)' : 'var(--negative)'};font-size:var(--fs-xs)">${navChg >= 0 ? '+' : ''}${fixed(navChg, 2)}%</span>`;
-    const cell = (label, val) => `<div style="flex:1 1 30%;min-width:90px;margin:5px 0">
-        <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">${label}</div>
-        <div style="font-size:var(--fs-lg);font-weight:700;margin-top:1px">${val}</div></div>`;
+      ` <span class="u-ink-data u-type-xs" style="--data-color:${navChg >= 0 ? 'var(--positive)' : 'var(--negative)'}">${navChg >= 0 ? '+' : ''}${fixed(navChg, 2)}%</span>`;
+    const cell = (label, val) => `<div class="u-flex-1-1-30 u-min-width-90 u-margin-s1-0">
+        <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0">${label}</div>
+        <div class="u-type-lg u-weight-700 u-margin-top-s1">${val}</div></div>`;
     const principalVal = finiteNumber(g.principal_effective) ?? finiteNumber(g.principal_invested);
     const dailyVal = finiteNumber(g.daily_amount);
     document.getElementById('gold-stats').innerHTML =
-      `<div style="display:flex;flex-wrap:wrap;gap:2px 8px;padding:8px 0;border-top:1px solid var(--border-subtle)">
+      `<div class="u-display-flex u-flex-wrap-wrap u-gap-s1-s2 u-padding-s2-0 u-divider-top">
         ${cell('累计投入', cny(principalVal))}
         ${cell('平均成本', num(g.avg_cost, 4))}
         ${cell('当前净值', num(g.nav, 4) + navChgStr)}
         ${aboveWater
-          ? cell('成本线上方', `<span style="color:var(--positive)">+${num(-bePct, 1)}%</span>`)
-          : cell('回本需涨', `<span style="color:var(--warning)">${bePct == null ? DASH : '+' + num(bePct, 1) + '%'}</span>`)}
+          ? cell('成本线上方', `<span class="u-ink-positive">+${num(-bePct, 1)}%</span>`)
+          : cell('回本需涨', `<span class="u-ink-warning">${bePct == null ? DASH : '+' + num(bePct, 1) + '%'}</span>`)}
         ${cell('已投', `${withUnit(g.days_invested, ' 交易日')}`)}
         ${cell('约定投', `${withUnit(g.installments_est, ' 笔')} ×${cny(dailyVal)}`)}
       </div>`;
@@ -1819,7 +1820,7 @@
     if (goldDomestic) {
       if (!dg || finiteNumber(dg.price_cny_g) == null) {
         goldDomestic.innerHTML =
-          `<div role="status" style="margin:12px 0 4px;padding:10px 12px;border-radius:6px;border:1px solid color-mix(in srgb,var(--warning) 25%,transparent);color:var(--warning);font-size:var(--fs-xs)">
+          `<div role="status" class="u-margin-s3-0-s1 u-padding-s2-s3 u-rounded u-outline u-ink-warning u-type-xs">
              上金所 Au99.99 暂无有效行情
            </div>`;
       } else {
@@ -1830,24 +1831,24 @@
         const dgAbove = dgBePct != null && dgBePct <= 0;
         const dgBeColor = dgAbove ? 'var(--positive)' : 'var(--warning)';
         const dgBeTxt = dgAbove
-          ? `成本线上方 <b style="color:${dgBeColor}">${num(-dgBePct, 2)}%</b>`
-          : `距回本 <b style="color:${dgBeColor}">${dgBePct == null ? DASH : '+' + num(dgBePct, 2) + '%'}</b>`;
+          ? `成本线上方 <b class="u-ink-data" style="--data-color:${dgBeColor}">${num(-dgBePct, 2)}%</b>`
+          : `距回本 <b class="u-ink-data" style="--data-color:${dgBeColor}">${dgBePct == null ? DASH : '+' + num(dgBePct, 2) + '%'}</b>`;
         const dgLow = finiteNumber(dg.low_cny_g);
         const dgHigh = finiteNumber(dg.high_cny_g);
         goldDomestic.innerHTML =
-          `<div class="inset-block" style="margin:12px 0 4px;padding:12px">
-             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国内基准 · 上金所 Au99.99 现货</div>
-             <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin-top:7px">
-               <div><div class="muted" style="font-size:var(--fs-micro)">上金所 Au99.99 收盘</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">${cny(dg.price_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
-               <div class="muted" aria-hidden="true" style="padding-bottom:4px">→</div>
-               <div><div class="muted" style="font-size:var(--fs-micro)">真持仓映射回本</div><div style="font-size:var(--fs-xl);font-weight:700;color:${dgBeColor};white-space:nowrap">${cny(dg.breakeven_cny_g, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/克</span></div></div>
+          `<div class="inset-block u-margin-s3-0-s1 u-padding-s3">
+             <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0">国内基准 · 上金所 Au99.99 现货</div>
+             <div class="u-display-grid u-comparison-grid u-align-items-end u-gap-s2 u-margin-top-s2">
+               <div><div class="muted u-type-xs">上金所 Au99.99 收盘</div><div class="u-type-xl u-weight-700 u-white-space-nowrap">${cny(dg.price_cny_g, 2)}<span class="u-type-xs u-ink-text-secondary">/克</span></div></div>
+               <div class="muted u-padding-bottom-s1" aria-hidden="true">→</div>
+               <div><div class="muted u-type-xs">真持仓映射回本</div><div class="u-type-xl u-weight-700 u-ink-data u-white-space-nowrap" style="--data-color:${dgBeColor}">${cny(dg.breakeven_cny_g, 2)}<span class="u-type-xs u-ink-text-secondary">/克</span></div></div>
              </div>
-             <div class="muted" style="font-size:var(--fs-xs);margin-top:7px;text-transform:none;letter-spacing:0">
+             <div class="muted u-type-xs u-margin-top-s2 u-text-transform-none u-letter-spacing-0">
                ${dgBeTxt}
-               ${dchg == null ? '' : ` · 当日 <b style="color:${dcolor}">${dchg >= 0 ? '+' : ''}${num(dchg, 2)}%</b>`}
+               ${dchg == null ? '' : ` · 当日 <b class="u-ink-data" style="--data-color:${dcolor}">${dchg >= 0 ? '+' : ''}${num(dchg, 2)}%</b>`}
                ${dgLow != null && dgHigh != null ? ` · 日内 ${cny(dgLow, 0)}~${cny(dgHigh, 0)}` : ''}
              </div>
-             <div class="muted" style="font-size:var(--fs-micro);margin-top:4px;text-transform:none;letter-spacing:0">
+             <div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
                ${escapeHtml(dg.date || '')} 收盘 · 上金所${retained ? ' · 本次抓取失败，沿用上次有效值' : ''}
              </div>
            </div>`;
@@ -1862,7 +1863,7 @@
       else {
         const xchg = finiteNumber(ld.xau_change_pct);
         const xcolor = (xchg == null ? 'var(--neutral)' : (xchg >= 0 ? 'var(--positive)' : 'var(--negative)'));
-        const xchgStr = xchg == null ? '' : ` · 当日 <span style="color:${xcolor};font-size:var(--fs-xs)">${xchg >= 0 ? '+' : ''}${fixed(xchg, 2)}%</span>`;
+        const xchgStr = xchg == null ? '' : ` · 当日 <span class="u-ink-data u-type-xs" style="--data-color:${xcolor}">${xchg >= 0 ? '+' : ''}${fixed(xchg, 2)}%</span>`;
         const navVal = finiteNumber(g.nav);
         const avgCostVal = finiteNumber(g.avg_cost);
         const fundBeXau = finiteNumber(ld.fund_breakeven_usd_oz)
@@ -1871,34 +1872,33 @@
         const fundAbove = fundBePct != null && fundBePct <= 0;
         const fundBeColor = fundAbove ? 'var(--positive)' : 'var(--warning)';
         const fundBeTxt = fundAbove
-          ? `成本线上方 <b style="color:${fundBeColor}">${num(-fundBePct, 2)}%</b>`
-          : `距回本 <b style="color:${fundBeColor}">${fundBePct == null ? DASH : '+' + num(fundBePct, 2) + '%'}</b>`;
+          ? `成本线上方 <b class="u-ink-data" style="--data-color:${fundBeColor}">${num(-fundBePct, 2)}%</b>`
+          : `距回本 <b class="u-ink-data" style="--data-color:${fundBeColor}">${fundBePct == null ? DASH : '+' + num(fundBePct, 2) + '%'}</b>`;
         const spotSrcCn = ld.spot_source === 'swissquote_bbo_xau'
           ? 'Swissquote BBO'
           : (ld.spot_source === 'tencent_hf_xau' ? '腾讯 hf_XAU' : '');
         const spotMeta = [ld.xau_date ? `${escapeHtml(ld.xau_date)}` : '', spotSrcCn].filter(Boolean).join(' · ');
         let html =
-          `<div class="inset-block" style="margin:12px 0 4px;padding:8px 12px">
-             <div class="muted" style="font-size:var(--fs-micro);text-transform:none;letter-spacing:0">国际辅助 · 伦敦金现货 XAU/USD${spotMeta ? `（${spotMeta}）` : ''}</div>
-             <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;margin-top:7px">
-               <div><div class="muted" style="font-size:var(--fs-micro)">伦敦金现货 XAU/USD</div><div style="font-size:var(--fs-xl);font-weight:700;white-space:nowrap">$${num(ld.xau_usd, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
-               <div class="muted" aria-hidden="true" style="padding-bottom:4px">→</div>
-               <div><div class="muted" style="font-size:var(--fs-micro)">按当前汇率/价差回本</div><div style="font-size:var(--fs-xl);font-weight:700;color:${fundBeColor};white-space:nowrap">$${num(fundBeXau, 2)}<span style="font-size:var(--fs-xs);color:var(--text-secondary)">/oz</span></div></div>
+          `<div class="inset-block u-margin-s3-0-s1 u-padding-s2-s3">
+             <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0">国际辅助 · 伦敦金现货 XAU/USD${spotMeta ? `（${spotMeta}）` : ''}</div>
+             <div class="u-display-grid u-comparison-grid u-align-items-end u-gap-s2 u-margin-top-s2">
+               <div><div class="muted u-type-xs">伦敦金现货 XAU/USD</div><div class="u-type-xl u-weight-700 u-white-space-nowrap">$${num(ld.xau_usd, 2)}<span class="u-type-xs u-ink-text-secondary">/oz</span></div></div>
+               <div class="muted u-padding-bottom-s1" aria-hidden="true">→</div>
+               <div><div class="muted u-type-xs">按当前汇率/价差回本</div><div class="u-type-xl u-weight-700 u-ink-data u-white-space-nowrap" style="--data-color:${fundBeColor}">$${num(fundBeXau, 2)}<span class="u-type-xs u-ink-text-secondary">/oz</span></div></div>
              </div>
-             <div class="muted" style="font-size:var(--fs-xs);margin-top:5px;text-transform:none;letter-spacing:0">
+             <div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
                ${fundBeTxt}${xchgStr}
                ${ld.xau_high != null && ld.xau_low != null ? ` · 日内 ${num(ld.xau_low, 0)}~${num(ld.xau_high, 0)}` : ''}
                · USDCNY ${num(ld.usdcny, 4)}
              </div>`;
         const historyLabel = ld.hist_summary || '伦敦金历史详情';
-        const historyStyle = 'font-size:var(--fs-micro);margin-top:4px;text-transform:none;letter-spacing:0';
         if (ld.hist_advisory) {
-          html += `<details class="fold-inline" style="${historyStyle}">
+          html += `<details class="fold-inline u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
             <summary>${escapeHtml(historyLabel)}</summary>
-            <div style="margin-top:4px">${escapeHtml(ld.hist_advisory)}</div>
+            <div class="u-margin-top-s1">${escapeHtml(ld.hist_advisory)}</div>
           </details>`;
         } else if (ld.hist_summary) {
-          html += `<div class="muted" style="${historyStyle}">${escapeHtml(historyLabel)}</div>`;
+          html += `<div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">${escapeHtml(historyLabel)}</div>`;
         }
         const de = ld.dca_equiv;
         if (de && finiteNumber(de.avg_cost_usd_oz) != null) {
@@ -1910,21 +1910,21 @@
           const isStaleDe = de.stale === true;
           const summaryTag = isStaleDe ? ` · 已过期（${dateNote}）` : '';
           const estimateBlock = isStaleDe
-            ? `<div role="status" style="margin-bottom:6px;padding:6px 8px;border-radius:4px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning);font-size:var(--fs-micro)">此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
-            : ((de.stale === undefined || de.as_of) ? `<div class="muted" style="font-size:var(--fs-micro)">${dateNote}</div>` : '');
+            ? `<div role="status" class="u-margin-bottom-s2 u-padding-s2-s2 u-rounded u-outline u-ink-warning u-type-xs">此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
+            : ((de.stale === undefined || de.as_of) ? `<div class="muted u-type-xs">${dateNote}</div>` : '');
           html +=
-            `<details class="fold-inline" style="margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--warning) 28%,transparent)">
+            `<details class="fold-inline u-margin-top-s2 u-padding-top-s2 u-divider-dashed">
                <summary>模拟对照 · 若每个基金交易日直接买伦敦金${summaryTag}</summary>
-               <div style="margin-top:6px">
+               <div class="u-margin-top-s2">
                ${estimateBlock}
-               <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px">
-                 <span style="font-size:var(--fs-lg);font-weight:700">${usd(de.avg_cost_usd_oz)}<span style="font-size:var(--fs-xs);font-weight:600;color:var(--text-secondary)">/oz</span></span>
-                 <span style="font-size:var(--fs-sm);font-weight:700;color:var(--text-secondary)">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>
+               <div class="u-display-flex u-align-items-baseline u-gap-s2 u-flex-wrap-wrap u-margin-top-s1">
+                 <span class="u-type-lg u-weight-700">${usd(de.avg_cost_usd_oz)}<span class="u-type-xs u-weight-600 u-ink-text-secondary">/oz</span></span>
+                 <span class="u-type-sm u-weight-700 u-ink-text-secondary">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>
                </div>
-               <div class="muted" style="font-size:var(--fs-xs);margin-top:3px;text-transform:none;letter-spacing:0">
-                 模拟所用伦敦金现货 <b style="color:var(--text-primary)">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b style="color:${beColor}">${pct(be)}</b>
+               <div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
+                 模拟所用伦敦金现货 <b class="u-ink-text-primary">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b class="u-ink-data" style="--data-color:${beColor}">${pct(be)}</b>
                  ${de.principal_cny != null ? `· 模拟投入 ${cny(de.principal_cny)}${finiteNumber(de.days) == null ? '' : ` / ${withUnit(de.days, ' 次')}`}` : ''}
-                 ${de.current_value_cny != null ? `· 模拟现值 <b style="color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
+                 ${de.current_value_cny != null ? `· 模拟现值 <b class="u-ink-data" style="--data-color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
                </div>
              </div>`;
           const lproj = (de.projection || []).filter(p => p && p.avg_cost_usd_oz != null);
@@ -1933,9 +1933,9 @@
             const deAbove = be != null && be <= 0;
             const lrows = lproj.map(p => projectionRow(p, usd(p.avg_cost_usd_oz, 0), deAbove)).join('');
             html +=
-              `<div class="muted" style="font-size:var(--fs-micro);margin:8px 0 2px;text-transform:none;letter-spacing:0">若金价/汇率不动、继续每日定投 → 持金成本 $/oz ${lDir}</div>
-               <table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse">
-                 <tr class="muted" style="font-size:var(--fs-micro)"><th scope="col" style="padding:4px 8px;text-align:left;font-weight:inherit">继续</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">均成本/oz</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">距成本线</th></tr>
+              `<div class="muted u-type-xs u-margin-s2-0-s1 u-text-transform-none u-letter-spacing-0">若金价/汇率不动、继续每日定投 → 持金成本 $/oz ${lDir}</div>
+               <table class="u-type-sm u-border-collapse-collapse" style="width:100%">
+                 <tr class="muted u-type-xs"><th scope="col" class="u-padding-s1-s2 u-align-left u-weight-inherit">继续</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">均成本/oz</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">距成本线</th></tr>
                ${lrows}</table>`;
           }
           html += `</div></details>`;
@@ -1952,14 +1952,14 @@
           const fLast = cs[cs.length - 1][1], lLast = cs[cs.length - 1][2];
           const fColor = fLast >= 100 ? 'var(--positive)' : 'var(--negative)';
           html +=
-            `<svg role="img" aria-label="伦敦金与基金的归一化走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:8px">
+            `<svg role="img" aria-label="伦敦金与基金的归一化走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" class="u-margin-top-s2">
                <line x1="0" y1="${y(100).toFixed(1)}" x2="${W}" y2="${y(100).toFixed(1)}" stroke="var(--border-subtle)" stroke-width="0.8" stroke-dasharray="2 2"/>
                <polyline points="${lineL}" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
                <polyline points="${lineF}" fill="none" stroke="${fColor}" stroke-width="1.6" stroke-dasharray="4 2"/>
              </svg>
-             <div class="muted" style="font-size:var(--fs-micro);display:flex;justify-content:space-between;text-transform:none;letter-spacing:0;margin-top:1px">
-               <span style="color:var(--warning)">伦敦金 ${lLast >= 100 ? '+' : ''}${num(lLast - 100, 1)}%</span>
-               <span style="color:${fColor}">你的基金 ${fLast >= 100 ? '+' : ''}${num(fLast - 100, 1)}%</span>
+             <div class="muted u-type-xs u-display-flex u-justify-content-space-between u-text-transform-none u-letter-spacing-0 u-margin-top-s1">
+               <span class="u-ink-warning">伦敦金 ${lLast >= 100 ? '+' : ''}${num(lLast - 100, 1)}%</span>
+               <span class="u-ink-data" style="--data-color:${fColor}">你的基金 ${fLast >= 100 ? '+' : ''}${num(fLast - 100, 1)}%</span>
                <span>起投=100</span>
              </div>`;
         }
@@ -1985,15 +1985,15 @@
       const lastV = hist[hist.length - 1][1];
       const costColor = aboveWater ? 'var(--positive)' : 'var(--warning)';
       sp.innerHTML =
-        `<svg role="img" aria-label="黄金基金净值走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="margin-top:4px">
+        `<svg role="img" aria-label="黄金基金净值走势" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" class="u-margin-top-s1">
           ${avgY != null ? `<line x1="0" y1="${avgY.toFixed(1)}" x2="${W}" y2="${avgY.toFixed(1)}" stroke="${costColor}" stroke-width="1" stroke-dasharray="3 2" opacity="0.7"/>` : ''}
           <polyline points="${pts}" fill="none" stroke="var(--warning)" stroke-width="1.6"/>
           <circle cx="${x(startIdx).toFixed(1)}" cy="${y(hist[startIdx][1]).toFixed(1)}" r="2.6" fill="var(--accent)"/>
           <circle cx="${x(hist.length - 1).toFixed(1)}" cy="${y(lastV).toFixed(1)}" r="2.6" fill="${pnlColor}"/>
         </svg>
-        <div class="muted" style="font-size:var(--fs-micro);display:flex;justify-content:space-between;text-transform:none;letter-spacing:0">
-          <span style="color:var(--accent)">${startInWindow ? `${hist[startIdx][0]} 起投` : `窗口自 ${hist[0][0]}`} ${num(hist[startIdx][1], 3)}</span>
-          <span style="color:${costColor}">成本线 ${num(avg, 3)}</span>
+        <div class="muted u-type-xs u-display-flex u-justify-content-space-between u-text-transform-none u-letter-spacing-0">
+          <span class="u-ink-accent">${startInWindow ? `${hist[startIdx][0]} 起投` : `窗口自 ${hist[0][0]}`} ${num(hist[startIdx][1], 3)}</span>
+          <span class="u-ink-data" style="--data-color:${costColor}">成本线 ${num(avg, 3)}</span>
           <span>区间 ${num(lo, 3)}~${num(hi, 3)}</span>
         </div>`;
     } else { sp.innerHTML = ''; }
@@ -2004,8 +2004,8 @@
       const rows = proj.map(p => projectionRow(p, num(p.avg_cost, 3), aboveWater)).join('');
       document.getElementById('gold-proj').innerHTML =
         `<details class="fold-inline"><summary>定投摊薄测算 · 成本线${projDir}（${proj.length} 档）</summary>` +
-        `<table style="width:100%;font-size:var(--fs-sm);border-collapse:collapse;margin-top:4px">` +
-        `<tr class="muted" style="font-size:var(--fs-micro)"><th scope="col" style="padding:4px 8px;text-align:left;font-weight:inherit">继续</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">平均成本</th><th scope="col" style="padding:4px 8px;text-align:right;font-weight:inherit">距成本线</th></tr>` +
+        `<table class="u-type-sm u-border-collapse-collapse u-margin-top-s1" style="width:100%">` +
+        `<tr class="muted u-type-xs"><th scope="col" class="u-padding-s1-s2 u-align-left u-weight-inherit">继续</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">平均成本</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">距成本线</th></tr>` +
         `${rows}</table></details>`;
     } else { document.getElementById('gold-proj').innerHTML = ''; }
 

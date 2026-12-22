@@ -58,12 +58,11 @@ belongs here.
   visual rules and the tests that enforce them.
 - [`dashboard-decisions.md`](design/dashboard-decisions.md) — decision paths, section access and layout tokens for all six dashboard views.
 - [`dashboard-workspace.md`](design/dashboard-workspace.md) — holding-level field audit, shared comparisons and interaction contracts.
-- [`dashboard-design-md-redesign.md`](design/dashboard-design-md-redesign.md) — brand design-system synthesis (`stringers/design-md`), warm broadsheet & warm obsidian token spec, and rollback anchor.
-- [`dashboard-glass-and-subtraction.md`](design/dashboard-glass-and-subtraction.md) — iOS 26 Liquid Glass layered material system, performance boundaries, and same-kind board consolidation map.
-- [`dashboard-aurora-glass.md`](design/dashboard-aurora-glass.md) — the current Aurora Glass system: sky/ink canvases, opaque sheets, glass chrome, overlay site menu and its browser contract.
-- [`design-system.md`](design/design-system.md) — the dashboard's colour layers
-  (semantic vs. everything else), motion scale, component recipes and the list of
-  what a new component may not do, each with the gate that checks it.
+- [`dashboard-css-spec.md`](design/dashboard-css-spec.md) defines the Dashboard CSS tokens, components and conformance checks.
+- Historical references include the [redesign](design/dashboard-design-md-redesign.md),
+  [glass study](design/dashboard-glass-and-subtraction.md),
+  [Aurora Glass](design/dashboard-aurora-glass.md) and
+  [former design system](design/design-system.md).
 - [`workbench-type.md`](design/workbench-type.md) — the Workbench's one type
   table (page/row/metric/meta/chip/button/tab/badge roles), the no-literal
   audit, and the host token gap it declares.
