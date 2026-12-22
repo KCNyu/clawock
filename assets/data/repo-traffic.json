@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T09:36:26Z",
+  "generated_at": "2026-12-22T10:44:35Z",
   "repo": "KCNyu/clawock",
   "note": "views/clones are per-day series merged across runs. referrers/paths are 14-day aggregates captured as dated snapshots and must not be summed or differenced as daily values.",
   "views": [
@@ -672,6 +672,21 @@
       "timestamp": "2026-12-18T00:00:00Z",
       "count": 15,
       "uniques": 15
+    },
+    {
+      "timestamp": "2026-12-19T00:00:00Z",
+      "count": 10,
+      "uniques": 9
+    },
+    {
+      "timestamp": "2026-12-20T00:00:00Z",
+      "count": 44,
+      "uniques": 30
+    },
+    {
+      "timestamp": "2026-12-21T00:00:00Z",
+      "count": 25,
+      "uniques": 19
     }
   ],
   "clones": [
@@ -1344,6 +1359,21 @@
       "timestamp": "2026-12-18T00:00:00Z",
       "count": 1125,
       "uniques": 159
+    },
+    {
+      "timestamp": "2026-12-19T00:00:00Z",
+      "count": 1720,
+      "uniques": 169
+    },
+    {
+      "timestamp": "2026-12-20T00:00:00Z",
+      "count": 2048,
+      "uniques": 188
+    },
+    {
+      "timestamp": "2026-12-21T00:00:00Z",
+      "count": 2604,
+      "uniques": 213
     }
   ],
   "referrers_snapshots": [
@@ -2426,6 +2456,27 @@
           "referrer": "github.com",
           "count": 11,
           "uniques": 7
+        }
+      ]
+    },
+    {
+      "captured_at": "2026-12-22T10:44:35Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "referrer": "github.com",
+          "count": 42,
+          "uniques": 35
+        },
+        {
+          "referrer": "Google",
+          "count": 13,
+          "uniques": 12
+        },
+        {
+          "referrer": "chat.zalo.me",
+          "count": 1,
+          "uniques": 1
         }
       ]
     }
@@ -4872,6 +4923,72 @@
           "uniques": 2
         }
       ]
+    },
+    {
+      "captured_at": "2026-12-22T10:44:35Z",
+      "window_days": 14,
+      "rows": [
+        {
+          "path": "/KCNyu/clawock",
+          "title": "Overview",
+          "count": 60,
+          "uniques": 48
+        },
+        {
+          "path": "/KCNyu/clawock/commit/26fc2d5d3389db2fe4dbcf20ee624b1fd264e469",
+          "title": "/commit/26fc2d5d3389db2fe4dbcf20ee624b1fd264e469",
+          "count": 24,
+          "uniques": 22
+        },
+        {
+          "path": "/KCNyu/clawock/pull/4378",
+          "title": "/pull/4378",
+          "count": 8,
+          "uniques": 6
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/README.zh.md",
+          "title": "/blob/master/README.zh.md",
+          "count": 4,
+          "uniques": 4
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/scrapling/SKILL.md",
+          "title": "/blob/master/skills/scrapling/SKILL.md",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/pull/1437",
+          "title": "/pull/1437",
+          "count": 3,
+          "uniques": 3
+        },
+        {
+          "path": "/KCNyu/clawock/tree/master",
+          "title": "/tree/master",
+          "count": 3,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/pull/4378/commits",
+          "title": "/pull/4378/commits",
+          "count": 3,
+          "uniques": 1
+        },
+        {
+          "path": "/KCNyu/clawock/blob/HEAD/skills/portfolio-risk-review/SKILL.md",
+          "title": "/blob/HEAD/skills/portfolio-risk-review/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        },
+        {
+          "path": "/KCNyu/clawock/blob/master/skills/serenity-skill/SKILL.md",
+          "title": "/blob/master/skills/serenity-skill/SKILL.md",
+          "count": 2,
+          "uniques": 2
+        }
+      ]
     }
   ],
   "authority_snapshots": [
@@ -5110,6 +5227,13 @@
       "captured_at": "2026-12-19T09:36:26Z",
       "stargazers": 28,
       "forks": 0,
+      "watchers": 0,
+      "open_issues": 0
+    },
+    {
+      "captured_at": "2026-12-22T10:44:35Z",
+      "stargazers": 28,
+      "forks": 1,
       "watchers": 0,
       "open_issues": 0
     }
@@ -5558,6 +5682,19 @@
         "downloads": 1053,
         "start": "2026-11-18",
         "end": "2026-12-17"
+      }
+    },
+    {
+      "captured_at": "2026-12-22T10:44:35Z",
+      "pypi": {
+        "last_day": 8,
+        "last_month": 383,
+        "last_week": 59
+      },
+      "npm": {
+        "downloads": 1031,
+        "start": "2026-11-22",
+        "end": "2026-12-21"
       }
     }
   ]
