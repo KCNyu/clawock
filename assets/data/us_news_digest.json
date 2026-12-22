@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T21:23:11.967638+00:00",
+  "generated_at": "2026-12-22T19:47:22.020096+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,15 +14,63 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **CRCL**：Circle 成为 Palantir 与 Quicknode 数据协作项目首个稳定币设计伙伴，聚焦欺诈检测和审计准备，未披露合同金额。  \n  **持仓含义**：对 kcn 的 CRCL 持仓偏正面，支持机构级 USDC 基础设施叙事，但暂不能映射为收入或盈利上修。\n- **RKLB**：Rocket Lab 将用 Electron 发射 NASA LOXSAT，验证液氧长期储存及低温推进剂管理。  \n  **持仓含义**：kcn 通过 **RKLX** 持有 RKLB；RKLX 的 **2x** 杠杆会放大任务信誉利好及发射不及预期的波动，且本次未披露合同金额。\n- **RKLB / SPCX**：AT&T、Verizon、T-Mobile 合资平台选定 AST SpaceMobile 为首个战略直连卫星伙伴，消息带动包括 RKLB 在内的太空股。  \n  **持仓含义**：**RKLX（2x）**主要获得板块情绪支撑，RKLB 暂无直接订单；**SPCH（2x）**对应 SPCX 面临 Starlink 潜在竞争压力，但尚无流量替代确认，两只 ETF 的 2x 均会放大波动。\n- **SPCX**：JPMorgan 看至 SpaceX 2027 年 $500，核心依据是报道所称 AI compute 收入已高于火箭和 Starlink。  \n  **持仓含义**：对 kcn 通过 **SPCH** 持有的 SPCX 属 AI 算力重估催化，但属于分析师情景而非公司指引；SPCH 的 **2x** 会放大估值扩张及回撤。\n- **CRCL**：ARK 在加密股回调中削减 CRCL，Wood 称本应卖得更多；另有模型将公平价值从 $92.91 下调至 $88.34，提及 USDC 增长、分销成本和技术风险。  \n  **持仓含义**：对 kcn 的 CRCL 持仓构成资金流与估值双重压制，但未见公司下调财务指引。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**：Palantir/Quicknode 合作偏正面，ARK 减持与公平价值下调偏负面；整体事件面多空并存。\n- **RKLB**：LOXSAT 任务与 ASTS 合作带来事件性利好，但均未披露 RKLB 直接收入；RKLX 的 2x 放大结果波动。\n- **SPCX**：AI compute 成为估值新主线，但约 57 倍过去十二个月销售额及 ASTS 竞争构成压力；SPCH 的 2x 放大双向波动。\n\n### 风险 watch (若有)\n- **CRCL**：ARK 机构减持构成持仓流压力；USDC 增速、较高分销成本及技术风险已反映在公平价值下调中。\n- **SPCX**：当前估值约 $1.84T、57 倍 TTM 销售额；JPMorgan 的 $500 情景依赖 AI compute 兑现，估值压缩风险高。\n- **RKLB**：LOXSAT 尚待发射验证，且暂无新增合同金额；任务失败或板块情绪退潮会经 RKLX 的 2x 放大。\n- 未见新增监管处罚、明确失败合约或公司正式财务指引。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**: Viasat 向 Rocket Lab 授予 **$591m** 合同，为 Equatys 直连设备星座设计并制造 160 个 Flatellite 卫星总线；追加选择权潜在价值约 **$1b**。  \n  **Implication（kcn）**: 属于直接订单催化；RKLB 仓位通过 **2x RKLX ETF** 持有，消息驱动的重估与回撤均会被放大。\n- **SPCX**: SpaceX 已将 Super Heavy 移至发射台，进入 Starship Flight 16 的助推器与飞船“双捕获”关键窗口。  \n  **Implication（kcn）**: 成功捕获将强化 Starship 及商业化叙事；SPCX 仓位通过 **2x SPCH ETF** 持有，测试结果带来的涨跌会被显著放大。\n- **CRCL**: U.S. Bank 完成 Victory Park Capital 的 VALTS 稳定币基金实盘认购，将投资者 USDC 转换为美元。  \n  **Implication（kcn）**: 验证 USDC 的机构基金用途，对 CRCL 温和偏正；但未披露金额、费率、收入或 Circle-specific 合同，尚非盈利催化。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**: USDC 基金实盘交易及 Coinbase/Kakao Pay 探索韩元稳定币支付，行业场景继续扩张，但直接商业贡献未披露。\n- **RKLB**: 获 Viasat **$591m** 卫星总线合同，订单能见度明显改善；但约 **$1b** 追加部分仅为选择权，且上市后估值去化仍压制股价。\n- **SPCX**: Starship Flight 16 进入双捕获关键节点，是近期最具事件弹性的运营催化剂；SpaceX 自首日收盘约跌 **6%**，估值敏感度仍高。\n\n### 风险 watch (若有)\n- **CRCL**: ARK 削减“低确信度”加密股票并称本应更早卖出；报道未点名 CRCL，属板块资金与情绪警报，**不等同于已减持 CRCL**。\n- **RKLB**: 自 SpaceX 于 6 月 12 日开始交易以来，RKLB 跌约 **47%**，同期 SpaceX 跌约 **6%**；报道承认无法证明因果，但上市拥挤与去溢价风险仍存，**2x RKLX** 会放大继续下行。\n- **SPCX**: 现有材料明确 Super Heavy 就位，但双捕获最终结果并不完全清晰；发射或捕获延期、失误可能触发剧烈重估，**2x SPCH** 放大下行风险。",
   "raw_news_counts": {
-    "CRCL": 4,
+    "CRCL": 5,
     "RKLB": 5,
     "SPCX": 5
   },
   "news_facts_version": 1,
   "raw_news_evidence": {
     "CRCL": [
+      {
+        "headline": "Coinbase vs. SoFi: Why One of These Fintech Stocks Looks Like a Better Bet on the Future of Finance",
+        "datetime": 1797899251,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=f6d9d26018bb5ff4dd37741dcd6bc2c2c784ead7aad78bf88860b7c3c5e80fb8",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "U.S. Bank completes stablecoin-enabled fund subscription",
+        "datetime": 1797870752,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=5a11a3e296373e7cbb1c6c63795dc6720e8e31ef295c2ac65b46e1a0e71080f5",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Coinbase and Kakao Pay Explore Korean Won-Backed Stablecoin for Payments",
+        "datetime": 1797866700,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=a8b52e1a489ea2c6dc9a4f95e70fcf52c7187defbfe81bf90cc4e86f0e963d0c",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Cathie Wood Sells $48.9 Million in Nvidia Stock, Bets on Biotech",
+        "datetime": 1797862587,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=aec674be6388f27aba64defbfab81d4e6adfa79ee8870ff9ca9fbef7d3d14e85",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
       {
         "headline": "ARK Trimmed ‘Lower-Conviction’ Crypto Stocks During Quantum Rout — Cathie Wood Says It Should Have Sold More",
         "datetime": 1797829067,
@@ -34,51 +82,15 @@
           "event_type": "other",
           "impact_direction": "unknown"
         }
-      },
-      {
-        "headline": "Circle Internet Group (CRCL) Could Be 48% Undervalued After Palantir Quicknode Partnership",
-        "datetime": 1797782905,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=db3662bf940eb79763b4636a71836d45dc3abcc86da3bdd1ed6e794c5868cd81",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Circle Internet Group (CRCL) Becomes First Design Partner In Digital Asset Audit Push",
-        "datetime": 1797779251,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d24c50b8b27dbc12d3a029b7cf38b4c7aad9b03b572ef5594d66d3c8246fc96d",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Circle Internet Group (CRCL) Stock Gets Fair Value Trim As Analysts Weigh USDC Risks",
-        "datetime": 1797775729,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d2c0d0faddabf3e433169975d18c42797d7f9d2b27437eba35b3beeea1264001",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
       }
     ],
     "RKLB": [
       {
-        "headline": "AST SpaceMobile Stock Jumps 26% After AT&T, Verizon and T-Mobile Pick It as Their Satellite Partner",
-        "datetime": 1797874263,
+        "headline": "Has SpaceX's Listing Hurt Rocket Lab Stock?",
+        "datetime": 1797961804,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d07c3b5b7d49893131b7ed121e23f6d1c670ee1e8a822b375c05f5ce7a54df2a",
+        "url": "https://finnhub.io/api/news?id=52fec0b9e0f7ee83b6ae4190ea4a251e968faf64003a9c6b526a0c03a2266827",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -86,11 +98,11 @@
         }
       },
       {
-        "headline": "What Could Rocket Lab (RKLB) LOXSAT Mission Mean For Its Space Infrastructure Role?",
-        "datetime": 1797873052,
+        "headline": "Rocket Lab Stock Gets $591 Million Satellite Bus Deal From Viasat",
+        "datetime": 1797959303,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=141a3a4aabd5a7d7d64827c2a13c57395842987316cd68e14b95558efda15404",
+        "url": "https://finnhub.io/api/news?id=7aeb6f1a536761021e47d46ca0f228cb87201c0b12b2744801556deefe69aa3c",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -98,11 +110,11 @@
         }
       },
       {
-        "headline": "Jim Cramer Called This $26 AST SpaceMobile “Very Hard to Own”—Then It Dropped a FirstNet Breakthrough",
-        "datetime": 1797868516,
+        "headline": "SpaceX Moves Super Heavy “to the Pad” for Flight 16’s Double Catch. Goldman’s AI Case Rides on Starship",
+        "datetime": 1797959219,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c387ee289fa8ae7a26008717ec02eb4f4bbca9e7c326381ead9a0d9f0e04972b",
+        "url": "https://finnhub.io/api/news?id=de3bce7070a640f528cb8da3c9585fe26ab2537a5fc36ff13d738e7e69468d78",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -110,11 +122,11 @@
         }
       },
       {
-        "headline": "Rocket Lab Just Closed a Transformative Deal 6 Months Early—Why I Can’t Stop Buying at $57",
-        "datetime": 1797867325,
+        "headline": "Elon Musk Is One Rocket Catch Away From Making Spaceflight History. Today Could Be the Day.",
+        "datetime": 1797954989,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=220083447441e592500eb206e514a7aaa2061f75d9bcbf44ae51a96872b3a1ca",
+        "url": "https://finnhub.io/api/news?id=03bde9d70a4d2458d7ccd8e05da65c5de4aafd0ab56a4664ee6319ffbf97f473",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -122,11 +134,11 @@
         }
       },
       {
-        "headline": "AST SpaceMobile Soars 25% as AT&T, T-Mobile, Verizon Venture Picks It for Satellites: “A New Era”",
-        "datetime": 1797866375,
+        "headline": "Rocket Lab Stock: The Company Or Its Industry?",
+        "datetime": 1797953109,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ff0b56fa5b7207d72a4f95e56d92b6134065a691282700fbaa0fb91d8c728c03",
+        "url": "https://finnhub.io/api/news?id=bb393e47cbe727699f4352b9e07b2494c41ee9450945a5f7b1ea504010084240",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -136,11 +148,11 @@
     ],
     "SPCX": [
       {
-        "headline": "Why Is SpaceX Worth 34 Times Paccar?",
-        "datetime": 1797882606,
+        "headline": "Has SpaceX's Listing Hurt Rocket Lab Stock?",
+        "datetime": 1797961804,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=184b413a0fa7f222542960428d5589e0b5ba4758b9bbdb35a4dd6ceb2d92f708",
+        "url": "https://finnhub.io/api/news?id=52fec0b9e0f7ee83b6ae4190ea4a251e968faf64003a9c6b526a0c03a2266827",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -148,11 +160,11 @@
         }
       },
       {
-        "headline": "This SpaceX Solar Supplier Is Up 3,300% This Year. Elon Musk’s Company Could Become Its Biggest Shareholder",
-        "datetime": 1797877849,
+        "headline": "Morgan Stanley Sees a 2027 Twist for SpaceX and Tesla Stocks",
+        "datetime": 1797959450,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ccb63b56faf9fb0e4001f1d9667bb6449f8844446f159b6d11587022867db5cc",
+        "url": "https://finnhub.io/api/news?id=3499ba15e6927851f5d57ec8292dd1ced4946f264a7f07b6bce8cce533433dae",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -160,11 +172,11 @@
         }
       },
       {
-        "headline": "El Segundo hypersonic aircraft startup scores $900-million Pentagon contract",
-        "datetime": 1797877292,
+        "headline": "SpaceX Moves Super Heavy “to the Pad” for Flight 16’s Double Catch. Goldman’s AI Case Rides on Starship",
+        "datetime": 1797959219,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=4a43611bd6950f3b9996cb72e7e0bd70ff7881cd0034e8e0dae77df522e8ce9c",
+        "url": "https://finnhub.io/api/news?id=de3bce7070a640f528cb8da3c9585fe26ab2537a5fc36ff13d738e7e69468d78",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -172,11 +184,11 @@
         }
       },
       {
-        "headline": "Elon Musk’s SpaceX Could Reach $500 in 2027, Says JPMorgan. Here’s the One Shift Behind the Call",
-        "datetime": 1797875941,
+        "headline": "Majority of investors see an AI capex cliff by 2028, Barclays survey shows",
+        "datetime": 1797958138,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=04732126adea0c735e482bc3eb115029103bd5ca52e27a260dbec17e2bb7dbce",
+        "url": "https://finnhub.io/api/news?id=7a9c4ba1ca65fbdef0d12915bbb52ff802f0e0f41ded00c998ec29b6ac33c83c",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -184,11 +196,11 @@
         }
       },
       {
-        "headline": "Why Apollo is betting on Soho House while the world goes crazy for AI",
-        "datetime": 1797875599,
+        "headline": "Elon Musk Is Giving Away SpaceX Stock. Would I Actually Buy It With My Own Money in 2027?",
+        "datetime": 1797958022,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=852b57b9f65d8f17a5c5bc1eb30b75412881e8ca93ea6ae5a590faf6cfa1a538",
+        "url": "https://finnhub.io/api/news?id=e2f700cfc38ff2d0bf9dd88683536856b2913f90dac74be61553579993f83605",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
