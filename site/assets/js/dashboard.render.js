@@ -1731,13 +1731,13 @@
         `<div class="bh-c is-empty${heatFocusCol != null && heatFocusCol !== bi ? " is-dim" : ""}"></div>`).join("");
       const heat = c.diffs.map((d, di) => {
         const colIdx = pad + di;
-        const a = d === 0 ? 0 : Math.abs(d) >= full / 2 ? 0.18 : 0.09;
-        const rgb = d >= 0 ? "var(--heat-up)" : "var(--heat-down)";
+        const strength = Math.abs(d) >= full / 2 ? " is-strong" : "";
+        const direction = d === 0 ? "" : d > 0 ? ' data-direction="gain"' : ' data-direction="loss"';
         const dim = heatFocusCol != null && heatFocusCol !== colIdx ? " is-dim" : "";
         const hi = heatFocusCol === colIdx ? " is-focus-col" : "";
         const popTitle = escapeHtml(`${c.ticker} · ${colIdx === n - 1 ? "最新交易日" : "T" + MINUS + (n - 1 - colIdx)}`);
         const popBody = escapeHtml(`当日收益：${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
-        return `<div class="bh-c${dim}${hi} u-fill-data" style="--data-background:color-mix(in srgb, ${rgb} ${(a * 100).toFixed(0)}%, transparent)" data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
+        return `<div class="bh-c${dim}${hi}${strength}"${direction} data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
       }).join("");
       const unit = c.region === "hk" ? "HK$" : "$";
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
