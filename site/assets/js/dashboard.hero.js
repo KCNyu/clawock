@@ -476,26 +476,26 @@
     const artifactOnly = wfCounts.artifact_only || 0;
     let dot, label;
     if ((wfCounts.failed || 0) > 0) {
-      dot = 'bad'; label = `成品流程 ${wfCounts.failed} FAILED`;
+      dot = 'bad'; label = `${wfCounts.failed} 个报告任务失败`;
     }
-    else if (ig.error_count > 0) { dot = 'bad'; label = `体检 ${ig.error_count} ERROR`; }
+    else if (ig.error_count > 0) { dot = 'bad'; label = `数据检查 ${ig.error_count} ERROR`; }
     else if (stale.length || ig.warn_count > 0 || recovered || artifactOnly || degradationCount) {
       dot = 'warn';
       const bits = [];
       if (stale.length) bits.push(`${stale.length} 文件 stale`);
-      if (ig.warn_count > 0) bits.push(`体检 ${ig.warn_count} WARN`);
-      if (recovered) bits.push(`${recovered} 成品恢复/降级`);
+      if (ig.warn_count > 0) bits.push(`数据检查 ${ig.warn_count} WARN`);
+      if (recovered) bits.push(`${recovered} 份报告已恢复或降级`);
       if (artifactOnly) bits.push(`${artifactOnly} 仅产物未确认投递`);
       if (degradationCount) bits.push(`${degWinH}h 内 ${degradationUnknown ? "至少 " : ""}${degradationCount} 次降级记录${degradationUnknown ? "（旧历史不完整）" : ""}`);
       label = bits.join(' · ');
-    } else { dot = 'ok'; label = '数据健康 · 体检通过'; }
+    } else { dot = 'ok'; label = '数据检查通过'; }
     const wfCopied = workflowOutcomesCopied(wf);
     if (wfCopied) {
-      if (dot === 'ok') { dot = 'warn'; label = `成品读数来自上一次发布（${wfCopied}）`; }
-      else label += ` · 成品读数来自上一次发布（${wfCopied}）`;
+      if (dot === 'ok') { dot = 'warn'; label = `报告状态沿用上次发布结果（${wfCopied}）`; }
+      else label += ` · 报告状态沿用上次发布结果（${wfCopied}）`;
     }
     if (wf.raw_error_but_product_usable) {
-      label += ` · ${wf.raw_error_but_product_usable} 执行红/成品可用`;
+      label += ` · ${wf.raw_error_but_product_usable} 次执行报错，但报告可用`;
     }
     // tooltip：逐文件年龄 + 体检 top + 每市场时点
     const lines = [];
@@ -530,7 +530,7 @@
       const readabilityDetail = readability.status
         ? ` / 可读性=${readability.status}${Number.isFinite(readability.bytes) ? ` ${fixed(readability.bytes / 1000, 1)}KB` : ''}`
         : '';
-      lines.push(`流程 ${r.job} ${slot}: 执行=${raw} / 成品=${final}${readabilityDetail}`);
+      lines.push(`流程 ${r.job} ${slot}: 执行=${raw} / 报告=${final}${readabilityDetail}`);
     });
     const gen = bs.generated_at ? bs.generated_at.replace('T', ' ').slice(0, 16) : '';
     el.innerHTML = `<span class="bs-dot" data-tone="${dot}" aria-hidden="true"></span> <span class="bs-label">${label}</span>` +
@@ -570,7 +570,7 @@
           <div class="lbl">${escapeHtml(r.is_etf_proxy || k)}</div>
           <div class="val">${priceTxt}</div>
           <div class="pct ${cls}">${pctTxt}</div>
-          <div class="src">${escapeHtml(sourceLabel)}</div>
+          <div class="src">${stale ? "行情已过期 " : ""}${escapeHtml(sourceLabel)}</div>
           ${sess ? `<div class="sess">${escapeHtml(sess)}</div>` : ""}
         </div>`;
     });
@@ -618,8 +618,8 @@
     "risk.json": "风险指标",
     "sentiment.json": "市场情绪",
     "us_news_digest.json": "美股新闻摘要",
-    "t0_setups.json": "T+0 牌面",
-    "t0_setup_review.json": "牌面背书",
+    "t0_setups.json": "T+0 信号",
+    "t0_setup_review.json": "T+0 复盘",
     "decision_audit.json": "择时诊断",
     "shadow_portfolio.json": "政策模拟",
     "brief_projection.json": "简报投影",
@@ -807,7 +807,7 @@
         + `</span>`;
       todayEl.innerHTML =
         `<div class="ht-nums">`
-        + `<div class="overview-card-kicker">${bothToday ? "今日" : "最近场次"} · USD 等值</div>`
+        + `<div class="overview-card-kicker">${bothToday ? "今日" : "最近交易日"} · USD 等值</div>`
         + `<div class="ht-total ${pnlClass(todayUsd)}">${heroMoney(todayUsd, "USD")}`
         + (todayPct == null ? "" : ` <span class="ht-total-pct">${fmtPct(todayPct)}</span>`)
         + `</div>`
@@ -845,12 +845,12 @@
         return `<tr><th scope="row">${title}</th>` +
           amounts.map((amount, i) => {
             const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
-            const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "仓位当日", "现金"][i];
+            const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "当日盈亏", "现金"][i];
             return `<td${cls}><span class="ledger-heading">${label}</span>${fmtMoney(amount, currency)}</td>`;
           }).join("") + `</tr>`;
       };
       legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
-        `<thead><tr><th>账户</th><th class="num">持仓市值</th><th class="num">总成本</th><th class="num">浮动盈亏</th><th class="num">已实现</th><th class="num">仓位当日</th><th class="num">现金</th></tr></thead>` +
+        `<thead><tr><th>账户</th><th class="num">持仓市值</th><th class="num">总成本</th><th class="num">浮动盈亏</th><th class="num">已实现</th><th class="num">当日盈亏</th><th class="num">现金</th></tr></thead>` +
         `<tbody>` +
         ledgerRow("合计 · USD 等值", "USD", [bookUsd, eq(us.cost_usd, hk.cost_hkd),
           unrealUsd, realUsd, todayUsd, eq(us.cash_usd, hk.cash_hkd)]) +
@@ -1103,7 +1103,7 @@
     ok:          ["ok",      "正常"],
     recovered:   ["warn",    "兜底补上"],
     degraded:    ["warn",    "降级送达"],
-    failed:      ["bad",     "未落地"],
+    failed:      ["bad",     "未送达"],
     missed:      ["bad",     "没跑"],
     running:     ["live",    "进行中"],
     upcoming:    ["pending", "待跑"],
@@ -1168,9 +1168,9 @@
     if (disps.includes("watch")) {
       const soft = slots.find(s => dhSlotDisposition(s) === "watch");
       return { tone: "warn", label: "观察",
-               why: noteOf("watch") || `${soft.at} ${DH_SLOT[dhSlotState(soft)][1]}，成品已送达` };
+               why: noteOf("watch") || `${soft.at} ${DH_SLOT[dhSlotState(soft)][1]}，报告已送达` };
     }
-    if (disps.includes("known_not_fixed")) return { tone: "idle", label: "已知不修", why: noteOf("known_not_fixed") };
+    if (disps.includes("known_not_fixed")) return { tone: "idle", label: "暂不处理", why: noteOf("known_not_fixed") };
     const states = slots.map(dhSlotState);
     if (j.unmonitored || states.includes("unmonitored")) return { tone: "idle", label: "账本看不到", why: DH_UNMONITORED };
     if (states.includes("unknown")) return { tone: "stale", label: "状态未知", why: "账本里没有可判定的结果" };
@@ -1216,7 +1216,7 @@
       + `<ol class="dh-slotlist">${detail}</ol>`
       + `<p class="dh-raw"><span>last_success_at: ${escapeHtml(j.last_success_at || "—")}</span>`
       + `<span>schedule.date: ${escapeHtml(cs.date || "—")}</span>`
-      + `<a href="${DH_RAW_URL}" target="_blank" rel="noopener noreferrer">原始 dashboard.json ↗</a></p>`
+      + `<a href="${DH_RAW_URL}" target="_blank" rel="noopener noreferrer">查看 dashboard.json</a></p>`
       + `</div></li>`;
   }
 
@@ -1284,7 +1284,7 @@
     const winH = Number(wf.window_hours) > 0 ? Number(wf.window_hours) : null;
     const dropped = wf.wechat_dropped_slots || [];
     const droppedTotal = wf.wechat_dropped_telegram_covered || dropped.length;
-    const SOFT_CN = { recovered: "恢复", degraded: "降级", artifact_only: "仅存档", failed: "未落地" };
+    const SOFT_CN = { recovered: "恢复", degraded: "降级", artifact_only: "仅存档", failed: "未送达" };
     const slotsWith = (...states) => (wf.degraded_slots || [])
       .filter(r => states.includes((r || {}).status))
       .map(r => ({ job: r.job || "未具名任务", what: SOFT_CN[r.status] || r.status || "",
@@ -1354,23 +1354,23 @@
     late.forEach(f => todo.push({ name: dataFileCn(f.name), where: f.name, why: detailOf(f),
       next: f.present === false ? "文件没生成，查它的生成任务" : "页面上这块是旧数字，查它的生成任务" }));
     igTop.filter(t => levelOf(t) === "ERROR").forEach(t => todo.push({
-      name: "体检", where: String(t.code || ""), why: String(t.msg || ""),
+      name: "数据检查", where: String(t.code || ""), why: String(t.msg || ""),
       next: "按本行错误代码和说明核对账本" }));
     const cronTodo = scheduleStale ? [] : cells.filter(c => dhSlotDisposition(c.slot) === "needs_action");
     const seen = new Set(cronTodo.map(c => `${c.job}@${cs.date} ${c.at}`));
     slotsWith("failed").filter(r => !seen.has(`${r.job}@${r.slot}`)).forEach(r => todo.push({
-      name: r.job, where: r.slot, why: "成品未落地（final_product=failed）",
+      name: r.job, where: r.slot, why: "报告未送达（final_product=failed）",
       next: "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
     crashedFallbacks.filter(r => !seen.has(`${r.job}@${r.slot}`)).forEach(r => todo.push({
       name: r.job, where: r.slot, why: r.reason,
       next: "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的预检回执" }));
     cronTodo.forEach(c => todo.push({
       name: c.job, where: c.at, why: (c.slot.note || {}).text || `${DH_SLOT[c.state][1]}`,
-      next: c.state === "missed" ? "看 openclaw cron 有没有卡住" : "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
+      next: c.state === "missed" ? "检查 OpenClaw 定时任务是否停滞" : "按档位时间查宿主机 memory/.tmp/workflow-outcomes.json 的阶段回执" }));
     const todoNames = new Set(todo.map(t => t.name));
 
     const watch = new Set();
-    if (!igErr && igWarn) watch.add("体检");
+    if (!igErr && igWarn) watch.add("数据检查");
     degraded.forEach(f => watch.add(dataFileCn(f.name)));
     slotsWith("recovered", "degraded", "artifact_only").forEach(r => watch.add(r.job));
     if (scheduleStale) watch.add("定时任务时刻表");
@@ -1393,12 +1393,12 @@
     const meta = document.getElementById("dh-meta");
     if (meta) {
       const trust = trustBroken
-        ? `页面数字存疑：${[late.length ? `${late.length} 个数据面逾期` : "", igErr ? `体检 ${igErr} 项 ERROR` : ""]
+        ? `页面数据可能不准确：${[late.length ? `${late.length} 个数据源逾期` : "", igErr ? `数据检查 ${igErr} 项 ERROR` : ""]
             .filter(Boolean).join("，")}`
         : "页面数字可用";
       const bits = metaBits(
         bs.generated_at ? `构建 ${String(bs.generated_at).replace("T", " ").slice(5, 16)}` : "",
-        droppedTotal ? `微信掉投 ${droppedTotal} 档，TG 已兜（已知不修）` : "");
+        droppedTotal ? `微信未送达 ${droppedTotal} 档，已通过 Telegram 送达（暂不处理）` : "");
       meta.innerHTML = `<span class="dh-trust" data-trust="${trustBroken ? "broken" : "ok"}">${escapeHtml(trust)}</span>`
         + bits.map(b => `<span class="dh-meta-sep" aria-hidden="true"> · </span><span class="dh-meta-bit">${escapeHtml(b)}</span>`).join("");
     }
@@ -1428,32 +1428,32 @@
         ? `子源降级：${degraded.map(f => dataFileCn(f.name)).join("、")}`
         : marketClosed
           ? (lastSession ? `休市无新数据 · 最近交易日 ${lastSession}` : "休市无新数据")
-          : (tightest ? `最紧 ${dataFileCn(tightest.name)} · ${ageText(tightest)}` : "没有登记的数据面");
+          : (tightest ? `最接近更新期限的文件：${dataFileCn(tightest.name)} · ${ageText(tightest)}` : "没有登记的数据源");
     const domains = [
-      { key: "files", label: "数据面",
+      { key: "files", label: "数据源",
         tone: filesTone, state: filesState,
         value: files.length ? `${files.length - late.length}/${files.length}` : DASH, unit: "在期",
         note: filesNote },
-      { key: "integrity", label: "体检",
+      { key: "integrity", label: "数据检查",
         tone: igErr ? "bad" : (igWarn ? "warn" : "ok"), state: igErr ? "需处理" : (igWarn ? "观察" : "正常"),
         value: String(igErr || igWarn || 0), unit: igErr ? "ERROR" : (igWarn ? "WARN" : "异常"),
         note: igFinding ? String(igFinding.msg || igFinding.code || "")
           : `本轮没有 ERROR 也没有 WARN${igTop.length ? `，另有 ${igTop.length} 条 INFO` : ""}` },
-      { key: "delivery", label: winH ? `成品 · ${winH}h` : "成品",
+      { key: "delivery", label: winH ? `报告 · ${winH}h` : "报告",
         tone: failed || noRecord || fallbackOnly ? "bad" : (deliveryAttention ? "warn" : "ok"),
         state: failed || noRecord || fallbackOnly ? "需处理" : (deliveryAttention ? "观察" : "正常"),
         value: slotTotal ? `${numText(primary?.any_channel ?? deliveredCount)}/${slotTotal}` : DASH,
         unit: primary ? "主投送达" : "送达",
         note: wfCopied ? `这一格来自上一次发布（${wfCopied}），本次构建没读到投递台账`
-          : failed ? `${nameThem(failed, slotsWith("failed")) || `${failed} 档未落地`}，成品没送出`
+          : failed ? `${nameThem(failed, slotsWith("failed")) || `${failed} 个任务失败`}，报告未送达`
           : noRecord ? `${noRecord} 档到期无记录${noRecordNames ? `（${noRecordNames}${noRecord > (wf.no_record_slots || []).length ? " 等" : ""}）` : ""}`
           : unconfirmed ? `${nameThem(unconfirmed, slotsWith("artifact_only")) || `${unconfirmed} 档仅存档`}，投递未确认`
           : fallbackOnly ? `${nameThem(fallbackOnly, crashedFallbacks) || `${fallbackOnly} 档采集失败、只有兜底卡`}，需处理`
-          : soft ? `${nameThem(soft, slotsWith("recovered", "degraded")) || `${soft} 档恢复或降级`}，成品已送达`
+          : soft ? `${nameThem(soft, slotsWith("recovered", "degraded")) || `${soft} 档恢复或降级`}，报告已送达`
           : noRecordUnknown && slotTotal ? "到期槽位未核对（排程契约读不到），只数了已有记录"
           : (pending ? `${pending} 档进行中` : (slotTotal
             ? (primary ? `主投双渠道 ${numText(primary.both)} 档 · ${numText(primary.unknown)} 档回执不全` : "全部按时送达")
-            : "窗口内没有成品投递记录")) },
+            : "窗口内没有报告投递记录")) },
       { key: "cron", label: "定时任务 · 今天", static: true,
         tone: cronTone,
         state: scheduleStale ? "过期" : cronTone === "bad" ? "需处理" : cronTone === "warn" ? "观察" : (cronClosedIdle ? "休市" : "正常"),
@@ -1501,7 +1501,7 @@
             : (isUnknown ? "未知" : (isClosed ? "休市" : "在期"))));
       return item(dataFileCn(f.name), f.name, detailOf(f), dhState(fTone, fLabel));
     }).join("");
-    const integrityPanel = (igFinding ? "" : item("无异常", "", "这一轮体检没有 ERROR 也没有 WARN", dhState("ok", "正常")))
+    const integrityPanel = (igFinding ? "" : item("无异常", "", "这一轮数据检查没有 ERROR 也没有 WARN", dhState("ok", "正常")))
       + igTop.map(t => {
         const level = levelOf(t);
         return item(level, String(t.code || ""), String(t.msg || ""),
@@ -1509,15 +1509,15 @@
             : dhState("idle", "仅供参考"));
       }).join("");
     const softRows = slotsWith("failed", "artifact_only", "recovered", "degraded").map(r => item(r.job, r.slot,
-      r.status === "failed" ? "成品未落地" : r.status === "artifact_only" ? `${r.what}，投递未确认` : `${r.what}${r.reason ? `（${r.reason}）` : ""}，成品已送达`,
+      r.status === "failed" ? "报告未送达" : r.status === "artifact_only" ? `${r.what}，投递未确认` : `${r.what}${r.reason ? `（${r.reason}）` : ""}，报告已送达`,
       dhState(r.status === "failed" ? "bad" : "warn", r.status === "failed" ? "需处理" : "观察"))).join("");
     const unnamed = Math.max(0, droppedTotal - dropped.length);
     const dropRows = dropped.map(r => item(r.job || "未具名任务",
       String(r.slot || "").slice(0, 16).replace("T", " "), "微信 sendMessage ret=-2，Telegram 已送达",
-      dhState("idle", "已知不修"))).join("")
+      dhState("idle", "暂不处理"))).join("")
       + (unnamed ? item(`另有 ${unnamed} 档`, "", "公开摘要仅列近期档位，较早回执见宿主机日志", "") : "");
     const countBits = [[okCount, "成功"], [wc.recovered || 0, "恢复"], [wc.degraded || 0, "降级"],
-      [failed, "未落地"], [unconfirmed, "仅存档"], [pending, "进行中"]].filter(([v]) => v).map(([v, k]) => `${v} ${k}`).join(" · ");
+      [failed, "未送达"], [unconfirmed, "仅存档"], [pending, "进行中"]].filter(([v]) => v).map(([v, k]) => `${v} ${k}`).join(" · ");
     const judgment = productEvidence?.judgment;
     const actionable = productEvidence?.actionable;
     const evidenceRows = primary && judgment && actionable ? [
@@ -1526,13 +1526,13 @@
       item("可执行变化", "", `盘中新满足已定尺寸价格条件 ${numText(actionable.changed)} · 未见 ${numText(actionable.unchanged)} · 未核 ${numText(actionable.unknown)}`, ""),
     ].join("") : "";
     const panels = {
-      files: { title: `数据面 · ${files.length} 个文件`, body: `<ul class="dh-items">${filesPanel}</ul>` },
-      integrity: { title: `体检 · ${igErr} ERROR · ${igWarn} WARN`, body: `<ul class="dh-items">${integrityPanel}</ul>` },
-      delivery: { title: `成品${winH ? ` · ${winH} 小时内 ${slotTotal} 档` : ` · ${slotTotal} 档`}`,
-        body: `<p class="dh-panel-note">${escapeHtml(countBits || "窗口内没有成品记录")}</p>`
+      files: { title: `数据源 · ${files.length} 个文件`, body: `<ul class="dh-items">${filesPanel}</ul>` },
+      integrity: { title: `数据检查 · ${igErr} ERROR · ${igWarn} WARN`, body: `<ul class="dh-items">${integrityPanel}</ul>` },
+      delivery: { title: `报告${winH ? ` · ${winH} 小时内 ${slotTotal} 档` : ` · ${slotTotal} 档`}`,
+        body: `<p class="dh-panel-note">${escapeHtml(countBits || "窗口内没有报告记录")}</p>`
           + (evidenceRows ? `<ul class="dh-items">${evidenceRows}</ul>` : "")
           + (softRows ? `<ul class="dh-items">${softRows}</ul>` : "")
-          + (dropRows ? `<h5 class="dh-sub">微信掉投 ${droppedTotal} 档 · 上游 ret=-2，TG 已兜，已知不修</h5>`
+          + (dropRows ? `<h5 class="dh-sub">微信未送达 ${droppedTotal} 档 · 上游 ret=-2，已通过 Telegram 送达，暂不处理</h5>`
             + `<ul class="dh-items">${dropRows}</ul>` : "") },
     };
     Object.keys(panels).forEach(key => {
@@ -1587,7 +1587,7 @@
 
     const caption = document.getElementById("dh-caption");
     if (caption) {
-      caption.textContent = "需处理＝真故障 · 观察＝子源降级或兜底生效 · 休市＝正常无新数据 · 已知不修＝已拍板";
+      caption.textContent = "需处理＝任务异常 · 观察＝数据源降级或启用备用方案 · 休市＝暂无新数据 · 暂不处理＝已知问题";
     }
 
     if (root.dataset.wired !== "1") {
@@ -1710,7 +1710,7 @@
     };
     const rows = [
       ...breaches.map(b => ({ icon: "", severity: b.severity, detail: category[b.type] || "风险限额" })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: "止损盯防" })),
+      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: "止损预警" })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -1785,7 +1785,7 @@
     const bePct = finiteNumber(g.breakeven_upside_pct);
     const aboveWater = bePct != null && bePct <= 0;
 
-    document.getElementById('gold-sub').textContent = `${g.fund_code} · ${g.fund_name}`;
+    document.getElementById('gold-sub').textContent = `${g.fund_code} · ${stripEmoji(g.fund_name)}`;
 
     document.getElementById('gold-hero').innerHTML =
       `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 0 12px">

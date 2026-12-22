@@ -260,7 +260,7 @@ layout: null
         <div class="verdict-deck-stage" id="verdict-deck-stage">
           <article class="deck-card" data-theme="今日判定" aria-labelledby="overview-verdict-title">
             <div class="overview-verdict-head">
-              <h3 id="overview-verdict-title">今日动作</h3>
+              <h3 id="overview-verdict-title">今日操作</h3>
               <button class="overview-jump btn btn--primary" type="button" data-jump-tab="plan">查看计划</button>
             </div>
             <div class="status-banner overview-status is-pending" id="overview-status-banner">
@@ -273,14 +273,14 @@ layout: null
           </article>
           <article class="deck-card" data-theme="硬闸" aria-labelledby="deck-gates-title">
             <div class="overview-verdict-head">
-              <h3 id="deck-gates-title">触发中的硬闸</h3>
+              <h3 id="deck-gates-title">已触发的风控规则</h3>
               <span class="badge muted" id="overview-guardrail-count"></span>
             </div>
             <div class="overview-gates">
               <div class="overview-gates-directive" id="overview-guardrail-directive"></div>
               <div class="risk-alerts" id="overview-guardrail-list"></div>
             </div>
-            <button class="overview-jump deck-card-jump btn btn--ghost" type="button" data-jump-tab="risk">查看硬闸</button>
+            <button class="overview-jump deck-card-jump btn btn--ghost" type="button" data-jump-tab="risk">查看风控</button>
           </article>
         </div>
         <div class="deck-dots" id="verdict-deck-dots" role="group" aria-label="换牌" hidden></div>
@@ -347,10 +347,10 @@ layout: null
           <div class="overview-card-kicker">数据健康</div>
           <h3 id="dh-title" class="dh-verdict">—</h3>
           <p class="dh-meta" id="dh-meta">—</p>
-          <div class="dh-cells" id="dh-cells" role="group" aria-label="数据面、体检、成品与定时任务的读数"></div>
-          <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据面明细" hidden></div>
-          <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="体检明细" hidden></div>
-          <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="成品明细" hidden></div>
+          <div class="dh-cells" id="dh-cells" role="group" aria-label="数据源、数据检查、报告与定时任务状态"></div>
+          <div class="dh-panel" id="dh-panel-files" role="region" aria-label="数据源明细" hidden></div>
+          <div class="dh-panel" id="dh-panel-integrity" role="region" aria-label="数据检查明细" hidden></div>
+          <div class="dh-panel" id="dh-panel-delivery" role="region" aria-label="报告明细" hidden></div>
           <div class="dh-todo" id="dh-todo"></div>
           <div class="dh-board" id="dh-board" role="region" aria-labelledby="dh-board-title" hidden>
             <div class="dh-board-head">
@@ -398,7 +398,7 @@ layout: null
 
     <!-- 决策矩阵 / Holdings / 今日区间 / 最强最弱 原本是四张按 ticker 各排一遍的表。
          合成一张：每行点开 = 这只票的全部证据（技术 / 当日区间 / 硬闸 / 回本 /
-         同行 / T+0 牌面 / 计划与成交 / 空头论点）。信息没有减少，只是不再要求
+         同行 / T+0 信号 / 计划与成交 / 空头论点）。信息没有减少，只是不再要求
          读者自己跨块 join。(#875 #877) -->
     <article class="book-group desktop-wide">
     <section id="book-card">
@@ -423,7 +423,7 @@ layout: null
         <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
         <select id="book-filter" class="sr-only" aria-label="筛选持仓">
           <option value="all">全部持仓</option>
-          <option value="alert">硬闸或止损盯防</option>
+          <option value="alert">风控或止损预警</option>
           <option value="move">异动或异常</option>
           <option value="loss">浮亏</option>
           <option value="gain">浮盈</option>
@@ -442,7 +442,7 @@ layout: null
               <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">现价</button></th>
               <th data-sort="current_value" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">市值</button></th>
               <th class="num spark-col col-p3">8 日</th>
-              <th data-sort="today_change_pct" class="num book-session" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">场次</button></th>
+              <th data-sort="today_change_pct" class="num book-session" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">当日涨跌</button></th>
               <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">盈亏</button></th>
             </tr>
           </thead>
@@ -512,7 +512,7 @@ layout: null
           <div class="shadow-sim-label">模拟·非实盘</div>
           <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
           <p class="shadow-estimand">毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 <code>config/cost-model.json</code>。</p>
-          <div class="empty-state" id="shadow-portfolio-empty">政策回放样本不足</div>
+          <div class="empty-state" id="shadow-portfolio-empty">策略回测样本不足</div>
           <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
           <div id="shadow-portfolio-content" style="display:none">
             <div class="shadow-diff-grid">
@@ -570,8 +570,8 @@ layout: null
     <div class="section-group lead reading-group">
       <div class="reading-section" id="guardrail-card">
         <div class="card-head">
-          <h3>仓位/杠杆硬闸 <span class="badge muted" id="guardrail-count"></span></h3>
-          <div class="filter-tabs" id="guardrail-filters" role="group" aria-label="按严重度筛选硬闸"></div>
+          <h3>仓位与杠杆限制 <span class="badge muted" id="guardrail-count"></span></h3>
+          <div class="filter-tabs" id="guardrail-filters" role="group" aria-label="按风险等级筛选预警"></div>
         </div>
         <div class="gt-trend" id="guardrail-trend" hidden></div>
         <div class="muted" id="guardrail-directive" style="font-size:var(--fs-sm);margin-bottom:8px;line-height:1.5"></div>
@@ -740,7 +740,7 @@ layout: null
           <p id="macro-freshness" class="chart-note" hidden></p>
           <p class="chart-hint">短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。</p>
           <div class="macro-row" id="macro-row">
-            <div class="empty-state">宏观读数待同步</div>
+            <div class="empty-state">宏观数据待更新</div>
           </div>
           <div id="sentiment-drill" class="sentiment-drill"></div>
         </div>
@@ -797,7 +797,7 @@ layout: null
 
       <div class="table-wrap">
         <table class="holdings-table" id="quant-table" style="font-size:var(--fs-sm)">
-          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距200线</th><th class="num">吊灯距</th><th class="num">vol权重</th></tr></thead>
+          <thead><tr><th>标的</th><th>信号</th><th class="num">RSI</th><th class="num">z20</th><th class="num">距 MA200</th><th class="num">距止损线</th><th class="num">目标仓位</th></tr></thead>
           <tbody id="quant-tbody"></tbody>
         </table>
       </div>
@@ -805,11 +805,11 @@ layout: null
 
       </div>
       <div class="sub-block" id="t0-card" style="display:none">
-        <div class="sub-block-head">T+0 牌面<span id="t0-asof"></span></div>
+        <div class="sub-block-head">T+0 信号<span id="t0-asof"></span></div>
 
       <div class="table-wrap">
         <table class="holdings-table" id="t0-table" style="font-size:var(--fs-sm)">
-          <thead><tr><th>标的</th><th>牌面</th><th class="num">区间位</th><th class="num">今日%</th><th class="num">跳空%</th><th class="num">振幅/ATR</th></tr></thead>
+          <thead><tr><th>标的</th><th>信号</th><th class="num">区间位置</th><th class="num">涨跌幅</th><th class="num">跳空幅度</th><th class="num">振幅/ATR</th></tr></thead>
           <tbody id="t0-tbody"></tbody>
         </table>
       </div>
@@ -834,10 +834,10 @@ layout: null
       </div>
       <div class="reading-section" id="plan-bucket-section">
         <div class="card-head">
-          <h3>各类动作 · 30 日胜率</h3>
+          <h3>各类操作 · 30 日胜率</h3>
           <span class="muted card-head-note">已结算决策样本</span>
         </div>
-        <div id="plan-bucket-bars"><div class="empty-state">近 30 日暂无已结算动作</div></div>
+        <div id="plan-bucket-bars"><div class="empty-state">近 30 日暂无已结算的操作</div></div>
       </div>
     </div>
 
@@ -848,7 +848,7 @@ layout: null
           <div class="mkt-seg" id="bear-view-seg" role="group" aria-label="反方视图切换">
             <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-bear-mode="thesis" aria-pressed="true">反方论点</button>
             <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="falsifier" aria-pressed="false">证伪条件</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="watch" aria-pressed="false">盯防信号</button>
+            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="watch" aria-pressed="false">关注信号</button>
             <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="all" aria-pressed="false">全部</button>
           </div>
         </div>
@@ -1042,7 +1042,7 @@ layout: null
 
       </div>
       <div class="sub-block" id="debate-card" style="display:none">
-        <div class="sub-block-head">辩论留痕</div>
+        <div class="sub-block-head">辩论记录</div>
       <div id="debate-body"></div>
       <div class="llm-src" id="debate-src"></div>
 

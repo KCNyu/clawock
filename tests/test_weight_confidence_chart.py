@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 const source = fs.readFileSync('site/assets/js/dashboard.charts.js', 'utf8');
 const core = fs.readFileSync('site/assets/js/dashboard.core.js', 'utf8');
 const signOwner = core.match(/^  const MINUS = .*$/m)[0] + '\n' + core.match(/^  const fixed = .*$/m)[0] + '\n';
-const escapeStart = core.indexOf('  const escapeHtml =');
-const escapeOwner = core.slice(escapeStart, core.indexOf(';\n', escapeStart) + 1);
+const escapeStart = core.indexOf('  const EMOJI_RE =');
+const escapeOwner = core.slice(escapeStart, core.indexOf(';\n', core.indexOf('  const escapeHtml =')) + 1);
 const begin = source.indexOf('  function placeBubbleLabels(');
 const end = source.indexOf('\n  }', source.indexOf('  function renderWeightConfidence()')) + 4;
 for (const ticker of ['TEST', '<img onerror="x">']) {

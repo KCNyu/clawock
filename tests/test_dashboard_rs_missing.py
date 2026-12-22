@@ -36,7 +36,7 @@ process.stdout.write(JSON.stringify([nodes['market-rs'].innerHTML, nodes['market
     assert f'<div class="lbl">{proxy or "SPX"}</div>' in grid
     assert '<div class="lbl">HSI</div>' in grid
     assert '<div class="src">Tencent usINX index</div>' in grid
-    assert '<div class="src">Tencent qt.gtimg.cn</div>' in grid
+    assert '<div class="src">行情已过期 Tencent qt.gtimg.cn</div>' in grid
     assert 'title="Tencent qt.gtimg.cn 2026/11/27 11:03 HKT"' in grid
     assert proxy is None or '<div class="lbl">SPX</div>' not in grid
     assert f'vs {proxy or "SPX"} +0.00%' in text

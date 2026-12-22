@@ -45,7 +45,7 @@
   // symbols and action names are ours, but `rationale` is prose an LLM wrote
   // and the payload is fetched at runtime, so nothing here is trusted markup.
   function esc(value) {
-    return String(value === null || value === undefined ? '' : value)
+    return String(value === null || value === undefined ? '' : value).replace(EMOJI_RE, '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }

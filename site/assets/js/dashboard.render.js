@@ -262,7 +262,7 @@
             `<td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
             `<td><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
             `<td class="add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
-            `<button type="button" class="inline-detail-btn btn btn--secondary btn--sm" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}" aria-label="查看 ${escapeHtml(row.ticker || DASH)} 依据">看依据 ↗</button></div></td>` +
+            `<button type="button" class="inline-detail-btn btn btn--secondary btn--sm" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}" aria-label="查看 ${escapeHtml(row.ticker || DASH)} 依据">查看依据</button></div></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
     }
@@ -419,7 +419,7 @@
     }).join("");
   }
 
-  // 🪞 诚实自评卡 — 把这轮做的诚实层(风险调整判决 / catalyst 纪律 / 辩论决断 / 因子 CI)聚一处
+  // 诚实自评卡 — 把这轮做的诚实层(风险调整判决 / catalyst 纪律 / 辩论决断 / 因子 CI)聚一处
   function renderHonesty() {
     const card = document.getElementById("honesty-card");
     const el = document.getElementById("honesty-body");
@@ -452,7 +452,7 @@
         active.capital_weighted_benefit_pct >= 0 ? "var(--green)" : "var(--red)"));
     rows.push(row("今日决策变化", `新增 ${(delta.new || []).length} · 修改 ${(delta.changed || []).length} · 触发 ${(delta.triggered || []).length} · override ${(delta.active_overrides || []).length}`, "var(--text-dim)"));
     if (dm && dm.decisiveness_pct != null)
-      rows.push(row("辩论决断率", `${dm.decisiveness_pct}% · 其余=默认 HOLD`, "var(--text-dim)"));
+      rows.push(row("辩论得出结论的比例", `${dm.decisiveness_pct}% · 其余默认 HOLD`, "var(--text-dim)"));
     // 幅度校准（#1159）。这一行的价值全在它的符号：方向判对、幅度系统性夸大的账本，
     // 命中率那几格照样好看，而这里是负的 —— 卡上没有第二个数看得出这件事。
     // `expected_move_pct` 是选填字段，所以先是一条覆盖率序列。
@@ -878,7 +878,7 @@
       // RSS links are external input: escaping protects the attribute boundary,
       // while an https-only allowlist prevents executable URL schemes.
       const safeUrl = /^https:\/\//i.test(it.url || '') ? escapeHtml(it.url) : null;
-      const link = safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener" style="color:var(--text-dim)">↗</a>` : '';
+      const link = safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener" style="color:var(--text-dim)">原文</a>` : '';
       return `<div class="infl-row ${rowCls}">
         <div class="infl-hdr">
           <span class="infl-who ${whoCls}">${escapeHtml(it.author)}</span>
@@ -918,7 +918,7 @@
       const behind = [...new Set(items.filter(it => it.session && quoted[it.region]
         && quoted[it.region].newest_quote_session > it.session)
         .map(it => quoted[it.region].newest_quote_session))];
-      asOf.textContent = (sessions.length ? `${sessions.join(' / ')} 收盘 1d` : '收盘场次未知')
+      asOf.textContent = (sessions.length ? `${sessions.join(' / ')} 收盘 1d` : '收盘日期未知')
         + (behind.length ? ` · 持仓已是 ${behind.join(' / ')}` : '');
       asOf.style.color = behind.length ? 'var(--warning)' : '';
     }
@@ -932,7 +932,7 @@
       const peer = it.best_peer_name || it.best_peer || '同行';
       return `<div class="peer-div-row ${cls}">
         <div class="pd-top">
-          <span class="pd-tk">${escapeHtml(it.ticker)} · ${escapeHtml(it.session || "场次未知")}</span>
+          <span class="pd-tk">${escapeHtml(it.ticker)} · ${escapeHtml(it.session || "交易日未知")}</span>
           <span class="pd-self">${fmtPct(it.self_pct_1d, 1)}</span>
           <span class="pd-gap ${cls}">${gapTxt}</span>
         </div>
@@ -950,7 +950,7 @@
     // US digest (English) — render if present
     let md = "";
     if (d.digest_markdown) {
-      md = d.digest_markdown
+      md = d.digest_markdown.replace(EMOJI_RE, "")
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/^#{2,3} (.+)$/gm, '<h3>$1</h3>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -985,8 +985,8 @@
       hour12: false, timeZone: 'Asia/Hong_Kong',
     }) + ' HKT' : '—';
     const summaryLabel = hk.length
-      ? `打开 48h 摘要与东财消息（${hk.length} 标的）↗`
-      : `打开 48h 美股新闻摘要 ↗`;
+      ? `查看 48 小时新闻与东财消息`
+      : `查看 48 小时美股新闻摘要`;
     wrap.innerHTML = `<div class="digest-meta">generated: ${meta}</div>`
       + `<button type="button" class="inline-detail-btn btn btn--secondary" id="open-news-digest-btn">${summaryLabel}</button>`;
     const openBtn = wrap.querySelector('#open-news-digest-btn');
@@ -994,7 +994,7 @@
       openBtn.addEventListener('click', () => {
         window.ClawockDrawer?.open({
           kicker: `48h 资讯摘要 · ${meta}`,
-          title: '美股与东财中文消息',
+          title: hk.length ? `美股新闻与东方财富消息（${hk.length} 个标的）` : "美股新闻摘要",
           html: `<div class="digest-body">${md}${emHtml}</div>`,
           trigger: openBtn,
         });
@@ -1161,7 +1161,7 @@
           `<div class="drw-stat"><span>变动</span><b class="${row.chg > 0 ? "pos" : row.chg < 0 ? "neg" : ""}">${Number.isFinite(row.chg) ? fmtPct(row.chg) : DASH}</b></div>` +
           `<div class="drw-stat sig-drawer-status"><span>状态</span><b>${escapeHtml(row.status)}</b></div>` +
           `</div>` +
-          `<section class="drw-sec"><h4>场次与说明</h4><p>${escapeHtml((row.sub || "待更新").replace("—", "待更新"))}</p></section>` +
+          `<section class="drw-sec"><h4>交易日与说明</h4><p>${escapeHtml((row.sub || "待更新").replace("—", "待更新"))}</p></section>` +
           (fedHtml ? `<section class="drw-sec"><h4>近期 Fed 新闻稿</h4><ul class="drw-list">${fedHtml}</ul></section>` : "") +
           (relNews ? `<section class="drw-sec"><h4>组合相关头条</h4><ul class="drw-list">${relNews}</ul></section>` : "");
         window.ClawockDrawer.open({
@@ -1205,7 +1205,7 @@
           return `<button type="button" class="macro-pill btn btn--secondary${isZero ? " is-zero" : ""}" data-attn-idx="${idx}">` +
             `<span class="lbl">${uiIcon("ic-activity", "mp-ic")}${escapeHtml(c.lbl)}</span>` +
             `<span class="macro-pill-mid"><span class="val">${escapeHtml(String(c.val))}</span>${isZero ? "" : sparklineSVG(fakeSeries, 48, 16, { label: c.lbl })}</span>` +
-            `<span class="sub">${escapeHtml((c.sub || "").replace("—", "待更新"))} · 查看 ↗</span></button>`;
+            `<span class="sub">${escapeHtml((c.sub || "").replace("—", "待更新"))} · 查看详情</span></button>`;
         }).join("") + `</div>` : "";
 
         wrap.innerHTML = `<div class="table-wrap signal-matrix-wrap"><table class="holdings-table signal-matrix" id="signal-matrix">` +
@@ -1555,23 +1555,23 @@
       + kv("股数", numOr(h.shares)) + kv("成本价", price(h.cost_basis))
       + kv("现价", price(h.current_price)) + kv("市值", fmtMoney(h.current_value, ccy))
       + kv("浮动盈亏", fmtMoney(h.pnl_abs, ccy), pnlClass(h.pnl_abs))
-      + kv("仓位当日", fmtMoney(h.today_change, ccy), pnlClass(h.today_change)) + "</div>");
+      + kv("当日盈亏", fmtMoney(h.today_change, ccy), pnlClass(h.today_change)) + "</div>");
 
     const tech = [];
-    if (q.as_of) tech.push(kv("量化场次", escapeHtml(q.as_of)));
+    if (q.as_of) tech.push(kv("指标日期", escapeHtml(q.as_of)));
     if (q.rsi14 != null) tech.push(kv("RSI 14", numOr(q.rsi14), q.rsi14 >= 70 ? "neg" : q.rsi14 <= 30 ? "pos" : ""));
     if (q.zscore20 != null) tech.push(kv("z-score 20", numOr(q.zscore20)));
     if (q.dist_ma200_pct != null) tech.push(kv("距 MA200", numOr(q.dist_ma200_pct, "%"), pnlClass(q.dist_ma200_pct)));
     if (q.stop_state) tech.push(kv("止损状态", escapeHtml(q.stop_state)));
     if (e.proxy || q.is_proxy) {
-      tech.push(kv("标的止损距", numOr(q.stop_distance_pct, "%")));
+      tech.push(kv("标的距止损线", numOr(q.stop_distance_pct, "%")));
     } else if (q.stop_distance_pct != null || q.chandelier_stop != null) {
       const current = finiteNumber(h.current_price);
       const stop = finiteNumber(q.chandelier_stop);
       const distance = current > 0 && stop > 0 ? (current / stop - 1) * 100 : null;
-      tech.push(kv("止损距（当前价）", Number.isFinite(distance) ? numOr(distance, "%") : DASH));
+      tech.push(kv("现价距止损线", Number.isFinite(distance) ? numOr(distance, "%") : DASH));
     }
-    if (q.vol_target_weight != null) tech.push(kv("vol 目标仓位", numOr(q.vol_target_weight)));
+    if (q.vol_target_weight != null) tech.push(kv("波动率目标仓位", numOr(q.vol_target_weight)));
     if (q.tag) tech.push(kv("因子状态", escapeHtml(q.tag)));
     if (q.pct_52w_range != null) {
       const p = Math.max(0, Math.min(100, q.pct_52w_range));
@@ -1585,7 +1585,7 @@
     if (h.quote_status?.intraday_range_available === false) {
       const reason = {
         local_accumulator: "仅有本地累计高低",
-        stale_quote: "行情来自较早场次",
+        stale_quote: "行情来自此前交易日",
       }[h.quote_status.intraday_range_reason] || "区间来源未核实";
       cols.push(`<div class="bd-col"><div class="bd-k">当日区间</div>`
         + kv("未知", reason) + "</div>");
@@ -1602,11 +1602,11 @@
     const risk = [
       kv("占总持仓市值", fmtPct(e.weight)),
       kv("市场内权重", fmtPct(e.position?.weight == null ? null : e.position.weight * 100)),
-      kv("单票硬闸", e.computed ? (e.gates?.length ? "触发" : "未触发") : "未知"),
+      kv("个股风控规则", e.computed ? (e.gates?.length ? "触发" : "未触发") : "未知"),
     ];
     const underlying = e.underlying || e.proxy || (q.is_proxy && q.source_ticker);
-    if (underlying) risk.push(kv("杠杆腿标的", escapeHtml(underlying)));
-    for (const [label, rows] of [["硬闸", e.gates], ["止损盯防", e.stops]]) {
+    if (underlying) risk.push(kv("杠杆产品跟踪标的", escapeHtml(underlying)));
+    for (const [label, rows] of [["风控预警", e.gates], ["止损预警", e.stops]]) {
       for (const row of rows || []) {
         const note = [row.detail, row.action].filter(Boolean).map(riskText).join(" · ");
         risk.push(`<div class="bd-risk"><b>${label}</b>${escapeHtml(note || DASH)}</div>`);
@@ -1631,8 +1631,8 @@
     cols.splice(1, 0, `<div class="bd-col"><div class="bd-k">风险</div>${risk.join("")}</div>`);
 
     if (e.t0) {
-      cols.push(`<div class="bd-col"><div class="bd-k">T+0 牌面</div>`
-        + kv(stripEmoji(e.t0.grade_label || "牌面"), numOr(e.t0.range_pos, "% 位"))
+      cols.push(`<div class="bd-col"><div class="bd-k">T+0 信号</div>`
+        + kv(stripEmoji(e.t0.grade_label || "信号"), numOr(e.t0.range_pos, "%"))
         + kv("缺口", numOr(e.t0.gap_pct, "%"), pnlClass(e.t0.gap_pct))
         + kv("振幅 / ATR", numOr(e.t0.range_used_atr, "×"))
         + `<div class="bd-note">${escapeHtml(stripEmoji(e.t0.grade_reason || ""))}</div></div>`);
@@ -1674,7 +1674,7 @@
     }
 
     return cols.length ? `<div class="bd-grid">${cols.join("")}</div>`
-      : `<div class="bd-empty">这只票今天没有额外证据：量化、硬闸、区间、同行都没有写入。</div>`;
+      : `<div class="bd-empty">今天暂无该标的的技术指标、风控、价格区间或同行数据。</div>`;
   }
 
   // 日收益热力：与主表同一批 ticker、同一排序的行网格（#881）。
@@ -1823,6 +1823,10 @@
     const dateLabel = document.getElementById("book-date");
     if (dateLabel) dateLabel.textContent = datedVerdict ? "简报 " + projectionDate : "简报日期未核实";
     let usedProjection = false;
+    const statusLabels = new Map([
+      ["趋势ON", "趋势成立"], ["趋势off·观望", "趋势未确认·观望"],
+      ["趋势未知·短历史", "历史数据不足"], ["止损/换1x", "止损/转无杠杆"],
+    ]);
     const rows = holds.map(h => {
       const e = ev[h.ticker] || {};
       const proj = e.proj;
@@ -1833,7 +1837,9 @@
         const ra = (proj.risk || {}).action;
         if (ra) action = { txt: ra.label, kind: ra.kind };
       }
-      const v = (proj && proj.status) || bookVerdict(q, action);
+      const status = (proj && proj.status) || bookVerdict(q, action);
+      const label = stripEmoji(status.label);
+      const v = { ...status, label: statusLabels.get(label) || label || DASH };
       return { h, e, q, action, v };
     });
 
@@ -1871,7 +1877,7 @@
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
     const compactStatus = new Map([
-      ["趋势未知·短历史", "未知"], ["趋势off·观望", "观望"],
+      ["历史数据不足", "数据不足"], ["趋势未确认·观望", "观望"],
       ["超卖·观望", "超卖"],
     ]);
     const detailBuilders = new Map();
@@ -1883,15 +1889,15 @@
       const short = compactStatus.get(v.label);
       const statusHint = short ? ` data-short="${escapeHtml(short)}" title="${escapeHtml(v.label)}" aria-label="${escapeHtml(v.label)}"` : "";
       const verdictSource = e.proj?.status
-        ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新场次" : ""}</div>`
+        ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新行情" : ""}</div>`
         : "";
       const ccy = h.region === "hk" ? "HKD" : "USD";
       const unit = ccy === "HKD" ? "HK$" : "$";
       const isSelected = activeDrawerTicker === String(h.ticker || "");
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
 
-      const sessionDetail = `<div class="${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div>
-        <div>标的涨跌 ${prevCloseMissing ? "未知（缺可信前收）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
+      const sessionDetail = `<div class="${pnlClass(h.today_change)}">当日盈亏 ${fmtMoney(h.today_change, ccy)}</div>
+        <div>标的涨跌 ${prevCloseMissing ? "未知（前收盘价未核实）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
       const buildDetail = () =>
         `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${fmtMoney(h.current_value, ccy)}
             · ${escapeHtml(v.label)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
@@ -1900,13 +1906,13 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新场次</small>' : ""}</td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新行情</small>' : ""}</td>
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
           <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}<div class="cell-sub ${pnlClass(h.today_change)}">仓位当日 ${fmtMoney(h.today_change, ccy)}</div></td>
+          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}<div class="cell-sub ${pnlClass(h.today_change)}">当日盈亏 ${fmtMoney(h.today_change, ccy)}</div></td>
           <td class="num cell-stack">
             <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
@@ -1981,7 +1987,7 @@
         const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
         result.toggleAttribute("data-warning", Boolean(warning));
         result.textContent = warning
-            ? "需处理 · 硬闸数据不可用" : `${FILTERS.find(([key]) => key === filter.value)[1]} · ${count} / ${rows.length} · 点击行看依据`;
+            ? "需处理 · 风控数据不可用" : `${FILTERS.find(([key]) => key === filter.value)[1]} · ${count} / ${rows.length} · 点击行看依据`;
         if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
           button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
         });
@@ -2450,7 +2456,7 @@
     const ALERT_ZH = {
       high_beta: "高 β", high_vol: "高波动", deep_dd: "深回撤",
       negative_sharpe: "负夏普", high_leverage: "高杠杆",
-      risk_data_stale: "风险数据陈旧", risk_data_coverage: "风险数据覆盖不足",
+      risk_data_stale: "风险数据已过期", risk_data_coverage: "风险数据覆盖不足",
       insufficient_observations: "样本不足", correlated_cluster: "相关持仓集中",
       diversification_illusion: "分散度不足",
     };
@@ -2668,7 +2674,7 @@
     if (rev && rev.summary) {
       edgeEl.textContent = `因子 edge 自检 · T+1：${rev.summary}`;
     } else {
-      edgeEl.textContent = '因子 edge 自检：留痕中';
+      edgeEl.textContent = '因子有效性：正在积累样本';
     }
   }
 
@@ -2688,14 +2694,14 @@
     return n < 0 ? 'style="color:var(--negative)"' : 'style="color:var(--positive)"';
   }
 
-  // Which session the T+0 rows belong to, per market. One 「收盘牌面」 for the
+  // Which session the T+0 rows belong to, per market. One 「收盘信号」 for the
   // whole table mislabelled an intraday US snapshot whenever HK was shut (#2302).
   function t0SessionLabel(t0) {
     const closed = t0.market_closed || {};
     const sessions = t0.session_date || {};
     const markets = Object.keys(closed);
     if (!markets.length) return '';
-    if (markets.every(m => closed[m]) && !Object.keys(sessions).length) return ' · 收盘牌面';
+    if (markets.every(m => closed[m]) && !Object.keys(sessions).length) return ' · 收盘信号';
     const name = { hk: '港股', us: '美股' };
     return ' · ' + markets.map(m =>
       `${name[m] || m} ${closed[m] ? '收盘' : '盘中'}${sessions[m] ? ' ' + String(sessions[m]).slice(5) : ''}`
@@ -2716,7 +2722,7 @@
       : (t0.as_of || '');
     document.getElementById('t0-asof').textContent = t0Stamp + t0SessionLabel(t0);
     const num = t0Num;
-    // 🔴 追高排前面（最该看的牌面）。档位在牌面上画成圆点，不印 emoji（#869）。
+    // 追高排前面（最该看的牌面）。档位在牌面上画成圆点，不印 emoji（#869）。
     const order = { '🔴': 0, '🟡': 1, '⚪': 2 };
     const gradeText = { '🔴': '红档', '🟡': '黄档', '⚪': '白档' };
     const gradeTone = { '🔴': 'bad', '🟡': 'warn', '⚪': 'idle' };
@@ -2738,7 +2744,7 @@
     const rev = safe(DATA, "t0_setup_review");
     let backing = '';
     if (rev && rev.summary) {
-      backing = `牌面背书 · ${rev.days_logged || 0} 日留痕 · T+1：${stripEmoji(rev.summary)}`;
+      backing = `T+0 复盘 · ${rev.days_logged || 0} 个交易日 · T+1：${stripEmoji(rev.summary)}`;
     }
     const t0Note = document.getElementById('t0-note');
     t0Note.textContent = backing;
@@ -2758,7 +2764,7 @@
     document.getElementById('lev-regime-label').textContent = TIER[hk.tier] || hk.tier;
     document.getElementById('lev-regime-cap').textContent =
       (hk.lev_cap_mult == null) ? '' : `杠杆ETF上限 ×${hk.lev_cap_mult}`;
-    document.getElementById('lev-regime-rationale').textContent = r.rationale || hk.label || '';
+    document.getElementById('lev-regime-rationale').textContent = stripEmoji(r.rationale || hk.label || '');
     // re-entry trigger: % the close must rise to reclaim its 200DMA (unlocks re-leveraging)
     const reclaim = (close, ma) => (close && ma) ? (ma / close - 1) * 100 : null;
     const trigEl = document.getElementById('lev-regime-trigger');
@@ -2774,7 +2780,7 @@
       trigEl.innerHTML = `<span class="neutral">HK 触发线：恒科站回 200线 <strong>${Math.round(hk.ma)}</strong>（需 +${fixed(hkRe)}%）${capText}</span>`;
     }
     // US per-name rows
-    const STATE = { cut: ['red', '砍杠杆'], watch: ['warn-text', '观察'], ok: ['neutral', '趋势ON'] };
+    const STATE = { cut: ['red', '降低杠杆'], watch: ['warn-text', '观察'], ok: ['neutral', '趋势成立'] };
     const us = r.us || {};
     const usEl = document.getElementById('lev-regime-us');
     const rows = (us.names || []).map(n => {
@@ -2916,7 +2922,7 @@
   // =========================================================
   // LLM narrative cards (text-only; keys never reach the client)
   // =========================================================
-  // LLM 写的正文同样不渲染 emoji：行为复盘的 💡⚠️、空头论点里的装饰符号，
+  // LLM 写的正文同样不渲染 emoji：行为复盘的提示符、空头论点里的装饰符号，
   // 语义已经由标签和颜色承担。(#869 的口径，这里补上 LLM 文本这一路)
   const escLLM = s => stripEmoji(String(s == null ? "" : s)).replace(/[<>&"]/g,
     c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "\"": "&quot;" }[c]));
@@ -3095,7 +3101,7 @@
           <div class="bear-tk">${escLLM(c.ticker)}</div>
           <div class="bear-thesis"${mode === "falsifier" || mode === "watch" ? " hidden" : ""}>${escLLM(c.thesis)}</div>
           <div class="bear-meta bear-meta-fal"${mode === "thesis" || mode === "watch" ? " hidden" : ""}><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
-          <div class="bear-meta bear-meta-watch"${mode === "thesis" || mode === "falsifier" ? " hidden" : ""}><span class="bear-lbl bl-watch">盯防</span>${escLLM(c.watch)}</div>
+          <div class="bear-meta bear-meta-watch"${mode === "thesis" || mode === "falsifier" ? " hidden" : ""}><span class="bear-lbl bl-watch">关注</span>${escLLM(c.watch)}</div>
         </div>
       `).join("");
     };
@@ -3944,7 +3950,7 @@
               `<span class="tr-act ${tone}">${esc(ACT[t.action] || t.action)}</span>` +
               `<span class="tr-qty">${numText(t.shares)} @${numText(t.price)}</span>` +
               `<span class="tr-spacer"></span>` +
-              `${alignTag}${t1tag}${pnl}<span class="tr-cue" aria-hidden="true">↗</span>` +
+              `${alignTag}${t1tag}${pnl}<span class="tr-cue" aria-hidden="true">›</span>` +
               `</button></div>`;
           }).join("") + `</div></div>`;
       }).join("");
@@ -4098,13 +4104,13 @@
           <div class="trig-stat${alertCls}">${wrTxt}${confTxt}</div>
         </div>`;
     }).join("");
-    // 顶部小结：catalyst 纪律 + 辩论决断率 [cut #1 / #4]
+    // 顶部小结：catalyst 纪律 + 辩论得出结论的比例 [cut #1 / #4]
     const dm = safe(DATA, "debate_metrics"), metrics = safe(DATA, "decision_metrics") || {};
     const bits = [];
     if (metrics.active_overrides != null)
       bits.push(`active overrides ${metrics.active_overrides}`);
     if (dm && dm.decisiveness_pct != null)
-      bits.push(`辩论决断率 ${dm.decisiveness_pct}%`);
+      bits.push(`辩论得出结论的比例 ${dm.decisiveness_pct}%`);
     // 决断率说的是辩论得出了什么；这一条说的是辩论有没有留下能核对的反方案文
     // —— 「我们真的辩过」在没有记录之前只是一句自述（#1117）。
     const dc = dm && dm.debate_coverage;
