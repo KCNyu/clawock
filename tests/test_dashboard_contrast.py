@@ -486,3 +486,10 @@ def test_blue_lenses_stay_translucent_and_keep_ink_readable(theme):
             face = _paint(value, tokens, base)
             assert "--spec-wash" not in props
             assert _contrast(ink, face) >= AA_NORMAL_TEXT
+
+
+def test_action_gradients_and_reset_meet_aa_in_both_themes():
+    for tokens in _theme_tokens(CSS.read_text(encoding="utf-8")).values():
+        ink = _hex(tokens["--on-accent"])
+        for name in ("--accent", "--accent-strong", "--negative"):
+            assert _contrast(ink, _hex(tokens[name])) >= AA_NORMAL_TEXT

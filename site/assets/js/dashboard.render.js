@@ -382,15 +382,21 @@
     const list = document.getElementById("watch-levels-list");
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
-    const daily = (safe(DATA, "daily_actions") || []).flatMap(view =>
-      view.lines.map(cond => ({ who: view.market.toUpperCase() + " " + view.session, cond })));
-    if (daily.length) rows.unshift(...daily);
-    if (!rows.length) { card.style.display = "none"; return; }
+    const daily = (safe(DATA, "daily_actions") || []).filter(view => view.lines.length);
+    const groups = daily.map(view => {
+      const title = escapeHtml(view.market.toUpperCase() + " " + view.session);
+      const lines = view.lines.map(line => `<li>${escapeHtml(line)}</li>`);
+      const more = lines.length > 3
+        ? `<details><summary>其余 ${lines.length - 3} 条</summary><ul>${lines.slice(3).join("")}</ul></details>`
+        : "";
+      return `<section class="wl-session"><h4>${title}</h4><ul>${lines.slice(0, 3).join("")}</ul>${more}</section>`;
+    }).join("");
+    if (!daily.length && !rows.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");
     if (dateEl) dateEl.textContent = date ? `${date} 计划` : "待更新";
 
-    list.innerHTML = rows.map(row => {
+    list.innerHTML = groups + rows.map(row => {
       if (!row.numeric) {
         return `<div class="wl-row wl-cond"><span class="wl-who">${escapeHtml(row.who)}</span>` +
           `<span class="wl-cond-txt">${escapeHtml(row.cond)}</span></div>`;

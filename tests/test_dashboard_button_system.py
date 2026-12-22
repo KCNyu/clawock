@@ -1,6 +1,7 @@
 """Static contract tests for the Round 8 unified button & field primitive layer."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -107,9 +108,9 @@ def test_markup_and_renderers_apply_unified_primitives():
     ui_js = UI_JS.read_text(encoding="utf-8")
     decimap_js = DECIMAP_JS.read_text(encoding="utf-8")
 
-    # P0-4 & Criterion #16: site-menu trigger uses secondary pill primitive on both templates.
-    assert 'class="site-menu-btn btn btn--secondary btn--pill"' in index_html
-    assert 'class="site-menu-btn btn btn--secondary btn--pill"' in layout_html
+    # P0-4 & Criterion #16: site-menu trigger uses secondary primitive on both templates.
+    assert 'class="site-menu-btn btn btn--secondary"' in index_html
+    assert 'class="site-menu-btn btn btn--secondary"' in layout_html
 
     # P1-7 & Criterion #13: drawer close controls share icon ghost primitive & 18px SVG.
     assert 'class="dm-close btn btn--icon btn--ghost"' in index_html
@@ -267,7 +268,10 @@ def test_eleven_design_principles_contracts():
     assert "--hero-field-b" not in CSS
     assert "risk-breathe" not in CSS and "end-halo" not in CSS
     assert "--risk-glow-crit" not in CSS and "--risk-glow-high" not in CSS
-    assert index_html.count("btn--primary") <= 1
+    assert index_html.count("btn--primary") == 1
+    assert 'overview-jump btn btn--primary" type="button" data-jump-tab="plan"' in index_html
+    assert 'btn--danger btn--sm" id="dm-reset"' in index_html
+    assert 'resetBtn.className = "btn btn--danger btn--sm"' in layout_html
     assert layout_html.count("btn--primary") <= 1
 
     # 4. Hierarchy & Apple Round 10 P1-1/P1-2/P1-3/P2-1/P2-2/P3-1:
@@ -276,7 +280,7 @@ def test_eleven_design_principles_contracts():
     briefs_bar_rule = next(body for sel, body in RULES if sel == ".briefs-toolbar")
     assert "border:" not in briefs_bar_rule and "background:" not in briefs_bar_rule
     btn_sm_rule = next(body for sel, body in RULES if sel == ".btn--sm")
-    assert "var(--shadow-chip)" in btn_sm_rule
+    assert "box-shadow" not in btn_sm_rule
     assert "--shadow-chip: none" in CSS and "--shadow-surface:" in CSS
     assert "--btn-danger:" in CSS and ".btn--danger {" in CSS
     assert "body[data-page] .topbar .site-menu-btn" in CSS
@@ -284,11 +288,12 @@ def test_eleven_design_principles_contracts():
     assert 'class="tab-btn btn btn--ghost active"' in index_html
     assert "sd-chip btn btn--secondary\"" in render_js
     touch_hit_rule = next(
-        (body for sel, body in RULES if ".btn:not(.shadow-toggle):not(.add-chip):not(.refresh-btn)::after" in sel),
+        (body for sel, body in RULES if ".btn:not(.shadow-toggle):not(.add-chip)" in sel),
         "",
     )
     assert "var(--btn-h-touch)" in touch_hit_rule
-    assert "pointer-events: none" not in touch_hit_rule
+    assert "min-width:" in touch_hit_rule and "min-height:" in touch_hit_rule
+    assert "position: absolute" not in touch_hit_rule
 
     # 6 & 7. Intuition first & clear naming: no kickers on Briefs/FAQ, no self-evident UI hints, action+object labels.
     assert "page-kicker" not in briefs_md
@@ -332,3 +337,19 @@ def test_eleven_design_principles_contracts():
     for name, src in (("default.html", layout_html), ("dashboard.ui.js", ui_js),
                       ("dashboard.render.js", render_js), ("dashboard.decimap.js", decimap_js)):
         assert "isComposing" in src and "229" in src, f"{name} missing Chinese IME composition guard"
+
+
+def test_dashboard_effect_budget():
+    budget = json.loads((ROOT / "tests/dashboard_effects.json").read_text())
+    assert CSS.count("box-shadow:") <= budget["maxShadowDeclarations"]
+    for selector, body in RULES:
+        if re.search(r"animation[^:]*:[^;]*infinite", body):
+            assert selector in budget["loopingSelectors"]
+        for value in re.findall(r"backdrop-filter:\s*([^;]+)", body):
+            if value.strip() == "none":
+                continue
+            blur = re.match(r"blur\(([\d.]+)px\)", value)
+            assert blur and float(blur[1]) <= budget["maxBlurPx"], selector
+            for surface in selector.split(","):
+                assert surface.split()[-1] in budget["blurSurfaces"], surface
+    assert "color(srgb" not in CSS

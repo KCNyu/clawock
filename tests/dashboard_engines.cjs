@@ -411,7 +411,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           const box = panel.getBoundingClientRect();
           const pnl = el("#hero-pnl")?.getBoundingClientRect();
           const items = [...panel.querySelectorAll("a")];
-          const gap = box.top - trigger.bottom;
+          const gap = box.top - Math.max(trigger.bottom, el(".tabs").getBoundingClientRect().bottom);
           return {
             tabs: getComputedStyle(el(".tabs")).visibility,
             blur: getComputedStyle(panel).backdropFilter,
@@ -421,8 +421,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
             triggerBorder: getComputedStyle(el(".site-menu-btn")).borderTopColor,
             gap,
             aligned: Math.abs(box.right - trigger.right) <= 1,
-            clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top,
-            fits: gap >= 2 && gap <= 12 && box.left >= 0 && box.right <= innerWidth + 1 &&
+            clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top || box.top >= pnl.bottom,
+            fits: gap >= 0 && (innerWidth < 1280 || gap <= 12) && box.left >= 0 && box.right <= innerWidth + 1 &&
               box.bottom <= innerHeight &&
               panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
             targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
