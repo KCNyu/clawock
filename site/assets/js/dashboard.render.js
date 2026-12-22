@@ -411,7 +411,7 @@
         const cls = warn ? "near" : row.ad < 5 ? "mid" : "far";
         curHtml = `<span class="wl-cur">现 ${fmtVal(row.cur)}</span>`;
         const distTxt = row.isPct ? `${row.dist >= 0 ? "+" : ""}${fixed(row.dist, 1)} 个百分点` : fmtPct(row.dist, 1);
-        distHtml = `<span class="wl-dist ${cls}">${distTxt}${row.fired ? " 已触发" : ""}${warn ? " ⚠" : ""}</span>`;
+        distHtml = `<span class="wl-dist ${cls}">${distTxt}${row.fired ? " 已触发" : warn ? " 临近" : ""}</span>`;
       }
       return `<div class="wl-row"><span class="wl-who">${escapeHtml(row.who)}</span>` +
         `<span class="wl-label">${escapeHtml(row.label)}</span>` +
@@ -2294,8 +2294,8 @@
     const summary = document.getElementById("shadow-portfolio-summary");
     const coverageNote = document.getElementById("shadow-coverage-note");
     if (sidecar && sidecar.computed === false) {
-      if (summary) summary.textContent = "⚠ 政策模拟本次无法计算";
-      empty.textContent = "⚠ 政策模拟本次无法计算";
+      if (summary) summary.textContent = "政策模拟本次无法计算";
+      empty.textContent = "政策模拟本次无法计算";
       empty.style.display = "";
       content.style.display = "none";
       if (coverageNote) coverageNote.style.display = "none";
@@ -2313,7 +2313,7 @@
     ).filter(Boolean))];
     if (coverageNote) {
       coverageNote.textContent = skippedMarks.length
-        ? `⚠ ${skippedMarks.length} 个市场交易日缺行情未计价`
+        ? `${skippedMarks.length} 个市场交易日缺行情未计价`
         : "";
       coverageNote.style.display = skippedMarks.length ? "" : "none";
     }
@@ -2653,7 +2653,7 @@
     document.getElementById('quant-tbody').innerHTML = names.map(k => {
       const r = rows[k];
       const state = r.status && r.status !== 'fresh'
-        ? `<div style="font-size:var(--fs-micro);color:var(--warning)">⚠ ${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
+        ? `<div style="font-size:var(--fs-micro);color:var(--warning)">${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
         : '';
       return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(r.note)}</div>` : ''}</td>` +
         `<td style="text-align:left;font-size:var(--fs-xs)">${escapeHtml(String(r.tag || ''))}${state}</td>` +
@@ -2718,6 +2718,7 @@
     const num = t0Num;
     // 🔴 追高排前面（最该看的牌面）。档位在牌面上画成圆点，不印 emoji（#869）。
     const order = { '🔴': 0, '🟡': 1, '⚪': 2 };
+    const gradeText = { '🔴': '红档', '🟡': '黄档', '⚪': '白档' };
     const gradeTone = { '🔴': 'bad', '🟡': 'warn', '⚪': 'idle' };
     names.sort((a, b) => (order[rows[a].grade] ?? 3) - (order[rows[b].grade] ?? 3));
     document.getElementById('t0-tbody').innerHTML = names.map(k => {
@@ -2726,8 +2727,8 @@
       const vw = (r.vs_vwap_pct != null)
         ? `<div class="muted" style="font-size:var(--fs-micro)">VWAP ${num(r.vs_vwap_pct, '%', true)}</div>` : '';
       return `<tr><td><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
-        `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(r.grade_label || '')}` +
-        `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(String(r.grade_reason || ''))}</div>${vw}</td>` +
+        `<td style="text-align:left;font-size:var(--fs-xs)"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
+        `<div class="muted" style="font-size:var(--fs-micro)">${escapeHtml(stripEmoji(r.grade_reason))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
         `<td class="num" ${t0Tone(r.today_change_pct)}>${num(r.today_change_pct, '%', true)}</td>` +
         `<td class="num" ${t0Tone(r.gap_pct)}>${num(r.gap_pct, '%', true)}</td>` +
@@ -2861,18 +2862,18 @@
   }
 
   // Episode-level historical win-rate badge for a decision action.
-  // Lets you discount each LLM action at a glance: ⚠ <45% (worse than coin flip),
-  // ~ 45–60% (weak), ✓ ≥60% (holds up). n = sample size; faint when small.
+  // Lets you discount each LLM action at a glance: <45% (worse than coin flip),
+  // 45–60% (weak), ≥60% (holds up). n = sample size; faint when small.
   function bucketWinBadge(bucket) {
     const pb = safe(DATA, "decision_metrics", "by_action", bucket);
     if (!pb || pb.win_rate == null || !pb.n_episodes) return "";
     const wr = pb.win_rate * 100;
-    let cls = "wr-ok", icon = "✓";
-    if (wr < 45)      { cls = "wr-bad"; icon = "⚠"; }
-    else if (wr < 60) { cls = "wr-mid"; icon = "~"; }
+    let cls = "wr-ok", band = "高";
+    if (wr < 45)      { cls = "wr-bad"; band = "低"; }
+    else if (wr < 60) { cls = "wr-mid"; band = "中"; }
     const lowN = pb.n_episodes < 8 ? " wr-lown" : "";
     const tip = pb.n_episodes < 8 ? "episode 样本少，参考性弱" : `该动作 episode 胜率 ${fixed(wr)}%`;
-    return `<span class="bucket-wr ${cls}${lowN}" data-pop-title="动作历史胜率" data-pop-body="${escapeHtml(tip)}">${icon}${fixed(wr)}%<span class="wr-n">n${pb.n_episodes}</span></span>`;
+    return `<span class="bucket-wr ${cls}${lowN}" data-pop-title="动作历史胜率" data-pop-body="${escapeHtml(tip)}">${band} ${fixed(wr)}%<span class="wr-n">n${pb.n_episodes}</span></span>`;
   }
 
   // driven_by → which data source drove the call. This is a category label,
@@ -3583,7 +3584,7 @@
         : "";
       const region = /^\d/.test(a.ticker) ? "HK" : "US";
       const followedTag = followed === "true"
-        ? `<div class="pt-followed-true">✓ followed</div>`
+        ? `<div class="pt-followed-true">followed</div>`
         : followed === "false"
         ? `<div class="pt-followed-false">未执行</div>`
         : `<div class="pt-followed-false">待跟踪</div>`;
@@ -3600,7 +3601,7 @@
             ${cond}
             ${rationale}
             ${a.trim_projection ? `<div class="bd-note">按当前账本、${a.trim_projection.price_basis === "plan_trigger" ? "计划触发价" : "现价"} ${escapeHtml(a.trim_projection.price)} 测算：卖 ${escapeHtml(a.trim_projection.shares)} 股 → 投资腿占比 ${escapeHtml(a.trim_projection.post_trim_weight_pct ?? DASH)}%；到 ${escapeHtml(a.trim_projection.target_pct)}% 复核线需卖 ${escapeHtml(a.trim_projection.shares_to_review_line)} 股（其余价格不变，未计费用）</div>` : ""}
-            ${(a.plan_warnings || []).map(w => `<div class="bd-note">⚠ ${escapeHtml(w)}</div>`).join("")}
+            ${(a.plan_warnings || []).map(w => `<div class="bd-note">提示 · ${escapeHtml(w)}</div>`).join("")}
           </div>
           <div class="pt-side">
             <div class="pt-conf">conf ${fmtConf(a.confidence)}</div>
@@ -4039,7 +4040,7 @@
       const pendFrac = 0;
       const ci = e.cluster_ci95;
       const ciTxt = ci ? ` avgCI[${fixed(ci[0], 1)}–${fixed(ci[1], 1)}]` : "";
-      const edge = e.edge_significant ? "✓" : "";   // 整区间 > 50% 才打勾(紧凑,省手机宽度)
+      const edge = e.edge_significant ? " 显著" : "";
       const wrTxt = `${e.win_rate == null ? DASH : fixed(e.win_rate * 100) + "%"}${ciTxt} n=${e.n_episodes}${edge}`;
       const alertCls = (e.win_rate < 0.4 && e.n_episodes >= 2) ? " alert" : "";
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";
@@ -4085,7 +4086,7 @@
       const pendFrac = 0;
       const ci = e.cluster_ci95;
       const ciTxt = ci ? ` avgCI[${fixed(ci[0], 1)}–${fixed(ci[1], 1)}]` : "";
-      const edge = e.edge_significant ? "✓" : "";   // 整区间 > 50% 才打勾(紧凑,省手机宽度)
+      const edge = e.edge_significant ? " 显著" : "";
       const wrTxt = `${e.win_rate == null ? DASH : fixed(e.win_rate * 100) + "%"}${ciTxt} n=${e.n_episodes}${edge}`;
       const alertCls = (e.win_rate < 0.4 && e.n_episodes >= 2) ? " alert" : "";
       const confTxt = e.avg_benefit_pct != null ? ` · avg ${e.avg_benefit_pct >= 0 ? "+" : ""}${fixed(e.avg_benefit_pct, 2)}%` : "";

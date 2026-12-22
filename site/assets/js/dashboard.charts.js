@@ -817,7 +817,7 @@
   // #1684 拿掉了 `|| 7.83` 的静默兜底：fx.usdhkd 缺失时，需要 HKD→USD 的口径一律
   // 不出数。一张空图不会自己说清缺的是行情还是汇率，所以每个受影响的面上留一条
   // 与「基准数据延迟」同款的被动标注（展示，不推送）。
-  const FX_MISSING_NOTE = "⚠ 汇率缺失（fx.usdhkd 无值），合计口径不出数";
+  const FX_MISSING_NOTE = "汇率缺失（fx.usdhkd 无值），合计口径不出数";
   const fxMissingGraphic = (text, pos = { left: "center", top: "middle" }) => [{
     type: "text", ...pos,
     style: { text, fill: getCSS("--warning"), fontSize: 12 },
@@ -1055,10 +1055,10 @@
       if (bmStale && bmStale.is_stale) {
         const delayed = (bmStale.delayed || []).map(row =>
           `${row.symbol} 止于 ${row.last_session}，落后 ${row.sessions_behind} 个交易日（正常滞后 ${row.expected_lag_sessions} 场）`);
-        notes.push(`⚠ 基准数据延迟（${delayed.join("；")}）`);
+        notes.push(`基准数据延迟（${delayed.join("；")}）`);
       }
       if (bmStale && (bmStale.unknown || []).length) {
-        notes.push(`⚠ 基准新鲜度未测到（${bmStale.unknown.join(" / ")}）`);
+        notes.push(`基准新鲜度未测到（${bmStale.unknown.join(" / ")}）`);
       }
       // 合计口径才折 HKD；美股/港股单市场视图不需要汇率，也就不标。
       if (view === "combined" && fx == null) notes.push(FX_MISSING_NOTE);
@@ -1426,7 +1426,7 @@
     // 这张图的 HK 腿永远要折成 USD，所以无论市场切换在哪都标。
     // US 腿照常画，所以标注贴底，不盖在柱子上。
     if (fx == null) {
-      opt.graphic = fxMissingGraphic("⚠ 汇率缺失（fx.usdhkd 无值），HK 腿与合计不出数",
+      opt.graphic = fxMissingGraphic("汇率缺失（fx.usdhkd 无值），HK 腿与合计不出数",
         { left: "center", bottom: 2 });
     }
     charts.realized.setOption(opt, true);
@@ -1533,7 +1533,7 @@
       tooltip: {
         ...chartTooltip("item", "line"),
         formatter: (p) => {
-          const q = p.data._quad === "high_risk" ? "⚠ High Risk"
+          const q = p.data._quad === "high_risk" ? "High Risk"
                   : p.data._quad === "conviction" ? "Conviction"
                   : p.data._quad === "low_conv_small" ? "Low Conv (small)"
                   : p.data._quad === "comfort" ? "Comfort"

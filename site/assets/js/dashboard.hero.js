@@ -241,7 +241,7 @@
       chips.push(chip(fire ? "bad" : near.ad < 5 ? "warn" : "flat",
         `${escapeHtml(near.who)}·${escapeHtml(near.label)}`,
         fmtVal(near.val),
-        `现 ${fmtVal(near.cur)} ${distTxt}${near.fired ? " 已触发" : ""}${fire ? " ⚠" : ""}`,
+        `现 ${fmtVal(near.cur)} ${distTxt}${near.fired ? " 已触发" : fire ? " 临近" : ""}`,
         meter));
     }
 
@@ -500,7 +500,7 @@
     // tooltip：逐文件年龄 + 体检 top + 每市场时点
     const lines = [];
     (bs.files || []).forEach(f => {
-      if (!f.present) lines.push(`✗ ${f.name} 缺失`);
+      if (!f.present) lines.push(`${f.name} 缺失`);
       else if (f.freshness_mode === 'scheduled_fire') {
         const deadline = f.deadline_at
           ? new Date(f.deadline_at).toLocaleString('zh-CN', {
@@ -508,9 +508,9 @@
               hour12: false, timeZone: 'Asia/Hong_Kong',
             })
           : '未知';
-        lines.push(`${f.stale ? '⚠' : '·'} ${f.name}  ${f.age_hours}h · 应于 ${deadline} HKT 前刷新`);
+        lines.push(`${f.stale ? '逾期' : '·'} ${f.name}  ${f.age_hours}h · 应于 ${deadline} HKT 前刷新`);
       }
-      else lines.push(`${f.stale ? '⚠' : '·'} ${f.name}  ${f.age_hours}h / SLA ${f.sla_hours}h`);
+      else lines.push(`${f.stale ? '逾期' : '·'} ${f.name}  ${f.age_hours}h / SLA ${f.sla_hours}h`);
     });
     (ig.top || []).forEach(t => lines.push(`${t.level === 'ERROR' ? '[ERROR]' : '[WARN]'} ${t.code}: ${stripEmoji(t.msg)}`));
     degradations.forEach(row => {
@@ -714,7 +714,7 @@
         const segs = [`USDHKD ${fmtNum(fx, 4)}`];
         if (fxMeta.source) segs.push(String(fxMeta.source));
         if (stamp) segs.push(stamp);
-        if (fxMeta.stale) segs.push(`⚠ 缓存 ${Math.round(fxMeta.age_hours)}h 未刷新`);
+        if (fxMeta.stale) segs.push(`缓存 ${Math.round(fxMeta.age_hours)}h 未刷新`);
         fxEl.innerHTML = segs
           .map((t, i) => `<span>${escapeHtml(t)}${i < segs.length - 1 ? " · " : ""}</span>`
             + (i < segs.length - 1 ? "<wbr>" : ""))
@@ -1848,7 +1848,7 @@
                ${dgLow != null && dgHigh != null ? ` · 日内 ${cny(dgLow, 0)}~${cny(dgHigh, 0)}` : ''}
              </div>
              <div class="muted" style="font-size:var(--fs-micro);margin-top:4px;text-transform:none;letter-spacing:0">
-               ${escapeHtml(dg.date || '')} 收盘 · 上金所${retained ? ' · ⚠ 本次抓取失败，沿用上次有效值' : ''}
+               ${escapeHtml(dg.date || '')} 收盘 · 上金所${retained ? ' · 本次抓取失败，沿用上次有效值' : ''}
              </div>
            </div>`;
       }
@@ -1908,9 +1908,9 @@
           const dColor = pnl == null ? 'var(--neutral)' : pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
           const dateNote = de.as_of ? `截至 ${escapeHtml(de.as_of)}` : '估值日期未记录';
           const isStaleDe = de.stale === true;
-          const summaryTag = isStaleDe ? ` · ⚠ 已过期（${dateNote}）` : '';
+          const summaryTag = isStaleDe ? ` · 已过期（${dateNote}）` : '';
           const estimateBlock = isStaleDe
-            ? `<div role="status" style="margin-bottom:6px;padding:6px 8px;border-radius:4px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning);font-size:var(--fs-micro)">⚠ 此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
+            ? `<div role="status" style="margin-bottom:6px;padding:6px 8px;border-radius:4px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning);font-size:var(--fs-micro)">此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
             : ((de.stale === undefined || de.as_of) ? `<div class="muted" style="font-size:var(--fs-micro)">${dateNote}</div>` : '');
           html +=
             `<details class="fold-inline" style="margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--warning) 28%,transparent)">

@@ -1945,7 +1945,7 @@
             const mark = document.createElement("span");
             mark.className = "cw-select-mark";
             mark.setAttribute("aria-hidden", "true");
-            mark.textContent = (activeDir === "asc" ? "↑" : "↓") + " ✓";
+            mark.textContent = (activeDir === "asc" ? "↑" : "↓");
             opt.append(mark);
           }
         });
