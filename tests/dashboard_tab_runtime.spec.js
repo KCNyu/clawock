@@ -1583,8 +1583,20 @@ async function testDashboardGuides(browser, base) {
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
               assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
             }
-            assert.notEqual(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible secondary fill");
-            assert.notEqual(controls.menuBtn.border, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible border");
+            assert.equal(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", "closed menu blends into the header");
+            assert.equal(controls.menuBtn.border, "rgba(0, 0, 0, 0)");
+            assert.equal(controls.menuBtn.shadow, "none");
+            if (width === 1440) {
+              const plan = page.locator(".overview-jump.btn--primary");
+              await plan.hover();
+              const ink = await plan.evaluate(async el => {
+                await Promise.all(el.getAnimations().map(a => a.finished));
+                return getComputedStyle(el).color;
+              });
+              assert.equal(ink, colorScheme === "light" ? "rgb(10, 66, 131)" : "rgb(210, 235, 255)",
+                "generic hover must not override plan ink");
+              await page.mouse.move(0, 0);
+            }
             assert.equal(controls.menuBtn.radius, "10px", "menu trigger uses the action radius");
             if (width >= 1024) {
               const lifted = controls.elevated.filter(x => x.shadow !== "none");

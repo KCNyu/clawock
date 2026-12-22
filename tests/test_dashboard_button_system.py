@@ -270,8 +270,8 @@ def test_eleven_design_principles_contracts():
     assert "--risk-glow-crit" not in CSS and "--risk-glow-high" not in CSS
     assert index_html.count("btn--primary") == 1
     assert 'overview-jump btn btn--primary" type="button" data-jump-tab="plan"' in index_html
-    assert 'btn--danger btn--sm" id="dm-reset"' in index_html
-    assert 'resetBtn.className = "btn btn--danger btn--sm"' in layout_html
+    assert 'btn--ghost btn--sm" id="dm-reset"' in index_html
+    assert 'resetBtn.className = "btn btn--ghost btn--sm"' in layout_html
     assert layout_html.count("btn--primary") <= 1
 
     # 4. Hierarchy & Apple Round 10 P1-1/P1-2/P1-3/P2-1/P2-2/P3-1:
@@ -353,3 +353,17 @@ def test_dashboard_effect_budget():
             for surface in selector.split(","):
                 assert surface.split()[-1] in budget["blurSurfaces"], surface
     assert "color(srgb" not in CSS
+
+
+def test_dashboard_control_hierarchy():
+    """Generic hover must never repaint the CTA ink or add a ring to ghost actions."""
+    assert "button:not(.btn):not(:disabled):not(.dm-dot)" in CSS
+    assert "body .btn:hover:enabled" not in CSS
+    primary = next(body for sel, body in RULES if sel == ".btn--primary")
+    assert "var(--accent-halo)" not in primary
+    assert "--btn-ink-1: var(--accent-ink)" in CSS
+    assert "--btn-bg-1: var(--accent-soft)" in CSS
+    assert ".site-menu:not([open]) > .site-menu-btn" in CSS
+    trigger = next(body for sel, body in RULES if sel == ".card-head > .pop-trigger")
+    assert "width: fit-content" in trigger
+    assert "height: 2px" in next(body for sel, body in RULES if sel == ".tab-lens")
